@@ -1,25 +1,14 @@
 import type { TaskUi } from '../ui.ts';
 import { fastApiId } from '@difm/contracts';
 import { useState } from 'react';
-import type { Timing } from '@difm/scheduler';
 import type { DesktopScheduleInput, ScheduleContext, ScheduleDelivery } from '@difm/contracts';
 import { notificationSeverity } from '@difm/contracts';
 import { notificationSeverityLabels } from '@difm/contracts';
 
-type RepeatKind = Exclude<Timing['kind'], 'once'>;
-
-const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+import { CadenceFields, initialCadence, readCadence, type CadenceMode } from './cadence.tsx';
 
 function entry({ form, key }: { form: FormData; key: string }) {
   return String(form.get(key) ?? '').trim();
-}
-
-function readTiming({ form, kind }: { form: FormData; kind: RepeatKind }): Timing {
-  const read = (key: string) => entry({ form, key });
-  if (kind === 'cron') return { kind, expression: read('expression') };
-  if (kind === 'hourly') return { kind, minute: Number(read('minute')) };
-  if (kind === 'weekly') return { kind, time: read('time'), weekday: Number(read('weekday')) };
-  return { kind, time: read('time') };
 }
 
 type Handler = Exclude<DesktopScheduleInput['job']['handler'], 'watch-feed'>;
@@ -42,49 +31,17 @@ function readPrompt({ read, watch }: { read: (key: string) => string; watch?: Wa
     artifactKind: read('artifactKind') || undefined, skill: read('skill') || undefined, documentTitle: read('documentTitle') || undefined, prompt: read('prompt'), watch };
 }
 
-function readForm({ form, kind, handler, delivery }: {
-  form: FormData; kind: Timing['kind']; handler: Handler; delivery?: ScheduleDelivery;
+function readForm({ form, cadence, handler, delivery }: {
+  form: FormData; cadence: Pick<DesktopScheduleInput, 'timing' | 'timezone'>; handler: Handler; delivery?: ScheduleDelivery;
 }): DesktopScheduleInput {
-  const once = kind === 'once';
   return {
     name: entry({ form, key: 'name' }), delivery, severity: notificationSeverity.parse(entry({ form, key: 'severity' })),
-    timezone: once ? Intl.DateTimeFormat().resolvedOptions().timeZone : entry({ form, key: 'timezone' }),
-    timing: kind === 'once' ? { kind, at: new Date(entry({ form, key: 'once' })).getTime() } : readTiming({ form, kind }),
-    enabled: form.has('enabled'), catchUp: form.has('catchUp'),
+    ...cadence, enabled: form.has('enabled'), catchUp: form.has('catchUp'),
     job: readJob({ form, handler }), limits: {
       timeMs: Number(entry({ form, key: 'seconds' })) * 1000,
       tokens: handler === 'run-prompt' ? Number(entry({ form, key: 'tokens' })) : 0, costMicros: 0,
     },
   };
-}
-
-function CadenceFields({ ui, initial, kind }: { initial?: Timing; kind: RepeatKind } & { ui: TaskUi }) {
-  const { useT } = ui;
-  const t = useT();
-  if (kind === 'cron') return <label key="cron">{t('Cron expression')}<input name="expression" required maxLength={180}
-    placeholder="0 8 * * 1-5" defaultValue={initial?.kind === 'cron' ? initial.expression : ''} />
-    <small>{t('Minute, hour, day of month, month, day of week.')}</small></label>;
-  if (kind === 'hourly') return <label key="minute">{t('Minute of the hour')}<input name="minute" type="number" required min={0} max={59}
-    defaultValue={initial?.kind === 'hourly' ? initial.minute : 0} /></label>;
-  return <label key="time">{t('Local time')}<input name="time" type="time" required defaultValue={initial && 'time' in initial ? initial.time : '08:00'} /></label>;
-}
-
-function TimingFields({ ui, initial, kind, setKind, allowsOnce }: {
-  initial?: Timing; kind: Timing['kind']; setKind: (kind: Timing['kind']) => void; allowsOnce: boolean;
-} & { ui: TaskUi }) {
-  const { useT } = ui;
-  const t = useT();
-  return <>
-    <label>{t('Repeat')}<select value={kind} onChange={(event) => setKind(event.currentTarget.value as Timing['kind'])}>
-      {allowsOnce && <option value="once">{t('Once')}</option>}
-      <option value="hourly">{t('Hourly')}</option><option value="daily">{t('Daily')}</option><option value="weekdays">{t('Weekdays')}</option>
-      <option value="weekly">{t('Weekly')}</option><option value="cron">{t('Advanced cron')}</option>
-    </select></label>
-    {kind === 'once' ? <ReminderTime ui={ui} timing={initial} /> : <CadenceFields ui={ui} initial={initial} kind={kind} />}
-    {kind === 'weekly' && <label>{t('Day')}<select name="weekday" defaultValue={initial?.kind === 'weekly' ? initial.weekday : 1}>
-      {days.map((day, index) => <option key={day} value={index}>{t(day)}</option>)}
-    </select></label>}
-  </>;
 }
 
 function WatchFields({ ui, input, readers, optional }: { input?: WatchInput; readers: ScheduleContext['readers']; optional?: boolean } & { ui: TaskUi }) {
@@ -236,22 +193,6 @@ function LimitsAndOptions({ ui, initial }: { initial?: DesktopScheduleInput } & 
   </>;
 }
 
-function ScheduleIdentity({ ui, initial, once }: { initial?: DesktopScheduleInput; once: boolean } & { ui: TaskUi }) {
-  const { useT } = ui;
-  const t = useT();
-  return <>
-    <label>{t('Name')}<input name="name" required maxLength={120} data-jini-autofocus defaultValue={initial?.name} /></label>
-    {!once && <label>{t('Time zone')}<input name="timezone" list="difm-schedule-timezones" required
-      defaultValue={initial?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone} /></label>}
-    <datalist id="difm-schedule-timezones">{Intl.supportedValuesOf('timeZone').map((zone) => <option key={zone} value={zone} />)}</datalist>
-  </>;
-}
-
-function localDateTime(at: number) {
-  const date = new Date(at);
-  return new Date(at - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-}
-
 function DeliveryField({ ui, initial, targets, handler }: {
   initial?: DesktopScheduleInput; targets: ScheduleContext['deliveryTargets']; handler: Handler;
 } & { ui: TaskUi }) {
@@ -287,13 +228,6 @@ function deliveryFrom({ form, handler, targets, saved }: {
   if (saved?.kind === 'channel' && saved.pairingId === value) return saved;
 }
 
-function ReminderTime({ ui, timing }: { timing?: Timing } & { ui: TaskUi }) {
-  const { useT } = ui;
-  const t = useT();
-  return <label>{t('Remind me at (local time)')}<input name="once" type="datetime-local" required
-    defaultValue={timing?.kind === 'once' ? localDateTime(timing.at) : ''} /></label>;
-}
-
 function SeverityField({ ui, severity }: Pick<DesktopScheduleInput, 'severity'> & { ui: TaskUi }) {
   const { useT } = ui;
   const t = useT();
@@ -312,12 +246,20 @@ export function ScheduleEditor({ ui, initial, context, busy, error, onSave, onCl
   onSave: (input: DesktopScheduleInput) => void; onClose: () => void;
 } & { ui: TaskUi }) {
   const { DialogForm, Disclosure, WorkspaceDialog, useT } = ui;
-  const [kind, setKind] = useState<Timing['kind']>(initial?.timing.kind ?? 'weekdays');
+  const [timed, setTimed] = useState(() => initialCadence(initial));
+  const [mode, setMode] = useState<CadenceMode>(() => {
+    const kind = initial?.timing.kind;
+    return kind === 'once' || kind === 'cron' || kind === 'hourly' ? kind : 'timed';
+  });
   const [handler, setHandler] = useState<Handler>(() => initialHandler(initial));
+  const changeMode = (next: CadenceMode) => {
+    if (next === 'timed' && !timed.timezone.trim()) setTimed({ ...timed, timezone: initialCadence(initial).timezone });
+    setMode(next);
+  };
   const changeHandler = (next: Handler) => {
     setHandler(next);
-    if (next === 'reminder') setKind('once');
-    else if (kind === 'once') setKind('weekdays');
+    if (next === 'reminder') changeMode('once');
+    else if (mode === 'once') changeMode('timed');
   };
   const t = useT();
   return <WorkspaceDialog title={t(initial ? 'Edit schedule' : 'New schedule')} pending={busy} iconClose onClose={onClose}>
@@ -326,12 +268,13 @@ export function ScheduleEditor({ ui, initial, context, busy, error, onSave, onCl
       if (busy) return;
       const form = new FormData(event.currentTarget);
       const delivery = deliveryFrom({ form, handler, targets: context.deliveryTargets, saved: initial?.delivery });
-      onSave(readForm({ form, kind, handler, delivery }));
-    }} actions={<button className="difm-button is-primary" type="submit" disabled={busy}>{t(initial ? 'Save changes' : 'Create schedule')}</button>}>
+      onSave(readForm({ form, cadence: readCadence({ form, mode, timed }), handler, delivery }));
+    }} actions={<button className="difm-button is-primary" type="submit" disabled={busy || (mode === 'timed' && !timed.time)}>{t(initial ? 'Save changes' : 'Create schedule')}</button>}>
       <fieldset className="difm-schedule-form" disabled={busy}>
-        <ScheduleIdentity ui={ui} initial={initial} once={kind === 'once'} />
+        <label>{t('Name')}<input name="name" required maxLength={120} data-jini-autofocus defaultValue={initial?.name} /></label>
         <JobFields ui={ui} initial={initial} context={context} handler={handler} setHandler={changeHandler} />
-        <TimingFields ui={ui} initial={initial?.timing} kind={kind} setKind={setKind} allowsOnce={handler === 'reminder'} />
+        <CadenceFields ui={ui} initial={initial} mode={mode} onModeChange={changeMode} allowsOnce={handler === 'reminder'}
+          timed={timed} onTimedChange={setTimed} />
         <DeliveryField ui={ui} initial={initial} targets={context.deliveryTargets} handler={handler} />
         <SeverityField ui={ui} severity={initial?.severity} />
         <Disclosure defaultOpen={hasCustomOptions(initial)}>
