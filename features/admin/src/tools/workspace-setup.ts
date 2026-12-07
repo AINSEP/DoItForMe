@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import { defineCommand, type Caller, type CommandRegistry } from '@difm/commands';
-import type { SetupEngine } from '@difm/contracts';
+import type { HealthContribution, SetupEngine } from '@difm/contracts';
 import type { AdminValues } from '../core/index.ts';
 import { emptyInput } from './input.ts';
 
-export function registerSetupCommands<C extends Caller>({ registry, values, engines }: {
-  registry: Pick<CommandRegistry<C>, 'register'>; values: AdminValues; engines: () => Promise<SetupEngine[]>;
+export function registerSetupCommands<C extends Caller>({ registry, values, engineHealth }: {
+  registry: Pick<CommandRegistry<C>, 'register'>; values: AdminValues; engineHealth: HealthContribution<SetupEngine[]>;
 }) {
   const command = defineCommand<C>();
   let scan: Promise<SetupEngine[]> | undefined;
@@ -19,7 +19,7 @@ export function registerSetupCommands<C extends Caller>({ registry, values, engi
       status: z.enum(['missing-cli', 'ok', 'missing', 'unknown']),
     })), risk: 'read',
     apply: async (_, { actor }) => {
-      scan ??= engines().finally(() => { scan = undefined; });
+      scan ??= Promise.resolve().then(() => engineHealth.check(undefined)).finally(() => { scan = undefined; });
       const results = await scan;
       return actor === 'user' ? results : results.map(({ id, name, command: bin, status }) => ({ id, name, command: bin, status }));
     } }));

@@ -1,4 +1,4 @@
-import { activityChannel, backupChannels, backupCreate, redactSecrets, setupChannels } from '@difm/contracts';
+import { activityChannel, backupChannels, backupCreate, redactSecrets, setupChannels, type HealthContribution, type SetupEngine } from '@difm/contracts';
 import { createToolActivity, startTrashPurge, startWorkspaceBackups } from '@difm/admin/adapters';
 import { registerActivityHistory, registerBackupCommands, registerDashboard, registerSetupCommands } from '@difm/admin/tools';
 import type { DatabaseSync } from 'node:sqlite';
@@ -37,7 +37,8 @@ export async function bindAdmin(ports: ServicePorts, assertSender: (input: { eve
   registry: DesktopRegistry, values: ReturnType<typeof createAppValues>, readyRuntime: ReturnType<typeof createDesktopAgentRuntime>) {
   if (ports.diagnostics) bindMemoryDiagnosticsCommand(registry, createMemoryDiagnostics({ platform: ports.platform,
     appKind: ports.browserUrl ? 'browser-host' : 'main', electronMetrics: ports.memoryMetrics, report: ports.diagnostics.record }));
-  registerSetupCommands({ registry, values, engines: async () => (await readyRuntime).setupEngines() });
+  const engineHealth: HealthContribution<SetupEngine[]> = { id: 'engines', check: async () => (await readyRuntime).setupEngines() };
+  registerSetupCommands({ registry, values, engineHealth });
   for (const action of ['read', 'engines', 'complete'] as const) {
     ports.ipcMain.handle(setupChannels[action], (event) => {
       assertSender({ event });
