@@ -1,3 +1,4 @@
+import { transaction } from '@difm/storage/transaction';
 import type { DatabaseSync } from 'node:sqlite';
 import { taskRunnerSchema } from './schema.js';
 import type { Approval, Attempt, Receipt, RunnerStore, Step } from '../../core/types.js';
@@ -73,17 +74,7 @@ function bindReceipts({ db }: SqlitePorts): Pick<RunnerStore, 'hasActions' | 're
   };
 }
 
-export function createSqliteTaskRunnerStore({ db }: SqlitePorts): RunnerStore {
-  const transaction: RunnerStore['transaction'] = ({ work }) => {
-    db.exec('BEGIN IMMEDIATE');
-    try {
-      const value = work();
-      db.exec('COMMIT');
-      return value;
-    } catch (error) {
-      db.exec('ROLLBACK');
-      throw error;
-    }
-  };
-  return { transaction, ...bindAttempts({ db }), ...bindSteps({ db }), ...bindApprovals({ db }), ...bindReceipts({ db }) };
+export function createSqliteTaskRunnerStore({ db }: { db: SqlitePorts['db'] & Pick<DatabaseSync, 'isTransaction'> }): RunnerStore {
+  return { transaction: ({ work }) => transaction(db, work), ...bindAttempts({ db }), ...bindSteps({ db }),
+    ...bindApprovals({ db }), ...bindReceipts({ db }) };
 }

@@ -59,6 +59,7 @@
     "ws": "^8.23.1"
   },
   "dependencies": {
+    "@difm/storage": "workspace:*",
     "@ag-ui/core": "1.0.4",
     "@ag-ui/encoder": "1.0.4",
     "@difm/chat": "workspace:*",

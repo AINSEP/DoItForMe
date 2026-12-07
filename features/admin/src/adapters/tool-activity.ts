@@ -82,16 +82,6 @@ function listActivity<T extends ChatRow>(db: DatabaseSync, audience: 'owner' | '
 
 /** One row per attempt, with the requested phase persisted before any command can execute. */
 export function createToolActivity(db: DatabaseSync) {
-  db.exec(`CREATE TABLE IF NOT EXISTS tool_attempts (
-    seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, at TEXT NOT NULL,
-    run_id TEXT NOT NULL, principal TEXT NOT NULL, agent TEXT NOT NULL, tool TEXT NOT NULL,
-    source TEXT NOT NULL, risk TEXT NOT NULL, approval TEXT NOT NULL, outcome TEXT NOT NULL,
-    digest TEXT NOT NULL, duration_ms INTEGER
-  ) STRICT;
-  CREATE INDEX IF NOT EXISTS tool_attempts_run ON tool_attempts(run_id, source);`);
-  const columns = db.prepare('PRAGMA table_info(tool_attempts)').all();
-  if (!columns.some(({ name }) => name === 'login_site')) db.exec('ALTER TABLE tool_attempts ADD COLUMN login_site TEXT');
-  if (!columns.some(({ name }) => name === 'login_username')) db.exec('ALTER TABLE tool_attempts ADD COLUMN login_username TEXT');
   const describeLogin = db.prepare('UPDATE tool_attempts SET login_site = ?, login_username = ? WHERE id = ?');
   const login = (id: string, { site, username }: { site: string; username: string }) => { describeLogin.run(site, username, id); };
   db.exec("UPDATE tool_attempts SET approval = 'abandoned' WHERE approval = 'pending' AND outcome = 'unknown'");

@@ -20,6 +20,7 @@ import { registerSavedCharts } from '../../src/main/saved-charts.ts';
 import { createToolActivity } from '../../src/main/tool-activity.ts';
 import { userCall, type CommandCaller } from '../../src/main/commands/service.ts';
 import { openDesktopDatabase } from '../../src/main/desktop-database.ts';
+import { migrateAppStorage } from '../../src/main/app-storage-migrations.ts';
 import { startDesktopLibrary } from '../../src/main/composition/bridges/library-resources.ts';
 import { migrateDesktopNotificationSources } from '../../src/main/notifications-migration.ts';
 import { createPhoneRunStore } from '../../src/main/phone-run-store.ts';
@@ -341,6 +342,7 @@ async function seedStudioAndActivity(db: DatabaseSync, { design, views }: Servic
 export async function populateDemoProfile(userData: string, now: Date) {
   const { db, file } = openDesktopDatabase({ userData, name: 'app.db' });
   try {
+    await migrateAppStorage({ db, file });
     const app = await services(userData, db, file);
     const date = (offset: number) => demoDate(now, offset);
     const tree = createArchive(app);

@@ -12,6 +12,7 @@ import { PLUGIN_CHANNELS } from '../../contracts/plugins.ts';
 import { bindLocalizedDialogs, nativeLocale, nativeText } from '../localized-dialog.ts';
 import { createAppValues } from '../app-values.ts';
 import { openDesktopDatabase } from '../desktop-database.ts';
+import { initializeAppStorage } from '../app-storage-migrations.ts';
 import { bindDesktopMcp } from '../desktop-mcp-wiring.ts';
 import { bindMcpCredentials, createExternalMcpStore } from '../external-mcp-store.ts';
 import { ChatAgUi } from '../chat-ipc.ts';
@@ -26,6 +27,7 @@ export async function createDesktopIntegrations({ env, approve, ...ports }: Serv
   const { userData, appVersion, shell, window, fetch } = ports;
   registerAppVersionIpc({ ipcMain: ports.ipcMain, app: { getVersion: () => appVersion }, isTrustedFrame: ports.sender.isTrustedFrame });
   const { db, file } = openDesktopDatabase({ userData, name: 'app.db' });
+  await initializeAppStorage({ db, file, report: ports.diagnostics?.record });
   const values = createAppValues({ db });
   const locale = () => nativeLocale(values, ports.systemLocale ?? (() => 'en'));
   const t = nativeText(values, ports.systemLocale ?? (() => 'en'));

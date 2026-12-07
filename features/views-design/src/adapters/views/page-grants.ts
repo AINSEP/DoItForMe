@@ -1,3 +1,4 @@
+import { transaction } from '@difm/storage/transaction';
 import type { DatabaseSync } from 'node:sqlite';
 import type { PluginPageEntry } from '@difm/contracts';
 
@@ -13,13 +14,12 @@ export function bindPageGrants(db: DatabaseSync) {
     allows: (page: { qualifiedId: string; digest?: string; requiresPermissions: string[] }) =>
       Boolean(page.digest) && page.requiresPermissions.every((permission) => Boolean(has.get(page.qualifiedId, page.digest!, permission))),
     set: (page: PluginPageEntry, grant: boolean) => {
-      if (!page.digest) throw new Error('The reviewed package digest is unavailable.');
-      db.exec('BEGIN IMMEDIATE');
-      try {
+      const { digest } = page;
+      if (!digest) throw new Error('The reviewed package digest is unavailable.');
+      transaction(db, () => {
         clear.run(page.qualifiedId);
-        if (grant) for (const permission of page.requiresPermissions) add.run(page.qualifiedId, page.digest, permission);
-        db.exec('COMMIT');
-      } catch (error) { db.exec('ROLLBACK'); throw error; }
+        if (grant) for (const permission of page.requiresPermissions) add.run(page.qualifiedId, digest, permission);
+      });
     },
   };
 }

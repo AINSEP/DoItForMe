@@ -1,3 +1,4 @@
+import { transaction } from '@difm/storage/transaction';
 import { StaleInverseError } from '@difm/commands';
 import type { ViewTrash } from '../trash.ts';
 type TrashActor = Parameters<ViewTrash['move']>[2];
@@ -76,10 +77,10 @@ function migratePages({ db, trash }: StorePorts) {
   if (!columns.has('page_meta')) db.exec('ALTER TABLE editable_views ADD COLUMN page_meta TEXT');
   if (!columns.has('install_intent')) db.exec('ALTER TABLE editable_views ADD COLUMN install_intent TEXT');
   if (!columns.has('pin_order')) {
-    db.exec(`BEGIN;
+    transaction(db, () => db.exec(`
       ALTER TABLE editable_views ADD COLUMN pin_order INTEGER NOT NULL DEFAULT 0;
       UPDATE editable_views SET pin_order = (SELECT MAX(rowid) FROM editable_views) - rowid + 1 WHERE pinned = 1;
-      COMMIT`);
+    `), 'deferred');
   }
   db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS editable_views_install_intent ON editable_views(install_intent);
     CREATE TABLE IF NOT EXISTS editable_view_pin_moves (
@@ -189,19 +190,14 @@ type PageWrites = ReturnType<typeof bindPageWrites>;
 function swapPins(ports: StorePorts, writes: PageWrites, record: StoredView, other: StoredView, remember: boolean) {
   [record.view.pinOrder, other.view.pinOrder] = [other.view.pinOrder, record.view.pinOrder];
   const { id, revision } = record.view;
-  ports.db.exec('BEGIN IMMEDIATE');
-  try {
+  transaction(ports.db, () => {
     writes.write(record);
     writes.write(other);
     if (remember) {
       ports.db.prepare('INSERT OR REPLACE INTO editable_view_pin_moves VALUES (?, ?, ?, ?)')
         .run(id, revision + 1, other.view.id, other.view.revision + 1);
     } else ports.db.prepare('DELETE FROM editable_view_pin_moves WHERE id = ?').run(id);
-    ports.db.exec('COMMIT');
-  } catch (error) {
-    ports.db.exec('ROLLBACK');
-    throw error;
-  }
+  });
   ports.changed();
 }
 

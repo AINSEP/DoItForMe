@@ -4,10 +4,6 @@ import type { DatabaseSync } from 'node:sqlite';
 import { sqliteTransaction } from './sqlite-client.ts';
 
 export function createAppValues({ db }: { db: DatabaseSync }) {
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
-    CREATE TABLE IF NOT EXISTS navigation (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
-  `);
   const settings = db.prepare('SELECT value FROM app_settings WHERE key = ?');
   const navigation = db.prepare('SELECT value FROM navigation WHERE key = ?');
   const saveSetting = db.prepare('INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)');

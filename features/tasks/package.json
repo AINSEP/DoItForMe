@@ -38,6 +38,7 @@
     "dist"
   ],
   "dependencies": {
+    "@difm/storage": "workspace:*",
     "@difm/commands": "workspace:*",
     "@difm/contracts": "workspace:*",
     "zod": "4.6.7",

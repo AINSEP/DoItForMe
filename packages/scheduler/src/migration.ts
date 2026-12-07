@@ -1,3 +1,4 @@
+import { transaction } from '@difm/storage/transaction';
 import type { DatabaseSync } from 'node:sqlite';
 
 export function migrateScheduler({ db }: { db: DatabaseSync }) {
@@ -36,8 +37,7 @@ export function migrateScheduler({ db }: { db: DatabaseSync }) {
 }
 
 function migrateSlotClaims(db: DatabaseSync) {
-  db.exec('BEGIN IMMEDIATE');
-  try {
+  transaction(db, () => {
     if (!db.prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'scheduler_slot_claims'").get()) {
       db.exec(`
         CREATE TABLE scheduler_slot_claims (
@@ -49,9 +49,5 @@ function migrateSlotClaims(db: DatabaseSync) {
           SELECT DISTINCT schedule_id, slot_at FROM scheduler_runs WHERE slot_at IS NOT NULL;
       `);
     }
-    db.exec('COMMIT');
-  } catch (error) {
-    db.exec('ROLLBACK');
-    throw error;
-  }
+  });
 }

@@ -1,12 +1,7 @@
+import { transaction } from '@difm/storage/transaction';
 import type { DatabaseSync } from 'node:sqlite';
 import type { EmbeddedContent, EditorSnapshot } from '@difm/contracts';
 import type { ViewFailure } from '../../core/ports.ts';
-
-function transaction(db: DatabaseSync, work: () => void, report?: ViewFailure) {
-  db.exec('BEGIN IMMEDIATE');
-  try { work(); db.exec('COMMIT'); }
-  catch (error) { db.exec('ROLLBACK'); report?.({ operation: 'views.editor.persist', error }); throw error; }
-}
 
 type State = { content: EmbeddedContent; revision: number; pending: number; sourceRevision: number | null };
 type Row = { content: string; revision: number; pending: number; source_revision: number | null };
@@ -56,7 +51,8 @@ export function bindEditorStore(db: DatabaseSync, changed: () => void, report?: 
     return { ...state.content, title, revision: state.revision, pending: state.pending, canUndo: Boolean(entry), latestEdit: entry?.label };
   };
   const commit = (input: Commit) => {
-    transaction(db, () => write(input), report);
+    try { transaction(db, () => write(input)); }
+    catch (error) { report?.({ operation: 'views.editor.persist', error }); throw error; }
     changed();
     return get(input.key)!;
   };

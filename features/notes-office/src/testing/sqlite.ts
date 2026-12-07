@@ -1,3 +1,4 @@
+import { transaction } from '@difm/storage/transaction';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { createSqliteNotesStorage } from '../adapters/sqlite.js';
 import { notesSchemaV1 } from '../adapters/notes-migration.js';
@@ -15,16 +16,7 @@ export function createSqliteNoteFixture() {
         iterate: (...values) => statement.iterate(...values as SQLInputValue[]),
       };
     } },
-    transaction: ({ work }) => {
-      db.exec('BEGIN IMMEDIATE');
-      try {
-        work();
-        db.exec('COMMIT');
-      } catch (error) {
-        db.exec('ROLLBACK');
-        throw error;
-      }
-    },
+    transaction: ({ work }) => transaction(db, work),
   });
   return { storage, close: () => db.close() };
 }

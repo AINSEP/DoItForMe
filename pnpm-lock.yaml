@@ -323,6 +323,9 @@ importers:
       '@difm/views-design':
         specifier: workspace:*
         version: link:../../features/views-design
+      '@difm/storage':
+        specifier: workspace:*
+        version: link:../../packages/storage
     devDependencies:
       '@jini-ai/admin':
         specifier: 0.7.6
@@ -453,6 +456,9 @@ importers:
       zod:
         specifier: 4.6.7
         version: 4.6.7
+      '@difm/storage':
+        specifier: workspace:*
+        version: link:../../packages/storage
     devDependencies:
       '@types/node':
         specifier: ^24.13.3
@@ -642,6 +648,9 @@ importers:
       zod:
         specifier: 4.6.7
         version: 4.6.7
+      '@difm/storage':
+        specifier: workspace:*
+        version: link:../../packages/storage
     devDependencies:
       '@types/node':
         specifier: ^24.13.3
@@ -682,6 +691,9 @@ importers:
       zod:
         specifier: 4.6.7
         version: 4.6.7
+      '@difm/storage':
+        specifier: workspace:*
+        version: link:../../packages/storage
     devDependencies:
       '@types/node':
         specifier: 24.13.3
@@ -778,6 +790,9 @@ importers:
       zod:
         specifier: 4.6.7
         version: 4.6.7
+      '@difm/storage':
+        specifier: workspace:*
+        version: link:../../packages/storage
     devDependencies:
       '@types/node':
         specifier: ^24.13.3
@@ -870,6 +885,9 @@ importers:
       zod:
         specifier: 4.6.7
         version: 4.6.7
+      '@difm/storage':
+        specifier: workspace:*
+        version: link:../../packages/storage
     devDependencies:
       '@types/node':
         specifier: ^24.13.3
@@ -946,6 +964,9 @@ importers:
       zod:
         specifier: 4.6.7
         version: 4.6.7
+      '@difm/storage':
+        specifier: workspace:*
+        version: link:../../packages/storage
     devDependencies:
       '@types/html-to-docx':
         specifier: ^1.8.1
@@ -1125,6 +1146,9 @@ importers:
       '@jini-ai/infra':
         specifier: 0.7.6
         version: 0.7.6
+      '@difm/storage':
+        specifier: workspace:*
+        version: link:../storage
     devDependencies:
       '@types/node':
         specifier: 24.13.3
@@ -1190,6 +1214,9 @@ importers:
       croner:
         specifier: 11.0.1
         version: 11.0.1
+      '@difm/storage':
+        specifier: workspace:*
+        version: link:../storage
     devDependencies:
       '@types/node':
         specifier: 24.13.3
@@ -1291,6 +1318,8 @@ importers:
       typescript:
         specifier: 5.9.3
         version: 5.9.3
+
+  packages/storage: {}
 
   plugins/agent/email:
     dependencies:

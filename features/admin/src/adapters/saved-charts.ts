@@ -1,3 +1,4 @@
+import { transaction } from '@difm/storage/transaction';
 import type { DatabaseSync } from 'node:sqlite';
 import { chartData, chartSpec, type ChartChange, type ChartSpec, type SavedChart } from '@difm/contracts';
 
@@ -9,13 +10,6 @@ export type ChartViews = {
 type Ports = { db: DatabaseSync; changed: () => void; newId: () => string; views: ChartViews };
 
 function prepareRecords({ db, newId }: Pick<Ports, 'db' | 'newId'>) {
-  db.exec(`CREATE TABLE IF NOT EXISTS saved_visualizations (
-    id TEXT PRIMARY KEY, spec TEXT NOT NULL, created_at INTEGER NOT NULL DEFAULT (unixepoch()),
-    trashed_at INTEGER, view_id TEXT
-  ) STRICT`);
-  const columns = new Set(db.prepare('PRAGMA table_info(saved_visualizations)').all().map(({ name }) => name));
-  if (!columns.has('trashed_at')) db.exec('ALTER TABLE saved_visualizations ADD COLUMN trashed_at INTEGER');
-  if (!columns.has('view_id')) db.exec('ALTER TABLE saved_visualizations ADD COLUMN view_id TEXT');
   const read = db.prepare('SELECT * FROM saved_visualizations WHERE id = ?');
   const list = db.prepare('SELECT * FROM saved_visualizations WHERE trashed_at IS NULL ORDER BY rowid DESC');
   const find = db.prepare('SELECT id FROM saved_visualizations WHERE spec = ? AND trashed_at IS NULL ORDER BY rowid DESC LIMIT 1');
@@ -42,16 +36,11 @@ function pinChart({ db, views }: Pick<Ports, 'db' | 'views'>, record: Record, ch
     views.pinExisting(record.view_id);
     return { id: record.view_id };
   }
-  db.exec('BEGIN');
-  try {
+  return transaction(db, () => {
     const view = views.createPinned(title, chart);
     db.prepare('UPDATE saved_visualizations SET view_id = ? WHERE id = ?').run(view.id, record.id);
-    db.exec('COMMIT');
     return { id: view.id };
-  } catch (error) {
-    db.exec('ROLLBACK');
-    throw error;
-  }
+  }, 'deferred');
 }
 
 function changeChart(ports: Ports, records: ReturnType<typeof prepareRecords>, input: ChartChange) {

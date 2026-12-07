@@ -1,9 +1,10 @@
+import { transaction } from '@difm/storage/transaction';
 import type { SqliteClient } from '@jini-ai/core/contracts/storage';
 import { librarySearchKey } from '../core/library.js';
 import type { LibraryItem, LibraryLink, LibraryQuery, LibraryRepository } from '../core/ports.js';
 import { libraryMigration, mediaHistoryMigration } from './migration.js';
 
-type Connection = Pick<SqliteClient, 'exec' | 'prepare'>;
+type Connection = Pick<SqliteClient, 'exec' | 'prepare' | 'inTransaction'>;
 type Row = Omit<LibraryItem, 'tags' | 'shared'> & { tags: string; shared: number };
 const columns = 'id, kind, mime, size, sha256, name, tags, source, created, shared';
 const belongs = 'SELECT 1 FROM library_links WHERE item_id = library_items.id';
@@ -79,22 +80,15 @@ export function createSqliteLibraryRepository({ db, live = '1' }: { db: Connecti
     tags: ({ id, tags: labels }) => { tags.run(JSON.stringify(labels), id); },
     share: ({ id, shared }) => { share.run(Number(shared), id); },
     rename: ({ id, name }) => { rename.run(name, librarySearchKey({ value: name }), id); },
-    insert: ({ entries, onInsert }) => {
-      db.exec('SAVEPOINT library_insert');
-      try {
-        for (const { item, link } of entries) {
-          const { id, kind, mime, size, sha256, name, tags, source, created, shared } = item;
-          insert.run(id, kind, mime, size, sha256, name, JSON.stringify(tags), source, created, Number(shared),
-            librarySearchKey({ value: name }));
-          if (link) links.link({ id, link });
-        }
-        onInsert?.(entries.map(({ item }) => item));
-        db.exec('RELEASE library_insert');
-      } catch (error) {
-        db.exec('ROLLBACK TO library_insert; RELEASE library_insert');
-        throw error;
+    insert: ({ entries, onInsert }) => transaction(db, () => {
+      for (const { item, link } of entries) {
+        const { id, kind, mime, size, sha256, name, tags, source, created, shared } = item;
+        insert.run(id, kind, mime, size, sha256, name, JSON.stringify(tags), source, created, Number(shared),
+          librarySearchKey({ value: name }));
+        if (link) links.link({ id, link });
       }
-    },
+      onInsert?.(entries.map(({ item }) => item));
+    }, 'savepoint'),
     delete: ({ id }) => { remove.run(id); },
   };
 }

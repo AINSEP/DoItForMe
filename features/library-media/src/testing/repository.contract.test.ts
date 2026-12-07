@@ -8,6 +8,7 @@ runLibraryRepositoryContractTests(() => ({ repository: createMemoryLibraryReposi
 runLibraryRepositoryContractTests(() => {
   const database = new DatabaseSync(':memory:');
   const repository = createSqliteLibraryRepository({ db: {
+    get inTransaction() { return database.isTransaction; },
     exec: (sql) => database.exec(sql),
     prepare: (sql) => {
       const statement = database.prepare(sql);

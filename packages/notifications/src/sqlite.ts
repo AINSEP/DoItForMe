@@ -1,3 +1,4 @@
+import { transaction } from '@difm/storage/transaction';
 import type { DatabaseSync } from 'node:sqlite';
 import { bindOutbox } from './sqlite-outbox.js';
 import type { NotificationEntry, NotificationEvent, NotificationPreferences, NotificationStore } from './types.js';
@@ -9,20 +10,13 @@ type Ports = { db: DatabaseSync; newId: () => string };
 function bindRecord<E extends NotificationEvent>({ db, newId }: Ports): NotificationStore<E>['record'] {
   const insert = db.prepare('INSERT INTO notifications_events (id, event, at) VALUES (?, ?, ?) ON CONFLICT(id) DO NOTHING');
   const delivery = db.prepare("INSERT INTO notifications_outbox (id, event_id, channel, status, next_at) VALUES (?, ?, ?, 'pending', ?)");
-  return ({ event, channels, now }) => {
-    db.exec('SAVEPOINT notifications_record');
-    try {
-      const inserted = Boolean(insert.run(event.id, JSON.stringify(event), event.at).changes);
-      if (inserted) {
-        for (const channel of channels) delivery.run(newId(), event.id, channel, now);
-      }
-      db.exec('RELEASE notifications_record');
-      return inserted;
-    } catch (error) {
-      db.exec('ROLLBACK TO notifications_record; RELEASE notifications_record');
-      throw error;
+  return ({ event, channels, now }) => transaction(db, () => {
+    const inserted = Boolean(insert.run(event.id, JSON.stringify(event), event.at).changes);
+    if (inserted) {
+      for (const channel of channels) delivery.run(newId(), event.id, channel, now);
     }
-  };
+    return inserted;
+  }, 'savepoint');
 }
 
 function bindUrgent<E extends NotificationEvent>(db: DatabaseSync): NotificationStore<E>['urgent'] {

@@ -1,3 +1,4 @@
+import { transaction } from '@difm/storage/transaction';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { collectionSchema, type CollectionQuery, type CollectionSchema,
@@ -87,17 +88,7 @@ export function createRecords(db: DatabaseSync, changed: () => void): RecordsPor
       insert.run(id, JSON.stringify(collectionSchema.parse(proposal)));
       return id;
     },
-    transaction: <T>(apply: () => T): T => {
-      db.exec('BEGIN IMMEDIATE');
-      try {
-        const result = apply();
-        db.exec('COMMIT');
-        return result;
-      } catch (error) {
-        db.exec('ROLLBACK');
-        throw error;
-      }
-    },
+    transaction: (apply) => transaction(db, apply),
     query: bindQueries(db, get),
     write: bindWrites(db, get, changed),
   };

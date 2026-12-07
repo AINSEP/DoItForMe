@@ -1,3 +1,4 @@
+import { transaction } from '@difm/storage/transaction';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import {
@@ -125,15 +126,10 @@ function boardWrites(db: DatabaseSync, sql: Statements, reads: ReturnType<typeof
   const create = ({ title, style, screens = [], marks = [] }: NewBoard) => {
     const id = randomUUID();
     const now = Date.now();
-    db.exec('SAVEPOINT design_create');
-    try {
+    transaction(db, () => {
       sql.insertBoard.run(id, title, JSON.stringify(styleGuide.parse(style ?? defaultStyleGuide)), '[]', JSON.stringify(marks), now, now);
       for (const screen of screens) insertScreen(sql, { ...screen, boardId: id });
-      db.exec('RELEASE design_create');
-    } catch (error) {
-      db.exec('ROLLBACK TO design_create; RELEASE design_create');
-      throw error;
-    }
+    }, 'savepoint');
     changed();
     return { id, title };
   };

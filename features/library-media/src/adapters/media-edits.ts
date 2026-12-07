@@ -1,3 +1,4 @@
+import { transaction } from '@difm/storage/transaction';
 import { optionalMediaFailure } from './optional-media.js';
 import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
@@ -39,11 +40,7 @@ function mediaLog(db: DatabaseSync) {
   const latest = db.prepare('SELECT seq, previous, resulting_revision FROM library_media_history WHERE item_id=? ORDER BY seq DESC LIMIT 1');
   const put = db.prepare('UPDATE library_items SET name=?,name_key=?,tags=?,sha256=?,mime=?,size=? WHERE id=?');
   const write = (id: string, next: Fields) => put.run(next.name, librarySearchKey({ value: next.name }), JSON.stringify(next.tags), next.sha256, next.mime, next.size, id);
-  const transact = (work: () => void) => {
-    db.exec('SAVEPOINT media_edit');
-    try { work(); db.exec('RELEASE media_edit'); }
-    catch (error) { db.exec('ROLLBACK TO media_edit; RELEASE media_edit'); throw error; }
-  };
+  const transact = (work: () => void) => transaction(db, work, 'savepoint');
   return {
     latest: (id: string) => latest.get(id) as { seq: number; previous: string; resulting_revision: string } | undefined,
     commit: (item: LibraryItem, next: Fields) => transact(() => {
