@@ -9108,20 +9108,6 @@
     },
     {
       "rule": "lint/complexity",
-      "file": "packages/commands/src/index.ts",
-      "key": "CommandRegistry/invoke:complex",
-      "related": [],
-      "value": 19
-    },
-    {
-      "rule": "lint/complexity",
-      "file": "packages/commands/src/index.ts",
-      "key": "CommandRegistry/undo:complex",
-      "related": [],
-      "value": 12
-    },
-    {
-      "rule": "lint/complexity",
       "file": "packages/editor/src/images.tsx",
       "key": "ImageView:complex",
       "related": [],
@@ -11233,27 +11219,6 @@
       "key": "drawScene:refactorFunction",
       "related": [],
       "value": 17
-    },
-    {
-      "rule": "lint/sonarjs/cognitive-complexity",
-      "file": "apps/desktop/src/web-host/index.ts",
-      "key": "runBrowserHost:refactorFunction",
-      "related": [],
-      "value": 12
-    },
-    {
-      "rule": "lint/sonarjs/cognitive-complexity",
-      "file": "packages/commands/src/index.ts",
-      "key": "CommandRegistry/invoke:refactorFunction",
-      "related": [],
-      "value": 13
-    },
-    {
-      "rule": "lint/sonarjs/cognitive-complexity",
-      "file": "packages/commands/src/index.ts",
-      "key": "CommandRegistry/undo:refactorFunction",
-      "related": [],
-      "value": 16
     },
     {
       "rule": "lint/sonarjs/cognitive-complexity",

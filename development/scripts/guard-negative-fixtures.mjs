@@ -1,3 +1,4 @@
+import { scanErrorSource } from './lib/guard-errors.mjs';
 // An explicit Cloud guard smoke command. No desktop, network calls or test runner.
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -107,6 +108,26 @@ function rationale() {
   assert.deepEqual(scanWhy(repo, base), []);
 }
 
+function errorCopy() {
+  const file = 'packages/kernel/src/retry.ts';
+  const scan = (text) => scanErrorSource(file, text).map(({ rule }) => rule).sort();
+  const good = 'try { work(); } catch (error) { return reporter.describe({ error }); }';
+  assert.deepEqual(scan(good), []);
+  assert.deepEqual(scan('try { work(); } catch { return null; }'), ['errors/catch-uses-error']);
+  assert.deepEqual(scan('work().catch((error) => reporter.describe({ error }));'), []);
+  assert.deepEqual(scan('work().catch((error) => ({ error: "Something went wrong" }));'), [
+    'errors/catch-reporter-copy', 'errors/catch-uses-error', 'errors/specific-copy',
+  ]);
+  assert.deepEqual(scan('try { work(); } catch (error) { throw new Error("Retry the export."); }'), [
+    'errors/catch-reporter-copy', 'errors/catch-uses-error',
+  ]);
+  assert.deepEqual(scan('try { work(); } catch (error) { setError(error.message); }'), ['errors/catch-reporter-copy']);
+  const old = scanErrorSource(file, 'try { work(); } catch { return null; }');
+  const fixed = scanErrorSource(file, good);
+  assert.equal(compareDebt({ actual: fixed, proposed: old, trusted: old }).stale.length, 1);
+  assert.equal(compareDebt({ actual: old, proposed: old, trusted: fixed }).raised.length, 1);
+}
+
 try {
   await boundaries();
   const typeCycle = cycleFindings([{ from: 'a.ts', to: 'b.ts', kind: 'module' }, { from: 'b.ts', to: 'a.ts', kind: 'type' }]);
@@ -115,7 +136,8 @@ try {
   await ratchet();
   await lintScopes();
   rationale();
-  console.log('Guard fixture diagnostics confirmed. Edge, bind, exact rename, moved and increased debt, CSS, feature TSX, and rationale.');
+  errorCopy();
+  console.log('Guard fixture diagnostics confirmed. Edge, bind, exact rename, moved and increased debt, CSS, feature TSX, rationale, and error handling.');
 } finally {
   rmSync(root, { recursive: true, force: true });
 }

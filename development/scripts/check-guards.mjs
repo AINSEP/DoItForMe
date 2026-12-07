@@ -1,3 +1,4 @@
+import { checkErrorRatchet } from './lib/guard-error-ratchet.mjs';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { scanI18n } from '../../apps/desktop/scripts/i18n-check.mjs';
@@ -129,6 +130,10 @@ async function main(args) {
   show('Findings missing from the working allowance', result.missing);
   show('Stale or unreduced allowance', result.stale);
   if (hard.length || Object.values(result).some((rows) => rows.length)) return false;
+  if (mode === '--i18n') return true;
+  const errors = checkErrorRatchet({ root, files, base, prepare: preparing });
+  show('Error lint ratchet', errors);
+  if (errors.length) return false;
   if (preparing) writeSnapshot(proposed);
   return true;
 }
