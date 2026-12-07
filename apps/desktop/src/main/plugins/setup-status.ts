@@ -3,7 +3,7 @@ import type { ApiKeyRow } from '../../contracts/api-keys.ts';
 import type { McpSourceView } from '../../contracts/external-mcp.ts';
 import type { InstalledPackage, PluginSetupItems } from '../../contracts/plugins.ts';
 import type { ExternalMcp } from '../external-mcp.ts';
-import type { PluginSecretRefs } from '../secret-refs.ts';
+import type { PluginSecretRefs } from '../composition/bridges/vault-ports.ts';
 import type { PluginControlStore } from './control-store.ts';
 
 type Ports = {

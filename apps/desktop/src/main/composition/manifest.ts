@@ -10,6 +10,7 @@ import * as messagingNotify from './slices/messaging-notify.ts';
 import * as notesOffice from './slices/notes-office.ts';
 import * as schedules from './slices/schedules.ts';
 import * as secretsVault from './slices/secrets-vault.ts';
+import { bindSecretsVault } from './slices/secrets-vault.ts';
 import * as tasks from './slices/tasks.ts';
 import * as viewsDesign from './slices/views-design.ts';
 
@@ -29,4 +30,5 @@ export const slices = {
   secretsVault,
   tasks,
   viewsDesign,
+  bindSecretsVault,
 } as const;

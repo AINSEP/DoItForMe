@@ -17,6 +17,7 @@ files:
   - "!dist/web/**"
   - "!dist/browser-companion/**"
   - "!**/node_modules/@difm/library-media/{src,src/**,tsconfig*.json,*.tsbuildinfo}"
+  - "!**/node_modules/@difm/secrets-vault/{src,src/**,tsconfig*.json,*.tsbuildinfo}"
 extraResources:
   - from: dist/agent-plugins
     to: agent-plugins

@@ -1,3 +1,4 @@
+import { vaultStatusUse } from '../bridges/vault-ports.ts';
 import { bindMessageTools } from '../../messaging-tools.ts';
 import type { DesktopRunScope } from '../../desktop-agent-turn-policy.ts';
 import { type DesktopRegistry } from '../../commands/service.ts';
@@ -62,7 +63,7 @@ export function wireChannelRuns({ ports, integrations, values, conversations, ..
   const { selection, chat, assertSender, registry } = phonePorts;
   const incoming = bindIncomingChat({ conversations, selection, chat });
   const { phone, phoneArtifacts } = wirePhoneRuns({ ports, ...phonePorts });
-  const audio = wireAudio({ registry, db, values, ipcMain, assertSender, packages, call: mcp.callPlugin, refs: pluginRefs, secrets,
+  const audio = wireAudio({ registry, db, values, ipcMain, assertSender, packages, call: mcp.callPlugin, refs: pluginRefs, secrets: vaultStatusUse(secrets),
     changed: () => { publishChange({ channel: audioChannels.changed }); publishChange({ channel: PLUGIN_CHANNELS.changed }); } });
   const messaging = startDesktopMessaging({ registry, db, userData, tasks, ipcMain, assertSender, packages, call: mcp.callPlugin, audio,
     receive: incoming.receive, phone, usePhoneTasks: () => selection.read()?.agentId !== fastApiId,

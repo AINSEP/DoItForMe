@@ -4,14 +4,14 @@ import { backup, DatabaseSync } from 'node:sqlite';
 import { createAgentPluginLayout } from '@jini-ai/agent-plugins/lifecycle';
 import { parseRootKeyHex } from '@jini-ai/platform/secrets';
 import { pluginId } from '../../contracts/plugins.ts';
-import { masterKeyEnv } from '../secrets.ts';
+import { masterKeyEnv, mcpVaultKeyEnv } from '../composition/bridges/vault-admin.ts';
 import { databaseNames, keyNames, pluginFiles, pluginRoots, sha256, type BackupFile } from './archive.ts';
 
 type KeyName = typeof keyNames[number];
 type Entry = { name: string; size: number; sha256: string };
 const databaseTables = { 'app.db': ['app_settings', 'library_items', 'plugin_installs'], 'chats.db': ['ai_chats', 'ai_chat_messages'] };
 const secretTables = ['plugin_control_approvals', 'plugin_control_grants', 'plugin_control_connections', 'mcp_secret_refs', 'plugin_secret_refs', 'secrets_vault', 'mcp_oauth_vault'];
-const overrideNames = { 'secrets-master.hex': masterKeyEnv, 'vault.key': 'DIFM_VAULT_KEY', 'app-vault-key.hex': undefined };
+const overrideNames = { 'secrets-master.hex': masterKeyEnv, 'vault.key': mcpVaultKeyEnv, 'app-vault-key.hex': undefined };
 
 function tableExists(db: DatabaseSync, table: string) {
   return Boolean(db.prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = ?").get(table));

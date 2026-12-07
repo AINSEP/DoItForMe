@@ -49,7 +49,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const communication = slices.messagingNotify.wireChannelRuns({ ports, integrations, values, conversations, db: chats.db,
     library, history: historyReady, selection, chat: () => ready, assertSender, registry, navigate });
   const { incoming, phone, audio, messaging } = communication;
-  const { apiKeys, credentialRequests, pluginSetup } = bindWorkspaceCredentials({ ...integrations, registry, messaging,
+  const { apiKeys, credentialRequests, pluginSetup } = bindWorkspaceCredentials({ ...integrations, registry, messaging, report: diagnostics.record,
     health: [{ id: 'computer-use', check: (plugin) => plugin.contributions?.computerUse ? computer.setupIssue() : undefined }] });
   const notifications = bindNotifications({ ...ports, db, messaging, assertSender, registry, t: integrations.t });
   const schedules = slices.schedules.startSchedules({ db, chats, historyReady, tasks, skills, createDocument: views.editors.createDocument, protectedChat: runs.protectedChat,

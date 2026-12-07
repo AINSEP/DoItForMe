@@ -5,7 +5,9 @@
     "declaration": true,
     "declarationMap": true,
     "lib": [
-      "ES2023"
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
     ],
     "types": [],
     "module": "NodeNext",

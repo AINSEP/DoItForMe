@@ -4,10 +4,10 @@ import { createOAuthUrlGuard, startLoopbackAuthorizationReceiver, type OAuthClie
 import { createSystemClock } from '@jini-ai/platform/system';
 import { z } from 'zod';
 import type { McpSource } from '../external-mcp-store.ts';
-import type { DesktopSecrets } from '../secrets.ts';
+import type { VaultStatusUse } from '../composition/bridges/vault-ports.ts';
 
 type Ports = {
-  vault: McpOAuthVault; secrets: Pick<DesktopSecrets, 'list' | 'resolve'>;
+  vault: McpOAuthVault; secrets: VaultStatusUse;
   fetch: typeof globalThis.fetch; openBrowser: (input: { url: string }) => Promise<void>;
   resolveClientField?: (input: { pluginId: string; target: string }) => Promise<string | undefined>;
 };

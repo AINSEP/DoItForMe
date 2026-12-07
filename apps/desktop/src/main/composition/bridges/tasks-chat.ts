@@ -1,6 +1,6 @@
 import { agentSelectionChanged } from '../../../features/tasks-run/contracts/index.ts';
 import { type DesktopRegistry } from '../../commands/service.ts';
-import { type FastApiKeys } from '../../fast-api-keys.ts';
+import { type ChatVaultKeys as FastApiKeys } from './vault-chat.ts';
 import type { IpcMainInvokeEvent } from 'electron';
 import { wireDesktopNotes } from '../../notes-wiring.ts';
 import { type TaskService } from '../../tasks/service.ts';

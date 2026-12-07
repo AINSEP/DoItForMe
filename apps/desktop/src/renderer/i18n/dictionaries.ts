@@ -21,7 +21,7 @@ import { publishedChatEs } from '../components/published-chat-i18n.ts';
 import { pluginsEs } from '../pages/plugins-i18n.ts';
 import { integrationsEs } from '../pages/integrations-i18n.ts';
 import { viewsEs } from '../views/views-i18n.ts';
-import { secretsEs } from '../pages/secrets-i18n.ts';
+import { secretsEs } from '@difm/secrets-vault';
 import { agentPluginsEs } from '../pages/agent-plugins/agent-plugins-i18n.ts';
 import { memoryEs } from '../pages/memory/memory-i18n.ts';
 import { messagingEs } from '../pages/messaging/messaging-i18n.ts';

@@ -4,7 +4,7 @@ import ts from 'typescript';
 const app = 'apps/desktop/src';
 const multiplexers = {
   'action-modes:request': ['contracts/action-modes.ts', 'actionModeRequest', 'action'],
-  'api-keys:request': ['contracts/api-keys.ts', 'apiKeyRequest', 'action'],
+  'api-keys:request': ['packages/contracts/src/api-keys.ts', 'apiKeyRequest', 'action'],
   'app:change-chart': ['contracts/app-data.ts', 'chartChanges', 'action'],
   'app:change-sidebar': ['packages/contracts/src/sidebar.ts', 'sidebarRequest', 'action'],
   'app:change-sidebar/move': ['packages/contracts/src/sidebar.ts', 'sidebarMove', 'kind'],
@@ -16,7 +16,7 @@ const multiplexers = {
   'design:request': ['contracts/design.ts', 'designRequest', 'type'],
   'files:request': ['packages/contracts/src/files.ts', 'filesRequest', 'type'],
   'library:request': ['features/library-media/src/tools/renderer.ts', 'requestInput', 'type'],
-  'logins:request': ['contracts/logins.ts', 'loginManage', 'action'],
+  'logins:request': ['packages/contracts/src/logins.ts', 'loginManage', 'action'],
   'mcp:add': ['contracts/external-mcp.ts', 'mcpSourceInput', 'transport'],
   'memory:mutate': ['main/memory/schemas.ts', 'memoryMutationInput', 'action'],
   'messaging:request': ['contracts/messaging.ts', 'messagingRequest', 'action'],

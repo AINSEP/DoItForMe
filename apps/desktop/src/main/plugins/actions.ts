@@ -5,8 +5,8 @@ import type { PluginContributions } from '../../contracts/plugin-contributions.t
 import type { CommandCaller, DesktopRegistry } from '../commands/service.ts';
 import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
 import type { DesktopLibrary } from '../composition/bridges/library-resources.ts';
-import type { PluginSecretRefs } from '../secret-refs.ts';
-import type { DesktopSecrets } from '../secrets.ts';
+import type { PluginSecretRefs } from '../composition/bridges/vault-ports.ts';
+import type { VaultCredentialUse } from '@difm/contracts';
 import { generateMedia, sourceImage } from './action-media.ts';
 import type { LocalPluginMcp } from './local-mcp.ts';
 import type { ActionRouter } from '../action-modes/router.ts';
@@ -21,7 +21,7 @@ const estimate = z.strictObject({
 
 type Ports = {
   registry: DesktopRegistry; router?: ActionRouter; packages: PluginPackages; call: LocalPluginMcp; library: DesktopLibrary;
-  credentials: { pluginRefs: PluginSecretRefs; secrets: Pick<DesktopSecrets, 'resolve'> };
+  credentials: { pluginRefs: PluginSecretRefs; secrets: VaultCredentialUse };
   scopeOf: (input: { runId: string }) => DesktopRunScope | null;
 };
 

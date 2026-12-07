@@ -36,8 +36,8 @@ import { type ChatAgUiApprovals, type ChatApproval } from './chat-ag-ui-approval
 import { chatAgentPluginTurn } from './chat-agent-plugins.ts';
 import type { AutoPluginTurn } from './plugins/auto-plugin-runs.ts';
 import { redactChatCredentials } from '../contracts/chat-credentials.ts';
-import type { CredentialRequests } from './plugins/credential-tool.ts';
-import { credentialPrincipalId } from './secret-cards.ts';
+import type { CredentialRequests } from './composition/bridges/vault-chat.ts';
+import { credentialPrincipalId } from './composition/bridges/vault-chat.ts';
 
 type ChatStart = AgentSelection & { requestId: string; conversationId: string; messageId: string; prompt: string;
   secretRedaction?: ChatMessage['secretRedaction']; attachmentRefs?: string[]; assistantContext?: z.infer<typeof assistantContext>;

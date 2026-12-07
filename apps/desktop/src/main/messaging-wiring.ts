@@ -16,7 +16,7 @@ import { bindMessagingApprovals } from './messaging-approvals.ts';
 import { bindPluginChannel } from './messaging-channel-mcp.ts';
 import { createMessagingEvents } from './messaging-events.ts';
 import { bindMessagingNotifications } from './messaging-notifications.ts';
-import { bindMessagingVault } from './messaging-vault-adapter.ts';
+import { bindMessagingVault } from './composition/bridges/vault-messaging.ts';
 import { bindWebhookListener } from './messaging-webhook.ts';
 import type { LocalPluginMcp } from './plugins/local-mcp.ts';
 import type { PluginPackages } from './plugins/packages.ts';

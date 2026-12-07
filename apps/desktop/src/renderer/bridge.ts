@@ -31,3 +31,29 @@ export function libraryViewActions(library: LibraryBridge) {
     upload: (files: File[]) => dropLibraryFiles(library, files),
   };
 }
+
+export function vaultSecretActions(bridge: NonNullable<DifmBridge['secrets']>) {
+  return { list: bridge.list, runCreate: bridge.create, runRotate: bridge.rotate, runDelete: bridge.delete };
+}
+
+export function vaultKeyActions(bridge: DifmBridge | undefined) {
+  const apiKeys = bridge?.apiKeys;
+  return { apiKeys, openLink: bridge?.chat.openPublicLink, runOpen: apiKeys?.open };
+}
+
+export function vaultLoginActions(bridge: NonNullable<DifmBridge['logins']>) {
+  return {
+    run: bridge.request,
+    onChanged: bridge.subscribe,
+    copyText: (value: string) => navigator.clipboard.writeText(value),
+    saveCsv: async () => {
+      const { csv } = await bridge.request({ action: 'export' });
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'doitforme-passwords.csv';
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    },
+  };
+}

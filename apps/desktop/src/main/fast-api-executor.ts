@@ -5,7 +5,7 @@ import { redactSecrets, rememberSecret } from '../contracts/redaction.ts';
 import type { createAgentExecutor } from '@jini-ai/daemon';
 import type { RunAgentPayload } from '@jini-ai/protocol';
 import { z } from 'zod';
-import type { FastApiKeys } from './fast-api-keys.ts';
+import type { ChatVaultKeys as FastApiKeys } from './composition/bridges/vault-chat.ts';
 
 type Factory = typeof createAgentExecutor;
 type Run = ReturnType<Factory>['run'];

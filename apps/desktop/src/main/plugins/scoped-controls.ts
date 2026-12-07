@@ -2,13 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { controlInventory, controlReview, type PluginControlRequest } from '../../contracts/plugin-control.ts';
 import type { bindDesktopConfirmation } from '../external-mcp-confirmation.ts';
-import type { DesktopSecrets } from '../secrets.ts';
+import type { VaultScopedWrites } from '../composition/bridges/vault-ports.ts';
 import type { PluginControlStore } from './control-store.ts';
 import type { LocalPluginMcp } from './local-mcp.ts';
 import type { PluginPackages } from './packages.ts';
 import type { PluginRecord } from './registry.ts';
 
-type Ports = { store: PluginControlStore; packages: PluginPackages; secrets: DesktopSecrets; call: LocalPluginMcp };
+type Ports = { store: PluginControlStore; packages: PluginPackages; secrets: VaultScopedWrites; call: LocalPluginMcp };
 type Connection = NonNullable<ReturnType<PluginControlStore['get']>>;
 type Settings<T extends PluginControlRequest['type']> = Extract<PluginControlRequest, { type: T }>;
 type Args = Record<string, unknown>;

@@ -3,11 +3,11 @@ import { redactData, redactSecrets, rememberSecret } from '../contracts/redactio
 import type { Logger } from '@jini-ai/core/primitives';
 import type { McpSessionPort } from '@jini-ai/mcp/federation';
 import type { McpCredentials } from './external-mcp-store.ts';
-import type { DesktopSecrets } from './secrets.ts';
+import type { VaultCredentialUse } from '@difm/contracts';
 
 export type ConnectionSecrets = {
   refs: McpCredentials;
-  secrets: Pick<DesktopSecrets, 'resolve'>;
+  secrets: VaultCredentialUse;
 };
 
 export async function readMcpToken({ credentials, id, env }: {

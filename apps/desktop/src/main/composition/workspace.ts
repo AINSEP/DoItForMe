@@ -1,12 +1,11 @@
+import { vaultReferenceUse } from './bridges/vault-ports.ts';
+import type { bindWorkspaceCredentials } from './bridges/vault-extensions.ts';
 import { slices } from './manifest.ts';
 import { viewDocumentSources } from './bridges/views-documents.ts';
 import { wireComputerUse } from '../computer-use/wiring.ts';
 import { rendererInvocation } from '../../features/command-gate/main/index.ts';
 import { registerCommandIpc, userCall, type DesktopCommands, type DesktopRegistry } from '../commands/service.ts';
 import type { IpcMainInvokeEvent } from 'electron';
-import { API_KEY_CHANNELS } from '../../contracts/api-keys.ts';
-import { bindApiKeys } from '../api-keys.ts';
-import { registerApiKeysIpc } from '../api-keys-ipc.ts';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { bindTaskQuery } from '../../features/page-check/main/index.ts';
@@ -21,8 +20,6 @@ import { registerSkillAccess } from '../skills/access.ts';
 import { createAppValues } from '../app-values.ts';
 import { registerExternalMcpIpc } from '../external-mcp-ipc.ts';
 import { loginsChanged } from '../../contracts/logins.ts';
-import { registerLoginCommands } from '../login-commands.ts';
-import { registerSecretsIpc } from '../secrets-ipc.ts';
 import { type PluginSetup } from '../plugins/setup-status.ts';
 import { assertChatSender } from './transport/sender.ts';
 import { createDesktopAgentRuntime } from '../desktop-agent-runtime.ts';
@@ -46,7 +43,7 @@ export async function prepareWorkspace({ ports, integrations, library, commands,
   const { userData, word, window, ipcMain, sender, publishChange } = ports;
   const { dialog } = integrations;
   registerSkillAccess({ registry, packages, userData, workDir: path.join(userData, 'chat-work') });
-  const pluginTools = { packages, call: mcp.callPlugin, credentials: { secrets, pluginRefs }, scoped, router: integrations.modes.router };
+  const pluginTools = { packages, call: mcp.callPlugin, credentials: { secrets: vaultReferenceUse(secrets), pluginRefs }, scoped, router: integrations.modes.router };
   const postWrite = slices.extensions.wirePostWrite({ db, registry, packages, call: mcp.callPlugin });
   const { readyRuntime, inventory } = slices.chat.wireAgentRuntime({ ...ports, values, fastApi });
   registerGeminiToolCommands({ registry, tools: async () => (await readyRuntime).geminiTools, evaluation: Boolean(ports.evalBrowser) });
@@ -65,8 +62,8 @@ export async function prepareWorkspace({ ports, integrations, library, commands,
   if (ports.evalBrowser && (packages.enabled({ id: 'ainsep' }) || browser.chromeIntegration('claude') ||
     browser.enabled() !== Boolean(ports.evalBrowser.origin))) throw new Error('Eval browser isolation did not start.');
   const computer = await wireComputerControl({ ports, integrations, registry, assertSender, readyRuntime });
-  const closeLogins = registerLoginCommands({
-    ipcMain, assertSender, registry, vault: secrets.logins, cards: integrations.cards, unshareableOrigin: ports.unshareableOrigin,
+  const closeLogins = slices.secretsVault.bindVaultLogins({
+    ipcMain, assertSender, registry, secrets, cards: integrations.cards, unshareableOrigin: ports.unshareableOrigin,
     changed: () => publishChange({ channel: loginsChanged }),
     target: async ({ usernameRef, passwordRef, submitRef, computer: target }, chatId, signal) => target
       ? computer.loginTarget?.(target, chatId, signal)
@@ -99,17 +96,12 @@ function registerWorkspaceIpc({ registry, commands, ipcMain, assertSender, mcp, 
     'db' | 'packages' | 'mcp' | 'secrets' | 'cards' | 'mcpRefs' | 'pluginRefs' | 'tasks' | 'fastApi' | 'controlStore' | 'scoped' | 'trash'> &
   Pick<ServicePorts, 'ipcMain' | 'publishChange'> & {
     registry: DesktopRegistry; commands: DesktopCommands; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
-    apiKeys: ReturnType<typeof bindApiKeys>; messaging: ReturnType<typeof startDesktopMessaging>; tracker: ReturnType<typeof bindTrackerImport>;
+    apiKeys: ReturnType<typeof bindWorkspaceCredentials>['apiKeys']; messaging: ReturnType<typeof startDesktopMessaging>; tracker: ReturnType<typeof bindTrackerImport>;
     memory: ReturnType<typeof wireDesktopMemory>; notes: ReturnType<typeof wireDesktopNotes>; keysChanged: () => void;
   }) {
-  registerApiKeysIpc({ registry, ipcMain, assertSender, request: Object.assign(async (input: Parameters<typeof apiKeys>[0], actor: Parameters<typeof apiKeys>[1]) => {
-    const result = await apiKeys(input, actor);
-    if (input.action !== 'list') keysChanged();
-    return result;
-  }, apiKeys),
-    open: () => publishChange({ channel: API_KEY_CHANNELS.open }) });
+  slices.bindSecretsVault({ registry, ipcMain, assertSender, apiKeys, publishChange, secrets, cards, mcpRefs,
+    pluginRefs, mcp, fastApi, keysChanged, controlStore, scoped });
   registerExternalMcpIpc({ registry, ipcMain, mcp, assertSender, trash });
-  registerSecretsIpc({ registry, ipcMain, assertSender, secrets, cards, mcpRefs, pluginRefs, mcp, fastApi, keysChanged, controlStore, scoped });
   registerTaskIpc({ registry, ipcMain, tasks, tracker, assertSender, trash, queryTasks: bindTaskQuery(tasks) });
   memory.registerIpc({ registry, ipcMain, assertSender });
   notes.registerIpc({ registry, ipcMain, assertSender, navigate: (page) => { commands.navigate({ page }); } });

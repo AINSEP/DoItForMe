@@ -15,7 +15,7 @@ import { pathToFileURL } from 'node:url';
 import { startServices } from './composition/index.ts';
 import { registerLibraryScheme } from './composition/transport/library-video.ts';
 import { isTrustedFrameUrl, resolveRendererTarget } from './renderer-target.ts';
-import { masterKeyEnv } from './secrets.ts';
+import { masterKeyEnv } from '@difm/contracts';
 import { claimProfile, ProfileInUse } from './profile-lease.ts';
 import { bindBackgroundResidency } from './background-residency.ts';
 import { nativeComputerControls } from './computer-use/native-controls.ts';

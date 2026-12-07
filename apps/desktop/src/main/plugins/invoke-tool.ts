@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { jsonResult } from '../commands/output.ts';
 import { command, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
 import { pluginTarget, resolvePluginId } from '../../features/first-call/contracts/index.ts';
-import type { PluginSecretRefs } from '../secret-refs.ts';
-import type { DesktopSecrets } from '../secrets.ts';
+import type { PluginSecretRefs } from '../composition/bridges/vault-ports.ts';
+import type { VaultCredentialUse } from '@difm/contracts';
 import type { bindViewPlacement } from '../views/tools.ts';
 import type { LocalPluginMcp } from './local-mcp.ts';
 import type { PluginPackages } from './packages.ts';
@@ -14,7 +14,7 @@ import type { ScopedControls } from './scoped-controls.ts';
 
 const input = pluginTarget.extend({ tool: z.string().max(64), arguments: z.record(z.string(), z.unknown()) });
 
-export type PluginToolCredentials = { pluginRefs: PluginSecretRefs; secrets: Pick<DesktopSecrets, 'resolve'> };
+export type PluginToolCredentials = { pluginRefs: PluginSecretRefs; secrets: VaultCredentialUse };
 type PluginCall = Omit<z.infer<typeof input>, 'id' | 'name'> & { id: string };
 function resolveCall(packages: PluginPackages, { id, name, ...request }: z.output<typeof input>): PluginCall {
   return { ...request, id: resolvePluginId({ id, name }, packages.listRecords()) };

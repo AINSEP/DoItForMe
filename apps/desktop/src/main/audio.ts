@@ -7,8 +7,8 @@ import { command, userCall, type DesktopRegistry } from './commands/service.ts';
 import type { AppValues } from './app-values.ts';
 import type { LocalPluginMcp } from './plugins/local-mcp.ts';
 import type { PluginPackages } from './plugins/packages.ts';
-import type { PluginSecretRefs } from './secret-refs.ts';
-import type { DesktopSecrets } from './secrets.ts';
+import type { PluginSecretRefs } from './composition/bridges/vault-ports.ts';
+import type { VaultStatusUse } from './composition/bridges/vault-ports.ts';
 import { sqliteTransaction } from './sqlite-client.ts';
 
 const key = 'audio-preferences';
@@ -18,7 +18,7 @@ const transcript = z.object({ text: z.string().trim().min(1).max(MAX_CHAT_PROMPT
 type Request = z.infer<typeof audioRequest>;
 type Save = Extract<Request, { action: 'save' }>;
 type Ports = { db: DatabaseSync; values: AppValues; packages: PluginPackages; call: LocalPluginMcp;
-  refs: PluginSecretRefs; secrets: DesktopSecrets; changed: () => void };
+  refs: PluginSecretRefs; secrets: VaultStatusUse; changed: () => void };
 
 function bindSettings({ db, values, packages, refs, secrets, changed }: Ports) {
   const preferences = (): AudioPreferences => audioPreferences.safeParse(values.read({ key })).data ?? defaults;
@@ -62,7 +62,7 @@ function validatePreferences({ next, previous, available }: {
 }
 
 async function providerCredential({ id, label, refs, secrets }: {
-  id: string; label?: string; refs: PluginSecretRefs; secrets: DesktopSecrets;
+  id: string; label?: string; refs: PluginSecretRefs; secrets: VaultStatusUse;
 }) {
   if (!label) return;
   const reference = { pluginId: id, target };

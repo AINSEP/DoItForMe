@@ -9,6 +9,9 @@
     },
     {
       "path": "./features/library-media/tsconfig.build.json"
+    },
+    {
+      "path": "./features/secrets-vault/tsconfig.build.json"
     }
   ]
 }

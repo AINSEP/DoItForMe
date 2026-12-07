@@ -16,7 +16,6 @@ import { BrowserConfirmations } from './web/BrowserConfirmations.tsx';
 import { createNavModel } from './nav/nav-model.ts';
 import { DIFM_PANELS, HOME_PANEL_ID } from './nav/panels.ts';
 import remixIcons from '@jini-ai/ui/remixicon.css?inline';
-import './pages/secrets.css';
 import './styles.css';
 import './diagnostics/recovery.css';
 import { ShellErrorBoundary } from './diagnostics/boundaries.tsx';

@@ -5,10 +5,13 @@ import { apiKeyFormatWarning, useT } from '@jini-ai/ui';
 import { VaultSecretInput } from '../VaultSecretInput.tsx';
 import { WorkspaceConfirmation } from '../../shared/WorkspaceDialog.tsx';
 import type { ApiKeyRow, ApiKeysBridge } from '../../../contracts/api-keys.ts';
-import { apiKeyProviders } from '../../../contracts/api-key-providers.ts';
+import { DEFAULT_PROVIDER_PRESETS } from '@jini-ai/integrations/media-providers/catalog';
+import { configureApiKeyProviders } from '@difm/secrets-vault';
 import { keyText, type KeyText } from './api-keys-i18n.ts';
 
 export type KeyRun = (work: () => Promise<unknown>, error: KeyText) => void;
+
+const apiKeyProviders = configureApiKeyProviders(DEFAULT_PROVIDER_PRESETS);
 
 export function KeyInput({ id, label, disabled, onBlur, autoFocus }: {
   id: string; label: string; disabled: boolean; autoFocus?: boolean; onBlur?: (value: string) => void;

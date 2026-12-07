@@ -6,12 +6,13 @@ import { Readable, Transform, Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { z } from 'zod';
 import { syncFile } from './disk.ts';
+import { vaultKeyFiles } from '../composition/bridges/vault-admin.ts';
 import { maxBackupBytes } from '../../contracts/workspace-backup.ts';
 
 export const databaseNames = ['app.db', 'chats.db'] as const;
 export const pluginRoots = ['plugins', 'agent-plugins'] as const;
 export const directoryNames = ['library', ...pluginRoots] as const;
-export const keyNames = ['secrets-master.hex', 'app-vault-key.hex', 'vault.key'] as const;
+export const keyNames = vaultKeyFiles;
 export const sha256 = /^[0-9a-f]{64}$/u;
 
 const magic = Buffer.from('DIFMBAK1');

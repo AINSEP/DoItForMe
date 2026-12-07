@@ -5,7 +5,7 @@ import { describeLearnedSkills } from './plugins/learned-skill-tool.ts';
 import type { SkillLearningStore } from './plugins/skill-learning-store.ts';
 import { fastApiId } from '../contracts/fast-api.ts';
 import { bindFastApiExecutor } from './fast-api-executor.ts';
-import type { FastApiKeys } from './fast-api-keys.ts';
+import type { ChatVaultKeys as FastApiKeys } from './composition/bridges/vault-chat.ts';
 import { selectedSkillInstructions } from './skills/service.ts';
 import type { DesktopAutoPlugins } from './plugins/auto-plugin-runs.ts';
 import { bindCapabilityGuidance, bindTurnGuidance } from './plugins/auto-plugin-tools.ts';

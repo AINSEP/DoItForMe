@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { BrowserWindow, Dialog, Shell } from 'electron';
 import { openExternalSafe } from '../contracts/external-link.ts';
-import { bindDesktopMcpVault } from './desktop-vault-wiring.ts';
+import { bindDesktopMcpVault } from './composition/bridges/vault-mcp.ts';
 import type { ConnectionSecrets } from './external-mcp-credentials.ts';
 import { bindMcpConnection } from './external-mcp-connection.ts';
 import { createExternalMcpStore } from './external-mcp-store.ts';
@@ -12,10 +12,10 @@ import { bindLocalPluginMcp } from './plugins/local-mcp.ts';
 import { withPluginOAuthProxy } from './plugins/oauth-proxy.ts';
 import { bindMcpOAuth } from './external-mcp-oauth.ts';
 import type { PluginPackages } from './plugins/packages.ts';
-import type { PluginSecretRefs } from './secret-refs.ts';
+import type { PluginSecretRefs } from './composition/bridges/vault-ports.ts';
 import type { McpConnectionAdapter } from './external-mcp-adapter.ts';
 import { bindBundledStdioOAuth, isManagedStdio } from './plugins/bundled-stdio-oauth.ts';
-import type { DesktopSecrets } from './secrets.ts';
+import type { VaultStatusReader } from './composition/bridges/vault-ports.ts';
 
 function withDeclaredWrites({ adapter, packages }: {
   adapter: McpConnectionAdapter; packages: PluginPackages;
@@ -34,7 +34,7 @@ function withDeclaredWrites({ adapter, packages }: {
 
 export function bindDesktopMcp({ db, userData, appVersion, packages, dialog, window, shell, env, fetch, credentials, pluginRefs, store, approve, t }: {
   db: DatabaseSync; userData: string; appVersion: string; packages: PluginPackages; dialog: Pick<Dialog, 'showMessageBox'>;
-  window: () => BrowserWindow | undefined; shell: Pick<Shell, 'openExternal'>; env: NodeJS.ProcessEnv; fetch: typeof globalThis.fetch; credentials: ConnectionSecrets & { secrets: Pick<DesktopSecrets, 'list'> }; store: ReturnType<typeof createExternalMcpStore>;
+  window: () => BrowserWindow | undefined; shell: Pick<Shell, 'openExternal'>; env: NodeJS.ProcessEnv; fetch: typeof globalThis.fetch; credentials: ConnectionSecrets & { secrets: VaultStatusReader }; store: ReturnType<typeof createExternalMcpStore>;
   pluginRefs: PluginSecretRefs; approve: ChatAgUi['approve']; t?: (key: string, vars?: Record<string, string>) => string;
 }) {
   const declarations = () => packages.list().flatMap((plugin) =>

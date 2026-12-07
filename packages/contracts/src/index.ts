@@ -44,3 +44,8 @@ export * from './ocr-values.js';
 export * from './library.js';
 export * from './library-model.js';
 export * from './library-sources.js';
+export * from './secrets.ts';
+export * from './logins.ts';
+export * from './api-keys.ts';
+export * from './fast-api.ts';
+export * from './vault.ts';
