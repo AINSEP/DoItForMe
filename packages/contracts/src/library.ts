@@ -47,7 +47,7 @@ export type LibraryCommand =
 export interface LibraryReplies {
   list: LibraryPage;
   get: LibraryItem | null;
-  text: { text: string; truncated: boolean } | null;
+  text: { text: string; truncated: boolean; detail?: string; name?: string; mime?: string; size?: number; tags?: string[] } | null;
   pick: LibraryImport;
   delete: boolean;
   export: boolean;

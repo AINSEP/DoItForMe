@@ -13,7 +13,7 @@ import type { PdfLibrary } from '../pdf/library.ts';
 import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
 
 export type ScopeLookup = ChatScopeReader<DesktopRunScope>;
-type LibraryPorts = Pick<DesktopLibrary, 'library' | 'files' | 'readWord'>;
+type LibraryPorts = Pick<DesktopLibrary, 'library' | 'files' | 'readWord' | 'readExcerpt'>;
 type SourcePorts = { notes: Pick<OfficeNotesReader, 'get'>; pdfs: PdfLibrary; documents: Documents; api: PdfApi; library?: LibraryPorts };
 
 export function mayReadActionSource({ source, runId, scopeOf, pdfs, library, report }: {
@@ -46,11 +46,12 @@ function mayReadLibrarySource({ source, scope, library, report }: {
   }
 }
 
-async function readLibrarySource({ source, library, files, readWord }: LibraryPorts & { source: SourceRef }) {
+async function readLibrarySource({ source, library, files, readWord, readExcerpt }: LibraryPorts & { source: SourceRef }) {
   const item = library.get(source);
   if (!item) throw new Error('This Library source is unavailable.');
-  const excerpt = await readLibraryText({ item, files, readWord, maxChars: maxDocumentText });
-  if (!excerpt?.text.trim()) throw new Error('Choose a Library document with readable text.');
+  const excerpt = await readLibraryText({ item, files, readWord, readExcerpt, maxChars: maxDocumentText });
+  if (excerpt?.pageLimitReached) throw new Error('Library PDF action items read up to 10 pages at a time. Save the pages you want as a smaller Library PDF, or ask the assistant to split this PDF with pdf.split. Then run action items on the smaller copy.');
+  if (!excerpt?.text.trim()) throw new Error(excerpt?.detail ?? 'Choose a Library document with readable text.');
   if (excerpt.truncated) throw new Error('Choose a shorter Library document with up to 480,000 characters.');
   return { title: item.name, text: excerpt.text, timed: ['text/vtt', 'application/x-subrip'].includes(item.mime) };
 }

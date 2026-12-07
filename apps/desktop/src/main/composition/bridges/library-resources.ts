@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { createLibrary, type ReadWord, type ScanVision } from '@difm/library-media';
 import { bindMediaEdits, createLibraryFiles, createSqliteLibraryRepository, migrateLinkedDocuments, migratePdfLibrary,
-  createScanService, imageProcessor, repairSvgItems } from '@difm/library-media/adapters';
+  createScanService, imageProcessor, repairSvgItems, noFileExcerpt, type ReadFileExcerpt } from '@difm/library-media/adapters';
 import { openPdfRaster } from '@difm/pdf/node';
 import { writeSheetRows } from '@difm/sheets/node';
 import { bindDocumentLibrary } from './sheet-library.ts';
@@ -12,8 +12,8 @@ import { createDesktopSheets } from '../../sheets-wiring.ts';
 import { sqliteClient, sqliteTransaction } from '../../sqlite-client.ts';
 import { liveRecord } from '../../trash/service.ts';
 
-export async function startDesktopLibrary({ db, file, userData, changed, readWord, vision, report }: {
-  db: DatabaseSync; file: string; userData: string; changed: () => void; vision: ScanVision;
+export async function startDesktopLibrary({ db, file, userData, changed, readWord, readExcerpt = async () => noFileExcerpt('Document extraction is unavailable in this host.'), vision, report }: {
+  db: DatabaseSync; file: string; userData: string; changed: () => void; vision: ScanVision; readExcerpt?: ReadFileExcerpt;
   report?: (input: { operation: string; error: unknown }) => void; readWord?: (input: { bytes: Buffer; format: string }) => Promise<string>;
 }) {
   const repository = createSqliteLibraryRepository({ db: sqliteClient({ db, file }), live: liveRecord('library', 'library_items.id') });
@@ -32,7 +32,7 @@ export async function startDesktopLibrary({ db, file, userData, changed, readWor
   const scan = createScanService({ db, library, files, changed, vision, openPdfRaster, images: imageProcessor, transaction: (work) => sqliteTransaction({ db, work }),
     saveSheet: async ({ columns, rows, ...input }) => sheets.saveFile({ ...input, bytes: await writeSheetRows({ columns, rows }) }) });
   const read: ReadWord | undefined = readWord && ((input) => readWord({ ...input, bytes: Buffer.from(input.bytes) }));
-  return { library, files, images: imageProcessor, readWord: read, mediaEdits: bindMediaEdits({ db, library, files, changed, images: imageProcessor }), pdf: createPdfLibrary({ library: bindDocumentLibrary({ library, files }) }), sheets, scan };
+  return { library, files, images: imageProcessor, readWord: read, readExcerpt, mediaEdits: bindMediaEdits({ db, library, files, changed, images: imageProcessor }), pdf: createPdfLibrary({ library: bindDocumentLibrary({ library, files }) }), sheets, scan };
 }
 
 export type DesktopLibrary = Awaited<ReturnType<typeof startDesktopLibrary>>;

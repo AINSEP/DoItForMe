@@ -23,7 +23,7 @@ type Mount = DesktopLibrary & LibraryDialogs & Parameters<typeof mountLibraryTra
 };
 
 export function bindLibraryMedia({ protocol, env, platform, ...ports }: Mount) {
-  const { library, files, readWord, registry, trash, tasks } = ports;
+  const { library, files, readWord, readExcerpt, registry, trash, tasks } = ports;
   const previews = createLibraryPreviews({ files, env, platform, images: ports.images });
   const play = bindLibraryVideo({ protocol, library, files, token: randomUUID() });
   const catalog = libraryRendererCommands<CommandCaller>({ ...ports,
@@ -32,7 +32,7 @@ export function bindLibraryMedia({ protocol, env, platform, ...ports }: Mount) {
     moveToTrash: (id, caller) => { trash.move('library', [id], caller); },
     reviewTrash: (name) => moveToTrashReview('Library item', name),
     actions: bindLibraryFileActions(ports), preview: previews.read, play,
-    readText: (item) => readLibraryText({ item, files, readWord, maxChars: 120_000 }),
+    readText: (item) => readLibraryText({ item, files, readWord, readExcerpt, maxChars: 120_000 }),
   });
   for (const definition of catalog) registry.register(definition);
   mountLibraryTransport(ports);

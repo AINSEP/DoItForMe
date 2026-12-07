@@ -11,6 +11,7 @@ export { repairSvgItems } from './svg-repair.js';
 export { migratePdfLibrary } from './pdf-migration.js';
 export { migrateLinkedDocuments } from './document-migration.js';
 export { readLibraryText, wordDocumentFormat } from './text.js';
+export { extractFileExcerpt, noFileExcerpt, type FileExcerpt, type FileExcerptRequest, type ReadFileExcerpt } from './file-reader.js';
 export { officeExportFile, saveOfficeExports } from './office-exports.js';
 export { createScanService } from './scan/service.js';
 export { bindLibraryTrash } from './trash.js';

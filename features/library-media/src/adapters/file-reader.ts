@@ -1,42 +1,56 @@
-import { ToolInputError } from '@jini-ai/core';
-import { createFileReader, type FileContent } from '@jini-ai/file-processor';
-import { docxExtractor } from '@jini-ai/file-processor/read/docx';
-import { pdfExtractor } from '@jini-ai/file-processor/read/pdf';
-import { xlsxExtractor } from '@jini-ai/file-processor/read/xlsx';
-import type { LibraryFileStore, LibraryItem } from '../core/index.js';
+import type { FileContent } from '@jini-ai/file-processor';
 
-const maxInputBytes = 8 * 1024 * 1024;
-const extractors = [pdfExtractor, xlsxExtractor];
-const formats = new Set([...extractors, docxExtractor].flatMap(({ types }) => types));
-const reader = createFileReader({ roots: {} }, { extractors, limits: { maxInputBytes, maxOutputBytes: 512 * 1024 } });
-const wordReader = createFileReader({ roots: {} }, { extractors: [docxExtractor], limits: {
-  maxInputBytes, maxExpandedBytes: 48 * 1024 * 1024, maxLines: 480_000, maxOutputBytes: 3 * 1024 * 1024,
-} });
+const docx = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const formats = new Set([docx, 'application/pdf', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+export const maxExcerptInputBytes = 8 * 1024 * 1024;
 
-export function supportsFileExcerpt({ mime }: Pick<LibraryItem, 'mime'>) { return formats.has(mime); }
+export type FileExcerptRequest = { bytes: Uint8Array; name: string; mime: string; maxChars: number };
+export type FileExcerpt = { text: string; truncated: boolean; detail?: string; pageLimitReached?: boolean };
+export type ReadFileExcerpt = (input: FileExcerptRequest, signal?: AbortSignal) => Promise<FileExcerpt>;
 
-function toExcerpt(content: FileContent): { text: string; truncated: boolean } | null {
+export function supportsFileExcerpt(mime: string) { return formats.has(mime); }
+
+export function noFileExcerpt(detail: string): FileExcerpt {
+  return { text: '', truncated: false, detail };
+}
+
+async function createReaders() {
+  const [{ createFileReader }, { docxExtractor }, { pdfExtractor }, { xlsxExtractor }] = await Promise.all([
+    import('@jini-ai/file-processor'), import('@jini-ai/file-processor/read/docx'),
+    import('@jini-ai/file-processor/read/pdf'), import('@jini-ai/file-processor/read/xlsx'),
+  ]);
+  const roots = { roots: {} };
+  const maxInputBytes = maxExcerptInputBytes;
+  return {
+    other: createFileReader(roots, { extractors: [pdfExtractor, xlsxExtractor], limits: { maxInputBytes, maxOutputBytes: 512 * 1024 } }),
+    word: createFileReader(roots, { extractors: [docxExtractor], limits: {
+      maxInputBytes, maxExpandedBytes: 48 * 1024 * 1024, maxLines: 480_000, maxOutputBytes: 3 * 1024 * 1024,
+    } }),
+  };
+}
+
+function toExcerpt(content: FileContent): FileExcerpt {
   if (content.kind === 'text') return { text: content.text, truncated: Boolean(content.nextCursor) };
-  if (content.kind === 'pages') return { text: content.pages.join('\n\n'), truncated: Boolean(content.nextCursor) };
-  if (content.kind !== 'workbook') return null;
+  if (content.kind === 'pages') {
+    const pageLimitReached = Boolean(content.nextCursor);
+    return { text: content.pages.join('\n\n'), truncated: pageLimitReached, pageLimitReached };
+  }
+  if (content.kind !== 'workbook') return noFileExcerpt('This format does not provide an excerpt.');
   const text = content.sheets.map(({ name, header, rows }) =>
     [name, ...[header, ...rows].map((row) => row.join('\t'))].join('\n')).join('\n\n');
   const truncated = (content.totalSheets ?? 0) > content.sheets.length || content.sheets.some(({ nextCursor }) => Boolean(nextCursor));
   return { text, truncated };
 }
 
-/** The caller has already resolved Library visibility. Jini gets only that item, never a filesystem root. */
-export async function readFileExcerpt({ item, files, maxChars, signal }: {
-  item: LibraryItem; files: LibraryFileStore; maxChars: number; signal?: AbortSignal;
-}) {
-  if (item.size > maxInputBytes) return null;
-  const read = docxExtractor.types.includes(item.mime) ? wordReader : reader;
-  const result = await read.read({ attachmentId: item.id }, { signal, attachments: {
-    resolveAttachment: async ({ id, maxBytes }) => id === item.id && item.size <= maxBytes
-      ? { bytes: await files.read({ ...item, limit: item.size }), name: item.name, mime: item.mime } : undefined,
+/** Child-process entry point. The host passes bytes for a single authorized Library item, never a filesystem root. */
+export async function extractFileExcerpt({ bytes, name, mime, maxChars }: FileExcerptRequest): Promise<FileExcerpt> {
+  const { word, other } = await createReaders();
+  const read = mime === docx ? word : other;
+  const result = await read.read({ attachmentId: 'library-item' }, { attachments: {
+    resolveAttachment: ({ maxBytes }) => bytes.byteLength <= maxBytes ? { bytes, name, mime } : undefined,
   } });
-  if (!result.ok) throw new ToolInputError({ message: result.message });
-  if (result.mime !== item.mime) throw new ToolInputError({ message: 'The file contents do not match the document format.' });
+  if (!result.ok) return noFileExcerpt(result.message);
+  if (result.mime !== mime) return noFileExcerpt('The file contents do not match the document format.');
   const excerpt = toExcerpt(result.content);
-  return excerpt && { text: excerpt.text.slice(0, maxChars), truncated: excerpt.truncated || excerpt.text.length > maxChars };
+  return { ...excerpt, text: excerpt.text.slice(0, maxChars), truncated: excerpt.truncated || excerpt.text.length > maxChars };
 }

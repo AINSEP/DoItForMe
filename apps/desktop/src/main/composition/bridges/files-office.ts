@@ -13,7 +13,7 @@ export function wireFilesPage({ commands, views, library, trash, fileActions, ..
 }) {
   wireFiles({ ...ports, raster: createImageRaster({ width: 1600, height: 1200, quality: 85 }), library: library.library, files: library.files,
     download: (id) => fileActions.export({ id }), importPaths: (filePaths) => fileActions.drop({ filePaths }),
-    readText: (item) => readLibraryText({ item, files: library.files, readWord: library.readWord, maxChars: 20_000 }),
+    readText: (item) => readLibraryText({ item, files: library.files, readWord: library.readWord, readExcerpt: library.readExcerpt, maxChars: 20_000 }),
     visibility: { boards: liveRecord('designBoard', 'b.id'), pages: liveRecord('view', 'editable_views.id') },
     trash: { move: trash.move, visibleSql: liveRecord('fileFolder', 'file_folders.id'),
       register: (options) => registerTrashTable(trash, 'fileFolder', ports.db, 'file_folders', {

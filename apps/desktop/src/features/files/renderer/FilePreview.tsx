@@ -22,11 +22,11 @@ export type ViewerEditors = {
   office: (file: { id: string; libraryId?: string; onOpen: (id: string) => void }) => ReactNode;
 };
 
-function Unavailable({ entry, download }: Pick<PreviewProps, 'entry' | 'download'>) {
+function Unavailable({ entry, download, detail }: Pick<PreviewProps, 'entry' | 'download'> & { detail?: string }) {
   const t = useT();
   return <div className="difm-file-viewer-unavailable">
     <Glyph name={kindIcon(entry.kind)} size={40} />
-    <p>{t('No preview available')}</p>
+    <p>{t(detail ?? 'No preview available')}</p>
     <button type="button" className="difm-button is-primary" onClick={download}>
       <Glyph name="download-2-line" size={16} /> {t('Download file')}
     </button>
@@ -59,7 +59,7 @@ function TextPreview({ entry, ports, download }: PreviewProps) {
   const result = useLibraryQuery({ bridge: library, read });
   if (result?.error) return <p role="alert">{t(result.error)}</p>;
   if (!result) return <p role="status">{t('Reading document…')}</p>;
-  if (!result.data) return <Unavailable entry={entry} download={download} />;
+  if (!result.data || result.data.detail) return <Unavailable entry={entry} download={download} detail={result.data?.detail} />;
   const markdown = entry.mime === 'text/markdown' || /\.(md|markdown)$/iu.test(entry.name);
   return <div className="difm-file-viewer-text">
     {markdown ? <Markdown>{result.data.text}</Markdown> : <pre>{result.data.text}</pre>}

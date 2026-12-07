@@ -131,9 +131,11 @@ function libraryNative<C extends Caller>({ library, preview, play, readText, sca
   command({ ...nativeOutput, id: 'library.getLocal', input: fileId, risk: 'read',
     description: 'Read a local Library item for the renderer.', apply: (input) => library.get(input) ?? null }),
   command({ ...nativeOutput, id: 'library.text', input: fileId, risk: 'read',
-    description: 'Load text in the Library viewer.', apply: ({ id }) => {
+    description: 'Load text in the Library viewer.', apply: async ({ id }) => {
       const item = libraryItem({ library, id });
-      return ocrExcerpt({ scan, id, maxChars: 120_000 }) ?? readText(item);
+      const { name, mime, size, tags } = item;
+      const excerpt = ocrExcerpt({ scan, id, maxChars: 120_000 }) ?? await readText(item);
+      return { name, mime, size, tags, ...(excerpt ?? { text: '', truncated: false, detail: 'No text excerpt is available for this file.' }) };
     } }),
   command({ ...nativeOutput, id: 'library.listLocal', input: z.strictObject({ filter }), risk: 'read',
     description: 'List all local Library items for the renderer.', apply: (input) => library.list(input.filter) })];
