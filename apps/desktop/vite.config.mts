@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
@@ -33,7 +34,8 @@ function contentSecurityPolicy(): Plugin {
 
 /** Excalidraw's fonts (except the 12 MB CJK set) are served from the app instead of a CDN the CSP blocks. */
 function excalidrawFonts(): Plugin {
-  const source = path.resolve(here, '../../node_modules/@excalidraw/excalidraw/dist/prod/fonts');
+  const entry = createRequire(import.meta.url).resolve('@excalidraw/excalidraw');
+  const source = path.resolve(path.dirname(entry), '../prod/fonts');
   const families = ['Assistant', 'Cascadia', 'ComicShanns', 'Excalifont', 'Liberation', 'Lilita', 'Nunito', 'Virgil'];
   const file = /^\/([A-Za-z]+)\/([\w.-]+\.woff2)$/u;
   return {
@@ -63,7 +65,7 @@ export default defineConfig({
   root: path.join(here, 'src/renderer'),
   // Loaded over file:// when packaged, so every asset reference must be relative.
   base: './',
-  // The Admin preview shell imports the parser from the hoisted UI package.
+  // Keep a single React and parser instance across the app and its linked workspaces.
   resolve: { dedupe: ['react', 'react-dom', 'parse5'] },
   // Prebundle dependencies behind lazy routes before the renderer mounts.
   optimizeDeps: { include: [

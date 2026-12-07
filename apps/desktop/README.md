@@ -4,22 +4,22 @@ DIFM's React shell, Electron app, and local browser host. Both modes wire the sa
 
 ## Run it
 
-Needs Node 22.18 or newer (tests and scripts use Node's built-in TypeScript support). Works on macOS and Windows. Install dependencies at the repository root. The repository root and this directory both provide the development commands.
+Needs Node 24 or newer. Works on macOS and Windows. Install dependencies at the repository root. The repository root and this directory both provide the development commands.
 
 ```
-npm install
-DIFM_DEV_PORT=5247 npm run dev # Node host + Vite at http://localhost:5247/
-npm run desktop    # Electron + Vite hot reload on port 5178
+corepack enable
+pnpm install --frozen-lockfile
+DIFM_DEV_PORT=5247 pnpm run dev # Node host + Vite at http://localhost:5247/
+pnpm run desktop    # Electron + Vite hot reload on port 5178
 cd apps/desktop    # for the remaining app-specific commands
-npm start          # build, then run the built app
-npm run typecheck  # ESLint limits and TypeScript
-npm run gates      # typecheck and build
-npm test
-npm run build      # dist/main, dist/preload, dist/renderer
-npm run package    # installer via electron-builder (dmg on macOS, NSIS on Windows)
+pnpm start          # build, then run the built app
+pnpm run typecheck  # TypeScript
+pnpm run gates      # typecheck and build
+pnpm run build      # dist/main, dist/preload, dist/renderer
+pnpm run package    # installer via electron-builder (dmg on macOS, NSIS on Windows)
 ```
 
-Browser mode requires `DIFM_DEV_PORT` in both `npm run dev` and direct web-host launches. Choose a free decimal port from 1 to 65535. There is no default. The host listens on IPv4 loopback and is reached at `http://localhost:<port>/`. Set `DIFM_DEV_OPEN=0` to print the URL without opening it. In PowerShell, set `$env:DIFM_DEV_PORT = '5247'` before running `npm run dev`. Electron uses port 5178 by default and can be configured separately with `DIFM_DESKTOP_DEV_PORT`. Reload the browser tab after changing renderer code.
+Browser mode requires `DIFM_DEV_PORT` in both `pnpm run dev` and direct web-host launches. Choose a free decimal port from 1 to 65535. There is no default. The host listens on IPv4 loopback and is reached at `http://localhost:<port>/`. Set `DIFM_DEV_OPEN=0` to print the URL without opening it. In PowerShell, set `$env:DIFM_DEV_PORT = '5247'` before running `pnpm run dev`. Electron uses port 5178 by default and can be configured separately with `DIFM_DESKTOP_DEV_PORT`. Reload the browser tab after changing renderer code.
 
 Both modes default to the Electron user-data folder for **Do It For Me**. The profile lease allows one database owner per directory. Give one mode a different `DIFM_USER_DATA_DIR` to run both together. Browser file imports use the browser picker, exports use browser downloads, and system notifications use browser permission. To request that permission, save the notification preferences in Settings.
 
@@ -33,8 +33,9 @@ assistant starts a fresh text turn and saves the agent and model selection betwe
   `src/web-host` serves the same registered handlers over authenticated loopback HTTP and WebSocket.
 - `src/renderer/nav/panels.ts`: the pages as data. `buildNav` from `@jini-ai/admin/core` turns them into sidebar groups, which `Sidebar` from `@jini-ai/admin/react` renders. Installed task types contribute panels from `app.db`.
 
-Vite bundles the renderer. Electron Builder packages `dist/` and the production dependencies
-needed by the main process and Jini's required peers.
+Vite bundles the renderer. Electron Builder reads the pinned Electron version and uses pnpm's
+isolated dependency layout to package `dist/` and the main process's production dependencies.
+The Electron package downloads its executable on first desktop launch if it is not already cached.
 
 ## PDFs
 

@@ -2,11 +2,18 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createRequire, isBuiltin } from 'node:module';
 import path from 'node:path';
 import ts from 'typescript';
+import { parse } from 'yaml';
 
 export const packageName = (specifier) => specifier.split('/').slice(0, specifier.startsWith('@') ? 2 : 1).join('/');
 export const posix = (file) => file.split(path.sep).join('/');
 export const appRoot = 'apps/desktop';
 export const dependencyGroups = ['dependencies', 'optionalDependencies', 'peerDependencies', 'devDependencies'];
+
+export function workspaceDeclarations(root, manifest) {
+  const file = path.join(root, 'pnpm-workspace.yaml');
+  // Adoption capture can still scan the historical, pre-pnpm checkout.
+  return existsSync(file) ? parse(readFileSync(file, 'utf8'))?.packages : manifest?.workspaces;
+}
 
 export function workspaces(root) {
   const paths = [appRoot];

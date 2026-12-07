@@ -1,0 +1,17 @@
+packages:
+  - apps/*
+  - packages/*
+  - features/*
+  - plugins/agent/*
+
+onlyBuiltDependencies:
+  - electron
+  - electron-winstaller
+  - esbuild
+  - fsevents
+  - protobufjs
+  - sharp
+
+ignoredBuiltDependencies:
+  # The postinstall only prints an Open Collective funding message.
+  - tesseract.js

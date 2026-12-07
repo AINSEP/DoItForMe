@@ -30,9 +30,9 @@ glyphs. The Node adapter accepts an injected `loadFont` for broader coverage.
 
 ## Fixtures
 
-Run `npm run fixtures --workspace @difm/pdf` from the repository root to regenerate the synthetic
+Run `pnpm --filter @difm/pdf run fixtures` from the repository root to regenerate the synthetic
 PDFs. The encrypted fixture uses the password `fixture-only`. The signed fixture uses an ephemeral
-self-signed certificate. `npm test --workspace @difm/pdf` runs the fixture suite. It covers every
+self-signed certificate. `pnpm --filter @difm/pdf run test` runs the fixture suite. It covers every
 document operation across all twelve PDFs and checks that each operation leaves its input bytes
 unchanged.
 

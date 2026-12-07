@@ -14,15 +14,16 @@ async function run({ mode, env }: { mode: DevMode; env: NodeJS.ProcessEnv }) {
 }
 
 async function runStack({ mode, env }: { mode: DevMode; env: NodeJS.ProcessEnv }) {
-  const npm = env['npm_execpath'];
-  if (!npm) throw new Error('Start DIFM through npm.');
+  // pnpm exposes its JS entry point under this lifecycle variable, including on Windows.
+  const pnpm = env['npm_execpath'];
+  if (!pnpm || !env['npm_config_user_agent']?.startsWith('pnpm/')) throw new Error('Start DIFM through pnpm.');
   let stopped = false;
   let current: ReturnType<typeof launchChild> | undefined;
   const stop = () => { stopped = true; current?.stop(); };
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
   try {
-    current = launchChild({ command: process.execPath, args: [npm, 'run', mode === 'web' ? 'build:web' : 'build:main'], cwd, env });
+    current = launchChild({ command: process.execPath, args: [pnpm, 'run', mode === 'web' ? 'build:web' : 'build:main'], cwd, env });
     const build = await current.exited;
     current.reap();
     current = undefined;

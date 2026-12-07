@@ -4,15 +4,15 @@
 Before debugging a CI, Codex, Jini-package, packaging or database problem, search the shared gotchas file for the symptom (don't read it whole): `rg -n "<error text>" /Users/la/Programming/Tovu/docs/gotchas.md`. When you hit something other apps' agents will likely hit, add an entry there in its format. This local path links products together on purpose for now; it is scheduled to be replaced, so don't build on it.
 
 Desktop task manager driven by chat (Electron + React), built on the published `@jini-ai/*` packages.
-npm workspaces: `apps/desktop` and `packages/*`. Node >= 22.18.
+pnpm workspaces are declared in `pnpm-workspace.yaml`. Use Node 24 or newer and the pnpm version pinned in `package.json`.
 
 ## Codex Cloud
-- Setup script: `bash scripts/codex-cloud-setup.sh` (apt libs for headless Electron, `npm ci`, `npm run build`).
-- Gates: `npm run gates` (lint + typecheck + build).
-- Do NOT run automated test suites (`npm test`, vitest, Playwright test runner, e2e). Verify with gates plus a browser-mode hand-check.
-- Exception: the AI evals (`npm run evals`) may run, but only when the owner or the coordinator asks. Never in CI, in Codex Cloud, or automatically.
-- Exception: scripted browser journeys (`npm run journeys`) run only when the owner or coordinator asks. Never in CI, in Codex Cloud, or automatically.
-- Hand-check: `npm run dev` in browser mode on its own port (never 5176) with a throwaway data dir, base URL `http://localhost:<port>` (127.0.0.1 returns 403). Open every modal, click every button, fill every field. Use Playwright's bundled Chromium, never the owner's Google Chrome.app or `channel: 'chrome'`.
+- Setup script: `bash scripts/codex-cloud-setup.sh` (apt libs for headless Electron, `corepack enable`, `pnpm install --frozen-lockfile`, `pnpm run build`).
+- Gates: `pnpm run gates` (lint + typecheck + build).
+- Do NOT run automated test suites (`pnpm test`, vitest, Playwright test runner, e2e). Verify with gates plus a browser-mode hand-check.
+- Exception: the AI evals (`pnpm run evals`) may run, but only when the owner or the coordinator asks. Never in CI, in Codex Cloud, or automatically.
+- Exception: scripted browser journeys (`pnpm run journeys`) run only when the owner or coordinator asks. Never in CI, in Codex Cloud, or automatically.
+- Hand-check: `pnpm run dev` in browser mode on its own port (never 5176) with a throwaway data dir, base URL `http://localhost:<port>` (127.0.0.1 returns 403). Open every modal, click every button, fill every field. Use Playwright's bundled Chromium, never the owner's Google Chrome.app or `channel: 'chrome'`.
 - Electron in the cloud: wrap launches in `xvfb-run -a`, and always use a temp `--user-data-dir`.
 - Can't be tested in the cloud: macOS/Windows packaging and signing, the Chrome native host, real engine logins (Claude Code, Codex, agy), and anything that needs the owner's accounts.
 

@@ -30,7 +30,7 @@ export function bundledChromium() {
     const p = path.join(root, d, c);
     if (existsSync(p)) return p;
   }
-  throw new Error('No Playwright bundled Chromium found. Run `npx playwright-core install chromium` once.');
+  throw new Error('No Playwright bundled Chromium found. Run `pnpm exec playwright-core install chromium` once.');
 }
 
 export async function launchBrowser({ headless = true, log = () => {} }) {

@@ -3,7 +3,7 @@ import { isBuiltin } from 'node:module';
 import path from 'node:path';
 import ts from 'typescript';
 import { finding, fingerprint, locate, nonproduction, parseSource, symbolAt } from './guard-source.mjs';
-import { appRoot, dependencyGroups, exportKey, packageName, publicEntry, workspaceOwner } from './guard-workspaces.mjs';
+import { appRoot, dependencyGroups, exportKey, packageName, publicEntry, workspaceDeclarations, workspaceOwner } from './guard-workspaces.mjs';
 
 const legacyFeature = /^apps\/desktop\/src\/features\/([^/]+)\/([^/]+)\//u;
 const composition = `${appRoot}/src/main/composition`;
@@ -37,9 +37,9 @@ function checkFeatureManifest({ pkg, workspaces, root, files }) {
   if (pkg.name !== `@difm/${id}` || pkg.manifest.kind !== 'feature' || pkg.manifest.private !== true) {
     add('feature-manifest', id, 'Feature manifests must be private @difm/<folder> packages with kind=feature.');
   }
-  const declarations = workspaces[0].manifest?.workspaces;
+  const declarations = workspaceDeclarations(root, workspaces[0].manifest);
   if (!(Array.isArray(declarations) && (declarations.includes('features/*') || declarations.includes(pkg.dir)))) {
-    add('feature-workspace', id, 'Declare this feature in root npm workspaces.');
+    add('feature-workspace', id, 'Declare this feature in pnpm-workspace.yaml.');
   }
   const entries = pkg.manifest.exports;
   if (!entries || typeof entries !== 'object' || Array.isArray(entries) || !Object.hasOwn(entries, '.')) {

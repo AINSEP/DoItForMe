@@ -1,15 +1,14 @@
 appId: ai.difm.desktop
 productName: Do It For Me
-# Electron is hoisted to the root node_modules with a caret range; pin what is installed.
-electronVersion: 43.8.13
+# Resolve the pinned Electron version from this workspace's package.json.
 protocols:
   - name: Do It For Me result
     schemes: [difm]
 directories:
   output: release
   buildResources: build
-# Vite bundles the renderer. Electron Builder also collects production dependencies for
-# the compiled main process, including the Jini host and runtime adapters.
+# Vite bundles the renderer. Electron Builder's pnpm collector packages the
+# compiled main process and its production dependencies from the isolated layout.
 files:
   - package.json
   - "dist/**"

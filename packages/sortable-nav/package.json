@@ -14,29 +14,33 @@
   "files": ["dist", "README.md"],
   "scripts": {
     "build": "tsc -p tsconfig.json && node -e \"require('node:fs').copyFileSync('src/style.css', 'dist/style.css')\"",
-    "typecheck": "eslint src && npm run typecheck:types",
+    "typecheck": "eslint src && pnpm run typecheck:types",
     "typecheck:types": "tsc -p tsconfig.core.json --noEmit && tsc -p tsconfig.json --noEmit"
   },
   "peerDependencies": {
     "@dnd-kit/core": "6.3.1",
     "@dnd-kit/sortable": "10.0.0",
     "@dnd-kit/utilities": "3.2.2",
-    "react": "^19.0.0"
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   },
   "peerDependenciesMeta": {
     "@dnd-kit/core": { "optional": true },
     "@dnd-kit/sortable": { "optional": true },
     "@dnd-kit/utilities": { "optional": true },
-    "react": { "optional": true }
+    "react": { "optional": true },
+    "react-dom": { "optional": true }
   },
   "devDependencies": {
     "@dnd-kit/core": "6.3.1",
     "@dnd-kit/sortable": "10.0.0",
     "@dnd-kit/utilities": "3.2.2",
     "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
     "@typescript-eslint/parser": "8.65.0",
     "eslint": "10.8.0",
     "react": "19.3.1",
+    "react-dom": "19.3.1",
     "typescript": "5.9.3"
   }
 }

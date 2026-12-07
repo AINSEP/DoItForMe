@@ -27,16 +27,16 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "eslint src && npm run typecheck:types",
+    "typecheck": "eslint src && pnpm run typecheck:types",
     "typecheck:types": "tsc -p tsconfig.json --noEmit",
-    "prepack": "npm run build"
+    "prepack": "pnpm run build"
   },
   "dependencies": {
     "@duckdb/node-api": "2.0.1-r.1",
-    "@univerjs/core": "^1.6.2",
-    "@univerjs/engine-formula": "^1.6.2",
-    "@univerjs/sheets": "^1.6.2",
-    "@univerjs/sheets-formula": "^1.6.2",
+    "@univerjs/core": "1.6.2",
+    "@univerjs/engine-formula": "1.6.2",
+    "@univerjs/sheets": "1.6.2",
+    "@univerjs/sheets-formula": "1.6.2",
     "csv-parse": "7.0.3",
     "csv-stringify": "6.9.0",
     "exceljs": "4.4.0",
@@ -55,6 +55,10 @@
     }
   },
   "devDependencies": {
-    "@types/yauzl": "3.4.0"
+    "@types/node": "24.13.3",
+    "@types/yauzl": "3.4.0",
+    "@typescript-eslint/parser": "8.65.0",
+    "eslint": "10.8.0",
+    "typescript": "5.9.3"
   }
 }

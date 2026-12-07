@@ -2,7 +2,7 @@ import { lstat, readFile, readdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import type { createAgentRuntimeBindings } from '@jini-ai/agent-runtime';
-import { installOwnedJsonAgent, planAgentInstall, type McpLaunchSpec } from '@jini-ai/mcp';
+import type { installOwnedJsonAgent, planAgentInstall, McpLaunchSpec } from '@jini-ai/mcp';
 
 type Bindings = ReturnType<typeof createAgentRuntimeBindings>;
 type Strategies = ReturnType<Bindings['strategies']['for']>;
@@ -70,9 +70,11 @@ async function hasForeignChildren(directory: string) {
   return false;
 }
 
-export function bindAntigravityTools({ home, launch, files, bindings }: {
+export function bindAntigravityTools({ home, launch, files, bindings, mcpInstaller }: {
   home: string; launch: McpLaunchSpec; files: Files; bindings: Bindings;
+  mcpInstaller: { installOwnedJsonAgent: typeof installOwnedJsonAgent; planAgentInstall: typeof planAgentInstall };
 }) {
+  const { installOwnedJsonAgent, planAgentInstall } = mcpInstaller;
   const ctx = { home, platform: process.platform, serverName };
   const plan = planAgentInstall({ slug: agentId, spec: launch, ctx });
   if (plan.kind !== 'json') throw new Error('Gemini requires a persistent JSON bridge.');

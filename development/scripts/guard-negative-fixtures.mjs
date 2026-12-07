@@ -16,7 +16,8 @@ const put = (file, text) => {
 };
 
 async function boundaries() {
-  put('package.json', { name: 'fixture', workspaces: ['apps/desktop', 'features/*'] });
+  put('package.json', { name: 'fixture' });
+  put('pnpm-workspace.yaml', 'packages:\n  - apps/*\n  - features/*\n');
   put('apps/desktop/package.json', { name: 'difm-desktop' });
   put('features/alpha/package.json', { name: '@difm/alpha', kind: 'feature', private: true,
     exports: { '.': { '@difm/source': './src/index.ts', types: './dist/index.d.ts', default: './dist/index.js' } } });

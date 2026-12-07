@@ -10,7 +10,7 @@ import { usesScopedChatMcp } from './desktop-agent-turn-policy.ts';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { homedir } from 'node:os';
-import type { McpLaunchSpec } from '@jini-ai/mcp';
+import { installOwnedJsonAgent, planAgentInstall, type McpLaunchSpec } from '@jini-ai/mcp';
 import type { GeminiTools } from './commands/gemini-tools.ts';
 
 type NativeRuntime = ReturnType<typeof createNativeAgentRuntime>;
@@ -102,6 +102,7 @@ function bindInventory({ runtime, readEnv }: { runtime: NativeRuntime; readEnv: 
 
 function bridgeLaunch(env: NodeJS.ProcessEnv): McpLaunchSpec {
   const electron = Boolean(process.versions.electron);
+  // pnpm keeps the npm_* lifecycle names.
   const devNode = electron ? env['npm_node_execpath'] : undefined;
   return {
     // Electron dev and the Node eval host resolve the same connector from the same checkout.
@@ -115,15 +116,17 @@ async function withEngineAdapters({ bindings, bundledDir, userData, files, env }
 }): Promise<{ bindings: RuntimeBindings; geminiTools?: GeminiTools }> {
   if (!bundledDir || !userData) return { bindings };
   const adapters = join(bundledDir, 'engine-adapters');
+  // The adapters ship outside app.asar and cannot resolve packages inside it.
+  const mcpInstaller = { installOwnedJsonAgent, planAgentInstall };
   const [agy, codex, tools] = await Promise.all([
     import(pathToFileURL(join(adapters, 'native-session.mjs')).href) as Promise<{ bindAntigravityResume: (input: RuntimeBindings) => RuntimeBindings }>,
     import(pathToFileURL(join(adapters, 'session-store.mjs')).href) as Promise<{ bindCodexSessionStore: (input: RuntimeBindings, userData: string) => RuntimeBindings }>,
     import(pathToFileURL(join(adapters, 'workspace-tools.mjs')).href) as Promise<{ bindAntigravityTools: (input: {
-      home: string; launch: McpLaunchSpec; files: typeof files; bindings: RuntimeBindings;
+      home: string; launch: McpLaunchSpec; files: typeof files; bindings: RuntimeBindings; mcpInstaller: typeof mcpInstaller;
     }) => GeminiTools }>,
   ]);
   return { bindings: codex.bindCodexSessionStore(agy.bindAntigravityResume(bindings), userData),
-    geminiTools: tools.bindAntigravityTools({ home: homedir(), launch: bridgeLaunch(env), files, bindings }) };
+    geminiTools: tools.bindAntigravityTools({ home: homedir(), launch: bridgeLaunch(env), files, bindings, mcpInstaller }) };
 }
 
 export async function createDesktopAgentRuntime({ baseEnv, bundledDir, userData }: { baseEnv: NodeJS.ProcessEnv; bundledDir?: string; userData?: string }, {

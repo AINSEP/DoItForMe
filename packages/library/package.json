@@ -13,9 +13,9 @@
   "files": ["dist", "README.md"],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "eslint src && npm run typecheck:types",
+    "typecheck": "eslint src && pnpm run typecheck:types",
     "typecheck:types": "tsc -p tsconfig.json --noEmit",
-    "prepack": "npm run build"
+    "prepack": "pnpm run build"
   },
   "dependencies": {
     "@jini-ai/core": "0.7.6",
@@ -25,5 +25,11 @@
   },
   "optionalDependencies": {
     "sharp": "0.35.5"
+  },
+  "devDependencies": {
+    "@types/node": "24.13.3",
+    "@typescript-eslint/parser": "8.65.0",
+    "eslint": "10.8.0",
+    "typescript": "5.9.3"
   }
 }

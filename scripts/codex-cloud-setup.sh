@@ -2,6 +2,8 @@
 # Codex Cloud setup for Do It For Me (Linux container). Runs once with network on.
 set -euo pipefail
 
+node -e 'if (Number(process.versions.node.split(".")[0]) < 24) { console.error("Need Node >=24, have "+process.versions.node); process.exit(1) }'
+
 # Headless Electron needs a virtual display plus the usual Chromium libraries.
 if command -v apt-get >/dev/null 2>&1; then
   export DEBIAN_FRONTEND=noninteractive
@@ -13,8 +15,7 @@ if command -v apt-get >/dev/null 2>&1; then
     libxcomposite1 libxdamage1 libxrandr2 libpango-1.0-0 libcairo2
 fi
 
-node -e 'const [a,b]=process.versions.node.split(".").map(Number); if (a<22||(a===22&&b<18)) { console.error("Need Node >=22.18, have "+process.versions.node); process.exit(1) }'
-
-npm ci
-npm run build
+corepack enable
+pnpm install --frozen-lockfile
+pnpm run build
 echo "DIFM Codex Cloud setup complete."

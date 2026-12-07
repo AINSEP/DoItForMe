@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // DIFM AI evals: real prompts to the in-app assistant, graded on outcomes.
-// Usage: npm run evals -- [--page todos] [--engine claude|codex|agy] [--quick | --stress | --holdout] [--repeat 3] [--case id,id]
+// Usage: pnpm run evals [--page todos] [--engine claude|codex|agy] [--quick | --stress | --holdout] [--repeat 3] [--case id,id]
 //                         [--port 5231] [--data-root DIR] [--judge claude|codex] [--headed [--keep-open]] [--shared-data] [--list]
 // --keep-open waits at each finished case for Enter or 60 seconds before closing its window.
 // Browser cases use only a disposable DIFM companion tab on the local fixture origin.

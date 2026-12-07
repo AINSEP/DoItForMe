@@ -2,16 +2,20 @@
   "name": "doitforme",
   "private": true,
   "description": "Do It For Me. Not ready for release.",
+  "packageManager": "pnpm@10.33.2",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
-    "dev": "npm --prefix apps/desktop run dev",
-    "desktop": "npm --prefix apps/desktop run desktop",
-    "start": "npm --prefix apps/desktop start",
-    "gates": "npm run parity && npm run tools:check && npm --prefix apps/desktop run gates && npm run guards && npm run playbook:check",
+    "dev": "pnpm --filter difm-desktop run dev",
+    "desktop": "pnpm --filter difm-desktop run desktop",
+    "start": "pnpm --filter difm-desktop run start",
+    "gates": "pnpm run parity && pnpm run tools:check && pnpm --filter difm-desktop run gates && pnpm run guards && pnpm run playbook:check",
     "tools:check": "node --import tsx development/scripts/check-turn-one-tools.mts",
     "i18n:check": "node development/scripts/check-guards.mjs --i18n",
-    "test": "npm --prefix apps/desktop test",
-    "typecheck": "npm --prefix apps/desktop run typecheck",
-    "build": "npm --prefix apps/desktop run build",
+    "test": "pnpm --filter difm-desktop run test",
+    "typecheck": "pnpm --filter difm-desktop run typecheck",
+    "build": "pnpm --filter difm-desktop run build",
     "parity": "node --import tsx development/scripts/check-route-tool-parity.ts",
     "evals": "node --import tsx --disable-warning=ExperimentalWarning evals/run.mjs",
     "seed:demo": "node --disable-warning=ExperimentalWarning scripts/seed-demo.mjs",
@@ -22,18 +26,26 @@
     "guards:capture": "node development/scripts/check-guards.mjs --capture",
     "guards:fixtures": "node development/scripts/guard-negative-fixtures.mjs"
   },
-  "workspaces": [
-    "apps/desktop",
-    "packages/*",
-    "features/*",
-    "plugins/agent/*"
-  ],
   "devDependencies": {
+    "@difm/pdf": "workspace:*",
+    "@jini-ai/agent-runtime": "0.7.6",
+    "@jini-ai/core": "0.7.6",
+    "@jini-ai/daemon": "0.7.6",
+    "@jini-ai/mcp": "0.7.6",
+    "@jini-ai/platform": "0.7.6",
     "@typescript-eslint/parser": "8.65.0",
     "dependency-cruiser": "17.3.2",
     "eslint": "10.8.0",
+    "fflate": "0.8.2",
+    "jsdom": "29.1.1",
+    "pdf-lib": "1.17.1",
     "playwright-core": "1.65.2",
     "postcss": "8.5.34",
-    "typescript": "5.9.3"
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tsx": "4.23.0",
+    "typescript": "5.9.3",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
   }
 }

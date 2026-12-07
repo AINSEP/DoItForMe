@@ -5,10 +5,11 @@ The Lantern Kelp Cooperative, people, places, contacts and records are fictional
 ## Create and open a profile
 
 ```bash
-npm ci
+corepack enable
+pnpm install --frozen-lockfile
 demo_profile=$(mktemp -d /tmp/difm-demo.XXXXXX)
-npm run seed:demo -- --user-data "$demo_profile"
-npm run build:web --workspace difm-desktop
+pnpm run seed:demo --user-data "$demo_profile"
+pnpm --filter difm-desktop run build:web
 (
   cd apps/desktop
   DIFM_DEV_PORT=5275 DIFM_DEV_OPEN=0 DIFM_USER_DATA_DIR="$demo_profile" \
@@ -16,7 +17,7 @@ npm run build:web --workspace difm-desktop
 )
 ```
 
-Open `http://localhost:5275`. The Calendar fixture host supplies a fictional primary calendar through the same provider interface as the normal app. To open the same profile without the fake provider, use `DIFM_DEV_PORT=5275 DIFM_DEV_OPEN=0 DIFM_USER_DATA_DIR="$demo_profile" npm run dev`. Stop the host before reseeding or switching launch modes.
+Open `http://localhost:5275`. The Calendar fixture host supplies a fictional primary calendar through the same provider interface as the normal app. To open the same profile without the fake provider, use `DIFM_DEV_PORT=5275 DIFM_DEV_OPEN=0 DIFM_USER_DATA_DIR="$demo_profile" pnpm run dev`. Stop the host before reseeding or switching launch modes.
 
 The seed always refuses the standard, legacy and configured app profiles, including symlink aliases. It requires an empty directory by default. `--force` permits adding fixtures to a different, non-empty profile. Keep a backup of any such profile before adding sample records. A completed profile has a `lantern-kelp-demo.json` manifest. When that manifest is present, a forced run reports that the data is already there. After a failed initial seed, use a fresh directory. The marker contains only the sample record IDs and seed timestamp.
 
@@ -47,7 +48,7 @@ The files named `evals/scenarios/demo-*.json` use the existing harness and run a
 List a group without opening the app or an engine:
 
 ```bash
-npm run evals -- --stress --page demo-pdfs --list
+pnpm run evals --stress --page demo-pdfs --list
 ```
 
 The owner or coordinator can remove `--list` on the engine-connected Mac. Use the per-case default data mode. The fake Calendar records external event writes in the case directory, including when the real assistant asks for approval.
@@ -55,12 +56,12 @@ The owner or coordinator can remove `--list` on the engine-connected Mac. Use th
 ## Coverage, journeys and held-out workflows
 
 ```bash
-npm run evals -- --coverage
-npm run evals -- --list
-npm run evals -- --stress --list
-npm run evals -- --holdout --list
-npm run journeys -- --list
-npm run journeys -- --section folders,pdfs,cross-page
+pnpm run evals --coverage
+pnpm run evals --list
+pnpm run evals --stress --list
+pnpm run evals --holdout --list
+pnpm run journeys --list
+pnpm run journeys --section folders,pdfs,cross-page
 ```
 
 Use the two list variants to keep the development and held-out workflows separate. Start a real run only at the owner or coordinator's request. The harness creates a fresh profile for each case. Calendar write scenarios turn off the job-application type only in the isolated fake-provider profile. That type normally prevents assistant writes to integrations.

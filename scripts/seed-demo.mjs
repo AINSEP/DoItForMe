@@ -12,7 +12,7 @@ const repo = path.resolve(import.meta.dirname, '..');
 const profileFile = 'lantern-kelp-demo.json';
 const spanish = /^es(?:[-_.]|$)/iu.test(process.env.LC_ALL || process.env.LANG || Intl.DateTimeFormat().resolvedOptions().locale);
 const tr = (english, es) => spanish ? es : english;
-const use = 'npm run seed:demo -- --user-data <dir> [--force]';
+const use = 'pnpm run seed:demo --user-data <dir> [--force]';
 
 function canonical(input) {
   let current = path.resolve(input);
@@ -52,9 +52,8 @@ function checkTarget(input) {
 function prepareBuild() {
   if (existsSync(path.join(repo, 'packages/sheets/dist/index.js')) &&
       existsSync(path.join(repo, 'apps/desktop/dist/agent-plugins/action-items/plugin.json'))) return;
-  const npmEntry = process.env.npm_execpath;
-  const build = ['run', 'prebuild:main', '--workspace', 'difm-desktop'];
-  execFileSync(npmEntry ? process.execPath : 'npm', npmEntry ? [npmEntry, ...build] : build, { cwd: repo, stdio: 'inherit' });
+  const build = ['--filter', 'difm-desktop', 'run', 'prebuild:main'];
+  execFileSync('pnpm', build, { cwd: repo, stdio: 'inherit', shell: process.platform === 'win32' });
   execFileSync(process.execPath, ['apps/desktop/scripts/bundle-agent-plugins.ts'], { cwd: repo, stdio: 'inherit' });
 }
 

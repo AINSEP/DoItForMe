@@ -18,6 +18,6 @@ DIFM reuses the published `@jini-ai/*` 0.x stack that powers Tovu, including its
 | [development](development/) | Engineering notes and future cloud verification handoffs |
 | [docs](docs/) | Product decisions and the plan for review |
 
-Install dependencies with `npm install` at the repository root. Run `npm run dev` to open [DIFM in your browser](http://localhost:5176/), or `npm run desktop` to launch Electron. The desktop development renderer uses port 5178. Sign in with `codex login` to use Codex in Chat.
+Use Node 24 or newer. From the repository root, run `corepack enable` and `pnpm install --frozen-lockfile`. Run `DIFM_DEV_PORT=5247 pnpm run dev` to open [DIFM in your browser](http://localhost:5247/), or `pnpm run desktop` to launch Electron. The desktop development renderer uses port 5178. Sign in with `codex login` to use Codex in Chat.
 
 Both modes use the same local data folder by default. To run both at once, set `DIFM_USER_DATA_DIR` to a separate folder for one of them. See the [app README](apps/desktop/README.md) for port overrides and development commands.
