@@ -29,9 +29,9 @@ async function runStack({ mode, env }: { mode: DevMode; env: NodeJS.ProcessEnv }
     current = undefined;
     if (stopped) return 0;
     if (build) return build;
+    // Use the emitted host and workspaces. On Node 24.2.0, tsx masks Univer's ESM named exports.
     const entry = mode === 'web' ? 'dist/web/web-host/index.js' : 'scripts/dev.ts';
-    const source = mode === 'web' ? ['--conditions=@difm/source', '--import', 'tsx'] : [];
-    current = launchChild({ command: process.execPath, args: [...source, '--disable-warning=ExperimentalWarning', entry], cwd, env, graceful: true });
+    current = launchChild({ command: process.execPath, args: ['--disable-warning=ExperimentalWarning', entry], cwd, env, graceful: true });
     return await current.exited;
   } finally {
     current?.reap();
