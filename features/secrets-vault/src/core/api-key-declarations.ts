@@ -27,4 +27,3 @@ export function providerKeyDeclarations(providers: readonly ApiKeyProvider[]): K
     mode: preset.requiresApiKey === false ? 'none' : 'key', helpUrl: preset.apiKeyConsoleUrl, probe: preset.probe,
   }));
 }
-

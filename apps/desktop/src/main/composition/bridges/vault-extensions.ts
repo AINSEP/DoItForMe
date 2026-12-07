@@ -29,9 +29,16 @@ export function bindWorkspaceCredentials(ports: {
   const { mcp, packages, report } = ports;
   const apiKeys = bindApiKeys<InstalledPackage>({
     ...ports, providers: apiKeyProviders, probePublicHttps, assertBearerToken,
-    packages: { list: packages.list, get: packages.get, declarations: (plugins) => pluginKeyDeclarations(packages, report, plugins) },
+    packages: { list: packages.list, get: (input) => ({ root: packages.get(input).root }),
+      declarations: (plugins) => pluginKeyDeclarations(packages, report, plugins) },
     mcp: {
-      ...mcp,
+      credentialRef: mcp.credentialRef, pluginServerId: mcp.pluginServerId, stagePluginServer: mcp.stagePluginServer,
+      list: mcp.list, catalog: (input) => {
+        const found = mcp.catalog(input);
+        return found && { source: { config: found.source.config } };
+      },
+      attachCredential: mcp.attachCredential, disconnectSecret: mcp.disconnectSecret, disconnectPlugin: mcp.disconnectPlugin,
+      externalSources: mcp.externalSources,
       oauthStatus: (server) => {
         if (!server) return 'unavailable';
         const id = mcp.pluginServerId(server);

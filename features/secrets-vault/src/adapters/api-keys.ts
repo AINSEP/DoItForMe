@@ -34,7 +34,7 @@ type KeyMcp = {
   connectOAuth(server: VaultMcpServer): Promise<void>;
 };
 type Ports = {
-  db: DatabaseSync; packages: Pick<PluginKeys<Plugin>, 'list' | 'get'>; secrets: DesktopSecrets; pluginRefs: PluginSecretRefs;
+  db: DatabaseSync; packages: Pick<PluginKeys<Plugin>, 'list' | 'get'>; secrets: Pick<DesktopSecrets, 'list' | 'saveKey' | 'rotate' | 'delete' | 'resolve'>; pluginRefs: PluginSecretRefs;
   mcp: KeyMcp; fastApi: FastApiKeys; messaging: VaultMessagingConnection; report: VaultDiagnostics;
   providers: readonly ApiKeyProvider[]; probePublicHttps: VaultPublicProbe; assertBearerToken(input: { value: string }): void;
 };

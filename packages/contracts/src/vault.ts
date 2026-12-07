@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { ApiKeyCheck, ApiKeyRow } from './api-keys.ts';
+import type { ApiKeyRow } from './api-keys.ts';
 import type { LoginFill, LoginTarget } from './logins.ts';
 
 export const masterKeyEnv = 'DIFM_SECRETS_MASTER_KEY';
@@ -36,7 +36,6 @@ export interface VaultFastApiUse {
 }
 
 export type VaultPublicProbe = (input: { url: string; headers: Record<string, string>; signal: AbortSignal }) => Promise<number>;
-export type VaultKeyProbeResult = ApiKeyCheck;
 
 /** Exact-origin grants. Origin validation is owned by the login command catalog. */
 export interface VaultLoginGrants {

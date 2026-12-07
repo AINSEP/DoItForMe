@@ -7,4 +7,3 @@ export type VaultCredentialFixture = {
   delete(input: { id: string; expectedRevision: number }): Promise<boolean>;
   close(): void | Promise<void>;
 };
-

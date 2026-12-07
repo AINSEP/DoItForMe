@@ -5,7 +5,7 @@ import type { SecretCards } from '../adapters/secret-cards.ts';
 import { publicSecret, type DesktopSecrets } from '../adapters/secrets.ts';
 
 type Reference = { id: string };
-export type SecretCommandPorts = { secrets: DesktopSecrets; cards: Pick<SecretCards, 'answer'>;
+export type SecretCommandPorts = { secrets: Pick<DesktopSecrets, 'list' | 'create' | 'rotate' | 'delete'>; cards: Pick<SecretCards, 'answer'>;
   usedBy(reference: Reference): string[];
   rotated(reference: Reference): void;
   prepareDelete(reference: Reference): () => void;
@@ -47,4 +47,3 @@ export function bindSecretCommands<C extends Caller>(registry: Pick<CommandRegis
     },
   }));
 }
-

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { secretId } from './secrets.ts';
+import { secretId, vaultStdioEnvName } from '@difm/contracts';
 
 const identifier = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/);
 const label = z.string().trim().min(1).max(80);
@@ -18,7 +18,7 @@ export const mcpSourceId = z.strictObject({ id: identifier });
 export const mcpGrantInput = mcpSourceId.extend({ tool: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/), grant: z.enum(['read', 'write']).nullable() });
 export const mcpCredentialInput = mcpSourceId.extend({
   credentialId: secretId.nullable(),
-  envName: z.string().regex(/^[A-Za-z_][A-Za-z0-9_]{0,79}$/).optional(),
+  envName: vaultStdioEnvName,
 });
 export type McpCredentialInput = z.infer<typeof mcpCredentialInput>;
 export type McpSourceInput = z.infer<typeof mcpSourceInput>;

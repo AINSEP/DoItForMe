@@ -96,4 +96,3 @@ export function bindWebsiteLogins({ db, vault, trash, redaction: { rememberSecre
     markUsed: (id: string) => { if (revision(id)) stamp.run(id, new Date().toISOString()); },
   };
 }
-

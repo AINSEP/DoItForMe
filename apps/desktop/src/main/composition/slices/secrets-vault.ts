@@ -54,8 +54,8 @@ type VaultSurfaces = Transport & Pick<Integrations, 'secrets' | 'cards' | 'mcpRe
 };
 
 export function bindSecretsVault(ports: VaultSurfaces) {
-  bindSecretSurface(ports);
   bindKeySurface(ports);
+  bindSecretSurface(ports);
 }
 
 function bindKeySurface({ registry, ipcMain, assertSender, apiKeys, keysChanged, publishChange }: VaultSurfaces) {
