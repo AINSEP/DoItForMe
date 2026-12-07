@@ -122,6 +122,12 @@ function undoIssue({ command, inverse }: Applied, allowed: (id: string) => boole
 /** An inverse refused to overwrite state that changed after the original command. */
 export class StaleInverseError extends Error {}
 
+export class CommandApprovalError extends Error {
+  constructor(readonly status: 'declined' | 'cancelled') {
+    super(status === 'cancelled' ? 'Command approval was cancelled.' : 'Command approval was declined or expired.');
+  }
+}
+
 /** Serialize by key so object property order does not affect an approval. JSON payloads only. */
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
@@ -214,7 +220,7 @@ export class CommandRegistry<C extends Caller> {
       id: this.#options.newId(), command: info.id, description: quoted?.description ?? info.description,
       payload: JSON.parse(review), preview: approval?.(), risk,
     }, caller);
-    if (!accepted) throw new Error('Command approval was declined or expired.');
+    if (!accepted || caller.signal?.aborted) throw new CommandApprovalError(caller.signal?.aborted ? 'cancelled' : 'declined');
     return checkTarget;
   }
 

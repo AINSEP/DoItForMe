@@ -73,12 +73,29 @@ function validate({ file, c }) {
         throw new Error(`${where}: every browser approval needs a decision, exact route and matching action details.`);
       }
     }
+    if (step.chatConsent) {
+      const { question, reply } = step.chatConsent;
+      if (typeof question !== 'string' || !question || typeof reply !== 'string' || !reply.trim() ||
+        (step.autoApprove ?? c.autoApprove) !== true || !step.approvalText || !step.beforeApprovalChecks?.length || step.duringApproval) {
+        throw new Error(`${where}: chat consent needs a question pattern, a scripted affirmative reply and approval preconditions.`);
+      }
+      new RegExp(question, 'i');
+    }
   }
   if (!['dock', 'main'].includes(c.surface)) throw new Error(`${where}: surface must be dock or main.`);
   for (const e of c.engines) if (!['claude', 'codex'].includes(e)) throw new Error(`${where}: unknown engine ${e}.`);
   if (!Array.isArray(c.checks)) throw new Error(`${where}: checks must be a list.`);
   if ((c.suite !== undefined && c.suite !== 'ainsep') || Boolean(c.browserFixture) !== (c.suite === 'ainsep')) {
     throw new Error(`${where}: browser fixtures require the opt-in ainsep suite.`);
+  }
+  const checks = [...c.checks, ...c.turns.flatMap((step) => [...(step.checks ?? []), ...(step.beforeApprovalChecks ?? [])])];
+  for (const check of checks.filter(({ type }) => type === 'endsOn')) {
+    const page = typeof check.page === 'string' && check.page.length > 0;
+    if (check.stayHere === true ? page || check.item || check.tab || check.mode : !page || check.stayHere !== undefined) {
+      throw new Error(`${where}: endsOn needs a page (with optional item/tab/mode) or stayHere: true.`);
+    }
+    if (check.item && (!['task', 'calendarEvent', 'deck', 'doc', 'sheet', 'note', 'pdf', 'file', 'view', 'folder'].includes(check.item.kind)
+      || typeof check.item.title !== 'string' || !check.item.title)) throw new Error(`${where}: endsOn item needs a kind and title matcher.`);
   }
   if (!['core', 'stress'].includes(c.tier)) throw new Error(`${where}: tier must be core or stress.`);
   if (c.demo && (!c.checks.length || !c.checks.some(({ type }) => !['reply', 'judge', 'approvals'].includes(type)))) {
@@ -126,7 +143,9 @@ export function selectRuns({ cases, suite, page, engine, quick, stress, only, re
   const runs = [];
   for (const c of picked) {
     const pinned = wanted?.filter(([id, e]) => id === c.id && e).map(([, e]) => e) ?? [];
-    let engines = quick && !engine ? c.engines.filter((e) => e === 'claude') : c.engines.filter((e) => !engine || e === engine);
+    // agy (Antigravity) runs the Codex variant of each case with the Codex time budget.
+    if (engine === 'agy' && c.engines.includes('codex')) c.budget.agy ??= c.budget.codex;
+    let engines = engine === 'agy' ? (c.engines.includes('codex') ? ['agy'] : []) : quick && !engine ? c.engines.filter((e) => e === 'claude') : c.engines.filter((e) => !engine || e === engine);
     if (pinned.length) engines = engines.filter((e) => pinned.includes(e));
     for (const e of engines) for (let attempt = 1; attempt <= repeat; attempt++) runs.push({ c, engine: e, attempt });
   }

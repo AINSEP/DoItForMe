@@ -106,9 +106,6 @@
     "bridge.openPublicLink": 1,
     "bridge.rotate": 1
   },
-  "pages/Settings.tsx": {
-    "bridge.open": 1
-  },
   "pages/SkillImport.tsx": {
     "bridge.enableSkill": 1,
     "bridge.importSkill": 1,
@@ -154,6 +151,7 @@
     "bridge.request/style-set": 1
   },
   "pages/design/DesignPage.tsx": {
+    "bridge.request/board-add-samples": 1,
     "bridge.request/board-create": 1,
     "bridge.request/board-delete": 1,
     "bridge.request/board-rename": 1

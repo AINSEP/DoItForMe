@@ -16,6 +16,8 @@ import { masterKeyEnv } from './secrets.ts';
 import { claimProfile, ProfileInUse } from './profile-lease.ts';
 import { bindBackgroundResidency } from './background-residency.ts';
 import { nativeComputerControls } from './computer-use/native-controls.ts';
+import { NOTES_CHANNELS } from '../contracts/notes.ts';
+import { attachStickyWindows } from './stickies/windows.ts';
 import { createMainWindow } from './window.ts';
 
 const distDir = path.resolve(import.meta.dirname, '..');
@@ -27,6 +29,7 @@ const target = resolveRendererTarget({
 });
 const isTrustedFrame = ({ frameUrl }: { frameUrl: string }): boolean => isTrustedFrameUrl({ target, frameUrl });
 let mainWindow: BrowserWindow | undefined;
+let stickyWindows: ReturnType<typeof attachStickyWindows> | undefined;
 let desktopServicesReady = false;
 let pendingPhoneRun: string | undefined;
 
@@ -93,6 +96,7 @@ function publishInventory({ agents }: { agents: DesktopAgentSummary[] }): void {
 }
 
 function publishChange({ channel }: { channel: string }): void {
+  if (channel === NOTES_CHANNELS.changed) stickyWindows?.refresh();
   const contents = mainWindow?.webContents;
   if (!contents || contents.isDestroyed()) return;
   const frame = contents.mainFrame;
@@ -151,7 +155,7 @@ if (!app.requestSingleInstanceLock()) {
       userData, appVersion: app.getVersion(), bundledDir: path.join(app.isPackaged ? process.resourcesPath : distDir, 'agent-plugins'),
       unshareableOrigin: target.kind === 'url' ? new URL(target.url).origin : undefined,
       env, runtimeEnv: process.env, platform: process.platform, ipcMain, protocol, dialog, systemLocale: () => app.getLocale(), shell, word: utilityProcess,
-      window: () => mainWindow, computerControls: nativeComputerControls(() => mainWindow), sender: { ownContents: () => mainWindow?.webContents, isTrustedFrame },
+      stickyDesktop: true, window: () => mainWindow, computerControls: nativeComputerControls(() => mainWindow), sender: { ownContents: () => mainWindow?.webContents, isTrustedFrame },
       notification: { native: { Notification, platform: process.platform, development: !app.isPackaged,
         openPost: (url) => shell.openExternal(url),
         openSettings: process.platform === 'darwin' ? () => shell.openExternal('x-apple.systempreferences:com.apple.Notifications-Settings.extension?id='
@@ -168,7 +172,8 @@ if (!app.requestSingleInstanceLock()) {
         };
       },
     });
-    closeServicesOnQuit(services);
+    stickyWindows = attachStickyWindows({ ...services.stickyDesktop, target, preload: path.join(distDir, 'preload', 'sticky-window.cjs') });
+    closeServicesOnQuit({ close: async () => { stickyWindows?.close(); await services.close(); } });
     if (app.isPackaged) app.setAsDefaultProtocolClient('difm');
     desktopServicesReady = true;
     if (!background.startHidden()) openMainWindow();

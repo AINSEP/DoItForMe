@@ -42,7 +42,6 @@
   "ipc difm:secrets:delete": "DIFM-AI-SECRETS-DELETE",
   "ipc difm:secrets:list": "DIFM-AI-SECRETS-LIST",
   "ipc difm:setup:complete": "DIFM-AI-SETUP-COMPLETE",
-  "ipc difm:setup:engines": "DIFM-AI-SETUP-ENGINES",
   "ipc difm:setup:read": "DIFM-AI-SETUP-READ",
   "ipc difm:skills:request/archive": "DIFM-AI-SKILLS-REQUEST-ARCHIVE",
   "ipc difm:skills:request/history": "DIFM-AI-SKILLS-REQUEST-HISTORY",

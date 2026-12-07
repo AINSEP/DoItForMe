@@ -17,7 +17,7 @@ type Args = ViewDraft['params'];
 type Connector = Extract<ViewBinding['source'], { kind: 'connector' }>;
 type Source = Exclude<ViewBinding['source'], { kind: 'literal' }>;
 type Ports = { records: RecordsService; widgets?: ReturnType<typeof bindWidgets>; store: ViewStore; mcp: ExternalMcp;
-  pluginRead: ReturnType<typeof bindPluginToolRead>; queryTasks: (args: unknown, timeZone?: string) => unknown };
+  pluginRead: ReturnType<typeof bindPluginToolRead>; calendarToday: () => Promise<unknown>; queryTasks: (args: unknown, timeZone?: string) => unknown };
 type Read = Extract<ViewRequest, { type: 'resolve' }>;
 
 export function grantedRead(mcp: ExternalMcp, { id, tool }: Connector) {
@@ -45,9 +45,10 @@ async function readExternal(mcp: ExternalMcp, source: Connector, args: Args, sig
   return data;
 }
 
-function readSource({ queryTasks, mcp, pluginRead, records }: Ports, source: Source, args: Args, params: Args, timeZone?: string) {
+function readSource({ queryTasks, calendarToday, mcp, pluginRead, records }: Ports, source: Source, args: Args, params: Args, timeZone?: string) {
   if (source.kind === 'query') {
     if (source.command === 'view.params') return params;
+    if (source.command === 'calendar.today') { z.strictObject({}).parse(args); return calendarToday(); }
     if (source.command === 'record.query') return records.query(collectionQuery.parse(args));
     return queryTasks(args, timeZone);
   }

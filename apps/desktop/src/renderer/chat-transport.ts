@@ -1,3 +1,4 @@
+import { isAgentPageDestination } from '../contracts/agent-page-route.ts';
 import { createChatProgress } from './chat-progress.ts';
 import { answerLiveDocument } from './live-document.ts';
 import { liveDocumentEvent } from '../contracts/live-document.ts';
@@ -7,8 +8,6 @@ import { redactError } from '../contracts/redaction.ts';
 import type { ChatTransport, RunHandlers, StartRunInput } from '@jini-ai/chat';
 import { createAgUiFetchAgent, createAgUiRunClient, type AgUiClient } from '@jini-ai/chat/transports/ag-ui';
 import { agUiPath, chatEventNames, isAgUiTerminal, openPageEventName, viewEvents, viewRevisionChanged } from '../contracts/chat-ag-ui.ts';
-import { fileItemKey, FILES_PANEL_ID, viewerRoute } from '../features/files/contracts/index.ts';
-import { z } from 'zod';
 import { readWorkspaceContext, sectionsFor } from '../contracts/workspace-context.ts';
 import { MAX_CHAT_PROMPT_LENGTH, type ChatBridge } from '../contracts/bridge.ts';
 
@@ -60,17 +59,9 @@ function switchWorkspaceSection({ section, originalHash }: { section: string; or
   location.hash = `${path}?${params}`;
 }
 
-/** Opens a page the agent asked for (such as a design board) in this window only: the one running the chat. */
-function isFileDestination(page: string) {
-  const [route, query] = page.split('?', 2);
-  if (route === 'office-docs' || route === 'office-sheets') return Boolean(viewerRoute('#/' + page));
-  if ((route !== FILES_PANEL_ID && route !== 'files') || !query) return false;
-  return [...new URLSearchParams(query)].every(([key, value]) =>
-    key === 'folder' ? z.uuid().safeParse(value).success : key === 'item' ? fileItemKey.safeParse(value).success : (key === 'tab' && value === 'viewer') || (key === 'all' && value === '1'));
-}
-
+/** Open a requested page only in the window running this chat. */
 function openRequestedPage(page: unknown) {
-  if (typeof page !== 'string' || page.length > 240 || (!/^[a-z][\w-]*(?:\/[\w-]+)*(?:\?(?:id|view)=[0-9a-f-]{36})?$/u.test(page) && !isFileDestination(page))) return;
+  if (typeof page !== 'string' || page.length > 1800 || !isAgentPageDestination(page)) return;
   location.hash = '/' + page;
   return location.hash;
 }

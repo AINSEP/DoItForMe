@@ -3,10 +3,10 @@ import { createPortal } from 'react-dom';
 import { useT } from '@jini-ai/ui';
 import { chatApprovalHref, type ApprovalNotice } from '../../contracts/chat-approval.ts';
 import type { ChatBridge } from '../../contracts/bridge.ts';
-import { chatApprovalNoticeId, Glyph } from './ShellChrome.tsx';
+import { Glyph } from './IconButton.tsx';
 
-export function ChatApprovalNotice({ approvals, visibleConversation }: {
-  approvals: ChatBridge['approvals']; visibleConversation?: string;
+export function ChatApprovalNotice({ approvals, visibleConversation, slot }: {
+  approvals: ChatBridge['approvals']; visibleConversation?: string; slot: HTMLElement | null;
 }) {
   const t = useT();
   const [pending, setPending] = useState<ApprovalNotice | null>(null);
@@ -24,9 +24,7 @@ export function ChatApprovalNotice({ approvals, visibleConversation }: {
     refresh();
     return () => { active = false; off(); };
   }, [approvals]);
-  if (!pending || pending.conversationId === visibleConversation) return null;
-  const slot = document.getElementById(chatApprovalNoticeId);
-  if (!slot) return null;
+  if (!pending || pending.conversationId === visibleConversation || !slot) return null;
   return createPortal(<div className="difm-chat-approval-notice" role="status">
     <a className="difm-button" href={chatApprovalHref(pending)} title={t('Open the approval in chat')}>
       <Glyph name="chat-3-line" />{t('Approval waiting in chat')}

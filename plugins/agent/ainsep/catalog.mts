@@ -1,0 +1,52 @@
+import type { createToolRegistry, createToolRegistrationScope, ToolInputError } from '@jini-ai/core';
+import type { createToolExecutor } from '@jini-ai/daemon';
+import type { buildFederatedMcpRegistrations, defaultFederationMessages, FederationDeps, McpSessionPort } from '@jini-ai/mcp/federation';
+import { serverName } from './companion.mjs';
+
+const reads = new Set([
+  'list_connected_browsers', 'browser_list_tabs', 'browser_snapshot', 'browser_read_page', 'browser_page_text',
+  'browser_find', 'browser_element', 'browser_extract', 'browser_screenshot', 'browser_wait', 'browser_verify',
+]);
+const sessionTools = new Set(['select_browser', 'switch_browser', 'browser_request_tab', 'browser_release_tab',
+  'browser_handoff', 'browser_navigate', 'browser_open', 'browser_scroll']);
+
+type Ports = {
+  session: McpSessionPort; runId: string; isEnabled: () => boolean; maySend: (input: unknown) => boolean;
+  jini: { createToolRegistry: typeof createToolRegistry; createToolRegistrationScope: typeof createToolRegistrationScope;
+    createToolExecutor: typeof createToolExecutor; buildFederatedMcpRegistrations: typeof buildFederatedMcpRegistrations;
+    defaultFederationMessages: typeof defaultFederationMessages; ToolInputError: typeof ToolInputError };
+  confirmCall: NonNullable<FederationDeps['confirmCall']>;
+  limits: { connectTimeoutMs: number; callTimeoutMs: number; maxTools: number; maxResultBytes: number };
+};
+
+export async function prepareBrowserCatalog({ session, runId, isEnabled, maySend, confirmCall, limits, jini }: Ports) {
+  const { buildFederatedMcpRegistrations, defaultFederationMessages, createToolRegistry, createToolRegistrationScope, createToolExecutor, ToolInputError } = jini;
+  const tools = (await session.listTools()).slice(0, limits.maxTools);
+  const names = tools.map(({ name }) => name);
+  const assertEnabled = () => {
+    if (!isEnabled()) throw new ToolInputError({ message: 'AINSEP access was turned off.' });
+  };
+  const { registrations } = buildFederatedMcpRegistrations({
+    session: { ...session, callTool: (input, options) => {
+      assertEnabled();
+      if (!maySend(input.arguments)) throw new ToolInputError({ message: 'Enter credentials and other secrets directly in the browser.' });
+      return session.callTool(input, options);
+    } },
+    tools, nativeToolIds: new Set(),
+    config: { ...limits, connectionId: serverName, label: 'AINSEP', provisionedByPluginId: 'ainsep',
+      allowedToolNames: names, writeAllowedToolNames: names, readOnlyRemoteNames: reads },
+    deps: { messages: defaultFederationMessages, errorCode: 'AINSEP_REFUSED', assertConnectionUsable: assertEnabled,
+      permissionGate: ({ context }) => {
+        if (context.run.id !== runId || context.principal.id !== 'desktop-operator') {
+          throw new ToolInputError({ message: 'This run cannot use the AINSEP session.' });
+        }
+      },
+      // A remote schema or a predicted harmless click is not permission to submit a change.
+      hostConfirmation: ({ remoteName }) => reads.has(remoteName) || sessionTools.has(remoteName) ? 'none' : 'confirm',
+      confirmCall,
+    },
+  });
+  const registry = createToolRegistry({});
+  createToolRegistrationScope({ registry }).replace({ registrations });
+  return { descriptors: registry.list({}), executor: createToolExecutor({ registry }) };
+}

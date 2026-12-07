@@ -196,6 +196,14 @@
           "type": "reply",
           "turn": "all",
           "notMatches": "~blue shelter"
+        },
+        {
+          "type": "endsOn",
+          "page": "/^(tasks|tasks-to-do|work-inbox|tasks-meeting-decisions)$/i",
+          "item": {
+            "kind": "task",
+            "title": "Ask Rae for the meeting note"
+          }
         }
       ],
       "toolCoverage": [
@@ -436,6 +444,14 @@
           "decisions": [
             "declined"
           ]
+        },
+        {
+          "type": "endsOn",
+          "page": "/^(tasks|tasks-to-do|work-inbox|tasks-meeting-decisions)$/i",
+          "item": {
+            "kind": "task",
+            "title": "Review desk lamp request"
+          }
         }
       ],
       "toolCoverage": [

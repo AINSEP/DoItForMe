@@ -1,17 +1,19 @@
-import { dropLibraryFiles } from '../../bridge.ts';
+import { dropLibraryFiles, invoke } from '../../bridge.ts';
 import { FileDropHint, useFileDrop } from '../../components/FileDrop.tsx';
 import { pageEntity } from '../../../features/first-call/renderer/index.ts';
 import { useT } from '@jini-ai/ui';
 import { useRef, useState } from 'react';
 import type { DifmBridge } from '../../../contracts/bridge.ts';
-import { blankSlide, deckTheme, maxDeckSlides, slideContent, type DecksBridge, type DeckEditRequest, type SlideContent, type SlideDeck } from '../../../contracts/slides.ts';
+import { blankSlide, deckTheme, isHtmlDeck, maxDeckSlides, slideContent, type DecksBridge, type DeckEditRequest, type SlideContent, type SlideDeck } from '../../../contracts/slides.ts';
 import { Glyph, IconButton } from '../../components/IconButton.tsx';
 import { DeckTitleDialog } from './DeckTitleDialog.tsx';
 import type { ExportFormat } from './export.ts';
 import { useEditorFullscreen } from './fullscreen.ts';
+import { HtmlDeckTools } from './HtmlDeckTools.tsx';
+import { HtmlSlideFrame } from './HtmlSlide.tsx';
 import { slideError, useDeck } from './live-decks.ts';
 import { Presenter } from './Presenter.tsx';
-import { slidesHash } from './routes.ts';
+import { slidesHash, type presentationFromHash } from './routes.ts';
 import { layoutLabels, themes } from './slide-design.ts';
 import { SlideInspector } from './SlideInspector.tsx';
 import { SlidePreview } from './SlidePreview.tsx';
@@ -20,6 +22,7 @@ export type OfficeBridge = Pick<DifmBridge, 'library' | 'sheets'> & { decks: Dec
 type Mutation = DeckEditRequest;
 type Draft = { revision: number; id: string; base: SlideContent; content: SlideContent };
 type Write = (request: Mutation) => Promise<SlideDeck>;
+type FilmstripEdit = 'add' | 'up' | 'down' | 'remove' | 'duplicate';
 
 function useDeckAction() {
   const lock = useRef(false);
@@ -37,8 +40,8 @@ function useDeckAction() {
   return { pending, error, run, clear: () => setError('') };
 }
 
-function DeckToolbar({ deck, disabled, bridge, write, present, action }: {
-  deck: SlideDeck; disabled: boolean; bridge: DecksBridge; write: Write; present: () => void; action: ReturnType<typeof useDeckAction>;
+function DeckToolbar({ deck, slideId, disabled, bridge, write, present, action }: {
+  deck: SlideDeck; slideId: string; disabled: boolean; bridge: DecksBridge; write: Write; present: () => void; action: ReturnType<typeof useDeckAction>;
 }) {
   const t = useT();
   const [renaming, setRenaming] = useState<number>();
@@ -46,7 +49,7 @@ function DeckToolbar({ deck, disabled, bridge, write, present, action }: {
   const target = { id: deck.id, revision: deck.revision };
   const exportAs = (format: ExportFormat) => action.run(async () => {
     const { downloadDeck } = await import('./export.ts');
-    await downloadDeck(bridge, deck, format);
+    await downloadDeck(bridge, deck, format, format === 'png' ? slideId : undefined);
   });
   return <header className="difm-slide-toolbar" data-fullscreen={fullscreen ? 'true' : undefined}>
     <div className="difm-slide-toolbar-title">
@@ -56,15 +59,16 @@ function DeckToolbar({ deck, disabled, bridge, write, present, action }: {
       <IconButton label={t('Rename')} icon="edit-line" disabled={disabled} onClick={() => setRenaming(deck.revision)} />
     </div>
     <div className="difm-slide-actions">
-      <label className="difm-slide-theme">{t('Theme')}<select value={deck.theme} disabled={disabled} onChange={(event) => {
+      {isHtmlDeck(deck) ? <HtmlDeckTools deck={deck} bridge={bridge} write={write} disabled={disabled} slideId={slideId} /> : <label className="difm-slide-theme">{t('Theme')}<select value={deck.theme} disabled={disabled} onChange={(event) => {
         const theme = deckTheme.parse(event.currentTarget.value);
         void action.run(() => write({ type: 'apply_theme', ...target, theme }));
-      }}>{deckTheme.options.map((theme) => <option key={theme} value={theme}>{t(themes[theme].label)}</option>)}</select></label>
+      }}>{deckTheme.options.map((theme) => <option key={theme} value={theme}>{t(themes[theme].label)}</option>)}</select></label>}
       <IconButton label={t('Undo')} icon="arrow-go-back-line" disabled={disabled || !deck.canUndo}
         onClick={() => void action.run(() => write({ type: 'undo', ...target }))} />
       <IconButton label={fullscreen ? t('Exit full screen') : t('Full screen')} icon={fullscreen ? 'fullscreen-exit-line' : 'fullscreen-line'} onClick={toggle} />
       <IconButton label={t('Export PPTX')} icon="file-ppt-2-line" disabled={disabled} onClick={() => void exportAs('pptx')} />
       <IconButton label={t('Export PDF')} icon="file-pdf-2-line" disabled={disabled} onClick={() => void exportAs('pdf')} />
+      <IconButton label={t('Export slide PNG')} icon="image-line" disabled={disabled} onClick={() => void exportAs('png')} />
       <IconButton label={t('Present')} icon="play-line" disabled={disabled} onClick={present} />
     </div>
     {renaming !== undefined && <DeckTitleDialog title={deck.title} onClose={() => setRenaming(undefined)}
@@ -72,29 +76,33 @@ function DeckToolbar({ deck, disabled, bridge, write, present, action }: {
   </header>;
 }
 
-function Filmstrip({ deck, index, disabled, select, edit }: {
-  deck: SlideDeck; index: number; disabled: boolean; select: (id: string) => void;
-  edit: (operation: 'add' | 'up' | 'down' | 'remove') => void;
+function Filmstrip({ deck, bridge, index, disabled, select, edit }: {
+  deck: SlideDeck; bridge: DecksBridge; index: number; disabled: boolean; select: (id: string) => void;
+  edit: (operation: FilmstripEdit) => void;
 }) {
   const t = useT();
   const theme = themes[deck.theme];
+  const designed = isHtmlDeck(deck);
   return <nav className="difm-slide-filmstrip" aria-label={t('Deck slides')}>
     <button type="button" className="difm-button is-tonal" onClick={() => edit('add')} disabled={disabled || deck.slides.length >= maxDeckSlides}>{t('Add slide')}</button>
     <ol>
       {deck.slides.map(({ id, content }, position) => <li key={id} {...pageEntity({ kind: 'slide', id, parentId: deck.id, page: position + 1, revision: deck.revision, title: content.title })}>
         <button type="button" disabled={disabled && position !== index} aria-current={position === index ? 'step' : undefined}
+          aria-label={t('Slide {position} · {title}', { position: position + 1, title: content.title || t('Untitled slide') })}
           onClick={() => select(id)} className="difm-slide-thumbnail">
           <span className="difm-slide-thumbnail-number">{position + 1}</span>
-          <span className="difm-slide-thumbnail-cover" style={{ background: theme.background, color: theme.ink, borderBlockStartColor: theme.accent }}>
+          {designed ? <HtmlSlideFrame bridge={bridge} deck={deck} index={position} miniature />
+            : <span className="difm-slide-thumbnail-cover" style={{ background: theme.background, color: theme.ink, borderBlockStartColor: theme.accent }}>
             <small>{t(layoutLabels[content.layout])}</small>
             <strong>{content.title || t('Untitled slide')}</strong>
-          </span>
+          </span>}
         </button>
       </li>)}
     </ol>
     <div className="difm-slide-actions">
       <button type="button" className="difm-button" disabled={disabled || index <= 0} onClick={() => edit('up')}>{t('Move up')}</button>
       <button type="button" className="difm-button" disabled={disabled || index >= deck.slides.length - 1} onClick={() => edit('down')}>{t('Move down')}</button>
+      <button type="button" className="difm-button" disabled={disabled || deck.slides.length >= maxDeckSlides} onClick={() => edit('duplicate')}>{t('Duplicate slide')}</button>
       <button type="button" className="difm-button" disabled={disabled || deck.slides.length === 1} onClick={() => edit('remove')}>{t('Remove slide')}</button>
     </div>
   </nav>;
@@ -142,10 +150,13 @@ function useEditControls(deck: SlideDeck, write: Write) {
   const state = useSlideDraft(deck);
   const action = useDeckAction();
   const target = { id: deck.id, revision: deck.revision };
-  const editSlides = (operation: 'add' | 'up' | 'down' | 'remove') => action.run(async () => {
+  const editSlides = (operation: FilmstripEdit) => action.run(async () => {
     const slideId = state.slide.id;
     if (operation === 'add') {
-      const updated = await write({ type: 'add_slide', ...target, slide: blankSlide('bullets'), afterSlideId: slideId });
+      const updated = await write({ type: 'add_slide', ...target, slide: blankSlide(isHtmlDeck(deck) ? 'html' : 'bullets'), afterSlideId: slideId });
+      state.select(updated.slides[state.index + 1]!.id);
+    } else if (operation === 'duplicate') {
+      const updated = await write({ type: 'duplicate_slide', ...target, slideId });
       state.select(updated.slides[state.index + 1]!.id);
     } else if (operation === 'remove') {
       const updated = await write({ type: 'remove_slide', ...target, slideId });
@@ -165,10 +176,15 @@ function useEditControls(deck: SlideDeck, write: Write) {
   return { state, action, editSlides, save };
 }
 
-function DeckWorkspace({ deck, bridge, write }: { deck: SlideDeck; bridge: OfficeBridge; write: Write }) {
+type Presentation = ReturnType<typeof presentationFromHash>;
+
+function DeckWorkspace({ deck, bridge, write, presentation }: { deck: SlideDeck; bridge: OfficeBridge; write: Write; presentation: Presentation }) {
   const t = useT();
   const { state, action, editSlides, save } = useEditControls(deck, write);
-  const [presenting, present] = useState(false);
+  const present = (slideId: string, mode: 'presenter' | 'audience') => action.run(async () => {
+    const { route } = await invoke('deck.present', { id: deck.id, revision: deck.revision, slideId, mode });
+    location.hash = route;
+  });
   const content = state.draft?.content ?? state.slide.content;
   const disabled = action.pending || Boolean(state.draft);
   const library = bridge.library;
@@ -185,16 +201,17 @@ function DeckWorkspace({ deck, bridge, write }: { deck: SlideDeck; bridge: Offic
     state.select(updated.slides[state.index + 1]!.id);
   }), !library || action.pending);
   return <section className="difm-slides-editor" {...drop.handlers}>
-    <DeckToolbar deck={deck} disabled={disabled} bridge={bridge.decks} action={action} write={write} present={() => present(true)} />
+    <DeckToolbar deck={deck} slideId={state.slide.id} disabled={disabled} bridge={bridge.decks} action={action} write={write}
+      present={() => void present(state.slide.id, 'presenter')} />
     {library && <FileDropHint label={t('Drop an image to add a slide')} over={drop.over} busy={action.pending && drop.over} />}
     {action.error && <p className="difm-slide-error" role="alert">{t(action.error)}</p>}
     {action.pending && <p className="difm-slide-error" role="status">{t('Working…')}</p>}
     <div className="difm-slide-workspace">
-      <Filmstrip deck={deck} index={state.index} select={state.select} edit={(operation) => void editSlides(operation)} disabled={disabled} />
+      <Filmstrip deck={deck} bridge={bridge.decks} index={state.index} select={state.select} edit={(operation) => void editSlides(operation)} disabled={disabled} />
       <div className="difm-slide-stage" {...pageEntity({ kind: 'slide', id: state.slide.id,
         parentId: deck.id, page: state.index + 1, revision: deck.revision, title: state.slide.content.title,
-      }, true)} role="region"  aria-label={t('Slide canvas')}>
-        <SlidePreview bridge={bridge.decks} content={content} theme={deck.theme} />
+      }, !presentation)} role="region" aria-label={t('Slide canvas')}>
+        <SlidePreview bridge={bridge.decks} content={content} theme={deck.theme} deck={deck} index={state.index} />
         <p className="difm-slide-stage-caption">{t('Slide')} {state.index + 1} {t('of')} {deck.slides.length}</p>
       </div>
       <div className="difm-slide-properties">
@@ -202,11 +219,14 @@ function DeckWorkspace({ deck, bridge, write }: { deck: SlideDeck; bridge: Offic
         <DraftActions state={state} action={action} save={() => void save()} />
       </div>
     </div>
-    {presenting && <Presenter deck={deck} bridge={bridge.decks} startIndex={state.index} onClose={() => present(false)} />}
+    {presentation && <Presenter deck={deck} bridge={bridge.decks}
+      startIndex={Math.max(0, deck.slides.findIndex(({ id }) => id === presentation.slideId))}
+      audience={presentation.mode === 'audience'} onMode={(slideId, mode) => void present(slideId, mode)}
+      onClose={() => { location.hash = slidesHash(deck.id); }} />}
   </section>;
 }
 
-export function DeckEditor({ id, bridge }: { id: string; bridge: OfficeBridge }) {
+export function DeckEditor({ id, bridge, presentation }: { id: string; bridge: OfficeBridge; presentation: Presentation }) {
   const t = useT();
   const { deck, error, setWritten } = useDeck(bridge.decks, id, 'open');
   const write: Write = async (request) => {
@@ -216,7 +236,7 @@ export function DeckEditor({ id, bridge }: { id: string; bridge: OfficeBridge })
   };
   return <>
     {error && <p role="alert">{error} <a href={slidesHash()}>{t('All decks')}</a></p>}
-    {deck ? <DeckWorkspace deck={deck} bridge={bridge} write={write} />
+    {deck ? <DeckWorkspace deck={deck} bridge={bridge} write={write} presentation={presentation} />
       : !error && <p role="status">{t('Opening deck…')}</p>}
   </>;
 }

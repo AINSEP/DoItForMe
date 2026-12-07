@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { EventType, type RunAgentInput } from '@ag-ui/core';
-import { confirmationInterrupt, createAgUiResumeRegistry, type AgUiResumeRegistry } from '@jini-ai/chat/server/ag-ui/resume';
+import { confirmationInterrupt, createAgUiResumeRegistry } from '@jini-ai/chat/server/ag-ui/resume';
 import { approvalEventName } from '../contracts/chat-ag-ui.ts';
 import type { ChatAgUiTurn } from './chat-ag-ui-turn.ts';
 
 export type ChatApproval = { title: string; message: string; detail: string; signal: AbortSignal };
 type Pause = { turn: ChatAgUiTurn; finish: (allow: boolean) => void };
+type ResumeRegistry = ReturnType<typeof createAgUiResumeRegistry<Pause>>;
 
 export function createChatAgUiApprovals() {
   const registry = createAgUiResumeRegistry<Pause>({
@@ -50,7 +51,7 @@ export function createChatAgUiApprovals() {
 
 type ApprovalResume = { input: RunAgentInput; owner: string };
 
-function resumeApproval({ input, owner, registry }: ApprovalResume & { registry: AgUiResumeRegistry<Pause> }) {
+function resumeApproval({ input, owner, registry }: ApprovalResume & { registry: ResumeRegistry }) {
   const claimed = registry.claim({ input, ownerKey: owner });
   if (!claimed) throw new Error('This approval is no longer available.');
   const { turn, finish } = claimed.entry.state;

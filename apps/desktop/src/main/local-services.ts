@@ -1,9 +1,8 @@
 import type { EvalBrowser } from '../contracts/ainsep-browser.ts';
 import { approvalChannels, chatApprovalHref } from '../contracts/chat-approval.ts';
 import { createChatApprovalCards, type ChatApprovalCards } from './chat-approval-cards.ts';
-import { pageContextCommand } from '../features/first-call/main/index.ts';
-import { updateRunWorkspace, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
-import { readWorkspaceContext } from '../contracts/workspace-context.ts';
+import { registerPageControls } from './commands/page-controls.ts';
+import { bindPageEntities } from './commands/page-entities.ts';
 import { bindCalendarProvider, registerCalendar, type CalendarProvider } from '../features/calendar/main/index.ts';
 import { calendarChanged } from '../features/calendar/contracts/index.ts';
 import { z } from 'zod';
@@ -36,7 +35,7 @@ import { registerTaskEdit } from './commands/edits.ts';
 import { fastApiId } from '../contracts/fast-api.ts';
 import { skillsChangedChannel } from '../contracts/skills.ts';
 import { loadFastApiKeys, type FastApiKeys } from './fast-api-keys.ts';
-import { buildLearnedSkillTool } from './plugins/learned-skill-tool.ts';
+import { buildLearnedSkillTool, registerLearnedSkillList } from './plugins/learned-skill-tool.ts';
 import { registerSkillCreate } from './plugins/skill-create-command.ts';
 import { createSkillLearningStore } from './plugins/skill-learning-store.ts';
 import { bindSkillLearning } from './plugins/skill-learning.ts';
@@ -73,7 +72,8 @@ import { chatFileChannels } from '../contracts/chat-files.ts';
 import { PDF_CHANNELS } from '../contracts/pdf.ts';
 import { TASK_CHANNELS } from '../contracts/tasks.ts';
 import { NOTES_CHANNELS } from '../contracts/notes.ts';
-import { wireDesktopNotes } from './notes-wiring.ts';
+import { registerStickyCommands } from './stickies/commands.ts';
+import { wireDesktopNotes, type DesktopNotesWiring } from './notes-wiring.ts';
 import { desktopTaskPluginId, desktopTaskState, todoDefinition } from './action-items/todo.ts';
 import { MEMORY_CHANNELS } from '../contracts/memory.ts';
 import { wireDesktopMemory } from './memory-wiring.ts';
@@ -90,7 +90,7 @@ import type { bindLocalPluginMcp } from './plugins/local-mcp.ts';
 import { bindPageEffects } from './views/effects.ts';
 import { bindSimulatedProvider } from './views/fake-provider.ts';
 import { bindPageGrants } from './views/page-grants.ts';
-import { bindPluginPageRuntime, supportedPageCommands } from './views/plugin-page-runtime.ts';
+import { bindPluginPageRuntime, registerPluginPageAccess, supportedPageCommands } from './views/plugin-page-runtime.ts';
 import { bindContributionCatalog } from './views/contribution-catalog.ts';
 import { bindTemplates } from './views/templates.ts';
 import { bindDesktopWidgetFrames } from './views/widget-frame.ts';
@@ -149,6 +149,7 @@ import { bindPluginSetup, type PluginSetup } from './plugins/setup-status.ts';
 import { assertChatSender, ChatAgUi, registerChatIpc } from './chat-ipc.ts';
 import { allowExternalWrites, createDesktopChat, type DesktopChat } from './desktop-chat-main.ts';
 import { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
+import { registerGeminiToolCommands } from './commands/gemini-tools.ts';
 import { createAgentSelectionStore, readAgentSelection } from './desktop-agent-selection.ts';
 import { startDesktopInventory } from './desktop-inventory-cache.ts';
 import { transcriptSource, libraryReference, LIBRARY_CHANNELS } from '../contracts/library.ts';
@@ -183,6 +184,7 @@ type ServicePorts = {
   dialog: Parameters<typeof registerDesktopLibrary>[0]['dialog'];
   systemLocale?: () => string;
   window: () => BrowserWindow | undefined;
+  stickyDesktop?: boolean;
   shell: Pick<Shell, 'openExternal'>;
   word: Parameters<typeof wireDesktopNotes>[0]['word'];
   browserWidgets?: boolean;
@@ -298,20 +300,9 @@ function registerChatLink({ ipcMain, shell, assertSender }: Pick<ServicePorts, '
   });
 }
 
-async function refreshPageContext(scope: DesktopRunScope, signal?: AbortSignal) {
-  const snapshot = await scope.pageContext?.(signal);
-  if (!snapshot) return;
-  const workspace = snapshot.workspace ?? readWorkspaceContext(snapshot.route);
-  updateRunWorkspace(scope, workspace, snapshot.assistant);
-  return snapshot;
-}
-
 function bindCommands({ commands, tasks }: Pick<Awaited<ReturnType<typeof createDesktopIntegrations>>, 'commands' | 'tasks'>) {
   const { registry } = commands;
-  commands.registry.register(command({ ...pageContextCommand((scope: DesktopRunScope | undefined) =>
-    scope?.pageContext ? { read: (signal) => refreshPageContext(scope, signal), workspace: scope.workspace, assistant: scope.assistantContext } : undefined),
-    output: z.unknown(), outputSchema: { type: 'object' },
-  }));
+  registerPageControls(registry);
   registerTaskEdit({ registry, tasks });
   return { commands, registry };
 }
@@ -341,10 +332,11 @@ function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, tasks, pack
   const widgets = bindWidgets(catalog, store);
   const effects = bindPageEffects(db, bindSimulatedProvider(db));
   const pages = bindPluginPageRuntime({ catalog, grants, effects, store, changed });
+  registerPluginPageAccess(registry, pages);
   const widgetFrame = (token: string) => pages.has(token) ? pages.frame(token) : widgets.frame(token);
   if (!browserWidgets) bindDesktopWidgetFrames(protocol, widgetFrame);
   const resolve = bindViewResolution({ store, records, widgets, mcp, pluginRead: bindPluginToolRead(pluginTools),
-    queryTasks: bindViewTaskQuery(bindTaskQuery(tasks)) });
+    queryTasks: bindViewTaskQuery(bindTaskQuery(tasks)), calendarToday: () => registry.invoke('calendar.today', {}, userCall()) });
   registerViewInspection({ registry, ready: catalog.ready, get: store.get, current: store.current, resolve,
     redactText: (input) => redactSecrets({ input }) });
   const bundles = bindPageBundles({ store, records, catalog, image, connector: (source) => {
@@ -409,7 +401,7 @@ function wireDecks({ db, publishChange, ipcMain, assertSender, library, registry
 }) {
   const store = createDeckStore({ db, changed: () => publishChange({ channel: deckChannels.changed }) });
   const assets = bindSlideAssets(library);
-  registerDecksIpc({ ipcMain, assertSender, store, assets, registry, library, navigate: (page) => { commands.navigate({ page }); } });
+  registerDecksIpc({ db, ipcMain, assertSender, store, assets, registry, library, navigate: (page) => { commands.navigate({ page }); } });
 }
 
 function registerWorkspaceIpc({ registry, commands, ipcMain, assertSender, mcp, secrets, cards, mcpRefs, pluginRefs,
@@ -538,6 +530,7 @@ function wireSkillLearning({ ipcMain, assertSender, registry, publishChange, plu
   registerSkillLearningIpc({ registry, ipcMain, assertSender, skills: ports.skills, learning,
     changed: () => { changed(); pluginsChanged(); } });
   registerSkillCreate({ registry, skills: ports.skills, changed });
+  registerLearnedSkillList(registry, ports.skills);
   return learning;
 }
 
@@ -605,10 +598,12 @@ async function prepareWorkspace({ ports, integrations, library, commands, regist
   const pluginTools = { packages, call: mcp.callPlugin, credentials: { secrets, pluginRefs }, scoped, router: integrations.modes.router };
   const postWrite = wirePostWrite({ db, registry, packages, call: mcp.callPlugin });
   const { readyRuntime, inventory } = wireAgentRuntime({ ...ports, values, fastApi });
+  registerGeminiToolCommands({ registry, tools: async () => (await readyRuntime).geminiTools, evaluation: Boolean(ports.evalBrowser) });
   const { chats, conversations, runs, historyReady } = openChatHistory({ userData, packages });
   const pdf = wirePdf({ db, library: library.pdf, publishChange });
   const memory = wireDesktopMemory({ db, trash, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: MEMORY_CHANNELS.changed }) });
-  const notes = wireDesktopNotes({ db, file, trash, library, pdf, packages, tasks, dialog, word, window, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: NOTES_CHANNELS.changed }) });
+  const notes = wireDesktopNotes({ db, file, trash, library, pdf, packages, tasks, dialog, word, window, now: Date.now, newId: randomUUID, stickyDesktop: ports.stickyDesktop,
+    changed: () => publishChange({ channel: NOTES_CHANNELS.changed }) });
   const views = wireViews({ ...ports, db, tasks, packages, mcp, registry, pluginTools, trash, image: sharedImages(library.library), sources: { ...library, notes: notes.service } });
   const cleanup = wireTrashCollections({ db, trash, library, chats, runs, publishChange, packages, mcp, logger: ports.logger });
   await packages.ready;
@@ -683,14 +678,14 @@ function wireFilesPage({ commands, views, library, trash, fileActions, ...ports 
     }, office: { request: views.editors.officeRequest, item: views.editors.officeItem } });
 }
 
-function wireAppData({ commands, tasks, views, library, trash, dialogs, ...ports }: Omit<Parameters<typeof registerAppDataIpc>[0], 'views' | 'sidebarGroups'> & {
+function wireAppData({ commands, tasks, views, library, trash, dialogs, calendar, ...ports }: Omit<Parameters<typeof registerAppDataIpc>[0], 'views' | 'sidebarGroups'> & {
   commands: DesktopCommands; tasks: TaskService; views: ReturnType<typeof wireViews>; library: DesktopLibrary; trash: TrashService;
-  dialogs: LibraryDialogs;
+  dialogs: LibraryDialogs; calendar: ReturnType<typeof registerCalendar>;
 }) {
   const fileActions = bindLibraryFileActions({ ...library, tasks, ...dialogs });
   wireFilesPage({ ...ports, library, trash, commands, views, fileActions });
   const panels = () => workspacePanels(DIFM_PANELS, tasks.types.list(), { saved: views.store.list(), plugins: views.catalog.panels() });
-  registerNavigation({ commands, panels });
+  registerNavigation({ commands, panels, lookupEntity: bindPageEntities({ registry: commands.registry, calendar, views }) });
   registerAppDataIpc({ ...ports, views: views.store,
     sidebarGroups: () => createNavModel({ panels: panels(), defaultPanelId: HOME_PANEL_ID }).groups });
 }
@@ -713,7 +708,11 @@ function wireWorkspaceCommands({ ports, assertSender, commands, integrations, sc
   registerTranscriptionCommands({ registry: commands.registry, ...library, ...pluginTools, fixture: ports.transcriptionFixture });
   const propose = bindPluginToolRead(pluginTools);
   return registerCalendar({ registry: commands.registry, ipcMain: ports.ipcMain, assertSender, user: userCall,
-    show: (href = '#/calendar') => { commands.navigate({ page: href.slice(2) }); },
+    show: (href, caller) => {
+      const page = (href ?? '#/calendar').slice(2);
+      if (caller.chatScope?.openPage) caller.chatScope.openPage(page);
+      else commands.navigate({ page });
+    },
     changed: () => ports.publishChange({ channel: calendarChanged }),
     local: { tasks: () => tasks.list({}), schedules: schedules.list },
     mayWrite: (caller) => caller.actor === 'user' || (caller.chatScope?.externalWritesAllowed === true && allowExternalWrites({ tasks })),
@@ -828,11 +827,12 @@ export async function startServices(input: ServicePorts) {
   const { apiKeys, credentialRequests, pluginSetup } = bindWorkspaceCredentials({ ...integrations, registry, messaging, computer: computer.setupIssue });
   migrateScheduler({ db });
   const notifications = wireDesktopNotifications({ ...ports, db, messaging, assertSender, registry, t: integrations.t });
-  const schedules = startSchedules({ db, chats, historyReady, tasks, protectedChat: runs.protectedChat,
+  const schedules = startSchedules({ db, chats, historyReady, tasks, skills, createDocument: views.editors.createDocument, protectedChat: runs.protectedChat,
     trash, packages, call: mcp.callPlugin, notifications, feedReader: ports.feedReader, deliveryTargets: messaging.deliveryTargets, background: ports.background?.(values), engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
     changed: () => publishChange({ channel: scheduleChangedChannel }) }, { registry, t: integrations.t, schedulePower: ports.schedulePower });
   const calendar = wireWorkspaceCommands({ ports, assertSender, commands, integrations, schedules, pluginTools, library });
   const { references, recording } = wireRecording({ ...ports, registry, commands, assertSender, library, notes, chats, trash });
+  const stickyDesktop = wireStickyDesktop(registry, notes.stickies, integrations.locale);
   const ready: Promise<DesktopChat> = createDesktopChat({ registry, legacyInput, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, mcp, packages, tasks, pdf, memory, notes, library, observeEvalEvent: ports.observeEvalEvent, evalBrowser: ports.evalBrowser,
     views: { ...views, openPage: (route: string) => commands.navigate({ page: route.slice(2) }), openOffice: (route: string) => commands.navigate({ page: route.slice(2) }) },
     activity, fastApi, skills, phoneArtifacts, browser, postWrite, featureGuidance: { prompt: filesGuidance, keywords: filesKeywords }, autoPlugins: bindAutoPlugins({ db, packages, values, publishChange }),
@@ -842,7 +842,7 @@ export async function startServices(input: ServicePorts) {
     messageTools: ({ externalWritesAllowed }) => bindMessageTools({ messaging, confirm, externalWritesAllowed }),
   });
   const chatFiles = wireChatFiles({ ...ports, library, conversations, references, assertSender });
-  wireAppData({ db, ipcMain, assertSender, values, registry, views, publishChange, commands, tasks, library, trash, dialogs: { dialog: integrations.dialog, getWindow: ports.window } });
+  wireAppData({ db, ipcMain, assertSender, values, registry, views, publishChange, commands, tasks, library, trash, calendar, dialogs: { dialog: integrations.dialog, getWindow: ports.window } });
   const closeBackups = await wireWorkspaceManagement({ ...ports, dialog: integrations.dialog }, assertSender, registry, values, readyRuntime);
   const { tracker, drainTasks } = wireTasks({ ...ports, registry, assertSender, tasks, packages, mcp, ready, selection, inventory, library, notes, navigate, fastApi });
   const pluginsUpdated = () => { pluginsChanged(); views.refreshPageAccess(); publishChange({ channel: viewChannels.changed }); };
@@ -858,7 +858,12 @@ export async function startServices(input: ServicePorts) {
   registerDashboard({ commands, db, chatDb: chats.db, tasks, notifications, calendar, actionItems: notes.actionItems, pendingChat: () => chat.pendingApprovalSummary() });
   const close = bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, phone, learning, browser, audio, stopTracker: tracker.stop, logger, closeBackups });
   const stopTrash = wireTrashMaintenance({ registry, ipcMain, assertSender, trash, values, changed: trashChanged, cleanup, logger, historyReady });
-  return { chat, widgetFrame: views.widgetFrame, close: async () => { recording.close(); commands.close(); closeLogins(); await computer.close(); await integrations.modes.close(); await stopTrash(); await cleanup(); await close(); } };
+  return { chat, stickyDesktop, widgetFrame: views.widgetFrame, close: async () => { recording.close(); commands.close(); closeLogins(); await computer.close(); await integrations.modes.close(); await stopTrash(); await cleanup(); await close(); } };
+}
+
+function wireStickyDesktop(registry: DesktopRegistry, store: DesktopNotesWiring['stickies'], locale: () => string) {
+  return { store, locale, unpin: registerStickyCommands({ registry, stickies: store }),
+    edit: (input: unknown) => registry.invoke('stickies.update', input, userCall()) };
 }
 
 function bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, phone, learning, browser, audio, stopTracker, logger, closeBackups }: {

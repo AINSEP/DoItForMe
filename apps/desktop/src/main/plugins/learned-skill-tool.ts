@@ -1,14 +1,23 @@
 import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
 import { z } from 'zod';
+import { registerAction } from '../commands/actions.ts';
+import type { DesktopRegistry } from '../commands/service.ts';
 import { isLearnedSkill, skillSlug } from './learned-skill-files.ts';
 import type { SkillLearningStore } from './skill-learning-store.ts';
 
 export const learnedSkillToolId = 'read_learned_skill';
 export const installedSkillToolId = 'read_installed_plugin';
 
+export function registerLearnedSkillList(registry: DesktopRegistry, skills: SkillLearningStore) {
+  registerAction(registry, { id: 'skill.learned', description: 'List user-approved skills saved from chat, with their exact name, version and enabled state, including archived skills. Use skill.read with the name to read an enabled one. Use the name as job.input.skill to attach it to a schedule.',
+    input: z.strictObject({ query: z.string().trim().max(80).optional() }), risk: 'read',
+    apply: ({ query = '' }) => skills.list().filter(({ key, name }) => isLearnedSkill(key) && name.toLowerCase().includes(query.toLowerCase()))
+      .slice(0, 50).map(({ key, name, version, archived }) => ({ key, name, version, enabled: !archived })) });
+}
+
 export function describeLearnedSkills({ skills }: { skills?: SkillLearningStore }) {
   const names = skills?.list().filter(({ key, archived }) => isLearnedSkill(key) && !archived).slice(0, 30).map(({ name }) => name);
-  return names?.length ? ` User-approved skills: ${names.join(', ')}. Use ${learnedSkillToolId} to read a relevant skill.` : '';
+  return names?.length ? ` User-approved skills: ${names.join(', ')}. Use skill.learned to check names and enabled status, and skill.read to read one by name.` : '';
 }
 
 export function buildLearnedSkillTool({ skills }: { skills: SkillLearningStore }): ToolRegistration {

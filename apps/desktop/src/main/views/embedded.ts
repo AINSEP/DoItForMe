@@ -153,7 +153,7 @@ export function bindEmbeddedEditors(ports: Ports) {
     return office.request(command, async (id) => (await open({ id })).state);
   };
   const importDocuments = bindDocumentImports({ files: ports.files, changed: ports.changed, open, execute, office });
-  return { open, execute, request, exportFile, officeRequest, importDocuments, officeItem: office.get, findOfficeItem: office.find,
+  return { open, execute, request, exportFile, officeRequest, createDocument: office.createDocument, importDocuments, officeItem: office.get, findOfficeItem: office.find,
     pendingEdits: engine.pendingEdits, selection: (address: EditorAddress, revision: number) => selected(select, address, revision),
   };
 }

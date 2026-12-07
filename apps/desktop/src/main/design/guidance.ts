@@ -1,10 +1,14 @@
+const sampleGuidance = 'If the owner is new to Studio › Design or asks for examples, offer a Samples board with twelve editable mobile screens. ' +
+  'Use design.board.addSamples when they want it. It creates a new board without opening it. If they want to see it, call design.board.open with the returned ID.';
+
 /** Short pointer used on every page so the assistant can find the Design commands. */
 export const designGuidance = 'For app or web screen designs, mockups or UI concepts, use the Studio › Design commands: design.board.create, ' +
-  'then design.screen.add once per screen. Read the design guidance with design.board.open before writing screens.';
+  'then design.screen.add once per screen. Read the design guidance with design.board.open before writing screens. ' + sampleGuidance;
 
 /** Full guidance, returned with every board read and added to turns on the Design page. */
 export const designCraft = [
   'You are designing on a Do It For Me Design board. The owner reviews screens on a canvas; you build everything.',
+  sampleGuidance,
   'Workflow: 1) design.board.open (or design.board.create) and read the style guide. If the request implies a brand, call design.style.set first so every screen shares it. ' +
   '2) Call design.screen.add once per screen, one call at a time, so each screen appears on the board as soon as it is ready. ' +
   '3) After the screens exist, call design.sketch.add to connect the flow with arrows between screens (from/to screenId, short labels such as "Tap Brew") and 1–3 sticky notes explaining key decisions. ' +

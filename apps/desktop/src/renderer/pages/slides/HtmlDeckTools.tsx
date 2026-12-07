@@ -1,0 +1,110 @@
+import { useT } from '@jini-ai/ui';
+import { AnnotationCanvas, type AnnotationCanvasPort, type AnnotationSubmitDetail } from '@jini-ai/ui/renderers';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { defaultDeckStyle, deckStyle, maxChromeHtml, slideSize, type DeckEditRequest, type DecksBridge, type DeckStyle, type SlideDeck } from '../../../contracts/slides.ts';
+import { ColorFields, DesignModal, DialogActions, ShapeFields, useSave } from '../design/DesignDialogs.tsx';
+import { composeForAssistant } from '../design/MarkupDialog.tsx';
+import '../design/design.css';
+import { invoke } from '../../bridge.ts';
+import { IconButton } from '../../components/IconButton.tsx';
+import { HtmlSlideFrame } from './HtmlSlide.tsx';
+import { slideError } from './live-decks.ts';
+
+type Write = (request: DeckEditRequest) => Promise<SlideDeck>;
+
+/** Edits the deck style guide and the header/footer HTML; saving restyles every HTML slide. */
+function DeckStyleDialog({ deck, write, onClose }: { deck: SlideDeck; write: Write; onClose: () => void }) {
+  const t = useT();
+  const [draft, setDraft] = useState<DeckStyle>(deck.style ?? defaultDeckStyle);
+  const [revision] = useState(deck.revision);
+  const save = useSave(onClose);
+  const update = (patch: Partial<DeckStyle>) => setDraft((previous) => ({ ...previous, ...patch }));
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const parsed = deckStyle.safeParse(draft);
+    if (!parsed.success) { save.setError('Check the style guide values.'); return; }
+    void save.run(() => write({ type: 'set_style', id: deck.id, revision, style: parsed.data }), 'Could not save the style guide.');
+  };
+  return <DesignModal title={t('Deck style guide')} onClose={onClose} className="is-wide">
+    <form onSubmit={submit}>
+      <h2>{t('Deck style guide')}</h2>
+      <ColorFields value={draft.colors} onChange={(colors) => update({ colors })} />
+      <ShapeFields draft={draft} update={update} />
+      <label>{t('Voice and tone')}<textarea rows={2} maxLength={600} value={draft.tone} onChange={(event) => update({ tone: event.currentTarget.value })} /></label>
+      <label>{t('Header HTML')}<textarea className="difm-slide-code" rows={4} maxLength={maxChromeHtml} spellCheck={false} value={draft.header}
+        onChange={(event) => update({ header: event.currentTarget.value })} /></label>
+      <label>{t('Footer HTML')}<textarea className="difm-slide-code" rows={4} maxLength={maxChromeHtml} spellCheck={false} value={draft.footer}
+        onChange={(event) => update({ footer: event.currentTarget.value })} /></label>
+      <p className="difm-slide-hint">{t('Header and footer placeholders include page, total, deck, title, section and source. Set data-section on a navigation item to highlight the active section.')}</p>
+      {save.error && <p role="alert">{t(save.error)}</p>}
+      <DialogActions busy={save.busy} label={save.busy ? t('Restyling slides…') : t('Save and restyle')} onClose={onClose} />
+    </form>
+  </DesignModal>;
+}
+
+const readDataUrl = (file: File) => new Promise<string>((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(String(reader.result));
+  reader.onerror = () => reject(new Error('Could not read the marked-up image.'));
+  reader.readAsDataURL(file);
+});
+
+function useMarkupPort({ deck, slideId, stage, onDone }: {
+  deck: SlideDeck; slideId: string; stage: { current: HTMLDivElement | null }; onDone: () => void;
+}) {
+  const t = useT();
+  return useMemo<AnnotationCanvasPort>(() => ({
+    captureSnapshot: async () => {
+      const { dataUrl, width, height } = await invoke('deck.capture', { id: deck.id, revision: deck.revision, slideId });
+      return { dataUrl, w: width, h: height };
+    },
+    captureFrameRect: () => stage.current?.getBoundingClientRect() ?? null,
+    onSubmit: async (detail: AnnotationSubmitDetail) => {
+      try {
+        if (!detail.file) return { ok: false, message: t('Draw on the slide first.') };
+        await invoke('deck.save_markup', { id: deck.id, revision: deck.revision, slideId, dataUrl: await readDataUrl(detail.file), note: detail.note });
+        const position = deck.slides.findIndex(({ id }) => id === slideId) + 1;
+        composeForAssistant(t('Revise slide {position} of the "{deck}" deck using my markup. Read the latest revision with deck.get, then use deck.capture (id {deckId}, slideId {slideId}, markup true) and deck.update_slide.', {
+          position, deck: deck.title, deckId: deck.id, slideId }));
+        onDone();
+        return { ok: true };
+      } catch (problem) { return { ok: false, message: t(slideError(problem, 'Could not save the markup.')) }; }
+    },
+  }), [deck, onDone, slideId, stage, t]);
+}
+
+/** The owner marks up one slide; the image and note go to the assistant for a revision. */
+function SlideMarkupDialog({ bridge, deck, slideId, onClose }: { bridge: DecksBridge; deck: SlideDeck; slideId: string; onClose: () => void }) {
+  const t = useT();
+  const stage = useRef<HTMLDivElement>(null);
+  const [dock, setDock] = useState<HTMLDivElement | null>(null);
+  const [snapshot] = useState(deck);
+  const port = useMarkupPort({ deck: snapshot, slideId, stage, onDone: onClose });
+  const index = snapshot.slides.findIndex(({ id }) => id === slideId);
+  return <DesignModal title={t('Mark up slide {position}', { position: index + 1 })} onClose={onClose} className="is-markup">
+    <div className="difm-design-markup-head">
+      <h2>{t('Mark up slide {position}', { position: index + 1 })}</h2>
+      <p>{t('Draw, box or type on the slide, add a note, then send it to the assistant.')}</p>
+    </div>
+    <div className="difm-design-markup-stage" ref={stage} style={{ width: 'min(760px, calc(100vw - 100px))', aspectRatio: `${slideSize.width} / ${slideSize.height}` }}>
+      <AnnotationCanvas active port={port} toolbarHost={dock} onActiveChange={(active) => { if (!active) onClose(); }}>
+        <HtmlSlideFrame bridge={bridge} deck={snapshot} index={index} />
+      </AnnotationCanvas>
+    </div>
+    <div className="difm-design-markup-dock" ref={setDock} />
+    <div className="difm-design-actions"><button type="button" className="difm-button" onClick={onClose}>{t('Close')}</button></div>
+  </DesignModal>;
+}
+
+export function HtmlDeckTools({ deck, bridge, write, disabled, slideId }: {
+  deck: SlideDeck; bridge: DecksBridge; write: Write; disabled: boolean; slideId?: string;
+}) {
+  const t = useT();
+  const [open, setOpen] = useState<'style' | 'markup'>();
+  return <>
+    <IconButton label={t('Style guide')} icon="palette-line" disabled={disabled} onClick={() => setOpen('style')} />
+    <IconButton label={t('Mark up slide')} icon="mark-pen-line" disabled={disabled || !slideId} onClick={() => setOpen('markup')} />
+    {open === 'style' && <DeckStyleDialog deck={deck} write={write} onClose={() => setOpen(undefined)} />}
+    {open === 'markup' && slideId && <SlideMarkupDialog bridge={bridge} deck={deck} slideId={slideId} onClose={() => setOpen(undefined)} />}
+  </>;
+}

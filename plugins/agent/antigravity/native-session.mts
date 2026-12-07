@@ -20,7 +20,10 @@ export function bindAntigravityResume(bindings: Bindings): Bindings {
       return { ...def, resumesSessionViaCli: true, buildArgs: (required, options) => {
         const args = def.buildArgs(required, options);
         const sessionId = options?.runtimeContext?.resumeSessionId;
-        return sessionId && idPattern.test(sessionId) ? ['--conversation', sessionId, ...args] : args;
+        const scoped = options?.options?.nativeCapabilities?.userMcp === true;
+        const resume = sessionId && idPattern.test(sessionId) ? ['--conversation', sessionId] : [];
+        // Headless default mode honors Request Review instead of auto-running native commands.
+        return [...(scoped ? ['--mode=default', '--disable-slash-commands'] : []), ...resume, ...args];
       } };
     } },
     streams: { ...streams, jsonEvents: (input) => {

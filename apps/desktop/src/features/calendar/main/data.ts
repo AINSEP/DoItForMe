@@ -25,12 +25,29 @@ async function listRange(provider: CalendarProvider, bounds: Bounds, signal: Abo
   return [...events.values()];
 }
 
+function recentEvents() {
+  const entries = new Map<string, { binding: unknown; event: GoogleEvent }>();
+  return {
+    forget: (id: string) => { entries.delete(id); },
+    remember: (binding: unknown, event: GoogleEvent) => {
+      entries.delete(event.eventId);
+      entries.set(event.eventId, { binding, event });
+      const oldest = entries.keys().next().value;
+      if (entries.size > 100 && oldest) entries.delete(oldest);
+    },
+    find: (binding: unknown, id: string) => {
+      const recent = entries.get(id);
+      return recent && recent.binding === binding ? recent.event : undefined;
+    },
+  };
+}
+
 function cacheCalendar(provider: CalendarProvider) {
   type Snapshot = { binding: unknown; bounds: Bounds; events: GoogleEvent[] };
   const snapshots = new Map<string, Snapshot>();
   const failures = new Set<string>();
+  const recent = recentEvents();
   const keyFor = (bounds: Bounds) => JSON.stringify([bounds.start, bounds.end]);
-
   const forRange = (bounds: Bounds): Pick<CalendarRead, 'google' | 'sync' | 'canCreate' | 'canUpdate'> & { events: GoogleEvent[] } => {
     const access = provider.access();
     const key = keyFor(bounds);
@@ -41,7 +58,6 @@ function cacheCalendar(provider: CalendarProvider) {
       : failures.has(key) ? 'error' : exact && saved === exact ? 'ready' : 'idle';
     return { events: saved?.events ?? [], sync, ...accessStatus(access) };
   };
-
   const replace = (key: string, snapshot: Snapshot) => {
     const access = provider.access();
     if (access.binding !== snapshot.binding || access.level === 'unavailable') return;
@@ -49,17 +65,17 @@ function cacheCalendar(provider: CalendarProvider) {
     snapshots.set(key, snapshot);
     const oldest = snapshots.keys().next().value;
     if (snapshots.size > 8 && oldest) snapshots.delete(oldest);
+    for (const { eventId } of snapshot.events) recent.forget(eventId);
     failures.delete(key);
   };
-
   const rememberFailure = (key: string) => {
     failures.add(key);
     const oldest = failures.values().next().value;
     if (failures.size > 8 && oldest) failures.delete(oldest);
   };
-
   const written = (event: GoogleEvent) => {
     const binding = provider.access().binding;
+    recent.remember(binding, event);
     for (const snapshot of snapshots.values()) {
       if (snapshot.binding !== binding) continue;
       const events = snapshot.events.filter((entry) => entry.eventId !== event.eventId);
@@ -67,7 +83,13 @@ function cacheCalendar(provider: CalendarProvider) {
       snapshot.events = events;
     }
   };
-  return { forRange, replace, rememberFailure, written, keyFor };
+  const findEvent = (id: string) => {
+    const current = provider.access();
+    if (current.level === 'unavailable') return;
+    return recent.find(current.binding, id) ?? [...snapshots.values()].reverse().filter(({ binding }) => binding === current.binding)
+      .flatMap(({ events }) => events).find(({ eventId }) => eventId === id);
+  };
+  return { forRange, replace, rememberFailure, written, keyFor, findEvent };
 }
 
 export function calendarData({ provider, local, changed }: {
@@ -110,5 +132,5 @@ export function calendarData({ provider, local, changed }: {
     return read(bounds);
   };
 
-  return { read, refresh, written: (event: GoogleEvent) => { epoch++; cache.written(event); changed(); } };
+  return { read, refresh, findEvent: cache.findEvent, written: (event: GoogleEvent) => { epoch++; cache.written(event); changed(); } };
 }

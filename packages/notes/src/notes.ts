@@ -9,7 +9,7 @@ function normalize({ draft, id }: { draft: NoteDraft; id: string }) {
   return { ...draft, tags, links };
 }
 
-function ftsTerms({ query }: { query: string }) {
+export function ftsTerms({ query }: { query: string }) {
   return (query.match(/[\p{L}\p{N}\p{M}]+/gu) ?? []).slice(0, 12).map((word) => `"${word}"*`).join(' AND ');
 }
 

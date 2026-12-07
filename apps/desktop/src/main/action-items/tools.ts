@@ -16,7 +16,7 @@ type Proposal = z.infer<typeof proposeInput>;
 type Gate = (input: { runId: string; source: SourceRef }) => boolean;
 
 function assertGate({ allowed, runId, source }: { allowed: Gate; runId: string; source: SourceRef }) {
-  if (!allowed({ runId, source })) throw new Error('Enable Action Items and select the source under Files → Choose chat references, or include its reference in this message.');
+  if (!allowed({ runId, source })) throw new Error('Action Items needs a source the owner selected for this chat. Ask the owner to select it under Files → Choose chat references or include its reference in a message. For an existing proposal use actionItems.pending. For ordinary file reads use library.search and library.get.');
 }
 
 async function verifyItems({ data, read }: { data: Proposal; read: ReadActionSource }) {

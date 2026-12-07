@@ -7,8 +7,9 @@ import { fallbackLocale } from './i18n/locales.ts';
 import { createRoot } from 'react-dom/client';
 import { createKit, KitProvider, SecretInput, useOverlayContainer, useSecretReveal } from '@jini-ai/ui-kit/react';
 import { UiKitProvider, type UiKit } from '@jini-ai/ui/react-kit';
+import { StickyWindow } from './pages/stickies/StickyWindow.tsx';
 import { App } from './App.tsx';
-import { readBridge } from './bridge.ts';
+import { readBridge, readStickyWindow } from './bridge.ts';
 import { installBrowserBridge } from './web/browser-bridge.ts';
 import { installTooltips } from './components/tooltips.ts';
 import { applyFirstPaintAppearance } from './appearance.ts';
@@ -19,7 +20,10 @@ import remixIcons from '@jini-ai/ui/remixicon.css?inline';
 import './pages/secrets.css';
 import './styles.css';
 
-const browserReload = installBrowserBridge({ win: window });
+const sticky = readStickyWindow();
+const browserReload = sticky ? undefined : installBrowserBridge({ win: window });
+const stickyLocale = new URLSearchParams(window.location.search).get('locale') === 'es' ? 'es' : 'en';
+if (sticky) document.documentElement.lang = stickyLocale;
 
 function BrowserReconnect({ status }: { status: NonNullable<typeof browserReload> }) {
   const t = useT();
@@ -51,8 +55,8 @@ createRoot(root).render(
   <StrictMode>
     <KitProvider kit={componentKit}>
       <UiKitProvider kit={uiKit}>
-        <I18nProvider dictionaries={dictionaries} fallbackLocale={fallbackLocale}>
-          <App model={model} bridge={readBridge({ win: window })} />
+        <I18nProvider dictionaries={dictionaries} fallbackLocale={fallbackLocale} initialLocale={sticky ? stickyLocale : undefined}>
+          {sticky ? <StickyWindow bridge={sticky} /> : <App model={model} bridge={readBridge({ win: window })} />}
           <BrowserConfirmations />
           {browserReload && <BrowserReconnect status={browserReload} />}
         </I18nProvider>

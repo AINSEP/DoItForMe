@@ -17,6 +17,17 @@ export function bindFeedWatch(db: DatabaseSync, packages: PluginPackages, readWe
   const markBaseline = db.prepare("INSERT OR IGNORE INTO scheduler_watch_snapshot VALUES (?, ?, ?, '[]')");
   const seen = db.prepare('SELECT 1 FROM scheduler_watch_seen WHERE schedule_id = ? AND url = ? AND reader = ? AND key = ?');
   const markSeen = db.prepare('INSERT OR IGNORE INTO scheduler_watch_seen VALUES (?, ?, ?, ?)');
+  const remember = (scheduleId: string, url: string, keys: Iterable<string>) => {
+    for (const key of keys) markSeen.run(scheduleId, url, state, key);
+    markBaseline.run(scheduleId, url, state);
+  };
+  const prime = async (scheduleId: string, { url, fallbackUrls }: FeedWatchInput, signal: AbortSignal) => {
+    if (baseline.get(scheduleId, url, state)) return true;
+    const { items } = await read({ url, fallbackUrls, signal });
+    signal.throwIfAborted();
+    if (!baseline.get(scheduleId, url, state)) remember(scheduleId, url, items.map(({ id }) => keyOf('id:' + id)));
+    return true;
+  };
   const run = async ({ input, context }: { input: FeedWatchInput; context: JobContext }): Promise<JobResult> => {
     const { scheduleId, signal, trigger } = context;
     const { url, fallbackUrls, keywords = [], top = 5 } = input;
@@ -40,11 +51,10 @@ export function bindFeedWatch(db: DatabaseSync, packages: PluginPackages, readWe
       deliveryText: lines.join('\n\n'),
       deliveryPosts,
       commit: () => {
-        markBaseline.run(scheduleId, url, state);
-        for (const key of current) markSeen.run(scheduleId, url, state, key);
+        remember(scheduleId, url, current);
         for (const line of lines) context.record({ text: line });
       },
     };
   };
-  return { read, run };
+  return { read, run, prime };
 }

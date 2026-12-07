@@ -9,3 +9,9 @@ export const slidesPanel: DifmPanel = {
 };
 export const slidesHash = (id?: string) => id ? `#/slides/${id}` : '#/slides';
 export const deckIdFromHash = (hash: string) => z.uuid().safeParse(hash.replace(/^#\/?/u, '').split(/[/?]/u)[1]).data;
+
+export function presentationFromHash(hash: string) {
+  const [, , action, mode, slide] = hash.replace(/^#\/?/u, '').split(/[/?]/u);
+  const slideId = z.uuid().safeParse(slide).data;
+  if (action === 'present' && (mode === 'presenter' || mode === 'audience') && slideId) return { mode, slideId } as const;
+}

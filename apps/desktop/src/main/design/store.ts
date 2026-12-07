@@ -30,6 +30,7 @@ const schema = `
 type BoardRow = { id: string; title: string; revision: number; style: string; sketch: string; marks: string };
 type ScreenRow = Omit<DesignScreen, 'marks' | 'height' | 'contentHeight' | 'thumbnailRevision'> & { marks: string; thumbRevision: number | null; contentHeight: number | null };
 export type NewScreen = { boardId: string; title: string; frame: DeviceFrame; html: string; css: string; x: number; y: number; width?: number };
+export type NewBoard = { title: string; style?: StyleGuide; screens?: readonly Omit<NewScreen, 'boardId'>[]; marks?: readonly SketchSpec[] };
 export type ScreenPatch = Partial<Pick<DesignScreen, 'title' | 'frame' | 'html' | 'css' | 'x' | 'y' | 'width'>>;
 
 const screenColumns = `id, title, frame, x, y, width, html, css, revision, marks, thumb_revision AS thumbRevision, content_height AS contentHeight`;
@@ -86,6 +87,13 @@ function statements(db: DatabaseSync, trash: TrashService | undefined) {
 
 type Statements = ReturnType<typeof statements>;
 
+function insertScreen(sql: Statements, screen: NewScreen) {
+  const id = randomUUID();
+  const { boardId, title, frame, x, y, html, css, width = frameSizes[frame].width } = screen;
+  sql.insertScreen.run(id, boardId, title, frame, x, y, width, html, css, '[]', boardId);
+  return id;
+}
+
 function boardReads(sql: Statements) {
   const row = (id: string) => {
     const found = sql.board.get(id) as BoardRow | undefined;
@@ -107,7 +115,7 @@ function boardReads(sql: Statements) {
   return { row, screens, screen, get, list };
 }
 
-function boardWrites(sql: Statements, reads: ReturnType<typeof boardReads>, changed: () => void) {
+function boardWrites(db: DatabaseSync, sql: Statements, reads: ReturnType<typeof boardReads>, changed: () => void) {
   const touch = (id: string) => { sql.touch.run(Date.now(), id); changed(); };
   const setBoard = (id: string, patch: Partial<Pick<DesignBoard, 'title' | 'style' | 'sketch' | 'marks'>>) => {
     const current = reads.row(id);
@@ -115,10 +123,18 @@ function boardWrites(sql: Statements, reads: ReturnType<typeof boardReads>, chan
       patch.sketch ? JSON.stringify(patch.sketch) : current.sketch, patch.marks ? JSON.stringify(patch.marks) : current.marks, id);
     touch(id);
   };
-  const create = ({ title, style }: { title: string; style?: StyleGuide }) => {
+  const create = ({ title, style, screens = [], marks = [] }: NewBoard) => {
     const id = randomUUID();
     const now = Date.now();
-    sql.insertBoard.run(id, title, JSON.stringify(styleGuide.parse(style ?? defaultStyleGuide)), '[]', '[]', now, now);
+    db.exec('SAVEPOINT design_create');
+    try {
+      sql.insertBoard.run(id, title, JSON.stringify(styleGuide.parse(style ?? defaultStyleGuide)), '[]', JSON.stringify(marks), now, now);
+      for (const screen of screens) insertScreen(sql, { ...screen, boardId: id });
+      db.exec('RELEASE design_create');
+    } catch (error) {
+      db.exec('ROLLBACK TO design_create; RELEASE design_create');
+      throw error;
+    }
     changed();
     return { id, title };
   };
@@ -132,9 +148,7 @@ function boardWrites(sql: Statements, reads: ReturnType<typeof boardReads>, chan
 function screenWrites(sql: Statements, reads: ReturnType<typeof boardReads>, touch: (id: string) => void) {
   const add = (screen: NewScreen) => {
     reads.row(screen.boardId);
-    const id = randomUUID();
-    const width = screen.width ?? frameSizes[screen.frame].width;
-    sql.insertScreen.run(id, screen.boardId, screen.title, screen.frame, screen.x, screen.y, width, screen.html, screen.css, '[]', screen.boardId);
+    const id = insertScreen(sql, screen);
     touch(screen.boardId);
     return reads.screen(screen.boardId, id);
   };
@@ -196,7 +210,7 @@ export function createDesignStore({ db, changed, trash }: { db: DatabaseSync; ch
       beforePurge: (id) => { for (const purge of sql.purgeChildren) purge.run(id); } });
   }
   const reads = boardReads(sql);
-  const boards = boardWrites(sql, reads, changed);
+  const boards = boardWrites(db, sql, reads, changed);
   const remove = (id: string, actor: Parameters<TrashService['move']>[2]) => {
     reads.row(id);
     if (!trash) throw new Error('Trash is unavailable.');

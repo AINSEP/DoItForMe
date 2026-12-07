@@ -1,4 +1,4 @@
-import type { CommandInfo } from '@difm/commands';
+import { CommandApprovalError, type CommandInfo } from '@difm/commands';
 import { ToolInputError, type ToolExecutionContext, type ToolExecutionOptions, type ToolRegistration } from '@jini-ai/core';
 import { mergeKeywordMaps } from '@jini-ai/registry/tool-catalog-builder';
 import { z } from 'zod';
@@ -36,7 +36,11 @@ function surfaceTool<S extends z.ZodType>(id: ToolId, description: string, input
       const parsed = input.safeParse(context.input ?? {});
       if (!parsed.success) throw new ToolInputError({ message: argumentError(id, parsed.error) });
       try { return await run(parsed.data, context, options); }
-      catch (error) { throw new ToolInputError({ message: commandError(error, (parsed.data as { command?: unknown }).command) }); }
+      catch (error) {
+        if (error instanceof CommandApprovalError) return { status: error.status, message: error.message, started: false };
+        if (error instanceof ToolInputError) throw error;
+        throw new ToolInputError({ message: commandError(error, (parsed.data as { command?: unknown }).command) });
+      }
     },
   };
 }
@@ -56,7 +60,7 @@ function isBackground(scope: DesktopRunScope) {
   return Boolean(scope.scheduled || scope.channelMessage);
 }
 
-function isInteractiveChat(scope: DesktopRunScope | null) {
+export function isInteractiveChat(scope: DesktopRunScope | null) {
   return Boolean(scope?.libraryChatId && scope.toolProfile === 'full' && !scope.task && !scope.phone
     && !scope.skillLearning && !scope.ocrVision && !isBackground(scope));
 }
@@ -76,16 +80,25 @@ function restrictedRun(scope: DesktopRunScope, id: string, info: CommandInfo) {
 
 const restrictedToOtherRuns = (id: string) => id === 'phone.saveAttachment' || (id.startsWith('taskRun.') && taskTurnCommands.has(id));
 
+const pageControls = new Set(['get_page_context', 'page.find_elements', 'page.click', 'page.fill', 'page.select_option', 'page.scroll_to', 'page.highlight']);
+
 function desktopContextAvailable(scope: DesktopRunScope, id: string) {
-  if (notificationInboxCommands.has(id)) return Boolean(scope.pageContext && isInteractiveChat(scope));
-  return id !== 'get_page_context' || Boolean(scope.pageContext);
+  if (notificationInboxCommands.has(id)) return Boolean(scope.pageControl && isInteractiveChat(scope));
+  return !pageControls.has(id) || Boolean(scope.pageControl);
+}
+
+function browserCommand(scope: DesktopRunScope, id: string) {
+  if (id.startsWith('tab.')) return scope.browserFixture === true;
+  if (id.startsWith('logins.')) return scope.browserChat === true;
+  return undefined;
 }
 
 function allowed(scope: DesktopRunScope | null, id: string, info: CommandInfo) {
   if (!scope || info.uiOnly) return false;
   const restricted = restrictedRun(scope, id, info);
   if (restricted !== undefined) return restricted;
-  if (/^(tab|logins)\./u.test(id)) return scope.browserChat === true;
+  const browser = browserCommand(scope, id);
+  if (browser !== undefined) return browser;
   if (restrictedToOtherRuns(id)) return false;
   if (scope.toolProfile === 'skills') return id === 'skill.read' || id === 'plugin.readFile';
   if (scope.toolProfile === 'memory') return /^(memory|library|pdf|sheet|web|weather)\./u.test(id);
@@ -103,6 +116,14 @@ async function withGuidance(result: unknown, guidance: () => Promise<string>) {
 }
 
 type Suggest = (query: string, permitted: (id: string) => boolean) => string[];
+
+async function withInputErrors(info: CommandInfo, run: () => unknown) {
+  try { return await run(); }
+  catch (error) {
+    if (error instanceof z.ZodError) throw new ToolInputError({ message: commandError(error, info.id, info.inputSchema) });
+    throw error;
+  }
+}
 
 function session({ scopeOf, registry, suggest, context, options, guidance, allowCommand }: {
   scopeOf: Scope; registry: DesktopRegistry; suggest: Suggest;
@@ -132,7 +153,7 @@ function session({ scopeOf, registry, suggest, context, options, guidance, allow
       if (readOnly && info.risk !== 'read') throw new Error(writeThroughRead(id));
       scope?.phone?.check();
       scope?.reportCommand?.(id);
-      return guided(registry.invoke(id, normalizeCommandInput(id, input), caller), id, info.guidanceCapabilities);
+      return withInputErrors(info, () => guided(registry.invoke(id, normalizeCommandInput(id, input), caller), id, info.guidanceCapabilities));
     },
     undo: () => {
       if (!caller.historyAccess) throw new Error('Undo is available in an interactive chat.');
@@ -148,10 +169,10 @@ function humanStepFor(info: CommandInfo | null, scope: DesktopRunScope | null, p
   return { id: info.id, uiOnly: true, humanStep: { ...hint, ...(assistedBy && permitted(assistedBy) ? { assistedBy } : {}) } };
 }
 
-const desktopKeywords = { get_page_context: 'current workspace route tab visible selection selected slide PDF page task note Library filters', 'task.update': 'update task set status', 'note.update': 'edit save replace note',
+const desktopKeywords = { get_page_context: 'current workspace route tab visible selection selected slide PDF page task note Library filters sidebar navigation folder tree width', 'task.update': 'update task set status', 'note.update': 'edit save replace note',
   'activity.list': 'activity audit history what did you change recent changes today last hour tool attempts',
   'undo.target': 'undo that last change can revert roll back previous turn inverse preview',
-  'settings.set': 'switch application interface language English Spanish locale theme dark light sidebar collapse expand tab wrapping chat history',
+  'settings.set': 'switch application interface language English Spanish locale theme dark light sidebar collapse expand pin unpin icon rail navigation folder tree resize width wider narrower tab wrapping chat history',
   'sidebar.list': 'read sidebar navigation section page order identifiers',
   'sidebar.move': 'reorder rearrange sidebar navigation move Files above Tasks Work Office Custom drag sort before after',
   'sidebar.reset': 'restore reset default sidebar section page ordering',
@@ -215,8 +236,8 @@ export function buildCommandTools({ registry, scopeOf, installedKeywords, guidan
   return [
     surfaceTool('find', 'Run a read command (risk "read") that lists or searches records, such as task.list, note.search or skill.search. '
       + 'Send {"command": "<id>", "input": {...}}. Use invoke for commands that change data.', operation, read),
-    surfaceTool('get', 'Run a read command that returns one record by ID, such as task.get or library.get. '
-      + 'Send {"command": "<id>", "input": {"id": "..."}}.', operation, read),
+    surfaceTool('get', 'Run a read command for one record. Use the input field in its schema: task.get takes id, files.read takes key, and library.get takes reference. '
+      + 'Send {"command": "<id>", "input": {...}}. Call describe_command if unsure.', operation, read),
     surfaceTool('search_commands', 'Find command IDs by a few words about the action or domain, such as "create task" or "skills". '
       + 'Send {"query": "..."}; send {} to list commands. Then call describe_command for a command\'s input schema.', search, ({ query, limit }, context) => {
       const { permitted } = access(context);

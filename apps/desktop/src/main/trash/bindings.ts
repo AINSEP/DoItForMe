@@ -36,8 +36,10 @@ export function bindWorkspaceTrash({ db, trash, refresh }: {
   db: DatabaseSync; trash: TrashService; refresh: { notes: () => void; tasks: () => void; views: () => void };
 }) {
   const incoming = db.prepare("DELETE FROM notes_links WHERE kind = 'note' AND target_id = ?");
+  const unpin = db.prepare("UPDATE notes SET sticky = json_set(sticky, '$.pinned', json('false')) WHERE id = ? AND sticky IS NOT NULL");
   registerTrashTable(trash, 'note', db, 'notes', {
-    title: 'title', kind: "'Note'", changed: refresh.notes, beforePurge: (id) => { incoming.run(id); },
+    title: 'title', kind: "CASE WHEN sticky IS NULL THEN 'Note' ELSE 'Sticky' END",
+    changed: refresh.notes, remove: (id) => { unpin.run(id); }, beforePurge: (id) => { incoming.run(id); },
   });
   registerTrashTable(trash, 'document', db, 'desktop_library_documents', { title: 'title', kind: "'Document'", changed: refresh.notes });
   const undismiss = db.prepare("UPDATE action_items SET state = 'pending' WHERE id = ? AND state = 'dismissed'");

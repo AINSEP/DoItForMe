@@ -15,12 +15,16 @@ export function InlinePageTabs({ route, label, kicker, tabs, groups }: Props) {
   const t = useT();
   const { tab, onTabChange } = usePageTab({ route, ids: tabs.map(({ id }) => id), fallback: tabs[0].id });
   const active = tabs.find(({ id }) => id === tab) ?? tabs[0];
+  const heading = <PageHeading title={t(active.title ?? active.label)} kicker={t(kicker)} description={active.subtitle} />;
   return <section className={`difm-page difm-inline-tabs difm-inline-${route}`}>
-    <PageHeading title={t(active.title ?? active.label)} kicker={t(kicker)} description={active.subtitle} />
     {groups ? <div className="difm-side-layout">
       <SideTabs groups={sideGroups({ groups, tabs })} active={active.id} select={onTabChange} group={group} label={label} />
-      <TabPanel group={group} active={active.id}>{active.panel}</TabPanel>
+      <div className="difm-side-content">
+        {heading}
+        <TabPanel group={group} active={active.id}>{active.panel}</TabPanel>
+      </div>
     </div> : <>
+      {heading}
       <TabBar tabs={tabs.map((item) => ({ ...item, handle: `tab-${item.id}` }))} active={active.id} select={onTabChange} group={group} label={label} />
       <TabPanel group={group} active={active.id}>{active.panel}</TabPanel>
     </>}
@@ -28,5 +32,5 @@ export function InlinePageTabs({ route, label, kicker, tabs, groups }: Props) {
 }
 
 function sideGroups({ groups, tabs }: Pick<Props, 'groups' | 'tabs'>): SideTabGroup[] {
-  return (groups ?? []).map(({ label, ids }) => ({ label, tabs: tabs.filter(({ id }) => ids.includes(id)) }));
+  return (groups ?? []).map(({ label, ids }) => ({ label, tabs: ids.flatMap((id) => tabs.filter((tab) => tab.id === id)) }));
 }

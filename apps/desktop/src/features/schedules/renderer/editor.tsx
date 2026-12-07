@@ -40,7 +40,7 @@ function readJob({ form, handler }: { form: FormData; handler: Handler }): Deskt
 
 function readPrompt({ read, watch }: { read: (key: string) => string; watch?: WatchInput }): PromptInput {
   return { engine: read('engine') || undefined, model: read('model') || undefined, templateId: read('template') || undefined,
-    artifactKind: read('artifactKind') || undefined, prompt: read('prompt'), watch };
+    artifactKind: read('artifactKind') || undefined, skill: read('skill') || undefined, documentTitle: read('documentTitle') || undefined, prompt: read('prompt'), watch };
 }
 
 function readForm({ form, kind, handler, delivery }: {
@@ -142,12 +142,25 @@ function EngineFields({ input, context }: { input?: PromptInput; context: Schedu
   </>;
 }
 
+function OutputFields({ input, skills }: { input?: PromptInput; skills: ScheduleContext['skills'] }) {
+  const t = useT();
+  return <>
+    <label>{t('Saved skill (optional)')}<select name="skill" defaultValue={input?.skill ?? ''}>
+      <option value="">{t('No saved skill')}</option>
+      {input?.skill && !skills?.some(({ name }) => name === input.skill) && <option value={input.skill}>{input.skill}</option>}
+      {skills?.map(({ name }) => <option key={name} value={name}>{name}</option>)}
+    </select></label>
+    <label>{t('Office document title (optional)')}<input name="documentTitle" maxLength={120} defaultValue={input?.documentTitle} /></label>
+  </>;
+}
+
 function PromptFields({ input, context, tokens }: { input?: PromptInput; context: ScheduleContext; tokens: number }) {
   const t = useT();
   return <>
     <EngineFields input={input} context={context} />
     <label className="difm-schedule-wide">{t('Prompt')}<textarea name="prompt" required maxLength={3000} rows={4} defaultValue={input?.prompt} /></label>
     <TemplateFields input={input} templates={context.templates} />
+    <OutputFields input={input} skills={context.skills} />
     <WatchFields input={input?.watch} readers={context.readers} optional />
     <label>{t('Reported token budget')}<input name="tokens" type="number" required min={1} max={100000} defaultValue={tokens} />
       <small>{t('The selected engine uses its own account and may report usage after generation.')}</small></label>

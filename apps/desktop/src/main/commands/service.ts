@@ -9,7 +9,7 @@ import type { AssistantAction } from '../../contracts/assistant-context.ts';
 import { redactData, redactSecrets } from '../../contracts/redaction.ts';
 import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
 import type { ChatAgUi } from '../chat-ipc.ts';
-import { COMMAND_CHANNELS, type CommandUiState } from '../../contracts/commands.ts';
+import { COMMAND_CHANNELS, type CommandUiState, type PageHistoryDirection, type PageNavigation } from '../../contracts/commands.ts';
 
 export type CommandCaller = Caller & {
   skill?: string;
@@ -68,7 +68,7 @@ async function trackApproval(approval: Promise<boolean>, caller: CommandCaller) 
   report?.({ pending: true });
   let approved = false;
   try { return approved = await approval; }
-  finally { report?.({ pending: false, decision: approved ? 'approved' : 'declined' }); }
+  finally { report?.({ pending: false, decision: approved ? 'approved' : caller.signal?.aborted ? 'abandoned' : 'declined' }); }
 }
 
 function approvalQueue(changed: () => void) {
@@ -79,7 +79,7 @@ function approvalQueue(changed: () => void) {
     const timer = setTimeout(expire, 90_000);
     timer.unref();
     const report = caller.tool?.options?.onApprovalStateChange;
-    const finish = (approved: boolean, decision: 'approved' | 'declined' | 'expired' = approved ? 'approved' as const : 'declined' as const) => {
+    const finish = (approved: boolean, decision: 'approved' | 'declined' | 'expired' | 'abandoned' = approved ? 'approved' as const : 'declined' as const) => {
       pending.delete(proposal.id);
       clearTimeout(timer);
       caller.signal?.removeEventListener('abort', expire);
@@ -115,6 +115,31 @@ function operationLog(db: DatabaseSync) {
     { write.run(id, name, actor, scope, turn, risk, at, state); };
 }
 
+function rendererRelay<T>({ changed, navigationTarget }: {
+  changed: () => void; navigationTarget?: () => WebContents | undefined;
+}) {
+  let global: T | undefined;
+  let tabs = new WeakMap<WebContents, T>();
+  return {
+    send: <Next extends T>(next: Next, inCurrentTab: boolean) => {
+      const target = inCurrentTab ? navigationTarget?.() : undefined;
+      if (target) {
+        tabs.set(target, next);
+        target.send(COMMAND_CHANNELS.changed);
+      } else {
+        global = next;
+        tabs = new WeakMap();
+        changed();
+      }
+      return next;
+    },
+    read: () => {
+      const target = navigationTarget?.();
+      return (target && tabs.get(target)) ?? global;
+    },
+  };
+}
+
 export function createDesktopCommands({ db, changed, approve, navigationTarget }: {
   db: DatabaseSync; changed: () => void; approve?: ChatAgUi['approve']; navigationTarget?: () => WebContents | undefined;
 }) {
@@ -124,36 +149,20 @@ export function createDesktopCommands({ db, changed, approve, navigationTarget }
     approve: (proposal, caller) => phoneApproval(proposal, caller) ??
       relayApproval(approve, proposal, caller, registry.describe(proposal.command)) ?? approvals.queue(proposal, caller),
   });
-  let assistant: CommandUiState['assistant'];
-  let navigation: CommandUiState['navigation'] = null;
-  let tabNavigation = new WeakMap<WebContents, NonNullable<CommandUiState['navigation']>>();
+  const navigation = rendererRelay<PageNavigation>({ changed, navigationTarget });
+  const assistant = rendererRelay<NonNullable<CommandUiState['assistant']>>({ changed, navigationTarget });
   return {
     registry,
     confirm: ({ title, message, detail, signal, daemonRunId }: Parameters<ChatAgUi['approve']>[0]) =>
       approvals.queue({ id: randomUUID(), command: title, description: message, payload: {},
         preview: { title, detail, confirmLabel: 'Confirm this request' } }, { actor: 'agent', origin: 'ai-run', scope: 'desktop', turn: daemonRunId ?? '', signal }),
-    navigate: ({ page }: { page: string }) => {
-      const next = { id: randomUUID(), page };
-      const target = navigationTarget?.();
-      if (target) {
-        tabNavigation.set(target, next);
-        target.send(COMMAND_CHANNELS.changed);
-      } else {
-        navigation = next;
-        tabNavigation = new WeakMap();
-        changed();
-      }
-      return next;
-    },
-    setAssistant: (action: AssistantAction) => {
-      assistant = { id: randomUUID(), action };
-      changed();
+    navigate: ({ page }: { page: string }) => navigation.send({ id: randomUUID(), page }, true),
+    stepHistory: (direction: PageHistoryDirection) => navigation.send({ id: randomUUID(), direction }, true),
+    setAssistant: (action: AssistantAction, { inCurrentTab = false } = {}) => {
+      assistant.send({ id: randomUUID(), action }, inCurrentTab);
       return action;
     },
-    state: (): CommandUiState => {
-      const target = navigationTarget?.();
-      return { approvals: approvals.list(), navigation: (target && tabNavigation.get(target)) ?? navigation, assistant };
-    },
+    state: (): CommandUiState => ({ approvals: approvals.list(), navigation: navigation.read() ?? null, assistant: assistant.read() }),
     answer: approvals.answer,
     close: approvals.close,
   };

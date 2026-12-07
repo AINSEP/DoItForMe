@@ -68,7 +68,7 @@ export function createPhoneRunStore({ db, changed }: { db: DatabaseSync; changed
     },
     detail: (id: string): PhoneRunDetail => {
       const run = get.get(id) as Run | undefined;
-      if (!run) throw new Error('This phone run is unavailable.');
+      if (!run) throw new Error('No phone run has that ID. List recent runs with phone.list and pass a run ID.');
       return { ...summary(run), prompt: run.prompt, result: run.result,
         files: readFiles.all(id) as PhoneRunDetail['files'], reviews: reviews.listReviews(id),
         activity: events.all(id) as PhoneRunDetail['activity'] };

@@ -55,7 +55,7 @@ function submissionReview(caller: CommandCaller): BrowserStep['approveSubmission
 function registerBrowserReview(registry: DesktopRegistry, evalBrowser?: EvalBrowser) {
   registry.register(command({
     id: 'action.reviewBrowser',
-    description: 'Ask the owner in chat to approve one specific website form submission, post, send, purchase, deletion, account change or download before using AINSEP or Claude in Chrome. Supply the exact page URL and intended effect, including content, recipient, price or records when relevant. If declined, do not do the action. For forms in the DIFM extension, use tab.submit.',
+    description: 'For an isolated AINSEP fixture, ask the owner in chat to approve one specific website form submission, post, send, purchase, deletion, account change or download. Supply the exact page URL and intended effect, including content, recipient, price or records when relevant. If declined, stop. Outside the fixture, use AINSEP’s inline confirmation instead.',
     input: z.strictObject({ url: z.url({ protocol: /^https?$/u }).refine((value) => {
       const url = new URL(value);
       return !url.username && !url.password;
@@ -63,7 +63,7 @@ function registerBrowserReview(registry: DesktopRegistry, evalBrowser?: EvalBrow
     output: z.strictObject({ approved: z.boolean() }), risk: 'local-reversible',
     apply: async (input, caller) => {
       if (caller.actor !== 'agent' || !caller.chatScope?.browserChat) return { approved: false };
-      if (evalBrowser && new URL(input.url).origin !== evalBrowser.ainsep?.origin) return { approved: false };
+      if (new URL(input.url).origin !== evalBrowser?.ainsep?.origin) return { approved: false };
       const approved = await reviewBrowserAction({
         descriptor: { id: 'action.reviewBrowser', metadata: {
           title: 'Approve this browser action?', summary: 'Review what will change on the website.', actionVerb: 'Approve',
@@ -140,7 +140,7 @@ export async function startBrowserCompanion({ userData, platform, packages, dial
   const sharedEnabled = () => bundled() && modes.store.enabled('browser-tab');
   const share = approveShare({ dialog, window, focus });
   let shared: Engine | undefined;
-  if (!evalBrowser && (platform === 'linux' || platform === 'darwin')) {
+  if (!evalBrowser && sharedEnabled() && (platform === 'linux' || platform === 'darwin')) {
     try {
       shared = await startBrowserTab({ userData, enabled: sharedEnabled, unshareableOrigin,
         active: (origin) => modes.publishActive('browser-tab', origin),

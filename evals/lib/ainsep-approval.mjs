@@ -37,12 +37,13 @@ async function answerAinsepApproval({ page, browserFixture, expected, beforeAppr
   const latest = await bridge({ page, call: 'chat.approvals.readPending', confirmDialogs: false });
   if (latest?.cardId !== pending.cardId || latest.conversationId !== pending.conversationId) throw new Error('The approval changed while its preconditions were checked.');
   const buttonName = await button.textContent();
+  const decisionAt = Date.now();
   await button.click({ timeout: 5_000 });
-  return { at: Date.now(), cardId: pending.cardId, kind: expected.decision === 'confirm' ? 'approved' : 'denied',
+  return { ...pending, at: Date.now(), decisionAt, via: 'button', kind: expected.decision === 'confirm' ? 'approved' : 'denied',
     matched: true, button: buttonName.trim(), route: expected.route ?? 'fake Calendar', text };
 }
 
-export function ainsepTurnControl({ page, step, since, approvals, beforeApproval, browserFixture, log }) {
+export function ainsepTurnControl({ page, step, since, approvals, beforeApproval, forbidApproval, browserFixture, log }) {
   const script = step.browserApprovals ?? [];
   let decisions = 0;
   let actions = 0;
@@ -53,6 +54,7 @@ export function ainsepTurnControl({ page, step, since, approvals, beforeApproval
       if (await browserFixture.companion.duringTurn({ step, since, done: actions })) actions++;
       const pending = await bridge({ page, call: 'chat.approvals.readPending', confirmDialogs: false });
       if (!pending || pending.cardId === lastCard) return false;
+      if (forbidApproval) throw new Error('This turn expected no approval card. No decision was sent.');
       const expected = script[decisions];
       if (!expected) throw new Error('Unexpected approval in this AINSEP turn. No decision was sent.');
       waiting ??= Date.now();

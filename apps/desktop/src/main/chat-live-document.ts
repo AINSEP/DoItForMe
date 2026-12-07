@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { DeckRenderOperation, LiveDocumentOperation, LiveDocumentCall, LiveWorkspaceOperation, TimedLiveDocumentOperation } from '../contracts/live-document.ts';
+import type { DeckRenderOperation, LiveDocumentOperation, LiveDocumentCall, LivePageOperation, LiveWorkspaceOperation, TimedLiveDocumentOperation } from '../contracts/live-document.ts';
 
 const exchangeTimeoutMs = 5000;
 
@@ -44,7 +44,7 @@ export function createLiveDocumentExchange({ publish }: { publish: (token: strin
       return exchange.operation;
     }
     if (claimed.has(exchange)
-      && (exchange.operation.type === 'context' ? input.type === 'context-reply' || input.type === 'failed' : input.type !== 'context-reply')) {
+      && (exchange.operation.type === 'page-control' ? input.type === 'page-reply' || input.type === 'failed' : input.type !== 'page-reply')) {
       exchange.resolve(input);
     }
   };
@@ -63,9 +63,10 @@ export function createLiveDocumentExchange({ publish }: { publish: (token: strin
       if (reply?.type !== 'exported') throw new Error('Slide rendering is unavailable. Keep the app chat open and retry exporting.');
       return reply.bytes;
     },
-    pageContext: async (signal?: AbortSignal) => {
-      const reply = await send({ type: 'context' }, signal ?? new AbortController().signal);
-      return reply?.type === 'context-reply' ? reply.snapshot ?? undefined : undefined;
+    pageControl: async (input: Omit<LivePageOperation, 'type'>, signal?: AbortSignal) => {
+      const reply = await send({ type: 'page-control', ...input }, signal ?? new AbortController().signal);
+      if (reply?.type !== 'page-reply') throw new Error('The current page is unavailable. Keep the chat open and retry.');
+      return { result: reply.result, snapshot: reply.snapshot };
     },
     handle, close: () => { for (const exchange of pending.values()) exchange.resolve(); },
   };
@@ -73,3 +74,4 @@ export function createLiveDocumentExchange({ publish }: { publish: (token: strin
 export type RequestLiveDocument = ReturnType<typeof createLiveDocumentExchange>['request'];
 export type SaveLiveDocument = ReturnType<typeof createLiveDocumentExchange>['save'];
 export type RenderDeck = ReturnType<typeof createLiveDocumentExchange>['renderDeck'];
+export type OperateLivePage = ReturnType<typeof createLiveDocumentExchange>['pageControl'];
