@@ -2,7 +2,7 @@ import { workspaceFileGrants } from '../../workspace-files.ts';
 import type { LibraryItem } from '@difm/library-media';
 import type { CommandCaller, DesktopRegistry } from '../../commands/service.ts';
 import type { DesktopLibrary } from './library-resources.ts';
-import { maxDocumentText } from '../../notes/adapters/file-import.ts';
+import { maxDocumentText } from '@difm/notes-office';
 import { requirePluginCredential, type PluginToolCredentials } from '../../plugins/invoke-tool.ts';
 import type { LocalPluginMcp } from '../../plugins/local-mcp.ts';
 import type { PluginPackages } from '../../plugins/packages.ts';

@@ -1,8 +1,8 @@
 import { officeHref } from '../../contracts/office.ts';
 import { useEffect, useMemo, useState } from 'react';
-import { noteId, type NoteLink } from '@difm/notes';
+import { noteId, type NoteLink, type NotesOperations } from '@difm/contracts';
 import type { EditorImageSource } from '@difm/editor';
-import { sourceReference, type NotesBridge, type SourceRef } from '../../contracts/notes.ts';
+import { sourceReference, type SourceRef } from '../../contracts/notes.ts';
 import type { LibraryBridge } from '../../contracts/library.ts';
 import { readBridge, readLegacyNoteImage } from '../bridge.ts';
 import { usePageHash } from './page-hash.ts';
@@ -28,7 +28,7 @@ export function notesError({ error }: { error: unknown }) {
   return operationError({ error, fallback: 'The operation could not finish.' });
 }
 
-export function useNotesRead<T>({ bridge, read, live = true }: { bridge: NotesBridge; read: () => Promise<T>; live?: boolean }) {
+export function useNotesRead<T>({ bridge, read, live = true }: { bridge: NotesOperations; read: () => Promise<T>; live?: boolean }) {
   const [result, setResult] = useState<{ read: typeof read; value?: T; error?: string }>();
   useEffect(() => {
     let generation = 0;
@@ -47,7 +47,7 @@ export function useNotesRead<T>({ bridge, read, live = true }: { bridge: NotesBr
   return result?.read === read ? result : undefined;
 }
 
-async function readEditorImages(bridge: NotesBridge, library?: LibraryBridge) {
+async function readEditorImages(bridge: NotesOperations, library?: LibraryBridge) {
   const [current, legacy] = await Promise.allSettled([
     library?.request({ type: 'list', filter: { kinds: ['image'], limit: 100 } }),
     bridge.listLibrary({ query: '' }),
@@ -71,7 +71,7 @@ function readThumbnailUrl(bytes: Uint8Array) {
   });
 }
 
-function editorImageResolver(bridge: NotesBridge, library?: LibraryBridge): EditorImageSource['resolve'] {
+function editorImageResolver(bridge: NotesOperations, library?: LibraryBridge): EditorImageSource['resolve'] {
   return async ({ id }) => {
     const preview = await library?.request({ type: 'preview', id }).catch(() => undefined);
     const image = preview?.thumbnail && await readThumbnailUrl(preview.thumbnail);
@@ -79,7 +79,7 @@ function editorImageResolver(bridge: NotesBridge, library?: LibraryBridge): Edit
   };
 }
 
-export function useImageSource({ bridge }: { bridge: NotesBridge | undefined }): EditorImageSource | undefined {
+export function useImageSource({ bridge }: { bridge: NotesOperations | undefined }): EditorImageSource | undefined {
   const library = readBridge({ win: window })?.library;
   const [entries, setEntries] = useState<EditorImageSource['images']>([]);
   useEffect(() => {

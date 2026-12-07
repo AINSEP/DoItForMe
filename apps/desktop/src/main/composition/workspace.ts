@@ -11,7 +11,7 @@ import path from 'node:path';
 import { bindTaskQuery } from '../../features/page-check/main/index.ts';
 import { startDesktopMessaging } from '../messaging-wiring.ts';
 import { PDF_CHANNELS } from '../../contracts/pdf.ts';
-import { wireDesktopNotes } from '../notes-wiring.ts';
+import { wireDesktopNotes } from './bridges/notes-office.ts';
 import { MEMORY_CHANNELS } from '../../contracts/memory.ts';
 import { wireDesktopMemory } from '../memory-wiring.ts';
 import { bindTrackerImport } from '../tasks/tracker.ts';
@@ -50,7 +50,7 @@ export async function prepareWorkspace({ ports, integrations, library, commands,
   const { chats, conversations, runs, historyReady } = slices.chat.openChatHistory({ userData, packages });
   const pdf = slices.documents.wirePdf({ db, library: library.pdf, publishChange });
   const memory = wireDesktopMemory({ db, trash, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: MEMORY_CHANNELS.changed }) });
-  const notes = slices.notesOffice.bindNotesOffice({ db, file, trash, library, pdf, packages, tasks, dialog, word, window, publishChange });
+  const notes = slices.bindNotesOffice({ db, file, trash, library, pdf, packages, tasks, dialog, word, window, publishChange, report: ports.diagnostics?.record });
   const views = slices.viewsDesign.wireViews({ ...ports, db, tasks, packages, mcp, registry, pluginTools, trash,
     ...viewDocumentSources(library, notes.service) });
   const cleanup = wireTrashCollections({ db, trash, library, chats, runs, publishChange, packages, mcp, logger: ports.logger });

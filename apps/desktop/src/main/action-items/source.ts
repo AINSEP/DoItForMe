@@ -1,13 +1,13 @@
 import { workspaceFileGrants } from '../workspace-files.ts';
 import type { PdfApi } from '@difm/pdf';
-import type { Notes } from '@difm/notes';
+import type { Notes } from '@difm/notes-office';
 import { transcriptSource } from '../../contracts/library.ts';
 import { sourceReference, type SourceRef } from '../../contracts/notes.ts';
 import type { DesktopLibrary } from '../composition/bridges/library-resources.ts';
 import { readLibraryText } from '../composition/bridges/library-io.ts';
 import { linkedToChat, visibleItem } from '@difm/library-media/tools';
-import { maxDocumentText } from '../notes/adapters/file-import.ts';
-import type { Documents } from '../notes/documents.ts';
+import { maxDocumentText } from '@difm/notes-office';
+import type { Documents } from '@difm/notes-office';
 import type { PdfLibrary } from '../pdf/library.ts';
 import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
 

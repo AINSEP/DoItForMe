@@ -1,3 +1,4 @@
+import type { Note, NoteDraft, OfficeCommand, OfficeItem, editTaskDraftInput, noteUpdate } from '@difm/contracts';
 import type { RenderCrash } from '../../../contracts/diagnostics.ts';
 import type { createWatch, listWatches, pauseWatch, updateWatch, watchId } from '../../../contracts/watches.ts';
 import type { WatchList } from '../../../contracts/schedules.ts';
@@ -63,6 +64,11 @@ type RendererCommands = {
   'office.export': [z.input<typeof editorExportInput>, EditorDownload];
   'phone.open': Operation<NonNullable<PhoneRunsBridge['open']>>;
   'task.open': Operation<NonNullable<TasksBridge['open']>>;
+  'note.create': [NoteDraft, Note];
+  'note.update': [z.input<typeof noteUpdate>, Note];
+  'note.remove': [{ id: string; revision: number }, null];
+  'task.editDraft': [z.input<typeof editTaskDraftInput>, void];
+  'view.office': [{ type: 'office'; command: OfficeCommand }, OfficeItem | OfficeItem[]];
 };
 
 export const rendererCommandId = z.enum({
@@ -105,6 +111,11 @@ export const rendererCommandId = z.enum({
   'office.export': 'office.export',
   'phone.open': 'phone.open',
   'task.open': 'task.open',
+  'note.create': 'note.create',
+  'note.update': 'note.update',
+  'note.remove': 'note.remove',
+  'task.editDraft': 'task.editDraft',
+  'view.office': 'view.office',
 } satisfies { [Id in keyof RendererCommands]: Id });
 
 export const rendererCommandCall = z.strictObject({ id: rendererCommandId, input: z.unknown() });

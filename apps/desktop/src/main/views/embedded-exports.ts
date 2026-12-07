@@ -99,8 +99,7 @@ export async function exportDocument(html: string, title: string, format: 'docx'
     if (item?.kind === 'image' && item.size <= 2 * 1024 * 1024) {
       return `data:${item.mime};base64,${Buffer.from(await files.read({ ...item, limit: item.size })).toString('base64')}`;
     }
-    try { return notes.documents.image({ id }); }
-    catch { return undefined; }
+    return notes.documents.get({ id })?.image ? notes.documents.image({ id }) : undefined;
   });
   if (format === 'html') {
     const safeTitle = title.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');

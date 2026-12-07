@@ -1,6 +1,6 @@
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import type { WordProcess } from '../main/notes/adapters/word.ts';
+import type { WordProcess } from '@difm/notes-office';
 
 export function createWordProcess({ worker = fileURLToPath(new URL('./word-worker.cjs', import.meta.url)) }: { worker?: string }, { start = fork } = {}): WordProcess {
   return { fork: (_file, args, options) => {

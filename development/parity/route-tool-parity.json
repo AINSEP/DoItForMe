@@ -3662,6 +3662,43 @@
       "tools": [
         "doc.import_files"
       ]
-    }
+    },
+      "ipc difm:commands:invoke/note.create": {
+        "tools": [
+          "note.create"
+        ]
+      },
+      "ipc difm:commands:invoke/note.update": {
+        "tools": [
+          "note.update"
+        ]
+      },
+      "ipc difm:commands:invoke/note.remove": {
+        "tools": [
+          "note.remove"
+        ]
+      },
+      "ipc difm:commands:invoke/task.editDraft": {
+        "tools": [
+          "task.editDraft"
+        ]
+      },
+      "ipc difm:commands:invoke/view.office": {
+        "tools": [
+          "doc.list",
+          "doc.create",
+          "doc.open",
+          "doc.rename",
+          "doc.duplicate",
+          "doc.trash",
+          "sheet.list",
+          "sheet.create",
+          "sheet.open",
+          "sheet.rename",
+          "sheet.duplicate",
+          "sheet.trash"
+        ],
+        "note": "Office list filters, lifecycle actions and file opening retain their existing scoped commands."
+      }
   }
 }

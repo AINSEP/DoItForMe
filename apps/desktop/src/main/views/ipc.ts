@@ -1,5 +1,4 @@
-import type { EmbeddedEditors, EmbeddedSources } from './embedded.ts';
-import { registerDocumentCommands } from './embedded-tools.ts';
+import type { EmbeddedEditors } from './embedded.ts';
 import type { embeddedCommand } from '../../contracts/embedded-editors.ts';
 import type { IpcMain, IpcMainInvokeEvent, Shell } from 'electron';
 import { z } from 'zod';
@@ -129,9 +128,8 @@ function isRuntimeRequest(input: ViewRequest): input is PluginRuntimeRequest {
   }
 }
 
-async function dispatchView(ports: Ports, input: NativeRequest) {
+async function dispatchView(ports: Ports, input: Exclude<NativeRequest, { type: 'office' }>) {
   await ports.catalog.ready;
-  if (input.type === 'office') return ports.editors.officeRequest(input.command);
   if (isEditorRequest(input)) return ports.editors.request(input);
   return isRuntimeRequest(input) ? ports.pages.request(input) : handleView(ports, input);
 }
@@ -142,16 +140,15 @@ function nativeViewRequest(input: ViewRequest): input is NativeRequest {
 
 export function registerViewsIpc({ ipcMain, assertSender, registry, ...ports }: Ports & {
   registry: DesktopRegistry; ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
-} & Pick<EmbeddedSources, 'library' | 'files'> & Parameters<typeof registerDocumentCommands>[1]) {
+}) {
   registerSavedViewCommands({ registry, ...ports });
-  registerDocumentCommands(registry, ports);
   const nameFor = (type: ViewRequest['type']) => 'view.' + (type === 'get' ? 'readLocal' : type);
   for (const input of viewRequest.options) {
     const type = input.shape.type.value;
-    if (type === 'pluginPageAccess' || type === 'delete' || type === 'editorExport' || Object.hasOwn(savedViewCommandIds, type)) continue;
+    if (type === 'office' || type === 'pluginPageAccess' || type === 'delete' || type === 'editorExport' || Object.hasOwn(savedViewCommandIds, type)) continue;
     registry.register(command({ ...nativeOutput, id: nameFor(type), input, description: 'View workspace action: ' + type,
       risk: ['get', 'resolve', 'pluginPages'].includes(type) ? 'read' : 'local-reversible',
-      apply: (request) => { if (nativeViewRequest(request)) return dispatchView(ports, request); } }));
+      apply: (request) => { if (nativeViewRequest(request) && request.type !== 'office') return dispatchView(ports, request); } }));
   }
   const remove = z.strictObject({ id: z.uuid(), revision: z.number().int().positive() });
   registry.register(command({ output: jsonOutput, id: 'view.delete', description: 'Move a saved view or pinned custom page to Trash.',

@@ -2,7 +2,7 @@ import { agentSelectionChanged } from '../../../features/tasks-run/contracts/ind
 import { type DesktopRegistry } from '../../commands/service.ts';
 import { type ChatVaultKeys as FastApiKeys } from './vault-chat.ts';
 import type { IpcMainInvokeEvent } from 'electron';
-import { wireDesktopNotes } from '../../notes-wiring.ts';
+import { wireDesktopNotes } from './notes-office.ts';
 import { type TaskService } from '../../tasks/service.ts';
 import { registerAgentPickerCommands, registerTaskReferences, registerTaskRunnerIpc } from '../../../features/tasks-run/main/index.ts';
 import { bindTrackerImport, readTrackerFile } from '../../tasks/tracker.ts';

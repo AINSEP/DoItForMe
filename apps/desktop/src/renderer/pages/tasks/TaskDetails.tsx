@@ -9,7 +9,7 @@ import { stepState, type ListedTaskType, type Task, type TaskDetail, type TaskSt
 import { IconButton } from '../../shared/IconButton.tsx';
 import { TaskRunControls } from '../task-runner/TaskRunControls.tsx';
 import { displayStatus } from './TaskBoard.tsx';
-import { RecordBacklinks, TaskArtifactContent, TaskFieldValue } from '../notes/task-links.tsx';
+import { RecordBacklinks, TaskArtifactContent, TaskFieldValue } from '../../composition/notes-task-links.tsx';
 import { TaskEditor } from './TaskEditor.tsx';
 import { libraryViewActions } from '../../bridge.ts';
 import { TaskFiles } from '@difm/library-media/react';

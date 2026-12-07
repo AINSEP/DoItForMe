@@ -12,6 +12,9 @@
     },
     {
       "path": "./features/secrets-vault/tsconfig.build.json"
+    },
+    {
+      "path": "./features/notes-office/tsconfig.build.json"
     }
   ]
 }

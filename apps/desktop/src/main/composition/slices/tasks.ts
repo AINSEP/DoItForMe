@@ -4,7 +4,7 @@ import type { DesktopRunScope } from '../../desktop-agent-turn-policy.ts';
 import { registerPageControls } from '../../commands/page-controls.ts';
 import { type DesktopCommands } from '../../commands/service.ts';
 import { registerTaskEdit } from '../../commands/edits.ts';
-import { wireDesktopNotes } from '../../notes-wiring.ts';
+import { wireDesktopNotes } from '../bridges/notes-office.ts';
 import { type TaskService } from '../../tasks/service.ts';
 import { registerActionItemCommands, registerTaskDraftCommands, registerTaskNavigation } from '../../../features/tasks-run/main/index.ts';
 

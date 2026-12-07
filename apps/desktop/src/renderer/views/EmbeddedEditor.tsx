@@ -1,4 +1,4 @@
-import { FileDropHint, docsDropLabel, sheetsDropLabel, useOfficeDrop } from '../pages/office/office-drop.ts';
+import { FileDropHint, docsDropLabel, sheetsDropLabel, useOfficeDrop } from '../composition/office-drop.ts';
 import { libraryFileHref, viewerRoute } from '../../features/files/contracts/index.ts';
 import { pageEntity } from '../../features/first-call/renderer/index.ts';
 import { registerLiveDocument } from '../live-document.ts';

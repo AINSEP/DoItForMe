@@ -4,7 +4,7 @@ import mammoth from 'mammoth';
 import sanitizeHtml from 'sanitize-html';
 import Turndown from 'turndown';
 import type { DocumentContent, EditorSelection, EmbeddedPatch } from '../../contracts/embedded-editors.ts';
-import { validateDocx } from '../notes/adapters/word.ts';
+import { validateDocx } from '../composition/bridges/office-documents.ts';
 
 const raster = /^data:image\/(?:png|jpe?g|gif|webp);base64,[a-z0-9+/=]+$/iu;
 const libraryImage = /^library-image:[a-f0-9-]{36}$/u;

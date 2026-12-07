@@ -1,5 +1,7 @@
 import { sheetLimits, type SheetDocument } from '@difm/sheets';
 import { z } from 'zod';
+import { editorRevision } from '@difm/contracts';
+export { editorRevision };
 import { a1Range, editorAddress, sheetName } from './editor-address.ts';
 
 export { a1Range, editorAddress, sheetName } from './editor-address.ts';
@@ -7,7 +9,7 @@ export { a1Range, editorAddress, sheetName } from './editor-address.ts';
 export const spreadsheetReference = z.string().regex(/^(LIB|OFFICE):[a-f0-9-]{36}$/u);
 export const documentReference = z.string().regex(/^(NOTE|DOC|LIB|OFFICE):[a-f0-9-]{36}$/u);
 export const embeddedTitle = z.string().trim().min(1).max(120).optional();
-export const editorRevision = z.number().int().positive();
+
 const scalar = z.union([z.string().max(sheetLimits.cellChars), z.number(), z.boolean(), z.null()]);
 const formula = z.string().startsWith('=').min(2).max(sheetLimits.formulaChars);
 const cell = z.union([scalar, z.strictObject({ formula })]);

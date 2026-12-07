@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { PdfInspection, PdfResult, PdfValue } from '@difm/pdf';
 import { clearAssistantObject, selectAssistantObject } from '../../assistant-context.ts';
 import type { PdfBridge, PdfViewState } from '../../../contracts/pdf.ts';
-import { RecordBacklinks } from '../notes/task-links.tsx';
+import { RecordBacklinks } from '../../composition/notes-task-links.tsx';
 import { bindPdfViewer } from './adapter.ts';
 import { PdfFields } from './PdfFields.tsx';
 import { PdfSigningWorkspace } from './PdfSigningWorkspace.tsx';

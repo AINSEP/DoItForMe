@@ -1,29 +1,29 @@
 import { StaleInverseError } from '@difm/commands';
-import { bindOfficeCatalog, type OfficeBlock } from './office.ts';
-import type { OfficeCommand } from '../../contracts/office.ts';
+import { bindOfficeCatalog, type OfficeBlock } from '../composition/bridges/office-documents.ts';
+import type { OfficeCommand, OfficeDocumentsPort } from '@difm/contracts';
+import type { Worksheet } from '@difm/sheets';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Library, LibraryItem } from '@difm/library-media';
 import type { ViewStore } from './store.ts';
-import type { DesktopSheets } from '../sheets-wiring.ts';
-import type { DesktopNotes } from '../notes/service.ts';
+import type { DesktopNotes } from '@difm/notes-office';
 import type { LibraryFileStore } from '../composition/bridges/library-files.ts';
 import { libraryFileHref } from '../../features/files/contracts/index.ts';
 import { libraryItem } from '../composition/bridges/library-files.ts';
 import { viewCatalog } from '../../contracts/view-catalog.ts';
-import type { EditorAddress, EditorDownload, EditorSelection, EmbeddedContent, EmbeddedPatch, embeddedCommand } from '../../contracts/embedded-editors.ts';
+import type { EditorAddress, EditorDownload, EditorSelection, EmbeddedContent, WorkbookContent, EmbeddedPatch, embeddedCommand } from '../../contracts/embedded-editors.ts';
 import type { ViewNode } from '../../contracts/views.ts';
 import type { z } from 'zod';
 import { bindEditorStore } from './embedded-store.ts';
-import { emptyWorksheet, exportWorkbook, patchWorkbook } from './embedded-sheets.ts';
+import { exportWorkbook, patchWorkbook } from './embedded-sheets.ts';
 import { cleanDocument, fromMarkdown, importDocx, patchDocument, toMarkdown } from './embedded-documents.ts';
 import { exportDocument } from './embedded-exports.ts';
 
-export type EmbeddedSources = { library: Library; files: LibraryFileStore; sheets: DesktopSheets; notes: DesktopNotes };
+export type EmbeddedSources = { library: Library; files: LibraryFileStore; officeDocuments: OfficeDocumentsPort<Worksheet, WorkbookContent['workbook']>; notes: DesktopNotes };
 type Ports = EmbeddedSources & { db: DatabaseSync; store: ViewStore; changed: () => void };
 type EditorExport = Extract<z.infer<typeof embeddedCommand>, { type: 'editorExport' }>;
 type Request = Exclude<z.infer<typeof embeddedCommand>, EditorExport>;
 type Block = OfficeBlock;
-type OfficeCatalog = ReturnType<typeof bindOfficeCatalog>;
+type OfficeCatalog = ReturnType<typeof bindOfficeCatalog<WorkbookContent>>;
 
 function location(node: ViewNode, address: EditorAddress): Block {
   if (node.component !== 'Spreadsheet' && node.component !== 'Document') throw new Error('Choose a Spreadsheet or Document component.');
@@ -40,8 +40,13 @@ function loadBlock(sources: EmbeddedSources, block: Block): Promise<EmbeddedCont
     : loadDocument(sources, block);
 }
 
-async function loadWorkbook({ sheets }: EmbeddedSources, { reference }: Block): Promise<EmbeddedContent> {
-  const workbook = reference ? await sheets.open({ id: reference.slice(4) }) : { format: 'xlsx' as const, worksheets: [emptyWorksheet()] };
+const blankWorkbook = (port: EmbeddedSources['officeDocuments']): WorkbookContent => ({
+  kind: 'Spreadsheet', workbook: { format: 'xlsx', worksheets: [port.emptyWorksheet()] }, charts: [],
+});
+
+async function loadWorkbook({ officeDocuments }: EmbeddedSources, { reference }: Block): Promise<EmbeddedContent> {
+  if (!reference) return blankWorkbook(officeDocuments);
+  const workbook = await officeDocuments.openWorkbook({ id: reference.slice(4) });
   return { kind: 'Spreadsheet', workbook, charts: [] };
 }
 
@@ -112,8 +117,7 @@ async function originalWorkbook(ports: EmbeddedSources, reference?: string) {
   if (!reference?.startsWith('LIB:')) return;
   const item = ports.library.get({ id: reference.slice(4) });
   if (!item) return;
-  const original = await ports.sheets.load({ item });
-  return original.format === 'xlsx' ? original.bytes : undefined;
+  return ports.officeDocuments.originalWorkbook(item);
 }
 
 type Write = { address: EditorAddress; revision: number; patch: EmbeddedPatch; ai?: boolean; validate?: () => void; undoRevision?: number; undoResource?: string };
@@ -121,7 +125,7 @@ type Write = { address: EditorAddress; revision: number; patch: EmbeddedPatch; a
 export function bindEmbeddedEditors(ports: Ports) {
   const engine = bindEditorStore(ports.db, ports.changed);
   const select = new Map<string, { revision: number; selection: EditorSelection }>();
-  const office = bindOfficeCatalog({ ...ports, engine });
+  const office = bindOfficeCatalog<WorkbookContent>({ ...ports, engine, toMarkdown, fromMarkdown, emptySpreadsheet: () => blankWorkbook(ports.officeDocuments) });
   const open = openEditor(ports, engine, office);
   const execute = executeEdit(ports, engine, open, select, office);
   const download = downloads(ports);

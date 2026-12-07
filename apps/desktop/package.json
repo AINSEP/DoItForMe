@@ -18,8 +18,8 @@
     "test": "node --import tsx --disable-warning=ExperimentalWarning --test \"src/**/*.test.ts\"",
     "package": "pnpm run build && electron-builder",
     "gates": "pnpm run typecheck && pnpm run build",
-    "prebuild:main": "pnpm --workspace-root run build:workspaces && pnpm --filter @difm/pdf run build && pnpm --filter @difm/mcp-oauth run build && pnpm --filter @difm/memory run build && pnpm --filter @difm/editor run build && pnpm --filter @difm/notes run build && pnpm --filter @difm/sheets run build && pnpm --filter @difm/tasks run build && pnpm --filter @difm/scheduler run build && pnpm --filter @difm/messaging run build",
-    "pretypecheck": "pnpm --workspace-root run build:workspaces && pnpm --filter @difm/pdf run build && pnpm --filter @difm/mcp-oauth run build && pnpm --filter @difm/memory run build && pnpm --filter @difm/editor run build && pnpm --filter @difm/notes run build && pnpm --filter @difm/sheets run typecheck:types && pnpm --filter @difm/sheets run build && pnpm --filter @difm/tasks run build && pnpm --filter @difm/scheduler run build && pnpm --filter @difm/messaging run build && pnpm --filter @difm/sortable-nav run typecheck:types"
+    "prebuild:main": "pnpm --workspace-root run build:workspaces && pnpm --filter @difm/pdf run build && pnpm --filter @difm/mcp-oauth run build && pnpm --filter @difm/memory run build && pnpm --filter @difm/sheets run build && pnpm --filter @difm/tasks run build && pnpm --filter @difm/scheduler run build && pnpm --filter @difm/messaging run build",
+    "pretypecheck": "pnpm --workspace-root run build:workspaces && pnpm --filter @difm/pdf run build && pnpm --filter @difm/mcp-oauth run build && pnpm --filter @difm/memory run build && pnpm --filter @difm/sheets run typecheck:types && pnpm --filter @difm/sheets run build && pnpm --filter @difm/tasks run build && pnpm --filter @difm/scheduler run build && pnpm --filter @difm/messaging run build && pnpm --filter @difm/sortable-nav run typecheck:types"
   },
   "engines": {
     "node": ">=24"
@@ -70,7 +70,7 @@
     "@difm/mcp-oauth": "workspace:*",
     "@difm/memory": "workspace:*",
     "@difm/messaging": "workspace:*",
-    "@difm/notes": "workspace:*",
+    "@difm/notes-office": "workspace:*",
     "@difm/notifications": "workspace:*",
     "@difm/pdf": "workspace:*",
     "@difm/scheduler": "workspace:*",

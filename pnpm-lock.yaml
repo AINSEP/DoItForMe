@@ -101,9 +101,9 @@ importers:
       '@difm/messaging':
         specifier: workspace:*
         version: link:../../packages/messaging
-      '@difm/notes':
+      '@difm/notes-office':
         specifier: workspace:*
-        version: link:../../packages/notes
+        version: link:../../features/notes-office
       '@difm/notifications':
         specifier: workspace:*
         version: link:../../packages/notifications
@@ -453,6 +453,43 @@ importers:
         specifier: 0.35.5
         version: 0.35.5(@types/node@24.13.3)
 
+  features/notes-office:
+    dependencies:
+      '@difm/commands':
+        specifier: workspace:*
+        version: link:../../packages/commands
+      '@difm/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@difm/editor':
+        specifier: workspace:*
+        version: link:../../packages/editor
+      '@jini-ai/core':
+        specifier: 0.7.6
+        version: 0.7.6
+      '@jini-ai/ui':
+        specifier: 0.7.6
+        version: 0.7.6(@excalidraw/excalidraw@0.18.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(immer@11.2.14)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@mcp-ui/client@7.1.1(@cfworker/json-schema@4.1.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@radix-ui/react-slot@1.5.2(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(class-variance-authority@0.7.1)(clsx@2.1.1)(parse5@8.0.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)
+      react:
+        specifier: ^19.0.0
+        version: 19.3.1
+      yauzl:
+        specifier: 3.4.0
+        version: 3.4.0
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: ^24.13.3
+        version: 24.13.3
+      '@types/react':
+        specifier: ^19.2.18
+        version: 19.3.3
+      '@types/yauzl':
+        specifier: 3.4.0
+        version: 3.4.0
+
   features/secrets-vault:
     dependencies:
       '@difm/commands':
@@ -634,22 +671,6 @@ importers:
       eslint:
         specifier: 10.8.0
         version: 10.8.0(jiti@2.7.0)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-
-  packages/notes:
-    dependencies:
-      '@jini-ai/core':
-        specifier: 0.7.6
-        version: 0.7.6
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7
-    devDependencies:
-      '@types/node':
-        specifier: 24.13.3
-        version: 24.13.3
       typescript:
         specifier: 5.9.3
         version: 5.9.3

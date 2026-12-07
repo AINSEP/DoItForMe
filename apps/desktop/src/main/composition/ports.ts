@@ -6,7 +6,7 @@ import { createDesktopCommands } from '../commands/service.ts';
 import type { BrowserWindow, IpcMain, Shell } from 'electron';
 import { type NotificationHost } from '../notifications-wiring.ts';
 import { type DesktopAgentSummary } from '../../contracts/bridge.ts';
-import { wireDesktopNotes } from '../notes-wiring.ts';
+import { wireDesktopNotes } from './bridges/notes-office.ts';
 import { registerTranscriptionCommands } from './bridges/library-transcription.ts';
 import type { bindBackgroundResidency } from '../background-residency.ts';
 import { assertChatSender } from './transport/sender.ts';

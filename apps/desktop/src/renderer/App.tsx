@@ -23,7 +23,9 @@ import { renderNoteWorkspace } from './pages/notes/workspace-routes.tsx';
 import type { MemoryBridge } from '../contracts/memory.ts';
 import { MEMORY_PANEL_ID } from './pages/memory/panel.ts';
 import type { SheetsBridge } from '../contracts/sheets.ts';
-import { legacyOfficeRoute } from './pages/office/routes.ts';
+import { legacyOfficeRoute } from '@difm/contracts';
+import { OfficePage, OfficeFileEditor } from './composition/notes-office.tsx';
+import { officeDocumentsSlot } from './composition/office-documents.tsx';
 import type { LibraryBridge } from '../contracts/library.ts';
 import { LIBRARY_PANEL_ID, MEDIA_PANEL_ID, libraryRouteAliases } from './pages/library/panels.ts';
 import type { SchedulesBridge } from '../contracts/schedules.ts';
@@ -307,7 +309,7 @@ function useOfficeAssistant(setOpen: (open: boolean) => void) {
 function useLegacyOfficeRoute() {
   useEffect(() => {
     const redirect = () => {
-      const route = legacyOfficeRoute();
+      const route = legacyOfficeRoute(location.hash);
       if (route) replacePageHash(route);
     };
     redirect();
@@ -356,7 +358,6 @@ function renderDesignPage(id: string, bridge: DifmBridge | undefined) {
 }
 
 const PdfFile = lazy(() => import('./pages/pdf/PdfFile.tsx'));
-const OfficeFileEditor = lazy(() => import('./pages/office/OfficePage.tsx').then(({ OfficeFileEditor }) => ({ default: OfficeFileEditor })));
 
 function ViewerLoading() {
   const t = useT();
@@ -371,7 +372,7 @@ function renderFileWorkspace(bridge: DifmBridge | undefined, session: ReturnType
     board: (itemId) => <Suspense fallback={<DesignLoading />}><DesignPage itemId={itemId} bridge={design} /></Suspense>,
     page: (pinnedId) => views && <AdminPresentation><ViewsPage bridge={views} saved={saved} pinnedId={pinnedId} /></AdminPresentation>,
     pdf: (file) => <Suspense fallback={<ViewerLoading />}><PdfFile {...file} bridge={pdf} /></Suspense>,
-    office: ({ onOpen, ...file }) => views && <Suspense fallback={<ViewerLoading />}><OfficeFileEditor {...file} onOpen={onOpen} bridge={views} /></Suspense>,
+    office: ({ onOpen, ...file }) => views && <Suspense fallback={<ViewerLoading />}><OfficeFileEditor {...file} onOpen={onOpen} notes={notes} editor={officeDocumentsSlot(views)} /></Suspense>,
   }} /></Suspense>;
 }
 
@@ -407,7 +408,6 @@ const MemoryPage = lazy(() => import('./pages/memory/MemoryPage.tsx'));
 const LibraryPage = lazy(() => import('./pages/library/LibraryPage.tsx'));
 const PdfsPage = lazy(() => import('./pages/pdfs/PdfsPage.tsx'));
 
-const OfficePage = lazy(() => import('./pages/office/OfficePage.tsx'));
 
 function renderLocalFilePage({ panel, pdf, library, t }: {
   panel: DifmPanel; pdf?: PdfBridge; library?: LibraryBridge; t: ReturnType<typeof useT>;

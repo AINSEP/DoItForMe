@@ -8,6 +8,7 @@ import { bindLibraryMedia } from './slices/library-media.ts';
 import * as meeting from './slices/meeting.ts';
 import * as messagingNotify from './slices/messaging-notify.ts';
 import * as notesOffice from './slices/notes-office.ts';
+import { bindNotesOffice } from './slices/notes-office.ts';
 import * as schedules from './slices/schedules.ts';
 import * as secretsVault from './slices/secrets-vault.ts';
 import { bindSecretsVault } from './slices/secrets-vault.ts';
@@ -26,6 +27,7 @@ export const slices = {
   meeting,
   messagingNotify,
   notesOffice,
+  bindNotesOffice,
   schedules,
   secretsVault,
   tasks,

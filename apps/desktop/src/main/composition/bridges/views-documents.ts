@@ -1,6 +1,7 @@
+import { bindOfficeDocuments } from './office-documents.ts';
 import { z } from 'zod';
 import { officeExportAction } from '../../../features/command-gate/main/index.ts';
-import { createOfficeSession } from '../../../features/office-session/main/index.ts';
+import { createOfficeSession } from '@difm/notes-office';
 import { command, type DesktopRegistry } from '../../commands/service.ts';
 import { bindEmbeddedEditors, type EmbeddedSources } from '../../views/embedded.ts';
 import type { DesktopLibrary } from './library-resources.ts';
@@ -34,7 +35,7 @@ export function bindViewEditors({ registry, sources, ...ports }: Omit<Parameters
 
 export function viewDocumentSources(library: DesktopLibrary, notes: EmbeddedSources['notes']) {
   return {
-    sources: { ...library, notes },
+    sources: { ...library, notes, officeDocuments: bindOfficeDocuments(library.sheets) },
     image: (reference: string) => {
       const item = library.library.get({ id: reference.slice(4) });
       return item?.kind === 'image' && item.shared;

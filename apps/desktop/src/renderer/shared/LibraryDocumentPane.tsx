@@ -2,12 +2,10 @@ import { useT } from '@jini-ai/ui';
 import { readLegacyNoteImage } from '../bridge.ts';
 import { IconButton } from './IconButton.tsx';
 import { useCallback, useState } from 'react';
-import type { NoteDraft } from '@difm/notes';
+import type { NoteDraft } from '@difm/contracts';
 import type { LibraryEntry, LibraryPreview, NotesBridge } from '../../contracts/notes.ts';
-import { Backlinks } from '../pages/notes/Backlinks.tsx';
-import { NoteEditor, openSavedNote } from '../pages/notes/NoteEditor.tsx';
+import { Backlinks, NoteEditor, openSavedNote } from '../composition/notes-office.tsx';
 import { copySource, type CopySourceOutcome, useNotesRead } from './notes.ts';
-import '../pages/notes/notes.css';
 import './linked-documents.css';
 
 function ImagePreview({ bridge, entry, useTHook = useT, useRead = useNotesRead }: { bridge: NotesBridge; entry: LibraryEntry; useTHook?: typeof useT; useRead?: typeof useNotesRead }) {

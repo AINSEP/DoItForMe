@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { pageContextSnapshot } from '@difm/contracts';
 import { docSelection, editorAddress, editorRevision } from './embedded-editors.ts';
 import { type DeckExportFormat, type SlideDeck } from './slides.ts';
-import type { LiveEditorRead } from '../features/office-session/contracts/index.ts';
+import type { LiveEditorRead } from '@difm/contracts';
 
 export const liveDocumentEvent = 'difm.live-document';
 

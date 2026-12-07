@@ -3,7 +3,7 @@ import type { DesktopRegistry } from './commands/service.ts';
 import { liveRecord } from './trash/service.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Library } from '@difm/library-media';
-import type { Notes } from '@difm/notes';
+import type { OfficeNotesReader } from '@difm/contracts';
 import { z } from 'zod';
 import { chatFileReference, maxChatFiles, type ChatReference } from '../contracts/chat-files.ts';
 import { pdfMime } from './pdf/library.ts';
@@ -26,7 +26,7 @@ function addReference({ get, updateGrants }: {
   };
 }
 
-export function createChatReferences({ registry, db, library, notes }: { registry: DesktopRegistry; db: DatabaseSync; library: Library; notes: Notes }) {
+export function createChatReferences({ registry, db, library, notes }: { registry: DesktopRegistry; db: DatabaseSync; library: Library; notes: OfficeNotesReader }) {
   db.exec(`CREATE TABLE IF NOT EXISTS desktop_chat_references (
     conversation_id TEXT NOT NULL REFERENCES ai_chats(id) ON DELETE CASCADE,
     reference TEXT NOT NULL, PRIMARY KEY (conversation_id, reference)

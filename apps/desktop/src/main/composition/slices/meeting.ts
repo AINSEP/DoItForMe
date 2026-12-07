@@ -3,7 +3,7 @@ import { recordingChannels, recordingSource } from '../../../features/meeting/co
 import { type TrashService } from '../../trash/service.ts';
 import { userCall, type DesktopCommands, type DesktopRegistry } from '../../commands/service.ts';
 import type { IpcMainInvokeEvent } from 'electron';
-import { wireDesktopNotes } from '../../notes-wiring.ts';
+import { wireDesktopNotes } from '../bridges/notes-office.ts';
 import { createChatReferences } from '../../chat-references.ts';
 import { transcriptSource, libraryReference } from '../../../contracts/library.ts';
 import { startDesktopLibrary } from '../bridges/library-resources.ts';

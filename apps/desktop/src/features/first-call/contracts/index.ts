@@ -1,14 +1,7 @@
 import { z } from 'zod';
-import { editorAddress } from '../../../contracts/editor-address.ts';
 
 const uuid = z.uuid();
-export const officeTarget = editorAddress.partial().extend({ officeId: uuid.optional() });
-
-export function parseOfficeTarget({ id, officeId, node }: z.output<typeof officeTarget>) {
-  if (officeId && node) throw new Error('Use officeId for an Office file, or id and node for an embedded editor.');
-  if (officeId && id && officeId !== id) throw new Error('id and officeId must name the same Office file.');
-  return { id: officeId ?? id, node, explicitOffice: Boolean(officeId) };
-}
+export { officeTarget, parseOfficeTarget } from '@difm/contracts';
 export const pageTarget = z.strictObject({
   id: uuid.optional(), revision: z.number().int().positive().optional(),
   route: z.string().regex(/^#?\/?(?:view-[\da-f-]+|views\?view=[\da-f-]+)$/iu).optional(),

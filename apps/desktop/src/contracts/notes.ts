@@ -1,18 +1,12 @@
 import { actionProposalKind } from '../features/meeting/contracts/index.ts';
 import { z } from 'zod';
-import { noteId, noteLink, type Note, type NoteDraft, type NoteLink, type NotePage, type NoteSummary } from '@difm/notes';
+import { noteId, type SourceRef, type LibraryEntry, type NotesLibraryPreview as LibraryPreview, type DocumentSourceRef, type NotesOperations } from '@difm/contracts';
+export { documentSourceRef, sourceRef, sourceReference, editTaskDraftInput, type SourceRef, type DocumentSourceRef, type LinkOption, type LibraryEntry, type NotesLibraryPreview as LibraryPreview, type NotesMutation } from '@difm/contracts';
 
 export const actionItemsPluginId = 'action-items';
 export function sourcePath({ kind, id }: SourceRef) {
   return kind === 'note' ? `#/notes/${id}` : `#/library/${id}`;
 }
-
-export const documentSourceRef = noteLink.extend({ kind: z.enum(['pdf', 'document', 'note']) });
-export const sourceRef = documentSourceRef.extend({ kind: z.enum(['pdf', 'document', 'note', 'library']) });
-export type SourceRef = z.infer<typeof sourceRef>;
-export type DocumentSourceRef = z.infer<typeof documentSourceRef>;
-const prefixes: Record<SourceRef['kind'], string> = { pdf: 'PDF', document: 'DOC', note: 'NOTE', library: 'LIB' };
-export const sourceReference = ({ kind, id }: SourceRef) => `${prefixes[kind]}:${id}`;
 
 export function documentReferences({ prompt }: { prompt: string }) {
   const matches = prompt.matchAll(/\b(DOC|NOTE):([a-f0-9-]{36})\b/gu);
@@ -39,13 +33,6 @@ export const actionReviewView = z.strictObject({ id: z.uuid(), view: z.enum(['ev
 export type ActionReviewView = z.infer<typeof actionReviewView>;
 export type ActionReviewQuery = { offset?: number; focus?: string };
 export type ActionReviewPage = { items: ActionCandidate[]; offset: number; total: number };
-export type LinkOption = NoteLink & { title: string };
-export type LibraryEntry = DocumentSourceRef & { title: string; image: boolean; format: string; shared?: boolean };
-export type LibraryPreview = { title: string; text: string; truncated: boolean; markdown: boolean };
-export type NotesMutation = ({ operation: 'create' } & NoteDraft)
-  | ({ operation: 'update'; id: string; revision: number } & NoteDraft)
-  | { operation: 'remove'; id: string; revision: number };
-
 export const NOTES_CHANNELS = {
   deleteDocument: 'difm:library:delete-document',
   search: 'difm:notes:search', get: 'difm:notes:get', mutate: 'difm:notes:mutate', links: 'difm:notes:links',
@@ -55,25 +42,12 @@ export const NOTES_CHANNELS = {
   review: 'difm:action-items:list', inspect: 'difm:action-items:inspect', decide: 'difm:action-items:decide',
 } as const;
 
-export interface NotesBridge {
+export interface NotesBridge extends NotesOperations {
   deleteDocument?: (input: { id: string }) => Promise<void>;
-  search(input: { query: string }): Promise<NotePage>;
-  get(input: { id: string }): Promise<Note>;
-  mutate(input: NotesMutation): Promise<Note | null>;
-  links(input: { query: string }): Promise<LinkOption[]>;
-  backlinks(input: NoteLink): Promise<NoteSummary[]>;
-  listLibrary(input: { query: string }): Promise<LibraryEntry[]>;
   importFile(): Promise<LibraryEntry | null>;
   preview(input: DocumentSourceRef): Promise<LibraryPreview>;
-  image(input: { id: string }): Promise<string>;
   getDocument(input: { id: string }): Promise<LibraryEntry>;
-  editTaskDraft(input: z.infer<typeof editTaskDraftInput>): Promise<void>;
   listReview(input: ActionReviewQuery): Promise<ActionReviewPage>;
   inspectReview(input: ActionReviewView): Promise<void>;
   decide(input: { id: string; approve: boolean }): Promise<{ taskId: string | null }>;
-  onChanged(input: { listener: () => void }): () => void;
 }
-
-export const editTaskDraftInput = z.strictObject({
-  id: noteId, expected: z.string().max(16_000), content: z.string().trim().min(1).max(16_000),
-});

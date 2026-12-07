@@ -1,6 +1,6 @@
 import type { OperationDispatcher } from './composition/diagnostics/dispatcher.ts';
 import { desktopStartupToolIds } from './chat-startup-tools.ts';
-import { embeddedGuidance } from './views/embedded-tools.ts';
+import { embeddedGuidance } from '@difm/notes-office/tools';
 import { describeLearnedSkills } from './plugins/learned-skill-tool.ts';
 import type { SkillLearningStore } from './plugins/skill-learning-store.ts';
 import { fastApiId } from '../contracts/fast-api.ts';

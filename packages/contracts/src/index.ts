@@ -49,3 +49,5 @@ export * from './logins.ts';
 export * from './api-keys.ts';
 export * from './fast-api.ts';
 export * from './vault.ts';
+export * from './notes.js';
+export * from './office.js';

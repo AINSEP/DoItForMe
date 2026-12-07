@@ -1,3 +1,4 @@
+import { mountOfficeEditor } from './notes-office.ts';
 import { bindViewEditors } from '../bridges/views-documents.ts';
 import { bindSlideAssets } from '../../slides/assets.ts';
 import { wireDesign } from '../../design/ipc.ts';
@@ -53,8 +54,9 @@ export function wireViews({ db, publishChange, ipcMain, sender, shell, mcp, task
     } catch { return false; }
   } });
   const { editors, officeSession } = bindViewEditors({ sources, db, store, changed, registry });
-  registerViewsIpc({ registry, editors, officeSession, pages, effects, bundles, store, records, catalog, templates, widgets, resolve, shell, ipcMain,
-    library: sources.library, files: sources.files, assertSender: ({ event }) => assertChatSender({ event, ports: sender }) });
+  mountOfficeEditor(registry, { ...sources, ready: catalog.ready, editors, officeSession, store });
+  registerViewsIpc({ registry, editors, pages, effects, bundles, store, records, catalog, templates, widgets, resolve, shell, ipcMain,
+    assertSender: ({ event }) => assertChatSender({ event, ports: sender }) });
   return { store, records, catalog, templates, editors, officeSession, widgetFrame, refreshPageAccess: pages.revokeUnavailable };
 }
 

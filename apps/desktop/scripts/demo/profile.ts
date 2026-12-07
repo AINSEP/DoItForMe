@@ -1,7 +1,10 @@
+import { legacyDocumentSource } from '@difm/contracts';
+import { bindOfficeDocuments } from '../../src/main/composition/bridges/office-documents.ts';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { CommandRegistry } from '@difm/commands';
-import { createNotes, createSqliteNotesStorage, notesSchemaV1 } from '@difm/notes';
+import { createNotes } from '@difm/notes-office';
+import { createSqliteNotesStorage, notesSchemaV1 } from '../../src/main/composition/bridges/notes-office.ts';
 import { createMemory, createSqliteMemoryStorage, migrateMemory } from '@difm/memory';
 import { createNodePdf } from '@difm/pdf/node';
 import { createScheduler } from '@difm/scheduler';
@@ -18,9 +21,9 @@ import { createToolActivity } from '../../src/main/tool-activity.ts';
 import { userCall, type CommandCaller } from '../../src/main/commands/service.ts';
 import { openDesktopDatabase } from '../../src/main/desktop-database.ts';
 import { startDesktopLibrary } from '../../src/main/composition/bridges/library-resources.ts';
-import { createDocuments } from '../../src/main/notes/documents.ts';
-import { documentLibrarySchemaV1 } from '../../src/main/notes/migration.ts';
-import { createDesktopNotes } from '../../src/main/notes/service.ts';
+import { createDocuments } from '../../src/main/composition/bridges/notes-office.ts';
+import { documentLibrarySchemaV1 } from '../../src/main/composition/bridges/notes-office.ts';
+import { createDesktopNotes } from '@difm/notes-office';
 import { migrateDesktopNotificationSources } from '../../src/main/notifications-migration.ts';
 import { createPdfSigning } from '../../src/main/pdf/signing.ts';
 import { createPhoneRunStore } from '../../src/main/phone-run-store.ts';
@@ -79,7 +82,9 @@ async function services(userData: string, db: DatabaseSync, file: string) {
   });
   const notes = createDesktopNotes({
     notes: createNotes({ storage: createSqliteNotesStorage({ db: sqliteClient({ db, file }), transaction, live: (id) => liveRecord('note', id) }), now: Date.now, newId: randomUUID }),
-    documents: createDocuments({ db, newId: randomUUID }), pdfs: pdf, tasks, trash, changed, library,
+    documents: createDocuments({ db, newId: randomUUID }), pdfs: pdf, tasks, changed,
+    moveToTrash: (kind, id, caller) => { trash.move(kind, [id], caller); },
+    isLegacyDocument: (id) => library.get({ id })?.source === legacyDocumentSource,
   });
   const folders = createFileFolders({ db, changed, trash: {
     move: trash.move, visibleSql: liveRecord('fileFolder', 'file_folders.id'),
@@ -89,7 +94,7 @@ async function services(userData: string, db: DatabaseSync, file: string) {
   return {
     tasks, folders, views, pdf, library,
     design: createDesignStore({ db, changed, trash }),
-    store: bindEmbeddedEditors({ db, store: views, library, files, notes, sheets, changed }),
+    store: bindEmbeddedEditors({ db, store: views, library, files, notes, officeDocuments: bindOfficeDocuments(sheets), changed }),
     saveFile: (name: string, bytes: Uint8Array, tags: string[] = ['demo']) => library.save({
       name, source: 'import', tags, shared: true, stage: (input) => files.stageBytes({ ...input, bytes }),
     }),

@@ -9,7 +9,7 @@ import { inboxStatuses, todoTypeId, type Task } from '../contracts/tasks.ts';
 import { calendarHash, type Bounds } from '../features/calendar/contracts/index.ts';
 import type { calendarData } from '../features/calendar/main/data.ts';
 import { actionItemHref, taskHash } from '../features/tasks-run/contracts/index.ts';
-import type { DesktopNotesWiring } from './notes-wiring.ts';
+import type { DesktopNotesWiring } from './composition/bridges/notes-office.ts';
 import type { createDesktopNotifications } from './notifications-wiring.ts';
 import { emptyInput } from './commands/actions.ts';
 import { command, type CommandCaller, type DesktopCommands } from './commands/service.ts';

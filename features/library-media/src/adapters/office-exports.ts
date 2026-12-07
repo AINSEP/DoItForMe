@@ -1,11 +1,8 @@
-import { z } from 'zod';
 import { libraryReference } from '@difm/contracts';
 import type { Library } from '../core/index.js';
 import type { LibraryFileStore } from '../core/index.js';
 
-export const officeExportFile = z.strictObject({
-  libraryId: z.uuid(), name: z.string(), reference: z.string(), path: z.string(),
-});
+export { officeExportFile } from '@difm/contracts';
 
 export async function saveOfficeExports({ library, files }: { library: Library; files: LibraryFileStore },
   exports: readonly { name: string; bytes: Uint8Array; mime: string }[],
