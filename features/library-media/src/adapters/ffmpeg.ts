@@ -1,3 +1,4 @@
+import { optionalMediaFailure } from './optional-media.js';
 import { execFile } from 'node:child_process';
 import { constants } from 'node:fs';
 import { access, stat } from 'node:fs/promises';
@@ -15,12 +16,20 @@ async function findExecutable({ name, env, platform }: { name: string; env: Node
   if (platform === 'darwin') paths.push('/opt/homebrew/bin', '/usr/local/bin', '/usr/bin');
   for (const directory of paths) {
     const file = path.join(directory, platform === 'win32' ? `${name}.exe` : name);
-    try {
-      await access(file, constants.X_OK);
-      if ((await stat(file)).isFile()) return file;
-    } catch { /* The next absolute PATH entry may have the codec. */ }
+    if (await isExecutable(file)) return file;
   }
   return undefined;
+}
+
+async function isExecutable(file: string) {
+  try {
+    await access(file, constants.X_OK);
+    return (await stat(file)).isFile();
+  } catch (error) {
+    // The next absolute PATH entry may have the codec.
+    if (error instanceof Error) return false;
+    throw error;
+  }
 }
 
 type VideoInput = { command: string; input: string[]; signal: AbortSignal };
@@ -51,8 +60,8 @@ export function createVideoPreview({ env, platform }: { env: NodeJS.ProcessEnv; 
     input.push('-i', filePath);
     const ffprobe = await locate({ name: 'ffprobe' });
     const ffmpeg = await locate({ name: 'ffmpeg' });
-    const seconds = ffprobe ? await duration({ command: ffprobe, input, signal }).catch(() => undefined) : undefined;
-    const thumbnail = ffmpeg ? await poster({ command: ffmpeg, input, signal }).catch(() => undefined) : undefined;
+    const seconds = ffprobe ? await duration({ command: ffprobe, input, signal }).catch(optionalMediaFailure) : undefined;
+    const thumbnail = ffmpeg ? await poster({ command: ffmpeg, input, signal }).catch(optionalMediaFailure) : undefined;
     return { seconds, thumbnail };
   };
 }

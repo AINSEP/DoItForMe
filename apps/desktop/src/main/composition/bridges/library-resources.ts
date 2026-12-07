@@ -11,8 +11,9 @@ import { createDesktopSheets } from '../../sheets-wiring.ts';
 import { sqliteClient, sqliteTransaction } from '../../sqlite-client.ts';
 import { liveRecord } from '../../trash/service.ts';
 
-export async function startDesktopLibrary({ db, file, userData, changed, readWord, vision }: {
-  db: DatabaseSync; file: string; userData: string; changed: () => void; vision: ScanVision; readWord?: (input: { bytes: Buffer; format: string }) => Promise<string>;
+export async function startDesktopLibrary({ db, file, userData, changed, readWord, vision, report }: {
+  db: DatabaseSync; file: string; userData: string; changed: () => void; vision: ScanVision;
+  report?: (input: { operation: string; error: unknown }) => void; readWord?: (input: { bytes: Buffer; format: string }) => Promise<string>;
 }) {
   const repository = createSqliteLibraryRepository({ db: sqliteClient({ db, file }), live: liveRecord('library', 'library_items.id') });
   const files = createLibraryFiles({ root: path.join(userData, 'library') });
@@ -22,7 +23,10 @@ export async function startDesktopLibrary({ db, file, userData, changed, readWor
     now: () => new Date().toISOString(), changed, cleanupFailed });
   await migratePdfLibrary({ db, library, files, pdf: { maxBytes: maxPdfFileBytes, draftSource: pdfDraftSource, mime: pdfMime } });
   await migrateLinkedDocuments({ db, library, files, live: `${liveRecord('document', 'd.id')} AND ${liveRecord('library', 'd.id')}` });
-  await repairSvgItems({ db, files });
+  await repairSvgItems({ db, files, onFailure: (error) => {
+    if (report) report({ operation: 'library.repair-svg', error });
+    else console.error('[difm] Could not check a Library SVG.', error instanceof Error ? error.name : undefined);
+  } });
   const sheets = createDesktopSheets({ library, files });
   const scan = createScanService({ db, library, files, changed, vision, openPdfRaster, images: imageProcessor, transaction: (work) => sqliteTransaction({ db, work }),
     saveSheet: async ({ columns, rows, ...input }) => sheets.saveFile({ ...input, bytes: await writeSheetRows({ columns, rows }) }) });

@@ -1,3 +1,4 @@
+import { catalogLibraryOperationFailure } from '../core/catalog.js';
 import { chatRun, command, jsonOutput } from './scoped.js';
 import type { Library, LibraryItem, LibraryLink } from '../core/index.js';
 import { ToolInputError } from '@jini-ai/core';
@@ -41,7 +42,7 @@ function bindTool({ chatForRun, approvedFiles }: Pick<ToolPorts, 'chatForRun' | 
       try { return await run({ data, chatId, approved: approvedFiles?.({ runId }), signal }); }
       catch (error) {
         if (error instanceof ToolInputError) throw error;
-        throw new ToolInputError({ message: 'The Library operation could not be completed.' });
+        throw new ToolInputError({ message: catalogLibraryOperationFailure() });
       }
     },
   });

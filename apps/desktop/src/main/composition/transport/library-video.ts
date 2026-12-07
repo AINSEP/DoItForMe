@@ -61,7 +61,11 @@ export function bindLibraryVideo({ protocol, library, files, token }: {
       && (request.method === 'GET' || request.method === 'HEAD');
     const item = permitted ? library.get({ id }) : undefined;
     if (!item || !playable(item) || !item.size) return new Response(null, { status: 404 });
-    return streamVideo({ request, item, files }).catch(() => new Response(null, { status: 404 }));
+    return streamVideo({ request, item, files }).catch((error: unknown) => {
+      // Keep filesystem paths and the reason for a missing blob outside the streaming protocol.
+      if (error instanceof Error) return new Response(null, { status: 404 });
+      throw error;
+    });
   });
   return ({ id }: { id: string }) => {
     const item = library.get({ id });

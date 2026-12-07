@@ -30,8 +30,9 @@ export async function readLibraryText({ item, files, readWord, maxChars }: {
     const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes, { stream: truncated });
     if (/[\u0000-\u0008\u000e-\u001f]/u.test(text)) return null;
     return { text: text.slice(0, maxChars), truncated: truncated || text.length > maxChars };
-  } catch {
-    return null;
+  } catch (error) {
+    if (error instanceof TypeError) return null;
+    throw error;
   }
 }
 

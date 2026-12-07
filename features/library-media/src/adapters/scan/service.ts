@@ -1,3 +1,4 @@
+import { optionalMediaFailure } from '../optional-media.js';
 import type { ImageProcessor } from '../../core/image-processor.js';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
@@ -26,7 +27,7 @@ function bindPreview({ library, files, store, openPdfRaster, images }: { library
     try {
       const { bytes, width, height } = await scan.raster({ page });
       return { bytes: new Uint8Array(bytes), width, height, text: data.text };
-    } finally { await scan.close().catch(() => {}); }
+    } finally { await scan.close().catch(optionalMediaFailure); }
   };
 }
 

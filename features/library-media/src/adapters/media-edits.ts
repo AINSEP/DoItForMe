@@ -1,3 +1,4 @@
+import { optionalMediaFailure } from './optional-media.js';
 import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { librarySearchKey, type Library, type LibraryItem } from '../core/index.js';
@@ -70,7 +71,7 @@ async function inspectImage({ library, files, images }: Pick<Props, 'library' | 
   const item = checkedImage(library, id);
   const revision = revisionOf(item);
   const dimensions = raster.test(item.mime) && item.size <= 32_000_000
-    ? await images.dimensions(files.blobPath(item)).catch(() => undefined) : undefined;
+    ? await images.dimensions(files.blobPath(item)).catch(optionalMediaFailure) : undefined;
   const proposed = previews.get(id);
   if (proposed && (proposed.original !== revision || isExpired(proposed))) previews.delete(id);
   return { revision, width: dimensions?.width, height: dimensions?.height, preview: previews.get(id)?.preview,

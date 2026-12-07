@@ -1,3 +1,4 @@
+import { optionalMediaFailure } from './optional-media.js';
 import { extname } from 'node:path';
 import { fileTypeFromBuffer } from 'file-type';
 import type { LibraryKind } from '../core/ports.js';
@@ -24,7 +25,7 @@ function classify({ mime }: { mime: string }): LibraryKind {
 }
 
 export async function identifyLibraryFile({ name, head }: { name: string; head: Uint8Array }) {
-  const parsed = await fileTypeFromBuffer(head).catch(() => undefined);
+  const parsed = await fileTypeFromBuffer(head).catch(optionalMediaFailure);
   const fallback = byExtension[extname(name).toLowerCase()];
   // file-type does not sniff text formats, so an SVG would otherwise be stored as application/octet-stream.
   const detected = parsed?.mime ?? (looksLikeSvg(head) ? svgMime : undefined);

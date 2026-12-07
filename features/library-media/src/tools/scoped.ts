@@ -1,3 +1,4 @@
+import { catalogMediaCommandFailure } from '../core/catalog.js';
 import { defineCommand, jsonOutput, type Caller, type recordedInverse } from '@difm/commands';
 import { ToolInputError, type ToolExecutionContext, type ToolExecutionOptions } from '@jini-ai/core';
 
@@ -32,7 +33,7 @@ export function scopedRecordCommand<S extends z.ZodType>({ id, description, inpu
     apply: async (data, caller) => {
       const { runId, signal } = chatRun(caller);
       try { return await run({ data, runId, signal }); }
-      catch (error) { throw new ToolInputError({ message: error instanceof Error ? error.message : 'The operation failed.' }); }
+      catch (error) { throw new ToolInputError({ message: catalogMediaCommandFailure(error) }); }
     },
   });
 }

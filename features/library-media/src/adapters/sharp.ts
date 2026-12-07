@@ -1,3 +1,4 @@
+import { optionalMediaFailure } from './optional-media.js';
 import { Worker } from 'node:worker_threads';
 import { ImageCapabilityError, type ImageInput, type ImageProcessor, type RasterOptions } from '../core/image-processor.js';
 import type { ImageArguments, ImageOperation } from './sharp-worker.js';
@@ -58,7 +59,7 @@ export function createImageProcessor(): ImageProcessor {
 export const imageProcessor = createImageProcessor();
 
 export function createImageRaster(options: RasterOptions, images = imageProcessor) {
-  return (input: ImageInput) => images.raster({ ...input, ...options }).catch(() => undefined);
+  return (input: ImageInput) => images.raster({ ...input, ...options }).catch(optionalMediaFailure);
 }
 
 export function createImageThumbnail(options: RasterOptions, images = imageProcessor) {

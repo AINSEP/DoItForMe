@@ -1,3 +1,4 @@
+import { catalogScanFormFailure } from '../../core/catalog.js';
 import { RemixIcon, useT } from '@jini-ai/ui';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
@@ -39,7 +40,7 @@ function useForm() {
     event.preventDefault();
     setError('');
     void Promise.resolve().then(run).catch((error: unknown) => {
-      setError(error instanceof Error ? error.message : 'The request could not be completed.');
+      setError(catalogScanFormFailure(error));
     });
   };
   return { error, handle };

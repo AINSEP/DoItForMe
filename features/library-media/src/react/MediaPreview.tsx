@@ -27,7 +27,7 @@ export function useThumbnail({ library, id, sha256 }: { library: LibraryBridge; 
       if (!entry?.isIntersecting) return;
       observer.disconnect();
       void library.request({ type: 'preview', id }).then((value) => { if (mounted) setPreview(value); })
-        .catch(() => { if (mounted) setPreview({}); });
+        .catch((error: unknown) => { if (mounted && error instanceof Error) setPreview({}); });
     }, { rootMargin: '140px' });
     observer.observe(element);
     return () => { mounted = false; observer.disconnect(); };

@@ -1,3 +1,4 @@
+import { optionalMediaFailure } from '../optional-media.js';
 import type { ImageProcessor } from '../../core/image-processor.js';
 import type { LibraryItem } from '../../core/index.js';
 import { maxScanPages, type OcrPage, type ScanEngine, type ScanRange } from '@difm/contracts';
@@ -35,12 +36,12 @@ export async function runScan({ files, store, openPdfRaster, images, vision, shu
         const lines = await reader.recognize(raster);
         pages.push(makePage({ page, engine, lines }));
       }
-    } finally { await reader.close().catch(() => {}); }
+    } finally { await reader.close().catch(optionalMediaFailure); }
     signal.throwIfAborted();
     validate();
     store.savePages({ id: item.id, pageCount, pages });
     return { pageCount, pages: pages.map(({ page, text }) => ({ page, hasText: Boolean(text) })) };
-  } finally { await source.close().catch(() => {}); }
+  } finally { await source.close().catch(optionalMediaFailure); }
 }
 
 export function selectedPages({ store, id, range }: { store: OcrStore; id: string; range?: ScanRange }) {

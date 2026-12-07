@@ -58,11 +58,13 @@ export function bindLibraryFileActions({ library, files, tasks, dialog, getWindo
       const { canceled, filePath } = await dialog.showSaveDialog(window, { title: 'Save a copy', defaultPath: item.name });
       if (canceled || !filePath) return false;
       try { await copyFile(files.blobPath(item), filePath, constants.COPYFILE_EXCL); }
-      catch (error) {
-        if ((error as NodeJS.ErrnoException).code === 'EEXIST') throw new Error('Choose a new filename. That file already exists.');
-        throw new Error('Could not save the Library file.');
-      }
+      catch (error) { throw new Error(catalogLibrarySaveFailure(error)); }
       return true;
     },
   };
+}
+
+function catalogLibrarySaveFailure(error: unknown) {
+  return (error as NodeJS.ErrnoException | null)?.code === 'EEXIST'
+    ? 'Choose a new filename. That file already exists.' : 'Could not save the Library file.';
 }

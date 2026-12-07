@@ -9,13 +9,13 @@ function recognizePage({ worker, raster, signal }: { worker: Worker; raster: Sca
   return new Promise<OcrLine[]>((resolve, reject) => {
     const finish = () => {
       worker.off('message', receive);
-      worker.off('error', fail);
+      worker.off('error', rejectPage);
       worker.off('exit', exit);
       signal.removeEventListener('abort', abort);
     };
-    const fail = (error: unknown) => { finish(); reject(error); };
-    const abort = () => fail(signal.reason);
-    const exit = () => fail(new Error('The local OCR worker stopped.'));
+    const rejectPage = (error: unknown) => { finish(); reject(error); };
+    const abort = () => rejectPage(signal.reason);
+    const exit = () => rejectPage(new Error('The local OCR worker stopped.'));
     const receive = (reply: OcrWorkerReply) => {
       finish();
       if ('error' in reply) reject(new Error(reply.error));
@@ -23,11 +23,11 @@ function recognizePage({ worker, raster, signal }: { worker: Worker; raster: Sca
     };
     signal.throwIfAborted();
     worker.once('message', receive);
-    worker.once('error', fail);
+    worker.once('error', rejectPage);
     worker.once('exit', exit);
     signal.addEventListener('abort', abort, { once: true });
     try { worker.postMessage(raster); }
-    catch (error) { fail(error); }
+    catch (error) { rejectPage(error); }
   });
 }
 
