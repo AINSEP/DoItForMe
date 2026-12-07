@@ -4,15 +4,6 @@
   "findings": [
     {
       "rule": "boundary/contracts-impure",
-      "file": "apps/desktop/src/contracts/agent-page-route.ts",
-      "key": "module:../features/files/contracts/index.ts",
-      "related": [
-        "apps/desktop/src/features/files/contracts/index.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/contracts-impure",
       "file": "apps/desktop/src/contracts/bridge.ts",
       "key": "type:../features/calendar/contracts/index.ts",
       "related": [
@@ -47,28 +38,10 @@
     },
     {
       "rule": "boundary/contracts-impure",
-      "file": "apps/desktop/src/contracts/chat-ui.ts",
-      "key": "module:../features/first-call/contracts/index.ts",
-      "related": [
-        "apps/desktop/src/features/first-call/contracts/index.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/contracts-impure",
       "file": "apps/desktop/src/contracts/commands.ts",
       "key": "type:../features/command-gate/contracts/index.ts",
       "related": [
         "apps/desktop/src/features/command-gate/contracts/index.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/contracts-impure",
-      "file": "apps/desktop/src/contracts/live-document.ts",
-      "key": "module:../features/first-call/contracts/index.ts",
-      "related": [
-        "apps/desktop/src/features/first-call/contracts/index.ts"
       ],
       "value": 1
     },
@@ -128,37 +101,10 @@
     },
     {
       "rule": "boundary/contracts-impure",
-      "file": "apps/desktop/src/contracts/tasks.ts",
-      "key": "type:../features/tasks-run/contracts/index.ts",
-      "related": [
-        "apps/desktop/src/features/tasks-run/contracts/index.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/contracts-impure",
       "file": "apps/desktop/src/contracts/views.ts",
       "key": "module:../features/page-check/contracts/index.ts",
       "related": [
         "apps/desktop/src/features/page-check/contracts/index.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/contracts-impure",
-      "file": "apps/desktop/src/contracts/workspace-context.ts",
-      "key": "module:../features/files/contracts/index.ts",
-      "related": [
-        "apps/desktop/src/features/files/contracts/index.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/contracts-impure",
-      "file": "apps/desktop/src/contracts/workspace-context.ts",
-      "key": "module:../features/tasks-run/contracts/index.ts",
-      "related": [
-        "apps/desktop/src/features/tasks-run/contracts/index.ts"
       ],
       "value": 1
     },
@@ -542,15 +488,6 @@
     },
     {
       "rule": "boundary/legacy-feature-to-feature",
-      "file": "apps/desktop/src/features/first-call/renderer/index.ts",
-      "key": "type:../../files/contracts/index.ts",
-      "related": [
-        "apps/desktop/src/features/files/contracts/index.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/legacy-feature-to-feature",
       "file": "apps/desktop/src/features/schedules/renderer/WatchesWorkspace.tsx",
       "key": "module:../../first-call/renderer/index.ts",
       "related": [
@@ -681,303 +618,6 @@
       "key": "module:../evals/fixtures/fake-calendar.mjs",
       "related": [
         "evals/fixtures/fake-calendar.mjs"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/features/calendar/renderer/CalendarPage.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/features/first-call/renderer/index.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/features/calendar/renderer/index.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/features/calendar/renderer/CalendarPage.tsx"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/features/files/renderer/FilePreview.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/pages/library/DocumentPane.tsx"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/features/files/renderer/FilePreview.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/pages/library/MediaPreview.tsx"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/features/files/renderer/FilesBrowser.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/i18n/index.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/features/files/renderer/FilesPage.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/features/files/renderer/FilesBrowser.tsx"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/features/files/renderer/FilesPage.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/features/files/renderer/FolderPanels.tsx"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/features/files/renderer/FilesPage.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/features/files/renderer/FolderTree.tsx"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/features/files/renderer/FilesPage.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/features/files/renderer/FolderTreeResize.tsx"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/features/files/renderer/FilesPage.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/i18n/index.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/features/files/renderer/FolderPanels.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/features/files/renderer/FilesBrowser.tsx"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/features/files/renderer/FolderTree.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/features/files/renderer/FilesBrowser.tsx"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/features/files/renderer/FolderTreeResize.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/features/files/renderer/FolderTree.tsx"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/features/files/renderer/FoldersWorkspace.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/features/files/renderer/FilesPage.tsx"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/features/files/renderer/FoldersWorkspace.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/features/files/renderer/ViewerPage.tsx"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/features/files/renderer/FoldersWorkspace.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/features/first-call/renderer/index.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/features/files/renderer/LibraryDetails.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/pages/library/MediaPreview.tsx"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/features/files/renderer/ViewerPage.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/features/files/renderer/FilePreview.tsx"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/features/files/renderer/ViewerPage.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/features/files/renderer/LibraryDetails.tsx"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/features/files/renderer/ViewerPage.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/features/first-call/renderer/index.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/features/files/renderer/ViewerPage.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/assistant-context.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/features/files/renderer/ViewerPage.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/i18n/index.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/features/files/renderer/index.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/features/files/renderer/FoldersWorkspace.tsx"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/features/first-call/renderer/TaskListPage.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/i18n/index.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/features/first-call/renderer/index.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/features/first-call/renderer/TaskListPage.tsx"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/renderer/assistant-context.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/features/files/renderer/index.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/renderer/assistant-context.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/features/first-call/renderer/index.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/renderer/i18n/dictionaries.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/features/calendar/renderer/index.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/renderer/i18n/dictionaries.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/features/files/renderer/index.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/renderer/i18n/index.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/i18n/dictionaries.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/renderer/pages/library/DocumentPane.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/pages/notes/NoteEditor.tsx"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/renderer/pages/library/MediaPreview.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/i18n/index.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "apps/desktop/src/renderer/pages/notes/NoteEditor.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/features/first-call/renderer/index.ts"
       ],
       "value": 1
     },
@@ -1136,33 +776,6 @@
     },
     {
       "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/contracts/task-execution.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/features/tasks-run/contracts/index.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/contracts/tasks.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/contracts/plugins.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/contracts/tasks.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/contracts/task-execution.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
       "file": "apps/desktop/src/contracts/tasks.ts",
       "key": "directed-edge",
       "related": [
@@ -1176,15 +789,6 @@
       "key": "directed-edge",
       "related": [
         "apps/desktop/src/features/page-check/contracts/index.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/contracts/tasks.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/features/tasks-run/contracts/index.ts"
       ],
       "value": 1
     },
@@ -1262,51 +866,6 @@
     },
     {
       "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/features/files/renderer/FilePreview.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/pages/library/library-state.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/features/files/renderer/FoldersWorkspace.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/features/files/renderer/FilePreview.tsx"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/features/files/renderer/LibraryDetails.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/pages/library/library-state.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/features/files/renderer/LibraryDetails.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/pages/library/ocr/ScanDialog.tsx"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/features/files/renderer/ViewerPage.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/pages/library/library-state.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
       "file": "apps/desktop/src/features/page-check/contracts/index.ts",
       "key": "directed-edge",
       "related": [
@@ -1329,24 +888,6 @@
       "key": "directed-edge",
       "related": [
         "apps/desktop/src/contracts/views.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/features/tasks-run/contracts/index.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/contracts/plugins.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/features/tasks-run/contracts/index.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/contracts/tasks.ts"
       ],
       "value": 1
     },
@@ -3440,213 +2981,6 @@
     },
     {
       "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/renderer/i18n/diagnostics.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/i18n/index.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/renderer/nav/panels.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/pages/design/routes.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/renderer/nav/panels.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/pages/library/panels.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/renderer/nav/panels.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/pages/memory/panel.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/renderer/nav/panels.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/pages/notes/panels.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/renderer/nav/panels.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/pages/office/routes.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/renderer/nav/panels.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/pages/pdfs/routes.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/renderer/nav/panels.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/pages/slides/routes.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/renderer/pages/design/routes.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/nav/panels.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/renderer/pages/library/MediaPreview.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/pages/library/library-state.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/renderer/pages/library/library-state.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/i18n/diagnostics.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/renderer/pages/library/library-state.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/i18n/index.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanDialog.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/pages/library/library-state.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanDialog.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/pages/library/ocr/ScanPreview.tsx"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanDialog.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/pages/library/ocr/ScanReview.tsx"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanPreview.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/pages/library/library-state.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanReview.tsx",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/pages/library/ocr/ScanPreview.tsx"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/renderer/pages/library/panels.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/nav/panels.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/renderer/pages/memory/panel.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/nav/panels.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/renderer/pages/notes/panels.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/nav/panels.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/renderer/pages/office/routes.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/nav/panels.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/renderer/pages/pdfs/routes.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/nav/panels.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/renderer/pages/slides/routes.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/renderer/nav/panels.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
       "file": "apps/desktop/src/renderer/views/EmbeddedEditor.tsx",
       "key": "directed-edge",
       "related": [
@@ -5442,57 +4776,8 @@
     },
     {
       "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ShellChrome.tsx",
-      "key": "[\"PageBar\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ShellChrome.tsx",
-      "key": "[\"PageHistoryButtons\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ShellChrome.tsx",
-      "key": "[\"SidebarBrand\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/components/SideTabs.tsx",
       "key": "[\"SideTabs\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/WorkspaceDialog.tsx",
-      "key": "[\"DialogX\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/WorkspaceDialog.tsx",
-      "key": "[\"IconCloseDialog\",\"useNativeDialog\",\"bd51cc2f6cdc212b22f6\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/WorkspaceDialog.tsx",
-      "key": "[\"WorkspaceConfirmation\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/WorkspaceDialog.tsx",
-      "key": "[\"WorkspaceDialog\",\"useT\",\"8194346b15aa4dd78726\"]",
       "related": [],
       "value": 1
     },
@@ -6032,13 +5317,6 @@
       "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/pages/PackageList.tsx",
       "key": "[\"PluginServer\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/PageLayout.tsx",
-      "key": "[\"PageHeading\",\"usePageSection\",\"4619c4862c62e98151a8\"]",
       "related": [],
       "value": 1
     },
@@ -11457,13 +10735,6 @@
       "rule": "lint/difm/renderer-effects",
       "file": "apps/desktop/src/renderer/pages/notes/TaskArtifactDraft.tsx",
       "key": "TaskArtifactDraft/save:bypass:Use the typed command port for this effect (bridge.editTaskDraft).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/notes/shared.ts",
-      "key": "editorImageResolver/ReturnStatement:fd8e31c19729cff1146b:bypass:Use the typed command port for this effect (bridge.image).:17f29b073143d8cd97b5",
       "related": [],
       "value": 1
     },
