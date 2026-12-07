@@ -1,4 +1,5 @@
 import type { ChartData, ChartSource, DeckExportFormat, SlideContent, SlideDeck } from '@difm/contracts';
+import type { CapturePageScreenshot, PageScreenshotCapture } from '@jini-ai/core/contracts/site/agentic-dom';
 export type SlideAssets = {
   chart(source: ChartSource): Promise<ChartData>;
   image(reference: string): Promise<Uint8Array>;
@@ -7,7 +8,7 @@ export type SlideAssets = {
 export type SlideDocuments = (deck: SlideDeck, index: number, draft?: SlideContent) => Promise<string>;
 export type SlideCapture = {
   load(html: string): Promise<void>;
-  screenshot(): Promise<Uint8Array>;
+  captureScreenshot(...args: Parameters<CapturePageScreenshot>): Promise<Extract<PageScreenshotCapture, { bytes: Uint8Array }>>;
   print(): Promise<Uint8Array>;
   close(): Promise<void>;
 };

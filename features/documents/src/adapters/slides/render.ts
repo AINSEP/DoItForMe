@@ -39,7 +39,7 @@ async function makePptx(deck: SlideDeck, documents: SlideDocuments, page: SlideC
   for (const [index, { content }] of deck.slides.entries()) {
     const slide = result.addSlide();
     await page.load(await documents(deck, index));
-    const png = pngBase64(await page.screenshot());
+    const png = pngBase64((await page.captureScreenshot({})).bytes);
     slide.addImage({ data: `data:image/png;base64,${png}`, x: 0, y: 0, w: 10, h: 5.625, altText: content.title });
     if (content.notes) slide.addNotes(content.notes);
   }
@@ -64,7 +64,7 @@ export function createSlideRenderer({ open, merge = pdfMerger, report }: {
     try {
       return await check(() => work({
         load: (html) => check(() => page.load(html)),
-        screenshot: () => check(page.screenshot),
+        captureScreenshot: (...args) => check(() => page.captureScreenshot(...args)),
         print: () => check(page.print),
         close,
       }));
@@ -79,14 +79,14 @@ export function createSlideRenderer({ open, merge = pdfMerger, report }: {
   return {
     capture: (html, signal) => withPage(1, signal, async (page) => {
       await page.load(html);
-      return pngBase64(await page.screenshot());
+      return pngBase64((await page.captureScreenshot({})).bytes);
     }),
     render: async (deck, documents, format, index, signal) => {
       const bytes = await withPage(format === 'pdf' ? 1 : 2, signal, async (page) => {
         if (format === 'pdf') return merge({ title: deck.title, pages: printPages(deck, documents, page) });
         if (format === 'pptx') return makePptx(deck, documents, page);
         await page.load(await documents(deck, index));
-        const png = await page.screenshot();
+        const { bytes: png } = await page.captureScreenshot({});
         if (!png.length) throw new Error('Slide capture returned no image.');
         return png;
       });

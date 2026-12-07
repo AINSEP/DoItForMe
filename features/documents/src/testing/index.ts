@@ -1,6 +1,6 @@
 import { deepStrictEqual, equal, throws } from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import type { DeckDraft, DeckSummary, DeckTarget } from '@difm/contracts';
+import { slideSize, type DeckDraft, type DeckSummary, type DeckTarget } from '@difm/contracts';
 import { createDeckStore, type DeckPersistence, type DeckRecord } from '../core/deck-store.js';
 import type { DocumentFile, FileExporter } from '../core/library-ports.js';
 import type { OpenSlideCapture } from '../core/slide-ports.js';
@@ -63,7 +63,10 @@ export function createSlideCaptureDouble(outputs: { png: Uint8Array; pdf: Uint8A
     calls.push(`open:${scale}`);
     return {
       load: async (html) => { calls.push(html); },
-      screenshot: async () => { calls.push('screenshot'); return outputs.png.slice(); },
+      captureScreenshot: async () => {
+        calls.push('screenshot');
+        return { bytes: outputs.png.slice(), mime: 'image/png', width: slideSize.width * scale, height: slideSize.height * scale };
+      },
       print: async () => { calls.push('print'); return outputs.pdf.slice(); },
       close: async () => { calls.push('close'); },
     };
