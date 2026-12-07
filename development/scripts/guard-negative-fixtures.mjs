@@ -7,6 +7,7 @@ import { cycleFindings, scanBoundaries } from './lib/guard-boundaries.mjs';
 import { scanLint } from './lib/guard-lint.mjs';
 import { compareDebt, exactRenames } from './lib/guard-ratchet.mjs';
 import { git } from './lib/guard-source.mjs';
+import { scanWhy } from './lib/guard-why.mjs';
 
 const root = mkdtempSync(path.join(os.tmpdir(), 'difm-guard-fixtures-'));
 const put = (file, text) => {
@@ -86,6 +87,26 @@ async function lintScopes() {
   assert.ok(findings.some(({ file, rule }) => file === tsx && rule === 'lint/difm/renderer-effects'));
 }
 
+function rationale() {
+  const repo = path.join(root, 'rationale');
+  const file = 'packages/kernel/src/reason.ts';
+  const note = '// Preserve café accents from the original workspace label.\n';
+  const commit = () => {
+    git(repo, ['add', '-A']);
+    git(repo, ['-c', 'user.name=Guard fixture', '-c', 'user.email=guard@example.invalid', 'commit', '--quiet', '--no-gpg-sign', '-m', 'rationale fixture']);
+  };
+  put(`rationale/${file}`, note + 'export const original = true;\n');
+  git(repo, ['init', '--quiet']);
+  commit();
+  const base = git(repo, ['rev-parse', 'HEAD']).trim();
+  put(`rationale/${file}`, 'export const original = true;\n');
+  commit();
+  assert.deepEqual(scanWhy(repo, base).map(({ rule, file }) => ({ rule, file })), [{ rule: 'why/lost-rationale', file }]);
+  put('rationale/packages/kernel/src/new-home.ts', note + 'export const moved = true;\n');
+  commit();
+  assert.deepEqual(scanWhy(repo, base), []);
+}
+
 try {
   await boundaries();
   const typeCycle = cycleFindings([{ from: 'a.ts', to: 'b.ts', kind: 'module' }, { from: 'b.ts', to: 'a.ts', kind: 'type' }]);
@@ -93,7 +114,8 @@ try {
   assert.ok(typeCycle.every(({ rule }) => rule !== 'boundary/runtime-cycle'));
   await ratchet();
   await lintScopes();
-  console.log('Guard fixture diagnostics confirmed. Edge, bind, exact rename, moved and increased debt, CSS and feature TSX.');
+  rationale();
+  console.log('Guard fixture diagnostics confirmed. Edge, bind, exact rename, moved and increased debt, CSS, feature TSX, and rationale.');
 } finally {
   rmSync(root, { recursive: true, force: true });
 }

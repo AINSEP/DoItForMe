@@ -67,7 +67,8 @@ export function classifyBlock(raw) {
 
 function committedCorpus(root, ref, files) {
   if (files.length === 0) return new Map();
-  const output = git(root, ['cat-file', '--batch'], { encoding: 'buffer', input: files.map((file) => `${ref}:${file}\n`).join('') });
+  const input = Buffer.from(files.map((file) => `${ref}:${file}\n`).join(''), 'utf8');
+  const output = git(root, ['cat-file', '--batch'], { encoding: 'buffer', input });
   const result = new Map();
   let pos = 0;
   for (const file of files) {
