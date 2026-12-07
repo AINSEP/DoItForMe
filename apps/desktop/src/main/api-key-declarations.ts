@@ -4,14 +4,14 @@ import { apiKeyProviders, type ApiKeyProbe } from '../contracts/api-key-provider
 import type { InstalledPackage } from '../contracts/plugins.ts';
 import type { McpSourceInput } from '../contracts/external-mcp.ts';
 import { readAgentPackageServers } from './plugins/agent-packages.ts';
-import { readPluginCredentialCards } from './plugins/credential-declarations.ts';
+import { readPluginCredentials } from './plugins/credential-declarations.ts';
 import type { ManagedStdio, PluginServerRecord } from './plugins/bundled-stdio.ts';
 import type { PluginPackages } from './plugins/packages.ts';
 
 type Server = { pluginId: string; server: string; config: McpSourceInput; managedStdio?: ManagedStdio };
 type Declaration = Omit<ApiKeyRow, 'status' | 'credential'>;
 export type KeyDeclaration = Declaration & { provider?: string; target?: string; server?: Server; externalId?: string;
-  externalConfig?: McpSourceInput; card?: PluginCredentialCard; probe?: ApiKeyProbe };
+  externalConfig?: McpSourceInput; card?: PluginCredentialCard; probe?: ApiKeyProbe; credentialAliases?: readonly string[] };
 
 export function externalKeyDeclaration({ id, config }: { id: string; config: McpSourceInput }): KeyDeclaration {
   const stdio = config.transport === 'stdio';
@@ -110,10 +110,11 @@ async function installedServers(plugin: InstalledPackage, packages: PluginPackag
 
 export async function pluginKeyDeclarations(packages: PluginPackages, installed: readonly InstalledPackage[] = packages.list()): Promise<KeyDeclaration[]> {
   const plugins = await Promise.all(installed.map(async (plugin) => {
-    const cards = await readPluginCredentialCards({ packages, pluginId: plugin.id }).catch(() => []);
+    const { cards, aliases } = await readPluginCredentials({ packages, pluginId: plugin.id }).catch(() => ({ cards: [], aliases: [] }));
     const installed = await installedServers(plugin, packages).catch(() => plugin.mcpServers);
     const servers = installed.flatMap((server) => serverKey(plugin, server, cards));
-    return [...channelKey(plugin), ...servers, ...cardOnlyRows(plugin, cards, servers)];
+    const rows = [...channelKey(plugin), ...servers, ...cardOnlyRows(plugin, cards, servers)];
+    return aliases.length ? rows.map((row) => ({ ...row, credentialAliases: aliases })) : rows;
   }));
   return plugins.flat();
 }

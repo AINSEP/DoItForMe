@@ -1,0 +1,30 @@
+import * as admin from './slices/admin.ts';
+import * as calendar from './slices/calendar.ts';
+import * as chat from './slices/chat.ts';
+import * as documents from './slices/documents.ts';
+import * as extensions from './slices/extensions.ts';
+import * as libraryMedia from './slices/library-media.ts';
+import * as meeting from './slices/meeting.ts';
+import * as messagingNotify from './slices/messaging-notify.ts';
+import * as notesOffice from './slices/notes-office.ts';
+import * as schedules from './slices/schedules.ts';
+import * as secretsVault from './slices/secrets-vault.ts';
+import * as tasks from './slices/tasks.ts';
+import * as viewsDesign from './slices/views-design.ts';
+
+/** Binder completeness lives here. Start order and cross-slice handoffs live in composition. */
+export const slices = {
+  admin,
+  calendar,
+  chat,
+  documents,
+  extensions,
+  libraryMedia,
+  meeting,
+  messagingNotify,
+  notesOffice,
+  schedules,
+  secretsVault,
+  tasks,
+  viewsDesign,
+} as const;

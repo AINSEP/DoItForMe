@@ -40,6 +40,7 @@
         }
       },
       "displayName": "Google Calendar",
+      "credentialAliases": ["calendar"],
       "desktopGuidance": "Read find-a-meeting-time for availability, meeting drafts, booking, rescheduling, and connecting Google Calendar. Read plan-my-day for agendas and time blocking. Calendar writes require a separate native confirmation each time.",
       "toolKeywords": {
         "calendar.list_events": "calendar events, appointments, agenda, plan my day, upcoming meetings",

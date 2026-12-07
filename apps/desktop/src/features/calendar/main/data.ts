@@ -1,21 +1,20 @@
 import type { Bounds, CalendarRead, GoogleEvent } from '../contracts/index.ts';
-import { listTool, providerPage, type CalendarProvider } from './provider.ts';
+import type { CalendarProvider } from '@difm/contracts';
+import { providerPage } from './provider.ts';
 import { localEntries, overlaps, type LocalSources } from './sources.ts';
 
-const primary = { calendarId: 'primary' };
-
-function accessStatus({ level: google, canCreate, canUpdate }: ReturnType<CalendarProvider['access']>) {
+function accessStatus({ level: google, canCreate, canUpdate }: ReturnType<CalendarProvider<AbortSignal>['access']>) {
   return { google, canCreate, canUpdate };
 }
 
-async function listRange(provider: CalendarProvider, bounds: Bounds, signal: AbortSignal) {
+async function listRange(provider: CalendarProvider<AbortSignal>, bounds: Bounds, signal: AbortSignal) {
   const events = new Map<string, GoogleEvent>();
   const seen = new Set<string>();
   let token: string | null = null;
   do {
     signal.throwIfAborted();
-    const page = providerPage.parse(await provider.call(listTool, {
-      ...primary, timeMin: bounds.start, timeMax: bounds.end, limit: 12, ...(token === null ? {} : { pageToken: token }),
+    const page = providerPage.parse(await provider.call('list', {
+      timeMin: bounds.start, timeMax: bounds.end, limit: 12, ...(token === null ? {} : { pageToken: token }),
     }, signal));
     for (const event of page.events) if (event.status !== 'cancelled') events.set(event.eventId, event);
     token = page.nextPageToken;
@@ -42,7 +41,7 @@ function recentEvents() {
   };
 }
 
-function cacheCalendar(provider: CalendarProvider) {
+function cacheCalendar(provider: CalendarProvider<AbortSignal>) {
   type Snapshot = { binding: unknown; bounds: Bounds; events: GoogleEvent[] };
   const snapshots = new Map<string, Snapshot>();
   const failures = new Set<string>();
@@ -93,7 +92,7 @@ function cacheCalendar(provider: CalendarProvider) {
 }
 
 export function calendarData({ provider, local, changed }: {
-  provider: CalendarProvider; local: LocalSources; changed: () => void;
+  provider: CalendarProvider<AbortSignal>; local: LocalSources; changed: () => void;
 }) {
   const cache = cacheCalendar(provider);
   const active = new Map<string, symbol>();

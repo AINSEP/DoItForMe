@@ -3,9 +3,9 @@ import { redactError } from '../contracts/redaction.ts';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { widgetFramePath } from '../contracts/plugin-ui.ts';
-import { CHAT_CHANNELS } from '../contracts/bridge.ts';
+import { electronChatDelivery } from '../main/composition/transport/chat.ts';
 import { agUiPath } from '../contracts/chat-ag-ui.ts';
-import type { ChatAgUi } from '../main/chat-ipc.ts';
+import type { CompositionServices } from '../main/composition/index.ts';
 import { serveChat } from './chat-http.ts';
 import { webBridge } from '../contracts/web-transport.ts';
 import type { createBrowserClients } from './browser-clients.ts';
@@ -22,7 +22,7 @@ type Ports = {
   ipc: ReturnType<typeof createIpcAdapter>;
   rpc: ReturnType<typeof createRpcHandler>['serve'];
   widgetFrame?: (token: string) => Promise<{ html: string; policy: string } | undefined>;
-  chat?: () => ChatAgUi | undefined;
+  chat?: () => CompositionServices['chat'] | undefined;
   renderer: ReturnType<typeof createWebRenderer> extends Promise<infer T> ? T : never;
 };
 
@@ -31,7 +31,7 @@ function reject({ res, code }: { res: ServerResponse; code: number }) {
   res.end();
 }
 
-const ipcChatDelivery = new Set<string>([CHAT_CHANNELS.start, CHAT_CHANNELS.stop, CHAT_CHANNELS.detach]);
+const ipcChatDelivery = new Set<string>(electronChatDelivery);
 
 function handleRpc({ req, res, ...ports }: Request & Omit<Ports, 'renderer'>) {
   if (!ports.access.rpc({ req })) return reject({ res, code: 403 });

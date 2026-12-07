@@ -9,7 +9,18 @@ import { it } from 'node:test';
 import type { ChatMessage } from '@jini-ai/chat';
 import type { RunProtocolEvent } from '@jini-ai/protocol';
 import { CHAT_CHANNELS } from '../contracts/bridge.ts';
-import { ChatAgUi, registerChatIpc } from './chat-ipc.ts';
+import { CommandRegistry } from '@difm/commands';
+import { randomUUID } from 'node:crypto';
+import type { IpcMain, WebContents } from 'electron';
+import { registerAgentPickerCommands } from '../features/tasks-run/main/index.ts';
+import { ChatAgUi } from './chat-ipc.ts';
+import { registerChatCommands, registerChatFileCommands } from './chat/tools.ts';
+import { readAgentSelection } from './desktop-agent-selection.ts';
+import type { CommandCaller } from './commands/service.ts';
+import { mountChatCommands, mountChatStreams } from './composition/transport/chat.ts';
+import { createCheckedIpc } from './composition/transport/handle-ipc.ts';
+import { redactedIpc } from './composition/transport/redacted-ipc.ts';
+import { assertChatSender } from './composition/transport/sender.ts';
 
 type Handler = (event: unknown, input?: unknown) => Promise<unknown>;
 type Emit = (event: RunProtocolEvent) => void;
@@ -45,24 +56,40 @@ function setup({ refuseStream = false, replayEnd = false, past = [] }: {
     isAgentInstalled: ({ id }: { id: string }) => id !== 'antigravity',
   };
   const ports: ConstructorParameters<typeof ChatAgUi>[0]['ports'] = {
-    ipcMain: { handle: (channel: string, handler: Handler) => handlers.set(channel, handler) } as never,
     ready: Promise.resolve(chat) as never,
     conversations: {
       create: () => ({ id: 'chat-1' }),
       loadMessages: () => past,
       saveMessage: ({ message }: { message: unknown }) => { calls.saved.push(message); },
     } as never,
-    listAgents: async (input) => { calls.scanned.push(input); return []; },
     selection: {
       read: () => calls.selections.at(-1) ?? null,
       save: ({ selection }: { selection: unknown }) => { calls.selections.push(selection); },
     } as never,
-    ownContents: () => sender as never,
-    isTrustedFrame: ({ frameUrl }) => frameUrl === frame.url,
   };
   const agUi = new ChatAgUi({ ports, approvals: createChatAgUiApprovals() });
-  registerChatIpc(ports, agUi);
+  mountFixture({ ports, agUi, handlers, sender: sender as unknown as WebContents, url: frame.url,
+    listAgents: async (input) => { calls.scanned.push(input); return []; } });
   return { handlers, frame, sender, calls, pushed, emit: (event: RunProtocolEvent) => emit(event) };
+}
+
+function mountFixture({ ports, agUi, handlers, sender, url, listAgents }: {
+  ports: ConstructorParameters<typeof ChatAgUi>[0]['ports']; agUi: ChatAgUi;
+  handlers: Map<string, Handler>; sender: WebContents; url: string;
+  listAgents: Parameters<typeof registerAgentPickerCommands>[0]['listAgents'];
+}) {
+  const registry = new CommandRegistry<CommandCaller>({ newId: randomUUID, now: Date.now, log: () => {}, approve: async () => false });
+  registerChatCommands({ ...ports, registry, chat: agUi, trashChat: () => {} });
+  registerChatFileCommands(registry, { upload: async () => [], resolve: async () => [], references: () => [], openPublicLink: async () => {} });
+  registry.register({ info: { id: 'chat.saveReferences', description: 'fixture', risk: 'local-reversible', inputSchema: {}, outputSchema: {}, undoable: false },
+    prepare: () => ({ risk: 'local-reversible', revision: () => '', apply: async () => ({ output: [] }) }) });
+  registerAgentPickerCommands({ registry, ...ports.selection, listAgents, validate: (input) => readAgentSelection({ input }),
+    fastModelAvailable: () => false, changed: () => {} });
+  const ipcMain = redactedIpc({ handle: (channel, handler) => { handlers.set(channel, handler as unknown as Handler); } } satisfies Pick<IpcMain, 'handle'>);
+  const ipc = createCheckedIpc({ ipcMain,
+    assertSender: ({ event }) => assertChatSender({ event, ports: { ownContents: () => sender, isTrustedFrame: ({ frameUrl }) => frameUrl === url } }) });
+  mountChatCommands(ipc, registry);
+  mountChatStreams(ipc, agUi);
 }
 
 function endEvent({ status = 'succeeded' }: { status?: 'succeeded' | 'canceled' | 'failed' }): RunProtocolEvent {
@@ -110,7 +137,8 @@ it('Desktop chat IPC lists, rescans and saves a valid picker selection from the 
   assert.deepEqual(calls.scanned, [{ rescan: false }, { rescan: true }]);
   assert.equal(await handlers.get(CHAT_CHANNELS.readSelection)!(event), null);
   const selection = { agentId: 'claude', model: 'opus' };
-  await handlers.get(CHAT_CHANNELS.saveSelection)!(event, { ...selection, executablePath: '/foreign' });
+  await assert.rejects(handlers.get(CHAT_CHANNELS.saveSelection)!(event, { ...selection, executablePath: '/foreign' }), /Unrecognized key/);
+  await handlers.get(CHAT_CHANNELS.saveSelection)!(event, selection);
   assert.deepEqual(await handlers.get(CHAT_CHANNELS.readSelection)!(event), selection);
   await assert.rejects(handlers.get(CHAT_CHANNELS.saveSelection)!(event, { agentId: 'pi' }), /supported agent/);
 });

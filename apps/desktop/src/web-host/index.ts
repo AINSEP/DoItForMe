@@ -7,7 +7,7 @@ import open from 'open';
 import { CHAT_CHANNELS } from '../contracts/bridge.ts';
 import { browserDevAddress } from '../contracts/browser-dev-port.ts';
 import { openExternalSafe } from '../contracts/external-link.ts';
-import { startServices } from '../main/local-services.ts';
+import { startServices } from '../main/composition/index.ts';
 import { claimProfile, ProfileInUse } from '../main/profile-lease.ts';
 import { masterKeyEnv } from '../main/secrets.ts';
 import { createBrowserClients } from './browser-clients.ts';

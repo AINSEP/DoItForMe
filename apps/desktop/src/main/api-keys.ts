@@ -152,7 +152,7 @@ function fastPresetLabels(ports: Ports, provider: KeyDeclaration['provider']) {
 }
 
 function readRow(ports: Ports, declaration: KeyDeclaration, summaries: VaultSummary[], checks: ReturnType<typeof bindApiKeyChecks>): ApiKeyRow {
-  const { provider, target: _target, externalId: _externalId, externalConfig: _externalConfig, card: _card, probe, server, ...view } = declaration;
+  const { provider, target: _target, externalId: _externalId, externalConfig: _externalConfig, card: _card, credentialAliases: _credentialAliases, probe, server, ...view } = declaration;
   if (view.mode === 'none') return { ...view, status: 'noKey' };
   if (view.mode === 'oauth') return { ...view, status: oauthStatus(ports.mcp, server) };
   const row = keyRow({ ...ports, declaration, summaries });

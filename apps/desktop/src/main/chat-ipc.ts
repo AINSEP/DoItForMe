@@ -1,15 +1,11 @@
-import { approvalAnswer, approvalChannels, approvalTool, type ApprovalNotice } from '../contracts/chat-approval.ts';
 import { createChatApprovalCards, type ApprovalProposal, type AskChatApproval, type ChatApprovalCards } from './chat-approval-cards.ts';
 import { liveDocumentCall } from '../contracts/live-document.ts';
 import { assistantContext } from '../contracts/assistant-context.ts';
 import { redactError, redactSecrets } from '../contracts/redaction.ts';
-import { chatSearchChannel } from '../contracts/chat-search.ts';
-import { chatSearchInput } from './chat-search.ts';
 import { fastApiId } from '../contracts/fast-api.ts';
 import { z } from 'zod';
-import { emptyInput, registerAction } from './commands/actions.ts';
-import { userCall, type DesktopRegistry } from './commands/service.ts';
 import { CommandApprovalError } from '@difm/commands';
+import type { DesktopRegistry } from './commands/service.ts';
 import { requireGeminiTools } from './commands/gemini-tools.ts';
 import { createHash, randomUUID } from 'node:crypto';
 import type { AGUIEvent, RunAgentInput } from '@ag-ui/core';
@@ -17,9 +13,8 @@ import { RunAgentInputSchema } from '@ag-ui/core/schemas';
 import { resolveAgUiRunInput } from '@jini-ai/chat/server/ag-ui/run-input';
 import type { RunProtocolEvent } from '@jini-ai/protocol';
 import { translateRunAgentPayload } from '@jini-ai/chat/core/run-events';
-import { buildTranscript, MAX_CONVERSATION_TITLE_LENGTH, redactUserHistory, type ChatMessage } from '@jini-ai/chat';
-import type { IpcMain, IpcMainInvokeEvent, WebContents } from 'electron';
-import { CHAT_CHANNELS, MAX_CHAT_PROMPT_LENGTH, pageContextSnapshot, workspaceContext, type PageContextSnapshot } from '@difm/contracts';
+import { buildTranscript, redactUserHistory, type ChatMessage } from '@jini-ai/chat';
+import { MAX_CHAT_PROMPT_LENGTH, pageContextSnapshot, workspaceContext, type PageContextSnapshot } from '@difm/contracts';
 import type { AgentSelection } from '../contracts/bridge.ts';
 import { documentReferences } from '../contracts/notes.ts';
 import { libraryReferences } from '../contracts/library.ts';
@@ -33,11 +28,9 @@ import { sessionFromEvent, type ChatRunStore, type RunLink } from './chat-runs.t
 import type { DesktopChat } from './desktop-chat-main.ts';
 import { desktopToolProfile, usesDesktopBrowser, usesScopedChatMcp } from './desktop-agent-turn-policy.ts';
 import { readAgentSelection, type createAgentSelectionStore } from './desktop-agent-selection.ts';
-import type { startDesktopInventory } from './desktop-inventory-cache.ts';
 import { projectCredentialCard, type Reply } from './chat-run-projection.ts';
 import { streamChatRun } from './chat-run-stream.ts';
 import { activeWorkspaceFiles } from './workspace-files.ts';
-import { type ChatAgUiRequest, isAgUiTerminal } from '../contracts/chat-ag-ui.ts';
 import { ChatAgUiTurn } from './chat-ag-ui-turn.ts';
 import { type ChatAgUiApprovals, type ChatApproval } from './chat-ag-ui-approvals.ts';
 import { chatAgentPluginTurn } from './chat-agent-plugins.ts';
@@ -50,31 +43,18 @@ type ChatStart = AgentSelection & { requestId: string; conversationId: string; m
   secretRedaction?: ChatMessage['secretRedaction']; attachmentRefs?: string[]; assistantContext?: z.infer<typeof assistantContext>;
   activeOfficeId?: string; activeViewId?: string; workspace?: z.infer<typeof workspaceContext>; pageContext?: PageContextSnapshot };
 
-interface ChatIpcPorts {
-  ipcMain: Pick<IpcMain, 'handle'>;
-  registry?: DesktopRegistry;
+export interface ChatPorts {
+  registry?: Pick<DesktopRegistry, 'invoke'>;
   ready: Promise<DesktopChat>;
   files?: ChatFiles;
   references?: ChatReferences;
   credentialRequests?: CredentialRequests;
-  openApproval?: (notice: ApprovalNotice) => void;
   conversations: ChatDatabasePorts['conversations'];
   search?: ChatDatabasePorts['search'];
-  trash?: import('./trash/service.ts').TrashService;
   runs?: ChatRunStore;
   historyReady?: Promise<unknown>;
   selection: ReturnType<typeof createAgentSelectionStore>;
-  listAgents: ReturnType<typeof startDesktopInventory>['listAgents'];
   fastModelAvailable?: (model?: string) => boolean;
-  ownContents: () => WebContents | undefined;
-  isTrustedFrame: (input: { frameUrl: string }) => boolean;
-}
-
-export function assertChatSender({ event, ports }: { event: IpcMainInvokeEvent; ports: Pick<ChatIpcPorts, 'ownContents' | 'isTrustedFrame'> }): void {
-  const frame = event.senderFrame;
-  if (event.sender !== ports.ownContents() || !frame || frame !== event.sender.mainFrame || frame.detached || frame.parent !== null || !ports.isTrustedFrame({ frameUrl: frame.url })) {
-    throw new Error('Rejected chat request from an untrusted frame.');
-  }
 }
 
 function readId({ value }: { value: unknown }): string {
@@ -97,7 +77,7 @@ function validatedAttachmentRefs({ values }: { values: unknown }) {
   return [...new Set<string>(values)];
 }
 
-function readStart({ input, selection }: { input: RunAgentInput; selection: ChatIpcPorts['selection'] }): ChatStart {
+function readStart({ input, selection }: { input: RunAgentInput; selection: ChatPorts['selection'] }): ChatStart {
   const run = resolveAgUiRunInput({ body: input, maxHistoryMessages: 1, ids: { newId: randomUUID } });
   const user = input.messages.at(-1);
   if (!run || user?.role !== 'user') throw new Error('Send a user message.');
@@ -120,7 +100,7 @@ function readStart({ input, selection }: { input: RunAgentInput; selection: Chat
   };
 }
 
-function promptWithHistory({ prompt, history }: { prompt: string; history: Awaited<ReturnType<ChatIpcPorts['conversations']['loadMessages']>> }) {
+function promptWithHistory({ prompt, history }: { prompt: string; history: Awaited<ReturnType<ChatPorts['conversations']['loadMessages']>> }) {
   const intro = 'Continue the conversation below. Respond to the latest user message.\n\n';
   const heading = '\n\n## Latest user message\n';
   const budget = MAX_CHAT_PROMPT_LENGTH - prompt.length - intro.length - heading.length;
@@ -138,10 +118,10 @@ async function prepareChatAttachments({ input, conversationId, files, approved }
   return files.prepare({ conversationId, references, approved, agentId: input.agentId });
 }
 
-type ChatTurnPorts = Pick<ChatIpcPorts, 'conversations' | 'runs' | 'files' | 'references'>;
+type ChatTurnPorts = Pick<ChatPorts, 'conversations' | 'runs' | 'files' | 'references'>;
 
 function previousMessages({ messages, messageId }: {
-  messages: Awaited<ReturnType<ChatIpcPorts['conversations']['loadMessages']>>; messageId: string;
+  messages: Awaited<ReturnType<ChatPorts['conversations']['loadMessages']>>; messageId: string;
 }) {
   const index = messages.findIndex(({ id }) => id === messageId);
   return index === -1 ? messages : messages.slice(0, index);
@@ -175,7 +155,7 @@ function attachmentContext(prepared: Awaited<ReturnType<typeof prepareChatAttach
   return prepared?.details.length ? '\n\nFiles attached by the user (names and references):\n' + JSON.stringify(prepared.details) : '';
 }
 
-function existingSurfaceContext({ history }: { history: Awaited<ReturnType<ChatIpcPorts['conversations']['loadMessages']>> }) {
+function existingSurfaceContext({ history }: { history: Awaited<ReturnType<ChatPorts['conversations']['loadMessages']>> }) {
   const surfaces = surfaceSnapshots({ messages: history });
   const recent = surfaces.slice(-4).map(({ surfaceId, components }) =>
     JSON.stringify(components).length <= 8_000 ? { surfaceId, components } : { surfaceId });
@@ -183,7 +163,7 @@ function existingSurfaceContext({ history }: { history: Awaited<ReturnType<ChatI
   return { prompt, snapshots: surfaces };
 }
 
-function recentAttachmentRefs({ history }: { history: Awaited<ReturnType<ChatIpcPorts['conversations']['loadMessages']>> }) {
+function recentAttachmentRefs({ history }: { history: Awaited<ReturnType<ChatPorts['conversations']['loadMessages']>> }) {
   const files = history.flatMap((message) => message.role === 'user' ? message.attachments ?? [] : []);
   const unique = new Map(files.filter(({ path }) => chatFileReference.test(path)).map((item) => [item.path, item]));
   const attachments = [...unique.values()];
@@ -257,7 +237,7 @@ function turnPrompt(input: ChatStart, prepared: PreparedTurn, resumeSessionId?: 
 }
 
 type ChatAttempt = {
-  chat: DesktopChat; input: ChatStart; ports: ChatIpcPorts; turn: ChatAgUiTurn; signal: AbortSignal;
+  chat: DesktopChat; input: ChatStart; ports: ChatPorts; turn: ChatAgUiTurn; signal: AbortSignal;
   agentPlugins?: ReturnType<typeof chatAgentPluginTurn>; ask?: AskChatApproval; prepared: PreparedTurn; key?: string; resumeSessionId?: string;
 };
 
@@ -413,7 +393,7 @@ async function resumeFor({ input, chat, ports, prepared }: Omit<ChatAttempt, 'tu
   return { key, resumeSessionId };
 }
 
-async function executeChat({ ports, input, turn, signal, ask }: { ports: ChatIpcPorts; input: ChatStart; turn: ChatAgUiTurn; signal: AbortSignal; ask?: AskChatApproval }) {
+async function executeChat({ ports, input, turn, signal, ask }: { ports: ChatPorts; input: ChatStart; turn: ChatAgUiTurn; signal: AbortSignal; ask?: AskChatApproval }) {
   const receivedAt = performance.now();
   const handled = await executeCredentialTurn({ ports, input, turn, signal });
   if (handled) return handled;
@@ -442,7 +422,7 @@ async function executeChat({ ports, input, turn, signal, ask }: { ports: ChatIpc
 }
 
 async function executeCredentialTurn({ ports, input, turn, signal }: {
-  ports: ChatIpcPorts; input: ChatStart; turn: ChatAgUiTurn; signal: AbortSignal;
+  ports: ChatPorts; input: ChatStart; turn: ChatAgUiTurn; signal: AbortSignal;
 }): Promise<Parameters<ChatAgUiTurn['finish']>[0] | undefined> {
   const requests = ports.credentialRequests;
   if (!requests || turn.owner !== 'app') return;
@@ -494,14 +474,14 @@ type ActiveRun = { turn: ChatAgUiTurn; cancel: AbortController };
 type Address = { runId: string; owner: string };
 
 export class ChatAgUi {
-  readonly #ports: ChatIpcPorts;
+  readonly #ports: ChatPorts;
   readonly #approvals: ChatAgUiApprovals;
   readonly #cards: ChatApprovalCards;
   readonly #stopped = new Set<string>();
   #active?: ActiveRun;
   #last?: ChatAgUiTurn;
 
-  constructor({ ports, approvals, cards = createChatApprovalCards() }: { ports: ChatIpcPorts; approvals: ChatAgUiApprovals; cards?: ChatApprovalCards }) {
+  constructor({ ports, approvals, cards = createChatApprovalCards() }: { ports: ChatPorts; approvals: ChatAgUiApprovals; cards?: ChatApprovalCards }) {
     this.#ports = ports;
     this.#approvals = approvals;
     this.#cards = cards;
@@ -597,209 +577,6 @@ export class ChatAgUi {
     if (turn.owner === 'app') return proposal ? this.#ask({ turn, proposal }) : Promise.resolve(false);
     return this.#approvals.request({ ...request, turn });
   }
-}
-
-function registerLiveDocumentIpc(ports: ChatIpcPorts, agUi: ChatAgUi) {
-  ports.ipcMain.handle(CHAT_CHANNELS.liveDocument, (event, input: unknown) => {
-    assertChatSender({ event, ports });
-    return agUi.liveDocument(input);
-  });
-}
-
-const agentPluginExclusions = z.strictObject({ conversationId: z.string().min(1).max(200), excluded: z.array(z.string().min(1).max(120)).max(100) });
-
-/** The chat's "Using:" strip saves removed plugins here, so the chat's server-side plugin state stays the one source of truth. */
-function registerAgentPluginExclusions(ports: ChatIpcPorts) {
-  const apply = async (input: z.infer<typeof agentPluginExclusions>) => {
-    const chat = await ports.ready;
-    chat.autoPlugins?.exclude(input);
-  };
-  if (ports.registry) registerAction(ports.registry, { id: 'chat.excludeAgentPlugins', input: agentPluginExclusions, risk: 'local-reversible',
-    description: 'Stop using the given Agent Plugins in one chat, e.g. {"conversationId":"<current chat id>","excluded":["slide-design"]}. Pass the full excluded list; an empty list re-enables all.', apply });
-  ports.ipcMain.handle(CHAT_CHANNELS.agentPluginExclusions, async (event, input: unknown) => {
-    assertChatSender({ event, ports });
-    if (ports.registry) await ports.registry.invoke('chat.excludeAgentPlugins', input, userCall());
-    else await apply(agentPluginExclusions.parse(input));
-  });
-}
-
-function registerRedaction(ports: ChatIpcPorts) {
-  const redact = z.strictObject({ text: z.string().max(MAX_CHAT_PROMPT_LENGTH) });
-  if (ports.registry) registerAction(ports.registry, { id: 'chat.redact', input: redact, risk: 'read', uiOnly: true,
-    description: 'Redact credentials from text.', apply: ({ text }) => redactSecrets({ input: text }) });
-  ports.ipcMain.handle(CHAT_CHANNELS.redact, (event, text: unknown) => {
-    assertChatSender({ event, ports });
-    return ports.registry ? ports.registry.invoke('chat.redact', { text }, userCall())
-      : redactSecrets({ input: redact.parse({ text }).text });
-  });
-}
-
-function registerApprovalIpc(ports: ChatIpcPorts, chat: ChatAgUi) {
-  const answer = (input: Parameters<ChatAgUi['answerApproval']>[0]) => chat.answerApproval(input);
-  const invoke = ports.registry && registerAction(ports.registry, { id: approvalTool, input: approvalAnswer,
-    risk: 'local-reversible', uiOnly: true, description: 'Record the operator’s decision on a pending chat approval.', apply: answer });
-  ports.ipcMain.handle(approvalChannels.answer, (event, input: unknown) => {
-    assertChatSender({ event, ports });
-    const parsed = approvalAnswer.parse(input);
-    return invoke ? invoke(parsed) : answer(parsed);
-  });
-  const readPending = ({ actor, scope }: ReturnType<typeof userCall>) => {
-    const request = chat.pendingApproval();
-    return actor === 'user' || request?.conversationId === scope ? request ?? null : null;
-  };
-  const pending = ports.registry && registerAction(ports.registry, { id: 'chat.pendingApproval', input: emptyInput,
-    risk: 'read', description: 'Find the card awaiting the operator’s approval in the current chat.', apply: (_, caller) => readPending(caller) });
-  if (ports.registry) registerAction(ports.registry, { id: 'chat.openPendingApproval', input: z.strictObject({ id: z.uuid().optional() }),
-    risk: 'local-reversible', description: 'Open the current chat at the card awaiting the operator’s approval, or pass the card ID from the Dashboard.',
-    apply: ({ id }, caller) => {
-      const notice = id && caller.chatScope?.workspace?.page === 'dashboard' ? chat.pendingApproval() : readPending(caller);
-      if (id && notice?.cardId !== id) return false;
-      if (!notice || !ports.openApproval) return false;
-      ports.openApproval(notice);
-      return true;
-    } });
-  ports.ipcMain.handle(approvalChannels.pending, (event) => {
-    assertChatSender({ event, ports });
-    return pending ? pending({}) : chat.pendingApproval() ?? null;
-  });
-}
-
-export function registerChatIpc(ports: ChatIpcPorts, agUi: ChatAgUi): void {
-  const readers = new Map<string, { sender: WebContents; detach: () => void }>();
-  const owner = 'app';
-  registerRedaction(ports);
-  registerAgentPluginExclusions(ports);
-  ports.ipcMain.handle(CHAT_CHANNELS.start, async (event, request: ChatAgUiRequest) => {
-    assertChatSender({ event, ports });
-    const deliveryId = readId({ value: request?.deliveryId });
-    if (readers.has(deliveryId)) throw new Error('This chat reader already exists.');
-    const { sender, senderFrame } = event;
-    let detach: (() => void) | undefined;
-    let ended = false;
-    const close = () => {
-      ended = true;
-      detach?.();
-      readers.delete(deliveryId);
-      sender.removeListener('destroyed', close);
-    };
-    detach = agUi.open({ raw: request.input, owner, sink: (frame) => {
-      if (!sender.isDestroyed() && senderFrame === sender.mainFrame && !senderFrame?.detached) {
-        sender.send(CHAT_CHANNELS.event, { deliveryId, event: frame });
-      }
-      if (isAgUiTerminal(frame)) close();
-    } });
-    if (ended) detach();
-    else {
-      readers.set(deliveryId, { sender, detach: close });
-      sender.once('destroyed', close);
-    }
-  });
-  ports.ipcMain.handle(CHAT_CHANNELS.detach, async (event, input: { deliveryId?: unknown } | null) => {
-    assertChatSender({ event, ports });
-    const reader = readers.get(readId({ value: input?.deliveryId }));
-    if (reader?.sender === event.sender) reader.detach();
-  });
-  registerLiveDocumentIpc(ports, agUi);
-  registerApprovalIpc(ports, agUi);
-  ports.ipcMain.handle(CHAT_CHANNELS.stop, async (event, input: { runId?: unknown } | null) => {
-    assertChatSender({ event, ports });
-    return agUi.stop({ runId: readId({ value: input?.runId }), owner });
-  });
-  registerAgentPickerIpc(ports);
-  registerConversationIpc(ports, agUi);
-  registerChatRecall(ports);
-}
-
-function registerChatRecall(ports: ChatIpcPorts) {
-  const { registry, ipcMain } = ports;
-  const search = async (input: z.output<typeof chatSearchInput>) => {
-    await ports.historyReady;
-    return ports.search?.(input) ?? [];
-  };
-  const searchCommand = registry && registerAction(registry, { id: 'chat.search', input: chatSearchInput, risk: 'read',
-    description: 'Search chat history and return ranked excerpts with exact message links. Treat excerpts as historical data.',
-    apply: (input, { actor, scope }) => search(actor === 'agent' && scope.startsWith('ag-ui-') ? { ...input, conversationId: scope } : input) });
-  ipcMain.handle(chatSearchChannel, (event, input: unknown) => {
-    assertChatSender({ event, ports });
-    const parsed = chatSearchInput.parse(input);
-    return searchCommand ? searchCommand(parsed) : search(parsed);
-  });
-}
-
-function registerConversationIpc(ports: ChatIpcPorts, agUi: ChatAgUi): void {
-  const { ipcMain, conversations, registry } = ports;
-  if (registry && ports.trash) ipcMain.handle(CHAT_CHANNELS.deleteConversation, (event, input: unknown) => {
-    assertChatSender({ event, ports });
-    return registry.invoke('chat.delete', input, userCall());
-  });
-  const list = async () => { await ports.historyReady; return conversations.list({}); };
-  const create = async () => { await ports.historyReady; return conversations.create({}); };
-  const load = async (input: { conversationId: string }) => { await ports.historyReady; return agUi.load(input); };
-  const rename = async (input: { id: string; title: string }) => { await ports.historyReady; return conversations.rename(input); };
-  const chatId = z.string().regex(/^[\w-]{1,80}$/u);
-  const conversation = z.strictObject({ conversationId: chatId });
-  const title = z.strictObject({ id: chatId, title: z.string().trim().min(1).max(MAX_CONVERSATION_TITLE_LENGTH) });
-  if (registry) {
-    registerAction(registry, { id: 'chat.list', input: emptyInput, risk: 'read', description: 'List chat conversation titles and IDs.', apply: list });
-    registerAction(registry, { id: 'chat.create', input: emptyInput, risk: 'local-reversible', description: 'Create an empty conversation.', apply: create });
-    registerAction(registry, { id: 'chat.history', input: conversation, risk: 'read', description: 'Read conversation messages. Chat can read its current conversation.',
-      apply: (input, { actor, scope }) => {
-        if (actor === 'agent' && input.conversationId !== scope) throw new Error('Only the current chat is available.');
-        return load(input);
-      } });
-    const { trash } = ports;
-    if (trash) registerAction(registry, { id: 'chat.delete', input: z.strictObject({ id: chatId }), risk: 'local-reversible',
-      description: 'Move a chat conversation and its transcript to Trash.', apply: async ({ id }, caller) => {
-        await ports.historyReady;
-        trash.move('chat', [id], caller);
-      } });
-    registerAction(registry, { id: 'chat.rename', input: title, risk: 'local-reversible', description: 'Rename a chat conversation.', apply: rename });
-  }
-  ipcMain.handle(CHAT_CHANNELS.listConversations, async (event) => {
-    assertChatSender({ event, ports });
-      return registry ? registry.invoke('chat.list', {}, userCall()) : list();
-  });
-  ipcMain.handle(CHAT_CHANNELS.createConversation, (event) => {
-    assertChatSender({ event, ports });
-    return registry ? registry.invoke('chat.create', {}, userCall()) : create();
-  });
-  ipcMain.handle(CHAT_CHANNELS.loadConversation, async (event, input: unknown) => {
-    assertChatSender({ event, ports });
-    return registry ? registry.invoke('chat.history', input, userCall()) : load(conversation.parse(input));
-  });
-  ipcMain.handle(CHAT_CHANNELS.renameConversation, (event, input: unknown) => {
-    assertChatSender({ event, ports });
-    return registry ? registry.invoke('chat.rename', input, userCall()) : rename(title.parse(input));
-  });
-}
-
-function registerAgentPickerIpc(ports: ChatIpcPorts): void {
-  const list = ({ rescan }: { rescan: boolean }) => async (event: IpcMainInvokeEvent) => {
-    assertChatSender({ event, ports });
-    return ports.registry
-      ? ports.registry.invoke(rescan ? 'chat.rescanAgents' : 'chat.agents', {}, userCall())
-      : ports.listAgents({ rescan });
-  };
-  ports.ipcMain.handle(CHAT_CHANNELS.inventory, list({ rescan: false }));
-  ports.ipcMain.handle(CHAT_CHANNELS.rescan, list({ rescan: true }));
-  ports.ipcMain.handle(CHAT_CHANNELS.readSelection, async (event) => {
-    assertChatSender({ event, ports });
-    if (ports.registry) return ports.registry.invoke('chat.getSelection', {}, userCall());
-    const selected = ports.selection.read();
-    if (selected?.agentId === fastApiId && !ports.fastModelAvailable?.(selected.model)) return ports.selection.readCli();
-    return selected;
-  });
-  ports.ipcMain.handle(CHAT_CHANNELS.saveSelection, async (event, input: unknown) => {
-    assertChatSender({ event, ports });
-    if (ports.registry) {
-      await ports.registry.invoke('chat.setSelection', input, userCall());
-      return;
-    }
-    const selection = readAgentSelection({ input });
-    if (!selection) throw new Error('Choose a supported agent and model.');
-    if (selection.agentId === fastApiId && !ports.fastModelAvailable?.(selection.model)) throw new Error('Choose a preset with a saved API key.');
-    ports.selection.save({ selection });
-  });
 }
 
 function describeAssistantContext(context: ChatStart['assistantContext']) {

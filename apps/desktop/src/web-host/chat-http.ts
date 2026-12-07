@@ -3,7 +3,7 @@ import { EventEncoder } from '@ag-ui/encoder';
 import { createAgUiSseWriter } from '@jini-ai/chat/server/ag-ui';
 import { redactSecrets } from '@jini-ai/core';
 import { agUiPath, isAgUiTerminal } from '../contracts/chat-ag-ui.ts';
-import type { ChatAgUi } from '../main/chat-ipc.ts';
+import type { CompositionServices } from '../main/composition/index.ts';
 
 const encoder = new EventEncoder();
 
@@ -24,7 +24,7 @@ async function readJson({ req }: Pick<Request, 'req'>) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown;
 }
 
-function stream({ res, raw, chat, owner }: Pick<Request, 'res'> & { raw: unknown; chat: ChatAgUi; owner: string }) {
+function stream({ res, raw, chat, owner }: Pick<Request, 'res'> & { raw: unknown; chat: CompositionServices['chat']; owner: string }) {
   const wire = createAgUiSseWriter({
     encoder,
     write: ({ chunk }) => {
@@ -43,7 +43,7 @@ function stream({ res, raw, chat, owner }: Pick<Request, 'res'> & { raw: unknown
   if (res.destroyed) detach();
 }
 
-export async function serveChat({ req, res, chat, owner }: Request & { chat: ChatAgUi; owner: string }) {
+export async function serveChat({ req, res, chat, owner }: Request & { chat: CompositionServices['chat']; owner: string }) {
   try {
     const raw = await readJson({ req });
     if (res.destroyed) return;

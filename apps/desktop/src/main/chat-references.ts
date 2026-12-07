@@ -4,20 +4,19 @@ import { liveRecord } from './trash/service.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Library } from '@difm/library';
 import type { Notes } from '@difm/notes';
-import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { z } from 'zod';
-import { chatFileChannels, chatFileReference, maxChatFiles, type ChatReference } from '../contracts/chat-files.ts';
+import { chatFileReference, maxChatFiles, type ChatReference } from '../contracts/chat-files.ts';
 import { pdfMime } from './pdf/library.ts';
 import { sqliteTransaction } from './sqlite-client.ts';
 
-const chatId = z.strictObject({ conversationId: z.string().regex(/^[\w-]{1,80}$/u) });
+export const chatReferencesInput = z.strictObject({ conversationId: z.string().regex(/^[\w-]{1,80}$/u) });
 const noteReference = /^NOTE:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
-const update = chatId.extend({
+const update = chatReferencesInput.extend({
   references: z.array(z.string().refine((value) => chatFileReference.test(value) || noteReference.test(value))).max(maxChatFiles),
 });
 
 function addReference({ get, updateGrants }: {
-  get: (input: { conversationId: string }) => { reference: string }[]; updateGrants: (raw: unknown) => unknown;
+  get: (input: { conversationId: string }) => { reference: string }[]; updateGrants: (input: z.output<typeof update>) => unknown;
 }) {
   return ({ conversationId, reference }: { conversationId: string; reference: string }) => {
     const references = get({ conversationId }).map((item) => item.reference);
@@ -46,8 +45,7 @@ export function createChatReferences({ registry, db, library, notes }: { registr
   };
   const get = ({ conversationId }: { conversationId: string }) => !conversation.get(conversationId) ? [] : (list.all(conversationId) as { reference: string }[])
     .flatMap(({ reference }) => describe(reference) ?? []);
-  const updateGrants = (raw: unknown) => {
-    const { conversationId, references } = update.parse(raw);
+  const updateGrants = ({ conversationId, references }: z.output<typeof update>) => {
     if (!conversation.get(conversationId)) throw new Error('This conversation is unavailable.');
     const selected = [...new Set(references)].map(describe);
     if (!selected.every((item) => item !== undefined)) throw new Error('A selected reference is no longer available.');
@@ -58,7 +56,7 @@ export function createChatReferences({ registry, db, library, notes }: { registr
     } });
     return selected;
   };
-  const save = registerAction(registry, { id: 'chat.saveReferences', input: update, risk: 'local-reversible', uiOnly: true,
+  registerAction(registry, { id: 'chat.saveReferences', input: update, risk: 'local-reversible', uiOnly: true,
     description: 'Grant a conversation access to the files and notes selected by the user.',
     humanStep: { reason: 'human-decision', hint: 'Open References for this chat, select the files or notes, and choose Save references.', assistedBy: 'chat.references' },
     apply: updateGrants });
@@ -67,11 +65,7 @@ export function createChatReferences({ registry, db, library, notes }: { registr
     apply: (_, caller) => caller.chatScope?.libraryChatId ? get({ conversationId: caller.chatScope.libraryChatId }) : [] });
   return {
     get,
-    add: addReference({ get, updateGrants }),
-    register: ({ ipcMain, assertSender }: { ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void }) => {
-      ipcMain.handle(chatFileChannels.references, (event, input) => { assertSender({ event }); return get(chatId.parse(input)); });
-      ipcMain.handle(chatFileChannels.saveReferences, (event, input) => { assertSender({ event }); return save(update.parse(input)); });
-    },
+    add: addReference({ get, updateGrants: (input) => updateGrants(update.parse(input)) }),
   };
 }
 

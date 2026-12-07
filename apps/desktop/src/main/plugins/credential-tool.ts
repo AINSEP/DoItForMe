@@ -97,12 +97,16 @@ const setupRequest = /^(?:(?:please|can you|could you|would you)\s+)*(?:connect(
 const separator = /[^\p{L}\p{N}]+/gu;
 const aliases: Record<string, string> = {
   claude: 'anthropic', 'claude code': 'anthropic', google: 'google gemini', gemini: 'google gemini',
-  brave: 'brave search', 'google mail': 'gmail', calendar: 'google calendar',
+  brave: 'brave search', 'google mail': 'gmail',
 };
 const normalize = (name: string) => name.toLowerCase().replace(separator, ' ').trim();
 const isKey = ({ mode }: KeyDeclaration) => mode === 'key' || mode === 'channel';
-const pluginTargets = (name: string, declarations: KeyDeclaration[]) => declarations.filter(({ plugin }) =>
-  plugin && [plugin.id, plugin.name].some((value) => normalize(value) === name));
+function pluginTargets(name: string, declarations: KeyDeclaration[]) {
+  const exact = declarations.filter(({ plugin }) => plugin && [plugin.id, plugin.name].some((value) => normalize(value) === name));
+  if (exact.length) return exact;
+  const aliased = declarations.filter(({ credentialAliases }) => credentialAliases?.some((alias) => normalize(alias) === name));
+  return new Set(aliased.map(({ plugin }) => plugin?.id)).size === 1 ? aliased : [];
+}
 
 function findTargets({ name, field, declarations }: { name: string; field?: string; declarations: KeyDeclaration[] }) {
   const normalized = normalize(name).replace(/(?: oauth| mcp(?: server| integration)?)$/u, '');

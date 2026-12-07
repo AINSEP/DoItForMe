@@ -8,48 +8,45 @@ import {
   navigateCalendar, openCalendar, readCalendar, updateEvent, visibleRange,
   type Bounds, type CalendarContext,
 } from '../contracts/index.ts';
-import { createTool, draftId, updateTool, type CalendarProvider } from './provider.ts';
+import { draftId } from './provider.ts';
+import type { CalendarProvider } from '@difm/contracts';
 import type { LocalSources } from './sources.ts';
 import { calendarData } from './data.ts';
 
-export { bindCalendarProvider, type CalendarProvider } from './provider.ts';
-
 const command = defineCommand<CommandCaller>();
-const primary = { calendarId: 'primary' };
 const appliedEvent = z.object({ event: googleEvent });
 const writeRequired = 'Grant Google Calendar write access in Integrations before changing events.';
 
 type Ports = {
   registry: DesktopRegistry; ipcMain: Pick<IpcMain, 'handle'>;
   assertSender: (input: { event: IpcMainInvokeEvent }) => void; user: () => CommandCaller;
-  changed: () => void; show: (href: string | undefined, caller: CommandCaller) => void; provider: CalendarProvider; local: LocalSources;
+  changed: () => void; show: (href: string | undefined, caller: CommandCaller) => void; provider: CalendarProvider<AbortSignal>; local: LocalSources;
   mayWrite: (caller: CommandCaller) => boolean;
 };
 
 function registerWrites(ports: Ports, data: ReturnType<typeof calendarData>, currentBounds: () => Bounds | null) {
   const { registry, provider, mayWrite } = ports;
-  const validate = (caller: CommandCaller, name: string) => {
+  const validate = (caller: CommandCaller, name: 'create' | 'update') => {
     if (!mayWrite(caller)) throw new Error('This chat has read-only access to integrations.');
-    if (!provider.access()[name === createTool ? 'canCreate' : 'canUpdate']) throw new Error(writeRequired);
+    if (!provider.access()[name === 'create' ? 'canCreate' : 'canUpdate']) throw new Error(writeRequired);
   };
   // Each approved action binds to the live account session. Reconnecting requires a new review.
   let binding: unknown;
   let revision = 0;
-  const accessRevision = (name: string) => (_: unknown, caller: CommandCaller) => {
+  const accessRevision = (name: 'create' | 'update') => (_: unknown, caller: CommandCaller) => {
     validate(caller, name);
     const access = provider.access();
     if (access.binding !== binding) { revision++; binding = access.binding; }
     return String(revision);
   };
-  const apply = async (name: string, args: Record<string, unknown>, caller: CommandCaller, draft = false) => {
+  const apply = async (name: 'create' | 'update', args: Record<string, unknown>, caller: CommandCaller, draft = false) => {
     validate(caller, name);
     const access = provider.access().binding;
     const signal = caller.signal ?? AbortSignal.timeout(30_000);
-    const payload = { ...args, ...primary };
-    let request: Record<string, unknown> = payload;
+    let request = args;
     if (draft) {
-      const result = z.object({ draft: draftId }).parse(await provider.propose(payload, signal));
-      request = { ...payload, ...result.draft };
+      const result = z.object({ draft: draftId }).parse(await provider.propose(args, signal));
+      request = { ...args, ...result.draft };
     }
     validate(caller, name);
     if (provider.access().binding !== access) throw new Error('The calendar connection changed. Review a new request.');
@@ -61,18 +58,18 @@ function registerWrites(ports: Ports, data: ReturnType<typeof calendarData>, cur
   registry.register(command({
     id: 'calendar.create', risk: 'external', input: createEvent, output: googleEvent,
     description: 'Create an event on the connected primary Google Calendar after approval. Include the optional location when the user specifies a venue. Use RFC 3339 timestamps with offsets, or two dates with an exclusive end for all-day events.',
-    revision: accessRevision(createTool), approval: (input) => ({
+    revision: accessRevision('create'), approval: (input) => ({
       title: 'Create on Google Calendar', detail: JSON.stringify({ calendar: 'primary', ...input }, null, 2), confirmLabel: 'Approve',
     }),
-    apply: (args, caller) => apply(createTool, args, caller, true),
+    apply: (args, caller) => apply('create', args, caller, true),
   }));
   registry.register(command({
     id: 'calendar.update', risk: 'external', input: updateEvent, output: googleEvent,
     description: 'Move, resize or rename a primary Google Calendar event after approval. Use calendar.read or calendar.refresh to find its eventId and ETag. End dates for all-day events are exclusive.',
-    revision: accessRevision(updateTool), approval: (input) => ({
+    revision: accessRevision('update'), approval: (input) => ({
       title: 'Update Google Calendar event', detail: JSON.stringify({ calendar: 'primary', ...input }, null, 2), confirmLabel: 'Approve',
     }),
-    apply: (args, caller) => apply(updateTool, args, caller),
+    apply: (args, caller) => apply('update', args, caller),
   }));
 }
 

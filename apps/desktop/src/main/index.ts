@@ -10,7 +10,7 @@ import { CHAT_CHANNELS, type DesktopAgentSummary } from '../contracts/bridge.ts'
 import { openExternalSafe } from '../contracts/external-link.ts';
 import { phoneRunFromLink, phoneRunHash } from '../contracts/phone-runs.ts';
 import { pathToFileURL } from 'node:url';
-import { startServices } from './local-services.ts';
+import { startServices } from './composition/index.ts';
 import { registerLibraryScheme } from './library/video-protocol.ts';
 import { isTrustedFrameUrl, resolveRendererTarget } from './renderer-target.ts';
 import { masterKeyEnv } from './secrets.ts';

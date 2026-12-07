@@ -1,3 +1,4 @@
+import type { HealthContribution } from '@difm/contracts';
 import type { ApiKeyRow } from '../../contracts/api-keys.ts';
 import type { McpSourceView } from '../../contracts/external-mcp.ts';
 import type { InstalledPackage, PluginSetupItems } from '../../contracts/plugins.ts';
@@ -8,7 +9,7 @@ import type { PluginControlStore } from './control-store.ts';
 type Ports = {
   mcp: ExternalMcp; pluginRefs: PluginSecretRefs; controlStore: PluginControlStore;
   keys: (plugins: readonly InstalledPackage[]) => Promise<{ rows: readonly ApiKeyRow[]; savedKeyIds: ReadonlySet<string> }>;
-  computer: () => string | undefined;
+  health: readonly HealthContribution<string | undefined, InstalledPackage>[];
 };
 
 function credentialIssues(plugin: InstalledPackage, rows: readonly ApiKeyRow[]): PluginSetupItems {
@@ -39,15 +40,18 @@ function voiceSetup(plugin: InstalledPackage, pluginRefs: PluginSecretRefs, save
   return key && savedKeyIds.has(key) ? [] : [{ instruction: 'Select a saved credential in Voice settings.', label: audio.credentialLabel }];
 }
 
-function localSetup(plugin: InstalledPackage, { controlStore, pluginRefs, computer }: Ports, savedKeyIds: ReadonlySet<string>): PluginSetupItems {
+async function localSetup(plugin: InstalledPackage, { controlStore, pluginRefs, health }: Ports, savedKeyIds: ReadonlySet<string>): Promise<PluginSetupItems> {
   const { id, contributions } = plugin;
   if (!contributions) return [];
-  const { scopedControls, computerUse } = contributions;
+  const { scopedControls } = contributions;
   if (scopedControls && !controlStore.get(id)) {
     return [{ instruction: 'Add the server URL and access token in the plugin’s Settings tab.' }];
   }
-  const computerIssue = computerUse && computer();
-  return computerIssue ? [{ instruction: computerIssue }] : voiceSetup(plugin, pluginRefs, savedKeyIds);
+  for (const { check } of health) {
+    const issue = await check(plugin);
+    if (issue) return [{ instruction: issue }];
+  }
+  return voiceSetup(plugin, pluginRefs, savedKeyIds);
 }
 
 /** Read saved setup state without probing a provider, starting a server, or opening a credential. */
@@ -55,12 +59,12 @@ export function bindPluginSetup(ports: Ports) {
   return async (plugins: readonly InstalledPackage[]) => {
     const { rows: keys, savedKeyIds } = await ports.keys(plugins);
     const sources = new Map(ports.mcp.list().map((source) => [source.id, source]));
-    return new Map(plugins.map((plugin) => {
+    return new Map(await Promise.all(plugins.map(async (plugin): Promise<[string, PluginSetupItems]> => {
       const serverIssues = connectionIssues(plugin, sources, ports.mcp);
       const keyIssues = credentialIssues(plugin, keys.filter(({ plugin: owner, mode }) => owner?.id === plugin.id &&
         !(mode === 'oauth' && plugin.mcpServers.some(({ config }) => !config))));
-      return [plugin.id, [...localSetup(plugin, ports, savedKeyIds), ...keyIssues, ...serverIssues]];
-    }));
+      return [plugin.id, [...await localSetup(plugin, ports, savedKeyIds), ...keyIssues, ...serverIssues]];
+    })));
   };
 }
 

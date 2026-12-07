@@ -1,0 +1,98 @@
+import { bindServiceShutdown } from './lifecycle.ts';
+import { stageChat } from './chat-runtime.ts';
+import { slices } from './manifest.ts';
+import { bindTasksChat } from './bridges/tasks-chat.ts';
+import { libraryDocumentChanged } from './bridges/library-documents.ts';
+import { chatApprovalHref } from '../../contracts/chat-approval.ts';
+import { migrateScheduler } from '@difm/scheduler/sqlite';
+import { viewChannels } from '../../contracts/views.ts';
+import { createAgentSelectionStore } from '../desktop-agent-selection.ts';
+import { bindScanVision } from '../ocr/vision.ts';
+import { bindWordReader } from '../notes/adapters/word.ts';
+import { scheduleChangedChannel } from '../../contracts/schedules.ts';
+import { bindScheduledEngine } from '../scheduler/engine.ts';
+import type { ServicePorts } from './ports.ts';
+import { bindWorkspaceCredentials } from './bridges/vault-extensions.ts';
+import { wireAppData } from './bridges/admin-settings.ts';
+import { bindChatFiles } from './bridges/library-chat.ts';
+import { createDesktopIntegrations } from './integrations.ts';
+import { prepareWorkspace } from './workspace.ts';
+import { registerWorkspaceSurfaces } from './workspace.ts';
+import { redactedIpc } from './transport/redacted-ipc.ts';
+
+export type { ServicePorts } from './ports.ts';
+
+export type CompositionServices = {
+  chat: Pick<import('../chat-ipc.ts').ChatAgUi, 'open' | 'stop'>;
+  widgetFrame: Awaited<ReturnType<typeof prepareWorkspace>>['views']['widgetFrame'];
+  close: () => Promise<void>;
+};
+
+export async function startServices(input: ServicePorts): Promise<CompositionServices> {
+  const ports = { ...input, ipcMain: redactedIpc(input.ipcMain) };
+  const { userData, publishChange, word, ipcMain, logger } = ports;
+  const approval = slices.chat.bindChatApproval(ports);
+  const integrations = await createDesktopIntegrations({ ...ports, approve: approval.request });
+  const { db, file, values, trash, trashChanged, tasks, packages, skills, mcp, secrets, fastApi, cards, mcpRefs, pluginRefs, pluginsChanged, controlStore, scoped } = integrations;
+  const selection = createAgentSelectionStore({ userData, values });
+  const library = await slices.libraryMedia.startDesktopLibrary({ db, file, userData, changed: libraryDocumentChanged({ publishChange }),
+    readWord: bindWordReader({ process: word }), vision: bindScanVision({ current: selection.read, chat: () => ready, userData }) });
+  const { commands, registry } = slices.tasks.bindCommands(integrations);
+  const navigate = (href: string) => commands.navigate({ page: href.slice(2) });
+  const workspace = await prepareWorkspace({ ports, integrations, library, commands, registry, values, selection });
+  const { pluginTools, views, readyRuntime, inventory, chats, conversations, runs, historyReady, pdf, memory, notes,
+    assertSender, browser, cleanup, computer, closeLogins } = workspace;
+  const communication = slices.messagingNotify.wireChannelRuns({ ports, integrations, values, conversations, db: chats.db,
+    library, history: historyReady, selection, chat: () => ready, assertSender, registry, navigate });
+  const { incoming, phone, audio, messaging } = communication;
+  const { apiKeys, credentialRequests, pluginSetup } = bindWorkspaceCredentials({ ...integrations, registry, messaging,
+    health: [{ id: 'computer-use', check: (plugin) => plugin.contributions?.computerUse ? computer.setupIssue() : undefined }] });
+  const notifications = bindNotifications({ ...ports, db, messaging, assertSender, registry, t: integrations.t });
+  const schedules = slices.schedules.startSchedules({ db, chats, historyReady, tasks, skills, createDocument: views.editors.createDocument, protectedChat: runs.protectedChat,
+    trash, packages, call: mcp.callPlugin, notifications, feedReader: ports.feedReader, deliveryTargets: messaging.deliveryTargets, background: ports.background?.(values), engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
+    changed: () => publishChange({ channel: scheduleChangedChannel }) }, { registry, t: integrations.t, schedulePower: ports.schedulePower });
+  slices.libraryMedia.registerTranscriptionCommands({ registry, ...library, ...pluginTools, fixture: ports.transcriptionFixture });
+  const calendar = slices.calendar.bindCalendar({ ports, assertSender, commands, integrations, schedules, pluginTools });
+  const { references, recording } = slices.meeting.wireRecording({ ...ports, registry, commands, assertSender, library, notes, chats, trash });
+  const { ready, startChat } = stageChat({ ports, integrations, workspace, communication, library, credentialRequests, schedules });
+  const chatFiles = bindChatFiles({ ...ports, library, conversations, references, registry });
+  wireAppData({ db, ipcMain, assertSender, values, registry, views, publishChange, commands, tasks, library, trash, calendar, dialogs: { dialog: integrations.dialog, getWindow: ports.window } });
+  const closeBackups = await slices.admin.wireWorkspaceManagement({ ...ports, dialog: integrations.dialog }, assertSender, registry, values, readyRuntime);
+  const { tracker, drainTasks } = bindTasksChat({ ...ports, registry, assertSender, tasks, packages, mcp, ready, selection, inventory, library, notes, navigate, fastApi });
+  const pluginsUpdated = () => { pluginsChanged(); views.refreshPageAccess(); publishChange({ channel: viewChannels.changed }); };
+  const libraryIpc = registerWorkspaceSurfaces({ ...ports, dialog: integrations.dialog, db, registry, commands, assertSender, packages, mcp, secrets,
+    cards, mcpRefs, pluginRefs, messaging, apiKeys, trash, tasks, tracker, memory, notes, library, schedules, pdf, pluginsChanged: pluginsUpdated, pluginSetup, fastApi, controlStore, scoped,
+    keysChanged: slices.secretsVault.bindKeyChange({ selection, fastApi, inventory, publishChange }) });
+  const learning = slices.extensions.wireSkillLearning({ ipcMain, assertSender, registry, skills, packages, conversations, runs,
+    eventLog: historyReady, chat: () => ready, publishChange, pluginsChanged: pluginsUpdated });
+  const { chat, detachReaders } = approval.bindChat({ credentialRequests, openApproval: (notice) => navigate(chatApprovalHref(notice)),
+    ipcMain, assertSender, ready, registry, conversations, runs, historyReady, search: chats.search, selection,
+    fastModelAvailable: fastApi.supports, files: chatFiles, references, trashChat: (id, caller) => { trash.move('chat', [id], caller); },
+  }, integrations);
+  slices.admin.mountDashboard({ commands, db, chatDb: chats.db, tasks, notifications, calendar, actionItems: notes.actionItems, pendingChat: () => chat.pendingApprovalSummary() });
+  const close = bindShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications,
+    messaging, incoming, phone, learning, browser, audio, stopTracker: tracker.stop, logger, closeBackups },
+  { registry, ipcMain, assertSender, trash, values, changed: trashChanged, cleanup, logger, historyReady },
+  [detachReaders, () => recording.close(), commands.close, closeLogins, () => computer.close(), () => integrations.modes.close()]);
+  startChat();
+  return { chat, widgetFrame: views.widgetFrame, close };
+}
+
+function bindNotifications(ports: Parameters<typeof slices.messagingNotify.wireDesktopNotifications>[0]) {
+  migrateScheduler({ db: ports.db });
+  return slices.messagingNotify.wireDesktopNotifications(ports);
+}
+
+function bindShutdown(
+  resources: Parameters<typeof bindServiceShutdown>[0],
+  trash: Parameters<typeof slices.admin.wireTrashMaintenance>[0] & { cleanup: () => Promise<void> },
+  detach: readonly (() => unknown)[],
+) {
+  const close = bindServiceShutdown(resources);
+  const stopTrash = slices.admin.wireTrashMaintenance(trash);
+  const stops = [...detach, stopTrash, trash.cleanup, close];
+  let closing: Promise<void> | undefined;
+  return () => closing ??= (async () => {
+    for (const stop of stops) await stop();
+  })();
+}

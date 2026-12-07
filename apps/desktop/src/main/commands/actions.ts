@@ -5,7 +5,7 @@ import { command, userCall, type CommandCaller, type DesktopRegistry } from './s
 
 export const emptyInput = z.strictObject({});
 
-export function registerAction<I extends z.ZodType>(registry: DesktopRegistry, spec: {
+type Action<I extends z.ZodType> = {
   id: string; description: string; input: I; risk: Risk;
   apply: (input: z.output<I>, caller: CommandCaller) => unknown;
   riskFor?: (input: z.output<I>, caller: CommandCaller) => Risk;
@@ -14,19 +14,25 @@ export function registerAction<I extends z.ZodType>(registry: DesktopRegistry, s
   approvalCopy?: ApprovalCopy;
   approval?: (input: z.output<I>, caller: CommandCaller) => ApprovalPreview;
   uiOnly?: boolean; humanStep?: HumanStep; example?: z.input<I>; background?: boolean;
-}) {
-  registry.register(command({
+};
+
+export function defineAction<I extends z.ZodType>(spec: Action<I>) {
+  return command({
     ...spec, output: z.json(),
     apply: async (input, caller) => {
       if (spec.uiOnly && caller.actor !== 'user') throw new Error('This action requires the user.');
       return jsonResult(await spec.apply(input, caller));
     },
-  }));
+  });
+}
+
+export function registerAction<I extends z.ZodType>(registry: DesktopRegistry, spec: Action<I>) {
+  registry.register(defineAction(spec));
   return (input: z.input<I>) => registry.invoke(spec.id, input, userCall());
 }
 
 /** Native renderer operations may return binary data or use a platform file picker. */
-export function registerNativeAction<I extends z.ZodType>(registry: DesktopRegistry, spec: {
+export function registerNativeAction<I extends z.ZodType>(registry: Pick<DesktopRegistry, 'register'>, spec: {
   id: string; description: string; input: I; risk: Risk;
   apply: (input: z.output<I>) => unknown;
   inputSchema?: Record<string, unknown>;

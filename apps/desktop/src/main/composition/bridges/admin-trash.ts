@@ -1,0 +1,41 @@
+import { CHAT_CHANNELS } from '../../../contracts/bridge.ts';
+import { type TrashService } from '../../trash/service.ts';
+import { bindLibraryTrash, bindWorkspaceTrash } from '../../trash/bindings.ts';
+import { bindChatTrash } from '../../trash/chat.ts';
+import { TASK_CHANNELS } from '../../../contracts/tasks.ts';
+import { NOTES_CHANNELS } from '../../../contracts/notes.ts';
+import { createPluginPackages } from '../../plugins/packages.ts';
+import { viewChannels } from '../../../contracts/views.ts';
+import { openDesktopDatabase } from '../../desktop-database.ts';
+import { createChatDatabase } from '../../chat-database.ts';
+import { createChatRunStore } from '../../chat-runs.ts';
+import { bindDesktopMcp } from '../../desktop-mcp-wiring.ts';
+import { startDesktopLibrary } from '../../library-wiring.ts';
+import { scheduleChangedChannel } from '../../../contracts/schedules.ts';
+import type { ServicePorts } from '../ports.ts';
+import { libraryDocumentChanged } from './library-documents.ts';
+
+export type PluginPackagesForCleanup = Pick<ReturnType<typeof createPluginPackages>, 'cleanup'>;
+
+export function wireTrashCollections({ db, trash, library, chats, runs, publishChange, packages, mcp, logger }: {
+  db: ReturnType<typeof openDesktopDatabase>['db']; trash: TrashService; library: Awaited<ReturnType<typeof startDesktopLibrary>>;
+  chats: ReturnType<typeof createChatDatabase>; runs: ReturnType<typeof createChatRunStore>; publishChange: ServicePorts['publishChange'];
+  packages: PluginPackagesForCleanup; mcp: ReturnType<typeof bindDesktopMcp>; logger: ServicePorts['logger'];
+}) {
+  bindWorkspaceTrash({ db, trash, refresh: {
+    notes: () => publishChange({ channel: NOTES_CHANNELS.changed }),
+    tasks: () => publishChange({ channel: TASK_CHANNELS.changed }),
+    views: () => publishChange({ channel: viewChannels.changed }),
+  } });
+  bindChatTrash({ db: chats.db, trash, protectedChat: runs.protectedChat,
+    changed: () => { publishChange({ channel: CHAT_CHANNELS.historyChanged }); publishChange({ channel: scheduleChangedChannel }); } });
+  const cleanupLibrary = bindLibraryTrash({ db, trash, library: library.library, changed: libraryDocumentChanged({ publishChange }) });
+  let pending = Promise.resolve();
+  return () => {
+    pending = pending.then(async () => {
+      const results = await Promise.allSettled([cleanupLibrary(), packages.cleanup((input) => mcp.reconcilePlugin({ ...input, servers: [] }))]);
+      for (const result of results) if (result.status === 'rejected') logger.error('[difm] Trash file cleanup will retry', result.reason);
+    });
+    return pending;
+  };
+}
