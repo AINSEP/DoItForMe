@@ -1,3 +1,5 @@
+import { PageErrorBoundary, PageContentRecovery, type RecoveryPort } from './diagnostics/boundaries.tsx';
+import { rendererRecovery } from './diagnostics/port.ts';
 import { NotificationBell } from './pages/notifications/NotificationBell.tsx';
 import { workspacePagePublication } from './page-publication.ts';
 import { rememberWorkspaceBeforeChat } from '../features/first-call/renderer/index.ts';
@@ -76,6 +78,7 @@ export interface AppProps {
   readonly model: NavModel<PageContent>;
   readonly bridge: DifmBridge | undefined;
   readonly slots?: RendererSlots;
+  readonly recovery?: RecoveryPort;
 }
 
 function useTaskTypes(bridge: TasksBridge | undefined) {
@@ -98,6 +101,11 @@ function useWorkspaceNav({ model: base, bridge }: AppProps) {
     defaultPanelId: base.defaultPanelId,
   }), [base, bridge?.views, localized, saved.views, pluginPages]);
   return { model, types, error, saved };
+}
+
+function useActiveWorkspace(model: NavModel<PageContent>) {
+  const activeId = useHashRoute({ model, acceptUnlisted: isWorkspacePageRoute, aliases: workspaceRouteAliases });
+  return { activeId, panel: workspacePanel(model, activeId) };
 }
 
 function workspacePanel(model: NavModel<PageContent>, id: string) {
@@ -134,15 +142,16 @@ function DockBackdrop({ show, close }: { show: boolean; close: () => void }) {
   return show ? <button type="button" className="difm-dock-backdrop" tabIndex={-1} aria-label={t('Close assistant')} onClick={close} /> : null;
 }
 
-export function App({ model: baseModel, bridge, slots }: AppProps) {
+export function App({ model: baseModel, bridge, slots, recovery = rendererRecovery }: AppProps) {
   useWorkspaceModalFocus();
   const { model, types, error: taskNavError, saved } = useWorkspaceNav({ model: baseModel, bridge });
   useLegacyOfficeRoute();
   const { activity, phoneRuns, chat, appData, pdf, memory, notes, library, sheets, schedules, calendar, notifications, messaging, views, commands, audio, recording, plugins, secrets, backups, trash, logins } = bridge ?? {};
   const presentation = useInterfacePreferences({ bridge: appData });
-  const { fileViewer, filePage } = useFileWorkspace(bridge, saved, presentation.folderTree);
-  const activeId = useHashRoute({ model, acceptUnlisted: isWorkspacePageRoute, aliases: workspaceRouteAliases });
-  const panel = workspacePanel(model, activeId);
+  const viewer = useViewerSession(usePageHash(), bridge);
+  const { fileViewer, hasFilePage } = fileWorkspaceState({ viewer, bridge });
+  const filePage = () => renderFileWorkspace(bridge, viewer, saved, presentation.folderTree);
+  const { activeId, panel } = useActiveWorkspace(model);
   const pageSection = useSectionLabel({ groups: model.groups, activeId });
   const version = useAppVersion({ bridge });
   const inventory = useAgentInventory({ bridge: chat });
@@ -154,7 +163,6 @@ export function App({ model: baseModel, bridge, slots }: AppProps) {
   const showAssistant = useAssistantAction(chatPage, placement.apply, dock.setDockOpen);
   const drawerOpen = useNarrowWindow({ below: DRAWER_BELOW }) && dock.dockOpen;
   const [approvalSlot, setApprovalSlot] = useState<HTMLDivElement | null>(null);
-  const viewPage = renderActivePage({ activeId, panel, bridge, views, saved, filePage });
   const [secretsVersion, refreshSecrets] = useState(0);
   const meeting = useMeetingControls(recording, chatPage, dock.setDockOpen);
   return (
@@ -166,20 +174,21 @@ export function App({ model: baseModel, bridge, slots }: AppProps) {
         <main className="difm-main" data-chat-page={chatPage} data-dock-side={placement.side} id="main-content" tabIndex={-1}>
           <WorkspacePageColumn {...{ bridge, presentation, chatPage, drawerOpen, dock, placement }} approvalSlot={setApprovalSlot} slots={slots}
             managed={() => { if (activeId === 'secrets') refreshSecrets((current) => current + 1); }}>
-            <PageSectionContext.Provider value={pageSection}><div className="difm-page-content" data-agent-page={activeId} data-agent-publication={workspacePagePublication.revision} data-file-workspace={Boolean(filePage)} key={activeId === 'secrets' ? `${activeId}-${secretsVersion}` : activeId}>
-              {viewPage ?? <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} calendar={calendar} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging, audio, audioState, secrets, backups, openSetup, trash, slots }} activity={activity} phoneRuns={phoneRuns} />}
-            </div></PageSectionContext.Provider>
+            <PageSectionContext.Provider value={pageSection}>
+              <PageContentRecovery route={activeId} port={recovery} resetKey={secretsVersion} viewer={hasFilePage}
+                publication={workspacePagePublication.revision} render={() => renderActivePage({ activeId, panel, bridge, views, saved, filePage: filePage() }) ??
+                  <WorkspacePage panel={panel} pdf={pdf} schedules={schedules} calendar={calendar} library={library} sheets={sheets} memory={memory} notes={notes} chat={chat} tasks={{ bridge: bridge?.tasks, types, error: taskNavError }} context={{ ...presentation, inventory, canScan: Boolean(chat), version, notifications, messaging, audio, audioState, secrets, backups, openSetup, trash, slots }} activity={activity} phoneRuns={phoneRuns} />} />
+            </PageSectionContext.Provider>
           </WorkspacePageColumn>
           <DockBackdrop show={dock.dockOpen} close={dock.closeChat} />
-          <ChatPanel bridge={chat} sample={sample} audio={audio} audioSettings={audioState.settings} inventory={inventory} history={presentation.history} hidden={!chatPage && !dock.dockOpen}
+          <PageErrorBoundary screen={chatPage ? 'chat' : 'assistant'} port={recovery} hidden={!chatPage && !dock.dockOpen}><ChatPanel bridge={chat} sample={sample} audio={audio} audioSettings={audioState.settings} inventory={inventory} history={presentation.history} hidden={!chatPage && !dock.dockOpen}
             meeting={meeting.composer} meetingReview={meeting.review} agentPluginsMode={presentation.preferences.agentPlugins} approvalSlot={approvalSlot}
             drawerHeader={drawerOpen && <div className="difm-dock-notices"><ActionModeBanners bridge={bridge} /><div id={chatApprovalNoticeId} ref={setApprovalSlot} /></div>}
-            dock={chatPage ? undefined : { onClose: dock.closeChat, onExpand: dock.expandChat }} />
+            dock={chatPage ? undefined : { onClose: dock.closeChat, onExpand: dock.expandChat }} /></PageErrorBoundary>
         </main>
         {presentation.saveError && <p role="status" className="difm-preference-status">{presentation.saveError}</p>}
       </div>
-      {meeting.dialogs}
-      {setupModal}
+      {meeting.dialogs}{setupModal}
     </div>
   );
 }
@@ -219,9 +228,8 @@ function useAssistantAction(chatPage: boolean, move: ReturnType<typeof useAssist
 
 const workspaceRouteAliases = new Map([...libraryRouteAliases, ['files', FILES_PANEL_ID]]);
 
-function useFileWorkspace(bridge: DifmBridge | undefined, saved: ReturnType<typeof useSavedViews>, tree: FolderTreePreferences) {
-  const viewer = useViewerSession(usePageHash(), bridge);
-  return { fileViewer: viewer.viewing && Boolean(bridge?.files), filePage: renderFileWorkspace(bridge, viewer, saved, tree) };
+function fileWorkspaceState({ viewer, bridge }: { viewer: ReturnType<typeof useViewerSession>; bridge?: DifmBridge }) {
+  return { fileViewer: viewer.viewing && Boolean(bridge?.files), hasFilePage: Boolean(bridge?.files && (viewer.place || viewer.route)) };
 }
 
 function SkipLink() {

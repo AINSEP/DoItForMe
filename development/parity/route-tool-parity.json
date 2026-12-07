@@ -562,6 +562,14 @@
         "assistant.toggle"
       ]
     },
+    "ipc difm:commands:invoke/diagnostics.page.reload": {
+      "tools": ["diagnostics.page.reload"],
+      "note": "Remounts the crashed page. Shell recovery reloads the renderer when the bridge is unavailable."
+    },
+    "ipc difm:commands:invoke/diagnostics.render.record": {
+      "reason": "transport",
+      "note": "Forwards a fixed crash code, screen label and reference from the trusted renderer."
+    },
     "ipc difm:commands:invoke/navigation.back": {
       "tools": [
         "navigation.back"
@@ -2516,7 +2524,11 @@
         "tab.extract_table",
         "tab.screenshot",
         "action.route",
-        "action.reviewBrowser"
+        "action.reviewBrowser",
+        "diagnostics.errors.list",
+        "diagnostics.errors.get",
+        "diagnostics.errors.sendTest",
+        "diagnostics.page.reload"
       ],
       "note": "Create and rename chats, find conversations, open or close the assistant dock, and expand to Chat through navigation. Browser commands still require an eligible local chat and target approval."
     },

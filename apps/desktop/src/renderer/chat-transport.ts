@@ -1,3 +1,4 @@
+import { pageReloadEvent, renderRecoveryEvent } from '../contracts/diagnostics.ts';
 import { isAgentPageDestination } from '../contracts/agent-page-route.ts';
 import { createChatProgress } from './chat-progress.ts';
 import { answerLiveDocument } from './live-document.ts';
@@ -123,6 +124,11 @@ function deliverLiveDocument({ event, ...ports }: Omit<Parameters<typeof answerL
 function consumeLiveEvent(event: AGUIEvent, originalHash: string, openPage: (page: unknown) => void) {
   if (event.type !== EventType.CUSTOM) return false;
   if (event.name === liveDocumentEvent) return true;
+  if (event.name === pageReloadEvent) {
+    // Do not remount a different page if the operator navigated during the chat turn.
+    if (location.hash === originalHash) window.dispatchEvent(new Event(renderRecoveryEvent));
+    return true;
+  }
   if (event.name === openPageEventName) { openPage(event.value); return true; }
   if (event.name === 'difm.workspace-section' && typeof event.value === 'string') {
     switchWorkspaceSection({ section: event.value, originalHash });

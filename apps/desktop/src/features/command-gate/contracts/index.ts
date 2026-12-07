@@ -1,3 +1,4 @@
+import type { RenderCrash } from '../../../contracts/diagnostics.ts';
 import type { createWatch, listWatches, pauseWatch, updateWatch, watchId } from '../../../contracts/watches.ts';
 import type { WatchList } from '../../../contracts/schedules.ts';
 import { z } from 'zod';
@@ -23,6 +24,8 @@ export const assistantMove = z.strictObject({ corner: assistantCorner });
 type Operation<F extends (input: never) => Promise<unknown>> = [Parameters<F>[0], Awaited<ReturnType<F>>];
 
 type RendererCommands = {
+  'diagnostics.page.reload': [Record<string, never>, { requested: true }];
+  'diagnostics.render.record': [RenderCrash, { id: string }];
   'agent.geminiToolsStatus': [Record<string, never>, GeminiToolStatus];
   'agent.setupGeminiTools': [Record<string, never>, GeminiToolStatus];
   'workspace.setup.engines': [Record<string, never>, SetupEngine[]];
@@ -63,6 +66,8 @@ type RendererCommands = {
 };
 
 export const rendererCommandId = z.enum({
+  'diagnostics.page.reload': 'diagnostics.page.reload',
+  'diagnostics.render.record': 'diagnostics.render.record',
   'agent.geminiToolsStatus': 'agent.geminiToolsStatus',
   'agent.setupGeminiTools': 'agent.setupGeminiTools',
   'workspace.setup.engines': 'workspace.setup.engines',

@@ -18,6 +18,9 @@ import { DIFM_PANELS, HOME_PANEL_ID } from './nav/panels.ts';
 import remixIcons from '@jini-ai/ui/remixicon.css?inline';
 import './pages/secrets.css';
 import './styles.css';
+import './diagnostics/recovery.css';
+import { ShellErrorBoundary } from './diagnostics/boundaries.tsx';
+import { rendererRecovery } from './diagnostics/port.ts';
 
 const browserReload = installBrowserBridge({ win: window });
 
@@ -47,14 +50,19 @@ if (!root) throw new Error('Missing #root element.');
 // App extends the built-in panels with task types from the local database.
 const model = createNavModel({ panels: DIFM_PANELS, defaultPanelId: HOME_PANEL_ID });
 
-createRoot(root).render(
+const bridge = readBridge({ win: window });
+
+// Caught render errors go to the app boundary as fixed metadata, not React's raw console dump.
+createRoot(root, { onCaughtError: () => {} }).render(
   <StrictMode>
     <KitProvider kit={componentKit}>
       <UiKitProvider kit={uiKit}>
         <I18nProvider dictionaries={dictionaries} fallbackLocale={fallbackLocale}>
-          <App model={model} bridge={readBridge({ win: window })} />
-          <BrowserConfirmations />
-          {browserReload && <BrowserReconnect status={browserReload} />}
+          <ShellErrorBoundary port={rendererRecovery}>
+            <App model={model} bridge={bridge} recovery={rendererRecovery} />
+            <BrowserConfirmations />
+            {browserReload && <BrowserReconnect status={browserReload} />}
+          </ShellErrorBoundary>
         </I18nProvider>
       </UiKitProvider>
     </KitProvider>

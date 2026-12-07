@@ -1,3 +1,4 @@
+import { recoveryEn, recoveryEs } from './recovery-i18n.ts';
 import { actionModesEn, actionModesEs, browserEs, chatEs, libraryEs, notificationsEs, schedulesEs, shellEs, workspaceEs } from '@difm/contracts';
 import { calendarEs } from './calendar-i18n.ts';
 import { meetingEs } from './meeting-i18n.ts';
@@ -36,9 +37,10 @@ function mergeCatalogs(...catalogs: (Readonly<Record<string, string>> | undefine
 
 export const dictionaries = {
   // Jini fills {name} with the transport wrapper's tool id (often a bare "Invoke"), so the running label drops it.
-  en: mergeCatalogs(SETTINGS_DIALOG_DICTIONARIES.en, actionModesEn, { 'Running {name}…': 'Working…' }),
+  en: mergeCatalogs(SETTINGS_DIALOG_DICTIONARIES.en, actionModesEn, recoveryEn, { 'Running {name}…': 'Working…' }),
   es: mergeCatalogs(
     SETTINGS_DIALOG_DICTIONARIES.es,
+    recoveryEs,
     filesEs,
     shellEs,
     settingsEs,
