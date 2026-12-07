@@ -6,7 +6,7 @@ import { pageEntity } from '../../first-call/renderer/index.ts';
 import type { ConversationBridge } from '../../../contracts/bridge.ts';
 import type { TasksBridge } from '../../../contracts/tasks.ts';
 import { Glyph, IconButton } from '../../../renderer/shared/IconButton.tsx';
-import { clearAssistantObject, selectAssistantObject } from '../../../renderer/assistant-context.ts';
+import { clearAssistantObject, selectAssistantObject } from '../../../renderer/shared/assistant-selection.ts';
 import { useFormats } from '../../../renderer/i18n/index.ts';
 import { formatSize, useLibraryAction, useLibraryQuery } from '../../../renderer/pages/library/library-state.ts';
 import type { FileEntry, FilesView } from '../contracts/index.ts';
