@@ -200,15 +200,6 @@
     },
     {
       "rule": "boundary/legacy-feature-to-app-private",
-      "file": "apps/desktop/src/features/files/main/service.ts",
-      "key": "type:../../../main/library/files.ts",
-      "related": [
-        "apps/desktop/src/main/library/files.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/legacy-feature-to-app-private",
       "file": "apps/desktop/src/features/files/main/wiring.ts",
       "key": "type:../../../main/commands/service.ts",
       "related": [
@@ -618,24 +609,6 @@
       "key": "directed-edge",
       "related": [
         "packages/editor/src/simple-controls.tsx"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "packages/library/src/adapters/ocr.ts",
-      "key": "directed-edge",
-      "related": [
-        "packages/library/src/adapters/tesseract-worker.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "packages/library/src/adapters/tesseract-worker.ts",
-      "key": "directed-edge",
-      "related": [
-        "packages/library/src/adapters/ocr.ts"
       ],
       "value": 1
     },
@@ -1364,15 +1337,6 @@
       "file": "apps/desktop/src/main/desktop-chat-main.ts",
       "key": "directed-edge",
       "related": [
-        "apps/desktop/src/main/library/tools.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/desktop-chat-main.ts",
-      "key": "directed-edge",
-      "related": [
         "apps/desktop/src/main/memory-wiring.ts"
       ],
       "value": 1
@@ -1383,15 +1347,6 @@
       "key": "directed-edge",
       "related": [
         "apps/desktop/src/main/memory/run.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/desktop-chat-main.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/ocr/tools.ts"
       ],
       "value": 1
     },
@@ -1445,15 +1400,6 @@
       "file": "apps/desktop/src/main/desktop-chat-main.ts",
       "key": "directed-edge",
       "related": [
-        "apps/desktop/src/main/sheets/tools.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/desktop-chat-main.ts",
-      "key": "directed-edge",
-      "related": [
         "apps/desktop/src/main/slides/tools.ts"
       ],
       "value": 1
@@ -1478,123 +1424,6 @@
     },
     {
       "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/library-wiring.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/library/ipc.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/library-wiring.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/ocr/service.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/library-wiring.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/ocr/vision.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/library/ipc.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/commands/actions.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/library/ipc.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/commands/service.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/library/ipc.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/library/tools.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/library/ipc.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/ocr/excerpt.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/library/ipc.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/ocr/service.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/library/ipc.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/ocr/tools.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/library/ipc.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/trash/ipc.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/library/ipc.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/workspace-files.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/library/tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/ocr/excerpt.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/library/tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/ocr/service.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
       "file": "apps/desktop/src/main/memory-wiring.ts",
       "key": "directed-edge",
       "related": [
@@ -1608,15 +1437,6 @@
       "key": "directed-edge",
       "related": [
         "apps/desktop/src/main/memory/ipc.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/memory-wiring.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/trash/bindings.ts"
       ],
       "value": 1
     },
@@ -1715,133 +1535,7 @@
       "file": "apps/desktop/src/main/notes/service.ts",
       "key": "directed-edge",
       "related": [
-        "apps/desktop/src/main/library/tools.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/notes/service.ts",
-      "key": "directed-edge",
-      "related": [
         "apps/desktop/src/main/workspace-files.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/ocr/excerpt.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/ocr/service.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/ocr/operations.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/ocr/vision.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/ocr/service.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/ocr/operations.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/ocr/service.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/ocr/vision.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/ocr/tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/commands/actions.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/ocr/tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/commands/service.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/ocr/tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/library/tools.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/ocr/tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/ocr/excerpt.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/ocr/tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/ocr/service.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/ocr/tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/workspace-files.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/ocr/vision.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/chat-run-stream.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/ocr/vision.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/desktop-chat-main.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/phone-artifacts.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/library-wiring.ts"
       ],
       "value": 1
     },
@@ -1878,15 +1572,6 @@
       "key": "directed-edge",
       "related": [
         "apps/desktop/src/main/desktop-chat-main.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/phone-chat.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/phone-artifacts.ts"
       ],
       "value": 1
     },
@@ -2027,51 +1712,6 @@
     },
     {
       "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/sheets/tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/library/tools.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/slides/assets.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/library-wiring.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/slides/assets.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/library/tools.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/slides/html.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/slides/assets.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/slides/render.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/slides/html.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
       "file": "apps/desktop/src/main/slides/tools.ts",
       "key": "directed-edge",
       "related": [
@@ -2094,42 +1734,6 @@
       "key": "directed-edge",
       "related": [
         "apps/desktop/src/main/desktop-agent-turn-policy.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/slides/tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/library-wiring.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/slides/tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/slides/assets.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/slides/tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/slides/html.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/slides/tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/slides/render.ts"
       ],
       "value": 1
     },
@@ -2180,33 +1784,6 @@
     },
     {
       "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/trash/bindings.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/library-wiring.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/trash/ipc.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/commands/actions.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/trash/ipc.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/commands/service.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
       "file": "apps/desktop/src/main/views/embedded-exports.ts",
       "key": "directed-edge",
       "related": [
@@ -2238,15 +1815,6 @@
       "key": "directed-edge",
       "related": [
         "apps/desktop/src/main/desktop-agent-turn-policy.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/views/embedded-tools.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/library/tools.ts"
       ],
       "value": 1
     },
@@ -2346,15 +1914,6 @@
       "key": "directed-edge",
       "related": [
         "packages/editor/src/images.tsx"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "packages/library/src/adapters/ocr.ts",
-      "key": "directed-edge",
-      "related": [
-        "packages/library/src/adapters/tesseract-worker.ts"
       ],
       "value": 1
     },
@@ -5407,321 +4966,6 @@
       "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/pages/design/ScreenFrame.tsx",
       "key": "[\"ScreenFrame\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/DocumentPane.tsx",
-      "key": "[\"DocumentText\",\"useNotesRead\",\"55f56b0d11b51ed122e1\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/DocumentPane.tsx",
-      "key": "[\"DocumentText\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/DocumentPane.tsx",
-      "key": "[\"ImagePreview\",\"useNotesRead\",\"55f56b0d11b51ed122e1\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/DocumentPane.tsx",
-      "key": "[\"ImagePreview\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/LibraryPage.tsx",
-      "key": "[\"DocumentList\",\"useFormats\",\"fa0356981c83b2ba316f\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/LibraryPage.tsx",
-      "key": "[\"FileTile\",\"useFormats\",\"fa0356981c83b2ba316f\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/LibraryPage.tsx",
-      "key": "[\"LibraryFilters\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/LibraryPage.tsx",
-      "key": "[\"LibraryPage\",\"useFileDrop\",\"bf054157c54a7dc1fb4e\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/LibraryPage.tsx",
-      "key": "[\"LibraryPage\",\"useFilters\",\"0f8e9775674a08c8b358\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/LibraryPage.tsx",
-      "key": "[\"LibraryPage\",\"useFormats\",\"fa0356981c83b2ba316f\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/LibraryPage.tsx",
-      "key": "[\"LibraryPage\",\"useLibraryAction\",\"079df52478ddd2e8351e\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/LibraryPage.tsx",
-      "key": "[\"LibraryPage\",\"useLibraryRoute\",\"79628a4f2c287bcb18da\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/LibraryPage.tsx",
-      "key": "[\"LibraryResults\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/MediaPreview.tsx",
-      "key": "[\"LibraryVideo\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/MediaPreview.tsx",
-      "key": "[\"MediaThumbnail\",\"useFormats\",\"fa0356981c83b2ba316f\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/MediaPreview.tsx",
-      "key": "[\"MediaThumbnail\",\"useThumbnail\",\"be88d88d28be9c555eed\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/TaskFiles.tsx",
-      "key": "[\"LinkedFileResults\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/TaskFiles.tsx",
-      "key": "[\"LinkedFiles\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/TaskFiles.tsx",
-      "key": "[\"LinkedPagination\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/TaskFiles.tsx",
-      "key": "[\"TaskFiles\",\"useFormats\",\"fa0356981c83b2ba316f\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/TaskFiles.tsx",
-      "key": "[\"TaskFiles\",\"useLibraryAction\",\"079df52478ddd2e8351e\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/TaskFiles.tsx",
-      "key": "[\"TaskFiles\",\"useLinkedFiles\",\"b6478a9a71de54024125\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanDialog.tsx",
-      "key": "[\"ScanDialog\",\"useLibraryAction\",\"079df52478ddd2e8351e\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanDialog.tsx",
-      "key": "[\"ScanDialog\",\"useLibraryQuery\",\"85b86cb8df0b92fec681\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanDialog.tsx",
-      "key": "[\"ScanDialog\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanDialog.tsx",
-      "key": "[\"ScanSetup\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanDialog.tsx",
-      "key": "[\"ScanStatus\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanPreview.tsx",
-      "key": "[\"Overlay\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanPreview.tsx",
-      "key": "[\"PageImage\",\"usePreviewUrl\",\"986521aee1330e359f97\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanPreview.tsx",
-      "key": "[\"PageImage\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanPreview.tsx",
-      "key": "[\"ScanPreview\",\"useLibraryQuery\",\"85b86cb8df0b92fec681\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanPreview.tsx",
-      "key": "[\"ScanPreview\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanReview.tsx",
-      "key": "[\"ReviewCell\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanReview.tsx",
-      "key": "[\"RowChoice\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanReview.tsx",
-      "key": "[\"ScanReview\",\"useReview\",\"681be3f23f0bd2f77fb7\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanReview.tsx",
-      "key": "[\"ScanReview\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanSetup.tsx",
-      "key": "[\"ExtractForm\",\"useDefinitions\",\"bcc1ac0a41ab9cf0152a\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanSetup.tsx",
-      "key": "[\"ExtractForm\",\"useForm\",\"8b5a8b842170a387e8db\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanSetup.tsx",
-      "key": "[\"ExtractForm\",\"usePageRange\",\"9b573e5ad0618ba4de7a\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanSetup.tsx",
-      "key": "[\"ExtractForm\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanSetup.tsx",
-      "key": "[\"FieldDefinition\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanSetup.tsx",
-      "key": "[\"OcrForm\",\"useForm\",\"8b5a8b842170a387e8db\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanSetup.tsx",
-      "key": "[\"OcrForm\",\"usePageRange\",\"9b573e5ad0618ba4de7a\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanSetup.tsx",
-      "key": "[\"OcrForm\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanSetup.tsx",
-      "key": "[\"PageRange\",\"useT\",\"8194346b15aa4dd78726\"]",
       "related": [],
       "value": 1
     },
@@ -9934,76 +9178,6 @@
     },
     {
       "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/library/DocumentPane.tsx",
-      "key": "ImagePreview/useCallback:b1f7303dc5ce75f2b496:bypass:Use the typed command port for this effect (bridge.image).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/library/LibraryPage.tsx",
-      "key": "LibraryPage/pick/work:bypass:Use the typed command port for this effect (bridge.request/pick).:b718f1354f7247312eca",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/library/LibraryPage.tsx",
-      "key": "LibraryPage/useFileDrop:d7d0e5ec70bb1fa0e8b6/work:bypass:Use the typed command port for this effect (bridge.drop).:b718f1354f7247312eca",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/library/MediaPreview.tsx",
-      "key": "LibraryVideo/useEffect:b1f7303dc5ce75f2b496:bypass:Use the typed command port for this effect (bridge.request/play).:b718f1354f7247312eca",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/library/TaskFiles.tsx",
-      "key": "LinkedFiles/items.map:0eecd056ca02ec556edd/JsxExpression:b1f7303dc5ce75f2b496/work:bypass:Use the typed command port for this effect (bridge.request/unlink).:b718f1354f7247312eca",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/library/TaskFiles.tsx",
-      "key": "TaskFiles/pick/work:bypass:Use the typed command port for this effect (bridge.request/pick).:b718f1354f7247312eca",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanDialog.tsx",
-      "key": "ScanContent/save/work:bypass:Use the typed command port for this effect (bridge.request/extract-save).:b718f1354f7247312eca",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanDialog.tsx",
-      "key": "setupActions/prepare/work:bypass:Use the typed command port for this effect (bridge.request/extract-fields).:b718f1354f7247312eca",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanDialog.tsx",
-      "key": "setupActions/prepare/work:bypass:Use the typed command port for this effect (bridge.request/extract-table).:b718f1354f7247312eca",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/library/ocr/ScanDialog.tsx",
-      "key": "setupActions/run/work:bypass:Use the typed command port for this effect (bridge.request/ocr).:b718f1354f7247312eca",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
       "file": "apps/desktop/src/renderer/pages/memory/memory-view.ts",
       "key": "useMemoryView/mutate:bypass:Use the typed command port for this effect (bridge.mutate).:17f29b073143d8cd97b5",
       "related": [],
@@ -11114,13 +10288,6 @@
       "key": "recoveredRun:refactorFunction",
       "related": [],
       "value": 13
-    },
-    {
-      "rule": "lint/sonarjs/cognitive-complexity",
-      "file": "apps/desktop/src/main/ocr/layout.ts",
-      "key": "labelAt:refactorFunction",
-      "related": [],
-      "value": 12
     },
     {
       "rule": "lint/sonarjs/cognitive-complexity",

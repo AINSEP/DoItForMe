@@ -17,6 +17,9 @@ export const scanGuidance = ' For a shared or attached PDF scan or photo, use fi
 
 const fileId = z.strictObject({ id: z.uuid() });
 const localFile = fileId.extend({ range: pageRange.optional() });
+// The schemas remain independent of catalog initialization. Before extraction the reason was:
+
+// Built here, not from library/tools.ts: library/ipc.ts imports this module, so that schema is not initialized yet.
 const source = z.strictObject({ reference: z.string().regex(chatFileReference), range: pageRange.optional() });
 const pages = z.array(pageNumber);
 const previewRegion = z.object({
