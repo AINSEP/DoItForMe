@@ -4,7 +4,7 @@ import { debtAtBase } from './debt-base.mjs';
 import { git } from './guard-source.mjs';
 
 export const baselineFile = 'development/quality/guard-baseline.json';
-export const adoptionSource = '54f30325068d0ac09dfc5d3582ff1889e9add6b9';
+export const adoptionSource = '6df266481b0312ff1a37fdefc1eada68ef1a415c';
 const version = 1;
 
 export function resolvedBase(root, ref = process.env.DIFM_GUARD_BASE) {
