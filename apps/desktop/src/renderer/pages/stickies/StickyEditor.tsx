@@ -2,6 +2,7 @@ import { stickyTextLimit, type StickyNote } from '@difm/notes';
 import { useT } from '@jini-ai/ui';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { IconButton } from '../../components/IconButton.tsx';
+import { stickyDraftControl } from '../../page-publication.ts';
 import { taskError } from '../tasks/task-query.ts';
 
 type Edit = { text: string; revision: number };
@@ -49,13 +50,14 @@ function editorKeys(event: KeyboardEvent<HTMLTextAreaElement>, draft: Draft) {
   }
 }
 
-function EditActions({ draft, convert }: { draft: Draft; convert: EditorProps['convert'] }) {
+function EditActions({ draft, convert, note }: { draft: Draft; convert: EditorProps['convert']; note: StickyNote }) {
   const t = useT();
   const { busy, stale, changed, error, text } = draft;
   const message = stale ? 'This sticky changed elsewhere. Discard your draft to load the latest text.' : error;
   return <div className="difm-sticky-edit-actions">
     <IconButton icon="check-line" label={t('Save sticky text')} disabled={!changed || busy || stale} onClick={() => { void draft.commit(); }} />
-    {changed && <IconButton icon="arrow-go-back-line" label={t('Discard unsaved changes')} disabled={busy} onClick={draft.discard} />}
+    {changed && <IconButton icon="arrow-go-back-line" label={t('Discard unsaved changes')} disabled={busy} onClick={draft.discard}
+      {...(convert ? stickyDraftControl('discard', note, t('Discard unsaved changes')) : {})} />}
     {convert && <IconButton icon="task-line" label={t('Convert sticky to To-do')} disabled={busy || stale || !text.trim()}
       onClick={() => { void draft.commit(convert); }} />}
     {message && <span role="alert">{t(message)}</span>}
@@ -71,9 +73,10 @@ export function StickyEditor({ note, save, close, convert }: EditorProps) {
       <IconButton icon="close-line" label={t('Close and unpin sticky')} disabled={draft.busy || draft.stale} onClick={() => { void draft.commit(close); }} />
     </header>}
     <textarea aria-label={t('Sticky text')} placeholder={t('Write a quick reminder…')} maxLength={stickyTextLimit}
+      {...(convert ? stickyDraftControl('text', note, t('Sticky text')) : {})}
       ref={(el) => { if (close && el && document.activeElement === document.body) el.focus(); }}
       value={draft.text} readOnly={draft.busy}
       onChange={(event) => draft.update(event.target.value)} onKeyDown={(event) => editorKeys(event, draft)} />
-    <EditActions draft={draft} convert={convert} />
+    <EditActions draft={draft} convert={convert} note={note} />
   </div>;
 }
