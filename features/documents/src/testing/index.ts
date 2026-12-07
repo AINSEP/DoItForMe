@@ -81,3 +81,6 @@ export function createFileExporterDouble() {
   };
   return { files, exportFile };
 }
+
+export { createMemoryPdfSigningStore, createSqlitePdfSigningFixture, runPdfSigningStoreContractTests,
+  createMemorySlideMarkups, createSqliteSlideMarkupFixture, runSlideMarkupsContractTests } from './persistence.js';
