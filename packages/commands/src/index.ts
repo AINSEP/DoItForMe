@@ -38,7 +38,7 @@ export function defineCommand<C extends Caller>() {
     input: I; output: O;
     inputSchema?: Schema; outputSchema?: Schema; uiOnly?: boolean; humanStep?: HumanStep; example?: z.input<I>; background?: boolean; guidanceCapabilities?: readonly string[];
     apply: (input: z.output<I>, caller: C) => z.input<O> | Promise<z.input<O>>;
-    inverse?: (input: z.output<I>, caller: C) => (output: z.output<O>) => Inverse;
+    inverse?: (input: z.output<I>, caller: C) => (output: z.output<O>, raw: z.input<O>) => Inverse | undefined;
     revision?: (input: z.output<I>, caller: C) => string;
     approvalCopy?: ApprovalCopy;
     approval?: (input: z.output<I>, caller: C) => ApprovalPreview;
@@ -73,8 +73,9 @@ export function defineCommand<C extends Caller>() {
           ...(spec.approval ? { approval: () => spec.approval!(input, caller) } : {}),
           apply: async () => {
             const undo = spec.inverse?.(input, caller);
-            const output = spec.output.parse(await spec.apply(input, caller));
-            return { output, inverse: undo?.(output) };
+            const raw = await spec.apply(input, caller);
+            const output = spec.output.parse(raw);
+            return { output, inverse: undo?.(output, raw) };
           },
         };
       },
