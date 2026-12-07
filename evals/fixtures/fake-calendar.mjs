@@ -62,6 +62,6 @@ export function createFakeCalendar(dataDir) {
     access: () => ({ level: 'write', binding, canCreate: true, canUpdate: true }),
     restore: async (signal) => signal.throwIfAborted(),
     propose: async (args) => proposeEvent(args),
-    call: async (name, args, signal) => tools[name](args, { fetch, signal, credential: 'fixture-only' }),
+    call: async (operation, args, signal) => tools[operation]({ ...args, calendarId: 'primary' }, { fetch, signal, credential: 'fixture-only' }),
   };
 }
