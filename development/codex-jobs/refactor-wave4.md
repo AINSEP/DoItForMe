@@ -2,7 +2,7 @@
 
 From `development/refactor-master-plan-2026-12-06.md`, Wave 4. Four parallel jobs, each starting from `origin/codex/refactor` after `refactor-jini-078` has pushed.
 
-Rules: AGENTS.md plus `development/codex-jobs/wave2-cloud-overrides.md`. Never edit Jini; use only what 0.7.8 publishes. If something is missing, write it under "For tovu-04" in your report and keep DIFM's current code. Not yet public: canvas, file-processor, theming, theme-*, voice. Iron rule: every user-facing control keeps its registry command and parity entry, and the parity count never drops without a matching deletion that the report explains.
+Rules: AGENTS.md plus `development/codex-jobs/wave2-cloud-overrides.md`. Never edit Jini; use only what 0.7.8 publishes. If something is missing, write it under "For tovu-04" in your report and keep DIFM's current code. Not yet public: file-processor, theming, theme-*, voice. `@jini-ai/canvas` IS published at 0.7.8 (tovu-04 confirmed, 2026-12-07). Iron rule: every user-facing control keeps its registry command and parity entry, and the parity count never drops without a matching deletion that the report explains.
 
 ## W4a `wave4-delete`: delete rather than rebuild
 - mcp-oauth → `@jini-ai/oauth` plus Jini's MCP client.
@@ -19,7 +19,7 @@ Rules: AGENTS.md plus `development/codex-jobs/wave2-cloud-overrides.md`. Never e
 - Adopt Jini's navigation and page tools, and delete DIFM's copies. The AI must still be able to open every page and panel, read the current page and selection, and click every control.
 
 ## W4d `wave4-shell`: host migration and the App.tsx split
-- Tovu's "Host migration" list: ScreenFrame → DevicePreviewFrame. Skip the canvas imports (canvas isn't public yet) and note that.
+- Tovu's "Host migration" list: canvas imports from `@jini-ai/canvas` 0.7.8 (including the ./sketch-editor and ./renderers annotation moves noted in `development/refactor-jini-078-report-2026-12-07.md`) and ScreenFrame → DevicePreviewFrame.
 - Split the App.tsx shell into small composed parts with no behavior change.
 
 Each job: stay in its own area, keep shared-file edits append-only, ratchet down only, run both gates, write `development/refactor-<job>-report-2026-12-07.md` with the exact owner chat prompts (main chat and side panel), then push per the overrides.
