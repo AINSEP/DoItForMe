@@ -22,7 +22,7 @@ export function VirtualRows<T extends { id: string }>({ rows, label, children, r
   }, [visible]);
   useLayoutEffect(() => {
     if (!reveal) return;
-    const index = rows.findIndex((row) => row.id.endsWith('/' + reveal));
+    const index = rows.findIndex((row) => row.id === reveal || row.id.endsWith('/' + reveal));
     if (index >= 0) virtual.scrollToIndex(index, { align: 'auto' });
   }, [reveal, rows, virtual]);
   return <div ref={scroll} className="difm-folders-scroll" aria-label={label} role="region" tabIndex={0} onKeyDown={(event) => {
@@ -65,7 +65,7 @@ export function FilesBrowser({ rows, label, preferences, folderOnly, sort, open,
       {heading('Updated', 'modified')}
       <span />
     </div>
-    <VirtualRows rows={rows} label={label} reveal={reveal}>{(row) => <BrowserRow
+    <VirtualRows rows={rows} label={label} reveal={reveal} rowHeight={34}>{(row) => <BrowserRow
       row={row} location={where?.(row)} reveal={reveal} open={open} manage={manage} drop={drop}
       date={date} folderOnly={folderOnly} />}</VirtualRows>
   </>;

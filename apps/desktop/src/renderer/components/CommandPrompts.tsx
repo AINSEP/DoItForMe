@@ -2,13 +2,17 @@ import { MeetingApproval, isMeetingApproval } from '../../features/meeting/rende
 import { useT } from '@jini-ai/ui';
 import { LoginApprovalPrompt } from '../pages/passwords/LoginApprovalPrompt.tsx';
 import { WorkspaceConfirmation } from './WorkspaceDialog.tsx';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { AssistantAction } from '../../contracts/assistant-context.ts';
 import type { LoginsBridge } from '../../contracts/logins.ts';
 import type { CommandBridge, CommandUiState } from '../../contracts/commands.ts';
+import { stepPageHistory } from '../page-history.ts';
 
 function applyNavigation(previous: string | null | undefined, navigation: CommandUiState['navigation']) {
-  if (previous !== undefined && navigation && navigation.id !== previous) location.hash = '/' + navigation.page;
+  if (previous !== undefined && navigation && navigation.id !== previous) {
+    if ('page' in navigation) location.hash = '/' + navigation.page;
+    else stepPageHistory(navigation.direction);
+  }
   return navigation?.id ?? null;
 }
 
@@ -16,6 +20,7 @@ function useCommandState(bridge: CommandBridge | undefined, showAssistant: (acti
   const [state, setState] = useState<CommandUiState>({ approvals: [], navigation: null });
   const lastAssistant = useRef<string | null | undefined>(undefined);
   const lastNavigation = useRef<string | null | undefined>(undefined);
+  const applyAssistant = useEffectEvent(showAssistant);
   useEffect(() => {
     if (!bridge) return;
     let active = true;
@@ -26,7 +31,7 @@ function useCommandState(bridge: CommandBridge | undefined, showAssistant: (acti
         if (!active || request !== sequence) return;
         setState(next);
         const assistant = next.assistant;
-        if (lastAssistant.current !== undefined && assistant && assistant.id !== lastAssistant.current) showAssistant(assistant.action);
+        if (lastAssistant.current !== undefined && assistant && assistant.id !== lastAssistant.current) applyAssistant(assistant.action);
         lastAssistant.current = assistant?.id ?? null;
         lastNavigation.current = applyNavigation(lastNavigation.current, next.navigation);
       }).catch(() => {});
@@ -34,7 +39,7 @@ function useCommandState(bridge: CommandBridge | undefined, showAssistant: (acti
     const unsubscribe = bridge.onChanged({ listener: refresh });
     refresh();
     return () => { active = false; unsubscribe(); };
-  }, [bridge, showAssistant]);
+  }, [bridge]);
   return state;
 }
 

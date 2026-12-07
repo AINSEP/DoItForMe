@@ -20,7 +20,7 @@ function bindSecrets({ registry, secrets, mcpRefs, pluginRefs, mcp, cards, fastA
   const register = <S extends z.ZodType>(id: string, input: S, description: string, apply: (data: z.output<S>) => unknown) =>
     registerAction(registry, { id, input, description, apply, risk: 'secret', uiOnly: true });
   registerAction(registry, {
-    id: 'secrets.list', description: 'List saved secret labels, references and revision metadata.', input: emptyInput, risk: 'read',
+    id: 'secrets.list', description: 'List saved API keys and other credential labels, references, revision and where each is used. Never returns secret values.', input: emptyInput, risk: 'read',
     apply: async (_, { actor }) => (await secrets.list()).map((row) => {
       const { last4, ...summary } = publicSecret({ row, usedBy: [
         ...mcpRefs.users(row).map(({ label }) => `MCP · ${label}`),
@@ -39,9 +39,19 @@ function bindSecrets({ registry, secrets, mcpRefs, pluginRefs, mcp, cards, fastA
   });
   register('secrets.answer', secretAnswer, 'Submit a user credential card.', cards.answer);
   registerAction(registry, {
-    id: 'secrets.delete', description: 'Move a saved credential at the given revision to Trash.', input: secretVersion, risk: 'local-reversible', uiOnly: true,
-    revision: ({ expectedRevision }) => String(expectedRevision),
-    apply: async (change, caller) => {
+    id: 'secrets.delete', description: 'Move one saved credential to Trash after chat approval. Find its exact label, id, usedBy and revision with secrets.list. Pass label exactly and revision as expectedRevision.', input: secretVersion.extend({ label: z.string().min(1).max(200).optional() }),
+    risk: 'destructive', riskFor: ({ label }, { actor }) => {
+      if (actor === 'user') return 'local-reversible';
+      if (!label) throw new Error('Pass the exact credential label returned by secrets.list.');
+      return 'destructive';
+    },
+    approvalCopy: { title: 'Move credential to Trash', summary: 'Review the selected credential before removing it.', actionVerb: 'Move to Trash' },
+    approvalDetails: (input) => input,
+    apply: async ({ label, ...change }, caller) => {
+      if (caller.actor === 'agent' && !(await secrets.list()).some((row) =>
+        row.id === change.id && row.label === label && row.revision === change.expectedRevision)) {
+        throw new Error('The credential no longer matches the reviewed label and revision. List credentials and review again.');
+      }
       const users = mcpRefs.users(change);
       const plugins = controlStore?.users(change) ?? [];
       if (!await secrets.delete(change, caller)) return;

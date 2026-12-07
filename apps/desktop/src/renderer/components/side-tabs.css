@@ -1,22 +1,38 @@
-.difm-side-tabs { display: grid; align-content: start; gap: var(--space-4); min-width: 0; }
-.difm-side-tab-group { display: grid; gap: var(--space-0-5); }
-.difm-side-tab-heading { margin: 0 0 var(--space-1); padding-inline: var(--space-2-5); color: var(--fg); font-size: var(--text-3xs); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-.difm-side-tabs button {
-  display: flex; align-items: center; justify-content: flex-start; gap: var(--space-2); width: 100%; min-width: 0; min-height: var(--control-size-sm); padding: var(--space-1) var(--space-2-5);
-  border: 0; border-radius: var(--r-sm); background: transparent; color: var(--fg); font: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium); text-align: start; cursor: pointer;
+.difm-side-layout {
+  display: grid; grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
+  align-items: start; gap: var(--jini-space-6); min-inline-size: 0;
 }
-.difm-side-tabs button > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.difm-side-tabs button:hover { background: var(--hover-bg); color: var(--fg); }
-.difm-side-tabs button[aria-selected='true'] { background: var(--selected-bg); color: var(--fg); }
+.difm-side-content { display: grid; gap: var(--jini-space-4); min-inline-size: 0; }
+.difm-side-tabs {
+  display: grid; align-content: start; gap: var(--jini-space-4); min-inline-size: 0;
+  padding-inline-end: var(--jini-space-3); border-inline-end: var(--jini-border-width) solid var(--jini-panel-border);
+}
+.difm-side-tab-group { display: grid; gap: var(--jini-space-1); }
+.difm-side-tab-heading {
+  margin: 0; padding-inline: var(--jini-space-3); color: var(--jini-text-muted);
+  font-size: var(--jini-font-size-xs); font-weight: var(--jini-font-weight-medium);
+}
+.difm-side-tabs button {
+  display: flex; align-items: center; gap: var(--jini-space-2); inline-size: 100%; min-inline-size: 0;
+  min-block-size: var(--control-size); padding: var(--jini-space-1) var(--jini-space-3);
+  border: 0; border-radius: var(--jini-radius-sm); background: transparent; color: var(--jini-text);
+  font-size: var(--jini-font-size-sm); text-align: start; cursor: pointer;
+}
+.difm-side-tabs .difm-tab-icon { flex: none; }
+.difm-side-tabs button > span:last-child { min-inline-size: 0; overflow-wrap: anywhere; }
+.difm-side-tabs button:hover { background: var(--hover-bg); }
+.difm-side-tabs button[aria-selected='true'] {
+  background: var(--jini-nav-active-bg); color: var(--jini-nav-active-text); font-weight: var(--jini-font-weight-semibold);
+}
 .difm-side-tabs button:focus-visible { outline-offset: -2px; }
+.difm-side-picker { display: none; }
 
-.difm-side-layout { display: grid; grid-template-columns: 13.5rem minmax(0, 1fr); gap: var(--space-6); align-items: start; min-width: 0; }
 @container (max-width: 40rem) {
-  .difm-side-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
-  .difm-side-layout > .difm-side-tabs { display: flex; flex-wrap: wrap; gap: var(--space-1); padding-block-end: var(--space-1); border-block-end: 1px solid var(--border); }
-  .difm-side-layout .difm-side-tab-group { display: flex; flex-wrap: wrap; gap: var(--space-0-5); }
-  .difm-shell[data-wrap-tabs='false'] .difm-side-layout > .difm-side-tabs { flex-wrap: nowrap; overflow-x: auto; }
-  .difm-shell[data-wrap-tabs='false'] .difm-side-layout .difm-side-tab-group { flex-wrap: nowrap; }
-  .difm-side-layout .difm-side-tab-heading { margin: 0 0 var(--space-1); padding-inline: var(--space-2-5); color: var(--fg); font-size: var(--text-3xs); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-  .difm-side-layout .difm-side-tabs button { flex: none; width: auto; }
+  .difm-side-layout { grid-template-columns: minmax(0, 1fr); gap: var(--jini-space-5); }
+  .difm-side-layout > .difm-side-tabs { display: none; }
+  .difm-side-picker {
+    display: grid; gap: var(--jini-space-1); min-inline-size: 0;
+    color: var(--jini-text-muted); font-size: var(--jini-font-size-sm); font-weight: var(--jini-font-weight-medium);
+  }
+  .difm-side-picker select { color: var(--jini-text); min-block-size: var(--control-size-lg); }
 }

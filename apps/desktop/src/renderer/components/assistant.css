@@ -1,21 +1,26 @@
-.difm-chat { display: flex; min-width: 0; background: var(--surface); }
+.difm-chat { display: flex; min-width: 0; min-height: 0; background: var(--surface); }
 .difm-chat[data-view='dock'] { flex: 0 0 342px; border-inline-start: 1px solid var(--border); }
 .difm-chat[data-view='page'] { flex: 1; }
 .difm-chat[hidden] { display: none; }
 .difm-chat-conversation { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
 .difm-chat-welcome { font: var(--font-hero); text-align: center; }
 .difm-chat[data-view='dock'] .difm-chat-welcome { font-size: var(--text-xl); }
-.difm-chat-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex: none; padding: var(--space-1-5) var(--space-3) var(--space-1-5) var(--space-6); min-height: 71px; border-bottom: 1px solid var(--border); }
+.difm-chat-head {
+  position: relative; display: flex; align-items: center; gap: var(--jini-space-1); flex: none;
+  padding: var(--jini-space-1) var(--jini-space-2); min-block-size: calc(var(--control-size-lg) + var(--jini-space-1));
+  border-block-end: var(--jini-border-width) solid var(--jini-panel-border);
+}
 .difm-chat-title { flex: 1; min-width: 0; }
-.difm-chat-head-actions { display: flex; align-items: center; gap: var(--space-1-5); }
-.difm-chat-head-actions .difm-icon-button { width: 30px; height: 30px; padding: 0; border: 1px solid var(--border); border-radius: var(--r-sm); font-size: var(--text-base); }
-.difm-chat[data-view='dock'] .difm-chat-head-actions .difm-icon-button:last-child { border-color: transparent; }
+.difm-chat-head-actions { display: flex; flex: none; align-items: center; }
+.difm-chat-head-actions .difm-icon-button, .difm-chat-head .jini-conv-title-button { outline-offset: -2px; }
 .difm-chat-head-actions .difm-icon-button[aria-expanded='true'] { background: var(--surface-2); color: var(--fg); }
-.difm-chat-head-actions .difm-icon-button:disabled { opacity: .45; cursor: default; }
-/* About 20 characters, then an ellipsis; the button's title keeps the full text for the app tooltip. */
-.difm-chat-head .jini-conv-title-button { display: block; max-width: min(100%, calc(20ch + 2 * var(--space-2))); padding: var(--space-1) var(--space-2); color: var(--fg); background: transparent; border: 0; border-radius: var(--r-sm); font: var(--weight-semibold) var(--text-lg)/1.25 var(--font-display); letter-spacing: var(--tracking-tight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+/* Shrink only when the available title column fills. ConversationTitle supplies its full tooltip. */
+.difm-chat-head .jini-conv-title-button { display: block; max-inline-size: 100%; padding: var(--jini-space-1) var(--jini-space-2); color: var(--fg); background: transparent; border: 0; border-radius: var(--r-sm); font: var(--weight-semibold) var(--text-lg)/1.25 var(--font-display); letter-spacing: var(--tracking-tight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .difm-chat-head .jini-conv-title-button:hover { background: var(--hover-bg); }
 .difm-chat-head .jini-conv-rename { width: 100%; min-width: 0; padding: var(--space-1-5); color: var(--fg); background: transparent; border: 1px solid var(--difm-chat-border-strong); border-radius: var(--r-sm); }
+@media (pointer: coarse) {
+  .difm-chat-head-actions .difm-icon-button { inline-size: var(--control-size); block-size: var(--control-size); }
+}
 .difm-chat-note { margin: 0; color: var(--muted); font-size: var(--text-sm); }
 .difm-chat-conversation > .difm-chat-note, .difm-chat-notices > .difm-chat-note { margin: var(--space-2) var(--space-4); }
 .difm-chat-notices:empty { display: none; }
@@ -48,7 +53,7 @@
 .difm-chat .jini-chat-pane .jini-runtime-trigger--icon-only { padding: var(--space-1) var(--space-0-5); }
 .difm-chat .jini-chat-pane .jini-runtime-dropup-trigger { gap: var(--space-0-5); padding: var(--space-1) var(--space-1); }
 
-.difm-chat[data-view='page'] .difm-chat-head { min-height: 54px; padding-inline: var(--space-4); }
+.difm-chat[data-view='page'] .difm-chat-head { padding-inline: var(--jini-space-4); }
 .difm-chat[data-view='page'] .jini-message-list--empty { display: grid; place-items: center; }
 .difm-chat[data-view='page'] .jini-message-list > .jini-message,
 .difm-chat[data-view='page'] .jini-message-list > .jini-message-list__jump { max-width: 760px; margin-inline: auto; }
@@ -56,8 +61,6 @@
 .difm-chat[data-view='page'] .difm-chat-notices { width: min(100%, 792px); margin-inline: auto; }
 .difm-chat[data-view='page'] .jini-chat-pane .jini-chat-pane__controls { padding-bottom: var(--space-5); }
 .difm-chat[data-view='page'] .jini-chat-pane .jini-composer-input { min-height: 124px; }
-
-.difm-chat-head { position: relative; }
 
 .difm-chat-input-limit { margin: 0; padding: 0 var(--space-3) var(--space-2); color: var(--muted); font-size: var(--text-2xs); }
 .difm-chat-held { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); margin: 0 var(--space-3) var(--space-2); padding: var(--space-2) var(--space-2-5); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); font-size: var(--text-sm); }
@@ -126,6 +129,8 @@
 .difm-chat-input-limit[data-over] { color: var(--difm-danger); }
 
 #difm-chat-approval-slot:empty { display: none; }
+.difm-dock-notices { flex: none; }
+.difm-dock-notices #difm-chat-approval-slot { padding: var(--space-1) var(--space-3); }
 .difm-chat-approval-notice .difm-button {
   display: inline-flex;
   align-items: center;

@@ -93,12 +93,30 @@ async function exportPptx(bridge: DecksBridge, deck: SlideDeck) {
   return new Blob([blob], { type: deckExportMime.pptx });
 }
 
-export async function downloadDeck(bridge: DecksBridge, deck: SlideDeck, format: ExportFormat) {
-  const saved = await bridge.request({ type: 'export', id: deck.id, revision: deck.revision, format });
-  const blob = await renderDeck(bridge, saved, format);
-  download(blob, deckExportName(saved.title, format));
+async function exportPng(bridge: DecksBridge, deck: SlideDeck, slideId?: string) {
+  const index = slideId ? deck.slides.findIndex(({ id }) => id === slideId) : 0;
+  const slide = deck.slides[index];
+  if (!slide) throw new Error('This slide is unavailable.');
+  const { canvas, scene } = prepareExport(bridge, deck);
+  drawScene(await scene(slide, index));
+  return new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => {
+    if (blob) resolve(blob);
+    else reject(new Error('Slide capture returned no image.'));
+  }, deckExportMime.png));
 }
 
-export function renderDeck(bridge: DecksBridge, deck: SlideDeck, format: ExportFormat) {
+export async function downloadDeck(bridge: DecksBridge, deck: SlideDeck, format: ExportFormat, slideId?: string) {
+  const saved = await bridge.request({ type: 'export', id: deck.id, revision: deck.revision, format, slideId });
+  if ('bytes' in saved) {
+    download(new Blob([new Uint8Array(saved.bytes)], { type: deckExportMime[format] }), saved.name);
+    return;
+  }
+  const blob = await renderDeck(bridge, saved, format, slideId);
+  const position = slideId ? saved.slides.findIndex(({ id }) => id === slideId) + 1 : 1;
+  download(blob, deckExportName(saved.title, format, position));
+}
+
+export function renderDeck(bridge: DecksBridge, deck: SlideDeck, format: ExportFormat, slideId?: string) {
+  if (format === 'png') return exportPng(bridge, deck, slideId);
   return format === 'pdf' ? exportPdf(bridge, deck) : exportPptx(bridge, deck);
 }

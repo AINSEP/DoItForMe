@@ -14,7 +14,13 @@ const usage: Record<string, string> = {
 };
 
 function issues(error: z.ZodError) {
-  return z.prettifyError(error).replace(/\s*\n\s*/gu, ' ').slice(0, 600);
+  return error.issues.flatMap((issue) => {
+    // Use structured keys, never the rejected argument values. "Unrecognized key: ..."
+    // looks like a labeled credential to the output scrubber.
+    if (issue.code === 'unrecognized_keys') return issue.keys.map((key) => `Unknown field ${JSON.stringify(key.slice(0, 80))}`);
+    const path = issue.path.length ? ` at ${JSON.stringify(issue.path.map(String).join('.'))}` : '';
+    return [issue.message + path];
+  }).join('. ').slice(0, 600);
 }
 
 /** The surface tool's own arguments did not parse. */
@@ -23,10 +29,18 @@ export function argumentError(tool: string, error: z.ZodError) {
 }
 
 /** A command failed; a command-input error points at describe_command so the next call can be right. */
-export function commandError(error: unknown, command: unknown) {
+function schemaFields(schema: Record<string, unknown> | undefined) {
+  const fields = schema?.properties;
+  if (!fields || typeof fields !== 'object') return '';
+  const allowed = Object.keys(fields).slice(0, 30).join(', ');
+  const required = Array.isArray(schema?.required) ? schema.required.filter((name) => typeof name === 'string').join(', ') : '';
+  return (allowed ? ` Allowed fields are ${allowed}.` : '') + (required ? ` Required fields are ${required}.` : '');
+}
+
+export function commandError(error: unknown, command: unknown, schema?: Record<string, unknown>) {
   if (error instanceof z.ZodError) {
     const id = typeof command === 'string' ? command : 'the command';
-    return `${id} rejected its input: ${issues(error)}. Call describe_command with {"command": "${id}"} for its input schema, then retry.`;
+    return `${id} rejected its input: ${issues(error)}.${schemaFields(schema)} Call describe_command with {"command": "${id}"} for its input schema, then retry.`;
   }
   return error instanceof Error && error.message ? error.message : 'The command failed.';
 }

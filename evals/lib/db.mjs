@@ -33,3 +33,14 @@ export function hasSettledReply({ dataDir, since }) {
     LIMIT 1
   `, params: [since] }).length > 0;
 }
+
+/** Verify the app's saved outcome event, keyed to the exact chat card and message. */
+export function hasApprovalReceipt({ dataDir, cardId, conversationId, messageId, kind }) {
+  const uri = 'ui://difm/approval/' + cardId;
+  const outcome = kind === 'denied' ? 'Approval declined.' : 'Approval granted.';
+  const [{ events_json } = {}] = query({ dataDir, db: 'chats',
+    sql: 'SELECT events_json FROM ai_chat_messages WHERE id = ? AND conversation_id = ?', params: [messageId, conversationId] });
+  const events = events_json ? JSON.parse(events_json) : [];
+  return events.some(({ kind: eventKind, name, data }) => eventKind === 'ext' && name === 'mcp-ui' &&
+    data?.resource?.uri === uri && data.resource.text?.includes('>' + outcome + '</p>'));
+}

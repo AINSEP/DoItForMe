@@ -1,9 +1,14 @@
 import { createToolRegistrationScope, createToolRegistry, type ToolDescriptor } from '@jini-ai/core';
 import {
-  buildToolCatalogQuery, createMemoryCatalogStoreFactory, createPrefixSourceClassifier, createRefreshingToolCatalogQuery,
-  createSearchEnricher,
+  buildToolCatalogQuery, createMemoryCatalogStoreFactory, createRefreshingToolCatalogQuery, createSearchEnricher,
+  type SourceClassifier,
 } from '@jini-ai/registry/tool-catalog-builder';
 import { createSystemClock } from '@jini-ai/platform/system';
+
+const classifier: SourceClassifier = { classify: ({ id }) => {
+  const dot = id.indexOf('.');
+  return dot > 0 ? id.slice(0, dot) : 'desktop';
+} };
 
 export function desktopCatalog({ list, keywords = {}, revision }: {
   list: () => readonly ToolDescriptor[]; keywords?: Record<string, string> | (() => Record<string, string>); revision?: () => number | undefined;
@@ -12,7 +17,6 @@ export function desktopCatalog({ list, keywords = {}, revision }: {
   const live = createToolRegistrationScope({ registry });
   const storeFactory = createMemoryCatalogStoreFactory({});
   const clock = createSystemClock();
-  const classifier = createPrefixSourceClassifier({ separator: '.', fallbackSource: 'desktop' });
   let vocabulary: Record<string, string> = {};
   let fingerprint: string | undefined;
   let previousRevision: number | undefined;

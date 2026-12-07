@@ -60,7 +60,7 @@ function bindReviewedWrites({ writes, write, activity, guard }: Pick<Parameters<
       return task;
     } }),
     update: (input: Parameters<typeof writes.update>[0]) => write({ work: () => {
-      guard.write({ id: input.input.id, actor: input.actor, status: input.input.status });
+      guard.write({ id: input.input.id, actor: input.actor, status: input.reviewedStatus ? undefined : input.input.status });
       return writes.update(input);
     } }),
     restore: (input: Parameters<typeof writes.restore>[0]) => write({ work: () => {

@@ -3,7 +3,7 @@ import { a1Range, editorAddress, sheetName } from './editor-address.ts';
 
 export const assistantCorner = z.enum(['top-left', 'top-right', 'bottom-left', 'bottom-right']);
 export const assistantAction = z.discriminatedUnion('type', [
-  z.strictObject({ type: z.enum(['open', 'close']) }),
+  z.strictObject({ type: z.enum(['open', 'close', 'toggle']) }),
   z.strictObject({ type: z.literal('move'), corner: assistantCorner }),
 ]);
 export type AssistantAction = z.infer<typeof assistantAction>;

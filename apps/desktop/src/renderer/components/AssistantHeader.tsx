@@ -48,7 +48,7 @@ export function AssistantHeader({ session, busy, dock, history, search }: {
   const blocked = busy || session.loading;
   const createDisabled = blocked || active?.messageCount === 0;
   return <header className="difm-chat-head">
-    <div className="difm-chat-title">{active && <ConversationTitle title={active.title} displayTitle={active.title ?? t('New chat')}
+    <div className="difm-chat-title">{active && <ConversationTitle key={active.id} title={active.title} displayTitle={active.title ?? t('New chat')}
       onRename={(title) => rename({ id: active.id, title })} />}</div>
     {history && <ChatPageActions history={history} create={create} disabled={createDisabled} />}
     {dock && <DockChatActions dock={dock} session={session} busy={busy} createDisabled={createDisabled} search={search} />}

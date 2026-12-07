@@ -2,6 +2,9 @@ import { Sidebar, useSidebar, type NavSections } from '@jini-ai/admin/react';
 import type { AdminNavGroup, AdminNavItem } from '@jini-ai/core/contracts/site/nav';
 import { useSidebarEmptyClickToggle } from '@jini-ai/admin/shell/hooks/use-sidebar-empty-click-toggle.hooks';
 import { useT } from '@jini-ai/ui';
+import { pageNavigation } from '../../features/first-call/renderer/index.ts';
+import { FILES_PANEL_ID } from '../../features/files/contracts/index.ts';
+import { LIBRARY_PANEL_ID, MEDIA_PANEL_ID } from '../pages/library/panels.ts';
 import { useNarrowWindow, RAIL_BELOW } from '../hooks/use-narrow-window.ts';
 import { SortableGroup, SortableGroups, SortableItem, useSortableOrder, type SortableOrderPort, type SortableTranslate } from '@difm/sortable-nav/react';
 import '@difm/sortable-nav/style.css';
@@ -13,8 +16,11 @@ import type { DisplaySettings } from '../../contracts/app-data.ts';
 import { customPanelId, viewsPanelId } from '../views/routes.ts';
 import { DIFM_PANELS } from '../nav/panels.ts';
 import type { CalendarBridge } from '../../features/calendar/contracts/index.ts';
+import { IconButton } from './IconButton.tsx';
+import { SidebarBrand } from './ShellChrome.tsx';
 
 const builtInIds = new Set([...DIFM_PANELS.map(({ id }) => id), viewsPanelId, customPanelId]);
+const filePageIds = new Set([FILES_PANEL_ID, MEDIA_PANEL_ID, LIBRARY_PANEL_ID]);
 type SidebarPreferences = ReturnType<typeof useInterfacePreferences>['sidebar'];
 type Translate = ReturnType<typeof useT>;
 
@@ -65,7 +71,7 @@ function sectionGroup({ group, rail, preferences, t }: { group: NamedGroup; rail
   return <SortableGroup key={group.section} id={group.section} label={label} collapsed={!open} className="cms-section"
     itemsProps={{ id: controls, className: 'cms-section-items' }}
     header={<SectionHeader label={label} open={open} rail={rail} controls={controls} onToggle={() => preferences.setSection(group.section, !open)} />}>
-    {group.items.map((item) => {
+    {group.items.filter(({ id }) => preferences.items[id] !== false).map((item) => {
       const name = itemLabel(item, t);
       return <SortableItem key={item.id} id={item.id} label={name}>
         <Sidebar.Nav groups={[{ items: [{ ...item, label: name }] }]} soonLabel={t('Soon')} useNavSectionsHook={useAlwaysOpen} />
@@ -117,23 +123,49 @@ function openCalendar(event: MouseEvent<HTMLDivElement>, calendar?: CalendarBrid
   void calendar.request({ action: 'open', input: {} }).catch(() => { location.hash = '/calendar'; });
 }
 
-export function AppSidebar({ groups, activeId, preferences, calendar }: {
+function SidebarItems({ groups, preferences }: { groups: readonly AdminNavGroup[]; preferences: SidebarPreferences }) {
+  const t = useT();
+  const { collapsed } = useSidebar();
+  if (collapsed || !preferences.orderPort) return null;
+  const { named } = sidebarGroups(groups);
+  return <details className="difm-sidebar-items">
+    <summary>{t('Sidebar links')}</summary>
+    <div className="difm-sidebar-item-options">
+      {named.flatMap(({ items }) => items).map((item) => <label key={item.id}>
+        <input type="checkbox" checked={preferences.items[item.id] !== false}
+          onChange={(event) => preferences.setItem(item.id, event.currentTarget.checked)} />{itemLabel(item, t)}
+      </label>)}
+    </div>
+  </details>;
+}
+
+export function AppSidebar({ groups, activeId, preferences, calendar, viewingFile, version }: {
   groups: readonly AdminNavGroup[]; activeId: string; preferences: SidebarPreferences; calendar?: CalendarBridge;
+  viewingFile: boolean; version: string | null;
 }) {
   const t = useT();
   const narrow = useNarrowWindow({ below: RAIL_BELOW });
   const scroll = useRef<HTMLDivElement>(null);
   const fixed = useMemo(() => sidebarGroups(groups).fixed, [groups]);
+  const filesPage = viewingFile || filePageIds.has(activeId);
+  const collapsed = filesPage ? !preferences.filesPinned : narrow || preferences.collapsed;
   return (
     <Sidebar activeId={activeId} base="#" label={t('Main navigation')} id="difm-sidebar" railStorageKey="difm.sidebar.rail"
-      railOverride={narrow || preferences.collapsed} onRailCollapsedChange={(collapsed) => { if (!narrow) preferences.setCollapsed(collapsed); }}>
-      <ExpandRailOnEmptyClick />
-      <div ref={scroll} className="difm-sidebar-scroll" onClick={(event) => openCalendar(event, calendar)}>
+      railOverride={collapsed} onRailCollapsedChange={(value) => { if (!narrow && !filesPage) preferences.setCollapsed(value); }}>
+      {!filesPage && <ExpandRailOnEmptyClick />}
+      <SidebarBrand version={version} />
+      <div ref={scroll} className="difm-sidebar-scroll" {...pageNavigation({
+        collapsed, narrow, filesPage, normalCollapsed: preferences.collapsed, filesPinned: preferences.filesPinned,
+      })} onClick={(event) => openCalendar(event, calendar)}>
         {fixed.map((group) => <FixedGroup key={group.label ?? 'top'} group={group} />)}
         <SortableSections groups={groups} preferences={preferences} root={scroll} />
       </div>
       <Sidebar.Footer className="difm-sidebar-footer">
-        <Sidebar.RailToggle expandLabel={t('Expand sidebar')} collapseLabel={t('Collapse sidebar')} />
+        <SidebarItems groups={groups} preferences={preferences} />
+        {filesPage ? <IconButton className="cms-rail-toggle difm-sidebar-pin" icon={preferences.filesPinned ? 'pushpin-fill' : 'pushpin-line'}
+          label={t(preferences.filesPinned ? 'Unpin navigation on file pages' : 'Pin navigation open on file pages')}
+          aria-pressed={preferences.filesPinned} onClick={() => preferences.setFilesPinned(!preferences.filesPinned)} />
+          : <Sidebar.RailToggle expandLabel={t('Expand sidebar')} collapseLabel={t('Collapse sidebar')} />}
       </Sidebar.Footer>
     </Sidebar>
   );

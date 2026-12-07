@@ -1,5 +1,6 @@
 export const meetingEs = {
   'Meeting recording': 'Grabación de reunión',
+  'Record meeting': 'Grabar reunión',
   'Start microphone recording': 'Iniciar grabación del micrófono',
   'Start microphone recording?': '¿Iniciar grabación del micrófono?',
   'Start recording': 'Iniciar grabación',

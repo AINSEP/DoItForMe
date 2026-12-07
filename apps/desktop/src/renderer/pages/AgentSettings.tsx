@@ -1,0 +1,230 @@
+import { AgentIcon, useT } from '@jini-ai/ui';
+import { useEffect, useId, useRef, useState } from 'react';
+import { openKeysToolId } from '../../contracts/api-keys.ts';
+import type { ChatBridge, DesktopAgentSummary } from '../../contracts/bridge.ts';
+import { fastApiId, fastApiLabel } from '../../contracts/fast-api.ts';
+import type { GeminiToolStatus } from '../../contracts/gemini-tools.ts';
+import type { SetupEngine } from '../../contracts/workspace-setup.ts';
+import { invoke, readBridge } from '../bridge.ts';
+import { Glyph } from '../components/ShellChrome.tsx';
+import type { useAgentInventory } from '../hooks/use-agent-inventory.ts';
+import { useAgentPicker } from '../hooks/use-agent-picker.ts';
+import { agentControl } from '../page-publication.ts';
+
+type Inventory = ReturnType<typeof useAgentInventory>;
+type AgentSettingsProps = { inventory: Inventory; canScan: boolean };
+
+const engines = [
+  { id: 'claude', name: 'Claude Code', command: 'claude' },
+  { id: 'codex', name: 'Codex CLI', command: 'codex' },
+  { id: 'antigravity', name: 'Antigravity', command: 'agy' },
+] as const;
+
+type Engine = typeof engines[number];
+type CliStatus = SetupEngine['status'] | 'checking';
+const cliLabels = { ok: 'Ready', missing: 'Sign in', 'missing-cli': 'Not found', unknown: 'Sign-in status unverified', checking: 'Checking…' } as const;
+
+function useCliStatus(revision: number) {
+  const [result, setResult] = useState<{ revision: number; rows?: SetupEngine[] }>();
+  useEffect(() => {
+    let active = true;
+    void invoke('workspace.setup.engines', {}).then(
+      (rows) => { if (active) setResult({ revision, rows }); },
+      () => { if (active) setResult({ revision }); },
+    );
+    return () => { active = false; };
+  }, [revision]);
+  return { rows: result?.rows, pending: result?.revision !== revision, failed: result?.revision === revision && !result?.rows };
+}
+
+function useGeminiTools(revision: number) {
+  const [status, setStatus] = useState<GeminiToolStatus>();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const settingUp = useRef(false);
+  const sequence = useRef(0);
+  useEffect(() => {
+    const refresh = () => {
+      if (settingUp.current) return;
+      const request = ++sequence.current;
+      void invoke('agent.geminiToolsStatus', {}).then((next) => {
+        if (sequence.current === request) { setStatus(next); setFailed(false); }
+      }).catch(() => { if (sequence.current === request) { setStatus(undefined); setFailed(true); } });
+    };
+    refresh();
+    window.addEventListener('focus', refresh);
+    return () => { sequence.current++; window.removeEventListener('focus', refresh); };
+  }, [revision]);
+  const setup = async () => {
+    settingUp.current = true;
+    sequence.current++;
+    setBusy(true);
+    setFailed(false);
+    try { setStatus(await invoke('agent.setupGeminiTools', {})); }
+    catch { setFailed(true); }
+    finally { settingUp.current = false; setBusy(false); }
+  };
+  return { status, busy, failed, setup };
+}
+
+type GeminiTools = ReturnType<typeof useGeminiTools>;
+const geminiDetails = {
+  conflict: 'Disable other Antigravity MCP servers and hooks to connect Gemini tools.',
+  permissions: 'Set Antigravity to Request Review and remove automatic command grants.',
+  unreadable: 'Could not read Antigravity tool settings.',
+  'setup-required': 'One-time setup for the Antigravity CLI.',
+} as const;
+const geminiLabels = {
+  ready: 'Connected', 'setup-required': 'Setup required', conflict: 'Not connected', permissions: 'Not connected', unreadable: 'Not connected',
+} as const;
+
+function geminiLabel({ busy, failed, status }: GeminiTools) {
+  if (busy) return 'Waiting for approval…';
+  if (status) return geminiLabels[status.state];
+  return failed ? 'Not connected' : 'Checking…';
+}
+
+function GeminiStatus({ tools }: { tools: GeminiTools }) {
+  const t = useT();
+  const state = tools.status?.state;
+  const detail = tools.failed ? 'Gemini tools were not connected.' : state && state !== 'ready' ? geminiDetails[state] : undefined;
+  return <div className="difm-cli-tools" role="status">
+    <div><strong>{t('Gemini app tools')}</strong><span className="difm-cli-badge" data-status={state === 'ready' ? 'ok' : 'unknown'}>{t(geminiLabel(tools))}</span></div>
+    {detail && <p>{t(detail)}</p>}
+  </div>;
+}
+
+type CliCardProps = {
+  engine: Engine; detected?: DesktopAgentSummary; probe?: SetupEngine; checking: boolean; selected: boolean;
+  choose: (id: string) => void; tools?: GeminiTools;
+};
+
+function cliStatus({ probe, detected, checking }: CliCardProps): CliStatus {
+  if (probe) return probe.status;
+  return checking ? 'checking' : detected?.authStatus ?? 'unknown';
+}
+
+function isInstalled({ probe, detected }: Pick<CliCardProps, 'probe' | 'detected'>) {
+  return probe ? probe.status !== 'missing-cli' : detected?.available === true;
+}
+
+function CliHelp({ engine, missing }: { engine: Engine; missing: boolean }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const label = t('Setup help for {name}', { name: engine.name });
+  const message = missing ? 'Install {name}, make sure {command} is on PATH, then select Rescan PATH.'
+    : 'Run {command} in a terminal and follow its sign-in prompts, then select Rescan PATH.';
+  return <div className="difm-cli-action">
+    <button type="button" className="difm-button" aria-label={label} aria-expanded={open} aria-controls={id}
+      {...agentControl(`settings-cli-help-${engine.id}`, label)} onClick={() => setOpen((value) => !value)}>{t('Setup help')}</button>
+    <p id={id} hidden={!open}>{t(message, { name: engine.name, command: engine.command })}</p>
+  </div>;
+}
+
+function CliAction({ engine, status, installed, selected, choose, tools }: Pick<CliCardProps, 'engine' | 'selected' | 'choose' | 'tools'> & {
+  status: CliStatus; installed: boolean;
+}) {
+  const t = useT();
+  if (status === 'missing-cli' || status === 'missing') return <CliHelp engine={engine} missing={status === 'missing-cli'} />;
+  if (tools && tools.status?.canSetup && tools.status.state === 'setup-required') {
+    return <div className="difm-cli-action"><button type="button" className="difm-button is-primary" disabled={tools.busy}
+      aria-label={t('Set up Gemini tools')} onClick={() => void tools.setup()}>{t('Set up')}</button></div>;
+  }
+  return <div className="difm-cli-action"><button type="button" className="difm-button" disabled={!installed || selected}
+    aria-label={selected ? undefined : t('Select {name} for chat', { name: engine.name })} onClick={() => choose(engine.id)}>
+    {t(selected ? 'Selected for chat' : 'Select for chat')}
+  </button></div>;
+}
+
+function CliCard(props: CliCardProps) {
+  const t = useT();
+  const { engine, detected, probe, tools, selected, choose } = props;
+  const status = cliStatus(props);
+  const installed = status !== 'checking' && isInstalled(props);
+  const executable = detected?.version || probe?.launchPath || engine.command;
+  return <article className="difm-card difm-cli-card">
+    <div className="difm-cli-identity">
+      <span className="difm-cli-logo"><AgentIcon id={engine.id} size={22} /></span>
+      <div><h3>{engine.name}</h3><div className="difm-cli-badges">
+        <span className="difm-cli-badge" data-status={status}>{t(cliLabels[status])}</span>
+        {detected?.supportsTools === false && <span className="difm-cli-badge">{t('No tools')}</span>}
+      </div></div>
+    </div>
+    <code className="difm-cli-executable">{executable}</code>
+    {tools && <GeminiStatus tools={tools} />}
+    <CliAction {...{ engine, status, installed, selected, choose, tools }} />
+  </article>;
+}
+
+function AntigravityCard({ revision, ...props }: CliCardProps & { revision: number }) {
+  const tools = useGeminiTools(revision);
+  return <CliCard {...props} tools={tools} />;
+}
+
+function CliInventory({ inventory, canScan, bridge }: AgentSettingsProps & { bridge: ChatBridge }) {
+  const t = useT();
+  const [revision, bump] = useState(0);
+  const status = useCliStatus(revision);
+  const { selection, changeSelection, saveError } = useAgentPicker({ bridge, agents: inventory.agents, loading: inventory.loading });
+  const scan = () => { bump((value) => value + 1); void inventory.rescan(); };
+  const scanning = status.pending || inventory.loading;
+  return <section className="difm-settings-stack">
+    <div className="difm-settings-section-head">
+      <div><h2>{t('Your CLIs')}</h2><p>{t('Local agents run on the computer hosting this workspace.')}</p></div>
+      <button className="difm-button" type="button" onClick={scan} disabled={scanning || !canScan}>
+        <Glyph name="refresh-line" />{t('Rescan PATH')}
+      </button>
+    </div>
+    <div role="status" className="difm-cli-feedback">
+      {scanning && <p>{t('Scanning for local CLIs…')}</p>}
+      {inventory.error && <p>{t(inventory.error)}</p>}
+      {status.failed && <p>{t('Could not check CLI sign-in. Rescan PATH to try again.')}</p>}
+      {saveError && <p>{t('Could not change the chat engine. Try again.')}</p>}
+    </div>
+    <div className="difm-cli-grid">
+      {engines.map((engine) => {
+        const detected = inventory.agents.find(({ id }) => id === engine.id);
+        const probe = status.rows?.find(({ id }) => id === engine.id);
+        const props = { engine, detected, probe, checking: status.pending, selected: !saveError && selection?.agentId === engine.id,
+          choose: (agentId: string) => changeSelection({ agentId }) };
+        return engine.id === 'antigravity' && isInstalled(props)
+          ? <AntigravityCard key={engine.id} {...props} revision={revision} />
+          : <CliCard key={engine.id} {...props} />;
+      })}
+    </div>
+  </section>;
+}
+
+function ApiEngineSettings({ inventory, canManage }: { inventory: Inventory; canManage: boolean }) {
+  const t = useT();
+  const [failed, setFailed] = useState(false);
+  const openKeys = () => { setFailed(false); void invoke(openKeysToolId, {}).catch(() => setFailed(true)); };
+  const models = inventory.agents.find(({ id }) => id === fastApiId)?.models ?? [];
+  return <section className="difm-card difm-settings-stack difm-byok-panel">
+    <div className="difm-settings-section-head">
+      <div><h2>{fastApiLabel}</h2><p>{models.length ? t('Available in the assistant and schedule engine pickers.') : t('Save a provider key to enable the fast engine.')}</p></div>
+      {canManage && <button className="difm-button is-primary" type="button" onClick={openKeys}>{t('API keys')}</button>}
+    </div>
+    {failed && <p role="alert">{t('Could not open API keys.')}</p>}
+    {models.length > 0 && <ul>{models.map(({ id, label }) => <li key={id}>{label}</li>)}</ul>}
+    {canManage && <a href="#/secrets">{t('Manage saved keys in Secrets')}</a>}
+  </section>;
+}
+
+const modes = [{ id: 'local', label: 'Local CLI' }, { id: 'byok', label: 'BYOK' }] as const;
+
+export function AgentSettings(props: AgentSettingsProps) {
+  const t = useT();
+  const bridge = readBridge({ win: window });
+  const [mode, setMode] = useState<typeof modes[number]['id']>('local');
+  return <div className="difm-settings-stack">
+    <div className="jini-seg-control difm-execution-modes" role="group" aria-label={t('Execution mode')}>
+      {modes.map(({ id, label }) => <button key={id} type="button" className={`jini-seg-btn${mode === id ? ' active' : ''}`}
+        aria-pressed={mode === id} {...agentControl(`settings-execution-${id}`, t(label))} onClick={() => setMode(id)}>{t(label)}</button>)}
+    </div>
+    {mode === 'byok' ? <ApiEngineSettings inventory={props.inventory} canManage={Boolean(bridge?.apiKeys)} />
+      : bridge?.chat ? <CliInventory {...props} bridge={bridge.chat} />
+        : <p className="difm-settings-note" role="status">{t('Local CLI settings are unavailable.')}</p>}
+  </div>;
+}

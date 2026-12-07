@@ -1,6 +1,6 @@
 export const actionModesEs = {
   'AINSEP in Browsers': 'AINSEP en navegadores',
-  'First choice for websites in your Chrome or Firefox.': 'Primera opción para sitios web en tu Chrome o Firefox.',
+  'Use AINSEP to share websites in Chrome or Firefox.': 'Usa AINSEP para compartir sitios web en Chrome o Firefox.',
   'AINSEP is turned off in Agent Plugins.': 'AINSEP está desactivado en Complementos de agente.',
   'AINSEP is not installed.': 'AINSEP no está instalado.',
   'Update AINSEP to browser bridge version 14 or later.': 'Actualiza AINSEP a la versión 14 o posterior del conector del navegador.',

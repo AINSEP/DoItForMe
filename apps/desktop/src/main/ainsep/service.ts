@@ -1,9 +1,14 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { DesktopRegistry } from '../commands/service.ts';
-import { command } from '../commands/service.ts';
+import { createToolRegistry, createToolRegistrationScope, ToolInputError } from '@jini-ai/core';
+import { createToolExecutor } from '@jini-ai/daemon';
+import { buildFederatedMcpRegistrations, defaultFederationMessages, type FederationDeps, type McpSessionPort } from '@jini-ai/mcp/federation';
+import type { PrepareRunTools } from '@jini-ai/daemon/host';
+import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
+import { redactData } from '../../contracts/redaction.ts';
+import { command, type DesktopRegistry } from '../commands/service.ts';
 import type { PluginPackages } from '../plugins/packages.ts';
-import { bindMcpConnection } from '../external-mcp-connection.ts';
+import { bindMcpConnection, mcpLimits } from '../external-mcp-connection.ts';
 import { ainsepStatusInput, ainsepStatusOutput, type AinsepStatus } from '../../contracts/ainsep-browser.ts';
 
 export type AinsepLaunch = { command: string; args: [string, 'mcp'] };
@@ -12,13 +17,11 @@ type Companion = {
   installUrl: string;
   minimumBridge: number;
 };
-type RunConfig = {
-  claudeConfig: (content: string, launch: AinsepLaunch) => string;
-  addClaudeServer: (file: string, launch: AinsepLaunch) => Promise<void>;
-  addCodexServer: (directory: string, launch: AinsepLaunch) => Promise<void>;
-  stageAgyWorkspace: (input: { cwd: string; launch?: AinsepLaunch; bridge: { url: string; token: string } }) =>
-    Promise<{ directory: string; cleanup: () => Promise<void> }>;
-};
+type Prepare = PrepareRunTools<DesktopRunScope>;
+type Confirm = NonNullable<FederationDeps['confirmCall']>;
+const jini = { ToolInputError, createToolRegistry, createToolRegistrationScope, createToolExecutor, buildFederatedMcpRegistrations, defaultFederationMessages };
+type Catalog = { prepareBrowserCatalog: (input: { session: McpSessionPort; runId: string; isEnabled: () => boolean;
+  limits: typeof mcpLimits; maySend: (input: unknown) => boolean; confirmCall: Confirm; jini: typeof jini }) => Promise<NonNullable<Awaited<ReturnType<Prepare>>>> };
 const id = 'ainsep';
 
 function browserNames(result: unknown): NonNullable<AinsepStatus['browsers']> | null {
@@ -28,8 +31,13 @@ function browserNames(result: unknown): NonNullable<AinsepStatus['browsers']> | 
     item && typeof item === 'object' && 'browser' in item && item.browser === name));
 }
 
-async function liveBrowsers(connect: ReturnType<typeof bindMcpConnection>, launch: AinsepLaunch, signal?: AbortSignal) {
-  const session = await connect({ id: 'ainsep-browser', config: { transport: 'stdio', label: 'AINSEP', ...launch } });
+function bindCompanionConnection(appVersion: string) {
+  const connect = bindMcpConnection({ appVersion });
+  return (launch: AinsepLaunch) => connect({ id: 'ainsep-browser', config: { transport: 'stdio', label: 'AINSEP', ...launch } });
+}
+
+async function liveBrowsers(connect: ReturnType<typeof bindCompanionConnection>, launch: AinsepLaunch, signal?: AbortSignal) {
+  const session = await connect(launch);
   try {
     const deadline = AbortSignal.timeout(3_000);
     const result = await session.callTool({ name: 'list_connected_browsers', arguments: {} },
@@ -40,17 +48,60 @@ async function liveBrowsers(connect: ReturnType<typeof bindMcpConnection>, launc
   }
 }
 
+const maySend = (input: unknown) => JSON.stringify(input) === JSON.stringify(redactData(input));
+const refused = { confirmed: false as const, result: { cancelled: true } };
+
+function confirmThroughChat(ask: DesktopRunScope['approveInChat']): Confirm {
+  return async ({ context, request }) => {
+    if (!ask || context.signal.aborted || !maySend(request.arguments)) return refused;
+    context.onApprovalStateChange?.({ pending: true });
+    let confirmed = false;
+    try {
+      confirmed = await ask({ signal: context.signal, input: request.arguments, danger: request.destructive,
+        descriptor: { id: request.toolId, inputSchema: request.inputSchema, metadata: {
+          title: 'Allow this AINSEP browser action?', summary: 'Review the browser operation and its arguments.',
+          actionVerb: 'Allow action',
+        } }, details: [{ label: 'Operation', value: request.remoteName }] }) && !context.signal.aborted;
+      return confirmed ? { confirmed: true } : refused;
+    } finally {
+      context.onApprovalStateChange?.({ pending: false, decision: confirmed ? 'approved' : 'declined' });
+    }
+  };
+}
+
+function bindPrepareRun({ companion, catalog, enabled, connect }: {
+  companion: () => Promise<Companion>; catalog: () => Promise<Catalog>;
+  enabled: () => boolean; connect: ReturnType<typeof bindCompanionConnection>;
+}): Prepare {
+  return async ({ runId, scope }, optional) => {
+    if (!scope?.browserChat || !enabled()) return;
+    let session: McpSessionPort | undefined;
+    try {
+      const { launch } = await (await companion()).readCompanion();
+      if (!launch || optional?.signal?.aborted) return;
+      const connection = session = await connect(launch);
+      const { prepareBrowserCatalog } = await catalog();
+      const prepared = await prepareBrowserCatalog({ session: connection, runId, isEnabled: enabled, limits: mcpLimits,
+        maySend, jini, confirmCall: confirmThroughChat(scope.approveInChat) });
+      return { ...prepared, release: () => connection.close({}) };
+    } catch {
+      // Browser unavailability does not prevent a workspace-only chat.
+      await session?.close({}).catch(() => {});
+    }
+  };
+}
+
 export function bindAinsep({ packages, registry, appVersion, disabled = false }: { packages: PluginPackages; registry: DesktopRegistry; appVersion: string; disabled?: boolean }) {
   const root = path.join(packages.bundledDir, id);
   const moduleUrl = (file: string) => pathToFileURL(path.join(root, file)).href;
   const companion = () => import(moduleUrl('companion.mjs')) as Promise<Companion>;
-  const runConfig = () => import(moduleUrl('run-config.mjs')) as Promise<RunConfig>;
+  const catalog = () => import(moduleUrl('catalog.mjs')) as Promise<Catalog>;
   const enabled = () => {
     if (disabled) return false;
     const plugin = packages.find({ id });
     return plugin?.bundled === true && plugin.enabled;
   };
-  const connect = bindMcpConnection({ appVersion });
+  const connect = bindCompanionConnection(appVersion);
   const status = async (signal?: AbortSignal): Promise<AinsepStatus> => {
     if (disabled) return { installed: false, enabled: false, bridgeVersion: null, compatible: false, browsers: null, installUrl: 'https://github.com/AINSEP/ainsep-in-browsers' };
     const { readCompanion, installUrl, minimumBridge } = await companion();
@@ -64,7 +115,7 @@ export function bindAinsep({ packages, registry, appVersion, disabled = false }:
     description: 'Check AINSEP installation, bridge compatibility and live connected browsers in Settings. Returns the Chrome and Firefox installation guide URL. An empty browser list means none are connected. A null list means live connections could not be checked.',
     apply: (_input, caller) => status(caller.signal),
   }));
-  return { status, runConfig, launch: async () => enabled() ? (await (await companion()).readCompanion()).launch : undefined };
+  return { prepareRun: bindPrepareRun({ companion, catalog, enabled, connect }) };
 }
 
 export type Ainsep = ReturnType<typeof bindAinsep>;

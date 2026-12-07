@@ -1,8 +1,8 @@
 export const filesGuidance = ' Folders is the workspace for organizing items by reference. Library and Media contain loose items.'
-  + ' Use files.search to find folders and filed items by text or exact label (use includeLoose true for labels across the whole catalog), files.list for folder contents, and files.locate to find any item, including loose files, from any page.'
+  + ' Use files.search to find folders and filed items with query for text or label for an exact label (use includeLoose true for labels across the whole catalog), files.list for folder contents, and files.locate to find any item, including loose files, from any page.'
   + ' Use files.folder.create for nested paths, files.item.add to file references, files.move with fromFolderId to move a reference, and files.item.remove to remove a reference.'
   + ' Add or remove labels with files.label.add and files.label.remove. Use files.open to switch to the single Viewer and files.back to return to its folder.'
-  + ' Use the current folder and Viewer item in workspace context for “this”. To read the current text or Word file, use files.read. Use the PDF and Office tools for their editors.';
+  + ' Use the current folder and Viewer item in workspace context for “this”. To read the current text or Word file, call files.open in the Viewer first unless already open, then use files.read with the same item key. Use the PDF and Office tools for their editors.';
 
 export const filesKeywords: Record<string, string> = {
   'files.locate': 'where is my file find locate search video photo image pdf document receipts anywhere library media',

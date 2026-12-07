@@ -1,9 +1,3 @@
-.difm-recording-controls {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0;
-}
 .difm-recording-status {
   display: inline-flex;
   align-items: center;
@@ -27,23 +21,14 @@
   background: currentColor;
 }
 .difm-recording-clock { font-variant-numeric: tabular-nums; }
-.difm-icon-button.difm-recording-stop { color: var(--danger); }
 .difm-recording-message {
-  position: absolute;
-  inset-block-start: 100%;
-  inset-inline-end: var(--space-3);
-  z-index: var(--z-popover);
-  max-width: min(25rem, 90vw);
-  padding: var(--space-2) var(--space-3);
-  border: var(--border-width) solid var(--border);
-  border-radius: var(--r-sm);
-  background: var(--surface);
-  color: var(--fg);
-  box-shadow: var(--shadow-sm);
-  font-size: var(--text-sm);
-  white-space: normal;
+  display: block;
+  margin: var(--space-1) var(--space-2);
+  color: var(--fg-2);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
 }
-.difm-recording-message[role='alert'] { border-inline-start-color: var(--danger); }
+.difm-recording-message[role='alert'] { color: var(--danger); }
 .difm-recording-dialog > .jini-dialog-title { padding-inline-end: calc(var(--overlay-padding) + var(--control-size) + var(--space-2)); }
 .difm-recording-dialog .difm-dialog-body:empty { display: none; }
 .difm-recording-dialog-close {
@@ -147,13 +132,6 @@
   .difm-action-workspace { grid-template-columns: minmax(0, 1fr); }
   .difm-action-inspector { grid-row: 1; }
 }
-@media (width <= 37.5rem) {
-  .difm-toolbar:has(.difm-recording-status) { flex-wrap: wrap; height: auto; }
-  .difm-toolbar:has(.difm-recording-status) .difm-toolbar-actions { flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
-  .difm-recording-controls { flex-wrap: wrap; }
-  .difm-recording-status { white-space: normal; }
-}
-
 @container (max-width: 18rem) {
   .difm-action-queue-head, .difm-action-inspector header {
     flex-wrap: wrap;

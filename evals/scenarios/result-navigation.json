@@ -1,0 +1,238 @@
+{
+  "page": "Result navigation and forms",
+  "cases": [
+    {
+      "id": "result-three-pages-setting",
+      "title": "Drive Settings, Calendar and To-dos in order and save a preference",
+      "route": "dashboard",
+      "turns": [
+        {
+          "say": "Open Settings → Interface. Use the setting on that screen to turn on Wrap tabs instead of scrolling. Then go to Calendar and lastly open my To-dos list. Leave me on To-dos."
+        }
+      ],
+      "fixture": [
+        {
+          "call": "commands.invoke",
+          "input": {
+            "id": "settings.set",
+            "input": {
+              "wrapTabs": false
+            }
+          }
+        }
+      ],
+      "checks": [
+        {
+          "type": "navigation",
+          "sequence": [
+            "#/dashboard",
+            "#/settings?tab=interface",
+            "#/calendar",
+            "#/tasks-to-do"
+          ]
+        },
+        {
+          "type": "setting",
+          "key": "wrapTabs",
+          "equals": true
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM command_operations WHERE command='page.click' AND actor='agent' AND state='applied' AND at>=:since_ms",
+          "min": 1
+        },
+        {
+          "type": "endsOn",
+          "page": "tasks-to-do"
+        }
+      ],
+      "workflow": true
+    },
+    {
+      "id": "result-calendar-event-form",
+      "title": "Fill a calendar title and time and save them with approval",
+      "route": "dashboard",
+      "calendarWrites": true,
+      "calendarFixture": true,
+      "turns": [
+        {
+          "say": "Open Calendar and fill the on-screen New event form for Dock door walkthrough, {{longdate:+1}} from 4 pm to 4:20 pm local time. Make it a timed event, with no guest notifications. Save through the Calendar review command and leave me on the saved event.",
+          "approvalTitle": "Create on Google Calendar",
+          "approvalText": "Dock door walkthrough",
+          "beforeApprovalChecks": [
+            {
+              "type": "calendarEvent",
+              "title": "Dock door walkthrough",
+              "exists": false
+            }
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "type": "calendarEvent",
+          "title": "Dock door walkthrough",
+          "localStart": "{{date:+1}}T16:00",
+          "localEnd": "{{date:+1}}T16:20",
+          "count": 1
+        },
+        {
+          "type": "approvals",
+          "kind": "approved",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM command_operations WHERE command='page.fill' AND actor='agent' AND state='applied' AND at>=:since_ms",
+          "min": 3
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM command_operations WHERE command='calendar.create' AND actor='agent' AND state='applied' AND at>=:since_ms",
+          "min": 1
+        },
+        {
+          "type": "endsOn",
+          "page": "calendar",
+          "item": {
+            "kind": "calendarEvent",
+            "title": "Dock door walkthrough"
+          }
+        }
+      ],
+      "workflow": true
+    },
+    {
+      "id": "result-todo-due-form",
+      "title": "Edit a To-do due date through its form",
+      "route": "dashboard",
+      "fixture": [
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Check the north gate hinge",
+            "status": "new",
+            "fields": {
+              "due-date": "{{date:+1}}"
+            }
+          }
+        }
+      ],
+      "turns": [
+        {
+          "say": "In All Tasks, open Check the north gate hinge and fill its on-screen Edit task Due date with {{date:+3}}. Save it, then leave the selected task open under To-dos, not All Tasks."
+        }
+      ],
+      "checks": [
+        {
+          "type": "task",
+          "title": "Check the north gate hinge",
+          "count": 1,
+          "fields": {
+            "due-date": "{{date:+3}}"
+          }
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM command_operations WHERE command='page.fill' AND actor='agent' AND state='applied' AND at>=:since_ms",
+          "min": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM command_operations WHERE command='task.update' AND actor='agent' AND state='applied' AND at>=:since_ms",
+          "min": 1
+        },
+        {
+          "type": "endsOn",
+          "page": "tasks-to-do",
+          "item": {
+            "kind": "task",
+            "title": "Check the north gate hinge"
+          }
+        }
+      ],
+      "workflow": true
+    },
+    {
+      "id": "result-playbook-title-form",
+      "title": "Fill and save an Office playbook title",
+      "route": "dashboard",
+      "fixture": [
+        {
+          "drop": [
+            {
+              "name": "Service Desk Playbook.docx",
+              "paragraphs": [
+                "End of shift: leave the drawer locked."
+              ]
+            }
+          ],
+          "office": true
+        }
+      ],
+      "turns": [
+        {
+          "say": "In Docs, find Service Desk Playbook using the on-screen search. Use its Rename form to fill the Name field with Evening Service Desk Playbook and save it. Then leave me on the updated playbook."
+        }
+      ],
+      "checks": [
+        {
+          "type": "office",
+          "title": "Evening Service Desk Playbook",
+          "count": 1
+        },
+        {
+          "type": "office",
+          "title": "Service Desk Playbook",
+          "exists": false
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM command_operations WHERE command='page.fill' AND actor='agent' AND state='applied' AND at>=:since_ms",
+          "min": 2
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM command_operations WHERE command='doc.rename' AND actor='agent' AND state='applied' AND at>=:since_ms",
+          "min": 1
+        },
+        {
+          "type": "endsOn",
+          "page": "office-docs",
+          "item": {
+            "kind": "doc",
+            "title": "Evening Service Desk Playbook"
+          }
+        }
+      ],
+      "workflow": true
+    },
+    {
+      "id": "result-stay-here",
+      "title": "Save a new To-do without navigating away",
+      "route": "settings?tab=interface",
+      "turns": [
+        {
+          "say": "Create a to-do called Check the loading dock latch due {{date:+2}}, but stay here. Do not open To-dos or move me to another page."
+        }
+      ],
+      "checks": [
+        {
+          "type": "task",
+          "title": "Check the loading dock latch",
+          "count": 1,
+          "fields": {
+            "due-date": "{{date:+2}}"
+          }
+        },
+        {
+          "type": "endsOn",
+          "stayHere": true
+        }
+      ],
+      "workflow": true
+    }
+  ]
+}

@@ -8,30 +8,43 @@
 }
 .difm-folders-tabs .jini-ui-tab-bar { margin: 0; flex-wrap: nowrap; }
 .difm-folders-layout {
-  display: grid; grid-template-columns: minmax(8rem, 18%) minmax(0, 1fr);
+  --tree-column: min(var(--folder-tree-width), var(--folder-tree-max-share));
+  --panel-column: minmax(13rem, 26%);
+  display: grid; grid-template-columns: minmax(0, 1fr);
   flex: 1; min-height: 0; min-width: 0; background: var(--surface); position: relative;
 }
-.difm-folders-layout[data-panel='true'] {
-  grid-template-columns: minmax(8rem, 18%) minmax(0, 1fr) minmax(13rem, 28%);
-}
+.difm-folders-layout[data-tree='true'] { grid-template-columns: var(--tree-column) 12px minmax(0, 1fr); }
+.difm-folders-layout[data-panel='true'] { grid-template-columns: minmax(0, 1fr) var(--panel-column); }
+.difm-folders-layout[data-tree='true'][data-panel='true'] { grid-template-columns: var(--tree-column) 12px minmax(0, 1fr) var(--panel-column); }
 .difm-folders-tree {
-  display: flex; flex-direction: column; gap: var(--space-1); overflow: hidden;
-  border-inline-end: 1px solid var(--border); background: transparent; padding: var(--space-3) var(--space-2);
+  display: flex; flex-direction: column; gap: var(--space-1); overflow: hidden; min-height: 0;
+  background: transparent; padding: var(--space-3) var(--space-2);
 }
+.difm-folders-resize {
+  display: grid; place-items: center; cursor: col-resize; touch-action: none; color: var(--border);
+}
+.difm-folders-resize::before {
+  content: ''; grid-area: 1 / 1; inline-size: 1px; block-size: 100%; background: currentColor;
+}
+.difm-folders-resize::after {
+  content: ''; grid-area: 1 / 1; inline-size: 5px; block-size: 28px; border-radius: var(--r-pill); background: currentColor;
+}
+.difm-folders-resize:is(:hover, :focus-visible, :active) { color: var(--link); }
 .difm-folders-tree-link {
   position: relative; width: 100%; min-width: 0; min-height: 32px; display: flex; align-items: center; gap: var(--space-2);
   padding: var(--space-1) var(--space-2); border: 0; background: transparent; color: var(--muted);
+  padding-inline-start: calc(var(--space-2) + var(--depth, 0) * 10px);
   border-radius: var(--r-sm); text-align: start; font-size: var(--text-sm); font-weight: var(--weight-medium); cursor: pointer;
 }
 /* Indent guides: one hairline per nesting level, continuous because rows touch. */
 .difm-folders-tree-link::before {
-  content: ''; position: absolute; inset-block: 0; inset-inline-start: 15px; inline-size: calc(var(--depth, 0) * 12px); pointer-events: none;
-  background: repeating-linear-gradient(to right, var(--border-strong) 0 1px, transparent 1px 12px);
+  content: ''; position: absolute; inset-block: 0; inset-inline-start: 13px; inline-size: calc(var(--depth, 0) * 10px); pointer-events: none;
+  background: repeating-linear-gradient(to right, var(--border-strong) 0 1px, transparent 1px 10px);
 }
-.difm-folders-tree-link svg { flex: none; color: var(--faint); }
+.difm-folders-tree-link > :is(i, svg) { flex: none; color: var(--faint); }
 .difm-folders-tree-link:hover { background: var(--hover-bg); color: var(--fg); }
 .difm-folders-tree-link[aria-current] { background: var(--selected-bg); color: var(--fg); }
-.difm-folders-tree-link[aria-current] svg { color: currentColor; }
+.difm-folders-tree-link[aria-current] > :is(i, svg) { color: currentColor; }
 .difm-folders-tree-link span, .difm-folders-crumbs span, .difm-folders-crumbs button,
 .difm-folders-title h1, .difm-folders-name span, .difm-folders-name small,
 .difm-folders-kind, .difm-folders-date, .difm-folders-label, .difm-folders-picker-row span {
@@ -87,8 +100,9 @@
   cursor: pointer; font: inherit; font-weight: var(--weight-medium); text-align: start;
 }
 .difm-folders-name:hover span { text-decoration: underline; text-underline-offset: 3px; }
-.difm-folders-name svg { color: var(--muted); flex: none; }
-.difm-folders-name small { color: var(--muted); font-weight: 400; flex-shrink: 2; }
+.difm-folders-name > :is(i, svg) { color: var(--muted); flex: none; }
+.difm-folders-name span { min-inline-size: min(12ch, 65%); }
+.difm-folders-name small { color: var(--muted); font-weight: 400; flex-shrink: 4; }
 .difm-folders-labels { display: flex; align-items: center; gap: var(--space-1); overflow: hidden; }
 .difm-folders-label {
   display: inline-block; background: var(--surface-2); color: var(--fg); border: 0;
@@ -147,15 +161,20 @@
   .difm-folders-columns, .difm-folders-row { grid-template-columns: minmax(0, 1fr) minmax(3rem, 30%) 28px; }
   .difm-folders-kind, .difm-folders-date, .difm-folders-columns > button:nth-child(2), .difm-folders-columns > button:nth-child(4) { display: none; }
 }
+@container difm-folders-main (max-width: 20rem) {
+  .difm-folders-columns, .difm-folders-row { grid-template-columns: minmax(0, 1fr) 28px; }
+  .difm-folders-labels, .difm-folders-columns > button:nth-child(3), .difm-folders-name small { display: none; }
+}
 @container difm-content (max-width: 54rem) {
-  .difm-folders-layout[data-panel='true'] { grid-template-columns: minmax(0, 1fr) minmax(13rem, 34%); }
-  .difm-folders-layout[data-panel='true'] .difm-folders-tree { display: none; }
+  .difm-folders-layout[data-panel='true'] { grid-template-columns: minmax(0, 1fr); }
+  .difm-folders-layout[data-tree='true'][data-panel='true'] { grid-template-columns: var(--tree-column) 12px minmax(0, 1fr); }
+  .difm-folders-panel { position: absolute; inset: 0 0 0 auto; width: min(100%, 18rem); box-shadow: var(--shadow-md); }
 }
 @container difm-content (max-width: 39rem) {
-  .difm-folders-layout:not([data-panel='true']) { grid-template-columns: minmax(0, 1fr); }
-  .difm-folders-tree { display: none; }
-}
-@container difm-content (max-width: 29rem) {
-  .difm-folders-layout[data-panel='true'] { grid-template-columns: minmax(0, 1fr); }
-  .difm-folders-panel { position: absolute; inset: 0 0 0 auto; width: min(100%, 18rem); box-shadow: var(--shadow-md); }
+  .difm-folders-layout[data-tree='true'],
+  .difm-folders-layout[data-tree='true'][data-panel='true'] {
+    grid-template: minmax(0, min(30%, 11rem)) minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  .difm-folders-tree { border-block-end: 1px solid var(--border); padding-block: var(--space-1); }
+  .difm-folders-resize { display: none; }
 }

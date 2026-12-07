@@ -43,7 +43,8 @@
       "tools": [
         "calendar.open",
         "calendar.select",
-        "get_page_context"
+        "get_page_context",
+        "navigation.open"
       ]
     },
     "ipc difm:commands:invoke/dashboard.get": {
@@ -69,7 +70,16 @@
         "calendar.tab",
         "calendar.create",
         "calendar.update",
-        "calendar.moveTask"
+        "calendar.moveTask",
+        "calendar.today",
+        "navigation.open",
+        "navigation.list",
+        "page.find_elements",
+        "page.click",
+        "page.fill",
+        "page.select_option",
+        "page.scroll_to",
+        "page.highlight"
       ]
     },
     "ipc difm:calendar:request": {
@@ -285,7 +295,7 @@
       "tools": [
         "settings.set"
       ],
-      "note": "Includes locale, theme, interface font, tab wrapping, chat-history visibility, and sidebar rail and section visibility."
+      "note": "Includes locale, theme, interface font, tab wrapping, chat history, and sidebar sections and links. Set sidebarCollapsed for the normal rail, sidebarFilesPinned to pin or collapse navigation on file pages, and folderTreeWidth for the saved splitter width."
     },
     "ipc difm:audio:changed": {
       "reason": "transport",
@@ -326,27 +336,28 @@
       "note": "Backup change notification."
     },
     "ipc difm:backup:create": {
-      "reason": "gap",
-      "issue": "DIFM-AI-BACKUP-CREATE",
-      "note": "Owner creates an encrypted workspace backup."
+      "tools": [
+        "workspace.backup.createLocal"
+      ],
+      "note": "Plain local backup excludes credentials. The owner enters a passphrase directly for an encrypted backup."
     },
     "ipc difm:backup:download": {
       "reason": "human-decision",
       "note": "Owner chooses where to save a backup archive."
     },
     "ipc difm:backup:list": {
-      "reason": "gap",
-      "issue": "DIFM-AI-BACKUP-LIST",
-      "note": "Owner reviews backup archives and schedule."
+      "tools": [
+        "workspace.backup.list"
+      ]
     },
     "ipc difm:backup:restore": {
       "reason": "human-decision",
       "note": "Owner stages a destructive workspace restore."
     },
     "ipc difm:backup:schedule": {
-      "reason": "gap",
-      "issue": "DIFM-AI-BACKUP-SCHEDULE",
-      "note": "Owner sets the automatic backup schedule."
+      "tools": [
+        "workspace.backup.schedule"
+      ]
     },
     "ipc difm:chat:agent-plugin-exclusions": {
       "tools": [
@@ -392,7 +403,7 @@
     },
     "ipc difm:chat:live-document/exported": {
       "reason": "transport",
-      "note": "Return the rendered PDF or PPTX to the requesting local chat turn.",
+      "note": "Return the rendered PDF, PPTX or PNG to the requesting local chat turn.",
       "assistedBy": [
         "deck.export"
       ]
@@ -413,7 +424,7 @@
         "get_page_context"
       ]
     },
-    "ipc difm:chat:live-document/context-reply": {
+    "ipc difm:chat:live-document/page-reply": {
       "reason": "transport",
       "note": "Return the live workspace snapshot to the requesting local chat turn.",
       "assistedBy": [
@@ -509,10 +520,27 @@
       "reason": "transport",
       "note": "Notifies the renderer of command state changes."
     },
-    "ipc difm:commands:invoke/action.chromeIntegration": {
+    "ipc difm:commands:invoke/agent.geminiToolsStatus": {
       "tools": [
-        "action.chromeIntegration"
+        "agent.geminiToolsStatus"
       ]
+    },
+    "ipc difm:commands:invoke/agent.setupGeminiTools": {
+      "tools": [
+        "agent.setupGeminiTools"
+      ]
+    },
+    "ipc difm:commands:invoke/ui.open_keys": {
+      "tools": [
+        "ui.open_keys"
+      ],
+      "note": "Open the private API keys dialog. Only the owner can enter the value."
+    },
+    "ipc difm:commands:invoke/workspace.setup.engines": {
+      "tools": [
+        "workspace.setup.engines"
+      ],
+      "note": "Read installation and sign-in state for each local CLI. The command omits absolute paths from assistant results."
     },
     "ipc difm:commands:invoke/assistant.close": {
       "tools": [
@@ -529,6 +557,21 @@
         "assistant.open"
       ]
     },
+    "ipc difm:commands:invoke/assistant.toggle": {
+      "tools": [
+        "assistant.toggle"
+      ]
+    },
+    "ipc difm:commands:invoke/navigation.back": {
+      "tools": [
+        "navigation.back"
+      ]
+    },
+    "ipc difm:commands:invoke/navigation.forward": {
+      "tools": [
+        "navigation.forward"
+      ]
+    },
     "ipc difm:commands:invoke/browser.ainsep_status": {
       "tools": [
         "browser.ainsep_status"
@@ -540,6 +583,21 @@
       "note": "Grant access only after the owner selects the references.",
       "assistedBy": [
         "chat.references"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.present": {
+      "tools": [
+        "deck.present"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.capture": {
+      "tools": [
+        "deck.capture"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.save_markup": {
+      "tools": [
+        "deck.save_markup"
       ]
     },
     "ipc difm:commands:invoke/deck.open": {
@@ -762,14 +820,14 @@
       ]
     },
     "ipc difm:decks:request/move_slide": {
-      "reason": "gap",
-      "issue": "DIFM-AI-DECKS-REQUEST-MOVE-SLIDE",
-      "note": "Edit the deck in the Slides workspace."
+      "tools": [
+        "deck.move_slide"
+      ]
     },
     "ipc difm:decks:request/remove_slide": {
-      "reason": "gap",
-      "issue": "DIFM-AI-DECKS-REQUEST-REMOVE-SLIDE",
-      "note": "Edit the deck in the Slides workspace."
+      "tools": [
+        "deck.remove_slide"
+      ]
     },
     "ipc difm:decks:request/open": {
       "tools": [
@@ -777,9 +835,9 @@
       ]
     },
     "ipc difm:decks:request/rename": {
-      "reason": "gap",
-      "issue": "DIFM-AI-DECKS-REQUEST-RENAME",
-      "note": "Edit the deck in the Slides workspace."
+      "tools": [
+        "deck.rename"
+      ]
     },
     "ipc difm:decks:request/undo": {
       "tools": [
@@ -789,6 +847,29 @@
     "ipc difm:decks:request/update_slide": {
       "tools": [
         "deck.update_slide"
+      ]
+    },
+    "ipc difm:decks:request/duplicate_slide": {
+      "tools": [
+        "deck.duplicate_slide"
+      ]
+    },
+    "ipc difm:decks:request/move_to": {
+      "tools": [
+        "deck.move_to"
+      ]
+    },
+    "ipc difm:decks:request/set_style": {
+      "tools": [
+        "deck.set_style"
+      ]
+    },
+    "ipc difm:decks:request/preview": {
+      "reason": "transport",
+      "note": "Builds an offline rendering of the saved or unsaved slide for the editor.",
+      "assistedBy": [
+        "deck.capture",
+        "deck.get"
       ]
     },
     "ipc difm:design:changed": {
@@ -1133,7 +1214,8 @@
     "ipc difm:mcp:list": {
       "note": "Lists granted tool capabilities only.",
       "tools": [
-        "list_external_mcp_tools"
+        "list_external_mcp_tools",
+        "integration.list"
       ]
     },
     "ipc difm:mcp:remove": {
@@ -1186,9 +1268,9 @@
       "note": "Owner disconnects the account."
     },
     "ipc difm:messaging:request/list": {
-      "reason": "gap",
-      "issue": "DIFM-AI-MESSAGING-REQUEST-LIST",
-      "note": "Owner lists configured messaging connections."
+      "tools": [
+        "messaging.connections"
+      ]
     },
     "ipc difm:messaging:request/pair": {
       "reason": "gap",
@@ -1196,9 +1278,10 @@
       "note": "Owner pairs a recipient."
     },
     "ipc difm:messaging:request/status": {
-      "reason": "gap",
-      "issue": "DIFM-AI-MESSAGING-REQUEST-STATUS",
-      "note": "Owner checks connection and pairing status. Chat can check receipts for individual sends."
+      "tools": [
+        "messaging.connections"
+      ],
+      "note": "Reports connection and pairing status without pairing codes."
     },
     "ipc difm:messaging:request/unpair": {
       "reason": "gap",
@@ -1720,14 +1803,16 @@
       ]
     },
     "ipc difm:secrets:delete": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SECRETS-DELETE",
-      "note": "Owner deletes a saved value."
+      "tools": [
+        "secrets.delete"
+      ],
+      "note": "The owner approves a chat request to remove the exact saved credential."
     },
     "ipc difm:secrets:list": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SECRETS-LIST",
-      "note": "Owner sees masked metadata."
+      "tools": [
+        "secrets.list"
+      ],
+      "note": "The assistant sees labels and revision metadata, never credential values."
     },
     "ipc difm:secrets:rotate": {
       "reason": "human-secret",
@@ -1739,9 +1824,10 @@
       "note": "First-run setup wizard state."
     },
     "ipc difm:setup:engines": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SETUP-ENGINES",
-      "note": "First-run setup checks local engines."
+      "tools": [
+        "workspace.setup.engines"
+      ],
+      "note": "Settings and first-run setup share the same local engine status check."
     },
     "ipc difm:setup:read": {
       "reason": "gap",
@@ -1802,9 +1888,10 @@
       "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
     },
     "ipc difm:skills:request/list": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SKILLS-REQUEST-LIST",
-      "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+      "tools": [
+        "skill.learned"
+      ],
+      "note": "Lists saved skill names and their enabled state."
     },
     "ipc difm:skills:request/mark": {
       "reason": "gap",
@@ -1952,7 +2039,8 @@
     },
     "ipc difm:tasks:update": {
       "tools": [
-        "update_task"
+        "update_task",
+        "task.confirmStatus"
       ]
     },
     "ipc difm:trash:changed": {
@@ -1985,14 +2073,14 @@
       ]
     },
     "ipc difm:trash:request/retention": {
-      "reason": "gap",
-      "issue": "DIFM-AI-TRASH-REQUEST-RETENTION",
-      "note": "The Trash retention setting is available in the workspace UI."
+      "tools": [
+        "trash.retention"
+      ]
     },
     "ipc difm:trash:request/setRetention": {
-      "reason": "gap",
-      "issue": "DIFM-AI-TRASH-REQUEST-SETRETENTION",
-      "note": "The Trash retention setting is available in the workspace UI."
+      "tools": [
+        "trash.setRetention"
+      ]
     },
     "ipc difm:views:changed": {
       "reason": "transport",
@@ -2251,11 +2339,10 @@
       ]
     },
     "ipc difm:views:request/pluginPageAccess": {
-      "reason": "human-decision",
-      "note": "The owner grants access to the plugin page.",
-      "assistedBy": [
-        "plugin.describe"
-      ]
+      "tools": [
+        "page.pluginAccess"
+      ],
+      "note": "The owner must approve chat requests to change the exact page grant."
     },
     "ipc difm:views:request/pluginPageCommand": {
       "reason": "transport",
@@ -2447,7 +2534,15 @@
     "route /chat": {
       "tools": [
         "get_page_context",
+        "assistant.open",
+        "assistant.close",
+        "navigation.open",
+        "chat.create",
+        "chat.list",
+        "chat.rename",
         "chat.search",
+        "settings.get",
+        "settings.set",
         "tab.snapshot",
         "tab.navigate",
         "tab.click",
@@ -2461,7 +2556,7 @@
         "action.route",
         "action.reviewBrowser"
       ],
-      "note": "Browser commands use the same tool names and require an eligible local chat and target approval."
+      "note": "Create and rename chats, find conversations, open or close the assistant dock, and expand to Chat through navigation. Browser commands still require an eligible local chat and target approval."
     },
     "route /chat?conversation=:id": {
       "tools": [
@@ -2478,7 +2573,10 @@
     "route /custom": {
       "tools": [
         "navigation.list",
-        "navigation.open"
+        "navigation.open",
+        "template.search",
+        "page.pluginAccess",
+        "calendar.today"
       ],
       "note": "Custom includes saved pages and enabled plugin task pages. Task pages keep their existing tasks-:type routes."
     },
@@ -2500,6 +2598,8 @@
     },
     "route /folders/:id": {
       "tools": [
+        "get_page_context",
+        "settings.set",
         "files.open",
         "files.get",
         "files.back"
@@ -2579,6 +2679,7 @@
       "note": "File results use the current chat's Library grants. Stickies appear in All and Documents text searches and open in Tasks.",
       "tools": [
         "get_page_context",
+        "settings.set",
         "library_search",
         "stickies.list",
         "task.open",
@@ -2595,6 +2696,8 @@
     },
     "route /library-media": {
       "tools": [
+        "get_page_context",
+        "settings.set",
         "files.import",
         "library_search"
       ],
@@ -2690,7 +2793,10 @@
         "get_page_context",
         "doc.read",
         "doc.import_files",
-        "files.import"
+        "files.import",
+        "page.find_elements",
+        "page.click",
+        "page.fill"
       ]
     },
     "route /office-docs?id=:id": {
@@ -2705,7 +2811,8 @@
         "files.open",
         "files.get",
         "doc.import_files",
-        "files.import"
+        "files.import",
+        "navigation.open"
       ]
     },
     "route /office-sheets": {
@@ -2713,7 +2820,10 @@
       "tools": [
         "get_page_context",
         "sheet.read_range",
-        "files.import"
+        "files.import",
+        "page.find_elements",
+        "page.click",
+        "page.fill"
       ]
     },
     "route /office-sheets?id=:id": {
@@ -2721,7 +2831,8 @@
         "sheet.read_range",
         "files.open",
         "files.get",
-        "files.import"
+        "files.import",
+        "navigation.open"
       ]
     },
     "route /pdfs": {
@@ -2832,7 +2943,9 @@
         "schedule.setPaused",
         "schedule.delete",
         "files.locate",
-        "files.open"
+        "files.open",
+        "schedule.run",
+        "skill.learned"
       ]
     },
     "route /schedules?tab=history": {
@@ -2874,7 +2987,9 @@
     "route /secrets": {
       "note": "Starts a human-only credential card. Chat cannot retrieve the value.",
       "tools": [
-        "credential_save"
+        "credential_save",
+        "secrets.list",
+        "secrets.delete"
       ]
     },
     "route /secrets?tab=passwords": {
@@ -2887,7 +3002,9 @@
     "route /secrets?tab=saved": {
       "note": "Starts a human-only credential card. Chat cannot retrieve the value.",
       "tools": [
-        "credential_save"
+        "credential_save",
+        "secrets.list",
+        "secrets.delete"
       ]
     },
     "route /settings": {
@@ -2917,16 +3034,27 @@
         "workspace_select_section",
         "action.route",
         "action.settings",
-        "action.chromeIntegration",
         "browser.ainsep_status",
         "plugin.load"
       ],
       "note": "Check AINSEP and read its installation guide, check the DIFM Chrome extension share, change the Claude Code Chrome preference, and manage permissions."
     },
     "route /settings?tab=execution": {
-      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "note": "Inspect local CLI installation and sign-in, rescan PATH, select a chat engine, and request the same one-time approval as the first Gemini chat. Use published page controls for mode selection or CLI help and ui.open_keys to open private key entry.",
       "tools": [
-        "workspace_select_section"
+        "workspace_select_section",
+        "get_page_context",
+        "page.find_elements",
+        "page.click",
+        "workspace.setup.engines",
+        "chat.agents",
+        "chat.rescanAgents",
+        "chat.getSelection",
+        "chat.setSelection",
+        "agent.geminiToolsStatus",
+        "agent.setupGeminiTools",
+        "ui.open_keys",
+        "navigation.open"
       ]
     },
     "route /settings?tab=instructions": {
@@ -2940,7 +3068,10 @@
       "tools": [
         "workspace_select_section",
         "settings.get",
-        "settings.set"
+        "settings.set",
+        "navigation.open",
+        "page.find_elements",
+        "page.click"
       ]
     },
     "route /settings?tab=language": {
@@ -2958,7 +3089,8 @@
     "route /settings?tab=messaging": {
       "note": "Switches tabs on the workspace page already open for this chat turn.",
       "tools": [
-        "workspace_select_section"
+        "workspace_select_section",
+        "messaging.connections"
       ]
     },
     "route /settings?tab=notifications": {
@@ -2985,7 +3117,10 @@
     "route /settings?tab=workspace": {
       "note": "Switches tabs on the workspace page already open for this chat turn.",
       "tools": [
-        "workspace_select_section"
+        "workspace_select_section",
+        "workspace.backup.list",
+        "workspace.backup.createLocal",
+        "workspace.backup.schedule"
       ]
     },
     "route /sheets": {
@@ -2999,7 +3134,9 @@
     "route /skills": {
       "note": "Reads skills for enabled plugins.",
       "tools": [
-        "read_installed_plugin"
+        "read_installed_plugin",
+        "skill.learned",
+        "skill.read"
       ]
     },
     "route /skills?tab=add": {
@@ -3037,7 +3174,28 @@
         "deck.save",
         "deck.export",
         "files.import",
-        "deck.add_slide"
+        "deck.add_slide",
+        "deck.rename",
+        "deck.move_slide",
+        "deck.remove_slide",
+        "navigation.open",
+        "deck.update_slide",
+        "deck.apply_theme",
+        "deck.undo",
+        "deck.duplicate_slide",
+        "deck.move_to",
+        "deck.set_style",
+        "deck.capture",
+        "deck.save_markup",
+        "deck.present"
+      ]
+    },
+    "route /slides/:id/present/:mode/:slideId": {
+      "note": "Open a presenter or audience view at a stable slide ID. deck.open returns to the editor.",
+      "tools": [
+        "deck.present",
+        "deck.open",
+        "get_page_context"
       ]
     },
     "route /tasks?offset=:offset": {
@@ -3060,11 +3218,14 @@
       ]
     },
     "route /tasks?panel=stickies": {
-      "note": "List and edit the board, including its color, drag order, pin state, approved deletion and To-do conversion.",
+      "note": "Manage saved stickies, including color, drag order, pin state and window bounds, approved deletion and To-do conversion. Page controls handle unsaved board drafts.",
       "tools": [
         "task.open",
         "task.context",
         "get_page_context",
+        "page.find_elements",
+        "page.fill",
+        "page.click",
         "stickies.list",
         "stickies.create",
         "stickies.update",
@@ -3081,7 +3242,11 @@
       "note": "Library matches open the board with the matching sticky focused. Use the same board commands.",
       "tools": [
         "task.open",
+        "task.context",
         "get_page_context",
+        "page.find_elements",
+        "page.fill",
+        "page.click",
         "stickies.list",
         "stickies.create",
         "stickies.update",
@@ -3089,7 +3254,9 @@
         "stickies.pin",
         "stickies.unpin",
         "stickies.delete",
-        "stickies.to_todo"
+        "stickies.to_todo",
+        "trash.list",
+        "trash.restore"
       ]
     },
     "route /tasks-:type?offset=:offset": {
@@ -3121,7 +3288,11 @@
         "task.context",
         "task.run",
         "get_page_context",
-        "read_task"
+        "read_task",
+        "navigation.open",
+        "page.find_elements",
+        "page.fill",
+        "page.click"
       ]
     },
     "route /tasks/:id": {
@@ -3141,13 +3312,20 @@
         "task.context",
         "task.run",
         "get_page_context",
-        "read_task"
+        "read_task",
+        "navigation.open",
+        "page.find_elements",
+        "page.fill",
+        "page.click"
       ]
     },
     "route /trash": {
       "tools": [
         "trash.list",
-        "trash.restore"
+        "trash.restore",
+        "trash.retention",
+        "trash.setRetention",
+        "trash.purge"
       ]
     },
     "route /view-:id": {
@@ -3174,7 +3352,8 @@
         "get_page_context",
         "view.get",
         "view.inspect",
-        "view.update"
+        "view.update",
+        "navigation.open"
       ]
     },
     "route /work-inbox?offset=:offset": {
@@ -3211,7 +3390,8 @@
         "task.context",
         "task.run",
         "get_page_context",
-        "read_task"
+        "read_task",
+        "navigation.open"
       ]
     },
     "route /work-inbox?queue=phone": {
@@ -3433,6 +3613,8 @@
     },
     "route /folders": {
       "tools": [
+        "get_page_context",
+        "settings.set",
         "files.list",
         "files.locate",
         "files.open",
@@ -3456,10 +3638,12 @@
         "files.label.remove",
         "files.search"
       ],
-      "note": "Folders root lists folders. Filed items are references to Library, Media, Office and other source apps."
+      "note": "The root list is the top-level folder index. Filed items are references to Library, Media, Office and other source apps. Use settings.set with sidebarFilesPinned for file page navigation."
     },
     "route /folders?folder=:id": {
       "tools": [
+        "get_page_context",
+        "settings.set",
         "files.open",
         "files.list",
         "files.move",
@@ -3469,10 +3653,13 @@
         "files.item.remove",
         "files.label.add",
         "files.label.remove"
-      ]
+      ],
+      "note": "Set folderTreeWidth in pixels and sidebarFilesPinned through settings.set. get_page_context reports the current folder and effective layout."
     },
     "route /folders?folder=:id&item=:key&tab=viewer": {
       "tools": [
+        "get_page_context",
+        "settings.set",
         "files.open",
         "files.get",
         "files.read",
@@ -3487,17 +3674,22 @@
         "files.label.add",
         "files.label.remove",
         "files.item.remove",
-        "files.view"
+        "files.view",
+        "navigation.open"
       ]
     },
     "route /folders?tab=viewer": {
       "tools": [
+        "get_page_context",
+        "settings.set",
         "files.open",
         "files.back"
       ]
     },
     "route /folders?item=:key&tab=viewer": {
       "tools": [
+        "get_page_context",
+        "settings.set",
         "files.open",
         "files.get",
         "files.read",
@@ -3512,11 +3704,14 @@
         "files.label.add",
         "files.label.remove",
         "files.item.remove",
-        "files.view"
+        "files.view",
+        "navigation.open"
       ]
     },
     "route /folders?folder=:id&tab=viewer": {
       "tools": [
+        "get_page_context",
+        "settings.set",
         "files.open",
         "files.back"
       ]

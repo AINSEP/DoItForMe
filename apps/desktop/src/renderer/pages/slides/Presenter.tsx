@@ -1,6 +1,7 @@
 import { useT } from '@jini-ai/ui';
-import { useState, type KeyboardEvent } from 'react';
+import { useEffect, useState, type KeyboardEvent } from 'react';
 import type { DecksBridge, SlideDeck } from '../../../contracts/slides.ts';
+import { pageEntity } from '../../../features/first-call/renderer/index.ts';
 import { SlideNav } from './DeckEmbed.tsx';
 import { SlideModal } from './SlideModal.tsx';
 import { SlidePreview } from './SlidePreview.tsx';
@@ -17,14 +18,28 @@ function keyDestination(event: KeyboardEvent<HTMLDialogElement>, index: number, 
   }
 }
 
-export function Presenter({ deck, bridge, startIndex, onClose }: {
-  deck: SlideDeck; bridge: DecksBridge; startIndex: number; onClose: () => void;
+function ElapsedTime() {
+  const t = useT();
+  const [started] = useState(Date.now);
+  const [now, setNow] = useState(started);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const seconds = Math.max(0, Math.floor((now - started) / 1000));
+  return <p className="difm-slide-timer" aria-label={t('Elapsed time')}>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</p>;
+}
+
+export function Presenter({ deck, bridge, startIndex, audience, onMode, onClose }: {
+  deck: SlideDeck; bridge: DecksBridge; startIndex: number; audience: boolean;
+  onMode: (slideId: string, mode: 'presenter' | 'audience') => void; onClose: () => void;
 }) {
   const t = useT();
-  const [position, setPosition] = useState(startIndex);
-  const index = Math.min(position, deck.slides.length - 1);
-  const select = (next: number) => setPosition(Math.max(0, Math.min(deck.slides.length - 1, next)));
-  const current = deck.slides[index]!.content;
+  const [selected, setSelected] = useState({ startIndex, position: startIndex });
+  if (selected.startIndex !== startIndex) setSelected({ startIndex, position: startIndex });
+  const index = Math.min(selected.startIndex === startIndex ? selected.position : startIndex, deck.slides.length - 1);
+  const select = (next: number) => setSelected({ startIndex, position: Math.max(0, Math.min(deck.slides.length - 1, next)) });
+  const { id, content: current } = deck.slides[index]!;
   const next = deck.slides[index + 1]?.content;
   return <SlideModal title={t('Presenter view · {title}', { title: deck.title })} className="difm-slide-presenter" onClose={onClose}
     onKeyDown={(event) => {
@@ -34,13 +49,20 @@ export function Presenter({ deck, bridge, startIndex, onClose }: {
     <div className="difm-slide-dialog-header">
       <h2>{deck.title}</h2>
       <SlideNav index={index} count={deck.slides.length} select={select} />
+      <button type="button" className="difm-button" onClick={() => onMode(id, audience ? 'presenter' : 'audience')}>
+        {audience ? t('Presenter view') : t('Audience view')}
+      </button>
       <button type="button" autoFocus className="difm-button" onClick={onClose}>{t('Exit presentation')}</button>
     </div>
-    <div className="difm-slide-presenter-body">
-      <div tabIndex={0} role="region" aria-label={t('Current slide')}><SlidePreview bridge={bridge} content={current} theme={deck.theme} /></div>
-      <aside>
+    <div className="difm-slide-presenter-body" data-audience={audience ? 'true' : undefined}>
+      <div tabIndex={0} role="region" aria-label={t('Current slide')}
+        {...pageEntity({ kind: 'slide', id, parentId: deck.id, page: index + 1, revision: deck.revision, title: current.title }, true)}>
+        <SlidePreview bridge={bridge} content={current} theme={deck.theme} deck={deck} index={index} />
+      </div>
+      <aside hidden={audience} aria-label={t('Presenter notes')}>
+        <ElapsedTime />
         <h3>{t('Next slide')}</h3>
-        {next ? <SlidePreview bridge={bridge} content={next} theme={deck.theme} /> : <p>{t('End of deck')}</p>}
+        {next ? <SlidePreview bridge={bridge} content={next} theme={deck.theme} deck={deck} index={index + 1} /> : <p>{t('End of deck')}</p>}
         <h3>{t('Speaker notes')}</h3>
         <p className="difm-slide-notes">{current.notes || t('No speaker notes.')}</p>
       </aside>

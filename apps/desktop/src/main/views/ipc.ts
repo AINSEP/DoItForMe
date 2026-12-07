@@ -147,7 +147,7 @@ export function registerViewsIpc({ ipcMain, assertSender, registry, ...ports }: 
   const nameFor = (type: ViewRequest['type']) => 'view.' + (type === 'get' ? 'readLocal' : type);
   for (const input of viewRequest.options) {
     const type = input.shape.type.value;
-    if (type === 'delete' || type === 'editorExport' || Object.hasOwn(savedViewCommandIds, type)) continue;
+    if (type === 'pluginPageAccess' || type === 'delete' || type === 'editorExport' || Object.hasOwn(savedViewCommandIds, type)) continue;
     registerNativeAction(registry, { id: nameFor(type), input, description: 'View workspace action: ' + type,
       risk: ['get', 'resolve', 'pluginPages'].includes(type) ? 'read' : 'local-reversible',
       apply: (request) => { if (nativeViewRequest(request)) return dispatchView(ports, request); } });
@@ -159,6 +159,10 @@ export function registerViewsIpc({ ipcMain, assertSender, registry, ...ports }: 
   ipcMain.handle(viewChannels.request, (event, raw: unknown) => {
     assertSender({ event });
     const request = viewRequest.parse(raw);
+    if (request.type === 'pluginPageAccess') {
+      const { type: _, ...input } = request;
+      return registry.invoke('page.pluginAccess', input, userCall());
+    }
     if (request.type === 'editorPatch' && request.patch.op === 'doc.edit') {
       const { id, node, revision, patch: { html, review } } = request;
       return registry.invoke('doc.save', { local: { id, node, revision, html, review } }, userCall());

@@ -1,3 +1,4 @@
+import { agentControl } from '../../page-publication.ts';
 import { PriorityField } from '../../../features/first-call/renderer/index.ts';
 import { diagnostic } from '../../i18n/diagnostics.ts';
 import { useI18n, useT } from '@jini-ai/ui';
@@ -27,7 +28,7 @@ function CustomField({ field, task, type }: { field: ListedTaskType['fields'][nu
   if (type.id === todoTypeId && key === 'priority') return <PriorityField name="field-priority" value={task?.fields.priority} />;
   const attributes = { name: `field-${key}`, maxLength: 4000, required, defaultValue: task?.fields[key] };
   return <label className={multiline ? 'difm-task-wide' : undefined}>
-    {t(label)}{multiline ? <textarea {...attributes} rows={6} /> : <input {...attributes} />}
+    {t(label)}{multiline ? <textarea {...attributes} rows={6} /> : <input {...attributes} {...(type.id === todoTypeId && key === 'due-date' ? agentControl('task-due-date', t(label)) : {})} />}
   </label>;
 }
 
@@ -95,6 +96,7 @@ function TaskEditorForm({ bridge, types, task, type, status, onType, onStatus, o
   };
   return <WorkspaceDialog title={t(task ? 'Edit task' : 'New task')} pending={busy} onClose={onClose} iconClose>
     <DialogForm onSubmit={submit} actions={<>
+      {task && <button type="button" {...agentControl('task-edit-cancel', t('Cancel'))} onClick={onClose}>{t('Cancel')}</button>}
       <button type="submit" className="difm-button is-primary" disabled={busy}>{t(task ? 'Save changes' : 'Create task')}</button>
     </>}>
       <fieldset className="difm-task-form" disabled={busy}>

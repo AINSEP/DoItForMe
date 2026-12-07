@@ -302,6 +302,8 @@ function createDocumentPolicy({ ignoredElement, navigate }) {
     const { element, option, mode, url } = action;
     if (mode === 'login') return { status: 'login_required', site: location.origin, controls: login.controls(),
       instruction: 'Use a matching saved login only if the user asked to sign in. This result lists saved-login controls. For guest access, ask the user to check the visible options and continue in Chrome.' };
+    if (mode === 'review_form') return { status: 'approval_required', ref: input.ref,
+      instruction: 'This control submits a form. Use tab.submit with this ref to show the owner the reviewed fields and destination. Nothing was sent.' };
     if (mode === 'current_document') return { status: 'navigated', url };
     if (mode === 'link') {
       return navigate(url);

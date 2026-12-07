@@ -1,3 +1,4 @@
+import { agentControl } from '../../page-publication.ts';
 import type { ChatBridge } from '../../../contracts/bridge.ts';
 import { pageEntity } from '../../../features/first-call/renderer/index.ts';
 import { useFormats } from '../../i18n/index.ts';
@@ -120,7 +121,7 @@ export function TaskDetails({ id, bridge, types, onClose, library, chat }: { cha
   return <section className="difm-card difm-task-section" {...pageEntity({
     kind: 'task', id, title: detail.task.title, revision: detail.task.updatedAt,
   }, true)}>
-    <div className="difm-page-actions">{back}<IconButton className="difm-button" label={t('Edit task')} icon="edit-line" disabled={detail.execution?.attempt?.state === 'running'} onClick={() => setEditing(true)} />
+    <div className="difm-page-actions">{back}<IconButton className="difm-button" label={t('Edit task')} {...agentControl('task-edit', t('Edit task'))} icon="edit-line" disabled={detail.execution?.attempt?.state === 'running'} onClick={() => setEditing(true)} />
       <TaskRemoval bridge={bridge} detail={detail} onClose={onClose} />
     </div>
     <div><p className="difm-task-type">{typeText(type.name)}</p><h2>{detail.task.title}</h2>

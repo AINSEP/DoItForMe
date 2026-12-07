@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // DIFM AI evals: real prompts to the in-app assistant, graded on outcomes.
-// Usage: npm run evals -- [--page todos] [--engine claude|codex] [--quick | --stress | --holdout] [--repeat 3] [--case id,id]
-//                         [--port 5231] [--data-root DIR] [--judge claude|codex] [--headed] [--shared-data] [--list]
+// Usage: npm run evals -- [--page todos] [--engine claude|codex|agy] [--quick | --stress | --holdout] [--repeat 3] [--case id,id]
+//                         [--port 5231] [--data-root DIR] [--judge claude|codex] [--headed [--keep-open]] [--shared-data] [--list]
+// --keep-open waits at each finished case for Enter or 60 seconds before closing its window.
 // Browser cases use only a disposable DIFM companion tab on the local fixture origin.
 // Every case gets a fresh data dir and a fresh app host by default; --shared-data keeps one data dir
 // for the whole run and resets it through the bridge between cases (faster, but leaks docs, Library
@@ -12,22 +13,24 @@ import { realpathSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { createInterface } from 'node:readline';
 import { parseArgs } from 'node:util';
 import { launchBrowser } from './lib/browser.mjs';
 import { openCompanion } from './lib/companion.mjs';
 import { runChecks, secretCheck } from './lib/checks.mjs';
-import { hasSettledReply, query, repliesSince } from './lib/db.mjs';
+import { hasApprovalReceipt, hasSettledReply, query, repliesSince } from './lib/db.mjs';
 import { bridge, confirmAppDialog, goto, runTurns } from './lib/drive.mjs';
 import { writeReport } from './lib/report.mjs';
 import { demoRoutes, fill, loadScenarios, selectRuns } from './lib/scenarios.mjs';
 import { buildFile } from './lib/fixture-files.mjs';
 import { feedUrl, publishFeed } from './fixtures/fake-feed.mjs';
 import { createComputerState, showComputerScreen } from './fixtures/fake-computer.mjs';
-import { editFakeCalendar } from './fixtures/fake-calendar.mjs';
+import { editFakeCalendar, readFakeCalendar } from './fixtures/fake-calendar.mjs';
 import { startBrowserFixture } from './fixtures/browser-site.mjs';
 import { buildApp, FORBIDDEN_PORTS, startHost, stopHost, stopTree } from './lib/server.mjs';
 import { writeTrace } from './lib/trace.mjs';
 import { collectFailures } from './lib/tool-failures.mjs';
+import { geminiToolsEvalSetupHint } from '../apps/desktop/src/contracts/gemini-tools.ts';
 
 const repo = path.resolve(import.meta.dirname, '..');
 const { values: opt } = parseArgs({
@@ -36,7 +39,7 @@ const { values: opt } = parseArgs({
     'shared-data': { type: 'boolean', default: false }, 'skip-build': { type: 'boolean', default: false },
     repeat: { type: 'string', default: '1' }, case: { type: 'string' }, port: { type: 'string', default: '5231' },
     'data-root': { type: 'string' }, judge: { type: 'string', default: 'claude' }, headed: { type: 'boolean', default: false },
-    'real-chrome': { type: 'boolean', default: false },
+    'keep-open': { type: 'boolean', default: false }, 'real-chrome': { type: 'boolean', default: false },
     list: { type: 'boolean', default: false }, coverage: { type: 'boolean', default: false }, holdout: { type: 'boolean', default: false },
   },
 });
@@ -49,9 +52,10 @@ if (!opt.list && !opt.coverage && (process.env.CI || process.env.CODEX_CI || pro
   console.error('The AI evals never run in CI or Codex Cloud. Run them locally when the owner or coordinator asks.');
   process.exit(2);
 }
+if (opt['keep-open'] && !opt.headed) throw new Error('--keep-open requires --headed.');
 const port = Number(opt.port);
 if (FORBIDDEN_PORTS.has(port)) { console.error(`Port ${port} is the owner's. Use another port.`); process.exit(2); }
-if (opt.engine && !['claude', 'codex'].includes(opt.engine)) { console.error('--engine must be claude or codex.'); process.exit(2); }
+if (opt.engine && !['claude', 'codex', 'agy'].includes(opt.engine)) { console.error('--engine must be claude, codex or agy.'); process.exit(2); }
 if (opt['real-chrome']) throw new Error('--real-chrome is no longer supported. Evals may use only the disposable browser fixture.');
 if ([opt.quick, opt.stress, opt.holdout].filter(Boolean).length > 1) { console.error('Choose one of --quick, --stress or --holdout.'); process.exit(2); }
 // --case runs are spot checks: tier "case", so they never become the baseline for a quick, stress or core diff.
@@ -100,6 +104,49 @@ const stop = async () => {
 };
 process.once('SIGINT', () => { void stop().then(() => process.exit(130)); });
 
+async function showCaseBanner(page, key, phase, done = false) {
+  if (!opt.headed || !page || page.isClosed()) return;
+  await page.evaluate(({ key, phase, done }) => {
+    const id = 'difm-eval-watch-banner';
+    let banner = document.getElementById(id);
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = id;
+      banner.setAttribute('role', 'status');
+      Object.assign(banner.style, {
+        position: 'fixed', top: '6px', left: '50%', transform: 'translateX(-50%)', zIndex: '2147483647',
+        maxWidth: '90vw', padding: '5px 12px', color: '#fff', background: '#17325f',
+        borderRadius: '8px', font: '600 13px/1.35 system-ui', pointerEvents: 'none',
+      });
+      document.body.append(banner);
+    }
+    const lastTurn = banner.dataset.lastTurn;
+    if (phase.startsWith('Turn ')) banner.dataset.lastTurn = phase;
+    else if (!done) delete banner.dataset.lastTurn;
+    banner.textContent = [key, done && lastTurn, phase].filter(Boolean).join(' · ');
+  }, { key, phase, done }).catch(() => {});
+}
+
+async function keepCaseOpen(page, r, outcome) {
+  if (!opt['keep-open'] || !page || page.isClosed()) return;
+  await page.bringToFront().catch(() => {});
+  await showCaseBanner(page, `${r.c.id} · ${r.engine}`, `${outcome?.status ?? 'error'} — press Enter to continue`, true);
+  log('  Press Enter to close this case window and continue (60 second timeout).');
+  await new Promise((resolve) => {
+    const reader = createInterface({ input: process.stdin, crlfDelay: Infinity, terminal: false });
+    let timer;
+    const done = () => {
+      clearTimeout(timer);
+      reader.close();
+      page.off('close', done);
+      resolve();
+    };
+    reader.once('line', done);
+    page.once('close', done);
+    timer = setTimeout(done, 60_000);
+  });
+}
+
 async function settle({ page }) {
   await page.keyboard.press('Escape').catch(() => {});
   // A fresh data dir starts on the workspace setup screen; skip it the way a user would.
@@ -142,7 +189,7 @@ async function dropFiles({ page, step }) {
   for (const f of files) {
     const stem = f.name.replace(/\.[^.]+$/, '');
     const pageOf = await bridge({ page, call: 'library.request', input: { type: 'list', filter: { query: stem, limit: 20 } } });
-    const item = pageOf.items.find((i) => i.name === f.name || i.name.startsWith(stem));
+    const item = pageOf.items.find((i) => i.name === f.name);
     if (!item) throw new Error(`Seed file ${f.name} did not show up in the Library.`);
     const spec = step.drop.find((d) => d.name === f.name);
     if (spec.tags) await bridge({ page, call: 'library.request', input: { type: 'tags', id: item.id, tags: spec.tags } });
@@ -235,8 +282,14 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
   if (c.seed && !seeds[c.seed]) throw new Error(`Unknown seed "${c.seed}" (see evals/fixtures/seeds.json).`);
   const cc = fill({ ...c, fixture: [...(c.seed ? seeds[c.seed] : []), ...(c.fixture ?? [])] }, browserFixture?.now, browserFixture?.facts);
   const budget = cc.budget[engine];
+  state.startedAt = Date.now();
   log(`\n[${key}] ${cc.title ?? ''}`);
   await settle({ page });
+  if (engine === 'agy') {
+    const status = await bridge({ page, call: 'commands.invoke', input: { id: 'agent.geminiToolsStatus', input: {} }, confirmDialogs: false });
+    if (status?.state !== 'ready') throw new Error(status?.state === 'setup-required'
+      ? geminiToolsEvalSetupHint : 'Gemini tools are unavailable. Check the bridge status in Do It For Me Settings → AI agent before running agy evals.');
+  }
   await confirmBrowserIsolation({ page, browserFixture, computerFixture: cc.computerFixture, initialize: true });
   if (opt['shared-data'] && cc.reset !== false) await resetState({ page });
   const vars = {};
@@ -292,6 +345,8 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
   const hardDeadline = t0 + Math.max(budget * 2, 180) * 1000;
   let selectedReference;
   const drive = await runTurns({ page, c: { ...cc, turns }, engine, shotsDir, key, hardDeadline, log, progress: state,
+    onTurn: (n) => showCaseBanner(page, key, `Turn ${n}`),
+    readReply: (start) => repliesSince({ dataDir, since: start }).at(-1)?.content,
     hasReply: (start) => hasSettledReply({ dataDir, since: start }),
     isBusy: (start) => query({ dataDir, db: 'chats',
       sql: "SELECT 1 FROM ai_chat_messages WHERE role='assistant' AND created_at >= ? AND run_status IN ('queued','running') LIMIT 1",
@@ -313,7 +368,19 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
         await bridge({ page, call: 'chat.files.saveReferences', input: { ...input, references: [...new Set([...refs.map(({ reference }) => reference), selectedReference])] } });
         return true;
       }
-      if (step.calendarExternal && (cc.demo || cc.calendarFixture)) { editFakeCalendar(dataDir, step.calendarExternal); return !step.say && !step.reply; }
+      if (step.calendarExternal && (cc.demo || cc.calendarFixture)) {
+        const { existingTitle, ...input } = step.calendarExternal;
+        if (existingTitle) {
+          const matches = readFakeCalendar(dataDir).events.filter(({ summary }) => summary === existingTitle);
+          if (matches.length !== 1) throw new Error('Expected exactly one fixture calendar event named ' + existingTitle);
+          input.id = matches[0].id;
+        }
+        for (const key of ['start', 'end']) {
+          if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(input[key])) input[key] = new Date(input[key]).toISOString();
+        }
+        editFakeCalendar(dataDir, input);
+        return !step.say && !step.reply;
+      }
       if (step.feedPublish && cc.feedFixture) { publishFeed(dataDir, step.feedPublish); return true; }
       if (step.computerScreen && cc.computerFixture) { showComputerScreen(dataDir, step.computerScreen); return true; }
       return false;
@@ -324,7 +391,15 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
   const seconds = Math.round((Date.now() - t0) / 100) / 10;
   await sleep(1500);
   const replies = repliesSince({ dataDir, since }).map((r) => r.content);
-  const checks = [...drive.checkpoints, ...await checkWith(interpolate(cc.checks), { replies, shots: drive.shots, approvals: drive.approvals, url: page.url(), routes: drive.routes })];
+  const decisions = drive.approvals.filter(({ cardId, kind }) => cardId && ['approved', 'denied'].includes(kind));
+  const cardReceipts = decisions.map((decision, index) => {
+    const audit = query({ dataDir, sql: "SELECT 1 FROM command_operations WHERE command='chat.answerApproval' AND actor='user' AND state='applied' AND at>=? AND at<? LIMIT 1",
+      params: [decision.decisionAt, decisions[index + 1]?.decisionAt ?? Date.now() + 1] }).length > 0;
+    const receipt = hasApprovalReceipt({ dataDir, ...decision });
+    return { name: 'approval decision receipt', what: decision.kind, pass: audit && receipt,
+      detail: `${decision.cardId} via ${decision.via}. Audit: ${audit ? 'recorded' : 'missing'}. Saved ${decision.kind} card outcome: ${receipt ? 'recorded' : 'missing'}.` };
+  });
+  const checks = [...drive.checkpoints, ...cardReceipts, ...await checkWith(interpolate(cc.checks), { replies, shots: drive.shots, approvals: drive.approvals, url: page.url(), routes: drive.routes })];
   const failures = await collectFailures({ dataDir, since, engine: turns.some((step) => step.engine) ? 'codex' : engine });
   checks.push({ name: 'failed-tools', what: `<= ${cc.maxFailedTools}`, pass: failures.total <= cc.maxFailedTools, detail: `${failures.total} failed (app ${failures.app}, engine ${failures.engine})${failures.known404 ? `; ${failures.known404} known Jini 404 (check_messages/get_active_context) not counted` : ''}${failures.tools.length ? `: ${failures.tools.join(', ')}` : ''}` });
   checks.push({ name: 'time', what: `<= ${budget}s`, pass: !drive.timedOut && seconds <= budget, detail: `${seconds}s${drive.timedOut ? ' (timed out)' : ''}; turns ${drive.turnTimes.join(', ')}` });
@@ -349,7 +424,7 @@ async function failed({ page, r, e, dataDir, state }) {
     dataDir, since: since ?? Date.now(), engine: r.engine, c: r.c, error: e.message, drive,
     replies: since ? repliesSince({ dataDir, since }).map(({ content }) => content) : [] }).catch(() => undefined);
   return { trace: trace && home(trace.file), gaps: trace?.gaps ?? [{ code: 'f', category: 'Engine or harness problem', evidence: 'Trace unavailable after harness error.', fix: 'Check the host and trace setup logs.' }],
-    id: r.c.id, page: r.c.page, engine: r.engine, attempt: r.attempt, status: 'error', error: e.message.replace(/\s+/g, ' ').slice(0, 600), checks: [], seconds: 0, shots: [home(shot)] };
+    id: r.c.id, page: r.c.page, engine: r.engine, attempt: r.attempt, status: 'error', error: e.message.replace(/\s+/g, ' ').slice(0, 600), checks: [], seconds: state.startedAt ? Math.round((Date.now() - state.startedAt) / 100) / 10 : 0, approvals: drive?.approvals ?? [], shots: [home(shot)] };
 }
 
 let exitCode = 0;
@@ -359,16 +434,29 @@ try {
   if (opt['shared-data']) {
     const dataDir = await makeDataDir(path.join(runDir, 'data'));
     host = await startHost({ repo, port, dataDir, trace: true, logFile: path.join(runDir, 'host.log'), log });
-    const { page } = await openApp({ url: host.url });
+    let app = opt['keep-open'] ? undefined : await openApp({ url: host.url });
     for (const r of runs) {
+      if (r.c.skip) { attempts.push(await runOne({ ...r })); continue; }
       const state = {};
+      let outcome;
       try {
-        attempts.push(await runOne({ page, dataDir, state, ...r }));
+        app ??= await openApp({ url: host.url });
+        await showCaseBanner(app.page, `${r.c.id} · ${r.engine}`, 'Setting up');
+        outcome = await runOne({ page: app.page, dataDir, state, ...r });
       } catch (e) {
-        attempts.push(await failed({ page, r, e, dataDir, state }));
-        await page.reload().catch(() => {});
-        await page.waitForTimeout(3000);
+        outcome = await failed({ page: app?.page, r, e, dataDir, state });
+        if (!opt['keep-open'] && app) {
+          await app.page.reload().catch(() => {});
+          await app.page.waitForTimeout(3000);
+        }
+      } finally {
+        if (opt['keep-open'] && app) {
+          await keepCaseOpen(app.page, r, outcome);
+          await app.context.close().catch(() => {});
+          app = undefined;
+        }
       }
+      attempts.push(outcome);
     }
   } else {
     for (const r of runs) {
@@ -380,6 +468,7 @@ try {
       let browserFixture;
       let companion;
       const state = {};
+      let outcome;
       try {
         dataDir = await makeDataDir(path.join(caseDir, 'data'));
         if (r.c.demo) {
@@ -399,6 +488,7 @@ try {
           browserOrigin: browserFixture?.origin, feed: Boolean(r.c.feedFixture), computer: Boolean(r.c.computerFixture), transcription: Boolean(r.c.transcriptionFixture),
         }, calendarFixture: r.c.demo || r.c.calendarFixture, trace: true, logFile: path.join(caseDir, 'host.log'), log });
         ({ context, page } = await openApp({ url: host.url }));
+        await showCaseBanner(page, `${r.c.id} · ${r.engine}`, 'Setting up');
         if (browserFixture) {
           await bridge({ page, call: 'actionModes.request', input: { action: 'state' }, confirmDialogs: false });
           companion = await openCompanion({ repo, profile: path.join(caseDir, 'chromium'), dataDir, origin: browserFixture.origin });
@@ -409,10 +499,11 @@ try {
           await page.waitForFunction(async (origin) => (await window.difm.actionModes.request({ action: 'state' })).active['browser-tab'] === origin,
             browserFixture.origin, { timeout: 15_000 });
         }
-        attempts.push(await runOne({ page, dataDir, state, browserFixture, ...r }));
+        outcome = await runOne({ page, dataDir, state, browserFixture, ...r });
       } catch (e) {
-        attempts.push(await failed({ page, r, e, dataDir, state }));
+        outcome = await failed({ page, r, e, dataDir, state });
       } finally {
+        await keepCaseOpen(page, r, outcome);
         await companion?.close().catch(() => {});
         if (browserFixture) {
           await browserFixture.close();
@@ -422,6 +513,7 @@ try {
         await stopHost({ host, port });
         host = undefined;
       }
+      attempts.push(outcome);
     }
   }
 } catch (e) {
