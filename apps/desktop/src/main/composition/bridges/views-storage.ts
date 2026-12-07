@@ -1,7 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { createDesignStore as designStore, createViewStore as viewStore, type ViewTrash } from '@difm/views-design/adapters';
-import { initializeTrash, liveRecord, type TrashService } from '../../trash/service.ts';
-import { registerTrashTable } from '../../trash/sql.ts';
+import { initializeTrash, liveRecord, registerTrashTable, type TrashService } from './admin-storage.ts';
 
 function trashPort(db: DatabaseSync, trash: TrashService): ViewTrash {
   return {

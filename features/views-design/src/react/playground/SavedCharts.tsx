@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from 'react';
-import type { ChartStore, ChartChange, SavedChart, PlaygroundUi } from './ports.ts';
-import { viewHash } from '@difm/contracts';
+import type { ChartStore, PlaygroundUi } from './ports.ts';
+import { chartData, viewHash, type ChartChange, type SavedChart } from '@difm/contracts';
 import { chartStyleName } from './NewChart.tsx';
 
 import { chartHash } from './routes.ts';
 
 type Change = (input: ChartChange) => Promise<boolean>;
 const displayTitle = (saved: SavedChart) => {
-  const { title, rows } = saved.chart;
+  const { title, rows } = chartData(saved.spec);
   return title ?? rows.map(({ name }) => name).join(', ');
 };
 
@@ -51,7 +51,7 @@ function CardActions({ ui, saved, change, rename, busy }: { ui: PlaygroundUi; sa
 function SavedChartCard({ ui, saved, change, busy }: { ui: PlaygroundUi; saved: SavedChart; change: Change; busy: boolean }) {
   const { t, NumericChart, Glyph } = ui;
   const [renaming, edit] = useState(false);
-  const chart = saved.chart;
+  const chart = chartData(saved.spec);
   return <article className="difm-card difm-playground-tile">
     <a className="difm-playground-thumbnail" href={chartHash(saved.id)} aria-label={t('Open {title}', { title: displayTitle(saved) })}>
       <NumericChart {...chart} compact />
@@ -71,7 +71,7 @@ function ChartDetail({ ui, saved }: { ui: PlaygroundUi; saved: SavedChart }) {
       <a className="difm-button" href={chartHash()}><Glyph name="arrow-left-line" />{t('Back to saved charts')}</a>
       {saved.viewId && <a className="difm-button" href={viewHash(saved.viewId)}>{t('Open View')}</a>}
     </div>
-    <div className="difm-card"><NumericChart {...saved.chart} /></div>
+    <div className="difm-card"><NumericChart {...chartData(saved.spec)} /></div>
   </div>;
 }
 

@@ -1,10 +1,8 @@
 import type { ComponentType, FormEvent, ReactNode } from 'react';
-import type { CatalogProps, LibraryItem, LibraryPage, SheetsBridge } from '@difm/contracts';
+import type { CatalogProps, ChartChange, LibraryItem, LibraryPage, SavedChart, SheetsBridge } from '@difm/contracts';
 import type { Translate } from '../types.ts';
 type Chart = CatalogProps<'Chart'>;
 
-export type ChartChange = { id: string } & ({ action: 'rename' | 'duplicate' | 'pin'; title: string } | { action: 'trash' | 'restore' });
-export type SavedChart = { id: string; chart: Chart; viewId?: string };
 export type ChartLibrary = (filter: { tag?: string; query?: string; offset: number; limit: number }) => Promise<LibraryPage>;
 export type ChartSources = { library: ChartLibrary; sheets?: SheetsBridge };
 export type ChartStore = { saveChart(input: { chart: Chart }): Promise<{ id: string }>; changeChart(input: ChartChange): Promise<{ id: string }> };

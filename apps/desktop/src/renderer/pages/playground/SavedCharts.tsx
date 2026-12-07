@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { chartData, type AppDataBridge } from '../../../contracts/app-data.ts';
-import type { SavedChart } from '@difm/views-design/react';
+import type { AppDataBridge } from '../../../contracts/app-data.ts';
+import type { SavedChart } from '@difm/contracts';
 
 export function useSavedCharts(bridge: AppDataBridge | undefined) {
   const [charts, setCharts] = useState<SavedChart[]>();
@@ -14,7 +14,7 @@ export function useSavedCharts(bridge: AppDataBridge | undefined) {
       const started = ++sequence;
       void bridge.listCharts().then((rows) => {
         if (!current || started !== sequence) return;
-        setCharts(rows.map(({ spec, ...saved }) => ({ ...saved, chart: chartData(spec) })));
+        setCharts(rows);
         setNotice(false);
       }).catch((error: unknown) => { if (current && started === sequence && error !== undefined) setNotice(true); });
     };
