@@ -113,6 +113,11 @@ function catalogReader(root) {
     if (ts.isAsExpression(node) || ts.isParenthesizedExpression(node) || ts.isSatisfiesExpression(node)) return evaluate(mod, node.expression);
     if (ts.isIdentifier(node)) return reference(mod, node.text);
     if (ts.isPropertyAccessExpression(node)) return evaluate(mod, node.expression)?.entries?.get(node.name.text);
+    if (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression)) {
+      const value = evaluate(mod, node.expression)?.entries?.get(node.argumentExpression.text);
+      if (value !== undefined) return value;
+      fail(mod, node);
+    }
     if (ts.isCallExpression(node) && node.expression.getText() === 'mergeCatalogs') {
       const entries = new Map();
       for (const arg of node.arguments) {
