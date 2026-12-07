@@ -62,7 +62,7 @@ async function seedCalendar({ target, now, date }) {
   const signal = AbortSignal.timeout(10_000);
   const create = async (title, start, end, location) => {
     const { draft } = await provider.propose({ title, start, end, location, description: 'Fictional Lantern Kelp training calendar.', sendUpdates: 'none' });
-    await provider.call('calendar.create_event', draft, signal);
+    await provider.call('create', draft, signal);
   };
   const at = (offset, hour, minute = 0) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, hour, minute).toISOString();
   await create('Moonpool gate handoff', at(0, 15), at(0, 15, 30), 'East Ramp');
