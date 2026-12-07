@@ -114,3 +114,8 @@ export function bindSkillReviewActions(port: NonNullable<DifmBridge['skills']>) 
   skillActions.set(port, bound);
   return bound;
 }
+
+/** Schedule aliases use their checked action envelope and the shared registry in both hosts. */
+export function requestSchedule<T>(bridge: import('@difm/contracts').SchedulesBridge, input: import('zod').input<typeof import('@difm/contracts').scheduleAction>) {
+  return bridge.request<T>(input);
+}

@@ -24,6 +24,9 @@
     },
     {
       "path": "./features/extensions/tsconfig.build.json"
+    },
+    {
+      "path": "./features/tasks/tsconfig.build.json"
     }
   ]
 }

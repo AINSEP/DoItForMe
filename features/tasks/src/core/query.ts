@@ -1,0 +1,58 @@
+import type { z } from 'zod';
+import type { taskDue, taskSort, Task } from '@difm/contracts';
+
+type Filter = { status?: Task['status'] | 'open'; query?: string; due?: z.infer<typeof taskDue>; sort?: z.infer<typeof taskSort>; limit?: number; offset?: number };
+const closedStatuses = new Set<Task['status']>(['done', 'skipped', 'submitted']);
+
+function localDay(now: Date, timeZone: string | undefined) {
+  const parts = new Intl.DateTimeFormat('en', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }).formatToParts(now);
+  return ['year', 'month', 'day'].map((name) => parts.find(({ type }) => type === name)!.value).join('-');
+}
+
+function addDays(day: string, offset: number) {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+}
+
+function dueRange(due: NonNullable<Filter['due']>, timeZone: string | undefined) {
+  if (typeof due === 'object') return due;
+  if (/^\d/u.test(due)) return { from: due, to: due };
+  const today = localDay(new Date(), timeZone);
+  if (due === 'today') return { from: today, to: today };
+  if (due === 'tomorrow') {
+    const tomorrow = addDays(today, 1);
+    return { from: tomorrow, to: tomorrow };
+  }
+  if (due === 'overdue') return { from: '', to: addDays(today, -1) };
+  if (due === 'next-7-days') return { from: today, to: addDays(today, 6) };
+  const weekday = new Date(`${today}T00:00:00Z`).getUTCDay();
+  const monday = addDays(today, -((weekday + 6) % 7) + (due === 'next-week' ? 7 : 0));
+  return { from: monday, to: addDays(monday, 6) };
+}
+
+const deadline = (row: Task) => row.fields['due-date']?.match(/^\d{4}-\d{2}-\d{2}$/u)?.[0];
+
+export function filterTaskPage(rows: Task[], { status, query, due, sort, limit, offset = 0 }: Filter, timeZone?: string) {
+  const title = query?.toLocaleLowerCase();
+  const range = due && due !== 'none' ? dueRange(due, timeZone) : undefined;
+  const matching = rows.filter((row) => {
+    if (status === 'open' && closedStatuses.has(row.status)) return false;
+    if (title && !row.title.toLocaleLowerCase().includes(title)) return false;
+    const date = deadline(row);
+    if (due === 'none') return !date;
+    return !range || Boolean(date && date >= range.from && date <= range.to);
+  });
+  if (sort === 'title') matching.sort((a, b) => a.title.localeCompare(b.title));
+  if (sort === 'due' || sort === 'due-asc' || sort === 'due-desc') matching.sort((a, b) => {
+    const first = deadline(a);
+    const second = deadline(b);
+    if (!first || !second) return Number(!first) - Number(!second);
+    return sort === 'due-desc' ? second.localeCompare(first) : first.localeCompare(second);
+  });
+  return { rows: matching.slice(offset, limit === undefined ? undefined : offset + limit), total: matching.length };
+}
+
+export function filterTasks(rows: Task[], input: Filter, timeZone?: string) {
+  return filterTaskPage(rows, input, timeZone).rows;
+}

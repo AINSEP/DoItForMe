@@ -1,3 +1,4 @@
+import type { taskRunInput, taskRunRefreshInput, taskRunReviewInput } from '@difm/contracts';
 import type { MessagingSettings } from '@difm/contracts';
 import type { Note, NoteDraft, OfficeCommand, OfficeItem, editTaskDraftInput, noteUpdate } from '@difm/contracts';
 import type { RenderCrash } from '../../../contracts/diagnostics.ts';
@@ -80,6 +81,20 @@ type RendererCommands = {
   'note.remove': [{ id: string; revision: number }, null];
   'task.editDraft': [z.input<typeof editTaskDraftInput>, void];
   'view.office': [{ type: 'office'; command: OfficeCommand }, OfficeItem | OfficeItem[]];
+  'phone.detail': Operation<PhoneRunsBridge['detail']>;
+  'phone.stop': Operation<PhoneRunsBridge['stop']>;
+  'phone.decide': Operation<PhoneRunsBridge['decide']>;
+  'task.get': Operation<TasksBridge['detail']>;
+  'task.delete': Operation<NonNullable<TasksBridge['remove']>>;
+  'task.setStep': Operation<TasksBridge['step']>;
+  'task.approveDraft': Operation<TasksBridge['approve']>;
+  'task.create': Operation<TasksBridge['create']>;
+  'task.update': Operation<TasksBridge['update']>;
+  'task.saveReference': Operation<TasksBridge['saveReference']>;
+  'task.confirmTracker': Operation<TasksBridge['confirmTracker']>;
+  'task.run': [z.input<typeof taskRunInput>, unknown];
+  'taskRun.refresh': [z.input<typeof taskRunRefreshInput>, unknown];
+  'taskRun.review': [z.input<typeof taskRunReviewInput>, unknown];
 };
 
 export const rendererCommandId = z.enum({
@@ -137,6 +152,20 @@ export const rendererCommandId = z.enum({
   'note.remove': 'note.remove',
   'task.editDraft': 'task.editDraft',
   'view.office': 'view.office',
+  'phone.detail': 'phone.detail',
+  'phone.stop': 'phone.stop',
+  'phone.decide': 'phone.decide',
+  'task.get': 'task.get',
+  'task.delete': 'task.delete',
+  'task.setStep': 'task.setStep',
+  'task.approveDraft': 'task.approveDraft',
+  'task.create': 'task.create',
+  'task.update': 'task.update',
+  'task.saveReference': 'task.saveReference',
+  'task.confirmTracker': 'task.confirmTracker',
+  'task.run': 'task.run',
+  'taskRun.refresh': 'taskRun.refresh',
+  'taskRun.review': 'taskRun.review',
 } satisfies { [Id in keyof RendererCommands]: Id });
 
 export const rendererCommandCall = z.strictObject({ id: rendererCommandId, input: z.unknown() });

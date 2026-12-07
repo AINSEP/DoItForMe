@@ -60,7 +60,7 @@ export function wireDesktopNotes({ db, file, library, pdf, packages, tasks, dial
     buildTools: ({ scopeOf }: { scopeOf: ScopeLookup }) => [
       ...buildNotesTools<CommandCaller>({ service, requireChat: chatRun }),
       ...buildActionTools({ read, review, enabled, weekly, scopeOf,
-        allowed: (input: { runId: string; source: SourceRef }) => enabled() && mayReadActionSource({ ...input, scopeOf, pdfs, library: library?.library }) }),
+        allowed: (input: { runId: string; source: SourceRef }) => enabled() && mayReadActionSource({ ...input, scopeOf, pdfs, library: library?.library, report }) }),
     ],
     registerIpc: (ipc: Mount) => mountCatalog(ipc, { service, review, enabled, importDocument, canReadLink: noteLinkAccess({ tasks, pdfs, library, report }) }),
   };

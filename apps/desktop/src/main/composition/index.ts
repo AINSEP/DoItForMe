@@ -54,7 +54,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const notifications = bindNotifications({ ...ports, db, messaging, assertSender, registry, t: integrations.t });
   const schedules = slices.schedules.startSchedules({ db, chats, historyReady, tasks, skills, createDocument: views.editors.createDocument, protectedChat: runs.protectedChat,
     trash, packages, call: mcp.callPlugin, notifications, feedReader: ports.feedReader, deliveryTargets: messaging.deliveryTargets, background: ports.background?.(values), engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
-    changed: () => publishChange({ channel: scheduleChangedChannel }) }, { registry, t: integrations.t, schedulePower: ports.schedulePower });
+    report: diagnostics.record, changed: () => publishChange({ channel: scheduleChangedChannel }) }, { registry, t: integrations.t, schedulePower: ports.schedulePower });
   slices.libraryMedia.registerTranscriptionCommands({ registry, ...library, ...pluginTools, fixture: ports.transcriptionFixture });
   const calendar = slices.calendar.bindCalendar({ ports, assertSender, commands, integrations, schedules, pluginTools });
   const { references, recording } = slices.meeting.wireRecording({ ...ports, registry, commands, assertSender, library, notes, chats, trash });
@@ -83,7 +83,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
 }
 
 function bindCommands(integrations: Awaited<ReturnType<typeof createDesktopIntegrations>>, diagnostics: ReturnType<typeof createDiagnostics>) {
-  const bound = slices.tasks.bindCommands(integrations);
+  const bound = slices.bindTasks(integrations);
   bindDiagnosticsCommands({ registry: bound.registry, diagnostics });
   return bound;
 }

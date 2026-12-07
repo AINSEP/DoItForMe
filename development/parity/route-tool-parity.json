@@ -3747,6 +3747,76 @@
     "ipc difm:commands:invoke/messaging.connect": {
       "reason": "human-secret",
       "note": "Owner submits the channel credential using the private Settings form."
+    },
+    "ipc difm:commands:invoke/phone.detail": {
+      "tools": [
+        "phone.detail"
+      ]
+    },
+    "ipc difm:commands:invoke/phone.stop": {
+      "tools": [
+        "phone.stop"
+      ]
+    },
+    "ipc difm:commands:invoke/phone.decide": {
+      "tools": [
+        "phone.decide"
+      ]
+    },
+    "ipc difm:commands:invoke/task.get": {
+      "tools": [
+        "task.get"
+      ]
+    },
+    "ipc difm:commands:invoke/task.delete": {
+      "tools": [
+        "task.delete"
+      ]
+    },
+    "ipc difm:commands:invoke/task.setStep": {
+      "tools": [
+        "task.setStep"
+      ]
+    },
+    "ipc difm:commands:invoke/task.approveDraft": {
+      "tools": [
+        "task.approveDraft"
+      ]
+    },
+    "ipc difm:commands:invoke/task.create": {
+      "tools": [
+        "task.create"
+      ]
+    },
+    "ipc difm:commands:invoke/task.update": {
+      "tools": [
+        "task.update"
+      ]
+    },
+    "ipc difm:commands:invoke/task.saveReference": {
+      "tools": [
+        "task.saveReference"
+      ]
+    },
+    "ipc difm:commands:invoke/task.confirmTracker": {
+      "tools": [
+        "task.confirmTracker"
+      ]
+    },
+    "ipc difm:commands:invoke/task.run": {
+      "tools": [
+        "task.run"
+      ]
+    },
+    "ipc difm:commands:invoke/taskRun.refresh": {
+      "tools": [
+        "taskRun.refresh"
+      ]
+    },
+    "ipc difm:commands:invoke/taskRun.review": {
+      "tools": [
+        "taskRun.review"
+      ]
     }
   }
 }

@@ -76,7 +76,8 @@ export interface RecordingBridge {
   onDisconnect?(listener: () => void): () => void;
 }
 
-export const actionProposalKind = z.enum(['todo', 'meeting-decision']);
+import { actionProposalKind } from '@difm/contracts';
+export { actionProposalKind };
 export type ActionProposalKind = z.infer<typeof actionProposalKind>;
 
 export type MeetingReviewDraft = { file: RecordingFile; bridge: RecordingBridge; done: () => void };

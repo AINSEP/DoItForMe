@@ -4,11 +4,11 @@ import type { DesktopRunScope } from '../../desktop-agent-turn-policy.ts';
 import { registerPageControls } from '../../commands/page-controls.ts';
 import { type DesktopCommands } from '../../commands/service.ts';
 import { registerTaskEdit } from '../../commands/edits.ts';
-import { wireDesktopNotes } from '../bridges/notes-office.ts';
+import type { ActionReview } from '../bridges/tasks-persistence.ts';
 import { type TaskService } from '../../tasks/service.ts';
 import { registerActionItemCommands, registerTaskDraftCommands, registerTaskNavigation } from '../../../features/tasks-run/main/index.ts';
 
-export function bindCommands({ commands, tasks }: { commands: DesktopCommands; tasks: TaskService }) {
+export function bindTasks({ commands, tasks }: { commands: DesktopCommands; tasks: TaskService }) {
   const { registry } = commands;
   registerPageControls(registry);
   registerTaskEdit({ registry, tasks });
@@ -16,7 +16,7 @@ export function bindCommands({ commands, tasks }: { commands: DesktopCommands; t
 }
 
 export function mountTasks({ ipcMain, assertSender, registry, tasks, navigate, notes }: Parameters<typeof registerTaskNavigation>[0] & {
-  notes: Pick<ReturnType<typeof wireDesktopNotes>, 'actionItems'>;
+  notes: { actionItems: { review: ActionReview; enabled: () => boolean } };
 }) {
   registerTaskNavigation({ ipcMain, assertSender, registry, tasks, navigate });
   registerTaskDraftCommands({ registry, tasks });
@@ -28,3 +28,5 @@ export function taskCommands({ tasks, packages, scopeOf, stop }: Pick<Parameters
 }) {
   return [...buildTaskTools({ tasks }), ...buildTaskRunTools({ tasks, packages, stop, taskScope: (input) => scopeOf(input)?.task })];
 }
+
+export { bindTasks as bindCommands };

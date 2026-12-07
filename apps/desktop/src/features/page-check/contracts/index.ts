@@ -1,18 +1,8 @@
 import { z } from 'zod';
-import { taskListInput, taskStatus } from '../../../contracts/tasks.ts';
+import { taskQueryInput, workspaceTimeZone } from '@difm/contracts';
+export { taskQueryInput, workspaceTimeZone, type TaskQuery } from '@difm/contracts';
 import { componentName, maxViewTableRows, viewCatalog, viewCell, viewKey } from '../../../contracts/view-catalog.ts';
 import type { ViewBinding, ViewJson, ViewNode } from '../../../contracts/views.ts';
-
-export const workspaceTimeZone = z.string().max(80).refine((timeZone) => {
-  try { new Intl.DateTimeFormat('en', { timeZone }); return true; }
-  catch { return false; }
-}, 'Use a valid time zone such as America/Los_Angeles.');
-
-export const taskQueryInput = taskListInput.extend({
-  status: taskStatus.or(z.literal('open')).optional().describe('An exact status, or open to exclude done, skipped and submitted tasks.'),
-  timeZone: workspaceTimeZone.optional(),
-});
-export type TaskQuery = z.infer<typeof taskQueryInput>;
 
 export const viewTaskQuery = taskQueryInput.extend({
   format: z.literal('table').optional().describe('Return { rows, total, more } for a DataTable binding selected at ["rows"].'),

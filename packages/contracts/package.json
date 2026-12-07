@@ -22,6 +22,7 @@
     "@difm/memory": "workspace:*",
     "@difm/notifications": "workspace:*",
     "@difm/sortable-nav": "workspace:*",
+    "@difm/scheduler": "workspace:*",
     "@jini-ai/admin": "0.7.6",
     "@jini-ai/chat": "0.7.6",
     "@jini-ai/core": "0.7.6",

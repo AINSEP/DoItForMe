@@ -1,0 +1,157 @@
+import { catalogTaskCopy } from '../core/failure-copy.ts';
+import type { TaskChatRun, TaskPlugins } from '../core/ports.ts';
+import { buildTaskPrompt } from '../adapters/task-runner-context.ts';
+import { command, jsonOutput, type TaskCommandCaller as CommandCaller, type TaskCommandSink as DesktopRegistry } from './shared.ts';
+import { redactSecrets } from '@difm/contracts';
+import type { Claim } from '@difm/contracts';
+import type { AgentSelection } from '@difm/contracts';
+import { type ChatFailureReporter } from '@difm/contracts';
+import { taskRunInput, taskRunRefreshInput, taskRunReviewInput } from '@difm/contracts';
+import type { z } from 'zod';
+
+import type { TaskService } from '../adapters/tasks/service.ts';
+
+const taskEngines = ['codex', 'claude'] as const;
+export const supportsTaskRuns = (id: string) => taskEngines.some((engine) => engine === id);
+type RunInput = z.output<typeof taskRunInput>;
+
+type Ports = { tasks: TaskService; packages: TaskPlugins; ready: Promise<TaskChatRun>; selected: () => AgentSelection | null; available: () => readonly { id: string; available: boolean }[]; validateSelection: (input: unknown) => AgentSelection | null; report?: ChatFailureReporter };
+
+async function startAgent({ claim, tasks, packages, chat, selection, shutdown, report }: Pick<Ports, 'tasks' | 'packages' | 'report'> & {
+  claim: Claim; chat: TaskChatRun; selection: AgentSelection; shutdown: AbortSignal;
+}) {
+  const { runner } = tasks;
+  const { host } = chat;
+  const { agentId, model, reasoning } = selection;
+  const prompt = await buildTaskPrompt({ id: claim.id, tasks, packages });
+  shutdown.throwIfAborted();
+  runner.active(claim);
+  const { runId } = await host.startTurn({ prompt, agentId }, { model, reasoning, scope: { externalWritesAllowed: false, task: claim } });
+  const signal = AbortSignal.any([shutdown, AbortSignal.timeout(10 * 60_000)]);
+  try {
+    runner.link({ ...claim, runId });
+    const { state } = await host.lifecycle.waitForTerminal({ runId }, { signal });
+    runner.finish({ ...claim, interrupted: state === 'cancelled',
+      notes: state === 'succeeded' ? 'The agent ended before recording the step outcome.' : 'The agent stopped before completing this step.' });
+  } catch (error) {
+    try {
+      if (!signal.aborted) throw error;
+      runner.finish({ ...claim, interrupted: true, notes: shutdown.aborted ? 'The app closed during the run.' : 'The task run timed out.' });
+    } finally {
+      await host.lifecycle.cancel({ runId, reason: catalogTaskCopy('runCancel') }).catch((error: unknown) => report?.({ operation: 'taskRun.cancel', error }));
+    }
+  }
+}
+
+function bindStart({ tasks, packages, report }: Pick<Ports, 'tasks' | 'packages' | 'report'>) {
+  const shutdown = new AbortController();
+  const pending = new Set<Promise<void>>();
+  const launch = (input: RunInput, chat: TaskChatRun, selection: AgentSelection) => {
+    shutdown.signal.throwIfAborted();
+    const claim = tasks.runner.start({ id: input.id, engine: selection.agentId });
+    if (claim.state === 'running') {
+      const running: Promise<void> = startAgent({ claim, tasks, packages, chat, selection, shutdown: shutdown.signal, report }).catch((error: unknown) => {
+        report?.({ operation: 'taskRun.start', error });
+        tasks.runner.finish({ ...claim, interrupted: shutdown.signal.aborted, notes: 'The task run could not start or settle. Check the selected agent and plugin.' });
+      }).catch((error: unknown) => { report?.({ operation: 'taskRun.settle', error }); }).finally(() => { pending.delete(running); });
+      pending.add(running);
+    }
+    return { id: claim.id, attemptId: claim.attemptId, state: claim.state, agentId: selection.agentId, model: selection.model ?? null };
+  };
+  const drain = async () => {
+    shutdown.abort();
+    await Promise.allSettled(pending);
+  };
+  return { launch, drain };
+}
+
+const modelOverride = (model: string | undefined) => model && model !== 'default' ? { model } : {};
+
+function bindSelection({ selected, available, validateSelection }: Pick<Ports, 'selected' | 'available' | 'validateSelection'>) {
+  const installed = (id: string) => supportsTaskRuns(id) && available().some((engine) => engine.id === id && engine.available);
+  return (input: RunInput) => {
+    const current = selected();
+    const agentId = input.agentId ?? (current && installed(current.agentId) ? current.agentId : taskEngines.find(installed));
+    if (!agentId || !installed(agentId)) throw new Error('Choose an installed Codex or Claude engine from chat.agents to run a task.');
+    const inherited = current?.agentId === agentId && input.model === undefined ? current : { agentId };
+    const selection = validateSelection({ ...inherited, ...modelOverride(input.model) });
+    if (!selection) throw new Error('Choose a supported engine and model.');
+    return selection;
+  };
+}
+
+function readCurrent(tasks: TaskService, { id }: { id: string }, { actor }: CommandCaller) {
+  tasks.typeFor({ id, actor });
+  return tasks.detail({ id });
+}
+
+function registerStart(registry: DesktopRegistry, { tasks, ready }: Ports, launch: ReturnType<typeof bindStart>['launch'], select: ReturnType<typeof bindSelection>) {
+  const revision = (input: RunInput, caller: CommandCaller) => JSON.stringify([readCurrent(tasks, input, caller), select(input)]);
+  registry.register(command({ output: jsonOutput, id: 'task.run', description: 'Start the next task step with the reviewed engine and model. The selection applies only to this run.',
+    input: taskRunInput, risk: 'external', revision,
+    approval: (input, caller) => {
+      const { agentId, model } = select(input);
+      const { task } = readCurrent(tasks, input, caller);
+      return { title: 'Run task', detail: redactSecrets({ input: [task.title, agentId, model ?? 'Engine default'].join('\n') }), confirmLabel: 'Run task' };
+    },
+    apply: async (input, caller) => {
+      const expected = revision(input, caller);
+      const chat = await ready;
+      caller.signal?.throwIfAborted();
+      if (expected !== revision(input, caller)) throw new Error('The task or engine changed before the run could start.');
+      const selection = select(input);
+      if (!chat.isAgentInstalled({ id: selection.agentId })) throw new Error('The selected engine is no longer available.');
+      return launch(input, chat, selection);
+    } }));
+}
+
+function registerReviews(registry: DesktopRegistry, { tasks, ready }: Ports, launch: ReturnType<typeof bindStart>['launch'], select: ReturnType<typeof bindSelection>) {
+  const { runner } = tasks;
+  const review = ({ id, approvalId }: { id: string; approvalId: string }, caller: CommandCaller) => {
+    const detail = readCurrent(tasks, { id }, caller);
+    if (detail.execution.review?.approvalId !== approvalId) throw new Error('This review has changed. Use task.get for the current approval ID, then call taskRun.refresh.');
+    return detail;
+  };
+  registry.register(command({ output: jsonOutput, id: 'taskRun.refresh', description: 'Refresh an existing task review and return its current approval ID and expiration.',
+    input: taskRunRefreshInput, risk: 'local-reversible', apply: (input, caller) => {
+      review(input, caller);
+      runner.refresh(input);
+      return runner.view(input);
+    } }));
+  const revision = (input: z.output<typeof taskRunReviewInput>, caller: CommandCaller) =>
+    JSON.stringify([review(input, caller), input.decision === 'reject' ? null : select(input)]);
+  registry.register(command({ output: jsonOutput, id: 'taskRun.review', description: 'Approve, reject or edit and continue an exact task review. Read task.get for the current review ID and drafts.',
+    input: taskRunReviewInput, risk: 'external', riskFor: (_, { actor }) => actor === 'user' ? 'local-reversible' : 'external', revision,
+    approval: (input, caller) => {
+      const detail = review(input, caller);
+      const edits = input.decision === 'edit' ? input.edits.map(({ id, content }) => {
+        const draft = detail.artifacts.find((artifact) => artifact.id === id);
+        return (draft?.kind ?? id) + '\n' + content;
+      }) : detail.artifacts.filter(({ state }) => state === 'draft').map(({ kind, content }) => kind + '\n' + content);
+      return { title: 'Review task run', detail: redactSecrets({ input: [detail.task.title, input.decision, ...edits].join('\n\n') }), confirmLabel: 'Confirm decision' };
+    },
+    apply: async (input, caller) => {
+      const requireCurrent = caller.actor === 'agent';
+      if (input.decision === 'reject') {
+        review(input, caller);
+        runner.decide({ ...input, requireCurrent });
+        return runner.view(input);
+      }
+      const expected = revision(input, caller);
+      const chat = await ready;
+      caller.signal?.throwIfAborted();
+      if (expected !== revision(input, caller)) throw new Error('The review or engine changed before the run could continue.');
+      const selection = select(input);
+      if (!chat.isAgentInstalled({ id: selection.agentId })) throw new Error('The selected engine is no longer available.');
+      runner.decide({ ...input, requireCurrent });
+      return launch(input, chat, selection);
+    } }));
+}
+
+export function registerTaskRunner({ registry, ...ports }: Ports & { registry: DesktopRegistry }) {
+  const { launch, drain } = bindStart(ports);
+  const select = bindSelection(ports);
+  registerStart(registry, ports, launch, select);
+  registerReviews(registry, ports, launch, select);
+  return drain;
+}

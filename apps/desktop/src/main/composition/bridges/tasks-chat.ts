@@ -16,15 +16,15 @@ import { mountTasks } from '../slices/tasks.ts';
 import { registerAgentPickerCommands } from '@difm/chat/tools';
 import type { ServicePorts } from '../ports.ts';
 
-export function bindTasksChat({ registry, ipcMain, publishChange, assertSender, tasks, packages, mcp, ready, selection, inventory, library, notes, navigate, fastApi }:
+export function bindTasksChat({ registry, ipcMain, publishChange, diagnostics, assertSender, tasks, packages, mcp, ready, selection, inventory, library, notes, navigate, fastApi }:
   { tasks: TaskService; packages: ReturnType<typeof createPluginPackages>; mcp: ReturnType<typeof bindDesktopMcp>; fastApi: FastApiKeys } &
-  Pick<ServicePorts, 'ipcMain' | 'publishChange'> & {
+  Pick<ServicePorts, 'ipcMain' | 'publishChange' | 'diagnostics'> & {
     registry: DesktopRegistry; assertSender: (input: { event: IpcMainInvokeEvent }) => void; ready: Promise<DesktopChat>;
     selection: ReturnType<typeof createAgentSelectionStore>; inventory: ReturnType<typeof startDesktopInventory>;
     library: Awaited<ReturnType<typeof startDesktopLibrary>>; notes: ReturnType<typeof wireDesktopNotes>; navigate: (href: string) => void;
   }) {
   mountTasks({ ipcMain, assertSender, registry, tasks, navigate, notes });
-  const drainTasks = registerTaskRunnerIpc({ registry, ipcMain, tasks, packages, ready, available: inventory.available, selected: selection.readCli, validateSelection: (input) => readAgentSelection({ input }), assertSender });
+  const drainTasks = registerTaskRunnerIpc({ registry, ipcMain, tasks, packages, ready, report: diagnostics?.record, available: inventory.available, selected: selection.readCli, validateSelection: (input) => readAgentSelection({ input }), assertSender });
   const tracker = bindTrackerImport({ tasks, packages, call: mcp.callPlugin });
   registerTaskReferences({ registry, tasks, tracker, readTracker: (reference, caller) => readTrackerFile(library, reference, caller) });
   registerAgentPickerCommands({ registry, supportsTaskRuns, listAgents: inventory.listAgents, ...selection, validate: (input) => readAgentSelection({ input }),

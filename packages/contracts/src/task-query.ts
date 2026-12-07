@@ -1,0 +1,13 @@
+import { z } from 'zod';
+import { taskListInput, taskStatus } from './tasks.ts';
+
+export const workspaceTimeZone = z.string().max(80).refine((timeZone) => {
+  try { new Intl.DateTimeFormat('en', { timeZone }); return true; }
+  catch (error) { if (error instanceof RangeError) return false; throw error; }
+}, 'Use a valid time zone such as America/Los_Angeles.');
+
+export const taskQueryInput = taskListInput.extend({
+  status: taskStatus.or(z.literal('open')).optional().describe('An exact status, or open to exclude done, skipped and submitted tasks.'),
+  timeZone: workspaceTimeZone.optional(),
+});
+export type TaskQuery = z.infer<typeof taskQueryInput>;
