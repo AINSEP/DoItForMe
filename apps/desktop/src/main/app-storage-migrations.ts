@@ -60,6 +60,13 @@ export function migrateAppStorage({ db, file }: { db: DatabaseSync; file: string
         { table: 'tool_attempts', column: 'login_username', ddl: 'ALTER TABLE tool_attempts ADD COLUMN login_username TEXT' },
       ],
     }),
+    schemaStep(client, {
+      id: '0004_mcp_oauth_vault',
+      checksum: 'a654e003884c103d0c446e47a8a30bd6833e4ccb336963a0238335c436cbf7b9',
+      ddl: `CREATE TABLE IF NOT EXISTS mcp_oauth_vault (
+        binding TEXT PRIMARY KEY, envelope TEXT NOT NULL, revision INTEGER NOT NULL CHECK (revision > 0)
+      ) STRICT;`,
+    }),
   ] }, { appName: 'Do It For Me', atomicity: 'batch', historyCheck: 'ordered-prefix' });
 }
 

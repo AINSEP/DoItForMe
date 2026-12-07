@@ -1,7 +1,8 @@
 import { describeFailure, type ExtensionReporter } from './failures.ts';
 import { rememberSecret } from '@difm/contracts';
 import { randomBytes } from 'node:crypto';
-import { createMcpOAuth, type McpOAuthVault } from '@difm/mcp-oauth';
+import type { McpOAuthVault } from '@difm/mcp-oauth';
+import { createOAuthSession } from './mcp-oauth-session.ts';
 import { createOAuthUrlGuard, startLoopbackAuthorizationReceiver } from '@jini-ai/oauth';
 import { createSystemClock } from '@jini-ai/platform/system';
 import type { PluginOAuth } from '@difm/contracts';
@@ -17,7 +18,7 @@ type Ports = {
 };
 
 function bindOAuthSessions({ vault, fetch, openBrowser, resolveClientField }: Ports) {
-  const sessions = new Map<string, { pluginId: string; oauth: ReturnType<typeof createMcpOAuth> }>();
+  const sessions = new Map<string, { pluginId: string; oauth: ReturnType<typeof createOAuthSession> }>();
   const get = ({ endpoint, pluginId, origins, registration }: OAuthDeclaration) => {
     const key = JSON.stringify([endpoint, pluginId, origins, registration]);
     const existing = sessions.get(key);
@@ -25,7 +26,7 @@ function bindOAuthSessions({ vault, fetch, openBrowser, resolveClientField }: Po
     const guard = createOAuthUrlGuard({ assertAllowed: ({ url }) => {
       if (!origins.includes(url.origin)) throw new Error('Unexpected OAuth origin.');
     } });
-    const oauth = createMcpOAuth({
+    const oauth = createOAuthSession({
       identity: { clientDisplayName: 'Do It For Me', softwareId: 'ai.difm.desktop' }, resourceUrl: endpoint, guard,
       fetchFn: ({ url }, options) => fetch(url, { ...options, redirect: 'error' }),
       clock: createSystemClock(), randomBytesFn: ({ byteLength }) => randomBytes(byteLength),

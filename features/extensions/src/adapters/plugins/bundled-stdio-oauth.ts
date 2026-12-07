@@ -1,6 +1,7 @@
 import { describeFailure, type ExtensionReporter } from '../failures.ts';
 import { randomBytes } from 'node:crypto';
-import { createMcpOAuth, type McpOAuthVault } from '@difm/mcp-oauth';
+import type { McpOAuthVault } from '@difm/mcp-oauth';
+import { createOAuthSession } from '../mcp-oauth-session.ts';
 import { createOAuthUrlGuard, startLoopbackAuthorizationReceiver, type OAuthClient } from '@jini-ai/oauth';
 import { createSystemClock } from '@jini-ai/platform/system';
 import { z } from 'zod';
@@ -46,13 +47,13 @@ function createConnection({ source, client, vault, fetch, openBrowser }: Omit<Po
     const endpoint = `${url.origin}${url.pathname}`;
     if (endpoint !== authorizationEndpoint && endpoint !== tokenEndpoint) throw new Error('Unexpected OAuth endpoint.');
   } });
-  return createMcpOAuth({ binding: `stdio:${source.id}`, provider: { authorizationEndpoint, tokenEndpoint, scopes, authorizationParameters, client },
+  return createOAuthSession({ binding: `stdio:${source.id}`, provider: { authorizationEndpoint, tokenEndpoint, scopes, authorizationParameters, client },
     guard, fetchFn: ({ url }, options) => fetch(url, { ...options, redirect: 'error' }), vault, openBrowser,
     clock: createSystemClock(), randomBytesFn: ({ byteLength }) => randomBytes(byteLength), listen: startLoopbackAuthorizationReceiver });
 }
 
 export function bindBundledStdioOAuth(ports: Ports) {
-  const connections = new Map<string, { pluginId?: string; oauth: ReturnType<typeof createMcpOAuth> }>();
+  const connections = new Map<string, { pluginId?: string; oauth: ReturnType<typeof createOAuthSession> }>();
   const get = (source: ManagedSource) => {
     let entry = connections.get(source.id);
     if (!entry) {
