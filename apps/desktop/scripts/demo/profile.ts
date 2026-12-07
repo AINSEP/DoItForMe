@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { CommandRegistry } from '@difm/commands';
-import { createNotes, createSqliteNotesStorage, notesSchemaV1 } from '@difm/notes';
+import { createNotes, createSqliteNotesStorage, migrateStickies, notesSchemaV1 } from '@difm/notes';
 import { createMemory, createSqliteMemoryStorage, migrateMemory } from '@difm/memory';
 import { createNodePdf } from '@difm/pdf/node';
 import { createScheduler } from '@difm/scheduler';
@@ -71,6 +71,7 @@ async function services(userData: string, db: DatabaseSync, file: string) {
   const transaction = ({ work }: { work: () => void }) => db.isTransaction ? work() : sqliteTransaction({ db, work });
   transaction({ work: () => {
     db.exec(notesSchemaV1 + documentLibrarySchemaV1 + actionItemsSchemaV1);
+    migrateStickies(db);
     migrateActionItemKinds(db);
     migrateMemory({ db });
   } });

@@ -17,6 +17,9 @@ import type { GeminiToolStatus } from '../../../contracts/gemini-tools.ts';
 import type { SetupEngine } from '../../../contracts/workspace-setup.ts';
 import { openKeysToolId } from '../../../contracts/api-keys.ts';
 
+import type { StickyNote } from '@difm/notes';
+import type { StickiesPage, stickiesListInput, stickyCreateInput, stickyId, stickyMoveInput, stickyPatch, stickyWindowBounds } from '../../../contracts/stickies.ts';
+
 export { editorExportInput };
 export const assistantMove = z.strictObject({ corner: assistantCorner });
 
@@ -60,6 +63,14 @@ type RendererCommands = {
   'office.export': [z.input<typeof editorExportInput>, EditorDownload];
   'phone.open': Operation<NonNullable<PhoneRunsBridge['open']>>;
   'task.open': Operation<NonNullable<TasksBridge['open']>>;
+  'stickies.list': [z.input<typeof stickiesListInput>, StickiesPage];
+  'stickies.create': [z.input<typeof stickyCreateInput>, StickyNote];
+  'stickies.update': [z.input<typeof stickyPatch>, StickyNote];
+  'stickies.move': [z.input<typeof stickyMoveInput>, StickyNote];
+  'stickies.pin': [z.input<typeof stickyWindowBounds>, StickyNote];
+  'stickies.unpin': [z.input<typeof stickyId>, StickyNote];
+  'stickies.delete': [z.input<typeof stickyId>, null];
+  'stickies.to_todo': [z.input<typeof stickyId>, { id: string; noteId: string }];
 };
 
 export const rendererCommandId = z.enum({
@@ -100,6 +111,14 @@ export const rendererCommandId = z.enum({
   'office.export': 'office.export',
   'phone.open': 'phone.open',
   'task.open': 'task.open',
+  'stickies.list': 'stickies.list',
+  'stickies.create': 'stickies.create',
+  'stickies.update': 'stickies.update',
+  'stickies.move': 'stickies.move',
+  'stickies.pin': 'stickies.pin',
+  'stickies.unpin': 'stickies.unpin',
+  'stickies.delete': 'stickies.delete',
+  'stickies.to_todo': 'stickies.to_todo',
 } satisfies { [Id in keyof RendererCommands]: Id });
 
 export const rendererCommandCall = z.strictObject({ id: rendererCommandId, input: z.unknown() });

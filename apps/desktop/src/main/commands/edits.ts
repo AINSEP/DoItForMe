@@ -3,6 +3,7 @@ import { noteDraft, noteUpdate } from '@difm/notes';
 import { z } from 'zod';
 import { taskIdInput, taskRecord, taskStatus, taskUpdateInput } from '../../contracts/tasks.ts';
 import type { TaskService } from '../tasks/service.ts';
+import { stickyTrashPreview } from '../stickies/commands.ts';
 import { moveToTrashReview } from '../trash/ipc.ts';
 import type { DesktopNotes } from '../notes/service.ts';
 import { command, type DesktopRegistry } from './service.ts';
@@ -101,10 +102,13 @@ function registerNoteRemoval({ registry, service }: { registry: DesktopRegistry;
     return note;
   };
   registry.register(command({
-    id: 'note.remove', description: 'Move a note at its current revision to Trash after approval in chat.',
+    id: 'note.remove', description: 'Move a note at its current revision to Trash after approval in chat. Prefer stickies.delete for stickies.',
     input: noteVersion, output: z.null(), risk: 'destructive',
     revision: (input) => String(currentNote(input).revision),
-    approval: (input) => moveToTrashReview('note', currentNote(input).title),
+    approval: (input) => {
+      const note = currentNote(input);
+      return service.stickies?.find(note.id) ? stickyTrashPreview(note) : moveToTrashReview('note', note.title);
+    },
     apply: (input, caller) => { service.mutate({ ...input, operation: 'remove' }, caller); return null; },
   }));
 }

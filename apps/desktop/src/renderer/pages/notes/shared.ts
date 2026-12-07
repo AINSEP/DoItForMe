@@ -35,7 +35,7 @@ export function notesError({ error }: { error: unknown }) {
   return error instanceof Error ? error.message.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/u, '') : 'The operation could not finish.';
 }
 
-export function useNotesRead<T>({ bridge, read, live = true }: { bridge: NotesBridge; read: () => Promise<T>; live?: boolean }) {
+export function useNotesRead<T>({ bridge, read, live = true }: { bridge: Pick<NotesBridge, 'onChanged'> | undefined; read: () => Promise<T>; live?: boolean }) {
   const [result, setResult] = useState<{ read: typeof read; value?: T; error?: string }>();
   useEffect(() => {
     let generation = 0;
@@ -48,7 +48,7 @@ export function useNotesRead<T>({ bridge, read, live = true }: { bridge: NotesBr
       void read().then((value) => publish({ value }), (error: unknown) => publish({ error: notesError({ error }) }));
     };
     refresh();
-    const unsubscribe = live ? bridge.onChanged({ listener: refresh }) : undefined;
+    const unsubscribe = live ? bridge?.onChanged({ listener: refresh }) : undefined;
     return () => { active = false; unsubscribe?.(); };
   }, [bridge, live, read]);
   return result?.read === read ? result : undefined;

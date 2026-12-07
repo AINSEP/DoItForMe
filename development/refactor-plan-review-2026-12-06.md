@@ -27,15 +27,16 @@ Two other scope corrections. The existing desktop lint already scans TypeScript/
 
 ## Order and the three decisions
 
-1. **Keep slices inside `apps/desktop/src/features/<f>`.** Follow the current source and Vite/NodeNext conventions and existing bounded `@difm/*` packages. A feature need not have all three sides. Promote only when there is a real second consumer or a release/package need, with a public API and isolated staged build. §§3 and 3b distinguish the desktop retrofit from the new-app packaging model.
+1. **Use npm workspace feature packages (owner decision, 15:45 PT).** This supersedes the review’s original in-app recommendation. Extract each Wave 2 lane to `features/<f>` as `@difm/<f>`. R1a establishes pure `@difm/contracts` and the Library–Media pilot proves the five-entry package boundary, live-source and emitted builds. See the [package setup](refactor-package-setup-2026-12-06.md).
 2. **Do R1c before Wave 2, with domain-sized commits.** That gives later jobs a single first-party declaration shape and a working parity detector. Keep transport adapters and validation for unconverted external schemas. Don't combine moving a feature with changing its contract, metadata or registration.
 3. **Don't add a blanket `max-params: 2` error.** Arity does not enforce object shape, and it flags callback/implementation signatures unrelated to the goal. For new hand-authored public service/binder APIs, prefer the agreed required input/optional options objects. If needed enforce that scoped shape with an AST rule later and ratchet existing findings. Keep cognitive-10, depth-3 and no-empty-catch ratchets now.
 
 | Dispatch | Cutover / gate |
 | --- | --- |
 | **R0a → R0b** | Correct the contradictory “serial”/“parallel” direction. R0a deletes a UI file and its renderer-effects debt entry, changes shared launch wiring, and should land before R0b captures the first approved baseline. Prepare guard tooling in isolation if useful, but take the authoritative snapshot only after R0a. |
-| **R1a → R1b → R1c** | Extract pure contracts and shared renderer seams before binding. R1b preserves two-host boot, publishes composition slots and a plan for remaining IPC sites, and inventories cross-slice adapters. R1c owns parity semantics and is last to bulk-edit command contributors. At the checkpoint, Cloud verifies parity, i18n, dependency rules, lint, types and build on the authorized integration ref. |
-| **Wave 2 pilot → paired cutovers** | Pilot **Library–Media** to prove the entry, bind, CSS/catalog and no-growth baseline rekeying. Once those mechanics and all R1 seams are confirmed, parallelize disjoint implementations only. On the communication path, land **Chat** and **Secrets–Vault** seams before **Messaging–Notify** and cut over **Tasks** after Chat, Library, Notes and Notifications ports are available. On the editing path, **Notes–Office** and **Documents** agree on Office/Sheets and export slots before either switches, then **Views–Design** cuts over after Documents, Library image and Extensions contribution ports. **Extensions** needs the Vault seam. **Admin** can prepare concurrently but integrates after the messaging/settings, activity and trash/backup seams exist. These are dependency constraints on integration, not reasons to duplicate glue. |
+| **R1a → R1b → R1c** | R1a creates pure `packages/contracts` (`@difm/contracts`) and extracts shared renderer seams. R1b publishes the per-slice binder, bridge and contribution seams over one procedure surface for both hosts. R1c normalizes declarations and updates parity detection for future feature paths. Cloud verifies parity, i18n, dependency rules, lint, types and build on the authorized integration ref. |
+| **R2 Library–Media pilot (serial)** | Absorb `packages/library` and prove the npm template from a clean install. Land root TypeScript references, source-condition resolution for Vite/tsx/IDE, emitted Node/Electron resolution, conformance/scaffolding and staged Electron dependency/worker/native-asset evidence before dispatching later package cutovers. Keep Files independent. |
+| **R2 parallel implementations, serial registrations** | After pilot acceptance, run disjoint lanes in parallel. Chat and Vault seams precede Messaging–Notify, and Tasks integrates after Chat, Library, Notes and Notifications seams. Notes–Office and Documents agree on Office/Sheets and export slots before either switches. Views–Design integrates after Documents, Library images and Extensions contributions. Extensions needs Vault. Admin integrates after Messaging settings, activity and Trash/backup seams. The coordinator serializes app workspace dependencies, lockfile, project references, composition/renderer registration and baseline transfers. |
 | **Wave 3 / 4** | Split behavior-changing keyring migration from the Secrets move and run it with Admin backup/restore review. Serialize storage and UI cutovers that share adapters/contracts. Defer dependencies on unreconciled Jini APIs, the canvas host migration and removal of browser runtime capture until published/version-aligned support and both hosts are verified. Scope any Jini UI swap to the owner-approved surface. |
 
 For each cutover, the coordinator reconciles shared files and debt transfers against the integration base, and checks existing channel, route, input variant, catalog and asset manifests before asking the owner about a push. Cloud is the code gate. Any visual/chat check is a separate authorized owner activity on disposable data and a non-5176 port. Evals and journeys are optional owner-requested follow-ups, never CI or a condition for completing the local briefs.
@@ -50,7 +51,7 @@ Use isolated, deterministic guard scripts in DIFM. Compare both findings and the
 | `/Users/la/Programming/Jini/scripts/lib/debt-base.mjs`, `/Users/la/Programming/Jini/scripts/lib/debt-base.d.mts` | **Copy the helpers as-is** (including the declaration if read by TS callers). They are repo-agnostic. Require the caller to set the trusted base and first-push metadata in Cloud. | The reader is not a baseline generator. Caller distinguishes deliberately absent on adoption vs unavailable history/later disappearance. Don't silently fall back to current HEAD in CI. |
 | `/Users/la/Programming/Jini/scripts/check-complexity.mjs` | **Adapt.** Keep AST function labels and two-way debt comparisons, but replace package/config/glob, baseline and invocation roots. | Cyclomatic 10 and cognitive 10 per function. Add depth and empty-catch scans if the same runner can identify nodes reliably. Keep separate rule records. Do not invent cyclomatic debt in the existing enforced app scope. |
 | `/Users/la/Programming/Jini/scripts/check-size.mjs` | **Adapt only the scanner/diagnostics.** **Skip** its 80-line error, blocking 500-line comparisons and unreviewed exception file. | Keep DIFM's current 50-line function error. Report files over 500 lines and trend against a snapshot without making that report a gate failure. Use the existing line-count semantics where already enforced. |
-| `/Users/la/Programming/Jini/scripts/check-hook-injection.mjs`, `/Users/la/Programming/Jini/scripts/check-hook-injection-lib.mjs` | **Adapt** CLI scope and trusted-base comparison and reuse the AST scanner. Existing CLI defaults to packages/examples and compares counts against the working baseline only. | Scan `src/renderer`, `src/features/*/renderer` and relevant package React source. Preserve component/hook occurrence identity on moves, disambiguating common names across features. Enforce new view-hook injection, with normal React built-ins exempt and wired hooks allowed at the composition boundary. |
+| `/Users/la/Programming/Jini/scripts/check-hook-injection.mjs`, `/Users/la/Programming/Jini/scripts/check-hook-injection-lib.mjs` | **Adapt** CLI scope and trusted-base comparison and reuse the AST scanner. Existing CLI defaults to packages/examples and compares counts against the working baseline only. | Scan `src/renderer`, remaining `src/features/*/renderer`, new `features/*/src/react` and relevant horizontal package React source. Preserve component/hook occurrence identity on moves, disambiguating common names across features. Enforce new view-hook injection, with normal React built-ins exempt and wired hooks allowed at the composition boundary. |
 | `/Users/la/Programming/Jini/scripts/check-why-comments.mjs`, `/Users/la/Programming/Jini/scripts/check-why-comments-lib.mjs`, `/Users/la/Programming/Jini/scripts/check-why-comments-lexer.mjs` | **Adapt** the CLI and source suffixes and reuse the comment matching. **Skip** Jini's `origin/refactor/terra` fallback and sibling Tovu search. It is a loss-of-comments guard, not a detector of new non-obvious code. | Compare committed base/head, include `.mts`/`.cts`, let moved rationale survive in maintained DIFM source, and exclude job reports, baselines, vendored/generated code from the evidence corpus. Start loss allowances at zero after R0a, or keep a reviewed exact-hash exception for an intentional deletion. New rationale is code review. |
 | `/Users/la/Programming/Tovu/eslint.config.mjs` references `/Users/la/Programming/Tovu/development/sonarjs/policy.mjs`, `/Users/la/Programming/Tovu/development/scripts/complexity-eslint.config.mjs` and `/Users/la/Programming/Tovu/development/scripts/size-eslint.config.mjs` | **Skip wholesale copy.** Adapt the split between reports and focused enforcement if useful. The config pulls in Tovu local policy and rules, and some scopes warn at cognitive 15, not 10. | Don't adopt Tovu's project references, rank maps, broad recommended policies or suppressions. Use the DIFM thresholds and ownership graph. No separate duplicate baseline for the same rule. |
 | `/Users/la/Programming/Open-Marketing/development/scripts/boundaries.mjs` (imports `/Users/la/Programming/Open-Marketing/development/scripts/workspace.mjs` and `/Users/la/Programming/Open-Marketing/development/scripts/studio-tool-parity.mjs`) | **Adapt** import reading, rule-table shape and dependency-cruiser invocation. **Skip** OM's package/kind rules, Studio parity, Policy exception, CLI and reporting checks and workspace helpers as-is. | Resolve actual TS/TSX/MTS/CTS, package exports, Vite/CSS/asset paths and known runtime plugin loaders. Include type-only edges in layering, and distinguish module/type SCCs from runtime file SCCs. Baseline exact directional edges and cycle membership or normalized edges, not counts alone. Gate new edges/cycles, add public-entry and one-bind-per-real-feature checks and report unresolved static edges. |
@@ -65,9 +66,9 @@ Every Git-tracked immediate file and directory is listed exactly once. Main name
 | Owner | Main files and trees | Renderer page files and trees | Ambiguities / pins |
 | --- | --- | --- | --- |
 | Chat | `assistant-bridge.ts`, `chat-ag-ui-approvals.ts`, `chat-ag-ui-turn.ts`, `chat-agent-plugins.ts`, `chat-approval-cards.ts`, `chat-database.ts`, `chat-files.ts`, `chat-ipc.test.ts`, `chat-ipc.ts`, `chat-live-document.ts`, `chat-mcp-transport.ts`, `chat-migration.ts`, `chat-references.ts`, `chat-render-tool.ts`, `chat-reply-stream.ts`, `chat-run-projection.ts`, `chat-run-stream.ts`, `chat-run-watchdog.ts`, `chat-runs.ts`, `chat-search.ts`, `chat-startup-tools.ts`, `desktop-agent-inventory.test.ts`, `desktop-agent-inventory.ts`, `desktop-agent-runtime.test.ts`, `desktop-agent-runtime.ts`, `desktop-agent-selection.test.ts`, `desktop-agent-selection.ts`, `desktop-agent-turn-policy.ts`, `desktop-chat-main.ts`, `desktop-inventory-cache.test.ts`, `desktop-inventory-cache.ts`, `memory/`, `memory-wiring.ts`, `phone-artifacts.ts`, `phone-chat.ts`, `phone-reviews.ts`, `phone-run-store.ts`, `surface-upgrades.ts`, `workspace-tools.ts` | `memory/` | Memory is a distinct bounded subdomain, with `packages/memory` retained. Chat owns phone-run lifecycle. Tasks owns its queue UI. |
-| Tasks | `action-items/`, `scheduler/`, `scheduler-wiring.ts`, `task-runner-context.ts`, `task-runner-external.ts`, `task-runner-host.ts`, `task-runner-storage.ts`, `task-runner-tools.ts`, `task-runner-workspace.ts`, `tasks/` | `action-items/`, `schedules/`, `task-runner/`, `tasks/` | Tasks-run and Schedules keep independent existing bind entries. `task-runner-external.ts` uses a narrow external-tool capability. Task and phone review views read Chat through a port. |
+| Tasks | `action-items/`, `scheduler/`, `scheduler-wiring.ts`, `task-runner-context.ts`, `task-runner-external.ts`, `task-runner-host.ts`, `task-runner-storage.ts`, `task-runner-tools.ts`, `task-runner-workspace.ts`, `tasks/` | `action-items/`, `schedules/`, `task-runner/`, `tasks/` | Consolidate Tasks Run within the Tasks package and retain the independent Schedules binder/catalog. `task-runner-external.ts` uses a narrow external-tool capability. Task and phone review views read Chat through a port. |
 | Notes–Office | `notes/`, `notes-wiring.ts` | `notes/`, `office/` | After the R1a shared split. Office sheet opening/rendering is wired by composition to Documents. |
-| Library–Media | `library/`, `library-wiring.ts`, `ocr/` | `library/` | Existing Files remains a distinct feature with Library-facing ports. `library-wiring.ts` currently includes sheets, so split the binding before moving it. |
+| Library–Media | `library/`, `library-wiring.ts`, `ocr/` | `library/` | Absorb `packages/library`. Existing Files remains a distinct viewer/file-browser surface with Library-facing ports. `library-wiring.ts` currently includes sheets, so split the binding before moving it. |
 | Documents | `pdf/`, `sheets/`, `sheets-wiring.ts`, `slides/` | `pdf/`, `pdfs/`, `sheets/`, `slides/` | Includes both PDF surfaces. Frozen Views pins the legacy `slides/DeckEmbed.tsx` entry. |
 | Messaging–Notify | `desktop-notification-adapter.ts`, `messaging-approvals.ts`, `messaging-channel-mcp.ts`, `messaging-chat.ts`, `messaging-events.ts`, `messaging-notifications.ts`, `messaging-tools.ts`, `messaging-vault-adapter.ts`, `messaging-voice.ts`, `messaging-webhook.ts`, `messaging-wiring.ts`, `notification-channel-registration.ts`, `notification-sources.ts`, `notifications-migration.ts`, `notifications-wiring.ts` | `messaging/`, `notifications/` | Phone execution, secret material and voice are ports. Settings and Dashboard get injected sections/data. |
 | Secrets–Vault | `api-key-declarations.ts`, `api-key-status.ts`, `api-keys-ipc.ts`, `api-keys.ts`, `desktop-vault-migration.ts`, `desktop-vault-wiring.ts`, `desktop-vault.ts`, `fast-api-keys.ts`, `login-approvals.ts`, `login-commands.ts`, `login-csv.ts`, `secret-cards.ts`, `secret-refs.ts`, `secrets-ipc.ts`, `secrets-schema.ts`, `secrets.test.ts`, `secrets.ts`, `website-logins.ts` | `Secrets.tsx`, `passwords/`, `secrets-i18n.ts`, `secrets.css` | Reference metadata flows across slices. Admin keeps backup format and restore ownership. Website login relations to Browser are wired, not copied. |
@@ -90,11 +91,11 @@ The 13 frozen paths (under `apps/desktop/src/renderer/`) remain at the same path
 | 2. Renames silently drop translation or styles | R0b covers feature TSX, dictionary drift and package CSS. R1a extracts only pure catalogs and preserves dictionary ordering/placeholders. Each R2 owner carries styles, translated keys, lazy load order, accessible labels and known en/es variants. Coordinator updates the explicit dictionary assembly once, and owner checks both locales after Cloud. |
 | 3. IPC silently changes channel, validation, approval or error/stream behavior | R0a keeps URL handling safe and R1b inventories real IPC names and both transports with sender/parse/redaction invariants. R1c preserves command boundary semantics. Chat, Documents and Messaging preserve registration cardinality, payload defaults, return/stream/notification shapes and cancellation. Cloud checks contract correspondence. |
 | 4. Preload works in dev but cannot load or subscribe in sandbox | R1a/R1b keep literal channels and the global stable and keep imports external to preload. R0b/R1b protect one-file CJS, Electron-only require and symmetric bridge events. Each R2 lane reports any bridge need to the coordinator. The owner verifies an actual staged window's bridge, an invoke and a push event. |
-| 5. A feature builds in the monorepo but fails at boot or in the staged artifact | R1b preserves migrations, boot order and shutdown for Electron and Node web host. Notes–Office verifies emitted Word worker paths. Documents/Library verify PDF fonts/assets, native resources and capture backend. Extensions verifies plugin/companion packaging. Secrets/Admin retain key/backup format. Cloud build is only the first check. Prerelease owner smoke uses a staged package with disposable data to exercise these shipped paths and restore an existing-format fixture. |
+| 5. A feature builds in the monorepo but fails at boot or in the staged artifact | R1b preserves migrations, boot order and shutdown for Electron and Node web host. Notes–Office verifies emitted Word worker paths. Documents/Library verify PDF fonts/assets, native resources and capture backend. Extensions verifies plugin/companion packaging. Secrets/Admin retain key/backup format. Cloud build is only the first check. Before the other Wave 2 cutovers, prove that the isolated Library–Media artifact resolves compiled packages and assets without the repo. Prerelease owner smoke uses a staged package with disposable data to exercise these shipped paths and restore an existing-format fixture. |
 
 ## Ready-to-paste job briefs
 
-Each copy below matches the separately committed brief. All paths in a brief refer to this repo. Shared integration edits are coordinated through the ownership rule above. Each implementation job records its work and verification in `development/refactor-<job>-2026-12-06.md`.
+Each copy below matches its standalone brief. R1a–R2 incorporate the owner’s workspace-package decision. All paths in a brief refer to this repo. Shared integration edits are coordinated through the ownership rule above. Each implementation job records its work and verification in `development/refactor-<job>-2026-12-06.md`.
 
 <details>
 <summary>R0a — Security and port footguns · <a href="codex-jobs/refactor-security.md">standalone brief</a></summary>
@@ -150,18 +151,15 @@ Each copy below matches the separately committed brief. All paths in a brief ref
 ```markdown
 # R1a — Shared contracts and cycle cleanup
 
-- Depends on the R0b baseline and scanner ownership being available.
-- Own route DTOs under `contracts/nav/` and pure shared dictionaries under `contracts/i18n/`.
-- Split data from renderer navigation wiring. Include the transitive panel/route modules behind `renderer/nav/{panels,workspace-panels,nav-model,sidebar-layout}.ts`.
-- Repoint `main/{local-services,localized-dialog}.ts`, `main/commands/{navigation,sidebar}.ts` and parity route imports.
-- Move the File viewer and page-context pieces needed across `features/{files,first-call}` and `contracts/{bridge,workspace-context,agent-page-route}.ts` to pure contracts.
-- Put page publication helpers and genuinely reusable UI under `renderer/shared/` without dragging in page-specific commands.
-- Own shared extraction from `pages/notes/shared.ts` and `{components/ShellChrome,components/IconButton,components/WorkspaceDialog,pages/PageLayout}.tsx`.
-- Split shared query/error/hash helpers to eliminate Tasks↔Task Runner and Tasks↔Notifications cycles. Keep an acyclic same-domain implementation when appropriate.
-- Keep frozen canvas import paths working with narrow legacy entry shims. Do not edit or move any frozen file.
-- Use existing contract channel constants and keep literal wire values, request types, nav ordering, aliases, and ES keys identical.
-- Done when no main import reaches renderer code, affected type/runtime SCCs are reduced, and parity/i18n still cover the same surfaces.
-- Mac verification is import and diff review plus only `node --check` where applicable. List follow-up Cloud gate and owner UI/chat scenarios in the job report. Do not push.
+- Depends on R0b. Create the private npm workspace `packages/contracts` (`@difm/contracts`), using the pure root export and `@difm/source`/declaration/JS layout in the [package setup](../refactor-package-setup-2026-12-06.md). Coordinate its manifest/lockfile and build entry with the integrator.
+- Contracts have no Node, React, app or feature imports. Own the pure nav DTOs, native i18n data, channel/schema types and narrow procedure/contribution types needed by R1b and Wave 2.
+- Extract pure data down the transitive chain behind `renderer/nav/{panels,workspace-panels,nav-model,sidebar-layout}.ts`. Repoint local services, native dialogs, navigation/sidebar commands and parity. Preserve hash routes, order, aliases and dictionary precedence.
+- Move File viewer/page context from app Files, First Call, `bridge`, `workspace-context` and `agent-page-route` to pure contracts. Separate type-only edges from runtime cycles.
+- Move shared Notes helpers and ShellChrome, IconButton, PageLayout and WorkspaceDialog into `renderer/shared/` as appropriate. Keep JSX, publication effects and page-specific commands out of contracts.
+- Split shared query/error/hash helpers to break Tasks↔Task Runner and Tasks↔Notifications directory cycles. Keep same-domain consolidation acyclic.
+- Keep frozen canvas files byte-identical and their legacy entry paths working. Keep literal wire values, request types, labels and translated keys stable, including the sandboxed preload literals.
+- Done when main no longer reaches renderer code, affected boundary/SCC debt shrinks and parity/i18n surfaces are unchanged. No feature package extraction in R1a.
+- Mac: only `node --check` on applicable touched files. Report pending Cloud gates and owner UI/chat scenarios in `development/`. Do not push.
 ```
 
 </details>
@@ -172,19 +170,15 @@ Each copy below matches the separately committed brief. All paths in a brief ref
 ```markdown
 # R1b — Composition, transport and provider seams
 
-- Depends on R1a. This job owns the shared main composition registry and the renderer integration seams Wave 2 will consume.
-- Split `main/local-services.ts` into `main/composition/index.ts`, explicit bind slots and named pairwise bridges.
-- Repoint `main/index.ts` and `web-host/index.ts` through that public input/result. Preserve readiness, subscriptions, migrations, cleanup, rollback and profile lease behavior.
-- Separate renderer-shell composition (App/Settings, routes and dictionaries) from domain components via slots or stable entry shims. No shell redesign.
-- Own `main/chat-ipc.ts`, `main/pdf/ipc.ts`, the sender/redaction wrapper and browser RPC adapters when needed for compatibility.
-- Funnel requests through checked, redacting adapters. Parse once per actual boundary, delegating command-forwarding payload validation to the existing registry.
-- Inventory concrete channel names including loop registrations and shared handlers. Preserve error/response/stream envelopes and guarded specialized senders.
-- Leave sandboxed `preload/*.cts` unchanged. Add static channel/global coverage to an allowed Cloud gate and track other IPC sites for later conversion.
-- Own `features/calendar/{main,renderer,contracts}`, applicable dashboard/nav strings, `main/plugins/credential-tool.ts`, provider composition and `plugins/agent/google-calendar`.
-- Use the existing Google Calendar plugin and narrow provider port. Preserve OAuth identifiers, grants, proposal flow, source identifiers and translations.
-- Stage port/bridge contracts for Tasks–Chat, Library–Documents, Office–Documents, Views–Documents, Vault–Extensions and Trash/Settings dependencies.
-- Done when each Wave 2 job knows its owned bind and integration handoff, and neither host depends on feature-private wiring.
-- Mac verification is channel/boot/teardown diff review and only `node --check` where applicable. Cloud and owner verify both hosts and calendar with disposable fixtures. Report. Do not push.
+- Depends on R1a and `@difm/contracts`. Own the app's shared composition API. No vertical package extraction yet.
+- Split `main/local-services.ts` into `main/composition/index.ts`, a one-line-per-slice `manifest.ts`, `slices/<f>.ts` binders and named pairwise `bridges/`. Define the shared descriptor and stage renderer shell/Settings/Dashboard slots.
+- Both host entry points use the same start/stop API. Preserve readiness, subscriptions, migrations, cleanup, rollback and profile lease behavior.
+- Move Chat and PDF first to transport-agnostic, typed Zod procedures bound to ports. The app mounts the same procedures through checked `handleIpc` and HTTP adapters, preserving both real and synthetic senders, redaction and registry-owned validation.
+- Inventory concrete channels including loops and shared handlers, response/error/stream envelopes, event cleanup and specialized sender exceptions. Leave sandboxed preload CJS, globals and literal channels unchanged. Add static contract coverage to an allowed Cloud gate.
+- Use the existing `plugins/agent/google-calendar` through a neutral provider port and app binder. Own Calendar wiring, credential seams and affected nav/Dashboard copy. Preserve provider IDs, OAuth grants, proposal/write approval and translations.
+- Stage Tasks–Chat, Library–Documents, Office–Documents, Views–Documents, Vault–Extensions and Admin Trash/Settings bridges. Define neutral contribution interfaces in contracts and inject Settings, health, extension and command contributions through composition.
+- Done when both hosts consume public inputs and Wave 2 has owned binder paths, transport mappings, contribution slots and integration handoffs. Maintain the freeze, parity and UI behavior.
+- Mac: only `node --check` on applicable touched files. Report the remaining IPC worklist and Cloud/owner scenarios in `development/`. Do not push.
 ```
 
 </details>
@@ -195,19 +189,16 @@ Each copy below matches the separately committed brief. All paths in a brief ref
 ```markdown
 # R1c — Normalize first-party command registration
 
-- Depends on R1b. Convert domain by domain before broad file moves.
-- Own `packages/commands`, `main/commands/{actions,aliases,legacy,service}.ts`, `features/command-gate/main`, composition and first-party contributors.
-- Keep the Jini ToolRegistry as a projection/adapter, not a second source of first-party definitions.
-- Normalize first-party definitions to `command()`. Preserve `registerAction` JSON normalization and conditional UI-only checks, and `registerNativeAction` binary/opaque output.
-- Preserve IDs/aliases, tool visibility, caller, output shapes, defaults, timeouts, validation, failure paths, guidance and startup visibility.
-- Preserve approval and risk resolution (including dynamic grants and messaging/phone/scheduled paths), revision receipts and real undo inverses.
-- Use domain Zod schemas where owned. Keep the legacy validator/bridge for any schema that cannot yet be migrated faithfully.
-- Remove direct AJV and ajv-formats only after the last verified consumer. Using JSON Schema at a transport boundary is not itself a reason to delete validation.
-- Own `development/scripts/{check-route-tool-parity.ts,parity-inventory.ts,check-turn-one-tools.mts}` and parity JSON edits.
-- Validate analyzer recognition for the approved declaration/wrapper forms. Keep every existing channel/route/input variant and recognized exemption accounted for.
-- Done when first-party registration is single-source, all surviving adapters are explicit, and command parity/undo visibility is unchanged.
-- Mac verification is before/after code and manifest review plus only `node --check` when applicable. Cloud gates plus owner parity/approval scenarios remain pending.
-- Record per-domain counts, validation exceptions and any request for Jini in the job report. Do not push.
+- Depends on R1b. Convert domain by domain before extraction. Keep `packages/commands` as the horizontal kernel and the Jini ToolRegistry as its projection, never a second first-party registry.
+- Own `main/commands/{actions,aliases,legacy,service}.ts`, `features/command-gate/main`, first-party contributors and their app bindings. Do not create feature workspaces in this pass.
+- Normalize first-party definitions to `command()`. Stage per-domain contributors for each future `@difm/<f>/tools` export and `main/composition/slices/<f>.ts`. Hand off command contributions to Extensions through composition.
+- Handlers depend on typed domain ports, not transports or concrete adapters. Preserve JSON normalization, conditional UI-only behavior and native binary/opaque output.
+- Preserve IDs/aliases, visibility, caller, defaults, output envelopes, timeouts, startup guidance, failures and existing read/list and active-context coverage.
+- Preserve risk, approval revisions and true undo inverses, including dynamic grants and phone, messaging and scheduled callers. Keep external plugin/MCP validation separate.
+- Use domain Zod schemas. Keep legacy validation for unconverted inputs. Remove direct AJV and ajv-formats only after verifying the last consumer is gone or equivalent.
+- Own parity JSON and `development/scripts/{check-route-tool-parity.ts,parity-inventory.ts,check-turn-one-tools.mts}`. Teach detectors the final declaration forms and new package roots without losing route/channel variants or human-only exemptions.
+- Done when first-party registration is single-source, surviving bridges are explicit and command/undo/AI parity is unchanged. Keep frozen paths unchanged.
+- Mac: only `node --check` on applicable touched files. Report counts, exceptions and pending Cloud/owner scenarios in `development/`. Do not push.
 ```
 
 </details>
@@ -218,18 +209,16 @@ Each copy below matches the separately committed brief. All paths in a brief ref
 ```markdown
 # R2 — Chat and phone-run lifecycle
 
-- Depends on Waves 0–1 and approved Chat boundary slots. Pair integration with Messaging and Tasks in the stated order.
-- Own `main/chat-*.ts`, `main/desktop-agent-*.ts`, `main/desktop-inventory-cache*.ts`, `main/desktop-chat-main.ts`, `main/phone-*.ts`, `assistant-bridge.ts` and `surface-upgrades.ts` under main.
-- Also own `main/{memory,memory-wiring.ts,workspace-tools.ts}`, the Memory page and chat-only renderer/components, hooks, streaming and UI.
-- Keep existing `features/{first-call,codex-startup,meeting}` independent. Preserve page, tab, selection, reference and dash/sidebar context publication.
-- Provide phone history/review and scoped chat execution capabilities to Tasks and Messaging through composition, not direct slice imports.
-- Bind memory/Notes/Files/Meetings and engine/plugin capabilities through ports. Do not redesign lifecycle or adopt durable-runs this wave.
-- Preserve run IDs, events and terminal ordering, attach/detach/stop/reconnect, approval cards, startup tool visibility, redaction and conversation storage.
-- Move only owned files and binder. Keep legacy entry paths pinned by frozen canvas for any shared chart, data-view or ShellChrome usage.
-- Add injected view hooks and a useful run/context double without importing test code in production.
-- Done when both chat surfaces and phone flow reach the same registry, transports, approval and history without sibling imports.
-- Mac verification is source/contract/baseline review and only `node --check` where applicable. Owner verifies streaming, cancel and approval in main chat and side panel after Cloud gates.
-- Record boundaries, pending host checks and any unmoved shared consumer in the job report. Do not push.
+- Depends on R1c and the Library–Media package pilot. Confirm Chat seams before Messaging or Tasks integrates.
+- Create `features/chat` (`@difm/chat`) using the [five-export `@difm/source` template](../refactor-package-setup-2026-12-06.md). No app or sibling imports.
+- Own `main/{chat-*.ts,desktop-agent-*.ts,desktop-inventory-cache*.ts,desktop-chat-main.ts,phone-*.ts,assistant-bridge.ts,surface-upgrades.ts,memory,memory-wiring.ts,workspace-tools.ts}`, the Memory page and chat-only renderer streams, hooks and views.
+- Keep the memory kernel and existing First Call, Codex Startup and Meeting surfaces independent. Preserve published page, tab, selection, reference and sidebar context.
+- Bind typed Zod procedures in app `main/composition/slices/chat.ts` for IPC and HTTP/streaming. Use only app `bridges/` for phone execution/history/review with Messaging and Tasks, and for Memory, Notes, Files, Meetings and Extensions providers.
+- Preserve run IDs, event and terminal ordering, attach/detach/stop/reconnect, approval cards, turn-one tool visibility, redaction and conversation storage. Do not adopt durable-runs here.
+- Keep chart/data/ShellChrome paths pinned by frozen canvas. Preserve catalogs and route variants. Pass applicable health/activity contributions to Admin through composition.
+- Move commands and AI context to `./tools`. Inject hooks as props, never a hooks Provider. Export run/context doubles and shared `run<Port>ContractTests(factory)` suites in `./testing` for memory and SQLite where persisted.
+- Done when both chat surfaces and phone flows see the same registry, grants, transport behavior and history. Record retained edges and non-growing baseline transfers.
+- Mac: only `node --check` on applicable touched files. Report Cloud and owner streaming, cancel and approval scenarios in `development/`. Do not push.
 ```
 
 </details>
@@ -240,17 +229,15 @@ Each copy below matches the separately committed brief. All paths in a brief ref
 ```markdown
 # R2 — Tasks, action items and schedules
 
-- Depends on Waves 0–1. Use the R1 chat/library/notification/office/calendar contracts and schedule this cutover after their required seams are available.
-- Own `main/{tasks,action-items,scheduler}`, `task-runner-*.ts`, `scheduler-wiring.ts`, and `renderer/pages/{tasks,task-runner,action-items,schedules}`.
-- Consolidate task runner into existing `features/tasks-run`. Keep `features/schedules` as its own bind with its own dictionary. Do not import Tasks directly.
-- Own task queue/board, draft, tracker, schedule/feed and review UI. The phone-run displays in Tasks consume Chat's typed query and review capabilities.
-- Wire Task↔Chat, Task↔Library, Task↔Notes, Task↔Schedules and Task↔Notifications via composition. Do not recreate the renderer cycles.
-- Keep page-check, calendar and meetings consumers working through public/query ports rather than task storage reach-ins.
-- Preserve task type/plugin registration, file grants, action IDs/variants, review approval, schedule timezones/watches and SQLite names.
-- Use injected hooks and memory doubles for task/read and schedule policy where needed. Do not replace scheduler or change tables this wave.
-- Done when board/queue, action items, tracker import, resuming runs and schedule controls still resolve to the same tools and context.
-- Mac verification is source/diff review plus only `node --check` where applicable. Cloud/owner scenarios cover both tool-driven and UI task and schedule operations.
-- Report moved files, external bridge needs, baseline reductions and pending checks. Do not push.
+- Depends on R1c and the Library–Media package pilot. Integrate after Chat, Library, Notes and Notifications ports are ready. Agree Calendar and Meetings seams before cutover.
+- Create `features/tasks` (`@difm/tasks`) using the [five-export `@difm/source` template](../refactor-package-setup-2026-12-06.md). No app or sibling imports. Move `packages/tasks` into it atomically with workspace/import updates so npm never sees duplicate names.
+- Own `main/{tasks,action-items,scheduler,task-runner-*.ts,scheduler-wiring.ts}` and `renderer/pages/{tasks,task-runner,action-items,schedules}`. Consolidate the existing Tasks Run code and task-specific scheduler policy, retaining Schedules' independent binder/catalog and the reusable cron/store engine in `packages/scheduler`.
+- Bind typed Zod procedures in app `main/composition/slices/tasks.ts` for IPC and HTTP. Use app `bridges/` for phone review/query, Library/Notes references, schedules and notification routing, page checks, calendar, meetings and plugin capabilities.
+- Preserve registrations, grants, action variants, review approvals, run resume, schedule time zones/watches and SQLite names. Do not recreate renderer cycles or change schema and scheduler engine.
+- Move the board, queue, tracker, draft, feed and review UI plus owned command/context coverage. Inject hooks as props, never a hooks Provider, and supply optional activity/settings contributions through composition.
+- Export memory task/read or schedule doubles and `run<Port>ContractTests(factory)` in `./testing` for memory and SQLite where persisted. Keep frozen paths unchanged.
+- Done when task and schedule UI/AI controls work through the same tools/context. Record bridge handoffs and baseline reductions.
+- Mac: only `node --check` on applicable touched files. Report pending Cloud/owner workflow cases in `development/`. Do not push.
 ```
 
 </details>
@@ -261,38 +248,35 @@ Each copy below matches the separately committed brief. All paths in a brief ref
 ```markdown
 # R2 — Notes and Office session
 
-- Depends on Waves 0–1. Cut over after agreeing the Notes/Office–Documents contract and keeping Library/Chat consumers stable.
-- Own `main/{notes,notes-wiring.ts}`, the existing `features/office-session` and `renderer/pages/{notes,office}`, excluding R1a shared code.
-- Keep `packages/notes` and the editor package as existing boundaries. Do not replace Tiptap or pull in Docs/Sheets implementation.
-- Keep Notes and Office in one UI ownership group. The Office sheet surface consumes a Documents port/slot, not a sibling renderer import.
-- Preserve note graph/backlinks, file associations, Office open/file routes, tabs, active editor/selection and doc import/export tool verbs.
-- Coordinate duplicate .doc worker cleanup with `web-host/{word-process.ts,word-worker.cts}` through the integrator.
-- If consolidating the worker, confirm both compiled .cjs paths and launch semantics. Otherwise keep both and hand off to the published reader migration.
-- Move own catalog/styles and preserve native copy owned by R1a. Add injected view hooks and an honest in-memory note/editor port.
-- Done when Notes and Office read/write/navigation and library/chat references work through bound ports with no storage or schema migration.
-- Mac verification is path and contract review, only `node --check` where applicable. Cloud verifies both emissions, and the owner verifies Notes, .doc and Office via UI/chat.
-- Write the job report with worker follow-up, pending checks and baseline changes. Do not push.
+- Depends on R1c and the Library–Media package pilot. Agree the Office–Documents port/slot before either cutover.
+- Create `features/notes-office` (`@difm/notes-office`) using the [five-export `@difm/source` template](../refactor-package-setup-2026-12-06.md). No app or sibling imports.
+- Own `main/{notes,notes-wiring.ts}`, existing Office Session and `renderer/pages/{notes,office}` excluding R1a shared code. Absorb `packages/notes` domain and storage into the feature and repoint its callers. Keep reusable editor/Tiptap engine and styles in `packages/editor`, moving only Notes/Office-specific integration.
+- Bind typed Zod procedures in app `main/composition/slices/notes-office.ts` for IPC and HTTP. Use app `bridges/` for Office sheet opening/rendering and Library/Chat references. Use composition slots and contributions instead of sibling renderer imports.
+- Preserve graphs/backlinks, file associations, tabs, editor/selection context, Office open/file routes and import/export commands. Carry own CSS/catalog and keep native copy ordering from R1a.
+- Coordinate the duplicate Word worker follow-up with the integrator. Keep both compiled `.cjs` paths and launch semantics in the move unless dedup is separately reviewed for both hosts. No schema change or frozen-path edits.
+- Move commands/context into `./tools` and inject hooks as props, never a hooks Provider. Export note/editor doubles and `run<Port>ContractTests(factory)` in `./testing` for memory and SQLite where persisted.
+- Done when Notes/Office navigation and edits plus Library/Chat references work unchanged. Record worker follow-up and non-growing baseline transfers.
+- Mac: only `node --check` on applicable touched files. Report Cloud emission and owner UI/chat and Word scenarios in `development/`. Do not push.
 ```
 
 </details>
 
 <details>
-<summary>R2 — Library, files and media · <a href="codex-jobs/refactor-library-media.md">standalone brief</a></summary>
+<summary>R2 pilot — Library, files and media · <a href="codex-jobs/refactor-library-media.md">standalone brief</a></summary>
 
 ```markdown
-# R2 — Library, files and media
+# R2 pilot — Library, files and media
 
-- Depends on Waves 0–1. Preferred Wave 2 pilot for the shared entry, binder and debt-rename process.
-- Own `main/{library,library-wiring.ts,ocr}`, `renderer/pages/library`, and this job's integrations with existing `features/files`.
-- Keep `packages/library` and `features/files` separate bounded surfaces. Files owns file-browser/viewer state. Library owns asset/media operations.
-- Split the Sheets/PDF adapter assembly out of `main/library-wiring.ts` first. Use injected OCR/media adapters and the existing sharp boundary for Design.
-- Bind Files/Library to Tasks/Notes/Chat/Docs/Views through narrow read/reference or attachment ports. Do not import sibling implementations.
-- Split library-to-notes query dependencies and preserve stable routes, aliases, file references, format limits and media navigation.
-- Preserve permissions, blob/path grants, deletion/trash behavior, Vite asset URLs, and the rows/viewer behavior on big lists.
-- Move owned tools/renderer/catalog and add memory doubles for relevant ports. Keep existing media packaging resources reachable.
-- Done when library/file viewer actions and context resolve through the same command and grant paths, with no new unowned edges.
-- Mac verification is source and asset-path review plus only `node --check` where applicable. Cloud/owner checks cover read, asset attach, annotate, OCR and trash/restore.
-- Report installed package/asset assumptions and any public seam other jobs must retain. Do not push.
+- Depends on R1c. Land this pilot before dispatching the other Wave 2 package cutovers. Follow the [package setup](../refactor-package-setup-2026-12-06.md) and prove it from a clean install and isolated staged output.
+- Create `features/library-media` (`@difm/library-media`, `kind: feature`). Its five exports are `.`, `./adapters`, `./tools`, `./react`, `./testing`, each with `@difm/source` first. No sibling or app imports.
+- Own `main/{library,library-wiring.ts,ocr}` and the Library page. Absorb `packages/library`, repoint every caller including demo scripts, and retire the old workspace and exports. Existing Files remains a separate viewer/file-browser surface.
+- Own the shared template with the integrator: root `tsconfig.base.json`, project references/asset build, npm workspaces/lockfile, Vite (including web middleware), tsx and electron-builder resolution, conformance gate and scaffolder.
+- Bind typed Zod procedures in app `main/composition/slices/library-media.ts` and mount on IPC and HTTP. Split Sheets/PDF binding first. Wire Files, Notes, Tasks, Chat, Documents and Views through narrow `bridges/` and pass Admin trash/settings contributions through composition.
+- Put storage, OCR and media I/O in adapters and host-only protocol code in the app. Keep sharp behind `ImageProcessor` and preserve typed capability absence, packaged Tesseract worker/data and native binaries.
+- Preserve routes, grants, references, limits, blob/path handling, media navigation, delete/restore, row/viewer behavior and relative assets. Carry CSS/catalogs and frozen compatibility paths without editing the freeze.
+- Move command/context coverage into `./tools` and use hooks as props, never a hooks Provider. Export memory doubles and `run<Port>ContractTests(factory)` from `./testing` for the memory and SQLite adapters.
+- Done when both hosts and staged resolution preserve Library/Files UI and AI actions, pilot conformance is ready, and baseline moves do not increase debt. Coordinator owns shared registrations and lockfile.
+- Mac: only `node --check` on applicable touched files. Report Cloud and owner staged-asset, OCR, attach and trash scenarios in `development/`. Do not push.
 ```
 
 </details>
@@ -303,18 +287,16 @@ Each copy below matches the separately committed brief. All paths in a brief ref
 ```markdown
 # R2 — PDF, sheets and slides
 
-- Depends on Waves 0–1. Move behavior first. Treat capture/export replacement as a separately reviewable follow-up within this lane.
-- Own `main/{pdf,sheets,sheets-wiring.ts,slides}` and `renderer/pages/{pdf,pdfs,sheets,slides}`. Keep frozen import paths such as the DeckEmbed entry working.
-- Keep Office session navigation, shared Library assets and Views embedded editors on declared ports. Views owns `embedded-exports.ts`. Coordinate any shared exporter API before either lane touches it.
-- Preserve signing as human-only with its existing AI assistance, protected workspace/revision behavior and native file dialogs.
-- Preserve PDF.js/font/cMap/worker asset resolution, sheet adapter limitations, slide HTML/PPTX/PDF output and renderer live-document route.
-- Define narrow export, merge and capture ports only if needed. Own agreed `packages/{pdf,sheets}/` subpaths. Coordinate manifest/lockfile edits with the integrator.
-- Use statically imported Electron capture only in the Electron composition adapter. Keep Node web host and Vite graphs Electron-free at runtime.
-- Do not remove browser-host capture until it has a verified replacement or owner-approved typed degradation. Keep root playwright-core for its separate dev/eval consumers.
-- Preserve isolated capture, cancel/cleanup, output dimensions, print fidelity and byte limits. Jini page.screenshot wiring waits for the verified release.
-- Done when both transport paths preserve document capabilities, exceptions, prompts and saved outputs, or documented owner-approved availability.
-- Mac verification is source/output-path review and only `node --check` where applicable. Cloud gates and owner staged-app PDF/assets/slide smoke remain required.
-- Report adapter ownership, remaining dependencies, and pending host checks. Do not push.
+- Depends on R1c and the Library–Media package pilot. Agree Office/Sheets and Views export seams first. Separate behavior-preserving moves from capture/export replacements.
+- Create `features/documents` (`@difm/documents`) using the [five-export `@difm/source` template](../refactor-package-setup-2026-12-06.md). No app or sibling imports.
+- Own `main/{pdf,sheets,sheets-wiring.ts,slides}` and `renderer/pages/{pdf,pdfs,sheets,slides}`. Fold app-specific PDF/Sheets domain wiring into Documents and keep reusable `packages/{pdf,sheets}` engines and adapters. Preserve pinned entries like DeckEmbed without editing frozen files.
+- Bind typed Zod procedures in app `main/composition/slices/documents.ts` for IPC and HTTP. Use app `bridges/` for Office sessions, Library assets and Views export/editor services. Views owns `embedded-exports.ts`. Supply optional contributions through composition.
+- Preserve PDF.js fonts/cMaps/workers, native dialogs, sheet limitations, slide HTML/PPTX/PDF fidelity, renderer live-document routes and protected workspace/revision semantics. Keep signing human-only with existing AI support.
+- Use narrow `FileExporter`, `PdfMerger` and capture ports with static adapters. Keep local html-to-docx and pdfmake until a verified replacement. Use the app’s offscreen Electron `webContents.capturePage` adapter for native capture, not a Node/web import of Electron. Preserve browser-host output until verified replacement or owner-approved typed absence, including readiness, cancellation, dimensions, print and byte limits.
+- Coordinate playwright-core shipping with Extensions and keep any remaining dev/eval users resolvable. Await verified Jini release for screenshot port wiring. Do not edit Jini.
+- Move commands/context and inject hooks as props, never a hooks Provider. Export document port doubles and `run<Port>ContractTests(factory)` in `./testing` for memory and SQLite where persisted.
+- Done when both hosts preserve document capabilities/assets or documented owner-approved availability. Record adapter ownership and non-growing baseline transfers.
+- Mac: only `node --check` on applicable touched files. Report Cloud and owner staged PDF/assets/slide and AI/UI scenarios in `development/`. Do not push.
 ```
 
 </details>
@@ -325,17 +307,15 @@ Each copy below matches the separately committed brief. All paths in a brief ref
 ```markdown
 # R2 — Messaging and notifications
 
-- Depends on Waves 0–1 and stable Chat, Vault and Tasks ports. Cut over after the Chat and Vault seams are confirmed.
-- Own `main/messaging*`, `main/notifications*`, `main/notification-*.ts`, `desktop-notification-adapter.ts` and `renderer/pages/{messaging,notifications}`.
-- Keep telephone run creation/history in Chat and queue display in Tasks. Call them through composition-bound ports, with the existing idempotency and approval path.
-- Treat audio, credentials, plugins, outbox sinks and native/browser delivery as injected capabilities. Do not migrate the outbox or move vendor implementations from plugins.
-- Preserve `packages/{messaging,notifications}` storage, dedup keys, delivery receipts, notification link routing and publish subscriptions.
-- Inject Notification/Messaging Settings through the composition-owned Settings slots, not by editing the Admin or Extensions UI.
-- Keep confirmation semantics, user-visible unread/retention behavior, localized text and native settings separate from generic web links.
-- Move owned tools and catalogs and add in-memory delivery/read doubles. Do not add network work at import time.
-- Done when owner and in-app AI use the same command/context paths, and local/scheduled/remote delivery variants retain their original behavior.
-- Mac verification is source/wiring review and only `node --check` where applicable. Cloud/owner scenarios use disposable channels and cover approval, alerts and navigation.
-- Report any provider-specific scenario that needs owner accounts. Do not push.
+- Depends on R1c and the Library–Media package pilot. Integrate after Chat and Vault seams, using the agreed Tasks queue port.
+- Create `features/messaging-notify` (`@difm/messaging-notify`) using the [five-export `@difm/source` template](../refactor-package-setup-2026-12-06.md). No app or sibling imports.
+- Own `main/{messaging*,notifications*,notification-*.ts,desktop-notification-adapter.ts}` and `renderer/pages/{messaging,notifications}`. Fold feature-specific domain and storage wiring from `packages/{messaging,notifications}` into the feature. Retain only independently reusable delivery/outbox machinery in the horizontal tier.
+- Bind typed Zod procedures in app `main/composition/slices/messaging-notify.ts` for IPC and HTTP. Phone execution/history stays in Chat and queue display stays in Tasks. Use app `bridges/` for both, credentials, audio, plugin capabilities and native/browser sinks.
+- Preserve outbox format, dedup keys, delivery receipts, idempotency, confirmation and approval, retention/unread, link routing, localization and subscriptions. Do not migrate the outbox or move vendor implementations out of plugins.
+- Supply Notifications/Messaging Settings and dashboard contributions through composition and keep native settings actions separate from web links.
+- Move owned commands, context and hooks as props, never a hooks Provider. Export delivery/read doubles and `run<Port>ContractTests(factory)` in `./testing` for memory and SQLite where persisted. No network work at import time or frozen-path changes.
+- Done when local/scheduled/remote variants retain their existing behavior and owner and AI use the same command/context paths. Record non-growing baseline transfers.
+- Mac: only `node --check` on applicable touched files. Report Cloud/owner disposable-channel approval, alerts, navigation and account-only cases in `development/`. Do not push.
 ```
 
 </details>
@@ -346,17 +326,15 @@ Each copy below matches the separately committed brief. All paths in a brief ref
 ```markdown
 # R2 — Secrets, API keys and website logins
 
-- Depends on Waves 0–1. Coordinate with Extensions, Messaging and Admin before cutover. Do not combine credential relocation with a storage migration.
-- Own `main/{secrets*,desktop-vault*,secret-*.ts,api-key*.ts,fast-api-keys.ts,login-approvals.ts,login-commands.ts,login-csv.ts,website-logins.ts}`.
-- Own `renderer/pages/{Secrets.tsx,secrets-i18n.ts,secrets.css,passwords}` and credential-specific UI/bridge bindings.
-- Expose only typed credential/reference/status APIs to extensions, messaging, chat and backup. Keep fast-api execution and OAuth policy with their own slices.
-- Retain the three existing key identities, environments, encrypted schemas, scope names, file paths and backup/restore compatibility for the move.
-- Preserve current login grants, redaction, approvals, secret-once behavior and parity exemptions. Never use keychain or safeStorage.
-- Plan vault/keyring consolidation as a serial follow-up with Admin backups, rollback and explicit migration review. Do not read real profile material.
-- Add caller/credential status doubles using fixture data only. Do not leak secret values into logs, props, reports or tools.
-- Done when credential IDs and status UX survive the move on both hosts, and backups can still restore the same format and key scopes.
-- Mac verification is source and format review plus only `node --check` where applicable. Cloud/owner check using empty and legacy-shaped disposable profiles.
-- Report external handoffs, untouched keys and migration prerequisites. Do not push.
+- Depends on R1c and the Library–Media package pilot. Confirm Vault seams before Extensions and Messaging integrate, and coordinate backup compatibility with Admin.
+- Create `features/secrets-vault` (`@difm/secrets-vault`) using the [five-export `@difm/source` template](../refactor-package-setup-2026-12-06.md). No app or sibling imports.
+- Own `main/{secrets*,desktop-vault*,secret-*.ts,api-key*.ts,fast-api-keys.ts,login-approvals.ts,login-commands.ts,login-csv.ts,website-logins.ts}` and `renderer/pages/{Secrets.tsx,secrets-i18n.ts,secrets.css,passwords}`.
+- Bind typed Zod procedures in app `main/composition/slices/secrets-vault.ts` for IPC and HTTP. Expose caller-scoped reference/status or credential-use ports to Extensions, Messaging, Chat and backups only through app `bridges/`. Do not move fast-API execution or OAuth policy here.
+- Preserve the three key identities, environments, encrypted schemas, scopes, file paths and backup compatibility. No keychain, safeStorage, real profile reads or keyring migration in this move. Serialize consolidation later with Admin restore and rollback.
+- Preserve login grants, redaction, approval, secret-once behavior and existing parity exemptions. Keep values out of logs, props, reports, tools and Admin contributions.
+- Move owned command/context coverage and hooks as props, never a hooks Provider. Export fixture-only caller/status doubles and `run<Port>ContractTests(factory)` from `./testing` for memory and SQLite where persisted. Keep frozen paths unchanged.
+- Done when credentials, status UI/chat and restore format are unchanged on both hosts. Document backup handoffs and non-growing baseline transfers.
+- Mac: only `node --check` on applicable touched files. Report Cloud/owner scenarios for empty and legacy-shaped disposable profiles in `development/`. Do not push.
 ```
 
 </details>
@@ -367,17 +345,15 @@ Each copy below matches the separately committed brief. All paths in a brief ref
 ```markdown
 # R2 — Extensions, plugins, skills and external MCP
 
-- Depends on Waves 0–1 and the Vault capability boundary. Coordinate with Views, Chat and Admin before switching the shared composition bindings.
-- Own `main/{plugins,skills,browser-tab,computer-use,ainsep,action-modes}`, `external-mcp*.ts`, `desktop-mcp-wiring.ts`, `mcp-ui-sandbox.ts`, `fast-api-executor.ts` and `web-tools.ts`.
-- Own mapped plugin/package/skill/integration/action-mode renderer files. Preserve right-rail and Settings adapters through composition.
-- Keep vendor implementation/manifests in `plugins/agent/<id>` and existing plugin catalog/resources. Avoid hard-coding new vendor IDs in core.
-- Keep MCP/OAuth grants, caller and redaction, skill access policy, process isolation, WSS/stdio framing and approval semantics unchanged.
-- Do not migrate `packages/mcp-oauth` now. Keep native host, browser companion, shared transports and runtime-loaded paths compatible.
-- Use ports for Chat availability, secret references and Views contributions, including optional missing capability behavior.
-- Move owned command contributors and injectable views. Document any allowed loader edge and why it cannot be static.
-- Done when extension/chat surfaces see the same enabled tool IDs, compatibility/setup state, consent and context on both hosts.
-- Mac verification is read-only resource/manifest/source review plus only `node --check` where applicable. Cloud and owner validate staged plugin/companion discovery and allowed workflows.
-- Write the job report and list owner-only checks without trying real accounts. Do not push.
+- Depends on R1c, the Library–Media package pilot and Vault capability seams. Agree Chat, Views and Admin bindings before integration.
+- Create `features/extensions` (`@difm/extensions`) using the [five-export `@difm/source` template](../refactor-package-setup-2026-12-06.md). No app or sibling imports.
+- Own `main/{plugins,skills,browser-tab,computer-use,ainsep,action-modes,external-mcp*.ts,desktop-mcp-wiring.ts,mcp-ui-sandbox.ts,fast-api-executor.ts,web-tools.ts}` and the mapped plugin/package/skills/integrations/action-mode views. Keep vendor code and manifests in `plugins/agent/<id>`.
+- Bind typed Zod procedures in app `main/composition/slices/extensions.ts` for IPC and HTTP. Use app `bridges/` for Chat tool availability, scoped Vault references and Views. Accept typed extension-point/command contributions from composition and hand Settings/health contributions to Admin the same way.
+- Preserve MCP/OAuth grants, redaction, skill access policy, process isolation, WSS/stdio, approvals, optional missing-capability behavior and runtime-discovered paths. Retain `packages/mcp-oauth` and keep native host and companion packaging stable.
+- Place the real-browser driver behind one static playwright-core adapter. Declare playwright-core where the adapter imports it and ship it in app production dependencies as planned. Keep root dev/eval resolution until those callers are repointed. Coordinate with Documents and the integrator. No browser download or real-account checks.
+- Move owned command/context contributions and hooks as props, never a hooks Provider. Export port doubles and `run<Port>ContractTests(factory)` in `./testing` for memory and SQLite where persisted. Document intentional loader edges. Keep frozen paths unchanged.
+- Done when both hosts preserve tool IDs, startup/compatibility state, consent and context. Record non-growing baseline transfers and packaging handoffs.
+- Mac: only `node --check` on applicable touched files. Report Cloud and owner staged plugin/companion scenarios in `development/`. Do not push.
 ```
 
 </details>
@@ -388,17 +364,15 @@ Each copy below matches the separately committed brief. All paths in a brief ref
 ```markdown
 # R2 — Administration, workspace and records
 
-- Depends on Waves 0–1. Own the Admin feature. The coordinator owns the final Settings and shell slot wiring.
-- Own `main/{trash,records,backups}`, `{command-activity,run-activity,tool-activity,tool-row-summary,dashboard,dashboard-day,saved-charts,workspace-setup}.ts` under main and mapped renderer pages.
-- Integrate the existing activity-undo port. Keep app-data IPC and shared settings data in composition/shared as mapped, not in a feature reaching across all peers.
-- Inject Notification/Messaging/Action Modes/Voice/Calendar views/data into Settings/Dashboard. Do not move their implementations into Admin.
-- Keep trash/provider bindings for Chat, Library, Files and Views in composition. Preserve restore/purge rules and day/calendar/notification routes.
-- Keep backup/restore formats, encryption and legacy key filenames stable. Vault migrations are a separate serialized follow-up.
-- Add injected admin hooks and honest record/backup doubles. Do not migrate SQL helpers or storage while moving packages.
-- Preserve activity actor/undo metadata, retention, setup workflow, saved chart IDs and AI context/read entries.
-- Done when Settings, Dashboard, Activity, Workspace setup and Trash controls have unchanged commands and visible state.
-- Mac verification is contract/backup/slot diff review plus only `node --check` where applicable. Cloud/owner verify disposable backup/restore, undo and Trash flows.
-- Record shared wiring requests and follow-up storage risks in the job report. Do not push.
+- Depends on R1c and the Library–Media package pilot. Prepare independently, then integrate after Settings, activity and Trash/backup seams. The coordinator owns the final shell slots.
+- Create `features/admin` (`@difm/admin`) using the [five-export `@difm/source` template](../refactor-package-setup-2026-12-06.md). No app or sibling imports.
+- Own `main/{trash,records,backups,command-activity.ts,run-activity.ts,tool-activity.ts,tool-row-summary.ts,dashboard.ts,dashboard-day.ts,saved-charts.ts,workspace-setup.ts}` and mapped Admin UI. Keep app-data transport and shared settings assembly in the app.
+- Bind typed Zod procedures in app `main/composition/slices/admin.ts` for IPC and HTTP. Receive typed Settings, health and dashboard contributions from composition, including Notification, Messaging, Action Modes, Voice and Calendar. Do not implement sibling features in Admin.
+- Use app `bridges/` for Trash providers (Chat, Library, Files, Views), undo and records queries. Preserve restore/purge behavior, retention, activity actor/undo, charts, setup and routes.
+- Keep backup/restore formats, encryption and legacy key filenames stable. Serialize any Vault migration with Admin later and do not migrate SQL/storage here.
+- Move owned command/read/context coverage. Inject hooks as props, never a hooks Provider. Export honest record/backup doubles and `run<Port>ContractTests(factory)` in `./testing` for memory and SQLite where persisted. Keep frozen paths unchanged.
+- Done when both hosts preserve Settings, Dashboard, Activity, Setup and Trash controls and their AI equivalents. Record shared wiring requests and non-growing baseline transfers.
+- Mac: only `node --check` on applicable touched files. Report Cloud/owner disposable restore, undo and Trash scenarios and storage risks in `development/`. Do not push.
 ```
 
 </details>
@@ -409,18 +383,15 @@ Each copy below matches the separately committed brief. All paths in a brief ref
 ```markdown
 # R2 — Views and Design, outside the freeze
 
-- Depends on Waves 0–1 and the Documents, Library, Tasks, Admin and Extensions bridge contracts.
-- Own `main/{views,design}`, `renderer/pages/{design,playground}`, `Playground.tsx`, `playground.css`, plus the eligible files of `renderer/views`.
-- Protect the exact 13 frozen files listed in the review. Keep their imports, their reachable non-frozen legacy entries and CSS behaving identically.
-- If a moved dependency would break frozen imports, leave an acyclic compatibility entry or defer that dependency's move. Record each pinned edge.
-- Keep `ScreenFrame.tsx` and canvas engine/import changes until the verified Jini host migration. Do not move or swap frozen canvas code.
-- Own `main/views/embedded-exports.ts`. Consume an agreed Documents export port later rather than landing duplicate vendor adapters.
-- Wire record/task queries, plugin contributions, grants, slides/widgets and Library image processing through named composition bridges.
-- Preserve URLs, layouts, page grants, effect approvals, generated preview isolation, selection publication, and embedded editor behavior.
-- Move eligible Tools/UI/catalog and inject hooks where allowed. Add memory doubles for eligible page and design ports.
-- Done when Views/Design/Playground capabilities retain the same visible contract and every frozen path remains byte-identical.
-- Mac verification is frozen-path/import/diff inspection and only `node --check` where applicable. Cloud/owner verify opening existing canvases and UI/chat page effects with disposable data.
-- Report deferred compatibility edges and any Jini migration need. Do not push.
+- Depends on R1c and the Library–Media package pilot. Agree the Documents, Library, Tasks, Admin and Extensions bridge contracts before integration.
+- Create `features/views-design` (`@difm/views-design`) using the [five-export `@difm/source` template](../refactor-package-setup-2026-12-06.md). No app or sibling imports.
+- Own eligible `main/{views,design}`, `renderer/pages/{design,playground,Playground.tsx,playground.css}` and `renderer/views` neighbors. Preserve all [13 frozen files](../refactor-plan-review-2026-12-06.md#corrected-slice-map) byte-for-byte and their relative entry points and CSS.
+- If a move would break a frozen import, leave an acyclic app shim or defer the move. Record each pinned edge. Defer ScreenFrame and canvas engine/import changes to the verified Jini host migration.
+- Bind typed Zod procedures in app `main/composition/slices/views-design.ts` for IPC and HTTP. Use app `bridges/` for record/task queries, Library image work, grants, embedded editors/slides/widgets and contributions consumed by Extensions and Admin.
+- Keep ownership of `embedded-exports.ts`. Adopt an agreed Documents export port later, without duplicate vendor adapters. Preserve routes, layouts, grants, effect approvals, preview isolation and selection publication.
+- Move eligible commands/context, views and catalogs. Inject hooks as props, never a hooks Provider. Export eligible port doubles and `run<Port>ContractTests(factory)` in `./testing` for memory and SQLite where persisted.
+- Done when Views, Design and Playground preserve UI/AI behavior and every frozen path is unchanged. Record compatibility edges and baseline transfers.
+- Mac: only `node --check` on applicable touched files. Report Cloud and owner open-canvas and UI/chat page-effects scenarios in `development/`. Do not push.
 ```
 
 </details>
