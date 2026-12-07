@@ -10,16 +10,16 @@ Started at `d5c0ea32` on `codex/refactor`. The retirement is in `acd9c778`.
 
 ## Verification
 
-| Measure | Branch base | Retirement |
+| Measure | Branch base | Retirement and rationale fix |
 | --- | ---: | ---: |
 | Exact guard allowance / matching findings | 614 | 614 |
 | R1d error findings | 343 | 343 |
-| Strict `why/lost-rationale` findings | 8 | 8 |
+| Strict `why/lost-rationale` findings | 8 | 0 |
 
 R1d stayed at 256 ignored-error findings, 73 uncataloged catch-copy findings and 14 specific-copy findings. No ratchet allowance, exemption, guard, or frozen file was changed. There were no drops to prepare.
 
-- With Node 24.22.3 and repo-pinned pnpm 10.33.2, the frozen install passed. After `git pull --rebase origin codex/refactor`, `DIFM_GUARD_BASE=bc7baabc pnpm run guards:fixtures` passed. `DIFM_GUARD_BASE=bc7baabc pnpm run gates` passed parity (683 routes and IPC actions, zero classification errors), transport, turn-one tools, typechecks, production builds, and all ten features' conformance before stopping at the rationale guard. The R1d and 538-name playbook checks also passed separately.
-- A clean detached checkout of `d5c0ea32` reproduced all eight strict findings against `bc7baabc`. They are in `apps/desktop/src/contracts/design.ts`, `evals/fixtures/browser-site.mjs`, `evals/lib/companion.mjs`, `evals/run.mjs`, and `plugins/agent/ainsep/companion.mts`. They are outside this job. No push was attempted because Wave 2 requires a passing full gate before pushing.
+- With Node 24.22.3 and repo-pinned pnpm 10.33.2, the frozen install passed. After the rationale fix and `git pull --rebase origin codex/refactor`, both `DIFM_GUARD_BASE=bc7baabc pnpm run gates` and `DIFM_GUARD_BASE=bc7baabc pnpm run guards:fixtures` passed. Full gates covered parity (683 routes and IPC actions, zero classification errors), transport, turn-one tools, typechecks, production builds, all ten features' conformance, both ratchets, and the 538-name playbook check.
+- The initial full gate stopped at the rationale guard. A clean detached checkout of `d5c0ea32` reproduced all eight strict findings against `bc7baabc`. The separate, owner-authorized comments-only fix (`07a2db20`) restored the original rationale alongside the current Design contract, AINSEP eval fixture server, launch and panel code, eval runner, and installed companion discovery. It labels the former toolbar behavior as historical and documents the current Design command exception. A direct scan of the resulting commit returned zero rationale findings. Runtime code and allowances were untouched.
 - The emitted browser host on `localhost:5294` loaded a disposable profile containing a legacy enabled FFmpeg install. Plugin inventory, search and settings loaded normally. The retired plugin did not appear, the enabled row remained on disk, and unrelated settings and plugin state were preserved. Explicit attempts to preview the catalog install or legacy ZIP were refused. Importing a synthetic 1.5-second MP4 returned a decodable 480×360 JPEG poster and byte-identical playback.
 - Staged Linux x64 with Electron Builder 26.18.0 and Electron 43.8.13. Verified the staged resources and ASAR did not contain the transcode plugin files and did contain the emitted Library preview adapters and another upstream plugin. The Cloud network refused the Playwright Chromium download. The loopback check exercised the host transport, not the live renderer or a signed-in chat engine. No test suites, evals, or journeys ran.
 
