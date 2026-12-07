@@ -121,7 +121,7 @@ async function addCodex({ dataDir, since, calls, reasoning, safe }) {
 }
 
 export async function writeTrace({ directory, dataDir, since, engine, c, replies = [], drive, checks = [], error }) {
-  const { redactData } = await import('../../apps/desktop/dist/web/contracts/redaction.js');
+  const { redactData } = await import('@difm/contracts');
   const exact = [...(c.secrets ?? []), ...c.turns.flatMap(({ secret }) => [secret?.username, secret?.password].filter(Boolean))];
   const safe = (value) => redactTrace(redactData, value, exact);
   const content = await readFile(path.join(dataDir, 'eval-events.jsonl'), 'utf8').catch((e) => {
