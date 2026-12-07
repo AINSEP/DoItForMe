@@ -3945,9 +3945,10 @@
       ]
     },
     "ipc difm:commands:invoke/view.save": {
-      "reason": "gap",
-      "issue": "DIFM-AI-VIEWS-REQUEST-SAVE",
-      "note": "User explicitly saves a live view."
+      "tools": [
+        "page.manage"
+      ],
+      "note": "The assistant can save the current revision with page.manage and action save."
     },
     "ipc difm:commands:invoke/view.pin": {
       "tools": [
@@ -3966,9 +3967,11 @@
       ]
     },
     "ipc difm:commands:invoke/view.pageExport": {
-      "reason": "gap",
-      "issue": "DIFM-AI-VIEWS-REQUEST-PAGEEXPORT",
-      "note": "Owner chooses where to export a page."
+      "reason": "transport",
+      "note": "Projects the existing View JSON export into the typed renderer dispatcher. The renderer initiates the local download.",
+      "assistedBy": [
+        "view.get"
+      ]
     },
     "ipc difm:commands:invoke/view.pageImportReview": {
       "reason": "human-decision",

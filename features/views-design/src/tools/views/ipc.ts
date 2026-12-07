@@ -13,7 +13,7 @@ import { defineCommand, jsonOutput, type Caller, type CommandRegistry } from '@d
 import { viewKey } from '@difm/contracts';
 import { draftOf } from '@difm/contracts';
 import { viewArguments } from '@difm/contracts';
-import { registerPluginPageAccess } from '../../adapters/views/plugin-page-runtime.ts';
+import { registerPluginPageAccess } from './plugin-page-access.ts';
 import { setViewParams } from '../../core/views/params.ts';
 import { registerSavedViewCommands, savedViewCommandIds } from './commands.ts';
 import type { bindViewResolution } from '../../adapters/views/resolve.ts';

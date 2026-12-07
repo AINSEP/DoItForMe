@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { defineCommand, jsonOutput, type Caller, type CommandRegistry } from '@difm/commands';
 import { type PluginPageEntry } from '@difm/contracts';
 import type { FrameCommandResult, PluginRuntimeRequest } from '@difm/contracts';
 import { simulation, type bindPageEffects, type EffectOrigin } from './effects.ts';
@@ -8,8 +7,6 @@ import type { ContributionCatalog } from './contribution-catalog.ts';
 import { createWidgetMounts } from './widget-frame.ts';
 import { pluginPageDocument } from './plugin-page-frame.ts';
 import type { ViewStore } from './store.ts';
-
-const command = defineCommand<Caller>();
 
 type Ports = { catalog: ContributionCatalog; grants: PluginPageGrants; effects: ReturnType<typeof bindPageEffects>;
   store: ViewStore; changed: () => void };
@@ -44,23 +41,6 @@ function accessTarget(ports: Ports, input: Access) {
 
 function setAccess(ports: Ports, input: Access) {
   ports.grants.set(accessTarget(ports, input), input.grant);
-}
-
-export function registerPluginPageAccess(registry: CommandRegistry<Caller>, pages: ReturnType<typeof bindPluginPageRuntime>) {
-  registry.register(command({ output: jsonOutput, id: 'page.pluginAccess', description: 'Ask the owner to grant or revoke access to one reviewed plugin page found by template.search. Pass its contribution ID, digest and grant boolean. After approval, open the returned page with navigation.open. Does not run page actions.',
-    input: z.strictObject({ contribution: z.string().min(1).max(200), digest: z.string().regex(/^[a-f0-9]{64}$/u), grant: z.boolean() }),
-    risk: 'external', riskFor: (_, caller) => caller.actor === 'user' ? 'local-reversible' : 'external',
-    revision: (input) => JSON.stringify(pages.accessTarget(input)),
-    approval: (input) => {
-      const { title, requiresPermissions } = pages.accessTarget(input);
-      return { title: input.grant ? 'Grant plugin page access?' : 'Revoke plugin page access?',
-        detail: [title, ...requiresPermissions].join('\n'), confirmLabel: 'Confirm' };
-    },
-    apply: (input) => {
-      const { pluginId, routeKey } = pages.accessTarget(input);
-      pages.request({ ...input, type: 'pluginPageAccess' });
-      return { page: `plugin/${pluginId}/${routeKey}`, granted: input.grant };
-    } }));
 }
 
 function requireEffectView(store: ViewStore, origin: Extract<EffectOrigin, { kind: 'view' }>) {
