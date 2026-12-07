@@ -25,5 +25,9 @@
     "@jini-ai/core": "0.7.6",
     "@jini-ai/diagnostics": "0.7.6",
     "@jini-ai/memory": "0.7.6"
+  },
+  "devDependencies": {
+    "@types/node": "24.13.3",
+    "typescript": "5.9.3"
   }
 }
