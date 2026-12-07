@@ -2,6 +2,11 @@
 # Codex Cloud setup for Do It For Me (Linux container). Runs once with network on.
 set -euo pipefail
 
+# Codex Cloud images manage Node with nvm; move to Node 24 (html2canvas-pro engine) when older.
+if [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 24 ] && [ -s "${NVM_DIR:-$HOME/.nvm}/nvm.sh" ]; then
+  set +u; . "${NVM_DIR:-$HOME/.nvm}/nvm.sh"; nvm install 24 && nvm alias default 24 && nvm use 24; set -u
+fi
+
 node -e 'if (Number(process.versions.node.split(".")[0]) < 24) { console.error("Need Node >=24, have "+process.versions.node); process.exit(1) }'
 
 # Headless Electron needs a virtual display plus the usual Chromium libraries.
