@@ -7,7 +7,11 @@ export function workspaceFileGrants(scope?: DocumentChatScope | null) {
   return [...(scope.approvedFileIds ?? []), ...(scope.activeFileIds ?? [])];
 }
 
-/** Open/approved PDFs and this conversation's attachments and drafts supplement shared PDFs. */
+/**
+ * Which PDFs an assistant turn may use. A PDF the user shared with the assistant (the PDFs page share switch) is
+ * available in any chat turn, the same rule Library tools follow. Otherwise the PDF must be approved for the
+ * conversation, attached to it, or a draft the assistant made in it.
+ */
 export function allowChatPdf({ scope, id, isShared, visible }: {
   scope: DocumentChatScope | null | undefined; id: string; isShared: (input: { id: string }) => boolean; visible?: VisibleDocument;
 }) {

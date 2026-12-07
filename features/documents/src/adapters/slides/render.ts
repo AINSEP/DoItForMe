@@ -10,7 +10,7 @@ const pdfMerger: PdfMerger = async ({ title, pages }) => {
   for await (const bytes of pages) {
     const slide = await PDFDocument.load(bytes);
     const [page] = await result.copyPages(slide, [0]);
-    // Preserve Chromium's vector output while matching the structured export's page size.
+    // Match the native Slides export's page size without rasterizing Chromium's PDF.
     page!.scale(slideSize.width / page!.getWidth(), slideSize.height / page!.getHeight());
     result.addPage(page!);
   }
