@@ -17,7 +17,7 @@ const program = ts.createProgram([...main, ...featureTools, ...preload, ...brows
 const checker = program.getTypeChecker();
 const source = (file: string) => program.getSourceFile(path.join(root, file))!;
 const wire = /^difm:[a-z0-9-]+:[a-z0-9-]+$/u;
-const migrated = /^difm:(?:(?:chat|pdf|notes|action-items):|library:(?:request|drop|changed|delete-document|get-document|image|import|list|preview)$)/u;
+const migrated = /^difm:(?:(?:chat|pdf|notes|action-items|phone-runs):|library:(?:request|drop|changed|delete-document|get-document|image|import|list|preview)$)/u;
 
 function strings(type: ts.Type): string[] {
   if (type.isUnion()) return type.types.flatMap(strings);
@@ -118,14 +118,22 @@ const noteMutationChannel = [...calls([notesFile], /^ipc$/u, /^handlePort$/u)];
 if (noteMutationChannel.length !== 1 || !noteMutations.length || new Set(noteMutations).size !== noteMutations.length) {
   throw new Error('Expected a literal command per Notes mutation on the checked mutation wire.');
 }
+const phoneFile = `${app}/main/composition/transport/phone.ts`;
+const phoneCommands = declaration('phone', 'phoneCommandAliases').getProperties().flatMap((property) =>
+  strings(checker.getTypeOfSymbolAtLocation(property, source(phoneFile))));
+const phoneChannel = [...calls([phoneFile], /^ipc$/u, /^handlePort$/u)];
+if (phoneChannel.length !== 1 || !phoneCommands.length || new Set(phoneCommands).size !== phoneCommands.length) {
+  throw new Error('Expected a distinct command per Phone action on the checked queue wire.');
+}
 const routes = [...chat, ...pdf, finish as [string, string], ...notes];
 const streams = [...tuple(declaration('chat', 'electronChatDelivery')).flatMap(strings), 'difm:chat:live-document'];
-const mounted = new Set([...routes.map(([channel]) => channel), ...streams, ...library, ...noteMutationChannel]);
-if (mounted.size !== routes.length + streams.length + library.length + noteMutationChannel.length) throw new Error('Duplicate migrated transport channel.');
+const mounted = new Set([...routes.map(([channel]) => channel), ...streams, ...library, ...noteMutationChannel, ...phoneChannel]);
+if (mounted.size !== routes.length + streams.length + library.length + noteMutationChannel.length + phoneChannel.length) throw new Error('Duplicate migrated transport channel.');
 const ids = commandIds();
 for (const [channel, id] of routes) if (!ids.has(id)) throw new Error(`${channel} maps to missing command ${id}.`);
 for (const id of libraryCommands) if (!ids.has(id)) throw new Error(`Missing Library command ${id}.`);
 for (const id of noteMutations) if (!ids.has(id)) throw new Error(`Missing Notes mutation command ${id}.`);
+for (const id of phoneCommands) if (!ids.has(id)) throw new Error(`Missing Phone command ${id}.`);
 const invokes = calls(preload, /^ipcRenderer$/u, /^invoke$/u);
 same('Migrated IPC vs sandboxed preload', mounted, [...invokes].filter((channel) => migrated.test(channel)));
 // Browser-native public links depend on the active click. Start/stop/detach are the separate AG-UI SSE delivery.
@@ -145,7 +153,7 @@ for (const file of ['app-data-ipc.ts', 'saved-charts.ts']) inspect(`${app}/main/
 const remaining = new Set([...direct, ...appData]);
 same('Concrete sandboxed preload invokes', [...mounted, ...remaining], invokes);
 same('One-way native channels', calls(main, /(?:^|\.)ipcMain$/u, /^on$/u), calls(preload, /^ipcRenderer$/u, /^send$/u));
-console.log(`Transport contracts: ${routes.length} command aliases, ${libraryCommands.length} Library action aliases across ${library.length} wires, ${streams.length} lifecycle/continuation channels, ${noteMutations.length} Notes mutation aliases, ${events.length} preload event lifecycles, ${remaining.size} legacy invokes.`);
+console.log(`Transport contracts: ${routes.length} command aliases, ${libraryCommands.length} Library action aliases across ${library.length} wires, ${streams.length} lifecycle/continuation channels, ${noteMutations.length} Notes mutation aliases, ${phoneCommands.length} Phone action aliases, ${events.length} preload event lifecycles, ${remaining.size} legacy invokes.`);
 
 if (process.argv.includes('--inventory')) {
   for (const file of main) {
