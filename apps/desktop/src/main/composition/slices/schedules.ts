@@ -13,3 +13,5 @@ export function startSchedules(options: Parameters<typeof createDesktopSchedules
   const disconnect = schedulePower?.(schedules);
   return { ...schedules, close: () => { disconnect?.(); return schedules.close(); } };
 }
+
+export { bindScheduleTools as scheduleCommands } from '../../scheduler/tools.ts';

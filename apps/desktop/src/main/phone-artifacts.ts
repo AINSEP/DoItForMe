@@ -1,8 +1,9 @@
+import { chatRun, command, jsonOutput } from './commands/scoped.ts';
 import { readFile } from 'node:fs/promises';
 import { renderLocalSvg } from '@difm/library/node';
 import type { ChannelAttachment } from '@difm/messaging';
 import { createTextPdf } from '@difm/pdf/node';
-import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
+import { ToolInputError } from '@jini-ai/core';
 import { z } from 'zod';
 import type { DesktopLibrary } from './library-wiring.ts';
 import { phoneText } from './phone-reviews.ts';
@@ -71,14 +72,15 @@ export function bindPhoneArtifacts({ library, files, store }: DesktopLibrary & {
     const mime = name.endsWith('.csv') ? 'text/csv' : item.mime;
     return { name, mime, base64: data.toString('base64') };
   };
-  const tool = (runFor: (id: string) => { id: string; signal: AbortSignal } | undefined): ToolRegistration => ({
-    descriptor: { id: 'phone_save_attachment', description: 'Create a result attachment for this phone task. Formats: PDF text, CSV rows, or PNG bar chart.', inputSchema: z.toJSONSchema(artifact) },
-    policy: { authorize: ({ principal }) => principal.id === 'desktop-operator' ? 'allow' : 'deny' },
-    handler: async ({ run, input, signal }) => {
-      const phone = runFor(run.id);
+  const commandForRun = (runFor: (id: string) => { id: string; signal: AbortSignal } | undefined) => command({
+    id: 'phone.saveAttachment', description: 'Create a result attachment for this phone task. Formats: PDF text, CSV rows, or PNG bar chart.',
+    input: artifact, inputSchema: z.toJSONSchema(artifact), risk: 'local-reversible', output: jsonOutput,
+    apply: (input, caller) => {
+      const { runId, signal } = chatRun(caller);
+      const phone = runFor(runId);
       if (!phone) throw new ToolInputError({ message: 'This tool requires a phone run.' });
       return save({ id: phone.id, raw: input, signal: AbortSignal.any([signal, phone.signal]) });
     },
   });
-  return { tool, load };
+  return { commandForRun, load };
 }

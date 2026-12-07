@@ -4,11 +4,17 @@ import assert from 'node:assert/strict';
 import { AGENT_DEFS } from '@jini-ai/agent-runtime';
 import { assembleRunToolHost } from '@jini-ai/mcp';
 import { desktopStartupIds, desktopStartupToolIds } from '../../apps/desktop/src/main/chat-startup-tools.ts';
+import { gapListDescriptor } from '../../apps/desktop/src/main/command-activity.ts';
+import { commandToolIds } from '../../apps/desktop/src/main/commands/mcp.ts';
+import { renderUiToolId } from '../../apps/desktop/src/contracts/chat-chart.ts';
 import { bindDesktopTurnPolicy } from '../../apps/desktop/src/main/desktop-agent-turn-policy.ts';
 
 const limit = 24;
-const catalogOnly = ['mcp__ainsep-browser__browser_snapshot', 'tab.snapshot', 'task.update'];
-const startupToolIds = desktopStartupToolIds([...desktopStartupIds, ...catalogOnly]);
+// Use the projection and live channel IDs, not command aliases or legacy registrations.
+const projectionIds = [...commandToolIds, renderUiToolId, gapListDescriptor.id];
+const catalogOnly = ['mcp__ainsep-browser__browser_snapshot', 'tab.snapshot', 'task.update', 'doc.read', 'integration.call'];
+assert.deepEqual([...projectionIds].sort(), [...desktopStartupIds].sort());
+const startupToolIds = desktopStartupToolIds([...projectionIds, ...catalogOnly]);
 assert.deepEqual(startupToolIds, [...desktopStartupIds]);
 const policy = bindDesktopTurnPolicy({ readPath: () => undefined, toolIds: startupToolIds });
 const nonce = '0'.repeat(48);

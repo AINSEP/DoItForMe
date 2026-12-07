@@ -1,3 +1,4 @@
+import { loadPluginInputSchema } from '../commands/legacy.ts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { createAutomaticAgentPluginUse, readChatAgentPluginState, type AgentPluginSearchCandidate, type ChatAgentPluginState, type ChatAgentPlugins } from '@jini-ai/agent-plugins/lifecycle';
@@ -34,8 +35,7 @@ export const loadAgentPluginCatalog = [{
   name: loadAgentPluginToolId,
   description: 'Load an installed Agent Plugin\'s guidance by pluginId before acting in its domain. Optional skill selects another declared skill and file reads a supporting file relative to that skill folder (default SKILL.md). Find ids with plugin.searchLocal.',
   sideEffects: 'none', authorization: { permission: 'desktop.assistant.use' },
-  inputSchema: { type: 'object', additionalProperties: false, required: ['pluginId'], properties: {
-    pluginId: { type: 'string', minLength: 1 }, skill: { type: 'string', minLength: 1 }, file: { type: 'string', minLength: 1 } } },
+  inputSchema: loadPluginInputSchema(),
 }] satisfies AgentToolDefinition[];
 
 function bindStateStore(db: DatabaseSync) {

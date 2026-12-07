@@ -4,7 +4,6 @@ import { referenceScope, referenceWriteInput, type ReferenceData } from '../../.
 import { trackerConfirmInput, trackerPreviewInput, type TrackerSource } from '../../../contracts/tracker.ts';
 import { jsonOutput } from '../../../main/commands/actions.ts';
 import { command, type CommandCaller, type DesktopRegistry } from '../../../main/commands/service.ts';
-import { jsonResult } from '../../../main/commands/legacy.ts';
 import type { TaskService } from '../../../main/tasks/service.ts';
 import type { bindTrackerImport } from '../../../main/tasks/tracker.ts';
 
@@ -76,11 +75,11 @@ function registerTrackerCommands({ registry, tracker, readTracker }: Omit<Ports,
       return { ...redactData(rows), previewId };
     } }));
   registry.register(command({ id: 'task.confirmTracker', description: 'Request confirmation to import the exact staged tracker rows. Use the previewId from a fresh task.previewTracker result in this conversation.',
-    input: trackerConfirmInput, output: z.json(), risk: 'external',
+    input: trackerConfirmInput, output: jsonOutput, risk: 'external',
     riskFor: (_, caller) => caller.actor === 'user' ? 'bulk' : 'external',
     revision: (input, caller) => tracker.review(staged(input, caller)).revision,
     approvalDetails: (input, caller) => tracker.review(staged(input, caller)),
-    apply: (input, caller) => jsonResult(tracker.confirm(staged(input, caller))),
+    apply: (input, caller) => tracker.confirm(staged(input, caller)),
   }));
 }
 

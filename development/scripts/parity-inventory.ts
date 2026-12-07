@@ -55,11 +55,12 @@ function strings(type: ts.Type) {
 export function analyzeContracts(root: string, files: string[]) {
   const program = ts.createProgram(files.map((file) => path.join(root, file)), {
     module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext, strict: true,
-    allowImportingTsExtensions: true, noEmit: true, skipLibCheck: true,
+    allowImportingTsExtensions: true, noEmit: true, skipLibCheck: true, customConditions: ['@difm/source'],
     // Parity runs before the workspace builds, so resolve command schemas from source.
     baseUrl: root,
     paths: {
-      '@difm/*': ['packages/*/src/index.ts'],
+      '@difm/*': ['packages/*/src/index.ts', 'features/*/src/core/index.ts'],
+      '@difm/*/tools': ['features/*/src/tools/index.ts'],
       '@difm/memory/model': ['packages/memory/src/model.ts'],
     },
   });
@@ -72,7 +73,7 @@ export function analyzeContracts(root: string, files: string[]) {
 
   const schemaActions = ([file, symbol, field]: readonly [string, string, string]) => {
     let actions: string[] = [];
-    walk(source(file.startsWith('packages/') ? file : `${app}/${file}`), (node) => {
+    walk(source(/^(?:packages\/|features\/[^/]+\/src\/)/u.test(file) ? file : `${app}/${file}`), (node) => {
       if (!ts.isVariableDeclaration(node) || node.name.getText() !== symbol) return;
       const type = property(checker.getTypeAtLocation(node.name), '_output', node);
       if (!type) return;
@@ -89,6 +90,8 @@ export function analyzeContracts(root: string, files: string[]) {
 
   function values(node: ts.Expression | undefined): string[] {
     if (!node) return [];
+    if (ts.isTemplateExpression(node)) return node.templateSpans.reduce((prefixes, span) =>
+      prefixes.flatMap((prefix) => values(span.expression).map((name) => prefix + name + span.literal.text)), [node.head.text]);
     if (ts.isStringLiteralLike(node)) return [node.text];
     if (ts.isParenthesizedExpression(node)) return values(node.expression);
     if (ts.isConditionalExpression(node)) return [...values(node.whenTrue), ...values(node.whenFalse)];
@@ -104,8 +107,11 @@ export function analyzeContracts(root: string, files: string[]) {
     for (const file of candidateFiles) {
       walk(source(file), (node) => {
         if (!ts.isObjectLiteralExpression(node)) return;
-        const fields = new Map(node.properties.flatMap((field) =>
-          ts.isPropertyAssignment(field) ? [[field.name.getText(), field.initializer] as const] : []));
+        const fields = new Map(node.properties.flatMap((field) => {
+          if (ts.isPropertyAssignment(field)) return [[field.name.getText(), field.initializer] as const];
+          if (ts.isShorthandPropertyAssignment(field)) return [[field.name.text, field.name] as const];
+          return [];
+        }));
         if (!fields.has('id') || !fields.has('risk') || !(fields.has('input') || fields.has('inputSchema'))) return;
         const native = node.properties.some((field) => ts.isSpreadAssignment(field) && field.expression.getText() === 'nativeOutput');
         const flag = fields.get('uiOnly');

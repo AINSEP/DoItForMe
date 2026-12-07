@@ -1,6 +1,6 @@
 import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
 import { z } from 'zod';
-import { jsonResult } from '../commands/legacy.ts';
+import { jsonResult } from '../commands/output.ts';
 import { command, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
 import { pluginTarget, resolvePluginId } from '../../features/first-call/contracts/index.ts';
 import type { PluginSecretRefs } from '../secret-refs.ts';

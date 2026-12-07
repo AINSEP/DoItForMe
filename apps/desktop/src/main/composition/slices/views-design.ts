@@ -63,3 +63,5 @@ export function mountDesign({ commands, library, ...ports }: Omit<Parameters<typ
 }) {
   wireDesign({ ...ports, library, assets: bindSlideAssets(library), navigate: (page) => { commands.navigate({ page }); } });
 }
+
+export { buildViewTools as viewCommands } from '../../views/tools.ts';

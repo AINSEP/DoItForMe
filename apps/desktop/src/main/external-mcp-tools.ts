@@ -1,6 +1,9 @@
-import { ToolInputError, type ToolExecutionContext, type ToolExecutionOptions, type ToolRegistration } from '@jini-ai/core';
+import { ToolInputError, type ToolExecutionContext, type ToolExecutionOptions } from '@jini-ai/core';
 import { buildFederatedMcpRegistrations, defaultFederationMessages, federatedToolId } from '@jini-ai/mcp/federation';
 import { z } from 'zod';
+import type { ActionRouter } from './action-modes/router.ts';
+import { command, type CommandCaller } from './commands/service.ts';
+import { chatRun, jsonOutput } from './commands/scoped.ts';
 import { mcpGrantInput } from '../contracts/external-mcp.ts';
 import { observeExternalRisk } from './command-activity.ts';
 import { mcpLimits } from './external-mcp-connection.ts';
@@ -10,14 +13,7 @@ import { callTaskExternalRead, taskReadAllowed, type ObservedRead, type TaskRead
 
 import type { PhoneScope } from './phone-chat.ts';
 
-const listId = 'list_external_mcp_tools';
-const callId = 'call_external_mcp_tool';
-
 const callInput = mcpGrantInput.omit({ grant: true }).extend({ arguments: z.record(z.string(), z.unknown()) });
-const policy: ToolRegistration['policy'] = {
-  authorize: ({ principal }) => principal.id === 'desktop-operator' ? 'allow' : 'deny',
-};
-
 export type ExternalWriteGate = (input: { runId: string }) => boolean;
 type McpToolPorts = { mcp: ExternalMcp; externalWritesAllowed?: ExternalWriteGate; credentials?: CredentialTools; taskRead?: TaskRead;
   phoneScope?: (input: { runId: string }) => PhoneScope | undefined; backgroundScope?: ExternalWriteGate };
@@ -124,18 +120,46 @@ function resolveExternalTool(ports: ExternalToolCall) {
   return registration;
 }
 
-export function buildExternalMcpTools({ mcp, externalWritesAllowed = () => true, credentials, taskRead, phoneScope, backgroundScope }: McpToolPorts): readonly ToolRegistration[] {
-  return [{
-    descriptor: { id: listId, description: 'List the external MCP tools the user has granted in Do It For Me.', readOnly: true,
-      inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
-    policy,
-    handler: async ({ run }) => {
-      const phone = Boolean(phoneScope?.({ runId: run.id }));
-      const observed = taskRead?.({ runId: run.id });
+const sessionIds = new WeakMap<object, number>();
+let sessionCount = 0;
+
+function target(mcp: ExternalMcp, { id, tool }: z.output<typeof callInput>) {
+  const connection = mcp.catalog({ id });
+  const noGrant = () => new ToolInputError({ message: 'This MCP tool has no current grant.' });
+  if (!connection) throw noGrant();
+  const descriptor = connection.tools.find(({ name }) => name === tool);
+  if (!descriptor) throw noGrant();
+  const grant = connection.grantFor(descriptor);
+  if (!grant || (grant === 'write' && !connection.session && !connection.source.pluginId)) throw noGrant();
+  const { session } = connection;
+  if (session && !sessionIds.has(session)) sessionIds.set(session, ++sessionCount);
+  return { grant, revision: JSON.stringify([session && sessionIds.get(session), grant, descriptor, mcp.credentialRef({ id })]) };
+}
+
+function externalRisk(mcp: ExternalMcp) {
+  return {
+    riskFor: (input: z.output<typeof callInput>) => {
+      if (target(mcp, input).grant === 'read') return 'read' as const;
+      return 'external' as const;
+    },
+    revision: (input: z.output<typeof callInput>) => target(mcp, input).revision,
+    approvalCopy: { title: 'Call an external integration', summary: 'Allow this integration to run the requested action.', actionVerb: 'Allow request' },
+  };
+}
+
+function listCommand({ mcp, externalWritesAllowed = () => true, taskRead, phoneScope }: McpToolPorts) {
+  return command({
+    id: 'integration.listTools', description: 'List the external MCP tools the user has granted in Do It For Me.',
+    input: z.strictObject({}), inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    risk: 'read', background: true, output: jsonOutput,
+    apply: (_, caller) => {
+      const { runId } = chatRun(caller);
+      const phone = Boolean(phoneScope?.({ runId }));
+      const observed = taskRead?.({ runId });
       return { sources: mcp.list().flatMap(({ label, id }) => {
         const connection = mcp.catalog({ id });
         if (!connection) return [];
-        const writes = externalWritesAllowed({ runId: run.id });
+        const writes = externalWritesAllowed({ runId });
         const tools = connection.tools.filter((tool) => {
           if (observed) return taskReadAllowed({ connection, tool });
           const grant = connection.grantFor(tool);
@@ -146,20 +170,48 @@ export function buildExternalMcpTools({ mcp, externalWritesAllowed = () => true,
         return tools.length ? [{ id, label, status: connection.status, stale: connection.status !== 'ready', verifiedAt: connection.verifiedAt, tools }] : [];
       }) };
     },
-  }, {
-    descriptor: { id: callId, description: 'Call one granted external MCP tool. Use the server id, tool name and arguments from list_external_mcp_tools.',
-      inputSchema: z.toJSONSchema(callInput) },
-    policy,
-    handler: async (context, options) => {
-      const checked = callInput.safeParse(context.input);
-      if (!checked.success) throw new ToolInputError({ message: 'Provide an MCP server id, tool name, and arguments object.' });
-      const receipt = taskRead?.({ runId: context.run.id });
-      const phone = phoneScope?.({ runId: context.run.id });
-      const background = backgroundScope?.({ runId: context.run.id }) === true;
-      await mcp.refreshGrantedRead({ id: checked.data.id, name: checked.data.tool, explicit: Boolean(receipt || phone), signal: context.signal });
-      const registration = resolveExternalTool({ mcp, input: checked.data, context, options, credentials,
-        externalWritesAllowed: () => externalWritesAllowed({ runId: context.run.id }), receipt, phone, background });
-      return registration.handler({ ...context, input: checked.data.arguments }, options);
+  });
+}
+
+async function callIntegration({ mcp, externalWritesAllowed = () => true, taskRead, phoneScope, backgroundScope, credentials }: McpToolPorts,
+  { input, caller }: { input: z.output<typeof callInput>; caller: CommandCaller }) {
+  const { context: source, options, signal, runId } = chatRun(caller);
+  const context = { ...source, input };
+  const receipt = taskRead?.({ runId });
+  const phone = phoneScope?.({ runId });
+  const background = backgroundScope?.({ runId }) === true;
+  await mcp.refreshGrantedRead({ id: input.id, name: input.tool, explicit: Boolean(receipt || phone), signal });
+  const registration = resolveExternalTool({ mcp, input, context, options, credentials,
+    externalWritesAllowed: () => externalWritesAllowed({ runId }), receipt, phone, background });
+  return registration.handler({ ...context, input: input.arguments }, options);
+}
+
+function callCommand(ports: McpToolPorts & { router?: Pick<ActionRouter, 'perform'> }) {
+  const { mcp, router } = ports;
+  const id = 'integration.call';
+  const definition = command({
+    id, description: 'Call one granted external MCP tool. Use the server id, tool name and arguments from list_external_mcp_tools.',
+    input: callInput, inputSchema: z.toJSONSchema(callInput), output: jsonOutput, risk: 'external', background: true, ...externalRisk(mcp),
+    apply: (input, caller) => {
+      const call = () => callIntegration(ports, { input, caller });
+      if (!router) return call();
+      const plugin = mcp.catalog({ id: input.id })?.source.pluginId;
+      return router.perform({ mode: 'plugin', target: plugin ?? input.id, operation: id, caller }, call);
     },
-  }];
+  });
+  return { ...definition, prepare: (input: unknown, caller: CommandCaller) => {
+    const prepared = definition.prepare(input, caller);
+    const expected = prepared.revision();
+    const { phone, scheduled, channelMessage } = caller.chatScope ?? {};
+    // These callers take per-action confirmation through the federated integration.
+    const handlesApproval = phone || scheduled || channelMessage ? true as const : undefined;
+    return { ...prepared, handlesApproval, apply: () => {
+      if (prepared.revision() !== expected) throw new Error('The external connection or grant changed.');
+      return prepared.apply();
+    } };
+  } };
+}
+
+export function buildExternalMcpTools(ports: McpToolPorts & { router?: Pick<ActionRouter, 'perform'> }) {
+  return [listCommand(ports), callCommand(ports)];
 }

@@ -1,5 +1,7 @@
+import { bindJiniPluginLoader } from '../commands/legacy.ts';
+import { chatRun, command, jsonOutput } from '../commands/scoped.ts';
 import { projectAgentPluginSearchPage } from '@jini-ai/agent-plugins/lifecycle';
-import { ToolInputError, type ToolExecutionContext, type ToolRegistration } from '@jini-ai/core';
+import type { ToolExecutionContext } from '@jini-ai/core';
 import type { PrepareToolGuidance } from '@jini-ai/core/contracts/site/daemon';
 import { z } from 'zod';
 import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
@@ -7,9 +9,6 @@ import type { DesktopAutoPlugins } from './auto-plugin-runs.ts';
 import { describeLoaded } from './auto-plugin-report.ts';
 
 type ScopeOf = (input: { runId: string }) => DesktopRunScope | null;
-const policy: ToolRegistration['policy'] = {
-  authorize: ({ principal }) => principal.id === 'desktop-operator' ? 'allow' : 'deny',
-};
 const searchInput = z.strictObject({ query: z.string().max(240).optional(), offset: z.number().int().min(0).max(500).optional(), limit: z.number().int().min(1).max(20).optional() });
 
 /** The daemon starts runs after the turn plan, so automatic guidance is keyed by the turn id kept in the run scope. */
@@ -21,23 +20,19 @@ function remapped(context: ToolExecutionContext, scopeOf: ScopeOf): ToolExecutio
   return { ...context, run: { ...context.run, id: pluginTurnId(scopeOf, context.run.id) } };
 }
 
-export function buildAutoPluginTools({ auto, scopeOf }: { auto: DesktopAutoPlugins; scopeOf: ScopeOf }): ToolRegistration[] {
-  const load = auto.loadRegistration;
+export function buildAutoPluginTools({ auto, scopeOf }: { auto: DesktopAutoPlugins; scopeOf: ScopeOf }) {
   return [
-    { ...load, policy, handler: (context, options) => load.handler(remapped(context, scopeOf), options) },
-    {
-      descriptor: { id: 'search_agent_plugin_local', readOnly: true, inputSchema: z.toJSONSchema(searchInput),
-        description: 'Search installed Agent Plugins by what they help with. Returns paged matches with ids to load with plugin.load. An empty query lists every installed plugin.' },
-      policy,
-      handler: async ({ input }) => {
-        const parsed = searchInput.safeParse(input);
-        if (!parsed.success) throw new ToolInputError({ message: 'Pass an optional query, offset and limit.' });
-        const { query = '', offset = 0, limit = 10 } = parsed.data;
+    bindJiniPluginLoader(auto.loadRegistration, (context) => remapped(context, scopeOf)),
+    command({
+      id: 'plugin.searchLocal', risk: 'read', input: searchInput, output: jsonOutput,
+      description: 'Search installed Agent Plugins by what they help with. Returns paged matches with ids to load with plugin.load. An empty query lists every installed plugin.',
+      apply: async ({ query = '', offset = 0, limit = 10 }, caller) => {
+        chatRun(caller);
         const candidates = await auto.list();
         const matches = query.trim() ? auto.rank({ query, candidates, limit: candidates.length }) : candidates;
         return projectAgentPluginSearchPage({ candidates: matches, offset, limit, totalInstalled: candidates.length });
       },
-    },
+    }),
   ];
 }
 

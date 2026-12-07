@@ -1,5 +1,3 @@
-export { legacyInput } from './legacy-input.ts';
-
 import { rendererCommandCall, editorExportInput } from '../contracts/index.ts';
 
 export function rendererInvocation(invoke: (id: string, input: unknown) => Promise<unknown>) {

@@ -1,0 +1,40 @@
+import { readWorkspaceContext } from '../../../contracts/workspace-context.ts';
+import { type DesktopRunScope, updateRunWorkspace } from '../../desktop-agent-turn-policy.ts';
+import type { DesktopLibrary } from '../../library-wiring.ts';
+import { visibleItem } from '../../library/tools.ts';
+import { workspaceFileGrants } from '../../workspace-files.ts';
+import { buildViewTools } from '../../views/tools.ts';
+import type { buildEmbeddedTools } from '../../views/embedded-tools.ts';
+
+type ScopeOf = (input: { runId: string }) => DesktopRunScope | null;
+export type ChatPages = Pick<Parameters<typeof buildViewTools>[0], 'store' | 'catalog' | 'templates' | 'records'> &
+  Pick<Parameters<typeof buildEmbeddedTools>[0], 'editors' | 'officeSession'> & { openPage: (route: string) => unknown };
+
+function openWorkspaceTarget(scope: DesktopRunScope | null, route: string, fallback: ChatPages['openPage']) {
+  if (!scope?.openPage) return fallback(route);
+  updateRunWorkspace(scope, readWorkspaceContext(route));
+  scope.openPage(route.replace(/^#\//u, ''));
+}
+
+export function bindChatPages({ scopeOf, library, views }: { scopeOf: ScopeOf; library: DesktopLibrary; views: ChatPages }) {
+  const scopeForRun = (runId: string) => scopeOf({ runId }) ?? undefined;
+  const chatForRun = (runId: string) => scopeForRun(runId)?.libraryChatId;
+  const visible = (runId: string, reference: string) => {
+    const scope = scopeForRun(runId);
+    if (!scope?.libraryChatId) return;
+    try { return visibleItem({ library: library.library, chatId: scope.libraryChatId, reference, approved: workspaceFileGrants(scope) }); }
+    catch { return undefined; }
+  };
+  return { ...views, scopeForRun, chatForRun,
+    activeViewForRun: (runId: string) => scopeForRun(runId)?.activeViewId,
+    allowedImage: (runId: string, reference: string) => visible(runId, reference)?.kind === 'image',
+    allowedSource: (runId: string, reference: string) => reference.startsWith('DOC:')
+      ? scopeForRun(runId)?.documentRefs?.includes(reference) === true : Boolean(visible(runId, reference)),
+    openPage: (route: string, runId: string) => openWorkspaceTarget(scopeOf({ runId }), route, views.openPage),
+    openOffice: (route: string, runId: string) => {
+      const openPage = scopeForRun(runId)?.openPage;
+      if (openPage) openPage(route.slice(2));
+      else views.openPage(route);
+    },
+  };
+}

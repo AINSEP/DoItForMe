@@ -1,14 +1,20 @@
+import { registerPluginActions } from '../../plugins/actions.ts';
+import { registerPluginInvocationCommands } from '../../plugins/invoke-tool.ts';
+import type { CommandContribution } from '@difm/contracts';
+import type { CommandCaller } from '../../commands/service.ts';
+import { buildPluginLayerTools, buildPluginTool } from '../../plugins/tools.ts';
+import { buildAutoPluginTools } from '../../plugins/auto-plugin-tools.ts';
 import { APP_DATA_CHANNELS } from '../../../contracts/app-data.ts';
 import { type DesktopRegistry } from '../../commands/service.ts';
 import { skillsChangedChannel } from '../../../contracts/skills.ts';
-import { registerLearnedSkillList } from '../../plugins/learned-skill-tool.ts';
+import { buildLearnedSkillTool, registerLearnedSkillList } from '../../plugins/learned-skill-tool.ts';
 import { registerSkillCreate } from '../../plugins/skill-create-command.ts';
 import { bindSkillLearning } from '../../plugins/skill-learning.ts';
 import { registerSkillLearningIpc } from '../../plugins/skill-learning-ipc.ts';
 import { createPluginPackages } from '../../plugins/packages.ts';
 import { registerSkillImports } from '../../skills/commands.ts';
 import { registerPluginIpc } from '../../plugins/ipc.ts';
-import { bindPluginAudit, bindPostWrite, showPostWriteWarning } from '../../plugins/post-write.ts';
+import { bindPluginAudit, bindPostWrite, registerPluginInspection, showPostWriteWarning } from '../../plugins/post-write.ts';
 import { createAppValues } from '../../app-values.ts';
 import { openDesktopDatabase } from '../../desktop-database.ts';
 import { createDesktopAutoPlugins } from '../../plugins/auto-plugin-runs.ts';
@@ -54,4 +60,29 @@ export function wirePostWrite({ db, registry, packages, call }: { db: ReturnType
     return output && typeof output === 'object' && !Array.isArray(output) ? { ...output, warning } : { result: output, warning };
   });
   return postWrite;
+}
+
+export function mountCommandContributions({ registry, contributions }: {
+  registry: DesktopRegistry; contributions: readonly CommandContribution<CommandCaller>[];
+}) {
+  for (const contribution of contributions) contribution.bind(registry);
+}
+
+export function pluginCommands({ packages, skills, autoPlugins, scopeOf }: {
+  packages: ReturnType<typeof createPluginPackages>; skills: Parameters<typeof buildLearnedSkillTool>[0]['skills'];
+  autoPlugins: ReturnType<typeof createDesktopAutoPlugins>; scopeOf: Parameters<typeof buildAutoPluginTools>[0]['scopeOf'];
+}) {
+  return [buildPluginTool({ packages, scopeOf }), ...buildAutoPluginTools({ auto: autoPlugins, scopeOf }),
+    ...buildPluginLayerTools({ packages }), buildLearnedSkillTool({ skills })];
+}
+
+export function mountPluginRuntime({ registry, ports, library, scopeOf, place, canWrite }: {
+  registry: DesktopRegistry; ports: Omit<Parameters<typeof registerPluginInvocationCommands>[0], 'registry' | 'place' | 'canWrite'>;
+  library: Parameters<typeof registerPluginActions>[0]['library']; scopeOf: Parameters<typeof buildAutoPluginTools>[0]['scopeOf'];
+  place: Parameters<typeof registerPluginInvocationCommands>[0]['place']; canWrite: (runId: string) => boolean;
+}) {
+  registerPluginInspection({ registry, packages: ports.packages, call: ports.call });
+  registerPluginActions({ registry, packages: ports.packages, call: ports.call, router: ports.router,
+    credentials: ports.credentials, library, scopeOf });
+  registerPluginInvocationCommands({ ...ports, registry, place, canWrite });
 }

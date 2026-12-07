@@ -1,4 +1,5 @@
-import { ToolInputError, type ToolExecutionContext, type ToolExecutionOptions, type ToolRegistration } from '@jini-ai/core';
+import { chatRun, command, jsonOutput } from '../commands/scoped.ts';
+import { ToolInputError, type ToolExecutionContext, type ToolExecutionOptions } from '@jini-ai/core';
 import { applyPluginCredentialCard, buildPluginCredentialForm } from '@jini-ai/ui/mcp-ui/credential-card';
 import { z } from 'zod';
 import { redactChatCredentials } from '../../contracts/chat-credentials.ts';
@@ -6,7 +7,7 @@ import { pluginId } from '../../contracts/plugins.ts';
 import type { KeyDeclaration } from '../api-key-declarations.ts';
 import type { bindApiKeys } from '../api-keys.ts';
 import { mcpTokenForm } from '../external-mcp-elicitation.ts';
-import { credentialPrincipalId, credentialSaveId, secretCardApp, tokenField, type SecretCards } from '../secret-cards.ts';
+import { secretCardApp, tokenField, type SecretCards } from '../secret-cards.ts';
 
 const identifier = z.string().regex(/^[\w.-]{1,120}$/u);
 const label = z.string().trim().min(1).max(120).refine((text) => !redactChatCredentials({ text }).secretRedacted);
@@ -84,14 +85,6 @@ function bindCardRequest({ cards, apiKeys }: { cards: SecretCards; apiKeys: Retu
   };
 }
 
-function bindTool(resolveInput: (raw: unknown) => Promise<Destination>, open: ReturnType<typeof bindCardRequest>): ToolRegistration {
-  return {
-    descriptor: { id: credentialSaveId, sideEffects: 'mints-token', metadata: { approval: { class: 'replace-secret', confirmation: 'direct', input: 'human-form' } }, inputSchema: z.toJSONSchema(parameters), description: credentialToolDescription },
-    policy: { authorize: ({ principal }) => principal.id === credentialPrincipalId ? 'allow' : 'deny' },
-    handler: async (context, options) => open(await resolveInput(context.input), { context, options }),
-  };
-}
-
 const credentialRequest = /^(?:(?:please|can you|could you|would you)\s+)*(?:save|add|store|set|update|replace|rotate|enter|configure)\s+(?:(?:my|an?|the)\s+)?(?:(api key|key|(?:bearer |api )?token|credential|client id|client secret)\s+(?:for|named|called)\s+(.+?)|(.+?)\s+(api key|key|(?:bearer |api )?token|credentials?|client id|client secret))(?:\s+please)?[.!?]*$/i;
 const setupRequest = /^(?:(?:please|can you|could you|would you)\s+)*(?:connect(?: to)?|set up|configure)\s+(.+?)(?:\s+please)?[.!?]*$/i;
 const separator = /[^\p{L}\p{N}]+/gu;
@@ -155,7 +148,15 @@ export function bindCredentialRequests({ cards, apiKeys }: Parameters<typeof bin
     }
     return secretRedacted ? [{ customLabel: 'Pasted credential', pasted: true }] : [];
   };
-  return { tool: bindTool(resolveInput, open), resolve, resolveInput, open };
+  const request = async (context: ToolExecutionContext, options?: ToolExecutionOptions) => open(await resolveInput(context.input), { context, options });
+  const definition = command({ id: 'secrets.requestCredential', description: credentialToolDescription,
+    input: parameters, inputSchema: z.toJSONSchema(parameters), risk: 'secret', output: jsonOutput,
+    apply: (input, caller) => {
+      const { context, options } = chatRun(caller);
+      return request({ ...context, input }, options);
+    },
+  });
+  return { definition, request, resolve, resolveInput, open };
 }
 
 export type CredentialRequests = ReturnType<typeof bindCredentialRequests>;

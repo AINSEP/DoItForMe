@@ -1,3 +1,5 @@
+import { bindMessageTools } from '../../messaging-tools.ts';
+import type { DesktopRunScope } from '../../desktop-agent-turn-policy.ts';
 import { type DesktopRegistry } from '../../commands/service.ts';
 import { fastApiId } from '../../../contracts/fast-api.ts';
 import type { IpcMainInvokeEvent } from 'electron';
@@ -66,4 +68,10 @@ export function wireChannelRuns({ ports, integrations, values, conversations, ..
     receive: incoming.receive, phone, usePhoneTasks: () => selection.read()?.agentId !== fastApiId,
     changed: () => publishChange({ channel: PLUGIN_CHANNELS.changed }) });
   return { incoming, phone, phoneArtifacts, audio, messaging };
+}
+
+export function messagingCommands(ports: Parameters<typeof bindMessageTools>[0] & {
+  phoneArtifacts: ReturnType<typeof bindPhoneArtifacts>; scopeOf: (input: { runId: string }) => DesktopRunScope | null;
+}) {
+  return [ports.phoneArtifacts.commandForRun((runId) => ports.scopeOf({ runId })?.phone), ...bindMessageTools(ports)];
 }

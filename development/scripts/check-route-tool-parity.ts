@@ -6,7 +6,7 @@ import ts from 'typescript';
 import { z } from 'zod';
 
 import { analyzeContracts, walk } from './parity-inventory.ts';
-import { legacyAliases, names } from '../../apps/desktop/src/main/commands/aliases.ts';
+import { legacyAliases } from '../../apps/desktop/src/main/commands/aliases.ts';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const app = 'apps/desktop/src/';
@@ -14,7 +14,7 @@ function source(file: string) {
   return ts.createSourceFile(file, readFileSync(path.join(root, file), 'utf8'), ts.ScriptTarget.Latest, true);
 }
 function files(pattern: string) {
-  return globSync(pattern, { cwd: root }).filter((file) => !file.endsWith('.test.ts')).sort();
+  return globSync(pattern, { cwd: root }).filter((file) => !/\.(?:test|spec)\.[^.]+$|\/testing\//u.test(file)).sort();
 }
 function literals(node: ts.Node, pattern: RegExp) {
   const values = new Set<string>();
@@ -67,9 +67,13 @@ function rendererRoutes() {
 }
 
 const desktopFiles = files(`${app}**/*.{ts,tsx,cts}`);
-const candidates = [...files(`${app}main/**/*.ts`), ...files(`${app}features/*/main/**/*.ts`)];
+const featureSources = files('features/*/src/**/*.{ts,tsx,mts,cts}');
+const candidates = [
+  ...files(`${app}main/**/*.ts`), ...files(`${app}features/*/main/**/*.ts`),
+  ...featureSources.filter((file) => /\/src\/tools(?:\/|\.[^/]+$)/u.test(file)),
+];
 const contractFiles = files('packages/contracts/src/**/*.ts');
-const wireSources = [...desktopFiles, ...contractFiles];
+const wireSources = [...desktopFiles, ...contractFiles, ...featureSources];
 const inventory = analyzeContracts(root, wireSources);
 
 function ipcRoutes() {
@@ -90,8 +94,7 @@ function ipcRoutes() {
 
 function commandIds() {
   const { visible: commands, hidden } = inventory.toolVisibility(candidates);
-  // Only the mapped legacy registrations enter the registry via legacyCommand().
-  for (const [id] of Object.values(names)) commands.add(id);
+  // These are live A2UI/diagnostics bridges rather than feature action definitions.
   for (const id of ['assistant_render_ui', 'tool_gaps_list']) commands.add(id);
   walk(source('plugins/agent/browser-tab/protocol.mjs'), (node) => {
     if (!ts.isVariableDeclaration(node) || node.name.getText() !== 'commands' || !node.initializer || !ts.isObjectLiteralExpression(node.initializer)) return;
@@ -157,5 +160,5 @@ for (const key of Object.keys(routes)) {
   console.error(`Stale classification: ${key}`);
   problems++;
 }
-console.log(`${live.size} routes and IPC actions, ${problems} classification errors.`);
+console.log(`${live.size} routes and IPC actions, ${problems} classification errors. (${commands.size} visible command/bridge IDs, ${hidden.size} UI-only IDs inventoried.)`);
 process.exitCode = problems ? 1 : 0;

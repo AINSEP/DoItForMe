@@ -1383,14 +1383,14 @@
     "ipc difm:pdf:preview": {
       "note": "Creates a draft for user review rather than the viewer's inline preview.",
       "tools": [
-        "pdf_fill_form"
+        "pdf.fill"
       ]
     },
     "ipc difm:pdf:read": {
       "note": "Available for shared or current-chat PDFs. Raw bytes stay with the viewer.",
       "tools": [
-        "pdf_inspect",
-        "pdf_extract_text"
+        "pdf.inspect",
+        "pdf.extract"
       ]
     },
     "ipc difm:pdf:rename": {
