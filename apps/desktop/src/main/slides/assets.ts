@@ -1,10 +1,10 @@
-import { createImageThumbnail } from '@difm/library/node';
+import { createImageThumbnail } from '../composition/bridges/library-io.ts';
 import { sheetFormat } from '@difm/sheets';
 import type { SheetValue, Worksheet } from '@difm/sheets';
 import type { ChartData, ChartSource } from '../../contracts/slides.ts';
-import type { DesktopLibrary } from '../library-wiring.ts';
-import { libraryItem } from '../library/files.ts';
-import { visibleItem } from '../library/tools.ts';
+import type { DesktopLibrary } from '../composition/bridges/library-resources.ts';
+import { libraryItem } from '../composition/bridges/library-files.ts';
+import { visibleItem } from '@difm/library-media/tools';
 
 function coordinate(value: string) {
   const match = /^([A-Z]+)(\d+)$/u.exec(value);

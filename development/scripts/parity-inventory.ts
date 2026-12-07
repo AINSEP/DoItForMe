@@ -15,7 +15,7 @@ const multiplexers = {
   'decks:request': ['contracts/slides.ts', 'deckRequest', 'type'],
   'design:request': ['contracts/design.ts', 'designRequest', 'type'],
   'files:request': ['packages/contracts/src/files.ts', 'filesRequest', 'type'],
-  'library:request': ['main/library/ipc.ts', 'requestInput', 'type'],
+  'library:request': ['features/library-media/src/tools/renderer.ts', 'requestInput', 'type'],
   'logins:request': ['contracts/logins.ts', 'loginManage', 'action'],
   'mcp:add': ['contracts/external-mcp.ts', 'mcpSourceInput', 'transport'],
   'memory:mutate': ['main/memory/schemas.ts', 'memoryMutationInput', 'action'],

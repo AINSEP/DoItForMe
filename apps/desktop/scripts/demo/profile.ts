@@ -17,7 +17,7 @@ import { registerSavedCharts } from '../../src/main/saved-charts.ts';
 import { createToolActivity } from '../../src/main/tool-activity.ts';
 import { userCall, type CommandCaller } from '../../src/main/commands/service.ts';
 import { openDesktopDatabase } from '../../src/main/desktop-database.ts';
-import { startDesktopLibrary } from '../../src/main/library-wiring.ts';
+import { startDesktopLibrary } from '../../src/main/composition/bridges/library-resources.ts';
 import { createDocuments } from '../../src/main/notes/documents.ts';
 import { documentLibrarySchemaV1 } from '../../src/main/notes/migration.ts';
 import { createDesktopNotes } from '../../src/main/notes/service.ts';

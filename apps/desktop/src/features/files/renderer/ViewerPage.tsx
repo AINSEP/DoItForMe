@@ -8,7 +8,7 @@ import type { TasksBridge } from '../../../contracts/tasks.ts';
 import { Glyph, IconButton } from '../../../renderer/shared/IconButton.tsx';
 import { clearAssistantObject, selectAssistantObject } from '../../../renderer/shared/assistant-selection.ts';
 import { useFormats } from '../../../renderer/i18n/index.ts';
-import { formatSize, useLibraryAction, useLibraryQuery } from '../../../renderer/pages/library/library-state.ts';
+import { formatSize, useLibraryAction, useLibraryQuery } from '@difm/library-media/react';
 import type { FileEntry, FilesView } from '../contracts/index.ts';
 import { FilePreview, type ViewerEditors } from './FilePreview.tsx';
 import { ImageReview, ItemReferences, ScanControls } from './LibraryDetails.tsx';

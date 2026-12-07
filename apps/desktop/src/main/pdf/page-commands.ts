@@ -1,5 +1,5 @@
 import path from 'node:path';
-import type { Library } from '@difm/library';
+import type { Library } from '@difm/library-media';
 import { z } from 'zod';
 import { jsonOutput, command } from '../commands/actions.ts';
 import type { CommandCaller, DesktopRegistry } from '../commands/service.ts';

@@ -1,4 +1,5 @@
-import { actionModesEs, browserEs, chatEs, confirmationTitle, libraryEs, notificationsEs, schedulesEs, shellEs, workspaceEs } from '@difm/contracts';
+import { actionModesEs, browserEs, chatEs, confirmationTitle, notificationsEs, schedulesEs, shellEs, workspaceEs } from '@difm/contracts';
+import { libraryEs } from '@difm/library-media';
 import type { BrowserWindow, Dialog, MessageBoxOptions, OpenDialogOptions, SaveDialogOptions } from 'electron';
 import { displaySettings } from '../contracts/app-data.ts';
 import type { AppValues } from './app-values.ts';

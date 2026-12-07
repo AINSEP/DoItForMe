@@ -2,13 +2,15 @@ import { z } from 'zod';
 import { CommandRefusal, type RunCommandOperation } from './failures.js';
 export { CommandRefusal, type CommandRefusalCode, type RunCommandOperation } from './failures.js';
 import { minimalExample } from './examples.js';
+export { jsonResult, jsonOutput, withCommandUndo, recordedInverse } from './output.js';
 
 export type Risk = 'read' | 'local-reversible' | 'bulk' | 'external' | 'destructive' | 'secret';
 /** Assigned by the calling transport. Command input never supplies the caller. */
 export type Caller = (
   { actor: 'user'; origin: 'renderer' } | { actor: 'agent'; origin: 'ai-run' }
 ) & { scope: string; turn: string; operationId?: string; signal?: AbortSignal };
-export type Inverse = () => void | Promise<void>;
+import type { Inverse } from './output.js';
+export type { Inverse } from './output.js';
 type Schema = Record<string, unknown>;
 
 export const humanStepReasons = ['transport', 'human-signature', 'human-secret', 'os-permission', 'human-decision'] as const;

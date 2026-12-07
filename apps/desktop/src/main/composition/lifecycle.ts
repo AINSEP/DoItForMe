@@ -12,7 +12,7 @@ import { createChatRunStore } from '../chat-runs.ts';
 import { bindDesktopMcp } from '../desktop-mcp-wiring.ts';
 import { type DesktopChat } from '../desktop-chat-main.ts';
 import { startDesktopInventory } from '../desktop-inventory-cache.ts';
-import { registerDesktopLibrary } from '../library-wiring.ts';
+import { registerDesktopLibrary } from './slices/library-media.ts';
 import { createDesktopSchedules } from '../scheduler-wiring.ts';
 import { type BrowserCompanion } from '../browser-tab/wiring.ts';
 import type { ServicePorts } from './ports.ts';

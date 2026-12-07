@@ -5,8 +5,8 @@ import { maxTrackerBytes, maxTrackerRows, trackerSource, trackerTask, type Track
 import type { PluginContributions } from '../../contracts/plugin-contributions.ts';
 import type { Task } from '../../contracts/tasks.ts';
 import type { CommandCaller } from '../commands/service.ts';
-import type { DesktopLibrary } from '../library-wiring.ts';
-import { visibleItem } from '../library/tools.ts';
+import type { DesktopLibrary } from '../composition/bridges/library-resources.ts';
+import { visibleItem } from '@difm/library-media/tools';
 import type { LocalPluginMcp } from '../plugins/local-mcp.ts';
 import type { PluginPackages } from '../plugins/packages.ts';
 import { workspaceFileGrants } from '../workspace-files.ts';

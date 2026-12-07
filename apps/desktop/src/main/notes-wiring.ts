@@ -16,7 +16,7 @@ import { registerNotesIpc } from './notes/ipc.ts';
 import { documentLibrarySchemaV1 } from './notes/migration.ts';
 import { createDesktopNotes } from './notes/service.ts';
 import { buildNotesTools } from './notes/tools.ts';
-import type { DesktopLibrary } from './library-wiring.ts';
+import type { DesktopLibrary } from './composition/bridges/library-resources.ts';
 import type { PdfLibrary } from './pdf/library.ts';
 import type { PluginPackages } from './plugins/packages.ts';
 import { sqliteClient, sqliteTransaction } from './sqlite-client.ts';

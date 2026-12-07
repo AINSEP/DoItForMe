@@ -8,7 +8,7 @@ import { mountPdfCommands } from '../transport/pdf.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import { createNodePdf, readPdfViewerAsset } from '@difm/pdf/node';
 import { PDF_CHANNELS } from '../../../contracts/pdf.ts';
-import { type DesktopLibrary } from '../../library-wiring.ts';
+import { type DesktopLibrary } from '../bridges/library-resources.ts';
 import { createPdfSigning } from '../../pdf/signing.ts';
 import type { ServicePorts } from '../ports.ts';
 
@@ -24,3 +24,5 @@ export function mountPdf({ ipcMain, assertSender, dialog, window, ...ports }: Om
     allowChatPdf({ id, scope: caller.chatScope, isShared: ports.library.isShared, library: ports.items }) });
   mountPdfCommands(createCheckedIpc({ ipcMain, assertSender }), ports.registry, ports.signing);
 }
+
+export { buildSheetTools as sheetCommands } from '../../sheets/tools.ts';

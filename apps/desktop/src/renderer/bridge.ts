@@ -24,3 +24,10 @@ export function dropLibraryFiles(library: LibraryBridge, files: File[]) {
 export function readLegacyNoteImage({ bridge, id }: { bridge: Pick<NotesBridge, 'image'>; id: string }) {
   return bridge.image({ id });
 }
+
+export function libraryViewActions(library: LibraryBridge) {
+  return {
+    run: library.request.bind(library) as LibraryBridge['request'],
+    upload: (files: File[]) => dropLibraryFiles(library, files),
+  };
+}

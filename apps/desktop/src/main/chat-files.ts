@@ -1,14 +1,14 @@
 import { fastApiId } from '../contracts/fast-api.ts';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { Library, LibraryItem } from '@difm/library';
-import { createImageThumbnail } from '@difm/library/node';
+import type { Library, LibraryItem } from '@difm/library-media';
+import { createImageThumbnail } from './composition/bridges/library-io.ts';
 import type { ChatAttachment } from '@jini-ai/chat';
 import type { ApprovedAttachments } from '@jini-ai/daemon/host';
 import { type ChatFilesBridge, chatAttachmentSource, chatFileReference, maxChatFilesBytes } from '../contracts/chat-files.ts';
 import { libraryReference } from '../contracts/library.ts';
 import type { ChatDatabasePorts } from './chat-database.ts';
-import type { LibraryFileStore } from './library/files.ts';
+import type { LibraryFileStore } from './composition/bridges/library-files.ts';
 
 function chatAttachment({ item, order }: { item: LibraryItem; order: number }): ChatAttachment {
   return { path: libraryReference(item), name: item.name, kind: item.kind === 'image' ? 'image' : 'file', size: item.size, order };

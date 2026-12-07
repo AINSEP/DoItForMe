@@ -6,7 +6,7 @@ import type { IpcMainInvokeEvent } from 'electron';
 import { wireDesktopNotes } from '../../notes-wiring.ts';
 import { createChatReferences } from '../../chat-references.ts';
 import { transcriptSource, libraryReference } from '../../../contracts/library.ts';
-import { startDesktopLibrary } from '../../library-wiring.ts';
+import { startDesktopLibrary } from '../bridges/library-resources.ts';
 import type { ServicePorts } from '../ports.ts';
 import type { openChatHistory } from './chat.ts';
 

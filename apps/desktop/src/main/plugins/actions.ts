@@ -4,7 +4,7 @@ import type { Command } from '@difm/commands';
 import type { PluginContributions } from '../../contracts/plugin-contributions.ts';
 import type { CommandCaller, DesktopRegistry } from '../commands/service.ts';
 import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
-import type { DesktopLibrary } from '../library-wiring.ts';
+import type { DesktopLibrary } from '../composition/bridges/library-resources.ts';
 import type { PluginSecretRefs } from '../secret-refs.ts';
 import type { DesktopSecrets } from '../secrets.ts';
 import { generateMedia, sourceImage } from './action-media.ts';

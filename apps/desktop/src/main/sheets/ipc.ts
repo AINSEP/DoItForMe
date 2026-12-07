@@ -1,7 +1,7 @@
-import type { Library } from '@difm/library';
+import type { Library } from '@difm/library-media';
 import { jsonOutput, command } from '../commands/actions.ts';
 import { userCall, type DesktopRegistry } from '../commands/service.ts';
-import { visibleItem } from '../library/tools.ts';
+import { visibleItem } from '@difm/library-media/tools';
 import { sheetLimits } from '@difm/sheets';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { z } from 'zod';

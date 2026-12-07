@@ -1,4 +1,4 @@
-import { renderLocalSvg } from '@difm/library/node';
+import { renderLocalSvg } from '../../src/main/composition/bridges/library-io.ts';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { cooperative, people } from './content.ts';
 

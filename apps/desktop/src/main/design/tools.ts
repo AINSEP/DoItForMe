@@ -2,7 +2,7 @@ import type { Risk } from '@difm/commands';
 import { z } from 'zod';
 import { designInputs, styleGuide, type DesignBoard, type StyleGuide } from '../../contracts/design.ts';
 import { command, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
-import type { DesktopLibrary } from '../library-wiring.ts';
+import type { DesktopLibrary } from '../composition/bridges/library-resources.ts';
 import type { SlideAssets } from '../slides/assets.ts';
 import type { CaptureWaits } from './capture.ts';
 import { captureScreen } from './capture.ts';

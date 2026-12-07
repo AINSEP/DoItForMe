@@ -1,5 +1,6 @@
 import { recoveryEn, recoveryEs } from './recovery-i18n.ts';
-import { actionModesEn, actionModesEs, browserEs, chatEs, libraryEs, notificationsEs, schedulesEs, shellEs, workspaceEs } from '@difm/contracts';
+import { actionModesEn, actionModesEs, browserEs, chatEs, notificationsEs, schedulesEs, shellEs, workspaceEs } from '@difm/contracts';
+import { libraryEs } from '@difm/library-media';
 import { calendarEs } from './calendar-i18n.ts';
 import { meetingEs } from './meeting-i18n.ts';
 import { slidesEs } from '../pages/slides/slides-i18n.ts';

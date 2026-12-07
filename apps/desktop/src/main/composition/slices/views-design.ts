@@ -2,7 +2,7 @@ import { bindViewEditors } from '../bridges/views-documents.ts';
 import { bindSlideAssets } from '../../slides/assets.ts';
 import { wireDesign } from '../../design/ipc.ts';
 import type { DesktopCommands } from '../../commands/service.ts';
-import type { DesktopLibrary } from '../../library-wiring.ts';
+import type { DesktopLibrary } from '../bridges/library-resources.ts';
 import { type EmbeddedSources } from '../../views/embedded.ts';
 import { createRecords } from '../../records/store.ts';
 import { userCall, type DesktopRegistry } from '../../commands/service.ts';

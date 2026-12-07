@@ -6,7 +6,7 @@ import { TaskListPage, taskPageSize } from '../../../features/first-call/rendere
 import { ActionRunModes } from '../action-modes/ActionModeViews.tsx';
 import { usePluginText } from '../../i18n/plugin-text.ts';
 import { useT } from '@jini-ai/ui';
-import type { LibrarySurface } from '../library/library-state.ts';
+import type { LibrarySurface } from '../../shared/library-ui.ts';
 import { useCallback, useEffect, useState } from 'react';
 import type { ListedTaskType, TasksBridge } from '../../../contracts/tasks.ts';
 import { IconButton } from '../../shared/IconButton.tsx';

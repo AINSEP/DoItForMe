@@ -1,7 +1,7 @@
 import { workspaceFileGrants } from '../workspace-files.ts';
-import type { Library } from '@difm/library';
+import type { Library } from '@difm/library-media';
 import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
-import { visibleItem } from '../library/tools.ts';
+import { visibleItem } from '@difm/library-media/tools';
 
 /**
  * Which PDFs an assistant turn may use. A PDF the user shared with the assistant (the PDFs page share switch) is

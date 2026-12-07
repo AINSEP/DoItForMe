@@ -7,7 +7,7 @@ import { bindSlideAssets } from '../../slides/assets.ts';
 import { registerDecksIpc } from '../../slides/ipc.ts';
 import { createDeckStore } from '../../slides/store.ts';
 import { openDesktopDatabase } from '../../desktop-database.ts';
-import { startDesktopLibrary } from '../../library-wiring.ts';
+import { startDesktopLibrary } from './library-resources.ts';
 import type { ServicePorts } from '../ports.ts';
 
 export function wireDecks({ db, publishChange, ipcMain, assertSender, library, registry, commands }: Pick<ServicePorts, 'publishChange' | 'ipcMain'> & {

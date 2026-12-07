@@ -1,6 +1,6 @@
-import type { Library, LibraryItem, LibraryLink } from '@difm/library';
+import type { Library, LibraryItem, LibraryLink } from '@difm/library-media';
 import type { PdfLibraryEntry } from '../../contracts/pdf.ts';
-import type { LibraryFileStore } from '../library/files.ts';
+import type { LibraryFileStore } from '../composition/bridges/library-files.ts';
 
 export type PdfLibraryFile = PdfLibraryEntry & { bytes: Uint8Array };
 export const maxPdfFileBytes = 64 * 1024 * 1024;

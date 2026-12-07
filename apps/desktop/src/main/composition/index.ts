@@ -7,7 +7,7 @@ import { chatApprovalHref } from '../../contracts/chat-approval.ts';
 import { migrateScheduler } from '@difm/scheduler/sqlite';
 import { viewChannels } from '../../contracts/views.ts';
 import { createAgentSelectionStore } from '../desktop-agent-selection.ts';
-import { bindScanVision } from '../ocr/vision.ts';
+import { bindScanVision } from './bridges/library-vision.ts';
 import { bindWordReader } from '../notes/adapters/word.ts';
 import { scheduleChangedChannel } from '../../contracts/schedules.ts';
 import { bindScheduledEngine } from '../scheduler/engine.ts';

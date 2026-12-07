@@ -3,7 +3,7 @@ import type { Note } from '@difm/notes';
 import { fromMarkdown, toMarkdown } from './embedded-documents.ts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import type { Library } from '@difm/library';
+import type { Library } from '@difm/library-media';
 import { officeFileKind, type OfficeCommand, type OfficeItem, type OfficeKind } from '../../contracts/office.ts';
 import type { EmbeddedContent } from '../../contracts/embedded-editors.ts';
 import type { DesktopNotes } from '../notes/service.ts';

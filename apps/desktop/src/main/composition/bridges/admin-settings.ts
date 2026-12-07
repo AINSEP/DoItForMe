@@ -6,9 +6,9 @@ import { createNavModel, DIFM_PANELS, HOME_PANEL_ID, workspacePanels } from '@di
 import { type DesktopCommands } from '../../commands/service.ts';
 import { registerNavigation } from '../../commands/navigation.ts';
 import { type TaskService } from '../../tasks/service.ts';
-import { bindLibraryFileActions, type LibraryDialogs } from '../../library/files.ts';
+import { bindLibraryFileActions, type LibraryDialogs } from './library-files.ts';
 import { registerAppDataIpc } from '../../app-data-ipc.ts';
-import { type DesktopLibrary } from '../../library-wiring.ts';
+import { type DesktopLibrary } from './library-resources.ts';
 import type { wireViews } from '../slices/views-design.ts';
 import { wireFilesPage } from './files-office.ts';
 

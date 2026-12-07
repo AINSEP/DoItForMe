@@ -1,7 +1,7 @@
-import type { Library, LibraryItem } from '@difm/library';
+import type { Library, LibraryItem } from '@difm/library-media';
 import { createSheets, sheetFormat, sheetLimits } from '@difm/sheets';
 import { createDuckDbAnalysis, createNodeSheetCodec } from '@difm/sheets/node';
-import { libraryItem, type LibraryFileStore } from './library/files.ts';
+import { libraryItem, type LibraryFileStore } from './composition/bridges/library-files.ts';
 
 export function createDesktopSheets({ library, files }: { library: Library; files: LibraryFileStore }) {
   const api = createSheets({ codec: createNodeSheetCodec({}), analysis: createDuckDbAnalysis({}) });

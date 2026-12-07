@@ -1,6 +1,6 @@
 import { workspaceFileGrants } from '../workspace-files.ts';
-import { visibleItem } from '../library/tools.ts';
-import { libraryItem } from '../library/files.ts';
+import { visibleItem } from '@difm/library-media/tools';
+import { libraryItem } from '../composition/bridges/library-files.ts';
 import { libraryFileReference } from '../../contracts/library.ts';
 import { jsonOutput } from '../commands/actions.ts';
 import { officeTarget as target, parseOfficeTarget } from '../../features/first-call/contracts/index.ts';
@@ -18,7 +18,7 @@ import { bounds, readRange } from './embedded-sheets.ts';
 import type { EmbeddedEditors, EmbeddedSources } from './embedded.ts';
 import type { ViewStore } from './store.ts';
 import { command, type DesktopRegistry } from '../commands/service.ts';
-import { officeExportFile, saveOfficeExports } from '../library/office-exports.ts';
+import { officeExportFile, saveOfficeExports } from '../composition/bridges/library-io.ts';
 
 type Ports = {
   openOffice: (route: string, runId: string) => void;

@@ -1,13 +1,13 @@
 import { Markdown } from '@jini-ai/chat/react';
 import { useT } from '@jini-ai/ui';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import type { LibraryItem } from '@difm/library';
+import type { LibraryItem } from '@difm/library-media';
 import type { PdfViewState } from '../../../contracts/pdf.ts';
 import { legacyDocumentSource } from '../../../contracts/library.ts';
 import { Glyph } from '../../../renderer/shared/IconButton.tsx';
-import { useBlobUrl } from '../../../renderer/pages/library/MediaPreview.tsx';
-import { DocumentPane } from '../../../renderer/pages/library/DocumentPane.tsx';
-import { useLibraryQuery } from '../../../renderer/pages/library/library-state.ts';
+import { useBlobUrl } from '@difm/library-media/react';
+import { DocumentPane } from '../../../renderer/shared/LibraryDocumentPane.tsx';
+import { useLibraryQuery } from '@difm/library-media/react';
 import { copySource, useNotesRead } from '../../../renderer/shared/notes.ts';
 import type { FileEntry } from '../contracts/index.ts';
 import { kindIcon } from './files-model.ts';

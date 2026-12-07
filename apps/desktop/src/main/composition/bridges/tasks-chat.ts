@@ -11,7 +11,7 @@ import { bindDesktopMcp } from '../../desktop-mcp-wiring.ts';
 import { type DesktopChat } from '../../desktop-chat-main.ts';
 import { createAgentSelectionStore, readAgentSelection } from '../../desktop-agent-selection.ts';
 import { startDesktopInventory } from '../../desktop-inventory-cache.ts';
-import { startDesktopLibrary } from '../../library-wiring.ts';
+import { startDesktopLibrary } from './library-resources.ts';
 import { mountTasks } from '../slices/tasks.ts';
 import type { ServicePorts } from '../ports.ts';
 

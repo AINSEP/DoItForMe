@@ -1,4 +1,4 @@
-import type { LibraryItem, LibraryPage } from '@difm/library';
+import type { LibraryItem, LibraryPage } from '@difm/contracts';
 import type { SheetDocument, SheetEdit, SheetFormat } from '@difm/sheets';
 
 export const SHEETS_CHANNEL = 'difm:sheets:request';

@@ -2,7 +2,7 @@ import { jsonOutput, command } from './commands/actions.ts';
 import type { DesktopRegistry } from './commands/service.ts';
 import { liveRecord } from './trash/service.ts';
 import type { DatabaseSync } from 'node:sqlite';
-import type { Library } from '@difm/library';
+import type { Library } from '@difm/library-media';
 import type { Notes } from '@difm/notes';
 import { z } from 'zod';
 import { chatFileReference, maxChatFiles, type ChatReference } from '../contracts/chat-files.ts';

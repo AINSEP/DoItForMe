@@ -5,7 +5,8 @@ node_modules/
 /.playwright-mcp/
 /packages/pdf/dist/
 
-/packages/library/dist/
+/features/*/dist/
+/features/*/*.tsbuildinfo
 
 /.difm-dev-data/
 /.difm-integration/

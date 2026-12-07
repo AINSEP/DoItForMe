@@ -28,7 +28,7 @@ import { assertChatSender } from './transport/sender.ts';
 import { createDesktopAgentRuntime } from '../desktop-agent-runtime.ts';
 import { registerGeminiToolCommands } from '../commands/gemini-tools.ts';
 import { createAgentSelectionStore } from '../desktop-agent-selection.ts';
-import { type startDesktopLibrary } from '../library-wiring.ts';
+import { type startDesktopLibrary } from './bridges/library-resources.ts';
 import { createDesktopSchedules, registerScheduleIpc } from '../scheduler-wiring.ts';
 import { wireActionModeIpc } from '../action-modes/wiring.ts';
 import type { ServicePorts } from './ports.ts';
@@ -128,7 +128,7 @@ export function registerWorkspaceSurfaces(ports: Parameters<typeof registerWorks
   registerWorkspaceIpc(ports);
   slices.documents.mountDocumentSurfaces(ports);
   slices.viewsDesign.mountDesign({ ...ports, library });
-  const libraryIpc = slices.libraryMedia.mountLibrary({ ...library, registry, trash: ports.trash, ipcMain, assertSender, tasks, dialog, protocol, getWindow: window, env: runtimeEnv, platform: ports.platform });
+  const libraryIpc = slices.bindLibraryMedia({ ...library, registry, trash: ports.trash, ipcMain, assertSender, tasks, dialog, protocol, getWindow: window, env: runtimeEnv, platform: ports.platform });
   slices.documents.mountSheets({ registry, ipcMain, assertSender, sheets: library.sheets, library: library.library });
   registerScheduleIpc({ commands: ports.commands, ipcMain, schedules, assertSender });
   slices.documents.mountPdf({ registry, ipcMain, assertSender, ...pdf, dialog, window, items: library.library, changed: () => ports.publishChange({ channel: PDF_CHANNELS.viewChanged }), navigate: (page) => { commands.navigate({ page }); } });

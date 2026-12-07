@@ -4,7 +4,7 @@ import type { OfficeKind } from '../../../contracts/office.ts';
 import { FileDropHint, useFileDrop } from '../../components/FileDrop.tsx';
 import { dropLibraryFiles, invoke } from '../../bridge.ts';
 import { useFormats } from '../../i18n/index.ts';
-import { libraryError } from '../library/library-state.ts';
+import { libraryError } from '@difm/library-media/react';
 
 export { FileDropHint };
 export const docsDropLabel = 'Drop DOCX, Markdown, text, PDF or image files';

@@ -1,6 +1,6 @@
 import { workspaceFileGrants } from '../workspace-files.ts';
 import { legacyDocumentSource } from '../../contracts/library.ts';
-import type { Library } from '@difm/library';
+import type { Library } from '@difm/library-media';
 import type { TrashActor } from '../../contracts/trash.ts';
 import type { TrashService } from '../trash/service.ts';
 import type { Notes, NoteDraft, NoteLink } from '@difm/notes';
@@ -8,7 +8,7 @@ import type { DocumentSourceRef, LibraryPreview, LinkOption, NotesMutation } fro
 import type { PdfLibrary } from '../pdf/library.ts';
 import type { TaskService } from '../tasks/service.ts';
 import { documentPreview, listLibrary, type Documents } from './documents.ts';
-import { visibleItem } from '../library/tools.ts';
+import { visibleItem } from '@difm/library-media/tools';
 import type { CommandCaller } from '../commands/service.ts';
 
 type Ports = { trash: TrashService; notes: Notes; documents: Documents; pdfs: PdfLibrary; tasks: TaskService; changed: () => void };

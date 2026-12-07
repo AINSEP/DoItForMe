@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { LibraryItem } from '@difm/library';
+import type { LibraryItem } from '@difm/library-media';
 import type { PdfSignatureAppearance, PdfSigningCertificate } from '@difm/pdf';
 import type { PdfSigningDraft, PdfSigningTarget } from '../../contracts/pdf-signing.ts';
 

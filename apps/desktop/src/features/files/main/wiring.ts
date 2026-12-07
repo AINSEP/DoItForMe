@@ -1,5 +1,4 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { createImageRaster } from '@difm/library/node';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { z } from 'zod';
 import { FILES_CHANNELS, filesViewInput, type FilesView } from '../contracts/index.ts';
@@ -8,16 +7,16 @@ import { bindContentReader, registerFilesCommands, type FilesCommandPorts } from
 import type { ReadText } from './search.ts';
 import { createFilesService, type FilesPorts } from './service.ts';
 
-export function wireFiles({ db, library, trash, visibility, files, readText, registry, office, navigate, ipcMain, assertSender, publishChange, download, importPaths }:
+export function wireFiles({ db, library, trash, visibility, files, readText, registry, office, navigate, ipcMain, assertSender, publishChange, download, importPaths, raster }:
 Omit<FilesPorts, 'changed'> & Pick<FilesCommandPorts, 'download' | 'importPaths'> & {
   readText: ReadText;
+  raster: (input: { filePath: string; mime: string }) => Promise<{ data: Uint8Array } | undefined>;
   navigate: (page: string, caller: CommandCaller) => void; ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
   publishChange: (input: { channel: string }) => void;
 }) {
   const changed = () => publishChange({ channel: FILES_CHANNELS.changed });
   const service = createFilesService({ db, library, files, trash, visibility, registry, office, changed });
   const read = bindContentReader({ db, library, readText });
-  const raster = createImageRaster({ width: 1600, height: 1200, quality: 85 });
   const preview = async (key: string) => {
     const entry = service.find(key);
     const item = entry.libraryId ? library.get({ id: entry.libraryId }) : undefined;

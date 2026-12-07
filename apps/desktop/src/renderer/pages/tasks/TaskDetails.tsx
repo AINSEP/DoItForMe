@@ -11,8 +11,11 @@ import { TaskRunControls } from '../task-runner/TaskRunControls.tsx';
 import { displayStatus } from './TaskBoard.tsx';
 import { RecordBacklinks, TaskArtifactContent, TaskFieldValue } from '../notes/task-links.tsx';
 import { TaskEditor } from './TaskEditor.tsx';
-import { TaskFiles } from '../library/TaskFiles.tsx';
-import type { LibrarySurface } from '../library/library-state.ts';
+import { libraryViewActions } from '../../bridge.ts';
+import { TaskFiles } from '@difm/library-media/react';
+import { importMessage } from '../../shared/library-ui.ts';
+import { openLibraryFile } from '../../../features/files/renderer/index.ts';
+import type { LibrarySurface } from '../../shared/library-ui.ts';
 import { useTaskAction, useTaskQuery } from '../../shared/task-query.ts';
 
 type DetailPorts = { detail: TaskDetail; type: ListedTaskType; bridge: TasksBridge };
@@ -129,7 +132,7 @@ export function TaskDetails({ id, bridge, types, onClose, library, chat }: { cha
     </div>
     <TaskMetadata task={detail.task} type={type} />
     <RecordBacklinks kind="task" id={detail.task.id} />
-    {library && <TaskFiles {...library} taskId={id} />}
+    {library && <TaskFiles library={library.library} actions={libraryViewActions(library.library)} taskId={id} openFile={openLibraryFile} importMessage={importMessage} />}
     <TaskRunControls detail={detail} type={type} bridge={bridge} chat={chat} />
     <TaskActivity detail={detail} type={type} bridge={bridge} />
     {editing && <TaskEditor bridge={bridge} task={detail.task} types={[type]} onClose={() => setEditing(false)} onSave={() => setEditing(false)} />}

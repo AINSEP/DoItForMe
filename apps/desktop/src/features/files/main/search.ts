@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
-import type { Library, LibraryItem } from '@difm/library';
+import type { Library, LibraryItem } from '@difm/library-media';
 import type { FileEntry, FileFolder, FilesSnapshot, searchInput } from '../contracts/index.ts';
 import { filesHash } from '../contracts/index.ts';
 import { folderPath } from './service.ts';

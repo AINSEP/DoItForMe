@@ -4,6 +4,7 @@ import * as chat from './slices/chat.ts';
 import * as documents from './slices/documents.ts';
 import * as extensions from './slices/extensions.ts';
 import * as libraryMedia from './slices/library-media.ts';
+import { bindLibraryMedia } from './slices/library-media.ts';
 import * as meeting from './slices/meeting.ts';
 import * as messagingNotify from './slices/messaging-notify.ts';
 import * as notesOffice from './slices/notes-office.ts';
@@ -20,6 +21,7 @@ export const slices = {
   documents,
   extensions,
   libraryMedia,
+  bindLibraryMedia,
   meeting,
   messagingNotify,
   notesOffice,

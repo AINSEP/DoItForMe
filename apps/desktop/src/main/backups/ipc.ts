@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { backupChannels, backupCreate, backupInterval, backupRestore, backupId } from '../../contracts/workspace-backup.ts';
 import { emptyInput } from '../commands/actions.ts';
 import { command, userCall, type DesktopRegistry } from '../commands/service.ts';
-import type { LibraryDialogs } from '../library/files.ts';
+import type { LibraryDialogs } from '../composition/bridges/library-files.ts';
 import type { startWorkspaceBackups } from './service.ts';
 
 const filters = [{ name: 'Do It For Me backup', extensions: ['difmbackup'] }];

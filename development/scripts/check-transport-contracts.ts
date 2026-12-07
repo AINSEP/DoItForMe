@@ -7,16 +7,17 @@ const root = path.resolve(import.meta.dirname, '../..');
 const app = 'apps/desktop/src';
 const main = globSync(`${app}/{main,features}/**/*.ts`, { cwd: root })
   .filter((file) => !file.endsWith('.test.ts') && (!file.includes('/features/') || file.includes('/main/')));
+const featureTools = globSync('features/*/src/tools/**/*.ts', { cwd: root }).filter((file) => !file.endsWith('.test.ts'));
 const preload = [`${app}/preload/preload.cts`, `${app}/preload/control-banner.cts`];
 const browser = globSync(`${app}/renderer/web/browser-bridge*.ts`, { cwd: root });
-const program = ts.createProgram([...main, ...preload, ...browser].map((file) => path.join(root, file)), {
+const program = ts.createProgram([...main, ...featureTools, ...preload, ...browser].map((file) => path.join(root, file)), {
   module: ts.ModuleKind.NodeNext, strict: true, allowImportingTsExtensions: true, noEmit: true, skipLibCheck: true,
   customConditions: ['@difm/source'],
 });
 const checker = program.getTypeChecker();
 const source = (file: string) => program.getSourceFile(path.join(root, file))!;
 const wire = /^difm:[a-z0-9-]+:[a-z0-9-]+$/u;
-const migrated = /^difm:(?:chat|pdf):/u;
+const migrated = /^difm:(?:(?:chat|pdf):|library:(?:request|drop|changed)$)/u;
 
 function strings(type: ts.Type): string[] {
   if (type.isUnion()) return type.types.flatMap(strings);
@@ -74,7 +75,7 @@ function mappingRows(file: string, name: string) {
 
 function commandIds() {
   const found = new Set<string>();
-  for (const file of main) inspect(file, (node) => {
+  for (const file of [...main, ...featureTools]) inspect(file, (node) => {
     if (!ts.isObjectLiteralExpression(node)) return;
     const fields = new Map(node.properties.flatMap((field) => ts.isPropertyAssignment(field)
       ? [[field.name.getText(), field.initializer] as const] : []));
@@ -101,12 +102,21 @@ const chat = mappingRows('chat', 'chatCommandRoutes');
 const pdf = mappingRows('pdf', 'pdfCommandRoutes');
 const finish = tuple(declaration('pdf', 'finishSigningRoute')).flatMap(strings);
 if (finish.length !== 2) throw new Error('Could not resolve the PDF finish projection.');
+const libraryFile = `${app}/main/composition/transport/library.ts`;
+const libraryRequests = declaration('library', 'libraryCommandAliases').getProperties().flatMap((property) =>
+  strings(checker.getTypeOfSymbolAtLocation(property, source(libraryFile))));
+const library = [...calls([libraryFile], /^ipc$/u, /^handle(?:Port|Ipc)$/u)];
+const libraryCommands = [...libraryRequests, ...strings(declaration('library', 'libraryDropCommand'))];
+if (!libraryRequests.length || libraryCommands.length !== new Set(libraryCommands).size || library.length !== 2) {
+  throw new Error('Expected a literal command per Library action and two checked compatibility mounts.');
+}
 const routes = [...chat, ...pdf, finish as [string, string]];
 const streams = [...tuple(declaration('chat', 'electronChatDelivery')).flatMap(strings), 'difm:chat:live-document'];
-const mounted = new Set([...routes.map(([channel]) => channel), ...streams]);
-if (mounted.size !== routes.length + streams.length) throw new Error('Duplicate migrated transport channel.');
+const mounted = new Set([...routes.map(([channel]) => channel), ...streams, ...library]);
+if (mounted.size !== routes.length + streams.length + library.length) throw new Error('Duplicate migrated transport channel.');
 const ids = commandIds();
 for (const [channel, id] of routes) if (!ids.has(id)) throw new Error(`${channel} maps to missing command ${id}.`);
+for (const id of libraryCommands) if (!ids.has(id)) throw new Error(`Missing Library command ${id}.`);
 const invokes = calls(preload, /^ipcRenderer$/u, /^invoke$/u);
 same('Migrated IPC vs sandboxed preload', mounted, [...invokes].filter((channel) => migrated.test(channel)));
 // Browser-native public links depend on the active click. Start/stop/detach are the separate AG-UI SSE delivery.
@@ -126,11 +136,11 @@ for (const file of ['app-data-ipc.ts', 'saved-charts.ts']) inspect(`${app}/main/
 const remaining = new Set([...direct, ...appData]);
 same('Concrete sandboxed preload invokes', [...mounted, ...remaining], invokes);
 same('One-way native channels', calls(main, /(?:^|\.)ipcMain$/u, /^on$/u), calls(preload, /^ipcRenderer$/u, /^send$/u));
-console.log(`Transport contracts: ${routes.length} command aliases, ${streams.length} lifecycle/continuation channels, ${events.length} preload event lifecycles, ${remaining.size} legacy invokes.`);
+console.log(`Transport contracts: ${routes.length} command aliases, ${libraryCommands.length} Library action aliases across ${library.length} wires, ${streams.length} lifecycle/continuation channels, ${events.length} preload event lifecycles, ${remaining.size} legacy invokes.`);
 
 if (process.argv.includes('--inventory')) {
   for (const file of main) {
-    const channels = calls([file], /(?:^|\.)ipcMain$/u, /^(?:handle|on)$/u);
+    const channels = calls([file], /(?:^|\.)ipcMain$|^ipc$/u, /^(?:handle|on|handleIpc|handlePort)$/u);
     if (channels.size) console.log(`${file.replace(app + '/', '')}\t${[...channels].sort().join(', ')}`);
   }
   console.log('app-data shared handlers\t' + [...appData].sort().join(', '));

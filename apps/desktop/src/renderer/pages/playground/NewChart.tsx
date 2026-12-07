@@ -1,6 +1,6 @@
 import { useT } from '@jini-ai/ui';
 import { useEffect, useState, type FormEvent } from 'react';
-import type { LibraryItem } from '@difm/library';
+import type { LibraryItem } from '@difm/library-media';
 import type { DifmBridge } from '../../../contracts/bridge.ts';
 import { NumericChart } from '../../components/ChatCharts.tsx';
 import { Glyph } from '../../shared/IconButton.tsx';

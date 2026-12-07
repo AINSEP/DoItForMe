@@ -10,13 +10,13 @@
     "dev": "pnpm --filter difm-desktop run dev",
     "desktop": "pnpm --filter difm-desktop run desktop",
     "start": "pnpm --filter difm-desktop run start",
-    "gates": "pnpm run parity && pnpm run transport:check && pnpm run tools:check && pnpm --filter difm-desktop run gates && pnpm run guards && pnpm run playbook:check",
+    "gates": "pnpm run parity && pnpm run transport:check && pnpm run tools:check && pnpm --filter difm-desktop run gates && pnpm run features:check && pnpm run guards && pnpm run playbook:check",
     "tools:check": "node --import tsx development/scripts/check-turn-one-tools.mts",
     "i18n:check": "node development/scripts/check-guards.mjs --i18n",
     "test": "pnpm --filter difm-desktop run test",
     "typecheck": "pnpm --filter difm-desktop run typecheck",
     "build": "pnpm --filter difm-desktop run build",
-    "build:workspaces": "pnpm --filter @difm/notifications --filter @difm/sortable-nav run build && tsc -b tsconfig.workspaces.json",
+    "build:workspaces": "pnpm --filter @difm/notifications --filter @difm/sortable-nav run build && tsc -b tsconfig.workspaces.json && node development/scripts/copy-feature-assets.mjs",
     "parity": "pnpm run build:workspaces && node --conditions=@difm/source --import tsx development/scripts/check-route-tool-parity.ts",
     "evals": "node --import tsx --disable-warning=ExperimentalWarning evals/run.mjs",
     "seed:demo": "node --disable-warning=ExperimentalWarning scripts/seed-demo.mjs",
@@ -26,7 +26,8 @@
     "guards:prepare": "node development/scripts/check-guards.mjs --prepare",
     "guards:capture": "node development/scripts/check-guards.mjs --capture",
     "guards:fixtures": "node development/scripts/guard-negative-fixtures.mjs",
-    "transport:check": "node --import tsx development/scripts/check-transport-contracts.ts"
+    "transport:check": "node --import tsx development/scripts/check-transport-contracts.ts",
+    "features:check": "node development/scripts/check-feature-packages.mjs"
   },
   "devDependencies": {
     "@difm/contracts": "workspace:*",

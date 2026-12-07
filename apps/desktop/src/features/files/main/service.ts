@@ -1,9 +1,9 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { Library } from '@difm/library';
+import type { Library } from '@difm/library-media';
 import type { FileEntry, FileFolder, FilesSnapshot } from '../contracts/index.ts';
 import type { OfficeCommand, OfficeItem } from '../../../contracts/office.ts';
 import { userCall, type CommandCaller, type DesktopRegistry } from '../../../main/commands/service.ts';
-import type { LibraryFileStore } from '../../../main/library/files.ts';
+import type { LibraryFileStore } from '@difm/library-media';
 import { createFileCatalog, libraryEntry, type CatalogVisibility, type FileCatalog } from './catalog.ts';
 import { createFileFolders, type FileFolderTrash, type FileFolders } from './folders.ts';
 

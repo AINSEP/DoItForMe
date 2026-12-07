@@ -3,7 +3,7 @@ import { createChatFiles } from '../../chat-files.ts';
 import { registerChatFileCommands } from '../../chat/tools.ts';
 import type { ChatReferences } from '../../chat-references.ts';
 import type { DesktopRegistry } from '../../commands/service.ts';
-import type { DesktopLibrary } from '../../library-wiring.ts';
+import type { DesktopLibrary } from './library-resources.ts';
 import type { ServicePorts } from '../ports.ts';
 
 export function bindChatFiles({ library, references, registry, shell, ...ports }: Pick<ServicePorts, 'userData' | 'shell'> &

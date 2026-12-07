@@ -6,7 +6,7 @@ import path from 'node:path';
 import type { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { randomUUID } from 'node:crypto';
-import { maxLibraryFileBytes } from '@difm/library';
+import { maxLibraryFileBytes } from '@difm/library-media';
 import busboy from 'busboy';
 import { decode } from '@msgpack/msgpack';
 import { chatFileChannels, maxChatFiles, maxChatFilesBytes } from '../contracts/chat-files.ts';

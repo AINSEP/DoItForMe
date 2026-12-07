@@ -7,11 +7,11 @@ import type { BrowserWindow, IpcMain, Shell } from 'electron';
 import { type NotificationHost } from '../notifications-wiring.ts';
 import { type DesktopAgentSummary } from '../../contracts/bridge.ts';
 import { wireDesktopNotes } from '../notes-wiring.ts';
-import { registerTranscriptionCommands } from '../library/transcription.ts';
+import { registerTranscriptionCommands } from './bridges/library-transcription.ts';
 import type { bindBackgroundResidency } from '../background-residency.ts';
 import { assertChatSender } from './transport/sender.ts';
 import { createDesktopChat } from '../desktop-chat-main.ts';
-import { registerDesktopLibrary } from '../library-wiring.ts';
+import { registerDesktopLibrary } from './slices/library-media.ts';
 import { createDesktopSchedules } from '../scheduler-wiring.ts';
 import { type SchedulePower } from '../../features/schedules/main/index.ts';
 

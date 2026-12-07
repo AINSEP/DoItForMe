@@ -8,11 +8,12 @@ import { buildWebTools } from '../web-tools.ts';
 import { bindViewPlacement } from '../views/tools.ts';
 import { commandContribution } from './command-contribution.ts';
 import { bindChatPages } from './bridges/views-chat.ts';
-import type { startDesktopLibrary } from '../library-wiring.ts';
+import type { startDesktopLibrary } from './bridges/library-resources.ts';
 import type { createDesktopIntegrations } from './integrations.ts';
 import type { prepareWorkspace } from './workspace.ts';
 import type { bindWorkspaceCredentials } from './bridges/vault-extensions.ts';
 import { slices } from './manifest.ts';
+import { workspaceFileGrants } from '../workspace-files.ts';
 
 export type RunCommandResources = {
   integrations: Awaited<ReturnType<typeof createDesktopIntegrations>>;
@@ -54,6 +55,9 @@ export function bindRunCommands({ integrations, workspace, library, credentialRe
       commandContribution('schedules', slices.schedules.scheduleCommands({ schedules })),
       commandContribution('memory', memory.tools(chatForRun)),
       commandContribution('library-media', slices.libraryMedia.libraryCommands({ library, tasks, packages, scopeOf })),
+      commandContribution('documents', slices.documents.sheetCommands({ ...library,
+        chatForRun: (input) => scopeOf(input)?.libraryChatId, approvedFiles: (input) => workspaceFileGrants(scopeOf(input)),
+      })),
       commandContribution('tasks', slices.tasks.taskCommands({ tasks, packages, scopeOf, stop })),
     ] });
     // Live A2UI is a surface emission channel with its original startup descriptor.

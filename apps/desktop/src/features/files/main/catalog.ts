@@ -1,5 +1,5 @@
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
-import type { Library, LibraryItem } from '@difm/library';
+import type { Library, LibraryItem } from '@difm/library-media';
 import { isSourceText, libraryFileHref } from '../contracts/index.ts';
 import type { FileEntry, FileItemType, FileKindLabel, FilePreviewKind } from '../contracts/index.ts';
 import type { OfficeItem } from '../../../contracts/office.ts';

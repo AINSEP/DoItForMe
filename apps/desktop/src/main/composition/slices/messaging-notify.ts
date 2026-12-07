@@ -21,7 +21,7 @@ import { openDesktopDatabase } from '../../desktop-database.ts';
 import { createChatDatabase } from '../../chat-database.ts';
 import { type DesktopChat } from '../../desktop-chat-main.ts';
 import { createAgentSelectionStore } from '../../desktop-agent-selection.ts';
-import { startDesktopLibrary } from '../../library-wiring.ts';
+import { startDesktopLibrary } from '../bridges/library-resources.ts';
 import { scheduleChangedChannel } from '../../../contracts/schedules.ts';
 import type { ServicePorts } from '../ports.ts';
 import type { openChatHistory } from './chat.ts';

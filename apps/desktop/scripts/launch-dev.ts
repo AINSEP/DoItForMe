@@ -30,7 +30,8 @@ async function runStack({ mode, env }: { mode: DevMode; env: NodeJS.ProcessEnv }
     if (stopped) return 0;
     if (build) return build;
     const entry = mode === 'web' ? 'dist/web/web-host/index.js' : 'scripts/dev.ts';
-    current = launchChild({ command: process.execPath, args: ['--disable-warning=ExperimentalWarning', entry], cwd, env, graceful: true });
+    const source = mode === 'web' ? ['--conditions=@difm/source', '--import', 'tsx'] : [];
+    current = launchChild({ command: process.execPath, args: [...source, '--disable-warning=ExperimentalWarning', entry], cwd, env, graceful: true });
     return await current.exited;
   } finally {
     current?.reap();

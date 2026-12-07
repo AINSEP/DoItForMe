@@ -10,7 +10,7 @@ import { pdfEdits, pdfFileInput } from './schemas.ts';
 import type { PdfLibrary } from './library.ts';
 import { createPdfCatalog } from './catalog.ts';
 import { registerPdfPageCommands } from './page-commands.ts';
-import type { Library } from '@difm/library';
+import type { Library } from '@difm/library-media';
 import { allowChatPdf } from './access.ts';
 import { registerSigningCommands } from './signing-commands.ts';
 import { registerPdfViewCommands } from './view-commands.ts';

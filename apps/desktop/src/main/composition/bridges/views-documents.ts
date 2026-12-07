@@ -3,7 +3,7 @@ import { officeExportAction } from '../../../features/command-gate/main/index.ts
 import { createOfficeSession } from '../../../features/office-session/main/index.ts';
 import { command, type DesktopRegistry } from '../../commands/service.ts';
 import { bindEmbeddedEditors, type EmbeddedSources } from '../../views/embedded.ts';
-import type { DesktopLibrary } from '../../library-wiring.ts';
+import type { DesktopLibrary } from './library-resources.ts';
 
 export function bindViewEditors({ registry, sources, ...ports }: Omit<Parameters<typeof bindEmbeddedEditors>[0], keyof EmbeddedSources> & {
   sources: EmbeddedSources; registry: DesktopRegistry;

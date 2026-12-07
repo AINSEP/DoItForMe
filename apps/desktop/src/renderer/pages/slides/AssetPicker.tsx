@@ -1,6 +1,6 @@
 import { useT } from '@jini-ai/ui';
 import { useEffect, useState } from 'react';
-import type { LibraryItem, LibraryPage } from '@difm/library';
+import type { LibraryItem, LibraryPage } from '@difm/library-media';
 import type { DifmBridge } from '../../../contracts/bridge.ts';
 import { libraryReference } from '../../../contracts/library.ts';
 import { SlideModal } from './SlideModal.tsx';

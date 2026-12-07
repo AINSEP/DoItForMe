@@ -1,7 +1,7 @@
 import { readWorkspaceContext } from '../../../contracts/workspace-context.ts';
 import { type DesktopRunScope, updateRunWorkspace } from '../../desktop-agent-turn-policy.ts';
-import type { DesktopLibrary } from '../../library-wiring.ts';
-import { visibleItem } from '../../library/tools.ts';
+import type { DesktopLibrary } from './library-resources.ts';
+import { visibleItem } from '@difm/library-media/tools';
 import { workspaceFileGrants } from '../../workspace-files.ts';
 import { buildViewTools } from '../../views/tools.ts';
 import type { buildEmbeddedTools } from '../../views/embedded-tools.ts';

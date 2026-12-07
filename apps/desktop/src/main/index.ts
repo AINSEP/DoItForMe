@@ -13,7 +13,7 @@ import { openExternalSafe } from '../contracts/external-link.ts';
 import { phoneRunFromLink, phoneRunHash } from '../contracts/phone-runs.ts';
 import { pathToFileURL } from 'node:url';
 import { startServices } from './composition/index.ts';
-import { registerLibraryScheme } from './library/video-protocol.ts';
+import { registerLibraryScheme } from './composition/transport/library-video.ts';
 import { isTrustedFrameUrl, resolveRendererTarget } from './renderer-target.ts';
 import { masterKeyEnv } from './secrets.ts';
 import { claimProfile, ProfileInUse } from './profile-lease.ts';

@@ -16,6 +16,7 @@ files:
   - "!dist/agent-plugins/**"
   - "!dist/web/**"
   - "!dist/browser-companion/**"
+  - "!**/node_modules/@difm/library-media/{src,src/**,tsconfig*.json,*.tsbuildinfo}"
 extraResources:
   - from: dist/agent-plugins
     to: agent-plugins
@@ -24,6 +25,15 @@ extraResources:
 asar: true
 asarUnpack:
   - "**/node_modules/@duckdb/node-bindings-*/**"
+  # Standalone Node workers execute from the real unpacked directory and
+  # resolve native modules, language data and OCR runtime dependencies there.
+  - "**/node_modules/@difm/library-media/dist/adapters/*-worker.js"
+  - "**/node_modules/@difm/library-media/dist/adapters/svg.js"
+  - "**/node_modules/@difm/library-media/dist/core/scan/words.js"
+  - "**/node_modules/{sharp,detect-libc,semver}/**"
+  - "**/node_modules/@img/**"
+  - "**/node_modules/{tesseract.js,tesseract.js-core,bmp-js,idb-keyval,is-url,node-fetch,opencollective-postinstall,regenerator-runtime,wasm-feature-detect,zlibjs,whatwg-url,tr46,webidl-conversions}/**"
+  - "**/node_modules/@tesseract.js-data/eng/**"
 mac:
   category: public.app-category.productivity
   target:

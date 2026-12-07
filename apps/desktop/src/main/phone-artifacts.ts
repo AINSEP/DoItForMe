@@ -1,11 +1,11 @@
 import { chatRun, command, jsonOutput } from './commands/scoped.ts';
 import { readFile } from 'node:fs/promises';
-import { renderLocalSvg } from '@difm/library/node';
+import { renderLocalSvg } from './composition/bridges/library-io.ts';
 import type { ChannelAttachment } from '@difm/messaging';
 import { createTextPdf } from '@difm/pdf/node';
 import { ToolInputError } from '@jini-ai/core';
 import { z } from 'zod';
-import type { DesktopLibrary } from './library-wiring.ts';
+import type { DesktopLibrary } from './composition/bridges/library-resources.ts';
 import { phoneText } from './phone-reviews.ts';
 import type { PhoneRunStore } from './phone-run-store.ts';
 

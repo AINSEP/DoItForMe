@@ -1,9 +1,14 @@
 {
   "files": [],
   "references": [
-    { "path": "./packages/commands" },
+    {
+      "path": "./packages/commands"
+    },
     {
       "path": "./packages/contracts"
+    },
+    {
+      "path": "./features/library-media/tsconfig.build.json"
     }
   ]
 }

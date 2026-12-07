@@ -1,10 +1,10 @@
 import { chatRun, command, jsonOutput } from '../commands/scoped.ts';
-import type { Library } from '@difm/library';
+import type { Library } from '@difm/library-media';
 import { sheetLimits } from '@difm/sheets';
 import { ToolInputError } from '@jini-ai/core';
 import { z } from 'zod';
 import { libraryReference } from '../../contracts/library.ts';
-import { libraryToolFileReference, visibleItem } from '../library/tools.ts';
+import { libraryToolFileReference, visibleItem } from '@difm/library-media/tools';
 import type { DesktopSheets } from '../sheets-wiring.ts';
 
 const source = libraryToolFileReference.extend({ sheet: z.string().min(1).max(31).optional() });

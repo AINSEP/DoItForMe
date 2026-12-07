@@ -23,8 +23,8 @@ import { createAssistantHost, type AssistantHostRequired } from '@jini-ai/daemon
 import { createNodeCredentialCrypto } from '@jini-ai/daemon/run-credentials';
 import type { ChatMessage } from '@jini-ai/chat';
 import { sheetGuidance } from './sheets/tools.ts';
-import { scanGuidance } from './ocr/tools.ts';
-import { libraryGuidance } from './library/tools.ts';
+import { scanGuidance } from '@difm/library-media/tools';
+import { libraryGuidance } from '@difm/library-media/tools';
 import { bindTaskRunStop, scopeDesktopTools, visibleDesktopTools } from './task-runner-host.ts';
 import type { TaskService } from './tasks/service.ts';
 import { pluginDiscoveryGuidance } from './plugins/tools.ts';

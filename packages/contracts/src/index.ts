@@ -1,6 +1,5 @@
 export { shellEs } from './i18n/shell-i18n.ts';
 export { chatEs } from './i18n/chat-i18n.ts';
-export { libraryEs } from './i18n/library-i18n.ts';
 export { notificationsEs } from './i18n/notifications-i18n.ts';
 export { browserEs } from './i18n/browser-i18n.ts';
 export { workspaceEs } from './i18n/workspace-i18n.ts';
@@ -39,3 +38,9 @@ export * from './nav/office.ts';
 export * from './nav/views.ts';
 export * from './nav/workspace-panels.ts';
 export type { CalendarAccess, CalendarOperation, CalendarProvider } from './calendar-provider.ts';
+export * from './media-edits.js';
+export * from './ocr.js';
+export * from './ocr-values.js';
+export * from './library.js';
+export * from './library-model.js';
+export * from './library-sources.js';
