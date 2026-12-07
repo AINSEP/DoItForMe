@@ -902,28 +902,10 @@
     },
     {
       "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/api-keys.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/messaging-wiring.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
       "file": "apps/desktop/src/main/assistant-bridge.ts",
       "key": "directed-edge",
       "related": [
         "apps/desktop/src/main/command-activity.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/audio.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/commands/service.ts"
       ],
       "value": 1
     },
@@ -1041,15 +1023,6 @@
       "key": "directed-edge",
       "related": [
         "apps/desktop/src/main/desktop-chat-main.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/chat-ipc.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/plugins/credential-tool.ts"
       ],
       "value": 1
     },
@@ -1469,60 +1442,6 @@
     },
     {
       "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/messaging-voice.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/audio.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/messaging-wiring.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/audio.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/messaging-wiring.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/commands/actions.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/messaging-wiring.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/commands/service.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/messaging-wiring.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/messaging-voice.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/messaging-wiring.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/phone-chat.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
       "file": "apps/desktop/src/main/notes/service.ts",
       "key": "directed-edge",
       "related": [
@@ -1608,15 +1527,6 @@
       "key": "directed-edge",
       "related": [
         "apps/desktop/src/main/plugins/packages.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/plugins/credential-tool.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/api-keys.ts"
       ],
       "value": 1
     },
@@ -4327,55 +4237,6 @@
     },
     {
       "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Secrets.tsx",
-      "key": "[\"OpenApiKeys\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Secrets.tsx",
-      "key": "[\"SecretForm\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Secrets.tsx",
-      "key": "[\"SecretInventory\",\"useSecrets\",\"b83095ecdec85649cea3\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Secrets.tsx",
-      "key": "[\"SecretInventory\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Secrets.tsx",
-      "key": "[\"SecretRow\",\"useFormats\",\"fa0356981c83b2ba316f\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Secrets.tsx",
-      "key": "[\"Secrets\",\"usePageTab\",\"3014cbcd3cf7e214d224\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Secrets.tsx",
-      "key": "[\"Secrets\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/pages/Settings.tsx",
       "key": "[\"AgentPluginSettings\",\"useT\",\"8194346b15aa4dd78726\"]",
       "related": [],
@@ -5442,90 +5303,6 @@
       "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/pages/office/QuickNoteDetails.tsx",
       "key": "[\"QuickNoteDetails\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/passwords/LoginApprovalPrompt.tsx",
-      "key": "[\"Approval\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/passwords/LoginCsv.tsx",
-      "key": "[\"LoginCsvExport\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/passwords/LoginCsv.tsx",
-      "key": "[\"LoginCsvImport\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/passwords/LoginCsv.tsx",
-      "key": "[\"Preview\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/passwords/LoginForm.tsx",
-      "key": "[\"LoginForm\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/passwords/LoginRows.tsx",
-      "key": "[\"LoginRow\",\"usePassword\",\"971a79597d184b9497e7\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/passwords/LoginRows.tsx",
-      "key": "[\"LoginRow\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/passwords/LoginRows.tsx",
-      "key": "[\"LoginRows\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/passwords/Passwords.tsx",
-      "key": "[\"PasswordModal\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/passwords/Passwords.tsx",
-      "key": "[\"Passwords\",\"usePasswordInventory\",\"aeb01c0252426cc8a443\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/passwords/Passwords.tsx",
-      "key": "[\"Passwords\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/passwords/Passwords.tsx",
-      "key": "[\"Permissions\",\"useT\",\"8194346b15aa4dd78726\"]",
       "related": [],
       "value": 1
     },
@@ -8877,41 +8654,6 @@
     },
     {
       "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/Secrets.tsx",
-      "key": "AddSecret/JsxExpression:70d237e0a3d1a7a131aa/run:7b1c1e0c1b5b6a464e50:bypass:Use the typed command port for this effect (bridge.create).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/Secrets.tsx",
-      "key": "OpenApiKeys/JsxExpression:b1f7303dc5ce75f2b496:bypass:Use the typed command port for this effect (bridge.open).:14c2529eb4498c5d1ffd",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/Secrets.tsx",
-      "key": "SecretRow/JsxExpression:7274dd028c4f9ddef786/run:7b1c1e0c1b5b6a464e50:bypass:Use the typed command port for this effect (bridge.rotate).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/Secrets.tsx",
-      "key": "SecretRow/JsxExpression:b1f7303dc5ce75f2b496/run:b1f7303dc5ce75f2b496:bypass:Use the typed command port for this effect (bridge.delete).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/Secrets.tsx",
-      "key": "Secrets:bypass:Use the typed command port for this effect (bridge.openPublicLink).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
       "file": "apps/desktop/src/renderer/pages/SkillImport.tsx",
       "key": "SkillImport:bypass:Use the typed command port for this effect (bridge.skillCatalog).:17f29b073143d8cd97b5",
       "related": [],
@@ -9264,83 +9006,6 @@
       "rule": "lint/difm/renderer-effects",
       "file": "apps/desktop/src/renderer/pages/office/QuickNoteDetails.tsx",
       "key": "NoteMetadata/save:bypass:Use the typed command port for this effect (bridge.mutate).:ab5aa97074c454a06320",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/passwords/LoginApprovalPrompt.tsx",
-      "key": "Approval/decide:bypass:Use the typed command port for this effect (bridge.request/decide).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/passwords/LoginApprovalPrompt.tsx",
-      "key": "LoginApprovalPrompt/useEffect:b1f7303dc5ce75f2b496/refresh:bypass:Use the typed command port for this effect (bridge.request/pending).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/passwords/LoginApprovalPrompt.tsx",
-      "key": "LoginApprovalPrompt/useEffect:b1f7303dc5ce75f2b496:bypass:Use the typed command port for this effect (bridge.subscribe).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/passwords/LoginCsv.tsx",
-      "key": "LoginCsvImport/submit/process:7b1c1e0c1b5b6a464e50:bypass:Use the typed command port for this effect (bridge.request/import).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/passwords/LoginCsv.tsx",
-      "key": "download:bypass:Use the typed command port for this effect (bridge.request/export).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/passwords/LoginCsv.tsx",
-      "key": "download:bypass:Use the typed command port for this effect (download).:b1b1bdb480c61d075300",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/passwords/LoginRows.tsx",
-      "key": "usePassword/secret:bypass:Use the typed command port for this effect (bridge.request/reveal).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/passwords/Passwords.tsx",
-      "key": "PasswordModal/JsxExpression:70d237e0a3d1a7a131aa/run:b1f7303dc5ce75f2b496:bypass:Use the typed command port for this effect (bridge.request/write).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/passwords/Passwords.tsx",
-      "key": "PasswordModal/JsxExpression:aefd8acb1c89b15459e8/run:b1f7303dc5ce75f2b496:bypass:Use the typed command port for this effect (bridge.request/revoke).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/passwords/Passwords.tsx",
-      "key": "PasswordModal/JsxExpression:b1f7303dc5ce75f2b496/run:b1f7303dc5ce75f2b496:bypass:Use the typed command port for this effect (bridge.request/delete).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/passwords/Passwords.tsx",
-      "key": "usePasswordInventory/useEffect:b1f7303dc5ce75f2b496:bypass:Use the typed command port for this effect (bridge.subscribe).:17f29b073143d8cd97b5",
       "related": [],
       "value": 1
     },
