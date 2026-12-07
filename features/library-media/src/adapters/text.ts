@@ -2,6 +2,7 @@ import { isSourceText } from '@difm/contracts';
 import type { LibraryItem } from '../core/index.js';
 import type { ReadWord } from '../core/index.js';
 import type { LibraryFileStore } from '../core/index.js';
+import { readFileExcerpt, supportsFileExcerpt } from './file-reader.js';
 
 const wordFormats = new Map([
   ['application/msword', 'doc'],
@@ -14,9 +15,10 @@ export function wordDocumentFormat({ mime }: Pick<LibraryItem, 'mime'>) {
   return wordFormats.get(mime);
 }
 
-export async function readLibraryText({ item, files, readWord, maxChars }: {
-  item: LibraryItem; files: LibraryFileStore; readWord?: ReadWord; maxChars: number;
+export async function readLibraryText({ item, files, readWord, maxChars, signal }: {
+  item: LibraryItem; files: LibraryFileStore; readWord?: ReadWord; maxChars: number; signal?: AbortSignal;
 }) {
+  if (supportsFileExcerpt(item)) return readFileExcerpt({ item, files, maxChars, signal });
   const format = wordDocumentFormat(item);
   if (format && readWord && item.size <= 8 * 1024 * 1024) {
     const bytes = await files.read({ ...item, limit: item.size });
