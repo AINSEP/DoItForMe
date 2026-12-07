@@ -25,4 +25,11 @@ async function reply({ id, ...request }: OutboxRequest): Promise<OutboxResponse>
     return { id, error };
   }
 }
-port.on('message', async (request: OutboxRequest) => port.postMessage(await reply(request)));
+port.on('message', async (request: OutboxRequest) => {
+  const response = await reply(request);
+  try { port.postMessage(response); }
+  catch (error) {
+    if (!(error instanceof DOMException) || error.name !== 'DataCloneError') throw error;
+    port.postMessage({ id: request.id, error: new Error('Notification storage could not return this result.') } satisfies OutboxResponse);
+  }
+});

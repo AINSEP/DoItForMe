@@ -36,7 +36,7 @@ export function wireDesktopNotifications({ db, messaging, assertSender, registry
   const report = ports.diagnostics?.record;
   const file = db.location();
   if (!file) throw new Error('Notifications need a file-backed profile.');
-  const { outbox, stop } = startNotificationOutbox(file);
+  const { outbox, stop } = startNotificationOutbox(file, report);
   const notifications = createDesktopNotifications({ db, outbox, extra: messaging.notifications, focus, report, sink: notificationSink(notification, t, report),
     transaction: (work) => sqliteTransaction({ db, work }),
     changed: () => { publishChange({ channel: notificationsChangedChannel }); publishChange({ channel: scheduleChangedChannel }); } });
