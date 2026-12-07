@@ -152,7 +152,7 @@ export function registerNavigation(ports: Ports) {
     id: 'navigation.open', description: openCapability.description +
       ' Use task.open for References or Stickies, and assistant.open for the dock. For Folders use a file item key or files.open. For a PDF use pdf.open or pdf.start_signing. Legacy entity {type, id} and query {tab} still work.',
     input: navigationInput, risk: 'local-reversible', apply: ({ page, item, tab, entity, query }, caller) => {
-      // Record and date parameters come from the authorized lookup, never from the model's query.
+      // Record and date query keys are produced only by the authorized lookup, never taken from model input.
       if (Object.keys(query ?? {}).some((key) => key !== 'tab')) throw new ToolInputError({ message: 'Only a published tab may be passed in query. Use item or entity to select a record.' });
       return bindNavigation(ports, caller, entity).open({ page, item: item ?? entity?.id, tab: tab ?? query?.tab });
     },
