@@ -22,7 +22,7 @@ function draftFor(input: LoginDraft, rememberSecret: VaultRedaction['rememberSec
 
 function rememberPassword(password: string, rememberSecret: VaultRedaction['rememberSecret']) {
   rememberSecret(password);
-  // An unpaired surrogate has no URL-escaped equivalent. Keep exact and JSON redactions.
+  // Browser output can contain URL or JSON-escaped representations of the same value.
   try { rememberSecret(encodeURIComponent(password)); }
   catch (error) { if (!(error instanceof URIError)) throw error; }
   rememberSecret(JSON.stringify(password).slice(1, -1));
