@@ -155,15 +155,6 @@
     },
     {
       "rule": "boundary/legacy-feature-to-app-private",
-      "file": "apps/desktop/src/features/calendar/main/provider.ts",
-      "key": "type:../../../main/external-mcp.ts",
-      "related": [
-        "apps/desktop/src/main/external-mcp.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/legacy-feature-to-app-private",
       "file": "apps/desktop/src/features/files/main/commands.ts",
       "key": "module:../../../main/commands/actions.ts",
       "related": [
@@ -1112,15 +1103,6 @@
       "file": "apps/desktop/src/main/chat-ipc.ts",
       "key": "directed-edge",
       "related": [
-        "apps/desktop/src/main/commands/actions.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/chat-ipc.ts",
-      "key": "directed-edge",
-      "related": [
         "apps/desktop/src/main/commands/gemini-tools.ts"
       ],
       "value": 1
@@ -1581,15 +1563,6 @@
       "key": "directed-edge",
       "related": [
         "apps/desktop/src/main/ocr/tools.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/desktop-chat-main.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/pdf/access.ts"
       ],
       "value": 1
     },
@@ -2301,33 +2274,6 @@
       "key": "directed-edge",
       "related": [
         "apps/desktop/src/main/desktop-chat-main.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/pdf/access.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/desktop-agent-turn-policy.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/pdf/access.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/library/tools.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/pdf/access.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/workspace-files.ts"
       ],
       "value": 1
     },
@@ -5050,21 +4996,7 @@
     {
       "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/pages/Dashboard.tsx",
-      "key": "[\"Dashboard\",\"useDashboard\",\"c21610348653b008d7c4\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Dashboard.tsx",
       "key": "[\"Dashboard\",\"useI18n\",\"9cb7a23f6e7fda679fb9\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/Dashboard.tsx",
-      "key": "[\"Dashboard\",\"useNotificationParameter\",\"2914bbaba4309fecac5e\"]",
       "related": [],
       "value": 1
     },
