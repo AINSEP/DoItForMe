@@ -30,7 +30,7 @@ const uuid = z.uuid();
 
 export const workspaceContext = z.strictObject({
   page: pageId, section: z.string().max(24).optional(), recordId: uuid.optional(), timeZone: z.string().max(80).optional(), taskTypeId: pluginId.optional(), viewer: viewerContext.optional(),
-  taskStatus: taskStatus.optional(), taskOffset: z.number().int().nonnegative().optional(), taskLayout: z.enum(['list', 'board']).optional(), taskPanel: z.literal('references').optional(),
+  taskStatus: taskStatus.optional(), taskOffset: z.number().int().nonnegative().optional(), taskLayout: z.enum(['list', 'board']).optional(), taskPanel: z.enum(['references', 'stickies']).optional(), stickyId: uuid.optional(),
   phoneRunId: uuid.optional(), inboxQueue: z.literal('phone').optional(),
 }).refine(({ page, section }) => section === undefined || sectionsFor(page).includes(section));
 
@@ -44,7 +44,7 @@ function taskContext(task: ReturnType<typeof readTaskLocation>, params: URLSearc
   if (!task) return {};
   const phoneRunId = task.inbox ? uuid.safeParse(params.get('phoneRun')).data : undefined;
   const inboxQueue = task.inbox && params.get('queue') === 'phone' ? 'phone' : undefined;
-  return { recordId: task.id, taskTypeId: task.typeId, taskStatus: task.status, taskOffset: task.offset, taskLayout: task.layout, taskPanel: task.panel, phoneRunId, inboxQueue };
+  return { recordId: task.id, taskTypeId: task.typeId, taskStatus: task.status, taskOffset: task.offset, taskLayout: task.layout, taskPanel: task.panel, stickyId: task.stickyId, phoneRunId, inboxQueue };
 }
 
 export function readWorkspaceContext(hash: string, viewer?: ViewerContext): WorkspaceContext | undefined {
@@ -100,9 +100,10 @@ export function describeWorkspace({ page, section, recordId, taskTypeId, viewer,
   return `Workspace page at the time this turn started: ${location}.${taskTypeId ? ` Task type ID: ${taskTypeId}.` : ''}${record}${files}${describeViewer(viewer)}${describeTaskDetails(task)}`;
 }
 
-function describeTaskDetails({ phoneRunId, taskStatus, taskLayout }: Pick<WorkspaceContext, 'phoneRunId' | 'taskStatus' | 'taskLayout'>) {
+function describeTaskDetails({ phoneRunId, taskStatus, taskLayout, taskPanel, stickyId }: Pick<WorkspaceContext, 'phoneRunId' | 'taskStatus' | 'taskLayout' | 'taskPanel' | 'stickyId'>) {
   return (phoneRunId ? ` Open phone run ID: ${phoneRunId}.` : '') +
-    (taskStatus ? ` Task status filter: ${taskStatus}.` : '') + (taskLayout ? ` Task layout: ${taskLayout}.` : '');
+    (taskStatus ? ` Task status filter: ${taskStatus}.` : '') + (taskLayout ? ` Task layout: ${taskLayout}.` : '') +
+    (taskPanel ? ` Tasks panel: ${taskPanel}.` : '') + (stickyId ? ` Open sticky ID: ${stickyId}.` : '');
 }
 
 function describeViewer(viewer?: ViewerContext) {

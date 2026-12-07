@@ -18,7 +18,7 @@ import type { DesktopAutoPlugins } from './plugins/auto-plugin-runs.ts';
 import { bindCapabilityGuidance, bindTurnGuidance, buildAutoPluginTools } from './plugins/auto-plugin-tools.ts';
 import { desktopCatalog } from './commands/catalog.ts';
 import { type LegacyInput, legacyCommand } from './commands/legacy.ts';
-import { buildCommandTools } from './commands/mcp.ts';
+import { buildCommandTools, isInteractiveChat } from './commands/mcp.ts';
 import type { DesktopRegistry } from './commands/service.ts';
 import { randomBytes } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
@@ -257,7 +257,7 @@ type ToolPorts = {
   registrations: ReturnType<typeof desktopRegistrations>; externalWritesAllowed: () => boolean; pdf?: DesktopPdf; notes?: DesktopNotesWiring;
   tasks: TaskService; packages: PluginPackages; stop: ReturnType<typeof bindTaskRunStop>; library?: DesktopLibrary; views?: PageServices;
   autoPlugins?: DesktopAutoPlugins;
-  libraryTools: (input: Pick<Parameters<typeof buildLibraryTools>[0], 'chatForRun' | 'approvedFiles'>) => ReturnType<typeof buildLibraryTools>;
+  libraryTools: (input: Pick<Parameters<typeof buildLibraryTools>[0], 'chatForRun' | 'approvedFiles' | 'canReadStickies'>) => ReturnType<typeof buildLibraryTools>;
 };
 
 function domainTools({ registry, pluginTools, registrations, externalWritesAllowed, pdf, notes, libraryTools, tasks, packages, stop, library, views, phoneArtifacts, autoPlugins, scopeOf }: ToolPorts & {
@@ -277,7 +277,8 @@ function domainTools({ registry, pluginTools, registrations, externalWritesAllow
       },
       phoneScope: (input) => scopeOf(input)?.phone,
       taskRead: bindTaskExternalReads({ scopeOf, runner: tasks.runner }), conversationForRun: (runId) => chatForRun({ runId }) }),
-    ...libraryTools({ chatForRun, approvedFiles: (input) => workspaceFileGrants(scopeOf(input)) }),
+    ...libraryTools({ chatForRun, approvedFiles: (input) => workspaceFileGrants(scopeOf(input)),
+      canReadStickies: (runId) => isInteractiveChat(scopeOf({ runId })) }),
     ...(notes?.buildTools({ scopeOf }) ?? []),
     ...(pdf ? buildPdfTools({ ...pdf, chatForRun, allowed: ({ runId, id }) => chatPdfAccess({ scope: scopeOf({ runId }), id, pdf, library }) }) : []),
     ...buildTaskRunTools({ tasks, packages, taskScope: (input) => scopeOf(input)?.task, stop }),
@@ -403,8 +404,8 @@ function startHost({ registry, legacyInput, runtime, workDir, appVersion, conver
 }) {
   const externalWritesAllowed = () => allowExternalWrites({ tasks });
   const registrations = desktopRegistrations({ mcp, packages, tasks, memory, credentialTools, extraTools, messageTools });
-  const libraryTools = (access: Pick<Parameters<typeof buildLibraryTools>[0], 'chatForRun' | 'approvedFiles'>) =>
-    library ? [...buildLibraryTools({ ...library, tasks, packages, ...access }), ...buildSheetTools({ ...library, ...access })] : [];
+  const libraryTools = (access: Pick<Parameters<typeof buildLibraryTools>[0], 'chatForRun' | 'approvedFiles' | 'canReadStickies'>) =>
+    library ? [...buildLibraryTools({ ...library, tasks, packages, stickies: notes?.stickies, ...access }), ...buildSheetTools({ ...library, ...access })] : [];
   let lifecycle: RunLifecycle | undefined;
   const stop = bindTaskRunStop({ lifecycle: () => lifecycle });
   const audit = bindCommandActivity({ activity, registry, agentForRun: (id) => activityLog.agentForRun(id) });

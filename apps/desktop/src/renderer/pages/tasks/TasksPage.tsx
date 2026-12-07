@@ -7,8 +7,10 @@ import { ActionRunModes } from '../action-modes/ActionModeViews.tsx';
 import { usePluginText } from '../../i18n/plugin-text.ts';
 import { useT } from '@jini-ai/ui';
 import type { LibrarySurface } from '../library/library-state.ts';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import type { ListedTaskType, TasksBridge } from '../../../contracts/tasks.ts';
+import { TabBar, TabPanel } from '../../components/SectionTabs.tsx';
+import { StickiesBoard } from '../stickies/StickiesBoard.tsx';
 import { IconButton } from '../../components/ShellChrome.tsx';
 import { EmptyState, PageHeading } from '../PageLayout.tsx';
 import { useNotificationParameter } from '../notifications/notification-location.ts';
@@ -38,9 +40,9 @@ function useTasksView({ bridge, inbox, typeId }: Props) {
   const { id: selected, status, layout, panel } = location;
   const board = layout === 'board';
   const offset = location.offset ?? 0;
-  const read = useCallback(() => bridge.list({ inbox, typeId: selectedType, status,
+  const read = useCallback(() => panel === 'stickies' && !inbox && !typeId ? undefined : bridge.list({ inbox, typeId: selectedType, status,
     ...(board ? {} : { limit: taskPageSize + 1, offset }),
-  }), [bridge, inbox, selectedType, status, board, offset]);
+  }), [bridge, inbox, selectedType, status, board, offset, panel, typeId]);
   const list = useTaskQuery({ bridge, read });
   useEffect(() => {
     if (list.data?.length === 0 && offset > 0) replacePageHash(taskHash({ ...location, offset: undefined }));
@@ -48,13 +50,13 @@ function useTasksView({ bridge, inbox, typeId }: Props) {
   return { navigation, change, creating, setCreating, selected, selectedType, status, layout, panel, list, offset, location };
 }
 
-function TaskPageHeader({ inbox, type, canCreate, onNew, onReferences }: {
-  inbox: boolean; type: ListedTaskType | undefined; canCreate: boolean; onNew: () => void; onReferences: () => void;
+function TaskPageHeader({ inbox, type, canCreate, stickies, onNew, onReferences }: {
+  inbox: boolean; type: ListedTaskType | undefined; canCreate: boolean; stickies: boolean; onNew: () => void; onReferences: () => void;
 }) {
   const t = useT();
   const typeText = usePluginText(type?.i18n);
   if (inbox) return <PageHeading title={t('Inbox')} description={t('Tasks that need your attention.')} />;
-  return <PageHeading title={type ? typeText(type.plural) : t('All Tasks')} actions={<>
+  return <PageHeading title={type ? typeText(type.plural) : t('All Tasks')} actions={!stickies && <>
     <IconButton className="difm-button" icon="book-open-line" label={t('Reference data')} onClick={onReferences} />
     {canCreate && <IconButton className="difm-button is-primary" icon="add-line" label={t('New task')} onClick={onNew} />}
   </>} />;
@@ -114,15 +116,41 @@ function InboxQueues({ phones, view, children }: { phones: PhoneRunsBridge; view
   </>;
 }
 
+const taskTabsLabel = 'Task views';
+const taskTabs = [{ id: 'tasks', label: 'Tasks' }, { id: 'stickies', label: 'Stickies' }];
+
 function TaskWorkspace({ phoneRuns, bridge, types, inbox, type, filterType, view, canCreate }: WorkspaceProps) {
+  const tabs = !inbox && !view.location.typePage;
+  const stickies = view.panel === 'stickies';
   const results = <TaskListContent {...{ types, inbox, type, filterType, view }} />;
   return <div className="difm-page difm-task-page">
-    <TaskPageHeader inbox={inbox} type={type} canCreate={canCreate} onNew={() => view.setCreating(true)} onReferences={() => view.change({ panel: 'references' })} />
-    <TaskTypeNotice types={types} type={type} inbox={inbox} />
+    <TaskPageHeader inbox={inbox} type={type} canCreate={canCreate} stickies={stickies} onNew={() => view.setCreating(true)} onReferences={() => view.change({ panel: 'references' })} />
+    {!stickies && <TaskTypeNotice types={types} type={type} inbox={inbox} />}
+    <TaskWorkspaceExtras {...{ type, bridge, inbox }} />
+    {tabs ? <TaskWorkspaceTabs active={stickies ? 'stickies' : 'tasks'} view={view}>{results}</TaskWorkspaceTabs>
+      : inbox && phoneRuns ? <InboxQueues phones={phoneRuns} view={view}>{results}</InboxQueues> : results}
+  </div>;
+}
+
+function TaskWorkspaceExtras({ type, bridge, inbox }: Pick<WorkspaceProps, 'type' | 'bridge' | 'inbox'>) {
+  return <>
     {type?.trackerImport && type.enabled && <TrackerImport bridge={bridge} type={type} />}
     {inbox && <ActionRunModes />}
-    {inbox && phoneRuns ? <InboxQueues phones={phoneRuns} view={view}>{results}</InboxQueues> : results}
-  </div>;
+  </>;
+}
+
+function TaskWorkspaceTabs({ active, view, children }: {
+  active: string; view: WorkspaceProps['view']; children: React.ReactNode;
+}) {
+  const group = useId();
+  const stickies = active === 'stickies';
+  return <>
+    <TabBar tabs={taskTabs} active={active} group={group} label={taskTabsLabel} select={(id) => {
+      if (id !== active) view.change({ panel: id === 'stickies' ? 'stickies' : undefined, stickyId: undefined });
+    }} />
+    {stickies && view.navigation.error && <TaskListStatus error={view.navigation.error} loading={false} />}
+    <TabPanel group={group} active={active}>{stickies ? <StickiesBoard focusId={view.location.stickyId} /> : children}</TabPanel>
+  </>;
 }
 
 function TaskListContent({ types, inbox, type, filterType, view }: Pick<WorkspaceProps, 'types' | 'inbox' | 'type' | 'filterType' | 'view'>) {

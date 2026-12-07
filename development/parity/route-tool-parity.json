@@ -660,6 +660,30 @@
         "phone.open"
       ]
     },
+    "ipc difm:commands:invoke/stickies.create": {
+      "tools": ["stickies.create"]
+    },
+    "ipc difm:commands:invoke/stickies.delete": {
+      "tools": ["stickies.delete"]
+    },
+    "ipc difm:commands:invoke/stickies.list": {
+      "tools": ["stickies.list"]
+    },
+    "ipc difm:commands:invoke/stickies.move": {
+      "tools": ["stickies.move"]
+    },
+    "ipc difm:commands:invoke/stickies.pin": {
+      "tools": ["stickies.pin"]
+    },
+    "ipc difm:commands:invoke/stickies.to_todo": {
+      "tools": ["stickies.to_todo"]
+    },
+    "ipc difm:commands:invoke/stickies.unpin": {
+      "tools": ["stickies.unpin"]
+    },
+    "ipc difm:commands:invoke/stickies.update": {
+      "tools": ["stickies.update"]
+    },
     "ipc difm:commands:invoke/task.open": {
       "tools": [
         "task.open"
@@ -1898,6 +1922,20 @@
       "issue": "DIFM-AI-SKILLS-REQUEST-STATUS",
       "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
     },
+    "ipc difm:stickies:window-changed": {
+      "reason": "transport",
+      "note": "Refresh the pinned note after a board, chat or window edit.",
+      "assistedBy": ["stickies.list"]
+    },
+    "ipc difm:stickies:window-close": {
+      "tools": ["stickies.unpin"]
+    },
+    "ipc difm:stickies:window-edit": {
+      "tools": ["stickies.update"]
+    },
+    "ipc difm:stickies:window-read": {
+      "tools": ["stickies.list"]
+    },
     "ipc difm:tasks:approve": {
       "tools": [
         "task.approveDraft"
@@ -2638,11 +2676,13 @@
       ]
     },
     "route /library": {
-      "note": "Limited to items shared with or available to the current chat.",
+      "note": "File results use the current chat's Library grants. Stickies appear in All and Documents text searches and open in Tasks.",
       "tools": [
         "get_page_context",
         "settings.set",
         "library_search",
+        "stickies.list",
+        "task.open",
         "files.import"
       ]
     },
@@ -3175,6 +3215,48 @@
         "task.references",
         "get_page_context",
         "list_tasks"
+      ]
+    },
+    "route /tasks?panel=stickies": {
+      "note": "Manage saved stickies, including color, drag order, pin state and window bounds, approved deletion and To-do conversion. Page controls handle unsaved board drafts.",
+      "tools": [
+        "task.open",
+        "task.context",
+        "get_page_context",
+        "page.find_elements",
+        "page.fill",
+        "page.click",
+        "stickies.list",
+        "stickies.create",
+        "stickies.update",
+        "stickies.move",
+        "stickies.pin",
+        "stickies.unpin",
+        "stickies.delete",
+        "stickies.to_todo",
+        "trash.list",
+        "trash.restore"
+      ]
+    },
+    "route /tasks?panel=stickies&sticky=:id": {
+      "note": "Library matches open the board with the matching sticky focused. Use the same board commands.",
+      "tools": [
+        "task.open",
+        "task.context",
+        "get_page_context",
+        "page.find_elements",
+        "page.fill",
+        "page.click",
+        "stickies.list",
+        "stickies.create",
+        "stickies.update",
+        "stickies.move",
+        "stickies.pin",
+        "stickies.unpin",
+        "stickies.delete",
+        "stickies.to_todo",
+        "trash.list",
+        "trash.restore"
       ]
     },
     "route /tasks-:type?offset=:offset": {

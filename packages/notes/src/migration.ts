@@ -24,3 +24,10 @@ export const notesSchemaV1 = `
     INSERT INTO notes_fts(notes_fts, rowid, title, body, tags) VALUES ('delete', old.rowid, old.title, old.body, old.tags);
   END;
 `;
+
+/** Nullable metadata on the original note row. NULL identifies an ordinary note. */
+export function migrateStickies(db: Pick<import('node:sqlite').DatabaseSync, 'prepare' | 'exec'>) {
+  if (!db.prepare('PRAGMA table_info(notes)').all().some((column) => column['name'] === 'sticky')) {
+    db.exec("ALTER TABLE notes ADD COLUMN sticky TEXT CHECK (sticky IS NULL OR json_valid(sticky))");
+  }
+}
