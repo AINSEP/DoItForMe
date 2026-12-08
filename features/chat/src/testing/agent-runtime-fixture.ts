@@ -11,7 +11,7 @@ export function registerAgentRuntimeFixture(createDesktopAgentRuntime: RuntimeFi
   it('uses refreshed login-shell PATH for both inventory and launch', { skip: process.platform === 'win32' }, async (test) => {
     const binDir = await mkdtemp(path.join(tmpdir(), 'difm-test-bin-'));
     test.after(() => rm(binDir, { recursive: true, force: true }));
-    const cli = path.join(binDir, 'aider');
+    const cli = path.join(binDir, 'claude');
     await writeFile(cli, '#!/bin/sh\nexit 0\n', { mode: 0o700 });
 
     let loginPath = '/usr/bin:/bin';
@@ -28,9 +28,9 @@ export function registerAgentRuntimeFixture(createDesktopAgentRuntime: RuntimeFi
     loginPath = binDir + path.delimiter + loginPath;
     assert.notEqual(runtime.readPath(), loginPath);
     const agents = await runtime.scanAgents({ rescan: true });
-    assert.ok(agents.some(({ id }) => id === 'aider'));
+    assert.ok(agents.some(({ id }) => id === 'claude'));
     assert.equal(runtime.readPath(), loginPath);
-    const def = runtime.bindings.defs.get({ id: 'aider' });
+    const def = runtime.bindings.defs.get({ id: 'claude' });
     assert.ok(def);
     assert.equal(runtime.bindings.launch.resolve({ def }).launchPath, cli);
     await runtime.scanAgents({ rescan: false });

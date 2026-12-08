@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
 import { EventType } from '@ag-ui/core';
+import { JSDOM } from 'jsdom';
 import type { ChatAgUiFrame } from '../contracts/chat-ag-ui.ts';
 import type { ChatBridge } from '../contracts/bridge.ts';
 import { createChatTransport } from './chat-transport.ts';
 
-it('listens before IPC start resolves and delivers only the matching AG-UI reply', async () => {
+it('listens before IPC start resolves and delivers only the matching AG-UI reply', async (test) => {
+  const dom = new JSDOM('', { url: 'http://localhost/#/chat' });
+  Object.assign(globalThis, { location: dom.window.location });
+  test.after(() => { Reflect.deleteProperty(globalThis, 'location'); dom.window.close(); });
   const seen: unknown[] = [];
   let receive: ((frame: ChatAgUiFrame) => void) | undefined;
   let runId: string | undefined;
@@ -18,7 +22,8 @@ it('listens before IPC start resolves and delivers only the matching AG-UI reply
       start: async ({ deliveryId, input }) => {
         runId = input.runId;
         assert.deepEqual(input.forwardedProps, { agentId: 'codex', model: 'test/model', reasoning: 'high',
-          activeViewId: undefined, attachmentRefs: [] });
+          activeViewId: undefined, activeOfficeId: undefined, assistantContext: undefined, workspace: undefined,
+          pageContext: undefined, attachmentRefs: [], secretRedaction: undefined });
         assert.deepEqual(input.messages, [{ role: 'user', id: 'prompt-1', content: 'hello' }]);
         receive?.({ deliveryId, event: { type: EventType.RUN_STARTED, runId, threadId: 'chat-1' } });
         receive?.({ deliveryId: 'unrelated', event: { type: EventType.TEXT_MESSAGE_CONTENT, messageId: 'other', delta: 'ignore this' } });
