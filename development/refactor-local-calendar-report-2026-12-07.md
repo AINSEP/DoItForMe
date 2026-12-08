@@ -6,7 +6,7 @@ The prototype sign-in, sync worker, Google release config, controls and commands
 
 The separate legacy Google Calendar plugin retains its original manifest, MCP servers, OAuth behavior, tools and grants. Its restored error paths now classify invalid input or malformed replies to keep the existing ratchet from growing. Its skill offers AINSEP through the user's signed-in Chrome only for an explicit Google Calendar request when the existing plugin cannot act, and only after the user opts in. The MCP discovery fix remains. `list_external_mcp_tools` was a retired standalone name, while the command alias still worked inside the dispatcher. Bundled guidance now uses `get` with `{"command":"integration.listTools","input":{}}`, then `invoke` with `integration.call` when needed.
 
-The optional bundle uses the existing agent-plugin pipeline rather than a required workspace feature under `features/`. Removing the plugin source removes the Calendar page and nav entry without affecting Dashboard, tasks, schedules, or the separate Google plugin. No Jini code, frozen canvas files, keychain or safeStorage were used.
+The optional bundle uses the existing agent-plugin pipeline rather than a required workspace feature under `features/`. Removing the plugin source removes the Calendar page and nav entry without affecting Dashboard, tasks, schedules, or the separate Google plugin. No Jini or frozen canvas source was edited. DIFM Calendar uses neither keychain nor safeStorage.
 
 ## Owner Mac hand-check
 

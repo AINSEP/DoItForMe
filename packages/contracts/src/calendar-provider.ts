@@ -14,6 +14,8 @@ export type CalendarWrite =
   | { kind: 'create' | 'update'; id: string; etag?: string; event: CalendarEventFields }
   | { kind: 'delete'; id: string; etag?: string };
 
+// Each approved action binds to the live account session. Reconnecting requires a new review.
+
 /** Reserved sync seam. A null cursor starts a full snapshot. No provider is wired. */
 export interface CalendarSyncProvider {
   id: string;
