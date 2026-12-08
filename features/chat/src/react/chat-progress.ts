@@ -1,5 +1,5 @@
 import { EventType, type AGUIEvent } from '@ag-ui/core';
-import { isAgUiTerminal } from '@difm/contracts';
+import { chatIdleEventName, isAgUiTerminal } from '@difm/contracts';
 
 export function createChatProgress() {
   const listeners = new Set<() => void>();
@@ -11,6 +11,7 @@ export function createChatProgress() {
   };
   return {
     observe: (event: AGUIEvent) => {
+      if (event.type === EventType.CUSTOM && event.name === chatIdleEventName) set(event.value === true ? 'idle' : null);
       if (event.type === EventType.STEP_STARTED) set(event.stepName);
       if (event.type === EventType.TEXT_MESSAGE_CONTENT || isAgUiTerminal(event)) set(null);
     },

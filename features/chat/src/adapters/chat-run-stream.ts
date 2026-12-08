@@ -17,6 +17,7 @@ type StreamPorts = {
   bufferedText?: () => string;
   rawReplyText?: () => string;
   awaitingInput?: () => boolean;
+  idleWarning?: (waiting: boolean) => void;
   finish: (reply: Reply, forced: boolean) => void | Promise<void>;
 };
 
@@ -56,7 +57,7 @@ function createLivePreview({ live, rawReplyText }: { live: ReturnType<typeof cre
   };
 }
 
-function projectChatStream({ agentId, push, finish, observe, stopSignal, allowCredentialDirective, bufferedText, rawReplyText, awaitingInput }: StreamPorts) {
+function projectChatStream({ agentId, push, finish, observe, stopSignal, allowCredentialDirective, bufferedText, rawReplyText, awaitingInput, idleWarning }: StreamPorts) {
   let ended: Promise<void> | undefined;
   let unsubscribe: (() => void) | undefined;
   const projection = createChatRunProjection({ agentId, push, allowCredentialDirective });
@@ -72,7 +73,7 @@ function projectChatStream({ agentId, push, finish, observe, stopSignal, allowCr
     close();
     ended = settle(status, forced);
   };
-  const watchdog = stopSignal && watchChatRun({ signal: stopSignal, awaitingInput, interactive: Boolean(rawReplyText), settle: ({ status, message }) => {
+  const watchdog = stopSignal && watchChatRun({ signal: stopSignal, awaitingInput, idleWarning, interactive: Boolean(rawReplyText), settle: ({ status, message }) => {
     if (message) projection.accept({ kind: 'error', payload: { message } });
     const text = bufferedText?.();
     if (text) live.finish(text);

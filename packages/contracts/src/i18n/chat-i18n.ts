@@ -47,6 +47,7 @@ export const chatEs = {
   'Allow the assistant to fill and submit this sign-in form with the saved login.': 'Permite que el asistente rellene y envíe este formulario con el inicio de sesión guardado.',
   'Allow once': 'Permitir una vez',
   'Allow for this site': 'Permitir para este sitio',
+  'No response yet. You can keep waiting, or choose Stop and try again.': 'Todavía no hay respuesta. Puedes seguir esperando o elegir Detener y volver a intentarlo.',
   'Preparing your reply…': 'Preparando la respuesta…',
   'Reading doc…': 'Leyendo el documento…',
   'Writing section…': 'Escribiendo la sección…',
