@@ -40,12 +40,13 @@ export function DockPastChats({ session, busy, search }: {
   return <div className="difm-dock-past-chats" ref={root}>
     <IconButton ref={trigger} label={t('Past chats')} icon="chat-history-line" aria-expanded={open} aria-controls={panelId}
       onClick={() => setOpen((current) => !current)} />
-    {open && /* eslint-disable-next-line difm/dialog-close -- PastChats renders its header X whenever onClose is provided. */
+    {open &&
     <div className="difm-dock-past-chats-panel" id={panelId} role="dialog" aria-label={t('Past chats')} data-menu-panel="">
-      <PastChats session={session} busy={busy} search={search} onOpened={close} onClose={() => {
-        close();
-        trigger.current?.focus();
-      }} />
+      <PastChats session={session} busy={busy} search={search} onOpened={close}
+        closeControl={<IconButton label={t('Hide conversations')} icon="close-line" onClick={() => {
+          close();
+          trigger.current?.focus();
+        }} />} />
     </div>}
   </div>;
 }

@@ -1,5 +1,5 @@
 import { useI18n, useT } from '@jini-ai/ui';
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { MAX_CONVERSATION_TITLE_LENGTH } from '@jini-ai/chat';
 import { chatSearchLimit } from '../../contracts/chat-search.ts';
 import type { ConversationBridge } from '../../contracts/bridge.ts';
@@ -18,6 +18,7 @@ export interface PastChatsProps {
   /** Called after a chat is reopened, so a popover can close itself. */
   onOpened?: () => void;
   onClose?: () => void;
+  closeControl?: ReactNode;
 }
 
 function chatDate({ updatedAt, locale }: { updatedAt?: number; locale: string }) {
@@ -99,7 +100,7 @@ function ChatList({ chats, session, blocked, reopen, term }: { chats: readonly C
   </ul>;
 }
 
-export function PastChats({ session, busy, search, onOpened, onClose }: PastChatsProps) {
+export function PastChats({ session, busy, search, onOpened, onClose, closeControl }: PastChatsProps) {
   const t = useT();
   const [query, setQuery] = useState('');
   const term = query.trim();
@@ -115,7 +116,7 @@ export function PastChats({ session, busy, search, onOpened, onClose }: PastChat
       <div className="difm-past-chats-head-actions">
         <IconButton label={t('New chat')} icon="chat-new-line" disabled={blocked || session.active?.messageCount === 0}
           onClick={() => { session.create(); onOpened?.(); }} />
-        {onClose && <IconButton label={t('Hide conversations')} icon="close-line" onClick={onClose} />}
+        {closeControl ?? (onClose && <IconButton label={t('Hide conversations')} icon="close-line" onClick={onClose} />)}
       </div>
     </div>
     <input className="difm-past-chats-search" type="search" value={query} maxLength={chatSearchLimit}

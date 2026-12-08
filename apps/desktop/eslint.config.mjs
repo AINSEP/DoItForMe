@@ -13,7 +13,13 @@ const desktop = 'apps/desktop';
 const renderer = [`${desktop}/src/renderer`, `${desktop}/src/features/*/renderer`];
 const ts = '*.{ts,tsx,cts,mts}';
 const jsTs = '*.{js,jsx,cjs,mjs,ts,tsx,cts,mts}';
-const css = [...renderer, 'packages/*/src', 'features/*/src'].map((dir) => `${dir}/**/*.css`);
+const pluginRenderer = 'plugins/agent/*/src/react';
+const css = [...renderer, pluginRenderer, 'packages/*/src', 'features/*/src'].map((dir) => `${dir}/**/*.css`);
+export const frozenCanvasFiles = [
+  ...['BoardCanvas.tsx', 'scene.ts', 'reconcile.ts', 'grow.ts', 'board-sync.ts', 'canvas-guards.ts', 'screen-store.ts', 'engine.tsx', 'capture.ts']
+    .map((file) => `pages/design/${file}`),
+  ...['ViewCanvas.tsx', 'CanvasEditor.tsx', 'canvas-draft.ts', 'rebase-canvas.ts'].map((file) => `views/${file}`),
+].map((file) => `${desktop}/src/renderer/${file}`);
 export const paletteFiles = ['themes.css', 'difm-theme.css'].map((file) => `${desktop}/src/renderer/styles/${file}`);
 const previouslyLintedPackages = '{library,mcp-oauth,messaging,notifications,pdf,scheduler,sheets,sortable-nav,tasks}';
 export const oldMetricScope = /^(?:apps\/desktop\/(?:src\/.*|scripts\/.*|vite\.config)\.(?:ts|tsx|cts|mts)|packages\/(?:library|mcp-oauth|messaging|notifications|pdf|scheduler|sheets|tasks)\/src\/.*\.ts|packages\/sortable-nav\/src\/.*\.tsx?|packages\/(?:library|messaging|notifications|pdf|scheduler|sheets|tasks)\/fixtures\/.*\.mjs)$/u;
@@ -47,8 +53,9 @@ export function makeConfig(root) {
     plugins: { difm },
     rules: { 'difm/renderer-effects': 'error' },
   }, {
-    files: [...renderer, 'features/*/src/react', 'packages/*/src'].map((dir) => `${dir}/**/*.tsx`),
-    ignores: ['**/*.test.tsx'],
+    files: [...renderer, 'features/*/src/react', 'packages/*/src', pluginRenderer].map((dir) => `${dir}/**/*.tsx`),
+    ignores: ['**/*.test.tsx', ...frozenCanvasFiles],
+    languageOptions: { parser },
     plugins: { difm },
     rules: {
       'difm/icon-button-name': 'error',
