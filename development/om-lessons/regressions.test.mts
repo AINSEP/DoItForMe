@@ -9,6 +9,7 @@ import { bindAgentScan } from '../../features/chat/src/adapters/desktop-agent-in
 import { startDesktopInventory } from '../../features/chat/src/adapters/desktop-inventory-cache.ts';
 import { watchChatRun } from '../../features/chat/src/adapters/chat-run-watchdog.ts';
 import { buildChatRenderTool } from '../../apps/desktop/src/main/chat-render-tool.ts';
+import { createChatTransport } from '../../features/chat/src/react/chat-transport.ts';
 import { registerNavigation } from '../../apps/desktop/src/main/commands/navigation.ts';
 
 test('OM36: resolved model is published before a different engine finishes', async () => {
@@ -40,6 +41,49 @@ test('OM36: interrupted startup scan retries and explicit Rescan remains usable'
   assert.deepEqual(await inventory.listAgents({ rescan: false }), [agent]);
   assert.deepEqual(await inventory.listAgents({ rescan: true }), [agent]);
   assert.deepEqual(calls, [false, true, true]);
+});
+
+test('A2: accepted client stream timeout reattaches once without sending a prompt', async () => {
+  Object.defineProperty(globalThis, 'location', { configurable: true, value: { hash: '#/chat' } });
+  const bodies: { threadId: string; runId: string; parentRunId?: string; messages: unknown[] }[] = [];
+  const stream = (frames: unknown[], interrupt: boolean) => {
+    const encoded = new TextEncoder();
+    let index = 0;
+    return new Response(new ReadableStream({
+      async pull(controller) {
+        if (index < frames.length) { controller.enqueue(encoded.encode('data: ' + JSON.stringify(frames[index++]) + '\n\n')); return; }
+        await setImmediate();
+        if (interrupt) controller.error(new DOMException('client timeout', 'TimeoutError'));
+        else controller.close();
+      },
+    }));
+  };
+  const transport = createChatTransport({ threadId: 'thread', bridge: {
+    readHttp: async ({ input }) => {
+      bodies.push(input);
+      const runId = input.parentRunId ?? input.runId;
+      const start = { type: 'RUN_STARTED', threadId: 'thread', runId };
+      const content = { type: 'TEXT_MESSAGE_CONTENT', messageId: 'reply', delta: 'one ' };
+      const terminal = { type: 'RUN_FINISHED', threadId: 'thread', runId };
+      return input.parentRunId ? stream([start, content, { ...content, delta: 'reply' }, terminal], false) : stream([start, content], true);
+    },
+    cancel: async () => {}, viewChanged: () => {},
+  } });
+  const done = Promise.withResolvers<unknown>();
+  const texts: string[] = [];
+  const errors: Error[] = [];
+  const result = await transport.startRun({ signal: new AbortController().signal, conversationId: 'thread', agentId: 'claude',
+    history: [{ id: 'user', role: 'user', content: 'prompt' }] }, {
+    onEvent: (event) => { if (event.kind === 'text') texts.push(event.text); },
+    onDone: done.resolve, onError: (error) => { errors.push(error); },
+  });
+  await done.promise;
+  assert.equal(bodies.length, 2);
+  assert.equal(bodies[0]?.messages.length, 1);
+  assert.deepEqual(bodies[1]?.messages, []);
+  assert.equal(bodies[1]?.parentRunId, result.runId);
+  assert.equal(texts.join(''), 'one reply');
+  assert.deepEqual(errors, []);
 });
 
 test('OM15: tab and entity mistakes have a field and a concrete alternative', async () => {
