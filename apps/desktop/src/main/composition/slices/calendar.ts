@@ -4,7 +4,6 @@ import { pathToFileURL } from 'node:url';
 import { StaleInverseError } from '@difm/commands';
 import { recurrence } from '@difm/scheduler';
 import { sqliteKernel } from '@jini-ai/db/kernel/sqlite';
-import { executeDdl, migrate, sourceChecksum } from '@jini-ai/db/migrate';
 import { createToolActivity } from '@difm/admin/adapters';
 import { z } from 'zod';
 import { bindCalendarSync } from '../bridges/google-calendar.ts';
@@ -50,11 +49,7 @@ function pluginPorts({ ports, commands, integrations, schedules }: Host) {
       activity.risk(id, 'write');
       activity.finish(id, 'completed', 0);
     },
-    migrate: async ({ id, ddl }: { id: string; ddl: string }) => {
-      await migrate({ kernel: sqliteKernel({ source: sqliteClient({ db, file }) }), ledgerTable: 'difm_calendar_migrations', steps: [
-        { id, checksum: sourceChecksum({ text: ddl }), up: (kernel) => executeDdl({ kernel, ddl }) },
-      ] }, { appName: 'DIFM Calendar', atomicity: 'batch', historyCheck: 'ordered-prefix' });
-    },
+    kernel: sqliteKernel({ source: sqliteClient({ db, file }) }),
   };
 }
 
