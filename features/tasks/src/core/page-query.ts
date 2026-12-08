@@ -1,6 +1,4 @@
-import type { Task } from '../../../contracts/tasks.ts';
-import { maxViewTableRows } from '../../../contracts/view-catalog.ts';
-import { viewTaskQuery, type TaskQuery } from '../contracts/index.ts';
+import { maxViewTableRows, viewTaskQuery, type Task, type TaskQuery } from '@difm/contracts';
 
 type TaskPorts = {
   listPage: (input: Omit<TaskQuery, 'timeZone'>, options?: { timeZone?: string; visible?: (task: Task) => boolean }) => { rows: Task[]; total: number };

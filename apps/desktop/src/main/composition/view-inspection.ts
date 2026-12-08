@@ -1,9 +1,6 @@
 import { defineCommand, type Caller, type CommandRegistry } from '@difm/commands';
-import type { PersistedView } from '../../../contracts/views.ts';
-import { inspectViewInput, inspectViewOutput, type InspectViewInput } from '../contracts/index.ts';
-import { bindViewInspection } from './inspect.ts';
-
-export { bindTaskQuery, bindViewTaskQuery } from './task-query.ts';
+import { inspectViewInput, inspectViewOutput, type InspectViewInput, type PersistedView } from '@difm/contracts';
+import { bindViewInspection } from '@difm/views-design/tools';
 
 type InspectionCaller = Caller & { timeZone?: string; chatScope?: { libraryChatId?: string } };
 
