@@ -1,4 +1,5 @@
 import { backgroundInput, type BackgroundChange, type BackgroundPreferences } from '@difm/contracts';
+import { TaskCommandRefusal } from './shared.ts';
 
 export type SchedulePower = (schedule: { suspend: () => void; resume: () => void }) => () => void;
 
@@ -14,8 +15,8 @@ export function scheduleBackgroundCommand({ read, save, t = (message) => message
     risk: 'external' as const,
     revision: ({ startAtLogin }: BackgroundChange) => {
       const current = read();
-      if (!current) throw new Error('Background preferences are available in the desktop app.');
-      if (startAtLogin && !current.loginSupported) throw new Error('Start at login is available for installed desktop builds using the default profile.');
+      if (!current) throw new TaskCommandRefusal('DESKTOP_REQUIRED');
+      if (startAtLogin && !current.loginSupported) throw new TaskCommandRefusal('LOGIN_UNAVAILABLE');
       return JSON.stringify(current);
     },
     approval: ({ keepRunning, startAtLogin }: BackgroundChange) => ({

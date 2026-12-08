@@ -10,7 +10,7 @@ export const skillToolMap: readonly ToolMapping[] = [
   { names: ['web_extract', 'browser', 'browser_exec', 'browser_navigate'], target: 'web.fetch (public text only)' },
   { names: ['vision', 'vision_analyze'], target: 'the chat engine’s approved image attachments' },
   { names: ['memory', 'memory_search'], target: 'memory.search and memory.propose' },
-  { names: ['cronjob'], target: 'schedule.list, schedule.propose and schedule.pause' },
+  { names: ['cronjob'], target: 'schedule.list, schedule.propose and schedule.setPaused' },
   { names: ['send_message'], target: 'messaging.send' },
   { names: ['skill_view'], target: 'plugin.readFile' },
   { names: ['delegate_task'], target: 'the current chat (no delegated agent)' },

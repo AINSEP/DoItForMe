@@ -164,7 +164,7 @@ function session({ scopeOf, registry, suggest, context, options, guidance, allow
       if (readOnly && info.risk !== 'read') throw new Error(writeThroughRead(id));
       scope?.phone?.check();
       scope?.reportCommand?.(id);
-      return withInputErrors(info, () => guided(registry.invoke(id, normalizeCommandInput(id, input), caller), id, info.guidanceCapabilities));
+      return withInputErrors(info, () => guided(registry.invoke(id, normalizeCommandInput(id, input, command), caller), id, info.guidanceCapabilities));
     },
     undo: () => {
       if (!caller.historyAccess) throw new Error('Undo is available in an interactive chat.');

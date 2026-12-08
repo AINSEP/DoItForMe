@@ -20,17 +20,15 @@ export function registerActionItemCommands({ registry, review, enabled }: { regi
         return { ...value, href: actionItemHref(entry.id) };
       }), ...(next ? { next } : {}) };
     } }));
-  const decisionIds = ['actionItems.review', 'actionItems.decide'] as const;
-  for (const id of decisionIds) registry.register(command({ output: jsonOutput, id: id, description: 'Approve a pending Action Item and create its To-do or Meeting Decision, or dismiss it. Read the queue for the exact proposal ID. Chat decisions require user confirmation.',
+  registry.register(command({ output: jsonOutput, id: 'actionItems.decide', description: 'Approve a pending Action Item and create its To-do or Meeting Decision, or dismiss it. Read the queue for the exact proposal ID. Chat decisions require user confirmation.',
     input: actionItemsDecision, risk: 'external', riskFor: (_, { actor }) => actor === 'user' ? 'local-reversible' : 'external',
     revision: (input, caller) => JSON.stringify(requirePending(input, caller)),
     approval: (input, caller) => {
       const item = requirePending(input, caller);
       const create = item.kind === 'meeting-decision' ? 'Create Meeting Decision' : 'Create To-do';
-      const meeting = id === 'actionItems.decide';
-      return { title: meeting ? (input.approve ? 'Approve proposal?' : 'Dismiss proposal?') : (input.approve ? create : 'Dismiss Action Item'),
+      return { title: input.approve ? create : 'Dismiss proposal?',
         detail: redactSecrets({ input: [item.title, item.owner, item.dueDate, item.sourceTitle, item.location, item.quote].filter(Boolean).join('\n') }),
-        confirmLabel: meeting ? 'Confirm' : (input.approve ? create : 'Dismiss') };
+        confirmLabel: input.approve ? create : 'Dismiss' };
     },
     apply: (input, caller) => {
       requirePending(input, caller);

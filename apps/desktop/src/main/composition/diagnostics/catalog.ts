@@ -5,6 +5,7 @@ import { defineErrorScope } from '@jini-ai/core/errors/bindings';
 import { defineErrorSentences } from '@jini-ai/core/errors/sentences';
 import { z } from 'zod';
 import { CalendarRefusal } from '@difm/contracts/calendar';
+import { TaskCommandRefusal } from '@difm/tasks/tools';
 
 const scope = 'difm';
 const text = { mode: 'sentence' } as const;
@@ -39,6 +40,9 @@ const codes = {
   DIFM_STARTING: sentence(503, { message: 'The local workspace is not ready.', action: 'Wait briefly, then reopen the workspace.' }),
   DIFM_CALENDAR_NOT_FOUND: sentence(404, { message: 'The calendar event is no longer available.', action: 'Refresh Calendar or look in Trash.' }),
   DIFM_CALENDAR_CHANGED: sentence(409, { message: 'The calendar event changed.', action: 'Refresh and review the latest changes.' }),
+  DIFM_TASK_SOURCE_REQUIRED: sentence(403, { message: 'Action Items needs a source the owner selected for this chat.', action: 'Ask the owner to select a chat reference under Files or include the reference in a message.' }),
+  DIFM_TASK_DESKTOP_REQUIRED: sentence(409, { message: 'Background preferences are available in the desktop app.', action: 'Open Work → Schedules in the desktop app.' }),
+  DIFM_TASK_LOGIN_UNAVAILABLE: sentence(409, { message: 'Start at login is available for installed desktop builds using the default profile.', action: 'Leave automatic startup off here.' }),
   DIFM_TOO_LARGE: sentence(413, { message: 'The request is larger than this action accepts.', action: 'Send less data or fewer files.' }),
 };
 
@@ -54,6 +58,8 @@ export const catalog = createErrorCatalog({
       codeOf: ({ error }) => 'DIFM_' + (error as RequestRefusal).code, text },
     { error: CalendarRefusal, codes: ['DIFM_CALENDAR_NOT_FOUND', 'DIFM_CALENDAR_CHANGED'],
       codeOf: ({ error }) => 'DIFM_CALENDAR_' + (error as CalendarRefusal).code, text },
+    { error: TaskCommandRefusal, codes: ['DIFM_TASK_SOURCE_REQUIRED', 'DIFM_TASK_DESKTOP_REQUIRED', 'DIFM_TASK_LOGIN_UNAVAILABLE'],
+      codeOf: ({ error }) => 'DIFM_TASK_' + (error as TaskCommandRefusal).code, text },
     { error: z.ZodError, code: 'DIFM_INPUT', text },
     { error: ToolInputError, code: 'DIFM_INPUT', text },
   ] })],
