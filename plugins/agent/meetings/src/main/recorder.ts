@@ -1,18 +1,16 @@
-import { randomUUID } from 'node:crypto';
-import type { WebContents } from 'electron';
-import type { AudioData } from '../../../contracts/audio.ts';
+import type { AudioData } from '@difm/contracts/audio';
 import {
-  maxRecordingBytes, maxRecordingMs, recordingChannels, recordingRendererRequest,
+  maxRecordingBytes, maxRecordingMs, recordingRendererRequest,
   type CaptureInstruction, type RecordingFile, type RecordingStatus,
-} from '../contracts/index.ts';
+} from '@difm/contracts/recording';
 import type { z } from 'zod';
 
 type Reply = Exclude<z.infer<typeof recordingRendererRequest>, { action: 'attach' }>;
-type Session = {
+type Session<Client> = {
   id: string;
-  sender: WebContents;
+  sender: Client;
   chatId?: string;
-  timer?: ReturnType<typeof setTimeout>;
+  cancelTimer?: () => void;
   finished: Promise<RecordingStatus>;
   resolve: (status: RecordingStatus) => void;
 };
@@ -35,60 +33,75 @@ export type RecorderStorage = {
   exists: (file: RecordingFile) => boolean;
 };
 
-function send(sender: WebContents, instruction: CaptureInstruction) {
-  if (!sender.isDestroyed()) sender.send(recordingChannels.capture, instruction);
-}
+export type CapturePort<Client> = {
+  isOpen: (sender: Client) => boolean;
+  onClose: (sender: Client, listener: () => void) => void;
+  send: (sender: Client, instruction: CaptureInstruction) => void;
+};
 
-export class Recorder {
+type RecorderPorts<Client> = RecorderStorage & {
+  capture: CapturePort<Client>;
+  newId: () => string;
+  now: () => number;
+  after: (ms: number, work: () => void) => () => void;
+  changed: () => void;
+  reportSaveFailure: (error: unknown) => void;
+};
+
+const saveFailure = 'Could not save the microphone recording to Library.';
+
+export class Recorder<Client> {
   #state: RecordingStatus = idle;
-  #session?: Session;
+  #session?: Session<Client>;
   #writing = false;
 
-  readonly #storage: RecorderStorage;
-  readonly #changed: () => void;
+  readonly #ports: RecorderPorts<Client>;
 
-  constructor(storage: RecorderStorage, changed: () => void) {
-    this.#storage = storage;
-    this.#changed = changed;
+  constructor(ports: RecorderPorts<Client>) {
+    this.#ports = ports;
   }
 
   status() {
-    return this.#state.phase === 'saved' && !this.#storage.exists(this.#state.file) ? idle : this.#state;
+    return this.#state.phase === 'saved' && !this.#ports.exists(this.#state.file) ? idle : this.#state;
   }
 
   #set(next: RecordingStatus) {
     this.#state = next;
-    this.#changed();
+    this.#ports.changed();
     return next;
   }
 
-  #finish(active: Session, next: RecordingStatus) {
+  #finish(active: Session<Client>, next: RecordingStatus) {
     if (this.#session !== active) return;
-    clearTimeout(active.timer);
+    active.cancelTimer?.();
     this.#session = undefined;
     active.resolve(this.#set(next));
   }
 
-  #abort(active: Session, next: RecordingStatus) {
+  #abort(active: Session<Client>, next: RecordingStatus) {
     this.#finish(active, next);
-    send(active.sender, { action: 'discard', id: active.id });
+    this.#send(active.sender, { action: 'discard', id: active.id });
   }
 
-  #watch(active: Session, ms: number, error: string) {
-    clearTimeout(active.timer);
-    active.timer = setTimeout(() => this.#abort(active, { phase: 'failed', error }), ms);
+  #watch(active: Session<Client>, ms: number, error: string) {
+    active.cancelTimer?.();
+    active.cancelTimer = this.#ports.after(ms, () => this.#abort(active, { phase: 'failed', error }));
   }
 
-  start(sender?: WebContents, chatId?: string) {
+  #send(sender: Client, instruction: CaptureInstruction) {
+    if (this.#ports.capture.isOpen(sender)) this.#ports.capture.send(sender, instruction);
+  }
+
+  start(sender?: Client, chatId?: string) {
     if (this.#session) throw new Error('A microphone recording is already in progress.');
     if (!sender) throw new Error('Open one app window to start a microphone recording from chat.');
-    const id = randomUUID();
-    let resolve!: Session['resolve'];
+    const id = this.#ports.newId();
+    let resolve!: Session<Client>['resolve'];
     const finished = new Promise<RecordingStatus>((complete) => { resolve = complete; });
     const active = this.#session = { id, sender, chatId, finished, resolve };
     this.#watch(active, permissionTimeout, failures.permission);
     const status = this.#set({ phase: 'starting', id });
-    send(sender, { action: 'start', id });
+    this.#send(sender, { action: 'start', id });
     return status;
   }
 
@@ -101,7 +114,7 @@ export class Recorder {
     if (state.phase === 'recording') {
       this.#set({ ...state, phase: 'saving' });
       this.#watch(active, stopTimeout, failures.capture);
-      send(active.sender, { action: 'stop', id });
+      this.#send(active.sender, { action: 'stop', id });
     }
     return active.finished;
   }
@@ -126,13 +139,13 @@ export class Recorder {
     return this.status();
   }
 
-  disconnect(sender: WebContents, error: string) {
+  disconnect(sender: Client, error: string) {
     if (this.#session?.sender === sender && !this.#writing) {
       this.#abort(this.#session, { phase: 'failed', error });
     }
   }
 
-  async accept(sender: WebContents, input: Reply) {
+  async accept(sender: Client, input: Reply) {
     const active = this.#session;
     if (!active || active.id !== input.id || sender !== active.sender || this.#writing) return;
     if (input.action === 'failed') {
@@ -145,25 +158,26 @@ export class Recorder {
     }
   }
 
-  #markStarted(active: Session) {
+  #markStarted(active: Session<Client>) {
     if (this.#state.phase !== 'starting') return;
     this.#watch(active, maxRecordingMs + stopTimeout, failures.capture);
-    this.#set({ phase: 'recording', id: active.id, startedAt: Date.now() });
+    this.#set({ phase: 'recording', id: active.id, startedAt: this.#ports.now() });
   }
 
-  async #save(active: Session, startedAt: number, { mime, base64 }: AudioData) {
+  async #save(active: Session<Client>, startedAt: number, { mime, base64 }: AudioData) {
     const { id, chatId } = active;
-    clearTimeout(active.timer);
+    active.cancelTimer?.();
     this.#writing = true;
     this.#set({ phase: 'saving', id, startedAt });
     try {
       const bytes = Buffer.from(base64, 'base64');
       if (bytes.length > maxRecordingBytes || bytes.toString('base64') !== base64) throw new Error(failures.capture);
       const date = new Date(startedAt).toISOString().replace('T', ' ').slice(0, 19).replaceAll(':', '-');
-      const file = await this.#storage.save({ name: `Microphone ${date} UTC.${extensions[mime]}`, bytes, mime, chatId });
+      const file = await this.#ports.save({ name: `Microphone ${date} UTC.${extensions[mime]}`, bytes, mime, chatId });
       this.#finish(active, { phase: 'saved', id, startedAt, file });
-    } catch {
-      this.#finish(active, { phase: 'failed', error: 'Could not save the microphone recording to Library.' });
+    } catch (error) {
+      this.#finish(active, { phase: 'failed', error: saveFailure });
+      this.#ports.reportSaveFailure(error);
     } finally { this.#writing = false; }
   }
 

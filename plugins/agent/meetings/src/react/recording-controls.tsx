@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useId, useState, type ReactNode } from 'react';
-import { useT } from '@jini-ai/ui';
 import type { ComposerDiscoveryGroup, ComposerDiscoveryItem } from '@jini-ai/chat/react';
-import { DialogForm } from '../../../renderer/shared/WorkspaceDialog.tsx';
-import { notesError } from '../../../renderer/shared/notes.ts';
-import type { MeetingActions, RecordingFile, RecordingStatus, TranscriptionProvider } from '../contracts/index.ts';
-import { useRecording } from './capture.ts';
+import type { RecordingFile, RecordingStatus, TranscriptionProvider } from '@difm/contracts/recording';
+import type { MeetingActions, MeetingUi } from './ports.ts';
 import { RecordingDialog } from './RecordingDialog.tsx';
 
 function elapsed(start: number) {
@@ -21,7 +18,7 @@ function RecordingClock({ startedAt }: { startedAt: number }) {
   return <span className="difm-recording-clock" aria-hidden="true">{time}</span>;
 }
 
-function MicStatus({ status }: { status: RecordingStatus }) {
+function MicStatus({ status, useT }: { status: RecordingStatus; useT: MeetingUi['useT'] }) {
   const t = useT();
   if (status.phase === 'idle' || status.phase === 'failed') return null;
   const labels = { starting: 'Waiting for microphone', recording: 'Recording', saving: 'Saving recording', saved: 'Recording saved' } as const;
@@ -31,16 +28,17 @@ function MicStatus({ status }: { status: RecordingStatus }) {
   </span>;
 }
 
-function TranscriptionChoice({ file, providers, onClose, onSubmit }: {
-  file: RecordingFile; providers?: TranscriptionProvider[]; onClose: () => void; onSubmit: (provider: string) => void;
+function TranscriptionChoice({ file, providers, onClose, onSubmit, ui }: {
+  file: RecordingFile; providers?: TranscriptionProvider[]; onClose: () => void; onSubmit: (provider: string) => void; ui: MeetingUi;
 }) {
+  const { useT, DialogForm } = ui;
   const t = useT();
   const field = useId();
   const help = useId();
   const [choice, setChoice] = useState<string>();
   const connected = providers?.filter((provider) => provider.connected) ?? [];
   const provider = connected.find(({ id }) => id === choice) ?? connected[0];
-  return <RecordingDialog title={t('Transcribe recording')} close={onClose}>
+  return <RecordingDialog ui={ui} title={t('Transcribe recording')} close={onClose}>
     <DialogForm onSubmit={(event) => { event.preventDefault(); if (provider) onSubmit(provider.id); }}
       actions={<button className="difm-button is-primary" type="submit" disabled={!provider}>{t('Continue')}</button>}>
       <p className="difm-recording-filename">{file.name}</p>
@@ -58,7 +56,7 @@ function TranscriptionChoice({ file, providers, onClose, onSubmit }: {
 }
 
 
-function useTranscriptionProviders(bridge: MeetingActions) {
+function useTranscriptionProviders(bridge: MeetingActions, notesError: MeetingUi['notesError']) {
   const [providers, setProviders] = useState<TranscriptionProvider[]>();
   const [error, setError] = useState<string>();
   useEffect(() => {
@@ -69,21 +67,26 @@ function useTranscriptionProviders(bridge: MeetingActions) {
       if (active) setError(notesError({ error }));
     });
     return () => { active = false; };
-  }, [bridge]);
+  }, [bridge, notesError]);
   return { providers, error };
 }
 
-function RecordingTranscription({ bridge, file, close, submit }: {
+function RecordingTranscription({ bridge, file, close, submit, ui, useProviders }: {
   bridge: MeetingActions; file: RecordingFile; close: () => void; submit: (provider: string) => void;
+  ui: MeetingUi; useProviders: typeof useTranscriptionProviders;
 }) {
-  const t = useT();
-  const { providers, error } = useTranscriptionProviders(bridge);
+  const t = ui.useT();
+  const { providers, error } = useProviders(bridge, ui.notesError);
   return error
-    ? <RecordingDialog title={t('Transcribe recording')} close={close}><p className="difm-recording-filename" role="alert">{t(error)}</p></RecordingDialog>
-    : <TranscriptionChoice file={file} providers={providers} onClose={close} onSubmit={submit} />;
+    ? <RecordingDialog ui={ui} title={t('Transcribe recording')} close={close}><p className="difm-recording-filename" role="alert">{t(error)}</p></RecordingDialog>
+    : <TranscriptionChoice ui={ui} file={file} providers={providers} onClose={close} onSubmit={submit} />;
 }
 
-function useRecordingFeedback() {
+function feedbackMessage(text: string) {
+  return { text, error: text !== 'Command approval was declined or expired.' };
+}
+
+function useRecordingFeedback(notesError: MeetingUi['notesError']) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; error?: boolean }>();
   const run = async (work: () => Promise<void>) => {
@@ -91,16 +94,16 @@ function useRecordingFeedback() {
     setBusy(true);
     try { await work(); }
     catch (error) {
-      const text = notesError({ error });
-      setMessage({ text, error: text !== 'Command approval was declined or expired.' });
+      setMessage(feedbackMessage(notesError({ error })));
     } finally { setBusy(false); }
   };
   return { busy, message, setMessage, run };
 }
 
-function DiscardRecordingDialog({ busy, close, discard }: { busy: boolean; close: () => void; discard: () => void }) {
+function DiscardRecordingDialog({ busy, close, discard, ui }: { busy: boolean; close: () => void; discard: () => void; ui: MeetingUi }) {
+  const { useT, DialogForm } = ui;
   const t = useT();
-  return <RecordingDialog title={t('Discard microphone recording?')} pending={busy} closeLabel={t('Decline')} close={close}>
+  return <RecordingDialog ui={ui} title={t('Discard microphone recording?')} pending={busy} closeLabel={t('Decline')} close={close}>
     <DialogForm onSubmit={(event) => { event.preventDefault(); discard(); }}
       actions={<button className="difm-button is-primary" type="submit" disabled={busy}>{t('Discard recording')}</button>}>
       {null}
@@ -108,8 +111,8 @@ function DiscardRecordingDialog({ busy, close, discard }: { busy: boolean; close
   </RecordingDialog>;
 }
 
-function RecordingMessage({ message, status }: {
-  message: ReturnType<typeof useRecordingFeedback>['message']; status: RecordingStatus;
+function RecordingMessage({ message, status, useT }: {
+  message: ReturnType<typeof useRecordingFeedback>['message']; status: RecordingStatus; useT: MeetingUi['useT'];
 }) {
   const t = useT();
   if (message) return <span className="difm-recording-message" role={message.error ? 'alert' : 'status'}>{t(message.text)}</span>;
@@ -126,8 +129,8 @@ export type MeetingComposer = {
 
 type RecordingRequest = Parameters<MeetingActions['run']>[0];
 
-function meetingComposer({ t, status, busy, message, request, discard, transcribe, transcript, review }: {
-  t: ReturnType<typeof useT>; status: RecordingStatus; transcript?: RecordingFile; busy: boolean;
+function meetingComposer({ t, status, busy, message, request, discard, transcribe, transcript, review, useT }: {
+  t: ReturnType<MeetingUi['useT']>; useT: MeetingUi['useT']; status: RecordingStatus; transcript?: RecordingFile; busy: boolean;
   message: ReturnType<typeof useRecordingFeedback>['message']; request: (input: RecordingRequest) => void;
   discard: (id: string) => void; transcribe: (id: string) => void; review: (file: RecordingFile) => void;
 }): MeetingComposer {
@@ -166,16 +169,17 @@ function meetingComposer({ t, status, busy, message, request, discard, transcrib
       if (!busy) actions.get(id)?.();
       return true;
     },
-    indicator: status.phase === 'recording' && <MicStatus status={status} />,
-    message: <>{status.phase !== 'recording' && <MicStatus status={status} />}<RecordingMessage message={message} status={status} /></>,
+    indicator: status.phase === 'recording' && <MicStatus useT={useT} status={status} />,
+    message: <>{status.phase !== 'recording' && <MicStatus useT={useT} status={status} />}<RecordingMessage useT={useT} message={message} status={status} /></>,
   };
 }
 
-export function useMeetingControls(bridge: MeetingActions | undefined, chatPage: boolean, showDock: (open: boolean) => void) {
+export function useMeetingControls(bridge: MeetingActions | undefined, chatPage: boolean, showDock: (open: boolean) => void, ui: MeetingUi) {
+  const { useT, useRecording, notesError } = ui;
   const t = useT();
   // Capture stays attached to the window when the dock is hidden or the conversation changes.
   const status = useRecording(bridge?.capture);
-  const { busy, message, setMessage, run } = useRecordingFeedback();
+  const { busy, message, setMessage, run } = useRecordingFeedback(notesError);
   const [discardId, setDiscardId] = useState<string>();
   const [transcribeId, setTranscribeId] = useState<string>();
   const [transcript, setTranscript] = useState<{ recordingId: string; file: RecordingFile }>();
@@ -183,7 +187,7 @@ export function useMeetingControls(bridge: MeetingActions | undefined, chatPage:
   const done = useCallback(() => setFile(undefined), []);
   if (!bridge) return {};
 
-  const composer = meetingComposer({ t, status, busy, message,
+  const composer = meetingComposer({ t, useT, status, busy, message,
     transcript: status.phase === 'saved' && transcript?.recordingId === status.id ? transcript.file : undefined,
     request: (input) => void run(async () => { await bridge.run(input); }), discard: setDiscardId, transcribe: setTranscribeId,
     review: (file) => { setFile(file); if (!chatPage) showDock(true); },
@@ -191,11 +195,11 @@ export function useMeetingControls(bridge: MeetingActions | undefined, chatPage:
   return {
     composer, review: file ? { file, run: bridge.run, done } : undefined,
     dialogs: <>
-      {discardId && <DiscardRecordingDialog busy={busy} close={() => setDiscardId(undefined)} discard={() => void run(async () => {
+      {discardId && <DiscardRecordingDialog ui={ui} busy={busy} close={() => setDiscardId(undefined)} discard={() => void run(async () => {
         await bridge.run({ action: 'discard', id: discardId });
         setDiscardId(undefined);
       })} />}
-      {status.phase === 'saved' && status.id === transcribeId && <RecordingTranscription bridge={bridge} file={status.file}
+      {status.phase === 'saved' && status.id === transcribeId && <RecordingTranscription ui={ui} useProviders={useTranscriptionProviders} bridge={bridge} file={status.file}
         close={() => setTranscribeId(undefined)} submit={(provider) => {
           setTranscribeId(undefined);
           void run(async () => {
