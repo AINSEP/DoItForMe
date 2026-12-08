@@ -28,9 +28,9 @@ async function authorizationCode({ clientId, scopes, openBrowser, signal }) {
   const verifier = nonce();
   let redirect;
   let finish;
-  const result = new Promise((resolve, reject) => { finish = { resolve, reject }; });
-  // The browser launch or listener may fail before the callback result is awaited.
-  void result.catch(() => {});
+  // Resolve failures as data because the callback can settle before the browser launch returns.
+  const result = new Promise((resolve) => { finish = resolve; });
+  const failed = (error) => finish({ error });
   const server = createServer((request, response) => {
     const host = server.address();
     if (request.method !== 'GET' || !host || request.headers.host !== '127.0.0.1:' + host.port || !request.url?.startsWith('/?')) {
@@ -43,12 +43,12 @@ async function authorizationCode({ clientId, scopes, openBrowser, signal }) {
     const code = url.searchParams.get('code');
     if (!code || url.searchParams.has('error')) {
       reply(response, 400, 'Google sign-in was not completed. Return to Do It For Me.');
-      return finish.reject(new Error('Google sign-in was declined.'));
+      return failed(new Error('Google sign-in was declined.'));
     }
     reply(response, 200, 'Google returned to Do It For Me. Close this tab and check Calendar for the connection status.');
-    finish.resolve(code);
+    finish({ code });
   });
-  const stop = () => finish.reject(signal.reason);
+  const stop = () => failed(signal.reason);
   signal.addEventListener('abort', stop, { once: true });
   try {
     signal.throwIfAborted();
@@ -56,7 +56,7 @@ async function authorizationCode({ clientId, scopes, openBrowser, signal }) {
       server.once('error', reject);
       server.listen(0, '127.0.0.1', () => {
         server.removeListener('error', reject);
-        server.once('error', finish.reject);
+        server.once('error', failed);
         resolve();
       });
     });
@@ -69,7 +69,9 @@ async function authorizationCode({ clientId, scopes, openBrowser, signal }) {
       access_type: 'offline', prompt: 'consent select_account',
     });
     await openBrowser(url.href);
-    return { code: await result, verifier, redirect };
+    const callback = await result;
+    if (callback.error) throw callback.error;
+    return { code: callback.code, verifier, redirect };
   } finally {
     signal.removeEventListener('abort', stop);
     server.close();

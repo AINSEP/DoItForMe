@@ -12,7 +12,7 @@ export const span = z.object({ start: eventTime, end: eventTime }).refine(
 );
 const timeZone = z.string().max(80).refine((value) => {
   try { new Intl.DateTimeFormat('en', { timeZone: value }); return true; }
-  catch { return false; }
+  catch (error) { if (error instanceof RangeError) return false; throw error; }
 });
 export const bounds = z.strictObject({ start: timestamp, end: timestamp, timeZone: timeZone.optional() }).refine(
   ({ start, end }) => Date.parse(end) > Date.parse(start) && Date.parse(end) - Date.parse(start) <= 50 * 86_400_000,
