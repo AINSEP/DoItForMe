@@ -287,3 +287,4 @@ export async function openSharedBrowser({ platform, fixture, onError, ...ports }
   try { return await startBrowserTab(ports); }
   catch (error) { onError(error); }
 }
+export { bindPlaywrightBrowser } from './playwright.mjs';

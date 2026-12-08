@@ -23,7 +23,9 @@ copyDirectory('chrome-extension', extension);
 copyDirectory('chrome-native-host', nativeHost);
 for (const directory of [extension, nativeHost, plugin]) cpSync(protocol, path.join(directory, 'protocol.mjs'));
 for (const directory of [nativeHost, plugin]) cpSync(path.join(source, 'socket-path.mjs'), path.join(directory, 'socket-path.mjs'));
-for (const entry of ['bridge.mjs', 'provider.mjs']) cpSync(path.join(source, entry), path.join(plugin, entry));
+for (const entry of ['bridge.mjs', 'provider.mjs', 'playwright.mjs', 'playwright-document.mjs', 'login-document.js', 'document-policy.js']) {
+  cpSync(path.join(source, entry), path.join(plugin, entry));
+}
 for (const directory of [nativeHost, plugin]) cpSync(path.join(source, 'framing.mjs'), path.join(directory, 'framing.mjs'));
 
 // Manifest V3 injects packaged classic scripts into an isolated world.

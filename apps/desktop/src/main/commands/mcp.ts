@@ -10,7 +10,7 @@ import { legacyAliases, legacyKeywords, normalizeCommandInput } from './aliases.
 import type { CommandCaller, DesktopRegistry } from './service.ts';
 import { argumentError, commandError, unavailableCommand, unknownCommand, writeThroughRead } from './tool-errors.ts';
 
-import { commandToolIds } from '@difm/contracts';
+import { commandToolIds, usesDifmTabTools } from '@difm/contracts';
 export { commandToolIds };
 type ToolId = typeof commandToolIds[number];
 type Scope = (input: { runId: string }) => DesktopRunScope | null;
@@ -91,7 +91,8 @@ function desktopContextAvailable(scope: DesktopRunScope, id: string) {
 }
 
 function browserCommand(scope: DesktopRunScope, id: string) {
-  if (id.startsWith('tab.')) return scope.browserControl === 'codex-browser';
+  if (id.startsWith('tab.')) return usesDifmTabTools(scope.browserControl);
+  if (id === 'browser.control_status') return scope.browserChat === true;
   if (id.startsWith('logins.')) return scope.browserChat === true;
   return undefined;
 }
