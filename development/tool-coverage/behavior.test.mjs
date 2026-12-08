@@ -9,9 +9,10 @@ import { PDFDocument } from 'pdf-lib';
 import { createFixture } from './fixture.mjs';
 import { coverageTests } from './record.mjs';
 
-const test = coverageTests(process.env.DIFM_COVERAGE_EVIDENCE);
+const directory = process.env.DIFM_COVERAGE_EVIDENCE;
 let fixture;
-before(async () => { fixture = await createFixture(); });
+const test = coverageTests(directory, () => fixture?.page);
+before(async () => { fixture = await createFixture(directory, 'behavior'); });
 after(async () => { await fixture?.close(); });
 
 function sqlite(sql, params = [], readOnly = true, mode = 'get') {

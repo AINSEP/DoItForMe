@@ -1,0 +1,26 @@
+name: Set up Do It For Me CI
+description: Install Node, Linux libraries and locked workspace dependencies
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v6
+      with:
+        node-version: '24'
+        package-manager-cache: false
+    - name: Install headless system dependencies
+      shell: bash
+      run: bash scripts/install-headless-deps.sh --required
+    - name: Enable pinned pnpm and locate its store
+      id: pnpm
+      shell: bash
+      run: |
+        corepack enable pnpm
+        pnpm --version
+        echo "store=$(pnpm store path)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v5
+      with:
+        path: ${{ steps.pnpm.outputs.store }}
+        key: pnpm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package.json', 'pnpm-lock.yaml') }}
+    - name: Install workspace dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile

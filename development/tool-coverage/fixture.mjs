@@ -11,7 +11,7 @@ import { createInterface } from 'node:readline';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import { createToolNameMap } from '@jini-ai/core';
-import { publish, waitForJson } from './artifacts.mjs';
+import { captureFailure, publish, waitForJson } from './artifacts.mjs';
 
 const app = resolve(import.meta.dirname, '../../apps/desktop');
 const owner = 'http://localhost';
@@ -78,10 +78,11 @@ function parseResult(result) {
   return content.output;
 }
 
-export async function createFixture() {
+export async function createFixture(directory, label = 'fixture') {
   const root = await mkdtemp(join(tmpdir(), 'difm-tool-coverage-'));
   let browser;
   let host;
+  let page;
   async function close() {
     try { await browser?.close(); }
     finally {
@@ -95,12 +96,16 @@ export async function createFixture() {
       ?? (!existsSync(chromium.executablePath()) && existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined);
     browser = await chromium.launch({ headless: true, executablePath: chromiumPath,
       env: { HOME: join(root, 'home'), PATH: '/usr/bin:/bin', LANG: 'C.UTF-8' } });
-    const page = await browser.newPage();
+    page = await browser.newPage();
     await page.route('**/*', (route) => new URL(route.request().url()).origin === host.url ? route.continue() : route.abort());
     await page.goto(host.url);
     await page.getByRole('button', { name: 'Set up later', exact: true }).click({ timeout: 35_000 });
     return { page, host, close, turn: (work, context) => runTurn({ page, host, root, work, context }) };
-  } catch (error) { await close(); throw error; }
+  } catch (error) {
+    await captureFailure(page, directory, label + '-setup');
+    await close();
+    throw error;
+  }
 }
 
 async function runTurn({ page, host, root, work, context = {} }) {

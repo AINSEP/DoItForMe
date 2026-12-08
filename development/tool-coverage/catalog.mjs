@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
 import { createFixture } from './fixture.mjs';
-import { publish } from './artifacts.mjs';
+import { captureFailure, publish } from './artifacts.mjs';
 
 export async function buildCatalog(directory) {
-  const fixture = await createFixture();
+  const fixture = await createFixture(directory, 'catalog');
   try {
     const rows = await fixture.turn(({ catalog }) => catalog());
     const db = new DatabaseSync(join(fixture.host.profile, 'app.db'), { readOnly: true });
@@ -19,6 +19,9 @@ export async function buildCatalog(directory) {
     assert(rows.some(({ available }) => !available), 'Unavailable rows were dropped');
     await publish(join(directory, 'tool-catalog.json'), rows);
     return rows;
+  } catch (error) {
+    await captureFailure(fixture.page, directory, 'catalog');
+    throw error;
   } finally { await fixture.close(); }
 }
 
