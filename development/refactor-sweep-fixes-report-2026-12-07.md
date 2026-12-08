@@ -30,15 +30,20 @@ Started from `origin/codex/refactor` at `f4af49cb`. Read all six sweep reports. 
 ## Verification
 
 - `DIFM_GUARD_BASE=bc7baabc pnpm run guards:prepare` passed. No baseline diff. The branch allowances stayed at 611 general findings, 255 error-use findings, 14 specific-copy findings, 73 reporter-copy findings, and 114 storage schema findings. The current storage scan also reports 55 store sites and zero raw transactions or statements.
-- Both `DIFM_GUARD_BASE=bc7baabc pnpm run gates` and `DIFM_GUARD_BASE=bc7baabc pnpm run guards:fixtures` passed before the final pull.
+- Both `DIFM_GUARD_BASE=bc7baabc pnpm run gates` and `DIFM_GUARD_BASE=bc7baabc pnpm run guards:fixtures` passed before and after rebasing the sweep fixes.
 - Disposable browser mode on `http://localhost:5289/` and a separate temporary data directory. Through the real browser-host upload and renderer RPC transport, synthetic PDF, DOCX and XLSX files returned their expected text. The refused PDF retained its name, MIME, bytes and tags with no excerpt and the Jini reason. A test notification reached the loopback tab WebSocket and was acknowledged. This exercised the browser host and command transport, not the visual UI.
 - The agent navigation command was exercised with an agent caller and injected page replies. A bare quick-note ID resolved to Docs; missing or late observation each returned success plus a warning. An unknown ID listed the two entity types and did not navigate. This was not a live model turn.
 - A disposable worker was terminated between real SQLite calls. The next call used a new thread after one health incident. A second connection holding a write transaction produced a measured 251 ms host wait. A synthetic first upgrade and repeat re-upgrade preserved both valid deliveries and no orphans or duplicates.
 - Electron Builder produced a Linux x64 `app.asar`. The packaged outbox worker responded, restarted, and responded again while resolving its real packaged DIFM and Jini modules. The packaged Library utility child also returned a PDF excerpt. Under Xvfb, the slide adapter successfully exported a 960 × 540 PNG and a PDF with a 1,558,567-byte embedded image. The PNG and PDF each contained about 1.56 MB of output.
 
-### Remaining visual and chat checks
+### Still to do on the owner's Mac
 
-Cloud egress returned 403 for the Playwright Chromium download. The browser-host and command checks above do not substitute for the requested visual hand-check or for a signed-in AI engine. On a disposable browser profile, open the PDF, DOCX, XLSX and refused PDF from Library, and check that the notification bell receives the following test. On a Mac packaged build also check a real desktop banner. Use these prompts in the app:
+Cloud egress returned 403 for the Playwright Chromium download. The browser-host and command checks above do not substitute for these two checks:
+
+- [ ] **Chromium hand-check.** Use Playwright's bundled Chromium with a disposable profile. Open a PDF, DOCX, XLSX and refused PDF from Library. Check that the notification bell receives a test notification. On a packaged Mac build, also check the desktop banner.
+- [ ] **Live AI note-opening check.** With a signed-in AI engine, ask the assistant to open a quick note by its bare ID. Verify the correct note opens and the assistant accurately reports whether the selection was confirmed.
+
+Use these prompts in the app:
 
 1. “Use `navigation.open` with page `office-docs` and item `<quick-note-id>`. Open that note by ID and tell me whether you confirmed the selection.”
 2. “Use `library.get` on `LIB:<refused-file-id>`. Tell me its name, size and tags, and why no excerpt is available.”
