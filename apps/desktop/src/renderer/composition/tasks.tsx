@@ -2,7 +2,7 @@ import { StickiesRoute } from './stickies.tsx';
 import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
 import { useI18n, useT } from '@jini-ai/ui';
 import type { ComponentProps } from 'react';
-import { TasksPage, ActionItemsPage, MeetingActionReview, SchedulesPage, type TaskUi, type TaskLibrary } from '@difm/tasks/react';
+import { TasksPage, ActionItemsPage, MeetingActionReview, SchedulesPage, PriorityField, PriorityIndicator, type TaskUi, type TaskLibrary } from '@difm/tasks/react';
 import { TaskFiles } from '@difm/library-media/react';
 import { ActionRunModes } from '../pages/action-modes/ActionModeViews.tsx';
 import { invoke, libraryViewActions, requestSchedule } from '../bridge.ts';
@@ -22,7 +22,7 @@ import { importMessage, type LibrarySurface } from '../shared/library-ui.ts';
 import { Disclosure } from '../components/Disclosure.tsx';
 import { useAgentInventory } from '../hooks/use-agent-inventory.ts';
 import { usePageTab } from '../hooks/use-page-tab.ts';
-import { pageEntity, pageTab, PriorityField, PriorityIndicator } from '../../features/first-call/renderer/index.ts';
+import { pageContextMarks } from './page-context.ts';
 import { openLibraryFile } from '../../features/files/renderer/index.ts';
 import { reviewReference } from '../../contracts/messaging.ts';
 import { RecordBacklinks, TaskArtifactContent, TaskFieldValue } from './notes-task-links.tsx';
@@ -32,11 +32,16 @@ function LinkedFiles({ library, taskId }: { library: TaskLibrary; taskId: string
     openFile={openLibraryFile} importMessage={importMessage} />;
 }
 
+const priorityUi = { Glyph, useT };
+
 const ui = {
   useI18n, useT, useFormats, pluginTranslator, usePluginText, useTaskAction, useTaskQuery, usePageHash, useNotificationParameter,
-  useAgentInventory, usePageTab, useNotesRead, replacePageHash, invoke, requestSchedule, pageEntity, pageTab, agentControl, diagnostic, taskError,
+  useAgentInventory, usePageTab, useNotesRead, replacePageHash, invoke, requestSchedule, pageEntity: pageContextMarks.entity, pageTab: pageContextMarks.tab, agentControl, diagnostic, taskError,
   notesError, linkHref, reviewReference, Glyph, IconButton, EmptyState, PageHeading, DialogForm, WorkspaceConfirmation, WorkspaceDialog,
-  Disclosure, ActionRunModes, TabBar, TabPanel, StickiesBoard: StickiesRoute, PriorityField, PriorityIndicator, RecordBacklinks, TaskArtifactContent, TaskFieldValue, TaskFiles: LinkedFiles,
+  Disclosure, ActionRunModes, TabBar, TabPanel, StickiesBoard: StickiesRoute,
+  PriorityField: (props) => <PriorityField {...props} ui={priorityUi} />,
+  PriorityIndicator: (props) => <PriorityIndicator {...props} ui={priorityUi} />,
+  RecordBacklinks, TaskArtifactContent, TaskFieldValue, TaskFiles: LinkedFiles,
 } satisfies TaskUi;
 
 export function TasksRoute({ library, ...props }: Omit<ComponentProps<typeof TasksPage>, 'ui' | 'library'> & { library?: LibrarySurface }) {

@@ -10,3 +10,7 @@ export { taskSystemPrompt, buildTaskPrompt } from './task-runner-context.ts';
 export { createDesktopSchedules } from './schedule/service.ts';
 export type { ScheduledEngine } from './schedule/run-prompt.ts';
 export type { PublicWeb, ScheduleDeliveryPort } from './schedule/ports.ts';
+export { bindScheduledEngine } from './schedule/engine.ts';
+export { bindChatRetention } from './schedule/chat-retention.ts';
+export { bindTrackerFile } from './tasks/tracker-file.ts';
+export { bindActionSources, mayReadActionSource } from './action-items/source.ts';

@@ -1,6 +1,5 @@
-import { useT } from '@jini-ai/ui';
-import { taskPriority } from '../../../contracts/tasks.ts';
-import { Glyph } from '../../../renderer/shared/IconButton.tsx';
+import { taskPriority } from '@difm/contracts';
+import type { TaskUi } from '../ui.ts';
 import './priority-indicator.css';
 
 const priorities = {
@@ -10,7 +9,8 @@ const priorities = {
   none: { icon: 'subtract-line', label: 'No priority' },
 } as const;
 
-export function PriorityIndicator({ value }: { value?: string }) {
+export function PriorityIndicator({ ui, value }: { ui: Pick<TaskUi, 'Glyph' | 'useT'>; value?: string }) {
+  const { Glyph, useT } = ui;
   const t = useT();
   const priority = taskPriority.safeParse(value).data ?? 'none';
   const { icon, label } = priorities[priority];

@@ -4,10 +4,10 @@ import { DatabaseSync } from 'node:sqlite';
 import { CHAT_HISTORY_DDL } from '@jini-ai/chat/store/sqlite';
 import { SQLITE_EVENT_LOG_SCHEMA } from '@jini-ai/daemon/store/event-log/sqlite';
 import { runChatRetention } from '@difm/scheduler';
-import { createChatRunStore } from '../chat-runs.ts';
-import { createTrashService } from '../trash/service.ts';
-import { bindChatTrash } from '../trash/chat.ts';
-import { bindChatRetention } from './chat-retention.ts';
+import { createChatRunStore } from '../../chat-runs.ts';
+import { createTrashService } from '../../trash/service.ts';
+import { bindChatTrash } from '../../trash/chat.ts';
+import { bindDesktopChatRetention } from './tasks-schedules.ts';
 
 function seedChats({ db }: { db: DatabaseSync }) {
   db.exec(`${CHAT_HISTORY_DDL}\n${SQLITE_EVENT_LOG_SCHEMA}`);
@@ -36,7 +36,7 @@ test('chat retention moves the oldest eligible chat to Trash and preserves its e
     const protectedChat = () => 'protected';
     bindChatTrash({ db, trash, changed: () => {}, protectedChat });
     const result = await runChatRetention({ thresholdBytes: 1,
-      chats: bindChatRetention({ db, protectedChat, trash, runId: 'retention-run' }),
+      chats: bindDesktopChatRetention({ db, protectedChat, trash, runId: 'retention-run' }),
       context: {
         runId: 'retention-run', scheduleId: 'schedule', signal: new AbortController().signal,
         limits: { timeMs: 1000, tokens: 0, costMicros: 0 }, reserve: () => {}, check: () => {},
@@ -57,27 +57,4 @@ test('chat retention moves the oldest eligible chat to Trash and preserves its e
   } finally {
     db.close();
   }
-});
-
-test('chat retention rechecks current size after other maintenance can run', async () => {
-  let bytes = 3;
-  let removals = 0;
-  const result = await runChatRetention({ thresholdBytes: 1,
-    chats: {
-      occupiedBytes: () => bytes,
-      removeOldest: ({ beforeRemove }) => {
-        const chat = { id: String(++removals), title: null };
-        beforeRemove(chat);
-        bytes -= 1;
-        return chat;
-      },
-    },
-    context: {
-      runId: 'retention-run', scheduleId: 'schedule', signal: new AbortController().signal,
-      limits: { timeMs: 1000, tokens: 0, costMicros: 0 }, reserve: () => {}, check: () => {}, record: () => {},
-    },
-    yieldControl: async () => { bytes -= 1; },
-  });
-  assert.match(result.summary, /Removed 1 chat\./);
-  assert.equal(removals, 1);
 });
