@@ -44,12 +44,17 @@ const fields = {
   title, location: z.string().trim().max(1024).optional(), notes: z.string().max(8192).optional(),
   timeZone: timeZone.optional(),
 };
-const validSpan = (value: { start?: string; end?: string }) => !value.start && !value.end || span.safeParse(value).success;
-export const createEvent = z.strictObject({ ...span.shape, ...fields }).refine(validSpan, 'The end must follow the start.');
+const wallTime = z.iso.datetime({ local: true }).regex(/T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?$/u);
+const writeTime = z.union([eventTime, wallTime]).describe('YYYY-MM-DD (all-day), a local date and time, or a timestamp with an explicit offset.');
+export const createEvent = z.strictObject({
+  ...fields, start: writeTime, end: writeTime.optional().describe('Exclusive end. Defaults to one hour for timed events or one day for all-day events.'),
+});
 export const eventTarget = z.strictObject({ eventId: z.string().min(1).max(512), etag: z.string().min(1).max(512) });
 export const updateEvent = eventTarget.extend({
-  ...fields, title: title.optional(), start: eventTime.optional(), end: eventTime.optional(),
-}).refine(validSpan, 'Supply both start and end when moving an event.');
+  ...fields, title: title.optional(),
+  start: writeTime.optional().describe('Supply only start to move the event without changing its duration.'),
+  end: writeTime.optional().describe('Supply both start and end to change between timed and all-day.'),
+});
 export const moveTask = z.strictObject({ id: z.uuid(), date });
 export const empty = z.strictObject({});
 

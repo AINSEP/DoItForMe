@@ -8,7 +8,7 @@ import { selectedSkillName } from '../skills/service.ts';
 import { desktopCatalog } from './catalog.ts';
 import { legacyAliases, legacyKeywords, normalizeCommandInput } from './aliases.ts';
 import type { CommandCaller, DesktopRegistry } from './service.ts';
-import { argumentError, commandError, unavailableCommand, unknownCommand, writeThroughRead } from './tool-errors.ts';
+import { argumentError, commandError, missingLocalCalendar, unavailableCommand, unknownCommand, writeThroughRead } from './tool-errors.ts';
 
 import { commandToolIds } from '@difm/contracts';
 export { commandToolIds };
@@ -151,7 +151,11 @@ function session({ scopeOf, registry, suggest, context, options, guidance, allow
     invoke: ({ command, input }: z.infer<typeof operation>, readOnly: boolean) => {
       const id = resolveCommandId(command);
       const info = registry.describe(id);
-      if (!info) throw new Error(unknownCommand(command, suggest(command, permitted)));
+      if (!info) {
+        const missing = missingLocalCalendar(id);
+        if (missing) return missing;
+        throw new Error(unknownCommand(command, suggest(command, permitted)));
+      }
       if (!permitted(id)) throw new Error(unavailableCommand(id));
       if (readOnly && info.risk !== 'read') throw new Error(writeThroughRead(id));
       scope?.phone?.check();
@@ -260,6 +264,8 @@ export function buildCommandTools({ registry, scopeOf, installedKeywords, guidan
       const info = registry.describe(id);
       const humanStep = humanStepFor(info, scopeOf({ runId: context.run.id }), permitted);
       if (humanStep) return humanStep;
+      const missing = !info && missingLocalCalendar(id);
+      if (missing) return { found: false, ...missing };
       const message = info ? unavailableCommand(id) : unknownCommand(command, suggest(command, permitted));
       return { found: false, message };
     }),
