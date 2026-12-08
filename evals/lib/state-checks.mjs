@@ -24,6 +24,20 @@ function getProjection(dataDir, kind) {
   return query({ dataDir, sql: projections[kind] });
 }
 
+function scopedRows(rows, ids) {
+  if (ids === undefined) return rows;
+  const wanted = new Set(ids);
+  return rows.filter(({ id }) => wanted.has(id));
+}
+
+function requireBaselineIds(rows, ids) {
+  if (ids === undefined) return;
+  if (!Array.isArray(ids) || !ids.length || new Set(ids).size !== ids.length ||
+      ids.some((id) => typeof id !== 'string' || !id.trim())) throw new Error('Snapshot ids must be nonempty, unique strings.');
+  const found = new Set(rows.map(({ id }) => id));
+  for (const id of ids) if (!found.has(id)) throw new Error(`Snapshot record ${id} is missing.`);
+}
+
 const valuesById = (rows) => new Map(rows.map((row) => [row.id, row]));
 const subset = (actual, expected) => expected !== null && typeof expected === 'object' && !Array.isArray(expected)
   ? actual != null && Object.entries(expected).every(([k, v]) => subset(actual[k], v))
@@ -68,9 +82,11 @@ export function stateChecks(textMatch) {
         detail: `${fresh.length} fresh archives; interval ${schedule.interval ?? 'off'}` };
     },
     capture({ dataDir, check, snapshots }) {
-      const rows = getProjection(dataDir, check.kind);
+      const records = getProjection(dataDir, check.kind);
+      requireBaselineIds(records, check.ids);
+      const rows = scopedRows(records, check.ids);
       if (check.min !== undefined && rows.length < check.min) return { pass: false, detail: `Expected at least ${check.min} rows, got ${rows.length}` };
-      snapshots.set(check.name, { kind: check.kind, rows });
+      snapshots.set(check.name, { kind: check.kind, rows, ids: check.ids?.slice() });
       return { pass: true, detail: `Captured ${rows.length} ${check.kind} records` };
     },
     unchanged({ dataDir, check, snapshots }) {
@@ -78,7 +94,7 @@ export function stateChecks(textMatch) {
       if (!baseline || baseline.kind !== check.kind) throw new Error(`Missing ${check.kind} baseline.`);
       const matches = (row) => (check.except ?? []).some((expected) => subset(row, expected));
       const before = valuesById(baseline.rows.filter((row) => !matches(row)));
-      const after = valuesById(getProjection(dataDir, check.kind).filter((row) => !matches(row)));
+      const after = valuesById(scopedRows(getProjection(dataDir, check.kind), baseline.ids).filter((row) => !matches(row)));
       const changes = [...new Set([...before.keys(), ...after.keys()])].filter((id) => !isDeepStrictEqual(before.get(id), after.get(id)));
       return { pass: changes.length === 0, detail: `${changes.length} unexpected ${check.kind} changes` };
     },
