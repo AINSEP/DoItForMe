@@ -9,3 +9,4 @@ export { docsDropLabel, sheetsDropLabel, isDocument, isWorkbook } from './office
 export type { WordProcess } from './word-process.js';
 
 export { createStickies, type Stickies } from './stickies.js';
+export { stickiesEs } from './stickies-i18n.js';

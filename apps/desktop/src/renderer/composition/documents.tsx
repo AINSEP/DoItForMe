@@ -10,7 +10,7 @@ import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
 import { useFormats } from '../i18n/index.ts';
 import { diagnostic } from '../i18n/diagnostics.ts';
 import { ColorFields, DesignModal, DialogActions, ShapeFields, useSave } from '../pages/design/DesignDialogs.tsx';
-import { composeForAssistant } from '../pages/design/MarkupDialog.tsx';
+import { composeForAssistant } from './command-effects.ts';
 import { Glyph, IconButton } from '../shared/IconButton.tsx';
 import { importMessage } from '../shared/library-ui.ts';
 import { usePageHash } from '../shared/page-hash.ts';

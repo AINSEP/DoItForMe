@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
-import type { AppDataBridge } from '../../../contracts/app-data.ts';
 import type { SavedChart } from '@difm/contracts';
 
-export function useSavedCharts(bridge: AppDataBridge | undefined) {
+export type SavedChartReads = {
+  listCharts(): Promise<SavedChart[]>;
+  onChartsChanged(input: { listener(): void }): () => void;
+};
+
+export function useSavedCharts(bridge: SavedChartReads | undefined) {
   const [charts, setCharts] = useState<SavedChart[]>();
   const [notice, setNotice] = useState(false);
   const [attempt, retry] = useState(0);
