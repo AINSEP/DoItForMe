@@ -31,7 +31,13 @@ function remoteWins(row: Row, change: RemoteCalendarChange) {
   return Number.isFinite(updated) ? updated >= row.updated : change.event === null;
 }
 
-function reconciliation({ store, conflict }: SyncPorts, provider: CalendarSyncProvider) {
+function reconciliation({ store, conflict, remoteDelete }: SyncPorts, provider: CalendarSyncProvider) {
+  const accept = (change: RemoteCalendarChange, row?: Row) => {
+    if (row && !row.deleted && !change.event) {
+      remoteDelete(row.id);
+      store.accept(provider.id, change, store.get(row.id));
+    } else store.accept(provider.id, change, row);
+  };
   return (change: RemoteCalendarChange) => {
     const row = store.remote(provider.id, change.id);
     if (row?.remote_etag && row.remote_etag === change.etag) return;
