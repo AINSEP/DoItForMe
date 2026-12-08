@@ -35,7 +35,7 @@ export function outline(board: DesignBoard) {
     id, title, revision, style,
     screens: screens.map(({ id: screenId, title: name, frame, x, y, width, height, revision: version, marks: notes }) =>
       ({ id: screenId, title: name, frame, x, y, width, height, revision: version, annotations: notes.length })),
-    sketchMarks: marks.length, assets: assets.map(({ id: assetId, label, width, height }) => ({ id: assetId, token: `asset:${assetId}`, label, width, height })),
+    sketchMarks: marks.length, assets: assets.map(({ id: assetId, label, width, height }) => ({ id: assetId, src: `asset:${assetId}`, label, width, height })),
   };
 }
 
@@ -76,11 +76,14 @@ function sampleCopyTitle(title: string, store: DesignStore) {
 function registerBoardWrites<C extends Caller>({ registry, store, navigate, compileCss }: DesignPorts<C>) {
   register(registry, { id: designBoardAddSamples,
     description: 'Create a new Samples board with twelve editable mobile screens across three design directions. Names additional copies Samples 2, Samples 3, and so on. Returns the board ID and route without opening or replacing any board.',
-    input: designInputs.boardAddSamples, risk: 'local-reversible', apply: async (_input, { signal }) => {
+    input: designInputs.boardAddSamples, risk: 'local-reversible', apply: async (_input, { actor, signal }) => {
       const seed = await loadSampleBoard(signal);
       signal?.throwIfAborted();
       const board = store.create({ ...seed, title: sampleCopyTitle(seed.title, store) });
-      return { ...board, route: designBoardHash(board.id) };
+      // Large, embedded sample HTML would offload the whole tool result. The agent only needs the board link.
+      const { id, title } = board;
+      const route = designBoardHash(id);
+      return actor === 'user' ? { ...board, route } : { id, title, route };
     } });
   register(registry, { id: 'design.board.create', description: 'Create a Studio › Design board with an optional style guide and open it in the app.', input: designInputs.boardCreate, risk: 'local-reversible',
     apply: ({ title, style }, caller) => {
@@ -155,8 +158,12 @@ function registerCanvasCommands<C extends Caller>(ports: DesignPorts<C>) {
       store.addMarks(boardId, specs);
       return { boardId, added: specs.map(({ id, type }) => ({ id, type })) };
     } });
-  register(registry, { id: 'design.image.place', description: 'Add an image to the board from a Library reference (for example an image-gen result), an https URL, a screen screenshot or an uploaded data URL. Returns an asset:ID token usable as an img src inside screens. Set onBoard false to only register it for screens.',
-    input: designInputs.imagePlace, risk: 'local-reversible', apply: (input, caller) => placeImage({ ...ports, input, caller }) });
+  register(registry, { id: 'design.image.place', description: 'Add an image to the board from a Library reference (for example an image-gen result), an https URL, a screen screenshot or an uploaded data URL. Returns src (asset:ID) for an img inside a screen. Set onBoard false to only register it for screens.',
+    input: designInputs.imagePlace, risk: 'local-reversible', apply: async (input, caller) => {
+      const { token, ...asset } = await placeImage({ ...ports, input, caller });
+      // The agent transport redacts properties named token. This is a board-local image src, not a credential.
+      return caller.actor === 'agent' ? { ...asset, src: token } : { ...asset, token };
+    } });
   register(registry, { id: 'design.annotate', description: 'Draw marks over a screen (box, circle, arrow, note, highlight) in the screen\'s CSS pixels, for example to point at a change. replace true clears earlier marks.',
     input: designInputs.annotate, risk: 'local-reversible', apply: ({ boardId, screenId, marks, replace }) => {
       const screen = store.screen(boardId, screenId);
