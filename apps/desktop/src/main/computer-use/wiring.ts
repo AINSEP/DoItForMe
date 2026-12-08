@@ -26,15 +26,14 @@ const request = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('start'), apps: z.array(z.string().min(1).max(128)).min(1).max(12) }),
 ]);
 
-function driverEnv(env: NodeJS.ProcessEnv, driverPath: string | undefined) {
-  const keys = new Set(['PATH', 'HOME', 'USER', 'LOGNAME', 'LANG', 'LC_ALL', 'SYSTEMROOT', 'WINDIR',
-    'USERPROFILE', 'LOCALAPPDATA', 'APPDATA', 'TEMP', 'TMP', 'TMPDIR', 'PROGRAMFILES', 'PROGRAMFILES(X86)', 'PROGRAMDATA']);
-  return { ...Object.fromEntries(Object.entries(env).filter(([key]) => keys.has(key.toUpperCase()) && key.toUpperCase() !== 'PATH')),
-    PATH: driverPath ?? Object.entries(env).find(([key]) => key.toUpperCase() === 'PATH')?.[1] };
-}
+type ProviderModule = {
+  providers: ProviderEntry[];
+  driverEnv: (env: NodeJS.ProcessEnv, path: string | undefined) => NodeJS.ProcessEnv;
+  chooseProvider: (providers: ProviderEntry[], saved?: unknown) => ProviderEntry;
+};
 
 type SessionPorts = {
-  enabled: () => boolean; providers: ProviderEntry[]; db: DatabaseSync; pluginId: string;
+  enabled: () => boolean; providers: ProviderEntry[]; providerModule: Pick<ProviderModule, 'driverEnv' | 'chooseProvider'>; db: DatabaseSync; pluginId: string;
   controls?: ComputerControls; changed: () => void; modes: ActionModes; env: NodeJS.ProcessEnv; readPath: () => Promise<string | undefined>;
 };
 
@@ -59,7 +58,7 @@ class ComputerUseHost {
     this.audit = createComputerAudit(db);
     db.exec('CREATE TABLE IF NOT EXISTS computer_use_settings (plugin TEXT PRIMARY KEY, provider TEXT NOT NULL) STRICT');
     const saved = db.prepare('SELECT provider FROM computer_use_settings WHERE plugin = ?').get(pluginId)?.provider;
-    this.selected = providers.find(({ id }) => id === saved) ?? providers[0]!;
+    this.selected = ports.providerModule.chooseProvider(providers, saved);
     const persist = db.prepare('INSERT INTO computer_use_settings VALUES (?, ?) ON CONFLICT(plugin) DO UPDATE SET provider = excluded.provider');
     this.persist = (provider) => { persist.run(pluginId, provider); };
     this.call = bindComputerCall({ sessionOf: () => this.session, assertEnabled: () => this.assertEnabled(),
@@ -98,7 +97,7 @@ class ComputerUseHost {
   }
 
   async provider(entry: ProviderEntry) {
-    return entry.create({ env: driverEnv(this.ports.env, await this.ports.readPath()), command: this.ports.modes.runtimes.driver() });
+    return entry.create({ env: this.ports.providerModule.driverEnv(this.ports.env, await this.ports.readPath()), command: this.ports.modes.runtimes.driver() });
   }
 
   async listApps() {
@@ -276,14 +275,17 @@ export async function wireComputerUse({ db, packages, userData, registry, ipcMai
   const declaration = plugin?.contributions?.computerUse;
   if (!plugin || !declaration) return { loginTarget: undefined, refresh: () => {}, stop: () => {}, granted: () => undefined, setupIssue: () => undefined, close: async () => {} };
   const root = path.join(packages.bundledDir, plugin.id);
-  const providers: ProviderEntry[] = providerOverride
-    ? [{ id: 'eval-computer', label: 'Eval computer', implemented: true, capabilities: providerOverride.capabilities, create: () => providerOverride }]
-    : (await import(pathToFileURL(path.join(root, declaration.adapter)).href) as { providers: ProviderEntry[] }).providers;
+  const providerModule: ProviderModule = providerOverride ? {
+    providers: [{ id: 'eval-computer', label: 'Eval computer', implemented: true, capabilities: providerOverride.capabilities, create: () => providerOverride }],
+    chooseProvider: (providers) => providers[0]!,
+    driverEnv: () => ({}), // The injected fixture provider ignores driver launch arguments.
+  } : await import(pathToFileURL(path.join(root, declaration.adapter)).href) as ProviderModule;
+  const { providers } = providerModule;
   const enabled = () => {
     const current = packages.find({ id: plugin.id });
     return modes.store.enabled('computer') && current?.enabled === true && current.bundled === true && current.digest === plugin.digest;
   };
-  const host = new ComputerUseHost({ db, providers, pluginId: plugin.id, controls, env, readPath, enabled, modes,
+  const host = new ComputerUseHost({ db, providers, providerModule, pluginId: plugin.id, controls, env, readPath, enabled, modes,
     changed: () => { publishChange({ channel: computerUseChannels.changed }); publishChange({ channel: PLUGIN_CHANNELS.changed }); } });
   let endpoint: Promise<Awaited<ReturnType<typeof openComputerMcp>> | null> | undefined;
   const config = async () => {

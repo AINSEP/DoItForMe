@@ -1,6 +1,6 @@
 import type { ApprovalAnswer, ApprovalNotice } from './chat-approval.ts';
-import type { CalendarBridge } from '../features/calendar/contracts/index.ts';
-import type { RecordingBridge } from '../features/meeting/contracts/index.ts';
+import type { CalendarBridge } from '@difm/contracts/calendar';
+import type { RecordingBridge } from '@difm/contracts/recording';
 import type { LiveDocumentCall, TimedLiveDocumentOperation } from './live-document.ts';
 import type { LoginsBridge } from './logins.ts';
 import type { ActionModesBridge } from './action-modes.ts';
@@ -11,7 +11,7 @@ import type { CommandBridge } from './commands.ts';
 import type { ApiKeysBridge } from './api-keys.ts';
 import type { DecksBridge } from './slides.ts';
 import type { DesignBridge } from './design.ts';
-import type { FilesBridge } from '../features/files/contracts/index.ts';
+import type { FilesBridge } from './files.ts';
 import type { AudioBridge } from './audio.ts';
 /**
  * @file The renderer <-> main contract: the only things the preload exposes.

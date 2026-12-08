@@ -6,6 +6,8 @@ const dateTimePattern = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:
 const eventFields = 'id,etag,summary,start,end,location,status,transparency';
 
 export class SignInRequired extends Error {}
+class CalendarInputError extends Error {}
+class CalendarResponseError extends Error {}
 
 function identifier(value) {
   if (typeof value !== 'string' || !/^[\w@.+#%=-]{1,512}$/u.test(value) || value === '.' || value === '..') {
@@ -22,7 +24,7 @@ function isDate(value) {
 
 function instant(value) {
   if (typeof value !== 'string' || !dateTimePattern.test(value) || !isDate(value.slice(0, 10))) {
-    throw new Error('Use RFC 3339 timestamps with explicit offsets.');
+    throw new CalendarInputError('Use RFC 3339 timestamps with explicit offsets.');
   }
   return Date.parse(value);
 }
@@ -30,7 +32,7 @@ function instant(value) {
 function timeRange({ timeMin, timeMax }) {
   const start = instant(timeMin);
   const end = instant(timeMax);
-  if (start >= end) throw new Error('The time range must end after it starts.');
+  if (start >= end) throw new CalendarInputError('The time range must end after it starts.');
   return { start, end };
 }
 
@@ -42,8 +44,9 @@ function zonedTime(timeZone) {
       timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
       fractionalSecondDigits: 3, hourCycle: 'h23', timeZoneName: 'longOffset',
     });
-  } catch {
-    throw new Error('Use an IANA time zone.');
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    throw new CalendarInputError('Use an IANA time zone.', { cause: error });
   }
   return (instant) => {
     const parts = Object.fromEntries(formatter.formatToParts(instant).map(({ type, value }) => [type, value]));
@@ -84,7 +87,10 @@ async function request(url, { credential, signal, method = 'GET', body, etag, fe
       chunks.push(value);
     }
     try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); }
-    catch { throw new Error('Google Calendar returned an unreadable response.'); }
+    catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+      throw new CalendarResponseError('Google Calendar returned an unreadable response.', { cause: error });
+    }
   } finally {
     await reader.cancel();
   }
@@ -118,8 +124,9 @@ function readBusy(entry, { start, end }) {
     return entry.busy.map(({ start: from, end: to }) => timeRange({ timeMin: from, timeMax: to }))
       .map((span) => ({ start: Math.max(start, span.start), end: Math.min(end, span.end) }))
       .filter((span) => span.start < span.end);
-  } catch {
-    return null;
+  } catch (error) {
+    if (error instanceof CalendarInputError || error instanceof TypeError) return null;
+    throw error;
   }
 }
 

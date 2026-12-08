@@ -6,3 +6,36 @@ export * from './chat-transport.js';
 export * from './ChatProgress.js';
 export * from './ChatHistorySearch.js';
 export * from './ChatApproval.js';
+export { useAgentInventory } from './use-agent-inventory.js';
+export { useAgentPicker } from './use-agent-picker.js';
+export { useSessionChats } from './use-session-chats.js';
+export { useAttachmentAccess } from './use-attachment-access.js';
+export { LinkedText, shortUrl } from './LinkedText.js';
+export { NumericChart, type ChartUi } from './ChatCharts.js';
+export { PieChartFigure } from './ChatPieChart.js';
+export { useChatAudio } from './audio/ChatAudio.js';
+export { VoiceSettings } from './audio/VoiceSettings.js';
+export { usePushToTalk, pushToTalkShortcut } from './audio/use-push-to-talk.js';
+export { useSpokenReply, type ReplyListener } from './audio/use-spoken-reply.js';
+export { useAudioSettings, type AudioState } from './audio/use-audio-settings.js';
+export type * from './chat-actions.js';
+
+export { LibraryImage, bindDataView, type DataViewUi } from './ChatDataView.js';
+
+export { PastChats, type PastChatsProps, type HistoryUi } from './PastChats.js';
+
+export { DockPastChats } from './DockPastChats.js';
+
+export { useAgentPluginExclusions, type ExcludePlugins } from './use-agent-plugin-exclusions.js';
+
+export { ChatSecretCard, secretCardSlot, type SecretCardUi } from './ChatSecretCard.js';
+
+export { DesktopChatSurfaces, bindChatSurfaces } from './ChatSurfaces.js';
+
+export { ChatReferencePicker, type ReferenceUi } from './ChatReferencePicker.js';
+
+export { ChatSkillMark, type SkillMarkUi } from './ChatSkillFeedback.js';
+
+export { ChatQueueBoundary, ChatQueueFooter, ChatRetry, useDesktopChatPane, type HeldMessage, type ReadChatContext } from './ChatQueue.js';
+
+export { ChatPanel, type ChatPanelUi } from './ChatPanel.js';

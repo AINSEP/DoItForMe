@@ -12,3 +12,5 @@ export { registerPluginCatalog } from './plugins/catalog.ts';
 export * from './plugins/invoke.ts';
 export { bindActionModeCommands } from './action-modes.ts';
 export { buildExternalMcpTools, type ExternalWriteGate } from './external-mcp.ts';
+
+export { bindSkillReview } from './skill-review.ts';

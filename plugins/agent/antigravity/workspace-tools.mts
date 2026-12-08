@@ -70,8 +70,20 @@ async function hasForeignChildren(directory: string) {
   return false;
 }
 
-export function bindAntigravityTools({ home, launch, files, bindings, mcpInstaller }: {
-  home: string; launch: McpLaunchSpec; files: Files; bindings: Bindings;
+type ToolState = 'ready' | 'setup-required' | 'conflict' | 'permissions' | 'unreadable';
+
+function requireReady(state: ToolState, evaluation: boolean, setupHint: string) {
+  if (state === 'ready') return;
+  if (state === 'conflict') throw new Error('Disable other Antigravity MCP servers and hooks before using Do It For Me tools with Gemini.');
+  if (state === 'permissions') throw new Error('Set Antigravity tool permissions to Request Review and remove automatic command grants before using Gemini with Do It For Me.');
+  if (state === 'unreadable') throw new Error('Do It For Me could not read the Antigravity tool settings. Check the Antigravity config and try again.');
+  throw new Error(evaluation
+    ? 'Gemini tools are not set up. ' + setupHint
+    : 'Gemini tools are not set up. Approve “Let Gemini use Do It For Me tools” in chat or Settings → AI agent.');
+}
+
+export function bindAntigravityTools({ home, launch, files, bindings, mcpInstaller, setupHint }: {
+  home: string; setupHint: string; launch: McpLaunchSpec; files: Files; bindings: Bindings;
   mcpInstaller: { installOwnedJsonAgent: typeof installOwnedJsonAgent; planAgentInstall: typeof planAgentInstall };
 }) {
   const { installOwnedJsonAgent, planAgentInstall } = mcpInstaller;
@@ -112,5 +124,5 @@ export function bindAntigravityTools({ home, launch, files, bindings, mcpInstall
     await bridge.prepare({ delivery: { kind: 'env-passthrough' }, serverName, ...files });
     return status();
   };
-  return { status, setup };
+  return { status, setup, requireReady: (state: ToolState, evaluation: boolean) => requireReady(state, evaluation, setupHint) };
 }

@@ -7,7 +7,8 @@ export function serve(tools) {
   input.on('close', () => { for (const controller of active.values()) controller.abort(); });
   input.on('line', async (line) => {
     let request;
-    try { request = JSON.parse(line); } catch { return; }
+    try { request = JSON.parse(line); }
+    catch (error) { if (error instanceof SyntaxError) return; throw error; }
     if (request.method === 'notifications/cancelled') {
       active.get(request.params?.requestId)?.abort();
       return;
@@ -31,7 +32,7 @@ export function serve(tools) {
       const result = await tool.run(params.arguments ?? {}, controller.signal);
       reply(id, { content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result });
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'The request failed.';
+      const message = error instanceof Error ? error.message : 'The Google Calendar tool call could not complete. Check the input and try again.';
       reply(id, { isError: true, content: [{ type: 'text', text: message }] });
     } finally {
       active.delete(id);

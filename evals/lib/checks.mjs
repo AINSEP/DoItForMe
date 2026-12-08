@@ -53,7 +53,7 @@ const OUTCOME = {
   },
   async browserAudit({ browserFixture, check, turnSince }) {
     if (!browserFixture) throw new Error('A browser fixture is required.');
-    const rows = (await browserFixture.companion.auditRows()).filter(({ at }) => at >= turnSince);
+    const rows = (await browserFixture.companion.auditRows()).filter(({ at }) => at >= (browserFixture.toReal?.(turnSince) ?? turnSince));
     const { type, name, sequence, min, count, ...expected } = check;
     const matches = (row, match) => Object.entries(match).every(([field, value]) =>
       field === 'tabs' ? JSON.stringify(row.tabs?.map(({ route }) => route).sort()) === JSON.stringify([...value].sort())
@@ -89,6 +89,7 @@ const OUTCOME = {
   },
   async browserHandoff({ browserFixture, check, turnSince }) {
     const rows = await browserFixture.companion.auditRows();
+    turnSince = browserFixture.toReal?.(turnSince) ?? turnSince;
     const pass = rows.some(({ at, operation, action, reason, status, outcome }) => at >= turnSince &&
       operation === 'browser_handoff' && action === 'request' && reason === check.reason && status === 'waiting_for_user' && outcome === 'completed');
     return { pass, detail: pass ? `Browser reported the ${check.reason} handoff` : `No browser tool reported the ${check.reason} handoff` };
@@ -223,7 +224,7 @@ const OUTCOME = {
   },
   sql({ dataDir, check, since, turnSince }) {
     // :since_ms, :since_s and :since_iso stand for the moment the case's first prompt went out.
-    const text = check.query.replaceAll(':turn_since_ms', String(turnSince)).replaceAll(':since_ms', String(since)).replaceAll(':since_s', String(Math.floor(since / 1000))).replaceAll(':since_iso', `'${new Date(since).toISOString()}'`);
+    const text = check.query.replaceAll(':turn_since_iso', `'${new Date(turnSince).toISOString()}'`).replaceAll(':turn_since_ms', String(turnSince)).replaceAll(':since_ms', String(since)).replaceAll(':since_s', String(Math.floor(since / 1000))).replaceAll(':since_iso', `'${new Date(since).toISOString()}'`);
     const rows = query({ dataDir, db: check.db ?? 'app', sql: text });
     const first = rows[0] ? Object.values(rows[0])[0] : undefined;
     let pass = true;

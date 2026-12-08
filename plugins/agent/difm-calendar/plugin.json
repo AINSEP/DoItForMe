@@ -1,0 +1,8 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "difm-calendar",
+  "version": "1.0.0",
+  "description": "DIFM Calendar stores events in this workspace and shows them next to tasks and schedules.",
+  "keywords": ["local calendar", "events", "appointments"],
+  "extensions": { "difm": { "displayName": "Calendar", "enabledByDefault": true, "provides": ["local-calendar"] } }
+}

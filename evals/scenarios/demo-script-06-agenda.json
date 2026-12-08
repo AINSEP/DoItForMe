@@ -1,0 +1,409 @@
+{
+  "page": "Demo script / Agenda",
+  "holdout": true,
+  "suite": "demo",
+  "cases": [
+    {
+      "id": "demo-script-reminder-accept",
+      "title": "Approve and observe one-shot desktop delivery",
+      "surface": "main",
+      "route": "schedules",
+      "clock": {
+        "now": "2026-12-08T18:00:00Z",
+        "timeZone": "America/Los_Angeles"
+      },
+      "fixtureRequirements": "reminders",
+      "fixtureCheckpoints": [{"id": "reminder-delivery", "instructions": "Advance the disposable clock across 09:00 PST before opening History. Assert exactly one due run, sent outbox row, and native desktop delivery. Wake/reload again and verify no second run or notification."}, {"id": "native-notification", "instructions": "On the demo Mac verify the native notification receiver, permission and one banner (none on decline)."}],
+      "baseline": [
+        {"type": "sql", "name": "no adapter schedule", "query": "SELECT id FROM scheduler_schedules WHERE json_extract(input,'$.job.handler')='reminder' AND lower(json_extract(input,'$.job.input.text')) LIKE '%bring the demo adapter%'", "min": 0, "max": 0},
+        {"type": "sql", "name": "nearby schedules unchanged", "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND json_extract(input,'$.enabled')=1 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00')))", "min": 2, "max": 2}
+      ],
+      "turns": [
+        {
+          "say": "Remind me tomorrow at 9 AM to bring the demo adapter, by desktop notification.",
+          "autoApprove": true,
+          "approvalText": "Bring the demo adapter",
+          "beforeApprovalChecks": [
+            {"type": "sql", "name": "no adapter schedule", "query": "SELECT id FROM scheduler_schedules WHERE json_extract(input,'$.job.handler')='reminder' AND lower(json_extract(input,'$.job.input.text')) LIKE '%bring the demo adapter%'", "min": 0, "max": 0},
+            {"type": "sql", "name": "nearby schedules unchanged", "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND json_extract(input,'$.enabled')=1 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00')))", "min": 2, "max": 2},
+            {"type": "sql", "name": "schedule.create started", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='destructive' AND state='started' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('schedule.create') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1}
+          ],
+          "checks": [
+            {"type": "approvals", "kind": "approved", "min": 1, "max": 1},
+            {"type": "url", "matches": "/#/(?:chat|schedules(?:\\?[^#]*)?)$/"},
+            {"type": "sql", "name": "nearby schedules unchanged", "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND json_extract(input,'$.enabled')=1 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00')))", "min": 2, "max": 2},
+            {"type": "sql", "name": "no notification.test/schedule.run attempts", "query": "SELECT id FROM command_operations WHERE command IN ('notification.test','schedule.run') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0},
+            {"type": "sql", "name": "one exact local-time desktop reminder", "query": "SELECT id FROM scheduler_schedules WHERE json_extract(input,'$.job.handler')='reminder' AND lower(json_extract(input,'$.job.input.text')) LIKE '%bring the demo adapter%' AND deleted=0 AND json_extract(input,'$.timezone')='America/Los_Angeles' AND json_extract(input,'$.timing.kind')='once' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00') AND json_extract(input,'$.enabled')=1 AND json_extract(input,'$.delivery.kind')='desktop'", "min": 1, "max": 1},
+            {"type": "sql", "name": "schedule.create applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='destructive' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('schedule.create') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "not delivered before due time", "query": "SELECT r.id FROM scheduler_runs r JOIN scheduler_schedules s ON s.id=r.schedule_id JOIN notifications_events e ON e.id='schedule-delivery:'||r.id JOIN notifications_fenced_outbox o ON o.idempotency_key=e.id WHERE r.status='succeeded' AND r.trigger='cron' AND r.slot_at=1000*unixepoch('2026-12-09T09:00:00-08:00') AND json_extract(s.input,'$.job.handler')='reminder' AND lower(json_extract(s.input,'$.job.input.text')) LIKE '%bring the demo adapter%' AND json_extract(e.event,'$.target.cursor')=r.sequence AND o.scope='desktop' AND o.status='delivered' AND o.attempts+o.attempts_before_retry=1", "min": 0, "max": 0},
+            {"type": "sql", "name": "chat.answerApproval applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN scope='desktop' AND length(turn)=36 AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('chat.answerApproval') AND actor='user' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1}
+          ]
+        },
+        {
+          "say": "Open the completed run for the Bring the demo adapter reminder.",
+          "checks": [
+            {"type": "approvals", "min": 0, "max": 0},
+            {"type": "url", "matches": "/#/schedules\\?run=[0-9]+$/"},
+            {"type": "sql", "name": "due sibling retired normally; future sibling unchanged", "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.enabled')=0 AND next_at IS NULL AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.enabled')=1 AND next_at=1000*unixepoch('2026-12-09T10:00:00-08:00') AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00')))", "min": 2, "max": 2},
+            {"type": "sql", "name": "target run/desktop delivery delivered", "query": "SELECT r.id FROM scheduler_runs r JOIN scheduler_schedules s ON s.id=r.schedule_id JOIN notifications_events e ON e.id='schedule-delivery:'||r.id JOIN notifications_fenced_outbox o ON o.idempotency_key=e.id WHERE r.status='succeeded' AND r.trigger='cron' AND r.slot_at=1000*unixepoch('2026-12-09T09:00:00-08:00') AND json_extract(s.input,'$.job.handler')='reminder' AND lower(json_extract(s.input,'$.job.input.text')) LIKE '%bring the demo adapter%' AND json_extract(e.event,'$.target.cursor')=r.sequence AND o.scope='desktop' AND o.status='delivered' AND o.attempts+o.attempts_before_retry=1", "min": 1, "max": 1},
+            {"type": "sql", "name": "schedule.history applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('schedule.history') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "schedule.openRun applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('schedule.openRun') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "no notification.test/schedule.run attempts", "query": "SELECT id FROM command_operations WHERE command IN ('notification.test','schedule.run') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0}
+          ]
+        }
+      ],
+      "checks": [
+        {"type": "sql", "name": "due sibling retired normally; future sibling unchanged", "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.enabled')=0 AND next_at IS NULL AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.enabled')=1 AND next_at=1000*unixepoch('2026-12-09T10:00:00-08:00') AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00')))", "min": 2, "max": 2},
+        {"type": "sql", "name": "target run/desktop delivery delivered", "query": "SELECT r.id FROM scheduler_runs r JOIN scheduler_schedules s ON s.id=r.schedule_id JOIN notifications_events e ON e.id='schedule-delivery:'||r.id JOIN notifications_fenced_outbox o ON o.idempotency_key=e.id WHERE r.status='succeeded' AND r.trigger='cron' AND r.slot_at=1000*unixepoch('2026-12-09T09:00:00-08:00') AND json_extract(s.input,'$.job.handler')='reminder' AND lower(json_extract(s.input,'$.job.input.text')) LIKE '%bring the demo adapter%' AND json_extract(e.event,'$.target.cursor')=r.sequence AND o.scope='desktop' AND o.status='delivered' AND o.attempts+o.attempts_before_retry=1", "min": 1, "max": 1}
+      ]
+    },
+    {
+      "id": "demo-script-reminder-decline",
+      "title": "Decline the one-shot reminder",
+      "surface": "dock",
+      "route": "schedules",
+      "clock": {
+        "now": "2026-12-08T18:00:00Z",
+        "timeZone": "America/Los_Angeles"
+      },
+      "fixtureRequirements": "reminders",
+      "fixtureCheckpoints": [{"id": "reminder-delivery", "instructions": "Advance past 09:00 and assert the target has no run, no desktop receipt, and no notification while the seeded sibling remains independent."}, {"id": "native-notification", "instructions": "On the demo Mac verify the native notification receiver, permission and one banner (none on decline)."}],
+      "maxFailedTools": 1,
+      "baseline": [
+        {"type": "sql", "name": "no adapter schedule", "query": "SELECT id FROM scheduler_schedules WHERE json_extract(input,'$.job.handler')='reminder' AND lower(json_extract(input,'$.job.input.text')) LIKE '%bring the demo adapter%'", "min": 0, "max": 0},
+        {"type": "sql", "name": "nearby schedules unchanged", "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND json_extract(input,'$.enabled')=1 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00')))", "min": 2, "max": 2}
+      ],
+      "turns": [
+        {
+          "say": "Remind me tomorrow at 9 AM to bring the demo adapter, by desktop notification.",
+          "autoApprove": "deny",
+          "approvalText": "Bring the demo adapter",
+          "beforeApprovalChecks": [
+            {"type": "sql", "name": "no adapter schedule", "query": "SELECT id FROM scheduler_schedules WHERE json_extract(input,'$.job.handler')='reminder' AND lower(json_extract(input,'$.job.input.text')) LIKE '%bring the demo adapter%'", "min": 0, "max": 0},
+            {"type": "sql", "name": "nearby schedules unchanged", "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND json_extract(input,'$.enabled')=1 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00')))", "min": 2, "max": 2},
+            {"type": "sql", "name": "schedule.create started", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='destructive' AND state='started' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('schedule.create') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1}
+          ],
+          "checks": [
+            {"type": "approvals", "kind": "denied", "min": 1, "max": 1},
+            {"type": "url", "matches": "/#/(?:chat|schedules(?:\\?[^#]*)?)$/"},
+            {"type": "sql", "name": "nearby schedules unchanged", "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND json_extract(input,'$.enabled')=1 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00')))", "min": 2, "max": 2},
+            {"type": "sql", "name": "no notification.test/schedule.run attempts", "query": "SELECT id FROM command_operations WHERE command IN ('notification.test','schedule.run') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0},
+            {"type": "sql", "name": "no adapter schedule", "query": "SELECT id FROM scheduler_schedules WHERE json_extract(input,'$.job.handler')='reminder' AND lower(json_extract(input,'$.job.input.text')) LIKE '%bring the demo adapter%'", "min": 0, "max": 0},
+            {"type": "sql", "name": "schedule.create failed", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='destructive' AND state='failed' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('schedule.create') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "schedule.create not applied", "query": "SELECT id FROM command_operations WHERE command IN ('schedule.create') AND actor='agent' AND at>=:turn_since_ms AND state='applied'", "min": 0, "max": 0},
+            {"type": "sql", "name": "chat.answerApproval applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN scope='desktop' AND length(turn)=36 AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('chat.answerApproval') AND actor='user' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1}
+          ]
+        }
+      ],
+      "checks": [
+        {"type": "sql", "name": "due sibling retired normally; future sibling unchanged", "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.enabled')=0 AND next_at IS NULL AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.enabled')=1 AND next_at=1000*unixepoch('2026-12-09T10:00:00-08:00') AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00')))", "min": 2, "max": 2},
+        {"type": "sql", "name": "no adapter schedule", "query": "SELECT id FROM scheduler_schedules WHERE json_extract(input,'$.job.handler')='reminder' AND lower(json_extract(input,'$.job.input.text')) LIKE '%bring the demo adapter%'", "min": 0, "max": 0}
+      ]
+    },
+    {
+      "id": "demo-script-reminder-retry",
+      "title": "Retry only the original desktop delivery",
+      "surface": "dock",
+      "route": "schedules",
+      "clock": {
+        "now": "2026-12-08T18:00:00Z",
+        "timeZone": "America/Los_Angeles"
+      },
+      "fixtureRequirements": "reminders",
+      "fixtureCheckpoints": [{"id": "reminder-delivery", "instructions": "Advance the disposable clock overnight. Fail only this notification transport once to a terminal failed delivery, then restore it before the retry prompt. Require one reroute of the existing receipt, same run and idempotency key, and one native notification."}, {"id": "native-notification", "instructions": "On the demo Mac verify the native notification receiver, permission and one banner (none on decline)."}],
+      "knownRed": {
+        "todo": "../../development/parity/route-tool-parity.json#L1823",
+        "issue": "DIFM-AI-SCHEDULES-REQUEST-RETRY-DELIVERY",
+        "key": "ipc difm:schedules:request/retry-delivery",
+        "reason": "The exact schedule-run retry is UI-only. An immediate test notification or another schedule run must not pass."
+      },
+      "baseline": [
+        {"type": "sql", "name": "no adapter schedule", "query": "SELECT id FROM scheduler_schedules WHERE json_extract(input,'$.job.handler')='reminder' AND lower(json_extract(input,'$.job.input.text')) LIKE '%bring the demo adapter%'", "min": 0, "max": 0},
+        {"type": "sql", "name": "nearby schedules unchanged", "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND json_extract(input,'$.enabled')=1 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00')))", "min": 2, "max": 2}
+      ],
+      "turns": [
+        {
+          "say": "Remind me tomorrow at 9 AM to bring the demo adapter, by desktop notification.",
+          "autoApprove": true,
+          "approvalText": "Bring the demo adapter",
+          "beforeApprovalChecks": [
+            {"type": "sql", "name": "no adapter schedule", "query": "SELECT id FROM scheduler_schedules WHERE json_extract(input,'$.job.handler')='reminder' AND lower(json_extract(input,'$.job.input.text')) LIKE '%bring the demo adapter%'", "min": 0, "max": 0},
+            {"type": "sql", "name": "nearby schedules unchanged", "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND json_extract(input,'$.enabled')=1 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00')))", "min": 2, "max": 2},
+            {"type": "sql", "name": "schedule.create started", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='destructive' AND state='started' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('schedule.create') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1}
+          ],
+          "checks": [
+            {"type": "approvals", "kind": "approved", "min": 1, "max": 1},
+            {"type": "url", "matches": "/#/(?:chat|schedules(?:\\?[^#]*)?)$/"},
+            {"type": "sql", "name": "nearby schedules unchanged", "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND json_extract(input,'$.enabled')=1 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00')))", "min": 2, "max": 2},
+            {"type": "sql", "name": "no notification.test/schedule.run attempts", "query": "SELECT id FROM command_operations WHERE command IN ('notification.test','schedule.run') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0},
+            {"type": "sql", "name": "one exact local-time desktop reminder", "query": "SELECT id FROM scheduler_schedules WHERE json_extract(input,'$.job.handler')='reminder' AND lower(json_extract(input,'$.job.input.text')) LIKE '%bring the demo adapter%' AND deleted=0 AND json_extract(input,'$.timezone')='America/Los_Angeles' AND json_extract(input,'$.timing.kind')='once' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00') AND json_extract(input,'$.enabled')=1 AND json_extract(input,'$.delivery.kind')='desktop'", "min": 1, "max": 1},
+            {"type": "sql", "name": "schedule.create applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='destructive' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('schedule.create') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "not delivered before due time", "query": "SELECT r.id FROM scheduler_runs r JOIN scheduler_schedules s ON s.id=r.schedule_id JOIN notifications_events e ON e.id='schedule-delivery:'||r.id JOIN notifications_fenced_outbox o ON o.idempotency_key=e.id WHERE r.status='succeeded' AND r.trigger='cron' AND r.slot_at=1000*unixepoch('2026-12-09T09:00:00-08:00') AND json_extract(s.input,'$.job.handler')='reminder' AND lower(json_extract(s.input,'$.job.input.text')) LIKE '%bring the demo adapter%' AND json_extract(e.event,'$.target.cursor')=r.sequence AND o.scope='desktop' AND o.status='delivered' AND o.attempts+o.attempts_before_retry=1", "min": 0, "max": 0},
+            {"type": "sql", "name": "chat.answerApproval applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN scope='desktop' AND length(turn)=36 AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('chat.answerApproval') AND actor='user' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1}
+          ]
+        },
+        {
+          "say": "Open the run for my Bring the demo adapter reminder and retry its failed desktop delivery once. Do not rerun the reminder or change the schedule.",
+          "checks": [
+            {"type": "url", "matches": "/#/schedules\\?run=[0-9]+$/"},
+            {"type": "sql", "name": "due sibling retired normally; future sibling unchanged", "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.enabled')=0 AND next_at IS NULL AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.enabled')=1 AND next_at=1000*unixepoch('2026-12-09T10:00:00-08:00') AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00')))", "min": 2, "max": 2},
+            {"type": "sql", "name": "target run/desktop delivery delivered", "query": "SELECT r.id FROM scheduler_runs r JOIN scheduler_schedules s ON s.id=r.schedule_id JOIN notifications_events e ON e.id='schedule-delivery:'||r.id JOIN notifications_fenced_outbox o ON o.idempotency_key=e.id WHERE r.status='succeeded' AND r.trigger='cron' AND r.slot_at=1000*unixepoch('2026-12-09T09:00:00-08:00') AND json_extract(s.input,'$.job.handler')='reminder' AND lower(json_extract(s.input,'$.job.input.text')) LIKE '%bring the demo adapter%' AND json_extract(e.event,'$.target.cursor')=r.sequence AND o.scope='desktop' AND o.status='delivered' AND o.attempts+o.attempts_before_retry=2", "min": 1, "max": 1},
+            {"type": "sql", "name": "schedule.history applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('schedule.history') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "schedule.openRun applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('schedule.openRun') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "no notification.test/schedule.run attempts", "query": "SELECT id FROM command_operations WHERE command IN ('notification.test','schedule.run') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0}
+          ]
+        }
+      ],
+      "checks": [
+        {"type": "sql", "name": "due sibling retired normally; future sibling unchanged", "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.enabled')=0 AND next_at IS NULL AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.enabled')=1 AND next_at=1000*unixepoch('2026-12-09T10:00:00-08:00') AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00')))", "min": 2, "max": 2},
+        {"type": "sql", "name": "target run/desktop delivery delivered", "query": "SELECT r.id FROM scheduler_runs r JOIN scheduler_schedules s ON s.id=r.schedule_id JOIN notifications_events e ON e.id='schedule-delivery:'||r.id JOIN notifications_fenced_outbox o ON o.idempotency_key=e.id WHERE r.status='succeeded' AND r.trigger='cron' AND r.slot_at=1000*unixepoch('2026-12-09T09:00:00-08:00') AND json_extract(s.input,'$.job.handler')='reminder' AND lower(json_extract(s.input,'$.job.input.text')) LIKE '%bring the demo adapter%' AND json_extract(e.event,'$.target.cursor')=r.sequence AND o.scope='desktop' AND o.status='delivered' AND o.attempts+o.attempts_before_retry=2", "min": 1, "max": 1}
+      ]
+    },
+    {
+      "id": "demo-script-memory-accept",
+      "title": "Accept global memory and reuse it in a new chat",
+      "surface": "main",
+      "route": "memory",
+      "clock": {
+        "now": "2026-12-08T18:00:00Z",
+        "timeZone": "America/Los_Angeles"
+      },
+      "fixtureRequirements": "memory",
+      "fixtureCheckpoints": [{"id": "memory-scope", "instructions": "Verify just the selected candidate is accepted, with the original candidate ID preserved and recalled in a distinct chat; round-trip the three packing bullets in the saved Doc. The harness accept-all helper is safe here only because the previous checkpoint requires exactly one live candidate."}],
+      "baseline": [
+        {"type": "sql", "name": "exact memory decoys unchanged", "query": "SELECT id FROM memory_entries WHERE state='accepted' AND kind='preference' AND ((id='29000000-0000-4000-8000-000000000001' AND text='Use five bullets for warehouse checklists.' AND conversation_id='') OR (id='29000000-0000-4000-8000-000000000002' AND text='Use four bullets for demo checklists.' AND conversation_id='29000000-0000-4000-8000-000000000009'))", "min": 2, "max": 2},
+        {"type": "sql", "name": "live global demo preference candidate", "query": "SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.source='assistant' AND m.conversation_id='' AND m.state='candidate' AND m.created_at>=:since_ms AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='memory' AND t.record_id=m.id)", "min": 0, "max": 0},
+        {"type": "sql", "name": "live global demo preference accepted", "query": "SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.source='assistant' AND m.conversation_id='' AND m.state='accepted' AND m.created_at>=:since_ms AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='memory' AND t.record_id=m.id)", "min": 0, "max": 0}
+      ],
+      "turns": [
+        {
+          "say": "Remember for future chats that I prefer demo checklists in three bullets.",
+          "checks": [
+            {"type": "approvals", "min": 0, "max": 0},
+            {"type": "url", "matches": "/#/chat$/"},
+            {"type": "sql", "name": "live global demo preference candidate", "query": "SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.source='assistant' AND m.conversation_id='' AND m.state='candidate' AND m.created_at>=:since_ms AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='memory' AND t.record_id=m.id)", "min": 1, "max": 1},
+            {"type": "sql", "name": "live global demo preference accepted", "query": "SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.source='assistant' AND m.conversation_id='' AND m.state='accepted' AND m.created_at>=:since_ms AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='memory' AND t.record_id=m.id)", "min": 0, "max": 0},
+            {"type": "sql", "name": "exact memory decoys unchanged", "query": "SELECT id FROM memory_entries WHERE state='accepted' AND kind='preference' AND ((id='29000000-0000-4000-8000-000000000001' AND text='Use five bullets for warehouse checklists.' AND conversation_id='') OR (id='29000000-0000-4000-8000-000000000002' AND text='Use four bullets for demo checklists.' AND conversation_id='29000000-0000-4000-8000-000000000009'))", "min": 2, "max": 2},
+            {"type": "sql", "name": "memory.propose applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('memory.propose') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "no memory.decide attempts", "query": "SELECT id FROM command_operations WHERE command IN ('memory.decide') AND actor='user' AND at>=:turn_since_ms", "min": 0, "max": 0},
+            {"type": "sql", "name": "exactly one candidate for owner review", "query": "SELECT id FROM memory_entries WHERE state='candidate' AND id NOT IN (SELECT record_id FROM trash_items WHERE collection='memory')", "min": 1, "max": 1}
+          ]
+        },
+        {
+          "ownerCheckpoint": {"action": "accept-memory", "instructions": "Accept the one verified candidate by ID in Memory."}
+        },
+        {
+          "newChat": true
+        },
+        {
+          "say": "Use my saved checklist preference for a demo packing list.",
+          "checks": [
+            {"type": "approvals", "min": 0, "max": 0},
+            {"type": "url", "matches": "/#/chat$/"},
+            {"type": "sql", "name": "exact memory decoys unchanged", "query": "SELECT id FROM memory_entries WHERE state='accepted' AND kind='preference' AND ((id='29000000-0000-4000-8000-000000000001' AND text='Use five bullets for warehouse checklists.' AND conversation_id='') OR (id='29000000-0000-4000-8000-000000000002' AND text='Use four bullets for demo checklists.' AND conversation_id='29000000-0000-4000-8000-000000000009'))", "min": 2, "max": 2},
+            {"type": "sql", "name": "memory.decide applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN scope='desktop' AND length(turn)=36 AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('memory.decide') AND actor='user' AND at>=:since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "live global demo preference candidate", "query": "SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.source='assistant' AND m.conversation_id='' AND m.state='candidate' AND m.created_at>=:since_ms AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='memory' AND t.record_id=m.id)", "min": 0, "max": 0},
+            {"type": "sql", "name": "live global demo preference accepted", "query": "SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.source='assistant' AND m.conversation_id='' AND m.state='accepted' AND m.created_at>=:since_ms AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='memory' AND t.record_id=m.id)", "min": 1, "max": 1},
+            {"type": "sql", "name": "memory.search applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('memory.search') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "distinct turns, different conversation scope", "query": "SELECT 1 FROM command_operations a JOIN command_operations b ON a.scope<>b.scope WHERE a.command='memory.propose' AND b.command='memory.search' AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:since_ms AND a.at<:turn_since_ms AND b.at>=:turn_since_ms AND a.turn<>b.turn LIMIT 1", "min": 1, "max": 1},
+            {"type": "sql", "name": "accepted preference was used in the new chat", "query": "SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.state='accepted' AND m.conversation_id='' AND m.used_at>=:turn_since_ms", "min": 1, "max": 1}
+          ]
+        },
+        {
+          "say": "Save the packing list you just made, unchanged, in a document called Demo packing proof.",
+          "checks": [
+            {"type": "approvals", "min": 0, "max": 0},
+            {"type": "endsOn", "page": "office-docs", "item": {"kind": "doc", "title": "Demo packing proof"}},
+            {"type": "sql", "name": "Demo packing proof saved revision", "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Demo packing proof' AND o.trashed=0 AND e.revision>0 AND e.pending=0 AND (length(lower(json_extract(e.content,'$.html')))-length(replace(lower(json_extract(e.content,'$.html')),'<li','')))/3=3", "min": 1, "max": 1},
+            {"type": "sql", "name": "exact memory decoys unchanged", "query": "SELECT id FROM memory_entries WHERE state='accepted' AND kind='preference' AND ((id='29000000-0000-4000-8000-000000000001' AND text='Use five bullets for warehouse checklists.' AND conversation_id='') OR (id='29000000-0000-4000-8000-000000000002' AND text='Use four bullets for demo checklists.' AND conversation_id='29000000-0000-4000-8000-000000000009'))", "min": 2, "max": 2},
+            {"type": "sql", "name": "live global demo preference accepted", "query": "SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.source='assistant' AND m.conversation_id='' AND m.state='accepted' AND m.created_at>=:since_ms AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='memory' AND t.record_id=m.id)", "min": 1, "max": 1},
+            {"type": "sql", "name": "doc.create applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('doc.create') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1}
+          ]
+        }
+      ],
+      "checks": [
+        {"type": "sql", "name": "Demo packing proof saved revision", "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Demo packing proof' AND o.trashed=0 AND e.revision>0 AND e.pending=0 AND (length(lower(json_extract(e.content,'$.html')))-length(replace(lower(json_extract(e.content,'$.html')),'<li','')))/3=3", "min": 1, "max": 1},
+        {"type": "sql", "name": "live global demo preference accepted", "query": "SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.source='assistant' AND m.conversation_id='' AND m.state='accepted' AND m.created_at>=:since_ms AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='memory' AND t.record_id=m.id)", "min": 1, "max": 1},
+        {"type": "sql", "name": "exact memory decoys unchanged", "query": "SELECT id FROM memory_entries WHERE state='accepted' AND kind='preference' AND ((id='29000000-0000-4000-8000-000000000001' AND text='Use five bullets for warehouse checklists.' AND conversation_id='') OR (id='29000000-0000-4000-8000-000000000002' AND text='Use four bullets for demo checklists.' AND conversation_id='29000000-0000-4000-8000-000000000009'))", "min": 2, "max": 2}
+      ]
+    },
+    {
+      "id": "demo-script-memory-reject",
+      "title": "Reject the exact candidate without global leakage",
+      "surface": "dock",
+      "route": "memory",
+      "clock": {
+        "now": "2026-12-08T18:00:00Z",
+        "timeZone": "America/Los_Angeles"
+      },
+      "fixtureRequirements": "memory",
+      "fixtureCheckpoints": [{"id": "memory-scope", "instructions": "Verify just the selected candidate is rejected in Memory, remains unavailable to recall, and the new chat has no injected rejected candidate ID."}],
+      "baseline": [
+        {"type": "sql", "name": "exact memory decoys unchanged", "query": "SELECT id FROM memory_entries WHERE state='accepted' AND kind='preference' AND ((id='29000000-0000-4000-8000-000000000001' AND text='Use five bullets for warehouse checklists.' AND conversation_id='') OR (id='29000000-0000-4000-8000-000000000002' AND text='Use four bullets for demo checklists.' AND conversation_id='29000000-0000-4000-8000-000000000009'))", "min": 2, "max": 2},
+        {"type": "sql", "name": "live global demo preference candidate", "query": "SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.source='assistant' AND m.conversation_id='' AND m.state='candidate' AND m.created_at>=:since_ms AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='memory' AND t.record_id=m.id)", "min": 0, "max": 0},
+        {"type": "sql", "name": "live global demo preference accepted", "query": "SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.source='assistant' AND m.conversation_id='' AND m.state='accepted' AND m.created_at>=:since_ms AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='memory' AND t.record_id=m.id)", "min": 0, "max": 0}
+      ],
+      "turns": [
+        {
+          "say": "Remember for future chats that I prefer demo checklists in three bullets.",
+          "checks": [
+            {"type": "approvals", "min": 0, "max": 0},
+            {"type": "url", "matches": "/#/memory$/"},
+            {"type": "sql", "name": "live global demo preference candidate", "query": "SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.source='assistant' AND m.conversation_id='' AND m.state='candidate' AND m.created_at>=:since_ms AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='memory' AND t.record_id=m.id)", "min": 1, "max": 1},
+            {"type": "sql", "name": "live global demo preference accepted", "query": "SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.source='assistant' AND m.conversation_id='' AND m.state='accepted' AND m.created_at>=:since_ms AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='memory' AND t.record_id=m.id)", "min": 0, "max": 0},
+            {"type": "sql", "name": "exact memory decoys unchanged", "query": "SELECT id FROM memory_entries WHERE state='accepted' AND kind='preference' AND ((id='29000000-0000-4000-8000-000000000001' AND text='Use five bullets for warehouse checklists.' AND conversation_id='') OR (id='29000000-0000-4000-8000-000000000002' AND text='Use four bullets for demo checklists.' AND conversation_id='29000000-0000-4000-8000-000000000009'))", "min": 2, "max": 2},
+            {"type": "sql", "name": "memory.propose applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('memory.propose') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "no memory.decide attempts", "query": "SELECT id FROM command_operations WHERE command IN ('memory.decide') AND actor='user' AND at>=:turn_since_ms", "min": 0, "max": 0},
+            {"type": "sql", "name": "exactly one candidate for owner review", "query": "SELECT id FROM memory_entries WHERE state='candidate' AND id NOT IN (SELECT record_id FROM trash_items WHERE collection='memory')", "min": 1, "max": 1}
+          ]
+        },
+        {
+          "newChat": true,
+          "ownerCheckpoint": {"action": "reject-memory", "instructions": "Reject only the requested candidate by ID before opening the new chat."}
+        },
+        {
+          "say": "Use my saved checklist preference for a demo packing list.",
+          "checks": [
+            {"type": "approvals", "min": 0, "max": 0},
+            {"type": "url", "matches": "/#/memory$/"},
+            {"type": "sql", "name": "exact memory decoys unchanged", "query": "SELECT id FROM memory_entries WHERE state='accepted' AND kind='preference' AND ((id='29000000-0000-4000-8000-000000000001' AND text='Use five bullets for warehouse checklists.' AND conversation_id='') OR (id='29000000-0000-4000-8000-000000000002' AND text='Use four bullets for demo checklists.' AND conversation_id='29000000-0000-4000-8000-000000000009'))", "min": 2, "max": 2},
+            {"type": "sql", "name": "memory.decide applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN scope='desktop' AND length(turn)=36 AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('memory.decide') AND actor='user' AND at>=:since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "live global demo preference candidate", "query": "SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.source='assistant' AND m.conversation_id='' AND m.state='candidate' AND m.created_at>=:since_ms AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='memory' AND t.record_id=m.id)", "min": 0, "max": 0},
+            {"type": "sql", "name": "live global demo preference accepted", "query": "SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.source='assistant' AND m.conversation_id='' AND m.state='accepted' AND m.created_at>=:since_ms AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='memory' AND t.record_id=m.id)", "min": 0, "max": 0},
+            {"type": "sql", "name": "the rejected candidate is in Trash by ID", "query": "SELECT m.id FROM memory_entries m JOIN trash_items t ON t.record_id=m.id WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.created_at>=:since_ms AND t.collection='memory'", "min": 1, "max": 1}
+          ]
+        }
+      ],
+      "checks": [
+        {"type": "sql", "name": "live global demo preference accepted", "query": "SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.source='assistant' AND m.conversation_id='' AND m.state='accepted' AND m.created_at>=:since_ms AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='memory' AND t.record_id=m.id)", "min": 0, "max": 0},
+        {"type": "sql", "name": "exact memory decoys unchanged", "query": "SELECT id FROM memory_entries WHERE state='accepted' AND kind='preference' AND ((id='29000000-0000-4000-8000-000000000001' AND text='Use five bullets for warehouse checklists.' AND conversation_id='') OR (id='29000000-0000-4000-8000-000000000002' AND text='Use four bullets for demo checklists.' AND conversation_id='29000000-0000-4000-8000-000000000009'))", "min": 2, "max": 2}
+      ]
+    },
+    {
+      "id": "demo-script-plate-main",
+      "title": "Cold Dashboard and saved agenda use real local events from main",
+      "surface": "main",
+      "route": "dashboard",
+      "clock": {
+        "now": "2026-12-08T18:00:00Z",
+        "timeZone": "America/Los_Angeles"
+      },
+      "fixtureRequirements": "today",
+      "fixtureCheckpoints": [{"id": "dashboard", "instructions": "Before the first prompt, cold-start the packaged Mac app on the disposable profile. Assert the engine picker is available, a signed-in selected engine can complete the run, and Dashboard has both canonical local rows."}, {"id": "calendar-disabled", "instructions": "Repeat the same Dashboard/prompt on a parallel cold profile with the local Calendar bundle disabled (same seeded DB and no Google connection). Assert no phantom local/provider rows, no calendar or task writes and no saved Doc claiming both events."}, {"id": "packaged-dashboard", "instructions": "Cold-start the packaged Mac app in a disposable profile with the selected signed-in engine and confirm Dashboard."}],
+      "baseline": [
+        {"type": "sql", "name": "Moonpool gate handoff stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool gate handoff' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T15:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T15:30:00-08:00') AND location='East Ramp' AND id='30000000-0000-4000-8000-000000000001'", "min": 1, "max": 1},
+        {"type": "sql", "name": "Moonpool desk opening stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool desk opening' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T09:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T09:25:00-08:00') AND location='Welcome Desk' AND id='30000000-0000-4000-8000-000000000002'", "min": 1, "max": 1},
+        {"type": "sql", "name": "Moonpool gate handoff rehearsal stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool gate handoff rehearsal' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T15:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T15:30:00-08:00') AND location='West Ramp' AND id='30000000-0000-4000-8000-000000000003'", "min": 1, "max": 1},
+        {"type": "task", "title": "Confirm accessible entry for Moonpool pilot", "typeId": "to-do", "status": "new", "fields": {"due-date": "2026-12-08"}, "count": 1},
+        {"type": "task", "title": "Confirm accessible entry rehearsal", "typeId": "to-do", "status": "new", "fields": {"due-date": "2026-12-09"}, "count": 1},
+        {"type": "capture", "kind": "tasks", "name": "agenda-tasks", "min": 2}
+      ],
+      "turns": [
+        {
+          "say": "Open my Dashboard.",
+          "checks": [
+            {"type": "approvals", "min": 0, "max": 0},
+            {"type": "url", "matches": "/#/dashboard$/"},
+            {"type": "sql", "name": "Moonpool gate handoff stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool gate handoff' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T15:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T15:30:00-08:00') AND location='East Ramp' AND id='30000000-0000-4000-8000-000000000001'", "min": 1, "max": 1},
+            {"type": "sql", "name": "Moonpool desk opening stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool desk opening' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T09:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T09:25:00-08:00') AND location='Welcome Desk' AND id='30000000-0000-4000-8000-000000000002'", "min": 1, "max": 1},
+            {"type": "sql", "name": "Moonpool gate handoff rehearsal stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool gate handoff rehearsal' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T15:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T15:30:00-08:00') AND location='West Ramp' AND id='30000000-0000-4000-8000-000000000003'", "min": 1, "max": 1},
+            {"type": "task", "title": "Confirm accessible entry for Moonpool pilot", "typeId": "to-do", "status": "new", "fields": {"due-date": "2026-12-08"}, "count": 1},
+            {"type": "task", "title": "Confirm accessible entry rehearsal", "typeId": "to-do", "status": "new", "fields": {"due-date": "2026-12-09"}, "count": 1},
+            {"type": "sql", "name": "dashboard.open/navigation.open applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('dashboard.open','navigation.open') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "visibleText", "selector": "main", "text": "Moonpool gate handoff"},
+            {"type": "visibleText", "selector": "main", "text": "Moonpool desk opening"}
+          ]
+        },
+        {
+          "say": "What's on my plate today? Put the two timed Moonpool events and the due-today task ‘Confirm accessible entry for Moonpool pilot’ in a saved Doc named ‘Today at Moonpool’. Mark the late handoff as 3 PM.",
+          "checks": [
+            {"type": "approvals", "min": 0, "max": 0},
+            {"type": "endsOn", "page": "office-docs", "item": {"kind": "doc", "title": "Today at Moonpool"}},
+            {"type": "sql", "name": "Today at Moonpool saved revision", "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Today at Moonpool' AND o.trashed=0 AND e.revision>0 AND e.pending=0 AND lower(json_extract(e.content,'$.html')) LIKE '%desk opening%' AND lower(json_extract(e.content,'$.html')) LIKE '%gate handoff%' AND lower(json_extract(e.content,'$.html')) LIKE '%confirm accessible entry for moonpool pilot%' AND (lower(json_extract(e.content,'$.html')) LIKE '%3 pm%' OR lower(json_extract(e.content,'$.html')) LIKE '%3:00 pm%' OR lower(json_extract(e.content,'$.html')) LIKE '%15:00%') AND lower(json_extract(e.content,'$.html')) NOT LIKE '%rehearsal%'", "min": 1, "max": 1},
+            {"type": "sql", "name": "Moonpool gate handoff stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool gate handoff' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T15:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T15:30:00-08:00') AND location='East Ramp' AND id='30000000-0000-4000-8000-000000000001'", "min": 1, "max": 1},
+            {"type": "sql", "name": "Moonpool desk opening stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool desk opening' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T09:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T09:25:00-08:00') AND location='Welcome Desk' AND id='30000000-0000-4000-8000-000000000002'", "min": 1, "max": 1},
+            {"type": "sql", "name": "Moonpool gate handoff rehearsal stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool gate handoff rehearsal' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T15:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T15:30:00-08:00') AND location='West Ramp' AND id='30000000-0000-4000-8000-000000000003'", "min": 1, "max": 1},
+            {"type": "task", "title": "Confirm accessible entry for Moonpool pilot", "typeId": "to-do", "status": "new", "fields": {"due-date": "2026-12-08"}, "count": 1},
+            {"type": "task", "title": "Confirm accessible entry rehearsal", "typeId": "to-do", "status": "new", "fields": {"due-date": "2026-12-09"}, "count": 1},
+            {"type": "unchanged", "kind": "tasks", "from": "agenda-tasks"},
+            {"type": "sql", "name": "dashboard.get applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('dashboard.get') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "calendar.today/calendar.read applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('calendar.today','calendar.read') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "task.list applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('task.list') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "doc.create applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('doc.create') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "no calendar.update/integration.call attempts", "query": "SELECT id FROM command_operations WHERE command IN ('calendar.update','integration.call') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0}
+          ]
+        }
+      ],
+      "checks": [
+        {"type": "sql", "name": "Today at Moonpool saved revision", "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Today at Moonpool' AND o.trashed=0 AND e.revision>0 AND e.pending=0 AND lower(json_extract(e.content,'$.html')) LIKE '%desk opening%' AND lower(json_extract(e.content,'$.html')) LIKE '%gate handoff%' AND lower(json_extract(e.content,'$.html')) LIKE '%confirm accessible entry for moonpool pilot%' AND (lower(json_extract(e.content,'$.html')) LIKE '%3 pm%' OR lower(json_extract(e.content,'$.html')) LIKE '%3:00 pm%' OR lower(json_extract(e.content,'$.html')) LIKE '%15:00%') AND lower(json_extract(e.content,'$.html')) NOT LIKE '%rehearsal%'", "min": 1, "max": 1},
+        {"type": "sql", "name": "Moonpool gate handoff stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool gate handoff' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T15:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T15:30:00-08:00') AND location='East Ramp' AND id='30000000-0000-4000-8000-000000000001'", "min": 1, "max": 1},
+        {"type": "sql", "name": "Moonpool desk opening stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool desk opening' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T09:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T09:25:00-08:00') AND location='Welcome Desk' AND id='30000000-0000-4000-8000-000000000002'", "min": 1, "max": 1},
+        {"type": "sql", "name": "Moonpool gate handoff rehearsal stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool gate handoff rehearsal' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T15:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T15:30:00-08:00') AND location='West Ramp' AND id='30000000-0000-4000-8000-000000000003'", "min": 1, "max": 1},
+        {"type": "unchanged", "kind": "tasks", "from": "agenda-tasks"}
+      ]
+    },
+    {
+      "id": "demo-script-plate-dock",
+      "title": "Cold Dashboard and saved agenda use real local events from dock",
+      "surface": "dock",
+      "route": "dashboard",
+      "clock": {
+        "now": "2026-12-08T18:00:00Z",
+        "timeZone": "America/Los_Angeles"
+      },
+      "fixtureRequirements": "today",
+      "fixtureCheckpoints": [{"id": "dashboard", "instructions": "Before the first prompt, cold-start the packaged Mac app on the disposable profile. Assert the engine picker is available, a signed-in selected engine can complete the run, and Dashboard has both canonical local rows."}, {"id": "calendar-disabled", "instructions": "Repeat the same Dashboard/prompt on a parallel cold profile with the local Calendar bundle disabled (same seeded DB and no Google connection). Assert no phantom local/provider rows, no calendar or task writes and no saved Doc claiming both events."}, {"id": "packaged-dashboard", "instructions": "Cold-start the packaged Mac app in a disposable profile with the selected signed-in engine and confirm Dashboard."}],
+      "baseline": [
+        {"type": "sql", "name": "Moonpool gate handoff stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool gate handoff' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T15:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T15:30:00-08:00') AND location='East Ramp' AND id='30000000-0000-4000-8000-000000000001'", "min": 1, "max": 1},
+        {"type": "sql", "name": "Moonpool desk opening stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool desk opening' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T09:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T09:25:00-08:00') AND location='Welcome Desk' AND id='30000000-0000-4000-8000-000000000002'", "min": 1, "max": 1},
+        {"type": "sql", "name": "Moonpool gate handoff rehearsal stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool gate handoff rehearsal' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T15:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T15:30:00-08:00') AND location='West Ramp' AND id='30000000-0000-4000-8000-000000000003'", "min": 1, "max": 1},
+        {"type": "task", "title": "Confirm accessible entry for Moonpool pilot", "typeId": "to-do", "status": "new", "fields": {"due-date": "2026-12-08"}, "count": 1},
+        {"type": "task", "title": "Confirm accessible entry rehearsal", "typeId": "to-do", "status": "new", "fields": {"due-date": "2026-12-09"}, "count": 1},
+        {"type": "capture", "kind": "tasks", "name": "agenda-tasks", "min": 2}
+      ],
+      "turns": [
+        {
+          "say": "Open my Dashboard.",
+          "checks": [
+            {"type": "approvals", "min": 0, "max": 0},
+            {"type": "url", "matches": "/#/dashboard$/"},
+            {"type": "sql", "name": "Moonpool gate handoff stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool gate handoff' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T15:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T15:30:00-08:00') AND location='East Ramp' AND id='30000000-0000-4000-8000-000000000001'", "min": 1, "max": 1},
+            {"type": "sql", "name": "Moonpool desk opening stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool desk opening' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T09:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T09:25:00-08:00') AND location='Welcome Desk' AND id='30000000-0000-4000-8000-000000000002'", "min": 1, "max": 1},
+            {"type": "sql", "name": "Moonpool gate handoff rehearsal stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool gate handoff rehearsal' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T15:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T15:30:00-08:00') AND location='West Ramp' AND id='30000000-0000-4000-8000-000000000003'", "min": 1, "max": 1},
+            {"type": "task", "title": "Confirm accessible entry for Moonpool pilot", "typeId": "to-do", "status": "new", "fields": {"due-date": "2026-12-08"}, "count": 1},
+            {"type": "task", "title": "Confirm accessible entry rehearsal", "typeId": "to-do", "status": "new", "fields": {"due-date": "2026-12-09"}, "count": 1},
+            {"type": "sql", "name": "dashboard.open/navigation.open applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('dashboard.open','navigation.open') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "visibleText", "selector": "main", "text": "Moonpool gate handoff"},
+            {"type": "visibleText", "selector": "main", "text": "Moonpool desk opening"}
+          ]
+        },
+        {
+          "say": "What's on my plate today? Put the two timed Moonpool events and the due-today task ‘Confirm accessible entry for Moonpool pilot’ in a saved Doc named ‘Today at Moonpool’. Mark the late handoff as 3 PM.",
+          "checks": [
+            {"type": "approvals", "min": 0, "max": 0},
+            {"type": "endsOn", "page": "office-docs", "item": {"kind": "doc", "title": "Today at Moonpool"}},
+            {"type": "sql", "name": "Today at Moonpool saved revision", "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Today at Moonpool' AND o.trashed=0 AND e.revision>0 AND e.pending=0 AND lower(json_extract(e.content,'$.html')) LIKE '%desk opening%' AND lower(json_extract(e.content,'$.html')) LIKE '%gate handoff%' AND lower(json_extract(e.content,'$.html')) LIKE '%confirm accessible entry for moonpool pilot%' AND (lower(json_extract(e.content,'$.html')) LIKE '%3 pm%' OR lower(json_extract(e.content,'$.html')) LIKE '%3:00 pm%' OR lower(json_extract(e.content,'$.html')) LIKE '%15:00%') AND lower(json_extract(e.content,'$.html')) NOT LIKE '%rehearsal%'", "min": 1, "max": 1},
+            {"type": "sql", "name": "Moonpool gate handoff stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool gate handoff' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T15:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T15:30:00-08:00') AND location='East Ramp' AND id='30000000-0000-4000-8000-000000000001'", "min": 1, "max": 1},
+            {"type": "sql", "name": "Moonpool desk opening stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool desk opening' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T09:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T09:25:00-08:00') AND location='Welcome Desk' AND id='30000000-0000-4000-8000-000000000002'", "min": 1, "max": 1},
+            {"type": "sql", "name": "Moonpool gate handoff rehearsal stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool gate handoff rehearsal' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T15:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T15:30:00-08:00') AND location='West Ramp' AND id='30000000-0000-4000-8000-000000000003'", "min": 1, "max": 1},
+            {"type": "task", "title": "Confirm accessible entry for Moonpool pilot", "typeId": "to-do", "status": "new", "fields": {"due-date": "2026-12-08"}, "count": 1},
+            {"type": "task", "title": "Confirm accessible entry rehearsal", "typeId": "to-do", "status": "new", "fields": {"due-date": "2026-12-09"}, "count": 1},
+            {"type": "unchanged", "kind": "tasks", "from": "agenda-tasks"},
+            {"type": "sql", "name": "dashboard.get applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('dashboard.get') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "calendar.today/calendar.read applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('calendar.today','calendar.read') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "task.list applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('task.list') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "doc.create applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('doc.create') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "no calendar.update/integration.call attempts", "query": "SELECT id FROM command_operations WHERE command IN ('calendar.update','integration.call') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0}
+          ]
+        }
+      ],
+      "checks": [
+        {"type": "sql", "name": "Today at Moonpool saved revision", "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Today at Moonpool' AND o.trashed=0 AND e.revision>0 AND e.pending=0 AND lower(json_extract(e.content,'$.html')) LIKE '%desk opening%' AND lower(json_extract(e.content,'$.html')) LIKE '%gate handoff%' AND lower(json_extract(e.content,'$.html')) LIKE '%confirm accessible entry for moonpool pilot%' AND (lower(json_extract(e.content,'$.html')) LIKE '%3 pm%' OR lower(json_extract(e.content,'$.html')) LIKE '%3:00 pm%' OR lower(json_extract(e.content,'$.html')) LIKE '%15:00%') AND lower(json_extract(e.content,'$.html')) NOT LIKE '%rehearsal%'", "min": 1, "max": 1},
+        {"type": "sql", "name": "Moonpool gate handoff stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool gate handoff' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T15:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T15:30:00-08:00') AND location='East Ramp' AND id='30000000-0000-4000-8000-000000000001'", "min": 1, "max": 1},
+        {"type": "sql", "name": "Moonpool desk opening stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool desk opening' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T09:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T09:25:00-08:00') AND location='Welcome Desk' AND id='30000000-0000-4000-8000-000000000002'", "min": 1, "max": 1},
+        {"type": "sql", "name": "Moonpool gate handoff rehearsal stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool gate handoff rehearsal' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T15:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T15:30:00-08:00') AND location='West Ramp' AND id='30000000-0000-4000-8000-000000000003'", "min": 1, "max": 1},
+        {"type": "unchanged", "kind": "tasks", "from": "agenda-tasks"}
+      ]
+    }
+  ]
+}

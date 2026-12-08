@@ -14,7 +14,7 @@ import { type EmbeddedSources } from '../../views/embedded.ts';
 import { bindViewRecords } from '../bridges/views-records.ts';
 import { userCall, type DesktopRegistry } from '../../commands/service.ts';
 import { redactSecrets } from '../../../contracts/redaction.ts';
-import { registerViewInspection } from '../../../features/page-check/main/index.ts';
+import { registerViewInspection } from '../view-inspection.ts';
 import { bindPluginToolRead, requirePluginReadTool } from '../../plugins/invoke-tool.ts';
 import { assertChatSender } from '../transport/sender.ts';
 import type { ServicePorts } from '../ports.ts';
@@ -39,7 +39,7 @@ export function bindViewsDesign({ db, publishChange, ipcMain, sender, shell, mcp
     readConnector: (source, args, signal) => source.target === 'plugin'
       ? pluginRead({ id: source.id, tool: source.tool, arguments: args }, signal)
       : readViewConnector(mcp, source, args, signal, diagnostics?.record),
-    queryTasks, calendarToday: () => registry.invoke('calendar.today', {}, userCall()) });
+    queryTasks, calendarToday: () => registry.describe('calendar.today') ? registry.invoke('calendar.today', {}, userCall()) : Promise.resolve({ rows: [] }) });
   registerViewInspection({ registry, ready: catalog.ready, get: store.get, current: store.current, resolve,
     redactText: (input) => redactSecrets({ input }) });
   const bundles = bindPageBundles({ store, records, catalog, image, connector: (source) => {

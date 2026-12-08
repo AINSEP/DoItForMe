@@ -78,20 +78,22 @@ async function readAgentEnv({ baseEnv, readLogin }: { baseEnv: NodeJS.ProcessEnv
 
 function bindInventory({ runtime, readEnv }: { runtime: NativeRuntime; readEnv: () => Promise<NodeJS.ProcessEnv> }) {
   let env = runtime.hostEnv;
+  let reading: Promise<NodeJS.ProcessEnv> | undefined;
+  const refreshEnv = () => reading ??= readEnv().then((next) => (env = next)).finally(() => { reading = undefined; });
   const scan = bindAgentScan({
     resolveLaunch: (required) => resolveAgentLaunch(required, { env, state: runtime.state }),
     probeModels: (required, optional) => probeAgentModels(required, { env, state: runtime.state, force: optional?.force }),
   });
   const scanAgents: ScanAgents = async (input) => {
-    if (input.rescan) env = await readEnv();
+    if (input.rescan) await refreshEnv();
     return scan(input);
   };
   return {
     readEnv: () => env,
     scanAgents,
-    setupEngines: async () => {
-      env = await readEnv();
-      return scanSetupEngines({ env, resolveLaunch: (required) => resolveAgentLaunch(required, { env, state: runtime.state }) });
+    setupEngines: async (engineId?: string) => {
+      const snapshot = await refreshEnv();
+      return scanSetupEngines({ env: snapshot, engineId, resolveLaunch: (required) => resolveAgentLaunch(required, { env: snapshot, state: runtime.state }) });
     },
   };
 }

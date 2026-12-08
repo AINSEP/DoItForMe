@@ -1,3 +1,4 @@
+import { demoFixtureMetadata } from './lib/guard-demo-fixtures.mjs';
 import { scanStorageSource } from './lib/guard-storage.mjs';
 import { scanErrorSource } from './lib/guard-errors.mjs';
 // An explicit Cloud guard smoke command. No desktop, network calls or test runner.
@@ -46,6 +47,16 @@ async function boundaries() {
   const result = compareDebt({ actual: changed.findings, proposed: [], trusted: clean.findings });
   assert.ok(result.regressions.some(({ rule, related }) => rule === 'boundary/feature-to-app' && related[0] === host));
   assert.ok(result.regressions.some(({ rule }) => rule === 'boundary/bind-completeness'));
+
+  // A computed loader is admitted only at its modeled site and follows the shipped catalog.
+  const upstream = 'apps/desktop/src/main/plugins/bundled-catalog.ts';
+  put('plugins/agent/catalog.json', { absent: 'Missing upstream', local: { source: 'local' } });
+  put(upstream, 'export const resolve = (id) => import.meta.resolve(`@jini-ai/agent-plugins/${id}`);');
+  const bundled = (await scanBoundaries(root, [upstream])).findings;
+  assert.ok(bundled.some(({ rule, key }) => rule === 'boundary/unresolved-import' && key === 'resolution:@jini-ai/agent-plugins/absent'));
+  assert.ok(!bundled.some(({ rule, key }) => rule === 'boundary/unmodeled-loader' || key.endsWith('/local')));
+  put(upstream, 'export const resolve = (id) => import.meta.resolve(`@jini-ai/agent-plugins/${id}/extra`);');
+  assert.ok((await scanBoundaries(root, [upstream])).findings.some(({ rule }) => rule === 'boundary/unmodeled-loader'));
 }
 
 function branching(count) {
@@ -87,6 +98,84 @@ async function lintScopes() {
   assert.deepEqual(hard, []);
   assert.equal(findings.filter(({ file, rule }) => file === css && rule === 'lint/difm/theme-values').length, 2);
   assert.ok(findings.some(({ file, rule }) => file === tsx && rule === 'lint/difm/renderer-effects'));
+}
+
+const uiRule = /^lint\/difm\/(?:icon-button-name|dialog-close|visible-mime|theme-values)$/u;
+
+async function rendererUi() {
+  const tsx = 'packages/kernel/src/ui-fixture.tsx';
+  const css = 'plugins/agent/sample/src/react/ui-fixture.css';
+  const plugin = 'plugins/agent/sample/src/react/ui-fixture.tsx';
+  const frozen = ['apps/desktop/src/renderer/views/CanvasEditor.tsx', 'apps/desktop/src/renderer/pages/design/BoardCanvas.tsx'];
+  const themes = ['apps/desktop/src/renderer/styles/themes.css', 'apps/desktop/src/renderer/styles/difm-theme.css'];
+  const files = [tsx, css, plugin, ...frozen, ...themes];
+  const clean = `
+    export const Good = () => <>
+      <button title={t('Save')}><Glyph name="save-line" /></button>
+      <IconButton icon="save-line" label={t('Save')} />
+      <button aria-labelledby="save-label"><svg /></button>
+      <button><Glyph />{t('Save')}</button>
+      <dialog><DialogX onClose={close} /></dialog>
+      <dialog><button aria-label={t('Close')} onClick={close}><svg /></button></dialog>
+      <dialog><Header closeControl={<IconButton icon="close-line" label={t('Close')} onClick={close} />} /></dialog>
+      <dialog><form method="dialog"><button aria-label={t('Close')}>×</button></form></dialog>
+      <WorkspaceDialog onClose={close} />
+      <p>{file.mime && t(fileTypeLabel(file.mime) ?? 'File')}</p>
+      <p>{file.mime === 'text/plain' ? t('Text document') : t('File')}</p>
+      <input type="file" accept="application/pdf,text/plain" />
+      <div style={{ color: 'var(--accent)', background: 'rgb(var(--channels) / .5)' }} />
+    </>;
+  `;
+  const bad = `
+    export const Bad = () => <>
+      <button><svg /></button>
+      <IconButton icon="save-line" label="Save" />
+      <span role="button" aria-labelledby={undefined}><SaveIcon /></span>
+      <div role="dialog" onKeyDown={close}><p>{t('Details')}</p></div>
+      <dialog><div hidden><DialogX onClose={close} /></div></dialog>
+      <dialog><div style={{ display: 'none' }}><DialogX onClose={close} /></div></dialog>
+      <dialog><dialog><DialogX onClose={close} /></dialog></dialog>
+      <dialog><button onClick={close}>{t('Cancel')}</button></dialog>
+      <dialog><form method="dialog"><button type="reset" aria-label={t('Close')}>×</button></form></dialog>
+      <dialog><DialogX onClose={undefined} /></dialog>
+      <dialog>{loaded && <DialogX onClose={close} />}</dialog>
+      <WorkspaceDialog close={close} />
+      <p>application/vnd.openxmlformats-officedocument.wordprocessingml.document</p>
+      <p title="text/plain">{file['mimeType']}</p>
+      <p>{t('Type: {value}', { value: file.mime })}</p>
+      <div style={{ color: '#abcd', background: 'rgba(1, 2, 3, .5)', borderColor: 'hsl(30deg 20% 50% / .5)' }} />
+    </>;
+  `;
+  const badCss = 'a { color: #abcdef; background: hsla(10, 25%, 30%, .5); border-color: var(--border, rgb(1 2 3 / .5)); }';
+  put(tsx, clean);
+  put(css, 'a { color: var(--accent); background: url(#abc); content: "hsl(20 50% 50%)"; }');
+  put(plugin, 'export const SafePlugin = () => <button><Glyph />{t("Save")}</button>;');
+  for (const file of frozen) put(file, bad);
+  for (const file of themes) put(file, badCss);
+  const scan = async () => {
+    const { findings, hard } = await scanLint(root, files);
+    assert.deepEqual(hard, []);
+    return findings.filter(({ rule }) => uiRule.test(rule));
+  };
+  assert.deepEqual(await scan(), []);
+
+  put(tsx, bad);
+  put(css, badCss);
+  put(plugin, 'export const UnlabeledPlugin = () => <button><Glyph /></button>;');
+  const actual = await scan();
+  const counts = (file) => Object.fromEntries(['icon-button-name', 'dialog-close', 'visible-mime', 'theme-values']
+    .map((rule) => [rule, actual.filter((row) => row.file === file && row.rule === `lint/difm/${rule}`).length]));
+  assert.deepEqual(counts(tsx), { 'icon-button-name': 3, 'dialog-close': 9, 'visible-mime': 4, 'theme-values': 3 });
+  assert.deepEqual(counts(css), { 'icon-button-name': 0, 'dialog-close': 0, 'visible-mime': 0, 'theme-values': 3 });
+  assert.deepEqual(counts(plugin), { 'icon-button-name': 1, 'dialog-close': 0, 'visible-mime': 0, 'theme-values': 0 });
+  assert.ok(actual.every(({ file }) => [tsx, css, plugin].includes(file)));
+
+  const rejected = compareDebt({ actual, proposed: actual, trusted: [] });
+  assert.deepEqual(rejected.regressions, rejected.raised);
+  assert.equal(rejected.regressions.length, actual.length);
+  assert.equal(compareDebt({ actual: [], proposed: actual, trusted: actual }).stale.length, actual.length);
+  assert.deepEqual(compareDebt({ actual: [], proposed: [], trusted: actual }).stale, []);
+  console.log('Renderer UI fixtures confirmed names, visible dialog X controls, friendly MIME labels, theme colors, exclusions and shrink-only debt.');
 }
 
 function rationale() {
@@ -136,9 +225,11 @@ try {
   assert.ok(typeCycle.every(({ rule }) => rule !== 'boundary/runtime-cycle'));
   await ratchet();
   await lintScopes();
+  await rendererUi();
   rationale();
   errorCopy();
   storage();
+  await demoFixtureMetadata();
   console.log('Guard fixture diagnostics confirmed. Edge, bind, exact rename, moved and increased debt, CSS, feature TSX, rationale, and error handling.');
 } finally {
   rmSync(root, { recursive: true, force: true });

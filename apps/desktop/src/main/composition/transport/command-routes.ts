@@ -10,11 +10,13 @@ export type CommandRoute = readonly [
   output?: (value: unknown, raw: unknown) => unknown,
 ];
 
+export type CommandDispatch = Pick<DesktopRegistry, 'invoke' | 'describe'>;
+
 export const emptyArgs = () => ({});
 export const discardResult = () => undefined;
 
 export function mountCommandRoutes({ handleIpc, registry, routes }: Pick<CheckedIpc, 'handleIpc'> & {
-  registry: DesktopRegistry; routes: readonly CommandRoute[];
+  registry: CommandDispatch; routes: readonly CommandRoute[];
 }) {
   for (const [channel, id, input, output] of routes) {
     if (!registry.describe(id)) throw new Error('Cannot mount missing command ' + id);

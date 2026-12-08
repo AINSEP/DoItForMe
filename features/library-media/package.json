@@ -51,7 +51,10 @@
     "exceljs": "4.4.0",
     "mammoth": "1.13.1",
     "unpdf": "1.9.1",
-    "yauzl": "3.4.0"
+    "yauzl": "3.4.0",
+    "@jini-ai/chat": "0.7.8",
+    "@jini-ai/db": "0.7.8",
+    "@tanstack/react-virtual": "3.13.12"
   },
   "optionalDependencies": {
     "sharp": "0.35.5"

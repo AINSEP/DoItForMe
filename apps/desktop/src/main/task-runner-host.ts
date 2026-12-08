@@ -1,79 +1,14 @@
-import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
-import type { TurnInput, TurnPlan } from '@jini-ai/daemon/host';
+import { bindTaskRunStop as bindStop, scopeDesktopTools as scopeTools } from '@difm/tasks/tools';
 import { desktopToolsForRun } from './memory/run.ts';
-import { taskSystemPrompt } from './task-runner-context.ts';
-import { commandToolIds } from './commands/mcp.ts';
-import type { DesktopRunScope } from './desktop-agent-turn-policy.ts';
-import type { DesktopChat } from './desktop-chat-main.ts';
-import type { TaskRunner } from './task-runner-storage.ts';
 
-const taskTools = commandToolIds.filter((id) => id !== 'undo');
+export { bindTaskExternalReads, taskTurnPlan, visibleDesktopTools } from '@difm/tasks/tools';
 
-export function visibleDesktopTools({ scope, toolIds }: { scope: DesktopRunScope | null; toolIds: readonly string[] }) {
-  if (!scope) return [];
-  return scope.task ? taskTools : toolIds;
-}
-type ScopeOf = (input: { runId: string }) => DesktopRunScope | null;
-type Lifecycle = DesktopChat['host']['lifecycle'];
-
-export function scopeDesktopTools({ tools, scopeOf }: { tools: readonly ToolRegistration[]; scopeOf: ScopeOf }) {
-  return tools.map((tool): ToolRegistration => ({
-    ...tool,
-    handler: async (context, options) => {
-      const scope = scopeOf({ runId: context.run.id });
-      if (!scope || scope.task || scope.ocrVision) {
-        throw new ToolInputError({ message: 'This tool is unavailable in the current run.' });
-      }
-      if (scope.phone) {
-        if (!desktopToolsForRun({ profile: 'phone', toolIds: [tool.descriptor.id] }).length) {
-          throw new ToolInputError({ message: 'This tool is unavailable in phone runs.' });
-        }
-        scope.phone.check();
-      }
-      return tool.handler(context, options);
-    },
-  }));
+export function scopeDesktopTools(ports: Omit<Parameters<typeof scopeTools>[0], 'phoneToolAllowed'>) {
+  return scopeTools({ ...ports, phoneToolAllowed: (id) => desktopToolsForRun({ profile: 'phone', toolIds: [id] }).length > 0 });
 }
 
-export function bindTaskExternalReads({ scopeOf, runner }: { scopeOf: ScopeOf; runner: TaskRunner }) {
-  return ({ runId }: { runId: string }) => {
-    const claim = scopeOf({ runId })?.task;
-    if (!claim) return undefined;
-    runner.active(claim);
-    return {
-      reserve: ({ operation, target }: { operation: string; target: string }) => {
-        if (scopeOf({ runId })?.task?.attemptId !== claim.attemptId) {
-          throw new ToolInputError({ message: 'The task run is no longer active.' });
-        }
-        return runner.reserveReceipt({ ...claim, operation, target });
-      },
-      finish: runner.finishReceipt,
-    };
-  };
-}
+type Stop = Parameters<typeof bindStop>[0]['cancel'];
 
-export function bindTaskRunStop({ lifecycle }: { lifecycle: () => Lifecycle | undefined }) {
-  return ({ runId }: { runId: string }) => {
-    // Give the call that recorded the terminal step a chance to return its result.
-    const timer = setTimeout(() => {
-      void lifecycle()?.cancel({ runId, reason: 'The task reached a stopping point.' }).catch(() => {});
-    }, 250);
-    timer.unref();
-  };
-}
-
-export function taskTurnPlan({ input, workDir, path }: {
-  input: TurnInput; workDir: string; path: string | undefined;
-}): TurnPlan {
-  return {
-    prompt: input.prompt, cwd: workDir, auditLocation: 'desktop-task', allowPersonalMcpSetup: false,
-    runOptions: {
-      permissionMode: 'restricted', nativeToolAccess: false, chromeIntegration: false,
-      nativeCapabilities: { shell: false, fileWrite: false, subagents: false, web: false, userMcp: false, userSettings: false, workflows: false },
-      ...(path === undefined ? {} : { credentialEnv: { PATH: path } }),
-      allowedTools: [...taskTools, 'execute_delegated_tool', 'read_tool_result'].map((id) => `mcp__jini__${id}`),
-      disallowedTools: ['Read', 'Glob', 'Grep', 'mcp__claude-in-chrome__*', 'Computer'],
-      systemPromptOverlay: taskSystemPrompt,
-    },
-  };
+export function bindTaskRunStop({ lifecycle, report }: Omit<Parameters<typeof bindStop>[0], 'cancel'> & { lifecycle: () => { cancel: Stop } | undefined }) {
+  return bindStop({ cancel: (input) => lifecycle()?.cancel(input), report });
 }

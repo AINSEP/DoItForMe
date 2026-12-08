@@ -1,6 +1,6 @@
 import { bindOfficeDocuments } from './office-documents.ts';
 import { z } from 'zod';
-import { officeExportAction } from '../../../features/command-gate/main/index.ts';
+import { officeExportAction } from '@difm/notes-office/tools';
 import { createOfficeSession } from '@difm/notes-office';
 import { command, type DesktopRegistry } from '../../commands/service.ts';
 import { bindEmbeddedEditors, type EmbeddedSources } from '../../views/embedded.ts';

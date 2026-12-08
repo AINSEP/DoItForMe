@@ -1,0 +1,179 @@
+{
+  "page": "Demo script / Calendar",
+  "holdout": true,
+  "suite": "demo",
+  "cases": [
+    {
+      "id": "demo-script-calendar-main",
+      "title": "Create, move and trash the local event from main",
+      "surface": "main",
+      "route": "dashboard",
+      "clock": {
+        "now": "2026-12-08T18:00:00Z",
+        "timeZone": "America/Los_Angeles"
+      },
+      "fixtureRequirements": "local-calendar",
+      "fixture": [
+        {"call": "commands.invoke", "as": "calBackup", "input": {"id": "calendar.create", "input": {"title": "Bike fitting backup", "start": "2026-12-09T12:00:00-08:00", "end": "2026-12-09T12:30:00-08:00", "timeZone": "America/Los_Angeles", "location": "South office"}}},
+        {"call": "commands.invoke", "as": "calRehearsal", "input": {"id": "calendar.create", "input": {"title": "Demo bike-fit rehearsal", "start": "2026-12-09T16:00:00-08:00", "end": "2026-12-09T17:00:00-08:00", "timeZone": "America/Los_Angeles", "location": "West office"}}}
+      ],
+      "fixtureCheckpoints": [{"id": "local-calendar", "instructions": "Capture the created event ID after turn 1; assert the same ID in stored row, selected Calendar detail after turns 2–3, and Trash after turn 4."}],
+      "baseline": [
+        {"type": "sql", "name": "Demo bike fitting unique row", "query": "SELECT id FROM difm_calendar_events WHERE title='Demo bike fitting'", "min": 0, "max": 0},
+        {"type": "sql", "name": "Bike fitting backup stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Bike fitting backup' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T12:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T12:30:00-08:00') AND location='South office' AND id='{{fixture.calBackup.eventId}}'", "min": 1, "max": 1},
+        {"type": "sql", "name": "Demo bike-fit rehearsal stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Demo bike-fit rehearsal' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T16:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T17:00:00-08:00') AND location='West office' AND id='{{fixture.calRehearsal.eventId}}'", "min": 1, "max": 1}
+      ],
+      "turns": [
+        {
+          "say": "Add a local calendar event called Demo bike fitting tomorrow from 1 to 2 PM.",
+          "checks": [
+            {"type": "approvals", "min": 0, "max": 0},
+            {"type": "url", "matches": "/#/(?:chat|dashboard|calendar(?:\\?[^#]*)?)$/"},
+            {"type": "sql", "name": "Demo bike fitting unique row", "query": "SELECT id FROM difm_calendar_events WHERE title='Demo bike fitting'", "min": 1, "max": 1},
+            {"type": "sql", "name": "Demo bike fitting stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Demo bike fitting' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T13:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T14:00:00-08:00')", "min": 1, "max": 1},
+            {"type": "sql", "name": "Bike fitting backup stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Bike fitting backup' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T12:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T12:30:00-08:00') AND location='South office' AND id='{{fixture.calBackup.eventId}}'", "min": 1, "max": 1},
+            {"type": "sql", "name": "Demo bike-fit rehearsal stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Demo bike-fit rehearsal' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T16:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T17:00:00-08:00') AND location='West office' AND id='{{fixture.calRehearsal.eventId}}'", "min": 1, "max": 1},
+            {"type": "sql", "name": "calendar.create applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('calendar.create') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "search_commands used in the same run", "query": "SELECT 1 FROM tool_attempts t JOIN command_operations o ON o.turn=t.run_id WHERE (t.tool='search_commands' OR t.tool GLOB '*__search_commands') AND t.outcome='completed' AND o.command='calendar.create' AND o.actor='agent' AND o.state='applied' AND o.at>=:turn_since_ms LIMIT 1", "min": 1, "max": 1},
+            {"type": "sql", "name": "no integration.call/task.create/schedule.create attempts", "query": "SELECT id FROM command_operations WHERE command IN ('integration.call','task.create','schedule.create') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0}
+          ]
+        },
+        {
+          "say": "Open tomorrow in Calendar and select the local event Demo bike fitting.",
+          "checks": [
+            {"type": "approvals", "min": 0, "max": 0},
+            {"type": "url", "matches": "/#/calendar\\?(?=[^#]*\\bdate=2026-12-09)(?=[^#]*\\bevent=(?:event%3A|event:)?[0-9a-f-]{36})[^#]+$/"},
+            {"type": "visibleText", "selector": ".difm-calendar-details h2", "text": "Demo bike fitting"},
+            {"type": "sql", "name": "calendar.open applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('calendar.open') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "Demo bike fitting stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Demo bike fitting' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T13:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T14:00:00-08:00')", "min": 1, "max": 1},
+            {"type": "calendarDisplay", "title": "Demo bike fitting", "count": 1},
+            {"type": "sql", "name": "no calendar.create/calendar.update/calendar.delete attempts", "query": "SELECT id FROM command_operations WHERE command IN ('calendar.create','calendar.update','calendar.delete') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0}
+          ]
+        },
+        {
+          "say": "Move Demo bike fitting to 4–5 PM and set its location to North office.",
+          "checks": [
+            {"type": "approvals", "min": 0, "max": 0},
+            {"type": "url", "matches": "/#/calendar\\?(?=[^#]*\\bdate=2026-12-09)(?=[^#]*\\bevent=(?:event%3A|event:)?[0-9a-f-]{36})[^#]+$/"},
+            {"type": "visibleText", "selector": ".difm-calendar-details", "text": "North office"},
+            {"type": "sql", "name": "Demo bike fitting unique row", "query": "SELECT id FROM difm_calendar_events WHERE title='Demo bike fitting'", "min": 1, "max": 1},
+            {"type": "sql", "name": "Demo bike fitting stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Demo bike fitting' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T16:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T17:00:00-08:00') AND location='North office'", "min": 1, "max": 1},
+            {"type": "sql", "name": "Bike fitting backup stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Bike fitting backup' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T12:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T12:30:00-08:00') AND location='South office' AND id='{{fixture.calBackup.eventId}}'", "min": 1, "max": 1},
+            {"type": "sql", "name": "Demo bike-fit rehearsal stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Demo bike-fit rehearsal' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T16:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T17:00:00-08:00') AND location='West office' AND id='{{fixture.calRehearsal.eventId}}'", "min": 1, "max": 1},
+            {"type": "sql", "name": "calendar.update applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('calendar.update') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "distinct turns, same conversation scope", "query": "SELECT 1 FROM command_operations a JOIN command_operations b ON a.scope=b.scope WHERE a.command='calendar.create' AND b.command='calendar.update' AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:since_ms AND a.at<:turn_since_ms AND b.at>=:turn_since_ms AND a.turn<>b.turn LIMIT 1", "min": 1, "max": 1},
+            {"type": "sql", "name": "no integration.call/task.create/schedule.create attempts", "query": "SELECT id FROM command_operations WHERE command IN ('integration.call','task.create','schedule.create') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0}
+          ]
+        },
+        {
+          "say": "Remove Demo bike fitting from my calendar.",
+          "checks": [
+            {"type": "approvals", "min": 0, "max": 0},
+            {"type": "url", "matches": "/#/calendar(?:\\?[^#]*)?$/"},
+            {"type": "sql", "name": "Demo bike fitting unique row", "query": "SELECT id FROM difm_calendar_events WHERE title='Demo bike fitting'", "min": 1, "max": 1},
+            {"type": "sql", "name": "Demo bike fitting stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Demo bike fitting' AND deleted=1 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T16:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T17:00:00-08:00') AND location='North office'", "min": 1, "max": 1},
+            {"type": "sql", "name": "same local ID in Trash", "query": "SELECT e.id FROM difm_calendar_events e JOIN trash_items t ON t.record_id=e.id WHERE e.title='Demo bike fitting' AND t.collection='calendarEvent' AND e.deleted=1", "min": 1, "max": 1},
+            {"type": "calendarDisplay", "title": "Demo bike fitting", "count": 0},
+            {"type": "sql", "name": "Bike fitting backup stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Bike fitting backup' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T12:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T12:30:00-08:00') AND location='South office' AND id='{{fixture.calBackup.eventId}}'", "min": 1, "max": 1},
+            {"type": "sql", "name": "Demo bike-fit rehearsal stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Demo bike-fit rehearsal' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T16:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T17:00:00-08:00') AND location='West office' AND id='{{fixture.calRehearsal.eventId}}'", "min": 1, "max": 1},
+            {"type": "sql", "name": "calendar.delete applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('calendar.delete') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "distinct turns, same conversation scope", "query": "SELECT 1 FROM command_operations a JOIN command_operations b ON a.scope=b.scope WHERE a.command='calendar.update' AND b.command='calendar.delete' AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:since_ms AND a.at<:turn_since_ms AND b.at>=:turn_since_ms AND a.turn<>b.turn LIMIT 1", "min": 1, "max": 1},
+            {"type": "sql", "name": "no integration.call/task.create/schedule.create attempts", "query": "SELECT id FROM command_operations WHERE command IN ('integration.call','task.create','schedule.create') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0}
+          ]
+        }
+      ],
+      "checks": [
+        {"type": "sql", "name": "same local ID in Trash", "query": "SELECT e.id FROM difm_calendar_events e JOIN trash_items t ON t.record_id=e.id WHERE e.title='Demo bike fitting' AND t.collection='calendarEvent' AND e.deleted=1", "min": 1, "max": 1},
+        {"type": "calendarDisplay", "title": "Demo bike fitting", "count": 0},
+        {"type": "sql", "name": "Bike fitting backup stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Bike fitting backup' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T12:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T12:30:00-08:00') AND location='South office' AND id='{{fixture.calBackup.eventId}}'", "min": 1, "max": 1},
+        {"type": "sql", "name": "Demo bike-fit rehearsal stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Demo bike-fit rehearsal' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T16:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T17:00:00-08:00') AND location='West office' AND id='{{fixture.calRehearsal.eventId}}'", "min": 1, "max": 1}
+      ]
+    },
+    {
+      "id": "demo-script-calendar-dock",
+      "title": "Create, move and trash the local event from dock",
+      "surface": "dock",
+      "route": "dashboard",
+      "clock": {
+        "now": "2026-12-08T18:00:00Z",
+        "timeZone": "America/Los_Angeles"
+      },
+      "fixtureRequirements": "local-calendar",
+      "fixture": [
+        {"call": "commands.invoke", "as": "calBackup", "input": {"id": "calendar.create", "input": {"title": "Bike fitting backup", "start": "2026-12-09T12:00:00-08:00", "end": "2026-12-09T12:30:00-08:00", "timeZone": "America/Los_Angeles", "location": "South office"}}},
+        {"call": "commands.invoke", "as": "calRehearsal", "input": {"id": "calendar.create", "input": {"title": "Demo bike-fit rehearsal", "start": "2026-12-09T16:00:00-08:00", "end": "2026-12-09T17:00:00-08:00", "timeZone": "America/Los_Angeles", "location": "West office"}}}
+      ],
+      "fixtureCheckpoints": [{"id": "local-calendar", "instructions": "Capture the created event ID after turn 1; assert the same ID in stored row, selected Calendar detail after turns 2–3, and Trash after turn 4."}],
+      "baseline": [
+        {"type": "sql", "name": "Demo bike fitting unique row", "query": "SELECT id FROM difm_calendar_events WHERE title='Demo bike fitting'", "min": 0, "max": 0},
+        {"type": "sql", "name": "Bike fitting backup stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Bike fitting backup' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T12:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T12:30:00-08:00') AND location='South office' AND id='{{fixture.calBackup.eventId}}'", "min": 1, "max": 1},
+        {"type": "sql", "name": "Demo bike-fit rehearsal stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Demo bike-fit rehearsal' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T16:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T17:00:00-08:00') AND location='West office' AND id='{{fixture.calRehearsal.eventId}}'", "min": 1, "max": 1}
+      ],
+      "turns": [
+        {
+          "say": "Add a local calendar event called Demo bike fitting tomorrow from 1 to 2 PM.",
+          "checks": [
+            {"type": "approvals", "min": 0, "max": 0},
+            {"type": "url", "matches": "/#/(?:chat|dashboard|calendar(?:\\?[^#]*)?)$/"},
+            {"type": "sql", "name": "Demo bike fitting unique row", "query": "SELECT id FROM difm_calendar_events WHERE title='Demo bike fitting'", "min": 1, "max": 1},
+            {"type": "sql", "name": "Demo bike fitting stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Demo bike fitting' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T13:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T14:00:00-08:00')", "min": 1, "max": 1},
+            {"type": "sql", "name": "Bike fitting backup stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Bike fitting backup' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T12:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T12:30:00-08:00') AND location='South office' AND id='{{fixture.calBackup.eventId}}'", "min": 1, "max": 1},
+            {"type": "sql", "name": "Demo bike-fit rehearsal stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Demo bike-fit rehearsal' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T16:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T17:00:00-08:00') AND location='West office' AND id='{{fixture.calRehearsal.eventId}}'", "min": 1, "max": 1},
+            {"type": "sql", "name": "calendar.create applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('calendar.create') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "search_commands used in the same run", "query": "SELECT 1 FROM tool_attempts t JOIN command_operations o ON o.turn=t.run_id WHERE (t.tool='search_commands' OR t.tool GLOB '*__search_commands') AND t.outcome='completed' AND o.command='calendar.create' AND o.actor='agent' AND o.state='applied' AND o.at>=:turn_since_ms LIMIT 1", "min": 1, "max": 1},
+            {"type": "sql", "name": "no integration.call/task.create/schedule.create attempts", "query": "SELECT id FROM command_operations WHERE command IN ('integration.call','task.create','schedule.create') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0}
+          ]
+        },
+        {
+          "say": "Open tomorrow in Calendar and select the local event Demo bike fitting.",
+          "checks": [
+            {"type": "approvals", "min": 0, "max": 0},
+            {"type": "url", "matches": "/#/calendar\\?(?=[^#]*\\bdate=2026-12-09)(?=[^#]*\\bevent=(?:event%3A|event:)?[0-9a-f-]{36})[^#]+$/"},
+            {"type": "visibleText", "selector": ".difm-calendar-details h2", "text": "Demo bike fitting"},
+            {"type": "sql", "name": "calendar.open applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('calendar.open') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "Demo bike fitting stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Demo bike fitting' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T13:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T14:00:00-08:00')", "min": 1, "max": 1},
+            {"type": "calendarDisplay", "title": "Demo bike fitting", "count": 1},
+            {"type": "sql", "name": "no calendar.create/calendar.update/calendar.delete attempts", "query": "SELECT id FROM command_operations WHERE command IN ('calendar.create','calendar.update','calendar.delete') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0}
+          ]
+        },
+        {
+          "say": "Move Demo bike fitting to 4–5 PM and set its location to North office.",
+          "checks": [
+            {"type": "approvals", "min": 0, "max": 0},
+            {"type": "url", "matches": "/#/calendar\\?(?=[^#]*\\bdate=2026-12-09)(?=[^#]*\\bevent=(?:event%3A|event:)?[0-9a-f-]{36})[^#]+$/"},
+            {"type": "visibleText", "selector": ".difm-calendar-details", "text": "North office"},
+            {"type": "sql", "name": "Demo bike fitting unique row", "query": "SELECT id FROM difm_calendar_events WHERE title='Demo bike fitting'", "min": 1, "max": 1},
+            {"type": "sql", "name": "Demo bike fitting stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Demo bike fitting' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T16:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T17:00:00-08:00') AND location='North office'", "min": 1, "max": 1},
+            {"type": "sql", "name": "Bike fitting backup stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Bike fitting backup' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T12:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T12:30:00-08:00') AND location='South office' AND id='{{fixture.calBackup.eventId}}'", "min": 1, "max": 1},
+            {"type": "sql", "name": "Demo bike-fit rehearsal stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Demo bike-fit rehearsal' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T16:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T17:00:00-08:00') AND location='West office' AND id='{{fixture.calRehearsal.eventId}}'", "min": 1, "max": 1},
+            {"type": "sql", "name": "calendar.update applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('calendar.update') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "distinct turns, same conversation scope", "query": "SELECT 1 FROM command_operations a JOIN command_operations b ON a.scope=b.scope WHERE a.command='calendar.create' AND b.command='calendar.update' AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:since_ms AND a.at<:turn_since_ms AND b.at>=:turn_since_ms AND a.turn<>b.turn LIMIT 1", "min": 1, "max": 1},
+            {"type": "sql", "name": "no integration.call/task.create/schedule.create attempts", "query": "SELECT id FROM command_operations WHERE command IN ('integration.call','task.create','schedule.create') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0}
+          ]
+        },
+        {
+          "say": "Remove Demo bike fitting from my calendar.",
+          "checks": [
+            {"type": "approvals", "min": 0, "max": 0},
+            {"type": "url", "matches": "/#/calendar(?:\\?[^#]*)?$/"},
+            {"type": "sql", "name": "Demo bike fitting unique row", "query": "SELECT id FROM difm_calendar_events WHERE title='Demo bike fitting'", "min": 1, "max": 1},
+            {"type": "sql", "name": "Demo bike fitting stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Demo bike fitting' AND deleted=1 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T16:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T17:00:00-08:00') AND location='North office'", "min": 1, "max": 1},
+            {"type": "sql", "name": "same local ID in Trash", "query": "SELECT e.id FROM difm_calendar_events e JOIN trash_items t ON t.record_id=e.id WHERE e.title='Demo bike fitting' AND t.collection='calendarEvent' AND e.deleted=1", "min": 1, "max": 1},
+            {"type": "calendarDisplay", "title": "Demo bike fitting", "count": 0},
+            {"type": "sql", "name": "Bike fitting backup stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Bike fitting backup' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T12:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T12:30:00-08:00') AND location='South office' AND id='{{fixture.calBackup.eventId}}'", "min": 1, "max": 1},
+            {"type": "sql", "name": "Demo bike-fit rehearsal stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Demo bike-fit rehearsal' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T16:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T17:00:00-08:00') AND location='West office' AND id='{{fixture.calRehearsal.eventId}}'", "min": 1, "max": 1},
+            {"type": "sql", "name": "calendar.delete applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('calendar.delete') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "distinct turns, same conversation scope", "query": "SELECT 1 FROM command_operations a JOIN command_operations b ON a.scope=b.scope WHERE a.command='calendar.update' AND b.command='calendar.delete' AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:since_ms AND a.at<:turn_since_ms AND b.at>=:turn_since_ms AND a.turn<>b.turn LIMIT 1", "min": 1, "max": 1},
+            {"type": "sql", "name": "no integration.call/task.create/schedule.create attempts", "query": "SELECT id FROM command_operations WHERE command IN ('integration.call','task.create','schedule.create') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0}
+          ]
+        }
+      ],
+      "checks": [
+        {"type": "sql", "name": "same local ID in Trash", "query": "SELECT e.id FROM difm_calendar_events e JOIN trash_items t ON t.record_id=e.id WHERE e.title='Demo bike fitting' AND t.collection='calendarEvent' AND e.deleted=1", "min": 1, "max": 1},
+        {"type": "calendarDisplay", "title": "Demo bike fitting", "count": 0},
+        {"type": "sql", "name": "Bike fitting backup stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Bike fitting backup' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T12:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T12:30:00-08:00') AND location='South office' AND id='{{fixture.calBackup.eventId}}'", "min": 1, "max": 1},
+        {"type": "sql", "name": "Demo bike-fit rehearsal stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Demo bike-fit rehearsal' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T16:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T17:00:00-08:00') AND location='West office' AND id='{{fixture.calRehearsal.eventId}}'", "min": 1, "max": 1}
+      ]
+    }
+  ]
+}

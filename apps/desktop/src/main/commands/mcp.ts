@@ -8,7 +8,7 @@ import { selectedSkillName } from '../skills/service.ts';
 import { desktopCatalog } from './catalog.ts';
 import { legacyAliases, legacyKeywords, normalizeCommandInput } from './aliases.ts';
 import type { CommandCaller, DesktopRegistry } from './service.ts';
-import { argumentError, commandError, unavailableCommand, unknownCommand, writeThroughRead } from './tool-errors.ts';
+import { argumentError, commandError, missingLocalCalendar, unavailableCommand, unknownCommand, writeThroughRead } from './tool-errors.ts';
 
 import { commandToolIds } from '@difm/contracts';
 export { commandToolIds };
@@ -151,7 +151,11 @@ function session({ scopeOf, registry, suggest, context, options, guidance, allow
     invoke: ({ command, input }: z.infer<typeof operation>, readOnly: boolean) => {
       const id = resolveCommandId(command);
       const info = registry.describe(id);
-      if (!info) throw new Error(unknownCommand(command, suggest(command, permitted)));
+      if (!info) {
+        const missing = missingLocalCalendar(id);
+        if (missing) return missing;
+        throw new Error(unknownCommand(command, suggest(command, permitted)));
+      }
       if (!permitted(id)) throw new Error(unavailableCommand(id));
       if (readOnly && info.risk !== 'read') throw new Error(writeThroughRead(id));
       scope?.phone?.check();
@@ -174,7 +178,6 @@ function humanStepFor(info: CommandInfo | null, scope: DesktopRunScope | null, p
 
 const desktopKeywords = { get_page_context: 'current workspace route tab visible selection selected slide PDF page task note Library filters sidebar navigation folder tree width', 'task.update': 'update task set status', 'note.update': 'edit save replace note',
   'calendar.create': 'add this to my calendar put on calendar schedule a call book appointment dentist lunch meeting event tomorrow Friday next Monday agenda',
-  'calendar.status': 'in-app calendar local event Google Calendar connected account reconnect integration write access availability',
   'activity.list': 'activity audit history what did you change recent changes today last hour tool attempts',
   'undo.target': 'undo that last change can revert roll back previous turn inverse preview',
   'settings.set': 'switch application interface language English Spanish locale theme dark light sidebar collapse expand pin unpin icon rail navigation folder tree resize width wider narrower tab wrapping chat history',
@@ -261,6 +264,8 @@ export function buildCommandTools({ registry, scopeOf, installedKeywords, guidan
       const info = registry.describe(id);
       const humanStep = humanStepFor(info, scopeOf({ runId: context.run.id }), permitted);
       if (humanStep) return humanStep;
+      const missing = !info && missingLocalCalendar(id);
+      if (missing) return { found: false, ...missing };
       const message = info ? unavailableCommand(id) : unknownCommand(command, suggest(command, permitted));
       return { found: false, message };
     }),

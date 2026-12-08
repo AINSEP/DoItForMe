@@ -8,7 +8,6 @@ import { CanvasEditor } from '../views/CanvasEditor.tsx';
 import { ViewCanvas } from '../views/ViewCanvas.tsx';
 import { ViewEditor } from '../views/ViewEditor.tsx';
 import { useView } from '../views/live-data.ts';
-import '../views/views.css';
 import { invoke } from '../bridge.ts';
 import { downloadSavedPage } from './views-design.tsx';
 

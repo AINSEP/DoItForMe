@@ -279,3 +279,10 @@ export async function startBrowserTab(ports) {
     },
   };
 }
+
+/** Open the existing companion only when the host grants access and the platform supports its socket. */
+export async function openSharedBrowser({ platform, fixture, onError, ...ports }) {
+  if (fixture || !ports.enabled() || (platform !== 'linux' && platform !== 'darwin')) return;
+  try { return await startBrowserTab(ports); }
+  catch (error) { onError(error); }
+}

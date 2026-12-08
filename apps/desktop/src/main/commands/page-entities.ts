@@ -1,13 +1,13 @@
-import { fileItemKey } from '../../features/files/contracts/index.ts';
+import { fileItemKey } from '@difm/contracts/files';
 import type { PageEntityLookup } from '@jini-ai/core/contracts/site/agentic';
 import { z } from 'zod';
-import type { registerCalendar } from '../../features/calendar/main/index.ts';
+import type { CalendarBinding } from '../composition/slices/calendar.ts';
 import type { OfficeItem } from '../../contracts/office.ts';
 import type { CommandCaller, DesktopRegistry } from './service.ts';
 
 type Ports = {
   registry: DesktopRegistry;
-  calendar: Pick<ReturnType<typeof registerCalendar>, 'findEvent'>;
+  calendar?: Pick<CalendarBinding, 'findEvent'>;
   views: { editors: { findOfficeItem: (id: string) => OfficeItem | undefined }; store: { list: () => readonly { id: string }[] } };
 };
 
@@ -17,9 +17,9 @@ function eventDay(start: string, timeZone?: string) {
 }
 
 function eventEntity(calendar: Ports['calendar'], id: string, timeZone?: string) {
-  const event = calendar.findEvent(id.replace(/^google:/u, ''));
-  if (!event || event.status === 'cancelled') return null;
-  return { params: { id: 'google:' + event.eventId }, query: { date: eventDay(event.start, timeZone) } };
+  const event = calendar?.findEvent(id);
+  if (!event) return null;
+  return { params: { id: 'event:' + event.eventId }, query: { date: eventDay(event.start, timeZone) } };
 }
 
 async function fileEntity(registry: DesktopRegistry, id: string, caller: CommandCaller) {

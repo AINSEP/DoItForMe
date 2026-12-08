@@ -1,4 +1,4 @@
-import { maxSpeechText, type AudioBridge, type AudioData } from '../../contracts/audio.ts';
+import { isAudioCancelled, maxSpeechText, type AudioBridge, type AudioData } from '../../contracts/audio.ts';
 
 function clipUrl({ mime, base64 }: AudioData) {
   const data = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
@@ -57,7 +57,7 @@ export async function speakViaServer({ bridge, provider, text, signal, onBlocked
   for (const phrase of phrases(text)) {
     signal.throwIfAborted();
     const clip = await bridge.synthesize({ provider, text: phrase });
-    if (clip === null) return;
+    if (isAudioCancelled(clip)) return;
     await playClip({ player, clip, signal, onBlocked });
   }
 }

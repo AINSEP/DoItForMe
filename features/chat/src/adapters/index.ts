@@ -28,4 +28,7 @@ export { bindPhoneArtifacts } from './phone-artifacts.js';
 export { createChatFiles, prepareImageAttachments, supportsChatImages, type ChatFiles } from './chat-files.js';
 export { chatAgentPluginTurn, type ChatAgentPluginTurn } from './chat-agent-plugins.js';
 export { createChatReferences, referenceContext, type ChatReferences } from './chat-references.js';
-export { bindChatExecutor, desktopCredentials, hostMcpPorts, hostRunPorts, type ChatStartupSlot } from './chat-host.js';
+export { bindChatExecutor, desktopCredentials, hostMcpPorts, hostRunPorts, type ChatStartupSlot, type ChatRunMcpSlot } from './chat-host.js';
+
+export { renderTurnHistory } from './turn-transcript.ts';
+export { buildChatRenderTool, chartRenderTool, chartToolCatalog, emitChatSurface } from './chat-render-tool.ts';

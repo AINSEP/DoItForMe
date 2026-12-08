@@ -1,23 +1,21 @@
 import { memoryDiagnosticsEs } from '@difm/admin';
 import { recoveryEn, recoveryEs } from './recovery-i18n.ts';
 import { actionModesEn, actionModesEs, browserEs, chatEs, notificationsEs, schedulesEs, shellEs, workspaceEs } from '@difm/contracts';
-import { libraryEs } from '@difm/library-media';
-import { calendarEs } from './calendar-i18n.ts';
-import { meetingEs } from './meeting-i18n.ts';
+import { filesEs, libraryEs } from '@difm/library-media';
+import { calendarEs, meetingEs } from '../composition/optional-plugin-locales.ts';
 import { slidesEs } from '../pages/slides/slides-i18n.ts';
 import { designEs } from '../pages/design/design-i18n.ts';
 import { notesEs, officeEs } from '@difm/notes-office';
 import { trashEs } from '../pages/trash-i18n.ts';
-import { filesEs } from './files-i18n.ts';
 import { skillsEs } from '../pages/skills/skills-i18n.ts';
 import { activityEs } from '../pages/activity-i18n.ts';
-import { audioEs } from '../audio/audio-i18n.ts';
+import { audioEs } from '@difm/chat';
 import { SETTINGS_DIALOG_DICTIONARIES } from '@jini-ai/ui';
 import { dialogEs } from './dialog-i18n.ts';
 import { playgroundEs } from '../pages/playground/playground-i18n.ts';
 import { settingsEs } from '../pages/settings-i18n.ts';
-import { apiKeysEs } from '../components/api-keys/api-keys-i18n.ts';
-import { publishedChatEs } from '../components/published-chat-i18n.ts';
+import { apiKeysEs } from '@difm/secrets-vault';
+import { publishedChatEs } from '@difm/chat';
 import { pluginsEs } from '../pages/plugins-i18n.ts';
 import { integrationsEs } from '../pages/integrations-i18n.ts';
 import { viewsEs } from '../views/views-i18n.ts';
@@ -36,6 +34,13 @@ import { dashboardEs } from '../pages/dashboard-i18n.ts';
 function mergeCatalogs(...catalogs: (Readonly<Record<string, string>> | undefined)[]) {
   return Object.assign(Object.create(null) as Record<string, string>, ...catalogs);
 }
+
+// The shell and Dashboard compile without the optional Calendar pages.
+const calendarHostEs = {
+  'Loading calendar…': 'Cargando calendario…',
+  'All day': 'Todo el día',
+  'Calendar refresh failed. Showing the last available events.': 'No se pudo actualizar el calendario. Se muestran los últimos eventos disponibles.',
+};
 
 export const dictionaries = {
   // Jini fills {name} with the transport wrapper's tool id (often a bare "Invoke"), so the running label drops it.
@@ -62,6 +67,7 @@ export const dictionaries = {
     pdfsEs,
     sheetsEs,
     schedulesEs,
+    calendarHostEs,
     calendarEs,
     taskRunnerEs,
     tasksEs,

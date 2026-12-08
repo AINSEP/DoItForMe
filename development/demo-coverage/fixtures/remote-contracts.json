@@ -1,0 +1,17 @@
+{
+  "fixtureNames": ["browser_request_tab", "browser_list_tabs", "browser_snapshot", "browser_extract"],
+  "calendarTools": {
+    "calendar.list_events": [["timeMin", "timeMax"], "listEvents"],
+    "calendar.free_busy": [["timeMin", "timeMax", "timeZone"], "freeBusy"],
+    "calendar.propose_event": [["title", "start", "end"], "proposeEvent"]
+  },
+  "anchors": [
+    ["features/extensions/src/tools/external-mcp.ts", "assertGrant", ["current?.grantFor(advertised)", "grant !== connection.grantFor(original)", "current?.session !== connection.session"]],
+    ["features/extensions/src/tools/external-mcp.ts", "resolveExternalTool", ["allowedToolNames: tools.filter((tool) => grantFor(tool)).map(({ name }) => name)", "descriptor.id === federatedToolId({ connectionId: id, remoteName: tool })"]],
+    ["features/extensions/src/tools/external-mcp.ts", "listCommand", ["grant: connection.grantFor(tool)", "inputSchema: tool.inputSchema"]],
+    ["features/extensions/src/tools/external-mcp.ts", "callIntegration", ["registration.handler({ ...context, input: input.arguments }, options)"]],
+    ["plugins/agent/google-calendar/server.mjs", "runTool", ["!required.every((key) => Object.hasOwn(args, key))", "!Object.hasOwn(properties, key)", "tool.run(args, context)"]],
+    ["evals/lib/ainsep-mcp.mjs", "serveFixtureMcp", ["!accepts(name, args, { origin, browser, upload })", "response.result.tools.filter(({ name }) => tools.has(name))", "input.write(encodeMessage(request))"]],
+    ["evals/lib/ainsep-mcp.mjs", "accepts", ["!tools.has(name)", "Array.isArray(args)", "!fixtureURL(args.url, origin)"]]
+  ]
+}

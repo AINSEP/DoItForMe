@@ -37,7 +37,7 @@ export async function bindAdmin(ports: ServicePorts, assertSender: (input: { eve
   registry: DesktopRegistry, values: ReturnType<typeof createAppValues>, readyRuntime: ReturnType<typeof createDesktopAgentRuntime>) {
   if (ports.diagnostics) bindMemoryDiagnosticsCommand(registry, createMemoryDiagnostics({ platform: ports.platform,
     appKind: ports.browserUrl ? 'browser-host' : 'main', electronMetrics: ports.memoryMetrics, report: ports.diagnostics.record }));
-  const engineHealth: HealthContribution<SetupEngine[]> = { id: 'engines', check: async () => (await readyRuntime).setupEngines() };
+  const engineHealth: HealthContribution<SetupEngine[], string | undefined> = { id: 'engines', check: async (engineId) => (await readyRuntime).setupEngines(engineId) };
   registerSetupCommands({ registry, values, engineHealth });
   for (const action of ['read', 'engines', 'complete'] as const) {
     ports.ipcMain.handle(setupChannels[action], (event) => {

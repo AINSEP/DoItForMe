@@ -5,6 +5,7 @@ import type { TemplateService } from '../../adapters/views/templates.ts';
 
 const command = defineCommand<Caller>();
 
+// The parity inventory reads this legacy catalog entry.
 export const savedViewCommandIds = {
   list: 'view.list', templateUpgrade: 'view.templateUpgrade', undo: 'view.undo', pin: 'view.pin', inspect: 'view.inspect',
 } as const;

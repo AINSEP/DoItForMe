@@ -5,3 +5,7 @@ export { TaskListPage, taskPageSize } from './board/TaskListPage.tsx';
 export { default as SchedulesPage } from './schedule/SchedulesPage.tsx';
 export type { TaskUi, TaskLibrary, InventoryBridge, ActionReviewBridge } from './ui.ts';
 import './board/tasks-run.css';
+export { PriorityField } from './board/PriorityField.tsx';
+export { PriorityIndicator } from './board/PriorityIndicator.tsx';
+export { chatTableClass } from './board/chat-table.ts';
+export { useTaskTableWindow } from './board/task-table-window.ts';

@@ -1,6 +1,6 @@
 import type { ChatFailureReporter, SettingsContribution } from '@difm/contracts';
 import { bindPageEntities } from '../../commands/page-entities.ts';
-import { registerCalendar } from '../../../features/calendar/main/index.ts';
+import type { CalendarBinding } from '../slices/calendar.ts';
 import { type TrashService } from '../../trash/service.ts';
 import { createNavModel, DIFM_PANELS, HOME_PANEL_ID, workspacePanels } from '@difm/contracts';
 import { type DesktopCommands } from '../../commands/service.ts';
@@ -14,11 +14,11 @@ import { wireFilesPage } from './files-office.ts';
 
 export function wireAppData({ commands, tasks, views, library, trash, dialogs, calendar, report, ...ports }: Omit<Parameters<typeof registerAppDataIpc>[0], 'views' | 'sidebarGroups'> & {
   commands: DesktopCommands; tasks: TaskService; views: ReturnType<typeof wireViews>; library: DesktopLibrary; trash: TrashService;
-  dialogs: LibraryDialogs; report?: ChatFailureReporter; calendar: ReturnType<typeof registerCalendar>;
+  dialogs: LibraryDialogs; report?: ChatFailureReporter; calendar?: CalendarBinding;
 }) {
   const fileActions = bindLibraryFileActions({ ...library, tasks, ...dialogs });
-  wireFilesPage({ ...ports, library, trash, commands, views, fileActions });
-  const panels = () => workspacePanels(DIFM_PANELS, tasks.types.list(), { saved: views.store.list(), plugins: views.catalog.panels() });
+  wireFilesPage({ ...ports, library, trash, commands, views, fileActions, report });
+  const panels = () => workspacePanels(DIFM_PANELS.filter(({ id }) => id !== 'calendar' || calendar), tasks.types.list(), { saved: views.store.list(), plugins: views.catalog.panels() });
   registerNavigation({ commands, panels, report, lookupEntity: bindPageEntities({ registry: commands.registry, calendar, views }) });
   const sidebar: SettingsContribution<Parameters<typeof registerAppDataIpc>[0]['sidebarGroups']> = {
     id: 'sidebar', section: () => createNavModel({ panels: panels(), defaultPanelId: HOME_PANEL_ID }).groups,

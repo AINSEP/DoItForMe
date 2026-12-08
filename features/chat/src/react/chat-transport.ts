@@ -174,7 +174,7 @@ function observeSegment({ bridge, wire, signal, handlers, t, observeReply, answe
   return client.startAgUiRun({ input, handlers: attached });
 }
 
-type SegmentInput = Pick<Parameters<typeof observeSegment>[0], 'wire' | 'signal' | 'handlers'>;
+type SegmentInput = Pick<Parameters<typeof observeSegment>[0], 'wire' | 'signal' | 'handlers'> & { frame?: (event: AGUIEvent) => void };
 
 type SpokenReply = (reply: { conversationId: string; text: string }) => void;
 
@@ -196,6 +196,62 @@ function completedReply(event: AGUIEvent) {
   return event.type === EventType.RUN_FINISHED && event.outcome?.type !== 'interrupt';
 }
 
+type Segment = (params: SegmentInput) => Promise<{ runId: string }>;
+
+function replayAcceptedTurn({ segment, wire, signal, handlers, skip, frame }: SegmentInput & { segment: Segment; skip: number }) {
+  let seen = 0;
+  return segment({
+    wire: { ...emptyInput({ threadId: wire.threadId, runId: crypto.randomUUID() }), parentRunId: wire.runId },
+    signal, frame,
+    handlers: {
+      ...handlers,
+      onEvent: (event) => { if (++seen > skip) handlers.onEvent(event); },
+    },
+  });
+}
+
+async function startRecoverableTurn({ segment, wire, input, handlers, stop, replay }: {
+  segment: Segment; wire: RunAgentInput; input: StartRunInput; handlers: RunHandlers; stop: () => void;
+  replay: () => ((event: AGUIEvent) => void) | undefined;
+}) {
+  const { signal, cancelSignal } = input;
+  let started = false;
+  let terminal = false;
+  let recovering = false;
+  let delivered = 0;
+  const release = () => {
+    cancelSignal?.removeEventListener('abort', stop);
+    signal.removeEventListener('abort', release);
+  };
+  const finish: RunHandlers['onDone'] = (events) => { release(); handlers.onDone(events); };
+  const onError: RunHandlers['onError'] = (error) => {
+    if (!started || terminal || cancelSignal?.aborted || signal.aborted) { handlers.onError(error); return; }
+    recovering = true;
+    // The original run owns the prompt. Follow its existing transcript exactly once.
+    void replayAcceptedTurn({ segment, wire, signal, handlers: { ...handlers, onDone: finish }, skip: delivered, frame: replay() })
+      .catch((failure: unknown) => {
+        release();
+        if (!signal.aborted) handlers.onError(new Error(redactError(failure)));
+      });
+  };
+  if (cancelSignal?.aborted) stop();
+  else cancelSignal?.addEventListener('abort', stop, { once: true });
+  signal.addEventListener('abort', release, { once: true });
+  try {
+    return await segment({ wire, signal, handlers: {
+      ...handlers, onError,
+      onEvent: (event) => { delivered++; handlers.onEvent(event); },
+      onDone: (events) => { if (!recovering) finish(events); },
+    }, frame: (event) => {
+      if (event.type === EventType.RUN_STARTED && event.runId === wire.runId) started = true;
+      if (isAgUiTerminal(event)) terminal = true;
+    } });
+  } catch (error) {
+    release();
+    throw error;
+  }
+}
+
 export function createChatTransport({ bridge, threadId, onReply, answer, failed, copy = () => ({ t: english, locale: 'en' }) }: {
   bridge: ChatRendererDelivery; threadId: string; onReply?: SpokenReply; answer?: LiveDocumentSlot; failed?: DeliveryError; copy?: () => Copy;
 }) {
@@ -206,6 +262,7 @@ export function createChatTransport({ bridge, threadId, onReply, answer, failed,
   const segment = (params: SegmentInput): Promise<{ runId: string }> =>
     observeSegment({ bridge, answer, failed, t: copy().t, ...params, observeReply: (event) => {
       progress.observe(event);
+      params.frame?.(event);
       if (shouldTrackReply(params.wire)) spoken?.(event);
       if (completedReply(event) || event.type === EventType.RUN_ERROR) spoken = undefined;
     } });
@@ -224,12 +281,10 @@ export function createChatTransport({ bridge, threadId, onReply, answer, failed,
       const wire = startInput({ input, threadId: input.conversationId ?? threadId, copy: copy() });
       spoken = onReply ? trackReply(wire, onReply) : undefined;
       const stop = () => { void stopRun(wire.runId).catch((error: unknown) => { failed?.(error); }); };
-      const cancel = input.cancelSignal;
-      cancel?.addEventListener('abort', stop, { once: true });
-      try {
-        await segment({ wire, signal: input.signal, handlers });
-        return { runId: wire.runId };
-      } finally { cancel?.removeEventListener('abort', stop); }
+      return startRecoverableTurn({ segment, wire, input, handlers, stop, replay: () => {
+        spoken = onReply ? trackReply(wire, onReply) : undefined;
+        return spoken;
+      } });
     },
     stopRun,
     reattachRun: async (runId, handlers, options) => {

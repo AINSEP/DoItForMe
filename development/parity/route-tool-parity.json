@@ -15,6 +15,7 @@
       "note": "Notifies the shell when the pending chat approval changes."
     },
     "route /dashboard": {
+      "pluginTools": { "difm-calendar": ["calendar.open"] },
       "tools": [
         "dashboard.get",
         "dashboard.open",
@@ -26,7 +27,6 @@
         "actionItems.decide",
         "task.open",
         "task.update",
-        "calendar.open",
         "schedule.openRun",
         "dashboard.openSigning",
         "phone.open"
@@ -40,6 +40,7 @@
       ]
     },
     "route /calendar?date=:date&event=:id": {
+      "plugin": "difm-calendar",
       "tools": [
         "calendar.open",
         "calendar.select",
@@ -58,6 +59,7 @@
       ]
     },
     "route /calendar": {
+      "plugin": "difm-calendar",
       "tools": [
         "get_page_context",
         "calendar.open",
@@ -80,25 +82,59 @@
         "page.select_option",
         "page.scroll_to",
         "page.highlight",
-        "calendar.status"
+        "calendar.delete"
       ]
     },
-    "ipc difm:calendar:request": {
-      "tools": [
-        "calendar.open",
-        "calendar.navigate",
-        "calendar.context",
-        "calendar.range",
-        "calendar.read",
-        "calendar.refresh",
-        "calendar.select",
-        "calendar.tab",
-        "calendar.create",
-        "calendar.update",
-        "calendar.moveTask"
-      ]
+    "ipc difm:calendar:request/open": {
+      "plugin": "difm-calendar",
+      "tools": ["calendar.open"]
+    },
+    "ipc difm:calendar:request/navigate": {
+      "plugin": "difm-calendar",
+      "tools": ["calendar.navigate"]
+    },
+    "ipc difm:calendar:request/range": {
+      "plugin": "difm-calendar",
+      "tools": ["calendar.range"]
+    },
+    "ipc difm:calendar:request/context": {
+      "plugin": "difm-calendar",
+      "tools": ["calendar.context"]
+    },
+    "ipc difm:calendar:request/read": {
+      "plugin": "difm-calendar",
+      "tools": ["calendar.read"]
+    },
+    "ipc difm:calendar:request/refresh": {
+      "plugin": "difm-calendar",
+      "tools": ["calendar.refresh"]
+    },
+    "ipc difm:calendar:request/select": {
+      "plugin": "difm-calendar",
+      "tools": ["calendar.select"]
+    },
+    "ipc difm:calendar:request/tab": {
+      "plugin": "difm-calendar",
+      "tools": ["calendar.tab"]
+    },
+    "ipc difm:calendar:request/create": {
+      "plugin": "difm-calendar",
+      "tools": ["calendar.create"]
+    },
+    "ipc difm:calendar:request/update": {
+      "plugin": "difm-calendar",
+      "tools": ["calendar.update"]
+    },
+    "ipc difm:calendar:request/delete": {
+      "plugin": "difm-calendar",
+      "tools": ["calendar.delete"]
+    },
+    "ipc difm:calendar:request/moveTask": {
+      "plugin": "difm-calendar",
+      "tools": ["calendar.moveTask"]
     },
     "ipc difm:calendar:changed": {
+      "plugin": "difm-calendar",
       "tools": [
         "calendar.context",
         "calendar.read"
@@ -542,7 +578,7 @@
       "tools": [
         "workspace.setup.engines"
       ],
-      "note": "Read installation and sign-in state for each local CLI. The command omits absolute paths from assistant results."
+      "note": "Read local CLI installation and sign-in state. Omit engineId to scan all, or pass one engine ID for independent Settings progress. Assistant results omit absolute paths."
     },
     "ipc difm:commands:invoke/assistant.close": {
       "tools": [
@@ -2590,12 +2626,12 @@
       ]
     },
     "route /custom": {
+      "pluginTools": { "difm-calendar": ["calendar.today"] },
       "tools": [
         "navigation.list",
         "navigation.open",
         "template.search",
-        "page.pluginAccess",
-        "calendar.today"
+        "page.pluginAccess"
       ],
       "note": "Custom includes saved pages and enabled plugin task pages. Task pages keep their existing tasks-:type routes."
     },

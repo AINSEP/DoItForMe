@@ -8,10 +8,12 @@ import { code, desktopRenderer, finding, fingerprint, nodeAt, parseSource, readS
 const metrics = new Set([...metricRules, 'sonarjs/cognitive-complexity', 'max-depth']);
 const strict = new Set(metricRules);
 
+const pluginRenderer = /^plugins\/agent\/[^/]+\/src\/react\//u;
+
 function lintTarget(file) {
   const workspace = /^(?:packages|features)\/[^/]+\/src\//u.test(file);
-  if (file.endsWith('.css')) return (desktopRenderer.test(file) || workspace) && !paletteFiles.includes(file);
-  return oldMetricScope.test(file) || (workspace && code.test(file));
+  if (file.endsWith('.css')) return (desktopRenderer.test(file) || workspace || pluginRenderer.test(file)) && !paletteFiles.includes(file);
+  return oldMetricScope.test(file) || (workspace && code.test(file)) || (pluginRenderer.test(file) && file.endsWith('.tsx'));
 }
 
 function metricValue(id, message) {

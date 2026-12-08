@@ -1,0 +1,305 @@
+import { libraryFileHref, viewerRoute } from '@difm/contracts/files';
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { MenuAction, ToolMenu, WordProcessor, type WordProcessorHandle } from '@difm/editor';
+import '@difm/editor/style.css';
+import type { EditorAddress, EditorSelection, EditorSnapshot, EmbeddedPatch } from '@difm/contracts';
+import { describeError } from '../../core/errors.ts';
+import type { EditorUi } from './editor-ports.ts';
+import './embedded-editors.css';
+
+type Props = EditorAddress & { ui: EditorUi; title: string; readOnly: boolean; fullScreen?: boolean; extra?: ReactNode };
+type DocumentSnapshot = Extract<EditorSnapshot, { kind: 'Document' }>;
+type Downloads = 'csv' | 'xlsx' | 'docx' | 'pdf' | 'md' | 'html';
+
+function useEditorState({ ui, id, node }: Props) {
+  const { open, onChanged, onNotesChanged } = ui;
+  const [snapshot, setSnapshot] = useState<EditorSnapshot>();
+  const [incoming, setIncoming] = useState<EditorSnapshot>();
+  const [dirty, setDirty] = useState(false);
+  const unsaved = useRef(false);
+  const [error, report] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState('');
+  const revision = useRef(0);
+  const working = useRef(false);
+  const markDirty = (value: boolean) => { unsaved.current = value; setDirty(value); };
+  const show = (next: EditorSnapshot) => {
+    if (next.revision < revision.current) return;
+    if (next.revision === revision.current) {
+      setSnapshot((previous) => previous && previous.title !== next.title ? { ...previous, title: next.title } : previous);
+      return;
+    }
+    if (unsaved.current || working.current) { setIncoming((older) => !older || next.revision > older.revision ? next : older); return; }
+    revision.current = next.revision;
+    setSnapshot(next);
+  };
+  const reload = () => {
+    if (!incoming) return;
+    markDirty(false);
+    revision.current = incoming.revision;
+    setSnapshot(incoming);
+    setIncoming(undefined);
+    report('');
+  };
+  useEffect(() => {
+    let active = true;
+    const refresh = () => void open({ id, node }).then((next) => {
+      if (active) { show(next); report(''); }
+    }, (problem: unknown) => { if (active) report(describeError(problem, 'Could not open the editor.')); });
+    refresh();
+    const stop = onChanged(refresh);
+    const stopNotes = onNotesChanged(refresh);
+    return () => { active = false; stop(); stopNotes?.(); };
+  }, [open, onChanged, onNotesChanged, id, node]);
+  useEffect(() => {
+    if (!busy && !dirty && incoming) reload();
+  }, [busy, dirty, incoming]);
+  return { snapshot, incoming, dirty, unsaved, markDirty, error, report, busy, setBusy, status, setStatus, working, revision, setSnapshot, setIncoming, reload };
+}
+
+function useEditor({ ui, id, node, ...props }: Props) {
+  const state = useEditorState({ ui, id, node, ...props });
+  const run = async <T,>(work: () => Promise<T>) => {
+    if (state.working.current) return;
+    state.working.current = true;
+    state.setBusy(true);
+    state.report('');
+    state.setStatus('');
+    try { return await work(); }
+    catch (error) { state.report(describeError(error, 'The editor operation failed.')); }
+    finally { state.working.current = false; state.setBusy(false); }
+  };
+  const patch = (prepare: EmbeddedPatch | (() => Promise<EmbeddedPatch>)) => run(async () => {
+    const change = typeof prepare === 'function' ? await prepare() : prepare;
+    const next = await ui.patch({ id, node, revision: state.revision.current, patch: change });
+    state.revision.current = next.revision;
+    state.setSnapshot(next);
+    state.setIncoming((incoming) => incoming && incoming.revision > next.revision ? incoming : undefined);
+    state.markDirty(false);
+    state.setStatus(change.op === 'undo' ? 'Edit undone.' : change.op === 'accept' ? 'Suggestions accepted.' : next.pending ? 'Suggestion saved for review.' : 'Changes saved.');
+    return next;
+  });
+  const selection = (selected: EditorSelection | null) => {
+    if (state.dirty || !state.revision.current || props.readOnly) return;
+    void ui.selection({ id, node, revision: state.revision.current, selection: selected }).catch(ui.reportSelection);
+  };
+  const exportFile = (format: Downloads, sheet?: string) => run(async () => {
+    const file = await ui.exportFile({ id, node, revision: state.revision.current, format, sheet });
+    ui.download(file);
+    state.setStatus(`Exported ${file.name}.`);
+  });
+  return { ...state, patch, selection, exportFile };
+}
+
+type Controls = ReturnType<typeof useEditor>;
+
+function fileAsBase64(file: File) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',', 2)[1] ?? '');
+    reader.onerror = () => reject(new Error('Could not read the DOCX file.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function DocumentActions({ snapshot, editor, draft, ui }: { ui: EditorUi; snapshot: DocumentSnapshot; editor: Controls; draft: React.RefObject<string> }) {
+  const { t, IconButton, Glyph } = ui;
+  const file = useRef<HTMLInputElement>(null);
+  const [review, setReview] = useState(false);
+  const blocked = editor.busy || Boolean(editor.incoming);
+  const exportDisabled = blocked || editor.dirty || snapshot.pending > 0;
+  const importFile = (selected: File | undefined) => {
+    if (!selected) return;
+    void editor.patch(async () => {
+      if (!/\.docx$/iu.test(selected.name) || selected.size > 5 * 1024 * 1024) throw new Error('Choose a DOCX file up to 5 MB.');
+      const bytes = await fileAsBase64(selected);
+      return { op: 'doc.import', bytes };
+    });
+  };
+  return <div className="difm-editor-file-actions" aria-label={t('Document file actions')}>
+    <IconButton label={t('Suggestion mode')} icon="quill-pen-line" aria-pressed={review} disabled={blocked || snapshot.pending > 0}
+      onClick={() => setReview((active) => !active)} />
+    <IconButton label={review ? t('Save as suggestion') : t('Save document')} icon="save-line" disabled={blocked || !editor.dirty}
+      onClick={() => void editor.patch({ op: 'doc.edit', html: draft.current, review })} />
+    <ToolMenu label={t('Document files')} icon={<Glyph name="file-settings-line" size={16} />}>
+      {exportDisabled ? <span>{t('Save or review your changes to use file actions.')}</span> : <>
+        <MenuAction name="Import DOCX" run={() => file.current?.click()} />
+        <MenuAction name="Export DOCX" run={() => void editor.exportFile('docx')} />
+        <MenuAction name="Export PDF" run={() => void editor.exportFile('pdf')} />
+        <MenuAction name="Export Markdown" run={() => void editor.exportFile('md')} />
+        <MenuAction name="Export HTML" run={() => void editor.exportFile('html')} />
+        <MenuAction name="Print preview" run={() => printDocument(file.current?.closest('section') ?? null)} />
+      </>}
+    </ToolMenu>
+    <input ref={file} type="file" hidden accept=".docx" aria-label={t('Choose DOCX')} onChange={(event) => {
+      importFile(event.currentTarget.files?.[0]); event.currentTarget.value = '';
+    }} />
+  </div>;
+}
+
+function printRules(content: Element) {
+  const config = content.querySelector<HTMLElement>('[data-page-size]')?.dataset;
+  const { pageSize, pageMargin, orientation } = config ?? {};
+  const paper = pageSize === 'a4' ? 'A4' : pageSize === 'legal' ? 'legal' : 'letter';
+  const margin = pageMargin === 'narrow' ? '10mm' : pageMargin === 'wide' ? '26mm' : '18mm';
+  return '@page { size: ' + paper + (orientation === 'landscape' ? ' landscape' : ' portrait') + '; margin: ' + margin + '; }';
+}
+
+function printDocument(section: HTMLElement | null) {
+  const content = section?.querySelector('.tiptap');
+  if (!content) return;
+  const print = document.createElement('div');
+  print.className = 'difm-document-print';
+  const style = document.createElement('style');
+  style.textContent = printRules(content);
+  print.append(style, content.cloneNode(true));
+  document.body.append(print);
+  window.addEventListener('afterprint', () => print.remove(), { once: true });
+  window.print();
+}
+
+function isLibraryFileLink(href: string) {
+  const route = viewerRoute(href);
+  return route?.type === 'library' && href === libraryFileHref(route.id);
+}
+
+function openLibraryFileLink(event: React.MouseEvent<HTMLDivElement>) {
+  const href = (event.target as Element).closest('a')?.getAttribute('href');
+  if (!href || !isLibraryFileLink(href)) return;
+  event.preventDefault();
+  location.hash = href;
+}
+
+function EmbeddedDocument({ editor, snapshot, readOnly, draft, address, ui }: { ui: EditorUi; editor: Controls; snapshot: DocumentSnapshot; readOnly: boolean; draft: React.RefObject<string>; address: EditorAddress }) {
+  const { t, EditorGlyph } = ui;
+  const imageSource = ui.useImageSource();
+  const live = useRef<WordProcessorHandle>(null);
+  useEffect(() => {
+    if (readOnly) return;
+    const available = () => !editor.working.current && !editor.incoming;
+    return ui.registerLiveDocument(address, {
+      apply: (operation) => {
+        const word = live.current;
+        if (!word || !available()
+          || (operation.type === 'update' && !word.update(operation.revision, operation.html))) return;
+        const { html, revision, selection } = word.read();
+        return { html, revision, storedRevision: editor.revision.current, dirty: editor.unsaved.current,
+          selection: selection ? { ...selection, text: selection.text.slice(0, 40_000) } : undefined };
+      },
+      save: async ({ revision, storedRevision }) => {
+        const changed = () => new Error('The document changed. Read the current revision and retry saving.');
+        if (!live.current || !available() || storedRevision !== editor.revision.current) throw changed();
+        const word = live.current.read();
+        if ((revision ?? word.revision) !== word.revision) throw changed();
+        if (!editor.unsaved.current && !snapshot.pending) return storedRevision;
+        const next = await editor.patch(snapshot.pending ? { op: 'accept' } : { op: 'doc.edit', html: word.html });
+        if (!next) throw changed();
+        return next.revision;
+      },
+    });
+  }, [address.id, address.node, readOnly, snapshot.revision, snapshot.pending, editor.incoming]);
+  const activate = (selection?: EditorSelection | null) => {
+    if (readOnly) return;
+    if (selection === undefined) {
+      ui.focusDocument({ ...address, title: snapshot.title });
+      return;
+    }
+    ui.selectObject({ ...address, kind: 'doc', title: snapshot.title, text: selection?.text.slice(0, 4000) });
+    editor.selection(selection);
+  };
+  return <div className="difm-embedded-document" data-suggested={snapshot.pending > 0} onFocusCapture={() => activate()}
+    onClick={openLibraryFileLink}>
+    <WordProcessor handle={live} allowLocalLink={isLibraryFileLink} html={snapshot.html} label={snapshot.title + t(' content')} imageSource={imageSource} Glyph={EditorGlyph}
+      readOnly={readOnly || snapshot.pending > 0 || editor.busy}
+      onSelection={activate} onChange={(html) => {
+        draft.current = html;
+        editor.markDirty(true);
+      }} />
+  </div>;
+}
+
+function HistoryActions({ snapshot, editor, ui }: { ui: EditorUi; snapshot: EditorSnapshot; editor: Controls }) {
+  const { t, IconButton } = ui;
+  const blocked = editor.busy || editor.dirty || Boolean(editor.incoming);
+  const undo = snapshot.pending > 0 ? 'Undo suggestion' : snapshot.latestEdit?.startsWith('AI ·') ? 'Undo AI edit' : 'Undo saved edit';
+  return <div className="difm-editor-history" aria-label={t('Editor history')}>
+    {snapshot.pending > 0 && <><span role="status">{snapshot.pending} {snapshot.pending === 1 ? t('suggestion') : t('suggestions')}</span>
+      <button type="button" disabled={blocked} onClick={() => void editor.patch({ op: 'accept' })}>{t('Accept suggestions')}</button></>}
+    {snapshot.canUndo && <IconButton label={undo} icon="arrow-go-back-line" disabled={blocked} onClick={() => void editor.patch({ op: 'undo' })} />}
+    {editor.dirty && <span role="status">{t('Unsaved changes')}</span>}
+  </div>;
+}
+
+function editorContext({ id, node, fullScreen, ui }: Props, snapshot?: EditorSnapshot) {
+  if (!snapshot) return;
+  return ui.pageEntity({ kind: snapshot.kind === 'Document' ? 'doc' : 'sheet',
+    id, node, revision: snapshot.revision, title: snapshot.title,
+  }, Boolean(fullScreen));
+}
+
+export default function EmbeddedEditor(props: Props) {
+  return <EditorScreen {...props} useEditor={useEditor} />;
+}
+
+function EditorScreen({ useEditor: useModel, ...props }: Props & { useEditor: typeof useEditor }) {
+  const { ui } = props;
+  const { t } = ui;
+  const editor = useModel(props);
+  const { snapshot } = editor;
+  const draft = useRef('');
+  const { id, node, readOnly } = props;
+  const kind = snapshot?.kind;
+  const drop = ui.useFileDrop({ id, node, snapshot, enabled: Boolean(props.fullScreen && !readOnly), blocked: blocksFileDrop(editor) });
+  useEffect(() => {
+    if (!snapshot || readOnly) return;
+    const object = snapshot.kind === 'Document' ? 'doc' : 'sheet';
+    if (!node) ui.selectObject({ id, kind: object, title: snapshot.title });
+    return () => ui.clearObject(id, object, node);
+  }, [id, node, kind, readOnly, snapshot?.title]);
+  return <section className="difm-embedded-editor" {...editorContext(props, snapshot)} {...drop.handlers} data-office={props.fullScreen} aria-label={props.title}>
+    <EditorHeader props={props} editor={editor} draft={draft} />
+    <EditorDropStatus ui={ui} drop={drop} />
+    <EditorNotices t={t} editor={editor} />
+    {snapshot ? <EditorContent ui={ui} snapshot={snapshot} editor={editor} readOnly={props.readOnly || drop.busy} draft={draft} address={{ id, node }} />
+      : !editor.error && <p role="status">{t('Opening editor…')}</p>}
+  </section>;
+}
+
+function blocksFileDrop({ snapshot, busy, dirty, incoming }: Controls) {
+  return !snapshot || busy || dirty || Boolean(incoming) || Boolean(snapshot.pending);
+}
+
+function EditorDropStatus({ drop, ui }: { ui: EditorUi; drop: ReturnType<EditorUi['useFileDrop']> }) {
+  const { FileDropHint } = ui;
+  return <>
+    {drop.visible && <FileDropHint label={drop.label} over={drop.over} busy={drop.busy} />}
+    {drop.error && <p role="alert">{drop.error}</p>}
+    {drop.status && <p role="status">{drop.status}</p>}
+  </>;
+}
+
+function EditorNotices({ editor: { incoming, dirty, reload, error, status }, t }: { editor: Controls; t: EditorUi['t'] }) {
+  return <>
+    {incoming && dirty && <div role="status">{t('A newer revision is available.')} <button type="button" onClick={reload}>{t('Load latest and discard unsaved changes')}</button></div>}
+    {error && <p role="alert">{error}</p>}
+    {status && <p role="status">{status}</p>}
+  </>;
+}
+
+function EditorContent({ snapshot, editor, readOnly, draft, address, ui }: { ui: EditorUi; snapshot: EditorSnapshot; editor: Controls; readOnly: boolean; draft: React.RefObject<string>; address: EditorAddress }) {
+  const { t, Workbook } = ui;
+  return snapshot.kind === 'Document' ? <EmbeddedDocument ui={ui} editor={editor} snapshot={snapshot} readOnly={readOnly} draft={draft} address={address} />
+    : <Suspense fallback={<p role="status">{t('Loading workbook controls…')}</p>}><Workbook ui={ui} editor={editor} snapshot={snapshot} readOnly={readOnly} address={address} /></Suspense>;
+}
+
+function EditorHeader({ props, editor, draft }: { props: Props; editor: Controls; draft: React.RefObject<string> }) {
+  const { snapshot } = editor;
+  const { ui } = props;
+  const { Glyph } = ui;
+  return <header><h3><Glyph name={snapshot?.kind === 'Spreadsheet' ? 'table-line' : 'file-text-line'} size={20} /> {snapshot?.title ?? props.title}</h3>
+    {snapshot && !props.readOnly && <div className="difm-editor-file-actions">
+      {props.extra}<HistoryActions ui={ui} snapshot={snapshot} editor={editor} />
+      {snapshot.kind === 'Document' && <DocumentActions ui={ui} snapshot={snapshot} editor={editor} draft={draft} />}
+    </div>}
+  </header>;
+}

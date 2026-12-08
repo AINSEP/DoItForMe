@@ -31,10 +31,9 @@ import { sqliteClient, sqliteTransaction } from '../../src/main/sqlite-client.ts
 import { createPdfSigning, openSlideDecks as createDeckStore } from '../../src/main/composition/slices/documents.ts';
 import { createTaskService } from '../../src/main/tasks/service.ts';
 import { createTrashService, liveRecord } from '../../src/main/trash/service.ts';
-import { registerTrashTable } from '../../src/main/trash/sql.ts';
 import { createViewStore } from '../../src/main/views/store.ts';
 import { bindEmbeddedEditors } from '../../src/main/views/embedded.ts';
-import { createFileFolders } from '../../src/features/files/main/folders.ts';
+import { openDesktopFileFolders } from '../../src/main/composition/bridges/library-files-storage.ts';
 import { deckCreate, type DeckTheme, type SlideContent } from '../../src/contracts/slides.ts';
 import { taskCreateInput, type TaskStatus } from '../../src/contracts/tasks.ts';
 import { scheduleInput } from '../../src/contracts/schedules.ts';
@@ -83,10 +82,7 @@ async function services(userData: string, db: DatabaseSync, file: string) {
     moveToTrash: (kind, id, caller) => { trash.move(kind, [id], caller); },
     isLegacyDocument: (id) => library.get({ id })?.source === legacyDocumentSource,
   });
-  const folders = createFileFolders({ db, changed, trash: {
-    move: trash.move, visibleSql: liveRecord('fileFolder', 'file_folders.id'),
-    register: (options) => registerTrashTable(trash, 'fileFolder', db, 'file_folders', { ...options, title: 'name', kind: "'Folder'" }),
-  } });
+  const folders = await openDesktopFileFolders({ db, file, changed, trash });
   const views = createViewStore({ db, trash, changed });
   return {
     tasks, folders, views, pdf, library,

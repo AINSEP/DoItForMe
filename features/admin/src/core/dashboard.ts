@@ -6,7 +6,7 @@ import { dashboardDay } from './dashboard-day.ts';
 type Section = { count: number; items: DashboardItem[] };
 export type DashboardBounds = { start: string; end: string; timeZone: string };
 type CalendarRow =
-  | { source: 'google'; id: string; eventId: string; title: string; start: string; allDay: boolean }
+  | { source: 'event'; id: string; eventId: string; title: string; start: string; allDay: boolean }
   | { source: 'task'; taskId: string; title: string };
 
 export type DashboardPorts = {
@@ -42,7 +42,7 @@ export function bindDashboardSummary(ports: DashboardPorts) {
     const todos = ports.openTodos(tasks);
     const overdue = todos.filter(({ fields }) => z.iso.date().safeParse(fields['due-date']).success && fields['due-date']! < date);
     const dueToday = todos.filter(({ fields }) => fields['due-date'] === date);
-    const events = calendar.entries.filter((entry) => entry.source === 'google').sort((a, b) => a.start.localeCompare(b.start));
+    const events = calendar.entries.filter((entry) => entry.source === 'event').sort((a, b) => a.start.localeCompare(b.start));
     const calendarTasks = calendar.entries.filter((entry) => entry.source === 'task');
     const calendarItems: DashboardItem[] = events.map(({ id, eventId, title, start, allDay }) => ({
       id, eventId, title: safeText(title, 240), kind: 'calendar-event', href: ports.calendarHref(date, id), date,

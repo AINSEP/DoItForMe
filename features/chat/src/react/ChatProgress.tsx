@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import type { ChatProgress } from './chat-progress.js';
 
 const labels: Readonly<Record<string, string>> = {
+  idle: 'No response yet. You can keep waiting, or choose Stop and try again.',
   prepare: 'Preparing your reply…',
   'doc.read': 'Reading doc…',
   'doc.insert': 'Writing section…',

@@ -1,3 +1,4 @@
+import type { ChatDelivery, ChatContinuation } from '@difm/contracts';
 import { randomUUID, createHash } from 'node:crypto';
 import { z } from 'zod';
 import type { AGUIEvent, RunAgentInput } from '@ag-ui/core';
@@ -77,7 +78,7 @@ type SessionPorts<Deck, Format extends string> = {
 };
 type Address = { runId: string; owner: string };
 
-export class ChatSession<Deck, Format extends string> {
+export class ChatSession<Deck, Format extends string> implements ChatDelivery, ChatContinuation {
   readonly #ports: SessionPorts<Deck, Format>;
   readonly #approvals: ChatAgUiApprovals;
   readonly #cards: ChatApprovalCards;

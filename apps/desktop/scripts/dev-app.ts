@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import appMetadata from '../package.json' with { type: 'json' };
 
 const require = createRequire(import.meta.url);
 const iconSlots = [
@@ -45,12 +46,11 @@ export function devElectronPath(appRoot: string): string {
   const electron = require('electron') as string;
   if (process.platform !== 'darwin') return electron;
 
-  const { productName } = require(path.join(appRoot, 'package.json')) as { productName: string };
   const { version } = require('electron/package.json') as { version: string };
   const icon = readFileSync(path.join(appRoot, 'build', 'icon.png'));
   const cache = path.join(appRoot, '.dev-app');
   const generation = path.join(cache, `${version}-${createHash('sha256').update(icon).digest('hex')}`);
-  const bundleName = `${productName}.app`;
+  const bundleName = `${appMetadata.productName}.app`;
   // Electron uses the executable basename to decide whether this is a packaged app.
   const executable = path.join('Contents', 'MacOS', path.basename(electron));
   const cachedBinary = path.join(generation, bundleName, executable);
@@ -63,7 +63,7 @@ export function devElectronPath(appRoot: string): string {
     mkdirSync(ready);
     const bundle = path.join(ready, bundleName);
     macTool('/bin/cp', ['-cR', path.resolve(electron, '../../..'), bundle]);
-    brandBundle({ bundle, icon, staging, name: productName });
+    brandBundle({ bundle, icon, staging, name: appMetadata.productName });
     try { renameSync(ready, generation); }
     catch (error) {
       // Another launch can publish the same complete bundle while this one is signing.

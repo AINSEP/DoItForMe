@@ -1,6 +1,6 @@
 import { customPanel, DIFM_PANELS, libraryRouteAliases, readWorkspaceContext, sectionsFor, taskTypePanels, viewPanels, viewsPanel } from '@difm/contracts';
 /** Desktop adaptation of Tovu's route/tool parity gate. Reads app contracts without starting a profile. */
-import { globSync, readFileSync } from 'node:fs';
+import { existsSync, globSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 import { z } from 'zod';
@@ -68,12 +68,14 @@ function rendererRoutes() {
 
 const desktopFiles = files(`${app}**/*.{ts,tsx,cts}`);
 const featureSources = files('features/*/src/**/*.{ts,tsx,mts,cts}');
+const pluginTools = files('plugins/agent/*/src/tools/**/*.{ts,mts}');
 const candidates = [
+  ...pluginTools,
   ...files(`${app}main/**/*.ts`), ...files(`${app}features/*/main/**/*.ts`),
   ...featureSources.filter((file) => /\/src\/tools(?:\/|\.[^/]+$)/u.test(file)),
 ];
 const contractFiles = files('packages/contracts/src/**/*.ts');
-const wireSources = [...desktopFiles, ...contractFiles, ...featureSources];
+const wireSources = [...desktopFiles, ...contractFiles, ...featureSources, ...pluginTools];
 const inventory = analyzeContracts(root, wireSources);
 
 function ipcRoutes() {
@@ -106,10 +108,14 @@ function commandIds() {
 }
 
 const toolList = z.array(z.string().min(1)).min(1);
+const bundledPlugin = z.string().regex(/^[a-z][a-z0-9-]+$/u);
+const installed = (name: string) => existsSync(path.join(root, 'plugins/agent', name, 'plugin.json'));
+const optionalFields = { plugin: bundledPlugin.optional() };
 const classification = z.union([
-  z.strictObject({ tools: toolList, note: z.string().min(1).optional() }),
+  z.strictObject({ tools: toolList, note: z.string().min(1).optional(), ...optionalFields,
+    pluginTools: z.record(bundledPlugin, toolList).optional() }),
   z.strictObject({ reason: z.enum(['transport', 'human-signature', 'human-secret', 'os-permission', 'human-decision']),
-    note: z.string().trim().min(1), assistedBy: toolList.optional() }),
+    note: z.string().trim().min(1), assistedBy: toolList.optional(), ...optionalFields }),
   z.strictObject({ reason: z.literal('gap'), issue: z.string().regex(/^DIFM-[A-Z0-9-]+$/u), note: z.string().trim().min(1) }),
 ]);
 const manifest = z.strictObject({ routes: z.record(z.string(), classification) });
@@ -141,9 +147,12 @@ for (const key of [...live].sort()) {
   if (!entry) {
     console.log(`${key}\tUNCLASSIFIED`);
     problems++;
+  } else if ('plugin' in entry && entry.plugin && !installed(entry.plugin)) {
+    console.log(`${key}\tNot mounted without ${entry.plugin}`);
   } else if ('tools' in entry) {
-    console.log(`${key}\tChat: ${entry.tools.join(', ')}${entry.note ? ' — ' + entry.note : ''}`);
-    validateTools(entry.tools);
+    const tools = [...entry.tools, ...Object.entries(entry.pluginTools ?? {}).flatMap(([plugin, ids]) => installed(plugin) ? ids : [])];
+    console.log(`${key}\tChat: ${tools.join(', ')}${entry.note ? ' — ' + entry.note : ''}`);
+    validateTools(tools);
   } else if (entry.reason === 'gap') {
     console.log(`${key}\tGap ${entry.issue}: ${entry.note}`);
     if (gapBaseline[key] !== entry.issue) {

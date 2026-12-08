@@ -6,3 +6,4 @@ export { Trash, TrashSettings, useTrashData, useTrashActions, type TrashControls
 export { SetupWizard, useSetupWizard, type SetupControls } from './SetupWizard.tsx';
 export { MemoryMenuEntry, MemoryUsage } from './MemoryUsage.tsx';
 export type { BackupControls } from './WorkspaceSettings.tsx';
+export { AdminPresentation } from './AdminPresentation.tsx';

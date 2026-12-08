@@ -1,3 +1,4 @@
+import type { ChatDelivery } from '../../contracts/chat-delivery.ts';
 import { userCall } from '../commands/service.ts';
 import { bindServiceShutdown } from './lifecycle.ts';
 import { stageChat } from './chat-runtime.ts';
@@ -12,42 +13,47 @@ import { bindScanVision } from './bridges/library-vision.ts';
 import { bindHostFileReader } from './bridges/library-reader.ts';
 import { bindHostWordReader } from './bridges/notes-word.ts';
 import { scheduleChangedChannel } from '../../contracts/schedules.ts';
-import { bindScheduledEngine } from '../scheduler/engine.ts';
+import { bindScheduledEngine } from './bridges/tasks-schedules.ts';
 import type { ServicePorts } from './ports.ts';
 import { bindWorkspaceCredentials } from './bridges/vault-extensions.ts';
 import { wireAppData } from './bridges/admin-settings.ts';
 import { bindChatFiles } from './bridges/library-chat.ts';
 import { createDesktopIntegrations } from './integrations.ts';
-import { prepareWorkspace } from './workspace.ts';
-import { registerWorkspaceSurfaces } from './workspace.ts';
+import { prepareWorkspace, registerWorkspaceSurfaces } from './workspace.ts';
 import { dispatchIpc } from './transport/dispatch-ipc.ts';
 import { createDiagnostics } from './diagnostics/index.ts';
 import { bindDiagnosticsCommands } from './diagnostics/commands.ts';
+import type { WebContents } from 'electron';
 
 export type { ServicePorts } from './ports.ts';
 
 export type CompositionServices = {
-  chat: Pick<import('../chat-ipc.ts').ChatAgUi, 'open' | 'stop'>;
-  closeAudioWindow: ReturnType<typeof slices.messagingNotify.wireChannelRuns>['audio']['closeWindow'];
+  chat: ChatDelivery;
+  closeWindow: (contents: WebContents) => Promise<unknown> | undefined;
   stickyDesktop: { store: Awaited<ReturnType<typeof prepareWorkspace>>['notes']['stickies']; locale: () => string; unpin: (input: { id: string }) => Promise<unknown>; edit: (input: unknown) => Promise<unknown> };
   widgetFrame: Awaited<ReturnType<typeof prepareWorkspace>>['views']['widgetFrame'];
   close: () => Promise<void>;
+};
+
+const startupMilestone = (phase: string, record: ServicePorts['startupPhase']) => <T,>(result: T) => {
+  record?.(phase);
+  return result;
 };
 
 /** Composition root shared by Electron and the loopback web host. */
 export async function startServices(input: ServicePorts): Promise<CompositionServices> {
   const diagnostics = input.diagnostics ?? createDiagnostics({ userData: input.userData, version: input.appVersion });
   const ports = { ...input, diagnostics, ipcMain: dispatchIpc({ ipcMain: input.ipcMain, dispatch: diagnostics.dispatch }) };
-  const { userData, publishChange, word, ipcMain, logger } = ports;
+  const { userData, publishChange, word, ipcMain, logger, startupPhase } = ports;
   const approval = slices.chat.bindChatApproval(ports);
-  const integrations = await createDesktopIntegrations({ ...ports, approve: approval.request });
+  const integrations = await createDesktopIntegrations({ ...ports, approve: approval.request }).then(startupMilestone('integrationsReady', startupPhase));
   const { db, file, values, trash, trashChanged, tasks, packages, skills, mcp, secrets, fastApi, cards, mcpRefs, pluginRefs, pluginsChanged, controlStore, scoped } = integrations;
   const selection = createAgentSelectionStore({ userData, values });
   const library = await slices.libraryMedia.startDesktopLibrary({ db, file, userData, changed: libraryDocumentChanged({ publishChange }),
-    report: diagnostics.record, readWord: bindHostWordReader(word), readExcerpt: bindHostFileReader(word, diagnostics.record), vision: bindScanVision({ current: selection.read, chat: () => ready, userData, report: diagnostics.record }) });
+    report: diagnostics.record, readWord: bindHostWordReader(word), readExcerpt: bindHostFileReader(word, diagnostics.record), vision: bindScanVision({ current: selection.read, chat: () => ready, userData, report: diagnostics.record }) }).then(startupMilestone('libraryReady', startupPhase));
   const { commands, registry } = bindCommands(integrations, diagnostics);
   const navigate = (href: string) => commands.navigate({ page: href.slice(2) });
-  const workspace = await prepareWorkspace({ ports, integrations, library, commands, registry, values, selection });
+  const workspace = await prepareWorkspace({ ports, integrations, library, commands, registry, values, selection }).then(startupMilestone('workspaceReady', startupPhase));
   const { pluginTools, views, readyRuntime, inventory, chats, conversations, runs, historyReady, pdf, memory, notes,
     assertSender, browser, cleanup, computer, closeLogins } = workspace;
   const communication = slices.messagingNotify.wireChannelRuns({ ports, integrations, values, conversations, db: chats.db,
@@ -57,11 +63,11 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
     health: [{ id: 'computer-use', check: (plugin) => plugin.contributions?.computerUse ? computer.setupIssue() : undefined }] });
   const notifications = bindNotifications({ ...ports, db, messaging, assertSender, registry, t: integrations.t });
   const schedules = slices.schedules.startSchedules({ db, chats, historyReady, tasks, skills, createDocument: views.editors.createDocument, protectedChat: runs.protectedChat,
-    trash, packages, call: mcp.callPlugin, notifications, feedReader: ports.feedReader, deliveryTargets: messaging.deliveryTargets, background: ports.background?.(values), engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
+    trash, packages, call: mcp.callPlugin, notifications, feedReader: ports.feedReader, deliveryTargets: messaging.deliveryTargets, background: ports.background?.(values), engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready, report: diagnostics.record }),
     report: diagnostics.record, changed: () => publishChange({ channel: scheduleChangedChannel }) }, { registry, t: integrations.t, schedulePower: ports.schedulePower });
   slices.libraryMedia.registerTranscriptionCommands({ registry, ...library, ...pluginTools, fixture: ports.transcriptionFixture });
-  const calendar = slices.calendar.bindCalendar({ ports, assertSender, commands, integrations, schedules, pluginTools });
-  const { references, recording } = slices.meeting.wireRecording({ ...ports, registry, commands, assertSender, library, notes, chats, trash });
+  const calendar = await slices.calendar.bindCalendar({ ports, assertSender, commands, integrations, schedules });
+  const { references, recording } = await slices.meeting.wireRecording({ ...ports, registry, commands, assertSender, library, notes, chats, trash });
   const { ready, startChat } = stageChat({ ports, integrations, workspace, communication, library, credentialRequests, schedules, diagnostics });
   const chatFiles = bindChatFiles({ ...ports, library, conversations, references, registry });
   wireAppData({ db, ipcMain, assertSender, values, registry, views, publishChange, commands, tasks, library, trash, calendar, report: diagnostics.record, dialogs: { dialog: integrations.dialog, getWindow: ports.window } });
@@ -81,9 +87,17 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const close = bindShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications,
     messaging, incoming, phone, learning, browser, audio, stopTracker: tracker.stop, logger, closeBackups },
   { registry, ipcMain, assertSender, trash, values, changed: trashChanged, cleanup, logger, historyReady, report: diagnostics.record },
-  [audio.stop, detachReaders, () => recording.close(), commands.close, closeLogins, () => computer.close(), () => integrations.modes.close()]);
+  [audio.stop, detachReaders, () => recording?.close(), commands.close, closeLogins, () => computer.close(), () => integrations.modes.close()]);
   startChat();
-  return { chat, closeAudioWindow: audio.closeWindow, stickyDesktop: bindStickyDesktop(notes.stickies, integrations.locale, registry), widgetFrame: views.widgetFrame, close };
+  return { chat, closeWindow: bindWindowClose(audio.closeWindow, recording), stickyDesktop: bindStickyDesktop(notes.stickies, integrations.locale, registry), widgetFrame: views.widgetFrame, close };
+}
+
+function bindWindowClose(closeAudio: (contents: WebContents) => void,
+  recording?: Pick<CompositionServices, 'closeWindow'>): CompositionServices['closeWindow'] {
+  return (contents) => {
+    closeAudio(contents);
+    return recording?.closeWindow(contents);
+  };
 }
 
 function bindStickyDesktop(store: CompositionServices['stickyDesktop']['store'], locale: () => string, registry: ReturnType<typeof bindCommands>['registry']) {

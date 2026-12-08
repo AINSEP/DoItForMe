@@ -1,3 +1,4 @@
+import { createCheckedIpc } from '../composition/transport/handle-ipc.ts';
 import { registerTaskRecords } from '@difm/tasks/tools';
 import type { bindTrackerImport, TaskService } from '../composition/bridges/tasks-persistence.ts';
 import { TASK_CHANNELS, type TaskQuery, type Task } from '@difm/contracts';
@@ -19,12 +20,12 @@ export function registerTaskIpc({ ipcMain, tasks, tracker, assertSender, registr
   ipcMain: Pick<IpcMain, 'handle'>; tasks: TaskService; tracker: Tracker; registry: DesktopRegistry; trash: TrashService;
   assertSender: (input: { event: IpcMainInvokeEvent }) => void; queryTasks: QueryTasks;
 }) {
+  const ipc = createCheckedIpc({ ipcMain, assertSender });
   registerTaskRecords({ registry, tasks, tracker, queryTasks, move: (id, caller) => { trash.move('task', [id], caller); },
     previewTrash: (title) => moveToTrashReview('task', title) });
   for (const [key, suffix] of Object.entries(commands)) {
     const channel = TASK_CHANNELS[key as keyof typeof commands];
-    ipcMain.handle(channel, async (event, input: unknown) => {
-      assertSender({ event });
+    ipc.handleIpc(channel, async (input) => {
       const output = await registry.invoke('task.' + suffix, input ?? {}, userCall());
       if (key === 'list') return (output as ReturnType<QueryTasks>).rows;
       return output ?? undefined;

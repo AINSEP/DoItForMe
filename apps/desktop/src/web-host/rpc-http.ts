@@ -8,7 +8,7 @@ import { pipeline } from 'node:stream/promises';
 import type { ReadableStream } from 'node:stream/web';
 import { encode } from '@msgpack/msgpack';
 import type { Diagnostics } from '../main/composition/diagnostics/index.ts';
-import { FILES_CHANNELS } from '../features/files/contracts/index.ts';
+import { FILES_CHANNELS } from '@difm/contracts/files';
 import { COMMAND_CHANNELS } from '../contracts/commands.ts';
 import { LIBRARY_CHANNELS } from '../contracts/library.ts';
 import { PDF_CHANNELS } from '../contracts/pdf.ts';

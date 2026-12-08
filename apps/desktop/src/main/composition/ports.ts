@@ -1,6 +1,5 @@
 import type { EvalBrowser } from '@difm/contracts';
 import type { Diagnostics } from './diagnostics/index.ts';
-import type { CalendarProvider } from '@difm/contracts';
 import { wireComputerUse } from '../computer-use/wiring.ts';
 import type { ComputerControls } from '../computer-use/session.ts';
 import { createDesktopCommands } from '../commands/service.ts';
@@ -14,14 +13,14 @@ import { assertChatSender } from './transport/sender.ts';
 import { createDesktopChat } from '../desktop-chat-main.ts';
 import { registerDesktopLibrary } from './slices/library-media.ts';
 import { createDesktopSchedules } from '../scheduler-wiring.ts';
-import { type SchedulePower } from '../../features/schedules/main/index.ts';
+import { type SchedulePower } from '@difm/tasks/tools';
 
 export type ServicePorts = {
+  startupPhase?: (phase: string) => void;
   memoryMetrics?: import('./diagnostics/memory.ts').MemoryHostMetrics;
   diagnostics?: Diagnostics;
   evalBrowser?: EvalBrowser;
   stickyDesktop?: boolean;
-  calendarProvider?: CalendarProvider<AbortSignal>;
   feedReader?: Parameters<typeof createDesktopSchedules>[0]['feedReader'];
   computerProvider?: Parameters<typeof wireComputerUse>[0]['providerOverride'];
   transcriptionFixture?: Parameters<typeof registerTranscriptionCommands>[0]['fixture'];

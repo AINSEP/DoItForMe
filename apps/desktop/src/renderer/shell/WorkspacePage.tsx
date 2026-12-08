@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { useT } from '@jini-ai/ui';
-import { loadCalendarPage } from '../../features/calendar/renderer/index.ts';
+import { calendarUi } from '../composition/calendar-ui.ts';
+import { loadCalendarPage } from '../composition/calendar-loader.ts';
 import { dashboardPage } from '../../contracts/dashboard.ts';
 import Dashboard from '../pages/Dashboard.tsx';
 import type { RendererSlots } from '../composition/slots.ts';
@@ -15,16 +16,15 @@ import type { LibraryBridge } from '../../contracts/library.ts';
 import type { SchedulesBridge } from '../../contracts/schedules.ts';
 import type { ActivityBridge } from '../../contracts/activity.ts';
 import type { ChatBridge, DifmBridge } from '../../contracts/bridge.ts';
-import { AdminPresentation } from '../components/AdminPresentation.tsx';
+import { AdminPresentation } from '../composition/admin-presentation.tsx';
 import { PagePlaceholder } from '../components/PagePlaceholder.tsx';
 import { AgentPlugins } from '../pages/AgentPlugins.tsx';
 import { Plugins } from '../pages/Plugins.tsx';
 import { Skills } from '../pages/Skills.tsx';
 import { Integrations } from '../pages/Integrations.tsx';
-import { Trash, TrashSettings } from '../pages/Trash.tsx';
+import { Activity, Trash, TrashSettings } from '../composition/admin-pages.tsx';
 import { Settings, type SettingsProps } from '../pages/Settings.tsx';
-import { Activity } from '../pages/Activity.tsx';
-import { Secrets } from '../pages/Secrets.tsx';
+import { Secrets } from '../composition/vault-ui.tsx';
 import { TasksPage } from '../pages/tasks/TasksPage.tsx';
 import { Playground } from '../pages/Playground.tsx';
 import { PDFS_PANEL_ID } from '../pages/pdfs/routes.ts';
@@ -33,10 +33,10 @@ import { SCHEDULES_PANEL_ID, type DifmPanel } from '../nav/panels.ts';
 
 const pages = { activity: Activity, plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills, integrations: Integrations, secrets: Secrets, playground: Playground } as const;
 
-const CalendarPage = lazy(loadCalendarPage);
-const SchedulesPage = lazy(() => import('../../features/schedules/renderer/index.ts'));
+const CalendarPage = loadCalendarPage ? lazy(loadCalendarPage) : undefined;
+const SchedulesPage = lazy(() => import('../composition/tasks-schedules.tsx'));
 
-const LibraryPage = lazy(() => import('../pages/library/LibraryPage.tsx'));
+const LibraryPage = lazy(() => import('../composition/library.tsx'));
 const PdfsPage = lazy(() => import('../pages/pdfs/PdfsPage.tsx'));
 
 function renderLocalFilePage({ panel, pdf, library, t }: {
@@ -52,12 +52,19 @@ function renderLocalFilePage({ panel, pdf, library, t }: {
   </AdminPresentation>;
 }
 
+function renderCalendar({ calendar, tasks, schedules, t }: {
+  calendar?: DifmBridge['calendar']; tasks?: TasksBridge; schedules?: SchedulesBridge; t: ReturnType<typeof useT>;
+}) {
+  if (!calendar || !CalendarPage) return;
+  return <AdminPresentation><Suspense fallback={<p role="status">{t('Loading calendar…')}</p>}>
+    <CalendarPage ui={calendarUi} bridge={calendar} onTasksChanged={tasks?.onChanged} onSchedulesChanged={schedules?.onChanged} />
+  </Suspense></AdminPresentation>;
+}
+
 function renderWorkPage({ panel, notes, memory, schedules, calendar, tasks, chat, t }: {
   panel: DifmPanel; calendar?: DifmBridge['calendar']; tasks?: TasksBridge; notes?: NotesBridge; memory?: MemoryBridge; schedules?: SchedulesBridge; chat?: ChatBridge; t: ReturnType<typeof useT>;
 }) {
-  if (panel.id === 'calendar' && calendar) return <AdminPresentation><Suspense fallback={<p role="status">{t('Loading calendar…')}</p>}>
-    <CalendarPage bridge={calendar} onTasksChanged={tasks?.onChanged} onSchedulesChanged={schedules?.onChanged} />
-  </Suspense></AdminPresentation>;
+  if (panel.id === 'calendar') return renderCalendar({ calendar, tasks, schedules, t });
   const notesPage = renderNoteWorkspace({ id: panel.id, bridge: notes });
   if (notesPage) return notesPage;
   if (panel.id === MEMORY_PANEL_ID) return <AdminPresentation>

@@ -1,7 +1,7 @@
 import { createDesktopAgentRuntime as createRuntime, type BundledEngineLoader } from './composition/bridges/chat-adapters.ts';
 import { usesScopedChatMcp } from './desktop-agent-turn-policy.ts';
 
-import type { GeminiTools } from '@difm/contracts';
+import { geminiToolsEvalSetupHint, type GeminiTools } from '@difm/contracts';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { homedir } from 'node:os';
@@ -29,11 +29,11 @@ const withEngineAdapters: BundledEngineLoader = async ({ bindings, bundledDir, u
     import(pathToFileURL(join(adapters, 'native-session.mjs')).href) as Promise<{ bindAntigravityResume: (input: RuntimeBindings) => RuntimeBindings }>,
     import(pathToFileURL(join(adapters, 'session-store.mjs')).href) as Promise<{ bindCodexSessionStore: (input: RuntimeBindings, userData: string) => RuntimeBindings }>,
     import(pathToFileURL(join(adapters, 'workspace-tools.mjs')).href) as Promise<{ bindAntigravityTools: (input: {
-      home: string; launch: McpLaunchSpec; files: typeof files; bindings: RuntimeBindings; mcpInstaller: typeof mcpInstaller;
+      home: string; setupHint: string; launch: McpLaunchSpec; files: typeof files; bindings: RuntimeBindings; mcpInstaller: typeof mcpInstaller;
     }) => GeminiTools }>,
   ]);
   return { bindings: codex.bindCodexSessionStore(agy.bindAntigravityResume(bindings), userData),
-    geminiTools: tools.bindAntigravityTools({ home: homedir(), launch: bridgeLaunch(env), files, bindings, mcpInstaller }) };
+    geminiTools: tools.bindAntigravityTools({ home: homedir(), setupHint: geminiToolsEvalSetupHint, launch: bridgeLaunch(env), files, bindings, mcpInstaller }) };
 };
 
 export const createDesktopAgentRuntime = (input: Omit<Parameters<typeof createRuntime>[0], 'usesScopedChatMcp' | 'loadEngines'>, options?: Parameters<typeof createRuntime>[1]) =>

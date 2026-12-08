@@ -6,3 +6,6 @@ export type IncomingText = {
   channel: string; text: string; signal: AbortSignal; voice?: boolean;
   reply?: (text: string) => Promise<import('@difm/contracts').PhoneDelivery>;
 };
+
+export { bindAudioOperations, validateAudioPreferences } from './audio.ts';
+export { notificationBanner } from './notification-banner.ts';

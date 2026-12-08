@@ -6,7 +6,7 @@ import { embeddedGuidance } from '@difm/notes-office/tools';
 import { describeLearnedSkills } from './plugins/learned-skill-tool.ts';
 import type { SkillLearningStore } from './plugins/skill-learning-store.ts';
 import { fastApiId } from '../contracts/fast-api.ts';
-import { bindFastApiExecutor } from './fast-api-executor.ts';
+import { loadFastApiExecutor } from './fast-api-executor.ts';
 import type { ChatVaultKeys as FastApiKeys } from './composition/bridges/vault-chat.ts';
 import { selectedSkillInstructions } from './skills/service.ts';
 import type { DesktopAutoPlugins } from './plugins/auto-plugin-runs.ts';
@@ -42,19 +42,17 @@ import { designGuidance } from './design/guidance.ts';
 import { inspectNativeWrites, type PostWrite } from './plugins/post-write.ts';
 import { desktopToolsForRun } from './memory/run.ts';
 import type { BrowserCompanion } from './browser-tab/wiring.ts';
-import { bindCodexStartup } from '../features/codex-startup/main/index.ts';
+import { bindEngineStartup, type ChatStartup } from './composition/bridges/chat-startup.ts';
 import { bindAinsep, type Ainsep } from './ainsep/service.ts';
 import { requireGeminiTools } from './commands/gemini-tools.ts';
 
 type ChatDiagnostics = { reporter: ErrorReporter; dispatch: OperationDispatcher };
 
-type CodexStartup = ReturnType<typeof bindCodexStartup>;
-
 type DesktopRuntime = Awaited<ReturnType<typeof createDesktopAgentRuntime>>;
 
 function taskGuidance({ externalWritesAllowed }: DesktopRunScope) {
   const basics = ' For task work, invoke task.types first. Read the relevant skills and use commands to save records and drafts.';
-  return externalWritesAllowed ? basics : basics + ' General external integration tools are read-only. The dedicated Calendar commands may propose individual events for the owner to approve. Never submit an application. Leave submission and confirmation to the user.';
+  return externalWritesAllowed ? basics : basics + ' General external integration tools are read-only. Never submit an application. Leave submission and confirmation to the user.';
 }
 
 export function allowExternalWrites({ tasks }: { tasks: TaskService }) {
@@ -139,15 +137,15 @@ function bindDesktopTools(ports: ToolPorts & { audit: CommandActivity; ainsep: A
   return { tools, toolIds, startupToolIds, fastTools, scopeOf: (input: { runId: string }) => lookupScope(input) };
 }
 
-function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagnostics, conversations, eventLog, packages, tasks, isPdfShared, memory, activity, fastApi, skills, browser, postWrite, autoPlugins, featureGuidance, startup, ainsep, observeEvalEvent, evalBrowser }: {
+function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagnostics, conversations, eventLog, packages, tasks, isPdfShared, memory, activity, fastApi, skills, browser, postWrite, autoPlugins, featureGuidance, startup, ainsep, bindFastApiExecutor, observeEvalEvent, evalBrowser }: {
   registry: DesktopRegistry; bindCommands: CommandRunBinding; tasks: TaskService; isPdfShared?: (input: { id: string }) => boolean; memory: DesktopMemory; packages: PluginPackages; runtime: DesktopRuntime; workDir: string; appVersion: string; diagnostics: ChatDiagnostics; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
   browser?: BrowserCompanion; fastApi?: FastApiKeys; skills?: SkillLearningStore; activity: ToolActivity; postWrite?: PostWrite;
-  autoPlugins?: DesktopAutoPlugins; featureGuidance?: FeatureGuidance; observeEvalEvent?: ObserveEvalEvent; startup: CodexStartup; ainsep: Ainsep; evalBrowser?: EvalBrowser;
+  autoPlugins?: DesktopAutoPlugins; featureGuidance?: FeatureGuidance; observeEvalEvent?: ObserveEvalEvent; startup: ChatStartup; ainsep: Ainsep; bindFastApiExecutor?: Awaited<ReturnType<typeof loadFastApiExecutor>>; evalBrowser?: EvalBrowser;
 }) {
   const externalWritesAllowed = () => allowExternalWrites({ tasks });
   let lifecycle: RunLifecycle | undefined;
-  const stop = bindTaskRunStop({ lifecycle: () => lifecycle });
   const report = ({ operation, error }: { operation: string; error: unknown }) => diagnostics.reporter.record({ operation, step: operation, error });
+  const stop = bindTaskRunStop({ lifecycle: () => lifecycle, report });
   const audit = bindCommandActivity({ activity, registry, report, resolveCommandId, agentForRun: (id) => activityLog.agentForRun(id) });
   const activityLog = bindRunActivity({ eventLog, activity, report, isStepPayload, observeResult: audit.observeResult,
     observeStartup: startup.observe, forgetStartup: startup.forget, observeEvalEvent,
@@ -178,7 +176,7 @@ function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagn
     },
     shutdown: { deadline: () => ({ signal: AbortSignal.timeout(10_000), dispose: () => {} }) },
   }, { makeAgentExecutor: bindChatExecutor({ startupToolIds, startup, usesScopedChatMcp, runMcp,
-    openFast: fastApi && (({ lifecycle, bridge }) => bindFastApiExecutor({ keys: fastApi, lifecycle, bridge, catalog: fastTools, report: ({ operation, error }) => { diagnostics.reporter.record({ operation, step: operation, error }); } })),
+    openFast: fastApi && bindFastApiExecutor && (({ lifecycle, bridge }) => bindFastApiExecutor({ keys: fastApi, lifecycle, bridge, catalog: fastTools, report: ({ operation, error }) => { diagnostics.reporter.record({ operation, step: operation, error }); } })),
     observeNative: postWrite && ((observed, runs) => inspectNativeWrites(observed, postWrite, runs)),
     hasReplyText: activityLog.hasReplyText, onLifecycle: (value) => { lifecycle = value; } }) })
     .then((host) => {
@@ -196,15 +194,16 @@ export async function createDesktopChat({ registry, bindCommands, userData, appV
   const runtime = await readyRuntime;
   const workDir = path.join(userData, 'chat-work');
   const { geminiTools } = runtime;
-  const startup = bindCodexStartup({ now: () => performance.now(),
-    write: runtime.hostEnv['DIFM_CODEX_STARTUP_TIMING'] === '1' ? (line) => console.info(line) : undefined });
   try {
+    const startup = await bindEngineStartup({ bundledDir: packages.bundledDir,
+      write: runtime.hostEnv['DIFM_CODEX_STARTUP_TIMING'] === '1' ? (line) => console.info(line) : undefined });
     await packages.ready;
-    const ainsep = bindAinsep({ packages, registry, appVersion, disabled: Boolean(evalBrowser && !evalBrowser.ainsep), evalRoot: evalBrowser?.ainsep?.root });
-    const { host, scopeOf, finishRun, bufferedText, rawReplyText } = await startHost({ registry, bindCommands, runtime, workDir, appVersion, diagnostics, conversations, eventLog: await eventLog, packages, tasks, isPdfShared, memory, activity, fastApi, skills, browser, postWrite, autoPlugins, featureGuidance, startup, ainsep, observeEvalEvent, evalBrowser });
+    const ainsep = await bindAinsep({ packages, registry, appVersion, disabled: Boolean(evalBrowser && !evalBrowser.ainsep), evalRoot: evalBrowser?.ainsep?.root });
+    const bindFastApiExecutor = fastApi && await loadFastApiExecutor(packages.bundledDir);
+    const { host, scopeOf, finishRun, bufferedText, rawReplyText } = await startHost({ registry, bindCommands, runtime, workDir, appVersion, diagnostics, conversations, eventLog: await eventLog, packages, tasks, isPdfShared, memory, activity, fastApi, skills, browser, postWrite, autoPlugins, featureGuidance, startup, ainsep, bindFastApiExecutor, observeEvalEvent, evalBrowser });
     return {
       host, workDir, scopeOf, finishRun, bufferedText, rawReplyText, autoPlugins, measureStartup: startup.turn,
-      geminiToolsStatus: geminiTools && (() => geminiTools.status(workDir)), evaluation: Boolean(evalBrowser),
+      geminiTools, geminiToolsStatus: geminiTools && (() => geminiTools.status(workDir)), evaluation: Boolean(evalBrowser),
       supportsFastModel: fastApi?.supports,
       canResumeSession: (id: string) => runtime.bindings.defs.get({ id })?.resumesSessionViaCli === true,
       isAgentInstalled: ({ id }: { id: string }) => id === fastApiId ? fastApi?.supports() === true : runtime.isAgentInstalled({ id }),

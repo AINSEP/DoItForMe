@@ -11,11 +11,16 @@ import type { PluginPackages } from '../plugins/packages.ts';
 import { bindMcpConnection, mcpLimits } from '../external-mcp-connection.ts';
 import { ainsepStatusInput, ainsepStatusOutput, type AinsepStatus } from '../../contracts/ainsep-browser.ts';
 
-import { bindFixtureBrowserRun, type AinsepLaunch, type FixtureRunConfig } from './run.ts';
-type Companion = FixtureRunConfig & {
+import type { ChatRunMcpSlot } from '../composition/bridges/chat-adapters.ts';
+type AinsepLaunch = { command: string; args: [string, 'mcp'] };
+type FixtureRun = Omit<ChatRunMcpSlot, 'start'> & { start: (interactive: boolean, run: () => Promise<void>) => Promise<void> };
+type Companion = {
   readCompanion: (evalRoot?: string) => Promise<{ installed: boolean; bridgeVersion: number | null; launch?: AinsepLaunch }>;
-  installUrl: string;
-  minimumBridge: number;
+  bindFixtureBrowserRun: (input: {
+    fixtureRunConfig: () => Promise<Companion>; fixtureLaunch: () => Promise<AinsepLaunch | undefined>;
+  }) => FixtureRun;
+  companionStatus: (input: { evalRoot?: string; enabled: () => boolean;
+    live: (launch: AinsepLaunch, signal?: AbortSignal) => Promise<AinsepStatus['browsers']>; signal?: AbortSignal }) => Promise<AinsepStatus>;
 };
 type Prepare = PrepareRunTools<DesktopRunScope>;
 type Confirm = NonNullable<FederationDeps['confirmCall']>;
@@ -91,7 +96,7 @@ function bindPrepareRun({ companion, catalog, enabled, connect }: {
   };
 }
 
-export function bindAinsep({ packages, registry, appVersion, disabled = false, evalRoot }: {
+export async function bindAinsep({ packages, registry, appVersion, disabled = false, evalRoot }: {
   packages: PluginPackages; registry: DesktopRegistry; appVersion: string; disabled?: boolean; evalRoot?: string;
 }) {
   const root = path.join(packages.bundledDir, id);
@@ -106,11 +111,8 @@ export function bindAinsep({ packages, registry, appVersion, disabled = false, e
   const connect = bindCompanionConnection(appVersion);
   const status = async (signal?: AbortSignal): Promise<AinsepStatus> => {
     if (disabled) return { installed: false, enabled: false, bridgeVersion: null, compatible: false, browsers: null, installUrl: 'https://github.com/AINSEP/ainsep-in-browsers' };
-    const { readCompanion, installUrl, minimumBridge } = await companion();
-    const { installed, bridgeVersion, launch } = await readCompanion(evalRoot);
-    const active = enabled();
-    return { installed, enabled: active, bridgeVersion, compatible: bridgeVersion !== null && bridgeVersion >= minimumBridge,
-      browsers: active && launch ? await liveBrowsers(connect, launch, signal).catch(() => null) : null, installUrl };
+    const bundled = await companion();
+    return bundled.companionStatus({ evalRoot, enabled, signal, live: (launch, pending) => liveBrowsers(connect, launch, pending) });
   };
   registry.register(command({
     id: 'browser.ainsep_status', input: ainsepStatusInput, output: ainsepStatusOutput, risk: 'read',
@@ -120,10 +122,10 @@ export function bindAinsep({ packages, registry, appVersion, disabled = false, e
   // Fixture MCP is injected only into isolated CLI runs so its scripted reviews
   // remain exact. Production uses the run-scoped Jini catalog and inline cards.
   return { prepareRun: bindPrepareRun({ companion, catalog, enabled: () => !evalRoot && enabled(), connect }),
-    fixtureRuns: evalRoot ? bindFixtureBrowserRun({
+    fixtureRuns: evalRoot ? (await companion()).bindFixtureBrowserRun({
       fixtureRunConfig: companion,
       fixtureLaunch: async () => enabled() ? (await (await companion()).readCompanion(evalRoot)).launch : undefined,
     }) : undefined };
 }
 
-export type Ainsep = ReturnType<typeof bindAinsep>;
+export type Ainsep = Awaited<ReturnType<typeof bindAinsep>>;

@@ -15,3 +15,4 @@ export { extractFileExcerpt, noFileExcerpt, type FileExcerpt, type FileExcerptRe
 export { officeExportFile, saveOfficeExports } from './office-exports.js';
 export { createScanService } from './scan/service.js';
 export { bindLibraryTrash } from './trash.js';
+export { createFileFolders, migrateFiles, wireFiles, type FileFolderTrash, type FilesWiring } from './files/index.js';

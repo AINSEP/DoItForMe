@@ -1,12 +1,6 @@
 {
   "source": "d5c0ea32",
   "findings": [
-    {"rule":"storage/unledgered-schema","file":"apps/desktop/src/features/files/main/folders.ts","key":"file_folder_labels","related":[],"value":1},
-    {"rule":"storage/unledgered-schema","file":"apps/desktop/src/features/files/main/folders.ts","key":"file_folders","related":[],"value":1},
-    {"rule":"storage/unledgered-schema","file":"apps/desktop/src/features/files/main/folders.ts","key":"file_placements","related":[],"value":1},
-    {"rule":"storage/unledgered-schema","file":"apps/desktop/src/features/files/main/folders.ts","key":"file_placements_legacy","related":[],"value":1},
-    {"rule":"storage/unledgered-schema","file":"apps/desktop/src/features/files/main/service.ts","key":"file_tags","related":[],"value":1},
-    {"rule":"storage/unledgered-schema","file":"apps/desktop/src/features/files/main/wiring.ts","key":"file_view_preferences","related":[],"value":1},
     {"rule":"storage/unledgered-schema","file":"apps/desktop/src/main/commands/service.ts","key":"command_operations","related":[],"value":1},
     {"rule":"storage/unledgered-schema","file":"apps/desktop/src/main/computer-use/wiring.ts","key":"computer_use_settings","related":[],"value":1},
     {"rule":"storage/unledgered-schema","file":"apps/desktop/src/main/plugins/post-write.ts","key":"command_advisories","related":[],"value":1},

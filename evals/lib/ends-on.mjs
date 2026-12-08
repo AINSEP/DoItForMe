@@ -1,7 +1,7 @@
-import { readFakeCalendar } from '../fixtures/fake-calendar.mjs';
 import { query } from './db.mjs';
 
 const itemQueries = {
+  calendarEvent: 'SELECT id, title, start FROM difm_calendar_events WHERE deleted=0',
   task: 'SELECT id, title FROM tasks WHERE id NOT IN (SELECT record_id FROM trash_items)',
   deck: "SELECT id, json_extract(draft,'$.title') AS title FROM office_slide_decks WHERE id NOT IN (SELECT record_id FROM trash_items)",
   doc: "SELECT id, title FROM office_items WHERE trashed=0 AND kind IN ('Document','doc')",
@@ -15,7 +15,7 @@ const itemQueries = {
 function recordId({ kind, route, segment, params }) {
   switch (kind) {
     case 'task': return params.get('task') ?? segment;
-    case 'calendarEvent': return params.get('event')?.replace(/^google:/, '');
+    case 'calendarEvent': return params.get('event')?.replace(/^(?:event|google):/, '');
     case 'deck':
     case 'pdf': return segment;
     case 'doc':
@@ -30,10 +30,8 @@ function recordId({ kind, route, segment, params }) {
 
 function matchingItems({ dataDir, item, textMatch }) {
   const { kind, title } = item;
-  if (kind === 'calendarEvent') return readFakeCalendar(dataDir).events.flatMap(({ id, summary, status }) =>
-    status !== 'cancelled' && textMatch(title, summary) ? [id] : []);
   const sql = itemQueries[kind === 'pdf' ? 'file' : kind];
-  return query({ dataDir, sql }).filter((row) => textMatch(title, row.title)).map(({ id }) => id);
+  return query({ dataDir, sql }).filter((row) => textMatch(title, row.title));
 }
 
 /** Check the last assistant route only, never a fixture/user hop or a reply claiming it navigated. */
@@ -50,10 +48,10 @@ export function endsOn({ check, routes, dataDir, turnSince, textMatch }) {
   const id = recordId({ kind: check.item.kind, route, segment, params });
   const candidates = matchingItems({ dataDir, item: check.item, textMatch });
   if (check.item.kind === 'calendarEvent' && candidates.length === 1) {
-    const { start } = readFakeCalendar(dataDir).events.find((event) => event.id === candidates[0]);
-    const date = start.date ?? new Intl.DateTimeFormat('sv-SE').format(new Date(start.dateTime));
+    const { start } = candidates[0];
+    const date = /^\d{4}-\d{2}-\d{2}$/u.test(start) ? start : new Intl.DateTimeFormat('sv-SE').format(new Date(start));
     if (params.get('date') !== date) return { pass: false, detail: `Last Calendar route ${hash} should show ${date}` };
   }
-  return { pass: candidates.length === 1 && id === candidates[0],
+  return { pass: candidates.length === 1 && id === candidates[0].id,
     detail: `Last assistant route: ${hash}. ${candidates.length} saved records matched the expected title.` };
 }

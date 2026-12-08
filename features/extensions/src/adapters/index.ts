@@ -10,7 +10,6 @@ export * from './external-mcp-credentials.ts';
 export * from './external-mcp-oauth.ts';
 export * from './external-mcp-store.ts';
 export * from './external-mcp.ts';
-export * from './fast-api-executor.ts';
 export * from './plugins/agent-packages.ts';
 export * from './plugins/archive.ts';
 export * from './plugins/auto-candidates.ts';
@@ -50,3 +49,18 @@ export { taskDefinitions, type PluginTaskData } from './plugin-task-port.ts';
 export { launchChromium } from './playwright.ts';
 export { mcpUiSandboxDocument, mcpUiSandboxPolicy } from './mcp-ui-sandbox.ts';
 export { bindExtensionMcp } from './mcp.ts';
+
+export { bindExternalConfirmation, type NativeReview } from './external-mcp-confirmation.ts';
+
+export { callWithCredential, assertBearerToken, type CredentialTools as ExtensionCredentialTools } from './external-mcp-elicitation.ts';
+
+export { sourceImage, generateMedia, type MediaAccess } from './plugins/action-media.ts';
+
+export { bindPluginTaskContributions } from './plugins/task-contributions.ts';
+
+export { bindActionRuntimes, type RuntimeModule } from './action-modes/runtimes.ts';
+
+export { bindSkillLearning } from './plugins/skill-learning.ts';
+export { bindActionModeRuntime } from './action-modes/runtime-state.ts';
+export { fields, maxText, textFields } from './plugins/post-write-content.ts';
+export { registerPluginActions } from './plugins/actions.ts';

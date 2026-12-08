@@ -19,7 +19,7 @@ import type { BrowserWindow, Dialog } from 'electron';
 import { actionItemsPluginId, type SourceRef } from '../../../contracts/notes.ts';
 import { actionItemsSchemaV1, migrateActionItemKinds } from '../../action-items/migration.ts';
 import { createActionReview } from '../../action-items/review-store.ts';
-import { bindActionSources, mayReadActionSource, type ScopeLookup } from '../../action-items/source.ts';
+import { bindActionSourceHost, type ScopeLookup } from './tasks-sources.ts';
 import { buildActionTools } from '../../action-items/tools.ts';
 import { bindWeeklyTasks } from '../../action-items/weekly.ts';
 import type { DesktopLibrary } from './library-resources.ts';
@@ -54,7 +54,7 @@ export function wireDesktopNotes({ db, file, library, pdf, packages, tasks, dial
   const isSticky = (id: string) => Boolean(stickies.find(id));
   const references: OfficeNotesReader = { get: notes.get, find: notes.find };
   const review = createActionReview({ db, tasks, newId, changed, trash });
-  const read = bindActionSources({ notes, documents, pdfs, api, library });
+  const sources = bindActionSourceHost({ notes, documents, pdfs, api, library, report });
   const importDocument = bindNotesPicker({ dialog, window, word });
   const enabled = () => packages.enabled({ id: actionItemsPluginId }) && packages.get({ id: actionItemsPluginId }).bundled === true;
   const weekly = bindWeeklyTasks({ db, now, review });
@@ -65,8 +65,8 @@ export function wireDesktopNotes({ db, file, library, pdf, packages, tasks, dial
     actionItems: { review, enabled },
     buildTools: ({ scopeOf }: { scopeOf: ScopeLookup }) => [
       ...buildNotesTools<CommandCaller>({ service, isSticky, requireChat: chatRun }),
-      ...buildActionTools({ read, review, enabled, weekly, scopeOf,
-        allowed: (input: { runId: string; source: SourceRef }) => enabled() && mayReadActionSource({ ...input, scopeOf, pdfs, library: library?.library, report }) }),
+      ...buildActionTools({ read: sources.read, review, enabled, weekly, scopeOf,
+        allowed: (input: { runId: string; source: SourceRef }) => enabled() && sources.allowed({ ...input, scopeOf }) }),
     ],
     registerIpc: (ipc: Mount) => mountCatalog(ipc, { service, stickies, isSticky, review, enabled, importDocument, canReadLink: noteLinkAccess({ tasks, pdfs, library, report }) }),
   };

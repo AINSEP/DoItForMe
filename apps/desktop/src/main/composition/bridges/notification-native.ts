@@ -1,6 +1,7 @@
 import type { Notification } from 'electron';
 import type { NotificationChannel } from '@difm/notifications';
 import type { ChatFailureReporter, DesktopNotification } from '@difm/contracts';
+import { notificationBanner } from '@difm/messaging-notify';
 
 export type NativeNotificationPorts = {
   Notification: typeof Notification;
@@ -22,7 +23,6 @@ export function notificationSink(host: NotificationHost, t?: NativeNotificationP
   return { host: 'electron', supported: () => native.Notification.isSupported(), openSettings: native.openSettings, openPost: native.openPost,
     bind: ({ open }) => bindDesktopNotificationChannel({ ...native, t, open, report }) };
 }
-const nativeBody = 'Open Do It For Me for details.';
 
 function escapedXml({ value }: { value: string }) {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -74,8 +74,7 @@ export function bindDesktopNotificationChannel({ Notification, platform, develop
   const channel = {
     send: async ({ deliveryId, event }) => {
       if (!Notification.isSupported()) return { kind: 'inbox-only' };
-      const title = t(event.title);
-      const body = event.bannerBody ?? t(event.scheduleDelivery || event.target.kind === 'inbox' ? event.body.slice(0, 240) : nativeBody);
+      const { title, body } = notificationBanner(event, t);
       const toast = new Notification({ id: deliveryId, title, body,
         ...(windows ? { toastXml: windowsToast({ id: deliveryId, title, body }) } : {}) });
       const release = keepClickable({ toast, live, open: () => open({ deliveryId }) });

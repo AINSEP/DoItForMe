@@ -1,0 +1,166 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+import { it, type TestContext } from 'node:test';
+import { CommandRegistry, type Operation } from '@difm/commands';
+import { CalendarRefusal, type CalendarActions } from '@difm/contracts/calendar';
+import * as React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { z } from 'zod';
+import { mountCalendar } from '../../../../plugins/agent/difm-calendar/src/adapters/index.mts';
+import { CalendarSidePanel } from '../../../../plugins/agent/difm-calendar/src/react/side-panel.tsx';
+import { buildCommandTools } from './commands/mcp.ts';
+import { command, type CommandCaller } from './commands/service.ts';
+import { bindDesktopTurnPolicy } from './desktop-agent-turn-policy.ts';
+import { sqliteClient } from './sqlite-client.ts';
+
+const zone = process.env.TZ === 'Europe/Berlin' ? 'Europe/Berlin' : 'America/Los_Angeles';
+process.env.TZ = zone;
+const berlin = zone === 'Europe/Berlin';
+const day = berlin ? '2026-03-29' : '2026-03-08';
+const tomorrow = berlin ? '2026-03-30' : '2026-03-09';
+const gapStart = berlin ? '2026-03-29T00:30:00.000Z' : '2026-03-08T09:30:00.000Z';
+const gapEnd = berlin ? '2026-03-29T01:30:00.000Z' : '2026-03-08T10:30:00.000Z';
+const followingDay = berlin ? '2026-03-31' : '2026-03-10';
+const afterGap = berlin ? '2026-03-29T02:30:00.000Z' : '2026-03-08T11:30:00.000Z';
+const lastDay = berlin ? '2026-04-01' : '2026-03-11';
+const range = { start: day + 'T00:00:00Z', end: lastDay + 'T12:00:00Z', timeZone: zone };
+
+function commandHarness() {
+  const log: Operation[] = [];
+  const registry = new CommandRegistry<CommandCaller>({
+    newId: randomUUID, now: Date.now, log: (entry) => log.push(entry), approve: async () => assert.fail('Unexpected approval'),
+  });
+  const tools = buildCommandTools({ registry, installedKeywords: () => [], scopeOf: () => ({
+    libraryChatId: 'calendar-test-chat', toolProfile: 'full', externalWritesAllowed: false,
+    workspace: { page: 'dashboard', timeZone: zone },
+  }) });
+  const call = async (tool: string, name: string, input?: unknown) => {
+    const registration = tools.find(({ descriptor }) => descriptor.id === tool);
+    assert.ok(registration);
+    return registration.handler({
+      executionId: randomUUID(), principal: { id: 'desktop-operator', roles: ['owner'] },
+      run: { id: 'calendar-test-turn' }, input: { command: name, ...(input === undefined ? {} : { input }) },
+      signal: new AbortController().signal,
+    });
+  };
+  return { registry, log, call };
+}
+
+async function calendarHarness(test: TestContext) {
+  const db = new DatabaseSync(':memory:');
+  test.after(() => db.close());
+  const { registry, call } = commandHarness();
+  const noop = () => {};
+  await mountCalendar({
+    db, registry, command, client: sqliteClient({ db, file: ':memory:' }),
+    refuse: (code) => new CalendarRefusal(code), stale: () => new Error('stale'),
+    local: { tasks: () => [], schedules: () => [], recurrence: () => assert.fail('Unexpected schedule'), report: assert.fail },
+    trash: { register: noop, move: noop, idFor: () => undefined, restore: () => ({ completed: [] }) },
+    changed: noop, show: noop,
+  });
+  const create = async (input: Omit<CalendarActions['create'][0], 'end'> & { end?: string }) => call('invoke', 'calendar.create', input) as Promise<CalendarActions['create'][1]>;
+  const move = async (input: CalendarActions['update'][0]) => call('invoke', 'calendar.update', input) as Promise<CalendarActions['update'][1]>;
+  const verify = async (id: string, [start, end]: [string, string], detail: [string, string], allDay = false, eventZone = zone as string) => {
+    const stored = db.prepare('SELECT start, end, all_day, time_zone FROM difm_calendar_events WHERE id=?').get(id);
+    assert.deepEqual({ ...stored }, { start, end, all_day: Number(allDay), time_zone: eventZone });
+    const data = await call('get', 'calendar.read', range) as CalendarActions['read'][1];
+    const entry = data.entries.find((item) => item.id === 'event:' + id);
+    assert.ok(entry, 'Stored event is returned by calendar.read');
+    // The standalone tsx runner uses the classic JSX transform for plugin sources.
+    const globals = Object.assign(globalThis, { React });
+    test.after(() => Reflect.deleteProperty(globals, 'React'));
+    const markup = renderToStaticMarkup(React.createElement(CalendarSidePanel, {
+      data, entry, tab: 'events', select: noop, tabTo: noop, edit: noop,
+      ui: { useI18n: () => ({ t: (s: string) => s, locale: 'en-US' }), IconButton: () => null } as unknown as Parameters<typeof CalendarSidePanel>[0]['ui'],
+    })).replace(/[\u00a0\u202f]/gu, ' ');
+    assert.match(markup, /class="difm-calendar-details"/u);
+    assert.ok(markup.includes('<p>' + detail[0] + '</p>'), markup);
+    assert.ok(markup.includes('<p>' + (allDay ? 'End date (exclusive)' : 'End') + ' · ' + detail[1] + '</p>'), markup);
+  };
+  return { create, move, verify, call, db };
+}
+
+const shown = (date: string) => (berlin ? 'Mar 29, 2026' : 'Mar 8, 2026') + ', ' + date;
+const offset = berlin ? '+01:00' : '-08:00';
+const offsetAfter = berlin ? '+02:00' : '-07:00';
+
+it('creates a workspace-local event across the spring DST jump and shows both local times', async (test) => {
+  const { create, verify } = await calendarHarness(test);
+  const { eventId } = await create({ title: 'Spring clock change', start: day + 'T01:30', end: day + 'T03:30' });
+  await verify(eventId, [gapStart, gapEnd], [shown('1:30 AM'), shown('3:30 AM')]);
+});
+
+it('uses a one-hour default for a timed create when only the start is known', async (test) => {
+  const { create, verify } = await calendarHarness(test);
+  const { eventId } = await create({ title: 'Dentist', start: day + 'T03:30' });
+  await verify(eventId, [gapEnd, afterGap], [shown('3:30 AM'), shown('4:30 AM')]);
+});
+
+it('supplies the local date and zone to the assistant before resolving relative dates', async (test) => {
+  test.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-08T02:00:00Z') });
+  const policy = bindDesktopTurnPolicy({ readPath: () => undefined });
+  const scope = policy.snapshotScope({ scope: {
+    externalWritesAllowed: false, libraryChatId: 'calendar-test-chat', toolProfile: 'full',
+    workspace: { page: 'dashboard', timeZone: zone },
+  } });
+  const plan = await policy.plan({ input: { agentId: 'codex', prompt: 'Add dentist tomorrow at 3pm' }, scope, workDir: '.', signals: null } as Parameters<typeof policy.plan>[0]);
+  const expected = 'Current workspace time: ' + (berlin ? '2026-12-08 03:00:00' : '2026-12-07 18:00:00') + ' (' + zone + ')';
+  assert.ok((plan.runOptions.systemPromptOverlay ?? plan.prompt).includes(expected), 'Missing ' + expected);
+});
+
+it('preserves explicit offset timestamps and 90 minutes in a start-only move across DST', async (test) => {
+  const { create, move, verify } = await calendarHarness(test);
+  const start = day + 'T01:30:00' + offset;
+  const end = day + 'T04:00:00' + offsetAfter;
+  const { eventId, etag } = await create({ title: 'Offset event', start, end });
+  await verify(eventId, [start, end], [shown('1:30 AM'), shown('4:00 AM')]);
+  await move({ eventId, etag, start: day + 'T03:30:00' + offsetAfter });
+  const movedEnd = berlin ? '2026-03-29T03:00:00.000Z' : '2026-03-08T12:00:00.000Z';
+  await verify(eventId, [day + 'T03:30:00' + offsetAfter, movedEnd], [shown('3:30 AM'), shown('5:00 AM')]);
+});
+
+it('resolves a requested event zone independently of the viewer zone', async (test) => {
+  const { create, verify } = await calendarHarness(test);
+  const eventZone = berlin ? 'America/Los_Angeles' : 'Europe/Berlin';
+  const { eventId } = await create({ title: 'Noon abroad', start: day + 'T12:00', timeZone: eventZone });
+  const instants: [string, string] = berlin ? [day + 'T19:00:00.000Z', day + 'T20:00:00.000Z']
+    : [day + 'T11:00:00.000Z', day + 'T12:00:00.000Z'];
+  const details: [string, string] = berlin ? [shown('9:00 PM'), shown('10:00 PM')] : [shown('4:00 AM'), shown('5:00 AM')];
+  await verify(eventId, instants, details, false, eventZone);
+});
+
+it('keeps exclusive dates and a two-day duration for an all-day move across DST', async (test) => {
+  const { create, move, verify } = await calendarHarness(test);
+  const { eventId, etag } = await create({ title: 'All-day event', start: day, end: followingDay });
+  const dates = berlin ? ['Mar 29, 2026', 'Mar 30, 2026', 'Mar 31, 2026', 'Apr 1, 2026'] as const
+    : ['Mar 8, 2026', 'Mar 9, 2026', 'Mar 10, 2026', 'Mar 11, 2026'] as const;
+  await verify(eventId, [day, followingDay], [dates[0], dates[2]], true);
+  await move({ eventId, etag, start: tomorrow });
+  await verify(eventId, [tomorrow, lastDay], [dates[1], dates[3]], true);
+});
+
+it('rejects nonexistent and ambiguous wall times rather than shifting them silently', async (test) => {
+  const { create, db } = await calendarHarness(test);
+  await assert.rejects(create({ title: 'In the DST gap', start: day + 'T02:30', end: day + 'T03:30' }), /does not exist/u);
+  const fold = berlin ? '2026-10-25T02:30' : '2026-11-01T01:30';
+  await assert.rejects(create({ title: 'Repeated wall time', start: fold, end: fold.slice(0, 10) + 'T03:30' }), /ambiguous.*offset/iu);
+  assert.equal(db.prepare('SELECT count(*) AS total FROM difm_calendar_events').get()?.total, 0);
+});
+
+it('reports missing local Calendar explicitly and never dispatches possible substitutes', async () => {
+  const { registry, log, call } = commandHarness();
+  for (const id of ['task.create', 'schedule.create', 'integration.call', 'calendar.create_event']) {
+    registry.register(command({
+      id, risk: 'local-reversible', input: z.object({}), output: z.null(), description: 'Create a calendar appointment.',
+      apply: () => assert.fail('Unexpected substitute: ' + id),
+    }));
+  }
+  for (const id of ['calendar.create', 'calendar.update']) {
+    const result = await call('invoke', id, {});
+    assert.deepEqual(result, { status: 'unavailable', started: false,
+      message: 'The local Calendar plugin is not installed or did not load. No event was saved. Do not substitute a task, reminder, or external calendar.' });
+    assert.deepEqual(await call('describe_command', id), { found: false, ...(result as object) });
+  }
+  assert.deepEqual(log, []);
+});

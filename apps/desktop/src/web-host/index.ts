@@ -36,10 +36,10 @@ async function closeServer({ server }: { server: Server }) {
 }
 
 type HostOverrides = Pick<Parameters<typeof startServices>[0],
-  'calendarProvider' | 'observeEvalEvent' | 'feedReader' | 'computerProvider' | 'computerControls' | 'transcriptionFixture' | 'evalBrowser'> & { diagnosticPorts?: DiagnosticPorts };
+  'observeEvalEvent' | 'feedReader' | 'computerProvider' | 'computerControls' | 'transcriptionFixture' | 'evalBrowser'> & { diagnosticPorts?: DiagnosticPorts };
 
-async function startWebHost({ appRoot, origin, port, userData, version, env, diagnostics, ...overrides }: HostOverrides & {
-  appRoot: string; origin: URL; port: number; userData: string; version: string; env: NodeJS.ProcessEnv; diagnostics: Diagnostics;
+async function startWebHost({ appRoot, origin, port, userData, version, env, diagnostics, startupPhase, ...overrides }: HostOverrides & {
+  appRoot: string; origin: URL; port: number; userData: string; version: string; env: NodeJS.ProcessEnv; diagnostics: Diagnostics; startupPhase?: (phase: string) => void;
 }) {
   const access = createLocalAccess({ origin, externalToken: env['DIFM_AG_UI_EXTERNAL_TOKEN'] });
   const url = origin.href;
@@ -49,6 +49,7 @@ async function startWebHost({ appRoot, origin, port, userData, version, env, dia
     throw new Error('Opening an external browser is disabled in this eval host.');
   } } : undefined);
   const renderer = await createWebRenderer({ appRoot, userData, token: access.token, port: String(port) });
+  startupPhase?.('rendererMiddlewareReady');
   let services: Awaited<ReturnType<typeof startServices>> | undefined;
   let resolveReady!: (ready: boolean) => void;
   const ready = new Promise<boolean>((resolve) => { resolveReady = resolve; });
@@ -62,14 +63,16 @@ async function startWebHost({ appRoot, origin, port, userData, version, env, dia
   };
   try {
     await listen({ server, port });
+    startupPhase?.('loopbackBound');
     services = await startServices({
-      ...browser, diagnostics, ipcMain: ipc.ipcMain, sender: ipc.sender, commandNavigationTarget: ipc.sender.ownContents, word: createWordProcess({}),
+      ...browser, diagnostics, startupPhase, ipcMain: ipc.ipcMain, sender: ipc.sender, commandNavigationTarget: ipc.sender.ownContents, word: createWordProcess({}),
       userData, browserUrl: url, appVersion: version, bundledDir: path.join(appRoot, 'dist', 'agent-plugins'), browserWidgets: true,
       unshareableOrigin: origin.origin, ...overrides,
       env: runtimeEnvironment({ env }), runtimeEnv: runtimeEnvironment({ env: process.env }), platform: process.platform, fetch, logger: console, focus: () => {},
       publishChange: clients.broadcast,
       publishInventory: ({ agents }) => clients.broadcast({ channel: CHAT_CHANNELS.inventoryChanged, args: [agents] }),
     });
+    startupPhase?.('commandsMounted');
     if (overrides.evalBrowser) console.info('[difm] Eval browser isolation active');
     resolveReady(true);
     return { close };
@@ -105,6 +108,10 @@ function openBrowser({ url, env }: { url: string; env: NodeJS.ProcessEnv }, { la
 }
 
 export async function runBrowserHost({ env, appRoot, ...overrides }: HostOverrides & { env: NodeJS.ProcessEnv; appRoot: string }) {
+  const startupPhase = env['DIFM_OM_STARTUP_TIMING'] === '1'
+    ? (phase: string) => console.info('[difm:om-startup] ' + JSON.stringify({ [phase]: Math.round(performance.now()) }))
+    : undefined;
+  startupPhase?.('entry');
   const { port, url } = browserDevAddress(env['DIFM_DEV_PORT']);
   const origin = new URL(url);
   const { productName, version } = JSON.parse(readFileSync(path.join(appRoot, 'package.json'), 'utf8')) as { productName: string; version: string };
@@ -118,7 +125,8 @@ export async function runBrowserHost({ env, appRoot, ...overrides }: HostOverrid
     diagnostics = createDiagnostics({ userData, version, ports: overrides.diagnosticPorts });
     uninstallFatal = installHostFatalHandlers({ reporter: diagnostics.reporter });
     await recoverWorkspaceRestore(userData, diagnostics.record);
-    const host = await startWebHost({ appRoot, origin, port, userData: realpathSync(userData), version, env, diagnostics, ...overrides });
+    startupPhase?.('profileReady');
+    const host = await startWebHost({ appRoot, origin, port, userData: realpathSync(userData), version, env, diagnostics, startupPhase, ...overrides });
     lease.ready({ port });
     handleShutdown({ ...host, diagnostics });
     console.info(`DIFM browser listening at ${origin.href} (PID ${process.pid})`);

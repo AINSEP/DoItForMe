@@ -16,6 +16,9 @@ const loaders = new Map([
   ['computer-use/wiring.ts', [
     ['pathToFileURL(path.join(root, declaration.adapter)).href', ['computer-use/providers.mjs']],
   ]],
+  ['fast-api-executor.ts', [
+    ["pathToFileURL(join(root, 'executor.mjs')).href", ['fast-api/executor.mts']],
+  ]],
   ['action-modes/runtimes.ts', [
     ['pathToFileURL(path.join(dir, id, file)).href', ['computer-use/runtime.mjs']],
   ]],
@@ -32,8 +35,50 @@ const loaders = new Map([
   `${appRoot}/src/main/${file}\0${expression}`, targets.map((target) => `${pluginRoot}${target}`),
 ])));
 
-function expandEdge(edge, resolve, knownFiles) {
+// Optional bundled components still contribute exact dependency edges when installed.
+const optionalLoaders = new Map([
+  [`${appRoot}/src/main/composition/bridges/chat-startup.ts\0pathToFileURL(entry).href`,
+    ['codex', 'startup.mts', 'session-store.mts']],
+  [`${appRoot}/src/main/composition/slices/calendar.ts\0pathToFileURL(entry).href`,
+    ['difm-calendar', 'index.mjs']],
+  [`${appRoot}/src/renderer/composition/calendar-loader.ts\0import.meta.glob<CalendarPageModule>('../../../../../plugins/agent/difm-calendar/src/react/calendar-page.tsx')`,
+    ['difm-calendar', 'src/react/calendar-page.tsx']],
+  [`${appRoot}/src/renderer/composition/optional-plugin-locales.ts\0import.meta.glob<Readonly<Record<string, string>>>('../../../../../plugins/agent/difm-calendar/src/react/calendar-i18n.ts', { eager: true, import: 'calendarEs' })`,
+    ['difm-calendar', 'src/react/calendar-i18n.ts']],
+  [`${appRoot}/src/renderer/composition/optional-plugin-locales.ts\0import.meta.glob<Readonly<Record<string, string>>>('../../../../../plugins/agent/meetings/src/react/meeting-i18n.ts', { eager: true, import: 'meetingEs' })`,
+    ['meetings', 'src/react/meeting-i18n.ts']],
+  [`${appRoot}/src/main/composition/slices/meeting.ts\0pathToFileURL(entry).href`,
+    ['meetings', 'index.mjs']],
+  [`${appRoot}/src/renderer/composition/meeting.tsx\0import.meta.glob<MeetingModule>('../../../../../plugins/agent/meetings/src/react/index.ts', { eager: true })`,
+    ['meetings', 'src/react/index.ts']],
+  [`${appRoot}/src/renderer/composition/audio-provider.ts\0import.meta.glob<BrowserAudioProvider>('../../../../../plugins/agent/browser-speech/audio-browser.mjs', {\n  eager: true, import: 'audioProvider',\n})`,
+    ['browser-speech', 'audio-browser.mjs']],
+]);
+
+const bundledCatalog = pluginRoot + 'catalog.json';
+const upstreamResolver = appRoot + '/src/main/plugins/bundled-catalog.ts\0`@jini-ai/agent-plugins/${id}`';
+
+function bundledCatalogEdges(edge, resolve, root) {
+  const catalog = { ...edge, kind: 'plugin-loader', specifier: bundledCatalog, to: bundledCatalog, unresolved: !existsSync(path.join(root, bundledCatalog)) };
+  if (catalog.unresolved) return [catalog];
+  const entries = JSON.parse(readSource(root, bundledCatalog));
+  return [catalog, ...Object.entries(entries).flatMap(([id, entry]) => {
+    if (entry.source === 'local') return [];
+    const specifier = '@jini-ai/agent-plugins/' + id;
+    return [{ ...edge, specifier, ...resolve(edge.from, specifier) }];
+  })];
+}
+
+function expandEdge(edge, resolve, knownFiles, root) {
   if (edge.specifier !== null) return [{ ...edge, ...resolve(edge.from, edge.specifier) }];
+  if (edge.kind === 'resolution' && `${edge.from}\0${edge.expression}` === upstreamResolver) return bundledCatalogEdges(edge, resolve, root);
+  const optional = optionalLoaders.get(`${edge.from}\0${edge.expression}`);
+  if (optional) {
+    const folder = pluginRoot + optional[0];
+    if (!knownFiles.has(folder + '/' + (optional[2] ?? 'plugin.json'))) return [];
+    const to = folder + '/' + optional[1];
+    return [{ ...edge, kind: 'plugin-loader', specifier: edge.expression, to, unresolved: !knownFiles.has(to) }];
+  }
   const targets = edge.kind === 'dynamic' && loaders.get(`${edge.from}\0${edge.expression}`);
   if (!targets) return [{ ...edge, specifier: edge.expression ?? '<no argument>', computed: true }];
   return targets.map((to) => ({ ...edge, kind: 'plugin-loader', specifier: edge.expression, to, unresolved: !knownFiles.has(to) }));
@@ -135,7 +180,7 @@ export async function scanBoundaries(root, files) {
   const known = new Set(files);
   const read = (file) => readSource(root, file);
   const scanned = sources.flatMap((file) => file.endsWith('.css') ? cssEdges(file, read(file)) : sourceEdges(file, read(file)));
-  const astEdges = [...scanned, ...pluginManifestEdges(root, files)].flatMap((edge) => expandEdge(edge, resolve, known));
+  const astEdges = [...scanned, ...pluginManifestEdges(root, files)].flatMap((edge) => expandEdge(edge, resolve, known, root));
   const depGraph = await cruiseEdges(root, sources.filter((file) => code.test(file)), resolve);
   const spellings = new Map(astEdges.map((edge) => [JSON.stringify([edge.from, edge.specifier]), edge]));
   const cruiseResolved = new Map(depGraph.edges.filter(({ to }) => known.has(to)).map((edge) => [JSON.stringify([edge.from, edge.specifier]), edge]));

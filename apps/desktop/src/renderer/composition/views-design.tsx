@@ -7,7 +7,7 @@ import {
 import type { ComponentProps } from 'react';
 import type { ViewTarget, ViewsBridge } from '@difm/contracts';
 import { invoke } from '../bridge.ts';
-import { downloadOfficeFile } from '../../features/command-gate/renderer/index.ts';
+import { downloadOfficeFile } from './command-effects.ts';
 import { useFormats } from '../i18n/index.ts';
 import { PageDialog } from '../views/PageDialog.tsx';
 

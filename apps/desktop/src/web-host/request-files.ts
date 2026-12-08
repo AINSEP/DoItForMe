@@ -10,7 +10,7 @@ import { maxLibraryFileBytes } from '@difm/library-media';
 import busboy from 'busboy';
 import { decode } from '@msgpack/msgpack';
 import { chatFileChannels, maxChatFiles, maxChatFilesBytes } from '../contracts/chat-files.ts';
-import { FILES_CHANNELS } from '../features/files/contracts/index.ts';
+import { FILES_CHANNELS } from '@difm/contracts/files';
 import { CHAT_CHANNELS } from '../contracts/bridge.ts';
 import { maxDeckExportBytes } from '../contracts/live-document.ts';
 import { LIBRARY_CHANNELS } from '../contracts/library.ts';

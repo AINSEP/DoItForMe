@@ -6,7 +6,8 @@ import { type DesktopCommands } from '../../commands/service.ts';
 import { registerTaskEdit } from '../../commands/edits.ts';
 import type { ActionReview } from '../bridges/tasks-persistence.ts';
 import { type TaskService } from '../../tasks/service.ts';
-import { registerActionItemCommands, registerTaskDraftCommands, registerTaskNavigation } from '../../../features/tasks-run/main/index.ts';
+import { registerActionItemCommands, registerTaskDraftCommands } from '@difm/tasks/tools';
+import { registerTaskNavigationIpc } from '../bridges/tasks-ipc.ts';
 
 export function bindTasks({ commands, tasks }: { commands: DesktopCommands; tasks: TaskService }) {
   const { registry } = commands;
@@ -15,10 +16,10 @@ export function bindTasks({ commands, tasks }: { commands: DesktopCommands; task
   return { commands, registry };
 }
 
-export function mountTasks({ ipcMain, assertSender, registry, tasks, navigate, notes }: Parameters<typeof registerTaskNavigation>[0] & {
+export function mountTasks({ ipcMain, assertSender, registry, tasks, navigate, notes }: Parameters<typeof registerTaskNavigationIpc>[0] & {
   notes: { actionItems: { review: ActionReview; enabled: () => boolean } };
 }) {
-  registerTaskNavigation({ ipcMain, assertSender, registry, tasks, navigate });
+  registerTaskNavigationIpc({ ipcMain, assertSender, registry, tasks, navigate });
   registerTaskDraftCommands({ registry, tasks });
   registerActionItemCommands({ registry, ...notes.actionItems });
 }

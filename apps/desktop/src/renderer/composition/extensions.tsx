@@ -5,7 +5,7 @@ import * as views from '@difm/extensions/react';
 import { bindExtensionActions, readBridge, invoke, bindSkillReviewActions } from '../bridge.ts';
 import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
 import { ToggleSwitch } from '../components/ToggleSwitch.tsx';
-import { VaultSecretInput } from '../components/VaultSecretInput.tsx';
+import { VaultSecretInput } from '@difm/secrets-vault/react';
 import { usePageTab } from '../hooks/use-page-tab.ts';
 import { useFormats } from '../i18n/index.ts';
 import { usePluginText } from '../i18n/plugin-text.ts';
@@ -60,3 +60,24 @@ export const SkillLearning = bind(views.SkillLearning);
 export const ComputerUseSettings = bind(views.ComputerUseSettings);
 export const PluginConnectCard = bind(views.PluginConnectCard);
 export const PluginControlSettings = bind(views.PluginControlSettings);
+
+import { openKeysToolId } from '@difm/contracts';
+import { agentControl } from '../page-publication.ts';
+import { useAgentPicker } from './chat.tsx';
+import type { ComponentProps } from 'react';
+
+const agentSettingsUi: Omit<views.AgentSettingsUi, 'usePicker' | 'openKeys'> = {
+  useT, Glyph, mark: agentControl,
+  readEngines: (engineId) => invoke('workspace.setup.engines', { engineId }),
+  readGemini: () => invoke('agent.geminiToolsStatus', {}),
+  setupGemini: () => invoke('agent.setupGeminiTools', {}),
+};
+export function AgentSettings(props: Omit<ComponentProps<typeof views.AgentSettings>, 'ui'>) {
+  const bridge = readBridge({ win: window });
+  const chat = bridge?.chat;
+  return <views.AgentSettings {...props} ui={{
+    ...agentSettingsUi,
+    usePicker: chat ? (input) => useAgentPicker({ ...input, bridge: chat }) : undefined,
+    openKeys: bridge?.apiKeys ? () => invoke(openKeysToolId, {}) : undefined,
+  }} />;
+}

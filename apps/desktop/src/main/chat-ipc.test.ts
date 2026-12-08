@@ -13,7 +13,7 @@ import { CommandRegistry } from '@difm/commands';
 import { randomUUID } from 'node:crypto';
 import type { IpcMain, WebContents } from 'electron';
 import { registerAgentPickerCommands } from '@difm/chat/tools';
-import { supportsTaskRuns } from '../features/tasks-run/main/index.ts';
+import { supportsTaskRuns } from '@difm/tasks/tools';
 import { ChatAgUi } from './chat-ipc.ts';
 import { registerChatCommands, registerChatFileCommands } from './chat/tools.ts';
 import { readAgentSelection } from './desktop-agent-selection.ts';

@@ -3,9 +3,10 @@ import type { StickyWindowBridge } from '@difm/contracts';
 import { BRIDGE_GLOBAL, type DifmBridge } from '../contracts/bridge.ts';
 
 import { viewRevisionChanged } from '@difm/contracts';
+import { isAudioCancelled } from '@difm/contracts/audio';
 import type { LibraryBridge } from '../contracts/library.ts';
 import type { NotesBridge } from '../contracts/notes.ts';
-import { createCommandPort } from '../features/command-gate/renderer/index.ts';
+import { createCommandPort } from './composition/typed-invoke.ts';
 
 export function readBridge({ win }: { win: Window }): DifmBridge | undefined {
   return (win as Window & Partial<Record<typeof BRIDGE_GLOBAL, DifmBridge>>)[BRIDGE_GLOBAL];
@@ -185,5 +186,79 @@ export function readStickyWindow() {
     onChanged: bridge.onChanged,
     save: (input: Parameters<StickyWindowBridge['edit']>[0]) => bridge.edit(input),
     unpin: () => bridge.close(),
+  };
+}
+
+type FilesWire = NonNullable<DifmBridge['files']>;
+function filesActions(port: FilesWire) {
+  return { run: port.request, upload: port.drop, onChanged: port.onChanged };
+}
+const filesActionsByWire = new WeakMap<FilesWire, ReturnType<typeof filesActions>>();
+
+/** Supply Files actions without giving a moved renderer slice the app transport. */
+export function bindFilesActions(port: FilesWire) {
+  const existing = filesActionsByWire.get(port);
+  if (existing) return existing;
+  const actions = filesActions(port);
+  filesActionsByWire.set(port, actions);
+  return actions;
+}
+
+type RecordingWire = NonNullable<DifmBridge['recording']>;
+function meetingActions(port: RecordingWire) {
+  return { run: port.request, capture: {
+    request: port.request, renderer: port.renderer, onCapture: port.onCapture,
+    onChanged: port.onChanged, onDisconnect: port.onDisconnect,
+  } };
+}
+const meetingActionsByWire = new WeakMap<RecordingWire, ReturnType<typeof meetingActions>>();
+
+/** Keep the capture attachment stable across shell renders and independent of chat controls. */
+export function bindMeetingActions(port?: RecordingWire) {
+  if (!port) return;
+  const existing = meetingActionsByWire.get(port);
+  if (existing) return existing;
+  const actions = meetingActions(port);
+  meetingActionsByWire.set(port, actions);
+  return actions;
+}
+
+/** The preload and browser aliases already delegate to the same scoped chat commands. */
+export function bindChatSelection(chat: DifmBridge['chat']): import('@difm/chat/react').SelectionActions {
+  return { read: chat.readSelection, save: chat.saveSelection, onChanged: chat.onSelectionChanged };
+}
+
+export function bindSessionHistory(history: NonNullable<DifmBridge['chat']['history']>): import('@difm/chat/react').SessionHistory {
+  return { list: history.list, load: history.load, onChanged: history.onChanged,
+    start: history.create, changeTitle: history.rename, moveToTrash: history.remove };
+}
+
+export function bindVoicePreferences(audio: NonNullable<DifmBridge['audio']>) {
+  return audio.save;
+}
+
+export const bindChatPluginExclusion = (chat?: DifmBridge['chat']) => chat?.excludeAgentPlugins;
+
+export function openChatPublicLink(url: string) {
+  const open = readBridge({ win: window })?.chat.openPublicLink;
+  if (!open) return Promise.reject(new Error('Could not open this link.'));
+  return open({ url });
+}
+
+export const bindApprovalDecision = (approvals: DifmBridge['chat']['approvals']) => approvals?.recordDecision;
+
+export function bindSecretCardActions() {
+  const bridge = readBridge({ win: window });
+  return { answer: bridge?.secrets?.answer, openKeys: bridge?.apiKeys?.open };
+}
+
+export function bindChatAttachmentActions(files: import('@difm/contracts').ChatFilesBridge) {
+  return { submitFiles: files.upload, resolve: files.resolve };
+}
+
+export function bindAudioTranscription(bridge: import('@difm/contracts/audio').AudioBridge, provider: string) {
+  return async (audio: import('@difm/contracts/audio').AudioData) => {
+    const reply = await bridge.transcribe({ provider, audio });
+    return isAudioCancelled(reply) ? null : reply;
   };
 }

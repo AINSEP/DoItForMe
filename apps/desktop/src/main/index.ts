@@ -21,7 +21,7 @@ import { masterKeyEnv } from '@difm/contracts';
 import { claimProfile, ProfileInUse } from './profile-lease.ts';
 import { bindBackgroundResidency } from './background-residency.ts';
 import { nativeComputerControls } from './computer-use/native-controls.ts';
-import { createMainWindow } from './window.ts';
+import { bindWindowDrain, createMainWindow } from './window.ts';
 
 const distDir = path.resolve(import.meta.dirname, '..');
 const devIcon = app.isPackaged ? undefined : path.join(distDir, '..', 'build', 'icon.png');
@@ -35,7 +35,7 @@ let diagnostics: Diagnostics | undefined;
 let mainWindow: BrowserWindow | undefined;
 let stickyWindows: ReturnType<typeof attachStickyWindows> | undefined;
 let desktopServicesReady = false;
-let closeAudioWindow: CompositionServices['closeAudioWindow'] | undefined;
+let prepareWindowClose: CompositionServices['closeWindow'] | undefined;
 let pendingPhoneRun: string | undefined;
 
 const openWithShell = (url: string) => shell.openExternal(url);
@@ -69,7 +69,7 @@ function openMainWindow(): void {
   });
   const contents = mainWindow.webContents;
   contents.on('did-finish-load', showPhoneRun);
-  contents.once('destroyed', () => closeAudioWindow?.(contents));
+  bindWindowDrain(mainWindow, () => prepareWindowClose?.(contents), diagnostics?.record);
   mainWindow.once('closed', () => { mainWindow = undefined; });
 }
 
@@ -194,10 +194,14 @@ if (!app.requestSingleInstanceLock()) {
         };
       },
     });
-    closeAudioWindow = services.closeAudioWindow;
+    prepareWindowClose = services.closeWindow;
     const windows = stickyWindows = attachStickyWindows({ ...services.stickyDesktop, target, preload: path.join(distDir, 'preload', 'sticky-window.cjs'),
       report: (error) => diagnostics?.record({ operation: 'sticky.window', error }) });
-    closeServicesOnQuit({ diagnostics, close: async () => { windows.close(); await services.close(); } });
+    closeServicesOnQuit({ diagnostics, close: async () => {
+      desktopServicesReady = false;
+      windows.close();
+      await services.close();
+    } });
     if (app.isPackaged) app.setAsDefaultProtocolClient('difm');
     desktopServicesReady = true;
     if (!background.startHidden()) openMainWindow();

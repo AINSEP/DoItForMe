@@ -1,7 +1,7 @@
 import { type DesktopRegistry } from '../../commands/service.ts';
 import { jsonOutput, command } from '../../commands/actions.ts';
 import { createDesktopSchedules } from '../../scheduler-wiring.ts';
-import { scheduleBackgroundCommand, type SchedulePower } from '../../../features/schedules/main/index.ts';
+import { scheduleBackgroundCommand, type SchedulePower } from '@difm/tasks/tools';
 
 export function startSchedules(options: Parameters<typeof createDesktopSchedules>[0], { registry, t, schedulePower }: {
   registry: DesktopRegistry; t: ((message: string) => string) | undefined; schedulePower?: SchedulePower;
