@@ -6,12 +6,15 @@ import { externalLink } from '@difm/contracts';
 import type { feedSource } from '@difm/contracts';
 import type { bindFeedFallbacks } from './feed-fallbacks.ts';
 import { parseFeed } from './rss.ts';
+import { catalogTaskCopy } from '../../core/failure-copy.ts';
 
 const desktopHeaders = {
   'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
   Accept: 'application/atom+xml, application/rss+xml, application/feed+json, application/json, application/xml, text/xml, text/html;q=0.8, */*;q=0.5',
 };
-export const feedReadError = 'Could not read this feed. Retry with its RSS or Atom URL, or read the page in your shared Chrome tab.';
+export class FeedUnavailable extends Error {
+  constructor(cause: unknown) { super(catalogTaskCopy('feedUnavailable'), { cause }); }
+}
 type Node = DefaultTreeAdapterMap['node'];
 
 function textContent(node: Node): string {
@@ -98,7 +101,7 @@ export function bindFeedSource(fallbacks: Fallbacks, read: PublicWeb) {
         cause = error;
       }
     }
-    throw new Error(feedReadError, { cause });
+    throw new FeedUnavailable(cause);
   };
 }
 

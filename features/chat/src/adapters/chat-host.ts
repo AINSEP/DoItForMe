@@ -117,6 +117,8 @@ export function hostMcpPorts(runtime: DesktopAgentRuntime, workDir: string, eval
     launch: {
       command: process.execPath, args: [fileURLToPath(import.meta.resolve('@jini-ai/mcp/bin'))],
       env: { ELECTRON_RUN_AS_NODE: '1' },
+      // DIFM's scoped bridge has no generic daemon run or agent-list routes.
+      runManagement: false, agentList: false,
     },
     prepare: async ({ agentId, allowed }) => {
       if (runtime.bindings.defs.get({ id: agentId })?.externalMcpInjection !== 'env-passthrough' || !allowed) return;

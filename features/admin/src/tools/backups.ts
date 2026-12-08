@@ -23,7 +23,8 @@ export function registerBackupCommands<C extends Caller>({ registry, backups, sa
   registry.register(command({ id: 'workspace.backup.createLocal', description: 'Create a local workspace backup now without saved credentials. Use workspace.backup.list to check existing backups. For an encrypted backup with credentials, the owner enters a passphrase in Settings.',
     input: emptyInput, output: backupRecord, risk: 'local-reversible', apply: () => backups.create() }));
   registry.register(command({ id: 'workspace.backup.schedule', description: 'Set the frequency of automatic workspace backups.',
-    input: backupInterval, output: z.void(), outputSchema: {}, risk: 'local-reversible', example: 'weekly', apply: backups.schedule }));
+    input: z.strictObject({ interval: backupInterval }), output: z.void(), outputSchema: {}, risk: 'local-reversible',
+    example: { interval: 'weekly' }, apply: ({ interval }) => backups.schedule(interval) }));
   registry.register(command({ id: 'workspace.backup.cancelRestore', description: 'Cancel the staged workspace restore.',
     input: emptyInput, output: z.void(), outputSchema: {}, uiOnly: true, risk: 'local-reversible', apply: backups.cancelRestore }));
   registry.register(command({ id: 'workspace.backup.download', description: 'Save a workspace backup to the location chosen by the user.',
