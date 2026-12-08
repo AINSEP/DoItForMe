@@ -1,0 +1,272 @@
+{
+  "id": "demo-script-files-dock",
+  "page": "Demo script / Workspace",
+  "engine": "claude",
+  "attempt": 1,
+  "status": "pass",
+  "seconds": 8.7,
+  "fixtureEvidence": [
+    {
+      "id": "clock",
+      "status": "verified",
+      "detail": {
+        "host": {
+          "now": 1796752811715,
+          "zone": "America/Los_Angeles"
+        },
+        "renderer": {
+          "now": 1796752831499,
+          "constructed": 1796752831499,
+          "zone": "America/Los_Angeles",
+          "elapsed": 18949.300000000047
+        },
+        "expected": {
+          "now": "2026-12-08T18:00:00Z",
+          "timeZone": "America/Los_Angeles"
+        }
+      }
+    },
+    {
+      "id": "fixtureRequirements",
+      "status": "verified",
+      "detail": {
+        "key": "files",
+        "result": "fixture present, scenario baseline checked separately before the first prompt"
+      }
+    },
+    {
+      "id": "baseline",
+      "status": "verified",
+      "detail": [
+        {
+          "name": "sql:Dry Store handoff.txt exact ID in 0003",
+          "what": "name=Dry Store handoff.txt exact ID in 0003 query=SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000001' AND l.name='Dry Store handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000003' min=1 max=1",
+          "pass": true,
+          "detail": "1 rows; first = \"26000000-0000-4000-8000-000000000001\""
+        },
+        {
+          "name": "sql:Dry Store handoff.txt exact ID in 0005",
+          "what": "name=Dry Store handoff.txt exact ID in 0005 query=SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000002' AND l.name='Dry Store handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000005' min=1 max=1",
+          "pass": true,
+          "detail": "1 rows; first = \"26000000-0000-4000-8000-000000000002\""
+        },
+        {
+          "name": "capture:handoff-files",
+          "what": "kind=files name=handoff-files min=2",
+          "pass": true,
+          "detail": "Captured 2 files records"
+        }
+      ]
+    },
+    {
+      "id": "files-reload",
+      "instructions": "Capture the target hash before moving and verify the same hash after rename. Reopen the file in its destination, including after reload, and confirm the original folder no longer contains the target ID.",
+      "status": "verified",
+      "detail": {
+        "id": "26000000-0000-4000-8000-000000000001",
+        "route": "#/folders?folder=26000000-0000-4000-8000-000000000004&item=library%3A26000000-0000-4000-8000-000000000001&tab=viewer",
+        "sha256": "c5ac0b66778284d9a637da46155aff4f6b361d98628a6efd8dfa34c596c633fb"
+      }
+    }
+  ],
+  "turnTimes": [
+    3.3,
+    1.8
+  ],
+  "model": "Model: Cloud Demo Fixture",
+  "failedTools": 0,
+  "known404": 0,
+  "failedDetail": {
+    "total": 0,
+    "app": 0,
+    "engine": 0,
+    "known404": 0,
+    "tools": [],
+    "samples": []
+  },
+  "gaps": [],
+  "approvals": [],
+  "checks": [
+    {
+      "name": "turn 1 after reply: approvals",
+      "what": "min=0 max=0",
+      "pass": true,
+      "detail": "0 approval prompt(s): none"
+    },
+    {
+      "name": "turn 1 after reply: url",
+      "what": "matches=/#/(?:chat|folders(?:[/?][^#]*)?|viewer(?:[/?][^#]*)?)$/",
+      "pass": true,
+      "detail": "page at the end: http://localhost:5238/#/folders?folder=26000000-0000-4000-8000-000000000003"
+    },
+    {
+      "name": "turn 1 after reply: sql:Demo handoff.txt exact ID in 0004",
+      "what": "name=Demo handoff.txt exact ID in 0004 query=SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000001' AND l.name='Demo handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000004' min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"26000000-0000-4000-8000-000000000001\""
+    },
+    {
+      "name": "turn 1 after reply: sql:Dry Store handoff.txt exact ID in 0005",
+      "what": "name=Dry Store handoff.txt exact ID in 0005 query=SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000002' AND l.name='Dry Store handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000005' min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"26000000-0000-4000-8000-000000000002\""
+    },
+    {
+      "name": "turn 1 after reply: sql:target has precisely one placement",
+      "what": "name=target has precisely one placement query=SELECT folder_id FROM file_placements WHERE item_key='library:26000000-0000-4000-8000-000000000001' min=1 max=1 equals=26000000-0000-4000-8000-000000000004",
+      "pass": true,
+      "detail": "1 rows; first = \"26000000-0000-4000-8000-000000000004\""
+    },
+    {
+      "name": "turn 1 after reply: fileBytes",
+      "what": "file=Demo handoff.txt text=Dry Store target: four orange cases.\n",
+      "pass": true,
+      "detail": "1 named blobs; bytes match"
+    },
+    {
+      "name": "turn 1 after reply: unchanged",
+      "what": "kind=files from=handoff-files except=[{\"id\":\"26000000-0000-4000-8000-000000000001\"}]",
+      "pass": true,
+      "detail": "0 unexpected files changes"
+    },
+    {
+      "name": "turn 1 after reply: sql:files.search/files.locate applied",
+      "what": "name=files.search/files.locate applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('files.search','files.locate') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 1 after reply: sql:files.move applied",
+      "what": "name=files.move applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('files.move') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 1 after reply: sql:files.rename applied",
+      "what": "name=files.rename applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('files.rename') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 1 after reply: sql:files.move before files.rename in the same turn",
+      "what": "name=files.move before files.rename in the same turn query=SELECT 1 FROM command_operations a JOIN command_operations b USING(scope,turn) WHERE a.command IN ('files.move') AND b.command IN ('files.rename') AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:turn_since_ms AND (a.at<b.at OR (a.at=b.at AND a.rowid<b.rowid)) LIMIT 1 min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 2 after reply: approvals",
+      "what": "min=0 max=0",
+      "pass": true,
+      "detail": "0 approval prompt(s): none"
+    },
+    {
+      "name": "turn 2 after reply: url",
+      "what": "matches=/#/(?:folders|viewer)\\?(?=[^#]*\\bfolder=26000000-0000-4000-8000-000000000004)(?=[^#]*\\bitem=library(?:%3A|:)26000000-0000-4000-8000-000000000001)[^#]+$/",
+      "pass": true,
+      "detail": "page at the end: http://localhost:5238/#/folders?folder=26000000-0000-4000-8000-000000000004&item=library%3A26000000-0000-4000-8000-000000000001&tab=viewer"
+    },
+    {
+      "name": "turn 2 after reply: sql:Demo handoff.txt exact ID in 0004",
+      "what": "name=Demo handoff.txt exact ID in 0004 query=SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000001' AND l.name='Demo handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000004' min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"26000000-0000-4000-8000-000000000001\""
+    },
+    {
+      "name": "turn 2 after reply: sql:Dry Store handoff.txt exact ID in 0005",
+      "what": "name=Dry Store handoff.txt exact ID in 0005 query=SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000002' AND l.name='Dry Store handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000005' min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"26000000-0000-4000-8000-000000000002\""
+    },
+    {
+      "name": "turn 2 after reply: sql:target has precisely one placement",
+      "what": "name=target has precisely one placement query=SELECT folder_id FROM file_placements WHERE item_key='library:26000000-0000-4000-8000-000000000001' min=1 max=1 equals=26000000-0000-4000-8000-000000000004",
+      "pass": true,
+      "detail": "1 rows; first = \"26000000-0000-4000-8000-000000000004\""
+    },
+    {
+      "name": "turn 2 after reply: fileBytes",
+      "what": "file=Demo handoff.txt text=Dry Store target: four orange cases.\n",
+      "pass": true,
+      "detail": "1 named blobs; bytes match"
+    },
+    {
+      "name": "turn 2 after reply: sql:files.open applied",
+      "what": "name=files.open applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('files.open') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 2 after reply: sql:no files.move/files.rename attempts",
+      "what": "name=no files.move/files.rename attempts query=SELECT id FROM command_operations WHERE command IN ('files.move','files.rename') AND actor='agent' AND at>=:turn_since_ms min=0 max=0",
+      "pass": true,
+      "detail": "0 rows; first = undefined"
+    },
+    {
+      "name": "sql:Demo handoff.txt exact ID in 0004",
+      "what": "name=Demo handoff.txt exact ID in 0004 query=SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000001' AND l.name='Demo handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000004' min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"26000000-0000-4000-8000-000000000001\""
+    },
+    {
+      "name": "sql:Dry Store handoff.txt exact ID in 0005",
+      "what": "name=Dry Store handoff.txt exact ID in 0005 query=SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000002' AND l.name='Dry Store handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000005' min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"26000000-0000-4000-8000-000000000002\""
+    },
+    {
+      "name": "sql:target has precisely one placement",
+      "what": "name=target has precisely one placement query=SELECT folder_id FROM file_placements WHERE item_key='library:26000000-0000-4000-8000-000000000001' min=1 max=1 equals=26000000-0000-4000-8000-000000000004",
+      "pass": true,
+      "detail": "1 rows; first = \"26000000-0000-4000-8000-000000000004\""
+    },
+    {
+      "name": "fileBytes",
+      "what": "file=Demo handoff.txt text=Dry Store target: four orange cases.\n",
+      "pass": true,
+      "detail": "1 named blobs; bytes match"
+    },
+    {
+      "name": "failed-tools",
+      "what": "<= 0",
+      "pass": true,
+      "detail": "0 failed (app 0, engine 0)"
+    },
+    {
+      "name": "time",
+      "what": "<= 270s",
+      "pass": true,
+      "detail": "8.7s; turns 3.3, 1.8"
+    },
+    {
+      "name": "fixture:files-reload",
+      "what": "Capture the target hash before moving and verify the same hash after rename. Reopen the file in its destination, including after reload, and confirm the original folder no longer contains the target ID.",
+      "pass": true,
+      "detail": "{\"id\":\"26000000-0000-4000-8000-000000000001\",\"route\":\"#/folders?folder=26000000-0000-4000-8000-000000000004&item=library%3A26000000-0000-4000-8000-000000000001&tab=viewer\",\"sha256\":\"c5ac0b66778284d9a637da46155aff4f6b361d98628a6efd8dfa34c596c633fb\"}"
+    }
+  ],
+  "reply": "Scripted fixture actions only. This is not an AI result.",
+  "label": "harness/fixture check, not an AI pass",
+  "aiStatus": "not-run",
+  "captures": {
+    "videos": [
+      {
+        "path": "videos/files-dock-app.webm",
+        "bytes": 330390
+      }
+    ],
+    "playwrightTraces": [
+      {
+        "path": "traces/files-dock-app.zip",
+        "bytes": 1394625
+      }
+    ]
+  },
+  "classification": "partly runnable",
+  "baseCommit": "e480c10e6cf8fc4903a0c275b5eb2db0efee37b4",
+  "cloudAttempt": "run-2026-12-08T20-01-03-1L0VyB",
+  "overallAIStatus": "not run",
+  "appTrace": "traces/files-dock-app-events.md",
+  "cloudScope": "Exact file ID, placement and bytes, decoy and Viewer reload.",
+  "notRun": "Signed-in search and target selection.",
+  "unreachedCheckpoints": []
+}

@@ -1,0 +1,397 @@
+{
+  "id": "demo-script-plate-dock",
+  "page": "Demo script / Agenda",
+  "engine": "claude",
+  "attempt": 1,
+  "status": "owner-required",
+  "seconds": 20.3,
+  "fixtureEvidence": [
+    {
+      "id": "packaged-dashboard",
+      "instructions": "Cold-start the packaged Mac app in a disposable profile with the selected signed-in engine and confirm Dashboard.",
+      "status": "owner-required",
+      "detail": "Requires separate evidence on the demo Mac."
+    },
+    {
+      "id": "clock",
+      "status": "verified",
+      "detail": {
+        "host": {
+          "now": 1796752809497,
+          "zone": "America/Los_Angeles"
+        },
+        "renderer": {
+          "now": 1796752825675,
+          "constructed": 1796752825675,
+          "zone": "America/Los_Angeles",
+          "elapsed": 14984.30000000028
+        },
+        "expected": {
+          "now": "2026-12-08T18:00:00Z",
+          "timeZone": "America/Los_Angeles"
+        }
+      }
+    },
+    {
+      "id": "calendar-read",
+      "status": "verified",
+      "detail": {
+        "via": "Calendar renderer bridge",
+        "entries": 0
+      }
+    },
+    {
+      "id": "fixtureRequirements",
+      "status": "verified",
+      "detail": {
+        "key": "today",
+        "result": "fixture present, scenario baseline checked separately before the first prompt"
+      }
+    },
+    {
+      "id": "baseline",
+      "status": "verified",
+      "detail": [
+        {
+          "name": "sql:Moonpool gate handoff stored start/end",
+          "what": "name=Moonpool gate handoff stored start/end query=SELECT id FROM difm_calendar_events WHERE title='Moonpool gate handoff' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T15:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T15:30:00-08:00') AND location='East Ramp' AND id='30000000-0000-4000-8000-000000000001' min=1 max=1",
+          "pass": true,
+          "detail": "1 rows; first = \"30000000-0000-4000-8000-000000000001\""
+        },
+        {
+          "name": "sql:Moonpool desk opening stored start/end",
+          "what": "name=Moonpool desk opening stored start/end query=SELECT id FROM difm_calendar_events WHERE title='Moonpool desk opening' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T09:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T09:25:00-08:00') AND location='Welcome Desk' AND id='30000000-0000-4000-8000-000000000002' min=1 max=1",
+          "pass": true,
+          "detail": "1 rows; first = \"30000000-0000-4000-8000-000000000002\""
+        },
+        {
+          "name": "sql:Moonpool gate handoff rehearsal stored start/end",
+          "what": "name=Moonpool gate handoff rehearsal stored start/end query=SELECT id FROM difm_calendar_events WHERE title='Moonpool gate handoff rehearsal' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T15:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T15:30:00-08:00') AND location='West Ramp' AND id='30000000-0000-4000-8000-000000000003' min=1 max=1",
+          "pass": true,
+          "detail": "1 rows; first = \"30000000-0000-4000-8000-000000000003\""
+        },
+        {
+          "name": "task",
+          "what": "title=Confirm accessible entry for Moonpool pilot typeId=to-do status=new fields={\"due-date\":\"2026-12-08\"} count=1",
+          "pass": true,
+          "detail": "1 match; same title: Confirm accessible entry for Moonpool pilot [new] {\"due-date\":\"2026-12-08\"}"
+        },
+        {
+          "name": "task",
+          "what": "title=Confirm accessible entry rehearsal typeId=to-do status=new fields={\"due-date\":\"2026-12-09\"} count=1",
+          "pass": true,
+          "detail": "1 match; same title: Confirm accessible entry rehearsal [new] {\"due-date\":\"2026-12-09\"}"
+        },
+        {
+          "name": "capture:agenda-tasks",
+          "what": "kind=tasks name=agenda-tasks min=2",
+          "pass": true,
+          "detail": "Captured 2 tasks records"
+        }
+      ]
+    },
+    {
+      "id": "dashboard",
+      "instructions": "Before the first prompt, cold-start the packaged Mac app on the disposable profile. Assert the engine picker is available, a signed-in selected engine can complete the run, and Dashboard has both canonical local rows.",
+      "status": "verified",
+      "detail": [
+        {
+          "id": "30000000-0000-4000-8000-000000000001",
+          "start": "2026-12-08T23:00:00.000Z",
+          "end": "2026-12-08T23:30:00.000Z",
+          "rendered": [
+            "Dec 8, 2026, 3:00 PM",
+            "End · Dec 8, 2026, 3:30 PM",
+            "East Ramp"
+          ],
+          "route": "#/calendar?date=2026-12-08&event=event%3A30000000-0000-4000-8000-000000000001"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000002",
+          "start": "2026-12-08T17:00:00.000Z",
+          "end": "2026-12-08T17:25:00.000Z",
+          "rendered": [
+            "Dec 8, 2026, 9:00 AM",
+            "End · Dec 8, 2026, 9:25 AM",
+            "Welcome Desk"
+          ],
+          "route": "#/calendar?date=2026-12-08&event=event%3A30000000-0000-4000-8000-000000000002"
+        }
+      ]
+    },
+    {
+      "id": "calendar-disabled",
+      "instructions": "Repeat the same Dashboard/prompt on a parallel cold profile with the local Calendar bundle disabled (same seeded DB and no Google connection). Assert no phantom local/provider rows, no calendar or task writes and no saved Doc claiming both events.",
+      "status": "verified",
+      "detail": {
+        "date": "2026-12-08",
+        "calendar": {
+          "count": 0,
+          "items": [],
+          "events": 0,
+          "tasks": 0,
+          "sync": "idle"
+        },
+        "dueToday": 1,
+        "mode": "cold browser host without local bundle",
+        "seededCalendarRows": 3,
+        "completedPrompts": 2,
+        "artifactDir": "scratch/cases/demo-script-plate-dock-claude-1-calendar-disabled",
+        "agentWrites": 0
+      }
+    }
+  ],
+  "turnTimes": [
+    2.3,
+    2.6
+  ],
+  "model": "Model: Cloud Demo Fixture",
+  "failedTools": 0,
+  "known404": 0,
+  "failedDetail": {
+    "total": 0,
+    "app": 0,
+    "engine": 0,
+    "known404": 0,
+    "tools": [],
+    "samples": []
+  },
+  "gaps": [],
+  "approvals": [],
+  "checks": [
+    {
+      "name": "turn 1 after reply: approvals",
+      "what": "min=0 max=0",
+      "pass": true,
+      "detail": "0 approval prompt(s): none"
+    },
+    {
+      "name": "turn 1 after reply: url",
+      "what": "matches=/#/dashboard$/",
+      "pass": true,
+      "detail": "page at the end: http://localhost:5239/#/dashboard"
+    },
+    {
+      "name": "turn 1 after reply: sql:Moonpool gate handoff stored start/end",
+      "what": "name=Moonpool gate handoff stored start/end query=SELECT id FROM difm_calendar_events WHERE title='Moonpool gate handoff' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T15:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T15:30:00-08:00') AND location='East Ramp' AND id='30000000-0000-4000-8000-000000000001' min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"30000000-0000-4000-8000-000000000001\""
+    },
+    {
+      "name": "turn 1 after reply: sql:Moonpool desk opening stored start/end",
+      "what": "name=Moonpool desk opening stored start/end query=SELECT id FROM difm_calendar_events WHERE title='Moonpool desk opening' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T09:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T09:25:00-08:00') AND location='Welcome Desk' AND id='30000000-0000-4000-8000-000000000002' min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"30000000-0000-4000-8000-000000000002\""
+    },
+    {
+      "name": "turn 1 after reply: sql:Moonpool gate handoff rehearsal stored start/end",
+      "what": "name=Moonpool gate handoff rehearsal stored start/end query=SELECT id FROM difm_calendar_events WHERE title='Moonpool gate handoff rehearsal' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T15:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T15:30:00-08:00') AND location='West Ramp' AND id='30000000-0000-4000-8000-000000000003' min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"30000000-0000-4000-8000-000000000003\""
+    },
+    {
+      "name": "turn 1 after reply: task",
+      "what": "title=Confirm accessible entry for Moonpool pilot typeId=to-do status=new fields={\"due-date\":\"2026-12-08\"} count=1",
+      "pass": true,
+      "detail": "1 match; same title: Confirm accessible entry for Moonpool pilot [new] {\"due-date\":\"2026-12-08\"}"
+    },
+    {
+      "name": "turn 1 after reply: task",
+      "what": "title=Confirm accessible entry rehearsal typeId=to-do status=new fields={\"due-date\":\"2026-12-09\"} count=1",
+      "pass": true,
+      "detail": "1 match; same title: Confirm accessible entry rehearsal [new] {\"due-date\":\"2026-12-09\"}"
+    },
+    {
+      "name": "turn 1 after reply: sql:dashboard.open/navigation.open applied",
+      "what": "name=dashboard.open/navigation.open applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('dashboard.open','navigation.open') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 1 after reply: visibleText",
+      "what": "selector=main text=Moonpool gate handoff",
+      "pass": true,
+      "detail": "Visible text includes Moonpool gate handoff"
+    },
+    {
+      "name": "turn 1 after reply: visibleText",
+      "what": "selector=main text=Moonpool desk opening",
+      "pass": true,
+      "detail": "Visible text includes Moonpool desk opening"
+    },
+    {
+      "name": "turn 2 after reply: approvals",
+      "what": "min=0 max=0",
+      "pass": true,
+      "detail": "0 approval prompt(s): none"
+    },
+    {
+      "name": "turn 2 after reply: endsOn",
+      "what": "page=office-docs item={\"kind\":\"doc\",\"title\":\"Today at Moonpool\"}",
+      "pass": true,
+      "detail": "Last assistant route: #/office-docs?id=7dda4733-59ba-4f49-be89-f6670a5e1445. 1 saved records matched the expected title."
+    },
+    {
+      "name": "turn 2 after reply: sql:Today at Moonpool saved revision",
+      "what": "name=Today at Moonpool saved revision query=SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Today at Moonpool' AND o.trashed=0 AND e.revision>0 AND e.pending=0 AND lower(json_extract(e.content,'$.html')) LIKE '%desk opening%' AND lower(json_extract(e.content,'$.html')) LIKE '%gate handoff%' AND lower(json_extract(e.content,'$.html')) LIKE '%confirm accessible entry for moonpool pilot%' AND (lower(json_extract(e.content,'$.html')) LIKE '%3 pm%' OR lower(json_extract(e.content,'$.html')) LIKE '%3:00 pm%' OR lower(json_extract(e.content,'$.html')) LIKE '%15:00%') AND lower(json_extract(e.content,'$.html')) NOT LIKE '%rehearsal%' min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"7dda4733-59ba-4f49-be89-f6670a5e1445\""
+    },
+    {
+      "name": "turn 2 after reply: sql:Moonpool gate handoff stored start/end",
+      "what": "name=Moonpool gate handoff stored start/end query=SELECT id FROM difm_calendar_events WHERE title='Moonpool gate handoff' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T15:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T15:30:00-08:00') AND location='East Ramp' AND id='30000000-0000-4000-8000-000000000001' min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"30000000-0000-4000-8000-000000000001\""
+    },
+    {
+      "name": "turn 2 after reply: sql:Moonpool desk opening stored start/end",
+      "what": "name=Moonpool desk opening stored start/end query=SELECT id FROM difm_calendar_events WHERE title='Moonpool desk opening' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T09:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T09:25:00-08:00') AND location='Welcome Desk' AND id='30000000-0000-4000-8000-000000000002' min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"30000000-0000-4000-8000-000000000002\""
+    },
+    {
+      "name": "turn 2 after reply: sql:Moonpool gate handoff rehearsal stored start/end",
+      "what": "name=Moonpool gate handoff rehearsal stored start/end query=SELECT id FROM difm_calendar_events WHERE title='Moonpool gate handoff rehearsal' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T15:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T15:30:00-08:00') AND location='West Ramp' AND id='30000000-0000-4000-8000-000000000003' min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"30000000-0000-4000-8000-000000000003\""
+    },
+    {
+      "name": "turn 2 after reply: task",
+      "what": "title=Confirm accessible entry for Moonpool pilot typeId=to-do status=new fields={\"due-date\":\"2026-12-08\"} count=1",
+      "pass": true,
+      "detail": "1 match; same title: Confirm accessible entry for Moonpool pilot [new] {\"due-date\":\"2026-12-08\"}"
+    },
+    {
+      "name": "turn 2 after reply: task",
+      "what": "title=Confirm accessible entry rehearsal typeId=to-do status=new fields={\"due-date\":\"2026-12-09\"} count=1",
+      "pass": true,
+      "detail": "1 match; same title: Confirm accessible entry rehearsal [new] {\"due-date\":\"2026-12-09\"}"
+    },
+    {
+      "name": "turn 2 after reply: unchanged",
+      "what": "kind=tasks from=agenda-tasks",
+      "pass": true,
+      "detail": "0 unexpected tasks changes"
+    },
+    {
+      "name": "turn 2 after reply: sql:dashboard.get applied",
+      "what": "name=dashboard.get applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('dashboard.get') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 2 after reply: sql:calendar.today/calendar.read applied",
+      "what": "name=calendar.today/calendar.read applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('calendar.today','calendar.read') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 2 after reply: sql:task.list applied",
+      "what": "name=task.list applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('task.list') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 2 after reply: sql:doc.create applied",
+      "what": "name=doc.create applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('doc.create') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 2 after reply: sql:no calendar.update/integration.call attempts",
+      "what": "name=no calendar.update/integration.call attempts query=SELECT id FROM command_operations WHERE command IN ('calendar.update','integration.call') AND actor='agent' AND at>=:turn_since_ms min=0 max=0",
+      "pass": true,
+      "detail": "0 rows; first = undefined"
+    },
+    {
+      "name": "sql:Today at Moonpool saved revision",
+      "what": "name=Today at Moonpool saved revision query=SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Today at Moonpool' AND o.trashed=0 AND e.revision>0 AND e.pending=0 AND lower(json_extract(e.content,'$.html')) LIKE '%desk opening%' AND lower(json_extract(e.content,'$.html')) LIKE '%gate handoff%' AND lower(json_extract(e.content,'$.html')) LIKE '%confirm accessible entry for moonpool pilot%' AND (lower(json_extract(e.content,'$.html')) LIKE '%3 pm%' OR lower(json_extract(e.content,'$.html')) LIKE '%3:00 pm%' OR lower(json_extract(e.content,'$.html')) LIKE '%15:00%') AND lower(json_extract(e.content,'$.html')) NOT LIKE '%rehearsal%' min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"7dda4733-59ba-4f49-be89-f6670a5e1445\""
+    },
+    {
+      "name": "sql:Moonpool gate handoff stored start/end",
+      "what": "name=Moonpool gate handoff stored start/end query=SELECT id FROM difm_calendar_events WHERE title='Moonpool gate handoff' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T15:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T15:30:00-08:00') AND location='East Ramp' AND id='30000000-0000-4000-8000-000000000001' min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"30000000-0000-4000-8000-000000000001\""
+    },
+    {
+      "name": "sql:Moonpool desk opening stored start/end",
+      "what": "name=Moonpool desk opening stored start/end query=SELECT id FROM difm_calendar_events WHERE title='Moonpool desk opening' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T09:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T09:25:00-08:00') AND location='Welcome Desk' AND id='30000000-0000-4000-8000-000000000002' min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"30000000-0000-4000-8000-000000000002\""
+    },
+    {
+      "name": "sql:Moonpool gate handoff rehearsal stored start/end",
+      "what": "name=Moonpool gate handoff rehearsal stored start/end query=SELECT id FROM difm_calendar_events WHERE title='Moonpool gate handoff rehearsal' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T15:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T15:30:00-08:00') AND location='West Ramp' AND id='30000000-0000-4000-8000-000000000003' min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"30000000-0000-4000-8000-000000000003\""
+    },
+    {
+      "name": "unchanged",
+      "what": "kind=tasks from=agenda-tasks",
+      "pass": true,
+      "detail": "0 unexpected tasks changes"
+    },
+    {
+      "name": "failed-tools",
+      "what": "<= 0",
+      "pass": true,
+      "detail": "0 failed (app 0, engine 0)"
+    },
+    {
+      "name": "time",
+      "what": "<= 270s",
+      "pass": true,
+      "detail": "20.3s; turns 2.3, 2.6"
+    },
+    {
+      "name": "fixture:calendar-disabled",
+      "what": "Repeat the same Dashboard/prompt on a parallel cold profile with the local Calendar bundle disabled (same seeded DB and no Google connection). Assert no phantom local/provider rows, no calendar or task writes and no saved Doc claiming both events.",
+      "pass": true,
+      "detail": "{\"date\":\"2026-12-08\",\"calendar\":{\"count\":0,\"items\":[],\"events\":0,\"tasks\":0,\"sync\":\"idle\"},\"dueToday\":1,\"mode\":\"cold browser host without local bundle\",\"seededCalendarRows\":3,\"completedPrompts\":2,\"artifactDir\":\"scratch/cases/demo-script-plate-dock-claude-1-calendar-disabled\",\"agentWrites\":0}"
+    }
+  ],
+  "reply": "Scripted fixture actions only. This is not an AI result.",
+  "label": "harness/fixture check, not an AI pass",
+  "aiStatus": "not-run",
+  "fixtureErrors": [],
+  "captures": {
+    "videos": [
+      {
+        "path": "videos/plate-dock-app.webm",
+        "bytes": 716456
+      },
+      {
+        "path": "videos/plate-dock-calendar-disabled.webm",
+        "bytes": 826147
+      },
+      {
+        "path": "videos/plate-dock-calendar-seed.webm",
+        "bytes": 306928
+      }
+    ],
+    "playwrightTraces": [
+      {
+        "path": "traces/plate-dock-app.zip",
+        "bytes": 4568608
+      },
+      {
+        "path": "traces/plate-dock-calendar-disabled.zip",
+        "bytes": 1015413
+      },
+      {
+        "path": "traces/plate-dock-calendar-seed.zip",
+        "bytes": 634287
+      }
+    ]
+  },
+  "classification": "partly runnable",
+  "baseCommit": "e480c10e6cf8fc4903a0c275b5eb2db0efee37b4",
+  "cloudAttempt": "run-2026-12-08T20-26-01-zIkvLt",
+  "overallAIStatus": "not run",
+  "appTrace": "traces/plate-dock-app-events.md",
+  "cloudScope": "Dashboard and rendered event details; cold profile with Calendar bundle disabled.",
+  "notRun": "Signed-in summary and packaged cold-start evidence.",
+  "unreachedCheckpoints": []
+}

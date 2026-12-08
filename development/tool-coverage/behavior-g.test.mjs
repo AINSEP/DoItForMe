@@ -17,7 +17,7 @@ before(async () => { fixture = await createFixture(); });
 after(async () => { await fixture?.close(); });
 
 function sqlite(sql, params = [], mode = 'get', database = 'app.db') {
-  const db = new DatabaseSync(join(fixture.host.profile, database), { readOnly: mode !== 'run' });
+  const db = new DatabaseSync(join(fixture.host.profile, database), { readOnly: mode !== 'run', timeout: 5_000 });
   try { return db.prepare(sql)[mode](...params); }
   finally { db.close(); }
 }
@@ -698,6 +698,68 @@ test('Retry only the approved failed desktop delivery and preserve its neighbor'
     });
     assert.equal(row(target).attempts_before_retry, unauthorized.attempts_before_retry + unauthorized.attempts);
     assert.deepEqual(row(decoy), untouched);
+  }));
+
+test('Retry only the original delivery of a saved schedule run without rerunning it',
+  ['schedule.retryDelivery'], () => withApprovals(async (turn) => {
+    const { invoke, get } = subject(turn);
+    const time = new Date(Date.now() + 12 * 3_600_000).toISOString().slice(11, 16);
+    const receiptKey = (id) => 'schedule-delivery:' + id;
+    const receipt = (id) => sqlite('SELECT * FROM notifications_fenced_outbox WHERE idempotency_key = ?', [receiptKey(id)]);
+    const history = async (id) => get('schedule.history', { id });
+    const createFailedDelivery = async (name, text) => {
+      // One-time reminders cannot run on demand. Keep the recurring fixtures far from their next slot.
+      const input = { name, timezone: 'UTC', timing: { kind: 'daily', time },
+        job: { kind: 'model-free', handler: 'reminder', input: { text } }, delivery: { kind: 'desktop' },
+        enabled: true, catchUp: true, limits: { timeMs: 30_000, tokens: 0, costMicros: 0 } };
+      const schedule = await approvalCall(invoke('schedule.create', { input }), 'confirm',
+        (card) => assert.ok(card.includes(name)));
+      const run = await approvalCall(invoke('schedule.run', { id: schedule.id, wait: true }), 'confirm',
+        (card) => assert.match(card, /Run the schedule now/u));
+      assert.equal(run.status, 'succeeded');
+      await eventually(() => receipt(run.id), (row) => assert.equal(row?.status, 'delivered'));
+      // Simulate an exhausted transport for the real receipt in the throwaway profile.
+      assert.equal(sqlite("UPDATE notifications_fenced_outbox SET status = 'failed', attempts = 3 WHERE idempotency_key = ?",
+        [receiptKey(run.id)], 'run').changes, 1);
+      const [saved] = await history(schedule.id);
+      assert.equal(saved.id, run.id);
+      assert.deepEqual(saved.entries, [text]);
+      assert.equal(saved.delivery.status, 'failed');
+      return { schedule, saved };
+    };
+    const target = await createFailedDelivery('Coverage delivery subject', 'Bring the proof');
+    const decoy = await createFailedDelivery('Coverage delivery decoy', 'Bring the spare proof');
+    const { id } = target.saved;
+    const before = receipt(id);
+    const untouched = receipt(decoy.saved.id);
+    const runs = () => sqlite('SELECT * FROM scheduler_runs WHERE schedule_id IN (?, ?) ORDER BY sequence',
+      [target.schedule.id, decoy.schedule.id], 'all');
+    const initialRuns = runs();
+    assert.equal(initialRuns.length, 2);
+    const review = (card) => {
+      assert.match(card, /Retry delivery/u);
+      assert.ok(card.includes(id));
+      assert.ok(!card.includes(decoy.saved.id));
+      assert.deepEqual(receipt(id), before);
+    };
+    let reviewed = false;
+    await assert.rejects(approvalCall(invoke('schedule.retryDelivery', { id }), 'cancel', (card) => {
+      review(card);
+      reviewed = true;
+    }), /declined|denied/iu);
+    assert.ok(reviewed);
+    assert.deepEqual(receipt(id), before);
+    await approvalCall(invoke('schedule.retryDelivery', { id }), 'confirm', review);
+    await eventually(() => history(target.schedule.id), (rows) => {
+      assert.deepEqual(rows.map(({ id }) => id), [id]);
+      assert.equal(rows[0].delivery.status, 'delivered');
+    });
+    const delivered = receipt(id);
+    assert.equal(delivered.id, before.id);
+    assert.equal(delivered.attempts_before_retry, before.attempts_before_retry + before.attempts);
+    assert.deepEqual(receipt(decoy.saved.id), untouched);
+    assert.deepEqual(await history(decoy.schedule.id), [decoy.saved]);
+    assert.deepEqual(runs(), initialRuns);
   }));
 
 async function startReceiptServer() {

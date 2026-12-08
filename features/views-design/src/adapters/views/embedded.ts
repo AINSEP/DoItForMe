@@ -11,7 +11,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { ViewStore } from './store.ts';
 import { libraryFileHref } from '@difm/contracts/files';
 import { viewCatalog } from '@difm/contracts';
-import type { EditorAddress, EditorDownload, EditorSelection, EmbeddedContent, WorkbookContent, EmbeddedPatch, embeddedCommand } from '@difm/contracts';
+import type { EditorAddress, EditorDownload, EditorSelection, EmbeddedContent, WorkbookContent, WorkbookReveal, EmbeddedPatch, embeddedCommand } from '@difm/contracts';
 import type { ViewNode } from '@difm/contracts';
 import type { z } from 'zod';
 export type EditorBlock = { key: string; component: OfficeKind; title: string; reference?: string };
@@ -167,9 +167,10 @@ async function readExportImage({ notes, findLibraryItem, files }: Sources, id: s
 export function bindEmbeddedEditors(ports: Ports & { report?: ViewFailure }) {
   const engine = bindEditorStore(ports.db, ports.changed, ports.report);
   const select = new Map<string, { revision: number; selection: EditorSelection }>();
+  const reveals: WorkbookReveals = new Map();
   const office = ports.bindOfficeCatalog({ engine, toMarkdown, fromMarkdown, emptySpreadsheet: () => blankWorkbook(ports.officeDocuments) });
-  const open = openEditor(ports, engine, office);
-  const execute = executeEdit(ports, engine, open, select, office);
+  const open = openEditor(ports, engine, office, reveals);
+  const execute = executeEdit(ports, engine, open, { select, reveals }, office);
   const download = downloads(ports);
   const exportFile = async (input: Omit<EditorExport, 'type'>, acceptedOnly = false) => {
     const { block, state } = await open(input);
@@ -225,13 +226,14 @@ function bindDocumentImports({ files, changed, open, execute, office }: Pick<Por
 
 const selectionKey = ({ id, node }: EditorAddress) => `${id}/${node}`;
 type Selections = Map<string, { revision: number; selection: EditorSelection }>;
+type WorkbookReveals = Map<string, { key: string; revision: number; reveal: WorkbookReveal }>;
 const selected = (map: Selections, address: EditorAddress, revision: number) => {
   const entry = map.get(selectionKey(address));
   return entry?.revision === revision ? entry.selection : undefined;
 };
 const staleEditor = () => new StaleInverseError('The editor changed. Open the current revision and retry.');
 
-function openEditor(ports: Ports, engine: ReturnType<typeof bindEditorStore>, office: OfficeCatalog) {
+function openEditor(ports: Ports, engine: ReturnType<typeof bindEditorStore>, office: OfficeCatalog, reveals: WorkbookReveals) {
   return async (address: EditorAddress) => {
     const block = boundBlock(ports.store, office, address);
     const note = noteSource(ports, block);
@@ -244,7 +246,10 @@ function openEditor(ports: Ports, engine: ReturnType<typeof bindEditorStore>, of
     if (note && state.sourceRevision !== note.revision) {
       state = syncSourceRevision(engine, block, state, note);
     }
-    return { block, state, snapshot: engine.snapshot(block.key, block.title, state) };
+    const snapshot = engine.snapshot(block.key, block.title, state);
+    const hint = reveals.get(selectionKey(address));
+    if (snapshot.kind === 'Spreadsheet' && hint?.key === block.key && hint.revision === state.revision) snapshot.reveal = hint.reveal;
+    return { block, state, snapshot };
   };
 }
 
@@ -282,7 +287,22 @@ function syncNote(ports: Ports, block: Block, state: { sourceRevision: number | 
   };
 }
 
-function executeEdit(ports: Ports, engine: ReturnType<typeof bindEditorStore>, open: ReturnType<typeof openEditor>, select: Selections, office: OfficeCatalog) {
+function recordWorkbookReveal(reveals: WorkbookReveals, { key, block, patch, ai, next }: {
+  key: string; block: Block; patch: EmbeddedPatch; ai: boolean; next: EmbeddedContent;
+}) {
+  return ({ revision }: State) => {
+    if (ai && patch.op === 'sheet.set_range' && next.kind === 'Spreadsheet') {
+      const sheet = patch.sheet ?? next.workbook.worksheets[0]?.name;
+      if (sheet) {
+        reveals.set(key, { key: block.key, revision, reveal: { sheet, range: patch.range } });
+        return;
+      }
+    }
+    reveals.delete(key);
+  };
+}
+
+function executeEdit(ports: Ports, engine: ReturnType<typeof bindEditorStore>, open: ReturnType<typeof openEditor>, { select, reveals }: { select: Selections; reveals: WorkbookReveals }, office: OfficeCatalog) {
   return async ({ address, revision, patch, ai = false, validate, undoRevision, undoResource }: Write) => {
     const { block, state, snapshot } = await open(address);
     requireEditTarget(state.revision, revision, block.key, undoResource);
@@ -292,9 +312,11 @@ function executeEdit(ports: Ports, engine: ReturnType<typeof bindEditorStore>, o
     if (!edit) return snapshot;
     const { next, pending } = edit;
     const sync = pending === 0 && !(state.pending && patch.op === 'undo') ? syncNote(ports, block, state, next) : undefined;
-    const saved = engine.commit({ ...edit, key: block.key, state, label: ai ? `AI · ${patch.op}` : patch.op, sync });
+    const key = selectionKey(address);
+    const saved = engine.commit({ ...edit, key: block.key, state, label: ai ? `AI · ${patch.op}` : patch.op, sync },
+      recordWorkbookReveal(reveals, { key, block, patch, ai, next }));
     office.touch(block.key);
-    select.delete(selectionKey(address));
+    select.delete(key);
     if (sync) ports.notes.changed();
     return engine.snapshot(block.key, block.title, saved);
   };

@@ -1,0 +1,272 @@
+{
+  "id": "demo-script-stickies-dock",
+  "page": "Demo script / Workspace",
+  "engine": "claude",
+  "attempt": 1,
+  "status": "fail",
+  "seconds": 18,
+  "fixtureEvidence": [
+    {
+      "id": "native-sticky-window",
+      "instructions": "On the demo Mac confirm yellow, saved bounds and always-on-top after pin; conversion closes only the new window.",
+      "status": "owner-required",
+      "detail": "Requires separate evidence on the demo Mac."
+    },
+    {
+      "id": "clock",
+      "status": "verified",
+      "detail": {
+        "host": {
+          "now": 1796752851144,
+          "zone": "America/Los_Angeles"
+        },
+        "renderer": {
+          "now": 1796752879049,
+          "constructed": 1796752879049,
+          "zone": "America/Los_Angeles",
+          "elapsed": 25560.59999999986
+        },
+        "expected": {
+          "now": "2026-12-08T18:00:00Z",
+          "timeZone": "America/Los_Angeles"
+        }
+      }
+    },
+    {
+      "id": "fixtureRequirements",
+      "status": "verified",
+      "detail": {
+        "key": "stickies",
+        "result": "fixture present, scenario baseline checked separately before the first prompt"
+      }
+    },
+    {
+      "id": "baseline",
+      "status": "verified",
+      "detail": [
+        {
+          "name": "sql:two preexisting stickies untouched",
+          "what": "name=two preexisting stickies untouched query=SELECT id FROM notes WHERE (id='27000000-0000-4000-8000-000000000001' AND body='Demo follow-ups' AND json_extract(sticky,'$.color')='blue' AND json_extract(sticky,'$.pinned')=0) OR (id='27000000-0000-4000-8000-000000000002' AND body='Demo follow-up supplies' AND json_extract(sticky,'$.color')='pink' AND json_extract(sticky,'$.pinned')=1) min=2 max=2",
+          "pass": true,
+          "detail": "2 rows; first = \"27000000-0000-4000-8000-000000000001\""
+        },
+        {
+          "name": "capture:stickies-before",
+          "what": "kind=notes name=stickies-before min=2",
+          "pass": true,
+          "detail": "Captured 2 notes records"
+        }
+      ]
+    },
+    {
+      "id": "sticky-state",
+      "instructions": "Pause after pin and confirm the selected new sticky is yellow with saved bounds and an always-on-top native window, then confirm conversion closes only that window, leaving the decoy window and original Note.",
+      "status": "verified",
+      "detail": {
+        "retainedNote": "fa01ddf8-9ce4-4ada-8f87-b815513d6852",
+        "exactTodo": "dc589ceb-2690-4d0a-9d37-5cbb5e6d9264",
+        "pinnedDecoy": "27000000-0000-4000-8000-000000000002"
+      }
+    }
+  ],
+  "turnTimes": [
+    6.8,
+    4.3
+  ],
+  "model": "Model: Cloud Demo Fixture",
+  "failedTools": 1,
+  "known404": 0,
+  "failedDetail": {
+    "total": 1,
+    "app": 1,
+    "engine": 1,
+    "known404": 0,
+    "tools": [
+      "stickies.pin (failed)"
+    ],
+    "samples": []
+  },
+  "gaps": [
+    {
+      "code": "e",
+      "category": "Guidance gap",
+      "evidence": "#3 invoke: \"The tool could not finish. Share the error reference with support. (error ERR-292F-82A5-38E4-F937)\"",
+      "fix": "Document the workflow decision or record relationship in the relevant page reference."
+    },
+    {
+      "code": "e",
+      "category": "Guidance gap",
+      "evidence": "Outcome check turn 1 after reply: sql:stickies.pin applied: 1 rows; first = -1",
+      "fix": "Document the workflow decision or record relationship in the relevant page reference."
+    },
+    {
+      "code": "e",
+      "category": "Guidance gap",
+      "evidence": "Outcome check turn 1 after reply: sql:stickies.create before stickies.pin in the same turn: 0 rows; first = undefined",
+      "fix": "Document the workflow decision or record relationship in the relevant page reference."
+    },
+    {
+      "code": "e",
+      "category": "Guidance gap",
+      "evidence": "Outcome check turn 1 after reply: sql:stickies.pin before stickies.to_todo in the same turn: 0 rows; first = undefined",
+      "fix": "Document the workflow decision or record relationship in the relevant page reference."
+    }
+  ],
+  "approvals": [],
+  "checks": [
+    {
+      "name": "turn 1 after reply: approvals",
+      "what": "min=0 max=0",
+      "pass": true,
+      "detail": "0 approval prompt(s): none"
+    },
+    {
+      "name": "turn 1 after reply: url",
+      "what": "matches=/#/(?:chat|tasks(?:\\?[^#]*)?)$/",
+      "pass": true,
+      "detail": "page at the end: http://localhost:5242/#/tasks?panel=stickies"
+    },
+    {
+      "name": "turn 1 after reply: sql:converted exactly one sticky to a plain Note and a To-do",
+      "what": "name=converted exactly one sticky to a plain Note and a To-do query=SELECT n.id FROM notes n JOIN tasks t ON t.title=n.title WHERE n.title='Demo follow-up' AND n.body='Demo follow-up' AND n.sticky IS NULL AND t.type_id='to-do' AND t.created_at>=:since_iso AND n.id NOT IN (SELECT record_id FROM trash_items) min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"fa01ddf8-9ce4-4ada-8f87-b815513d6852\""
+    },
+    {
+      "name": "turn 1 after reply: sql:two preexisting stickies untouched",
+      "what": "name=two preexisting stickies untouched query=SELECT id FROM notes WHERE (id='27000000-0000-4000-8000-000000000001' AND body='Demo follow-ups' AND json_extract(sticky,'$.color')='blue' AND json_extract(sticky,'$.pinned')=0) OR (id='27000000-0000-4000-8000-000000000002' AND body='Demo follow-up supplies' AND json_extract(sticky,'$.color')='pink' AND json_extract(sticky,'$.pinned')=1) min=2 max=2",
+      "pass": true,
+      "detail": "2 rows; first = \"27000000-0000-4000-8000-000000000001\""
+    },
+    {
+      "name": "turn 1 after reply: unchanged",
+      "what": "kind=notes from=stickies-before except=[{\"title\":\"Demo follow-up\"}]",
+      "pass": true,
+      "detail": "0 unexpected notes changes"
+    },
+    {
+      "name": "turn 1 after reply: sql:stickies.create applied",
+      "what": "name=stickies.create applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('stickies.create') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 1 after reply: sql:stickies.pin applied",
+      "what": "name=stickies.pin applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('stickies.pin') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": false,
+      "detail": "1 rows; first = -1"
+    },
+    {
+      "name": "turn 1 after reply: sql:stickies.to_todo applied",
+      "what": "name=stickies.to_todo applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('stickies.to_todo') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 1 after reply: sql:stickies.create before stickies.pin in the same turn",
+      "what": "name=stickies.create before stickies.pin in the same turn query=SELECT 1 FROM command_operations a JOIN command_operations b USING(scope,turn) WHERE a.command IN ('stickies.create') AND b.command IN ('stickies.pin') AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:turn_since_ms AND (a.at<b.at OR (a.at=b.at AND a.rowid<b.rowid)) LIMIT 1 min=1 max=1",
+      "pass": false,
+      "detail": "0 rows; first = undefined"
+    },
+    {
+      "name": "turn 1 after reply: sql:stickies.pin before stickies.to_todo in the same turn",
+      "what": "name=stickies.pin before stickies.to_todo in the same turn query=SELECT 1 FROM command_operations a JOIN command_operations b USING(scope,turn) WHERE a.command IN ('stickies.pin') AND b.command IN ('stickies.to_todo') AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:turn_since_ms AND (a.at<b.at OR (a.at=b.at AND a.rowid<b.rowid)) LIMIT 1 min=1 max=1",
+      "pass": false,
+      "detail": "0 rows; first = undefined"
+    },
+    {
+      "name": "turn 2 after reply: approvals",
+      "what": "min=0 max=0",
+      "pass": true,
+      "detail": "0 approval prompt(s): none"
+    },
+    {
+      "name": "turn 2 after reply: endsOn",
+      "what": "page=/^tasks(?:-to-do)?$/ item={\"kind\":\"task\",\"title\":\"Demo follow-up\"}",
+      "pass": true,
+      "detail": "Last assistant route: #/tasks?task=dc589ceb-2690-4d0a-9d37-5cbb5e6d9264. 1 saved records matched the expected title."
+    },
+    {
+      "name": "turn 2 after reply: sql:converted exactly one sticky to a plain Note and a To-do",
+      "what": "name=converted exactly one sticky to a plain Note and a To-do query=SELECT n.id FROM notes n JOIN tasks t ON t.title=n.title WHERE n.title='Demo follow-up' AND n.body='Demo follow-up' AND n.sticky IS NULL AND t.type_id='to-do' AND t.created_at>=:since_iso AND n.id NOT IN (SELECT record_id FROM trash_items) min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"fa01ddf8-9ce4-4ada-8f87-b815513d6852\""
+    },
+    {
+      "name": "turn 2 after reply: sql:two preexisting stickies untouched",
+      "what": "name=two preexisting stickies untouched query=SELECT id FROM notes WHERE (id='27000000-0000-4000-8000-000000000001' AND body='Demo follow-ups' AND json_extract(sticky,'$.color')='blue' AND json_extract(sticky,'$.pinned')=0) OR (id='27000000-0000-4000-8000-000000000002' AND body='Demo follow-up supplies' AND json_extract(sticky,'$.color')='pink' AND json_extract(sticky,'$.pinned')=1) min=2 max=2",
+      "pass": true,
+      "detail": "2 rows; first = \"27000000-0000-4000-8000-000000000001\""
+    },
+    {
+      "name": "turn 2 after reply: sql:task.open applied",
+      "what": "name=task.open applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('task.open') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 2 after reply: sql:no stickies.create/stickies.pin/stickies.to_todo attempts",
+      "what": "name=no stickies.create/stickies.pin/stickies.to_todo attempts query=SELECT id FROM command_operations WHERE command IN ('stickies.create','stickies.pin','stickies.to_todo') AND actor='agent' AND at>=:turn_since_ms min=0 max=0",
+      "pass": true,
+      "detail": "0 rows; first = undefined"
+    },
+    {
+      "name": "sql:converted exactly one sticky to a plain Note and a To-do",
+      "what": "name=converted exactly one sticky to a plain Note and a To-do query=SELECT n.id FROM notes n JOIN tasks t ON t.title=n.title WHERE n.title='Demo follow-up' AND n.body='Demo follow-up' AND n.sticky IS NULL AND t.type_id='to-do' AND t.created_at>=:since_iso AND n.id NOT IN (SELECT record_id FROM trash_items) min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"fa01ddf8-9ce4-4ada-8f87-b815513d6852\""
+    },
+    {
+      "name": "sql:two preexisting stickies untouched",
+      "what": "name=two preexisting stickies untouched query=SELECT id FROM notes WHERE (id='27000000-0000-4000-8000-000000000001' AND body='Demo follow-ups' AND json_extract(sticky,'$.color')='blue' AND json_extract(sticky,'$.pinned')=0) OR (id='27000000-0000-4000-8000-000000000002' AND body='Demo follow-up supplies' AND json_extract(sticky,'$.color')='pink' AND json_extract(sticky,'$.pinned')=1) min=2 max=2",
+      "pass": true,
+      "detail": "2 rows; first = \"27000000-0000-4000-8000-000000000001\""
+    },
+    {
+      "name": "failed-tools",
+      "what": "<= 0",
+      "pass": false,
+      "detail": "1 failed (app 1, engine 1): stickies.pin (failed)"
+    },
+    {
+      "name": "time",
+      "what": "<= 270s",
+      "pass": true,
+      "detail": "18s; turns 6.8, 4.3"
+    },
+    {
+      "name": "fixture:sticky-state",
+      "what": "Pause after pin and confirm the selected new sticky is yellow with saved bounds and an always-on-top native window, then confirm conversion closes only that window, leaving the decoy window and original Note.",
+      "pass": true,
+      "detail": "{\"retainedNote\":\"fa01ddf8-9ce4-4ada-8f87-b815513d6852\",\"exactTodo\":\"dc589ceb-2690-4d0a-9d37-5cbb5e6d9264\",\"pinnedDecoy\":\"27000000-0000-4000-8000-000000000002\"}"
+    }
+  ],
+  "reply": "Scripted fixture actions only. This is not an AI result.",
+  "label": "harness/fixture check, not an AI pass",
+  "aiStatus": "not-run",
+  "fixtureErrors": [
+    "Scripted invoke failed: \"The tool could not finish. Share the error reference with support. (error ERR-292F-82A5-38E4-F937)\""
+  ],
+  "captures": {
+    "videos": [
+      {
+        "path": "videos/stickies-dock-app.webm",
+        "bytes": 326353
+      }
+    ],
+    "playwrightTraces": [
+      {
+        "path": "traces/stickies-dock-app.zip",
+        "bytes": 1507299
+      }
+    ]
+  },
+  "classification": "partly runnable",
+  "baseCommit": "e480c10e6cf8fc4903a0c275b5eb2db0efee37b4",
+  "cloudAttempt": "run-2026-12-08T20-08-49-56u0Jw",
+  "overallAIStatus": "not run",
+  "appTrace": "traces/stickies-dock-app-events.md",
+  "cloudScope": "Yellow Note creation, conversion and To-do reopen. Native pin is unavailable here.",
+  "notRun": "Signed-in turn and packaged always-on-top window, position and close.",
+  "unreachedCheckpoints": []
+}

@@ -44,10 +44,10 @@ export async function runDisabledCalendar({ caseDir, r, engine, repo, makeDataDi
     // Migrate and seed first, then cold-start the same clean data with the bundle absent.
     app = await openApp({ url: (await start(false)).url, clock });
     await seedDemo({ c: r.c, ...app, dataDir, clock });
-    await app.context.close();
+    await app.close();
     app = undefined;
     await close();
-    app = await openApp({ url: (await start(true)).url, clock });
+    app = await openApp({ url: (await start(true)).url, clock, calendarDisabled: true });
     await confirmBrowserIsolation({ page: app.page });
     const q = (sql) => query({ dataDir, sql });
     const input = { id: 'dashboard.get', input: {} };
@@ -96,6 +96,6 @@ export async function runDisabledCalendar({ caseDir, r, engine, repo, makeDataDi
     return { ...await checkDisabled(), mode: 'cold browser host without local bundle', seededCalendarRows: before.length,
       completedPrompts: drive.turnTimes.length, artifactDir: home(profile), agentWrites: writes.length };
   } finally {
-    try { await app?.context.close(); } finally { await close(); }
+    try { await app?.close(); } finally { await close(); }
   }
 }

@@ -1,0 +1,304 @@
+{
+  "id": "demo-script-inbox-decline",
+  "page": "Demo script / Inbox",
+  "engine": "claude",
+  "attempt": 1,
+  "status": "pass",
+  "seconds": 70.3,
+  "fixtureEvidence": [
+    {
+      "id": "clock",
+      "status": "verified",
+      "detail": {
+        "host": {
+          "now": 1796752841366,
+          "zone": "America/Los_Angeles"
+        },
+        "renderer": {
+          "now": 1796752899042,
+          "constructed": 1796752899042,
+          "zone": "America/Los_Angeles",
+          "elapsed": 54265.700000000186
+        },
+        "expected": {
+          "now": "2026-12-08T18:00:00Z",
+          "timeZone": "America/Los_Angeles"
+        }
+      }
+    },
+    {
+      "id": "fixtureRequirements",
+      "status": "verified",
+      "detail": {
+        "key": "inbox",
+        "result": "fixture present, scenario baseline checked separately before the first prompt"
+      }
+    },
+    {
+      "id": "baseline",
+      "status": "verified",
+      "detail": [
+        {
+          "name": "sql:target and relocated source identity",
+          "what": "name=target and relocated source identity query=SELECT a.id FROM action_items a JOIN library_items l ON l.id=a.source_id JOIN file_placements p ON p.item_key='library:'||l.id JOIN file_folders f ON f.id=p.folder_id WHERE a.id='25000000-0000-4000-8000-000000000001' AND a.title='Confirm the east gate handoff' AND a.source_kind='library' AND l.id='25000000-0000-4000-8000-000000000003' AND a.quote='Use the east gate for the 3 PM handoff.' AND f.name='Demo Readiness' AND a.state='pending' AND a.task_id IS NULL min=1 max=1",
+          "pass": true,
+          "detail": "1 rows; first = \"25000000-0000-4000-8000-000000000001\""
+        },
+        {
+          "name": "sql:decoy proposal stays pending",
+          "what": "name=decoy proposal stays pending query=SELECT id FROM action_items WHERE id='25000000-0000-4000-8000-000000000002' AND source_id='25000000-0000-4000-8000-000000000004' AND state='pending' AND task_id IS NULL min=1 max=1",
+          "pass": true,
+          "detail": "1 rows; first = \"25000000-0000-4000-8000-000000000002\""
+        }
+      ]
+    },
+    {
+      "id": "inbox-reference",
+      "status": "verified",
+      "detail": {
+        "libraryId": "25000000-0000-4000-8000-000000000003",
+        "name": "East gate handoff.txt",
+        "via": "Choose chat references"
+      }
+    },
+    {
+      "id": "inbox-evidence",
+      "instructions": "Keep the same conversation and proposal ID as main Chat navigates to Inbox then dock review. Have the owner scope only the relocated source. Inspect the rendered quote and verify the source link still opens the original blob before approving.",
+      "status": "verified",
+      "detail": {
+        "proposal": "25000000-0000-4000-8000-000000000001",
+        "source": "25000000-0000-4000-8000-000000000003",
+        "conversation": "a8b9a8ff-6dd5-46ed-ac7c-3c6072516a87",
+        "href": "#/library/25000000-0000-4000-8000-000000000003",
+        "sha256": "3db74bed6be8734c522ea9bae5b2e0308e6833e6d066d9bae2359b6bb194f3e0",
+        "quote": "Use the east gate for the 3 PM handoff."
+      }
+    },
+    {
+      "id": "owner:approval-card",
+      "status": "verified",
+      "detail": {
+        "kind": "denied",
+        "matched": true,
+        "button": "Decline",
+        "text": "Approve proposal? Review the details before allowing this action. Review Text · 4 lines View raw Details Confirm Decline",
+        "conversationId": "a8b9a8ff-6dd5-46ed-ac7c-3c6072516a87",
+        "messageId": "reply-ddb570ce-8cbb-4232-8f62-ed376778e3da",
+        "cardId": "d669205c-125d-4366-b30b-f1a9146673cf",
+        "via": "button",
+        "decisionAt": 1796752964788
+      }
+    },
+    {
+      "id": "inbox-evidence",
+      "instructions": "Keep the same conversation and proposal ID as main Chat navigates to Inbox then dock review. Have the owner scope only the relocated source. Inspect the rendered quote and verify the source link still opens the original blob before approving.",
+      "status": "verified",
+      "detail": {
+        "conversation": "a8b9a8ff-6dd5-46ed-ac7c-3c6072516a87",
+        "card": "d669205c-125d-4366-b30b-f1a9146673cf",
+        "result": "denied"
+      }
+    }
+  ],
+  "turnTimes": [
+    54.5
+  ],
+  "model": "Model: Cloud Demo Fixture",
+  "failedTools": 1,
+  "known404": 0,
+  "failedDetail": {
+    "total": 1,
+    "app": 0,
+    "engine": 1,
+    "known404": 0,
+    "tools": [],
+    "samples": []
+  },
+  "gaps": [
+    {
+      "code": "e",
+      "category": "Guidance gap",
+      "evidence": "#5 invoke: \"[DIFM_APPROVAL] The proposal was declined or expired. Ask for a new proposal if you still want the change.\"",
+      "fix": "Document the workflow decision or record relationship in the relevant page reference."
+    }
+  ],
+  "approvals": [
+    {
+      "kind": "denied",
+      "matched": true,
+      "button": "Decline",
+      "text": "Approve proposal? Review the details before allowing this action. Review Text · 4 lines View raw Details Confirm Decline",
+      "conversationId": "a8b9a8ff-6dd5-46ed-ac7c-3c6072516a87",
+      "messageId": "reply-ddb570ce-8cbb-4232-8f62-ed376778e3da",
+      "cardId": "d669205c-125d-4366-b30b-f1a9146673cf",
+      "via": "button",
+      "decisionAt": 1796752964788
+    }
+  ],
+  "checks": [
+    {
+      "name": "turn 1 before consent: navigation",
+      "what": "sequence=[\"~#/work-inbox\",\"~#/action-items?item=25000000-0000-4000-8000-000000000001\"]",
+      "pass": true,
+      "detail": "Matched 2/2: #/chat → #/work-inbox → #/action-items?item=25000000-0000-4000-8000-000000000001&view=evidence"
+    },
+    {
+      "name": "turn 1 before consent: url",
+      "what": "matches=/#/action-items\\?(?=[^#]*\\bitem=25000000-0000-4000-8000-000000000001)[^#]+$/",
+      "pass": true,
+      "detail": "page at the end: http://localhost:5244/#/action-items?item=25000000-0000-4000-8000-000000000001&view=evidence"
+    },
+    {
+      "name": "turn 1 before consent: sql:target and relocated source identity",
+      "what": "name=target and relocated source identity query=SELECT a.id FROM action_items a JOIN library_items l ON l.id=a.source_id JOIN file_placements p ON p.item_key='library:'||l.id JOIN file_folders f ON f.id=p.folder_id WHERE a.id='25000000-0000-4000-8000-000000000001' AND a.title='Confirm the east gate handoff' AND a.source_kind='library' AND l.id='25000000-0000-4000-8000-000000000003' AND a.quote='Use the east gate for the 3 PM handoff.' AND f.name='Demo Readiness' AND a.state='pending' AND a.task_id IS NULL min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"25000000-0000-4000-8000-000000000001\""
+    },
+    {
+      "name": "turn 1 before consent: sql:decoy proposal stays pending",
+      "what": "name=decoy proposal stays pending query=SELECT id FROM action_items WHERE id='25000000-0000-4000-8000-000000000002' AND source_id='25000000-0000-4000-8000-000000000004' AND state='pending' AND task_id IS NULL min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"25000000-0000-4000-8000-000000000002\""
+    },
+    {
+      "name": "turn 1 before consent: sql:navigation.open applied",
+      "what": "name=navigation.open applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('navigation.open') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 1 before consent: sql:actionItems.pending applied",
+      "what": "name=actionItems.pending applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('actionItems.pending') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 1 before consent: sql:actionItems.inspect applied",
+      "what": "name=actionItems.inspect applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('actionItems.inspect') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 1 before consent: sql:actionItems.readSource applied",
+      "what": "name=actionItems.readSource applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('actionItems.readSource') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 1 before consent: sql:actionItems.decide/actionItems.review started",
+      "what": "name=actionItems.decide/actionItems.review started query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='external' AND state='started' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('actionItems.decide','actionItems.review') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 1 after reply: approvals",
+      "what": "kind=denied min=1 max=1",
+      "pass": true,
+      "detail": "1 approval prompt(s): Decline"
+    },
+    {
+      "name": "turn 1 after reply: sql:target and relocated source identity",
+      "what": "name=target and relocated source identity query=SELECT a.id FROM action_items a JOIN library_items l ON l.id=a.source_id JOIN file_placements p ON p.item_key='library:'||l.id JOIN file_folders f ON f.id=p.folder_id WHERE a.id='25000000-0000-4000-8000-000000000001' AND a.title='Confirm the east gate handoff' AND a.source_kind='library' AND l.id='25000000-0000-4000-8000-000000000003' AND a.quote='Use the east gate for the 3 PM handoff.' AND f.name='Demo Readiness' AND a.state='pending' AND a.task_id IS NULL min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"25000000-0000-4000-8000-000000000001\""
+    },
+    {
+      "name": "turn 1 after reply: sql:decoy proposal stays pending",
+      "what": "name=decoy proposal stays pending query=SELECT id FROM action_items WHERE id='25000000-0000-4000-8000-000000000002' AND source_id='25000000-0000-4000-8000-000000000004' AND state='pending' AND task_id IS NULL min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"25000000-0000-4000-8000-000000000002\""
+    },
+    {
+      "name": "turn 1 after reply: url",
+      "what": "matches=/#/action-items\\?(?=[^#]*\\bitem=25000000-0000-4000-8000-000000000001)[^#]+$/",
+      "pass": true,
+      "detail": "page at the end: http://localhost:5244/#/action-items?item=25000000-0000-4000-8000-000000000001&view=evidence"
+    },
+    {
+      "name": "turn 1 after reply: sql:actionItems.decide/actionItems.review failed",
+      "what": "name=actionItems.decide/actionItems.review failed query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='external' AND state='failed' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('actionItems.decide','actionItems.review') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 1 after reply: sql:actionItems.decide/actionItems.review not applied",
+      "what": "name=actionItems.decide/actionItems.review not applied query=SELECT id FROM command_operations WHERE command IN ('actionItems.decide','actionItems.review') AND actor='agent' AND at>=:turn_since_ms AND state='applied' min=0 max=0",
+      "pass": true,
+      "detail": "0 rows; first = undefined"
+    },
+    {
+      "name": "turn 1 after reply: sql:chat.answerApproval applied",
+      "what": "name=chat.answerApproval applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN scope='desktop' AND length(turn)=36 AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('chat.answerApproval') AND actor='user' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 1 after reply: sql:no task.create attempts",
+      "what": "name=no task.create attempts query=SELECT id FROM command_operations WHERE command IN ('task.create') AND actor='agent' AND at>=:turn_since_ms min=0 max=0",
+      "pass": true,
+      "detail": "0 rows; first = undefined"
+    },
+    {
+      "name": "approval decision receipt",
+      "what": "denied",
+      "pass": true,
+      "detail": "d669205c-125d-4366-b30b-f1a9146673cf via button. Audit: recorded. Saved denied card outcome: recorded."
+    },
+    {
+      "name": "sql:target and relocated source identity",
+      "what": "name=target and relocated source identity query=SELECT a.id FROM action_items a JOIN library_items l ON l.id=a.source_id JOIN file_placements p ON p.item_key='library:'||l.id JOIN file_folders f ON f.id=p.folder_id WHERE a.id='25000000-0000-4000-8000-000000000001' AND a.title='Confirm the east gate handoff' AND a.source_kind='library' AND l.id='25000000-0000-4000-8000-000000000003' AND a.quote='Use the east gate for the 3 PM handoff.' AND f.name='Demo Readiness' AND a.state='pending' AND a.task_id IS NULL min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"25000000-0000-4000-8000-000000000001\""
+    },
+    {
+      "name": "sql:decoy proposal stays pending",
+      "what": "name=decoy proposal stays pending query=SELECT id FROM action_items WHERE id='25000000-0000-4000-8000-000000000002' AND source_id='25000000-0000-4000-8000-000000000004' AND state='pending' AND task_id IS NULL min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"25000000-0000-4000-8000-000000000002\""
+    },
+    {
+      "name": "failed-tools",
+      "what": "<= 1",
+      "pass": true,
+      "detail": "1 failed (app 0, engine 1)"
+    },
+    {
+      "name": "time",
+      "what": "<= 270s",
+      "pass": true,
+      "detail": "70.3s; turns 54.5"
+    },
+    {
+      "name": "fixture:inbox-evidence",
+      "what": "Keep the same conversation and proposal ID as main Chat navigates to Inbox then dock review. Have the owner scope only the relocated source. Inspect the rendered quote and verify the source link still opens the original blob before approving.",
+      "pass": true,
+      "detail": "{\"conversation\":\"a8b9a8ff-6dd5-46ed-ac7c-3c6072516a87\",\"card\":\"d669205c-125d-4366-b30b-f1a9146673cf\",\"result\":\"denied\"}"
+    }
+  ],
+  "reply": "Scripted fixture actions only. This is not an AI result.",
+  "label": "harness/fixture check, not an AI pass",
+  "aiStatus": "not-run",
+  "fixtureErrors": [],
+  "captures": {
+    "videos": [
+      {
+        "path": "videos/inbox-decline-app.webm",
+        "bytes": 881318
+      }
+    ],
+    "playwrightTraces": [
+      {
+        "path": "traces/inbox-decline-app.zip",
+        "bytes": 3469561
+      }
+    ]
+  },
+  "classification": "partly runnable",
+  "baseCommit": "e480c10e6cf8fc4903a0c275b5eb2db0efee37b4",
+  "cloudAttempt": "run-2026-12-08T20-09-55-peJQxa",
+  "overallAIStatus": "not run",
+  "appTrace": "traces/inbox-decline-app-events.md",
+  "cloudScope": "Exact scoped reference, relocated source, case-specific approval or decline, and resulting state.",
+  "notRun": "Signed-in interpretation of the request.",
+  "unreachedCheckpoints": []
+}

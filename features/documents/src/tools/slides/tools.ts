@@ -205,7 +205,7 @@ function registerDeckReads({ registry, store, assets }: Ports & { registry: Desk
     output: z.strictObject({ series: z.string(), points: z.array(z.strictObject({ label: z.string(), value: z.number() })) }),
     apply: ({ source }) => assets.chart(source) }));
   registry.register(command({ ...nativeOutput, id: 'deck.image', description: 'Read a slide image from Library.',
-    input: emptyInput.extend({ reference: libraryAsset }), risk: 'read', apply: ({ reference }) => assets.image(reference) }));
+    input: emptyInput.extend({ reference: libraryAsset }), risk: 'read', apply: ({ reference }) => assets.image(reference, 'thumbnail') }));
 }
 
 function registerDeckWrites({ registry, store, assets, report }: Ports & { registry: DesktopRegistry }) {

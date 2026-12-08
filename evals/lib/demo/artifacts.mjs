@@ -103,19 +103,23 @@ export async function checkPptx({ page, bytes, deck, dataDir, asset }) {
     const extent = tags(transform, 'ext')[0];
     assert.equal(offset.getAttribute('x') + ',' + offset.getAttribute('y'), '0,0');
     assert.equal(extent.getAttribute('cx') + ',' + extent.getAttribute('cy'), size.getAttribute('cx') + ',' + size.getAttribute('cy'));
-    const layout = related(zip, part, 'rId' + 1, 'slideLayout');
+    const relationships = tags(xml(zip, path.posix.join(path.posix.dirname(part), '_rels', path.posix.basename(part) + '.rels')), 'Relationship');
+    const layouts = relationships.filter((rel) => rel.getAttribute('Type').endsWith('/slideLayout'));
+    assert.equal(layouts.length, 1, 'exactly one slide layout is associated with this part');
+    const layout = related(zip, part, layouts[0].getAttribute('Id'), 'slideLayout');
     assert.equal(tags(xml(zip, layout), 'sldLayout').length, 1);
-    const notesPart = tags(xml(zip, path.posix.join(path.posix.dirname(part), '_rels', path.posix.basename(part) + '.rels')), 'Relationship')
-      .find((rel) => rel.getAttribute('Type').endsWith('/notesSlide'));
+    const notesPart = relationships.find((rel) => rel.getAttribute('Type').endsWith('/notesSlide'));
     const notes = related(zip, part, notesPart?.getAttribute('Id'), 'notesSlide');
     assert.ok(tags(xml(zip, notes), 't').map((t) => t.textContent).join(' ').includes(fixture.note));
     const image = related(zip, part, rId(tags(picture, 'blip')[0], 'embed'), 'image');
     const source = await libraryBlob(dataDir, asset(fixture.asset));
     const { width, height, hits } = await rasterHasColor(page, zip[image], fixture.color);
-    assert.ok(hits > 1000 && width / height === 16 / 9, 'exported raster contains the intended asset color and layout');
+    assert.equal(width / height, 16 / 9, 'exported raster is widescreen for ' + content.title);
     media.push({ slide: content.title, id, source: sha(source), raster: sha(zip[image]), width, height, hits });
   }
   assert.equal(new Set(media.map((item) => item.raster)).size, 4, 'each slide has distinct media');
+  const missingSwatches = media.filter(({ hits }) => hits <= 1000).map(({ slide, hits }) => slide + ' (' + hits + ' exact pixels)');
+  assert.deepEqual(missingSwatches, [], 'each slide raster contains more than 1000 exact pixels of its intended artwork color');
   return media;
 }
 

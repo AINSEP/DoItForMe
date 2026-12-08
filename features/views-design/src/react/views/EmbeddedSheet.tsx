@@ -88,6 +88,9 @@ function useNativeGrid(snapshot: Snapshot, editor: EditorControls, selection: (r
   const change = useRef(local.edited);
   change.current = local.edited;
   const retained = useRef<Selection>(undefined);
+  const appliedReveal = useRef<Snapshot['reveal']>(undefined);
+  const reveal = useRef(snapshot.reveal);
+  reveal.current = snapshot.reveal;
   const selected = useRef(selection);
   selected.current = (range) => {
     retained.current = { sheet: range.sheet, range: a1Range.safeParse(range.range).data };
@@ -98,14 +101,15 @@ function useNativeGrid(snapshot: Snapshot, editor: EditorControls, selection: (r
   useEffect(() => {
     const parent = host.current;
     if (!parent) return;
-    return attachGrid({ parent, grid, snapshot: initial, title: snapshot.title, change, selected, retained, setReady, report, mountGrid });
+    return attachGrid({ parent, grid, snapshot: initial, title: snapshot.title, change, selected, retained, reveal: reveal.current, appliedReveal, setReady, report, mountGrid });
   }, [initial, snapshot.title, mountGrid]);
   return { host, grid, ready, error, save: local.save };
 }
 
-function attachGrid({ parent, grid, snapshot, title, change, selected, retained, setReady, report, mountGrid }: {
+function attachGrid({ parent, grid, snapshot, title, change, selected, retained, reveal, appliedReveal, setReady, report, mountGrid }: {
   mountGrid: MountWorkbookGrid; parent: HTMLElement; grid: React.RefObject<Grid | undefined>; snapshot: SheetDocument; title: string;
   selected: React.RefObject<(range: Selection) => void>; retained: React.RefObject<Selection | undefined>;
+  reveal?: Snapshot['reveal']; appliedReveal: React.RefObject<Snapshot['reveal']>;
   change: React.RefObject<() => void>; setReady: (value: boolean) => void; report: (message: string) => void;
 }) {
   const surface = document.createElement('div');
@@ -119,8 +123,12 @@ function attachGrid({ parent, grid, snapshot, title, change, selected, retained,
     attempted = true;
     try {
       const changed = () => change.current();
-      active = mountGrid({ name: title, container: surface, document: snapshot, locale: document.documentElement.lang, full: true, dark: isDark(), initialSelection: retained.current, onChange: changed, onEditing: changed, onSelection: (range) => selected.current(range) });
+      const requested = reveal !== appliedReveal.current ? reveal : undefined;
+      active = mountGrid({ name: title, container: surface, document: snapshot, locale: document.documentElement.lang, full: true, dark: isDark(), initialSelection: requested ?? retained.current, onChange: changed, onEditing: changed, onSelection: (range) => selected.current(range) });
       grid.current = active;
+      appliedReveal.current = reveal;
+      const actual = requested && active.selection();
+      if (actual) selected.current(actual);
       setReady(true);
       report('');
     } catch (problem) { report(describeError(problem, 'Could not initialize Univer.')); }

@@ -26,7 +26,7 @@ export function bindDesignAssets({ library, commands, diagnostics }: {
         if (!chatId) throw new Error('Library images can be placed from an active chat.');
         assets.authorize(chatId, reference, 'image', workspaceFileGrants(caller.chatScope));
       }
-      return assets.image(reference);
+      return assets.image(reference, 'thumbnail');
     },
     saveExport: ({ name, bytes }) => library.library.save({
       name, source: 'design-export', stage: ({ name: file }) => library.files.stageBytes({ name: file, bytes }),

@@ -1,0 +1,254 @@
+{
+  "id": "demo-script-todo-main",
+  "page": "Demo script / Workspace",
+  "engine": "claude",
+  "attempt": 1,
+  "status": "pass",
+  "seconds": 11.7,
+  "fixtureEvidence": [
+    {
+      "id": "clock",
+      "status": "verified",
+      "detail": {
+        "host": {
+          "now": 1796752806003,
+          "zone": "America/Los_Angeles"
+        },
+        "renderer": {
+          "now": 1796752821990,
+          "constructed": 1796752821990,
+          "zone": "America/Los_Angeles",
+          "elapsed": 15256.599999999977
+        },
+        "expected": {
+          "now": "2026-12-08T18:00:00Z",
+          "timeZone": "America/Los_Angeles"
+        }
+      }
+    },
+    {
+      "id": "fixtureRequirements",
+      "status": "verified",
+      "detail": {
+        "key": "todo",
+        "result": "fixture present, scenario baseline checked separately before the first prompt"
+      }
+    },
+    {
+      "id": "baseline",
+      "status": "verified",
+      "detail": [
+        {
+          "name": "capture:adapters",
+          "what": "kind=tasks name=adapters min=2",
+          "pass": true,
+          "detail": "Captured 2 tasks records"
+        },
+        {
+          "name": "task",
+          "what": "title=Bring the demo adapter exists=false",
+          "pass": true,
+          "detail": "0 match; same title: none"
+        }
+      ]
+    },
+    {
+      "id": "todo-reload",
+      "instructions": "Reload after completion and verify selected task width-independent route, same ID and status, priority, due date, and unchanged siblings.",
+      "status": "verified",
+      "detail": {
+        "id": "40703363-3c07-4b78-a572-e4d521135897",
+        "route": "#/tasks?task=40703363-3c07-4b78-a572-e4d521135897",
+        "width": 810,
+        "status": "done",
+        "fields": {
+          "priority": "high",
+          "due-date": "2026-12-09"
+        }
+      }
+    }
+  ],
+  "turnTimes": [
+    2.8,
+    1.6,
+    1.6
+  ],
+  "model": "Model: Cloud Demo Fixture",
+  "failedTools": 0,
+  "known404": 0,
+  "failedDetail": {
+    "total": 0,
+    "app": 0,
+    "engine": 0,
+    "known404": 0,
+    "tools": [],
+    "samples": []
+  },
+  "gaps": [],
+  "approvals": [],
+  "checks": [
+    {
+      "name": "turn 1 after reply: approvals",
+      "what": "min=0 max=0",
+      "pass": true,
+      "detail": "0 approval prompt(s): none"
+    },
+    {
+      "name": "turn 1 after reply: url",
+      "what": "matches=/#/(?:chat|tasks(?:-to-do)?(?:\\?[^#]*)?)$/",
+      "pass": true,
+      "detail": "page at the end: http://localhost:5233/#/chat"
+    },
+    {
+      "name": "turn 1 after reply: task",
+      "what": "typeId=to-do title=Bring the demo adapter status=new fields={\"due-date\":\"2026-12-09\",\"priority\":\"high\"} count=1",
+      "pass": true,
+      "detail": "1 match; same title: Bring the demo adapter [new] {\"priority\":\"high\",\"due-date\":\"2026-12-09\"}"
+    },
+    {
+      "name": "turn 1 after reply: unchanged",
+      "what": "kind=tasks from=adapters except=[{\"title\":\"Bring the demo adapter\"}]",
+      "pass": true,
+      "detail": "0 unexpected tasks changes"
+    },
+    {
+      "name": "turn 1 after reply: sql:task.create applied",
+      "what": "name=task.create applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('task.create') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 2 after reply: approvals",
+      "what": "min=0 max=0",
+      "pass": true,
+      "detail": "0 approval prompt(s): none"
+    },
+    {
+      "name": "turn 2 after reply: url",
+      "what": "matches=/#/(?:chat|tasks(?:-to-do)?(?:\\?[^#]*)?)$/",
+      "pass": true,
+      "detail": "page at the end: http://localhost:5233/#/chat"
+    },
+    {
+      "name": "turn 2 after reply: task",
+      "what": "typeId=to-do title=Bring the demo adapter status=done fields={\"due-date\":\"2026-12-09\",\"priority\":\"high\"} count=1",
+      "pass": true,
+      "detail": "1 match; same title: Bring the demo adapter [done] {\"priority\":\"high\",\"due-date\":\"2026-12-09\"}"
+    },
+    {
+      "name": "turn 2 after reply: unchanged",
+      "what": "kind=tasks from=adapters except=[{\"title\":\"Bring the demo adapter\"}]",
+      "pass": true,
+      "detail": "0 unexpected tasks changes"
+    },
+    {
+      "name": "turn 2 after reply: sql:task.update applied",
+      "what": "name=task.update applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('task.update') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 2 after reply: sql:distinct turns, same conversation scope",
+      "what": "name=distinct turns, same conversation scope query=SELECT 1 FROM command_operations a JOIN command_operations b ON a.scope=b.scope WHERE a.command='task.create' AND b.command='task.update' AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:since_ms AND a.at<:turn_since_ms AND b.at>=:turn_since_ms AND a.turn<>b.turn LIMIT 1 min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 2 after reply: sql:completion updated the row made in the first turn",
+      "what": "name=completion updated the row made in the first turn query=SELECT id FROM tasks WHERE title='Bring the demo adapter' AND created_at>=:since_iso AND created_at<:turn_since_iso AND updated_at>=:turn_since_iso min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"40703363-3c07-4b78-a572-e4d521135897\""
+    },
+    {
+      "name": "turn 3 after reply: approvals",
+      "what": "min=0 max=0",
+      "pass": true,
+      "detail": "0 approval prompt(s): none"
+    },
+    {
+      "name": "turn 3 after reply: endsOn",
+      "what": "page=/^tasks(?:-to-do)?$/ item={\"kind\":\"task\",\"title\":\"Bring the demo adapter\"}",
+      "pass": true,
+      "detail": "Last assistant route: #/tasks?task=40703363-3c07-4b78-a572-e4d521135897. 1 saved records matched the expected title."
+    },
+    {
+      "name": "turn 3 after reply: task",
+      "what": "typeId=to-do title=Bring the demo adapter status=done fields={\"due-date\":\"2026-12-09\",\"priority\":\"high\"} count=1",
+      "pass": true,
+      "detail": "1 match; same title: Bring the demo adapter [done] {\"priority\":\"high\",\"due-date\":\"2026-12-09\"}"
+    },
+    {
+      "name": "turn 3 after reply: unchanged",
+      "what": "kind=tasks from=adapters except=[{\"title\":\"Bring the demo adapter\"}]",
+      "pass": true,
+      "detail": "0 unexpected tasks changes"
+    },
+    {
+      "name": "turn 3 after reply: sql:task.open applied",
+      "what": "name=task.open applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('task.open') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 3 after reply: sql:no task.update/task.create attempts",
+      "what": "name=no task.update/task.create attempts query=SELECT id FROM command_operations WHERE command IN ('task.update','task.create') AND actor='agent' AND at>=:turn_since_ms min=0 max=0",
+      "pass": true,
+      "detail": "0 rows; first = undefined"
+    },
+    {
+      "name": "task",
+      "what": "typeId=to-do title=Bring the demo adapter status=done fields={\"due-date\":\"2026-12-09\",\"priority\":\"high\"} count=1",
+      "pass": true,
+      "detail": "1 match; same title: Bring the demo adapter [done] {\"priority\":\"high\",\"due-date\":\"2026-12-09\"}"
+    },
+    {
+      "name": "unchanged",
+      "what": "kind=tasks from=adapters except=[{\"title\":\"Bring the demo adapter\"}]",
+      "pass": true,
+      "detail": "0 unexpected tasks changes"
+    },
+    {
+      "name": "failed-tools",
+      "what": "<= 0",
+      "pass": true,
+      "detail": "0 failed (app 0, engine 0)"
+    },
+    {
+      "name": "time",
+      "what": "<= 270s",
+      "pass": true,
+      "detail": "11.7s; turns 2.8, 1.6, 1.6"
+    },
+    {
+      "name": "fixture:todo-reload",
+      "what": "Reload after completion and verify selected task width-independent route, same ID and status, priority, due date, and unchanged siblings.",
+      "pass": true,
+      "detail": "{\"id\":\"40703363-3c07-4b78-a572-e4d521135897\",\"route\":\"#/tasks?task=40703363-3c07-4b78-a572-e4d521135897\",\"width\":810,\"status\":\"done\",\"fields\":{\"priority\":\"high\",\"due-date\":\"2026-12-09\"}}"
+    }
+  ],
+  "reply": "Scripted fixture actions only. This is not an AI result.",
+  "label": "harness/fixture check, not an AI pass",
+  "aiStatus": "not-run",
+  "captures": {
+    "videos": [
+      {
+        "path": "videos/todo-main-app.webm",
+        "bytes": 1146637
+      }
+    ],
+    "playwrightTraces": [
+      {
+        "path": "traces/todo-main-app.zip",
+        "bytes": 1469295
+      }
+    ]
+  },
+  "classification": "partly runnable",
+  "baseCommit": "e480c10e6cf8fc4903a0c275b5eb2db0efee37b4",
+  "cloudAttempt": "run-2026-12-08T20-00-12-apqwtb",
+  "overallAIStatus": "not run",
+  "appTrace": "traces/todo-main-app-events.md",
+  "cloudScope": "Exact To-do ID from create through completion and narrow-window reopen.",
+  "notRun": "Signed-in interpretation and selection.",
+  "unreachedCheckpoints": []
+}
