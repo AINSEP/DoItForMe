@@ -27,6 +27,10 @@ Everything from waves 1–3 is on main: command registry, AG-UI chat, key icon +
 - [ ] Not now: observability like Tovu.
 - [ ] Stray dev server PID 9536 on port 5190 (owner can `kill 9536`).
 
+### Tool behavior coverage debt
+
+- [ ] Replace each exact exception in `development/tool-coverage/allowlist.json` with a passing assertion of its real result or durable receipt. Remove the corresponding entry in the same change. Prioritize the demo flow gaps, then shared tool and plugin paths.
+
 ## LOG (older entries; many [~] items here are finished and merged)
 ## Running now
 - [x] WAVE 3 PUSHED 47b3a32: wave3a + wave3b + trash + pdf-sign (+4 smoke-found fixes). Smoke OK on 25 routes. Leftovers: Trash.tsx strings not in t(); Custom pages keep own trash; harmless 400 on library trash close; schedule pin label shows raw id.

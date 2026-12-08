@@ -1,0 +1,86 @@
+// A synthetic Claude CLI. It only uses the loopback MCP server provided to this turn.
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { createInterface } from 'node:readline';
+import { publish, waitForJson } from './artifacts.mjs';
+
+const [root, ...args] = process.argv.slice(2);
+const send = (frame) => console.log(JSON.stringify(frame));
+const model = 'claude-tool-coverage-fixture';
+
+async function connect() {
+  const offset = args.indexOf('--mcp-config');
+  assert.notEqual(offset, -1);
+  const raw = args[offset + 1];
+  const config = JSON.parse(raw.startsWith('{') ? raw : await readFile(raw, 'utf8'));
+  const server = Object.values(config.mcpServers).find(({ type }) => type === 'http');
+  const url = new URL(server.url);
+  assert.equal(url.hostname, '127.0.0.1');
+  const headers = { ...server.headers, 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' };
+  let id = 0;
+  async function rpc(method, params, request = true) {
+    const response = await fetch(url, { method: 'POST', headers, signal: AbortSignal.timeout(20_000),
+      body: JSON.stringify({ jsonrpc: '2.0', method, params, ...(request ? { id: ++id } : {}) }) });
+    const session = response.headers.get('mcp-session-id');
+    if (session) headers['Mcp-Session-Id'] = session;
+    const body = await response.text();
+    assert(response.ok, 'Fixture MCP HTTP ' + response.status);
+    if (!body) return;
+    const decoded = JSON.parse(body.split('\n').find((line) => line.startsWith('data: '))?.slice(6) ?? body);
+    if (decoded.error) throw new Error(JSON.stringify(decoded.error));
+    return decoded.result;
+  }
+  await rpc('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'difm-coverage', version: '1' } });
+  await rpc('notifications/initialized', {}, false);
+  return rpc;
+}
+
+async function run() {
+  for await (const line of createInterface({ input: process.stdin })) {
+    const frame = JSON.parse(line);
+    if (frame.type !== 'user') continue;
+    const request = /tool-coverage fixture ([a-f0-9-]{36})/u.exec(JSON.stringify(frame.message.content));
+    assert(request, 'Expected a tool coverage fixture turn');
+    const dir = join(root, request[1]);
+    const sessionId = randomUUID();
+    send({ type: 'system', subtype: 'init', session_id: sessionId });
+    try {
+      const rpc = await connect();
+      const names = [];
+      let cursor;
+      const seen = new Set();
+      do {
+        const result = await rpc('tools/list', cursor ? { cursor } : {});
+        names.push(...result.tools.map(({ name }) => name));
+        cursor = result.nextCursor;
+        assert(!seen.has(cursor), 'MCP repeated a pagination cursor');
+        seen.add(cursor);
+      } while (cursor);
+      await publish(join(dir, 'mcp.json'), { names });
+      for (let n = 0; ; n++) {
+        const call = await waitForJson(join(dir, n + '-call.json'), 50_000);
+        if (call.end) break;
+        try { await publish(join(dir, n + '-result.json'), { result: await rpc('tools/call', call) }); }
+        catch (error) { await publish(join(dir, n + '-result.json'), { error: error.message }); }
+      }
+    } catch (error) {
+      await publish(join(dir, 'mcp.json'), { error: error.message });
+      throw error;
+    }
+    const text = 'Synthetic tool coverage fixture finished.';
+    send({ type: 'assistant', session_id: sessionId, message: { id: randomUUID(), role: 'assistant', model, content: [{ type: 'text', text }] } });
+    send({ type: 'result', subtype: 'success', is_error: false, session_id: sessionId, result: text,
+      usage: { input_tokens: 1, output_tokens: 1 }, stop_reason: 'end_turn' });
+    break;
+  }
+}
+
+if (import.meta.main) {
+  if (args.includes('--version')) console.log('2.1.200 (Claude Code)');
+  else if (args[0] === 'auth') console.log('{"loggedIn":true}');
+  else if (args.includes('--no-session-persistence')) {
+    send({ type: 'control_response', response: { subtype: 'success', response: { models: [{ value: model }] } } });
+  } else await run();
+}
