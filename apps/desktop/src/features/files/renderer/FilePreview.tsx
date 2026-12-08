@@ -40,7 +40,7 @@ function ImagePreview({ entry, ports, item, download }: PreviewProps) {
   const revision = item?.sha256;
   useEffect(() => {
     let live = true;
-    void files.request({ type: 'preview', key: entry.key }).then(
+    void files.run({ type: 'preview', key: entry.key }).then(
       (value) => { if (live) setState(value); },
       (error: unknown) => { if (live) setState({ error: errorText(error) }); },
     );

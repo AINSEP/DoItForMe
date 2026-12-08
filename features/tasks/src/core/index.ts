@@ -8,3 +8,5 @@ export * from './tasks-i18n.ts';
 export * from './task-runner-i18n.ts';
 export type { TaskChatRun, ReadActionSource, ActionScopeLookup, TaskPlugins, TaskPluginCall } from './ports.ts';
 export { filterTaskPage, filterTasks } from './query.ts';
+
+export { callTaskExternalRead, taskReadAllowed, type ObservedRead, type TaskRead } from './external-read.ts';

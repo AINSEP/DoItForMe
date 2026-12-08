@@ -1,3 +1,4 @@
+import { createCheckedIpc } from '../composition/transport/handle-ipc.ts';
 import type { TrashService } from '../trash/service.ts';
 import type { Memory } from '@difm/memory';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
@@ -9,13 +10,12 @@ export function registerMemoryIpc({ ipcMain, memory, assertSender, changed, regi
   ipcMain: Pick<IpcMain, 'handle'>; memory: Memory; changed: () => void; registry: DesktopRegistry; trash: TrashService;
   assertSender: (input: { event: IpcMainInvokeEvent }) => void;
 }) {
+  const ipc = createCheckedIpc({ ipcMain, assertSender });
   registerMemoryActions({ registry, memory, changed, moveToTrash: (id, caller) => { trash.move('memory', [id], caller); } });
-  ipcMain.handle(MEMORY_CHANNELS.list, (event, input: unknown) => {
-    assertSender({ event });
+  ipc.handleIpc(MEMORY_CHANNELS.list, (input) => {
     return registry.invoke('memory.list', input, userCall());
   });
-  ipcMain.handle(MEMORY_CHANNELS.mutate, async (event, raw: unknown) => {
-    assertSender({ event });
+  ipc.handleIpc(MEMORY_CHANNELS.mutate, async (raw) => {
     const input = memoryMutationInput.parse(raw);
     await registry.invoke('memory.' + input.action, input, userCall());
   });

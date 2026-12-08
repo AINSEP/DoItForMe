@@ -14,7 +14,7 @@ type Factory = typeof createAgentExecutor;
 type Executor = ReturnType<Factory>;
 type Driver = Parameters<Factory>[0];
 type McpInjection = NonNullable<NonNullable<Parameters<Factory>[1]>['mcpJsonInjection']>;
-type CheckGemini = (status: GeminiToolState, evaluation: boolean) => void;
+type CheckGemini = (tools: DesktopAgentRuntime['geminiTools'], status: GeminiToolState, evaluation: boolean) => void;
 
 export interface ChatStartupSlot {
   ports(driver: Driver): Driver;
@@ -119,7 +119,7 @@ export function hostMcpPorts(runtime: DesktopAgentRuntime, workDir: string, eval
     },
     prepare: async ({ agentId, allowed }) => {
       if (runtime.bindings.defs.get({ id: agentId })?.externalMcpInjection !== 'env-passthrough' || !allowed) return;
-      requireGeminiTools(await runtime.geminiTools?.status(workDir) ?? 'unreadable', evaluation);
+      requireGeminiTools(runtime.geminiTools, await runtime.geminiTools?.status(workDir) ?? 'unreadable', evaluation);
     },
   };
 }
@@ -135,7 +135,7 @@ export function hostRunPorts({ runtime, workDir, eventLog, isolateBrowser, usesS
     return { ...strategies, mcpBridge: { prepare: async ({ delivery }: { delivery: { kind: string } | null }) => {
       // Read-only recheck before spawn. The upstream preparation that can write
       // personal permissions runs only in the approved setup command.
-      if (delivery?.kind === 'env-passthrough') requireGeminiTools(await runtime.geminiTools?.status(workDir) ?? 'unreadable', isolateBrowser);
+      if (delivery?.kind === 'env-passthrough') requireGeminiTools(runtime.geminiTools, await runtime.geminiTools?.status(workDir) ?? 'unreadable', isolateBrowser);
     } } };
   } } };
   return {

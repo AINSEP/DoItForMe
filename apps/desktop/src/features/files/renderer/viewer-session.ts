@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { filesRoute, libraryFileHref, viewerRoute, type FileEntry, type FilesBridge, type ViewerContext } from '../contracts/index.ts';
-import type { DifmBridge } from '../../../contracts/bridge.ts';
+import { filesRoute, libraryFileHref, viewerRoute, type FileEntry, type ViewerContext } from '../contracts/index.ts';
+import type { FilesPorts } from './use-files.ts';
+
+type ViewerSources = Partial<Pick<FilesPorts, 'files' | 'library' | 'views' | 'decks' | 'design' | 'notes'>>;
 import type { PdfViewState } from '../../../contracts/pdf.ts';
 import { errorText } from './use-files.ts';
 
@@ -24,7 +26,7 @@ export function readViewerContext(hash: string): ViewerContext | undefined {
   return selection ? { ...workspace, active: { ...workspace.active, selection } } : workspace;
 }
 
-function useActiveFile(key: string | undefined, folderId: string | null | undefined, bridge?: DifmBridge) {
+function useActiveFile(key: string | undefined, folderId: string | null | undefined, bridge?: ViewerSources) {
   const { files, library, views, decks, design, notes } = bridge ?? {};
   const [state, setState] = useState<{ key: string; entry?: FileEntry; error?: string }>();
   useEffect(() => {
@@ -33,7 +35,7 @@ function useActiveFile(key: string | undefined, folderId: string | null | undefi
     let latest = 0;
     const refresh = () => {
       const request = ++latest;
-      void files.request({ type: 'get', key, folderId }).then((entry) => {
+      void files.run({ type: 'get', key, folderId }).then((entry) => {
         if (live && request === latest) setState({ key, entry });
       }, (error: unknown) => { if (live && request === latest) setState({ key, error: errorText(error) }); });
     };
@@ -45,7 +47,7 @@ function useActiveFile(key: string | undefined, folderId: string | null | undefi
   return state?.key === key ? state : undefined;
 }
 
-export function useViewerSession(hash: string, bridge?: DifmBridge) {
+export function useViewerSession(hash: string, bridge?: ViewerSources) {
   const place = filesRoute(hash);
   const route = resolveViewerRoute(hash, Boolean(place?.viewer));
   const viewing = Boolean(place?.viewer || route);

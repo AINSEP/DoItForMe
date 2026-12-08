@@ -2,7 +2,7 @@ import { lazy, type ComponentProps } from 'react';
 import { useT } from '@jini-ai/ui';
 import { formatSize, libraryError, useLibraryAction, useLibraryQuery } from '@difm/library-media/react';
 import { loadPdfFile, loadPdfsPage, loadSlidesPage, type DocumentsUi } from '@difm/documents/react';
-import { pageEntity, pageTab } from '../../features/first-call/renderer/index.ts';
+import { pageContextMarks } from './page-context.ts';
 import { clearAssistantObject, selectAssistantObject } from '../assistant-context.ts';
 import { deliverDownload, dropLibraryFiles, invoke, pickPdfFiles } from '../bridge.ts';
 import { FileDropHint, useFileDrop } from '../components/FileDrop.tsx';
@@ -39,7 +39,7 @@ export const documentsUi: DocumentsUi = {
   editDeck: ({ type, ...input }) => invoke(`deck.${type}`, input),
   exportDeck: (input) => invoke('deck.export', input),
   useT, useFormats, usePageHash, useLibraryAction, useLibraryQuery, useFileDrop, useSave, invoke,
-  diagnostic, pageEntity, pageTab, clearAssistantObject, selectAssistantObject, composeForAssistant,
+  diagnostic, pageEntity: pageContextMarks.entity, pageTab: pageContextMarks.tab, clearAssistantObject, selectAssistantObject, composeForAssistant,
   importMessage, formatSize, libraryError, dropLibraryFiles, signatureFontStacks, signatureInitialsFont, signatureInk,
   IconButton, Glyph, DialogX, FileDropHint, RecordBacklinks, PageHeading, EmptyState, PageDialog, TabBar, TabPanel,
   DesignModal, DialogActions, ShapeFields, ColorFields,

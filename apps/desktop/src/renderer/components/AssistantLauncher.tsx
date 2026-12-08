@@ -3,7 +3,7 @@ import { useT } from '@jini-ai/ui';
 import { Glyph } from '../shared/IconButton.tsx';
 import { assistantCorner } from '../../contracts/assistant-context.ts';
 import { invoke } from '../bridge.ts';
-import { assistantPositionKey, rememberAssistantPosition } from '../../features/command-gate/renderer/index.ts';
+import { assistantPositionKey, rememberAssistantPosition } from '../composition/command-effects.ts';
 import { assistantId } from '../shared/ShellChrome.tsx';
 
 const corners = assistantCorner.options;

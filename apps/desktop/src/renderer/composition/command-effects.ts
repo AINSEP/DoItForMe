@@ -1,9 +1,4 @@
-import type { EditorDownload } from '../../../contracts/embedded-editors.ts';
-import type { Invoke, RendererCommandCall } from '../contracts/index.ts';
-
-export function createCommandPort(transport: (call: RendererCommandCall) => Promise<unknown>): Invoke {
-  return ((id, input) => transport({ id, input })) as Invoke;
-}
+import type { EditorDownload } from '../../contracts/embedded-editors.ts';
 
 export const assistantPositionKey = 'difm.assistant.corner';
 

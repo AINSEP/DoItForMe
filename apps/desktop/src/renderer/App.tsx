@@ -14,7 +14,7 @@ import { HOME_PANEL_ID, type PageContent } from './nav/panels.ts';
 import { rendererRecovery } from './diagnostics/port.ts';
 import { rememberWorkspaceBeforeChat } from '../features/first-call/renderer/index.ts';
 import { assistantContextAt } from './assistant-context.ts';
-import { invoke } from './bridge.ts';
+import { bindFilesActions, bindMeetingActions, invoke } from './bridge.ts';
 import { replacePageHash } from './page-history.ts';
 import { useMeetingControls } from '../features/meeting/renderer/index.ts';
 import { useI18n, useT } from '@jini-ai/ui';
@@ -30,7 +30,7 @@ import { SetupWizard, useSetupWizard } from './pages/workspace/SetupWizard.tsx';
 import { useTaskQuery } from './shared/task-query.ts';
 import { usePluginPages, useSavedViews } from './views/ViewsPage.tsx';
 import { usePageHash } from './shared/page-hash.ts';
-import { FILES_PANEL_ID } from '../features/files/contracts/index.ts';
+import { FILES_PANEL_ID } from '@difm/contracts/files';
 import { useAudioSettings } from './audio/use-audio-settings.ts';
 import { useAppVersion } from './hooks/use-app-version.ts';
 import { useAgentInventory } from './hooks/use-agent-inventory.ts';
@@ -108,7 +108,7 @@ export function App({ model: baseModel, bridge, slots, recovery = rendererRecove
   useLegacyOfficeRoute();
   const { chat, appData, calendar, commands, audio, recording, plugins, logins } = bridge ?? {};
   const presentation = useInterfacePreferences({ bridge: appData });
-  const viewer = useViewerSession(usePageHash(), bridge);
+  const viewer = useViewerSession(usePageHash(), { ...bridge, files: bridge?.files && bindFilesActions(bridge.files) });
   const { fileViewer, hasFilePage } = fileWorkspaceState({ viewer, bridge });
   const { activeId, panel } = useActiveWorkspace(model);
   const pageSection = useSectionLabel({ groups: model.groups, activeId });
@@ -123,7 +123,7 @@ export function App({ model: baseModel, bridge, slots, recovery = rendererRecove
   const drawerOpen = useNarrowWindow({ below: DRAWER_BELOW }) && dock.dockOpen;
   const [approvalSlot, setApprovalSlot] = useState<HTMLDivElement | null>(null);
   const [secretsVersion, refreshSecrets] = useState(0);
-  const meeting = useMeetingControls(recording, chatPage, dock.setDockOpen);
+  const meeting = useMeetingControls(bindMeetingActions(recording), chatPage, dock.setDockOpen);
   return (
     <div className="difm-shell" data-wrap-tabs={presentation.preferences.wrapTabs}>
       <CommandPrompts bridge={commands} logins={logins} showAssistant={showAssistant} />

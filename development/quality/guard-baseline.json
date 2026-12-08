@@ -3,42 +3,6 @@
   "source": "6df266481b0312ff1a37fdefc1eada68ef1a415c",
   "findings": [
     {
-      "rule": "boundary/contracts-impure",
-      "file": "apps/desktop/src/contracts/bridge.ts",
-      "key": "type:../features/calendar/contracts/index.ts",
-      "related": [
-        "apps/desktop/src/features/calendar/contracts/index.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/contracts-impure",
-      "file": "apps/desktop/src/contracts/bridge.ts",
-      "key": "type:../features/files/contracts/index.ts",
-      "related": [
-        "apps/desktop/src/features/files/contracts/index.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/contracts-impure",
-      "file": "apps/desktop/src/contracts/bridge.ts",
-      "key": "type:../features/meeting/contracts/index.ts",
-      "related": [
-        "apps/desktop/src/features/meeting/contracts/index.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/contracts-impure",
-      "file": "apps/desktop/src/contracts/commands.ts",
-      "key": "type:../features/command-gate/contracts/index.ts",
-      "related": [
-        "apps/desktop/src/features/command-gate/contracts/index.ts"
-      ],
-      "value": 1
-    },
-    {
       "rule": "boundary/legacy-feature-public-entry",
       "file": "apps/desktop/scripts/demo/profile.ts",
       "key": "module:../../src/features/files/main/folders.ts",
@@ -693,27 +657,6 @@
       "related": [
         "packages/editor/src/images.tsx"
       ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/unmodeled-loader",
-      "file": "apps/desktop/scripts/dev-app.ts",
-      "key": "require:path.join(appRoot, 'package.json')",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "boundary/unmodeled-loader",
-      "file": "apps/desktop/src/main/plugins/bundled-catalog.ts",
-      "key": "resolution:`@jini-ai/agent-plugins/${id}`",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "boundary/unmodeled-loader",
-      "file": "apps/desktop/src/renderer/audio/browser-provider.ts",
-      "key": "glob:import.meta.glob<BrowserAudioProvider>('../../../../../plugins/agent/*/audio-browser.mjs', {\n  eager: true, import: 'audioProvider',\n})",
-      "related": [],
       "value": 1
     },
     {
@@ -4264,13 +4207,6 @@
       "key": "textFields:refactorFunction",
       "related": [],
       "value": 13
-    },
-    {
-      "rule": "lint/sonarjs/cognitive-complexity",
-      "file": "apps/desktop/src/main/scheduler-wiring.ts",
-      "key": "registerScheduleIpc/ipcMain.handle:3d353706bb00edf2a1b8:refactorFunction",
-      "related": [],
-      "value": 11
     },
     {
       "rule": "lint/sonarjs/cognitive-complexity",

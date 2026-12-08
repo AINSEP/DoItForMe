@@ -156,7 +156,13 @@ for (const file of ['app-data-ipc.ts', 'saved-charts.ts']) inspect(`${app}/main/
     for (const channel of values(field.initializer)) if (wire.test(channel)) appData.add(channel);
   }
 });
-const remaining = new Set([...direct, ...appData]);
+const checkedLegacy = [
+  'external-mcp-ipc.ts', 'memory/ipc.ts', 'plugins/ipc.ts', 'plugins/skill-learning-ipc.ts',
+  'scheduler-wiring.ts', 'tasks/ipc.ts', 'trash/ipc.ts',
+].map((file) => `${app}/main/${file}`);
+const checked = calls(checkedLegacy, /^ipc$/u, /^handleIpc$/u);
+same('Checked legacy IPC must not duplicate a mounted handler', [...checked].filter((channel) => direct.has(channel) || mounted.has(channel)), []);
+const remaining = new Set([...direct, ...checked, ...appData]);
 same('Concrete sandboxed preload invokes', [...mounted, ...remaining], invokes);
 const stickyPreload = preload.filter((file) => file.endsWith('/sticky-window.cts'));
 same('Scoped sticky preload invokes', calls(stickyPreload, /^ipcRenderer$/u, /^invoke$/u),

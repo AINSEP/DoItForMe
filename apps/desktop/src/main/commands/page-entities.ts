@@ -1,4 +1,4 @@
-import { fileItemKey } from '../../features/files/contracts/index.ts';
+import { fileItemKey } from '@difm/contracts/files';
 import type { PageEntityLookup } from '@jini-ai/core/contracts/site/agentic';
 import { z } from 'zod';
 import type { CalendarBinding } from '../composition/slices/calendar.ts';

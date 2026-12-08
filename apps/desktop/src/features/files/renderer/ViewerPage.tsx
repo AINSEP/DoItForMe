@@ -44,8 +44,8 @@ function MoveFile({ ports, entry, folders, action }: Pick<OpenFile, 'ports' | 'e
     event.preventDefault();
     const folderId = String(new FormData(event.currentTarget).get('folder') ?? '') || null;
     if (folderId !== entry.folderId) void action.run({ work: async () => {
-      if (folderId) await ports.files.request({ type: 'move', keys: [entry.key], folderId, fromFolderId: entry.folderId });
-      else if (entry.folderId) await ports.files.request({ type: 'item-remove', keys: [entry.key], folderId: entry.folderId });
+      if (folderId) await ports.files.run({ type: 'move', keys: [entry.key], folderId, fromFolderId: entry.folderId });
+      else if (entry.folderId) await ports.files.run({ type: 'item-remove', keys: [entry.key], folderId: entry.folderId });
       return t('Moved 1 item.');
     } });
   }}>
@@ -68,7 +68,7 @@ function LibraryActions({ file: { entry, ports }, item, action, download }: {
     <IconButton icon="download-2-line" label={t('Download file')} disabled={action.busy} onClick={download} />
     <IconButton icon="sparkling-line" label={t(item.shared ? 'Stop sharing' : 'Share with assistant')} aria-pressed={item.shared} disabled={action.busy}
       onClick={() => run(async () => {
-        await files.request({ type: 'share', key, shared: !item.shared });
+        await files.run({ type: 'share', key, shared: !item.shared });
         return item.shared ? 'Sharing stopped.' : 'Available to the assistant.';
       })} />
     {item.shared && <IconButton icon="links-line" label={t('Copy reference')} onClick={() => run(async () => {
@@ -93,7 +93,7 @@ function FileActions({ entry, ports, action, folders, download, item }: OpenFile
     <div className="difm-file-viewer-toolbar" role="toolbar" aria-label={t('File actions')}>
       {item && <LibraryActions file={{ entry, ports }} item={item} action={action} download={download} />}
       {entry.can.duplicate && <IconButton icon="file-copy-2-line" label={t('Duplicate')} disabled={action.busy}
-        onClick={() => run(async () => { await files.request({ type: 'duplicate', key }); return t('Duplicated.'); })} />}
+        onClick={() => run(async () => { await files.run({ type: 'duplicate', key }); return t('Duplicated.'); })} />}
       {entry.can.delete && <IconButton icon="delete-bin-line" label={t('Move to Trash')} className="difm-icon-button is-danger" disabled={action.busy}
         aria-expanded={confirm} onClick={() => setConfirm(true)} />}
     </div>
@@ -101,15 +101,15 @@ function FileActions({ entry, ports, action, folders, download, item }: OpenFile
       <p>{t('Move {name} to Trash? You can restore it from Trash.', { name })}</p>
       <button type="button" className="difm-button" onClick={() => setConfirm(false)}>{t('Cancel')}</button>{' '}
       <button type="button" className="difm-button is-danger" disabled={action.busy} onClick={() => run(async () => {
-        const result = await files.request({ type: 'delete', keys: [key] });
+        const result = await files.run({ type: 'delete', keys: [key] });
         if (result.failed.length) throw new Error(result.failed[0]?.message);
-        await files.request({ type: 'open', folderId: entry.folderId });
+        await files.run({ type: 'open', folderId: entry.folderId });
       })}>{t('Confirm move to Trash')}</button>
     </div>}
     {entry.can.rename && <form onSubmit={(event) => {
       event.preventDefault();
       const value = String(new FormData(event.currentTarget).get('name') ?? '').trim();
-      if (value && name !== value) run(async () => { await files.request({ type: 'rename', key, name: value }); return t('Renamed to {name}.', { name: value }); });
+      if (value && name !== value) run(async () => { await files.run({ type: 'rename', key, name: value }); return t('Renamed to {name}.', { name: value }); });
     }}>
       <label>{t('Name')}<input name="name" required defaultValue={name} key={name} maxLength={200} /></label>
       <button className="difm-button" disabled={action.busy}>{t('Rename')}</button>
@@ -183,7 +183,7 @@ function OpenViewer({ file, session, editors, back }: { file: OpenFile; session:
   useFileSelection(entry);
   const choose = (section: FilesView['inspector']) => void action.run({ work: () => update({ inspector: section }) });
   const download = () => void action.run({ work: async () => {
-    if (await ports.files.request({ type: 'download', key: entry.key })) return 'Copy saved.';
+    if (await ports.files.run({ type: 'download', key: entry.key })) return 'Copy saved.';
   } });
   return <section className="difm-file-viewer" {...(entry.type === 'library' && pageEntity({
     kind: 'library', id: entry.id, revision: null, reference: libraryReference(entry),
@@ -197,7 +197,7 @@ function OpenViewer({ file, session, editors, back }: { file: OpenFile; session:
       <Glyph name={kindIcon(entry.kind)} size={20} />
       <h1 title={entry.name}>{entry.name}</h1>
       {copy && <button type="button" className="difm-button" onClick={() => void action.run({ work: async () => {
-        await ports.files.request({ type: 'open', key: `library:${copy}`, folderId: session.folderId });
+        await ports.files.run({ type: 'open', key: `library:${copy}`, folderId: session.folderId });
       } })}>{t('Open the signed copy')}</button>}
       <IconButton icon="side-bar-line" label={t(inspector === 'hidden' ? 'Show file details' : 'Hide file details')} aria-pressed={inspector !== 'hidden'}
         onClick={() => choose(inspector === 'hidden' ? 'details' : 'hidden')} />

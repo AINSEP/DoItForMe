@@ -5,9 +5,8 @@ import { CHAT_CHANNELS } from '@difm/contracts';
 import { approvalChannels, approvalTool } from '../../../contracts/chat-approval.ts';
 import { isAgUiTerminal } from '../../../contracts/chat-ag-ui.ts';
 import { chatSearchChannel } from '../../../contracts/chat-search.ts';
-import type { ChatAgUi } from '../../chat-ipc.ts';
-import type { DesktopRegistry } from '../../commands/service.ts';
-import { discardResult, emptyArgs, mountCommandRoutes, type CommandRoute } from './command-routes.ts';
+import type { ChatDelivery, ChatContinuation } from '../../../contracts/chat-delivery.ts';
+import { discardResult, emptyArgs, mountCommandRoutes, type CommandRoute, type CommandDispatch } from './command-routes.ts';
 import type { CheckedIpc } from './handle-ipc.ts';
 
 export const chatCommandRoutes = [
@@ -32,7 +31,7 @@ export const chatCommandRoutes = [
   [chatFileChannels.openPublicLink, 'chat.openPublicLink', undefined, discardResult],
 ] as const satisfies readonly CommandRoute[];
 
-export function mountChatCommands(ipc: CheckedIpc, registry: DesktopRegistry) {
+export function mountChatCommands(ipc: CheckedIpc, registry: CommandDispatch) {
   mountCommandRoutes({ ...ipc, registry, routes: chatCommandRoutes });
 }
 
@@ -42,7 +41,7 @@ const detachReader = z.object({ deliveryId: id });
 const stop = z.object({ runId: id });
 export const electronChatDelivery = [CHAT_CHANNELS.start, CHAT_CHANNELS.detach, CHAT_CHANNELS.stop] as const;
 
-export function mountChatStreams({ handleIpc, handlePort }: CheckedIpc, chat: Pick<ChatAgUi, 'open' | 'stop' | 'liveDocument'>) {
+export function mountChatStreams({ handleIpc, handlePort }: CheckedIpc, chat: ChatDelivery & ChatContinuation) {
   const readers = new Map<string, { sender: WebContents; detach: () => void }>();
   const owner = 'app';
   handlePort(electronChatDelivery[0], start, ({ deliveryId, input }, { sender, senderFrame }) => {

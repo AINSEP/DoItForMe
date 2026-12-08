@@ -105,7 +105,7 @@ function useFolderWorkspace(ports: FilesPorts, folderId: string | null, { snapsh
   };
   const panel = view.preferences.panel;
   const picker = !editing && folderId && panel !== 'hidden' ? panel : undefined;
-  const open = (folderId: string | null) => run(async () => { await files.request({ type: 'open', folderId }); });
+  const open = (folderId: string | null) => run(async () => { await files.run({ type: 'open', folderId }); });
   return { files, snapshot, error, filtering, view, action, run, close, drop, editing, edit, picker, open };
 }
 
@@ -152,7 +152,7 @@ function FolderResults({ state, title, inside, reveal }: { state: Workspace; tit
     sort={(sort) => run(() => update({ sort, direction: preferences.sort === sort && preferences.direction === 'asc' ? 'desc' : 'asc' }))}
     reveal={reveal} where={where} open={(row) => {
       if (row.type === 'folder') open(row.folder.id);
-      else run(async () => { await files.request({ type: 'open', key: row.entry.key, folderId: row.entry.folderId }); });
+      else run(async () => { await files.run({ type: 'open', key: row.entry.key, folderId: row.entry.folderId }); });
     }}
     manage={(row) => edit(row, document.activeElement as HTMLElement)} drop={drop} />;
 }

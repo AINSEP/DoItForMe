@@ -1,6 +1,6 @@
 import type { DragEvent } from 'react';
 import { z } from 'zod';
-import { fileItemKey, type FilesBridge } from '../contracts/index.ts';
+import { fileItemKey, type FilesActions } from '../contracts/index.ts';
 import type { Row } from './files-model.ts';
 
 const mime = 'application/x-difm-folder-reference';
@@ -24,7 +24,7 @@ export function acceptFolderDrop(event: DragEvent) {
   return true;
 }
 
-export async function dropIntoFolder(event: DragEvent, files: FilesBridge, folderId: string | null) {
+export async function dropIntoFolder(event: DragEvent, files: FilesActions, folderId: string | null) {
   if (!acceptFolderDrop(event)) return;
   const uploads = Array.from(event.dataTransfer.files);
   if (uploads.length) return uploadToFolder(files, uploads, folderId);
@@ -33,20 +33,20 @@ export async function dropIntoFolder(event: DragEvent, files: FilesBridge, folde
   const data = draggedRow.parse(JSON.parse(raw));
   if (data.type === 'folder') {
     if (data.id === folderId) return;
-    await files.request({ type: 'folder-move', id: data.id, parentId: folderId });
+    await files.run({ type: 'folder-move', id: data.id, parentId: folderId });
   } else {
     if (!folderId || folderId === data.from) return;
-    await files.request({ type: 'move', keys: [data.key], fromFolderId: data.from, folderId });
+    await files.run({ type: 'move', keys: [data.key], fromFolderId: data.from, folderId });
   }
   return 'Moved 1 item.';
 }
 
-export async function uploadToFolder(files: FilesBridge, uploads: File[], folderId: string | null) {
-  const result = await files.drop({ files: uploads, folderId });
+export async function uploadToFolder(files: FilesActions, uploads: File[], folderId: string | null) {
+  const result = await files.upload({ files: uploads, folderId });
   if (result.failed.length) throw new Error(result.failed.map(({ message }) => message).join(' '));
   if (!folderId) {
     const id = result.ids?.length === 1 ? result.ids[0] : undefined;
-    if (id) await files.request({ type: 'open', key: 'library:' + id, folderId });
+    if (id) await files.run({ type: 'open', key: 'library:' + id, folderId });
     else return 'Files imported to Library.';
   }
   return 'Upload complete.';

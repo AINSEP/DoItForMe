@@ -46,6 +46,16 @@ async function boundaries() {
   const result = compareDebt({ actual: changed.findings, proposed: [], trusted: clean.findings });
   assert.ok(result.regressions.some(({ rule, related }) => rule === 'boundary/feature-to-app' && related[0] === host));
   assert.ok(result.regressions.some(({ rule }) => rule === 'boundary/bind-completeness'));
+
+  // A computed loader is admitted only at its modeled site and follows the shipped catalog.
+  const upstream = 'apps/desktop/src/main/plugins/bundled-catalog.ts';
+  put('plugins/agent/catalog.json', { absent: 'Missing upstream', local: { source: 'local' } });
+  put(upstream, 'export const resolve = (id) => import.meta.resolve(`@jini-ai/agent-plugins/${id}`);');
+  const bundled = (await scanBoundaries(root, [upstream])).findings;
+  assert.ok(bundled.some(({ rule, key }) => rule === 'boundary/unresolved-import' && key === 'resolution:@jini-ai/agent-plugins/absent'));
+  assert.ok(!bundled.some(({ rule, key }) => rule === 'boundary/unmodeled-loader' || key.endsWith('/local')));
+  put(upstream, 'export const resolve = (id) => import.meta.resolve(`@jini-ai/agent-plugins/${id}/extra`);');
+  assert.ok((await scanBoundaries(root, [upstream])).findings.some(({ rule }) => rule === 'boundary/unmodeled-loader'));
 }
 
 function branching(count) {

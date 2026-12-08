@@ -38,10 +38,27 @@ const optionalLoaders = new Map([
     ['difm-calendar', 'index.mjs']],
   [`${appRoot}/src/features/calendar/renderer/index.ts\0import.meta.glob<CalendarPageModule>('../../../../../../plugins/agent/difm-calendar/src/react/calendar-page.tsx')`,
     ['difm-calendar', 'src/react/calendar-page.tsx']],
+  [`${appRoot}/src/renderer/composition/audio-provider.ts\0import.meta.glob<BrowserAudioProvider>('../../../../../plugins/agent/browser-speech/audio-browser.mjs', {\n  eager: true, import: 'audioProvider',\n})`,
+    ['browser-speech', 'audio-browser.mjs']],
 ]);
 
-function expandEdge(edge, resolve, knownFiles) {
+const bundledCatalog = pluginRoot + 'catalog.json';
+const upstreamResolver = appRoot + '/src/main/plugins/bundled-catalog.ts\0`@jini-ai/agent-plugins/${id}`';
+
+function bundledCatalogEdges(edge, resolve, root) {
+  const catalog = { ...edge, kind: 'plugin-loader', specifier: bundledCatalog, to: bundledCatalog, unresolved: !existsSync(path.join(root, bundledCatalog)) };
+  if (catalog.unresolved) return [catalog];
+  const entries = JSON.parse(readSource(root, bundledCatalog));
+  return [catalog, ...Object.entries(entries).flatMap(([id, entry]) => {
+    if (entry.source === 'local') return [];
+    const specifier = '@jini-ai/agent-plugins/' + id;
+    return [{ ...edge, specifier, ...resolve(edge.from, specifier) }];
+  })];
+}
+
+function expandEdge(edge, resolve, knownFiles, root) {
   if (edge.specifier !== null) return [{ ...edge, ...resolve(edge.from, edge.specifier) }];
+  if (edge.kind === 'resolution' && `${edge.from}\0${edge.expression}` === upstreamResolver) return bundledCatalogEdges(edge, resolve, root);
   const optional = optionalLoaders.get(`${edge.from}\0${edge.expression}`);
   if (optional) {
     const folder = pluginRoot + optional[0];
@@ -150,7 +167,7 @@ export async function scanBoundaries(root, files) {
   const known = new Set(files);
   const read = (file) => readSource(root, file);
   const scanned = sources.flatMap((file) => file.endsWith('.css') ? cssEdges(file, read(file)) : sourceEdges(file, read(file)));
-  const astEdges = [...scanned, ...pluginManifestEdges(root, files)].flatMap((edge) => expandEdge(edge, resolve, known));
+  const astEdges = [...scanned, ...pluginManifestEdges(root, files)].flatMap((edge) => expandEdge(edge, resolve, known, root));
   const depGraph = await cruiseEdges(root, sources.filter((file) => code.test(file)), resolve);
   const spellings = new Map(astEdges.map((edge) => [JSON.stringify([edge.from, edge.specifier]), edge]));
   const cruiseResolved = new Map(depGraph.edges.filter(({ to }) => known.has(to)).map((edge) => [JSON.stringify([edge.from, edge.specifier]), edge]));

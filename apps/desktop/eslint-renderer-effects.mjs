@@ -7,7 +7,7 @@ const rawPorts = new Set(['ipcRenderer', 'fetch', 'sendBeacon', 'localStorage.se
 const adapters = [
   '/apps/desktop/src/renderer/bridge.ts',
   '/apps/desktop/src/renderer/web/browser-bridge.ts',
-  '/apps/desktop/src/features/command-gate/renderer/index.ts',
+  '/apps/desktop/src/renderer/composition/command-effects.ts',
 ];
 
 function name(node) {

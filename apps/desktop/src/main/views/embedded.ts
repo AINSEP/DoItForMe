@@ -7,7 +7,7 @@ import type { Library, LibraryItem } from '@difm/library-media';
 import type { ViewStore } from './store.ts';
 import type { DesktopNotes } from '@difm/notes-office';
 import type { LibraryFileStore } from '../composition/bridges/library-files.ts';
-import { libraryFileHref } from '../../features/files/contracts/index.ts';
+import { libraryFileHref } from '@difm/contracts/files';
 import { libraryItem } from '../composition/bridges/library-files.ts';
 import { viewCatalog } from '../../contracts/view-catalog.ts';
 import type { EditorAddress, EditorDownload, EditorSelection, EmbeddedContent, WorkbookContent, EmbeddedPatch, embeddedCommand } from '../../contracts/embedded-editors.ts';

@@ -1,18 +1,14 @@
-import { geminiToolsEvalSetupHint, geminiToolStatus, type GeminiToolState } from '../../contracts/gemini-tools.ts';
+import { geminiToolStatus, type GeminiToolState } from '../../contracts/gemini-tools.ts';
 import { emptyInput } from './actions.ts';
 import { command, type DesktopRegistry } from './service.ts';
 
 import type { GeminiTools } from '@difm/contracts';
 export type { GeminiTools };
 
-export function requireGeminiTools(state: GeminiToolState, evaluation = false) {
-  if (state === 'ready') return;
-  if (state === 'conflict') throw new Error('Disable other Antigravity MCP servers and hooks before using Do It For Me tools with Gemini.');
-  if (state === 'permissions') throw new Error('Set Antigravity tool permissions to Request Review and remove automatic command grants before using Gemini with Do It For Me.');
-  if (state === 'unreadable') throw new Error('Do It For Me could not read the Antigravity tool settings. Check the Antigravity config and try again.');
-  throw new Error(evaluation
-    ? 'Gemini tools are not set up. ' + geminiToolsEvalSetupHint
-    : 'Gemini tools are not set up. Approve “Let Gemini use Do It For Me tools” in chat or Settings → AI agent.');
+export function requireGeminiTools(tools: GeminiTools | undefined, state: GeminiToolState, evaluation = false) {
+  if (tools) return tools.requireReady(state, evaluation);
+  // No engine adapter was bound in this host. Do not attempt setup or start a bridged run.
+  throw new Error('Do It For Me could not read the Antigravity tool settings. Check the Antigravity config and try again.');
 }
 
 const approval = {
@@ -33,8 +29,9 @@ export function registerGeminiToolCommands({ registry, tools, evaluation }: {
     risk: 'external', requiresRendererApproval: true, approvalCopy: approval,
     approval: () => ({ title: approval.title, detail, confirmLabel: approval.actionVerb }),
     apply: async () => {
-      const state = await (await tools())?.setup() ?? 'unreadable';
-      if (state === 'setup-required' || state === 'unreadable') requireGeminiTools(state);
+      const bound = await tools();
+      const state = await bound?.setup() ?? 'unreadable';
+      if (state === 'setup-required' || state === 'unreadable') requireGeminiTools(bound, state);
       return { state, canSetup: true };
     } }));
 }

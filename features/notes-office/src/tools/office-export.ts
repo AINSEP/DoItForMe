@@ -1,11 +1,4 @@
-import { rendererCommandCall, editorExportInput } from '../contracts/index.ts';
-
-export function rendererInvocation(invoke: (id: string, input: unknown) => Promise<unknown>) {
-  return (raw: unknown) => {
-    const { id, input } = rendererCommandCall.parse(raw);
-    return invoke(id, input);
-  };
-}
+import { editorExportInput } from '@difm/contracts';
 
 type ExportInput = typeof editorExportInput._output;
 type ExportCaller = { actor: 'user' | 'agent'; signal?: AbortSignal; chatScope?: { libraryChatId?: string } };

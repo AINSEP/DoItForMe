@@ -8,10 +8,10 @@ const multiplexers = {
   'app:change-chart': ['packages/contracts/src/saved-charts.ts', 'chartChanges', 'action'],
   'app:change-sidebar': ['packages/contracts/src/sidebar.ts', 'sidebarRequest', 'action'],
   'app:change-sidebar/move': ['packages/contracts/src/sidebar.ts', 'sidebarMove', 'kind'],
-  'audio:request': ['contracts/audio.ts', 'audioRequest', 'action'],
+  'audio:request': ['packages/contracts/src/audio.ts', 'audioRequest', 'action'],
   'calendar:request': ['main/composition/slices/calendar.ts', 'request', 'action'],
   'chat:live-document': ['packages/contracts/src/live-document.ts', 'liveDocumentCall', 'type'],
-  'commands:invoke': ['features/command-gate/contracts/index.ts', 'rendererCommandCall', 'id'],
+  'commands:invoke': ['packages/contracts/src/renderer-command.ts', 'rendererCommandCall', 'id'],
   'computer-use:request': ['main/computer-use/wiring.ts', 'request', 'type'],
   'decks:request': ['packages/contracts/src/slides.ts', 'deckRequest', 'type'],
   'design:request': ['contracts/design.ts', 'designRequest', 'type'],
@@ -26,7 +26,7 @@ const multiplexers = {
   'pdf:sign-update': ['features/documents/src/tools/pdf/signing-schemas.ts', 'updateSigning', 'change.action'],
   'phone-runs:request': ['packages/contracts/src/phone-runs.ts', 'phoneRunRequest', 'action'],
   'plugins:control-settings': ['packages/contracts/src/plugin-control.ts', 'pluginControlRequest', 'type'],
-  'recording:request': ['features/meeting/contracts/index.ts', 'recordingRequest', 'action'],
+  'recording:request': ['packages/contracts/src/recording.ts', 'recordingRequest', 'action'],
   'schedules:request': ['packages/contracts/src/task-schedules.ts', 'scheduleAction', 'action'],
   'sheets:request': ['features/documents/src/tools/sheets/local.ts', 'sheetRequest', 'type'],
   'skills:request': ['packages/contracts/src/skills.ts', 'skillRequest', 'action'],
@@ -127,7 +127,7 @@ export function analyzeContracts(root: string, files: string[]) {
     for (const action of memory) (action === 'delete' || action === 'pin' ? visible : hidden).add(`memory.${action}`);
     // Native view commands are registered from the same schema that drives the IPC dispatcher.
     const savedIds = new Set<string>();
-    walk(source(`${app}/main/views/commands.ts`), (node) => {
+    walk(source('features/views-design/src/tools/views/commands.ts'), (node) => {
       if (!ts.isVariableDeclaration(node) || node.name.getText() !== 'savedViewCommandIds' || !node.initializer) return;
       const type = checker.getTypeAtLocation(node.initializer);
       for (const key of type.getProperties()) savedIds.add(key.name);

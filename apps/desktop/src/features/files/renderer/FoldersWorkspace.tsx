@@ -18,7 +18,7 @@ export function FoldersWorkspace({ ports, session, editors, tasks, conversations
   const action = useFileAction();
   const { files } = ports;
   const back = () => void action.run(async () => {
-    await files.request({ type: 'back', folderId: session.folderId, key: session.file?.entry?.key });
+    await files.run({ type: 'back', folderId: session.folderId, key: session.file?.entry?.key });
   });
   return <div className="difm-folders-workspace" {...pageTab(session.viewing ? 'viewer' : 'folders')} {...pageFolderTree(tree.width)}>
     <div className="difm-folders-tabs">
@@ -28,7 +28,7 @@ export function FoldersWorkspace({ ports, session, editors, tasks, conversations
       ]} onChange={(id) => {
         if (id === 'folders' && session.viewing) back();
         if (id === 'viewer' && !session.viewing) void action.run(async () => {
-          await files.request({ type: 'open', key: session.lastKey, folderId: session.folderId, target: 'viewer' });
+          await files.run({ type: 'open', key: session.lastKey, folderId: session.folderId, target: 'viewer' });
         });
       }} />
     </div>

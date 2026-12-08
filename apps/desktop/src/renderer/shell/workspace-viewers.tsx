@@ -12,6 +12,7 @@ import { slidesPanelId } from '../pages/slides/routes.ts';
 import { designPanelId } from '../pages/design/routes.ts';
 import { FoldersWorkspace, useViewerSession } from '../../features/files/renderer/index.ts';
 import { customPanelId, viewsPanelId } from '../views/routes.ts';
+import { bindFilesActions } from '../bridge.ts';
 import type { DifmBridge } from '../../contracts/bridge.ts';
 import type { FolderTreePreferences } from '../../contracts/file-layout.ts';
 import type { DifmPanel } from '../nav/panels.ts';
@@ -65,7 +66,7 @@ function ViewerLoading({ useTranslate = useT }: { useTranslate?: typeof useT }) 
 export function renderFileWorkspace(bridge: DifmBridge | undefined, session: ReturnType<typeof useViewerSession>, saved: ReturnType<typeof useSavedViews>, tree: FolderTreePreferences) {
   if ((!session.place && !session.route) || !bridge?.files) return;
   const { files, library, pdf, views, decks, design, notes, tasks, chat } = bridge;
-  return <Suspense fallback={<ViewerLoading />}><FoldersWorkspace session={session} tree={tree} ports={{ files, library, pdf, views, decks, design, notes }} tasks={tasks} conversations={chat.history} editors={{
+  return <Suspense fallback={<ViewerLoading />}><FoldersWorkspace session={session} tree={tree} ports={{ files: bindFilesActions(files), library, pdf, views, decks, design, notes }} tasks={tasks} conversations={chat.history} editors={{
     deck: (itemId) => <Suspense fallback={<SlidesLoading />}><SlidesPage itemId={itemId} bridge={decks && { decks, library, sheets: bridge.sheets }} /></Suspense>,
     board: (itemId) => <Suspense fallback={<DesignLoading />}><DesignPage itemId={itemId} bridge={design} /></Suspense>,
     page: (pinnedId) => views && <AdminPresentation><ViewsPage bridge={views} saved={saved} pinnedId={pinnedId} /></AdminPresentation>,

@@ -7,10 +7,30 @@
     "node": ">=24"
   },
   "exports": {
+    "./audio": {
+      "@difm/source": "./src/audio.ts",
+      "types": "./dist/audio.d.ts",
+      "default": "./dist/audio.js"
+    },
     "./calendar": {
       "@difm/source": "./src/calendar.ts",
       "types": "./dist/calendar.d.ts",
       "default": "./dist/calendar.js"
+    },
+    "./files": {
+      "@difm/source": "./src/files.ts",
+      "types": "./dist/files.d.ts",
+      "default": "./dist/files.js"
+    },
+    "./recording": {
+      "@difm/source": "./src/recording.ts",
+      "types": "./dist/recording.d.ts",
+      "default": "./dist/recording.js"
+    },
+    "./renderer-command": {
+      "@difm/source": "./src/renderer-command.ts",
+      "types": "./dist/renderer-command.d.ts",
+      "default": "./dist/renderer-command.js"
     },
     ".": {
       "@difm/source": "./src/index.ts",

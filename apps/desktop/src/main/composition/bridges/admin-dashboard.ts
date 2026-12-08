@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { chatApprovalHref, phoneRunHash, redactSecrets, actionItemHref, todoTypeId, type ApprovalNotice, type DashboardItem } from '@difm/contracts';
 import { liveRecord } from '@difm/admin/adapters';
 import type { AdminFailure, DashboardPorts } from '@difm/admin';
-import { calendarHash } from '../../../features/calendar/contracts/index.ts';
+import { calendarHash } from '@difm/contracts/calendar';
 import type { CalendarBinding } from '../slices/calendar.ts';
 import type { DesktopNotesWiring } from './notes-office.ts';
 import type { createDesktopNotifications } from '../../notifications-wiring.ts';

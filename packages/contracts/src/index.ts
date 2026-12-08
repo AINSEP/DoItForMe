@@ -53,6 +53,7 @@ export * from './notes.js';
 export * from './office.js';
 export * from './redaction.js';
 export * from './chat-ag-ui.js';
+export type { ChatDelivery, ChatContinuation } from './chat-delivery.ts';
 export * from './chat-approval.js';
 export * from './chat-credentials.js';
 export * from './chat-files.js';
@@ -85,6 +86,7 @@ export { pluginFamily, packageId, packageToggle, pluginNotes, packageFile, plugi
 export * from './records.js';
 export * from './skill-import.js';
 export * from './skills.js';
+export { audioMime } from './audio-mime.js';
 export { audioVoice } from './audio-voice.js';
 export * from './plugin-target.js';
 export * from './task-query.ts';

@@ -2,7 +2,7 @@ import { createNavigationTools, NAVIGATION_CAPABILITIES, resolvePageNavigation, 
 import type { AgentNavigationScreen, PageEntityLookup } from '@jini-ai/core/contracts/site/agentic';
 import { ToolInputError } from '@jini-ai/core';
 import { z } from 'zod';
-import { assistantMove } from '../../features/command-gate/contracts/index.ts';
+import { assistantMove } from '@difm/contracts/renderer-command';
 import type { ChatFailureReporter, DifmPanel } from '@difm/contracts';
 import { readWorkspaceContext, sectionsFor } from '../../contracts/workspace-context.ts';
 import { updateRunWorkspace } from '../desktop-agent-turn-policy.ts';

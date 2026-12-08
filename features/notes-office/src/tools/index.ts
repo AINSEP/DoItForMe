@@ -5,3 +5,4 @@ export { officeCatalog, officeRendererCommand } from './office.js';
 export { documentCatalog, documentReadCommands, type DocumentSaveInput, type DocumentExportInput, type DocumentImportInput } from './document.js';
 
 export { stickyCommands } from './stickies.js';
+export { officeExportAction } from './office-export.js';

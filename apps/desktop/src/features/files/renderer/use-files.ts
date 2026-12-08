@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DifmBridge } from '../../../contracts/bridge.ts';
-import type { FilesSnapshot } from '../contracts/index.ts';
+import type { FilesActions, FilesSnapshot } from '../contracts/index.ts';
 
-export type FilesPorts = Pick<DifmBridge, 'library' | 'pdf' | 'views' | 'decks' | 'design' | 'notes'> & { files: NonNullable<DifmBridge['files']> };
+export type FilesPorts = Pick<DifmBridge, 'library' | 'pdf' | 'views' | 'decks' | 'design' | 'notes'> & { files: FilesActions };
 
 export function errorText(error: unknown) {
   return error instanceof Error && error.message ? error.message : 'Files is unavailable.';
@@ -16,7 +16,7 @@ export function useFilesSnapshot({ files, library, views, decks, design }: Files
   const refresh = useCallback(async () => {
     const ticket = ++pending.current;
     try {
-      const value = await files.request({ type: 'snapshot' });
+      const value = await files.run({ type: 'snapshot' });
       if (ticket === pending.current) { setSnapshot(value); setError(''); }
     } catch (failure) {
       if (ticket === pending.current) setError(errorText(failure));

@@ -1,7 +1,7 @@
 import type { PageNavigation } from '@difm/contracts';
 export { COMMAND_CHANNELS, type PageHistoryDirection, type PageNavigation } from '@difm/contracts';
 import type { AssistantAction } from './assistant-context.ts';
-import type { RendererCommandCall } from '../features/command-gate/contracts/index.ts';
+import type { RendererCommandCall } from '@difm/contracts/renderer-command';
 import type { Approval } from '@difm/commands';
 
 export type CommandUiState = {

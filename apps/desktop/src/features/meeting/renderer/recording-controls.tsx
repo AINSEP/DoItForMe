@@ -3,7 +3,7 @@ import { useT } from '@jini-ai/ui';
 import type { ComposerDiscoveryGroup, ComposerDiscoveryItem } from '@jini-ai/chat/react';
 import { DialogForm } from '../../../renderer/shared/WorkspaceDialog.tsx';
 import { notesError } from '../../../renderer/shared/notes.ts';
-import type { RecordingBridge, RecordingFile, RecordingStatus, TranscriptionProvider } from '../contracts/index.ts';
+import type { MeetingActions, RecordingFile, RecordingStatus, TranscriptionProvider } from '../contracts/index.ts';
 import { useRecording } from './capture.ts';
 import { RecordingDialog } from './RecordingDialog.tsx';
 
@@ -58,12 +58,12 @@ function TranscriptionChoice({ file, providers, onClose, onSubmit }: {
 }
 
 
-function useTranscriptionProviders(bridge: RecordingBridge) {
+function useTranscriptionProviders(bridge: MeetingActions) {
   const [providers, setProviders] = useState<TranscriptionProvider[]>();
   const [error, setError] = useState<string>();
   useEffect(() => {
     let active = true;
-    void bridge.request({ action: 'providers' }).then((value) => {
+    void bridge.run({ action: 'providers' }).then((value) => {
       if (active) setProviders(value);
     }).catch((error: unknown) => {
       if (active) setError(notesError({ error }));
@@ -74,7 +74,7 @@ function useTranscriptionProviders(bridge: RecordingBridge) {
 }
 
 function RecordingTranscription({ bridge, file, close, submit }: {
-  bridge: RecordingBridge; file: RecordingFile; close: () => void; submit: (provider: string) => void;
+  bridge: MeetingActions; file: RecordingFile; close: () => void; submit: (provider: string) => void;
 }) {
   const t = useT();
   const { providers, error } = useTranscriptionProviders(bridge);
@@ -124,7 +124,7 @@ export type MeetingComposer = {
   message: ReactNode;
 };
 
-type RecordingRequest = Parameters<RecordingBridge['request']>[0];
+type RecordingRequest = Parameters<MeetingActions['run']>[0];
 
 function meetingComposer({ t, status, busy, message, request, discard, transcribe, transcript, review }: {
   t: ReturnType<typeof useT>; status: RecordingStatus; transcript?: RecordingFile; busy: boolean;
@@ -171,10 +171,10 @@ function meetingComposer({ t, status, busy, message, request, discard, transcrib
   };
 }
 
-export function useMeetingControls(bridge: RecordingBridge | undefined, chatPage: boolean, showDock: (open: boolean) => void) {
+export function useMeetingControls(bridge: MeetingActions | undefined, chatPage: boolean, showDock: (open: boolean) => void) {
   const t = useT();
   // Capture stays attached to the window when the dock is hidden or the conversation changes.
-  const status = useRecording(bridge);
+  const status = useRecording(bridge?.capture);
   const { busy, message, setMessage, run } = useRecordingFeedback();
   const [discardId, setDiscardId] = useState<string>();
   const [transcribeId, setTranscribeId] = useState<string>();
@@ -185,21 +185,21 @@ export function useMeetingControls(bridge: RecordingBridge | undefined, chatPage
 
   const composer = meetingComposer({ t, status, busy, message,
     transcript: status.phase === 'saved' && transcript?.recordingId === status.id ? transcript.file : undefined,
-    request: (input) => void run(async () => { await bridge.request(input); }), discard: setDiscardId, transcribe: setTranscribeId,
+    request: (input) => void run(async () => { await bridge.run(input); }), discard: setDiscardId, transcribe: setTranscribeId,
     review: (file) => { setFile(file); if (!chatPage) showDock(true); },
   });
   return {
-    composer, review: file ? { file, bridge, done } : undefined,
+    composer, review: file ? { file, run: bridge.run, done } : undefined,
     dialogs: <>
       {discardId && <DiscardRecordingDialog busy={busy} close={() => setDiscardId(undefined)} discard={() => void run(async () => {
-        await bridge.request({ action: 'discard', id: discardId });
+        await bridge.run({ action: 'discard', id: discardId });
         setDiscardId(undefined);
       })} />}
       {status.phase === 'saved' && status.id === transcribeId && <RecordingTranscription bridge={bridge} file={status.file}
         close={() => setTranscribeId(undefined)} submit={(provider) => {
           setTranscribeId(undefined);
           void run(async () => {
-            const result = await bridge.request({ action: 'transcribe', id: status.id, provider });
+            const result = await bridge.run({ action: 'transcribe', id: status.id, provider });
             if (result.status === 'saved') {
               setTranscript({ recordingId: status.id, file: result });
               setMessage({ text: 'Transcript saved in Library.' });

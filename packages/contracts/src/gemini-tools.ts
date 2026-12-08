@@ -6,4 +6,4 @@ export type GeminiToolState = z.infer<typeof geminiToolState>;
 export type GeminiToolStatus = z.infer<typeof geminiToolStatus>;
 export const geminiToolsEvalSetupHint = 'Open Do It For Me Settings → AI agent and approve “Let Gemini use Do It For Me tools” once before running agy evals.';
 
-export type GeminiTools = { status: (workspace?: string) => Promise<GeminiToolState>; setup: () => Promise<GeminiToolState> };
+export type GeminiTools = { status: (workspace?: string) => Promise<GeminiToolState>; setup: () => Promise<GeminiToolState>; requireReady: (state: GeminiToolState, evaluation: boolean) => void };

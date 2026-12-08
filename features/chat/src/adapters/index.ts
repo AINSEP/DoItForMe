@@ -29,3 +29,5 @@ export { createChatFiles, prepareImageAttachments, supportsChatImages, type Chat
 export { chatAgentPluginTurn, type ChatAgentPluginTurn } from './chat-agent-plugins.js';
 export { createChatReferences, referenceContext, type ChatReferences } from './chat-references.js';
 export { bindChatExecutor, desktopCredentials, hostMcpPorts, hostRunPorts, type ChatStartupSlot } from './chat-host.js';
+
+export { renderTurnHistory } from './turn-transcript.ts';

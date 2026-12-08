@@ -1,10 +1,10 @@
 import { useT } from '@jini-ai/ui';
 import { useState } from 'react';
 import { IconButton } from '../../../renderer/shared/IconButton.tsx';
-import type { FilesBridge } from '../contracts/index.ts';
+import type { FilesActions } from '../contracts/index.ts';
 
 export function LabelsEditor({ tags = [], target, files, busy, run }: {
-  tags?: string[]; target: { folderId: string } | { key: string }; files: FilesBridge; busy: boolean;
+  tags?: string[]; target: { folderId: string } | { key: string }; files: FilesActions; busy: boolean;
   run: (work: () => Promise<string | void>) => void;
 }) {
   const t = useT();
@@ -13,13 +13,13 @@ export function LabelsEditor({ tags = [], target, files, busy, run }: {
     {tags.length > 0 && <ul className="difm-folder-label-editor-list">
       {tags.map((name) => <li className="difm-folders-label" key={name} title={name}><span>{name}</span>
         <IconButton icon="close-line" label={t('Remove label {label}', { label: name })} disabled={busy}
-          onClick={() => run(async () => { await files.request({ type: 'label-remove', target, label: name }); return t('Label removed.'); })} />
+          onClick={() => run(async () => { await files.run({ type: 'label-remove', target, label: name }); return t('Label removed.'); })} />
       </li>)}
     </ul>}
     <form onSubmit={(event) => {
       event.preventDefault();
       run(async () => {
-        await files.request({ type: 'label-add', target, label });
+        await files.run({ type: 'label-add', target, label });
         setLabel('');
         return t('Label added.');
       });

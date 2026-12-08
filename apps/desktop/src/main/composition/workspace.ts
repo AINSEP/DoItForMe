@@ -3,8 +3,8 @@ import type { bindWorkspaceCredentials } from './bridges/vault-extensions.ts';
 import { slices } from './manifest.ts';
 import { viewDocumentSources } from './bridges/views-documents.ts';
 import { wireComputerUse } from '../computer-use/wiring.ts';
-import { rendererInvocation } from '../../features/command-gate/main/index.ts';
-import { registerCommandIpc, userCall, type DesktopCommands, type DesktopRegistry } from '../commands/service.ts';
+import { registerCommandIpc } from './transport/renderer-invocation.ts';
+import { userCall, type DesktopCommands, type DesktopRegistry } from '../commands/service.ts';
 import type { IpcMainInvokeEvent } from 'electron';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
@@ -55,7 +55,11 @@ export async function prepareWorkspace({ ports, integrations, library, commands,
   const cleanup = wireTrashCollections({ db, trash, library, chats, runs, publishChange, packages, mcp, report: ports.diagnostics?.record });
   await packages.ready;
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
-  registerCommandIpc({ commands, ipcMain, assertSender, invoke: rendererInvocation((id, input) => registry.invoke(id, input, userCall())) });
+  registerCommandIpc({
+    ipcMain, assertSender, state: commands.state, answer: commands.answer,
+    invoke: (id, input) => registry.invoke(id, input, userCall()),
+    navigate: (input) => registry.invoke('navigation.open', input, userCall()),
+  });
   const activity = slices.admin.wireActivity({ db, registry, ipcMain, assertSender });
   const browser = await integrations.startBrowser();
   if (ports.evalBrowser && (packages.enabled({ id: 'ainsep' }) !== Boolean(ports.evalBrowser.ainsep) ||

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { LibraryImport } from './library.ts';
 import { QueryParams } from './query-params.ts';
 
 /** The Folders workspace: folders over every kind of saved item (Library, Docs, Sheets, Slides, Design, pages). */
@@ -190,4 +191,11 @@ export function viewerRoute(hash: string): ViewerRoute | undefined {
 /** Recognize text source and configuration files that the Library stores as generic bytes. */
 export function isSourceText(name: string) {
   return /\.(?:md|markdown|log|js|mjs|cjs|ts|jsx|tsx|py|rb|rs|go|java|kt|swift|c|cc|cpp|h|css|scss|sh|bash|sql|ya?ml|toml|ini|xml|jsonl)$/iu.test(name);
+}
+
+// The host's browser File upload is a transport concern, not part of the viewer DTOs.
+export interface FilesBridge<Upload> {
+  drop: (input: { files: Upload[]; folderId: string | null }) => Promise<LibraryImport>;
+  request: <R extends FilesRequest>(input: R) => Promise<FilesReply<R>>;
+  onChanged: (input: { listener: () => void }) => () => void;
 }

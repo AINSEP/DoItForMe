@@ -1,8 +1,8 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { IpcMain, IpcMainInvokeEvent, WebContents } from 'electron';
 import { z } from 'zod';
-import { MAX_CHAT_PROMPT_LENGTH } from '../contracts/bridge.ts';
-import { audioChannels, audioData, audioPreferences, audioRequest, audioVoice, pluginAudioData, type AudioData, type AudioPreferences, type AudioSettings } from '../contracts/audio.ts';
+import { bindAudioOperations, validateAudioPreferences } from '@difm/messaging-notify';
+import { audioChannels, audioData, audioPreferences, audioRequest, audioVoice, type AudioPreferences, type AudioSettings } from '../contracts/audio.ts';
 import { command, userCall, type DesktopRegistry } from './commands/service.ts';
 import type { AppValues } from './app-values.ts';
 import type { LocalPluginMcp } from './plugins/local-mcp.ts';
@@ -16,7 +16,6 @@ import { priorFailure } from './composition/diagnostics/dispatcher.ts';
 const key = 'audio-preferences';
 const target = 'audio-api-key';
 const defaults: AudioPreferences = { microphone: null, replies: null, voiceNotes: null, voice: '', speed: 1 };
-const transcript = z.object({ text: z.string().trim().min(1).max(MAX_CHAT_PROMPT_LENGTH) });
 type Request = z.infer<typeof audioRequest>;
 type Save = Extract<Request, { action: 'save' }>;
 type Ports = { db: DatabaseSync; values: AppValues; packages: PluginPackages; call: LocalPluginMcp;
@@ -36,7 +35,7 @@ function bindSettings({ db, values, packages, refs, secrets, changed }: Ports) {
     const savedSecrets = Object.keys(credentials).length ? new Set((await secrets.list()).map(({ id }) => id)) : new Set<string>();
     signal.throwIfAborted();
     const available = providers();
-    validatePreferences({ next, previous: preferences(), available });
+    validateAudioPreferences({ next, previous: preferences(), available });
     for (const [id, secretId] of Object.entries(credentials)) {
       if (!available.some((provider) => provider.id === id && provider.enabled && provider.credentialLabel)
           || (secretId !== null && !savedSecrets.has(secretId))) throw new Error('Choose a saved vault secret for an enabled provider.');
@@ -49,19 +48,6 @@ function bindSettings({ db, values, packages, refs, secrets, changed }: Ports) {
     return read();
   };
   return { preferences, read, save };
-}
-
-function validatePreferences({ next, previous, available }: {
-  next: AudioPreferences; previous: AudioPreferences; available: AudioSettings['providers'];
-}) {
-  const fields = [['microphone', 'transcribe'], ['voiceNotes', 'transcribe'], ['replies', 'synthesize']] as const;
-  for (const [field, capability] of fields) {
-    const id = next[field];
-    if (id !== null && id !== previous[field] && !available.some((provider) =>
-      provider.id === id && provider.enabled && provider[capability] && (field !== 'voiceNotes' || provider.kind === 'server'))) {
-      throw new Error('Choose an enabled voice provider.');
-    }
-  }
 }
 
 async function providerCredential({ id, label, refs, secrets }: {
@@ -95,37 +81,6 @@ function bindProviderCall({ packages, call, refs, secrets }: Ports) {
       signal.throwIfAborted();
       throw new Error('The voice provider could not complete the request. Check its vault secret and connection.', { cause: error });
     }
-  };
-}
-
-function bindOperations({ settings, invoke }: { settings: ReturnType<typeof bindSettings>; invoke: ReturnType<typeof bindProviderCall> }) {
-  const transcribe = async ({ provider, audio, signal }: { provider: string; audio: AudioData; signal: AbortSignal }) => {
-    const result = await invoke({ id: provider, capability: 'transcribe', args: { audio }, signal });
-    const parsed = transcript.safeParse(result);
-    if (!parsed.success) throw new Error('The provider returned no usable transcript.');
-    return parsed.data.text;
-  };
-  return {
-    noteProvider: () => settings.preferences().voiceNotes,
-    transcribeNote: async ({ provider, audio, signal }: { provider: string; audio: AudioData; signal: AbortSignal }) => {
-      if (settings.preferences().voiceNotes !== provider) throw new Error('The voice-note provider changed.');
-      const text = await transcribe({ provider, audio, signal });
-      if (settings.preferences().voiceNotes !== provider) throw new Error('The voice-note provider changed.');
-      return text;
-    },
-    request: async ({ request, signal }: { request: Request; signal: AbortSignal }) => {
-      if (request.action === 'read') return settings.read();
-      if (request.action === 'save') return settings.save(request, signal);
-      const { microphone, replies, voice, speed } = settings.preferences();
-      if (request.action === 'transcribe' && microphone === request.provider) return transcribe({ ...request, signal });
-      if (request.action === 'synthesize' && replies === request.provider) {
-        const result = await invoke({ id: request.provider, capability: 'synthesize', args: { text: request.text, voice, speed }, signal });
-        const parsed = pluginAudioData.safeParse(result);
-        if (!parsed.success) throw new Error('The provider returned no playable audio.');
-        return parsed.data;
-      }
-      throw new Error('The selected voice provider changed.');
-    },
   };
 }
 
@@ -174,7 +129,7 @@ function bindAudioIpc({ ipcMain, assertSender, registry, controller }: AudioIpc 
 
 export function wireAudio({ ipcMain, assertSender, registry, ...ports }: Ports & AudioIpc) {
   const controller = new AbortController();
-  const audio = bindOperations({ settings: bindSettings(ports), invoke: bindProviderCall(ports) });
+  const audio = bindAudioOperations({ settings: bindSettings(ports), invoke: bindProviderCall(ports) });
   const [read, save, transcribe, synthesize] = audioRequest.options;
   const signalFor = (signal?: AbortSignal) =>
     AbortSignal.any([controller.signal, AbortSignal.timeout(30_000), ...(signal ? [signal] : [])]);

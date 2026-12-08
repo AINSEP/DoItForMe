@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { captureMicrophone } from '../../../renderer/audio/record-audio.ts';
-import { maxRecordingBytes, maxRecordingMs, type CaptureInstruction, type RecordingBridge, type RecordingStatus } from '../contracts/index.ts';
+import { maxRecordingBytes, maxRecordingMs, type CaptureInstruction, type RecordingCapture, type RecordingStatus } from '../contracts/index.ts';
 
 const clientId = crypto.randomUUID();
 const idle = { phase: 'idle' } as const;
 
-function bindCapture(bridge: RecordingBridge) {
+function bindCapture(bridge: RecordingCapture) {
   let current: { id: string; controller: AbortController; stop?: () => void; timer?: number } | undefined;
   const discard = () => { current?.controller.abort(); };
   const record = async (id: string) => {
@@ -53,7 +53,7 @@ function bindCapture(bridge: RecordingBridge) {
   } };
 }
 
-export function useRecording(bridge: RecordingBridge | undefined) {
+export function useRecording(bridge: RecordingCapture | undefined) {
   const [status, setStatus] = useState<RecordingStatus>(idle);
   useEffect(() => {
     if (!bridge) return;

@@ -2,7 +2,7 @@ import { useT } from '@jini-ai/ui';
 import { TabBar } from '@jini-ai/ui/tab-strip';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Glyph, IconButton } from '../../../renderer/shared/IconButton.tsx';
-import type { FileFolder, FilesBridge, FilesSnapshot } from '../contracts/index.ts';
+import type { FileFolder, FilesActions, FilesSnapshot } from '../contracts/index.ts';
 import { VirtualRows } from './FilesBrowser.tsx';
 import { folderPath, itemRow, kindIcon, type Row } from './files-model.ts';
 import { LabelsEditor } from './LabelsEditor.tsx';
@@ -21,7 +21,7 @@ function SidePanel({ title, close, children }: PanelProps) {
 }
 
 export function ItemPicker({ files, folderId, snapshot, source, select, close, run, busy }: {
-  files: FilesBridge; folderId: string; snapshot?: FilesSnapshot; source: 'library' | 'media';
+  files: FilesActions; folderId: string; snapshot?: FilesSnapshot; source: 'library' | 'media';
   select: (source: 'library' | 'media') => void; close: () => void; run: Run; busy: boolean;
 }) {
   const t = useT();
@@ -63,7 +63,7 @@ export function ItemPicker({ files, folderId, snapshot, source, select, close, r
       </label>;
     }}</VirtualRows> : <p className="difm-folders-panel-empty">{t('No available items')}</p>}
     <footer><button className="difm-button is-primary" type="button" disabled={!checked.size || checked.size > 500 || busy} onClick={() => run(async () => {
-      await files.request({ type: 'item-add', folderId, keys: [...checked] });
+      await files.run({ type: 'item-add', folderId, keys: [...checked] });
       setChecked(new Set());
       return t('Items added.');
     })}>{checked.size ? t('Add {count} selected', { count: checked.size }) : t('Add items')}</button></footer>
@@ -71,7 +71,7 @@ export function ItemPicker({ files, folderId, snapshot, source, select, close, r
 }
 
 export function NewFolder({ files, folderId, close, run, busy }: {
-  files: FilesBridge; folderId: string | null; close: () => void; run: Run; busy: boolean;
+  files: FilesActions; folderId: string | null; close: () => void; run: Run; busy: boolean;
 }) {
   const t = useT();
   const [name, setName] = useState('');
@@ -80,7 +80,7 @@ export function NewFolder({ files, folderId, close, run, busy }: {
       <form onSubmit={(event) => {
         event.preventDefault();
         run(async () => {
-          await files.request({ type: 'folder-create', name, parentId: folderId });
+          await files.run({ type: 'folder-create', name, parentId: folderId });
           close();
           return t('Folder created.');
         });
@@ -93,7 +93,7 @@ export function NewFolder({ files, folderId, close, run, busy }: {
 }
 
 function MoveReference({ files, row, folders, busy, run, close }: {
-  files: FilesBridge; row: Row; folders: FileFolder[]; busy: boolean; run: Run; close: () => void;
+  files: FilesActions; row: Row; folders: FileFolder[]; busy: boolean; run: Run; close: () => void;
 }) {
   const t = useT();
   const [destination, setDestination] = useState('');
@@ -104,8 +104,8 @@ function MoveReference({ files, row, folders, busy, run, close }: {
     event.preventDefault();
     const folderId = destination === 'root' ? null : destination;
     run(async () => {
-      if (row.type === 'folder') await files.request({ type: 'folder-move', id: row.folder.id, parentId: folderId });
-      else await files.request({ type: 'move', keys: [row.entry.key], fromFolderId: row.entry.folderId, folderId });
+      if (row.type === 'folder') await files.run({ type: 'folder-move', id: row.folder.id, parentId: folderId });
+      else await files.run({ type: 'move', keys: [row.entry.key], fromFolderId: row.entry.folderId, folderId });
       close();
       return t('Moved 1 item.');
     });
@@ -120,7 +120,7 @@ function MoveReference({ files, row, folders, busy, run, close }: {
 }
 
 function FolderActions({ row, files, folders, busy, run, close }: {
-  row: Row; files: FilesBridge; folders: FileFolder[]; busy: boolean; run: Run; close: () => void;
+  row: Row; files: FilesActions; folders: FileFolder[]; busy: boolean; run: Run; close: () => void;
 }) {
   const t = useT();
   const [confirm, setConfirm] = useState(false);
@@ -129,14 +129,14 @@ function FolderActions({ row, files, folders, busy, run, close }: {
   return <>
     {folder && <form onSubmit={(event) => {
       event.preventDefault();
-      run(async () => { await files.request({ type: 'folder-rename', id: folder.id, name }); return t('Folder renamed.'); });
+      run(async () => { await files.run({ type: 'folder-rename', id: folder.id, name }); return t('Folder renamed.'); });
     }}>
       <label>{t('Folder name')}<input required value={name} maxLength={120} onChange={(event) => setName(event.target.value)} /></label>
       <button type="submit" className="difm-button" disabled={!name.trim() || name.trim() === folder.name || busy}>{t('Rename')}</button>
     </form>}
     <MoveReference files={files} folders={folders} row={row} busy={busy} close={close} run={run} />
     {row.type === 'item' && row.entry.folderId && <button type="button" className="difm-button" disabled={busy} onClick={() => run(async () => {
-      await files.request({ type: 'item-remove', keys: [row.entry.key], folderId: row.entry.folderId! });
+      await files.run({ type: 'item-remove', keys: [row.entry.key], folderId: row.entry.folderId! });
       close();
       return t('Reference removed.');
     })}>{t('Remove from folder')}</button>}
@@ -145,7 +145,7 @@ function FolderActions({ row, files, folders, busy, run, close }: {
       <div>
         <button className="difm-button" type="button" onClick={() => setConfirm(false)}>{t('Cancel')}</button>
         <button className="difm-button is-danger" type="button" disabled={busy} onClick={() => run(async () => {
-          await files.request({ type: 'folder-delete', ids: [folder.id] });
+          await files.run({ type: 'folder-delete', ids: [folder.id] });
           close();
           return t('Folder moved to Trash.');
         })}>{t('Confirm move to Trash')}</button>
@@ -155,7 +155,7 @@ function FolderActions({ row, files, folders, busy, run, close }: {
 }
 
 export function ManageRow({ row, files, folders, busy, run, close }: {
-  row: Row; files: FilesBridge; folders: FileFolder[]; busy: boolean; run: Run; close: () => void;
+  row: Row; files: FilesActions; folders: FileFolder[]; busy: boolean; run: Run; close: () => void;
 }) {
   const t = useT();
   const [tab, setTab] = useState('labels');

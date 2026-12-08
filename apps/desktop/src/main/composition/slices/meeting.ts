@@ -1,5 +1,5 @@
 import { wireMeetingRecording } from '../../../features/meeting/main/index.ts';
-import { recordingChannels, recordingSource } from '../../../features/meeting/contracts/index.ts';
+import { recordingChannels, recordingSource } from '@difm/contracts/recording';
 import { type TrashService } from '../../trash/service.ts';
 import { userCall, type DesktopCommands, type DesktopRegistry } from '../../commands/service.ts';
 import type { IpcMainInvokeEvent } from 'electron';

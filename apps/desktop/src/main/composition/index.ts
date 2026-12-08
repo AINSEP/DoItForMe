@@ -1,3 +1,4 @@
+import type { ChatDelivery } from '../../contracts/chat-delivery.ts';
 import { userCall } from '../commands/service.ts';
 import { bindServiceShutdown } from './lifecycle.ts';
 import { stageChat } from './chat-runtime.ts';
@@ -18,8 +19,7 @@ import { bindWorkspaceCredentials } from './bridges/vault-extensions.ts';
 import { wireAppData } from './bridges/admin-settings.ts';
 import { bindChatFiles } from './bridges/library-chat.ts';
 import { createDesktopIntegrations } from './integrations.ts';
-import { prepareWorkspace } from './workspace.ts';
-import { registerWorkspaceSurfaces } from './workspace.ts';
+import { prepareWorkspace, registerWorkspaceSurfaces } from './workspace.ts';
 import { dispatchIpc } from './transport/dispatch-ipc.ts';
 import { createDiagnostics } from './diagnostics/index.ts';
 import { bindDiagnosticsCommands } from './diagnostics/commands.ts';
@@ -27,7 +27,7 @@ import { bindDiagnosticsCommands } from './diagnostics/commands.ts';
 export type { ServicePorts } from './ports.ts';
 
 export type CompositionServices = {
-  chat: Pick<import('../chat-ipc.ts').ChatAgUi, 'open' | 'stop'>;
+  chat: ChatDelivery;
   closeAudioWindow: ReturnType<typeof slices.messagingNotify.wireChannelRuns>['audio']['closeWindow'];
   stickyDesktop: { store: Awaited<ReturnType<typeof prepareWorkspace>>['notes']['stickies']; locale: () => string; unpin: (input: { id: string }) => Promise<unknown>; edit: (input: unknown) => Promise<unknown> };
   widgetFrame: Awaited<ReturnType<typeof prepareWorkspace>>['views']['widgetFrame'];

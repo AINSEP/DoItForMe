@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { CommandRegistry, defineCommand, type Approval, type ApprovalCopy, type Caller, type Operation, type RunCommandOperation } from '@difm/commands';
 import type { ToolExecutionContext, ToolExecutionOptions } from '@jini-ai/core';
-import type { IpcMain, IpcMainInvokeEvent, WebContents } from 'electron';
+import type { WebContents } from 'electron';
 import { z } from 'zod';
 import type { AssistantAction } from '../../contracts/assistant-context.ts';
 import { redactData, redactSecrets } from '../../contracts/redaction.ts';
@@ -169,16 +169,3 @@ export function createDesktopCommands({ db, changed, approve, navigationTarget, 
 }
 
 export type DesktopCommands = ReturnType<typeof createDesktopCommands>;
-
-export function registerCommandIpc({ commands, ipcMain, assertSender, invoke }: {
-  commands: DesktopCommands; invoke: (raw: unknown) => Promise<unknown>; ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
-}) {
-  const answer = z.strictObject({ id: z.uuid(), approved: z.boolean() });
-  ipcMain.handle(COMMAND_CHANNELS.invoke, (event, raw: unknown) => { assertSender({ event }); return invoke(raw); });
-  ipcMain.handle(COMMAND_CHANNELS.state, (event) => { assertSender({ event }); return commands.state(); });
-  ipcMain.handle(COMMAND_CHANNELS.answer, (event, input: unknown) => { assertSender({ event }); commands.answer(answer.parse(input)); });
-  ipcMain.handle(COMMAND_CHANNELS.navigate, (event, input: unknown) => {
-    assertSender({ event });
-    return commands.registry.invoke('navigation.open', input, userCall());
-  });
-}
