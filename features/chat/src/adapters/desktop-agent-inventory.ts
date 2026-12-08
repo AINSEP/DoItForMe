@@ -93,22 +93,38 @@ async function detectDesktopAgents({ ports }: { ports: InventoryPorts }) {
     .sort((a, b) => pickerRank(a.row) - pickerRank(b.row) || a.row.name.localeCompare(b.row.name));
 }
 
+async function readModels(ports: InventoryPorts, def: RuntimeAgentDef, force: boolean) {
+  const probe = (refresh: boolean) => orFallback({
+    work: () => ports.probeModels({ def }, { force: refresh }),
+    fallback: undefined, step: 'Probe inventory agent models',
+  });
+  const result = await probe(force);
+  const diagnostics = result?.catalog?.diagnostics;
+  const transient = !result || diagnostics?.some(({ code }) =>
+    code === 'timeout' || code === 'offline' || code === 'malformed-response');
+  // A bounded retry can recover a stopped or incomplete CLI listing. Keep the
+  // fallback available while retrying and never treat missing auth as transient.
+  return transient ? (await probe(true)) ?? result : result;
+}
+
 export function bindAgentScan(ports: InventoryPorts): ScanAgents {
   return async ({ rescan, onDetected }) => {
     const detected = await detectDesktopAgents({ ports });
-    onDetected?.(detected.map(({ row, def }) => pickerAgent({ row, def })));
-    return Promise.all(detected.map(async ({ row, def }) => {
-      const probe = await orFallback({
-        work: () => ports.probeModels({ def }, { force: rescan }),
-        fallback: undefined, step: 'Probe inventory agent models',
-      });
-      return pickerAgent({ row, def, probe });
+    const agents = detected.map(({ row, def }) => pickerAgent({ row, def }));
+    onDetected?.(agents.slice());
+    await Promise.all(detected.map(async ({ row, def }, index) => {
+      const probe = await readModels(ports, def, rescan);
+      agents[index] = pickerAgent({ row, def, probe });
+      onDetected?.(agents.slice());
     }));
+    return agents;
   };
 }
 
-export async function scanSetupEngines({ resolveLaunch, env }: Pick<InventoryPorts, 'resolveLaunch'> & { env: NodeJS.ProcessEnv }): Promise<SetupEngine[]> {
-  return Promise.all(desktopDefs.map(async (def) => {
+export async function scanSetupEngines({ resolveLaunch, env, engineId }: Pick<InventoryPorts, 'resolveLaunch'> & {
+  env: NodeJS.ProcessEnv; engineId?: string;
+}): Promise<SetupEngine[]> {
+  return Promise.all(desktopDefs.filter(({ id }) => !engineId || engineId === id).map(async (def) => {
     const { id, name, bin: command } = def;
     const { launchPath } = resolveLaunch({ def });
     if (!launchPath) return { id, name, command, status: 'missing-cli' };

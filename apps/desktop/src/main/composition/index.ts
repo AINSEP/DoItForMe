@@ -34,20 +34,25 @@ export type CompositionServices = {
   close: () => Promise<void>;
 };
 
+const startupMilestone = (phase: string, record: ServicePorts['startupPhase']) => <T,>(result: T) => {
+  record?.(phase);
+  return result;
+};
+
 /** Composition root shared by Electron and the loopback web host. */
 export async function startServices(input: ServicePorts): Promise<CompositionServices> {
   const diagnostics = input.diagnostics ?? createDiagnostics({ userData: input.userData, version: input.appVersion });
   const ports = { ...input, diagnostics, ipcMain: dispatchIpc({ ipcMain: input.ipcMain, dispatch: diagnostics.dispatch }) };
-  const { userData, publishChange, word, ipcMain, logger } = ports;
+  const { userData, publishChange, word, ipcMain, logger, startupPhase } = ports;
   const approval = slices.chat.bindChatApproval(ports);
-  const integrations = await createDesktopIntegrations({ ...ports, approve: approval.request });
+  const integrations = await createDesktopIntegrations({ ...ports, approve: approval.request }).then(startupMilestone('integrationsReady', startupPhase));
   const { db, file, values, trash, trashChanged, tasks, packages, skills, mcp, secrets, fastApi, cards, mcpRefs, pluginRefs, pluginsChanged, controlStore, scoped } = integrations;
   const selection = createAgentSelectionStore({ userData, values });
   const library = await slices.libraryMedia.startDesktopLibrary({ db, file, userData, changed: libraryDocumentChanged({ publishChange }),
-    report: diagnostics.record, readWord: bindHostWordReader(word), readExcerpt: bindHostFileReader(word, diagnostics.record), vision: bindScanVision({ current: selection.read, chat: () => ready, userData, report: diagnostics.record }) });
+    report: diagnostics.record, readWord: bindHostWordReader(word), readExcerpt: bindHostFileReader(word, diagnostics.record), vision: bindScanVision({ current: selection.read, chat: () => ready, userData, report: diagnostics.record }) }).then(startupMilestone('libraryReady', startupPhase));
   const { commands, registry } = bindCommands(integrations, diagnostics);
   const navigate = (href: string) => commands.navigate({ page: href.slice(2) });
-  const workspace = await prepareWorkspace({ ports, integrations, library, commands, registry, values, selection });
+  const workspace = await prepareWorkspace({ ports, integrations, library, commands, registry, values, selection }).then(startupMilestone('workspaceReady', startupPhase));
   const { pluginTools, views, readyRuntime, inventory, chats, conversations, runs, historyReady, pdf, memory, notes,
     assertSender, browser, cleanup, computer, closeLogins } = workspace;
   const communication = slices.messagingNotify.wireChannelRuns({ ports, integrations, values, conversations, db: chats.db,

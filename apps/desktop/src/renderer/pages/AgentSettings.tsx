@@ -25,16 +25,23 @@ type CliStatus = SetupEngine['status'] | 'checking';
 const cliLabels = { ok: 'Ready', missing: 'Sign in', 'missing-cli': 'Not found', unknown: 'Sign-in status unverified', checking: 'Checking…' } as const;
 
 function useCliStatus(revision: number) {
-  const [result, setResult] = useState<{ revision: number; rows?: SetupEngine[] }>();
+  type Result = { revision: number; row?: SetupEngine };
+  const [results, setResults] = useState<Partial<Record<Engine['id'], Result>>>({});
   useEffect(() => {
     let active = true;
-    void invoke('workspace.setup.engines', {}).then(
-      (rows) => { if (active) setResult({ revision, rows }); },
-      () => { if (active) setResult({ revision }); },
-    );
+    for (const { id } of engines) {
+      const apply = (row?: SetupEngine) => {
+        if (active) setResults((current) => ({ ...current, [id]: { revision, row } }));
+      };
+      void invoke('workspace.setup.engines', { engineId: id }).then(([row]) => apply(row), () => apply());
+    }
     return () => { active = false; };
   }, [revision]);
-  return { rows: result?.rows, pending: result?.revision !== revision, failed: result?.revision === revision && !result?.rows };
+  return {
+    rows: engines.flatMap(({ id }) => results[id]?.row ? [results[id].row] : []),
+    pending: (id: Engine['id']) => results[id]?.revision !== revision,
+    failed: engines.some(({ id }) => results[id]?.revision === revision && !results[id]?.row),
+  };
 }
 
 function useGeminiTools(revision: number) {
@@ -168,7 +175,7 @@ function CliInventory({ inventory, canScan, bridge }: AgentSettingsProps & { bri
   const status = useCliStatus(revision);
   const { selection, changeSelection, saveError } = useAgentPicker({ bridge, agents: inventory.agents, loading: inventory.loading });
   const scan = () => { bump((value) => value + 1); void inventory.rescan(); };
-  const scanning = status.pending || inventory.loading;
+  const scanning = engines.some(({ id }) => status.pending(id)) || inventory.loading;
   return <section className="difm-settings-stack">
     <div className="difm-settings-section-head">
       <div><h2>{t('Your CLIs')}</h2><p>{t('Local agents run on the computer hosting this workspace.')}</p></div>
@@ -186,7 +193,7 @@ function CliInventory({ inventory, canScan, bridge }: AgentSettingsProps & { bri
       {engines.map((engine) => {
         const detected = inventory.agents.find(({ id }) => id === engine.id);
         const probe = status.rows?.find(({ id }) => id === engine.id);
-        const props = { engine, detected, probe, checking: status.pending, selected: !saveError && selection?.agentId === engine.id,
+        const props = { engine, detected, probe, checking: status.pending(engine.id), selected: !saveError && selection?.agentId === engine.id,
           choose: (agentId: string) => changeSelection({ agentId }) };
         return engine.id === 'antigravity' && isInstalled(props)
           ? <AntigravityCard key={engine.id} {...props} revision={revision} />

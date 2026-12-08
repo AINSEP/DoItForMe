@@ -24,6 +24,7 @@ import type { TasksBridge } from './task-bridge.ts';
 import type { NotificationPermission, notificationId, testNotificationInput, notificationPreferenceUpdate } from './notifications.ts';
 import type { dashboardInput, DashboardSummary } from './dashboard.ts';
 import type { GeminiToolStatus } from './gemini-tools.ts';
+import type { setupEngineQuery } from './chat-engines.ts';
 import type { SetupEngine } from './chat-ports.ts';
 import { openKeysToolId } from './api-keys.ts';
 
@@ -48,7 +49,7 @@ type RendererCommands = {
   'diagnostics.render.record': [RenderCrash, { id: string }];
   'agent.geminiToolsStatus': [Record<string, never>, GeminiToolStatus];
   'agent.setupGeminiTools': [Record<string, never>, GeminiToolStatus];
-  'workspace.setup.engines': [Record<string, never>, SetupEngine[]];
+  'workspace.setup.engines': [z.input<typeof setupEngineQuery>, SetupEngine[]];
   [openKeysToolId]: [Record<string, never>, { opened: boolean }];
   'browser.ainsep_status': [z.input<typeof ainsepStatusInput>, AinsepStatus];
   'assistant.open': [Record<string, never>, unknown];

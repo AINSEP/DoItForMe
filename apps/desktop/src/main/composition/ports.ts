@@ -16,6 +16,7 @@ import { createDesktopSchedules } from '../scheduler-wiring.ts';
 import { type SchedulePower } from '@difm/tasks/tools';
 
 export type ServicePorts = {
+  startupPhase?: (phase: string) => void;
   memoryMetrics?: import('./diagnostics/memory.ts').MemoryHostMetrics;
   diagnostics?: Diagnostics;
   evalBrowser?: EvalBrowser;
