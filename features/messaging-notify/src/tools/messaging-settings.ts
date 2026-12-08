@@ -38,6 +38,7 @@ export function bindMessagingSettingsCommands({ settings }: ReturnType<typeof st
       risk: 'local-reversible', apply: (input, caller) => configure(input, caller.actor) }),
     command({ id: 'messaging.disconnect', input: disconnect, output: jsonOutput, description: description.disconnect,
       risk: 'local-reversible', riskFor: (_, caller) => caller.actor === 'agent' ? 'destructive' : 'local-reversible',
+      approval: ({ id }) => ({ title: 'Disconnect messaging channel?', detail: id, confirmLabel: 'Disconnect' }),
       apply: (input, caller) => configure(input, caller.actor) }),
   ];
 }

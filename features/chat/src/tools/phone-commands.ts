@@ -1,5 +1,6 @@
 import { phoneQueueHash, phoneRunHash, phoneRunRequest, redactData, redactSecrets,
   type PhoneReview, type PhoneDecision, type PhoneRunQueryPort } from '@difm/contracts';
+import { CommandRefusal } from '@difm/commands';
 import { command, jsonOutput, type ChatCommandRegistrar } from './command.js';
 
 export function registerPhoneRunCommands({ registry, store, incoming, navigate }: {
@@ -36,7 +37,7 @@ export function registerPhoneRunCommands({ registry, store, incoming, navigate }
     const run = store.detail(id);
     const review = run.reviews.find((entry) => entry.id === approvalId);
     if (!review || run.status !== 'running' || review.state !== 'pending' || review.expiresAt <= Date.now() || !incoming.reviews.isPending(review)) {
-      throw new Error('This review is no longer available.');
+      throw new CommandRefusal('UNAVAILABLE');
     }
     return { run, review };
   };

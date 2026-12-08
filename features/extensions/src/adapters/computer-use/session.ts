@@ -1,4 +1,5 @@
 import type { AskChatApproval } from '../ports.ts';
+import { CommandRefusal } from '@difm/commands';
 import type { ComputerElement, ComputerProviderApp, ComputerSnapshot, ComputerTarget, ComputerUseCapabilities, ComputerUseProvider } from '@difm/contracts';
 import { computerThumbnail, validateComputerImage, type createComputerAudit } from './audit.ts';
 import { requiresComputerHandoff, targetElement } from '../../core/computer-use/policy.ts';
@@ -192,7 +193,7 @@ export function bindComputerCall({ sessionOf, assertEnabled, stop, audit, contro
     let locked = false;
     try {
       assertEnabled();
-      if (!session || !controls) throw new Error('Start a Computer Use session in the desktop plugin settings.');
+      if (!session || !controls) throw new CommandRefusal('HUMAN_REQUIRED');
       if (busy) throw new Error('One computer operation is already in progress.');
       locked = busy = true;
       const signal = AbortSignal.any([callerSignal, session.controller.signal]);
