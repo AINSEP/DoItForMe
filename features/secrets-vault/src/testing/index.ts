@@ -91,3 +91,4 @@ export async function runVaultPluginStatusContractTests(factory: (rows: PluginRo
   assert.deepEqual((await status([{ id: 'unrelated' }])).rows, []);
   assert.deepEqual((await status([{ id: 'fixture-plugin' }])).rows, [row]);
 }
+export { registerVaultStorageChecks } from './storage-checks.ts';

@@ -1,5 +1,6 @@
 import { forwardRef, useState, type ClipboardEvent, type ComponentProps } from 'react';
 import { SecretInput, useSecretReveal } from '@jini-ai/ui-kit/react';
+import './vault-secret-input.css';
 
 /** Attributes that keep browsers and password-manager extensions from filling or saving a field. */
 export const noCaptureAttrs = {

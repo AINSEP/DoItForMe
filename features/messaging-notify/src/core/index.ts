@@ -8,3 +8,4 @@ export type IncomingText = {
 };
 
 export { bindAudioOperations, validateAudioPreferences } from './audio.ts';
+export { notificationBanner } from './notification-banner.ts';
