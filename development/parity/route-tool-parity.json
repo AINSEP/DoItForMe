@@ -142,8 +142,7 @@
     },
     "ipc difm:action-items:decide": {
       "tools": [
-        "actionItems.decide",
-        "actionItems.review"
+        "actionItems.decide"
       ]
     },
     "ipc difm:action-items:inspect": {
@@ -1816,8 +1815,7 @@
     },
     "ipc difm:schedules:request/pause": {
       "tools": [
-        "schedule.setPaused",
-        "schedule_pause"
+        "schedule.setPaused"
       ]
     },
     "ipc difm:schedules:request/pin": {
@@ -2538,7 +2536,6 @@
         "propose_action_items",
         "read_action_source",
         "actionItems.pending",
-        "actionItems.review",
         "plugin.enable"
       ]
     },
@@ -3480,7 +3477,7 @@
     "route /action-items?item=:id": {
       "tools": [
         "actionItems.pending",
-        "actionItems.review"
+        "actionItems.decide"
       ]
     },
     "route /tasks?status=:status": {

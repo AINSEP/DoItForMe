@@ -1,0 +1,487 @@
+import assert from 'node:assert/strict';
+import { after, before } from 'node:test';
+import { DatabaseSync } from 'node:sqlite';
+import { join } from 'node:path';
+import { createFixture } from './fixture.mjs';
+import { coverageTests } from './record.mjs';
+
+const test = coverageTests(process.env.DIFM_COVERAGE_EVIDENCE);
+let fixture;
+
+before(async () => {
+  fixture = await createFixture();
+  await fixture.page.evaluate(() => {
+    const start = window.difm.chat.agUiHttp;
+    window.coverageCards = [];
+    window.difm.chat.agUiHttp = async ({ input, signal }) => {
+      // Attach only a user-selected reference, as an ordinary message would.
+      if (window.coverageReference) input.messages[0].content += '\n' + window.coverageReference;
+      const response = await start({ input, signal });
+      if (!response.ok) return response;
+      // Observe the real approval surface without changing the fixture's stream.
+      const reader = response.clone().body.pipeThrough(new TextDecoderStream()).getReader();
+      void (async () => {
+        let buffer = '';
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += value;
+          let end;
+          while ((end = buffer.indexOf('\n\n')) !== -1) {
+            const frame = buffer.slice(0, end);
+            buffer = buffer.slice(end + 2);
+            const line = frame.split('\n').find((row) => row.startsWith('data: '));
+            if (!line) continue;
+            const event = JSON.parse(line.slice(6));
+            if (event.name !== 'difm.ext.mcp-ui') continue;
+            const { uri, text } = event.value.resource ?? {};
+            if (!uri?.startsWith('ui://difm/approval/')) continue;
+            const id = /"__exchangeId"\s*:\s*"([a-f0-9-]+)"/u.exec(text)?.[1];
+            if (!id) continue; // Settled card, not a pending approval.
+            const document = new DOMParser().parseFromString(text, 'text/html');
+            window.coverageCards.push({ id, threadId: input.threadId, text: document.body.textContent });
+          }
+        }
+      })().catch((error) => { window.coverageCardError = String(error); });
+      return response;
+    };
+  });
+});
+
+after(async () => { await fixture?.close(); });
+
+function row(sql, ...params) {
+  const db = new DatabaseSync(join(fixture.host.profile, 'app.db'), { readOnly: true });
+  try {
+    const value = db.prepare(sql).get(...params);
+    return value && { ...value };
+  } finally { db.close(); }
+}
+
+const mcp = ({ call }) => ({
+  get: (command, input = {}) => call('get', { command, input }),
+  invoke: (command, input = {}) => call('invoke', { command, input }),
+  approved: async (command, input, text, beforeDecision = () => {}) => {
+    const operation = call('invoke', { command, input });
+    const pending = fixture.page.waitForFunction(() => window.coverageCards.length || window.coverageCardError, null, { timeout: 7000 });
+    const first = await Promise.race([
+      operation.then((result) => ({ result })),
+      pending.then((handle) => handle.dispose()).then(() => ({})),
+    ]);
+    if ('result' in first) assert.fail(command + ' did not ask for confirmation: ' + JSON.stringify(first.result));
+    const card = await fixture.page.evaluate(() => window.coverageCards.shift());
+    let decision = 'cancel';
+    try {
+      assert(card, await fixture.page.evaluate(() => window.coverageCardError));
+      for (const value of text) assert(card.text.includes(value), command + ' approval is missing ' + value);
+      await beforeDecision();
+      decision = 'confirm';
+    } finally {
+      if (card) await fixture.page.evaluate(({ id, threadId, decision }) => window.difm.chat.approvals.recordDecision({
+        conversationId: threadId, answer: { __exchangeId: id, decision },
+      }), { ...card, decision });
+      await operation;
+    }
+    return operation;
+  },
+});
+
+const task = (id) => ({ id });
+const job = (title, role = 'Printmaker') => ({
+  typeId: 'job-application', title, fields: { company: 'Coverage Studio', role },
+});
+const taskStatus = (id) => row('SELECT status FROM tasks WHERE id=?', id).status;
+
+test('Find, open, edit, undo and trash a specific to-do without touching its neighbor',
+  ['task.types', 'task.create', 'task.list', 'task.get', 'task.open', 'task.context', 'task.update', 'task.delete'], async () => {
+    let picked, spare;
+    const title = 'Coverage print pickup';
+    const due = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
+    await fixture.turn(async (turn) => {
+      const { get, invoke } = mcp(turn);
+      const types = await get('task.types');
+      const todo = types.find(({ id }) => id === 'to-do');
+      assert.equal(todo.name, 'To-do');
+      assert(todo.fields.some(({ key }) => key === 'due-date'));
+      const application = types.find(({ id }) => id === 'job-application');
+      assert(application.trackerImport);
+      assert(application.humanStatuses.includes('follow-up'));
+      picked = await invoke('task.create', { title, due, priority: 'high' });
+      spare = await invoke('task.create', { title: title + ' backup', priority: 'low' });
+      const found = await get('task.list', { query: title, typeId: 'to-do', status: 'open' });
+      assert.equal(found.total, 2);
+      assert.deepEqual(found.rows.map(({ id }) => id).sort(), [picked.id, spare.id].sort());
+      const saved = await get('task.get', task(picked.id));
+      assert.equal(saved.task.title, title);
+      assert.equal(saved.task.fields['due-date'], due);
+      assert.equal(saved.task.fields.priority, 'high');
+      const opened = await invoke('task.open', task(picked.id));
+      assert.equal(opened.href, '#/tasks?task=' + picked.id);
+      await fixture.page.waitForURL('**/' + opened.href);
+    });
+    await fixture.turn(async (turn) => {
+      const { get, invoke, approved } = mcp(turn);
+      const context = await get('task.context');
+      assert.equal(context.page, 'tasks');
+      assert.equal(context.recordId, picked.id);
+      assert.equal(context.attempt, null);
+      await invoke('task.update', { id: picked.id, title: 'Coverage restored print pickup', fields: { notes: 'Collect at side door.' } });
+      const amended = (await get('task.get', task(picked.id))).task;
+      assert.equal(amended.title, 'Coverage restored print pickup');
+      assert.equal(amended.fields.notes, 'Collect at side door.');
+      assert.equal(amended.fields['due-date'], due);
+      assert.deepEqual((await get('task.get', task(spare.id))).task, spare);
+      await turn.call('undo', {});
+      assert.equal((await get('task.get', task(picked.id))).task.title, title);
+      assert.equal((await get('task.get', task(picked.id))).task.fields.notes, undefined);
+      await approved('task.delete', task(picked.id), [title], () => {
+        assert.equal(row('SELECT id FROM trash_items WHERE record_id=?', picked.id), undefined);
+      });
+      assert.equal(row('SELECT record_id FROM trash_items WHERE record_id=?', picked.id).record_id, picked.id);
+      assert.deepEqual((await get('task.list', { query: title })).rows.map(({ id }) => id), [spare.id]);
+      assert.deepEqual((await get('task.get', task(spare.id))).task, spare);
+    }, { workspace: { page: 'tasks', recordId: picked.id } });
+  });
+
+test('Keep application steps, draft revisions, activity and human status tied to one job',
+  ['task.setStep', 'task.saveDraft', 'task.editDraft', 'task.log', 'task.approveDraft', 'task.confirmStatus'],
+  () => fixture.turn(async (turn) => {
+    const { get, invoke, approved } = mcp(turn);
+    const picked = await invoke('task.create', job('Coverage studio interview'));
+    const spare = await invoke('task.create', job('Coverage studio interview backup', 'Engraver'));
+    const id = picked.id;
+    const detail = () => get('task.get', { id });
+    const backup = await get('task.get', task(spare.id));
+    const notes = 'Portfolio and contact checked.';
+    await invoke('task.setStep', { id, key: 'intake', state: 'done', notes });
+    assert.deepEqual((await detail()).steps.find(({ key }) => key === 'intake'), { key: 'intake', state: 'done', notes, attempt: 0 });
+    assert.equal((await detail()).steps.find(({ key }) => key === 'review').state, 'todo');
+    const draft = await invoke('task.saveDraft', { id, kind: 'Cover letter', content: 'Original print portfolio.' });
+    const other = await invoke('task.saveDraft', { id, kind: 'Cover letter', content: 'Backup print portfolio.' });
+    assert.deepEqual((await detail()).artifacts.find((item) => item.id === draft.id), draft);
+    const content = 'Revised print portfolio with three samples.';
+    await invoke('task.editDraft', { id: draft.id, expected: draft.content, content });
+    assert.equal((await detail()).artifacts.find((item) => item.id === draft.id).content, content);
+    await invoke('task.log', { id, message: 'Interview coordinates checked', evidence: 'Studio room 3' });
+    const event = (await detail()).events.find(({ message }) => message === 'Interview coordinates checked');
+    assert.equal(event.evidence, 'Studio room 3');
+    assert.equal(event.actor, 'agent');
+    await approved('task.approveDraft', { id: draft.id }, ['Approve task draft', content], () => {
+      assert.equal(row('SELECT state FROM task_artifacts WHERE id=?', draft.id).state, 'draft');
+    });
+    const artifacts = (await detail()).artifacts;
+    assert.deepEqual(artifacts.find((item) => item.id === draft.id), { ...draft, content, state: 'approved' });
+    assert.deepEqual(artifacts.find((item) => item.id === other.id), other);
+    await approved('task.confirmStatus', { id, status: 'follow-up' }, [picked.title, 'Interview'], () => {
+      assert.equal(taskStatus(id), picked.status);
+    });
+    assert.equal((await detail()).task.status, 'follow-up');
+    assert.deepEqual(await get('task.get', task(spare.id)), backup);
+  }));
+
+test('Save scoped answers and a domain note, then import only a reviewed tracker row',
+  ['task.answers', 'task.siteNotes', 'task.references', 'task.saveReference', 'task.previewTracker', 'task.confirmTracker'],
+  () => fixture.turn(async (turn) => {
+    const { get, invoke, approved } = mcp(turn);
+    const typeId = 'job-application';
+    const save = (input) => invoke('task.saveReference', input);
+    await save({ kind: 'answer', key: 'Coverage hours', value: 'Weekdays', typeId });
+    await save({ kind: 'answer', key: 'Coverage budget', value: 'Forty credits' });
+    await save({ kind: 'answer', key: 'Coverage hours', value: 'Weekend only', typeId: 'to-do' });
+    await save({ kind: 'site', domain: 'coverage.example.test', value: 'Portfolio section is on page three.' });
+    await save({ kind: 'site', domain: 'backup.example.test', value: 'Backup site only.' });
+    const answers = await invoke('task.answers', { typeId });
+    assert.deepEqual(answers.answers.map(({ key, answer }) => [key, answer]).sort(),
+      [['Coverage budget', 'Forty credits'], ['Coverage hours', 'Weekdays']]);
+    const site = await invoke('task.siteNotes', { typeId, domain: 'coverage.example.test' });
+    assert.equal(site.notes, 'Portfolio section is on page three.');
+    const filtered = await get('task.references', { kind: 'site', query: 'page three' });
+    assert.deepEqual(filtered.sites.map(({ domain, notes }) => [domain, notes]), [['coverage.example.test', site.notes]]);
+    assert.deepEqual(filtered.answers, []);
+    const spare = await invoke('task.create', {
+      typeId, title: 'Coverage tracker existing', fields: { company: 'Coverage Press', role: 'Bookbinder' },
+    });
+    const preview = await invoke('task.previewTracker', {
+      typeId, csv: 'Company,Role,Status\nCoverage Press,Bookbinder,New\nCoverage Press,Typesetter,New\n',
+    });
+    const before = () => get('task.list', { typeId, query: 'Typesetter' });
+    assert.equal((await before()).total, 0);
+    assert.deepEqual(preview.rows.map(({ title, duplicate }) => [title, duplicate]),
+      [['Bookbinder · Coverage Press', true], ['Typesetter · Coverage Press', false]]);
+    const result = await approved('task.confirmTracker', { previewId: preview.previewId }, ['Typesetter'], () => {
+      assert.equal(row("SELECT count(*) AS n FROM tasks WHERE title LIKE '%Typesetter%'").n, 0);
+    });
+    assert.equal(result.imported, 1);
+    assert.equal(result.duplicates, 0);
+    const imported = await before();
+    assert.equal(imported.total, 1);
+    assert.equal(imported.rows[0].fields.role, 'Typesetter');
+    assert.equal(imported.rows[0].fields.company, 'Coverage Press');
+    assert.deepEqual((await get('task.get', task(spare.id))).task, spare);
+  }));
+
+test('Start a real task review at the human step, refresh it and reject just that attempt',
+  ['task.run', 'taskRun.refresh', 'taskRun.review'],
+  () => fixture.turn(async (turn) => {
+    const { get, invoke, approved } = mcp(turn);
+    const chosen = await invoke('task.create', job('Coverage review proof'));
+    const spare = await invoke('task.create', job('Coverage review proof backup', 'Typesetter'));
+    const id = chosen.id;
+    for (const key of ['intake', 'screen', 'draft']) await invoke('task.setStep', { id, key, state: 'done' });
+    const draft = await invoke('task.saveDraft', { id, kind: 'Cover letter', content: 'Review my sample portfolio.' });
+    const start = await approved('task.run', { id, agentId: 'claude' }, ['Run task', chosen.title, 'claude']);
+    assert.equal(start.state, 'waiting');
+    assert.equal(start.agentId, 'claude');
+    const read = async () => (await get('task.get', { id })).execution;
+    const waiting = await read();
+    assert.equal(waiting.attempt.attemptId, start.attemptId);
+    assert.equal(waiting.attempt.runId, null);
+    assert.equal(waiting.review.key, 'review');
+    assert.equal(waiting.review.state, 'pending');
+    assert.equal(taskStatus(id), 'waiting-on-you');
+    const refreshed = await invoke('taskRun.refresh', { id, approvalId: waiting.review.approvalId });
+    assert.notEqual(refreshed.review.approvalId, waiting.review.approvalId);
+    assert.equal(refreshed.review.key, 'review');
+    assert.equal(refreshed.attempt.attemptId, start.attemptId);
+    assert.equal((await read()).review.approvalId, refreshed.review.approvalId);
+    assert.equal(row('SELECT state FROM task_approvals WHERE id=?', waiting.review.approvalId).state, 'superseded');
+    const rejected = await approved('taskRun.review', { id, approvalId: refreshed.review.approvalId, decision: 'reject' },
+      ['Review task run', chosen.title, draft.content], () => {
+        assert.equal(row('SELECT state FROM task_approvals WHERE id=?', refreshed.review.approvalId).state, 'pending');
+      });
+    assert.equal(rejected.attempt.attemptId, start.attemptId);
+    assert.equal(rejected.attempt.state, 'rejected');
+    assert.equal(rejected.review, null);
+    assert.equal(taskStatus(id), 'drafting');
+    assert.equal(row('SELECT state FROM task_approvals WHERE id=?', refreshed.review.approvalId).state, 'rejected');
+    assert.equal(row('SELECT state FROM task_artifacts WHERE id=?', draft.id).state, 'draft');
+    assert.equal(row('SELECT id FROM task_attempts WHERE task_id=?', spare.id), undefined);
+    assert.equal(taskStatus(spare.id), spare.status);
+  }));
+
+test('Route to a capable plugin, and refuse approval for a website outside the shared fixture',
+  ['action.route', 'action.settings', 'action.reviewBrowser'], () => fixture.turn(async (turn) => {
+    const { get, invoke } = mcp(turn);
+    const state = await invoke('action.settings', { action: 'state' });
+    assert.equal(state.enabled.plugin, true);
+    assert.equal(state.enabled['browser-tab'], true);
+    assert.equal((await get('browser.control_status')).provider, 'ainsep');
+    assert.deepEqual(state.permissions['browser-tab'], []);
+    const site = 'https://coverage.example.test/order';
+    const plugin = { id: 'apply-to-jobs', tool: 'job_feed' };
+    const route = await get('action.route', { plugin, site });
+    assert.deepEqual(route, { choice: { mode: 'plugin', target: plugin.id, active: true, permission: 'ask' }, announcement: null });
+    assert.deepEqual(await get('action.route', { plugin: { ...plugin, tool: 'unknown' }, site }), { choice: null, announcement: null });
+    const review = await invoke('action.reviewBrowser', { url: site, action: 'Confirm the sample order' });
+    assert.deepEqual(review, { approved: false });
+    assert.deepEqual(await invoke('action.settings', { action: 'state' }), state);
+    assert.equal(await fixture.page.evaluate(() => window.coverageCards.length), 0);
+  }));
+
+test('Queue exact quotes from a shared source, inspect the evidence, create one task and dismiss another',
+  ['actionItems.readSource', 'actionItems.propose', 'actionItems.list', 'actionItems.inspect', 'actionItems.weeklyTasks',
+    'actionItems.decide'], async () => {
+    const title = 'Coverage print planning minutes';
+    const quotes = ['Ask the studio to reserve the press.', 'The sample edition will use blue paper.', 'Leave the extra proof on hold.'];
+    const body = '# Planning\n\n' + quotes.join('\n');
+    const [note, unshared] = await fixture.turn(async (turn) => {
+      const { invoke } = mcp(turn);
+      return [
+        await invoke('note.create', { title, body }),
+        await invoke('note.create', { title: title + ' backup', body: 'Unshared backup notes.' }),
+      ];
+    });
+    const source = { kind: 'note', id: note.id };
+    await fixture.page.evaluate((ref) => { window.coverageReference = ref; }, 'NOTE:' + note.id);
+    try {
+      await fixture.turn(async (turn) => {
+        const { get, invoke, approved } = mcp(turn);
+        const doc = await get('actionItems.readSource', { source, offset: 2 });
+        assert.equal(doc.title, title);
+        assert.equal(doc.text, body.slice(2));
+        assert.equal(doc.nextOffset, null);
+        await assert.rejects(get('actionItems.readSource', { source: { kind: 'note', id: unshared.id } }),
+          /\[DIFM_TASK_SOURCE_REQUIRED\] Action Items needs a source the owner selected/u);
+        const items = [
+          { kind: 'todo', title: 'Reserve the coverage press', owner: 'Studio coordinator', dueDate: null, quote: quotes[0], page: null },
+          { kind: 'meeting-decision', title: 'Use blue paper for the coverage edition', owner: null, dueDate: null, quote: quotes[1], page: null },
+          { kind: 'todo', title: 'Hold the coverage proof', owner: null, dueDate: null, quote: quotes[2], page: null },
+        ];
+        const queued = await invoke('actionItems.propose', { source, items });
+        assert.equal(queued.queued, 3);
+        const [picked, dismiss, spare] = items.map(({ title }) => queued.items.find((item) => item.title === title));
+        const pending = (id) => row('SELECT state, task_id FROM action_items WHERE id=?', id);
+        for (const candidate of queued.items) assert.deepEqual(pending(candidate.id), { state: 'pending', task_id: null });
+        assert.equal(row('SELECT id FROM action_items WHERE source_id=?', unshared.id), undefined);
+        const list = await get('actionItems.list', { focus: picked.id });
+        const entry = list.items.find(({ id }) => id === picked.id);
+        assert.equal(entry.kind, 'todo');
+        assert.equal(entry.quote, quotes[0]);
+        assert.deepEqual(entry.source, source);
+        const evidence = await invoke('actionItems.inspect', { id: picked.id, view: 'evidence' });
+        assert.equal(evidence.id, picked.id);
+        assert.equal(evidence.sourceTitle, title);
+        assert.equal(evidence.quote, quotes[0]);
+        await fixture.page.waitForURL('**/#/action-items?item=' + picked.id + '&view=evidence');
+        const done = await invoke('task.create', { title: 'Coverage print minutes circulated', status: 'done' });
+        const day = done.updatedAt.slice(0, 10);
+        const weekly = await get('actionItems.weeklyTasks', { since: day, until: day });
+        assert(weekly.done.some(({ id, title, status }) => id === done.id && title === done.title && status === 'done'));
+        assert.deepEqual(weekly.actionItems.find(({ id }) => id === picked.id), {
+          id: picked.id, title: picked.title, status: 'pending-review', owner: items[0].owner, dueDate: null,
+          path: picked.href, source: { ...source, title, path: '#/notes/' + note.id },
+        });
+        const reviewed = await approved('actionItems.decide', { id: picked.id, approve: true },
+          ['Create To-do', picked.title, quotes[0]], () => assert.equal(pending(picked.id).state, 'pending'));
+        const saved = (await get('task.get', task(reviewed.taskId))).task;
+        assert.equal(saved.title, picked.title);
+        assert.equal(saved.fields['source-reference'], 'NOTE:' + note.id);
+        assert.equal(saved.fields['source-quote'], quotes[0]);
+        assert.deepEqual(pending(picked.id), { state: 'approved', task_id: reviewed.taskId });
+        const dismissed = await approved('actionItems.decide', { id: dismiss.id, approve: false },
+          ['Dismiss proposal?', dismiss.title, quotes[1]]);
+        assert.equal(dismissed.taskId, null);
+        assert.equal(row('SELECT record_id FROM trash_items WHERE record_id=?', dismiss.id).record_id, dismiss.id);
+        assert.equal(row('SELECT id FROM tasks WHERE title=?', dismiss.title), undefined);
+        const remaining = (await get('actionItems.list')).items.filter(({ source: ref }) => ref.id === note.id);
+        assert.deepEqual(remaining.map(({ id }) => id), [spare.id]);
+        assert.deepEqual(pending(spare.id), { state: 'pending', task_id: null });
+      });
+    } finally {
+      await fixture.page.evaluate(() => { delete window.coverageReference; });
+    }
+  });
+
+const scheduleRow = (id) => row('SELECT input, next_at, deleted FROM scheduler_schedules WHERE id=?', id);
+const future = () => Date.now() + 7 * 86_400_000;
+
+test('Stage, save, reschedule, run, open and trash one reminder, and pin only the chosen chat',
+  ['schedule.context', 'schedule.propose', 'schedule.overview', 'schedule.list', 'schedule.create', 'schedule.update',
+    'schedule.setPaused', 'schedule.run', 'schedule.history', 'schedule.openRun', 'schedule.delete', 'schedule.pin'],
+  async () => {
+    const [chat, spareChat] = await fixture.page.evaluate(async () => [
+      (await window.difm.chat.history.create()).id, (await window.difm.chat.history.create()).id,
+    ]);
+    await fixture.turn(async (turn) => {
+      const { get, invoke, approved } = mcp(turn);
+      const context = await get('schedule.context');
+      assert.equal(context.timeZone, Intl.DateTimeFormat().resolvedOptions().timeZone);
+      assert(context.engines.some(({ id }) => id === 'claude'));
+      assert.equal(Object.hasOwn(context, 'chats'), false);
+      const name = 'Coverage press reminder';
+      const text = 'Check the registration plates';
+      const at = future();
+      const input = { name, timezone: context.timeZone, timing: { kind: 'once', at },
+        job: { kind: 'model-free', handler: 'reminder', input: { text } }, delivery: { kind: 'desktop' },
+        enabled: true, catchUp: true, limits: { timeMs: 30_000, tokens: 0, costMicros: 0 } };
+      const overview = () => get('schedule.overview');
+      const proposal = await invoke('schedule.propose', input);
+      assert.deepEqual((await overview()).proposals.find(({ id }) => id === proposal.id), { id: proposal.id, input });
+      assert(!(await overview()).schedules.some((schedule) => schedule.name === name));
+      const chosen = await approved('schedule.create', { name, text, at }, [name, text]);
+      const spare = await approved('schedule.create', { name: name + ' backup', text: 'Keep the spare plates', at: at + 60_000 },
+        [name + ' backup', 'Keep the spare plates']);
+      const unchanged = scheduleRow(spare.id);
+      assert.deepEqual(JSON.parse(scheduleRow(chosen.id).input).timing, input.timing);
+      assert.equal(scheduleRow(chosen.id).next_at, at);
+      assert.deepEqual((await get('schedule.list')).schedules.find(({ id }) => id === chosen.id).input.job, input.job);
+      const renamed = name + ' revised';
+      const moved = { ...input, name: renamed, timing: { kind: 'daily', time: '09:30' } };
+      const clock = new Intl.DateTimeFormat('en-GB', { timeZone: context.timeZone, hour: '2-digit', minute: '2-digit' });
+      await approved('schedule.update', { id: chosen.id, input: moved }, [renamed]);
+      assert.equal(JSON.parse(scheduleRow(chosen.id).input).name, renamed);
+      assert.equal(clock.format(scheduleRow(chosen.id).next_at), moved.timing.time);
+      await invoke('schedule.setPaused', { id: chosen.id, paused: true });
+      assert.equal(scheduleRow(chosen.id).next_at, null);
+      assert.equal(JSON.parse(scheduleRow(chosen.id).input).enabled, false);
+      await approved('schedule.setPaused', { id: chosen.id, paused: false }, ['Resume the schedule']);
+      assert.equal(clock.format(scheduleRow(chosen.id).next_at), moved.timing.time);
+      await invoke('schedule_pause', { id: chosen.id });
+      assert.equal(JSON.parse(scheduleRow(chosen.id).input).enabled, false);
+      assert.equal(scheduleRow(chosen.id).next_at, null);
+      await approved('schedule.setPaused', { id: chosen.id, paused: false }, ['Resume the schedule']);
+      const run = await approved('schedule.run', { id: chosen.id, wait: true }, ['Run the schedule now']);
+      assert.equal(run.scheduleId, chosen.id);
+      assert.equal(run.status, 'succeeded');
+      assert.equal(run.trigger, 'manual');
+      const history = await get('schedule.history', { id: chosen.id });
+      assert.deepEqual(history.map(({ id }) => id), [run.id]);
+      assert.equal(history[0].scheduleName, renamed);
+      assert.deepEqual(history[0].entries, [text]);
+      assert.deepEqual(await get('schedule.history', { id: spare.id }), []);
+      const opened = await invoke('schedule.openRun', { cursor: history[0].cursor });
+      assert.equal(opened.run.id, run.id);
+      assert.equal(opened.path, '#/schedules?run=' + history[0].cursor);
+      await fixture.page.waitForURL('**/' + opened.path);
+      await invoke('schedule.delete', { id: chosen.id });
+      assert.equal(scheduleRow(chosen.id).deleted, 1);
+      assert.equal(row('SELECT record_id FROM trash_items WHERE record_id=?', chosen.id).record_id, chosen.id);
+      assert(!(await overview()).schedules.some(({ id }) => id === chosen.id));
+      assert.deepEqual(scheduleRow(spare.id), unchanged);
+      const pins = async () => {
+        const chats = await get('chat.list');
+        return [chat, spareChat].map((id) => {
+          const saved = chats.find((entry) => entry.id === id);
+          assert(saved, 'Missing chat ' + id);
+          return saved.pinned ?? false;
+        });
+      };
+      assert.deepEqual(await pins(), [false, false]);
+      await invoke('schedule.pin', { id: chat, pinned: true });
+      assert.deepEqual(await pins(), [true, false]);
+      await invoke('schedule.pin', { id: chat, pinned: false });
+      assert.deepEqual(await pins(), [false, false]);
+    });
+  });
+
+test('A browser-only host refuses to change native desktop background behavior',
+  ['schedule.background'], () => fixture.turn(async (turn) => {
+    const { get, invoke } = mcp(turn);
+    const before = await get('schedule.context');
+    assert.equal(before.background, undefined);
+    await assert.rejects(invoke('schedule.background', { keepRunning: true, startAtLogin: true }),
+      /\[DIFM_TASK_DESKTOP_REQUIRED\] Background preferences are available in the desktop app/u);
+    assert.equal((await get('schedule.context')).background, undefined);
+    assert.equal(await fixture.page.evaluate(() => window.coverageCards.length), 0);
+  }));
+
+test('A watch saves even when its source is unavailable, reports the failed check and leaves its neighbor alone',
+  ['watch.create', 'watch.list', 'watch.update', 'watch.pause', 'watch.run_now', 'watch.delete'], () => fixture.turn(async (turn) => {
+    const { get, invoke, approved } = mcp(turn);
+    // The production public-feed reader refuses local addresses before doing network I/O.
+    const url = 'http://localhost/coverage-feed.xml';
+    const { watch: chosen, baseline } = await approved('watch.create',
+      { url, name: 'Coverage print feed', everyMinutes: 1440, keywords: ['prints'] }, ['Coverage print feed', url]);
+    assert.equal(baseline, false);
+    const { watch: spare } = await approved('watch.create',
+      { url, name: 'Coverage binding feed', everyMinutes: 1440, keywords: ['binding'] }, ['Coverage binding feed', url]);
+    const unchanged = scheduleRow(spare.id);
+    const read = async () => (await get('watch.list')).watches.find(({ id }) => id === chosen.id);
+    const saved = await read();
+    assert.equal(saved.name, 'Coverage print feed');
+    assert.equal(saved.job.input.url, url);
+    assert.deepEqual(saved.job.input.keywords, ['prints']);
+    await approved('watch.update', { id: chosen.id, everyMinutes: 720, keywords: ['intaglio'], severity: 'urgent' }, ['Edit watch', 'intaglio']);
+    const updated = await read();
+    assert.equal(updated.job.input.everyMinutes, 720);
+    assert.deepEqual(updated.job.input.keywords, ['intaglio']);
+    assert.equal(updated.job.input.url, url);
+    assert.equal(updated.severity, 'high');
+    await invoke('watch.pause', { id: chosen.id, paused: true });
+    assert.equal((await read()).enabled, false);
+    assert.equal(scheduleRow(chosen.id).next_at, null);
+    await approved('watch.pause', { id: chosen.id, paused: false }, ['Resume watch']);
+    assert.equal((await read()).enabled, true);
+    const run = await approved('watch.run_now', { id: chosen.id }, ['Run watch now']);
+    assert.equal(run.scheduleId, chosen.id);
+    assert.equal(run.trigger, 'manual');
+    assert.equal(run.status, 'failed');
+    assert.match(run.summary, /Could not read this feed/u);
+    assert.deepEqual(run.entries, []);
+    assert.equal(row('SELECT status FROM scheduler_runs WHERE id=?', run.id).status, 'failed');
+    assert.equal(row('SELECT id FROM scheduler_runs WHERE schedule_id=?', spare.id), undefined);
+    await approved('watch.delete', { id: chosen.id }, ['Coverage print feed']);
+    assert.equal(await read(), undefined);
+    assert.equal(row('SELECT record_id FROM trash_items WHERE record_id=?', chosen.id).record_id, chosen.id);
+    assert.deepEqual(scheduleRow(spare.id), unchanged);
+  }));
