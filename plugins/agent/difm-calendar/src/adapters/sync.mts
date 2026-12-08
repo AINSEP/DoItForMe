@@ -42,6 +42,11 @@ function reconciliation({ store, conflict, remoteDelete }: SyncPorts, provider: 
     const row = store.remote(provider.id, change.id);
     if (row?.remote_etag && row.remote_etag === change.etag) return;
     if (!row?.pending) { accept(change, row); return; }
+    // A reserved insert ID is not evidence that Google ever received the event.
+    if (row.pending === 'update' && !row.last_synced && !change.event) {
+      store.recreate(row);
+      return;
+    }
     if (row.purged || (row.deleted && !change.event)) {
       if (change.event) store.mark({ ...row, updated: -1 }, change);
       else store.accept(provider.id, change, row);
