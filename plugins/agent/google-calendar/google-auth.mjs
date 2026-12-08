@@ -33,11 +33,11 @@ async function authorizationCode({ clientId, scopes, openBrowser, signal }) {
   void result.catch(() => {});
   const server = createServer((request, response) => {
     const host = server.address();
-    if (request.method !== 'GET' || !host || request.headers.host !== '127.0.0.1:' + host.port || !request.url?.startsWith('/oauth/google?')) {
+    if (request.method !== 'GET' || !host || request.headers.host !== '127.0.0.1:' + host.port || !request.url?.startsWith('/?')) {
       return reply(response, 400, 'Unexpected request.');
     }
     const url = new URL(request.url ?? '/', redirect);
-    if (url.pathname !== '/oauth/google' || !equal(url.searchParams.get('state'), state)) {
+    if (url.pathname !== '/' || !equal(url.searchParams.get('state'), state)) {
       return reply(response, 400, 'This is not the active sign-in request.');
     }
     const code = url.searchParams.get('code');
@@ -60,7 +60,7 @@ async function authorizationCode({ clientId, scopes, openBrowser, signal }) {
         resolve();
       });
     });
-    redirect = 'http://127.0.0.1:' + server.address().port + '/oauth/google';
+    redirect = 'http://127.0.0.1:' + server.address().port + '/';
     signal.throwIfAborted();
     const url = new URL(authorization);
     url.search = new URLSearchParams({

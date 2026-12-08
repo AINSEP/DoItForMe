@@ -1,6 +1,9 @@
 import { bindGoogleAuth } from './google-auth.mjs';
 
 export const scopes = ['https://www.googleapis.com/auth/calendar.events'];
+// Google can return the primary calendar under its account ID.
+
+// Use the primary alias for every request and keep account identifiers out of the local schema.
 const endpoint = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
 
 function mapEvent(raw) {

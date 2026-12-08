@@ -1,4 +1,6 @@
-// Exercised only by saved eval scenarios. The production Google protocol adapter receives a fake token and fetch.
+// An in-process Google API substitute for browser hand-checks and real-engine calendar evals.
+
+// The production Google protocol adapter receives a fake token and fetch.
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { googleSyncProvider } from '../../plugins/agent/google-calendar/sync.mjs';
@@ -38,6 +40,7 @@ function list(url, state) {
   const items = state.events.filter((event) => cursor === null || event.revision > Number(cursor))
     .toSorted((left, right) => left.revision - right.revision);
   if (offset > 0 && state.failLaterPage) return new Response(null, { status: 500 });
+  // Return one per page to exercise pagination on a small fixture.
   return Response.json({ items: items.slice(offset, offset + 1),
     ...(offset + 1 < items.length ? { nextPageToken: String(offset + 1) } : { nextSyncToken: String(state.revision ?? 0) }) });
 }

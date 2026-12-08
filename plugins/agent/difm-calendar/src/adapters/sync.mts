@@ -128,6 +128,7 @@ export function startSync(ports: SyncPorts) {
   let auth: AbortController | undefined;
   let authWork: Promise<void> | undefined;
   let disconnecting = false;
+  // Each approved action binds to the live account session. Reconnecting requires a new review.
   let session = 0;
   let status: 'idle' | 'ready' | 'error' = 'idle';
   let failedSignIn = false;
