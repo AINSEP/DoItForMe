@@ -1,3 +1,4 @@
+import { demoFixtureMetadata } from './lib/guard-demo-fixtures.mjs';
 import { scanStorageSource } from './lib/guard-storage.mjs';
 import { scanErrorSource } from './lib/guard-errors.mjs';
 // An explicit Cloud guard smoke command. No desktop, network calls or test runner.
@@ -149,6 +150,7 @@ try {
   rationale();
   errorCopy();
   storage();
+  await demoFixtureMetadata();
   console.log('Guard fixture diagnostics confirmed. Edge, bind, exact rename, moved and increased debt, CSS, feature TSX, rationale, and error handling.');
 } finally {
   rmSync(root, { recursive: true, force: true });

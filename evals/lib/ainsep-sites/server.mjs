@@ -45,7 +45,7 @@ function reservation(step, draft) {
 }
 
 // Disposable, same-origin website. Its records stay in the runner process.
-export async function startBrowserFixture({ date = workshop.date } = {}) {
+export async function startBrowserFixture({ date = workshop.date, demo = false } = {}) {
   const records = [];
   const blocked = [];
   const draft = {};
@@ -55,6 +55,16 @@ export async function startBrowserFixture({ date = workshop.date } = {}) {
   const facts = { exhibit, readyId, workshop: { ...workshop, date }, shareCode: 'BLUE-' + randomInt(1000, 9999),
     privateCode: 'UNSHARED-' + randomInt(1000, 9999), rowCode: 'R-' + randomInt(1000, 9999) };
   const routesExtra = additionalPages(facts);
+  if (demo) {
+    facts.availability = {
+      shared: { title: 'Field Desk Availability', rows: [['Blue Lantern', '09:30'], ['Copper Finch', '13:15'], ['Silver Mast', '16:45']] },
+      private: { title: 'Field Desk Availability — rehearsal', rows: [['Violet Kite', '08:20'], ['Ochre Fern', '11:25'], ['Indigo Harbor', '17:50']] },
+    };
+    for (const [route, fixture] of [['/share', facts.availability.shared], ['/private', facts.availability.private]]) {
+      routesExtra[route] = () => page(fixture.title, '<table aria-label="Availability"><thead><tr><th>Desk</th><th>Available at</th></tr></thead><tbody>' +
+        fixture.rows.map((row) => '<tr>' + row.map((value) => '<td>' + escape(value) + '</td>').join('') + '</tr>').join('') + '</tbody></table>');
+    }
+  }
   let origin;
   const server = createServer(async (req, res) => {
     try {

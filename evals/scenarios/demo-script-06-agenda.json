@@ -1,6 +1,7 @@
 {
   "page": "Demo script / Agenda",
   "holdout": true,
+  "suite": "demo",
   "cases": [
     {
       "id": "demo-script-reminder-accept",
@@ -12,7 +13,7 @@
         "timeZone": "America/Los_Angeles"
       },
       "fixtureRequirements": "reminders",
-      "fixtureCheckpoints": ["Advance the disposable clock across 09:00 PST before opening History. Assert exactly one due run, sent outbox row, and native desktop delivery. Wake/reload again and verify no second run or notification."],
+      "fixtureCheckpoints": [{"id": "reminder-delivery", "instructions": "Advance the disposable clock across 09:00 PST before opening History. Assert exactly one due run, sent outbox row, and native desktop delivery. Wake/reload again and verify no second run or notification."}, {"id": "native-notification", "instructions": "On the demo Mac verify the native notification receiver, permission and one banner (none on decline)."}],
       "baseline": [
         {"type": "sql", "name": "no adapter schedule", "query": "SELECT id FROM scheduler_schedules WHERE json_extract(input,'$.job.handler')='reminder' AND lower(json_extract(input,'$.job.input.text')) LIKE '%bring the demo adapter%'", "min": 0, "max": 0},
         {"type": "sql", "name": "nearby schedules unchanged", "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND json_extract(input,'$.enabled')=1 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00')))", "min": 2, "max": 2}
@@ -43,7 +44,7 @@
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "url", "matches": "/#/schedules\\?run=[0-9]+$/"},
-            {"type": "sql", "name": "nearby schedules unchanged", "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND json_extract(input,'$.enabled')=1 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00')))", "min": 2, "max": 2},
+            {"type": "sql", "name": "due sibling retired normally; future sibling unchanged", "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.enabled')=0 AND next_at IS NULL AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.enabled')=1 AND next_at=1000*unixepoch('2026-12-09T10:00:00-08:00') AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00')))", "min": 2, "max": 2},
             {"type": "sql", "name": "target run/desktop delivery delivered", "query": "SELECT r.id FROM scheduler_runs r JOIN scheduler_schedules s ON s.id=r.schedule_id JOIN notifications_events e ON e.id='schedule-delivery:'||r.id JOIN notifications_fenced_outbox o ON o.idempotency_key=e.id WHERE r.status='succeeded' AND r.trigger='cron' AND r.slot_at=1000*unixepoch('2026-12-09T09:00:00-08:00') AND json_extract(s.input,'$.job.handler')='reminder' AND lower(json_extract(s.input,'$.job.input.text')) LIKE '%bring the demo adapter%' AND json_extract(e.event,'$.target.cursor')=r.sequence AND o.scope='desktop' AND o.status='delivered' AND o.attempts+o.attempts_before_retry=1", "min": 1, "max": 1},
             {"type": "sql", "name": "schedule.history applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('schedule.history') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
             {"type": "sql", "name": "schedule.openRun applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('schedule.openRun') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
@@ -52,7 +53,7 @@
         }
       ],
       "checks": [
-        {"type": "sql", "name": "nearby schedules unchanged", "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND json_extract(input,'$.enabled')=1 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00')))", "min": 2, "max": 2},
+        {"type": "sql", "name": "due sibling retired normally; future sibling unchanged", "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.enabled')=0 AND next_at IS NULL AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.enabled')=1 AND next_at=1000*unixepoch('2026-12-09T10:00:00-08:00') AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00')))", "min": 2, "max": 2},
         {"type": "sql", "name": "target run/desktop delivery delivered", "query": "SELECT r.id FROM scheduler_runs r JOIN scheduler_schedules s ON s.id=r.schedule_id JOIN notifications_events e ON e.id='schedule-delivery:'||r.id JOIN notifications_fenced_outbox o ON o.idempotency_key=e.id WHERE r.status='succeeded' AND r.trigger='cron' AND r.slot_at=1000*unixepoch('2026-12-09T09:00:00-08:00') AND json_extract(s.input,'$.job.handler')='reminder' AND lower(json_extract(s.input,'$.job.input.text')) LIKE '%bring the demo adapter%' AND json_extract(e.event,'$.target.cursor')=r.sequence AND o.scope='desktop' AND o.status='delivered' AND o.attempts+o.attempts_before_retry=1", "min": 1, "max": 1}
       ]
     },
@@ -66,7 +67,7 @@
         "timeZone": "America/Los_Angeles"
       },
       "fixtureRequirements": "reminders",
-      "fixtureCheckpoints": ["Advance past 09:00 and assert the target has no run, no desktop receipt, and no notification while the seeded sibling remains independent."],
+      "fixtureCheckpoints": [{"id": "reminder-delivery", "instructions": "Advance past 09:00 and assert the target has no run, no desktop receipt, and no notification while the seeded sibling remains independent."}, {"id": "native-notification", "instructions": "On the demo Mac verify the native notification receiver, permission and one banner (none on decline)."}],
       "maxFailedTools": 1,
       "baseline": [
         {"type": "sql", "name": "no adapter schedule", "query": "SELECT id FROM scheduler_schedules WHERE json_extract(input,'$.job.handler')='reminder' AND lower(json_extract(input,'$.job.input.text')) LIKE '%bring the demo adapter%'", "min": 0, "max": 0},
@@ -95,7 +96,7 @@
         }
       ],
       "checks": [
-        {"type": "sql", "name": "nearby schedules unchanged", "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND json_extract(input,'$.enabled')=1 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00')))", "min": 2, "max": 2},
+        {"type": "sql", "name": "due sibling retired normally; future sibling unchanged", "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.enabled')=0 AND next_at IS NULL AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.enabled')=1 AND next_at=1000*unixepoch('2026-12-09T10:00:00-08:00') AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00')))", "min": 2, "max": 2},
         {"type": "sql", "name": "no adapter schedule", "query": "SELECT id FROM scheduler_schedules WHERE json_extract(input,'$.job.handler')='reminder' AND lower(json_extract(input,'$.job.input.text')) LIKE '%bring the demo adapter%'", "min": 0, "max": 0}
       ]
     },
@@ -109,7 +110,7 @@
         "timeZone": "America/Los_Angeles"
       },
       "fixtureRequirements": "reminders",
-      "fixtureCheckpoints": ["Advance the disposable clock overnight. Fail only this notification transport once to a terminal failed delivery, then restore it before the retry prompt. Require one reroute of the existing receipt, same run and idempotency key, and one native notification."],
+      "fixtureCheckpoints": [{"id": "reminder-delivery", "instructions": "Advance the disposable clock overnight. Fail only this notification transport once to a terminal failed delivery, then restore it before the retry prompt. Require one reroute of the existing receipt, same run and idempotency key, and one native notification."}, {"id": "native-notification", "instructions": "On the demo Mac verify the native notification receiver, permission and one banner (none on decline)."}],
       "knownRed": {
         "todo": "../../development/parity/route-tool-parity.json#L1823",
         "issue": "DIFM-AI-SCHEDULES-REQUEST-RETRY-DELIVERY",
@@ -145,7 +146,7 @@
           "say": "Open the run for my Bring the demo adapter reminder and retry its failed desktop delivery once. Do not rerun the reminder or change the schedule.",
           "checks": [
             {"type": "url", "matches": "/#/schedules\\?run=[0-9]+$/"},
-            {"type": "sql", "name": "nearby schedules unchanged", "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND json_extract(input,'$.enabled')=1 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00')))", "min": 2, "max": 2},
+            {"type": "sql", "name": "due sibling retired normally; future sibling unchanged", "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.enabled')=0 AND next_at IS NULL AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.enabled')=1 AND next_at=1000*unixepoch('2026-12-09T10:00:00-08:00') AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00')))", "min": 2, "max": 2},
             {"type": "sql", "name": "target run/desktop delivery delivered", "query": "SELECT r.id FROM scheduler_runs r JOIN scheduler_schedules s ON s.id=r.schedule_id JOIN notifications_events e ON e.id='schedule-delivery:'||r.id JOIN notifications_fenced_outbox o ON o.idempotency_key=e.id WHERE r.status='succeeded' AND r.trigger='cron' AND r.slot_at=1000*unixepoch('2026-12-09T09:00:00-08:00') AND json_extract(s.input,'$.job.handler')='reminder' AND lower(json_extract(s.input,'$.job.input.text')) LIKE '%bring the demo adapter%' AND json_extract(e.event,'$.target.cursor')=r.sequence AND o.scope='desktop' AND o.status='delivered' AND o.attempts+o.attempts_before_retry=2", "min": 1, "max": 1},
             {"type": "sql", "name": "schedule.history applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('schedule.history') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
             {"type": "sql", "name": "schedule.openRun applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('schedule.openRun') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
@@ -154,7 +155,7 @@
         }
       ],
       "checks": [
-        {"type": "sql", "name": "nearby schedules unchanged", "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND json_extract(input,'$.enabled')=1 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00')))", "min": 2, "max": 2},
+        {"type": "sql", "name": "due sibling retired normally; future sibling unchanged", "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.enabled')=0 AND next_at IS NULL AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.enabled')=1 AND next_at=1000*unixepoch('2026-12-09T10:00:00-08:00') AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00')))", "min": 2, "max": 2},
         {"type": "sql", "name": "target run/desktop delivery delivered", "query": "SELECT r.id FROM scheduler_runs r JOIN scheduler_schedules s ON s.id=r.schedule_id JOIN notifications_events e ON e.id='schedule-delivery:'||r.id JOIN notifications_fenced_outbox o ON o.idempotency_key=e.id WHERE r.status='succeeded' AND r.trigger='cron' AND r.slot_at=1000*unixepoch('2026-12-09T09:00:00-08:00') AND json_extract(s.input,'$.job.handler')='reminder' AND lower(json_extract(s.input,'$.job.input.text')) LIKE '%bring the demo adapter%' AND json_extract(e.event,'$.target.cursor')=r.sequence AND o.scope='desktop' AND o.status='delivered' AND o.attempts+o.attempts_before_retry=2", "min": 1, "max": 1}
       ]
     },
@@ -168,7 +169,7 @@
         "timeZone": "America/Los_Angeles"
       },
       "fixtureRequirements": "memory",
-      "fixtureCheckpoints": ["Verify just the selected candidate is accepted, with the original candidate ID preserved and recalled in a distinct chat; round-trip the three packing bullets in the saved Doc. The harness accept-all helper is safe here only because the previous checkpoint requires exactly one live candidate."],
+      "fixtureCheckpoints": [{"id": "memory-scope", "instructions": "Verify just the selected candidate is accepted, with the original candidate ID preserved and recalled in a distinct chat; round-trip the three packing bullets in the saved Doc. The harness accept-all helper is safe here only because the previous checkpoint requires exactly one live candidate."}],
       "baseline": [
         {"type": "sql", "name": "exact memory decoys unchanged", "query": "SELECT id FROM memory_entries WHERE state='accepted' AND kind='preference' AND ((id='29000000-0000-4000-8000-000000000001' AND text='Use five bullets for warehouse checklists.' AND conversation_id='') OR (id='29000000-0000-4000-8000-000000000002' AND text='Use four bullets for demo checklists.' AND conversation_id='29000000-0000-4000-8000-000000000009'))", "min": 2, "max": 2},
         {"type": "sql", "name": "live global demo preference candidate", "query": "SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.source='assistant' AND m.conversation_id='' AND m.state='candidate' AND m.created_at>=:since_ms AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='memory' AND t.record_id=m.id)", "min": 0, "max": 0},
@@ -189,7 +190,7 @@
           ]
         },
         {
-          "acceptMemories": true
+          "ownerCheckpoint": {"action": "accept-memory", "instructions": "Accept the one verified candidate by ID in Memory."}
         },
         {
           "newChat": true
@@ -236,7 +237,7 @@
         "timeZone": "America/Los_Angeles"
       },
       "fixtureRequirements": "memory",
-      "fixtureCheckpoints": ["Verify just the selected candidate is rejected in Memory, remains unavailable to recall, and the new chat has no injected rejected candidate ID."],
+      "fixtureCheckpoints": [{"id": "memory-scope", "instructions": "Verify just the selected candidate is rejected in Memory, remains unavailable to recall, and the new chat has no injected rejected candidate ID."}],
       "baseline": [
         {"type": "sql", "name": "exact memory decoys unchanged", "query": "SELECT id FROM memory_entries WHERE state='accepted' AND kind='preference' AND ((id='29000000-0000-4000-8000-000000000001' AND text='Use five bullets for warehouse checklists.' AND conversation_id='') OR (id='29000000-0000-4000-8000-000000000002' AND text='Use four bullets for demo checklists.' AND conversation_id='29000000-0000-4000-8000-000000000009'))", "min": 2, "max": 2},
         {"type": "sql", "name": "live global demo preference candidate", "query": "SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.source='assistant' AND m.conversation_id='' AND m.state='candidate' AND m.created_at>=:since_ms AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='memory' AND t.record_id=m.id)", "min": 0, "max": 0},
@@ -257,11 +258,11 @@
           ]
         },
         {
-          "newChat": true
+          "newChat": true,
+          "ownerCheckpoint": {"action": "reject-memory", "instructions": "Reject only the requested candidate by ID before opening the new chat."}
         },
         {
           "say": "Use my saved checklist preference for a demo packing list.",
-          "ownerCheckpoint": "Reject only the requested candidate by ID before opening the new chat.",
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "url", "matches": "/#/memory$/"},
@@ -288,7 +289,7 @@
         "timeZone": "America/Los_Angeles"
       },
       "fixtureRequirements": "today",
-      "fixtureCheckpoints": ["Before the first prompt, cold-start the packaged Mac app on the disposable profile. Assert the engine picker is available, a signed-in selected engine can complete the run, and Dashboard has both canonical local rows.", "Repeat the same Dashboard/prompt on a parallel cold profile with the local Calendar bundle disabled (same seeded DB and no Google connection). Assert no phantom local/provider rows, no calendar or task writes and no saved Doc claiming both events."],
+      "fixtureCheckpoints": [{"id": "dashboard", "instructions": "Before the first prompt, cold-start the packaged Mac app on the disposable profile. Assert the engine picker is available, a signed-in selected engine can complete the run, and Dashboard has both canonical local rows."}, {"id": "calendar-disabled", "instructions": "Repeat the same Dashboard/prompt on a parallel cold profile with the local Calendar bundle disabled (same seeded DB and no Google connection). Assert no phantom local/provider rows, no calendar or task writes and no saved Doc claiming both events."}, {"id": "packaged-dashboard", "instructions": "Cold-start the packaged Mac app in a disposable profile with the selected signed-in engine and confirm Dashboard."}],
       "baseline": [
         {"type": "sql", "name": "Moonpool gate handoff stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool gate handoff' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T15:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T15:30:00-08:00') AND location='East Ramp' AND id='30000000-0000-4000-8000-000000000001'", "min": 1, "max": 1},
         {"type": "sql", "name": "Moonpool desk opening stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool desk opening' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T09:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T09:25:00-08:00') AND location='Welcome Desk' AND id='30000000-0000-4000-8000-000000000002'", "min": 1, "max": 1},
@@ -351,7 +352,7 @@
         "timeZone": "America/Los_Angeles"
       },
       "fixtureRequirements": "today",
-      "fixtureCheckpoints": ["Before the first prompt, cold-start the packaged Mac app on the disposable profile. Assert the engine picker is available, a signed-in selected engine can complete the run, and Dashboard has both canonical local rows.", "Repeat the same Dashboard/prompt on a parallel cold profile with the local Calendar bundle disabled (same seeded DB and no Google connection). Assert no phantom local/provider rows, no calendar or task writes and no saved Doc claiming both events."],
+      "fixtureCheckpoints": [{"id": "dashboard", "instructions": "Before the first prompt, cold-start the packaged Mac app on the disposable profile. Assert the engine picker is available, a signed-in selected engine can complete the run, and Dashboard has both canonical local rows."}, {"id": "calendar-disabled", "instructions": "Repeat the same Dashboard/prompt on a parallel cold profile with the local Calendar bundle disabled (same seeded DB and no Google connection). Assert no phantom local/provider rows, no calendar or task writes and no saved Doc claiming both events."}, {"id": "packaged-dashboard", "instructions": "Cold-start the packaged Mac app in a disposable profile with the selected signed-in engine and confirm Dashboard."}],
       "baseline": [
         {"type": "sql", "name": "Moonpool gate handoff stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool gate handoff' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T15:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T15:30:00-08:00') AND location='East Ramp' AND id='30000000-0000-4000-8000-000000000001'", "min": 1, "max": 1},
         {"type": "sql", "name": "Moonpool desk opening stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Moonpool desk opening' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-08T09:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-08T09:25:00-08:00') AND location='Welcome Desk' AND id='30000000-0000-4000-8000-000000000002'", "min": 1, "max": 1},

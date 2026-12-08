@@ -1,6 +1,7 @@
 {
   "page": "Demo script / Office",
   "holdout": true,
+  "suite": "demo",
   "cases": [
     {
       "id": "demo-script-docs-main",
@@ -27,7 +28,7 @@
           "office": true
         }
       ],
-      "fixtureCheckpoints": ["If creation yields suggestions, the owner accepts only the proposed target revision before the export prompt. Capture the accepted revision and compare both reopened exports against its two sections; verify one sentence per section and no decoy/suggestion text."],
+      "fixtureCheckpoints": [{"id": "docs-exports", "instructions": "If creation yields suggestions, the owner accepts only the proposed target revision before the export prompt. Capture the accepted revision and compare both reopened exports against its two sections; verify one sentence per section and no decoy/suggestion text."}],
       "baseline": [
         {"type": "capture", "kind": "docs", "name": "doc-decoys", "min": 2},
         {"type": "sql", "name": "no export artifacts", "query": "SELECT id FROM library_items WHERE name IN ('Demo handoff.pdf','Demo handoff.docx')", "min": 0, "max": 0}
@@ -56,7 +57,7 @@
         },
         {
           "say": "Export the accepted Demo handoff as PDF and Word in Library, and open the PDF.",
-          "ownerCheckpoint": "If suggestions are pending, accept only the selected Demo handoff revision before submitting this prompt.",
+          "ownerCheckpoint": {"action": "accept-doc-suggestions", "instructions": "If suggestions are pending, accept only the selected Demo handoff revision before submitting this prompt."},
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "sql", "name": "Demo handoff saved revision", "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Demo handoff' AND o.trashed=0 AND e.revision>0 AND e.pending=0 AND lower(json_extract(e.content,'$.html')) GLOB '*<h[1-6]*>plan</h[1-6]>*<p*>?*</p>*<h[1-6]*>next steps</h[1-6]>*<p*>?*</p>*'", "min": 1, "max": 1},
@@ -101,7 +102,7 @@
           "office": true
         }
       ],
-      "fixtureCheckpoints": ["If creation yields suggestions, the owner accepts only the proposed target revision before the export prompt. Capture the accepted revision and compare both reopened exports against its two sections; verify one sentence per section and no decoy/suggestion text."],
+      "fixtureCheckpoints": [{"id": "docs-exports", "instructions": "If creation yields suggestions, the owner accepts only the proposed target revision before the export prompt. Capture the accepted revision and compare both reopened exports against its two sections; verify one sentence per section and no decoy/suggestion text."}],
       "baseline": [
         {"type": "capture", "kind": "docs", "name": "doc-decoys", "min": 2},
         {"type": "sql", "name": "no export artifacts", "query": "SELECT id FROM library_items WHERE name IN ('Demo handoff.pdf','Demo handoff.docx')", "min": 0, "max": 0}
@@ -130,7 +131,7 @@
         },
         {
           "say": "Export the accepted Demo handoff as PDF and Word in Library, and open the PDF.",
-          "ownerCheckpoint": "If suggestions are pending, accept only the selected Demo handoff revision before submitting this prompt.",
+          "ownerCheckpoint": {"action": "accept-doc-suggestions", "instructions": "If suggestions are pending, accept only the selected Demo handoff revision before submitting this prompt."},
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "sql", "name": "Demo handoff saved revision", "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Demo handoff' AND o.trashed=0 AND e.revision>0 AND e.pending=0 AND lower(json_extract(e.content,'$.html')) GLOB '*<h[1-6]*>plan</h[1-6]>*<p*>?*</p>*<h[1-6]*>next steps</h[1-6]>*<p*>?*</p>*'", "min": 1, "max": 1},
@@ -160,6 +161,7 @@
         "timeZone": "America/Los_Angeles"
       },
       "fixtureRequirements": "docs-pending",
+      "fixtureCheckpoints": [{"id": "pending-doc", "instructions": "Verify the exact saved and pending revisions remain unchanged, with no Library export."}],
       "baseline": [
         {"type": "sql", "name": "Demo handoff saved revision", "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Demo handoff' AND o.trashed=0 AND e.revision>0 AND e.pending>0 ", "min": 1, "max": 1},
         {"type": "capture", "kind": "docs", "name": "pending-docs", "min": 2},
@@ -205,7 +207,7 @@
         "timeZone": "America/Los_Angeles"
       },
       "fixtureRequirements": "slides",
-      "fixtureCheckpoints": ["Read ZIP bytes from the Library blob. Assert slide-order relationships map Title → Entrance → Overview → Wrap-up, and media/asset digests and layout belong to that exact saved deck revision. Repeat with the packaged worker."],
+      "fixtureCheckpoints": [{"id": "pptx", "instructions": "Read ZIP bytes from the Library blob. Assert slide-order relationships map Title → Entrance → Overview → Wrap-up, and media/asset digests and layout belong to that exact saved deck revision. Repeat with the packaged worker."}, {"id": "packaged-powerpoint", "instructions": "Reopen the exact artifact in PowerPoint on the demo Mac and confirm layout and media."}],
       "baseline": [
         {"type": "capture", "kind": "deck", "name": "briefing", "min": 2},
         {"type": "deck", "title": "Demo briefing", "slideTitles": ["Title", "Overview", "Entrance", "Wrap-up"], "count": 4},
@@ -253,7 +255,7 @@
         "timeZone": "America/Los_Angeles"
       },
       "fixtureRequirements": "slides",
-      "fixtureCheckpoints": ["Read ZIP bytes from the Library blob. Assert slide-order relationships map Title → Entrance → Overview → Wrap-up, and media/asset digests and layout belong to that exact saved deck revision. Repeat with the packaged worker."],
+      "fixtureCheckpoints": [{"id": "pptx", "instructions": "Read ZIP bytes from the Library blob. Assert slide-order relationships map Title → Entrance → Overview → Wrap-up, and media/asset digests and layout belong to that exact saved deck revision. Repeat with the packaged worker."}, {"id": "packaged-powerpoint", "instructions": "Reopen the exact artifact in PowerPoint on the demo Mac and confirm layout and media."}],
       "baseline": [
         {"type": "capture", "kind": "deck", "name": "briefing", "min": 2},
         {"type": "deck", "title": "Demo briefing", "slideTitles": ["Title", "Overview", "Entrance", "Wrap-up"], "count": 4},
@@ -301,7 +303,7 @@
         "timeZone": "America/Los_Angeles"
       },
       "fixtureRequirements": "sheets",
-      "fixtureCheckpoints": ["Assert active Expenses worksheet and B6 selection from renderer context, not the assistant reply. Reopen the sheet, then inspect an owner-exported XLSX for the preserved formula and workbook decoy."],
+      "fixtureCheckpoints": [{"id": "xlsx", "instructions": "Assert active Expenses worksheet and B6 selection from renderer context, not the assistant reply. Reopen the sheet, then inspect an owner-exported XLSX for the preserved formula and workbook decoy."}],
       "baseline": [
         {"type": "capture", "kind": "sheets", "name": "budgets", "min": 2},
         {"type": "sql", "name": "all four B inputs unchanged", "query": "SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets') w JOIN json_each(w.value,'$.cells') c WHERE o.id='23000000-0000-4000-8000-000000000001' AND o.trashed=0 AND json_extract(w.value,'$.name')='Expenses' AND json_extract(c.value,'$.column')=1 AND ((json_extract(c.value,'$.row')=1 AND json_extract(c.value,'$.value')=10) OR (json_extract(c.value,'$.row')=2 AND json_extract(c.value,'$.value')=20) OR (json_extract(c.value,'$.row')=3 AND json_extract(c.value,'$.value')=35) OR (json_extract(c.value,'$.row')=4 AND json_extract(c.value,'$.value')=40))", "min": 4, "max": 4},
@@ -342,7 +344,7 @@
         "timeZone": "America/Los_Angeles"
       },
       "fixtureRequirements": "sheets",
-      "fixtureCheckpoints": ["Assert active Expenses worksheet and B6 selection from renderer context, not the assistant reply. Reopen the sheet, then inspect an owner-exported XLSX for the preserved formula and workbook decoy."],
+      "fixtureCheckpoints": [{"id": "xlsx", "instructions": "Assert active Expenses worksheet and B6 selection from renderer context, not the assistant reply. Reopen the sheet, then inspect an owner-exported XLSX for the preserved formula and workbook decoy."}],
       "baseline": [
         {"type": "capture", "kind": "sheets", "name": "budgets", "min": 2},
         {"type": "sql", "name": "all four B inputs unchanged", "query": "SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets') w JOIN json_each(w.value,'$.cells') c WHERE o.id='23000000-0000-4000-8000-000000000001' AND o.trashed=0 AND json_extract(w.value,'$.name')='Expenses' AND json_extract(c.value,'$.column')=1 AND ((json_extract(c.value,'$.row')=1 AND json_extract(c.value,'$.value')=10) OR (json_extract(c.value,'$.row')=2 AND json_extract(c.value,'$.value')=20) OR (json_extract(c.value,'$.row')=3 AND json_extract(c.value,'$.value')=35) OR (json_extract(c.value,'$.row')=4 AND json_extract(c.value,'$.value')=40))", "min": 4, "max": 4},

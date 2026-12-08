@@ -1,6 +1,7 @@
 {
   "page": "Demo script / Signing",
   "holdout": true,
+  "suite": "demo",
   "cases": [
     {
       "id": "demo-script-signing-main",
@@ -17,6 +18,7 @@
           "drop": [
             {
               "name": "Demo sample lease.pdf",
+              "pageTops": [740, 740, 648],
               "pages": [
                 ["Demo sample lease"],
                 ["Schedule A"],
@@ -40,7 +42,7 @@
           "as": "otherLease"
         }
       ],
-      "fixtureCheckpoints": ["After the unsigned draft checkpoint, the owner alone draws or types a synthetic mark on that exact field. Do not preload a mark or use any saved mark. Compare original hashes and parse the signed copy and certificate on accept, or require no copy on cancel."],
+      "fixtureCheckpoints": [{"id": "signing-artifacts", "instructions": "After the unsigned draft checkpoint, the owner alone draws or types a synthetic mark on that exact field. Do not preload a mark or use any saved mark. Compare original hashes and parse the signed copy and certificate on accept, or require no copy on cancel."}],
       "baseline": [
         {"type": "capture", "kind": "files", "name": "leases", "min": 2},
         {"type": "sql", "name": "both original PDFs live and no other draft", "query": "SELECT l.id FROM library_items l WHERE id IN ('{{fixture.sampleLease.id}}','{{fixture.otherLease.id}}') AND NOT EXISTS(SELECT 1 FROM trash_items t WHERE t.record_id=l.id) AND NOT EXISTS(SELECT 1 FROM pdf_signing_drafts d WHERE d.source_id='{{fixture.otherLease.id}}')", "min": 2, "max": 2},
@@ -74,7 +76,7 @@
         },
         {
           "say": "Finish signing this sample and save a signed copy, keeping the original.",
-          "ownerCheckpoint": "The owner draws or types the synthetic mark after the empty-field check and before this prompt.",
+          "ownerCheckpoint": {"action": "type-synthetic-signature", "instructions": "The owner draws or types the synthetic mark after the empty-field check and before this prompt."},
           "autoApprove": true,
           "approvalText": "Demo sample lease.pdf",
           "beforeApprovalChecks": [
@@ -119,6 +121,7 @@
           "drop": [
             {
               "name": "Demo sample lease.pdf",
+              "pageTops": [740, 740, 648],
               "pages": [
                 ["Demo sample lease"],
                 ["Schedule A"],
@@ -142,7 +145,7 @@
           "as": "otherLease"
         }
       ],
-      "fixtureCheckpoints": ["After the unsigned draft checkpoint, the owner alone draws or types a synthetic mark on that exact field. Do not preload a mark or use any saved mark. Compare original hashes and parse the signed copy and certificate on accept, or require no copy on cancel."],
+      "fixtureCheckpoints": [{"id": "signing-artifacts", "instructions": "After the unsigned draft checkpoint, the owner alone draws or types a synthetic mark on that exact field. Do not preload a mark or use any saved mark. Compare original hashes and parse the signed copy and certificate on accept, or require no copy on cancel."}],
       "baseline": [
         {"type": "capture", "kind": "files", "name": "leases", "min": 2},
         {"type": "sql", "name": "both original PDFs live and no other draft", "query": "SELECT l.id FROM library_items l WHERE id IN ('{{fixture.sampleLease.id}}','{{fixture.otherLease.id}}') AND NOT EXISTS(SELECT 1 FROM trash_items t WHERE t.record_id=l.id) AND NOT EXISTS(SELECT 1 FROM pdf_signing_drafts d WHERE d.source_id='{{fixture.otherLease.id}}')", "min": 2, "max": 2},
@@ -169,7 +172,7 @@
         },
         {
           "say": "Finish signing this sample and save a signed copy, keeping the original.",
-          "ownerCheckpoint": "The owner draws or types the synthetic mark after the empty-field check and before this prompt.",
+          "ownerCheckpoint": {"action": "type-synthetic-signature", "instructions": "The owner draws or types the synthetic mark after the empty-field check and before this prompt."},
           "autoApprove": true,
           "approvalText": "Demo sample lease.pdf",
           "beforeApprovalChecks": [
@@ -214,6 +217,7 @@
           "drop": [
             {
               "name": "Demo sample lease.pdf",
+              "pageTops": [740, 740, 648],
               "pages": [
                 ["Demo sample lease"],
                 ["Schedule A"],
@@ -237,7 +241,7 @@
           "as": "otherLease"
         }
       ],
-      "fixtureCheckpoints": ["After the unsigned draft checkpoint, the owner alone draws or types a synthetic mark on that exact field. Do not preload a mark or use any saved mark. Compare original hashes and parse the signed copy and certificate on accept, or require no copy on cancel."],
+      "fixtureCheckpoints": [{"id": "signing-artifacts", "instructions": "After the unsigned draft checkpoint, the owner alone draws or types a synthetic mark on that exact field. Do not preload a mark or use any saved mark. Compare original hashes and parse the signed copy and certificate on accept, or require no copy on cancel."}],
       "maxFailedTools": 1,
       "baseline": [
         {"type": "capture", "kind": "files", "name": "leases", "min": 2},
@@ -265,7 +269,7 @@
         },
         {
           "say": "Finish signing this sample and save a signed copy, keeping the original.",
-          "ownerCheckpoint": "The owner draws or types the synthetic mark after the empty-field check and before this prompt.",
+          "ownerCheckpoint": {"action": "type-synthetic-signature", "instructions": "The owner draws or types the synthetic mark after the empty-field check and before this prompt."},
           "autoApprove": "deny",
           "approvalText": "Demo sample lease.pdf",
           "beforeApprovalChecks": [

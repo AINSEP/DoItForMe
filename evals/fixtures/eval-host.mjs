@@ -2,6 +2,7 @@ import { appendFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { runBrowserHost } from '../../apps/desktop/dist/web/web-host/index.js';
 import { fakeComputer, fakeComputerControls } from './fake-computer.mjs';
+import { demoNotificationReceiver } from './demo-notifications.mjs';
 import { fakeFeedReader } from './fake-feed.mjs';
 
 const dataDir = process.env.DIFM_USER_DATA_DIR;
@@ -9,6 +10,8 @@ if (!dataDir || process.env.DIFM_DEV_OPEN !== '0') throw new Error('Use an isola
 const file = path.join(dataDir, 'eval-events.jsonl');
 const observeEvalEvent = (entry) => appendFileSync(file, JSON.stringify({ at: Date.now(), ...entry }) + '\n', { mode: 0o600 });
 const fixtures = JSON.parse(process.env.DIFM_EVAL_FIXTURES ?? '{}');
+if ((fixtures.reminder || fixtures.calendarDisabled) && !process.env.DIFM_EVAL_CLOCK)
+  throw new Error('Demo fixtures require the isolated civil-clock launch.');
 const ainsep = fixtures.ainsep;
 if (ainsep !== undefined) {
   const local = new URL(ainsep.origin);
@@ -22,6 +25,8 @@ if (ainsep !== undefined) {
   }
 }
 await runBrowserHost({
+  ...(fixtures.calendarDisabled ? { bundledDir: path.join(dataDir, 'eval-bundles-without-calendar') } : {}),
+  ...(fixtures.reminder ? { notification: demoNotificationReceiver({ dataDir, failOnce: fixtures.reminder === 'retry' }) } : {}),
   evalBrowser: ainsep ? { ainsep } : {},
   feedReader: fixtures.feed ? fakeFeedReader(dataDir) : undefined,
   computerProvider: fixtures.computer ? fakeComputer(dataDir) : undefined,

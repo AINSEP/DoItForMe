@@ -93,11 +93,12 @@ function addCalls(events, calls, run) {
   }
 }
 
-async function addCodex({ dataDir, since, calls, reasoning, safe }) {
+async function addCodex({ dataDir, since, toCivil, calls, reasoning, safe }) {
   const pending = new Map();
   for await (const { timestamp, type, payload = {}, session } of codexEntries({ dataDir, since })) {
     if (type !== 'response_item') continue;
-    const at = Date.parse(timestamp);
+    const realAt = Date.parse(timestamp);
+    const at = toCivil(realAt);
     if (payload.type === 'reasoning') {
       // Codex explicitly labels the publishable summary apart from its opaque/private content.
       for (const { text, type: itemType } of payload.summary ?? []) {
@@ -109,18 +110,20 @@ async function addCodex({ dataDir, since, calls, reasoning, safe }) {
     if (!payload.type.endsWith('_call_output')) {
       const row = { run: 'Codex CLI', runId: session, at, name: payload.name ?? payload.type, input: safe(decoded(payload.arguments ?? payload.input)) };
       calls.push(row);
-      pending.set(id, row);
+      pending.set(id, { row, realAt });
     } else {
-      const row = pending.get(id);
-      if (!row) continue;
+      const previous = pending.get(id);
+      if (!previous) continue;
+      const { row } = previous;
       row.result = safe(decoded(payload.output));
-      row.ms = at - row.at;
+      row.ms = realAt - previous.realAt;
       row.error = matches(/"isError"\s*:\s*true|Script failed|Process exited with code [1-9]/i, row.result);
     }
   }
 }
 
-export async function writeTrace({ directory, dataDir, since, engine, c, replies = [], drive, checks = [], error }) {
+export async function writeTrace({ directory, dataDir, since, engine, c, replies = [], drive, checks = [], error,
+  realSince = drive?.realSince ?? since, toCivil = drive?.toCivil ?? ((stamp) => stamp) }) {
   const { redactData } = await import('@difm/contracts');
   const exact = [...(c.secrets ?? []), ...c.turns.flatMap(({ secret }) => [secret?.username, secret?.password].filter(Boolean))];
   const safe = (value) => redactTrace(redactData, value, exact);
@@ -143,7 +146,7 @@ export async function writeTrace({ directory, dataDir, since, engine, c, replies
       chunk = undefined;
     }
   }
-  if (engine === 'codex') await addCodex({ dataDir, since, calls, reasoning, safe });
+  if (engine === 'codex') await addCodex({ dataDir, since: realSince, toCivil, calls, reasoning, safe });
   const attempts = query({ dataDir, sql: 'SELECT at, tool, source, approval, outcome, duration_ms FROM tool_attempts WHERE at >= ? ORDER BY seq', params: [new Date(since).toISOString()] });
   calls.sort((a, b) => a.at - b.at);
   reasoning.sort((a, b) => a.at - b.at);

@@ -1,6 +1,7 @@
 // Loads evals/scenarios/*.json, fills date templates and expands cases into runs.
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { validateDemoMetadata } from './demo-metadata.mjs';
 
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const pad = (n) => String(n).padStart(2, '0');
@@ -65,7 +66,7 @@ function validate({ file, c }) {
     if (step.say && step.reply) throw new Error(`${where}: use say or scripted reply, not both.`);
     if (step.surface && !['dock', 'main'].includes(step.surface)) throw new Error(`${where}: invalid surface switch.`);
     if (step.engine && !['claude', 'codex', 'other'].includes(step.engine)) throw new Error(`${where}: invalid engine switch.`);
-    if ((step.ainsepActions || step.browserApprovals || step.ainsepConnect) && c.suite !== 'ainsep') throw new Error(`${where}: AINSEP controls require the ainsep suite.`);
+    if ((step.ainsepActions || step.browserApprovals || step.ainsepConnect) && !c.browserFixture) throw new Error(`${where}: AINSEP controls require the ainsep suite.`);
     for (const approval of step.browserApprovals ?? []) {
       const target = approval.kind === 'fakeCalendar' ? c.calendarFixture || c.demo : !approval.kind && approval.route?.startsWith('/');
       if (!['confirm', 'cancel'].includes(approval.decision) || !target ||
@@ -85,9 +86,10 @@ function validate({ file, c }) {
   if (!['dock', 'main'].includes(c.surface)) throw new Error(`${where}: surface must be dock or main.`);
   for (const e of c.engines) if (!['claude', 'codex'].includes(e)) throw new Error(`${where}: unknown engine ${e}.`);
   if (!Array.isArray(c.checks)) throw new Error(`${where}: checks must be a list.`);
-  if ((c.suite !== undefined && c.suite !== 'ainsep') || Boolean(c.browserFixture) !== (c.suite === 'ainsep')) {
-    throw new Error(`${where}: browser fixtures require the opt-in ainsep suite.`);
+  if (c.suite !== undefined && !['ainsep', 'demo'].includes(c.suite) || c.suite !== 'demo' && Boolean(c.browserFixture) !== (c.suite === 'ainsep')) {
+    throw new Error(`${where}: browser fixtures require an opt-in suite.`);
   }
+  validateDemoMetadata(c, where);
   const checks = [...c.checks, ...c.turns.flatMap((step) => [...(step.checks ?? []), ...(step.beforeApprovalChecks ?? [])])];
   for (const check of checks.filter(({ type }) => type === 'endsOn')) {
     const page = typeof check.page === 'string' && check.page.length > 0;
@@ -117,8 +119,8 @@ export async function loadScenarios({ dir }) {
     const doc = JSON.parse(await readFile(path.join(dir, file), 'utf8'));
     for (const raw of doc.cases ?? []) {
       const c = { ...DEFAULTS, page: doc.page, route: doc.route, demo: doc.demo, holdout: doc.holdout,
-        suite: doc.suite, browserFixture: doc.suite === 'ainsep', tier: doc.tier ?? DEFAULTS.tier,
-        ...raw, budget: { ...DEFAULTS.budget, ...doc.budget, ...raw.budget }, file };
+        suite: doc.suite, browserFixture: doc.browserFixture ?? doc.suite === 'ainsep', tier: doc.tier ?? DEFAULTS.tier,
+        ...(doc.suite === 'demo' ? { autoApprove: false } : {}), ...raw, budget: { ...DEFAULTS.budget, ...doc.budget, ...raw.budget }, file };
       validate({ file, c });
       if (ids.has(c.id)) throw new Error(`Duplicate case id ${c.id}.`);
       ids.add(c.id);
@@ -133,7 +135,7 @@ export function selectRuns({ cases, suite, page, engine, quick, stress, only, re
   // Tiers: the default and --quick runs use "core" cases; --stress runs only "tier": "stress" cases.
   // --case picks by id from either tier.
   const scoped = cases.filter((c) => c.suite === suite);
-  let picked = only || allTiers ? scoped : scoped.filter((c) =>
+  let picked = only || allTiers || suite === 'demo' ? scoped : scoped.filter((c) =>
     holdout ? c.holdout : !c.holdout && c.tier === (stress ? 'stress' : 'core'));
   if (page) picked = picked.filter((c) => c.page === page || c.file === `${page}.json`);
   // --case id or id:engine (for example todos-create:claude,trash-restore:codex)

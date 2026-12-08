@@ -90,10 +90,10 @@ async function codexNested({ dataDir, since }) {
   return { count, known404, samples };
 }
 
-export async function collectFailures({ dataDir, since, engine }) {
+export async function collectFailures({ dataDir, since, realSince = since, engine }) {
   const app = appFailures({ dataDir, since });
   const top = engineFailures({ dataDir, since });
-  const nested = engine === 'codex' ? await codexNested({ dataDir, since }) : { count: 0, known404: 0, samples: [] };
+  const nested = engine === 'codex' ? await codexNested({ dataDir, since: realSince }) : { count: 0, known404: 0, samples: [] };
   const engineCount = Math.max(top.count, nested.count);
   return {
     total: Math.max(app.failed.length, engineCount), app: app.failed.length, engine: engineCount,

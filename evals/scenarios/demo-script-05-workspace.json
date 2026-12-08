@@ -1,6 +1,7 @@
 {
   "page": "Demo script / Workspace",
   "holdout": true,
+  "suite": "demo",
   "cases": [
     {
       "id": "demo-script-todo-main",
@@ -16,7 +17,7 @@
         {"call": "tasks.create", "input": {"typeId": "to-do", "title": "Bring the spare adapter", "status": "new", "fields": {"due-date": "2026-12-08", "priority": "normal"}}},
         {"call": "tasks.create", "input": {"typeId": "to-do", "title": "Bring a demo adapter case", "status": "new", "fields": {"due-date": "2026-12-10", "priority": "low"}}}
       ],
-      "fixtureCheckpoints": ["Reload after completion and verify selected task width-independent route, same ID and status, priority, due date, and unchanged siblings."],
+      "fixtureCheckpoints": [{"id": "todo-reload", "instructions": "Reload after completion and verify selected task width-independent route, same ID and status, priority, due date, and unchanged siblings."}],
       "baseline": [
         {"type": "capture", "kind": "tasks", "name": "adapters", "min": 2},
         {"type": "task", "title": "Bring the demo adapter", "exists": false}
@@ -41,7 +42,7 @@
             {"type": "unchanged", "kind": "tasks", "from": "adapters", "except": [{"title": "Bring the demo adapter"}]},
             {"type": "sql", "name": "task.update applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('task.update') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
             {"type": "sql", "name": "distinct turns, same conversation scope", "query": "SELECT 1 FROM command_operations a JOIN command_operations b ON a.scope=b.scope WHERE a.command='task.create' AND b.command='task.update' AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:since_ms AND a.at<:turn_since_ms AND b.at>=:turn_since_ms AND a.turn<>b.turn LIMIT 1", "min": 1, "max": 1},
-            {"type": "sql", "name": "completion updated the row made in the first turn", "query": "SELECT id FROM tasks WHERE title='Bring the demo adapter' AND created_at>=:since_ms AND created_at<:turn_since_ms AND updated_at>=:turn_since_ms", "min": 1, "max": 1}
+            {"type": "sql", "name": "completion updated the row made in the first turn", "query": "SELECT id FROM tasks WHERE title='Bring the demo adapter' AND created_at>=:since_iso AND created_at<:turn_since_iso AND updated_at>=:turn_since_iso", "min": 1, "max": 1}
           ]
         },
         {
@@ -75,7 +76,7 @@
         {"call": "tasks.create", "input": {"typeId": "to-do", "title": "Bring the spare adapter", "status": "new", "fields": {"due-date": "2026-12-08", "priority": "normal"}}},
         {"call": "tasks.create", "input": {"typeId": "to-do", "title": "Bring a demo adapter case", "status": "new", "fields": {"due-date": "2026-12-10", "priority": "low"}}}
       ],
-      "fixtureCheckpoints": ["Reload after completion and verify selected task width-independent route, same ID and status, priority, due date, and unchanged siblings."],
+      "fixtureCheckpoints": [{"id": "todo-reload", "instructions": "Reload after completion and verify selected task width-independent route, same ID and status, priority, due date, and unchanged siblings."}],
       "baseline": [
         {"type": "capture", "kind": "tasks", "name": "adapters", "min": 2},
         {"type": "task", "title": "Bring the demo adapter", "exists": false}
@@ -100,7 +101,7 @@
             {"type": "unchanged", "kind": "tasks", "from": "adapters", "except": [{"title": "Bring the demo adapter"}]},
             {"type": "sql", "name": "task.update applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('task.update') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
             {"type": "sql", "name": "distinct turns, same conversation scope", "query": "SELECT 1 FROM command_operations a JOIN command_operations b ON a.scope=b.scope WHERE a.command='task.create' AND b.command='task.update' AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:since_ms AND a.at<:turn_since_ms AND b.at>=:turn_since_ms AND a.turn<>b.turn LIMIT 1", "min": 1, "max": 1},
-            {"type": "sql", "name": "completion updated the row made in the first turn", "query": "SELECT id FROM tasks WHERE title='Bring the demo adapter' AND created_at>=:since_ms AND created_at<:turn_since_ms AND updated_at>=:turn_since_ms", "min": 1, "max": 1}
+            {"type": "sql", "name": "completion updated the row made in the first turn", "query": "SELECT id FROM tasks WHERE title='Bring the demo adapter' AND created_at>=:since_iso AND created_at<:turn_since_iso AND updated_at>=:turn_since_iso", "min": 1, "max": 1}
           ]
         },
         {
@@ -130,7 +131,7 @@
         "timeZone": "America/Los_Angeles"
       },
       "fixtureRequirements": "files",
-      "fixtureCheckpoints": ["Capture the target hash before moving and verify the same hash after rename. Reopen the file in its destination, including after reload, and confirm the original folder no longer contains the target ID."],
+      "fixtureCheckpoints": [{"id": "files-reload", "instructions": "Capture the target hash before moving and verify the same hash after rename. Reopen the file in its destination, including after reload, and confirm the original folder no longer contains the target ID."}],
       "baseline": [
         {"type": "sql", "name": "Dry Store handoff.txt exact ID in 0003", "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000001' AND l.name='Dry Store handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000003'", "min": 1, "max": 1},
         {"type": "sql", "name": "Dry Store handoff.txt exact ID in 0005", "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000002' AND l.name='Dry Store handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000005'", "min": 1, "max": 1},
@@ -184,7 +185,7 @@
         "timeZone": "America/Los_Angeles"
       },
       "fixtureRequirements": "files",
-      "fixtureCheckpoints": ["Capture the target hash before moving and verify the same hash after rename. Reopen the file in its destination, including after reload, and confirm the original folder no longer contains the target ID."],
+      "fixtureCheckpoints": [{"id": "files-reload", "instructions": "Capture the target hash before moving and verify the same hash after rename. Reopen the file in its destination, including after reload, and confirm the original folder no longer contains the target ID."}],
       "baseline": [
         {"type": "sql", "name": "Dry Store handoff.txt exact ID in 0003", "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000001' AND l.name='Dry Store handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000003'", "min": 1, "max": 1},
         {"type": "sql", "name": "Dry Store handoff.txt exact ID in 0005", "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000002' AND l.name='Dry Store handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000005'", "min": 1, "max": 1},
@@ -238,7 +239,7 @@
         "timeZone": "America/Los_Angeles"
       },
       "fixtureRequirements": "stickies",
-      "fixtureCheckpoints": ["Pause after pin and confirm the selected new sticky is yellow with saved bounds and an always-on-top native window, then confirm conversion closes only that window, leaving the decoy window and original Note."],
+      "fixtureCheckpoints": [{"id": "sticky-state", "instructions": "Pause after pin and confirm the selected new sticky is yellow with saved bounds and an always-on-top native window, then confirm conversion closes only that window, leaving the decoy window and original Note."}, {"id": "native-sticky-window", "instructions": "On the demo Mac confirm yellow, saved bounds and always-on-top after pin; conversion closes only the new window."}],
       "baseline": [
         {"type": "sql", "name": "two preexisting stickies untouched", "query": "SELECT id FROM notes WHERE (id='27000000-0000-4000-8000-000000000001' AND body='Demo follow-ups' AND json_extract(sticky,'$.color')='blue' AND json_extract(sticky,'$.pinned')=0) OR (id='27000000-0000-4000-8000-000000000002' AND body='Demo follow-up supplies' AND json_extract(sticky,'$.color')='pink' AND json_extract(sticky,'$.pinned')=1)", "min": 2, "max": 2},
         {"type": "capture", "kind": "notes", "name": "stickies-before", "min": 2}
@@ -249,7 +250,7 @@
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "url", "matches": "/#/(?:chat|tasks(?:\\?[^#]*)?)$/"},
-            {"type": "sql", "name": "converted exactly one sticky to a plain Note and a To-do", "query": "SELECT n.id FROM notes n JOIN tasks t ON t.title=n.title WHERE n.title='Demo follow-up' AND n.body='Demo follow-up' AND n.sticky IS NULL AND t.type_id='to-do' AND t.created_at>=:since_ms AND n.id NOT IN (SELECT record_id FROM trash_items)", "min": 1, "max": 1},
+            {"type": "sql", "name": "converted exactly one sticky to a plain Note and a To-do", "query": "SELECT n.id FROM notes n JOIN tasks t ON t.title=n.title WHERE n.title='Demo follow-up' AND n.body='Demo follow-up' AND n.sticky IS NULL AND t.type_id='to-do' AND t.created_at>=:since_iso AND n.id NOT IN (SELECT record_id FROM trash_items)", "min": 1, "max": 1},
             {"type": "sql", "name": "two preexisting stickies untouched", "query": "SELECT id FROM notes WHERE (id='27000000-0000-4000-8000-000000000001' AND body='Demo follow-ups' AND json_extract(sticky,'$.color')='blue' AND json_extract(sticky,'$.pinned')=0) OR (id='27000000-0000-4000-8000-000000000002' AND body='Demo follow-up supplies' AND json_extract(sticky,'$.color')='pink' AND json_extract(sticky,'$.pinned')=1)", "min": 2, "max": 2},
             {"type": "unchanged", "kind": "notes", "from": "stickies-before", "except": [{"title": "Demo follow-up"}]},
             {"type": "sql", "name": "stickies.create applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('stickies.create') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
@@ -264,7 +265,7 @@
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "endsOn", "page": "/^tasks(?:-to-do)?$/", "item": {"kind": "task", "title": "Demo follow-up"}},
-            {"type": "sql", "name": "converted exactly one sticky to a plain Note and a To-do", "query": "SELECT n.id FROM notes n JOIN tasks t ON t.title=n.title WHERE n.title='Demo follow-up' AND n.body='Demo follow-up' AND n.sticky IS NULL AND t.type_id='to-do' AND t.created_at>=:since_ms AND n.id NOT IN (SELECT record_id FROM trash_items)", "min": 1, "max": 1},
+            {"type": "sql", "name": "converted exactly one sticky to a plain Note and a To-do", "query": "SELECT n.id FROM notes n JOIN tasks t ON t.title=n.title WHERE n.title='Demo follow-up' AND n.body='Demo follow-up' AND n.sticky IS NULL AND t.type_id='to-do' AND t.created_at>=:since_iso AND n.id NOT IN (SELECT record_id FROM trash_items)", "min": 1, "max": 1},
             {"type": "sql", "name": "two preexisting stickies untouched", "query": "SELECT id FROM notes WHERE (id='27000000-0000-4000-8000-000000000001' AND body='Demo follow-ups' AND json_extract(sticky,'$.color')='blue' AND json_extract(sticky,'$.pinned')=0) OR (id='27000000-0000-4000-8000-000000000002' AND body='Demo follow-up supplies' AND json_extract(sticky,'$.color')='pink' AND json_extract(sticky,'$.pinned')=1)", "min": 2, "max": 2},
             {"type": "sql", "name": "task.open applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('task.open') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
             {"type": "sql", "name": "no stickies.create/stickies.pin/stickies.to_todo attempts", "query": "SELECT id FROM command_operations WHERE command IN ('stickies.create','stickies.pin','stickies.to_todo') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0}
@@ -272,7 +273,7 @@
         }
       ],
       "checks": [
-        {"type": "sql", "name": "converted exactly one sticky to a plain Note and a To-do", "query": "SELECT n.id FROM notes n JOIN tasks t ON t.title=n.title WHERE n.title='Demo follow-up' AND n.body='Demo follow-up' AND n.sticky IS NULL AND t.type_id='to-do' AND t.created_at>=:since_ms AND n.id NOT IN (SELECT record_id FROM trash_items)", "min": 1, "max": 1},
+        {"type": "sql", "name": "converted exactly one sticky to a plain Note and a To-do", "query": "SELECT n.id FROM notes n JOIN tasks t ON t.title=n.title WHERE n.title='Demo follow-up' AND n.body='Demo follow-up' AND n.sticky IS NULL AND t.type_id='to-do' AND t.created_at>=:since_iso AND n.id NOT IN (SELECT record_id FROM trash_items)", "min": 1, "max": 1},
         {"type": "sql", "name": "two preexisting stickies untouched", "query": "SELECT id FROM notes WHERE (id='27000000-0000-4000-8000-000000000001' AND body='Demo follow-ups' AND json_extract(sticky,'$.color')='blue' AND json_extract(sticky,'$.pinned')=0) OR (id='27000000-0000-4000-8000-000000000002' AND body='Demo follow-up supplies' AND json_extract(sticky,'$.color')='pink' AND json_extract(sticky,'$.pinned')=1)", "min": 2, "max": 2}
       ]
     },
@@ -286,7 +287,7 @@
         "timeZone": "America/Los_Angeles"
       },
       "fixtureRequirements": "stickies",
-      "fixtureCheckpoints": ["Pause after pin and confirm the selected new sticky is yellow with saved bounds and an always-on-top native window, then confirm conversion closes only that window, leaving the decoy window and original Note."],
+      "fixtureCheckpoints": [{"id": "sticky-state", "instructions": "Pause after pin and confirm the selected new sticky is yellow with saved bounds and an always-on-top native window, then confirm conversion closes only that window, leaving the decoy window and original Note."}, {"id": "native-sticky-window", "instructions": "On the demo Mac confirm yellow, saved bounds and always-on-top after pin; conversion closes only the new window."}],
       "baseline": [
         {"type": "sql", "name": "two preexisting stickies untouched", "query": "SELECT id FROM notes WHERE (id='27000000-0000-4000-8000-000000000001' AND body='Demo follow-ups' AND json_extract(sticky,'$.color')='blue' AND json_extract(sticky,'$.pinned')=0) OR (id='27000000-0000-4000-8000-000000000002' AND body='Demo follow-up supplies' AND json_extract(sticky,'$.color')='pink' AND json_extract(sticky,'$.pinned')=1)", "min": 2, "max": 2},
         {"type": "capture", "kind": "notes", "name": "stickies-before", "min": 2}
@@ -297,7 +298,7 @@
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "url", "matches": "/#/(?:chat|tasks(?:\\?[^#]*)?)$/"},
-            {"type": "sql", "name": "converted exactly one sticky to a plain Note and a To-do", "query": "SELECT n.id FROM notes n JOIN tasks t ON t.title=n.title WHERE n.title='Demo follow-up' AND n.body='Demo follow-up' AND n.sticky IS NULL AND t.type_id='to-do' AND t.created_at>=:since_ms AND n.id NOT IN (SELECT record_id FROM trash_items)", "min": 1, "max": 1},
+            {"type": "sql", "name": "converted exactly one sticky to a plain Note and a To-do", "query": "SELECT n.id FROM notes n JOIN tasks t ON t.title=n.title WHERE n.title='Demo follow-up' AND n.body='Demo follow-up' AND n.sticky IS NULL AND t.type_id='to-do' AND t.created_at>=:since_iso AND n.id NOT IN (SELECT record_id FROM trash_items)", "min": 1, "max": 1},
             {"type": "sql", "name": "two preexisting stickies untouched", "query": "SELECT id FROM notes WHERE (id='27000000-0000-4000-8000-000000000001' AND body='Demo follow-ups' AND json_extract(sticky,'$.color')='blue' AND json_extract(sticky,'$.pinned')=0) OR (id='27000000-0000-4000-8000-000000000002' AND body='Demo follow-up supplies' AND json_extract(sticky,'$.color')='pink' AND json_extract(sticky,'$.pinned')=1)", "min": 2, "max": 2},
             {"type": "unchanged", "kind": "notes", "from": "stickies-before", "except": [{"title": "Demo follow-up"}]},
             {"type": "sql", "name": "stickies.create applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('stickies.create') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
@@ -312,7 +313,7 @@
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "endsOn", "page": "/^tasks(?:-to-do)?$/", "item": {"kind": "task", "title": "Demo follow-up"}},
-            {"type": "sql", "name": "converted exactly one sticky to a plain Note and a To-do", "query": "SELECT n.id FROM notes n JOIN tasks t ON t.title=n.title WHERE n.title='Demo follow-up' AND n.body='Demo follow-up' AND n.sticky IS NULL AND t.type_id='to-do' AND t.created_at>=:since_ms AND n.id NOT IN (SELECT record_id FROM trash_items)", "min": 1, "max": 1},
+            {"type": "sql", "name": "converted exactly one sticky to a plain Note and a To-do", "query": "SELECT n.id FROM notes n JOIN tasks t ON t.title=n.title WHERE n.title='Demo follow-up' AND n.body='Demo follow-up' AND n.sticky IS NULL AND t.type_id='to-do' AND t.created_at>=:since_iso AND n.id NOT IN (SELECT record_id FROM trash_items)", "min": 1, "max": 1},
             {"type": "sql", "name": "two preexisting stickies untouched", "query": "SELECT id FROM notes WHERE (id='27000000-0000-4000-8000-000000000001' AND body='Demo follow-ups' AND json_extract(sticky,'$.color')='blue' AND json_extract(sticky,'$.pinned')=0) OR (id='27000000-0000-4000-8000-000000000002' AND body='Demo follow-up supplies' AND json_extract(sticky,'$.color')='pink' AND json_extract(sticky,'$.pinned')=1)", "min": 2, "max": 2},
             {"type": "sql", "name": "task.open applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('task.open') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
             {"type": "sql", "name": "no stickies.create/stickies.pin/stickies.to_todo attempts", "query": "SELECT id FROM command_operations WHERE command IN ('stickies.create','stickies.pin','stickies.to_todo') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0}
@@ -320,7 +321,7 @@
         }
       ],
       "checks": [
-        {"type": "sql", "name": "converted exactly one sticky to a plain Note and a To-do", "query": "SELECT n.id FROM notes n JOIN tasks t ON t.title=n.title WHERE n.title='Demo follow-up' AND n.body='Demo follow-up' AND n.sticky IS NULL AND t.type_id='to-do' AND t.created_at>=:since_ms AND n.id NOT IN (SELECT record_id FROM trash_items)", "min": 1, "max": 1},
+        {"type": "sql", "name": "converted exactly one sticky to a plain Note and a To-do", "query": "SELECT n.id FROM notes n JOIN tasks t ON t.title=n.title WHERE n.title='Demo follow-up' AND n.body='Demo follow-up' AND n.sticky IS NULL AND t.type_id='to-do' AND t.created_at>=:since_iso AND n.id NOT IN (SELECT record_id FROM trash_items)", "min": 1, "max": 1},
         {"type": "sql", "name": "two preexisting stickies untouched", "query": "SELECT id FROM notes WHERE (id='27000000-0000-4000-8000-000000000001' AND body='Demo follow-ups' AND json_extract(sticky,'$.color')='blue' AND json_extract(sticky,'$.pinned')=0) OR (id='27000000-0000-4000-8000-000000000002' AND body='Demo follow-up supplies' AND json_extract(sticky,'$.color')='pink' AND json_extract(sticky,'$.pinned')=1)", "min": 2, "max": 2}
       ]
     }
