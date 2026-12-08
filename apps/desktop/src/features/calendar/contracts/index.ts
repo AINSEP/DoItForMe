@@ -87,6 +87,11 @@ export type CalendarContext = {
   navigation: (Navigation & { token: string }) | null;
 };
 
+export class CalendarRefusal extends Error {
+  readonly code: 'CONNECT' | 'RECONNECT' | 'WRITE' | 'READ_ONLY';
+  constructor(code: CalendarRefusal['code']) { super(code); this.code = code; }
+}
+
 export type CalendarActions = {
   open: [z.input<typeof openCalendar>, void];
   navigate: [Navigation, void];

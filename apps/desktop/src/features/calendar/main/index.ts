@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { defineCommand } from '@difm/commands';
+import { CommandRefusal, defineCommand, type Command } from '@difm/commands';
 import { z } from 'zod';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import type { CommandCaller, DesktopRegistry } from '../../../main/commands/service.ts';
 import {
-  calendarChannel, calendarHash, calendarPanelTab, calendarSelection, createEvent, empty, googleEvent, moveTask,
+  calendarChannel, calendarHash, calendarPanelTab, calendarSelection, CalendarRefusal, createEvent, empty, googleEvent, moveTask,
   navigateCalendar, openCalendar, readCalendar, updateEvent, visibleRange,
   type Bounds, type CalendarContext,
 } from '../contracts/index.ts';
@@ -15,20 +15,44 @@ import { calendarData } from './data.ts';
 
 const command = defineCommand<CommandCaller>();
 const appliedEvent = z.object({ event: googleEvent });
-const writeRequired = 'Grant Google Calendar write access in Integrations before changing events.';
+const writeStatus = z.object({ google: z.enum(['unavailable', 'read', 'write']), canCreate: z.boolean(), canUpdate: z.boolean() });
 
 type Ports = {
   registry: DesktopRegistry; ipcMain: Pick<IpcMain, 'handle'>;
   assertSender: (input: { event: IpcMainInvokeEvent }) => void; user: () => CommandCaller;
   changed: () => void; show: (href: string | undefined, caller: CommandCaller) => void; provider: CalendarProvider<AbortSignal>; local: LocalSources;
   mayWrite: (caller: CommandCaller) => boolean;
+  report?: (incident: { operation: string; error: unknown }) => void;
 };
 
-function registerWrites(ports: Ports, data: ReturnType<typeof calendarData>, currentBounds: () => Bounds | null) {
-  const { registry, provider, mayWrite } = ports;
+async function restoreCalendar(provider: Ports['provider'], signal: AbortSignal) {
+  if (provider.access().level !== 'unavailable') return;
+  try { await provider.restore(signal); }
+  catch (error) {
+    if (signal.aborted) throw error;
+    throw new CalendarRefusal('RECONNECT');
+  }
+}
+
+const commandSignal = (caller: CommandCaller) => caller.signal ?? AbortSignal.timeout(30_000);
+
+function prepareWrite({ provider, mayWrite }: Ports, write: Command<CommandCaller>): Command<CommandCaller> {
+  return { ...write, prepare: (input, caller) => {
+    const prepared = write.prepare(input, caller);
+    return { ...prepared, quote: async () => {
+      if (!mayWrite(caller)) throw new CalendarRefusal('READ_ONLY');
+      await restoreCalendar(provider, commandSignal(caller));
+      return { description: write.info.description, payload: input };
+    } };
+  } };
+}
+
+function bindWrites({ provider, mayWrite, report }: Ports, data: ReturnType<typeof calendarData>, currentBounds: () => Bounds | null) {
   const validate = (caller: CommandCaller, name: 'create' | 'update') => {
-    if (!mayWrite(caller)) throw new Error('This chat has read-only access to integrations.');
-    if (!provider.access()[name === 'create' ? 'canCreate' : 'canUpdate']) throw new Error(writeRequired);
+    if (!mayWrite(caller)) throw new CalendarRefusal('READ_ONLY');
+    const access = provider.access();
+    if (access.level === 'unavailable') throw new CalendarRefusal('CONNECT');
+    if (!access[name === 'create' ? 'canCreate' : 'canUpdate']) throw new CalendarRefusal('WRITE');
   };
   // Each approved action binds to the live account session. Reconnecting requires a new review.
   let binding: unknown;
@@ -40,30 +64,38 @@ function registerWrites(ports: Ports, data: ReturnType<typeof calendarData>, cur
     return String(revision);
   };
   const apply = async (name: 'create' | 'update', args: Record<string, unknown>, caller: CommandCaller, draft = false) => {
+    const signal = commandSignal(caller);
+    // The Calendar editor already obtained confirmation. Chat restores before showing its approval.
+    if (caller.actor === 'user') await restoreCalendar(provider, signal);
     validate(caller, name);
     const access = provider.access().binding;
-    const signal = caller.signal ?? AbortSignal.timeout(30_000);
     let request = args;
     if (draft) {
       const result = z.object({ draft: draftId }).parse(await provider.propose(args, signal));
       request = { ...args, ...result.draft };
     }
     validate(caller, name);
-    if (provider.access().binding !== access) throw new Error('The calendar connection changed. Review a new request.');
+    if (provider.access().binding !== access) throw new CommandRefusal('CHANGED');
     const { event } = appliedEvent.parse(await provider.call(name, request, signal));
     data.written(event);
-    void data.refresh(currentBounds()).catch(() => {});
+    void data.refresh(currentBounds()).catch((error: unknown) => report?.({ operation: 'calendar.refresh_after_write', error }));
     return event;
   };
-  registry.register(command({
+  return { accessRevision, apply };
+}
+
+function registerWrites(ports: Ports, data: ReturnType<typeof calendarData>, currentBounds: () => Bounds | null) {
+  const { accessRevision, apply } = bindWrites(ports, data, currentBounds);
+  const register = (write: Command<CommandCaller>) => ports.registry.register(prepareWrite(ports, write));
+  register(command({
     id: 'calendar.create', risk: 'external', input: createEvent, output: googleEvent,
-    description: 'Create an event on the connected primary Google Calendar after approval. Include the optional location when the user specifies a venue. Use RFC 3339 timestamps with offsets, or two dates with an exclusive end for all-day events.',
+    description: 'Add, put, book or schedule an appointment, meeting, lunch or call on my Calendar from any page. Saves to the primary Google Calendar after approval. Check calendar.status when access is unclear. Use RFC 3339 times with offsets, or two dates with an exclusive end for all-day events. Include a location when specified.',
     revision: accessRevision('create'), approval: (input) => ({
       title: 'Create on Google Calendar', detail: JSON.stringify({ calendar: 'primary', ...input }, null, 2), confirmLabel: 'Approve',
     }),
     apply: (args, caller) => apply('create', args, caller, true),
   }));
-  registry.register(command({
+  register(command({
     id: 'calendar.update', risk: 'external', input: updateEvent, output: googleEvent,
     description: 'Move, resize or rename a primary Google Calendar event after approval. Use calendar.read or calendar.refresh to find its eventId and ETag. End dates for all-day events are exclusive.',
     revision: accessRevision('update'), approval: (input) => ({
@@ -102,7 +134,17 @@ function localBoundary(day: Date) {
   return stamp + (day.getTimezoneOffset() <= 0 ? '+' : '-') + digits(Math.floor(offset / 60)) + ':' + digits(offset % 60);
 }
 
-function registerReads({ registry }: Ports, data: ReturnType<typeof calendarData>, context: CalendarContext) {
+function registerReads({ registry, provider, mayWrite }: Ports, data: ReturnType<typeof calendarData>, context: CalendarContext) {
+  registry.register(command({
+    id: 'calendar.status', risk: 'read', input: empty, output: writeStatus,
+    description: 'Check from any page whether Google Calendar is connected and whether this chat can add or change events. Calendar displays local tasks and schedules but has no standalone local events.',
+    apply: async (_, caller) => {
+      await restoreCalendar(provider, commandSignal(caller));
+      const { level: google, canCreate, canUpdate } = provider.access();
+      const allowed = mayWrite(caller);
+      return { google, canCreate: allowed && canCreate, canUpdate: allowed && canUpdate };
+    },
+  }));
   registry.register(command({
     id: 'calendar.today', risk: 'read', input: empty, output: z.json(),
     description: 'Read today’s synced calendar events as table rows in workspace time. Bind a Custom page DataTable rows slot to calendar.today with empty args and select [rows]. Columns: Event, Start, End, Location.',

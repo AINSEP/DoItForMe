@@ -173,6 +173,8 @@ function humanStepFor(info: CommandInfo | null, scope: DesktopRunScope | null, p
 }
 
 const desktopKeywords = { get_page_context: 'current workspace route tab visible selection selected slide PDF page task note Library filters sidebar navigation folder tree width', 'task.update': 'update task set status', 'note.update': 'edit save replace note',
+  'calendar.create': 'add this to my calendar put on calendar schedule a call book appointment dentist lunch meeting event tomorrow Friday next Monday agenda',
+  'calendar.status': 'in-app calendar local event Google Calendar connected account reconnect integration write access availability',
   'activity.list': 'activity audit history what did you change recent changes today last hour tool attempts',
   'undo.target': 'undo that last change can revert roll back previous turn inverse preview',
   'settings.set': 'switch application interface language English Spanish locale theme dark light sidebar collapse expand pin unpin icon rail navigation folder tree resize width wider narrower tab wrapping chat history',
@@ -241,7 +243,7 @@ export function buildCommandTools({ registry, scopeOf, installedKeywords, guidan
       + 'Send {"command": "<id>", "input": {...}}. Use invoke for commands that change data.', operation, read),
     surfaceTool('get', 'Run a read command for one record. Use the input field in its schema: task.get takes id, files.read takes key, and library.get takes reference. '
       + 'Send {"command": "<id>", "input": {...}}. Call describe_command if unsure.', operation, read),
-    surfaceTool('search_commands', 'Find command IDs by a few words about the action or domain, such as "create task" or "skills". '
+    surfaceTool('search_commands', 'Find command IDs by a few words about the action or domain, such as "create task", "add to my calendar" or "skills". '
       + 'Send {"query": "..."}; send {} to list commands. Then call describe_command for a command\'s input schema.', search, ({ query, limit }, context) => {
       const { permitted } = access(context);
       const all = registry.list().filter(({ id }) => permitted(id));

@@ -79,7 +79,8 @@
         "page.fill",
         "page.select_option",
         "page.scroll_to",
-        "page.highlight"
+        "page.highlight",
+        "calendar.status"
       ]
     },
     "ipc difm:calendar:request": {
