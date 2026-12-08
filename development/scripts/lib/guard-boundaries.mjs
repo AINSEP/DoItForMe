@@ -36,8 +36,16 @@ const loaders = new Map([
 const optionalLoaders = new Map([
   [`${appRoot}/src/main/composition/slices/calendar.ts\0pathToFileURL(entry).href`,
     ['difm-calendar', 'index.mjs']],
-  [`${appRoot}/src/features/calendar/renderer/index.ts\0import.meta.glob<CalendarPageModule>('../../../../../../plugins/agent/difm-calendar/src/react/calendar-page.tsx')`,
+  [`${appRoot}/src/renderer/composition/calendar-loader.ts\0import.meta.glob<CalendarPageModule>('../../../../../plugins/agent/difm-calendar/src/react/calendar-page.tsx')`,
     ['difm-calendar', 'src/react/calendar-page.tsx']],
+  [`${appRoot}/src/renderer/composition/optional-plugin-locales.ts\0import.meta.glob<Readonly<Record<string, string>>>('../../../../../plugins/agent/difm-calendar/src/react/calendar-i18n.ts', { eager: true, import: 'calendarEs' })`,
+    ['difm-calendar', 'src/react/calendar-i18n.ts']],
+  [`${appRoot}/src/renderer/composition/optional-plugin-locales.ts\0import.meta.glob<Readonly<Record<string, string>>>('../../../../../plugins/agent/meetings/src/react/meeting-i18n.ts', { eager: true, import: 'meetingEs' })`,
+    ['meetings', 'src/react/meeting-i18n.ts']],
+  [`${appRoot}/src/main/composition/slices/meeting.ts\0pathToFileURL(entry).href`,
+    ['meetings', 'index.mjs']],
+  [`${appRoot}/src/renderer/composition/meeting.tsx\0import.meta.glob<MeetingModule>('../../../../../plugins/agent/meetings/src/react/index.ts', { eager: true })`,
+    ['meetings', 'src/react/index.ts']],
   [`${appRoot}/src/renderer/composition/audio-provider.ts\0import.meta.glob<BrowserAudioProvider>('../../../../../plugins/agent/browser-speech/audio-browser.mjs', {\n  eager: true, import: 'audioProvider',\n})`,
     ['browser-speech', 'audio-browser.mjs']],
 ]);

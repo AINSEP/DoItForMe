@@ -1,4 +1,4 @@
-import { MeetingApproval, isMeetingApproval } from '../../features/meeting/renderer/index.ts';
+import { MeetingApproval, isMeetingApproval } from '../composition/meeting.tsx';
 import { useT } from '@jini-ai/ui';
 import { LoginApprovalPrompt } from '../pages/passwords/LoginApprovalPrompt.tsx';
 import { WorkspaceConfirmation } from '../shared/WorkspaceDialog.tsx';

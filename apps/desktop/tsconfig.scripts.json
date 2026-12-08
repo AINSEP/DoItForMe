@@ -11,5 +11,5 @@
     "allowImportingTsExtensions": true,
     "customConditions": ["@difm/source"]
   },
-  "include": ["scripts/**/*.ts", "src/**/*.test.ts", "vite.config.mts", "../../plugins/agent/**/*.mts"]
+  "include": ["scripts/**/*.ts", "src/**/*.test.ts", "vite.config.mts", "../../plugins/agent/**/*.mts", "../../plugins/agent/meetings/src/tools/**/*.ts"]
 }

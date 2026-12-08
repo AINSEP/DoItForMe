@@ -534,62 +534,6 @@
     },
     {
       "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/features/meeting/renderer/MeetingApproval.tsx",
-      "key": "[\"MeetingApproval\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/features/meeting/renderer/RecordingDialog.tsx",
-      "key": "[\"RecordingDialog\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/features/meeting/renderer/recording-controls.tsx",
-      "key": "[\"DiscardRecordingDialog\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/features/meeting/renderer/recording-controls.tsx",
-      "key": "[\"MicStatus\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/features/meeting/renderer/recording-controls.tsx",
-      "key": "[\"RecordingMessage\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/features/meeting/renderer/recording-controls.tsx",
-      "key": "[\"RecordingTranscription\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/features/meeting/renderer/recording-controls.tsx",
-      "key": "[\"RecordingTranscription\",\"useTranscriptionProviders\",\"ba76a79e7b7f709d7896\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/features/meeting/renderer/recording-controls.tsx",
-      "key": "[\"TranscriptionChoice\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/audio/ChatAudio.tsx",
       "key": "[\"Microphone\",\"useT\",\"8194346b15aa4dd78726\"]",
       "related": [],
@@ -3009,13 +2953,6 @@
       "key": "seedWork:refactorFunction",
       "related": [],
       "value": 14
-    },
-    {
-      "rule": "lint/sonarjs/cognitive-complexity",
-      "file": "apps/desktop/src/features/meeting/renderer/capture.ts",
-      "key": "bindCapture/record:refactorFunction",
-      "related": [],
-      "value": 12
     },
     {
       "rule": "lint/sonarjs/cognitive-complexity",

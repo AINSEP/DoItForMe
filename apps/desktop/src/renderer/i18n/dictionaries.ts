@@ -2,8 +2,7 @@ import { memoryDiagnosticsEs } from '@difm/admin';
 import { recoveryEn, recoveryEs } from './recovery-i18n.ts';
 import { actionModesEn, actionModesEs, browserEs, chatEs, notificationsEs, schedulesEs, shellEs, workspaceEs } from '@difm/contracts';
 import { filesEs, libraryEs } from '@difm/library-media';
-import { calendarEs } from './calendar-i18n.ts';
-import { meetingEs } from './meeting-i18n.ts';
+import { calendarEs, meetingEs } from '../composition/optional-plugin-locales.ts';
 import { slidesEs } from '../pages/slides/slides-i18n.ts';
 import { designEs } from '../pages/design/design-i18n.ts';
 import { notesEs, officeEs } from '@difm/notes-office';
@@ -36,6 +35,13 @@ function mergeCatalogs(...catalogs: (Readonly<Record<string, string>> | undefine
   return Object.assign(Object.create(null) as Record<string, string>, ...catalogs);
 }
 
+// The shell and Dashboard compile without the optional Calendar pages.
+const calendarHostEs = {
+  'Loading calendar…': 'Cargando calendario…',
+  'All day': 'Todo el día',
+  'Calendar refresh failed. Showing the last available events.': 'No se pudo actualizar el calendario. Se muestran los últimos eventos disponibles.',
+};
+
 export const dictionaries = {
   // Jini fills {name} with the transport wrapper's tool id (often a bare "Invoke"), so the running label drops it.
   en: mergeCatalogs(SETTINGS_DIALOG_DICTIONARIES.en, actionModesEn, recoveryEn, { 'Running {name}…': 'Working…' }),
@@ -61,6 +67,7 @@ export const dictionaries = {
     pdfsEs,
     sheetsEs,
     schedulesEs,
+    calendarHostEs,
     calendarEs,
     taskRunnerEs,
     tasksEs,
