@@ -1,0 +1,187 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { existsSync } from 'node:fs';
+import { chmod, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { delimiter, dirname, join, resolve } from 'node:path';
+import { createInterface } from 'node:readline';
+import { setTimeout as delay } from 'node:timers/promises';
+import { chromium } from 'playwright-core';
+import { createToolNameMap } from '@jini-ai/core';
+import { publish, waitForJson } from './artifacts.mjs';
+
+const app = resolve(import.meta.dirname, '../../apps/desktop');
+const owner = 'http://localhost';
+
+async function loopbackPort() {
+  const socket = createServer().listen(0, '127.0.0.1');
+  await once(socket, 'listening');
+  const { port } = socket.address();
+  await new Promise((done) => socket.close(done));
+  return port === 5176 ? loopbackPort() : port;
+}
+
+async function clean(root) {
+  // Bundled plugin installs contain read-only directories. Never follow symlinks.
+  await chmod(root, 0o700);
+  for (const entry of await readdir(root, { withFileTypes: true })) if (entry.isDirectory()) await clean(join(root, entry.name));
+}
+
+async function startHost(root, port) {
+  const home = join(root, 'home');
+  const bin = join(root, 'bin');
+  const profile = join(root, 'data');
+  const discovery = join(home, '.local/share/ainsep');
+  await Promise.all([mkdir(discovery, { recursive: true }), mkdir(bin), mkdir(profile)]);
+  const engine = join(import.meta.dirname, 'fixture-engine.mjs');
+  const wrapper = `#!${process.execPath}\nrequire('node:child_process').spawn(${JSON.stringify(process.execPath)}, [${JSON.stringify(engine)}, ${JSON.stringify(root)}, ...process.argv.slice(2)], {stdio: 'inherit'}).on('exit', code => {process.exitCode = code ?? 1});\n`;
+  await writeFile(join(bin, 'claude'), wrapper, { mode: 0o700 });
+  // The companion offers only local metadata, and never forwards a browser call.
+  await publish(join(discovery, 'companion.json'), { schema: 1, bridgeVersion: 14, node: process.execPath,
+    entry: resolve(import.meta.dirname, '../om-lessons/fake-companion.mjs') });
+  const url = owner + ':' + port;
+  const child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', join(import.meta.dirname, 'host.mjs')],
+    { cwd: app, env: {
+      HOME: home, PATH: [bin, dirname(process.execPath), '/usr/bin', '/bin'].join(delimiter), LANG: 'C.UTF-8', TMPDIR: root,
+      XDG_CONFIG_HOME: join(home, '.config'), XDG_CACHE_HOME: join(home, '.cache'), XDG_DATA_HOME: join(home, '.local/share'),
+      DIFM_AGENT_PATH: bin, DIFM_USER_DATA_DIR: profile, DIFM_DEV_OPEN: '0', ELECTRON_RUN_AS_NODE: '1',
+      DIFM_DEV_PORT: String(port), TOOL_COVERAGE_FIXTURE: root,
+    }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const ended = once(child, 'exit');
+  const lines = createInterface({ input: child.stdout });
+  let error = '';
+  child.stderr.on('data', (chunk) => { error = (error + chunk).slice(-6000); });
+  const stop = async () => {
+    if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM');
+    if (!await Promise.race([ended.then(() => true), delay(5000, false, { ref: false })])) {
+      child.kill('SIGKILL');
+      await ended;
+    }
+    lines.close();
+  };
+  try {
+    const listening = new Promise((done) => lines.on('line', (line) => {
+      if (line.includes('listening at ' + url)) done(true);
+    }));
+    assert(await Promise.race([listening, ended.then(() => false), delay(45_000, false, { ref: false })]), 'Fixture host did not start: ' + error);
+    return { url, profile, stop, errors: () => error };
+  } catch (failure) { await stop(); throw failure; }
+}
+
+function parseResult(result) {
+  assert(!result.isError, JSON.stringify(result.content));
+  const content = result.structuredContent ?? JSON.parse(result.content[0].text);
+  assert.equal(content.status, 'completed', JSON.stringify(content));
+  return content.output;
+}
+
+export async function createFixture() {
+  const root = await mkdtemp(join(tmpdir(), 'difm-tool-coverage-'));
+  let browser;
+  let host;
+  async function close() {
+    try { await browser?.close(); }
+    finally {
+      try { await host?.stop(); }
+      finally { await clean(root); await rm(root, { recursive: true, force: true }); }
+    }
+  }
+  try {
+    host = await startHost(root, await loopbackPort());
+    const chromiumPath = process.env.DIFM_COVERAGE_CHROMIUM
+      ?? (!existsSync(chromium.executablePath()) && existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined);
+    browser = await chromium.launch({ headless: true, executablePath: chromiumPath,
+      env: { HOME: join(root, 'home'), PATH: '/usr/bin:/bin', LANG: 'C.UTF-8' } });
+    const page = await browser.newPage();
+    await page.route('**/*', (route) => new URL(route.request().url()).origin === host.url ? route.continue() : route.abort());
+    await page.goto(host.url);
+    await page.getByRole('button', { name: 'Set up later', exact: true }).click({ timeout: 35_000 });
+    return { page, host, close, turn: (work, context) => runTurn({ page, host, root, work, context }) };
+  } catch (error) { await close(); throw error; }
+}
+
+async function runTurn({ page, host, root, work, context = {} }) {
+  const id = randomUUID();
+  const dir = join(root, id);
+  await mkdir(dir);
+  const finished = page.evaluate(async ({ id, context }) => {
+    const threadId = (await window.difm.chat.history.create()).id;
+    const events = [];
+    const response = await window.difm.chat.agUiHttp({ signal: AbortSignal.timeout(65_000), input: {
+      threadId, runId: id, state: null, tools: [], context: [], forwardedProps: { agentId: 'claude', ...context },
+      messages: [{ id: crypto.randomUUID(), role: 'user', content: 'tool-coverage fixture ' + id }],
+    } });
+    if (!response.ok) throw new Error('AG-UI HTTP ' + response.status);
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = '';
+    const live = [];
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += value;
+      let end;
+      while ((end = buffer.indexOf('\n\n')) !== -1) {
+        const line = buffer.slice(0, end).split('\n').find((row) => row.startsWith('data: '));
+        buffer = buffer.slice(end + 2);
+        if (!line) continue;
+        const event = JSON.parse(line.slice(6));
+        events.push(event);
+        if (event.type === 'CUSTOM' && event.name === 'difm.open-page') location.hash = '/' + event.value;
+        if (event.type === 'CUSTOM' && event.name === 'difm.live-document') {
+          live.push(import('/live-document.ts').then(({ answerLiveDocument }) => answerLiveDocument({
+            token: event.value, bridge: window.difm.chat, editorHash: location.hash, signal: AbortSignal.timeout(10_000),
+          })));
+        }
+      }
+    }
+    await Promise.all(live);
+    return events;
+  }, { id, context });
+  // Attach a rejection handler now; if the turn fails early, surface its terminal/error instead of waiting for a file.
+  const premature = finished.then((events) => { throw new Error('Fixture turn ended before the synthetic engine connected: ' + JSON.stringify(events.at(-1)) + host.errors()); });
+  let n = 0;
+  let connected = false;
+  try {
+    const { names, error } = await Promise.race([waitForJson(join(dir, 'mcp.json')), premature]);
+    assert(!error, error);
+    assert(names.length && new Set(names).size === names.length, 'Invalid MCP tools/list result');
+    connected = true;
+    const call = async (name, args) => {
+      assert(names.includes(name), 'Not advertised by tools/list: ' + name);
+      const index = n++;
+      await publish(join(dir, index + '-call.json'), { name, arguments: args });
+      const { result, error: issue } = await waitForJson(join(dir, index + '-result.json'));
+      assert(!issue, issue);
+      try { return parseResult(result); }
+      catch (error) {
+        if (result.isError) {
+          const diagnostics = await readFile(join(host.profile, 'diagnostics-errors.json'), 'utf8').catch(() => '[]');
+          const incident = JSON.parse(diagnostics).find(({ id }) => error.message.includes(id));
+          if (incident) throw new Error(error.message + '\n' + JSON.stringify(incident), { cause: error });
+        }
+        throw error;
+      }
+    };
+    const catalog = async () => {
+      const { commands, mcp } = JSON.parse(await readFile(join(root, 'registry.json'), 'utf8'));
+      // Decode only MCP registry names. Commands are invoked by ID, never by a wire alias.
+      const map = createToolNameMap({ toolIds: mcp.filter(({ available }) => available).map(({ name }) => name) });
+      const unique = new Map();
+      for (const { name, available } of [...commands, ...mcp,
+        ...names.map((wire) => ({ name: map.toolIdFor({ wireName: wire }) ?? wire, available: true }))]) {
+        unique.set(name, { name, available: Boolean(available || unique.get(name)?.available) });
+      }
+      return [...unique.values()].sort((a, b) => a.name.localeCompare(b.name, 'en'));
+    };
+    return await work({ call, catalog });
+  } finally {
+    if (connected) {
+      await publish(join(dir, n + '-call.json'), { end: true });
+      const events = await finished;
+      assert.equal(events.at(-1)?.type, 'RUN_FINISHED', JSON.stringify(events.at(-1)));
+    }
+  }
+}

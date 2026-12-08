@@ -108,6 +108,14 @@ function allowed(scope: DesktopRunScope | null, id: string, info: CommandInfo) {
   return scope.toolProfile === 'full' && desktopContextAvailable(scope, id);
 }
 
+const commandAvailable = (scope: DesktopRunScope | null, info: CommandInfo, allowCommand?: (id: string) => boolean) =>
+  allowCommand?.(info.id) !== false && allowed(scope, info.id, info);
+
+/** Metadata-only, unpaginated view of the same command access policy used by the chat tools. */
+export function listCommandAvailability(registry: DesktopRegistry, scope: DesktopRunScope | null, allowCommand?: (id: string) => boolean) {
+  return registry.list().map((info) => ({ name: info.id, available: commandAvailable(scope, info, allowCommand) }));
+}
+
 /** Agent-plugin guidance for a command whose info lists guidanceCapabilities. Fail-open: no guidance on error. */
 export type CommandGuidance = (input: { runId: string; command: string; capabilities: readonly string[]; signal?: AbortSignal }) => Promise<string>;
 
@@ -135,7 +143,7 @@ function session({ scopeOf, registry, suggest, context, options, guidance, allow
   const scope = scopeOf({ runId: context.run.id });
   const permitted = (id: string) => {
     const info = registry.describe(id);
-    return Boolean(info && allowCommand?.(id) !== false && allowed(scopeOf({ runId: context.run.id }), id, info));
+    return Boolean(info && commandAvailable(scopeOf({ runId: context.run.id }), info, allowCommand));
   };
   const caller: CommandCaller = {
     actor: 'agent', origin: 'ai-run', scope: scope?.libraryChatId ?? context.run.id, turn: context.run.id,

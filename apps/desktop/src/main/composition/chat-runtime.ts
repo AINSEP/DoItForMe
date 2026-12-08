@@ -9,7 +9,7 @@ type ChatStagePorts = RunCommandResources & { ports: ServicePorts; diagnostics: 
 
 export function stageChat(resources: ChatStagePorts) {
   const { ports, integrations, workspace } = resources;
-  const { userData, appVersion, publishChange, observeEvalEvent, evalBrowser } = ports;
+  const { userData, appVersion, publishChange, observeEvalEvent, evalBrowser, observeToolCatalog } = ports;
   const { db, commands, packages, tasks, fastApi, skills, values } = integrations;
   const { readyRuntime, conversations, historyReady, pdf, memory, activity, browser, postWrite } = workspace;
   // Delay the MCP snapshot until the shared registry has all app and feature contributions.
@@ -19,7 +19,7 @@ export function stageChat(resources: ChatStagePorts) {
     const autoPlugins = slices.extensions.bindAutoPlugins({ db, packages, values, publishChange });
     return createDesktopChat({
       registry: commands.registry, diagnostics: resources.diagnostics, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, packages, tasks,
-      isPdfShared: pdf.library.isShared, memory, observeEvalEvent, evalBrowser,
+      isPdfShared: pdf.library.isShared, memory, observeEvalEvent, evalBrowser, observeToolCatalog,
       activity, fastApi, skills, browser, postWrite, autoPlugins, featureGuidance: { prompt: filesGuidance, keywords: filesKeywords },
       bindCommands: bindRunCommands({ ...resources, autoPlugins }),
     });
