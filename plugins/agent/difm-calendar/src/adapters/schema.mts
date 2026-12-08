@@ -1,3 +1,4 @@
+import { sqliteKernel } from '@jini-ai/db/kernel/sqlite';
 import { executeDdl, migrate, sourceChecksum } from '@jini-ai/db/migrate';
 
 type Kernel = Parameters<typeof migrate>[0]['kernel'];
@@ -7,7 +8,9 @@ function step(id: string, ddl: string) {
 }
 
 // This ledger belongs to the optional plugin. Uninstalling the plugin leaves user data intact.
-export async function migrateCalendar(kernel: Kernel) {
+export async function migrateCalendar(source: Parameters<typeof sqliteKernel>[0]['source']) {
+  // The migration runner and kernel must share the transaction owner in the bundled module.
+  const kernel = sqliteKernel({ source });
   await migrate({ kernel, ledgerTable: 'difm_calendar_migrations', steps: [
     step('0001_events', `CREATE TABLE IF NOT EXISTS difm_calendar_events (
     id TEXT PRIMARY KEY, title TEXT NOT NULL, start TEXT NOT NULL, end TEXT NOT NULL,

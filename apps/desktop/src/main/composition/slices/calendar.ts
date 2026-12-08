@@ -3,7 +3,6 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { StaleInverseError } from '@difm/commands';
 import { recurrence } from '@difm/scheduler';
-import { sqliteKernel } from '@jini-ai/db/kernel/sqlite';
 import { createToolActivity } from '@difm/admin/adapters';
 import { z } from 'zod';
 import { bindCalendarSync } from '../bridges/google-calendar.ts';
@@ -49,7 +48,7 @@ function pluginPorts({ ports, commands, integrations, schedules }: Host) {
       activity.risk(id, 'write');
       activity.finish(id, 'completed', 0);
     },
-    kernel: sqliteKernel({ source: sqliteClient({ db, file }) }),
+    client: sqliteClient({ db, file }),
   };
 }
 

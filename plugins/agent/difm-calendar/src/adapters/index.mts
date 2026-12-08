@@ -7,15 +7,15 @@ import { startSync, type SyncPorts } from './sync.mts';
 
 type Ports = Omit<Parameters<typeof registerCalendar>[0], 'store' | 'newId' | 'sync' | 'trash'> & Omit<SyncPorts, 'store' | 'remoteDelete'> & {
   db: DatabaseSync;
-  kernel: Parameters<typeof migrateCalendar>[0];
+  client: Parameters<typeof migrateCalendar>[0];
   trash: CalendarTrash & { register(name: string, collection: {
     db: DatabaseSync; changed(): void; details(id: string): { title: string; kind: string } | undefined;
     remove(id: string): void; restore(item: { recordId: string }): void; purge(item: { recordId: string }): void;
   }): void };
 };
 
-export async function mountCalendar({ db, kernel, ...ports }: Ports) {
-  await migrateCalendar(kernel);
+export async function mountCalendar({ db, client, ...ports }: Ports) {
+  await migrateCalendar(client);
   const store = calendarStore(db, randomUUID);
   const sync = startSync({ ...ports, store, remoteDelete: (id) => ports.trash.move(collection, [id], { actor: 'system', turn: 'Calendar sync' }) });
   const rowOf = (id: string) => {
