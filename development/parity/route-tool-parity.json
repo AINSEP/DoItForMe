@@ -15,6 +15,7 @@
       "note": "Notifies the shell when the pending chat approval changes."
     },
     "route /dashboard": {
+      "pluginTools": { "difm-calendar": ["calendar.open"] },
       "tools": [
         "dashboard.get",
         "dashboard.open",
@@ -26,7 +27,6 @@
         "actionItems.decide",
         "task.open",
         "task.update",
-        "calendar.open",
         "schedule.openRun",
         "dashboard.openSigning",
         "phone.open"
@@ -40,6 +40,7 @@
       ]
     },
     "route /calendar?date=:date&event=:id": {
+      "plugin": "difm-calendar",
       "tools": [
         "calendar.open",
         "calendar.select",
@@ -58,6 +59,7 @@
       ]
     },
     "route /calendar": {
+      "plugin": "difm-calendar",
       "tools": [
         "get_page_context",
         "calendar.open",
@@ -80,10 +82,18 @@
         "page.select_option",
         "page.scroll_to",
         "page.highlight",
-        "calendar.status"
+        "calendar.status",
+        "calendar.delete",
+        "calendar.connect",
+        "calendar.setup",
+        "calendar.disconnect",
+        "calendar.cancelConnect",
+        "calendar.setApproval",
+        "calendar.approveSync"
       ]
     },
     "ipc difm:calendar:request": {
+      "plugin": "difm-calendar",
       "tools": [
         "calendar.open",
         "calendar.navigate",
@@ -95,10 +105,18 @@
         "calendar.tab",
         "calendar.create",
         "calendar.update",
-        "calendar.moveTask"
+        "calendar.moveTask",
+        "calendar.delete",
+        "calendar.connect",
+        "calendar.disconnect",
+        "calendar.cancelConnect",
+        "calendar.setApproval",
+        "calendar.approveSync",
+        "calendar.status"
       ]
     },
     "ipc difm:calendar:changed": {
+      "plugin": "difm-calendar",
       "tools": [
         "calendar.context",
         "calendar.read"
@@ -2590,12 +2608,12 @@
       ]
     },
     "route /custom": {
+      "pluginTools": { "difm-calendar": ["calendar.today"] },
       "tools": [
         "navigation.list",
         "navigation.open",
         "template.search",
-        "page.pluginAccess",
-        "calendar.today"
+        "page.pluginAccess"
       ],
       "note": "Custom includes saved pages and enabled plugin task pages. Task pages keep their existing tasks-:type routes."
     },

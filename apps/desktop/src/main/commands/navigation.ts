@@ -114,7 +114,7 @@ async function findDestination(screen: Screen, entity: OpenInput['entity'], item
 }
 
 function selectionId(entity: OpenInput['entity']) {
-  return entity?.type === 'calendar-event' ? entity.id.replace(/^google:/u, '') : entity?.id;
+  return entity?.type === 'calendar-event' ? entity.id.replace(/^(?:event|google):/u, '') : entity?.id;
 }
 
 function bindNavigation(ports: Ports, caller: CommandCaller, entity?: OpenInput['entity']) {

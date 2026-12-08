@@ -1,13 +1,20 @@
-import { recurrence, type Schedule } from '@difm/scheduler';
-import { eventTime, type Bounds, type CalendarEntry, type ScheduleEntry } from '../contracts/index.ts';
+import type { Schedule } from '@difm/scheduler';
+import { eventTime } from './schemas.mts';
+import type { Bounds, CalendarEntry, ScheduleEntry } from '@difm/contracts/calendar';
 
 type Task = { id: string; title: string; fields: Record<string, unknown> };
-export type LocalSources = { tasks: () => readonly Task[]; schedules: () => readonly Schedule[] };
+export type LocalSources = { tasks: () => readonly Task[]; schedules: () => readonly Schedule[]; recurrence: (input: Pick<Schedule, 'timing' | 'timezone'>) => (after: number) => number | undefined; report(error: unknown): void };
+
+export function dayBounds(range: Bounds) {
+  if (!range.timeZone) return [range.start.slice(0, 10), range.end.slice(0, 10)] as const;
+  const clock = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone: range.timeZone });
+  return [clock.format(new Date(range.start)), clock.format(new Date(range.end))] as const;
+}
 
 export function overlaps(event: { start: string; end?: string; allDay: boolean }, range: Bounds) {
   if (event.allDay) {
-    return event.start < range.end.slice(0, 10)
-      && (event.end ? event.end > range.start.slice(0, 10) : event.start >= range.start.slice(0, 10));
+    const [start, end] = dayBounds(range);
+    return event.start < end && (event.end ? event.end > start : event.start >= start);
   }
   return Date.parse(event.start) < Date.parse(range.end)
     && (event.end ? Date.parse(event.end) > Date.parse(range.start) : Date.parse(event.start) >= Date.parse(range.start));
@@ -54,7 +61,7 @@ function timedSchedule({ id, name }: Schedule, at: number): ScheduleEntry {
     start: new Date(at).toISOString(), allDay: false, scheduleId: id };
 }
 
-function dayOccurrences(nextRun: ReturnType<typeof recurrence>, day: Day, nextRunAt: number): number[] | undefined {
+function dayOccurrences(nextRun: ReturnType<LocalSources['recurrence']>, day: Day, nextRunAt: number): number[] | undefined {
   const { end } = day;
   const start = Math.max(day.start, nextRunAt);
   const first = nextRun(start - 1);
@@ -72,11 +79,11 @@ function dayOccurrences(nextRun: ReturnType<typeof recurrence>, day: Day, nextRu
   return entries;
 }
 
-function scheduleEntries(schedules: readonly Schedule[], range: Bounds): ScheduleEntry[] {
+function scheduleEntries({ schedules, recurrence, report }: LocalSources, range: Bounds): ScheduleEntry[] {
   const start = Date.parse(range.start);
   const end = Date.parse(range.end);
   let days: Day[] | undefined;
-  return schedules.flatMap((schedule) => {
+  return schedules().flatMap((schedule) => {
     const { enabled, timing, nextRunAt, timezone } = schedule;
     if (!enabled || nextRunAt === null || nextRunAt >= end) return [];
     if (timing.kind === 'once') return nextRunAt >= start && nextRunAt < end ? [timedSchedule(schedule, nextRunAt)] : [];
@@ -88,7 +95,8 @@ function scheduleEntries(schedules: readonly Schedule[], range: Bounds): Schedul
         return [{ id: 'schedule:' + schedule.id + ':' + day.date, source: 'schedule', title: schedule.name,
           start: day.date, allDay: true, scheduleId: schedule.id, recurrence: timing.kind === 'hourly' ? 'hourly' : 'dense' }];
       });
-    } catch {
+    } catch (error) {
+      report(error);
       // An invalid legacy schedule must not hide entries from the other sources.
       return [];
     }
@@ -96,5 +104,5 @@ function scheduleEntries(schedules: readonly Schedule[], range: Bounds): Schedul
 }
 
 export function localEntries(sources: LocalSources, bounds: Bounds) {
-  return [...taskEntries(sources.tasks(), bounds), ...scheduleEntries(sources.schedules(), bounds)];
+  return [...taskEntries(sources.tasks(), bounds), ...scheduleEntries(sources, bounds)];
 }

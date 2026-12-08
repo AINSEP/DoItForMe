@@ -15,6 +15,7 @@ import { installTooltips } from './components/tooltips.ts';
 import { applyFirstPaintAppearance } from './appearance.ts';
 import { BrowserConfirmations } from './web/BrowserConfirmations.tsx';
 import { createNavModel } from './nav/nav-model.ts';
+import { loadCalendarPage } from '../features/calendar/renderer/index.ts';
 import { DIFM_PANELS, HOME_PANEL_ID } from './nav/panels.ts';
 import remixIcons from '@jini-ai/ui/remixicon.css?inline';
 import './styles.css';
@@ -51,7 +52,7 @@ const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element.');
 
 // App extends the built-in panels with task types from the local database.
-const model = createNavModel({ panels: DIFM_PANELS, defaultPanelId: HOME_PANEL_ID });
+const model = createNavModel({ panels: DIFM_PANELS.filter(({ id }) => id !== 'calendar' || loadCalendarPage), defaultPanelId: HOME_PANEL_ID });
 
 const bridge = readBridge({ win: window });
 

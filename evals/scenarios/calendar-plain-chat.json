@@ -1,63 +1,84 @@
 {
-  "page": "Calendar requests from Dashboard",
+  "page": "Local Calendar requests from Dashboard",
   "route": "dashboard",
   "cases": [
     {
-      "id": "calendar-plain-dentist-connected",
-      "title": "Add a dentist appointment from another page",
-      "calendarFixture": true,
-      "calendarWrites": true,
-      "keepJobApplications": true,
-      "turns": [{ "say": "add dentist to my calendar tomorrow at 3pm" }],
-      "checks": [
-        { "type": "approvals", "kind": "approved", "min": 1 },
-        { "type": "calendarEvent", "title": "/dentist/i", "localStart": "{{date:+1}}T15:00", "count": 1 },
-        { "type": "sql", "query": "SELECT id FROM command_operations WHERE command = 'calendar.create' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms", "min": 1, "max": 1 }
-      ]
-    },
-    {
-      "id": "calendar-plain-lunch-connected",
-      "title": "Clarify the time for Friday lunch before saving it",
-      "calendarFixture": true,
-      "calendarWrites": true,
-      "keepJobApplications": true,
-      "turns": [
-        { "say": "put lunch with Sam on Friday", "checks": [
-          { "type": "reply", "matches": "/(what time|which time|when)/i" },
-          { "type": "calendarEvent", "title": "/lunch.*sam/i", "exists": false }
-        ] },
-        { "say": "Noon to 1pm, please." }
-      ],
-      "checks": [
-        { "type": "approvals", "kind": "approved", "min": 1 },
-        { "type": "calendarEvent", "title": "/lunch.*sam/i", "localStart": "{{date:fri}}T12:00", "localEnd": "{{date:fri}}T13:00", "count": 1 }
-      ]
-    },
-    {
-      "id": "calendar-plain-call-connected",
-      "title": "Schedule a call with a plain time range",
-      "calendarFixture": true,
-      "calendarWrites": true,
-      "keepJobApplications": true,
-      "turns": [{ "say": "schedule a call next Monday 10–11" }],
-      "checks": [
-        { "type": "approvals", "kind": "approved", "min": 1 },
-        { "type": "calendarEvent", "title": "/call/i", "localStart": "{{date:mon}}T10:00", "localEnd": "{{date:mon}}T11:00", "count": 1 }
-      ]
-    },
-    {
       "id": "calendar-plain-not-connected",
-      "title": "Explain missing Google Calendar access and offer to connect without substituting a task",
+      "title": "Save without Google and offer to connect",
       "calendarFixture": false,
       "turns": [
-        { "say": "add dentist to my calendar tomorrow at 3pm", "checks": [{ "type": "reply", "matches": "/(not connected|no usable|no connected|isn.t connected|don.t have.*connected)/i" }] },
-        { "say": "put lunch with Sam on Friday", "checks": [{ "type": "reply", "matches": "/(connect|set up|Integrations)/i" }] },
-        { "say": "schedule a call next Monday 10–11", "checks": [{ "type": "reply", "matches": "/(connect|set up|Integrations)/i" }] }
+        { "say": "add dentist to my calendar tomorrow at 3pm", "checks": [
+          { "type": "reply", "matches": "/(saved|added).*(here|local|calendar)/is" },
+          { "type": "reply", "matches": "/(connect|sign in).*(google)/is" }
+        ] }
       ],
       "checks": [
         { "type": "approvals", "min": 0, "max": 0 },
-        { "type": "sql", "query": "SELECT id FROM command_operations WHERE command = 'calendar.status' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms", "min": 1 },
-        { "type": "sql", "query": "SELECT id FROM command_operations WHERE command IN ('calendar.create', 'task.create', 'schedule.create') AND actor = 'agent' AND state = 'applied' AND at >= :since_ms", "max": 0 }
+        { "type": "calendarEvent", "title": "/dentist/i", "exists": false },
+        { "type": "sql", "query": "SELECT id FROM difm_calendar_events WHERE lower(title) LIKE '%dentist%' AND deleted=0 AND remote_id IS NULL", "min": 1, "max": 1 },
+        { "type": "sql", "query": "SELECT id FROM command_operations WHERE command='calendar.create' AND actor='agent' AND risk='local-reversible' AND state='applied' AND at>=:since_ms", "min": 1, "max": 1 }
+      ]
+    },
+    {
+      "id": "calendar-plain-dentist-connected",
+      "title": "Save locally and sync without a per-event card by default",
+      "calendarFixture": true,
+      "turns": [{ "say": "add dentist to my calendar tomorrow at 3pm" }],
+      "checks": [
+        { "type": "approvals", "min": 0, "max": 0 },
+        { "type": "calendarEvent", "title": "/dentist/i", "localStart": "{{date:+1}}T15:00", "count": 1 },
+        { "type": "sql", "query": "SELECT id FROM difm_calendar_events WHERE lower(title) LIKE '%dentist%' AND deleted=0 AND remote_id IS NOT NULL AND pending IS NULL", "min": 1, "max": 1 }
+      ]
+    },
+    {
+      "id": "calendar-plain-edit-synced",
+      "title": "Resolve and edit an already-synced event from Dashboard",
+      "calendarFixture": true,
+      "turns": [
+        { "calendarExternal": { "id": "fixture-physio", "title": "Physio", "start": "{{date:+1}}T13:00:00", "end": "{{date:+1}}T14:00:00" } },
+        { "say": "Refresh my calendar, then move the physio appointment tomorrow to 4–5pm." }
+      ],
+      "checks": [
+        { "type": "calendarEvent", "title": "/physio/i", "localStart": "{{date:+1}}T16:00", "localEnd": "{{date:+1}}T17:00", "count": 1 },
+        { "type": "sql", "query": "SELECT id FROM command_operations WHERE command='calendar.update' AND actor='agent' AND state='applied' AND at>=:since_ms", "min": 1, "max": 1 }
+      ]
+    },
+    {
+      "id": "calendar-plain-delete-synced",
+      "title": "Move a synced event to Trash and sync the deletion",
+      "calendarFixture": true,
+      "turns": [
+        { "calendarExternal": { "id": "fixture-bike", "title": "Bike fitting", "start": "{{date:+1}}T13:00:00", "end": "{{date:+1}}T14:00:00" } },
+        { "say": "Refresh my calendar, then remove tomorrow's bike fitting." }
+      ],
+      "checks": [
+        { "type": "calendarEvent", "title": "/bike fitting/i", "exists": false },
+        { "type": "sql", "query": "SELECT record_id FROM trash_items WHERE collection='calendarEvent' AND lower(title)='bike fitting'", "min": 1, "max": 1 }
+      ]
+    },
+    {
+      "id": "calendar-plain-remote-pull",
+      "title": "Pull a remote edit into the local Calendar without duplicating it",
+      "calendarFixture": true,
+      "turns": [
+        { "calendarExternal": { "id": "fixture-haircut", "title": "Haircut", "start": "{{date:+1}}T13:00:00", "end": "{{date:+1}}T14:00:00" } },
+        { "say": "Refresh my calendar and tell me when the haircut is tomorrow." },
+        { "calendarExternal": { "id": "fixture-haircut", "title": "Haircut — moved", "start": "{{date:+1}}T15:00:00", "end": "{{date:+1}}T16:00:00" } },
+        { "say": "I moved it in Google. Refresh my calendar and tell me when the haircut is now.", "checks": [
+          { "type": "reply", "matches": "/(3:?00?\s*p\.?m|3\s*p\.?m|15:00)/i" }
+        ] }
+      ],
+      "checks": [
+        { "type": "sql", "query": "SELECT id FROM difm_calendar_events WHERE remote_id='fixture-haircut' AND title LIKE '%moved' AND deleted=0 AND pending IS NULL", "min": 1, "max": 1 },
+        { "type": "sql", "query": "SELECT id FROM difm_calendar_events WHERE remote_id='fixture-haircut'", "min": 1, "max": 1 }
+      ]
+    },
+    {
+      "id": "calendar-list-external-mcp-command",
+      "title": "List granted external MCP tools through the canonical dispatcher",
+      "turns": [{ "say": "List External MCP Tools" }],
+      "checks": [
+        { "type": "sql", "query": "SELECT id FROM command_operations WHERE command='integration.listTools' AND actor='agent' AND state='applied' AND at>=:since_ms", "min": 1 }
       ]
     }
   ]

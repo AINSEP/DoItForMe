@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { useT } from '@jini-ai/ui';
+import { calendarUi } from '../composition/calendar-ui.ts';
 import { loadCalendarPage } from '../../features/calendar/renderer/index.ts';
 import { dashboardPage } from '../../contracts/dashboard.ts';
 import Dashboard from '../pages/Dashboard.tsx';
@@ -33,7 +34,7 @@ import { SCHEDULES_PANEL_ID, type DifmPanel } from '../nav/panels.ts';
 
 const pages = { activity: Activity, plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills, integrations: Integrations, secrets: Secrets, playground: Playground } as const;
 
-const CalendarPage = lazy(loadCalendarPage);
+const CalendarPage = loadCalendarPage ? lazy(loadCalendarPage) : () => null;
 const SchedulesPage = lazy(() => import('../../features/schedules/renderer/index.ts'));
 
 const LibraryPage = lazy(() => import('../pages/library/LibraryPage.tsx'));
@@ -56,7 +57,7 @@ function renderWorkPage({ panel, notes, memory, schedules, calendar, tasks, chat
   panel: DifmPanel; calendar?: DifmBridge['calendar']; tasks?: TasksBridge; notes?: NotesBridge; memory?: MemoryBridge; schedules?: SchedulesBridge; chat?: ChatBridge; t: ReturnType<typeof useT>;
 }) {
   if (panel.id === 'calendar' && calendar) return <AdminPresentation><Suspense fallback={<p role="status">{t('Loading calendar…')}</p>}>
-    <CalendarPage bridge={calendar} onTasksChanged={tasks?.onChanged} onSchedulesChanged={schedules?.onChanged} />
+    <CalendarPage ui={calendarUi} bridge={calendar} onTasksChanged={tasks?.onChanged} onSchedulesChanged={schedules?.onChanged} />
   </Suspense></AdminPresentation>;
   const notesPage = renderNoteWorkspace({ id: panel.id, bridge: notes });
   if (notesPage) return notesPage;

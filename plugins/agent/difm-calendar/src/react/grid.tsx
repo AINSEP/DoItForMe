@@ -5,9 +5,9 @@ import dayGrid from '@fullcalendar/daygrid';
 import timeGrid from '@fullcalendar/timegrid';
 import interaction from '@fullcalendar/interaction';
 import list from '@fullcalendar/list';
-import { useI18n } from '@jini-ai/ui';
+import type { CalendarUi } from '../../../../../apps/desktop/src/renderer/composition/calendar-ui.ts';
 import { useCallback, useEffect, useMemo, useRef, type RefObject } from 'react';
-import type { CalendarBridge, CalendarContext, CalendarEntry, CalendarRead, Navigation, View } from '../contracts/index.ts';
+import type { CalendarBridge, CalendarContext, CalendarEntry, CalendarRead, Navigation, View } from '@difm/contracts/calendar';
 import type { EventDraft } from './editor.tsx';
 import { recurrenceLabel, sourceType } from './side-panel.tsx';
 
@@ -19,9 +19,9 @@ const names = { month: 'Month', week: 'Week', day: 'Day', list: 'List' } as cons
 function toFullCalendar(entry: CalendarEntry, writable: boolean): EventInput {
   return {
     id: entry.id, title: entry.title, start: entry.start, allDay: entry.allDay,
-    startEditable: entry.source === 'task' ? entry.allDay : entry.source === 'google' && writable,
-    durationEditable: entry.source === 'google' && writable,
-    ...(entry.source === 'google' && { end: entry.end }),
+    startEditable: entry.source === 'task' ? entry.allDay : entry.source === 'event' && writable,
+    durationEditable: entry.source === 'event' && writable,
+    ...(entry.source === 'event' && { end: entry.end }),
     classNames: ['difm-calendar-source-' + entry.source],
   };
 }
@@ -84,11 +84,11 @@ function useCalendarNavigation({ calendar, grid, bridge, context, reportError, r
   return { navigate, rangeChanged: (api: CalendarApi) => { if (!applying.current) showRange(api); } };
 }
 
-export function CalendarGrid({ data, saving, createDraft, select, shift, linkedDate, ...ports }: Omit<GridPorts, 'grid'> & {
-  data: CalendarRead; saving: boolean; createDraft: (draft: EventDraft) => void; select: (id: string) => void;
+export function CalendarGrid({ ui, data, saving, createDraft, select, shift, linkedDate, ...ports }: Omit<GridPorts, 'grid'> & {
+  ui: CalendarUi; data: CalendarRead; saving: boolean; createDraft: (draft: EventDraft) => void; select: (id: string) => void;
   shift: (arg: EventChangeArg) => void; linkedDate?: string;
 }) {
-  const { t, locale } = useI18n();
+  const { t, locale } = ui.useI18n();
   const { calendar, context } = ports;
   const grid = useRef<HTMLDivElement>(null);
   const { navigate, rangeChanged } = useCalendarNavigation({ ...ports, grid });

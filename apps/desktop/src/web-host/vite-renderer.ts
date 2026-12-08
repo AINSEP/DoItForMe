@@ -21,6 +21,7 @@ export async function createWebRenderer({ appRoot, userData, token, port }: { ap
   const renderer = path.join(appRoot, 'src', 'renderer');
   const workspace = path.resolve(appRoot, '../..');
   const featureSources = globSync('src/features/*/{renderer,contracts}', { cwd: appRoot }).map((folder) => path.join(appRoot, folder));
+  const pluginPages = globSync('plugins/agent/difm-calendar/src/{react,core}', { cwd: workspace }).map((folder) => path.join(workspace, folder));
   const livePackages = globSync('features/*/src/{core,react}', { cwd: workspace })
     .map((folder) => normalizePath(realpathSync(path.join(workspace, folder))));
   const server = await createServer({
@@ -30,7 +31,7 @@ export async function createWebRenderer({ appRoot, userData, token, port }: { ap
     envDir: false,
     server: {
       middlewareMode: true, ws: false, hmr: false, cors: false,
-      fs: { allow: [renderer, ...featureSources, ...livePackages, path.join(appRoot, 'src', 'contracts'), path.join(workspace, 'packages'), path.join(workspace, 'node_modules'), path.join(appRoot, 'node_modules')] },
+      fs: { allow: [renderer, ...featureSources, ...livePackages, ...pluginPages, path.join(appRoot, 'src', 'contracts'), path.join(workspace, 'packages'), path.join(workspace, 'node_modules'), path.join(appRoot, 'node_modules')] },
     },
     plugins: [disableViteClientSocket(), {
       name: 'difm-web-bootstrap',

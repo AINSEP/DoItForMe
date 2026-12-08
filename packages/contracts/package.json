@@ -7,6 +7,11 @@
     "node": ">=24"
   },
   "exports": {
+    "./calendar": {
+      "@difm/source": "./src/calendar.ts",
+      "types": "./dist/calendar.d.ts",
+      "default": "./dist/calendar.js"
+    },
     ".": {
       "@difm/source": "./src/index.ts",
       "types": "./dist/index.d.ts",

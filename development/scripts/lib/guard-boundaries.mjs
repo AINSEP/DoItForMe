@@ -32,8 +32,25 @@ const loaders = new Map([
   `${appRoot}/src/main/${file}\0${expression}`, targets.map((target) => `${pluginRoot}${target}`),
 ])));
 
+// Optional bundled components still contribute exact dependency edges when installed.
+const optionalLoaders = new Map([
+  [`${appRoot}/src/main/composition/slices/calendar.ts\0pathToFileURL(entry).href`,
+    ['difm-calendar', 'index.mjs']],
+  [`${appRoot}/src/main/composition/bridges/google-calendar.ts\0pathToFileURL(entry).href`,
+    ['google-calendar', 'sync.mjs']],
+  [`${appRoot}/src/features/calendar/renderer/index.ts\0import.meta.glob<CalendarPageModule>('../../../../../../plugins/agent/difm-calendar/src/react/calendar-page.tsx')`,
+    ['difm-calendar', 'src/react/calendar-page.tsx']],
+]);
+
 function expandEdge(edge, resolve, knownFiles) {
   if (edge.specifier !== null) return [{ ...edge, ...resolve(edge.from, edge.specifier) }];
+  const optional = optionalLoaders.get(`${edge.from}\0${edge.expression}`);
+  if (optional) {
+    const folder = pluginRoot + optional[0];
+    if (!knownFiles.has(folder + '/plugin.json')) return [];
+    const to = folder + '/' + optional[1];
+    return [{ ...edge, kind: 'plugin-loader', specifier: edge.expression, to, unresolved: !knownFiles.has(to) }];
+  }
   const targets = edge.kind === 'dynamic' && loaders.get(`${edge.from}\0${edge.expression}`);
   if (!targets) return [{ ...edge, specifier: edge.expression ?? '<no argument>', computed: true }];
   return targets.map((to) => ({ ...edge, kind: 'plugin-loader', specifier: edge.expression, to, unresolved: !knownFiles.has(to) }));

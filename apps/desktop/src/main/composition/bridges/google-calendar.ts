@@ -1,44 +1,27 @@
-import { z } from 'zod';
-import type { CalendarProvider } from '@difm/contracts';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import type { CalendarConnection, CalendarSyncProvider } from '@difm/contracts';
+import { rememberSecret } from '../../../contracts/redaction.ts';
+import { bindDesktopMcpVault } from './vault-mcp.ts';
+import type { ServicePorts } from '../ports.ts';
+import type { DatabaseSync } from 'node:sqlite';
 
-export const googleCalendarPlugin = 'google-calendar';
-export const proposeCalendarEvent = 'calendar.propose_event';
-const listTool = 'calendar.list_events';
-const createTool = 'calendar.create_event';
-const updateTool = 'calendar.update_event';
-const tools = { list: listTool, create: createTool, update: updateTool } as const;
-
-type ExternalMcp = Pick<import('../../external-mcp.ts').ExternalMcp, 'lookup' | 'refreshGrantedRead' | 'pluginServerId'>;
-
-export function bindCalendarProvider({ mcp, propose }: { mcp: ExternalMcp; propose: CalendarProvider<AbortSignal>['propose'] }): CalendarProvider<AbortSignal> {
-  const id = mcp.pluginServerId({ pluginId: googleCalendarPlugin, server: 'calendar' });
-  const connection = () => mcp.lookup({ id });
-  const granted = (current: NonNullable<ReturnType<typeof connection>>, name: string, grant: 'read' | 'write') =>
-    current.tools.some((tool) => tool.name === name && current.grantFor(tool) === grant
-      && (grant === 'write' || tool.annotations?.readOnlyHint === true));
-  return {
-    access: () => {
-      const current = connection();
-      if (!current || !granted(current, listTool, 'read')) return { level: 'unavailable', binding: null, canCreate: false, canUpdate: false };
-      const canCreate = granted(current, createTool, 'write');
-      const canUpdate = granted(current, updateTool, 'write');
-      return { level: canCreate || canUpdate ? 'write' : 'read', binding: current.session, canCreate, canUpdate };
-    },
-    restore: (signal) => mcp.refreshGrantedRead({ id, name: listTool, explicit: true, signal }),
-    call: async (operation, args, signal) => {
-      const name = tools[operation];
-      const current = connection();
-      if (!current || !granted(current, name, name === listTool ? 'read' : 'write')) {
-        throw new Error('Connect Google Calendar and grant access in Integrations.');
-      }
-      const reply = await current.session.callTool({ name, arguments: { ...args, calendarId: 'primary' } }, { signal });
-      if (reply.isError) {
-        const message = z.array(z.object({ type: z.literal('text'), text: z.string() })).safeParse(reply.content);
-        throw new Error(message.success ? message.data[0]?.text ?? 'Google Calendar could not complete the request.'
-          : 'Google Calendar could not complete the request.');
-      }
-      return reply.structuredContent;
-    },
-    propose: (args, signal) => propose({ ...args, calendarId: 'primary' }, signal),
-  };
+export async function bindCalendarSync(ports: ServicePorts, db: DatabaseSync) {
+  if (ports.calendarProvider) return { provider: ports.calendarProvider, connection: ports.calendarConnection };
+  const entry = path.join(ports.bundledDir, 'google-calendar', 'sync.mjs');
+  if (!existsSync(entry)) return {};
+  const report = ports.diagnostics?.record ?? (() => {});
+  const input = { fetch: ports.fetch, env: ports.env, openBrowser: (url: string) => ports.shell.openExternal(url),
+    rememberSecret, report,
+    vault: bindDesktopMcpVault({ db, userData: ports.userData, env: ports.env }) };
+  try {
+    const plugin = await import(pathToFileURL(entry).href) as {
+      bindGoogleCalendar(host: typeof input): { provider: CalendarSyncProvider; connection: CalendarConnection };
+    };
+    return plugin.bindGoogleCalendar(input);
+  } catch (error) {
+    report({ operation: 'calendar.load_sync_plugin', error });
+    return {};
+  }
 }

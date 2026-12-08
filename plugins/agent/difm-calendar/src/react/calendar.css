@@ -2,7 +2,7 @@
   --calendar-panel-size: calc(var(--space-16) * 4);
   --calendar-task: var(--chart-color-1);
   --calendar-schedule: var(--chart-color-3);
-  --calendar-google: var(--chart-color-5);
+  --calendar-event: var(--chart-color-5);
   display: grid;
   gap: var(--space-4);
 }
@@ -79,7 +79,7 @@
 }
 .difm-calendar-source-task { --calendar-source: var(--calendar-task); }
 .difm-calendar-source-schedule { --calendar-source: var(--calendar-schedule); }
-.difm-calendar-source-google { --calendar-source: var(--calendar-google); }
+.difm-calendar-source-event { --calendar-source: var(--calendar-event); }
 .difm-calendar .fc .fc-event {
   --fc-event-border-color: transparent;
   border-radius: var(--r-xs);

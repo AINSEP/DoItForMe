@@ -1,7 +1,7 @@
-import { readFakeCalendar } from '../fixtures/fake-calendar.mjs';
 import { query } from './db.mjs';
 
 const itemQueries = {
+  calendarEvent: 'SELECT id, title FROM difm_calendar_events WHERE deleted=0',
   task: 'SELECT id, title FROM tasks WHERE id NOT IN (SELECT record_id FROM trash_items)',
   deck: "SELECT id, json_extract(draft,'$.title') AS title FROM office_slide_decks WHERE id NOT IN (SELECT record_id FROM trash_items)",
   doc: "SELECT id, title FROM office_items WHERE trashed=0 AND kind IN ('Document','doc')",
@@ -15,7 +15,7 @@ const itemQueries = {
 function recordId({ kind, route, segment, params }) {
   switch (kind) {
     case 'task': return params.get('task') ?? segment;
-    case 'calendarEvent': return params.get('event')?.replace(/^google:/, '');
+    case 'calendarEvent': return params.get('event')?.replace(/^(?:event|google):/, '');
     case 'deck':
     case 'pdf': return segment;
     case 'doc':
@@ -30,8 +30,6 @@ function recordId({ kind, route, segment, params }) {
 
 function matchingItems({ dataDir, item, textMatch }) {
   const { kind, title } = item;
-  if (kind === 'calendarEvent') return readFakeCalendar(dataDir).events.flatMap(({ id, summary, status }) =>
-    status !== 'cancelled' && textMatch(title, summary) ? [id] : []);
   const sql = itemQueries[kind === 'pdf' ? 'file' : kind];
   return query({ dataDir, sql }).filter((row) => textMatch(title, row.title)).map(({ id }) => id);
 }

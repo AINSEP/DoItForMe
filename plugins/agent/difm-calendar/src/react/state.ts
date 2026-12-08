@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { CalendarBridge, CalendarContext, CalendarRead } from '../contracts/index.ts';
+import type { CalendarBridge, CalendarContext, CalendarRead } from '@difm/contracts/calendar';
 
-const initial: CalendarRead = { bounds: null, entries: [], google: 'unavailable', sync: 'idle', canCreate: false, canUpdate: false };
-export type CalendarPagePorts = {
-  bridge: CalendarBridge; onTasksChanged?: CalendarBridge['onChanged']; onSchedulesChanged?: CalendarBridge['onChanged'];
-};
+const initial: CalendarRead = { bounds: null, entries: [], google: 'unavailable', sync: 'idle', canCreate: false, canUpdate: false, configured: false, existing: 0, pending: 0, revision: '', approvalRequired: false };
+import type { CalendarPagePorts } from '../../../../../apps/desktop/src/renderer/composition/calendar-ui.ts';
 
 function useCalendarReads({ bridge, onTasksChanged, onSchedulesChanged }: CalendarPagePorts, reportError: (error: unknown) => void) {
   const [context, setContext] = useState<CalendarContext>();
@@ -49,8 +47,8 @@ export function useCalendarState(ports: CalendarPagePorts) {
   const save = async (operation: () => Promise<unknown>) => {
     setSaving(true);
     setNotice(undefined);
-    try { await operation(); setNotice({ text: 'Calendar saved.' }); }
-    catch (error) { reportError(error); }
+    try { await operation(); setNotice({ text: 'Calendar saved.' }); return true; }
+    catch (error) { reportError(error); return false; }
     finally { setSaving(false); }
   };
   const refresh = async () => {

@@ -33,5 +33,5 @@ await runBrowserHost({
     return { segments: [{ startMs: 0, endMs: 1800, text: 'Rae will bring the blue lantern tags to the dock tomorrow. Do not order new lanterns.' }] };
   } : undefined,
   env: { ...process.env }, appRoot: process.cwd(), observeEvalEvent,
-  calendarProvider: process.env.DIFM_EVAL_CALENDAR === '1' ? createFakeCalendar(dataDir) : undefined,
+  ...(process.env.DIFM_EVAL_CALENDAR === '1' ? createFakeCalendar(dataDir) : {}),
 });

@@ -3,7 +3,7 @@ import { chatApprovalHref, phoneRunHash, redactSecrets, actionItemHref, todoType
 import { liveRecord } from '@difm/admin/adapters';
 import type { AdminFailure, DashboardPorts } from '@difm/admin';
 import { calendarHash } from '../../../features/calendar/contracts/index.ts';
-import type { registerCalendar } from '../../../features/calendar/main/index.ts';
+import type { CalendarBinding } from '../slices/calendar.ts';
 import type { DesktopNotesWiring } from './notes-office.ts';
 import type { createDesktopNotifications } from '../../notifications-wiring.ts';
 import { filterTasks } from '../../tasks/records.ts';
@@ -48,17 +48,12 @@ function bindRecords({ db, chatDb }: { db: DatabaseSync; chatDb: DatabaseSync })
   };
 }
 
-function bindCalendar(calendar: ReturnType<typeof registerCalendar>, report?: AdminFailure) {
-  let refresh: { key: string; startedAt: number; pending: Promise<unknown> } | undefined;
-  return async (bounds: Parameters<DashboardPorts['calendar']>[0], now: number) => {
-    const key = JSON.stringify(bounds);
-    if (!refresh || refresh.key !== key || now - refresh.startedAt >= 60_000) {
-      const pending = calendar.refresh(bounds, AbortSignal.timeout(5_000)).catch((error: unknown) => { report?.({ operation: 'admin.dashboard.calendar', error }); });
-      refresh = { key, startedAt: now, pending };
-    }
-    await refresh.pending;
+function bindCalendar(calendar: CalendarBinding | undefined): DashboardPorts['calendar'] {
+  return async (bounds) => {
+    if (!calendar) return { sync: 'idle', entries: [] };
     const { entries, sync } = calendar.read(bounds);
-    return { sync, entries: entries.filter((entry) => entry.source === 'google' || entry.source === 'task') };
+    return { sync, entries: entries.flatMap((entry): Parameters<Awaited<ReturnType<DashboardPorts['calendar']>>['entries']['push']> =>
+      entry.source === 'event' ? [entry] : entry.source === 'task' ? [entry] : []) };
   };
 }
 
@@ -79,12 +74,12 @@ function bindApprovals({ actionItems, pendingChat }: Pick<DashboardSources, 'act
 type DashboardSources = {
   db: DatabaseSync; chatDb: DatabaseSync; tasks: TaskService; actionItems: DesktopNotesWiring['actionItems'];
   pendingChat: () => (ApprovalNotice & { title: string }) | undefined;
-  notifications: ReturnType<typeof createDesktopNotifications>; calendar: ReturnType<typeof registerCalendar>; report?: AdminFailure;
+  notifications: ReturnType<typeof createDesktopNotifications>; calendar?: CalendarBinding; report?: AdminFailure;
 };
 
 export function bindAdminDashboard(sources: DashboardSources): DashboardPorts {
   return { records: bindRecords(sources), tasks: () => sources.tasks.list({}),
     openTodos: (tasks) => filterTasks(tasks.filter(({ typeId }) => typeId === todoTypeId), { status: 'open', sort: 'due-asc' }),
-    approvals: bindApprovals(sources), calendar: bindCalendar(sources.calendar, sources.report),
+    approvals: bindApprovals(sources), calendar: bindCalendar(sources.calendar),
     notifications: sources.notifications.dashboard, calendarHref: calendarHash };
 }

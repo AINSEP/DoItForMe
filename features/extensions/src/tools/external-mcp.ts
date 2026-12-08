@@ -160,7 +160,7 @@ function externalRisk(mcp: ExternalMcp) {
 
 function listCommand({ mcp, externalWritesAllowed = () => true, taskRead, phoneScope, host }: McpToolPorts) {
   return command({
-    id: 'integration.listTools', description: 'List the external MCP tools the user has granted in Do It For Me.',
+    id: 'integration.listTools', description: 'List External MCP Tools. Show the currently granted tools from connected and saved external integrations. Invoke this command through get, not as a standalone MCP tool.',
     input: z.strictObject({}), inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     risk: 'read', background: true, output: jsonOutput,
     apply: (_, caller) => {
@@ -201,7 +201,7 @@ function callCommand(ports: McpToolPorts & { router?: Pick<ActionRouter, 'perfor
   const { mcp, router } = ports;
   const id = 'integration.call';
   const definition = command({
-    id, description: 'Call one granted external MCP tool. Use the server id, tool name and arguments from list_external_mcp_tools.',
+    id, description: 'Call one granted external MCP tool. Use the server id, tool name and arguments from integration.listTools.',
     input: callInput, inputSchema: z.toJSONSchema(callInput), output: jsonOutput, risk: 'external', background: true, ...externalRisk(mcp),
     apply: (input, caller) => {
       const call = () => callIntegration(ports, { input, caller });
