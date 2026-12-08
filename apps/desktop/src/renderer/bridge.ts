@@ -221,3 +221,40 @@ export function bindMeetingActions(port?: RecordingWire) {
   meetingActionsByWire.set(port, actions);
   return actions;
 }
+
+/** The preload and browser aliases already delegate to the same scoped chat commands. */
+export function bindChatSelection(chat: DifmBridge['chat']): import('@difm/chat/react').SelectionActions {
+  return { read: chat.readSelection, save: chat.saveSelection, onChanged: chat.onSelectionChanged };
+}
+
+export function bindSessionHistory(history: NonNullable<DifmBridge['chat']['history']>): import('@difm/chat/react').SessionHistory {
+  return { list: history.list, load: history.load, onChanged: history.onChanged,
+    start: history.create, changeTitle: history.rename, moveToTrash: history.remove };
+}
+
+export function bindVoicePreferences(audio: NonNullable<DifmBridge['audio']>) {
+  return audio.save;
+}
+
+export const bindChatPluginExclusion = (chat?: DifmBridge['chat']) => chat?.excludeAgentPlugins;
+
+export function openChatPublicLink(url: string) {
+  const open = readBridge({ win: window })?.chat.openPublicLink;
+  if (!open) return Promise.reject(new Error('Could not open this link.'));
+  return open({ url });
+}
+
+export const bindApprovalDecision = (approvals: DifmBridge['chat']['approvals']) => approvals?.recordDecision;
+
+export function bindSecretCardActions() {
+  const bridge = readBridge({ win: window });
+  return { answer: bridge?.secrets?.answer, openKeys: bridge?.apiKeys?.open };
+}
+
+export function bindChatAttachmentActions(files: import('@difm/contracts').ChatFilesBridge) {
+  return { submitFiles: files.upload, resolve: files.resolve };
+}
+
+export function bindAudioTranscription(bridge: import('@difm/contracts/audio').AudioBridge, provider: string) {
+  return (audio: import('@difm/contracts/audio').AudioData) => bridge.transcribe({ provider, audio });
+}

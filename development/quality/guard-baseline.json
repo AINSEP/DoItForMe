@@ -534,90 +534,6 @@
     },
     {
       "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/audio/ChatAudio.tsx",
-      "key": "[\"Microphone\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/audio/ChatAudio.tsx",
-      "key": "[\"ReplyControls\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/audio/ChatAudio.tsx",
-      "key": "[\"VoiceStatus\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/audio/VoiceSettings.tsx",
-      "key": "[\"PrepareBrowser\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/audio/VoiceSettings.tsx",
-      "key": "[\"ProviderPicker\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/audio/VoiceSettings.tsx",
-      "key": "[\"ReplyFields\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/audio/VoiceSettings.tsx",
-      "key": "[\"ReplyFields\",\"useVoices\",\"e3bb3ff37588085835e2\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/audio/VoiceSettings.tsx",
-      "key": "[\"VaultFields\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/audio/VoiceSettings.tsx",
-      "key": "[\"VaultFields\",\"useVault\",\"ddb7daf35af2437a2de8\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/audio/VoiceSettings.tsx",
-      "key": "[\"VoiceForm\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/audio/VoiceSettings.tsx",
-      "key": "[\"VoiceForm\",\"useVoiceForm\",\"33a168d8ef34dabe6701\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/audio/VoiceSettings.tsx",
-      "key": "[\"VoiceSettings\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/components/AdminPresentation.tsx",
       "key": "[\"AdminPresentation\",\"useI18n\",\"9cb7a23f6e7fda679fb9\"]",
       "related": [],
@@ -737,307 +653,6 @@
     },
     {
       "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatCharts.tsx",
-      "key": "[\"CartesianPlot\",\"useFormats\",\"fa0356981c83b2ba316f\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatCharts.tsx",
-      "key": "[\"CircularPlot\",\"useFormats\",\"fa0356981c83b2ba316f\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatCharts.tsx",
-      "key": "[\"NumericChart\",\"useChartWidth\",\"07e1f13569cca22c6553\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatCharts.tsx",
-      "key": "[\"NumericChart\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatDataView.tsx",
-      "key": "[\"ChatDataView\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatDataView.tsx",
-      "key": "[\"DataForm\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatDataView.tsx",
-      "key": "[\"ExternalLink\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatDataView.tsx",
-      "key": "[\"LibraryImage\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatPanel.tsx",
-      "key": "[\"AssistantChat\",\"useAgentPicker\",\"e305c8c3bfa55eb81354\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatPanel.tsx",
-      "key": "[\"AssistantChat\",\"useAgentPluginExclusions\",\"e3bfb5fcede3a8d6048d\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatPanel.tsx",
-      "key": "[\"AssistantChat\",\"useHistoryView\",\"6cd2d581addecb56cc48\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatPanel.tsx",
-      "key": "[\"AssistantChat\",\"useI18n\",\"9cb7a23f6e7fda679fb9\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatPanel.tsx",
-      "key": "[\"AssistantChat\",\"useLinkedChat\",\"74206b3529cf03d4a292\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatPanel.tsx",
-      "key": "[\"AssistantChat\",\"useSampleChat\",\"66a4b065d4c236845238\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatPanel.tsx",
-      "key": "[\"AssistantChat\",\"useSessionChats\",\"af6f0b4a6aede19f37fc\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatPanel.tsx",
-      "key": "[\"AssistantContextBadge\",\"useAssistantObject\",\"eea545f2a0f916f4968d\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatPanel.tsx",
-      "key": "[\"AssistantContextBadge\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatPanel.tsx",
-      "key": "[\"AssistantPane\",\"useAssistantEngines\",\"37ccab1786379d1d3bea\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatPanel.tsx",
-      "key": "[\"AssistantPane\",\"useAttachmentAccess\",\"0e99310107424878d2d2\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatPanel.tsx",
-      "key": "[\"AssistantPane\",\"useChatAudio\",\"6245ec45b21137a42e9f\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatPanel.tsx",
-      "key": "[\"AssistantPane\",\"useChatDiscovery\",\"915ce724c1c8701917fd\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatPanel.tsx",
-      "key": "[\"AssistantPane\",\"useComposeRequests\",\"9beeba0ade490b190970\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatPanel.tsx",
-      "key": "[\"AssistantPane\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatPanel.tsx",
-      "key": "[\"ChatNotices\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatPanel.tsx",
-      "key": "[\"ChatPanel\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatQueue.tsx",
-      "key": "[\"ChatLengthNote\",\"useI18n\",\"9cb7a23f6e7fda679fb9\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatQueue.tsx",
-      "key": "[\"ChatQueueBoundary\",\"useQueueControls\",\"68f024184d9022420292\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatQueue.tsx",
-      "key": "[\"ChatQueueFooter\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatQueue.tsx",
-      "key": "[\"ChatRetry\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatReferencePicker.tsx",
-      "key": "[\"ChatReferencePicker\",\"useReferenceDraft\",\"369106ecba951910a9dc\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatReferencePicker.tsx",
-      "key": "[\"ChatReferencePicker\",\"useReferenceResults\",\"1fe8b5332787704f67da\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatReferencePicker.tsx",
-      "key": "[\"ChatReferencePicker\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatReferencePicker.tsx",
-      "key": "[\"ReferenceChoices\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatSecretCard.tsx",
-      "key": "[\"ChatSecretCard\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatSecretCard.tsx",
-      "key": "[\"ChatSecretForm\",\"useFieldBox\",\"cf4342630cbaac375adb\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatSecretCard.tsx",
-      "key": "[\"ChatSecretForm\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatSecretCard.tsx",
-      "key": "[\"CredentialLinks\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatSkillFeedback.tsx",
-      "key": "[\"MarkButton\",\"useMark\",\"1c129351c9b29f3f9c5e\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatSkillFeedback.tsx",
-      "key": "[\"MarkButton\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatSurfaces.tsx",
-      "key": "[\"DesktopChatSurfaces\",\"useI18n\",\"9cb7a23f6e7fda679fb9\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatSurfaces.tsx",
-      "key": "[\"McpCard\",\"useApprovalCardFocus\",\"63edeca2bb71e0bbfe88\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatSurfaces.tsx",
-      "key": "[\"McpCard\",\"useSandboxProxyUrl\",\"28fd928a9f76efd9fdf3\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/ChatSurfaces.tsx",
-      "key": "[\"McpCard\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/components/CommandPrompts.tsx",
       "key": "[\"CommandApproval\",\"useT\",\"8194346b15aa4dd78726\"]",
       "related": [],
@@ -1066,20 +681,6 @@
     },
     {
       "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/DockPastChats.tsx",
-      "key": "[\"DockPastChats\",\"useDismiss\",\"0f2e577d01cce2c2fc34\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/DockPastChats.tsx",
-      "key": "[\"DockPastChats\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/components/FileDrop.tsx",
       "key": "[\"FileDropHint\",\"useT\",\"8194346b15aa4dd78726\"]",
       "related": [],
@@ -1089,48 +690,6 @@
       "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/components/PagePlaceholder.tsx",
       "key": "[\"PagePlaceholder\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/PastChats.tsx",
-      "key": "[\"ChatList\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/PastChats.tsx",
-      "key": "[\"ChatRow\",\"useI18n\",\"9cb7a23f6e7fda679fb9\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/PastChats.tsx",
-      "key": "[\"MessageMatches\",\"useSearch\",\"3b4f61169cab359c8963\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/PastChats.tsx",
-      "key": "[\"MessageMatches\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/PastChats.tsx",
-      "key": "[\"PastChats\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/PastChats.tsx",
-      "key": "[\"RenameChat\",\"useT\",\"8194346b15aa4dd78726\"]",
       "related": [],
       "value": 1
     },
@@ -1264,76 +823,6 @@
       "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/main.tsx",
       "key": "[\"BrowserReconnect\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/AgentSettings.tsx",
-      "key": "[\"AgentSettings\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/AgentSettings.tsx",
-      "key": "[\"AntigravityCard\",\"useGeminiTools\",\"362aa559f9e1da10e3e3\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/AgentSettings.tsx",
-      "key": "[\"ApiEngineSettings\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/AgentSettings.tsx",
-      "key": "[\"CliAction\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/AgentSettings.tsx",
-      "key": "[\"CliCard\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/AgentSettings.tsx",
-      "key": "[\"CliHelp\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/AgentSettings.tsx",
-      "key": "[\"CliInventory\",\"useAgentPicker\",\"e305c8c3bfa55eb81354\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/AgentSettings.tsx",
-      "key": "[\"CliInventory\",\"useCliStatus\",\"947a72fc1997ff594343\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/AgentSettings.tsx",
-      "key": "[\"CliInventory\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/AgentSettings.tsx",
-      "key": "[\"GeminiStatus\",\"useT\",\"8194346b15aa4dd78726\"]",
       "related": [],
       "value": 1
     },
@@ -1635,13 +1124,6 @@
       "rule": "hooks/not-injected",
       "file": "packages/sortable-nav/src/react/rows.tsx",
       "key": "[\"SortableItem\",\"useRow\",\"4d917fc44888db8f8998\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "i18n/catalog-placeholder",
-      "file": "apps/desktop/src/renderer/components/published-chat-i18n.ts",
-      "key": "[\"es\",\"Running {name}…\",[\"name\"],[]]",
       "related": [],
       "value": 1
     },
@@ -2276,13 +1758,6 @@
       "value": 12
     },
     {
-      "rule": "lint/difm/dialog-close",
-      "file": "apps/desktop/src/renderer/components/DockPastChats.tsx",
-      "key": "DockPastChats:control:Render a visible close control wired to the dialog dismissal.:defc40a45fa42c059126",
-      "related": [],
-      "value": 1
-    },
-    {
       "rule": "lint/difm/icon-button-name",
       "file": "packages/editor/src/document.tsx",
       "key": "WordProcessor:name:Give the icon-only button a translated label, title, or accessible name.:0d1cb87c465a64af1d70",
@@ -2319,78 +1794,8 @@
     },
     {
       "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/audio/VoiceSettings.tsx",
-      "key": "useVoiceForm/save:bypass:Use the typed command port for this effect (bridge.save).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
       "file": "apps/desktop/src/renderer/audio/play-audio.ts",
       "key": "speakViaServer:bypass:Use the typed command port for this effect (bridge.synthesize).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/audio/use-push-to-talk.ts",
-      "key": "startCapture/transcribe:bypass:Use the typed command port for this effect (bridge.transcribe).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/components/ChatDataView.tsx",
-      "key": "ExternalLink/open:bypass:Use the typed command port for this effect (bridge.openPublicLink).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/components/ChatDataView.tsx",
-      "key": "ExternalLink/open:bypass:Use the typed command port for this effect (bridge.openPublicLink).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/components/ChatPanel.tsx",
-      "key": "AssistantChat:bypass:Use the typed command port for this effect (bridge.redact).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/components/ChatPanel.tsx",
-      "key": "AssistantChat:bypass:Use the typed command port for this effect (bridge.redact).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/components/ChatSecretCard.tsx",
-      "key": "ChatSecretForm/send:bypass:Use the typed command port for this effect (bridge.answer).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/components/ChatSecretCard.tsx",
-      "key": "CredentialLinks/JsxExpression:b1f7303dc5ce75f2b496:bypass:Use the typed command port for this effect (bridge.open).:48a53f0774c8ceff574a",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/components/ChatSkillFeedback.tsx",
-      "key": "useMark/mark:bypass:Use the typed command port for this effect (bridge.request/mark).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/components/ChatSurfaces.tsx",
-      "key": "DesktopChatSurfaces/redeem:bypass:Use the typed command port for this effect (bridge.recordDecision).:4481c86dedce107c35e0",
       "related": [],
       "value": 1
     },
@@ -2445,48 +1850,6 @@
     },
     {
       "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/components/use-agent-plugin-exclusions.ts",
-      "key": "useAgentPluginExclusions/useEffect:b1f7303dc5ce75f2b496:bypass:Use the typed command port for this effect (bridge.excludeAgentPlugins).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/components/use-agent-plugin-exclusions.ts",
-      "key": "useAgentPluginExclusions/useEffect:b1f7303dc5ce75f2b496:bypass:Use the typed command port for this effect (bridge.excludeAgentPlugins).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/hooks/use-agent-picker.ts",
-      "key": "useAgentPicker/useCallback:1723f6a80057a6027996:bypass:Use the typed command port for this effect (bridge.saveSelection).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/hooks/use-agent-picker.ts",
-      "key": "useAgentPicker/useEffect:b1f7303dc5ce75f2b496/refresh:bypass:Use the typed command port for this effect (bridge.readSelection).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/hooks/use-agent-picker.ts",
-      "key": "useAgentPicker/useEffect:b1f7303dc5ce75f2b496:bypass:Use the typed command port for this effect (bridge.readSelection).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/hooks/use-attachment-access.ts",
-      "key": "createAttachmentAccess/uploadAttachments:bypass:Use the typed command port for this effect (bridge.upload).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
       "file": "apps/desktop/src/renderer/hooks/use-interface-preferences.ts",
       "key": "sidebarOrderPort/save:bypass:Use the typed command port for this effect (bridge.changeSidebar).:17f29b073143d8cd97b5",
       "related": [],
@@ -2503,48 +1866,6 @@
       "rule": "lint/difm/renderer-effects",
       "file": "apps/desktop/src/renderer/hooks/use-interface-preferences.ts",
       "key": "useSavedDisplay/save:bypass:Use the typed command port for this effect (bridge.saveDisplay).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/hooks/use-session-chats.ts",
-      "key": "trashAction/ReturnStatement:c2354208dba031efaa9a/work:bypass:Use the typed command port for this effect (bridge.create).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/hooks/use-session-chats.ts",
-      "key": "trashAction:bypass:Use the typed command port for this effect (bridge.remove).:259aa8ef98a8b91de574",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/hooks/use-session-chats.ts",
-      "key": "trashAction:bypass:Use the typed command port for this effect (bridge.remove).:259aa8ef98a8b91de574",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/hooks/use-session-chats.ts",
-      "key": "useChatActions/create/work:bypass:Use the typed command port for this effect (bridge.create).:259aa8ef98a8b91de574",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/hooks/use-session-chats.ts",
-      "key": "useChatActions/rename:bypass:Use the typed command port for this effect (bridge.rename).:259aa8ef98a8b91de574",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/hooks/use-session-chats.ts",
-      "key": "useInitialChats/useEffect:b1f7303dc5ce75f2b496/loadInitial:bypass:Use the typed command port for this effect (bridge.create).:824d80d71985f082a269",
       "related": [],
       "value": 1
     },
@@ -2900,13 +2221,6 @@
     },
     {
       "rule": "lint/max-depth",
-      "file": "apps/desktop/src/main/plugins/post-write.ts",
-      "key": "textFields:tooDeeply:ada6aebd654a9473b034",
-      "related": [],
-      "value": 4
-    },
-    {
-      "rule": "lint/max-depth",
       "file": "packages/pdf/src/adapters/text-pdf.ts",
       "key": "createTextPdf:tooDeeply:aa18f3f0cb08eebad5ec",
       "related": [],
@@ -2953,13 +2267,6 @@
       "key": "seedWork:refactorFunction",
       "related": [],
       "value": 14
-    },
-    {
-      "rule": "lint/sonarjs/cognitive-complexity",
-      "file": "apps/desktop/src/main/plugins/post-write.ts",
-      "key": "textFields:refactorFunction",
-      "related": [],
-      "value": 13
     },
     {
       "rule": "lint/sonarjs/cognitive-complexity",

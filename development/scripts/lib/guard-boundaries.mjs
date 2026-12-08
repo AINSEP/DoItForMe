@@ -16,6 +16,9 @@ const loaders = new Map([
   ['computer-use/wiring.ts', [
     ['pathToFileURL(path.join(root, declaration.adapter)).href', ['computer-use/providers.mjs']],
   ]],
+  ['fast-api-executor.ts', [
+    ["pathToFileURL(join(root, 'executor.mjs')).href", ['fast-api/executor.mts']],
+  ]],
   ['action-modes/runtimes.ts', [
     ['pathToFileURL(path.join(dir, id, file)).href', ['computer-use/runtime.mjs']],
   ]],
@@ -34,6 +37,8 @@ const loaders = new Map([
 
 // Optional bundled components still contribute exact dependency edges when installed.
 const optionalLoaders = new Map([
+  [`${appRoot}/src/main/composition/bridges/chat-startup.ts\0pathToFileURL(entry).href`,
+    ['codex', 'startup.mts', 'session-store.mts']],
   [`${appRoot}/src/main/composition/slices/calendar.ts\0pathToFileURL(entry).href`,
     ['difm-calendar', 'index.mjs']],
   [`${appRoot}/src/renderer/composition/calendar-loader.ts\0import.meta.glob<CalendarPageModule>('../../../../../plugins/agent/difm-calendar/src/react/calendar-page.tsx')`,
@@ -70,7 +75,7 @@ function expandEdge(edge, resolve, knownFiles, root) {
   const optional = optionalLoaders.get(`${edge.from}\0${edge.expression}`);
   if (optional) {
     const folder = pluginRoot + optional[0];
-    if (!knownFiles.has(folder + '/plugin.json')) return [];
+    if (!knownFiles.has(folder + '/' + (optional[2] ?? 'plugin.json'))) return [];
     const to = folder + '/' + optional[1];
     return [{ ...edge, kind: 'plugin-loader', specifier: edge.expression, to, unresolved: !knownFiles.has(to) }];
   }

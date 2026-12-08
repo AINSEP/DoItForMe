@@ -129,3 +129,4 @@ export { pageTarget, parsePageTarget } from './view-target.ts';
 export * from './stickies.ts';
 export * from './first-call.js';
 export * from './view-bindings.js';
+export * from './chat-chart.ts';

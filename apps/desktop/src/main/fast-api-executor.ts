@@ -1,1 +1,24 @@
-export { bindFastApiExecutor } from './composition/bridges/extensions-adapters.ts';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { fastApiLabel, redactSecrets, rememberSecret, type VaultDiagnostics, type VaultFastApiUse } from '@difm/contracts';
+import { providerTurnAdapters, runProviderToolTurn, type ProviderToolDescriptor } from '@jini-ai/agent-runtime/providers/tool-turn';
+import type { createAgentExecutor } from '@jini-ai/daemon';
+import { z } from 'zod';
+
+type Factory = typeof createAgentExecutor;
+type BindExecutor = (ports: {
+  keys: VaultFastApiUse;
+  lifecycle: Parameters<Factory>[0]['lifecycle'];
+  bridge: NonNullable<NonNullable<Parameters<Factory>[1]>['mcpJsonInjection']>;
+  catalog: (input: { runId: string }) => readonly ProviderToolDescriptor[];
+  report?: VaultDiagnostics;
+}) => ReturnType<Factory>['run'];
+const runtime = { z, fastApiLabel, providerTurnAdapters, runProviderToolTurn, redactSecrets, rememberSecret };
+
+export async function loadFastApiExecutor(bundledDir: string) {
+  const root = join(bundledDir, 'fast-api');
+  const { bindFastApiRuntime } = await import(pathToFileURL(join(root, 'executor.mjs')).href) as {
+    bindFastApiRuntime: (input: typeof runtime) => BindExecutor;
+  };
+  return bindFastApiRuntime(runtime);
+}
