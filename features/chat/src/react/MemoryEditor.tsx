@@ -29,7 +29,7 @@ export function MemoryEditor({ ui, entry, chats, busy, onSave, onCancel }: {
   return <form className="difm-card difm-memory-editor" onSubmit={(event) => { event.preventDefault(); onSave({ text, kind, conversationId }); }}>
     <h2>{entry ? t('Edit memory') : t('Add memory')}</h2>
     <label>{t('Kind')}
-      <select value={kind} disabled={busy} onChange={(event) => {
+      <select {...ui.kindControl(t('Kind'))} value={kind} disabled={busy} onChange={(event) => {
         const selected = memoryKinds.find((item) => item === event.target.value);
         if (selected) setKind(selected);
       }}>

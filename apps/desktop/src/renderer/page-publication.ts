@@ -14,7 +14,7 @@ const controls = {
   'calendar-event-title': ['fill', 'field'],
   'calendar-event-start': ['fill', 'field'],
   'calendar-event-end': ['fill', 'field'],
-  'calendar-event-notify': ['select', 'field'],
+  'memory-kind': ['select', 'field'],
   'calendar-event-cancel': ['menu', 'button'],
   'task-edit': ['menu', 'button'],
   'task-due-date': ['fill', 'field'],
