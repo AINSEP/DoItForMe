@@ -9,6 +9,10 @@ type Log = { seq: number; revision: number; label: string; before: string; befor
 export type Commit = { key: string; state: State; next: EmbeddedContent; pending: number; label: string;
   sync?: () => number | null; undo?: Log; log?: boolean; reset?: boolean };
 
+function toSnapshot(title: string, state: State, entry?: Log): EditorSnapshot {
+  return { ...state.content, title, revision: state.revision, pending: state.pending, canUndo: Boolean(entry), latestEdit: entry?.label };
+}
+
 function migrate(db: DatabaseSync) {
   db.exec(`CREATE TABLE IF NOT EXISTS embedded_editors (
     key TEXT PRIMARY KEY, content TEXT NOT NULL, revision INTEGER NOT NULL,
@@ -46,15 +50,13 @@ export function bindEditorStore(db: DatabaseSync, changed: () => void, report?: 
     insert.run(key, JSON.stringify(content), sourceRevision);
     return get(key)!;
   };
-  const snapshot = (key: string, title: string, state: State): EditorSnapshot => {
-    const entry = latest(key);
-    return { ...state.content, title, revision: state.revision, pending: state.pending, canUndo: Boolean(entry), latestEdit: entry?.label };
-  };
-  const commit = (input: Commit) => {
+  const commit = (input: Commit, beforeNotify?: (saved: State) => void) => {
     try { transaction(db, () => write(input)); }
     catch (error) { report?.({ operation: 'views.editor.persist', error }); throw error; }
+    const saved = get(input.key)!;
+    beforeNotify?.(saved);
     changed();
-    return get(input.key)!;
+    return saved;
   };
   const write = (input: Commit) => {
     const { key, state, next, pending, label, sync, log: record = true } = input;
@@ -67,7 +69,7 @@ export function bindEditorStore(db: DatabaseSync, changed: () => void, report?: 
     else if (input.undo) undo.run(input.undo.seq);
     else if (record) log.run(key, state.revision + 1, label, JSON.stringify(state.content), state.pending);
   };
-  return { get, open, latest, acceptedContent, snapshot, commit,
+  return { get, open, latest, acceptedContent, snapshot: (key: string, title: string, state: State) => toSnapshot(title, state, latest(key)), commit,
     pendingEdits: (key: string, count: number) => pending.all(key, count).map(({ label }) => String(label)).reverse(),
   };
 }

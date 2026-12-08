@@ -37,6 +37,11 @@ Vite bundles the renderer. Electron Builder reads the pinned Electron version an
 isolated dependency layout to package `dist/` and the main process's production dependencies.
 The Electron package downloads its executable on first desktop launch if it is not already cached.
 
+Run `pnpm test` from the repository root. The Sheets and Slides regressions use headless Chromium
+and the Slides regression samples its exported PNG with `ffmpeg` on `PATH`. Use Playwright's installed
+Chromium (`pnpm exec playwright-core install chromium` from the root), Linux system Chromium, or
+set `DIFM_CHROMIUM_PATH` to the desired executable. The test suite does not start the app or an AI engine.
+
 ## PDFs
 
 Open **Work → PDFs** to open, search, and fill a PDF and save a copy. To give the assistant access,

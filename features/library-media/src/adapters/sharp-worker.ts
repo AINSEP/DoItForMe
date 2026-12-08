@@ -16,11 +16,15 @@ async function imageInput({ filePath, mime }: { filePath: string; mime: string }
   return Buffer.from(sanitizeSvg(await readFile(filePath, 'utf8')));
 }
 
-async function raster({ filePath, mime, width = 480, height = 360, quality = 77 }: ImageInput & RasterOptions) {
+async function raster({ filePath, mime, width, height, quality = 77, format }: ImageInput & RasterOptions) {
   const input = await imageInput({ filePath, mime });
   if (!input) return undefined;
-  return sharp(input, { limitInputPixels: 40_000_000, pages: 1 })
-    .timeout({ seconds: 6 }).autoOrient().resize({ width, height, fit: 'inside', withoutEnlargement: true })
+  const image = sharp(input, { limitInputPixels: 40_000_000, pages: 1 }).timeout({ seconds: 6 }).autoOrient();
+  if (format === 'png') {
+    if (width || height) image.resize({ width, height, fit: 'inside', withoutEnlargement: true });
+    return image.png().toBuffer({ resolveWithObject: true });
+  }
+  return image.resize({ width: width ?? 480, height: height ?? 360, fit: 'inside', withoutEnlargement: true })
     .flatten({ background: '#fff' }).jpeg({ quality }).toBuffer({ resolveWithObject: true });
 }
 

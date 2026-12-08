@@ -25,7 +25,8 @@ function allowLinkedPdf(scope: DocumentChatScope, id: string, visible?: VisibleD
   if (!chatId || !visible) return false;
   try {
     const item = visible({ chatId, reference: `LIB:${id}` });
-    return item.source === 'pdf-draft' || Boolean(scope.attachedFileIds?.includes(id));
+    // Office exports are also chat-created documents. Library visibility checks the link for this chat.
+    return item.source === 'pdf-draft' || item.source === 'office-export' || Boolean(scope.attachedFileIds?.includes(id));
   } catch (error) {
     if (error instanceof ToolInputError) return false;
     throw error;

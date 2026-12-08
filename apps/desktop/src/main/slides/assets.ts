@@ -1,4 +1,4 @@
-import { createImageThumbnail } from '../composition/bridges/library-io.ts';
+import { createImageRaster } from '../composition/bridges/library-io.ts';
 import { sheetFormat } from '@difm/sheets';
 import { pointsFrom, type SlideAssets } from '@difm/documents';
 import type { ChartSource } from '../../contracts/slides.ts';
@@ -7,7 +7,8 @@ import { libraryItem } from '../composition/bridges/library-files.ts';
 import { visibleItem } from '@difm/library-media/tools';
 
 export function bindSlideAssets({ library, files, sheets }: DesktopLibrary): SlideAssets {
-  const thumbnail = createImageThumbnail({ width: 1600, height: 900, quality: 89 });
+  const raster = createImageRaster({ format: 'png' });
+  const thumbnail = createImageRaster({ width: 1600, height: 900, quality: 89 });
   return {
     chart: async (source: ChartSource) => {
       const { worksheets } = await sheets.open({ id: source.reference.slice(4) });
@@ -15,12 +16,13 @@ export function bindSlideAssets({ library, files, sheets }: DesktopLibrary): Sli
       if (!sheet) throw new Error('The worksheet is unavailable.');
       return pointsFrom(sheet, source);
     },
-    image: async (reference: string) => {
+    image: async (reference: string, variant?: 'thumbnail') => {
       const item = libraryItem({ library, id: reference.slice(4) });
       if (item.kind !== 'image') throw new Error('Choose an image from the Library.');
-      const bytes = await thumbnail({ filePath: files.blobPath(item), mime: item.mime });
-      if (!bytes) throw new Error('This Library image cannot be displayed.');
-      return new Uint8Array(bytes);
+      const read = variant === 'thumbnail' ? thumbnail : raster;
+      const image = await read({ filePath: files.blobPath(item), mime: item.mime });
+      if (!image) throw new Error('This Library image cannot be displayed.');
+      return new Uint8Array(image.data);
     },
     authorize: (chatId: string, reference: string, kind: 'image' | 'chart', approved?: readonly string[]) => {
       const item = visibleItem({ library, reference, chatId, approved });

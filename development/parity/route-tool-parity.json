@@ -1821,9 +1821,11 @@
       ]
     },
     "ipc difm:schedules:request/retry-delivery": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SCHEDULES-REQUEST-RETRY-DELIVERY",
-      "note": "The owner retries an existing delivery from its run log."
+      "tools": [
+        "schedule.retryDelivery",
+        "schedule.history"
+      ],
+      "note": "Retry the existing delivery by run ID with owner confirmation. The scheduler does not run again."
     },
     "ipc difm:schedules:request/run": {
       "tools": [

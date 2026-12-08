@@ -72,9 +72,10 @@ export type EditorAddress = z.infer<typeof editorAddress>;
 export type EditorSelection = z.infer<typeof docSelection>;
 export type SheetChart = z.infer<typeof chartInput>;
 export type WorkbookContent = { kind: 'Spreadsheet'; workbook: SheetDocument; charts: SheetChart[] };
+export type WorkbookReveal = { sheet: string; range: string };
 export type DocumentContent = { kind: 'Document'; html: string };
 export type EmbeddedContent = WorkbookContent | DocumentContent;
-export type EditorSnapshot = EmbeddedContent & {
+export type EditorSnapshot = (DocumentContent | (WorkbookContent & { reveal?: WorkbookReveal })) & {
   title: string; revision: number; pending: number; canUndo: boolean; latestEdit?: string;
 };
 export type EditorDownload = { name: string; mime: string; bytes: Uint8Array };
