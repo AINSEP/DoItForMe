@@ -49,15 +49,6 @@
     },
     {
       "rule": "boundary/legacy-feature-to-app-private",
-      "file": "apps/desktop/src/features/calendar/main/index.ts",
-      "key": "type:../../../main/commands/service.ts",
-      "related": [
-        "apps/desktop/src/main/commands/service.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/legacy-feature-to-app-private",
       "file": "apps/desktop/src/features/files/main/commands.ts",
       "key": "module:../../../main/commands/actions.ts",
       "related": [
@@ -130,15 +121,6 @@
     },
     {
       "rule": "boundary/legacy-feature-to-feature",
-      "file": "apps/desktop/src/features/calendar/renderer/CalendarPage.tsx",
-      "key": "module:../../first-call/renderer/index.ts",
-      "related": [
-        "apps/desktop/src/features/first-call/renderer/index.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/legacy-feature-to-feature",
       "file": "apps/desktop/src/features/files/renderer/FoldersWorkspace.tsx",
       "key": "module:../../first-call/renderer/index.ts",
       "related": [
@@ -194,15 +176,6 @@
     {
       "rule": "boundary/production-to-testing",
       "file": "evals/lib/checks.mjs",
-      "key": "module:../fixtures/fake-calendar.mjs",
-      "related": [
-        "evals/fixtures/fake-calendar.mjs"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/production-to-testing",
-      "file": "evals/lib/ends-on.mjs",
       "key": "module:../fixtures/fake-calendar.mjs",
       "related": [
         "evals/fixtures/fake-calendar.mjs"
@@ -775,90 +748,6 @@
       "rule": "boundary/unresolved-import",
       "file": "apps/desktop/src/renderer/pages/design/BoardCanvas.tsx",
       "key": "module:@excalidraw/excalidraw/index.css",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/features/calendar/renderer/CalendarPage.tsx",
-      "key": "[\"CalendarHeader\",\"usePageSection\",\"4619c4862c62e98151a8\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/features/calendar/renderer/CalendarPage.tsx",
-      "key": "[\"CalendarHeader\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/features/calendar/renderer/CalendarPage.tsx",
-      "key": "[\"CalendarPage\",\"useCalendarEditing\",\"0368f812c3fe8c1116d1\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/features/calendar/renderer/CalendarPage.tsx",
-      "key": "[\"CalendarPage\",\"useCalendarState\",\"8111773342bb363ef126\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/features/calendar/renderer/editor.tsx",
-      "key": "[\"CalendarEditor\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/features/calendar/renderer/editor.tsx",
-      "key": "[\"MoveTaskDialog\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/features/calendar/renderer/grid.tsx",
-      "key": "[\"CalendarGrid\",\"useCalendarNavigation\",\"217c8c0c63ac643dd13d\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/features/calendar/renderer/grid.tsx",
-      "key": "[\"CalendarGrid\",\"useI18n\",\"9cb7a23f6e7fda679fb9\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/features/calendar/renderer/side-panel.tsx",
-      "key": "[\"CalendarSidePanel\",\"useI18n\",\"9cb7a23f6e7fda679fb9\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/features/calendar/renderer/side-panel.tsx",
-      "key": "[\"EventDetails\",\"useI18n\",\"9cb7a23f6e7fda679fb9\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/features/calendar/renderer/side-panel.tsx",
-      "key": "[\"SelectedEvent\",\"useI18n\",\"9cb7a23f6e7fda679fb9\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/features/calendar/renderer/side-panel.tsx",
-      "key": "[\"SourceList\",\"useI18n\",\"9cb7a23f6e7fda679fb9\"]",
       "related": [],
       "value": 1
     },
@@ -4354,13 +4243,6 @@
       "key": "seedWork:refactorFunction",
       "related": [],
       "value": 14
-    },
-    {
-      "rule": "lint/sonarjs/cognitive-complexity",
-      "file": "apps/desktop/src/features/calendar/main/data.ts",
-      "key": "listRange:refactorFunction",
-      "related": [],
-      "value": 13
     },
     {
       "rule": "lint/sonarjs/cognitive-complexity",
