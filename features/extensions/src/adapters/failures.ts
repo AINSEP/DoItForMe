@@ -15,3 +15,8 @@ export function isAbortFailure(error: unknown) {
 export function filesystemProbeFailed(error: unknown) {
   return error instanceof Error && typeof (error as NodeJS.ErrnoException).errno === 'number';
 }
+
+export function reportExtensionFailure(error: unknown, operation: string) {
+  if (isAbortFailure(error)) return;
+  console.warn('[difm]', operation, error instanceof Error ? 'error' : 'rejection');
+}

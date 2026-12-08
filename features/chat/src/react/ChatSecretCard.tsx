@@ -1,0 +1,115 @@
+import { recordFailureCopy, reportRendererFailure } from './failures.js';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import type { useT } from '@jini-ai/ui';
+import type { ComponentProps, ComponentType } from 'react';
+import type { ExtEventRenderProps } from '@jini-ai/chat/react';
+import type { z } from 'zod';
+import { secretCard, type secretAnswer } from '@difm/contracts';
+
+type SecretInputProps = ComponentProps<'input'> & { label: string; toggleLabels: { show: string; hide: string } };
+export type SecretCardUi = {
+  useT: typeof useT;
+  actions: () => { answer?: (input: z.infer<typeof secretAnswer>) => Promise<void>; openKeys?: () => Promise<unknown> };
+  VaultSecretInput: ComponentType<SecretInputProps>;
+  noCaptureAttrs: ComponentProps<'input'>;
+  saved: () => void;
+};
+
+const status = {
+  saved: 'Credential saved.',
+  closed: 'Credential request closed.',
+  failed: 'Could not save the credential. Check the value and vault settings.',
+};
+
+export function secretCardSlot({ data }: { data: unknown }) {
+  return secretCard.safeParse(data).data?.id;
+}
+
+const defaultFields = [{ name: 'token', label: 'API key', required: true, masked: true }];
+type Pending = Extract<z.infer<typeof secretCard>, { status: 'pending' }>;
+
+type Send = (input: Omit<z.infer<typeof secretAnswer>, 'id'>) => void;
+
+/** Reads the card's fields without a <form>: a native submit is what makes browsers offer to save a password. */
+function useFieldBox(send: Send) {
+  const box = useRef<HTMLDivElement>(null);
+  const inputs = () => [...box.current?.querySelectorAll<HTMLInputElement>('input[name]') ?? []];
+  const clear = () => { for (const field of inputs()) field.value = ''; };
+  const submit = () => {
+    const fields = inputs();
+    const invalid = fields.find((field) => !field.checkValidity());
+    if (invalid) { invalid.reportValidity(); return; }
+    const { token, ...extra } = Object.fromEntries(fields.map((field) => [field.name, field.value]));
+    clear();
+    send({ value: token ?? '', fields: extra });
+  };
+  const cancel = () => { clear(); send({ value: null }); };
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Enter' || !(event.target instanceof HTMLInputElement)) return;
+    event.preventDefault();
+    submit();
+  };
+  return { box, submit, cancel, onKeyDown };
+}
+
+function ChatSecretForm({ id, description, fields = defaultFields, submitLabel, onAnswered, ui, useBox = useFieldBox }: Pending & { onAnswered?: () => void; ui: SecretCardUi; useBox?: typeof useFieldBox }) {
+  const t = ui.useT();
+  const { answer } = ui.actions();
+  const fieldId = useId();
+  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState('');
+  const send: Send = (input) => {
+    if (!answer || submitted) return;
+    setSubmitted(true);
+    setError('');
+    void answer({ id, ...input }).then(() => onAnswered?.()).catch((error: unknown) => {
+      setError(recordFailureCopy(error, 'This request has closed or a field is invalid.'));
+      setSubmitted(false);
+    });
+  };
+  const { box, submit, cancel, onKeyDown } = useBox(send);
+  return <div ref={box} role="group" aria-label={t('Credential request')} className="difm-secret-form" onKeyDown={onKeyDown}>
+    {description && <p>{t(description)}</p>}
+    {fields.map(({ name, label, hint, required, masked, secret }, index) => {
+      const id = `${fieldId}-${index}`;
+      const input = { ...ui.noCaptureAttrs, id, name, maxLength: 8192, required, disabled: submitted, 'aria-describedby': hint ? id + '-hint' : undefined };
+      return <div className="difm-secret-field" key={name}>
+        <label htmlFor={id}>{t(label)}</label>
+        {hint && <p id={id + '-hint'}>{t(hint)}</p>}
+        {(masked ?? secret) !== false ? <ui.VaultSecretInput {...input} label={t(label)} toggleLabels={{ show: t('Show secret value'), hide: t('Hide secret value') }} /> : <input {...input} />}
+      </div>;
+    })}
+    <div className="difm-mcp-actions">
+      <button className="difm-button is-primary" type="button" disabled={submitted || !answer} onClick={submit}>{t(submitLabel ?? 'Save key')}</button>
+      <button className="difm-button" type="button" disabled={submitted || !answer}
+        onClick={cancel}>{t('Cancel')}</button>
+    </div>
+    {submitted && <p role="status">{t('Submitting…')}</p>}
+    {error && <p role="alert">{t(error)}</p>}
+  </div>;
+}
+
+function CredentialLinks({ ui }: { ui: SecretCardUi }) {
+  const t = ui.useT();
+  const { openKeys } = ui.actions();
+  return <nav className="difm-mcp-actions" aria-label={t('Manage credentials')}>
+    {openKeys && <button type="button" className="difm-button" onClick={() => { void openKeys().catch((error: unknown) => reportRendererFailure(error, 'Open API Keys')); }}>{t('Open API Keys')}</button>}
+    <a href="#/secrets">{t('Open Secrets')}</a>
+  </nav>;
+}
+
+export function ChatSecretCard({ events, runStreaming, onAnswered, ui }: ExtEventRenderProps & { ui: SecretCardUi }) {
+  const t = ui.useT();
+  const card = secretCard.safeParse(events.at(-1)).data;
+  const saved = card?.status === 'saved';
+  useEffect(() => { if (saved) ui.saved(); }, [saved, ui]);
+  if (!card) return null;
+  const title = card.title ?? secretCard.safeParse(events[0]).data?.title;
+  const pending = card.status === 'pending' && runStreaming;
+  return <div className="difm-card difm-secret-card" aria-label={t('Credential request')}>
+    {title && <strong>{t(title)}</strong>}
+    {pending
+      ? <ChatSecretForm ui={ui} key={card.id} {...card} onAnswered={onAnswered} />
+      : <><p role="status">{t(card.status === 'pending' ? status.closed : status[card.status])}</p><CredentialLinks ui={ui} /></>}
+  </div>;
+}

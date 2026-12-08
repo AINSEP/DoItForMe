@@ -1,6 +1,6 @@
-import { timeBridgeConfig, timeExecutor } from './executor.ts';
-import { CodexStartupTimings } from './timings.ts';
-import { bindCodexCatalogCache } from './catalog-cache.ts';
+import { timeBridgeConfig, timeExecutor } from './executor.mjs';
+import { CodexStartupTimings } from './timings.mjs';
+import { bindCodexCatalogCache } from './catalog-cache.mjs';
 
 export function bindCodexStartup(ports: ConstructorParameters<typeof CodexStartupTimings>[0]) {
   const timings = new CodexStartupTimings(ports);

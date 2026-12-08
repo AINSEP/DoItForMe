@@ -60,3 +60,24 @@ export const SkillLearning = bind(views.SkillLearning);
 export const ComputerUseSettings = bind(views.ComputerUseSettings);
 export const PluginConnectCard = bind(views.PluginConnectCard);
 export const PluginControlSettings = bind(views.PluginControlSettings);
+
+import { openKeysToolId } from '@difm/contracts';
+import { agentControl } from '../page-publication.ts';
+import { useAgentPicker } from './chat.tsx';
+import type { ComponentProps } from 'react';
+
+const agentSettingsUi = {
+  useT, Glyph, mark: agentControl,
+  readEngines: () => invoke('workspace.setup.engines', {}),
+  readGemini: () => invoke('agent.geminiToolsStatus', {}),
+  setupGemini: () => invoke('agent.setupGeminiTools', {}),
+};
+export function AgentSettings(props: Omit<ComponentProps<typeof views.AgentSettings>, 'ui'>) {
+  const bridge = readBridge({ win: window });
+  const chat = bridge?.chat;
+  return <views.AgentSettings {...props} ui={{
+    ...agentSettingsUi,
+    usePicker: chat ? (input) => useAgentPicker({ ...input, bridge: chat }) : undefined,
+    openKeys: bridge?.apiKeys ? () => invoke(openKeysToolId, {}) : undefined,
+  }} />;
+}

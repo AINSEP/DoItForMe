@@ -1,0 +1,157 @@
+import type { providerTurnAdapters, runProviderToolTurn, ProviderToolCall, ProviderToolDescriptor,
+  ProviderToolResult, ProviderTurnEvent } from '@jini-ai/agent-runtime/providers/tool-turn';
+import type { createAgentExecutor } from '@jini-ai/daemon';
+import type { z } from 'zod';
+
+type Factory = typeof createAgentExecutor;
+type Run = ReturnType<Factory>['run'];
+type Lifecycle = Parameters<Factory>[0]['lifecycle'];
+type Bridge = NonNullable<NonNullable<Parameters<Factory>[1]>['mcpJsonInjection']>;
+type Catalog = (input: { runId: string }) => readonly ProviderToolDescriptor[];
+type RunAgentPayload = Extract<Parameters<Lifecycle['emit']>[0]['input'], { event: 'agent' }>['data'];
+type ExtensionReporter = (input: { operation: string; error: unknown }) => void;
+type Provider = Pick<Parameters<typeof runProviderToolTurn>[0], 'protocol' | 'model' | 'apiKey'>;
+type FastApiKeys = { resolve: (model?: string) => Promise<Provider | undefined> };
+type Runtime = {
+  z: typeof z;
+  fastApiLabel: string;
+  providerTurnAdapters: typeof providerTurnAdapters;
+  runProviderToolTurn: typeof runProviderToolTurn;
+  redactSecrets: (input: { input: string }, options?: { exactSecrets: readonly string[] }) => string;
+  rememberSecret: (value: string) => void;
+};
+type Ports = { keys: FastApiKeys; bridge: Bridge; lifecycle: Lifecycle; catalog: Catalog; report?: ExtensionReporter };
+
+function countTokens(value: unknown) {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : 0;
+}
+
+function bindProviderEvents({ lifecycle, runId, report }: {
+  lifecycle: Lifecycle; runId: string; report?: ExtensionReporter;
+}) {
+  let writes = Promise.resolve<unknown>(undefined);
+  let writeFailed = false;
+  let providerFailed = false;
+  let completedTokens = 0;
+  let requestTokens = 0;
+  const emit = (data: RunAgentPayload) => {
+    writes = writes.then(() => lifecycle.emit({ runId, input: { event: 'agent', data } })).catch((error: unknown) => { writeFailed = true; report?.({ operation: 'extensions.fast_api.event', error }); });
+  };
+  return {
+    emit,
+    onEvent: (event: ProviderTurnEvent) => {
+      if (event.type === 'error') providerFailed = true;
+      if (event.type === 'text_delta') emit({ type: 'text_delta', delta: event.delta });
+      if (event.type === 'tool_result') {
+        completedTokens += requestTokens;
+        requestTokens = 0;
+      }
+      if (event.type === 'usage' && event.usage) {
+        const { input_tokens, output_tokens, prompt_tokens, completion_tokens } = event.usage;
+        requestTokens = Math.max(requestTokens, countTokens(input_tokens ?? prompt_tokens) + countTokens(output_tokens ?? completion_tokens));
+        emit({ type: 'usage', usage: { input_tokens: completedTokens + requestTokens, output_tokens: 0 } });
+      }
+    },
+    successful: async () => { await writes; return !writeFailed && !providerFailed; },
+  };
+}
+
+const turnFailed = 'The API turn could not finish. Check the provider key, model access and connection.';
+
+function apiFailure({ stopReason, successful }: { stopReason: string | null; successful: boolean }) {
+  if (successful && stopReason === 'stop') return;
+  return stopReason === 'max_tool_turns' ? 'The API turn reached its tool limit.' : turnFailed;
+}
+
+// The unpacked adapter cannot resolve the application dependencies inside ASAR.
+export function bindFastApiRuntime({ z, fastApiLabel, providerTurnAdapters, runProviderToolTurn, redactSecrets, rememberSecret }: Runtime) {
+  const blockSchema = z.union([
+    z.object({ type: z.literal('text'), text: z.string() }),
+    z.object({ type: z.literal('image'), mimeType: z.string(), data: z.string() }),
+  ]);
+  const toolResponse = z.object({
+    result: z.object({ status: z.string(), output: z.unknown(), isError: z.boolean().optional() }).optional(),
+    error: z.object({ message: z.string() }).optional(),
+  });
+  const contentEnvelope = z.object({ content: z.array(blockSchema), isError: z.boolean().optional() });
+
+  function providerToolResult({ result, error }: z.infer<typeof toolResponse>, scrub: (text: string) => string): ProviderToolResult {
+    if (!result) return { content: scrub(error?.message ?? 'The tool could not run.'), isError: true };
+    const envelope = contentEnvelope.safeParse(result.output).data;
+    if (!envelope || result.status !== 'completed') {
+      return { content: scrub(JSON.stringify(result)), isError: result.status !== 'completed' || result.isError };
+    }
+    return { content: envelope.content.map((block) => block.type === 'text' ? { ...block, text: scrub(block.text) } : block),
+      isError: envelope.isError ?? result.isError };
+  }
+
+  function bindDelegatedCall({ runId, bearer, bridge, signal, scrub, report }: {
+    runId: string; bearer: string; bridge: Bridge; signal: AbortSignal; report?: ExtensionReporter; scrub: (text: string) => string;
+  }) {
+    return async ({ name, input, id }: ProviderToolCall): Promise<ProviderToolResult> => {
+      signal.throwIfAborted();
+      try {
+        // CLI MCP callbacks enter this same run-authenticated route and tool executor.
+        const response = await fetch(`${bridge.daemonUrl}/api/delegated-tool-calls`, {
+          method: 'POST', redirect: 'error', signal, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${bearer}` },
+          body: JSON.stringify({ runId, toolUseId: id, toolId: name, input: input ?? {} }),
+        });
+        return providerToolResult(toolResponse.parse(await response.json()), scrub);
+      } catch (error) {
+        signal.throwIfAborted();
+        report?.({ operation: 'extensions.fast_api.tool', error });
+        return { content: 'The tool outcome is unavailable. Check the current state before retrying.', isError: true };
+      }
+    };
+  }
+
+  function bindApiTurn({ keys, bridge, lifecycle, catalog, report }: { keys: FastApiKeys; bridge: Bridge; lifecycle: Lifecycle; catalog: Catalog; report?: ExtensionReporter }) {
+    return async ({ runId, prompt }: Parameters<Run>[0], options: Parameters<Run>[1], signal: AbortSignal) => {
+      const provider = await keys.resolve(options?.model);
+      const bearer = await bridge.credential?.({ runId });
+      if (!provider || !bearer) return 'Save an API key for the selected preset in API keys.';
+      signal.throwIfAborted();
+      rememberSecret(bearer);
+      const scrub = (text: string) => redactSecrets({ input: text }, { exactSecrets: [provider.apiKey, bearer] });
+      const events = bindProviderEvents({ lifecycle, runId, report });
+      events.emit({ type: 'status', label: fastApiLabel, model: provider.model });
+      try {
+        const result = await runProviderToolTurn({
+          ...provider, adapters: providerTurnAdapters, system: options?.systemPromptOverlay ?? '',
+          messages: [{ role: 'user', content: prompt, images: options?.imageContents }],
+          tools: catalog({ runId }), executeTool: bindDelegatedCall({ runId, bearer, bridge, signal, scrub, report }),
+          onEvent: events.onEvent,
+        }, { signal, maxTokens: 2048, maxToolTurns: 6, getToolSnapshot: () => catalog({ runId }) });
+        return apiFailure({ stopReason: result.stopReason, successful: await events.successful() });
+      } finally {
+        await events.successful();
+      }
+    };
+  }
+
+  function bindFastApiExecutor(ports: Ports): Run {
+    const { lifecycle } = ports;
+    const turn = bindApiTurn(ports);
+    return async (input, options) => {
+      const { runId } = input;
+      const controller = new AbortController();
+      const unsubscribe = lifecycle.onCancelRequested({ runId, listener: () => controller.abort() });
+      const timeout = AbortSignal.timeout(5 * 60_000);
+      const signal = AbortSignal.any([controller.signal, timeout]);
+      let failure: string | undefined;
+      try { failure = await turn(input, options, signal); }
+      catch (error) { if (!signal.aborted) ports.report?.({ operation: 'extensions.fast_api.turn', error }); failure = turnFailed; }
+      finally {
+        unsubscribe();
+        if (timeout.aborted) failure = 'The API turn timed out.';
+        try {
+          if (failure && !controller.signal.aborted) await lifecycle.emit({ runId, input: { event: 'error', data: { message: failure } } });
+        } finally {
+          await lifecycle.finish({ runId, status: controller.signal.aborted ? 'cancelled' : failure ? 'failed' : 'succeeded',
+            code: null, signal: null, resumable: false });
+        }
+      }
+    };
+  }
+  return bindFastApiExecutor;
+}

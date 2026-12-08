@@ -8,8 +8,9 @@ async function readCatalog(file: string) {
   try {
     const info = await lstat(file);
     if (info.isFile() && info.size <= 8 * 1024 * 1024) return await readFile(file);
-  } catch {
+  } catch (error) {
     // Codex can populate the catalog on its own.
+    reportCatalogCache(error);
   }
 }
 
@@ -22,7 +23,7 @@ export function bindCodexCatalogCache() {
     const source = env['CODEX_HOME']?.trim() || join(homedir(), '.codex');
     const bytes = await (catalog ??= readCatalog(join(source, catalogFile)));
     const file = join(home.path, catalogFile);
-    if (bytes) await writeFile(file, bytes, { mode: 0o600, flag: 'wx' }).catch(() => {});
+    if (bytes) await writeFile(file, bytes, { mode: 0o600, flag: 'wx' }).catch(reportCatalogCache);
     let cleanup: Promise<void> | undefined;
     return { ...home, cleanup: () => cleanup ??= (async () => {
       try {
@@ -36,4 +37,10 @@ export function bindCodexCatalogCache() {
       }
     })() };
   };
+}
+
+function reportCatalogCache(error: unknown) {
+  if (['ENOENT', 'EEXIST', 'EACCES'].includes(String((error as NodeJS.ErrnoException)?.code))) return;
+  // Preserve the staged-home fallback. Keep private filesystem paths out of the log.
+  console.warn('[difm] Codex catalog cache was unavailable.', error instanceof Error ? 'error' : 'rejection');
 }

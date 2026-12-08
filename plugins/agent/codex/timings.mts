@@ -1,8 +1,11 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
-import type { RunAgentPayload, RunEndPayload, RunStartPayload } from '@jini-ai/protocol';
-import type { CodexStartupPhase, ObserveRunStartup } from '../contracts/index.ts';
-import { chatEngineIds, nativeSessionId } from '../../../contracts/chat-engines.ts';
+import type { CodexStartupPhase, ObserveRunStartup } from './startup-contracts.mjs';
+// The host supplies the shared wire validators. The unpacked adapter cannot resolve app.asar dependencies.
+type RunStartPayload = { agentId?: string };
+type RunEndPayload = { status: string; sessionRef?: unknown };
+type RunAgentPayload = { type: string; label?: string; delta?: string; sessionId?: unknown };
+type EngineIdentity = { chatEngineIds: readonly string[]; nativeSessionId: (input: unknown) => string | undefined };
 
 type Trace = {
   id: string; agentId: string; started: number; seen: Set<CodexStartupPhase>; runId?: string;
@@ -15,7 +18,7 @@ type Details = { count?: number; handlerMs?: number; status?: string; sessionId?
 function observeAgent(payload: RunAgentPayload, mark: (phase: CodexStartupPhase) => void) {
   if (payload.type === 'status' && payload.label === 'initializing') mark('adapter_initialized');
   if (payload.type === 'status' && payload.label === 'starting_model') mark('starting_model');
-  if (payload.type === 'text_delta' && payload.delta.trim()) {
+  if (payload.type === 'text_delta' && payload.delta?.trim()) {
     mark('first_output');
     mark('first_text');
   }
@@ -26,10 +29,12 @@ export class CodexStartupTimings {
   readonly #active = new AsyncLocalStorage<Trace>();
   readonly #runs = new Map<string, Trace>();
   readonly #now: () => number;
-  readonly #write?: (line: string) => void;
+  #write?: (line: string) => void;
   readonly enabled: boolean;
+  readonly #identity: EngineIdentity;
 
-  constructor({ write, now }: { write?: (line: string) => void; now: () => number }) {
+  constructor({ write, now, ...identity }: EngineIdentity & { write?: (line: string) => void; now: () => number }) {
+    this.#identity = identity;
     this.#now = now;
     this.#write = write;
     this.enabled = Boolean(write);
@@ -50,11 +55,14 @@ export class CodexStartupTimings {
       const label = trace.agentId === 'codex' ? 'codex-startup' : 'engine-startup';
       this.#write?.(`[difm:${label}] ` + JSON.stringify({ traceId: trace.id, agentId: trace.agentId, runId: trace.runId, phase,
         elapsedMs: phase === 'turn_received' ? 0 : Math.round((this.#now() - trace.started) * 10) / 10, ...extra }));
-    } catch { /* A diagnostic sink must never interrupt a turn. */ }
+    } catch (error) {
+      // Disable a broken diagnostic sink without interrupting the current turn.
+      if (!(error instanceof Error && error.name === 'AbortError')) this.#write = undefined;
+    }
   }
 
-  turn = <T>(agentId: string, call: () => T, receivedAt?: number): T => {
-    if (!this.enabled || !chatEngineIds.includes(agentId)) return call();
+  turn = <T,>(agentId: string, call: () => T, receivedAt?: number): T => {
+    if (!this.enabled || !this.#identity.chatEngineIds.includes(agentId)) return call();
     const parent = this.current();
     const trace = parent?.agentId === agentId && !parent.runId ? parent : this.#create(agentId, receivedAt);
     this.mark(trace, 'turn_received');
@@ -62,10 +70,10 @@ export class CodexStartupTimings {
     return this.#active.run(trace, call);
   };
 
-  execute = <T>(runId: string, call: () => T, requestedSession?: string | null): T => {
+  execute = <T,>(runId: string, call: () => T, requestedSession?: string | null): T => {
     const trace = this.get(runId);
     if (!trace) return call();
-    trace.requestedSession = nativeSessionId(requestedSession);
+    trace.requestedSession = this.#identity.nativeSessionId(requestedSession);
     this.mark(trace, 'executor_enter');
     return this.#active.run(trace, call);
   };
@@ -80,12 +88,12 @@ export class CodexStartupTimings {
   }
 
   #agent(trace: Trace, payload: RunAgentPayload) {
-    if (payload.type === 'status') trace.sessionId = nativeSessionId(payload.sessionId) ?? trace.sessionId;
+    if (payload.type === 'status') trace.sessionId = this.#identity.nativeSessionId(payload.sessionId) ?? trace.sessionId;
     observeAgent(payload, (phase) => this.mark(trace, phase));
   }
 
   #end(trace: Trace, { status, sessionRef }: RunEndPayload) {
-    const sessionId = nativeSessionId(sessionRef) ?? trace.sessionId;
+    const sessionId = this.#identity.nativeSessionId(sessionRef) ?? trace.sessionId;
     this.mark(trace, 'run_end', { status, sessionId, resumed: Boolean(sessionId && sessionId === trace.requestedSession) });
   }
 
@@ -93,7 +101,7 @@ export class CodexStartupTimings {
     if (!this.enabled) return;
     if (event === 'start') {
       const { agentId } = data as RunStartPayload;
-      if (agentId && chatEngineIds.includes(agentId)) this.#start(runId, agentId);
+      if (agentId && this.#identity.chatEngineIds.includes(agentId)) this.#start(runId, agentId);
     }
     const trace = this.get(runId);
     if (!trace) return;

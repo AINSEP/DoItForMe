@@ -1,0 +1,110 @@
+import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { McpUiHost } from '@jini-ai/ui/mcp-ui';
+import { parseUIResource, readActionPlan, type McpUiToolCallHandler } from '@jini-ai/protocol/mcp-ui';
+import { approvalDecision, approvalTool, approvalUriPrefix } from '@difm/contracts';
+import type { ApprovalAnswer } from '@difm/contracts';
+import type { ComponentType } from 'react';
+import { useI18n, useT } from '@jini-ai/ui';
+import type { ChatTransport } from '@jini-ai/chat';
+import { A2uiSurfaceCard, ChatSurfacesProvider, createExtEventRendererRegistry, JiniChatProvider, McpUiSurfaceCard, mcpUiSurfaceSlotKey, type ExtEventRenderProps, type ChatSurfaces } from '@jini-ai/chat/react';
+import { a2uiSurfaceIdOf } from '@jini-ai/protocol/a2ui';
+import { buildA2uiCatalogFromRegistry } from '@jini-ai/ui/a2ui';
+import type { z } from 'zod/v3';
+import { secretCardSlot } from './ChatSecretCard.js';
+import { pieChartComponentId, pieChartProps } from '@difm/contracts';
+
+type SurfaceEntry = ReturnType<NonNullable<ChatSurfaces['interactiveUi']>['defaultRegistry']['list']>[number];
+type Pie = z.infer<typeof pieChartProps>;
+export type ChatSurfaceUi = {
+  useT: typeof useT; useI18n: typeof useI18n; usePageHash: () => string;
+  sandboxUrl: () => URL;
+  openCardLink: (url: string) => void;
+  renderPie: (props: Pie) => ReactNode;
+  entries: SurfaceEntry[];
+  ChatSecretCard: ComponentType<ExtEventRenderProps>;
+};
+
+function makePieEntry(ui: ChatSurfaceUi) {
+  return {
+    id: pieChartComponentId, provider: 'recharts', capabilities: ['pie chart'], propsSchema: pieChartProps,
+    Component: ({ title, data }: Record<string, unknown>) => ui.renderPie(pieChartProps.parse({ title, data })),
+  };
+}
+
+function bindSurfaceCatalog(entries: SurfaceEntry[]): ChatSurfaces {
+  return {
+    mcpUi: { Host: McpUiHost },
+    interactiveUi: { defaultRegistry: {
+      list: () => entries,
+      resolveById: ({ id }) => entries.find((entry) => entry.id === id) ?? null,
+    } },
+    a2ui: { catalogFromRegistry: buildA2uiCatalogFromRegistry },
+    page: { getModelContext: () => undefined },
+  };
+}
+
+const clock = { nowMs: Date.now };
+const CardReply = createContext<McpUiToolCallHandler | undefined>(undefined);
+function useApprovalCardFocus(cardId: string | undefined, hash: string) {
+  const card = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!cardId || new URLSearchParams(hash.split('?')[1]).get('approval') !== cardId) return;
+    const frame = requestAnimationFrame(() => {
+      card.current?.scrollIntoView({ block: 'center' });
+      card.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [cardId, hash]);
+  return card;
+}
+
+function McpCard({ ui, useFocus, ...props }: ExtEventRenderProps & { ui: ChatSurfaceUi; useFocus: typeof useApprovalCardFocus }) {
+  const t = ui.useT();
+  const redeem = useContext(CardReply);
+  const sandboxProxyUrl = useMemo(ui.sandboxUrl, [ui]);
+  const hash = ui.usePageHash();
+  const resource = parseUIResource({ value: props.events.at(-1) });
+  const uri = resource?.resource.uri;
+  const cardId = uri?.startsWith(approvalUriPrefix) ? uri.slice(approvalUriPrefix.length) : undefined;
+  const card = useFocus(cardId, hash);
+  if (!resource) return <ui.ChatSecretCard {...props} />;
+  // Stopping detaches the live stream before the saved outcome can reach this transcript.
+  const pending = cardId && !props.runStreaming && readActionPlan({ resource });
+  const approvalProps = cardId ? { onToolCall: redeem, maxHeight: Number.POSITIVE_INFINITY } : undefined;
+  return <div ref={card} tabIndex={cardId ? -1 : undefined} data-approval-card={cardId}>
+    {pending ? <div className="mcpui-surface-card mcpui-surface-card-closed" role="status">
+      {pending.title} {' '}{t('This approval is no longer available.')}
+    </div> : <McpUiSurfaceCard {...props} {...approvalProps} sandboxProxyUrl={sandboxProxyUrl} onOpenLink={ui.openCardLink} />}
+  </div>;
+}
+
+export function bindChatSurfaces(ui: ChatSurfaceUi) {
+  const surfaces = bindSurfaceCatalog([makePieEntry(ui), ...ui.entries]);
+  const extensions = createExtEventRendererRegistry({});
+  extensions.register({ name: 'a2ui', renderer: (props) => <A2uiSurfaceCard {...props} clock={clock} /> }, {
+    slotKey: ({ data }) => a2uiSurfaceIdOf({ message: data }),
+  });
+
+  extensions.register({ name: 'mcp-ui', renderer: (props) => <McpCard {...props} ui={ui} useFocus={useApprovalCardFocus} /> }, {
+    slotKey: (input) => secretCardSlot(input) ?? mcpUiSurfaceSlotKey(input),
+  });
+
+  return { surfaces, extensions };
+}
+export type ChatSurfaceBindings = ReturnType<typeof bindChatSurfaces>;
+
+export function DesktopChatSurfaces({ transport, children, recordDecision, conversationId, useI18n: useCopy, bindings }: {
+  useI18n: typeof useI18n; bindings: ChatSurfaceBindings;
+  transport: ChatTransport; children: ReactNode; recordDecision?: (input: ApprovalAnswer) => Promise<unknown>; conversationId?: string;
+}) {
+  const { locale, t } = useCopy();
+  const { surfaces, extensions } = bindings;
+  const redeem: McpUiToolCallHandler = ({ name, arguments: args }) => {
+    const answer = approvalDecision.safeParse(args);
+    if (name !== approvalTool || !answer.success || !conversationId || !recordDecision) throw new Error(t('This approval is no longer available.'));
+    return recordDecision({ conversationId, answer: answer.data });
+  };
+  return <ChatSurfacesProvider surfaces={surfaces}>
+    <JiniChatProvider transport={transport} i18n={{ locale, t }} extEventRendererRegistry={extensions}><CardReply.Provider value={redeem}>{children}</CardReply.Provider></JiniChatProvider>
+  </ChatSurfacesProvider>;
+}

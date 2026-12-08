@@ -1,6 +1,6 @@
 import type { createAgentExecutor } from '@jini-ai/daemon';
-import type { CodexStartupTimings } from './timings.ts';
-import type { bindCodexCatalogCache } from './catalog-cache.ts';
+import type { CodexStartupTimings } from './timings.mjs';
+import type { bindCodexCatalogCache } from './catalog-cache.mjs';
 
 type ExecutorPorts = Parameters<typeof createAgentExecutor>[0];
 type ExecutorOptions = NonNullable<Parameters<typeof createAgentExecutor>[1]>;

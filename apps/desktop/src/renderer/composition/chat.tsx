@@ -1,8 +1,12 @@
-import { lazy, useEffect, useState } from 'react';
+import type { ChatBridge } from '../../contracts/bridge.ts';
+import { LinkedText, useAgentPluginExclusions, useAttachmentAccess, useAgentPicker as usePicker, useSessionChats as useSessions } from '@difm/chat/react';
+import { openBrowserLink } from '../external-link.ts';
+
+import { lazy, useEffect, useMemo, useState } from 'react';
 import { useT } from '@jini-ai/ui';
 import { loadMemoryPage, useMemoryView, type MemoryUi } from '@difm/chat/react';
 import type { MemoryBridge, ConversationBridge, ChatConversation } from '@difm/contracts';
-import { bindMemoryMutation } from '../bridge.ts';
+import { bindChatAttachmentActions, bindChatPluginExclusion, bindChatSelection, bindMemoryMutation, bindSessionHistory } from '../bridge.ts';
 import { IconButton } from '../shared/IconButton.tsx';
 import { EmptyState, PageHeading } from '../shared/PageLayout.tsx';
 import { useFormats } from '../i18n/index.ts';
@@ -26,4 +30,30 @@ const Memory = lazy(loadMemoryPage);
 
 export function MemoryPage(props: { bridge?: MemoryBridge; history?: ConversationBridge }) {
   return <Memory {...props} ui={ui} />;
+}
+
+export function BoundLinkedText(props: Pick<Parameters<typeof LinkedText>[0], 'text'>) {
+  return <LinkedText {...props} openLink={openBrowserLink} />;
+}
+
+export function useBoundAttachmentAccess({ bridge, conversationId }: { bridge?: import('@difm/contracts').ChatFilesBridge; conversationId?: string }) {
+  const { t, locale } = useFormats();
+  const actions = useMemo(() => bridge && bindChatAttachmentActions(bridge), [bridge]);
+  return useAttachmentAccess({ bridge: actions, conversationId, t, locale });
+}
+
+export function useAgentPicker({ bridge, ...props }: Omit<Parameters<typeof usePicker>[0], 'bridge'> & { bridge: ChatBridge }) {
+  const actions = useMemo(() => bindChatSelection(bridge), [bridge]);
+  return usePicker({ ...props, bridge: actions });
+}
+
+export function useSessionChats({ history, redact }: { history?: ConversationBridge; redact?: ChatBridge['redact'] }) {
+  const actions = useMemo(() => history && bindSessionHistory(history), [history]);
+  return useSessions({ history: actions, redact });
+}
+
+export function useBoundPluginExclusions({ bridge, messages }: {
+  bridge?: ChatBridge; messages: Parameters<typeof useAgentPluginExclusions>[0]['messages'];
+}) {
+  useAgentPluginExclusions({ exclude: bindChatPluginExclusion(bridge), messages });
 }
