@@ -1,4 +1,5 @@
 import { jsonOutput, type Caller, type defineCommand } from '@difm/commands';
+import { ToolInputError } from '@jini-ai/core';
 import type { FilesRegistry, FilesReporter, FilesTurnScope } from '../adapters/files/ports.js';
 import { z } from 'zod';
 import {
@@ -30,13 +31,14 @@ export type FilesCommandPorts<C extends Caller> = {
 };
 
 /** Finds or creates each folder along a "/"-separated path and returns the last one. */
-export function ensureFolderPath(service: FilesService, value: string, root: string | null = null) {
+export function ensureFolderPath(service: FilesService, value: string, root: string | null = null, color?: typeof folderColors[number]) {
   let parentId = root;
   let created = false;
-  for (const segment of value.split('/').map((part) => part.trim()).filter(Boolean)) {
+  const segments = value.split('/').map((part) => part.trim()).filter(Boolean);
+  for (const [index, segment] of segments.entries()) {
     const name = folderName.parse(segment);
     const existing = service.folders.list().find((folder) => folder.parentId === parentId && folder.name.toLowerCase() === name.toLowerCase());
-    const folder = existing ?? service.folders.create({ name, parentId });
+    const folder = existing ?? service.folders.create({ name, parentId, color: index === segments.length - 1 ? color : undefined });
     created ||= !existing;
     parentId = folder.id;
   }
@@ -98,7 +100,7 @@ function registerFolderCommands<C extends Caller>({ registry, command, service }
         const siblings = service.folders.list().filter((folder) => folder.parentId === parentId);
         return service.folders.create({ name: uniqueFolderName(siblings, name), parentId, color });
       }
-      const folder = ensureFolderPath(service, value ?? name!, parentId);
+      const folder = ensureFolderPath(service, value ?? name!, parentId, color);
       return { ...service.folders.folder(folder.id), path: folderPath(service.folders.list(), folder.id), created: folder.created };
     } }));
   registry.register(command({ output: jsonOutput, id: 'files.folder.rename', risk: 'local-reversible', description: 'Rename a folder.',
@@ -167,7 +169,7 @@ function registerFinding<C extends Caller>({ registry, command, service, read, t
       const entry = service.find(key);
       const scope = turnScope(caller);
       const active = scope && (openedThisTurn.get(scope) ?? scope.workspace?.viewer?.active);
-      if (active?.key !== entry.key) throw new Error('Open this file in the Viewer first (files.open), then read it.');
+      if (active?.key !== entry.key) throw new ToolInputError({ message: 'Open this file in the Viewer first (files.open), then read it.' });
       const text = await read(entry);
       if (text === undefined) return { key: entry.key, name: entry.name, kind: entry.kind, text: null, note: 'This kind of file has no text to read here.' };
       return { key: entry.key, name: entry.name, kind: entry.kind, text, truncated: text.length >= 20_000 };
