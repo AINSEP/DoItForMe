@@ -1,7 +1,8 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { writeFile } from 'node:fs/promises';
 import type { createAgentExecutor, McpJsonInjectionOptions } from '@jini-ai/daemon';
-export type AinsepLaunch = { command: string; args: [string, 'mcp'] };
+import type { Launch as AinsepLaunch } from './run-config.mjs';
+export type { Launch as AinsepLaunch } from './run-config.mjs';
 export type FixtureRunConfig = {
   claudeConfig: (content: string, launch: AinsepLaunch) => string;
   addClaudeServer: (file: string, launch: AinsepLaunch) => Promise<void>;

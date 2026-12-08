@@ -137,3 +137,14 @@ export const providers = [
   { id: 'cua', label: 'Cua Driver', implemented: true, capabilities: cuaCapabilities, create: createCua },
   { id: 'ui-tars', label: 'UI-TARS Desktop (stub)', implemented: false, capabilities: stubCapabilities, create: createUiTarsStub },
 ];
+
+export function driverEnv(env, driverPath) {
+  const keys = new Set(['PATH', 'HOME', 'USER', 'LOGNAME', 'LANG', 'LC_ALL', 'SYSTEMROOT', 'WINDIR',
+    'USERPROFILE', 'LOCALAPPDATA', 'APPDATA', 'TEMP', 'TMP', 'TMPDIR', 'PROGRAMFILES', 'PROGRAMFILES(X86)', 'PROGRAMDATA']);
+  return { ...Object.fromEntries(Object.entries(env).filter(([key]) => keys.has(key.toUpperCase()) && key.toUpperCase() !== 'PATH')),
+    PATH: driverPath ?? Object.entries(env).find(([key]) => key.toUpperCase() === 'PATH')?.[1] };
+}
+
+export function chooseProvider(entries, saved) {
+  return entries.find(({ id }) => id === saved) ?? entries[0];
+}

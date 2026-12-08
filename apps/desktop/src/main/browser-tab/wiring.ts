@@ -25,7 +25,7 @@ type BrowserPorts = {
 };
 
 type Engine = { provider: BrowserProvider; close: () => Promise<void> };
-type BrowserModule = { commands: Record<string, Definition>; validateInput: (id: string, input: unknown) => boolean; startBrowserTab: (ports: BrowserPorts) => Promise<Engine> };
+type BrowserModule = { commands: Record<string, Definition>; validateInput: (id: string, input: unknown) => boolean; openSharedBrowser: (ports: BrowserPorts & { platform: NodeJS.Platform; fixture: boolean; onError: (error: unknown) => void }) => Promise<Engine | undefined> };
 type BrowserScope = (input: { runId: string }) => DesktopRunScope | null;
 
 async function reviewBrowserAction(proposal: Omit<ApprovalProposal, 'signal'>, caller: CommandCaller) {
@@ -136,22 +136,18 @@ export async function startBrowserCompanion({ userData, platform, packages, dial
     return installed?.bundled === true && installed.enabled;
   };
   const root = path.join(packages.bundledDir, plugin.id);
-  const { commands, validateInput, startBrowserTab } = await import(pathToFileURL(path.join(root, 'bridge.mjs')).href) as BrowserModule;
+  const { commands, validateInput, openSharedBrowser } = await import(pathToFileURL(path.join(root, 'bridge.mjs')).href) as BrowserModule;
   const sharedEnabled = () => bundled() && modes.store.enabled('browser-tab');
   const share = approveShare({ dialog, window, focus });
-  let shared: Engine | undefined;
-  if (!evalBrowser && sharedEnabled() && (platform === 'linux' || platform === 'darwin')) {
-    try {
-      shared = await startBrowserTab({ userData, enabled: sharedEnabled, unshareableOrigin,
-        active: (origin) => modes.publishActive('browser-tab', origin),
-        approve: async (input) => {
-          if (!await share(input) || !sharedEnabled()) return false;
-          modes.permit('browser-tab', input.origin, true);
-          return true;
-        },
-      });
-    } catch (error) { logger.error('[difm] Chrome companion could not start', redactError(error)); }
-  }
+  const shared = await openSharedBrowser({ userData, enabled: sharedEnabled, unshareableOrigin, platform, fixture: Boolean(evalBrowser),
+    active: (origin) => modes.publishActive('browser-tab', origin),
+    approve: async (input) => {
+      if (!await share(input) || !sharedEnabled()) return false;
+      modes.permit('browser-tab', input.origin, true);
+      return true;
+    },
+    onError: (error) => logger.error('[difm] Chrome companion could not start', redactError(error)),
+  });
   modes.setSharedAvailable(() => Boolean(shared && sharedEnabled()));
   const selection = bindBrowserSelection({ modes, shared: shared?.provider, unshareableOrigin });
   const enabled = () => Boolean(shared && sharedEnabled());

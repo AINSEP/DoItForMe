@@ -180,3 +180,7 @@ function canReplay(event: AGUIEvent) {
   if (isAgUiTerminal(event) || event.type === EventType.RUN_STARTED) return false;
   return event.type !== EventType.CUSTOM || !oneShotEvents.has(event.name);
 }
+
+/** The DIFM deck DTOs carried by the Chat surface adapter. */
+export const DesktopChatTurn = ChatAgUiTurn<import('@difm/contracts').SlideDeck, import('@difm/contracts').DeckExportFormat>;
+export type DesktopChatTurn = InstanceType<typeof DesktopChatTurn>;

@@ -12,13 +12,11 @@ import type { CommandCaller, DesktopRegistry } from '../commands/service.ts';
 import type { LocalPluginMcp } from './local-mcp.ts';
 import type { PluginRecord } from './registry.ts';
 import type { PluginPackages } from './packages.ts';
+import { fields, maxText, textFields } from '../composition/bridges/extensions-adapters.ts';
 
 type Ports = { packages: PluginPackages; call: LocalPluginMcp };
-const record = z.record(z.string(), z.unknown());
 const finding = z.strictObject({ id: z.string().regex(/^[a-z0-9-]{1,60}$/u), description: z.string().max(160) });
 const findings = z.strictObject({ findings: z.array(finding).max(24), configurationIssue: z.boolean() });
-const fields = (value: unknown) => record.safeParse(value).data ?? {};
-const maxText = 24_000;
 
 export function bindPluginAudit(db: DatabaseSync) {
   db.exec(`CREATE TABLE IF NOT EXISTS command_advisories (
@@ -30,23 +28,6 @@ export function bindPluginAudit(db: DatabaseSync) {
 }
 
 type Inspect = { runId: string; operation: string; input: unknown; cwd?: string; signal?: AbortSignal };
-
-function textFields(input: unknown, names: string[]) {
-  const object = fields(input);
-  const chunks: string[] = [];
-  for (const name of names) {
-    const value = Object.hasOwn(object, name) ? object[name] : undefined;
-    if (typeof value === 'string') chunks.push(value);
-    else if (Array.isArray(value)) {
-      for (const edit of value.slice(0, 30)) {
-        const { new_string, newText } = fields(edit);
-        const replacement = new_string ?? newText;
-        if (typeof replacement === 'string') chunks.push(replacement);
-      }
-    }
-  }
-  return chunks.join('\n').slice(0, maxText);
-}
 
 const inside = (root: string, file: string) => {
   const relative = path.relative(root, file);

@@ -1,21 +1,16 @@
+import { registerChatSurfaceFixture } from '@difm/chat/testing';
 import assert from 'node:assert/strict';
-import { it } from 'node:test';
 import { MessageRow } from '@jini-ai/chat/react';
 import type { AgentEvent } from '@jini-ai/core/contracts/site/chat-core';
-import { createLabCatalog } from '@jini-ai/protocol/a2ui';
 import { JSDOM } from 'jsdom';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { ChatAgUiFrame } from '../contracts/chat-ag-ui.ts';
-import { ChatAgUiTurn } from '../main/chat-ag-ui-turn.ts';
+import { ChatAgUiTurn } from './chat-ag-ui-turn.ts';
 import type { ChatBridge } from '../contracts/bridge.ts';
-import { pieChartComponentId } from '../contracts/chat-chart.ts';
-import { chartRenderTool } from '../main/chat-render-tool.ts';
-import { createChatTransport } from './chat-transport.ts';
-import { DesktopChatSurfaces } from './components/ChatSurfaces.tsx';
-
-const data = [{ name: 'A', value: 30 }, { name: 'B', value: 50 }, { name: 'C', value: 20 }];
-const component = { id: 'root', component: pieChartComponentId, data };
+import { chartRenderTool } from './chat-render-tool.ts';
+import { createChatTransport } from '../renderer/chat-transport.ts';
+import { DesktopChatSurfaces } from '../renderer/components/ChatSurfaces.tsx';
 
 async function callTool({ input }: { input: unknown }) {
   const messages: unknown[] = [];
@@ -77,27 +72,4 @@ async function renderRun({ messages, inspect }: { messages: unknown[]; inspect: 
   }
 }
 
-it('renders Recharts sectors and their values from a fake assistant_render_ui run', async () => {
-  const { result, messages } = await callTool({ input: { components: [component] } });
-  assert.match(JSON.stringify(result), /Pie chart sent/);
-  await renderRun({ messages, inspect: (main) => {
-    const sectors = [...main.querySelectorAll('.recharts-pie-sector path[d]')];
-    assert.equal(sectors.length, 3, main.innerHTML);
-    assert.deepEqual(sectors.map((sector) => sector.getAttribute('aria-label')), ['A 30', 'B 50', 'C 20']);
-    assert.deepEqual([...main.querySelectorAll('.difm-chat-pie-legend li')].map((node) => node.textContent), ['A 30', 'B 50', 'C 20']);
-  } });
-});
-
-it('rejects invalid chart input and shows a clear refusal for malformed incoming surface data', async () => {
-  const invalid = { ...component, data: [{ name: 'A', value: -30 }] };
-  await assert.rejects(callTool({ input: { components: [invalid] } }), /Invalid pie chart surface at components\.0\.data\.0\.value/);
-  const surfaceId = 'bad-surface';
-  const messages = [
-    { version: 'v1.0', createSurface: { surfaceId, catalogId: createLabCatalog({}).catalogId } },
-    { version: 'v1.0', updateComponents: { surfaceId, components: [invalid] } },
-  ];
-  await renderRun({ messages, inspect: (main) => {
-    assert.match(main.querySelector('.a2ui-surface-refused')?.textContent ?? '', /A2UI surface refused.*value/i);
-    assert.equal(main.querySelector('.recharts-pie'), null);
-  } });
-});
+registerChatSurfaceFixture({ callTool, renderRun });

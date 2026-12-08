@@ -4,3 +4,6 @@ export * from './run-events.js';
 export { memoryEs } from './memory-i18n.js';
 
 export { previousMessages, sessionKey, existingSurfaceContext, recentAttachmentRefs, turnPrompt, canRetryResume, runWithResume } from './turn-prompt.ts';
+export { audioEs } from './audio-i18n.js';
+export { publishedChatEs } from './published-chat-i18n.js';
+export { chatEngineOptions, scopedToolsAvailable, usesScopedChatMcp, desktopToolProfile, backgroundToolProfile } from './engine-policy.ts';

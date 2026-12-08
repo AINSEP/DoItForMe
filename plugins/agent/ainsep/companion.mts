@@ -60,3 +60,21 @@ export async function readCompanion(evalRoot?: string) {
 }
 
 export { type Launch, serverName, claudeConfig, addClaudeServer, addCodexServer } from './run-config.mjs';
+
+export { bindFixtureBrowserRun } from './fixture-run.mjs';
+
+export async function companionStatus({ evalRoot, enabled, live, signal }: {
+  evalRoot?: string; enabled: () => boolean; live: (launch: Launch, signal?: AbortSignal) => Promise<readonly string[] | null>; signal?: AbortSignal;
+}) {
+  const { installed, bridgeVersion, launch } = await readCompanion(evalRoot);
+  const active = enabled();
+  return { installed, enabled: active, bridgeVersion, compatible: bridgeVersion !== null && bridgeVersion >= minimumBridge,
+    browsers: active && launch ? await live(launch, signal).catch(unavailableInventory) : null, installUrl };
+}
+
+function unavailableInventory(error: unknown) {
+  if (error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError')) return null;
+  // The workspace remains usable. Do not put the disconnection's details in the log.
+  console.warn('[difm] Could not read the AINSEP browser inventory.');
+  return null;
+}

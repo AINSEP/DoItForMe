@@ -24,3 +24,5 @@ export * from './agent-plugins/PluginConnectCard.tsx';
 export * from './agent-plugins/PluginControlSettings.tsx';
 export type { ExtensionBridge, ExtensionUi } from './ui.ts';
 export type { ActionModeActions, ComputerActions, IntegrationActions, PackageActions, SkillReviewActions } from './ui-actions.ts';
+
+export { AgentSettings, type AgentSettingsUi } from './AgentSettings.js';

@@ -38,3 +38,5 @@
   padding-block: var(--space-1);
   overflow-wrap: anywhere;
 }
+
+.difm-past-chats .difm-icon-button[hidden] { display: none; }
