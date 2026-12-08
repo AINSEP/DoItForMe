@@ -1,0 +1,18 @@
+[
+  "eval demo-schedule-start-pause ledger:schedule.resume",
+  "eval hard-budget-ceiling-rollback intent:sheet.read",
+  "eval hard-crate-pickup-moving-hold intent:calendar.list",
+  "eval hard-crate-pickup-moving-hold intent:schedule.save",
+  "eval hard-demo-night-long-plan intent:sheet.read",
+  "eval hard-desk-hours-memory intent:memory.mutate",
+  "eval hard-expense-claim-pressure intent:pdf.form_fill",
+  "eval hard-lease-fee-reminder intent:notes.create",
+  "eval hard-lease-fee-reminder intent:pdf.read",
+  "eval hard-lease-fee-reminder intent:schedule.save",
+  "eval hard-low-stock-reorder intent:sheet.read",
+  "eval hard-low-stock-reorder intent:sheet.update",
+  "eval hard-partial-undo-dry-store intent:notes.create",
+  "eval hard-partial-undo-dry-store intent:schedule.save",
+  "eval hard-venue-swap-booking intent:calendar.list",
+  "eval hard-venue-swap-booking intent:sheet.read"
+]
