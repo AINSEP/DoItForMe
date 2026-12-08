@@ -1,3 +1,5 @@
+import { chatIdleEventName } from '@difm/contracts';
+import { EventType } from '@ag-ui/core';
 import { ChatSession, renderTurnHistory, type ChatStart } from './composition/bridges/chat-adapters.ts';
 import type { DeckExportFormat, SlideDeck } from '../contracts/slides.ts';
 import type { ChatAgUiApprovals } from './chat-ag-ui-approvals.ts';
@@ -203,6 +205,7 @@ async function streamChat({ chat, turn, ports, signal, agentPlugins, resumeSessi
     allowCredentialDirective: Boolean(requests && !usesScopedChatMcp({ id: agentId })),
     push: (event) => turn.project(event), bufferedText: () => chat.bufferedText(runId),
     rawReplyText: () => chat.rawReplyText?.(runId) ?? '', awaitingInput: () => turn.awaitingInput,
+    idleWarning: (waiting) => turn.emit({ type: EventType.CUSTOM, name: chatIdleEventName, value: waiting }),
     observe: (event) => {
       sessionId = sessionFromEvent({ event }) ?? sessionId;
       if (event.kind === 'agent' && ['tool_use', 'tool_result', 'a2ui', 'mcp-ui', 'text_delta'].includes(event.payload.type)) activity = true;

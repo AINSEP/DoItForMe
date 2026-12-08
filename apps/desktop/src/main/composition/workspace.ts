@@ -54,6 +54,7 @@ export async function prepareWorkspace({ ports, integrations, library, commands,
     ...viewDocumentSources(library, notes.service) });
   const cleanup = wireTrashCollections({ db, trash, library, chats, runs, publishChange, packages, mcp, report: ports.diagnostics?.record });
   await packages.ready;
+  ports.startupPhase?.('bundledPackagesReady');
   const assertSender = ({ event }: { event: IpcMainInvokeEvent }) => assertChatSender({ event, ports: sender });
   registerCommandIpc({
     ipcMain, assertSender, state: commands.state, answer: commands.answer,

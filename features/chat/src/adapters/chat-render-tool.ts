@@ -6,7 +6,7 @@ import { A2UI_DISPLAY_ONLY_PROPERTY, createLabCatalog, parseAgentToRendererMessa
 import { z } from 'zod';
 import { pieChartComponentId, pieChartSurface, renderUiToolId } from '@difm/contracts';
 import { circularChart, validSlices } from '@difm/contracts';
-import { dataViewRoot } from '@difm/contracts';
+import { dataViewComponentId, dataViewRoot } from '@difm/contracts';
 import type { SurfaceSnapshot } from '@difm/contracts';
 
 const pie = z.strictObject({
@@ -17,9 +17,11 @@ const renderInput = z.strictObject({
   surfaceId: z.uuid().optional(),
   components: z.array(z.union([dataViewRoot, pie])).length(1),
 });
+const chartExample = dataViewRoot.parse({ id: 'root', component: dataViewComponentId,
+  blocks: [{ type: 'chart', style: 'bar', rows: [{ name: 'Monday', value: 4 }] }] });
 const descriptor = {
   id: renderUiToolId,
-  description: `Create or update an inline A2UI data surface. Supports tables of up to ${chatTableRowLimit} rows, cards, lists, charts, Library images, forms and links. For larger task lists, use task.open to open the paginated Tasks page and link to its route. To edit, reuse surfaceId and supply the replacement root.`,
+  description: `Create or update an inline A2UI data surface. Supports tables of up to ${chatTableRowLimit} rows, cards, lists, charts, Library images, forms and links. For larger task lists, use task.open to open the paginated Tasks page and link to its route. To edit, reuse surfaceId and supply the replacement root. Chart example: ${JSON.stringify({ components: [chartExample] })}. Chart blocks take style and rows directly, not a nested props object.`,
   readOnly: true,
   inputSchema: z.toJSONSchema(renderInput, { target: 'draft-7', override: omitRedundantLiteralTypes }),
 } satisfies ToolRegistration['descriptor'];
@@ -67,8 +69,28 @@ export function buildChatRenderTool({ surfaces, allowedImage }: SurfacePorts, { 
 function parseSurfaceInput({ input }: { input: unknown }) {
   const parsed = renderInput.safeParse(input);
   if (parsed.success) return parsed.data;
-  const issue = parsed.error.issues[0];
-  throw new ToolInputError({ message: `Invalid surface at ${issue?.path.join('.') || 'input'}. ${issue?.message}` });
+  const issue = surfaceInputIssue(input, parsed.error.issues[0]);
+  const path = issue?.path ?? [];
+  throw new ToolInputError({ message: `Invalid surface at ${path.join('.') || 'input'}. ${issue?.message}` });
+}
+
+function firstUnknownKey(issue: z.core.$ZodIssue) {
+  if (issue.code === 'unrecognized_keys' && 'keys' in issue && Array.isArray(issue.keys)) return issue.keys[0];
+}
+
+function dataViewIssue(input: unknown) {
+  const root = (input as { components?: unknown[] }).components?.[0];
+  if ((root as { component?: unknown } | null)?.component !== dataViewComponentId) return undefined;
+  const issues = dataViewRoot.safeParse(root).error?.issues ?? [];
+  return issues.find((row) => firstUnknownKey(row) === 'props') ?? issues[0];
+}
+
+function surfaceInputIssue(input: unknown, fallback: z.core.$ZodIssue | undefined) {
+  if (fallback?.code !== 'invalid_union' || fallback.path.join('.') !== 'components.0') return fallback;
+  const issue = dataViewIssue(input);
+  if (!issue) return fallback;
+  const key = firstUnknownKey(issue);
+  return { ...issue, path: [...fallback.path, ...issue.path, ...(key ? [key] : [])] };
 }
 
 function validateRoot({ root, runId, allowedImage }: Pick<SurfacePorts, 'allowedImage'> & {

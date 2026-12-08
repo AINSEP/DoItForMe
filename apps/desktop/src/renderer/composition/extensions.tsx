@@ -66,9 +66,9 @@ import { agentControl } from '../page-publication.ts';
 import { useAgentPicker } from './chat.tsx';
 import type { ComponentProps } from 'react';
 
-const agentSettingsUi = {
+const agentSettingsUi: Omit<views.AgentSettingsUi, 'usePicker' | 'openKeys'> = {
   useT, Glyph, mark: agentControl,
-  readEngines: () => invoke('workspace.setup.engines', {}),
+  readEngines: (engineId) => invoke('workspace.setup.engines', { engineId }),
   readGemini: () => invoke('agent.geminiToolsStatus', {}),
   setupGemini: () => invoke('agent.setupGeminiTools', {}),
 };

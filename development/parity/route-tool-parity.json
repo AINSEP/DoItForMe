@@ -578,7 +578,7 @@
       "tools": [
         "workspace.setup.engines"
       ],
-      "note": "Read installation and sign-in state for each local CLI. The command omits absolute paths from assistant results."
+      "note": "Read local CLI installation and sign-in state. Omit engineId to scan all, or pass one engine ID for independent Settings progress. Assistant results omit absolute paths."
     },
     "ipc difm:commands:invoke/assistant.close": {
       "tools": [

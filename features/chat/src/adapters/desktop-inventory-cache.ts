@@ -30,7 +30,9 @@ export function startDesktopInventory({ readLegacy, values, scan, publish, addit
   }
 
   async function refresh({ rescan }: { rescan: boolean }) {
-    const agents = await scan({ rescan });
+    let open = true;
+    const onDetected = (agents: Agents) => { if (open) update({ agents }); };
+    const agents = await scan({ rescan, onDetected }).finally(() => { open = false; });
     scanned = agents;
     update({ agents });
     try { values.set({ key, value: agents }); } catch (error) {
@@ -39,7 +41,10 @@ export function startDesktopInventory({ readLegacy, values, scan, publish, addit
     return agents;
   }
 
-  const startup = refresh({ rescan: false });
+  const startup = refresh({ rescan: false }).catch((error: unknown) => {
+    report?.({ operation: 'chat.inventory.scan', error });
+    return refresh({ rescan: true });
+  });
   void startup.catch((error: unknown) => report?.({ operation: 'chat.inventory.scan', error }));
   const modelsReady = () => forced ?? (scanned ? Promise.resolve(scanned) : startup);
   return {
