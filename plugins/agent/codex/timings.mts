@@ -56,7 +56,7 @@ export class CodexStartupTimings {
       this.#write?.(`[difm:${label}] ` + JSON.stringify({ traceId: trace.id, agentId: trace.agentId, runId: trace.runId, phase,
         elapsedMs: phase === 'turn_received' ? 0 : Math.round((this.#now() - trace.started) * 10) / 10, ...extra }));
     } catch (error) {
-      // Disable a broken diagnostic sink without interrupting the current turn.
+      // A diagnostic sink must never interrupt a turn.
       if (!(error instanceof Error && error.name === 'AbortError')) this.#write = undefined;
     }
   }
