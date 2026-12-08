@@ -1,3 +1,4 @@
+import { RequestRefusal } from '../main/composition/diagnostics/catalog.ts';
 import { createWriteStream } from 'node:fs';
 import { mkdir, rm } from 'node:fs/promises';
 import type { IncomingMessage } from 'node:http';
@@ -5,7 +6,7 @@ import path from 'node:path';
 import type { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { randomUUID } from 'node:crypto';
-import { maxLibraryFileBytes } from '@difm/library';
+import { maxLibraryFileBytes } from '@difm/library-media';
 import busboy from 'busboy';
 import { decode } from '@msgpack/msgpack';
 import { chatFileChannels, maxChatFiles, maxChatFilesBytes } from '../contracts/chat-files.ts';
@@ -31,7 +32,7 @@ const limits = new Map<string, { count: number; size: number }>([
 async function stagedPath({ directory, filename }: { directory: string; filename: string }) {
   const name = path.win32.basename(path.posix.basename(filename));
   if (!name || ['.', '..'].includes(name) || /[\u0000-\u001f]/u.test(name) || (process.platform === 'win32' && name.includes(':'))) {
-    throw new Error('The selected file has an invalid name.');
+    throw new RequestRefusal('BODY');
   }
   const parent = path.join(directory, randomUUID());
   await mkdir(parent, { mode: 0o700 });
@@ -42,9 +43,9 @@ function stageUpload({ directory, filename, stream }: {
   directory: string; filename: string; stream: Readable & { truncated?: boolean };
 }) {
   return stagedPath({ directory, filename }).then(async (file) => {
-    if (stream.destroyed) throw new Error('The file upload was interrupted.');
+    if (stream.destroyed) throw new RequestRefusal('CANCELLED');
     await pipeline(stream, createWriteStream(file, { flags: 'wx', mode: 0o600 }));
-    if (stream.truncated) throw new Error('A selected file exceeds the import size limit.');
+    if (stream.truncated) throw new RequestRefusal('TOO_LARGE');
     return file;
   }).catch((error: unknown) => {
     stream.resume();
@@ -54,7 +55,7 @@ function stageUpload({ directory, filename, stream }: {
 
 function uploadParser({ req, channel, directory }: { req: IncomingMessage; channel: string; directory: string }) {
   const limit = limits.get(channel);
-  if (!limit || !fitsLength({ req, max: limit.count * (limit.size + 4096) + inputLimit })) throw new Error('The upload exceeds the import limits.');
+  if (!limit || !fitsLength({ req, max: limit.count * (limit.size + 4096) + inputLimit })) throw new RequestRefusal('TOO_LARGE');
   const parser = busboy({ headers: req.headers, defParamCharset: 'utf8', limits: { fileSize: limit.size + 1, files: limit.count, fields: 1, fieldSize: inputLimit } });
   let payload: string | undefined;
   let invalid = false;
@@ -72,7 +73,7 @@ function uploadParser({ req, channel, directory }: { req: IncomingMessage; chann
   return async () => {
     const parsing = await pipeline(req, parser).then(() => true, () => false);
     const files = await Promise.all(uploads);
-    if (!parsing || invalid || !payload) throw new Error('Could not upload the selected files. Check their size and count.');
+    if (!parsing || invalid || !payload) throw new RequestRefusal('BODY');
     return { input: readInput({ payload }), files: files.filter((file) => file !== undefined) };
   };
 }
@@ -83,8 +84,19 @@ export function fitsLength({ req, max }: { req: IncomingMessage; max: number }) 
 }
 
 function readInput({ payload }: { payload: string }): unknown {
-  const message = JSON.parse(payload) as { input?: unknown } | null;
-  return message?.input;
+  try { return (JSON.parse(payload) as { input?: unknown } | null)?.input; }
+  catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    throw new RequestRefusal('BODY');
+  }
+}
+
+function decodeInput(chunks: Buffer[]) {
+  let value: unknown;
+  try { value = decode(Buffer.concat(chunks)); }
+  catch (error) { throw new RequestRefusal(error instanceof RangeError ? 'TOO_LARGE' : 'BODY'); }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new RequestRefusal('BODY');
+  return (value as { input?: unknown }).input;
 }
 
 function invocationLimit({ channel }: { channel: string }) {
@@ -107,10 +119,10 @@ function decodeChatUpload(input: unknown) {
 export async function readInvocation({ req, channel, directory }: { req: IncomingMessage; channel: string; directory: string }) {
   const contentType = req.headers['content-type'] ?? '';
   if (contentType.startsWith('multipart/form-data;')) return uploadParser({ req, channel, directory })();
-  if (contentType !== webBridge.binaryType || !fitsLength({ req, max: invocationLimit({ channel }) })) throw new Error('Invalid DIFM request body.');
+  if (contentType !== webBridge.binaryType || !fitsLength({ req, max: invocationLimit({ channel }) })) throw new RequestRefusal('BODY');
   const chunks: Buffer[] = [];
   for await (const chunk of req as AsyncIterable<Buffer>) chunks.push(chunk);
-  const { input } = decode(Buffer.concat(chunks)) as { input?: unknown };
+  const input = decodeInput(chunks);
   return { input: channel === chatFileChannels.upload ? decodeChatUpload(input) : input, files: [] };
 }
 

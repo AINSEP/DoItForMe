@@ -1,6 +1,6 @@
 import { useT } from '@jini-ai/ui';
 import { useMemo } from 'react';
-import { Glyph } from '../../../renderer/components/ShellChrome.tsx';
+import { Glyph } from '../../../renderer/shared/IconButton.tsx';
 import type { FileFolder } from '../contracts/index.ts';
 import { VirtualRows } from './FilesBrowser.tsx';
 import { acceptFolderDrop } from './folder-drag.ts';

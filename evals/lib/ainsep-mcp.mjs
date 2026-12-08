@@ -3,8 +3,6 @@
 import { randomUUID } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import { PassThrough } from 'node:stream';
-import { pathToFileURL } from 'node:url';
-import path from 'node:path';
 
 const tools = new Set(`list_connected_browsers select_browser switch_browser
   browser_open browser_request_tab browser_list_tabs browser_release_tab browser_snapshot
@@ -48,9 +46,7 @@ function metadata(name, args, value, origin) {
   return out;
 }
 
-export async function serveFixtureMcp({ upstream, origin, browser, sockets, upload, audit }) {
-  const dir = (file) => pathToFileURL(path.join(upstream, 'src', 'companion', file)).href;
-  const [{ serveMcp }, { encodeMessage, readMessages }] = await Promise.all([import(dir('mcp.mjs')), import(dir('wire.mjs'))]);
+export function serveFixtureMcp({ origin, browser, sockets, upload, audit }, { serveMcp, encodeMessage, readMessages }) {
   const input = new PassThrough();
   const output = new PassThrough();
   const upstreamMcp = serveMcp({ input, output, socketDirectory: sockets, browser });

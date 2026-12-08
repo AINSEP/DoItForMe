@@ -1,7 +1,4 @@
-import { createRequire } from 'node:module';
-
-// Vite uses PostCSS for the same renderer stylesheets.
-const { parse } = createRequire(import.meta.resolve('vite'))('postcss');
+import { parse } from 'postcss';
 
 const tag = (node) => node?.name?.name ?? node?.name?.property?.name;
 const attr = (node, name) => node.attributes.find((entry) => entry.name?.name === name);
@@ -225,7 +222,7 @@ const cssProcessor = {
         lines[at] += ` /* ${node.text} */ `;
       }
       if (node.type !== 'decl') return;
-      locations.set(`${line}:${lines[at].length + 1}`, column);
+      locations.set(`${line}:${lines[at].length + 1}`, { column, evidence: JSON.stringify([node.parent.selector ?? node.parent.name, node.prop, node.value]) });
       lines[at] += `style(${JSON.stringify(node.prop)}, ${JSON.stringify(node.value)}); `;
     });
     return [{ text: lines.join('\n'), filename: 'styles.js' }];
@@ -234,10 +231,10 @@ const cssProcessor = {
     const locations = cssLocations.get(filename);
     cssLocations.delete(filename);
     return messages.map((message) => {
-      const column = locations?.get(`${message.line}:${message.column}`);
-      if (!column) return message;
+      const location = locations?.get(`${message.line}:${message.column}`);
+      if (!location) return message;
       const { endLine: _line, endColumn: _column, ...rest } = message;
-      return { ...rest, column };
+      return { ...rest, ...location };
     });
   },
 };

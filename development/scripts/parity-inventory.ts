@@ -3,40 +3,40 @@ import ts from 'typescript';
 
 const app = 'apps/desktop/src';
 const multiplexers = {
-  'action-modes:request': ['contracts/action-modes.ts', 'actionModeRequest', 'action'],
-  'api-keys:request': ['contracts/api-keys.ts', 'apiKeyRequest', 'action'],
-  'app:change-chart': ['contracts/app-data.ts', 'chartChanges', 'action'],
-  'app:change-sidebar': ['contracts/sidebar.ts', 'sidebarRequest', 'action'],
-  'app:change-sidebar/move': ['contracts/sidebar.ts', 'sidebarMove', 'kind'],
+  'action-modes:request': ['packages/contracts/src/action-modes.ts', 'actionModeRequest', 'action'],
+  'api-keys:request': ['packages/contracts/src/api-keys.ts', 'apiKeyRequest', 'action'],
+  'app:change-chart': ['packages/contracts/src/saved-charts.ts', 'chartChanges', 'action'],
+  'app:change-sidebar': ['packages/contracts/src/sidebar.ts', 'sidebarRequest', 'action'],
+  'app:change-sidebar/move': ['packages/contracts/src/sidebar.ts', 'sidebarMove', 'kind'],
   'audio:request': ['contracts/audio.ts', 'audioRequest', 'action'],
-  'chat:live-document': ['contracts/live-document.ts', 'liveDocumentCall', 'type'],
+  'chat:live-document': ['packages/contracts/src/live-document.ts', 'liveDocumentCall', 'type'],
   'commands:invoke': ['features/command-gate/contracts/index.ts', 'rendererCommandCall', 'id'],
   'computer-use:request': ['main/computer-use/wiring.ts', 'request', 'type'],
-  'decks:request': ['contracts/slides.ts', 'deckRequest', 'type'],
+  'decks:request': ['packages/contracts/src/slides.ts', 'deckRequest', 'type'],
   'design:request': ['contracts/design.ts', 'designRequest', 'type'],
-  'files:request': ['features/files/contracts/index.ts', 'filesRequest', 'type'],
-  'library:request': ['main/library/ipc.ts', 'command', 'type'],
-  'logins:request': ['contracts/logins.ts', 'loginManage', 'action'],
-  'mcp:add': ['contracts/external-mcp.ts', 'mcpSourceInput', 'transport'],
-  'memory:mutate': ['main/memory/schemas.ts', 'memoryMutationInput', 'action'],
+  'files:request': ['packages/contracts/src/files.ts', 'filesRequest', 'type'],
+  'library:request': ['features/library-media/src/tools/renderer.ts', 'requestInput', 'type'],
+  'logins:request': ['packages/contracts/src/logins.ts', 'loginManage', 'action'],
+  'mcp:add': ['packages/contracts/src/external-mcp.ts', 'mcpSourceInput', 'transport'],
+  'memory:mutate': ['features/chat/src/tools/memory-schemas.ts', 'memoryMutationInput', 'action'],
   'messaging:request': ['contracts/messaging.ts', 'messagingRequest', 'action'],
-  'notes:mutate': ['main/notes/ipc.ts', 'mutation', 'operation'],
+  'notes:mutate': ['packages/contracts/src/notes.ts', 'notesMutation', 'operation'],
   'notifications:request': ['contracts/notifications.ts', 'notificationRequest', 'action'],
-  'pdf:sign-update': ['main/pdf/signing-schemas.ts', 'updateSigning', 'change.action'],
-  'phone-runs:request': ['contracts/phone-runs.ts', 'phoneRunRequest', 'action'],
-  'plugins:control-settings': ['contracts/plugin-control.ts', 'pluginControlRequest', 'type'],
+  'pdf:sign-update': ['features/documents/src/tools/pdf/signing-schemas.ts', 'updateSigning', 'change.action'],
+  'phone-runs:request': ['packages/contracts/src/phone-runs.ts', 'phoneRunRequest', 'action'],
+  'plugins:control-settings': ['packages/contracts/src/plugin-control.ts', 'pluginControlRequest', 'type'],
   'recording:request': ['features/meeting/contracts/index.ts', 'recordingRequest', 'action'],
-  'schedules:request': ['contracts/schedules.ts', 'scheduleAction', 'action'],
-  'sheets:request': ['main/sheets/ipc.ts', 'command', 'type'],
-  'skills:request': ['contracts/skills.ts', 'skillRequest', 'action'],
-  'tasks:execute': ['contracts/task-execution.ts', 'taskExecutionInput', 'action'],
-  'tasks:save-reference': ['contracts/tasks.ts', 'referenceWriteInput', 'kind'],
+  'schedules:request': ['packages/contracts/src/task-schedules.ts', 'scheduleAction', 'action'],
+  'sheets:request': ['features/documents/src/tools/sheets/local.ts', 'sheetRequest', 'type'],
+  'skills:request': ['packages/contracts/src/skills.ts', 'skillRequest', 'action'],
+  'tasks:execute': ['packages/contracts/src/task-execution.ts', 'taskExecutionInput', 'action'],
+  'tasks:save-reference': ['packages/contracts/src/task-records.ts', 'referenceWriteInput', 'kind'],
   'trash:request': ['main/trash/ipc.ts', 'request', 'action'],
   'views:request': ['contracts/views.ts', 'viewRequest', 'type'],
-  'views:request/office': ['contracts/office.ts', 'officeCommand', 'type'],
+  'views:request/office': ['packages/contracts/src/office.ts', 'officeCommand', 'type'],
   'views:request/patch': ['contracts/views.ts', 'viewPatch', 'op'],
   'views:request/editorPatch': ['contracts/embedded-editors.ts', 'embeddedPatch', 'op'],
-  'views:request/recordWrite': ['contracts/records.ts', 'recordMutation', 'operation'],
+  'views:request/recordWrite': ['packages/contracts/src/records.ts', 'recordMutation', 'operation'],
 } as const;
 
 export function walk(node: ts.Node, visit: (node: ts.Node) => void) {
@@ -55,11 +55,12 @@ function strings(type: ts.Type) {
 export function analyzeContracts(root: string, files: string[]) {
   const program = ts.createProgram(files.map((file) => path.join(root, file)), {
     module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext, strict: true,
-    allowImportingTsExtensions: true, noEmit: true, skipLibCheck: true,
+    allowImportingTsExtensions: true, noEmit: true, skipLibCheck: true, customConditions: ['@difm/source'],
     // Parity runs before the workspace builds, so resolve command schemas from source.
     baseUrl: root,
     paths: {
-      '@difm/*': ['packages/*/src/index.ts'],
+      '@difm/*': ['packages/*/src/index.ts', 'features/*/src/core/index.ts'],
+      '@difm/*/tools': ['features/*/src/tools/index.ts'],
       '@difm/memory/model': ['packages/memory/src/model.ts'],
     },
   });
@@ -72,7 +73,7 @@ export function analyzeContracts(root: string, files: string[]) {
 
   const schemaActions = ([file, symbol, field]: readonly [string, string, string]) => {
     let actions: string[] = [];
-    walk(source(`${app}/${file}`), (node) => {
+    walk(source(/^(?:packages\/|features\/[^/]+\/src\/)/u.test(file) ? file : `${app}/${file}`), (node) => {
       if (!ts.isVariableDeclaration(node) || node.name.getText() !== symbol) return;
       const type = property(checker.getTypeAtLocation(node.name), '_output', node);
       if (!type) return;
@@ -89,6 +90,8 @@ export function analyzeContracts(root: string, files: string[]) {
 
   function values(node: ts.Expression | undefined): string[] {
     if (!node) return [];
+    if (ts.isTemplateExpression(node)) return node.templateSpans.reduce((prefixes, span) =>
+      prefixes.flatMap((prefix) => values(span.expression).map((name) => prefix + name + span.literal.text)), [node.head.text]);
     if (ts.isStringLiteralLike(node)) return [node.text];
     if (ts.isParenthesizedExpression(node)) return values(node.expression);
     if (ts.isConditionalExpression(node)) return [...values(node.whenTrue), ...values(node.whenFalse)];
@@ -104,13 +107,16 @@ export function analyzeContracts(root: string, files: string[]) {
     for (const file of candidateFiles) {
       walk(source(file), (node) => {
         if (!ts.isObjectLiteralExpression(node)) return;
-        const fields = new Map(node.properties.flatMap((field) =>
-          ts.isPropertyAssignment(field) ? [[field.name.getText(), field.initializer] as const] : []));
+        const fields = new Map(node.properties.flatMap((field) => {
+          if (ts.isPropertyAssignment(field)) return [[field.name.getText(), field.initializer] as const];
+          if (ts.isShorthandPropertyAssignment(field)) return [[field.name.text, field.name] as const];
+          return [];
+        }));
         if (!fields.has('id') || !fields.has('risk') || !(fields.has('input') || fields.has('inputSchema'))) return;
-        const registered = ts.isCallExpression(node.parent) && /(?:^|\.)registerNativeAction$/u.test(node.parent.expression.getText());
+        const native = node.properties.some((field) => ts.isSpreadAssignment(field) && field.expression.getText() === 'nativeOutput');
         const flag = fields.get('uiOnly');
         for (const id of values(fields.get('id'))) {
-          const isHidden = registered || flag?.kind === ts.SyntaxKind.TrueKeyword ||
+          const isHidden = native || flag?.kind === ts.SyntaxKind.TrueKeyword ||
             (flag && flag.kind !== ts.SyntaxKind.FalseKeyword && id !== 'memory.delete' && id !== 'memory.pin');
           (isHidden ? hidden : visible).add(id);
         }

@@ -1,38 +1,4 @@
-import { z } from 'zod';
-import { viewKey } from '../../contracts/view-catalog.ts';
-import { draftOf, pageList, templateUpgrade, viewPin, viewTarget, type PersistedView, type ViewTarget } from '../../contracts/views.ts';
-import { registerAction } from '../commands/actions.ts';
-import type { CommandCaller, DesktopRegistry } from '../commands/service.ts';
-import type { ViewStore } from './store.ts';
-import type { TemplateService } from './templates.ts';
+import { savedViewCommandIds as ids } from '@difm/views-design/tools';
 
-export const savedViewCommandIds = {
-  list: 'view.list', templateUpgrade: 'view.templateUpgrade', undo: 'view.undo', pin: 'view.pin', inspect: 'view.inspect',
-} as const;
-
-export function registerSavedViewCommands({ registry, store, templates }: {
-  registry: DesktopRegistry; store: ViewStore; templates: TemplateService;
-}) {
-  const revision = (target: ViewTarget, { actor }: CommandCaller) => {
-    const { view } = store.current(target);
-    if (actor === 'agent' && !view.saved) throw new Error('Save this view before changing it.');
-    return String(view.revision);
-  };
-  registerAction(registry, { id: savedViewCommandIds.list, description: 'List saved views with their IDs, titles, revisions, pin state and sources.',
-    input: pageList, risk: 'read', background: true, apply: store.list });
-  registerAction(registry, { id: savedViewCommandIds.templateUpgrade, input: templateUpgrade, risk: 'local-reversible', background: true,
-    description: 'Preview or apply a template upgrade to a saved view. Preview with apply false, then use the returned digest to apply.',
-    riskFor: ({ apply }, { actor }) => !apply ? 'read' : actor === 'agent' ? 'destructive' : 'local-reversible',
-    revision, apply: (input, caller) => { revision(input, caller); return templates.upgrade(input); } });
-  registerAction(registry, { id: savedViewCommandIds.undo, description: 'Restore the previous revision of a saved view.',
-    input: viewTarget, risk: 'local-reversible', background: true, revision,
-    riskFor: (_, { actor }) => actor === 'agent' ? 'destructive' : 'local-reversible', apply: store.undo });
-  registerAction(registry, { id: savedViewCommandIds.pin, description: 'Pin or unpin a saved view in the sidebar.',
-    input: viewPin, risk: 'local-reversible', background: true,
-    apply: (input, caller) => { revision(input, caller); return store.mark(input, input.pinned); } });
-}
-
-export function setViewParams(store: ViewStore, view: PersistedView, args: unknown) {
-  const changes = z.record(viewKey, z.json()).parse(args);
-  return store.edit(view, { ...draftOf(view), params: { ...view.params, ...changes } });
-}
+// The parity inventory reads this legacy catalog entry.
+export const savedViewCommandIds = ids;

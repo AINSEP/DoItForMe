@@ -1,0 +1,75 @@
+{
+  "name": "@difm/views-design",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "kind": "feature",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": {
+      "@difm/source": "./src/core/index.ts",
+      "types": "./dist/core/index.d.ts",
+      "default": "./dist/core/index.js"
+    },
+    "./adapters": {
+      "@difm/source": "./src/adapters/index.ts",
+      "types": "./dist/adapters/index.d.ts",
+      "default": "./dist/adapters/index.js"
+    },
+    "./tools": {
+      "@difm/source": "./src/tools/index.ts",
+      "types": "./dist/tools/index.d.ts",
+      "default": "./dist/tools/index.js"
+    },
+    "./react": {
+      "@difm/source": "./src/react/index.ts",
+      "types": "./dist/react/index.d.ts",
+      "default": "./dist/react/index.js"
+    },
+    "./testing": {
+      "@difm/source": "./src/testing/index.ts",
+      "types": "./dist/testing/index.d.ts",
+      "default": "./dist/testing/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@difm/storage": "workspace:*",
+    "@difm/commands": "workspace:*",
+    "@difm/contracts": "workspace:*",
+    "@difm/sheets": "workspace:*",
+    "@fontsource-variable/dm-sans": "5.3.0",
+    "@fontsource-variable/space-grotesk": "5.3.0",
+    "@jini-ai/agentic": "0.7.8",
+    "@jini-ai/core": "0.7.8",
+    "@jini-ai/protocol": "0.7.8",
+    "csv-parse": "7.0.3",
+    "fflate": "0.8.2",
+    "html-to-docx": "^2.0.0",
+    "html-to-pdfmake": "^2.6.0",
+    "jsdom": "29.1.1",
+    "mammoth": "^1.13.0",
+    "marked": "^17.0.6",
+    "parse5": "8.0.1",
+    "pdfmake": "^0.2.20",
+    "react": "19.3.1",
+    "sanitize-html": "^2.18.2",
+    "tailwindcss": "4.3.5",
+    "turndown": "^7.2.5",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.3",
+    "@types/react": "^19.2.18",
+    "@types/html-to-docx": "^1.8.1",
+    "@types/html-to-pdfmake": "^2.5.0",
+    "@types/jsdom": "28.0.3",
+    "@types/pdfmake": "^0.2.12",
+    "@types/sanitize-html": "^2.16.2",
+    "@types/turndown": "^5.0.6"
+  }
+}

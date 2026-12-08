@@ -8,7 +8,11 @@
     "jsx": "react-jsx",
     "types": ["vite/client"],
     "noEmit": true,
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    "paths": {
+      "@jini-ai/ui/sketch-editor": ["./src/renderer/pages/design/sketch-editor-compat.ts"]
+    },
+    "customConditions": ["@difm/source"]
   },
   "include": ["src/renderer/**/*.ts", "src/renderer/**/*.tsx", "src/contracts/**/*.ts", "src/features/*/renderer/**/*.ts", "src/features/*/renderer/**/*.tsx", "src/features/*/contracts/**/*.ts"],
   "exclude": ["src/**/*.test.ts"]

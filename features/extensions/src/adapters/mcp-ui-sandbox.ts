@@ -1,0 +1,15 @@
+import { buildIsolatedSandboxProxyHtml } from '@jini-ai/ui/mcp-ui';
+
+export function mcpUiSandboxDocument(hostOrigin: string) {
+  const html = buildIsolatedSandboxProxyHtml({ hostOrigin });
+  return hostOrigin === 'file://' ? fileProxy(html) : html;
+}
+
+function fileProxy(html: string) {
+  // Chromium represents local file senders as an opaque origin in some configurations.
+  // The parent window identity is still checked in the Jini proxy.
+  return html.replace('event.origin === hostOrigin', '(event.origin === hostOrigin || event.origin === "null")')
+    .replace('params: {} }, hostOrigin)', 'params: {} }, "*")');
+}
+
+export const mcpUiSandboxPolicy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'";

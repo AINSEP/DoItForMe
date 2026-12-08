@@ -1,0 +1,13 @@
+{
+  "name": "@difm/storage",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./transaction": {
+      "types": "./transaction.d.mts",
+      "default": "./transaction.mjs"
+    }
+  },
+  "files": ["transaction.mjs", "transaction.d.mts"]
+}

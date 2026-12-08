@@ -1,6 +1,8 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { serverName, type Launch } from './companion.mjs';
+
+export type Launch = { command: string; args: [string, 'mcp'] };
+export const serverName = 'ainsep-browser';
 
 export function claudeConfig(content: string, launch: Launch) {
   const config = JSON.parse(content) as { mcpServers: Record<string, unknown> };

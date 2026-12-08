@@ -10,3 +10,17 @@
 - Done when both hosts preserve Settings, Dashboard, Activity, Setup and Trash controls and their AI equivalents. Record shared wiring requests and non-growing baseline transfers.
 - Mac: only `node --check` on applicable touched files. Report Cloud/owner disposable restore, undo and Trash scenarios and storage risks in `development/`. Do not push.
 - **One registry (Tovu review, playbook §3b):** a feature's "procedures" ARE its `./tools` command catalog, zod-checked. Do not build a second procedure registry. The app's one dispatcher mounts that catalog on IPC, browser HTTP and MCP, so the UI and the AI share the same actions. Only non-command channels (streams, events) are mounted as narrow transport ports.
+
+## Added by the owner (2026-12-06): memory view
+- A settings-wheel dropdown entry shows a short summary of the app's memory (for example "~0.7 GB"). It opens a modal with the full breakdown: an App group (main, renderers, GPU) plus child processes (agent engines, MCP servers, browser host), each with memory, CPU % and warnings.
+- Reuse Jini; don't copy Tovu's code:
+  - `@jini-ai/desktop-host/electron/memory-sampler` (`readDesktopMemory`, `groupMemoryMetric`);
+  - `@jini-ai/platform/process`;
+  - the `@jini-ai/core/contracts/site/contracts-resources` types;
+  - `@jini-ai/ui/resource-monitor` (`ResourceTable`, `useResourceReadings`), if the pinned Jini exports it.
+- Rules (from Tovu):
+  - Count only DIFM's own process tree and leave out the sampler.
+  - Warn at 1.5 GB, and at CPU ≥80% sustained across two samples.
+  - Never show an unknown value as 0. Plain RSS is labelled "approx.".
+- Iron rule: add an app-owned `diagnostics.memory.get` registry command with a parity entry. When Jini 0.7.9 ships its ready-made chip-and-modal and the command, swap them in.
+- Translated strings, an icon button with a tooltip, and a chat hand-check prompt in the report ("How much memory is the app using, and what's the biggest process?").

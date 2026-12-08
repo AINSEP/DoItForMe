@@ -1,3 +1,4 @@
+import { transaction } from '@difm/storage/transaction';
 import { backup, type DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite';
 import type { SqliteClient, SqliteStatement } from '@jini-ai/core/contracts/storage';
 
@@ -29,12 +30,5 @@ export function sqliteClient({ db, file }: { db: DatabaseSync; file: string }): 
 }
 
 export function sqliteTransaction({ db, work }: { db: DatabaseSync; work: () => void }) {
-  db.exec('BEGIN IMMEDIATE');
-  try {
-    work();
-    db.exec('COMMIT');
-  } catch (error) {
-    db.exec('ROLLBACK');
-    throw error;
-  }
+  transaction(db, work);
 }

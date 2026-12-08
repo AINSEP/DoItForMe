@@ -14,20 +14,22 @@ async function run({ mode, env }: { mode: DevMode; env: NodeJS.ProcessEnv }) {
 }
 
 async function runStack({ mode, env }: { mode: DevMode; env: NodeJS.ProcessEnv }) {
-  const npm = env['npm_execpath'];
-  if (!npm) throw new Error('Start DIFM through npm.');
+  // pnpm exposes its JS entry point under this lifecycle variable, including on Windows.
+  const pnpm = env['npm_execpath'];
+  if (!pnpm || !env['npm_config_user_agent']?.startsWith('pnpm/')) throw new Error('Start DIFM through pnpm.');
   let stopped = false;
   let current: ReturnType<typeof launchChild> | undefined;
   const stop = () => { stopped = true; current?.stop(); };
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
   try {
-    current = launchChild({ command: process.execPath, args: [npm, 'run', mode === 'web' ? 'build:web' : 'build:main'], cwd, env });
+    current = launchChild({ command: process.execPath, args: [pnpm, 'run', mode === 'web' ? 'build:web' : 'build:main'], cwd, env });
     const build = await current.exited;
     current.reap();
     current = undefined;
     if (stopped) return 0;
     if (build) return build;
+    // Use the emitted host and workspaces. On Node 24.2.0, tsx masks Univer's ESM named exports.
     const entry = mode === 'web' ? 'dist/web/web-host/index.js' : 'scripts/dev.ts';
     current = launchChild({ command: process.execPath, args: ['--disable-warning=ExperimentalWarning', entry], cwd, env, graceful: true });
     return await current.exited;

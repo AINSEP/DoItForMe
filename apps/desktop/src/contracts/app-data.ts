@@ -1,6 +1,5 @@
 import { z } from 'zod';
-import { pieChartComponentId } from './chat-chart.ts';
-import { circularChart, validSlices, viewChart, viewLabel, type CatalogProps } from './view-catalog.ts';
+import type { ChartChange, ChartSpec, SavedChart } from '@difm/contracts';
 import { sidebarOrder, sidebarSection, type SidebarRequest } from './sidebar.ts';
 import { savedFolderTreeWidth } from './file-layout.ts';
 
@@ -28,34 +27,7 @@ export const displaySettings = z.object({
 export type DisplaySettings = z.infer<typeof displaySettings>;
 export const displayUpdates = displaySettings.omit({ sidebarOrder: true }).partial().strict();
 export type DisplayUpdates = z.infer<typeof displayUpdates>;
-const legacyChart = z.strictObject({ components: z.tuple([z.strictObject({
-  id: z.literal('root'), component: z.literal(pieChartComponentId),
-  title: z.string().trim().min(1).max(120).optional(),
-  data: z.array(z.strictObject({ name: z.string().trim().min(1).max(80), value: z.number().nonnegative() })).min(1).max(24),
-})]) });
-
-export const chartSpec = z.union([legacyChart, z.strictObject({ chart: viewChart })])
-  .refine((spec) => {
-    const { style, rows } = chartData(spec);
-    return !circularChart(style) || validSlices(rows);
-  }, 'Pie and donut charts need nonnegative values and a finite, positive total.');
-
-export type ChartSpec = z.infer<typeof legacyChart> | { chart: CatalogProps<'Chart'> };
-export type SavedChart = { id: string; spec: ChartSpec; viewId?: string };
-export const chartChanges = z.discriminatedUnion('action', [
-  z.strictObject({ action: z.literal('rename'), id: z.uuid(), title: viewLabel }),
-  z.strictObject({ action: z.literal('duplicate'), id: z.uuid(), title: viewLabel }),
-  z.strictObject({ action: z.literal('pin'), id: z.uuid(), title: viewLabel }),
-  z.strictObject({ action: z.literal('trash'), id: z.uuid() }),
-  z.strictObject({ action: z.literal('restore'), id: z.uuid() }),
-]);
-export type ChartChange = z.infer<typeof chartChanges>;
-
-export function chartData(spec: ChartSpec): CatalogProps<'Chart'> {
-  if ('chart' in spec) return spec.chart;
-  const { title, data } = spec.components[0];
-  return { style: 'pie', title, rows: data };
-}
+export { chartChanges, chartData, chartSpec, type ChartChange, type ChartSpec, type SavedChart } from '@difm/contracts';
 
 export const APP_DATA_CHANNELS = {
   changed: 'difm:app:display-changed',

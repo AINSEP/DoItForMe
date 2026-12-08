@@ -2,7 +2,7 @@ import { constants } from 'node:fs';
 import { copyFile, mkdtemp, open, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { dialog as electronDialog, BrowserWindow } from 'electron';
-import { maxPdfFileBytes } from './library.ts';
+import { maxPdfFileBytes } from '@difm/documents';
 
 export async function readPickedPdf({ filePath }: { filePath: string }) {
   const handle = await open(filePath, 'r');
@@ -29,7 +29,7 @@ async function writeCopy({ filePath, bytes }: { filePath: string; bytes: Uint8Ar
     await copyFile(staged, filePath, constants.COPYFILE_EXCL);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'EEXIST') throw new Error('Choose a new filename. That file already exists.');
-    throw new Error('Could not save the PDF copy.');
+    throw error;
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

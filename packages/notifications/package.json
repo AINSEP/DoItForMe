@@ -7,15 +7,20 @@
   "engines": { "node": ">=22.18" },
   "exports": {
     ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./types": { "types": "./dist/types.d.ts", "default": "./dist/types.js" },
     "./sqlite": { "types": "./dist/sqlite.d.ts", "default": "./dist/sqlite.js" }
   },
   "files": ["dist", "README.md"],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "eslint src && tsc -p tsconfig.json --noEmit",
-    "prepack": "npm run build"
+    "prepack": "pnpm run build"
   },
-  "dependencies": { "@jini-ai/infra": "0.7.6" },
+  "dependencies": {
+    "@difm/storage": "workspace:*",
+    "@jini-ai/db": "0.7.8",
+   "@jini-ai/infra": "0.7.8"
+  },
   "devDependencies": {
     "@types/node": "24.13.3",
     "@typescript-eslint/parser": "8.65.0",

@@ -1,0 +1,30 @@
+/* 0.7.6 ships the picker markup but no styles for it. Keep these rules local and use the loaded Jini theme. */
+.difm-timed-cadence { min-width: 0; }
+.difm-timed-cadence .jini-schedule-picker__popover {
+  display: grid;
+  gap: var(--jini-space-2);
+  margin-block-start: var(--jini-space-2);
+  padding: var(--jini-space-2);
+  border: 1px solid var(--jini-border);
+  border-radius: var(--jini-radius-md);
+  background: var(--jini-bg-panel);
+  color: var(--jini-text);
+}
+.difm-timed-cadence :is(.jini-pill, .jini-schedule-summary__segments, .jini-schedule-picker__kinds, .jini-schedule-picker__weekdays) {
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--jini-space-1);
+}
+.difm-timed-cadence :is(.jini-schedule-picker__row, .jini-schedule-picker__field) {
+  display: grid; min-width: 0; gap: var(--jini-space-1);
+}
+.difm-timed-cadence .jini-schedule-picker__field select { max-width: 100%; }
+.difm-timed-cadence button {
+  border: 1px solid var(--jini-border);
+  border-radius: var(--jini-radius);
+  background: var(--jini-bg);
+  color: var(--jini-text);
+  padding: var(--jini-space-1) var(--jini-space-2);
+}
+.difm-timed-cadence button:is([aria-pressed="true"], [aria-selected="true"]) {
+  background: var(--jini-primary);
+  color: var(--jini-primary-ink);
+}

@@ -1,15 +1,14 @@
 appId: ai.difm.desktop
 productName: Do It For Me
-# Electron is hoisted to the root node_modules with a caret range; pin what is installed.
-electronVersion: 43.8.13
+# Resolve the pinned Electron version from this workspace's package.json.
 protocols:
   - name: Do It For Me result
     schemes: [difm]
 directories:
   output: release
   buildResources: build
-# Vite bundles the renderer. Electron Builder also collects production dependencies for
-# the compiled main process, including the Jini host and runtime adapters.
+# Vite bundles the renderer. Electron Builder's pnpm collector packages the
+# compiled main process and its production dependencies from the isolated layout.
 files:
   - package.json
   - "dist/**"
@@ -17,6 +16,17 @@ files:
   - "!dist/agent-plugins/**"
   - "!dist/web/**"
   - "!dist/browser-companion/**"
+  - "!**/node_modules/@difm/library-media/{src,src/**,tsconfig*.json,*.tsbuildinfo}"
+  - "!**/node_modules/@difm/secrets-vault/{src,src/**,tsconfig*.json,*.tsbuildinfo}"
+  - "!**/node_modules/@difm/notes-office/{src,src/**,tsconfig*.json,*.tsbuildinfo}"
+  - "!**/node_modules/@difm/chat/{src,src/**,tsconfig*.json,*.tsbuildinfo}"
+  - "!**/node_modules/@difm/messaging-notify/{src,src/**,tsconfig*.json,*.tsbuildinfo}"
+  - "!**/node_modules/@difm/extensions/{src,src/**,tsconfig*.json,*.tsbuildinfo}"
+  - "!**/node_modules/@difm/tasks/{src,src/**,tsconfig*.json,*.tsbuildinfo}"
+  - "!**/node_modules/@difm/documents/{src,src/**,tsconfig*.json,*.tsbuildinfo}"
+  - "!**/node_modules/@difm/admin/{src,src/**,tsconfig*.json,*.tsbuildinfo}"
+  - "!**/node_modules/@difm/views-design/{src,src/**,tsconfig*.json,*.tsbuildinfo}"
+  - "!**/node_modules/@jini-ai/agent-plugins/{ffmpeg-transcode,dist/ffmpeg-transcode}/**"
 extraResources:
   - from: dist/agent-plugins
     to: agent-plugins
@@ -25,6 +35,15 @@ extraResources:
 asar: true
 asarUnpack:
   - "**/node_modules/@duckdb/node-bindings-*/**"
+  # Standalone Node workers execute from the real unpacked directory and
+  # resolve native modules, language data and OCR runtime dependencies there.
+  - "**/node_modules/@difm/library-media/dist/adapters/*-worker.js"
+  - "**/node_modules/@difm/library-media/dist/adapters/svg.js"
+  - "**/node_modules/@difm/library-media/dist/core/scan/words.js"
+  - "**/node_modules/{sharp,detect-libc,semver}/**"
+  - "**/node_modules/@img/**"
+  - "**/node_modules/{tesseract.js,tesseract.js-core,bmp-js,idb-keyval,is-url,node-fetch,opencollective-postinstall,regenerator-runtime,wasm-feature-detect,zlibjs,whatwg-url,tr46,webidl-conversions}/**"
+  - "**/node_modules/@tesseract.js-data/eng/**"
 mac:
   category: public.app-category.productivity
   target:

@@ -1,4 +1,4 @@
-// Builds the browser-mode app once (`build:web`, what `npm run dev` runs first), then starts the
+// Builds the browser-mode app once (`build:web`, what `pnpm run dev` runs first), then starts the
 // web host on the eval port with a throwaway data dir, as often as the runner needs a fresh one.
 // Stops every process it started by exact PID. Never touches any other port or process.
 import { spawn, execFileSync } from 'node:child_process';
@@ -67,9 +67,9 @@ function launch({ command, args, cwd, env, logFile }) {
   return child;
 }
 
-/** `npm run build:web` for apps/desktop: the same build `npm run dev` does before it starts the host. */
+/** The desktop workspace's browser-mode build, also used by `pnpm run dev`. */
 export async function buildApp({ repo, logFile, timeoutMs = 900_000, log = () => {} }) {
-  const child = launch({ command: 'npm', args: ['--prefix', 'apps/desktop', 'run', 'build:web'], cwd: repo, env: process.env, logFile });
+  const child = launch({ command: 'pnpm', args: ['--filter', 'difm-desktop', 'run', 'build:web'], cwd: repo, env: process.env, logFile });
   log(`building the app (PID ${child.pid}), log ${logFile}`);
   await waitFor({ child, test: ({ child: c }) => c.exitCode === 0, timeoutMs, logFile, what: 'The build', log });
 }

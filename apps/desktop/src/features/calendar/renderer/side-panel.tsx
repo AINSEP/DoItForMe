@@ -1,6 +1,6 @@
 import { useI18n } from '@jini-ai/ui';
 import { useId } from 'react';
-import { IconButton } from '../../../renderer/components/IconButton.tsx';
+import { IconButton } from '../../../renderer/shared/IconButton.tsx';
 import type { CalendarEntry, CalendarRead, PanelTab } from '../contracts/index.ts';
 
 export const sources = { task: 'Tasks', schedule: 'Schedules', google: 'Google Calendar' } as const;

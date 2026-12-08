@@ -1,6 +1,6 @@
 import type { AgentElementRole } from '@jini-ai/core/agent-handles';
 import type { PublishedPageAction, PublishedPageElement } from '@jini-ai/core/contracts/site/agentic-core';
-import { stickyId } from '../contracts/stickies.ts';
+import { stickyId } from '@difm/contracts';
 
 const controls = {
   'settings-wrap-tabs': ['menu', 'checkbox'],

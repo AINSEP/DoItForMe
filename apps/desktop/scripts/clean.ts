@@ -1,5 +1,5 @@
 /**
- * Removes build output directories given as arguments. Node instead of `rm -rf` so the npm
+ * Removes build output directories given as arguments. Node instead of `rm -rf` so the pnpm
  * scripts run unchanged on Windows.
  */
 import fs from 'node:fs';

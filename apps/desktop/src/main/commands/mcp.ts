@@ -1,3 +1,4 @@
+import { priorFailure } from '../composition/diagnostics/dispatcher.ts';
 import { CommandApprovalError, type CommandInfo } from '@difm/commands';
 import { ToolInputError, type ToolExecutionContext, type ToolExecutionOptions, type ToolRegistration } from '@jini-ai/core';
 import { mergeKeywordMaps } from '@jini-ai/registry/tool-catalog-builder';
@@ -9,7 +10,8 @@ import { legacyAliases, legacyKeywords, normalizeCommandInput } from './aliases.
 import type { CommandCaller, DesktopRegistry } from './service.ts';
 import { argumentError, commandError, unavailableCommand, unknownCommand, writeThroughRead } from './tool-errors.ts';
 
-export const commandToolIds = ['find', 'get', 'search_commands', 'describe_command', 'invoke', 'undo'] as const;
+import { commandToolIds } from '@difm/contracts';
+export { commandToolIds };
 type ToolId = typeof commandToolIds[number];
 type Scope = (input: { runId: string }) => DesktopRunScope | null;
 const identifier = z.string().trim().min(1).max(100)
@@ -38,7 +40,7 @@ function surfaceTool<S extends z.ZodType>(id: ToolId, description: string, input
       try { return await run(parsed.data, context, options); }
       catch (error) {
         if (error instanceof CommandApprovalError) return { status: error.status, message: error.message, started: false };
-        if (error instanceof ToolInputError) throw error;
+        if (error instanceof ToolInputError || priorFailure(error)) throw error;
         throw new ToolInputError({ message: commandError(error, (parsed.data as { command?: unknown }).command) });
       }
     },
@@ -81,6 +83,7 @@ function restrictedRun(scope: DesktopRunScope, id: string, info: CommandInfo) {
 const restrictedToOtherRuns = (id: string) => id === 'phone.saveAttachment' || (id.startsWith('taskRun.') && taskTurnCommands.has(id));
 
 const pageControls = new Set(['get_page_context', 'page.find_elements', 'page.click', 'page.fill', 'page.select_option', 'page.scroll_to', 'page.highlight']);
+pageControls.add('page.context');
 
 function desktopContextAvailable(scope: DesktopRunScope, id: string) {
   if (notificationInboxCommands.has(id)) return Boolean(scope.pageControl && isInteractiveChat(scope));
@@ -170,6 +173,8 @@ function humanStepFor(info: CommandInfo | null, scope: DesktopRunScope | null, p
 }
 
 const desktopKeywords = { get_page_context: 'current workspace route tab visible selection selected slide PDF page task note Library filters sidebar navigation folder tree width', 'task.update': 'update task set status', 'note.update': 'edit save replace note',
+  'calendar.create': 'add this to my calendar put on calendar schedule a call book appointment dentist lunch meeting event tomorrow Friday next Monday agenda',
+  'calendar.status': 'in-app calendar local event Google Calendar connected account reconnect integration write access availability',
   'activity.list': 'activity audit history what did you change recent changes today last hour tool attempts',
   'undo.target': 'undo that last change can revert roll back previous turn inverse preview',
   'settings.set': 'switch application interface language English Spanish locale theme dark light sidebar collapse expand pin unpin icon rail navigation folder tree resize width wider narrower tab wrapping chat history',
@@ -238,7 +243,7 @@ export function buildCommandTools({ registry, scopeOf, installedKeywords, guidan
       + 'Send {"command": "<id>", "input": {...}}. Use invoke for commands that change data.', operation, read),
     surfaceTool('get', 'Run a read command for one record. Use the input field in its schema: task.get takes id, files.read takes key, and library.get takes reference. '
       + 'Send {"command": "<id>", "input": {...}}. Call describe_command if unsure.', operation, read),
-    surfaceTool('search_commands', 'Find command IDs by a few words about the action or domain, such as "create task" or "skills". '
+    surfaceTool('search_commands', 'Find command IDs by a few words about the action or domain, such as "create task", "add to my calendar" or "skills". '
       + 'Send {"query": "..."}; send {} to list commands. Then call describe_command for a command\'s input schema.', search, ({ query, limit }, context) => {
       const { permitted } = access(context);
       const all = registry.list().filter(({ id }) => permitted(id));

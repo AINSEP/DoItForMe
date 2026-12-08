@@ -1,6 +1,6 @@
 import { useT } from '@jini-ai/ui';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { IconButton } from '../../../renderer/components/IconButton.tsx';
+import { IconButton } from '../../../renderer/shared/IconButton.tsx';
 
 export function RecordingDialog({ title, closeLabel, pending, close, children }: {
   title: string; closeLabel?: string; pending?: boolean; close: () => void; children: ReactNode;

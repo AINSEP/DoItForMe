@@ -1,4 +1,4 @@
-import { globSync } from 'node:fs';
+import { globSync, realpathSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
@@ -21,6 +21,8 @@ export async function createWebRenderer({ appRoot, userData, token, port }: { ap
   const renderer = path.join(appRoot, 'src', 'renderer');
   const workspace = path.resolve(appRoot, '../..');
   const featureSources = globSync('src/features/*/{renderer,contracts}', { cwd: appRoot }).map((folder) => path.join(appRoot, folder));
+  const livePackages = globSync('features/*/src/{core,react}', { cwd: workspace })
+    .map((folder) => normalizePath(realpathSync(path.join(workspace, folder))));
   const server = await createServer({
     configFile: path.join(appRoot, 'vite.config.mts'),
     appType: 'custom',
@@ -28,7 +30,7 @@ export async function createWebRenderer({ appRoot, userData, token, port }: { ap
     envDir: false,
     server: {
       middlewareMode: true, ws: false, hmr: false, cors: false,
-      fs: { allow: [renderer, ...featureSources, path.join(appRoot, 'src', 'contracts'), path.join(workspace, 'packages'), path.join(workspace, 'node_modules'), path.join(appRoot, 'node_modules')] },
+      fs: { allow: [renderer, ...featureSources, ...livePackages, path.join(appRoot, 'src', 'contracts'), path.join(workspace, 'packages'), path.join(workspace, 'node_modules'), path.join(appRoot, 'node_modules')] },
     },
     plugins: [disableViteClientSocket(), {
       name: 'difm-web-bootstrap',

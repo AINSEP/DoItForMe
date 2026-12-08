@@ -4,7 +4,7 @@ import '@jini-ai/ui/settings-dialog.css';
 import { SideTabs, type SideTabGroup } from '../components/SideTabs.tsx';
 import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
 import { usePageTab } from '../hooks/use-page-tab.ts';
-import { PageHeading } from './PageLayout.tsx';
+import { PageHeading } from '../shared/PageLayout.tsx';
 
 type Props = { route: string; label: string; kicker: string; tabs: readonly [SettingsDialogTab, ...SettingsDialogTab[]];
   /** Section names mapped to tab ids: renders a grouped left list instead of a tab bar. */

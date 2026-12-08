@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { BoardSummary, DesignBoard, DesignBridge } from '../../../contracts/design.ts';
 
-export function designError(error: unknown, fallback: string) {
-  return error instanceof Error ? error.message.replace(/^Error invoking remote method '[^']+': (?:Error|ZodError): /u, '') : fallback;
-}
+import { designError } from '@difm/views-design';
+export { designError };
 
 function useDesignRead<T>(bridge: DesignBridge, read: (bridge: DesignBridge) => Promise<T>, fallback: string) {
   const [state, setState] = useState<{ value?: T; error: string }>({ error: '' });

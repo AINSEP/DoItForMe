@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ChatBridge, DesktopAgentSummary } from '../../contracts/bridge.ts';
+import type { DesktopAgentSummary } from '@difm/contracts';
+import type { InventoryBridge } from '@difm/tasks/react';
 
 interface InventoryState {
   agents: DesktopAgentSummary[];
@@ -7,7 +8,7 @@ interface InventoryState {
   error: string | null;
 }
 
-export function useAgentInventory({ bridge }: { bridge: ChatBridge | undefined }) {
+export function useAgentInventory({ bridge }: { bridge: InventoryBridge | undefined }) {
   const [inventory, setInventory] = useState<InventoryState>({ agents: [], loading: Boolean(bridge), error: null });
   const rescanning = useRef(false);
   useEffect(() => {

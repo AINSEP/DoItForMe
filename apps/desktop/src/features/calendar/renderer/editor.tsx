@@ -1,7 +1,7 @@
 import { agentControl } from '../../../renderer/page-publication.ts';
 import { useT } from '@jini-ai/ui';
 import { useState } from 'react';
-import { DialogForm, WorkspaceDialog } from '../../../renderer/components/WorkspaceDialog.tsx';
+import { DialogForm, WorkspaceDialog } from '../../../renderer/shared/WorkspaceDialog.tsx';
 import { createEvent, type CalendarActions, type GoogleEvent, type Span } from '../contracts/index.ts';
 
 type EventInput = CalendarActions['create'][0];

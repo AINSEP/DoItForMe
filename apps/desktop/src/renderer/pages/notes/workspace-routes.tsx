@@ -1,10 +1,11 @@
 import { useT } from '@jini-ai/ui';
 import { lazy, Suspense } from 'react';
 import type { NotesBridge } from '../../../contracts/notes.ts';
+import { NotesPage } from '../../composition/notes-office.tsx';
 import { AdminPresentation } from '../../components/AdminPresentation.tsx';
 
 export const noteWorkspaces = {
-  notes: lazy(() => import('./NotesPage.tsx')),
+  notes: NotesPage,
   'action-items': lazy(() => import('../action-items/ActionItemsPage.tsx')),
 };
 
@@ -15,7 +16,7 @@ export function renderNoteWorkspace({ id, bridge }: { id: string; bridge?: Notes
 }
 
 
-function WorkspaceLoading() {
-  const t = useT();
+function WorkspaceLoading({ useTranslate = useT }: { useTranslate?: typeof useT }) {
+  const t = useTranslate();
   return <p role="status">{t('Loading workspace…')}</p>;
 }

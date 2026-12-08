@@ -3,14 +3,14 @@ import { copyFile, lstat, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import type { LibraryItem } from '@difm/library';
+import type { LibraryItem } from '@difm/library-media';
 import type { SurfaceEmitter } from '@jini-ai/core';
 import { z } from 'zod';
 import { dataViewComponentId } from '../../contracts/chat-ui.ts';
 import { libraryReference } from '../../contracts/library.ts';
 import { emitChatSurface } from '../chat-render-tool.ts';
-import { visibleItem } from '../library/tools.ts';
-import type { DesktopLibrary } from '../library-wiring.ts';
+import { visibleItem } from '@difm/library-media/tools';
+import type { DesktopLibrary } from '../composition/bridges/library-resources.ts';
 
 export const resultSchema = z.object({
   assets: z.array(z.strictObject({ file: z.string().regex(/^[a-z0-9][a-z0-9.-]{0,60}$/u),

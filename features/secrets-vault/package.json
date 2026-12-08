@@ -1,0 +1,60 @@
+{
+  "name": "@difm/secrets-vault",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "kind": "feature",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": {
+      "@difm/source": "./src/core/index.ts",
+      "types": "./dist/core/index.d.ts",
+      "default": "./dist/core/index.js"
+    },
+    "./adapters": {
+      "@difm/source": "./src/adapters/index.ts",
+      "types": "./dist/adapters/index.d.ts",
+      "default": "./dist/adapters/index.js"
+    },
+    "./tools": {
+      "@difm/source": "./src/tools/index.ts",
+      "types": "./dist/tools/index.d.ts",
+      "default": "./dist/tools/index.js"
+    },
+    "./react": {
+      "@difm/source": "./src/react/index.ts",
+      "types": "./dist/react/index.d.ts",
+      "default": "./dist/react/index.js"
+    },
+    "./testing": {
+      "@difm/source": "./src/testing/index.ts",
+      "types": "./dist/testing/index.d.ts",
+      "default": "./dist/testing/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@difm/commands": "workspace:*",
+    "@difm/contracts": "workspace:*",
+    "@jini-ai/agent-runtime": "0.7.8",
+    "@jini-ai/core": "0.7.8",
+    "@jini-ai/daemon": "0.7.8",
+    "@jini-ai/db": "0.7.8",
+    "@jini-ai/platform": "0.7.8",
+    "@jini-ai/protocol": "0.7.8",
+    "@jini-ai/ui": "0.7.8",
+    "csv-parse": "7.0.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.3",
+    "@types/react": "^19.2.18"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  }
+}

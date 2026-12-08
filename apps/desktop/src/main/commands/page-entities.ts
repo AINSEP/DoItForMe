@@ -8,7 +8,7 @@ import type { CommandCaller, DesktopRegistry } from './service.ts';
 type Ports = {
   registry: DesktopRegistry;
   calendar: Pick<ReturnType<typeof registerCalendar>, 'findEvent'>;
-  views: { editors: { officeItem: (id: string) => OfficeItem }; store: { list: () => readonly { id: string }[] } };
+  views: { editors: { findOfficeItem: (id: string) => OfficeItem | undefined }; store: { list: () => readonly { id: string }[] } };
 };
 
 function eventDay(start: string, timeZone?: string) {
@@ -33,8 +33,8 @@ async function taskExists(registry: DesktopRegistry, page: string, id: string, c
   return !page.startsWith('tasks-') || page.slice(6) === task.typeId;
 }
 
-function officeExists(item: OfficeItem, type: string) {
-  if (item.trashed || item.kind !== (type === 'sheet' ? 'Spreadsheet' : 'Document')) return false;
+function officeExists(item: OfficeItem | undefined, type: string) {
+  if (!item || item.trashed || item.kind !== (type === 'sheet' ? 'Spreadsheet' : 'Document')) return false;
   return type !== 'note' || item.quickNote;
 }
 
@@ -43,7 +43,7 @@ async function recordExists({ registry, views }: Ports, { page, type, id }: Para
     case 'task': return taskExists(registry, page, id, caller);
     case 'doc':
     case 'sheet':
-    case 'note': return officeExists(views.editors.officeItem(id), type);
+    case 'note': return officeExists(views.editors.findOfficeItem(id), type);
     case 'view': return views.store.list().some((view) => view.id === id);
     case 'deck': await registry.invoke('deck.get', { id }, caller); return true;
     default: return false;

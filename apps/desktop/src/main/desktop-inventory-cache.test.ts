@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createAppValues } from './app-values.ts';
 import { openDesktopDatabase } from './desktop-database.ts';
+import { migrateAppStorage } from './app-storage-migrations.ts';
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -14,9 +15,10 @@ function agent({ id }: { id: string }): DesktopAgentSummary {
 
 it('returns the disk snapshot while the startup scan is pending, then replaces it', async (test) => {
   const userData = await mkdtemp(path.join(tmpdir(), 'difm-agents-'));
-  const { db } = openDesktopDatabase({ userData, name: 'app.db' });
-  const values = createAppValues({ db });
+  const { db, file } = openDesktopDatabase({ userData, name: 'app.db' });
   test.after(() => { db.close(); return rm(userData, { recursive: true, force: true }); });
+  await migrateAppStorage({ db, file });
+  const values = createAppValues({ db });
   const cacheFile = path.join(userData, 'chats', 'agent-inventory.json');
   const cached = [agent({ id: 'claude' })];
   const fresh = [agent({ id: 'codex' })];

@@ -1,7 +1,7 @@
 import { MeetingApproval, isMeetingApproval } from '../../features/meeting/renderer/index.ts';
 import { useT } from '@jini-ai/ui';
 import { LoginApprovalPrompt } from '../pages/passwords/LoginApprovalPrompt.tsx';
-import { WorkspaceConfirmation } from './WorkspaceDialog.tsx';
+import { WorkspaceConfirmation } from '../shared/WorkspaceDialog.tsx';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { AssistantAction } from '../../contracts/assistant-context.ts';
 import type { LoginsBridge } from '../../contracts/logins.ts';

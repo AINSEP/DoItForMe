@@ -1,0 +1,64 @@
+{
+  "page": "Calendar requests from Dashboard",
+  "route": "dashboard",
+  "cases": [
+    {
+      "id": "calendar-plain-dentist-connected",
+      "title": "Add a dentist appointment from another page",
+      "calendarFixture": true,
+      "calendarWrites": true,
+      "keepJobApplications": true,
+      "turns": [{ "say": "add dentist to my calendar tomorrow at 3pm" }],
+      "checks": [
+        { "type": "approvals", "kind": "approved", "min": 1 },
+        { "type": "calendarEvent", "title": "/dentist/i", "localStart": "{{date:+1}}T15:00", "count": 1 },
+        { "type": "sql", "query": "SELECT id FROM command_operations WHERE command = 'calendar.create' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms", "min": 1, "max": 1 }
+      ]
+    },
+    {
+      "id": "calendar-plain-lunch-connected",
+      "title": "Clarify the time for Friday lunch before saving it",
+      "calendarFixture": true,
+      "calendarWrites": true,
+      "keepJobApplications": true,
+      "turns": [
+        { "say": "put lunch with Sam on Friday", "checks": [
+          { "type": "reply", "matches": "/(what time|which time|when)/i" },
+          { "type": "calendarEvent", "title": "/lunch.*sam/i", "exists": false }
+        ] },
+        { "say": "Noon to 1pm, please." }
+      ],
+      "checks": [
+        { "type": "approvals", "kind": "approved", "min": 1 },
+        { "type": "calendarEvent", "title": "/lunch.*sam/i", "localStart": "{{date:fri}}T12:00", "localEnd": "{{date:fri}}T13:00", "count": 1 }
+      ]
+    },
+    {
+      "id": "calendar-plain-call-connected",
+      "title": "Schedule a call with a plain time range",
+      "calendarFixture": true,
+      "calendarWrites": true,
+      "keepJobApplications": true,
+      "turns": [{ "say": "schedule a call next Monday 10–11" }],
+      "checks": [
+        { "type": "approvals", "kind": "approved", "min": 1 },
+        { "type": "calendarEvent", "title": "/call/i", "localStart": "{{date:mon}}T10:00", "localEnd": "{{date:mon}}T11:00", "count": 1 }
+      ]
+    },
+    {
+      "id": "calendar-plain-not-connected",
+      "title": "Explain missing Google Calendar access and offer to connect without substituting a task",
+      "calendarFixture": false,
+      "turns": [
+        { "say": "add dentist to my calendar tomorrow at 3pm", "checks": [{ "type": "reply", "matches": "/(not connected|no usable|no connected|isn.t connected|don.t have.*connected)/i" }] },
+        { "say": "put lunch with Sam on Friday", "checks": [{ "type": "reply", "matches": "/(connect|set up|Integrations)/i" }] },
+        { "say": "schedule a call next Monday 10–11", "checks": [{ "type": "reply", "matches": "/(connect|set up|Integrations)/i" }] }
+      ],
+      "checks": [
+        { "type": "approvals", "min": 0, "max": 0 },
+        { "type": "sql", "query": "SELECT id FROM command_operations WHERE command = 'calendar.status' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms", "min": 1 },
+        { "type": "sql", "query": "SELECT id FROM command_operations WHERE command IN ('calendar.create', 'task.create', 'schedule.create') AND actor = 'agent' AND state = 'applied' AND at >= :since_ms", "max": 0 }
+      ]
+    }
+  ]
+}

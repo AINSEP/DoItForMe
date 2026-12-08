@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.main.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": "../..",
+    "customConditions": ["@difm/source"]
+  },
+  "include": ["src/main/**/*.ts", "src/web-host/**/*.ts", "src/web-host/**/*.cts"],
+  "exclude": ["src/**/*.test.ts"]
+}

@@ -1,3 +1,11 @@
+import type { StickiesPage, StickyNote, stickiesListInput, stickyCreateInput, stickyId, stickyMoveInput, stickyPatch, stickyWindowBounds } from '@difm/contracts';
+import type { MemorySnapshot } from '@difm/contracts';
+import type { DesignReply, DesignRequest, ViewReply, ViewRequest } from '@difm/contracts';
+import type { taskRunInput, taskRunRefreshInput, taskRunReviewInput } from '@difm/contracts';
+import type { MessagingSettings } from '@difm/contracts';
+import type { ChartData, ChartSource, DeckDownload, DeckEditRequest, DeckExportFormat, deckCreate } from '@difm/contracts';
+import type { Note, NoteDraft, OfficeCommand, OfficeItem, editTaskDraftInput, noteUpdate } from '@difm/contracts';
+import type { RenderCrash } from '../../../contracts/diagnostics.ts';
 import type { createWatch, listWatches, pauseWatch, updateWatch, watchId } from '../../../contracts/watches.ts';
 import type { WatchList } from '../../../contracts/schedules.ts';
 import { z } from 'zod';
@@ -11,21 +19,31 @@ import { assistantCorner } from '../../../contracts/assistant-context.ts';
 import type { PhoneRunsBridge } from '../../../contracts/phone-runs.ts';
 import type { ainsepStatusInput, AinsepStatus } from '../../../contracts/ainsep-browser.ts';
 import type { TasksBridge } from '../../../contracts/tasks.ts';
-import type { NotificationPermission, notificationId, testNotificationInput } from '../../../contracts/notifications.ts';
+import type { NotificationPermission, notificationId, testNotificationInput, notificationPreferenceUpdate } from '../../../contracts/notifications.ts';
 import type { dashboardInput, DashboardSummary } from '../../../contracts/dashboard.ts';
 import type { GeminiToolStatus } from '../../../contracts/gemini-tools.ts';
 import type { SetupEngine } from '../../../contracts/workspace-setup.ts';
 import { openKeysToolId } from '../../../contracts/api-keys.ts';
-
-import type { StickyNote } from '@difm/notes';
-import type { StickiesPage, stickiesListInput, stickyCreateInput, stickyId, stickyMoveInput, stickyPatch, stickyWindowBounds } from '../../../contracts/stickies.ts';
 
 export { editorExportInput };
 export const assistantMove = z.strictObject({ corner: assistantCorner });
 
 type Operation<F extends (input: never) => Promise<unknown>> = [Parameters<F>[0], Awaited<ReturnType<F>>];
 
+type DeckEditOperations = {
+  [Action in DeckEditRequest as `deck.${Action['type']}`]: [Omit<Action, 'type'>, SlideDeck];
+};
+
+type ViewOperation<Type extends ViewRequest['type'], Discriminated extends boolean = false> =
+  [Discriminated extends true ? Extract<ViewRequest, { type: Type }> : Omit<Extract<ViewRequest, { type: Type }>, 'type'>,
+    ViewReply<Extract<ViewRequest, { type: Type }>>];
+type DesignOperation<Type extends DesignRequest['type']> =
+  [Omit<Extract<DesignRequest, { type: Type }>, 'type'>, DesignReply<Extract<DesignRequest, { type: Type }>>];
+
 type RendererCommands = {
+  'diagnostics.page.reload': [Record<string, never>, { requested: true }];
+  'diagnostics.memory.get': [{ panelOpen?: boolean }, MemorySnapshot];
+  'diagnostics.render.record': [RenderCrash, { id: string }];
   'agent.geminiToolsStatus': [Record<string, never>, GeminiToolStatus];
   'agent.setupGeminiTools': [Record<string, never>, GeminiToolStatus];
   'workspace.setup.engines': [Record<string, never>, SetupEngine[]];
@@ -52,6 +70,16 @@ type RendererCommands = {
   'watch.run_now': [z.input<typeof watchId>, unknown];
   'notification.permission': [Record<string, never>, NotificationPermission];
   'notification.openSettings': [Record<string, never>, { opened: boolean }];
+  'messaging.connect': [{ action: 'connect'; id: string; credential: string }, MessagingSettings];
+  'messaging.pair': [{ action: 'pair'; id: string }, MessagingSettings];
+  'messaging.unpair': [{ action: 'unpair'; id: string }, MessagingSettings];
+  'messaging.disconnect': [{ action: 'disconnect'; id: string }, MessagingSettings];
+  'notification.save': [{ preferences: z.input<typeof notificationPreferenceUpdate> }, void];
+  'notification.read': [{ id?: string }, void];
+  'notification.retry': [{ id: string }, void];
+  'notification.setOpen': [{ open: boolean }, void];
+  'notification.acknowledge': [{ action: 'acknowledge'; token: string }, void];
+  'chat.openPublicLink': [{ url: string }, void];
   'notification.test': [z.input<typeof testNotificationInput>, { id: string }];
   'notification.open': [{ id: z.input<typeof notificationId> }, unknown];
   'pdf.signingEdit': Operation<PdfSigningBridge['update']>;
@@ -71,9 +99,56 @@ type RendererCommands = {
   'stickies.unpin': [z.input<typeof stickyId>, StickyNote];
   'stickies.delete': [z.input<typeof stickyId>, null];
   'stickies.to_todo': [z.input<typeof stickyId>, { id: string; noteId: string }];
-};
+  'note.create': [NoteDraft, Note];
+  'note.update': [z.input<typeof noteUpdate>, Note];
+  'note.remove': [{ id: string; revision: number }, null];
+  'task.editDraft': [z.input<typeof editTaskDraftInput>, void];
+  'view.office': [{ type: 'office'; command: OfficeCommand }, OfficeItem | OfficeItem[]];
+  'phone.detail': Operation<PhoneRunsBridge['detail']>;
+  'phone.stop': Operation<PhoneRunsBridge['stop']>;
+  'phone.decide': Operation<PhoneRunsBridge['decide']>;
+  'task.get': Operation<TasksBridge['detail']>;
+  'task.delete': Operation<NonNullable<TasksBridge['remove']>>;
+  'task.setStep': Operation<TasksBridge['step']>;
+  'task.approveDraft': Operation<TasksBridge['approve']>;
+  'task.create': Operation<TasksBridge['create']>;
+  'task.update': Operation<TasksBridge['update']>;
+  'task.saveReference': Operation<TasksBridge['saveReference']>;
+  'task.confirmTracker': Operation<TasksBridge['confirmTracker']>;
+  'task.run': [z.input<typeof taskRunInput>, unknown];
+  'taskRun.refresh': [z.input<typeof taskRunRefreshInput>, unknown];
+  'taskRun.review': [z.input<typeof taskRunReviewInput>, unknown];
+  'pdf.view_state': Operation<PdfBridge['viewState']>;
+  'pdf.rename': Operation<PdfBridge['rename']>;
+  'pdf.share': Operation<PdfBridge['share']>;
+  'library.delete': [{ id: string }, boolean];
+  'library.export': [{ id: string }, boolean];
+  'deck.chart': [{ source: ChartSource }, ChartData];
+  'deck.image': [{ reference: string }, Uint8Array];
+  'deck.create': [z.input<typeof deckCreate>, SlideDeck];
+  'deck.export': [{ id: string; revision: number; format: DeckExportFormat; slideId?: string }, SlideDeck | DeckDownload];
+  'design.board.create': DesignOperation<'board-create'>;
+  'design.board.addSamples': DesignOperation<'board-add-samples'>;
+  'design.board.rename': DesignOperation<'board-rename'>;
+  'design.board.delete': DesignOperation<'board-delete'>;
+  'view.create': ViewOperation<'create', true>;
+  'view.edit': ViewOperation<'edit', true>;
+  'view.save': ViewOperation<'save', true>;
+  'view.pin': ViewOperation<'pin'>;
+  'view.undo': ViewOperation<'undo'>;
+  'view.trash': ViewOperation<'trash', true>;
+  'view.pageExport': ViewOperation<'pageExport', true>;
+  'view.pageImportReview': ViewOperation<'pageImportReview', true>;
+  'view.pageImport': ViewOperation<'pageImport', true>;
+  'view.effectDecision': ViewOperation<'effectDecision', true>;
+  'page.pluginAccess': ViewOperation<'pluginPageAccess'>;
+  'view.templateUpgrade': ViewOperation<'templateUpgrade'>;
+} & DeckEditOperations;
 
 export const rendererCommandId = z.enum({
+  'diagnostics.page.reload': 'diagnostics.page.reload',
+  'diagnostics.memory.get': 'diagnostics.memory.get',
+  'diagnostics.render.record': 'diagnostics.render.record',
   'agent.geminiToolsStatus': 'agent.geminiToolsStatus',
   'agent.setupGeminiTools': 'agent.setupGeminiTools',
   'workspace.setup.engines': 'workspace.setup.engines',
@@ -101,6 +176,16 @@ export const rendererCommandId = z.enum({
   'notification.permission': 'notification.permission',
   'notification.openSettings': 'notification.openSettings',
   'notification.test': 'notification.test',
+  'messaging.pair': 'messaging.pair',
+  'messaging.connect': 'messaging.connect',
+  'messaging.unpair': 'messaging.unpair',
+  'messaging.disconnect': 'messaging.disconnect',
+  'notification.save': 'notification.save',
+  'notification.read': 'notification.read',
+  'notification.retry': 'notification.retry',
+  'notification.setOpen': 'notification.setOpen',
+  'notification.acknowledge': 'notification.acknowledge',
+  'chat.openPublicLink': 'chat.openPublicLink',
   'notification.open': 'notification.open',
   'pdf.signingEdit': 'pdf.signingEdit',
   'pdf.signingAdopt': 'pdf.signingAdopt',
@@ -119,6 +204,60 @@ export const rendererCommandId = z.enum({
   'stickies.unpin': 'stickies.unpin',
   'stickies.delete': 'stickies.delete',
   'stickies.to_todo': 'stickies.to_todo',
+  'note.create': 'note.create',
+  'note.update': 'note.update',
+  'note.remove': 'note.remove',
+  'task.editDraft': 'task.editDraft',
+  'view.office': 'view.office',
+  'phone.detail': 'phone.detail',
+  'phone.stop': 'phone.stop',
+  'phone.decide': 'phone.decide',
+  'task.get': 'task.get',
+  'task.delete': 'task.delete',
+  'task.setStep': 'task.setStep',
+  'task.approveDraft': 'task.approveDraft',
+  'task.create': 'task.create',
+  'task.update': 'task.update',
+  'task.saveReference': 'task.saveReference',
+  'task.confirmTracker': 'task.confirmTracker',
+  'task.run': 'task.run',
+  'taskRun.refresh': 'taskRun.refresh',
+  'taskRun.review': 'taskRun.review',
+  'pdf.view_state': 'pdf.view_state',
+  'pdf.rename': 'pdf.rename',
+  'pdf.share': 'pdf.share',
+  'library.delete': 'library.delete',
+  'library.export': 'library.export',
+  'deck.chart': 'deck.chart',
+  'deck.image': 'deck.image',
+  'deck.create': 'deck.create',
+  'deck.export': 'deck.export',
+  'deck.add_slide': 'deck.add_slide',
+  'deck.update_slide': 'deck.update_slide',
+  'deck.apply_theme': 'deck.apply_theme',
+  'deck.rename': 'deck.rename',
+  'deck.move_slide': 'deck.move_slide',
+  'deck.move_to': 'deck.move_to',
+  'deck.remove_slide': 'deck.remove_slide',
+  'deck.duplicate_slide': 'deck.duplicate_slide',
+  'deck.set_style': 'deck.set_style',
+  'deck.undo': 'deck.undo',
+  'design.board.create': 'design.board.create',
+  'design.board.addSamples': 'design.board.addSamples',
+  'design.board.rename': 'design.board.rename',
+  'design.board.delete': 'design.board.delete',
+  'view.create': 'view.create',
+  'view.edit': 'view.edit',
+  'view.save': 'view.save',
+  'view.pin': 'view.pin',
+  'view.undo': 'view.undo',
+  'view.trash': 'view.trash',
+  'view.pageExport': 'view.pageExport',
+  'view.pageImportReview': 'view.pageImportReview',
+  'view.pageImport': 'view.pageImport',
+  'view.effectDecision': 'view.effectDecision',
+  'page.pluginAccess': 'page.pluginAccess',
+  'view.templateUpgrade': 'view.templateUpgrade',
 } satisfies { [Id in keyof RendererCommands]: Id });
 
 export const rendererCommandCall = z.strictObject({ id: rendererCommandId, input: z.unknown() });

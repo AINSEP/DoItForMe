@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { IpcMain, IpcMainInvokeEvent } from 'electron';
+import type { IpcMain, IpcMainInvokeEvent, WebContents } from 'electron';
 import { z } from 'zod';
 import { MAX_CHAT_PROMPT_LENGTH } from '../contracts/bridge.ts';
 import { audioChannels, audioData, audioPreferences, audioRequest, audioVoice, pluginAudioData, type AudioData, type AudioPreferences, type AudioSettings } from '../contracts/audio.ts';
@@ -7,9 +7,11 @@ import { command, userCall, type DesktopRegistry } from './commands/service.ts';
 import type { AppValues } from './app-values.ts';
 import type { LocalPluginMcp } from './plugins/local-mcp.ts';
 import type { PluginPackages } from './plugins/packages.ts';
-import type { PluginSecretRefs } from './secret-refs.ts';
-import type { DesktopSecrets } from './secrets.ts';
+import type { PluginSecretRefs } from './composition/bridges/vault-ports.ts';
+import type { VaultStatusUse } from './composition/bridges/vault-ports.ts';
 import { sqliteTransaction } from './sqlite-client.ts';
+import { RequestRefusal } from './composition/diagnostics/catalog.ts';
+import { priorFailure } from './composition/diagnostics/dispatcher.ts';
 
 const key = 'audio-preferences';
 const target = 'audio-api-key';
@@ -18,7 +20,7 @@ const transcript = z.object({ text: z.string().trim().min(1).max(MAX_CHAT_PROMPT
 type Request = z.infer<typeof audioRequest>;
 type Save = Extract<Request, { action: 'save' }>;
 type Ports = { db: DatabaseSync; values: AppValues; packages: PluginPackages; call: LocalPluginMcp;
-  refs: PluginSecretRefs; secrets: DesktopSecrets; changed: () => void };
+  refs: PluginSecretRefs; secrets: VaultStatusUse; changed: () => void };
 
 function bindSettings({ db, values, packages, refs, secrets, changed }: Ports) {
   const preferences = (): AudioPreferences => audioPreferences.safeParse(values.read({ key })).data ?? defaults;
@@ -30,8 +32,9 @@ function bindSettings({ db, values, packages, refs, secrets, changed }: Ports) {
         credentialId: refs.get({ pluginId: id, target }) } : {}) }];
   });
   const read = () => ({ preferences: preferences(), providers: providers() });
-  const save = async ({ preferences: next, credentials }: Save) => {
+  const save = async ({ preferences: next, credentials }: Save, signal: AbortSignal) => {
     const savedSecrets = Object.keys(credentials).length ? new Set((await secrets.list()).map(({ id }) => id)) : new Set<string>();
+    signal.throwIfAborted();
     const available = providers();
     validatePreferences({ next, previous: preferences(), available });
     for (const [id, secretId] of Object.entries(credentials)) {
@@ -62,7 +65,7 @@ function validatePreferences({ next, previous, available }: {
 }
 
 async function providerCredential({ id, label, refs, secrets }: {
-  id: string; label?: string; refs: PluginSecretRefs; secrets: DesktopSecrets;
+  id: string; label?: string; refs: PluginSecretRefs; secrets: VaultStatusUse;
 }) {
   if (!label) return;
   const reference = { pluginId: id, target };
@@ -84,10 +87,13 @@ function bindProviderCall({ packages, call, refs, secrets }: Ports) {
     const credential = await providerCredential({ id, label: audio.credentialLabel, refs, secrets });
     signal.throwIfAborted();
     try {
-      return await call({ id, server: audio.server, tool, args, credential, expectedRoot: plugin.root, signal,
+      const result = await call({ id, server: audio.server, tool, args, credential, expectedRoot: plugin.root, signal,
         maxResultBytes: 3 * 1024 * 1024, maxResultChars: 3 * 1024 * 1024 });
-    } catch {
-      throw new Error('The voice provider could not complete the request. Check its vault secret and connection.');
+      signal.throwIfAborted();
+      return result;
+    } catch (error) {
+      signal.throwIfAborted();
+      throw new Error('The voice provider could not complete the request. Check its vault secret and connection.', { cause: error });
     }
   };
 }
@@ -109,7 +115,7 @@ function bindOperations({ settings, invoke }: { settings: ReturnType<typeof bind
     },
     request: async ({ request, signal }: { request: Request; signal: AbortSignal }) => {
       if (request.action === 'read') return settings.read();
-      if (request.action === 'save') return settings.save(request);
+      if (request.action === 'save') return settings.save(request, signal);
       const { microphone, replies, voice, speed } = settings.preferences();
       if (request.action === 'transcribe' && microphone === request.provider) return transcribe({ ...request, signal });
       if (request.action === 'synthesize' && replies === request.provider) {
@@ -130,12 +136,44 @@ const providerState = z.object({
 });
 const settings = z.object({ preferences: audioPreferences, providers: z.array(providerState) });
 
-export function wireAudio({ ipcMain, assertSender, registry, ...ports }: Ports & {
+type AudioIpc = {
   registry: DesktopRegistry;
   ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
-}) {
-  const controller = new AbortController();
+};
+
+const cancel = (target: AbortController) => target.abort(new RequestRefusal('CANCELLED'));
+
+function bindAudioIpc({ ipcMain, assertSender, registry, controller }: AudioIpc & { controller: AbortController }) {
+  const windows = new WeakMap<WebContents, AbortController>();
+  const windowController = (contents: WebContents) => {
+    const current = windows.get(contents);
+    if (current) return current;
+    const created = new AbortController();
+    windows.set(contents, created);
+    return created;
+  };
   const pending = new Set<Promise<unknown>>();
+  ipcMain.handle(audioChannels.request, async (event, input: unknown) => {
+    const windowSignal = windows.get(event.sender)?.signal;
+    if (controller.signal.aborted || windowSignal?.aborted) return null;
+    assertSender({ event });
+    const request = audioRequest.safeParse(input);
+    if (!request.success) throw request.error;
+    const signal = AbortSignal.any([controller.signal, windowController(event.sender).signal]);
+    const work = registry.invoke('audio.' + request.data.action, request.data, { ...userCall(), signal });
+    pending.add(work);
+    try { return await work; }
+    catch (error) {
+      if (signal.aborted && priorFailure(error)?.error.code === 'DIFM_CANCELLED') return null;
+      throw error;
+    }
+    finally { pending.delete(work); }
+  });
+  return { closeWindow: (contents: WebContents) => cancel(windowController(contents)), drain: () => Promise.allSettled(pending) };
+}
+
+export function wireAudio({ ipcMain, assertSender, registry, ...ports }: Ports & AudioIpc) {
+  const controller = new AbortController();
   const audio = bindOperations({ settings: bindSettings(ports), invoke: bindProviderCall(ports) });
   const [read, save, transcribe, synthesize] = audioRequest.options;
   const signalFor = (signal?: AbortSignal) =>
@@ -149,30 +187,20 @@ export function wireAudio({ ipcMain, assertSender, registry, ...ports }: Ports &
     } }));
   registry.register(command({ id: 'audio.save', description: 'Save voice providers, playback preferences and credential bindings.',
     input: save, output: settings, uiOnly: true, risk: 'secret',
-    apply: async (request) => settings.parse(await audio.request({ request, signal: signalFor() })) }));
+    apply: async (request, caller) => settings.parse(await audio.request({ request, signal: signalFor(caller.signal) })) }));
   registry.register(command({ id: 'audio.transcribe', description: 'Transcribe a recording with the selected microphone provider.',
     input: transcribe, output: z.string(), uiOnly: true, risk: 'read',
     humanStep: { reason: 'os-permission', hint: 'Use the microphone button in chat and grant microphone access if prompted.', assistedBy: 'audio.read' },
-    apply: async (request) => z.string().parse(await audio.request({ request, signal: signalFor() })) }));
+    apply: async (request, caller) => z.string().parse(await audio.request({ request, signal: signalFor(caller.signal) })) }));
   registry.register(command({ id: 'audio.synthesize', description: 'Speak a reply with the selected provider.',
     input: synthesize, output: audioData, uiOnly: true, risk: 'read',
-    apply: async (request) => audioData.parse(await audio.request({ request, signal: signalFor() })) }));
+    apply: async (request, caller) => audioData.parse(await audio.request({ request, signal: signalFor(caller.signal) })) }));
   registry.register(command({ id: 'audio.transcribeVoiceNote', description: 'Transcribe an incoming paired-channel voice note.',
     input: transcribe.omit({ action: true }), output: z.string(), uiOnly: true, risk: 'read',
     apply: (request, caller) => audio.transcribeNote({ ...request, signal: signalFor(caller.signal) }) }));
-  ipcMain.handle(audioChannels.request, async (event, input: unknown) => {
-    assertSender({ event });
-    controller.signal.throwIfAborted();
-    const request = audioRequest.safeParse(input);
-    if (!request.success) throw new Error('Invalid voice request. Audio is limited to 2 MB per clip.');
-    const work = registry.invoke('audio.' + request.data.action, request.data, userCall());
-    pending.add(work);
-    try { return await work; }
-    finally { pending.delete(work); }
-  });
   const transcribeNote: typeof audio.transcribeNote = async ({ signal, ...request }) => z.string().parse(
     await registry.invoke('audio.transcribeVoiceNote', request, { ...userCall(), signal }),
   );
-  return { noteProvider: audio.noteProvider, transcribeNote,
-    stop: () => controller.abort(), drain: () => Promise.allSettled(pending) };
+  return { ...bindAudioIpc({ ipcMain, assertSender, registry, controller }), noteProvider: audio.noteProvider, transcribeNote,
+    stop: () => cancel(controller) };
 }

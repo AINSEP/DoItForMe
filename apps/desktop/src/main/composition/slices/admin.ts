@@ -1,0 +1,87 @@
+import { activityChannel, backupChannels, backupCreate, redactSecrets, setupChannels, type HealthContribution, type SetupEngine } from '@difm/contracts';
+import { createToolActivity, startTrashPurge, startWorkspaceBackups } from '@difm/admin/adapters';
+import { registerActivityHistory, registerBackupCommands, registerDashboard, registerSetupCommands } from '@difm/admin/tools';
+import type { DatabaseSync } from 'node:sqlite';
+import type { IpcMainInvokeEvent } from 'electron';
+import { userCall, type DesktopRegistry, type DesktopCommands } from '../../commands/service.ts';
+import { registerTrashIpc } from '../../trash/ipc.ts';
+import type { createAppValues } from '../../app-values.ts';
+import type { createDesktopAgentRuntime } from '../../desktop-agent-runtime.ts';
+import type { AssertSender } from '../transport/handle-ipc.ts';
+import { bindAdminDashboard } from '../bridges/admin-dashboard.ts';
+import { bindMemoryDiagnosticsCommand } from '../diagnostics/commands.ts';
+import { createMemoryDiagnostics } from '../diagnostics/memory.ts';
+import type { ServicePorts } from '../ports.ts';
+
+type Transport = { registry: DesktopRegistry; ipcMain: ServicePorts['ipcMain']; assertSender: AssertSender };
+const filters = [{ name: 'Do It For Me backup', extensions: ['difmbackup'] }];
+
+function bindBackupFiles({ window: getWindow, dialog }: Pick<ServicePorts, 'window' | 'dialog'>) {
+  return {
+    saveFile: async (id: string) => {
+      const window = getWindow();
+      if (!window) return;
+      const selection = await dialog.showSaveDialog(window, { title: 'Save workspace backup', defaultPath: id, filters });
+      return selection.canceled ? undefined : selection.filePath;
+    },
+    pickFile: async () => {
+      const window = getWindow();
+      if (!window) return;
+      const selection = await dialog.showOpenDialog(window, { title: 'Open workspace backup', properties: ['openFile'], filters });
+      return selection.canceled ? undefined : selection.filePaths[0];
+    },
+  };
+}
+
+export async function bindAdmin(ports: ServicePorts, assertSender: (input: { event: IpcMainInvokeEvent }) => void,
+  registry: DesktopRegistry, values: ReturnType<typeof createAppValues>, readyRuntime: ReturnType<typeof createDesktopAgentRuntime>) {
+  if (ports.diagnostics) bindMemoryDiagnosticsCommand(registry, createMemoryDiagnostics({ platform: ports.platform,
+    appKind: ports.browserUrl ? 'browser-host' : 'main', electronMetrics: ports.memoryMetrics, report: ports.diagnostics.record }));
+  const engineHealth: HealthContribution<SetupEngine[]> = { id: 'engines', check: async () => (await readyRuntime).setupEngines() };
+  registerSetupCommands({ registry, values, engineHealth });
+  for (const action of ['read', 'engines', 'complete'] as const) {
+    ports.ipcMain.handle(setupChannels[action], (event) => {
+      assertSender({ event });
+      return registry.invoke('workspace.setup.' + action, {}, userCall());
+    });
+  }
+  const backups = await startWorkspaceBackups({ ...ports, report: ports.diagnostics?.record, changed: () => ports.publishChange({ channel: backupChannels.changed }) });
+  registerBackupCommands({ registry, backups, ...bindBackupFiles(ports) });
+  for (const action of ['list', 'create', 'schedule', 'download', 'restore', 'cancelRestore'] as const) {
+    ports.ipcMain.handle(backupChannels[action], (event, input: unknown) => {
+      assertSender({ event });
+      if (action === 'create' && backupCreate.parse(input ?? {}).passphrase === undefined) {
+        return registry.invoke('workspace.backup.createLocal', {}, userCall());
+      }
+      return registry.invoke('workspace.backup.' + action, input ?? {}, userCall());
+    });
+  }
+  return backups.close;
+}
+
+export const wireWorkspaceManagement = bindAdmin;
+
+export function wireActivity({ db, registry, ipcMain, assertSender }: Transport & { db: DatabaseSync }) {
+  const activity = createToolActivity(db);
+  registerActivityHistory({ registry, list: activity.list, listForChat: activity.listForChat,
+    redactTool: (name) => /^[\w.-]{1,160}$/u.test(name) ? redactSecrets({ input: name }, { redactPii: true }) : '[redacted tool name]' });
+  ipcMain.handle(activityChannel, (event, input: unknown) => {
+    assertSender({ event });
+    return registry.invoke('activity.list', input, userCall());
+  });
+  return activity;
+}
+
+export function wireTrashMaintenance({ ipcMain, assertSender, ...ports }: Parameters<typeof registerTrashIpc>[0] & Transport & {
+  historyReady: Promise<unknown>; logger: ServicePorts['logger']; report?: import('@difm/admin').AdminFailure;
+}) {
+  registerTrashIpc({ ...ports, ipcMain, assertSender });
+  return startTrashPurge(ports);
+}
+
+export function mountDashboard({ commands, ...sources }: Parameters<typeof bindAdminDashboard>[0] & { commands: DesktopCommands }) {
+  registerDashboard({ ...bindAdminDashboard(sources), registry: commands.registry, navigate: (page, caller) => {
+    if (caller.chatScope?.openPage) caller.chatScope.openPage(page);
+    else commands.navigate({ page });
+  } });
+}

@@ -1,9 +1,11 @@
 #!/usr/bin/env node
+/* Current browser cases require --suite ainsep [--ainsep-repo DIR], Claude or Codex, and a disposable
+   AINSEP profile. The browser-case line in the usage note below describes the former DIFM companion. */
 // DIFM AI evals: real prompts to the in-app assistant, graded on outcomes.
-// Usage: npm run evals -- [--page todos] [--engine claude|codex|agy] [--quick | --stress | --holdout] [--repeat 3] [--case id,id]
+// Usage: pnpm run evals [--page todos] [--engine claude|codex|agy] [--quick | --stress | --holdout] [--repeat 3] [--case id,id]
 //                         [--port 5231] [--data-root DIR] [--judge claude|codex] [--headed [--keep-open]] [--shared-data] [--list]
 // --keep-open waits at each finished case for Enter or 60 seconds before closing its window.
-// Browser cases require --suite ainsep [--ainsep-repo DIR], Claude or Codex, and a disposable AINSEP profile.
+// Browser cases use only a disposable DIFM companion tab on the local fixture origin.
 // Every case gets a fresh data dir and a fresh app host by default; --shared-data keeps one data dir
 // for the whole run and resets it through the bridge between cases (faster, but leaks docs, Library
 // files, action items and plugin states from case to case).
@@ -27,10 +29,11 @@ import { buildFile } from './lib/fixture-files.mjs';
 import { feedUrl, publishFeed } from './fixtures/fake-feed.mjs';
 import { createComputerState, showComputerScreen } from './fixtures/fake-computer.mjs';
 import { editFakeCalendar, readFakeCalendar } from './fixtures/fake-calendar.mjs';
-import { startBrowserFixture } from './fixtures/ainsep-sites/server.mjs';
+import { startBrowserFixture } from './lib/ainsep-sites/server.mjs';
 import { buildApp, FORBIDDEN_PORTS, startHost, stopHost, stopTree } from './lib/server.mjs';
 import { writeTrace } from './lib/trace.mjs';
 import { collectFailures } from './lib/tool-failures.mjs';
+import { catalogCleanupFailure } from './lib/failure.mjs';
 import { geminiToolsEvalSetupHint } from '../apps/desktop/src/contracts/gemini-tools.ts';
 
 const repo = path.resolve(import.meta.dirname, '..');
@@ -106,8 +109,8 @@ let chromium, activeCompanion, activeSite;
 const attempts = [];
 const stop = async () => {
   await stopHost({ host, port, log });
-  await activeCompanion?.close().catch(() => {});
-  await activeSite?.close().catch(() => {});
+  await activeCompanion?.close().catch((error) => log(catalogCleanupFailure('close the AINSEP companion', error)));
+  await activeSite?.close().catch((error) => log(catalogCleanupFailure('close the AINSEP fixture server', error)));
   await chromium?.browser.close().catch(() => {});
   await chromium?.server.close().catch(() => {});
   await stopTree({ pid: chromium?.pid, log });
@@ -399,7 +402,7 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
       if (step.computerScreen && cc.computerFixture) { showComputerScreen(dataDir, step.computerScreen); return true; }
       return false;
     } }).finally(async () => {
-    if (cc.microphoneFixture) await page.evaluate(() => Reflect.deleteProperty(navigator.mediaDevices, 'getUserMedia')).catch(() => {});
+    if (cc.microphoneFixture) await page.evaluate(() => Reflect.deleteProperty(navigator.mediaDevices, 'getUserMedia')).catch((error) => log(catalogCleanupFailure('restore the microphone shim', error)));
   });
   await confirmBrowserIsolation({ page, browserFixture, computerFixture: cc.computerFixture });
   const seconds = Math.round((Date.now() - t0) / 100) / 10;

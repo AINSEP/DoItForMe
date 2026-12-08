@@ -16,8 +16,8 @@ function requestBody({ input, files }: Request) {
 async function decodeResponse<T>({ response, video }: { response: Response; video?: boolean }): Promise<T> {
   const type = response.headers.get('Content-Type');
   if (type === webBridge.binaryType) {
-    const { error, value } = decode(await response.arrayBuffer()) as { error?: string; value: T };
-    if (error) throw new Error(error);
+    const { error, code, errorId, value } = decode(await response.arrayBuffer()) as { error?: string; code?: string; errorId?: string; value: T };
+    if (error) throw Object.assign(new Error(error), { code, errorId });
     return value;
   }
   if (!response.ok) throw new Error('The local DIFM connection is unavailable. Reload the page and try again.');

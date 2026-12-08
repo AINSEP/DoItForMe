@@ -1,9 +1,9 @@
-import { contextEntity, libraryFilters, pageContextSnapshot, type ContextEntity, type LibraryFilters, type PageContextSnapshot } from '../contracts/index.ts';
-import { assistantContext, type AssistantContext } from '../../../contracts/assistant-context.ts';
-import type { ViewerContext } from '../../files/contracts/index.ts';
-import { readWorkspaceContext } from '../../../contracts/workspace-context.ts';
-import { dashboardPage, dashboardSummary, type DashboardSummary } from '../../../contracts/dashboard.ts';
-import { folderTreeLayout, navigationLayout, type NavigationLayout } from '../../../contracts/file-layout.ts';
+import {
+  assistantContext, contextEntity, dashboardPage, dashboardSummary, folderTreeLayout, libraryFilters,
+  navigationLayout, pageContextSnapshot, readWorkspaceContext,
+  type AssistantContext, type ContextEntity, type DashboardSummary, type LibraryFilters, type NavigationLayout,
+  type PageContextSnapshot, type ViewerContext,
+} from '@difm/contracts';
 
 const attributes = {
   entity: 'data-difm-context-entity', selected: 'data-difm-context-selected',

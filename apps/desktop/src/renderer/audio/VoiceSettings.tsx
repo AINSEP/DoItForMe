@@ -126,7 +126,9 @@ function useVoiceForm({ bridge, settings, accept }: { bridge: AudioBridge; setti
     setBusy(true);
     setResult(undefined);
     try {
-      accept(await bridge.save({ preferences, credentials }));
+      const saved = await bridge.save({ preferences, credentials });
+      if (saved === null) return;
+      accept(saved);
       setChanges({});
       setCredentials({});
       setResult({ message: 'Voice settings saved.' });

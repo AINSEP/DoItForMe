@@ -57,11 +57,11 @@ export function createFakeCalendar(dataDir) {
     editFakeCalendar(dataDir, { id, title: draft.summary, start: dateValue(draft.start), end: dateValue(draft.end), description: draft.description, location: draft.location });
     return Response.json(readFakeCalendar(dataDir).events.find((event) => event.id === id));
   };
-  const tools = { 'calendar.list_events': listEvents, 'calendar.create_event': createEvent, 'calendar.update_event': updateEvent };
+  const tools = { list: listEvents, create: createEvent, update: updateEvent };
   return {
     access: () => ({ level: 'write', binding, canCreate: true, canUpdate: true }),
     restore: async (signal) => signal.throwIfAborted(),
     propose: async (args) => proposeEvent(args),
-    call: async (name, args, signal) => tools[name](args, { fetch, signal, credential: 'fixture-only' }),
+    call: async (operation, args, signal) => tools[operation]({ ...args, calendarId: 'primary' }, { fetch, signal, credential: 'fixture-only' }),
   };
 }

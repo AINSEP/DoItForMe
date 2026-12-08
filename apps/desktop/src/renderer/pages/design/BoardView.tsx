@@ -2,7 +2,7 @@ import { useT } from '@jini-ai/ui';
 import { useEffect, useRef, useState } from 'react';
 import type { DesignBoard, DesignBridge } from '../../../contracts/design.ts';
 import { selectAssistantObject } from '../../assistant-context.ts';
-import { Glyph, IconButton } from '../../components/IconButton.tsx';
+import { Glyph, IconButton } from '../../shared/IconButton.tsx';
 import { BoardCanvas } from './BoardCanvas.tsx';
 import { StyleDialog, TitleDialog } from './DesignDialogs.tsx';
 import { designError, useBoard } from './live-design.ts';

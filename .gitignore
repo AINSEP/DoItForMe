@@ -5,7 +5,8 @@ node_modules/
 /.playwright-mcp/
 /packages/pdf/dist/
 
-/packages/library/dist/
+/features/*/dist/
+/features/*/*.tsbuildinfo
 
 /.difm-dev-data/
 /.difm-integration/
@@ -14,3 +15,4 @@ node_modules/
 /packages/tasks/dist/
 /packages/messaging/dist/
 /packages/sortable-nav/dist/
+/packages/contracts/dist/

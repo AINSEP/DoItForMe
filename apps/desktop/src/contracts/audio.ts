@@ -21,7 +21,8 @@ export const pluginAudioData = z.strictObject({
 }).transform(({ mime, chunks }) => ({ mime, base64: chunks.join('') })).pipe(audioData);
 
 const voiceId = z.string().trim().max(160);
-export const audioVoice = z.object({ id: voiceId.min(1), label: z.string().trim().min(1).max(160) });
+export { audioVoice } from '@difm/contracts';
+import { audioVoice } from '@difm/contracts';
 export const audioPreferences = z.strictObject({
   microphone: pluginId.nullable(),
   replies: pluginId.nullable(),
@@ -62,9 +63,10 @@ export type AudioProvider = {
 export type AudioSettings = { preferences: AudioPreferences; providers: AudioProvider[] };
 
 export interface AudioBridge {
-  read(): Promise<AudioSettings>;
-  save(input: Request<'save'>): Promise<AudioSettings>;
-  transcribe(input: Request<'transcribe'>): Promise<string>;
-  synthesize(input: Request<'synthesize'>): Promise<AudioData>;
+  // A null reply means the host cancelled the request because the window or app is closing.
+  read(): Promise<AudioSettings | null>;
+  save(input: Request<'save'>): Promise<AudioSettings | null>;
+  transcribe(input: Request<'transcribe'>): Promise<string | null>;
+  synthesize(input: Request<'synthesize'>): Promise<AudioData | null>;
   onChanged(input: { listener: () => void }): () => void;
 }

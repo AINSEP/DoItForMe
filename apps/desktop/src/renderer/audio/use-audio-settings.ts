@@ -11,11 +11,11 @@ export function useAudioSettings({ audio, plugins }: { audio?: AudioBridge; plug
     const refresh = () => {
       const current = ++revision.current;
       void audio.read().then((value) => {
-        if (current !== revision.current) return;
+        if (current !== revision.current || value === null) return;
         setSettings(value);
         setError(false);
-      }).catch(() => {
-        if (current === revision.current) setError(true);
+      }).catch((error: unknown) => {
+        if (current === revision.current && !(error instanceof DOMException && error.name === 'AbortError')) setError(true);
       });
     };
     const unsubscribe = audio.onChanged({ listener: refresh });

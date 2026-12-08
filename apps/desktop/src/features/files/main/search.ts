@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
-import type { Library, LibraryItem } from '@difm/library';
+import type { Library, LibraryItem } from '@difm/library-media';
 import type { FileEntry, FileFolder, FilesSnapshot, searchInput } from '../contracts/index.ts';
 import { filesHash } from '../contracts/index.ts';
 import { folderPath } from './service.ts';
@@ -30,6 +30,8 @@ function excerptAround(text: string, query: string) {
   if (index < 0) return undefined;
   return text.slice(Math.max(0, index - 60), index + query.length + 60).replace(/\s+/gu, ' ').trim();
 }
+
+const searchReadConcurrency = 2;
 
 /** Bounded text reads for content search: text files, Word documents and quick-note Docs. */
 export function bindContentReader({ db, library, readText }: TextPorts) {
@@ -82,8 +84,8 @@ export async function locateFiles({ items, folders, query, limit, read }: {
   const named = new Set(byName.map(({ entry }) => entry.key));
   const results = byName.map(({ entry, match: kind }) => match(entry, folders, kind));
   const candidates = unique.filter((entry) => !named.has(entry.key) && hasSearchableText(entry));
-  for (let offset = 0; offset < candidates.length && results.length < limit; offset += 12) {
-    const batch = await Promise.all(candidates.slice(offset, offset + 12).map(async (entry) => {
+  for (let offset = 0; offset < candidates.length && results.length < limit; offset += searchReadConcurrency) {
+    const batch = await Promise.all(candidates.slice(offset, offset + searchReadConcurrency).map(async (entry) => {
       const excerpt = excerptAround((await read(entry)) ?? '', query);
       return excerpt ? match(entry, folders, 'content', excerpt) : undefined;
     }));
@@ -116,8 +118,8 @@ export async function searchFolders(snapshot: FilesSnapshot, input: z.output<typ
     : folderId !== null && entry.folderId === folderId;
   const candidates = snapshot.items.filter((entry) => inScope(entry) && hasLabel(entry.tags));
   const items: FileEntry[] = [];
-  for (let offset = 0; offset < candidates.length; offset += 12) {
-    const batch = await Promise.all(candidates.slice(offset, offset + 12).map(async (entry) => {
+  for (let offset = 0; offset < candidates.length; offset += searchReadConcurrency) {
+    const batch = await Promise.all(candidates.slice(offset, offset + searchReadConcurrency).map(async (entry) => {
       if (metadata(entry) || (hasSearchableText(entry) && contains((await read(entry)) ?? ''))) return entry;
     }));
     for (const found of batch) if (found) items.push(found);

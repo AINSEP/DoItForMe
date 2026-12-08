@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ConversationBridge } from '../../contracts/bridge.ts';
 import type { useSessionChats } from '../hooks/use-session-chats.ts';
 import { PastChats } from './PastChats.tsx';
-import { IconButton } from './ShellChrome.tsx';
+import { IconButton } from '../shared/IconButton.tsx';
 
 const panelId = 'difm-dock-past-chats';
 

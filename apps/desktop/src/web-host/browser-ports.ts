@@ -2,6 +2,7 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { BrowserWindow, Dialog, MessageBoxOptions, Protocol, SaveDialogOptions } from 'electron';
 import open from 'open';
+import { openExternalSafe } from '../contracts/external-link.ts';
 import type { BrowserAction } from '../contracts/web-transport.ts';
 import type { NotificationHost } from '../main/notifications-wiring.ts';
 import type { createBrowserClients } from './browser-clients.ts';
@@ -68,10 +69,7 @@ export function createBrowserPorts({ ipc, clients }: { ipc: Ipc; clients: Client
     protocol: { handle: (...[scheme, handler]: Parameters<Protocol['handle']>) => { media.set(scheme, handler); } },
     media: ({ url, signal }: { url: string; signal: AbortSignal }) =>
       media.get(new URL(url).protocol.slice(0, -1))?.(new Request(url, { signal })),
-    shell: { openExternal: async (url: string) => {
-      if (!['https:', 'http:'].includes(new URL(url).protocol)) throw new Error('DIFM can only open HTTP or HTTPS links.');
-      await openUrl(url);
-    } },
+    shell: { openExternal: (url: string) => openExternalSafe(url, openUrl) },
     notification: bindNotifications({ clients }),
   };
 }

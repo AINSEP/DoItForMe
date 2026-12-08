@@ -16,8 +16,8 @@ import type { DisplaySettings } from '../../contracts/app-data.ts';
 import { customPanelId, viewsPanelId } from '../views/routes.ts';
 import { DIFM_PANELS } from '../nav/panels.ts';
 import type { CalendarBridge } from '../../features/calendar/contracts/index.ts';
-import { IconButton } from './IconButton.tsx';
-import { SidebarBrand } from './ShellChrome.tsx';
+import { IconButton } from '../shared/IconButton.tsx';
+import { SidebarBrand } from '../shared/ShellChrome.tsx';
 
 const builtInIds = new Set([...DIFM_PANELS.map(({ id }) => id), viewsPanelId, customPanelId]);
 const filePageIds = new Set([FILES_PANEL_ID, MEDIA_PANEL_ID, LIBRARY_PANEL_ID]);

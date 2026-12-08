@@ -1,0 +1,95 @@
+import { lazy, Suspense } from 'react';
+import { useT } from '@jini-ai/ui';
+import { loadCalendarPage } from '../../features/calendar/renderer/index.ts';
+import { dashboardPage } from '../../contracts/dashboard.ts';
+import Dashboard from '../pages/Dashboard.tsx';
+import type { RendererSlots } from '../composition/slots.ts';
+import type { ListedTaskType, TasksBridge } from '../../contracts/tasks.ts';
+import type { PdfBridge } from '../../contracts/pdf.ts';
+import type { NotesBridge } from '../../contracts/notes.ts';
+import { renderNoteWorkspace } from '../pages/notes/workspace-routes.tsx';
+import type { MemoryBridge } from '../../contracts/memory.ts';
+import { MemoryPage } from '../composition/chat.tsx';
+import { MEMORY_PANEL_ID } from '../pages/memory/panel.ts';
+import type { LibraryBridge } from '../../contracts/library.ts';
+import type { SchedulesBridge } from '../../contracts/schedules.ts';
+import type { ActivityBridge } from '../../contracts/activity.ts';
+import type { ChatBridge, DifmBridge } from '../../contracts/bridge.ts';
+import { AdminPresentation } from '../components/AdminPresentation.tsx';
+import { PagePlaceholder } from '../components/PagePlaceholder.tsx';
+import { AgentPlugins } from '../pages/AgentPlugins.tsx';
+import { Plugins } from '../pages/Plugins.tsx';
+import { Skills } from '../pages/Skills.tsx';
+import { Integrations } from '../pages/Integrations.tsx';
+import { Trash, TrashSettings } from '../pages/Trash.tsx';
+import { Settings, type SettingsProps } from '../pages/Settings.tsx';
+import { Activity } from '../pages/Activity.tsx';
+import { Secrets } from '../pages/Secrets.tsx';
+import { TasksPage } from '../pages/tasks/TasksPage.tsx';
+import { Playground } from '../pages/Playground.tsx';
+import { PDFS_PANEL_ID } from '../pages/pdfs/routes.ts';
+import { LIBRARY_PANEL_ID, MEDIA_PANEL_ID } from '../pages/library/panels.ts';
+import { SCHEDULES_PANEL_ID, type DifmPanel } from '../nav/panels.ts';
+
+const pages = { activity: Activity, plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills, integrations: Integrations, secrets: Secrets, playground: Playground } as const;
+
+const CalendarPage = lazy(loadCalendarPage);
+const SchedulesPage = lazy(() => import('../../features/schedules/renderer/index.ts'));
+
+const LibraryPage = lazy(() => import('../pages/library/LibraryPage.tsx'));
+const PdfsPage = lazy(() => import('../pages/pdfs/PdfsPage.tsx'));
+
+function renderLocalFilePage({ panel, pdf, library, t }: {
+  panel: DifmPanel; pdf?: PdfBridge; library?: LibraryBridge; t: ReturnType<typeof useT>;
+}) {
+  if (panel.id === PDFS_PANEL_ID && library && pdf) return <AdminPresentation>
+    <Suspense fallback={<p role="status">{t('Loading PDFs…')}</p>}><PdfsPage library={library} pdf={pdf} /></Suspense>
+  </AdminPresentation>;
+  if ((panel.id === LIBRARY_PANEL_ID || panel.id === MEDIA_PANEL_ID) && library && pdf) return <AdminPresentation>
+    <Suspense fallback={<p role="status">{t('Loading Library…')}</p>}>
+      <LibraryPage library={library} />
+    </Suspense>
+  </AdminPresentation>;
+}
+
+function renderWorkPage({ panel, notes, memory, schedules, calendar, tasks, chat, t }: {
+  panel: DifmPanel; calendar?: DifmBridge['calendar']; tasks?: TasksBridge; notes?: NotesBridge; memory?: MemoryBridge; schedules?: SchedulesBridge; chat?: ChatBridge; t: ReturnType<typeof useT>;
+}) {
+  if (panel.id === 'calendar' && calendar) return <AdminPresentation><Suspense fallback={<p role="status">{t('Loading calendar…')}</p>}>
+    <CalendarPage bridge={calendar} onTasksChanged={tasks?.onChanged} onSchedulesChanged={schedules?.onChanged} />
+  </Suspense></AdminPresentation>;
+  const notesPage = renderNoteWorkspace({ id: panel.id, bridge: notes });
+  if (notesPage) return notesPage;
+  if (panel.id === MEMORY_PANEL_ID) return <AdminPresentation>
+    <Suspense fallback={<p role="status">{t('Loading memory…')}</p>}><MemoryPage bridge={memory} history={chat?.history} /></Suspense>
+  </AdminPresentation>;
+  if (panel.id === SCHEDULES_PANEL_ID && schedules) return <AdminPresentation><Suspense fallback={<p role="status">{t('Loading schedules…')}</p>}><SchedulesPage bridge={schedules} /></Suspense></AdminPresentation>;
+}
+
+export type WorkspaceSettings = SettingsProps & { trash?: DifmBridge['trash']; slots?: RendererSlots };
+
+export function WorkspacePage({ panel, context, activity, phoneRuns, tasks, pdf, library, memory, notes, schedules, calendar, chat, useTranslate = useT }: {
+  useTranslate?: typeof useT;
+  panel: DifmPanel; calendar?: DifmBridge['calendar']; context: WorkspaceSettings; activity?: ActivityBridge; phoneRuns?: DifmBridge['phoneRuns']; pdf?: PdfBridge; library?: LibraryBridge; memory?: MemoryBridge; notes?: NotesBridge; schedules?: SchedulesBridge; chat?: ChatBridge; tasks: { bridge: TasksBridge | undefined; types: ListedTaskType[]; error: string };
+}) {
+  const t = useTranslate();
+  if (panel.id === 'trash') return <Trash bridge={context.trash} />;
+  const workPage = renderWorkPage({ panel, notes, memory, schedules, calendar, tasks: tasks.bridge, chat, t });
+  if (workPage) return workPage;
+  const filePage = renderLocalFilePage({ panel, library, pdf, t });
+  if (filePage) return filePage;
+  const view = panel.render.taskView;
+  if (view) return <AdminPresentation>
+    {tasks.error && <p role="alert">{t(tasks.error)}</p>}
+    <TasksPage chat={chat} phoneRuns={phoneRuns} library={library && pdf ? { library, pdf } : undefined} bridge={tasks.bridge} types={tasks.types} inbox={view.inbox} typeId={view.typeId} />
+  </AdminPresentation>;
+  return renderAdminPage(panel, context, activity);
+}
+
+function renderAdminPage(panel: DifmPanel, context: WorkspaceSettings, activity?: ActivityBridge) {
+  if (panel.id === dashboardPage) return <AdminPresentation><Dashboard calendarExtra={context.slots?.dashboardCalendar} /></AdminPresentation>;
+  if (panel.id === 'settings') return <AdminPresentation><Settings {...context}
+    workspaceExtra={<><TrashSettings bridge={context.trash} />{context.slots?.settingsWorkspace}</>} /></AdminPresentation>;
+  const Page = Object.hasOwn(pages, panel.id) ? pages[panel.id as keyof typeof pages] : undefined;
+  return Page ? <AdminPresentation><Page {...context} activity={activity} /></AdminPresentation> : <PagePlaceholder content={panel.render} description={panel.description} />;
+}

@@ -1,11 +1,11 @@
 import { useT } from '@jini-ai/ui';
-import { AnnotationCanvas, type AnnotationCanvasPort, type AnnotationSubmitDetail } from '@jini-ai/ui/renderers';
+import { AnnotationCanvas, type AnnotationCanvasPort, type AnnotationSubmitDetail } from '@jini-ai/canvas/annotation-canvas';
 import { useMemo, useRef, useState } from 'react';
 import { frameSizes, type DesignBoard, type DesignBridge, type DesignScreen } from '../../../contracts/design.ts';
 import { captureScreen } from './capture.ts';
 import { DesignModal } from './DesignDialogs.tsx';
 import { designError } from './live-design.ts';
-import { ScreenDocument, ScreenMarks } from './ScreenFrame.tsx';
+import { ScreenDocument, ScreenMarks } from './DevicePreviewFrame.tsx';
 
 const readDataUrl = (file: File) => new Promise<string>((resolve, reject) => {
   const reader = new FileReader();

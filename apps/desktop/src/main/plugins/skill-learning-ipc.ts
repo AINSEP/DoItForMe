@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { registerAction } from '../commands/actions.ts';
+import { jsonOutput, command } from '../commands/actions.ts';
 import { userCall, type DesktopRegistry } from '../commands/service.ts';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { skillRequest, skillsChannel, type SkillInventory, type SkillReview } from '../../contracts/skills.ts';
@@ -27,8 +27,8 @@ export function registerSkillLearningIpc({ registry, ipcMain, assertSender, skil
   for (const input of skillRequest.options) {
     const action = input.shape.action;
     for (const id of action instanceof z.ZodEnum ? action.options : [action.value]) {
-      registerAction(registry, { id: 'skill.' + id, description: 'Manage reviewed skills and their version history.', input,
-        risk: ['list', 'status', 'review', 'history'].includes(id) ? 'read' : 'local-reversible', uiOnly: true, apply });
+      registry.register(command({ output: jsonOutput, id: 'skill.' + id, description: 'Manage reviewed skills and their version history.', input,
+        risk: ['list', 'status', 'review', 'history'].includes(id) ? 'read' : 'local-reversible', uiOnly: true, apply }));
     }
   }
   ipcMain.handle(skillsChannel, (event, value: unknown) => {

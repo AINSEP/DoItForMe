@@ -2,10 +2,10 @@ import { ToolInputError, type ToolExecutionContext, type ToolExecutionOptions } 
 import type { McpSessionPort, RemoteToolResult } from '@jini-ai/mcp/federation';
 import { z } from 'zod';
 import type { ExternalMcp } from './external-mcp.ts';
-import { secretCardApp, tokenField, type SecretCards } from './secret-cards.ts';
-import type { DesktopSecrets } from './secrets.ts';
+import { secretCardApp, tokenField, type SecretCards } from './composition/bridges/vault-cards.ts';
+import type { VaultScopedWrites } from './composition/bridges/vault-ports.ts';
 
-export type CredentialTools = { cards: SecretCards; secrets: DesktopSecrets };
+export type CredentialTools = { cards: SecretCards; secrets: Pick<VaultScopedWrites, 'create'> };
 type Call = Parameters<McpSessionPort['callTool']>[0];
 const request = z.strictObject({ difmElicitation: z.strictObject({ kind: z.literal('bearer-token') }) });
 

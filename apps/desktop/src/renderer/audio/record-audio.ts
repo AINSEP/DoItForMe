@@ -74,7 +74,7 @@ export function captureMicrophone({ signal, onStart, limit = maxAudioBytes, bits
   return { result, stop: () => { released = true; stopRecording?.(); } };
 }
 
-export function captureAudio({ signal, transcribe }: { signal: AbortSignal; transcribe: (audio: AudioData) => Promise<string> }) {
+export function captureAudio({ signal, transcribe }: { signal: AbortSignal; transcribe: (audio: AudioData) => Promise<string | null> }) {
   const capture = captureMicrophone({ signal });
   const result = capture.result.catch((error: unknown) => {
     if (error instanceof Error && error.message === 'No microphone audio was captured.') {

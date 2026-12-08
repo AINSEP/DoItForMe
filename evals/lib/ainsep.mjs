@@ -1,3 +1,4 @@
+import { catalogCleanupFailure } from './failure.mjs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
@@ -8,7 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import { bundledChromium } from './browser.mjs';
 import { fixtureURL } from './ainsep-mcp.mjs';
-import { uploadBytes } from '../fixtures/ainsep-sites/pages.mjs';
+import { uploadBytes } from './ainsep-sites/pages.mjs';
 
 export const defaultAinsepRepo = '/Users/la/Programming/AINSEP in Browsers';
 const quote = (value) => "'" + value.replaceAll("'", "'\"'\"'") + "'";
@@ -36,28 +37,52 @@ export async function buildAinsep({ directory = defaultAinsepRepo, log }) {
   return { repo, output, manifest, id, executable, browser };
 }
 
-async function register({ build, root, profile, home, sockets, upload, origin, audit }) {
-  const load = (file) => import(pathToFileURL(path.join(build.repo, 'src', file)).href);
-  const [{ installPlan, registerBrowser }, { bridgeVersion, ainsepVersion }] = await Promise.all([
-    load('companion/install.mjs'), load('protocol/tools.js'),
+// Resolve only these specific upstream modules, after validating the checkout.
+async function upstreamFile({ repo }, file) {
+  const target = path.join(repo, file);
+  if (await realpath(target) !== target) throw new Error('Refusing a linked AINSEP companion module.');
+  return pathToFileURL(target).href;
+}
+
+async function registerNative({ build, profile, home, sockets }) {
+  const [setup, versions] = await Promise.all([
+    upstreamFile(build, 'src/companion/install.mjs'), upstreamFile(build, 'src/protocol/tools.js'),
   ]);
-  if (build.manifest.version !== ainsepVersion || bridgeVersion < 14) throw new Error('The AINSEP extension and native companion are incompatible.');
-  const node = await realpath(process.execPath);
-  const plan = installPlan({ extensionId: build.id, entry: path.join(build.repo, 'src/companion/ainsep.mjs'),
-    browser: build.browser, userDataDir: profile, home, node });
-  if (path.dirname(plan.manifest) !== path.join(profile, 'NativeMessagingHosts') ||
-    !plan.launcher.startsWith(home + path.sep) || !plan.discovery.startsWith(home + path.sep)) {
-    throw new Error('Refusing a native host registration outside the disposable profile and home.');
-  }
-  // The upstream installer accepts a dedicated home and profile. Bake the short private
-  // socket path into the generated native launcher, independent of Chrome's inherited env.
-  await registerBrowser({ ...plan, script: plan.script.replace('\nexec ', `\nexport AINSEP_SOCKET_DIR=${quote(sockets)}\nexec `) });
-  const discovery = await json(plan.discovery);
+  const input = { id: build.id, entry: path.join(build.repo, 'src/companion/ainsep.mjs'), browser: build.browser,
+    manifest: build.manifest.version, profile, home, sockets, node: await realpath(process.execPath) };
+  const script = `
+    import { readFileSync } from 'node:fs';
+    import path from 'node:path';
+    import { installPlan, registerBrowser } from ${JSON.stringify(setup)};
+    import { bridgeVersion, ainsepVersion } from ${JSON.stringify(versions)};
+    const { id, entry, browser, manifest, profile, home, sockets, node } = JSON.parse(readFileSync(0, 'utf8'));
+    if (manifest !== ainsepVersion || bridgeVersion < 14) throw new Error('The AINSEP extension and native companion are incompatible.');
+    const plan = installPlan({ extensionId: id, entry, browser, userDataDir: profile, home, node });
+    if (path.dirname(plan.manifest) !== path.join(profile, 'NativeMessagingHosts') ||
+      !plan.launcher.startsWith(home + path.sep) || !plan.discovery.startsWith(home + path.sep)) {
+      throw new Error('Refusing a native host registration outside the disposable profile and home.');
+    }
+    await registerBrowser({ ...plan, script: plan.script.replace(
+      ${JSON.stringify('\nexec ')}, ${JSON.stringify('\nexport AINSEP_SOCKET_DIR=' + quote(sockets) + '\nexec ')}
+    ) });
+    process.stdout.write(readFileSync(plan.discovery));
+  `;
+  return JSON.parse(execFileSync(input.node, ['--input-type=module', '-e', script], {
+    input: JSON.stringify(input), cwd: build.repo, encoding: 'utf8', timeout: 15_000,
+  }));
+}
+
+async function register({ build, root, profile, home, sockets, upload, origin, audit }) {
+  const [discovery, mcp, wire, node] = await Promise.all([
+    registerNative({ build, profile, home, sockets }),
+    upstreamFile(build, 'src/companion/mcp.mjs'), upstreamFile(build, 'src/companion/wire.mjs'), realpath(process.execPath),
+  ]);
   const entry = path.join(root, 'mcp.mjs');
-  const config = { upstream: build.repo, browser: build.browser, origin, sockets, upload, audit };
+  const config = { browser: build.browser, origin, sockets, upload, audit };
   await writeFile(entry, `import { serveFixtureMcp } from ${JSON.stringify(new URL('./ainsep-mcp.mjs', import.meta.url).href)};\n` +
+    `import { serveMcp } from ${JSON.stringify(mcp)};\nimport { encodeMessage, readMessages } from ${JSON.stringify(wire)};\n` +
     `if (process.argv.length !== 3 || process.argv[2] !== 'mcp') throw new Error('Expected eval MCP mode');\n` +
-    `await serveFixtureMcp(${JSON.stringify(config)});\n`, { flag: 'wx', mode: 0o600 });
+    `await serveFixtureMcp(${JSON.stringify(config)}, { serveMcp, encodeMessage, readMessages });\n`, { flag: 'wx', mode: 0o600 });
   await writeFile(path.join(root, 'companion.json'), JSON.stringify({ ...discovery, node, entry }), { flag: 'wx', mode: 0o600 });
 }
 
@@ -100,6 +125,7 @@ export async function openAinsep({ build, site, c, caseDir, headed, log }) {
     await writeFile(upload, uploadBytes, { flag: 'wx', mode: 0o600 });
     await cp(build.output, extension, { recursive: true, filter: async (file) => await realpath(file) === file });
     await register({ build, root, profile, home, sockets, upload, origin: site.origin, audit });
+    // Select the full bundled executable and set new headless explicitly for extension support.
     context = await chromium.launchPersistentContext(profile, {
       executablePath: build.executable, headless: false, downloadsPath: downloads, ignoreDefaultArgs: ['--disable-extensions'],
       env: { PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin`, HOME: home, XDG_CONFIG_HOME: home, XDG_DATA_HOME: home, TMPDIR: root },
@@ -130,6 +156,9 @@ export async function openAinsep({ build, site, c, caseDir, headed, log }) {
     if (!site.records.some(({ route }) => route === '/__proxy-allowed')) throw new Error('Chrome did not reach the fixture through the proxy.');
     await first.close();
 
+    // The former DIFM toolbar companion had this window-focus constraint. AINSEP now loads its side panel in a tab.
+    /* Headless Chrome can open the toolbar popup but gives its request the popup window
+       as currentWindow. Load the same extension UI in a background tab in the fixture window. */
     const panel = await context.newPage();
     await panel.goto(panelUrl, { timeout: 15_000 });
     const connection = () => panel.locator('#connection-status').textContent();
@@ -172,6 +201,8 @@ export async function openAinsep({ build, site, c, caseDir, headed, log }) {
       return { page, tabId };
     };
     const panelClick = async (locator) => {
+      // In the former toolbar flow, changing tab focus would lose the effect of the browser action.
+      /* A Playwright click would activate the popup tab. The real Chrome action above granted activeTab. */
       // This is the real panel UI running in a tab. Keep the fixture tab active as the
       // docked panel normally would. Calling the control avoids activating the panel tab.
       if (await locator.count() !== 1 || !await locator.isEnabled()) throw new Error('The expected AINSEP panel control is unavailable.');
@@ -226,7 +257,7 @@ export async function openAinsep({ build, site, c, caseDir, headed, log }) {
     return { close, root, downloads, browser: build.browser, isConnected: () => connected, assertIsolated, duringTurn, setConnected, auditRows,
       pages: () => context.pages().filter((page) => page !== panel), upload };
   } catch (error) {
-    await close().catch(() => {});
+    await close().catch((cleanupError) => log(catalogCleanupFailure('close the isolated AINSEP profile', cleanupError)));
     throw error;
   }
 }

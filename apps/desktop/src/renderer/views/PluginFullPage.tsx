@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { pluginPageCommand, type EffectReceipt, type FrameCommandResult, type PluginPageMount } from '../../contracts/plugin-pages.ts';
 import { widgetFramePath, widgetFrameScheme, type PluginPageEntry } from '../../contracts/plugin-ui.ts';
 import type { ViewsBridge } from '../../contracts/views.ts';
-import { PageHeading } from '../pages/PageLayout.tsx';
+import { PageHeading } from '../shared/PageLayout.tsx';
 import { hasBrowserBridge } from '../web/browser-bridge.ts';
 import { EffectApproval } from './EffectApproval.tsx';
 import { describeError } from './live-data.ts';

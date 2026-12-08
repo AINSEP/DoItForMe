@@ -14,11 +14,8 @@ const credentialsSchema = z.object({
 });
 
 export function createSqliteMcpOAuthVault({ db, sealer, keyring, workspaceId }: {
-  db: Pick<DatabaseSync, 'exec' | 'prepare'>; sealer: SecretSealerPort; keyring: Pick<KeyringPort, 'activeKey'>; workspaceId: string;
+  db: Pick<DatabaseSync, 'prepare'>; sealer: SecretSealerPort; keyring: Pick<KeyringPort, 'activeKey'>; workspaceId: string;
 }): McpOAuthVault & { configured: (input: { binding: string }) => boolean } {
-  db.exec(`CREATE TABLE IF NOT EXISTS mcp_oauth_vault (
-    binding TEXT PRIMARY KEY, envelope TEXT NOT NULL, revision INTEGER NOT NULL CHECK (revision > 0)
-  ) STRICT`);
   const exists = db.prepare('SELECT 1 FROM mcp_oauth_vault WHERE binding = ?');
   const read = db.prepare('SELECT envelope, revision FROM mcp_oauth_vault WHERE binding = ?');
   const insert = db.prepare('INSERT INTO mcp_oauth_vault (binding, envelope, revision) VALUES (?, ?, 1) ON CONFLICT DO NOTHING');

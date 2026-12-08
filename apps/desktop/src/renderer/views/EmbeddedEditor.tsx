@@ -1,10 +1,10 @@
-import { FileDropHint, docsDropLabel, sheetsDropLabel, useOfficeDrop } from '../pages/office/office-drop.ts';
+import { FileDropHint, docsDropLabel, sheetsDropLabel, useOfficeDrop } from '../composition/office-drop.ts';
 import { libraryFileHref, viewerRoute } from '../../features/files/contracts/index.ts';
 import { pageEntity } from '../../features/first-call/renderer/index.ts';
 import { registerLiveDocument } from '../live-document.ts';
 import { useT } from '@jini-ai/ui';
 import { clearAssistantObject, focusAssistantDocument, selectAssistantObject } from '../assistant-context.ts';
-import { Glyph, IconButton } from '../components/IconButton.tsx';
+import { Glyph, IconButton } from '../shared/IconButton.tsx';
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { MenuAction, ToolMenu, WordProcessor, type WordProcessorHandle } from '@difm/editor';
 import '@difm/editor/style.css';
@@ -12,7 +12,7 @@ import type { EditorAddress, EditorSelection, EditorSnapshot, EmbeddedPatch } fr
 import type { ViewsBridge } from '../../contracts/views.ts';
 import { downloadOfficeFile } from '../../features/command-gate/renderer/index.ts';
 import { invoke, readBridge } from '../bridge.ts';
-import { useImageSource } from '../pages/notes/shared.ts';
+import { useImageSource } from '../shared/notes.ts';
 import { describeError } from './live-data.ts';
 import './embedded-editors.css';
 

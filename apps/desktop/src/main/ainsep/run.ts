@@ -1,13 +1,21 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { writeFile } from 'node:fs/promises';
 import type { createAgentExecutor, McpJsonInjectionOptions } from '@jini-ai/daemon';
-import type { Ainsep, AinsepLaunch } from './service.ts';
+export type AinsepLaunch = { command: string; args: [string, 'mcp'] };
+export type FixtureRunConfig = {
+  claudeConfig: (content: string, launch: AinsepLaunch) => string;
+  addClaudeServer: (file: string, launch: AinsepLaunch) => Promise<void>;
+  addCodexServer: (directory: string, launch: AinsepLaunch) => Promise<void>;
+};
+type FixtureCompanion = {
+  fixtureRunConfig: () => Promise<FixtureRunConfig>;
+  fixtureLaunch: () => Promise<AinsepLaunch | undefined>;
+};
 
 type Ports = Parameters<typeof createAgentExecutor>[0];
-type BrowserConfig = Awaited<ReturnType<Ainsep['fixtureRunConfig']>>;
-type Server = { launch: AinsepLaunch; config: BrowserConfig };
+type Server = { launch: AinsepLaunch; config: FixtureRunConfig };
 
-export function bindFixtureBrowserRun(ainsep: Ainsep) {
+export function bindFixtureBrowserRun(ainsep: FixtureCompanion) {
   const runServer = new AsyncLocalStorage<Server | undefined>();
   return {
     start: async (interactive: boolean, run: () => Promise<void>) => {

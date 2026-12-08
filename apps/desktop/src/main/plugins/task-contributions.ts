@@ -2,22 +2,11 @@ import { registerSnapshotTable } from '../trash/sql.ts';
 import { liveRecord, type TrashService } from '../trash/service.ts';
 import type { TrashActor } from '../../contracts/trash.ts';
 import type { DatabaseSync } from 'node:sqlite';
-import { z } from 'zod';
-import { taskTypeDefinition } from '../../contracts/tasks.ts';
+import type { TaskTypeDefinition } from '@difm/contracts';
+export { taskDefinitions } from '../composition/bridges/extensions-adapters.ts';
 import { sqliteTransaction } from '../sqlite-client.ts';
 import type { TaskService } from '../tasks/service.ts';
 import type { PluginRecord, PluginRegistry } from './registry.ts';
-
-const manifest = z.object({
-  extensions: z.object({ difm: z.object({ taskTypes: z.array(taskTypeDefinition).max(20).default([]) }).optional() }).optional(),
-});
-
-export function taskDefinitions({ content }: { content: string | undefined }) {
-  if (content === undefined) return [];
-  const definitions = manifest.parse(JSON.parse(content)).extensions?.difm?.taskTypes ?? [];
-  if (new Set(definitions.map(({ id }) => id)).size !== definitions.length) throw new Error('Task type IDs must be unique.');
-  return definitions;
-}
 
 export function bindPluginTaskData({ db, tasks, registry, trash }: {
   db: DatabaseSync; tasks: TaskService; registry: PluginRegistry; trash: TrashService;
@@ -33,7 +22,7 @@ export function bindPluginTaskData({ db, tasks, registry, trash }: {
   });
   return {
     publish: ({ record, definitions, enabledOnInstall }: {
-      record: Omit<PluginRecord, 'enabled'>; definitions: ReturnType<typeof taskDefinitions>; enabledOnInstall?: boolean;
+      record: Omit<PluginRecord, 'enabled'>; definitions: TaskTypeDefinition[]; enabledOnInstall?: boolean;
     }) => {
       sqliteTransaction({ db, work: () => {
         tasks.types.register({ pluginId: record.id, definitions });

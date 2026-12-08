@@ -8,7 +8,7 @@ export const recordingChannels = {
   capture: 'difm:recording:capture', changed: 'difm:recording:changed',
 } as const;
 
-export const recordingSource = 'meeting-recording';
+export { recordingSource } from '@difm/contracts';
 export const maxRecordingMs = 30 * 60_000;
 export const maxRecordingBytes = 5 * 1024 * 1024;
 const recordingId = z.strictObject({ id: z.uuid() });
@@ -76,7 +76,8 @@ export interface RecordingBridge {
   onDisconnect?(listener: () => void): () => void;
 }
 
-export const actionProposalKind = z.enum(['todo', 'meeting-decision']);
+import { actionProposalKind } from '@difm/contracts';
+export { actionProposalKind };
 export type ActionProposalKind = z.infer<typeof actionProposalKind>;
 
 export type MeetingReviewDraft = { file: RecordingFile; bridge: RecordingBridge; done: () => void };

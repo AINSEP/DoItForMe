@@ -13,9 +13,12 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "eslint src && tsc -p tsconfig.json --noEmit",
-    "prepack": "npm run build"
+    "prepack": "pnpm run build"
   },
-  "dependencies": { "croner": "11.0.1" },
+  "dependencies": {
+    "@difm/storage": "workspace:*",
+   "croner": "11.0.1"
+  },
   "devDependencies": {
     "@types/node": "24.13.3",
     "@typescript-eslint/parser": "8.65.0",

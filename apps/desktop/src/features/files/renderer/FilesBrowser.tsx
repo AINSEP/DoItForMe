@@ -1,7 +1,7 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useLayoutEffect, useRef, type DragEvent, type ReactNode } from 'react';
 import { useFormats } from '../../../renderer/i18n/index.ts';
-import { Glyph, IconButton } from '../../../renderer/components/ShellChrome.tsx';
+import { Glyph, IconButton } from '../../../renderer/shared/IconButton.tsx';
 import type { FilesView } from '../contracts/index.ts';
 import { acceptFolderDrop, startFolderDrag } from './folder-drag.ts';
 import { kindIcon, rowKind, type Row } from './files-model.ts';

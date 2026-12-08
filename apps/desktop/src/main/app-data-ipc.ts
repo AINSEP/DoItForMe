@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { registerSavedCharts } from './saved-charts.ts';
 import type { ViewStore } from './views/store.ts';
 import { command, userCall, type DesktopRegistry } from './commands/service.ts';
-import { emptyInput, registerAction } from './commands/actions.ts';
+import { emptyInput, jsonOutput } from './commands/actions.ts';
 import type { AppValues } from './app-values.ts';
 import { registerSidebarCommands } from './commands/sidebar.ts';
 import { versionedSidebarOrder } from '../contracts/sidebar.ts';
@@ -33,10 +33,10 @@ function registerSettings({ registry, values, changed }: { registry: DesktopRegi
   const keys = Object.keys(displaySettings.shape);
   const read = (names: string[]) => Object.fromEntries(names.map((key) => [key, values.read({ key })]));
   const saved = () => reportedSettings.parse(storedSettings.parse(read(keys)));
-  registerAction(registry, {
+  registry.register(command({ output: jsonOutput,
     id: 'settings.get', description: 'Read saved app display preferences, including sidebar and folder tree width overrides. Use get_page_context for the effective layout of the current page.', risk: 'read',
     input: emptyInput, apply: saved, background: true,
-  });
+  }));
   registry.register(command({
     id: 'settings.set', description: 'Change app language (locale), theme, interface font (inter or geist), tab wrapping, chat history, or Agent Plugin guidance (agentPlugins: auto, ask or off). Set sidebarCollapsed to true for an icon rail or false to expand normal navigation. On Folders, Media, Library and Viewer, set sidebarFilesPinned to true to keep navigation open or false for the automatic rail. Set folderTreeWidth to a preferred width of 224–520 pixels. Use sidebarSections to expand or collapse sections and sidebarItems to show or hide page IDs from sidebar.list. Unspecified preferences are preserved.',
     risk: 'local-reversible', input: displayUpdates, output: reportedSettings, background: true,

@@ -1,4 +1,6 @@
-import type { LibraryItem, LibraryLink } from '@difm/library';
+import { libraryViewActions } from '../../../renderer/shared/library-ui.ts';
+import { WorkspaceDialog } from '../../../renderer/shared/WorkspaceDialog.tsx';
+import type { LibraryItem, LibraryLink } from '@difm/library-media';
 import { useT } from '@jini-ai/ui';
 import { lazy, Suspense, useCallback, useState } from 'react';
 import type { ConversationBridge } from '../../../contracts/bridge.ts';
@@ -6,12 +8,12 @@ import type { LibraryBridge } from '../../../contracts/library.ts';
 import type { MediaEditState, MediaPreviewChange } from '../../../contracts/media-edits.ts';
 import { canScan } from '../../../contracts/ocr.ts';
 import type { TasksBridge } from '../../../contracts/tasks.ts';
-import { IconButton } from '../../../renderer/components/ShellChrome.tsx';
-import { useBlobUrl } from '../../../renderer/pages/library/MediaPreview.tsx';
-import { useLibraryAction, useLibraryQuery } from '../../../renderer/pages/library/library-state.ts';
-import { useTaskQuery } from '../../../renderer/pages/tasks/task-query.ts';
+import { IconButton } from '../../../renderer/shared/IconButton.tsx';
+import { useBlobUrl } from '@difm/library-media/react';
+import { useLibraryAction, useLibraryQuery } from '@difm/library-media/react';
+import { useTaskQuery } from '../../../renderer/shared/task-query.ts';
 
-const ScanDialog = lazy(() => import('../../../renderer/pages/library/ocr/ScanDialog.tsx').then(({ ScanDialog }) => ({ default: ScanDialog })));
+const ScanDialog = lazy(() => import('@difm/library-media/react').then(({ ScanDialog }) => ({ default: ScanDialog })));
 type ItemPorts = { item: LibraryItem; library: LibraryBridge };
 type ReferencePorts = ItemPorts & { tasks?: TasksBridge; conversations?: ConversationBridge };
 
@@ -136,7 +138,7 @@ export function ScanControls({ item, library, action }: Pick<ItemPorts, 'item' |
   return <>
     <IconButton icon="scan-2-line" label={t('Scan & extract')} disabled={action.busy} onClick={() => setShowScan(true)} />
     {showScan && <Suspense fallback={<p role="status">{t('Loading scan tools…')}</p>}>
-      <ScanDialog item={item} library={library} onClose={() => setShowScan(false)} />
+      <ScanDialog Dialog={WorkspaceDialog} item={item} library={library} actions={libraryViewActions(library)} onClose={() => setShowScan(false)} />
     </Suspense>}
   </>;
 }

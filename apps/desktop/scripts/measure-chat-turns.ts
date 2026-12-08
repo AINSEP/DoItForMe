@@ -199,7 +199,7 @@ async function main() {
   process.on('SIGTERM', abort);
   try {
     if (options.build) {
-      const build = spawn('npm', ['run', 'build:web'], { cwd: app, stdio: 'inherit', signal: stop.signal });
+      const build = spawn('pnpm', ['run', 'build:web'], { cwd: app, stdio: 'inherit', signal: stop.signal, shell: process.platform === 'win32' });
       if (await exited(build) !== 0) throw new Error('The browser host build failed.');
     }
     await withHost({ ...options, dataDir, signal: stop.signal, action: (host) => measure({ ...host, ...options, dataDir, signal: stop.signal }) });

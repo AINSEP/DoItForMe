@@ -1,4 +1,4 @@
-import { DialogX } from '../components/WorkspaceDialog.tsx';
+import { DialogX } from '../shared/WorkspaceDialog.tsx';
 import { useT } from '@jini-ai/ui';
 import { useEffect, useRef, useState } from 'react';
 import type { CollectionSnapshot, RecordMutation, RecordRow, RecordValues } from '../../contracts/records.ts';

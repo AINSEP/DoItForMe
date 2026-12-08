@@ -1,12 +1,14 @@
+import { legacyDocumentSource } from '@difm/contracts';
+import { bindOfficeDocuments } from '../../src/main/composition/bridges/office-documents.ts';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { CommandRegistry } from '@difm/commands';
-import { createNotes, createSqliteNotesStorage, migrateStickies, notesSchemaV1 } from '@difm/notes';
+import { createDesktopNotes, createNotes } from '@difm/notes-office';
+import { createDocuments, createSqliteNotesStorage, documentLibrarySchemaV1, migrateStickies, notesSchemaV1 } from '../../src/main/composition/bridges/notes-office.ts';
 import { createMemory, createSqliteMemoryStorage, migrateMemory } from '@difm/memory';
 import { createNodePdf } from '@difm/pdf/node';
 import { createScheduler } from '@difm/scheduler';
 import { createSqliteSchedulerStore, migrateScheduler } from '@difm/scheduler/sqlite';
-import { migrateNotifications } from '@difm/notifications/sqlite';
 import type { DatabaseSync } from 'node:sqlite';
 import { actionItemsSchemaV1, migrateActionItemKinds } from '../../src/main/action-items/migration.ts';
 import { createActionReview } from '../../src/main/action-items/review-store.ts';
@@ -17,19 +19,16 @@ import { registerSavedCharts } from '../../src/main/saved-charts.ts';
 import { createToolActivity } from '../../src/main/tool-activity.ts';
 import { userCall, type CommandCaller } from '../../src/main/commands/service.ts';
 import { openDesktopDatabase } from '../../src/main/desktop-database.ts';
-import { startDesktopLibrary } from '../../src/main/library-wiring.ts';
-import { createDocuments } from '../../src/main/notes/documents.ts';
-import { documentLibrarySchemaV1 } from '../../src/main/notes/migration.ts';
-import { createDesktopNotes } from '../../src/main/notes/service.ts';
+import { migrateAppStorage } from '../../src/main/app-storage-migrations.ts';
+import { startDesktopLibrary } from '../../src/main/composition/bridges/library-resources.ts';
 import { migrateDesktopNotificationSources } from '../../src/main/notifications-migration.ts';
-import { createPdfSigning } from '../../src/main/pdf/signing.ts';
 import { createPhoneRunStore } from '../../src/main/phone-run-store.ts';
 import { createPluginLayers } from '../../src/main/plugins/layers.ts';
 import { createPluginPackages } from '../../src/main/plugins/packages.ts';
 import { createPluginRegistry } from '../../src/main/plugins/registry.ts';
 import { bindPluginTaskData } from '../../src/main/plugins/task-contributions.ts';
 import { sqliteClient, sqliteTransaction } from '../../src/main/sqlite-client.ts';
-import { createDeckStore } from '../../src/main/slides/store.ts';
+import { createPdfSigning, openSlideDecks as createDeckStore } from '../../src/main/composition/slices/documents.ts';
 import { createTaskService } from '../../src/main/tasks/service.ts';
 import { createTrashService, liveRecord } from '../../src/main/trash/service.ts';
 import { registerTrashTable } from '../../src/main/trash/sql.ts';
@@ -71,7 +70,7 @@ async function services(userData: string, db: DatabaseSync, file: string) {
   const transaction = ({ work }: { work: () => void }) => db.isTransaction ? work() : sqliteTransaction({ db, work });
   transaction({ work: () => {
     db.exec(notesSchemaV1 + documentLibrarySchemaV1 + actionItemsSchemaV1);
-    migrateStickies(db);
+  migrateStickies(db);
     migrateActionItemKinds(db);
     migrateMemory({ db });
   } });
@@ -80,7 +79,9 @@ async function services(userData: string, db: DatabaseSync, file: string) {
   });
   const notes = createDesktopNotes({
     notes: createNotes({ storage: createSqliteNotesStorage({ db: sqliteClient({ db, file }), transaction, live: (id) => liveRecord('note', id) }), now: Date.now, newId: randomUUID }),
-    documents: createDocuments({ db, newId: randomUUID }), pdfs: pdf, tasks, trash, changed, library,
+    documents: createDocuments({ db, newId: randomUUID }), pdfs: pdf, tasks, changed,
+    moveToTrash: (kind, id, caller) => { trash.move(kind, [id], caller); },
+    isLegacyDocument: (id) => library.get({ id })?.source === legacyDocumentSource,
   });
   const folders = createFileFolders({ db, changed, trash: {
     move: trash.move, visibleSql: liveRecord('fileFolder', 'file_folders.id'),
@@ -90,7 +91,7 @@ async function services(userData: string, db: DatabaseSync, file: string) {
   return {
     tasks, folders, views, pdf, library,
     design: createDesignStore({ db, changed, trash }),
-    store: bindEmbeddedEditors({ db, store: views, library, files, notes, sheets, changed }),
+    store: bindEmbeddedEditors({ db, store: views, library, files, notes, officeDocuments: bindOfficeDocuments(sheets), changed }),
     saveFile: (name: string, bytes: Uint8Array, tags: string[] = ['demo']) => library.save({
       name, source: 'import', tags, shared: true, stage: (input) => files.stageBytes({ ...input, bytes }),
     }),
@@ -266,7 +267,6 @@ async function seedWork({ saveFile, tasks, review, folders }: Services, phone: R
 
 async function seedSchedules(db: DatabaseSync, now: Date) {
   migrateScheduler({ db });
-  migrateNotifications({ db });
   migrateDesktopNotificationSources({ db });
   const store = createSqliteSchedulerStore({ db });
   const scheduler = createScheduler({ ports: { store, now: () => now.getTime(), newId: randomUUID, changed,
@@ -340,6 +340,7 @@ async function seedStudioAndActivity(db: DatabaseSync, { design, views }: Servic
 export async function populateDemoProfile(userData: string, now: Date) {
   const { db, file } = openDesktopDatabase({ userData, name: 'app.db' });
   try {
+    await migrateAppStorage({ db, file });
     const app = await services(userData, db, file);
     const date = (offset: number) => demoDate(now, offset);
     const tree = createArchive(app);

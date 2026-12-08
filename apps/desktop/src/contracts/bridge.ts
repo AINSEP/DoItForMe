@@ -19,8 +19,6 @@ import type { AudioBridge } from './audio.ts';
  * Pure constants and types, with no Electron or Node import, so main, the preload, and the
  * renderer all name one shape. Grow this deliberately: every addition is new reachable surface.
  */
-import type { DefaultModelResolution, DiscoveredModel, ModelCatalogSnapshot } from '@jini-ai/core/contracts/agents';
-import type { AgentInventoryOption, AgentInventorySummary } from '@jini-ai/core/contracts/agents/inventory';
 import type { ActivityBridge } from './activity.ts';
 import type { ChatFilesBridge } from './chat-files.ts';
 import type { NotesBridge } from './notes.ts';
@@ -41,81 +39,13 @@ import type { BackupBridge } from './workspace-backup.ts';
 import type { AppDataBridge } from './app-data.ts';
 import type { PluginBridge } from './plugins.ts';
 import type { ExternalMcpBridge } from './external-mcp.ts';
-import type { RunAgentInput } from '@ag-ui/core';
-import type { ChatAgUiFrame, ChatAgUiRequest } from './chat-ag-ui.ts';
-import type { ChatSearchHit } from './chat-search.ts';
-import type { ChatMessage } from '@jini-ai/chat';
-import type { ConversationSummary } from '@jini-ai/daemon/host';
-import type { WorkspaceContext } from './workspace-context.ts';
+import type { WorkspaceContext } from '@difm/contracts';
 
-/** IPC channel answering with the app's version string. */
-export const APP_VERSION_CHANNEL = 'difm:app:get-version';
+import type { AgentSelection, ChatTransportPort, ConversationBridge, DesktopAgentSummary } from '@difm/contracts';
+export { defaultAgentSelection } from '@difm/contracts';
+export type { AgentSelection, ChatAgentPluginsEvent, ChatReplyEvent, ChatSurfaceEvent, ConversationBridge, DesktopAgentSummary } from '@difm/contracts';
 
-/** Global the preload installs on `window` (via `contextBridge.exposeInMainWorld`). */
-export const BRIDGE_GLOBAL = 'difm';
-
-export const CHAT_CHANNELS = {
-  start: 'difm:chat:start',
-  redact: 'difm:chat:redact',
-  stop: 'difm:chat:stop',
-  liveDocument: 'difm:chat:live-document',
-  detach: 'difm:chat:detach',
-  event: 'difm:chat:event',
-  inventory: 'difm:chat:inventory',
-  inventoryChanged: 'difm:chat:inventory-changed',
-  rescan: 'difm:chat:rescan-agents',
-  readSelection: 'difm:chat:read-selection',
-  saveSelection: 'difm:chat:save-selection',
-  listConversations: 'difm:chat:list-conversations',
-  createConversation: 'difm:chat:create-conversation',
-  loadConversation: 'difm:chat:load-conversation',
-  renameConversation: 'difm:chat:rename-conversation',
-  deleteConversation: 'difm:chat:delete-conversation',
-  historyChanged: 'difm:chat:history-changed',
-  agentPluginExclusions: 'difm:chat:agent-plugin-exclusions',
-} as const;
-
-export interface AgentSelection {
-  readonly agentId: string;
-  readonly model?: string;
-  readonly reasoning?: string;
-}
-
-export const defaultAgentSelection: AgentSelection = { agentId: 'codex' };
-
-type DesktopModel = AgentInventoryOption & Pick<DiscoveredModel, 'resolvedId'> & Partial<Pick<DiscoveredModel, 'identityKind'>>;
-
-export interface DesktopAgentSummary extends AgentInventorySummary {
-  readonly supportsTools: boolean;
-  readonly models: readonly DesktopModel[];
-  readonly modelCatalog?: Omit<ModelCatalogSnapshot, 'models' | 'diagnostics' | 'defaultSelectionId'>;
-  readonly defaultModelResolution?: Extract<DefaultModelResolution, { status: 'resolved' }>;
-  readonly fullCliAccessNote?: string;
-}
-
-export const MAX_CHAT_PROMPT_LENGTH = 32_000;
-
-export type ChatSurfaceEvent = { readonly kind: 'ext'; readonly name: 'a2ui' | 'mcp-ui'; readonly data: unknown };
-
-/** Jini's chat usage strip event: the Agent Plugins guiding this chat, with its per-chat decision and exclusions. */
-export type ChatAgentPluginsEvent = { readonly kind: 'ext'; readonly name: 'agent_plugins'; readonly data: {
-  readonly conversationId: string; readonly state: { readonly decision: unknown; readonly excluded: readonly string[] };
-  readonly plugins: readonly { readonly id: string; readonly name: string }[];
-} };
-
-export type ChatReplyEvent = ChatSurfaceEvent | ChatAgentPluginsEvent | { readonly kind: 'status'; readonly code: 'run_terminal'; readonly label: string };
-
-export interface ConversationBridge {
-  search?: (input: { query: string }) => Promise<ChatSearchHit[]>;
-  list: () => Promise<readonly ConversationSummary[]>;
-  create: () => Promise<ConversationSummary>;
-  load: (input: { conversationId: string }) => Promise<ChatMessage[]>;
-  rename: (input: { id: string; title: string }) => Promise<void>;
-  remove?: (input: { id: string }) => Promise<void>;
-  onChanged?: (input: { listener: () => void }) => () => void;
-}
-
-export interface ChatBridge {
+export interface ChatBridge extends ChatTransportPort {
   approvals?: {
     recordDecision: (input: ApprovalAnswer) => Promise<unknown>;
     readPending: () => Promise<ApprovalNotice | null>;
@@ -124,13 +54,6 @@ export interface ChatBridge {
   redact?: (text: string) => Promise<string>;
   /** Saves the Agent Plugins removed from a chat's "Using:" strip so later turns skip them. */
   excludeAgentPlugins?: (input: { conversationId: string; excluded: readonly string[] }) => Promise<void>;
-  agUiIpc?: {
-    start: (input: ChatAgUiRequest) => Promise<void>;
-    detach: (input: { deliveryId: string }) => Promise<void>;
-    onEvent: (input: { listener: (frame: ChatAgUiFrame) => void }) => () => void;
-  };
-  agUiHttp?: (input: { input: RunAgentInput; signal: AbortSignal }) => Promise<Response>;
-  stop: (input: { runId: string }) => Promise<void>;
   liveDocument?: (input: LiveDocumentCall) => Promise<TimedLiveDocumentOperation | undefined>;
   listAgents: () => Promise<DesktopAgentSummary[]>;
   rescanAgents: () => Promise<DesktopAgentSummary[]>;
@@ -179,3 +102,5 @@ export interface DifmBridge {
   readonly phoneRuns?: PhoneRunsBridge;
   readonly audio?: AudioBridge;
 }
+
+export { APP_VERSION_CHANNEL, BRIDGE_GLOBAL, CHAT_CHANNELS, MAX_CHAT_PROMPT_LENGTH } from '@difm/contracts';

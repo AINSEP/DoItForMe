@@ -3,11 +3,11 @@ import { constants } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 
-export const serverName = 'ainsep-browser';
 export const installUrl = 'https://github.com/AINSEP/ainsep-in-browsers/blob/main/docs/companion.md';
 export const minimumBridge = 14;
-export type Launch = { command: string; args: [string, 'mcp'] };
+import type { Launch } from './run-config.mjs';
 
+// The upstream installer owns this file and the referenced executable. Never search PATH or run a shell.
 function discoveryPath(platform: NodeJS.Platform, home: string, localAppData?: string) {
   if (platform === 'win32') return path.win32.join(localAppData || path.win32.join(home, 'AppData', 'Local'), 'ainsep', 'companion.json');
   return path.posix.join(home, '.local', 'share', 'ainsep', 'companion.json');
@@ -58,3 +58,5 @@ export async function readCompanion(evalRoot?: string) {
     return { installed: (error as NodeJS.ErrnoException).code !== 'ENOENT', bridgeVersion: null };
   }
 }
+
+export { type Launch, serverName, claudeConfig, addClaudeServer, addCodexServer } from './run-config.mjs';

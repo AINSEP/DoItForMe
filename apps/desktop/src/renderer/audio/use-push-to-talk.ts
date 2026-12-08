@@ -37,8 +37,10 @@ async function finishCapture({ recording, session, latest, setState }: {
   recording: Session; session: { current: Session | undefined }; latest: { current: Props }; setState: (state: State) => void;
 }) {
   try {
-    const result = (await recording.capture.result).trim();
+    const transcript = await recording.capture.result;
     if (session.current !== recording || !latest.current.active) return;
+    if (transcript === null) { setState(idle); return; }
+    const result = transcript.trim();
     if (!result) throw new Error('No speech was detected.');
     latest.current.insert(result);
     setState(idle);

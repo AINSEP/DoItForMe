@@ -1,0 +1,8 @@
+.difm-render-recovery {
+  padding: 1rem;
+}
+
+.difm-render-recovery-actions {
+  display: flex;
+  gap: 0.5rem;
+}

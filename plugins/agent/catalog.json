@@ -25,10 +25,6 @@
     "enabledByDefault": true,
     "source": "local"
   },
-  "ffmpeg-transcode": {
-    "name": "FFmpeg Transcode",
-    "enabledByDefault": true
-  },
   "github": {
     "name": "GitHub",
     "enabledByDefault": true

@@ -1,4 +1,6 @@
 import parser from '@typescript-eslint/parser';
+import sonarjs from 'eslint-plugin-sonarjs';
+import path from 'node:path';
 
 import rendererEffects from './eslint-renderer-effects.mjs';
 import { rendererUiRules, rendererCssProcessor } from './eslint-renderer-ui.mjs';
@@ -7,39 +9,67 @@ const difm = {
   rules: { 'renderer-effects': rendererEffects, ...rendererUiRules },
   processors: { 'renderer-css': rendererCssProcessor },
 };
-const css = ['src/renderer/**/*.css', 'src/features/*/renderer/**/*.css'];
-const theme = ['src/renderer/styles/themes.css', 'src/renderer/styles/difm-theme.css'];
+const desktop = 'apps/desktop';
+const renderer = [`${desktop}/src/renderer`, `${desktop}/src/features/*/renderer`];
+const ts = '*.{ts,tsx,cts,mts}';
+const jsTs = '*.{js,jsx,cjs,mjs,ts,tsx,cts,mts}';
+const css = [...renderer, 'packages/*/src', 'features/*/src'].map((dir) => `${dir}/**/*.css`);
+export const paletteFiles = ['themes.css', 'difm-theme.css'].map((file) => `${desktop}/src/renderer/styles/${file}`);
+const previouslyLintedPackages = '{library,mcp-oauth,messaging,notifications,pdf,scheduler,sheets,sortable-nav,tasks}';
+export const oldMetricScope = /^(?:apps\/desktop\/(?:src\/.*|scripts\/.*|vite\.config)\.(?:ts|tsx|cts|mts)|packages\/(?:library|mcp-oauth|messaging|notifications|pdf|scheduler|sheets|tasks)\/src\/.*\.ts|packages\/sortable-nav\/src\/.*\.tsx?|packages\/(?:library|messaging|notifications|pdf|scheduler|sheets|tasks)\/fixtures\/.*\.mjs)$/u;
 
-export default [{
-  files: ['src/**/*.{ts,tsx,cts,mts}', 'scripts/**/*.{ts,tsx,cts,mts}', 'vite.config.mts'],
-  languageOptions: { parser },
-  rules: {
-    complexity: ['error', 10],
-    'max-lines-per-function': ['error', { max: 50 }],
-  },
-}, {
-  files: ['src/renderer/**/*.{ts,tsx}', 'src/features/*/renderer/**/*.ts'],
-  ignores: ['**/*.test.ts', '**/*.test.tsx'],
-  languageOptions: { parserOptions: { project: './tsconfig.renderer.json', tsconfigRootDir: import.meta.dirname } },
-  plugins: { difm },
-  rules: { 'difm/renderer-effects': 'error' },
-}, {
-  files: ['src/renderer/**/*.tsx', 'src/features/*/renderer/**/*.tsx'],
-  ignores: ['**/*.test.tsx'],
-  plugins: { difm },
-  rules: {
-    'difm/icon-button-name': 'error',
-    'difm/dialog-close': 'error',
-    'difm/visible-mime': 'error',
-    'difm/theme-values': 'error',
-  },
-}, {
-  files: css,
-  ignores: theme,
-  plugins: { difm },
-  processor: 'difm/renderer-css',
-}, {
-  files: css.map((glob) => glob + '/*_styles.js'),
-  plugins: { difm },
-  rules: { 'difm/theme-values': 'error' },
-}];
+export const metricRules = ['complexity', 'max-lines-per-function'];
+const metrics = { complexity: ['error', 10], 'max-lines-per-function': ['error', { max: 50 }] };
+
+export function makeConfig(root) {
+  const app = path.join(root, desktop);
+  return [{
+    files: [`${desktop}/src/**/${ts}`, `${desktop}/scripts/**/${ts}`, `${desktop}/vite.config.mts`,
+      `{packages,features}/*/src/**/${jsTs}`, `packages/${previouslyLintedPackages}/fixtures/**/*.mjs`],
+    languageOptions: { parser },
+    plugins: { sonarjs },
+    rules: {
+      ...metrics,
+      'sonarjs/cognitive-complexity': ['error', 10],
+      'max-depth': ['error', 3],
+      'no-empty': 'error',
+    },
+  }, {
+    files: renderer.map((dir) => `${dir}/**/*.{ts,tsx}`),
+    ignores: ['**/*.test.ts', '**/*.test.tsx'],
+    languageOptions: { parserOptions: { project: './tsconfig.renderer.json', tsconfigRootDir: app } },
+    plugins: { difm },
+    rules: { 'difm/renderer-effects': 'error' },
+  }, {
+    files: ['features/*/src/react/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.ts', '**/*.test.tsx'],
+    languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: root } },
+    plugins: { difm },
+    rules: { 'difm/renderer-effects': 'error' },
+  }, {
+    files: [...renderer, 'features/*/src/react', 'packages/*/src'].map((dir) => `${dir}/**/*.tsx`),
+    ignores: ['**/*.test.tsx'],
+    plugins: { difm },
+    rules: {
+      'difm/icon-button-name': 'error',
+      'difm/dialog-close': 'error',
+      'difm/visible-mime': 'error',
+      'difm/theme-values': 'error',
+    },
+  }, {
+    files: css,
+    ignores: paletteFiles,
+    plugins: { difm },
+    processor: 'difm/renderer-css',
+  }, {
+    files: css.map((glob) => glob + '/*_styles.js'),
+    plugins: { difm },
+    rules: { 'difm/theme-values': 'error' },
+  }, {
+    files: ['packages/sortable-nav/src/index.ts', 'packages/sortable-nav/src/core/**/*.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: ['react', 'react-dom', '@dnd-kit/*'] }] },
+  }];
+}
+
+const root = path.resolve(import.meta.dirname, '../..');
+export default makeConfig(root).map((config) => ({ ...config, basePath: root }));

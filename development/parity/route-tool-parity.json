@@ -79,7 +79,8 @@
         "page.fill",
         "page.select_option",
         "page.scroll_to",
-        "page.highlight"
+        "page.highlight",
+        "calendar.status"
       ]
     },
     "ipc difm:calendar:request": {
@@ -428,7 +429,8 @@
       "reason": "transport",
       "note": "Return the live workspace snapshot to the requesting local chat turn.",
       "assistedBy": [
-        "get_page_context"
+        "get_page_context",
+        "page.context"
       ]
     },
     "ipc difm:chat:live-document/reply": {
@@ -561,6 +563,14 @@
       "tools": [
         "assistant.toggle"
       ]
+    },
+    "ipc difm:commands:invoke/diagnostics.page.reload": {
+      "tools": ["diagnostics.page.reload"],
+      "note": "Remounts the crashed page. Shell recovery reloads the renderer when the bridge is unavailable."
+    },
+    "ipc difm:commands:invoke/diagnostics.render.record": {
+      "reason": "transport",
+      "note": "Forwards a fixed crash code, screen label and reference from the trusted renderer."
     },
     "ipc difm:commands:invoke/navigation.back": {
       "tools": [
@@ -1412,14 +1422,14 @@
     "ipc difm:pdf:preview": {
       "note": "Creates a draft for user review rather than the viewer's inline preview.",
       "tools": [
-        "pdf_fill_form"
+        "pdf.fill"
       ]
     },
     "ipc difm:pdf:read": {
       "note": "Available for shared or current-chat PDFs. Raw bytes stay with the viewer.",
       "tools": [
-        "pdf_inspect",
-        "pdf_extract_text"
+        "pdf.inspect",
+        "pdf.extract"
       ]
     },
     "ipc difm:pdf:rename": {
@@ -2559,7 +2569,11 @@
         "tab.extract_table",
         "tab.screenshot",
         "action.route",
-        "action.reviewBrowser"
+        "action.reviewBrowser",
+        "diagnostics.errors.list",
+        "diagnostics.errors.get",
+        "diagnostics.errors.sendTest",
+        "diagnostics.page.reload"
       ],
       "note": "Create and rename chats, find conversations, open or close the assistant dock, and expand to Chat through navigation. Browser commands still require an eligible local chat and target approval."
     },
@@ -3738,6 +3752,348 @@
       "tools": [
         "doc.import_files"
       ]
+    },
+      "ipc difm:commands:invoke/note.create": {
+        "tools": [
+          "note.create"
+        ]
+      },
+      "ipc difm:commands:invoke/note.update": {
+        "tools": [
+          "note.update"
+        ]
+      },
+      "ipc difm:commands:invoke/note.remove": {
+        "tools": [
+          "note.remove"
+        ]
+      },
+      "ipc difm:commands:invoke/task.editDraft": {
+        "tools": [
+          "task.editDraft"
+        ]
+      },
+      "ipc difm:commands:invoke/view.office": {
+        "tools": [
+          "doc.list",
+          "doc.create",
+          "doc.open",
+          "doc.rename",
+          "doc.duplicate",
+          "doc.trash",
+          "sheet.list",
+          "sheet.create",
+          "sheet.open",
+          "sheet.rename",
+          "sheet.duplicate",
+          "sheet.trash"
+        ],
+        "note": "Office list filters, lifecycle actions and file opening retain their existing scoped commands."
+      },
+    "ipc difm:commands:invoke/notification.save": {
+      "tools": [
+        "notification.save"
+      ]
+    },
+    "ipc difm:commands:invoke/notification.read": {
+      "tools": [
+        "notification.read"
+      ]
+    },
+    "ipc difm:commands:invoke/notification.retry": {
+      "tools": [
+        "notification.retry"
+      ]
+    },
+    "ipc difm:commands:invoke/notification.setOpen": {
+      "tools": [
+        "notification.setOpen"
+      ]
+    },
+    "ipc difm:commands:invoke/notification.acknowledge": {
+      "reason": "transport",
+      "note": "Acknowledges one delivered notification navigation token."
+    },
+    "ipc difm:commands:invoke/chat.openPublicLink": {
+      "reason": "human-decision",
+      "note": "Owner opens the plugin setup URL in their browser. Use the channel setup guidance to describe the steps."
+    },
+    "ipc difm:commands:invoke/messaging.pair": {
+      "tools": [
+        "messaging.pair"
+      ],
+      "note": "The owner privately copies and sends the pairing code."
+    },
+    "ipc difm:commands:invoke/messaging.unpair": {
+      "tools": [
+        "messaging.unpair"
+      ]
+    },
+    "ipc difm:commands:invoke/messaging.disconnect": {
+      "tools": [
+        "messaging.disconnect"
+      ]
+    },
+    "ipc difm:commands:invoke/messaging.connect": {
+      "reason": "human-secret",
+      "note": "Owner submits the channel credential using the private Settings form."
+    },
+    "ipc difm:commands:invoke/phone.detail": {
+      "tools": [
+        "phone.detail"
+      ]
+    },
+    "ipc difm:commands:invoke/phone.stop": {
+      "tools": [
+        "phone.stop"
+      ]
+    },
+    "ipc difm:commands:invoke/phone.decide": {
+      "tools": [
+        "phone.decide"
+      ]
+    },
+    "ipc difm:commands:invoke/task.get": {
+      "tools": [
+        "task.get"
+      ]
+    },
+    "ipc difm:commands:invoke/task.delete": {
+      "tools": [
+        "task.delete"
+      ]
+    },
+    "ipc difm:commands:invoke/task.setStep": {
+      "tools": [
+        "task.setStep"
+      ]
+    },
+    "ipc difm:commands:invoke/task.approveDraft": {
+      "tools": [
+        "task.approveDraft"
+      ]
+    },
+    "ipc difm:commands:invoke/task.create": {
+      "tools": [
+        "task.create"
+      ]
+    },
+    "ipc difm:commands:invoke/task.update": {
+      "tools": [
+        "task.update"
+      ]
+    },
+    "ipc difm:commands:invoke/task.saveReference": {
+      "tools": [
+        "task.saveReference"
+      ]
+    },
+    "ipc difm:commands:invoke/task.confirmTracker": {
+      "tools": [
+        "task.confirmTracker"
+      ]
+    },
+    "ipc difm:commands:invoke/task.run": {
+      "tools": [
+        "task.run"
+      ]
+    },
+    "ipc difm:commands:invoke/taskRun.refresh": {
+      "tools": [
+        "taskRun.refresh"
+      ]
+    },
+    "ipc difm:commands:invoke/taskRun.review": {
+      "tools": [
+        "taskRun.review"
+      ]
+    },
+    "ipc difm:commands:invoke/pdf.view_state": {
+      "tools": [
+        "pdf.view_state"
+      ]
+    },
+    "ipc difm:commands:invoke/pdf.rename": {
+      "tools": [
+        "pdf.rename"
+      ]
+    },
+    "ipc difm:commands:invoke/pdf.share": {
+      "reason": "human-decision",
+      "note": "User decides what the assistant can access."
+    },
+    "ipc difm:commands:invoke/library.delete": {
+      "tools": [
+        "library.delete"
+      ]
+    },
+    "ipc difm:commands:invoke/library.export": {
+      "reason": "human-decision",
+      "note": "The owner chooses the local export path and the download runs directly."
+    },
+    "ipc difm:commands:invoke/deck.chart": {
+      "reason": "transport",
+      "note": "Resolve a chart asset for slide rendering.",
+      "assistedBy": [
+        "deck.get"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.image": {
+      "reason": "transport",
+      "note": "Resolve a Library image for slide rendering.",
+      "assistedBy": [
+        "deck.get"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.create": {
+      "tools": [
+        "deck.create"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.export": {
+      "tools": [
+        "deck.export"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.add_slide": {
+      "tools": [
+        "deck.add_slide"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.update_slide": {
+      "tools": [
+        "deck.update_slide"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.apply_theme": {
+      "tools": [
+        "deck.apply_theme"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.rename": {
+      "tools": [
+        "deck.rename"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.move_slide": {
+      "tools": [
+        "deck.move_slide"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.move_to": {
+      "tools": [
+        "deck.move_to"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.remove_slide": {
+      "tools": [
+        "deck.remove_slide"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.duplicate_slide": {
+      "tools": [
+        "deck.duplicate_slide"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.set_style": {
+      "tools": [
+        "deck.set_style"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.undo": {
+      "tools": [
+        "deck.undo"
+      ]
+    },
+    "ipc difm:commands:invoke/diagnostics.memory.get": {
+      "tools": ["diagnostics.memory.get"],
+      "note": "Settings-wheel memory summary and process breakdown. The assistant reads the same local process tree."
+    },
+    "ipc difm:commands:invoke/design.board.addSamples": {
+      "tools": [
+        "design.board.addSamples"
+      ]
+    },
+    "ipc difm:commands:invoke/design.board.create": {
+      "tools": [
+        "design.board.create"
+      ]
+    },
+    "ipc difm:commands:invoke/design.board.rename": {
+      "tools": [
+        "design.board.rename"
+      ]
+    },
+    "ipc difm:commands:invoke/design.board.delete": {
+      "tools": [
+        "design.board.delete"
+      ]
+    },
+    "ipc difm:commands:invoke/view.create": {
+      "tools": [
+        "view.place"
+      ]
+    },
+    "ipc difm:commands:invoke/view.edit": {
+      "tools": [
+        "view.update"
+      ]
+    },
+    "ipc difm:commands:invoke/view.save": {
+      "tools": [
+        "page.manage"
+      ],
+      "note": "The assistant can save the current revision with page.manage and action save."
+    },
+    "ipc difm:commands:invoke/view.pin": {
+      "tools": [
+        "view.pin"
+      ]
+    },
+    "ipc difm:commands:invoke/view.undo": {
+      "tools": [
+        "view.undo"
+      ],
+      "note": "Restoring the previous revision from an assistant run requires approval."
+    },
+    "ipc difm:commands:invoke/view.trash": {
+      "tools": [
+        "page.manage"
+      ]
+    },
+    "ipc difm:commands:invoke/view.pageExport": {
+      "reason": "transport",
+      "note": "Projects the existing View JSON export into the typed renderer dispatcher. The renderer initiates the local download.",
+      "assistedBy": [
+        "view.get"
+      ]
+    },
+    "ipc difm:commands:invoke/view.pageImportReview": {
+      "reason": "human-decision",
+      "note": "Human review of an imported page before it is added."
+    },
+    "ipc difm:commands:invoke/view.pageImport": {
+      "reason": "human-decision",
+      "note": "Owner selects a local page file to import."
+    },
+    "ipc difm:commands:invoke/view.effectDecision": {
+      "reason": "human-decision",
+      "note": "The owner decides whether to execute the proposed effect.",
+      "assistedBy": [
+        "view.get"
+      ]
+    },
+    "ipc difm:commands:invoke/page.pluginAccess": {
+      "tools": [
+        "page.pluginAccess"
+      ],
+      "note": "The owner must approve chat requests to change the exact page grant."
+    },
+    "ipc difm:commands:invoke/view.templateUpgrade": {
+      "tools": [
+        "view.templateUpgrade"
+      ],
+      "note": "The read-only preview supplies the digest. Applying the upgrade needs approval."
     }
   }
 }

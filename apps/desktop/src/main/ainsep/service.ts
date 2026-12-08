@@ -11,8 +11,8 @@ import type { PluginPackages } from '../plugins/packages.ts';
 import { bindMcpConnection, mcpLimits } from '../external-mcp-connection.ts';
 import { ainsepStatusInput, ainsepStatusOutput, type AinsepStatus } from '../../contracts/ainsep-browser.ts';
 
-export type AinsepLaunch = { command: string; args: [string, 'mcp'] };
-type Companion = {
+import { bindFixtureBrowserRun, type AinsepLaunch, type FixtureRunConfig } from './run.ts';
+type Companion = FixtureRunConfig & {
   readCompanion: (evalRoot?: string) => Promise<{ installed: boolean; bridgeVersion: number | null; launch?: AinsepLaunch }>;
   installUrl: string;
   minimumBridge: number;
@@ -22,11 +22,6 @@ type Confirm = NonNullable<FederationDeps['confirmCall']>;
 const jini = { ToolInputError, createToolRegistry, createToolRegistrationScope, createToolExecutor, buildFederatedMcpRegistrations, defaultFederationMessages };
 type Catalog = { prepareBrowserCatalog: (input: { session: McpSessionPort; runId: string; isEnabled: () => boolean;
   limits: typeof mcpLimits; maySend: (input: unknown) => boolean; confirmCall: Confirm; jini: typeof jini }) => Promise<NonNullable<Awaited<ReturnType<Prepare>>>> };
-type FixtureRunConfig = {
-  claudeConfig: (content: string, launch: AinsepLaunch) => string;
-  addClaudeServer: (file: string, launch: AinsepLaunch) => Promise<void>;
-  addCodexServer: (directory: string, launch: AinsepLaunch) => Promise<void>;
-};
 const id = 'ainsep';
 
 function browserNames(result: unknown): NonNullable<AinsepStatus['browsers']> | null {
@@ -125,8 +120,10 @@ export function bindAinsep({ packages, registry, appVersion, disabled = false, e
   // Fixture MCP is injected only into isolated CLI runs so its scripted reviews
   // remain exact. Production uses the run-scoped Jini catalog and inline cards.
   return { prepareRun: bindPrepareRun({ companion, catalog, enabled: () => !evalRoot && enabled(), connect }),
-    fixtureRunConfig: () => import(moduleUrl('run-config.mjs')) as Promise<FixtureRunConfig>,
-    fixtureLaunch: async () => evalRoot && enabled() ? (await (await companion()).readCompanion(evalRoot)).launch : undefined };
+    fixtureRuns: evalRoot ? bindFixtureBrowserRun({
+      fixtureRunConfig: companion,
+      fixtureLaunch: async () => enabled() ? (await (await companion()).readCompanion(evalRoot)).launch : undefined,
+    }) : undefined };
 }
 
 export type Ainsep = ReturnType<typeof bindAinsep>;

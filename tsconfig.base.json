@@ -1,0 +1,12 @@
+{
+  // Shared strict settings, including erasable TypeScript for Node-run scripts.
+  "compilerOptions": {
+    "target": "ES2023",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "forceConsistentCasingInFileNames": true
+  }
+}

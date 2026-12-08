@@ -1,4 +1,4 @@
-import { waitForLiveEditor } from '../features/office-session/renderer/index.ts';
+import { waitForLiveEditor } from '@difm/notes-office/react';
 import { operateWorkspacePage } from './page-controls.ts';
 import type { EditorAddress } from '../contracts/embedded-editors.ts';
 import type { ChatBridge } from '../contracts/bridge.ts';

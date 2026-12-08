@@ -1,6 +1,6 @@
 import { useT } from '@jini-ai/ui';
 import { useState } from 'react';
-import { IconButton } from '../../../renderer/components/ShellChrome.tsx';
+import { IconButton } from '../../../renderer/shared/IconButton.tsx';
 import type { FilesBridge } from '../contracts/index.ts';
 
 export function LabelsEditor({ tags = [], target, files, busy, run }: {

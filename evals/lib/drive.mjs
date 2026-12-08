@@ -1,3 +1,4 @@
+import { catalogCleanupFailure } from './failure.mjs';
 // Drives the real DIFM renderer like a user: opens a page, opens the dock or main chat, picks the
 // engine, types prompts, confirms approval cards when the scenario allows it, and waits for idle.
 import path from 'node:path';
@@ -386,7 +387,7 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
           controlled, forbidApproval,
           beforeApproval: continuation ? undefined : () => takeChecks(step.beforeApprovalChecks, 'before consent'),
           hasReply: hasReply && (() => hasReply(started)), isBusy: () => isBusy?.(started) }).catch(async (error) => {
-          await page.locator('button.jini-composer-send--stop:visible').first().click({ timeout: 1500 }).catch(() => {});
+          await page.locator('button.jini-composer-send--stop:visible').first().click({ timeout: 1500 }).catch((stopError) => log(catalogCleanupFailure('stop the unfinished assistant run', stopError)));
           throw error;
         });
         record(page.url());

@@ -1,14 +1,19 @@
 import { bridge } from './drive.mjs';
 import { fixtureURL } from './ainsep-mcp.mjs';
 
+function ignoreDetachedApprovalFrame(error) {
+  if (!(error instanceof Error) || !/detached|execution context was destroyed|cannot find context/iu.test(error.message)) throw error;
+  return null;
+}
+
 // Keep the AINSEP-specific decision adapter here so shared eval card handling can replace it.
 // A trusted click on the *identified* pending card goes through chat.approvals.recordDecision
 // with the exchange ID from that card. Never guess an ID or click a generic Confirm button.
 async function answerAinsepApproval({ page, browserFixture, expected, beforeApproval, pending }) {
   const cards = [];
   for (const frame of page.frames().slice(1)) {
-    const element = await frame.frameElement().catch(() => null);
-    if (await element?.evaluate((node, id) => node.closest('[data-approval-card]')?.getAttribute('data-approval-card') === id, pending.cardId).catch(() => false)) {
+    const element = await frame.frameElement().catch(ignoreDetachedApprovalFrame);
+    if (await element?.evaluate((node, id) => node.closest('[data-approval-card]')?.getAttribute('data-approval-card') === id, pending.cardId).catch(ignoreDetachedApprovalFrame)) {
       cards.push(frame);
     }
   }

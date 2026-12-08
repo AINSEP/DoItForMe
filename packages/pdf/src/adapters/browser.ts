@@ -2,10 +2,8 @@ import { getDocument, PDFWorker, type PDFDocumentProxy } from 'pdfjs-dist';
 import type { PdfBytes, PdfResult, PdfViewDocument, PdfViewerPort } from '../index.js';
 import { pdfJsFailure, readPageText } from './pdfjs-text.js';
 
-export interface PdfAssetRequest {
-  readonly kind: 'cMapUrl' | 'standardFontDataUrl' | 'wasmUrl';
-  readonly filename: string;
-}
+import type { PdfAssetRequest } from '../index.js';
+export type { PdfAssetRequest } from '../index.js';
 
 interface BrowserPorts {
   createWorker: () => Worker;

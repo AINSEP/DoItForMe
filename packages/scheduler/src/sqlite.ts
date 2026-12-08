@@ -1,3 +1,4 @@
+import { transaction } from '@difm/storage/transaction';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Run, Schedule, ScheduleInput, SchedulerStore } from './types.js';
 export { migrateScheduler } from './migration.js';
@@ -36,17 +37,7 @@ function bindSchedules({ db }: { db: DatabaseSync }): Pick<SchedulerStore, 'get'
       put.run(id, JSON.stringify(input), nextRunAt);
     },
     remove: ({ id }) => { remove.run(id); },
-    atomic: ({ work }) => {
-      db.exec('BEGIN IMMEDIATE');
-      try {
-        const result = work();
-        db.exec('COMMIT');
-        return result;
-      } catch (error) {
-        db.exec('ROLLBACK');
-        throw error;
-      }
-    },
+    atomic: ({ work }) => transaction(db, work),
   };
 }
 

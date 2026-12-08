@@ -1,2 +1,1 @@
-export const fastApiId = 'fast-api';
-export const fastApiLabel = 'Fast (API key)';
+export { fastApiId, fastApiLabel } from '@difm/contracts';

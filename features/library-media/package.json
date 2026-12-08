@@ -1,0 +1,70 @@
+{
+  "name": "@difm/library-media",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "kind": "feature",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": {
+      "@difm/source": "./src/core/index.ts",
+      "types": "./dist/core/index.d.ts",
+      "default": "./dist/core/index.js"
+    },
+    "./adapters": {
+      "@difm/source": "./src/adapters/index.ts",
+      "types": "./dist/adapters/index.d.ts",
+      "default": "./dist/adapters/index.js"
+    },
+    "./tools": {
+      "@difm/source": "./src/tools/index.ts",
+      "types": "./dist/tools/index.d.ts",
+      "default": "./dist/tools/index.js"
+    },
+    "./react": {
+      "@difm/source": "./src/react/index.ts",
+      "types": "./dist/react/index.d.ts",
+      "default": "./dist/react/index.js"
+    },
+    "./testing": {
+      "@difm/source": "./src/testing/index.ts",
+      "types": "./dist/testing/index.d.ts",
+      "default": "./dist/testing/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@difm/storage": "workspace:*",
+    "@difm/commands": "workspace:*",
+    "@difm/contracts": "workspace:*",
+    "@jini-ai/core": "0.7.8",
+    "@jini-ai/ui": "0.7.8",
+    "@tesseract.js-data/eng": "1.0.0",
+    "file-type": "22.3.0",
+    "tesseract.js": "7.0.0",
+    "zod": "4.6.7",
+    "@jini-ai/file-processor": "0.7.8",
+    "exceljs": "4.4.0",
+    "mammoth": "1.13.1",
+    "unpdf": "1.9.1",
+    "yauzl": "3.4.0"
+  },
+  "optionalDependencies": {
+    "sharp": "0.35.5"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.13.3",
+    "@types/react": "^19.2.18",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "@types/react-dom": "^19.2.4"
+  }
+}

@@ -1,9 +1,9 @@
 import type { EvalBrowser } from '../../contracts/ainsep-browser.ts';
 import type { BrowserWindow, Dialog, IpcMain, IpcMainInvokeEvent } from 'electron';
 import type { DatabaseSync } from 'node:sqlite';
-import { z } from 'zod';
-import { actionMode, actionModeChannels, actionModeRequest, actionRoute, type ActionChoice, type ActionMode, type RuntimeId } from '../../contracts/action-modes.ts';
-import { command, userCall, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
+import { bindActionModeCommands } from '@difm/extensions/tools';
+import { actionModeChannels, actionModeRequest, type ActionMode, type RuntimeId } from '../../contracts/action-modes.ts';
+import { userCall, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
 import type { ChatRunStore } from '../chat-runs.ts';
 import type { PluginPackages } from '../plugins/packages.ts';
 import { bindActionRuntimes } from './runtimes.ts';
@@ -46,14 +46,32 @@ async function installRuntime(id: RuntimeId, runtimes: Awaited<ReturnType<typeof
     if (response === 1) await runtime.install();
 }
 
+function actionConsent(ports: Pick<Ports, 'window' | 'dialog' | 'focus'>): Pick<Parameters<typeof bindActionRouter>[0], 'ownerAvailable' | 'askOwner'> {
+  return {
+    ownerAvailable: () => { const parent = ports.window(); return Boolean(parent && !parent.isDestroyed()); },
+    askOwner: async ({ title, target, signal }) => {
+      const parent = ports.window();
+      if (!parent || parent.isDestroyed() || signal.aborted) return false;
+      ports.focus();
+      const { response } = await ports.dialog.showMessageBox(parent, {
+        type: 'question', title, message: 'Allow the AI to use this action mode for this target?',
+        detail: target, buttons: ['Cancel', 'Allow'], cancelId: 0, defaultId: 0, signal,
+      });
+      return response === 1 && !signal.aborted;
+    },
+  };
+}
+
 export async function createActionModes({ db, packages, userData, publishChange, ...ports }: Ports) {
   const changed = () => publishChange({ channel: actionModeChannels.changed });
   const store = bindActionModeStore(db, ports.evalBrowser);
-  const runtimes = await bindActionRuntimes({ bundledDir: packages.bundledDir, userData, changed });
+  const runtimes = await bindActionRuntimes({ bundledDir: packages.bundledDir, userData, changed, report: packages.report });
   const active: Partial<Record<ActionMode, string>> = {};
   let hooks = defaultChanges;
   let sharedAvailable = () => false;
-  const router = bindActionRouter({ ...ports, store, changed, resources: {
+  const router = bindActionRouter({ store, changed,
+    ...actionConsent(ports),
+    resources: {
     plugin: (candidate) => matchesPlugin(packages, candidate) || ports.integration(candidate.id, candidate.tool),
     shared: () => active['browser-tab'],
     sharedAvailable: () => sharedAvailable(),
@@ -96,72 +114,10 @@ export async function createActionModes({ db, packages, userData, publishChange,
 }
 export type ActionModes = Awaited<ReturnType<typeof createActionModes>>;
 
-async function enableModePlugin(registry: DesktopRegistry, modes: ActionModes, mode: ActionMode, caller: CommandCaller) {
-  const id = modes.runtimePlugin(mode);
-  if (id && !modes.pluginEnabled({ id })) await registry.invoke('plugin.enable', { id, enabled: true }, caller);
-}
-
-const choice = z.object({ mode: actionMode, target: z.string(), permission: z.enum(['allowed', 'ask']), active: z.boolean() }).nullable();
-const preview = z.object({ choice, announcement: z.string().nullable() });
-const announcements = { plugin: null, 'browser-tab': 'Switching to Browser tab…',
-  computer: 'Switching to Computer control…' } as const;
-const proposed = (plan: ActionChoice | null) => ({ choice: plan, announcement: plan && announcements[plan.mode] });
-
-async function runtimeRequest(modes: ActionModes, { action, id }: { action: 'runtime' | 'install' | 'remove'; id: RuntimeId }) {
-  if (action === 'install') await modes.install(id);
-  if (action === 'remove') await modes.remove();
-  return modes.runtimes.computerRuntime.status();
-}
-
-function canAccessMode(mode: ActionMode | undefined, fixture?: true) {
-  return mode === undefined || (mode === 'browser-tab' && fixture === true);
-}
-
-function authorizeSettings(input: z.infer<typeof actionModeRequest>, caller: CommandCaller) {
-  const mode = 'mode' in input ? input.mode : undefined;
-  if (input.action === 'permission' && input.mode === 'browser-tab' && input.allowed) {
-    throw new Error('Share and approve the tab from the Chrome extension.');
-  }
-  if (caller.actor !== 'agent') return;
-  const { browserChat, browserFixture } = caller.chatScope ?? {};
-  if (!browserChat || 'id' in input || !canAccessMode(mode, browserFixture)) {
-    throw new Error('Manage action mode settings in the app. Use browser.ainsep_status to check browser access.');
-  }
-}
-
-function registerActionSettings({ registry, modes, runLink }: { registry: DesktopRegistry; modes: ActionModes; runLink: ChatRunStore['link'] }) {
-  registry.register(command({ id: 'action.route', description: 'Choose the safest capable action mode. Supply a discovered plugin and exact tool if it can serve this task. Say the returned announcement before using the selected mode. Owner permissions still apply.',
-    input: actionRoute, output: preview, risk: 'read', apply: (input) => proposed(modes.router.route(input)),
-  }));
-  registry.register(command({ id: 'action.settings', description: 'Read or change Settings → How the AI can act. Read settings, permissions and audit. Use browser.ainsep_status for browser availability. The browser-tab mode is reserved for isolated fixtures.',
-    input: actionModeRequest, output: z.unknown(), risk: 'local-reversible',
-    approvalCopy: { title: 'Enable browser access?', summary: 'Allow the DIFM Chrome extension to be used from chat.', actionVerb: 'Enable browser' },
-    riskFor: (input) => input.action === 'toggle' && input.enabled ? 'external'
-      : ['state', 'audit', 'preview', 'runtime'].includes(input.action) ? 'read' : 'local-reversible',
-    apply: async (input, caller) => {
-      authorizeSettings(input, caller);
-      if ('id' in input) return runtimeRequest(modes, input);
-      if (input.action === 'preview') return modes.router.route(input.input);
-      if (input.action === 'audit') {
-        const audit = modes.store.audit();
-        return { ...audit, runs: audit.runs.map((run) => ({ ...run, ...runLink(run.id) })) };
-      }
-      if (input.action === 'toggle') {
-        if (input.enabled) await enableModePlugin(registry, modes, input.mode, caller);
-        modes.toggle(input.mode, input.enabled);
-      }
-      if (input.action === 'permission') modes.permit(input.mode, input.target, input.allowed);
-      if (input.action === 'stop') modes.stop(input.mode);
-      return modes.state();
-    },
-  }));
-
-}
-
 export function wireActionModeIpc({ registry, modes, ipcMain, assertSender, runLink }: {
   runLink: ChatRunStore['link']; registry: DesktopRegistry; modes: ActionModes; ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
 }) {
-  registerActionSettings({ registry, modes, runLink });
+  bindActionModeCommands<CommandCaller>({ registry, modes, runLink, enable: (id, caller) => registry.invoke('plugin.enable', { id, enabled: true }, caller) });
   ipcMain.handle(actionModeChannels.request, async (event, input) => {
     assertSender({ event });
     return registry.invoke('action.settings', actionModeRequest.parse(input), userCall());

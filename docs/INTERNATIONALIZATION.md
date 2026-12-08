@@ -16,14 +16,14 @@ Keep whole messages together and match placeholder names in every translation. U
 
 Use `IconButton` with a translated `label` for icon-only controls. For other icon-only controls, use the same translated message for `aria-label` and `title`. Preserve user-authored titles, messages, transcripts, file names, and document content. Use the published package’s translator configuration when rendering package-owned controls.
 
-`npm run i18n:check` checks renderer JSX text, display attributes, and literal branches of display expressions. It runs as part of `npm run gates`. Review strings supplied through functions, state, backend responses, and data-driven label maps when changing a screen.
+`pnpm run i18n:check` checks renderer JSX text, display attributes, and literal branches of display expressions. It runs as part of `pnpm run gates`. Review strings supplied through functions, state, backend responses, and data-driven label maps when changing a screen.
 
 ## Add a language
 
 1. Add the BCP 47 locale to `displaySettings` in `apps/desktop/src/contracts/app-data.ts` and add its native name in `apps/desktop/src/renderer/i18n/locales.ts`. Keep `system` in the preference schema.
 2. Add the language's messages to each area catalog and compose the locale in `i18n/dictionaries.ts`. Include published component copy, register native dialog and notification copy in `main/localized-dialog.ts`, and configure any library that owns its locale separately, such as the spreadsheet grid.
 3. Check placeholders, plural forms, date and number formats, accessible labels, and language persistence in browser mode. Check right-to-left layout if applicable. Use English as the fallback.
-4. Run `npm run gates` and follow the [browser hand-check](../development/cloud/i18n-full-cloud-2026-12-01.md).
+4. Run `pnpm run gates` and follow the [browser hand-check](../development/cloud/i18n-full-cloud-2026-12-01.md).
 
 ## Plugin catalogs
 

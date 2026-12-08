@@ -188,3 +188,8 @@ const messages: Record<PdfUnsupportedReason, string> = {
 export function unsupported({ reason }: { reason: PdfUnsupportedReason }): PdfFailure {
   return { kind: 'unsupported', reason, message: messages[reason] };
 }
+
+export interface PdfAssetRequest {
+  readonly kind: 'cMapUrl' | 'standardFontDataUrl' | 'wasmUrl';
+  readonly filename: string;
+}

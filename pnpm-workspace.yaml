@@ -1,0 +1,21 @@
+packages:
+  - apps/*
+  - packages/*
+  - features/*
+  - plugins/agent/*
+
+onlyBuiltDependencies:
+  - electron
+  - electron-winstaller
+  - esbuild
+  - fsevents
+  - protobufjs
+  - sharp
+
+ignoredBuiltDependencies:
+  # The postinstall only prints an Open Collective funding message.
+  - tesseract.js
+
+overrides:
+  # Remove when Jini 0.7.9 lands. Excalidraw's pinned Radix Tabs rejects React 19.
+  '@excalidraw/excalidraw@0.18.1>@radix-ui/react-tabs@1.0.2': 1.1.0

@@ -1,0 +1,35 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "./packages/commands"
+    },
+    {
+      "path": "./packages/contracts"
+    },
+    {
+      "path": "./features/library-media/tsconfig.build.json"
+    },
+    {
+      "path": "./features/secrets-vault/tsconfig.build.json"
+    },
+    {
+      "path": "./features/notes-office/tsconfig.build.json"
+    },
+    {
+      "path": "./features/chat/tsconfig.build.json"
+    },
+    {
+      "path": "./features/messaging-notify/tsconfig.build.json"
+    },
+    {
+      "path": "./features/extensions/tsconfig.build.json"
+    },
+    {
+      "path": "./features/tasks/tsconfig.build.json"
+    },
+    { "path": "./features/documents/tsconfig.build.json" },
+    { "path": "./features/admin/tsconfig.build.json" },
+    { "path": "./features/views-design/tsconfig.build.json" }
+  ]
+}

@@ -1,3 +1,7 @@
+import { NOTES_CHANNELS } from '../contracts/notes.ts';
+import { attachStickyWindows } from './stickies/windows.ts';
+import { catalogStartupCopy } from './composition/diagnostics/catalog.ts';
+import { createDiagnostics, installHostFatalHandlers, type Diagnostics } from './composition/diagnostics/index.ts';
 import { bindDesktopMcpUiSandbox } from './mcp-ui-sandbox.ts';
 import { redactError } from '../contracts/redaction.ts';
 import { recoverWorkspaceRestore } from './backups/restore.ts';
@@ -7,17 +11,16 @@ import path from 'node:path';
 import { app, BrowserWindow, dialog, ipcMain, Notification, powerMonitor, protocol, shell, utilityProcess, type Event } from 'electron';
 import { applyDockIcon } from '@jini-ai/desktop-host/electron/windows';
 import { CHAT_CHANNELS, type DesktopAgentSummary } from '../contracts/bridge.ts';
+import { openExternalSafe } from '../contracts/external-link.ts';
 import { phoneRunFromLink, phoneRunHash } from '../contracts/phone-runs.ts';
 import { pathToFileURL } from 'node:url';
-import { startServices } from './local-services.ts';
-import { registerLibraryScheme } from './library/video-protocol.ts';
+import { startServices, type CompositionServices } from './composition/index.ts';
+import { registerLibraryScheme } from './composition/transport/library-video.ts';
 import { isTrustedFrameUrl, resolveRendererTarget } from './renderer-target.ts';
-import { masterKeyEnv } from './secrets.ts';
+import { masterKeyEnv } from '@difm/contracts';
 import { claimProfile, ProfileInUse } from './profile-lease.ts';
 import { bindBackgroundResidency } from './background-residency.ts';
 import { nativeComputerControls } from './computer-use/native-controls.ts';
-import { NOTES_CHANNELS } from '../contracts/notes.ts';
-import { attachStickyWindows } from './stickies/windows.ts';
 import { createMainWindow } from './window.ts';
 
 const distDir = path.resolve(import.meta.dirname, '..');
@@ -28,10 +31,14 @@ const target = resolveRendererTarget({
   indexFile: path.join(distDir, 'renderer', 'index.html'),
 });
 const isTrustedFrame = ({ frameUrl }: { frameUrl: string }): boolean => isTrustedFrameUrl({ target, frameUrl });
+let diagnostics: Diagnostics | undefined;
 let mainWindow: BrowserWindow | undefined;
 let stickyWindows: ReturnType<typeof attachStickyWindows> | undefined;
 let desktopServicesReady = false;
+let closeAudioWindow: CompositionServices['closeAudioWindow'] | undefined;
 let pendingPhoneRun: string | undefined;
+
+const openWithShell = (url: string) => shell.openExternal(url);
 
 function showPhoneRun() {
   const window = mainWindow;
@@ -58,9 +65,11 @@ function openMainWindow(): void {
   if (mainWindow) return;
   mainWindow = createMainWindow({
     BrowserWindow, preloadPath: path.join(distDir, 'preload', 'preload.cjs'), target,
-    icon: process.platform === 'darwin' ? undefined : devIcon, openExternal: (url) => shell.openExternal(url),
+    icon: process.platform === 'darwin' ? undefined : devIcon, openExternal: openWithShell, record: diagnostics?.record,
   });
-  mainWindow.webContents.on('did-finish-load', showPhoneRun);
+  const contents = mainWindow.webContents;
+  contents.on('did-finish-load', showPhoneRun);
+  contents.once('destroyed', () => closeAudioWindow?.(contents));
   mainWindow.once('closed', () => { mainWindow = undefined; });
 }
 
@@ -74,13 +83,13 @@ function focusExistingWindow(): void {
   window.focus();
 }
 
-function closeServicesOnQuit({ close }: { close: () => Promise<void> }): void {
+function closeServicesOnQuit({ close, diagnostics }: { close: () => Promise<void>; diagnostics: Diagnostics }): void {
   let closing = false;
   const drain = (event: Event) => {
     event.preventDefault();
     if (closing) return;
     closing = true;
-    void close().catch((error: unknown) => console.error('[difm] Desktop shutdown failed', redactError(error))).finally(() => {
+    void close().catch((error: unknown) => diagnostics.record({ operation: 'desktop.shutdown', error })).finally(() => {
       app.removeListener('before-quit', drain);
       app.quit();
     });
@@ -119,6 +128,18 @@ function configureDesktopProfile(): boolean {
   return true;
 }
 
+function notificationSettingsAction() {
+  if (process.platform === 'win32') return () => shell.openExternal('ms-settings:notifications');
+  if (process.platform !== 'darwin') return;
+  const bundleId = process.execPath.includes(path.sep + '.dev-app' + path.sep) ? 'ai.doitforme.dev' : app.isPackaged ? 'ai.difm.desktop' : 'com.github.Electron';
+  return () => shell.openExternal('x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=' + encodeURIComponent(bundleId));
+}
+
+function bindProcessIncidents(diagnostics: Diagnostics) {
+  app.on('render-process-gone', () => { diagnostics.incident({ operation: 'process.renderer_gone' }); });
+  app.on('child-process-gone', () => { diagnostics.incident({ operation: 'process.child_gone' }); });
+}
+
 registerLibraryScheme({ protocol });
 // Resolve the existing profile before changing the development display name.
 const standardProfile = configureDesktopProfile();
@@ -148,19 +169,20 @@ if (!app.requestSingleInstanceLock()) {
     }
     const userData = app.getPath('userData');
     claimProfile({ userData, mode: 'Desktop' });
-    await recoverWorkspaceRestore(userData);
+    diagnostics = createDiagnostics({ userData, version: app.getVersion() });
+    installHostFatalHandlers({ reporter: diagnostics.reporter, exit: ({ code }) => app.exit(code) });
+    bindProcessIncidents(diagnostics);
+    await recoverWorkspaceRestore(userData, diagnostics.record);
     const env = { ...process.env };
     delete process.env[masterKeyEnv];
     const services = await startServices({
-      userData, appVersion: app.getVersion(), bundledDir: path.join(app.isPackaged ? process.resourcesPath : distDir, 'agent-plugins'),
+      memoryMetrics: () => app.getAppMetrics(),
+      diagnostics, userData, appVersion: app.getVersion(), bundledDir: path.join(app.isPackaged ? process.resourcesPath : distDir, 'agent-plugins'),
       unshareableOrigin: target.kind === 'url' ? new URL(target.url).origin : undefined,
       env, runtimeEnv: process.env, platform: process.platform, ipcMain, protocol, dialog, systemLocale: () => app.getLocale(), shell, word: utilityProcess,
-      stickyDesktop: true, window: () => mainWindow, computerControls: nativeComputerControls(() => mainWindow), sender: { ownContents: () => mainWindow?.webContents, isTrustedFrame },
+      stickyDesktop: true, window: () => mainWindow, computerControls: nativeComputerControls(() => mainWindow, diagnostics.dispatch), sender: { ownContents: () => mainWindow?.webContents, isTrustedFrame },
       notification: { native: { Notification, platform: process.platform, development: !app.isPackaged,
-        openPost: (url) => shell.openExternal(url),
-        openSettings: process.platform === 'darwin' ? () => shell.openExternal('x-apple.systempreferences:com.apple.Notifications-Settings.extension?id='
-          + encodeURIComponent(process.execPath.includes(path.sep + '.dev-app' + path.sep) ? 'ai.doitforme.dev' : app.isPackaged ? 'ai.difm.desktop' : 'com.github.Electron'))
-          : process.platform === 'win32' ? () => shell.openExternal('ms-settings:notifications') : undefined,
+        openPost: (url) => openExternalSafe(url, openWithShell), openSettings: notificationSettingsAction(),
         setWindowsAppId: ({ id }) => app.setAppUserModelId(id) } },
       focus: focusExistingWindow, background: background.attach, publishChange, publishInventory, fetch, logger: console,
       schedulePower: ({ suspend, resume }) => {
@@ -172,13 +194,16 @@ if (!app.requestSingleInstanceLock()) {
         };
       },
     });
-    stickyWindows = attachStickyWindows({ ...services.stickyDesktop, target, preload: path.join(distDir, 'preload', 'sticky-window.cjs') });
-    closeServicesOnQuit({ close: async () => { stickyWindows?.close(); await services.close(); } });
+    closeAudioWindow = services.closeAudioWindow;
+    const windows = stickyWindows = attachStickyWindows({ ...services.stickyDesktop, target, preload: path.join(distDir, 'preload', 'sticky-window.cjs'),
+      report: (error) => diagnostics?.record({ operation: 'sticky.window', error }) });
+    closeServicesOnQuit({ diagnostics, close: async () => { windows.close(); await services.close(); } });
     if (app.isPackaged) app.setAsDefaultProtocolClient('difm');
     desktopServicesReady = true;
     if (!background.startHidden()) openMainWindow();
   }).catch((error: unknown) => {
-    console.error('[difm]', redactError(error));
+    if (diagnostics) diagnostics.record({ operation: 'desktop.startup', error });
+    else console.error(catalogStartupCopy(error instanceof ProfileInUse));
     app.exit(1);
   });
 }

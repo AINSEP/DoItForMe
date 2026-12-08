@@ -1,6 +1,6 @@
 import { useT } from '@jini-ai/ui';
 import { taskPriority } from '../../../contracts/tasks.ts';
-import { Glyph } from '../../../renderer/components/IconButton.tsx';
+import { Glyph } from '../../../renderer/shared/IconButton.tsx';
 import './priority-indicator.css';
 
 const priorities = {

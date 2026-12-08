@@ -6,7 +6,7 @@ import { parseUIResource, readActionPlan, type McpUiToolCallHandler } from '@jin
 import { approvalDecision, approvalTool, approvalUriPrefix } from '../../contracts/chat-approval.ts';
 import type { ChatBridge } from '../../contracts/bridge.ts';
 import { openCardLink } from '../external-link.ts';
-import { usePageHash } from '../pages/notes/shared.ts';
+import { usePageHash } from '../shared/page-hash.ts';
 import { useI18n, useT } from '@jini-ai/ui';
 import type { ChatTransport } from '@jini-ai/chat';
 import { A2uiSurfaceCard, ChatSurfacesProvider, createExtEventRendererRegistry, JiniChatProvider, McpUiSurfaceCard, mcpUiSurfaceSlotKey, type ExtEventRenderProps, type ChatSurfaces } from '@jini-ai/chat/react';

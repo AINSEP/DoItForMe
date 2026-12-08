@@ -6,7 +6,7 @@ import { MenuAction, ToolMenu } from '@difm/editor';
 import type { SheetDocument, Worksheet } from '@difm/sheets';
 import { mountSheetGrid } from '@difm/sheets/univer';
 import type { EditorSnapshot, SheetChart } from '../../contracts/embedded-editors.ts';
-import { Glyph, IconButton } from '../components/IconButton.tsx';
+import { Glyph, IconButton } from '../shared/IconButton.tsx';
 import { NumericChart } from '../components/ChatCharts.tsx';
 import type { EditorControls } from './EmbeddedEditor.tsx';
 import { describeError } from './live-data.ts';

@@ -8,7 +8,8 @@
     "moduleResolution": "NodeNext",
     "types": ["node"],
     "noEmit": true,
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    "customConditions": ["@difm/source"]
   },
   "include": ["scripts/**/*.ts", "src/**/*.test.ts", "vite.config.mts", "../../plugins/agent/**/*.mts"]
 }

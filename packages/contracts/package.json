@@ -1,0 +1,35 @@
+{
+  "name": "@difm/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": {
+      "@difm/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@difm/pdf": "workspace:*",
+    "@difm/sheets": "workspace:*",
+    "@ag-ui/core": "1.0.4",
+    "@difm/commands": "workspace:*",
+    "@difm/memory": "workspace:*",
+    "@difm/notifications": "workspace:*",
+    "@difm/sortable-nav": "workspace:*",
+    "@difm/scheduler": "workspace:*",
+    "@jini-ai/admin": "0.7.8",
+    "@jini-ai/chat": "0.7.8",
+    "@jini-ai/core": "0.7.8",
+    "@jini-ai/diagnostics": "0.7.8",
+    "@jini-ai/protocol": "0.7.8",
+    "zod": "4.6.7"
+  }
+}

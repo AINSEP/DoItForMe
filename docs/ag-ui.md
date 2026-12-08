@@ -1,6 +1,6 @@
 # Local AG-UI chat endpoint
 
-The browser host binds IPv4 loopback only. Its AG-UI endpoint is `POST /__difm/ag-ui`, relative to the origin printed by `npm run dev`. Electron sends the same run input and events over its authenticated main-frame IPC bridge.
+The browser host binds IPv4 loopback only. Its AG-UI endpoint is `POST /__difm/ag-ui`, relative to the origin printed by `pnpm run dev`. Electron sends the same run input and events over its authenticated main-frame IPC bridge.
 
 ## Access
 

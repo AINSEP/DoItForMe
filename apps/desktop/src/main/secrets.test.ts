@@ -5,7 +5,8 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { createMcpResponseGuard } from './external-mcp-credentials.ts';
-import { createDesktopSecrets, masterKeyEnv } from './secrets.ts';
+import { createDesktopSecrets } from './composition/bridges/vault-runtime.ts';
+import { masterKeyEnv } from '@difm/contracts';
 
 function setup({ env = {} }: { env?: NodeJS.ProcessEnv } = {}) {
   const userData = mkdtempSync(path.join(tmpdir(), 'difm-vault-test-'));

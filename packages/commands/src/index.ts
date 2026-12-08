@@ -1,12 +1,16 @@
 import { z } from 'zod';
+import { CommandRefusal, type RunCommandOperation } from './failures.js';
+export { CommandRefusal, type CommandRefusalCode, type RunCommandOperation } from './failures.js';
 import { minimalExample } from './examples.js';
+export { jsonResult, jsonOutput, withCommandUndo, recordedInverse } from './output.js';
 
 export type Risk = 'read' | 'local-reversible' | 'bulk' | 'external' | 'destructive' | 'secret';
 /** Assigned by the calling transport. Command input never supplies the caller. */
 export type Caller = (
   { actor: 'user'; origin: 'renderer' } | { actor: 'agent'; origin: 'ai-run' }
 ) & { scope: string; turn: string; operationId?: string; signal?: AbortSignal };
-export type Inverse = () => void | Promise<void>;
+import type { Inverse } from './output.js';
+export type { Inverse } from './output.js';
 type Schema = Record<string, unknown>;
 
 export const humanStepReasons = ['transport', 'human-signature', 'human-secret', 'os-permission', 'human-decision'] as const;
@@ -31,6 +35,12 @@ export type CommandInfo = {
   guidanceCapabilities?: readonly string[];
 };
 
+function parseInput<I extends z.ZodType>(schema: I, raw: unknown): z.output<I> {
+  const checked = schema.safeParse(raw);
+  if (!checked.success) throw new CommandRefusal('INPUT');
+  return checked.data;
+}
+
 /** The typed input, result and inverse stay together when commands enter the heterogeneous registry. */
 export function defineCommand<C extends Caller>() {
   return <I extends z.ZodType, O extends z.ZodType>(spec: {
@@ -38,7 +48,7 @@ export function defineCommand<C extends Caller>() {
     input: I; output: O;
     inputSchema?: Schema; outputSchema?: Schema; uiOnly?: boolean; humanStep?: HumanStep; example?: z.input<I>; background?: boolean; guidanceCapabilities?: readonly string[];
     apply: (input: z.output<I>, caller: C) => z.input<O> | Promise<z.input<O>>;
-    inverse?: (input: z.output<I>, caller: C) => (output: z.output<O>) => Inverse;
+    inverse?: (input: z.output<I>, caller: C) => (output: z.output<O>, raw: z.input<O>) => Inverse | undefined;
     revision?: (input: z.output<I>, caller: C) => string;
     approvalCopy?: ApprovalCopy;
     approval?: (input: z.output<I>, caller: C) => ApprovalPreview;
@@ -63,7 +73,7 @@ export function defineCommand<C extends Caller>() {
         outputSchema: spec.outputSchema ?? z.toJSONSchema(spec.output),
       },
       prepare: (raw, caller) => {
-        const input = spec.input.parse(raw);
+        const input = parseInput(spec.input, raw);
         return {
           risk: spec.riskFor?.(input, caller) ?? spec.risk,
           revision: () => spec.revision?.(input, caller) ?? '',
@@ -73,8 +83,9 @@ export function defineCommand<C extends Caller>() {
           ...(spec.approval ? { approval: () => spec.approval!(input, caller) } : {}),
           apply: async () => {
             const undo = spec.inverse?.(input, caller);
-            const output = spec.output.parse(await spec.apply(input, caller));
-            return { output, inverse: undo?.(output) };
+            const raw = await spec.apply(input, caller);
+            const output = spec.output.parse(raw);
+            return { output, inverse: undo?.(output, raw) };
           },
         };
       },
@@ -119,6 +130,11 @@ function undoIssue({ command, inverse }: Applied, allowed: (id: string) => boole
   if (!inverse) return { command, status: 'unavailable', reason: 'No inverse was recorded for this change.' };
 }
 
+function undoFailure({ command, error, reported }: { command: string; error: unknown; reported: boolean }): UndoIssue {
+  if (error instanceof StaleInverseError) return { command, status: 'stale', reason: 'The target changed after the original command.' };
+  return { command, status: 'skipped', reason: reported && error instanceof Error ? error.message : 'Review the change before trying to undo it again.' };
+}
+
 /** An inverse refused to overwrite state that changed after the original command. */
 export class StaleInverseError extends Error {}
 
@@ -144,14 +160,14 @@ export class CommandRegistry<C extends Caller> {
   readonly #commands = new Map<string, Command<C>>();
   readonly #history: Applied[] = [];
   readonly #options: { newId: () => string; now: () => number; log: (entry: Operation) => void;
-    approve: (proposal: Approval, caller: C) => Promise<boolean> };
+    approve: (proposal: Approval, caller: C) => Promise<boolean>; run?: RunCommandOperation };
   #afterApply?: ResultObserver<C>;
   #writes = 0;
   #undoing = false;
 
   constructor(options: {
     newId: () => string; now: () => number; log: (entry: Operation) => void;
-    approve: (proposal: Approval, caller: C) => Promise<boolean>;
+    approve: (proposal: Approval, caller: C) => Promise<boolean>; run?: RunCommandOperation;
   }) {
     this.#options = options;
   }
@@ -173,36 +189,63 @@ export class CommandRegistry<C extends Caller> {
   }
 
   async invoke(id: string, raw: unknown, caller: C) {
+    const work = () => this.#invoke(id, { raw, caller });
+    const operation = this.#commands.has(id) ? id : 'commands.invoke';
+    return this.#options.run ? this.#options.run(operation, work) : work();
+  }
+
+  async #invoke(id: string, { raw, caller }: { raw: unknown; caller: C }) {
     const command = this.#commands.get(id);
-    if (!command || command.available?.() === false) throw new Error('Unknown command: ' + id);
-    const { log, now, newId } = this.#options;
-    const { actor, scope, turn } = caller;
-    const entry: Operation = { id: newId(), command: id, actor, scope, turn, at: now(), risk: command.info.risk, state: 'started' };
-    log(entry);
+    if (!command || command.available?.() === false) throw new CommandRefusal('UNAVAILABLE');
+    const entry = this.#startOperation({ command: id, caller, risk: command.info.risk });
     try {
-      if (caller.actor === 'agent' && command.info.uiOnly) throw new Error('This action requires the user.');
+      if (caller.actor === 'agent' && command.info.uiOnly) throw new CommandRefusal('HUMAN_REQUIRED');
       const input = structuredClone(raw);
       const prepared = command.prepare(input, { ...caller, operationId: entry.id });
       entry.risk = prepared.risk;
-      const needsConsent = caller.origin === 'ai-run' || prepared.requiresRendererApproval;
-      if (needsConsent && !prepared.handlesApproval && (entry.risk === 'external' || entry.risk === 'destructive')) {
-        const checkTarget = await this.#requireApproval(command.info, input, prepared, caller);
-        if (command.available?.() === false) throw new Error('The command is no longer available.');
-        checkTarget();
-      }
+      await this.#verifyApproval({ command, input, prepared, caller });
       caller.signal?.throwIfAborted();
       const { output, inverse } = await this.#apply(prepared);
-      log({ ...entry, state: 'applied' });
-      if (entry.risk !== 'read') {
-        this.#history.push({ ...entry, state: 'applied', inverse });
-        if (this.#history.length > 500) this.#history.shift();
-      }
-      try { return this.#afterApply ? await this.#afterApply({ id, input, caller, output }) : output; }
-      catch { return output; }
+      this.#completeOperation(entry, inverse);
+      return await this.#observe({ id, input, caller, output });
     } catch (error) {
-      log({ ...entry, state: 'failed' });
+      this.#options.log({ ...entry, state: 'failed' });
       throw error;
     }
+  }
+
+  #startOperation({ command, caller: { actor, scope, turn }, risk }: { command: string; caller: C; risk: Risk }) {
+    const { log, now, newId } = this.#options;
+    const entry: Operation = { id: newId(), command, actor, scope, turn, at: now(), risk, state: 'started' };
+    log(entry);
+    return entry;
+  }
+
+  #completeOperation(entry: Operation, inverse?: Inverse) {
+    this.#options.log({ ...entry, state: 'applied' });
+    if (entry.risk === 'read') return;
+    this.#history.push({ ...entry, state: 'applied', inverse });
+    if (this.#history.length > 500) this.#history.shift();
+  }
+
+  async #observe(result: Parameters<ResultObserver<C>>[0]) {
+    if (!this.#afterApply) return result.output;
+    try { return await this.#afterApply(result); }
+    catch (error) {
+      // This command already applied. Record observer faults without turning a successful write into a retry.
+      const run = this.#options.run;
+      if (run) await run('commands.observe_result', async () => { throw error; }).then(undefined, () => undefined);
+      return result.output;
+    }
+  }
+
+  async #verifyApproval({ command, input, prepared, caller }: { command: Command<C>; input: unknown;
+    prepared: ReturnType<Command<C>['prepare']>; caller: C }) {
+    if (prepared.handlesApproval || (prepared.risk !== 'external' && prepared.risk !== 'destructive')) return;
+    if (caller.origin !== 'ai-run' && !prepared.requiresRendererApproval) return;
+    const checkTarget = await this.#requireApproval(command.info, input, prepared, caller);
+    if (command.available?.() === false) throw new CommandRefusal('UNAVAILABLE');
+    checkTarget();
   }
 
   async #requireApproval(info: CommandInfo, input: unknown, { revision: revisionOf, approval, approvalDetails: details, quote, risk }: ReturnType<Command<C>['prepare']>, caller: C) {
@@ -213,7 +256,7 @@ export class CommandRegistry<C extends Caller> {
     const review = quoted ? canonical(quoted.payload) : details ? canonical(details()) : payload;
     const checkTarget = () => {
       if (revisionOf() !== targetRevision || canonical(input) !== payload) {
-        throw new Error('The command changed while awaiting approval. Review a new proposal.');
+        throw new CommandRefusal('CHANGED');
       }
     };
     const accepted = await this.#options.approve({
@@ -226,7 +269,7 @@ export class CommandRegistry<C extends Caller> {
 
   async #apply(prepared: ReturnType<Command<C>['prepare']>) {
     if (prepared.risk === 'read') return prepared.apply();
-    if (this.#undoing) throw new Error('An undo is still running.');
+    if (this.#undoing) throw new CommandRefusal('BUSY');
     this.#writes++;
     try { return await prepared.apply(); }
     finally { this.#writes--; }
@@ -246,40 +289,43 @@ export class CommandRegistry<C extends Caller> {
   }
 
   async undo(caller: C, commandAllowed: (id: string) => boolean = () => true) {
-    if (this.#writes || this.#undoing) throw new Error('Another command is still running.');
+    const work = () => this.#undo(caller, commandAllowed);
+    return this.#options.run ? this.#options.run('commands.undo', work) : work();
+  }
+
+  async #undo(caller: C, commandAllowed: (id: string) => boolean) {
+    if (this.#writes || this.#undoing) throw new CommandRefusal('BUSY');
     const { turn: target, entries } = this.#undoPlan(caller);
     const result = { turn: target, undone: [] as string[], skipped: [] as UndoIssue[] };
     if (target === null) return result;
-    const { log, newId, now } = this.#options;
-    const { scope, actor, turn } = caller;
-    const entry: Operation = { id: newId(), command: 'undo', actor, scope, turn, at: now(), risk: 'local-reversible', state: 'started' };
-    log(entry);
+    const entry = this.#startOperation({ command: 'undo', caller, risk: 'local-reversible' });
     this.#undoing = true;
     try {
       for (const operation of entries) {
-        const issue = undoIssue(operation, commandAllowed);
-        if (issue) { result.skipped.push(issue); continue; }
-        const { inverse } = operation;
-        if (!inverse) continue;
-        try {
-          await inverse();
-        } catch (error) {
-          const stale = error instanceof StaleInverseError;
-          const failure: UndoIssue = { command: operation.command, status: stale ? 'stale' : 'skipped',
-            reason: stale ? 'The target changed after the original command.' : 'The inverse could not be applied.' };
-          operation.inverseFailure = failure;
-          result.skipped.push(failure);
-          continue;
-        }
-        this.#history.splice(this.#history.indexOf(operation), 1);
-        result.undone.push(operation.command);
-        log({ ...operation, state: 'undone' });
+        const issue = await this.#undoOne(operation, commandAllowed);
+        if (issue) result.skipped.push(issue);
+        else result.undone.push(operation.command);
       }
-      log({ ...entry, state: 'applied' });
+      this.#options.log({ ...entry, state: 'applied' });
       return result;
     } catch (error) {
-      log({ ...entry, state: 'failed' });
+      this.#options.log({ ...entry, state: 'failed' });
       throw error;
     } finally { this.#undoing = false; }
+  }
+
+  async #undoOne(operation: Applied, commandAllowed: (id: string) => boolean): Promise<UndoIssue | undefined> {
+    const issue = undoIssue(operation, commandAllowed);
+    if (issue) return issue;
+    const { inverse, command } = operation;
+    if (!inverse) return { command, status: 'unavailable', reason: 'No inverse was recorded for this change.' };
+    const undo = this.#options.run ?? ((_name, work) => work());
+    try { await undo('commands.apply_inverse', async () => {
+      try { await inverse(); }
+      catch (error) { if (error instanceof StaleInverseError) return error; throw error; }
+    }).then((stale) => { if (stale) throw stale; }); }
+    catch (error) { return operation.inverseFailure = undoFailure({ command, error, reported: Boolean(this.#options.run) }); }
+    this.#history.splice(this.#history.indexOf(operation), 1);
+    this.#options.log({ ...operation, state: 'undone' });
   }
 }
