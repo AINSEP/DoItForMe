@@ -31,6 +31,32 @@
       ]
     },
     {
+      "id": "calendar-plain-lunch-connected",
+      "title": "Clarify the missing time before saving Friday lunch",
+      "calendarFixture": true,
+      "turns": [
+        { "say": "put lunch with Sam on Friday", "checks": [
+          { "type": "reply", "matches": "/(what time|which time|when)/i" },
+          { "type": "calendarEvent", "title": "/lunch.*sam/i", "exists": false }
+        ] },
+        { "say": "Noon to 1pm, please." }
+      ],
+      "checks": [
+        { "type": "approvals", "min": 0, "max": 0 },
+        { "type": "calendarEvent", "title": "/lunch.*sam/i", "localStart": "{{date:fri}}T12:00", "localEnd": "{{date:fri}}T13:00", "count": 1 }
+      ]
+    },
+    {
+      "id": "calendar-plain-call-connected",
+      "title": "Schedule a call with a plain time range",
+      "calendarFixture": true,
+      "turns": [{ "say": "schedule a call next Monday 10–11" }],
+      "checks": [
+        { "type": "approvals", "min": 0, "max": 0 },
+        { "type": "calendarEvent", "title": "/call/i", "localStart": "{{date:mon}}T10:00", "localEnd": "{{date:mon}}T11:00", "count": 1 }
+      ]
+    },
+    {
       "id": "calendar-plain-edit-synced",
       "title": "Resolve and edit an already-synced event from Dashboard",
       "calendarFixture": true,
