@@ -2,7 +2,7 @@ import { Sidebar, useSidebar, type NavSections } from '@jini-ai/admin/react';
 import type { AdminNavGroup, AdminNavItem } from '@jini-ai/core/contracts/site/nav';
 import { useSidebarEmptyClickToggle } from '@jini-ai/admin/shell/hooks/use-sidebar-empty-click-toggle.hooks';
 import { useT } from '@jini-ai/ui';
-import { pageNavigation } from '../../features/first-call/renderer/index.ts';
+import { pageNavigation } from '../shared/page-context-marks.ts';
 import { FILES_PANEL_ID } from '@difm/contracts/files';
 import { LIBRARY_PANEL_ID, MEDIA_PANEL_ID } from '../pages/library/panels.ts';
 import { useNarrowWindow, RAIL_BELOW } from '../hooks/use-narrow-window.ts';

@@ -1,5 +1,4 @@
-import type { MeetingReviewDraft } from '../../features/meeting/contracts/index.ts';
-import { useMeetingReviewDraft, type MeetingComposer } from '../../features/meeting/renderer/index.ts';
+import { useMeetingReviewDraft, type MeetingComposer, type MeetingReviewDraft } from '../composition/meeting.tsx';
 import { currentAssistantContext, useAssistantObject } from '../assistant-context.ts';
 import { useI18n, useT } from '@jini-ai/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';

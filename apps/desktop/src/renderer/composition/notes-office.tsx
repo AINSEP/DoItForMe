@@ -5,7 +5,7 @@ import { Backlinks as Links, NoteEditor as Editor, loadNotesPage, loadOfficePage
   type EditorProps, type NotesUi, type OfficeUi } from '@difm/notes-office/react';
 import type { LibraryBridge } from '../../contracts/library.ts';
 import type { ViewsBridge } from '../../contracts/views.ts';
-import { pageEntity, pageTab } from '../../features/first-call/renderer/index.ts';
+import { pageEntity, pageTab } from '../shared/page-context-marks.ts';
 import { invoke } from '../bridge.ts';
 import { agentControl } from '../page-publication.ts';
 import { describeError } from '../views/live-data.ts';

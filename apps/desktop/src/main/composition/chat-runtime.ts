@@ -1,6 +1,6 @@
 import type { Diagnostics } from './diagnostics/index.ts';
 import { bindRunCommands, type RunCommandResources } from './chat-commands.ts';
-import { filesGuidance, filesKeywords } from '../../features/files/main/index.ts';
+import { filesGuidance, filesKeywords } from '@difm/library-media/tools';
 import { createDesktopChat } from '../desktop-chat-main.ts';
 import type { ServicePorts } from './ports.ts';
 import { slices } from './manifest.ts';

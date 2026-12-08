@@ -146,8 +146,8 @@ function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagn
 }) {
   const externalWritesAllowed = () => allowExternalWrites({ tasks });
   let lifecycle: RunLifecycle | undefined;
-  const stop = bindTaskRunStop({ lifecycle: () => lifecycle });
   const report = ({ operation, error }: { operation: string; error: unknown }) => diagnostics.reporter.record({ operation, step: operation, error });
+  const stop = bindTaskRunStop({ lifecycle: () => lifecycle, report });
   const audit = bindCommandActivity({ activity, registry, report, resolveCommandId, agentForRun: (id) => activityLog.agentForRun(id) });
   const activityLog = bindRunActivity({ eventLog, activity, report, isStepPayload, observeResult: audit.observeResult,
     observeStartup: startup.observe, forgetStartup: startup.forget, observeEvalEvent,

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ComponentProps } from 'react';
 import type { DashboardSummary } from '@difm/contracts';
 import { Dashboard as DashboardView } from '@difm/admin/react';
-import { pageDashboard } from '../../features/first-call/renderer/index.ts';
+import { pageDashboard } from '../shared/page-context-marks.ts';
 import { invoke, readBridge } from '../bridge.ts';
 import { useNotificationParameter } from '../shared/page-hash.ts';
 import { adminUi } from './admin-ui.ts';

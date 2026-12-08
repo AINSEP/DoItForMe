@@ -9,14 +9,14 @@ import type { TasksBridge } from '../contracts/tasks.ts';
 import type { DifmBridge } from '../contracts/bridge.ts';
 import { libraryRouteAliases } from './pages/library/panels.ts';
 import { fallbackViewPanel, isWorkspacePageRoute } from './views/routes.ts';
-import { useViewerSession } from '../features/files/renderer/index.ts';
+import { useViewerSession } from './composition/files.ts';
 import { HOME_PANEL_ID, type PageContent } from './nav/panels.ts';
 import { rendererRecovery } from './diagnostics/port.ts';
-import { rememberWorkspaceBeforeChat } from '../features/first-call/renderer/index.ts';
+import { rememberWorkspaceBeforeChat } from './composition/page-context.ts';
 import { assistantContextAt } from './assistant-context.ts';
-import { bindFilesActions, bindMeetingActions, invoke } from './bridge.ts';
+import { bindFilesActions, invoke } from './bridge.ts';
 import { replacePageHash } from './page-history.ts';
-import { useMeetingControls } from '../features/meeting/renderer/index.ts';
+import { useMeetingControls } from './composition/meeting.tsx';
 import { useI18n, useT } from '@jini-ai/ui';
 import type { RendererSlots } from './composition/slots.ts';
 import type { AssistantAction } from '../contracts/assistant-context.ts';
@@ -123,7 +123,7 @@ export function App({ model: baseModel, bridge, slots, recovery = rendererRecove
   const drawerOpen = useNarrowWindow({ below: DRAWER_BELOW }) && dock.dockOpen;
   const [approvalSlot, setApprovalSlot] = useState<HTMLDivElement | null>(null);
   const [secretsVersion, refreshSecrets] = useState(0);
-  const meeting = useMeetingControls(bindMeetingActions(recording), chatPage, dock.setDockOpen);
+  const meeting = useMeetingControls(recording, chatPage, dock.setDockOpen);
   return (
     <div className="difm-shell" data-wrap-tabs={presentation.preferences.wrapTabs}>
       <CommandPrompts bridge={commands} logins={logins} showAssistant={showAssistant} />

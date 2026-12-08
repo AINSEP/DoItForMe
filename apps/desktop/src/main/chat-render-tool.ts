@@ -1,4 +1,4 @@
-import { chatTableRowLimit, omitRedundantLiteralTypes } from '../features/first-call/contracts/index.ts';
+import { chatTableRowLimit, omitRedundantLiteralTypes } from '@difm/contracts';
 import { randomUUID } from 'node:crypto';
 import { validatedA2uiMessage } from '@jini-ai/agentic/render-surface';
 import { ToolInputError, type SurfaceEmitter, type ToolRegistration } from '@jini-ai/core';

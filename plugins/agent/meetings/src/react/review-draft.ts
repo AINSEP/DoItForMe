@@ -1,0 +1,29 @@
+import { useEffect, useRef, useState } from 'react';
+import type { MeetingReviewDraft, MeetingUi } from './ports.ts';
+
+export function useMeetingReviewDraft({
+  review, conversationId, ready, composer, ui,
+}: {
+  review?: MeetingReviewDraft; conversationId?: string; ready: boolean; ui: MeetingUi;
+  composer: { current: { insertText: (text: string) => void } | null };
+}) {
+  const { useT, notesError } = ui;
+  const t = useT();
+  const current = useRef({ review, conversationId });
+  current.current = { review, conversationId };
+  const handled = useRef<MeetingReviewDraft['file'] | undefined>(undefined);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!review || !conversationId || !ready || !composer.current || handled.current === review.file) return;
+    handled.current = review.file;
+    setError(null);
+    void review.run({ action: 'review', reference: review.file.reference, conversationId }).then(({ reference }) => {
+      if (current.current.conversationId !== conversationId) return;
+      composer.current?.insertText(t('Review meeting transcript {reference}. Queue confirmed decisions and to-dos with exact timestamped evidence in Action Items for my review.', { reference }));
+    }).catch((error: unknown) => setError(notesError({ error }))).finally(() => {
+      handled.current = undefined;
+      if (current.current.review?.file === review.file) review.done();
+    });
+  }, [review, conversationId, ready, composer, t, notesError]);
+  return error;
+}

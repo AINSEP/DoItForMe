@@ -21,7 +21,7 @@ export async function createWebRenderer({ appRoot, userData, token, port }: { ap
   const renderer = path.join(appRoot, 'src', 'renderer');
   const workspace = path.resolve(appRoot, '../..');
   const featureSources = globSync('src/features/*/{renderer,contracts}', { cwd: appRoot }).map((folder) => path.join(appRoot, folder));
-  const pluginPages = globSync('plugins/agent/difm-calendar/src/{react,core}', { cwd: workspace }).map((folder) => path.join(workspace, folder));
+  const pluginPages = globSync('plugins/agent/{difm-calendar,meetings}/src/{react,core}', { cwd: workspace }).map((folder) => path.join(workspace, folder));
   const livePackages = globSync('features/*/src/{core,react}', { cwd: workspace })
     .map((folder) => normalizePath(realpathSync(path.join(workspace, folder))));
   const server = await createServer({

@@ -17,7 +17,7 @@ export function wireAppData({ commands, tasks, views, library, trash, dialogs, c
   dialogs: LibraryDialogs; report?: ChatFailureReporter; calendar?: CalendarBinding;
 }) {
   const fileActions = bindLibraryFileActions({ ...library, tasks, ...dialogs });
-  wireFilesPage({ ...ports, library, trash, commands, views, fileActions });
+  wireFilesPage({ ...ports, library, trash, commands, views, fileActions, report });
   const panels = () => workspacePanels(DIFM_PANELS.filter(({ id }) => id !== 'calendar' || calendar), tasks.types.list(), { saved: views.store.list(), plugins: views.catalog.panels() });
   registerNavigation({ commands, panels, report, lookupEntity: bindPageEntities({ registry: commands.registry, calendar, views }) });
   const sidebar: SettingsContribution<Parameters<typeof registerAppDataIpc>[0]['sidebarGroups']> = {

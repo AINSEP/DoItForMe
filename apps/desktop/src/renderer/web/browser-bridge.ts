@@ -2,7 +2,7 @@ import { approvalChannels } from '../../contracts/chat-approval.ts';
 import { openBrowserLink } from '../external-link.ts';
 import { openExternalSafe } from '../../contracts/external-link.ts';
 import { calendarChanged, calendarChannel } from '@difm/contracts/calendar';
-import { agentSelectionChanged, taskOpenChannel } from '../../features/tasks-run/contracts/index.ts';
+import { agentSelectionChanged, taskOpenChannel } from '@difm/contracts';
 import { LIBRARY_CHANNELS } from '../../contracts/library.ts';
 import { recordingChannels } from '@difm/contracts/recording';
 import { loginChannel, loginsChanged } from '../../contracts/logins.ts';

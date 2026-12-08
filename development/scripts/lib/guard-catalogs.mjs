@@ -6,6 +6,8 @@ import { locate, parseSource } from './guard-source.mjs';
 import { posix, resolver, workspaces } from './guard-workspaces.mjs';
 
 const dictionaries = 'apps/desktop/src/renderer/i18n/dictionaries.ts';
+const optionalLocales = 'apps/desktop/src/renderer/composition/optional-plugin-locales.ts';
+const pluginLocalePath = /^\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/plugins\/agent\/[\w-]+\/src\/react\/[\w-]+-i18n\.ts$/u;
 const derivedCatalog = /^Object\.fromEntries\(Object\.keys\(([\w$]+)\)\.map\(\((\w+)\) => \[\2, (?:([\w$]+)\.get\(\2\) \?\? )?\2\]\)\)$/u;
 
 export function placeholders(text) {
@@ -107,6 +109,21 @@ function catalogReader(root) {
     }
     return { entries };
   }
+  function optionalLocale(mod, node) {
+    if (mod.file !== optionalLocales || !ts.isIdentifier(node.expression)) return;
+    const glob = mod.definitions.get(node.expression.text)?.node;
+    if (!glob || !ts.isCallExpression(glob) || glob.expression.getText(mod.sf) !== 'import.meta.glob') return;
+    const [file, options] = glob.arguments;
+    const specifier = node.argumentExpression.text;
+    if (!file || !ts.isStringLiteralLike(file) || file.text !== specifier || !pluginLocalePath.test(specifier) ||
+        !options || !ts.isObjectLiteralExpression(options)) return;
+    const props = new Map(options.properties.filter(ts.isPropertyAssignment).map(({ name, initializer }) => [propertyName(name), initializer]));
+    const name = props.get('import');
+    if (props.get('eager')?.kind !== ts.SyntaxKind.TrueKeyword || !name || !ts.isStringLiteralLike(name)) return;
+    const pluginRoot = path.resolve(root, path.dirname(mod.file), specifier, '../../..');
+    if (!existsSync(path.join(pluginRoot, 'plugin.json'))) return { entries: new Map() };
+    return exported(imported(mod, specifier), name.text);
+  }
   function evaluate(mod, node) {
     if (ts.isStringLiteralLike(node)) return { text: node.text, file: mod.file, ...locate(mod.sf, node.getStart(mod.sf)) };
     if (ts.isObjectLiteralExpression(node)) return object(mod, node);
@@ -114,6 +131,8 @@ function catalogReader(root) {
     if (ts.isIdentifier(node)) return reference(mod, node.text);
     if (ts.isPropertyAccessExpression(node)) return evaluate(mod, node.expression)?.entries?.get(node.name.text);
     if (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression)) {
+      const optional = optionalLocale(mod, node);
+      if (optional) return optional;
       const value = evaluate(mod, node.expression)?.entries?.get(node.argumentExpression.text);
       if (value !== undefined) return value;
       fail(mod, node);

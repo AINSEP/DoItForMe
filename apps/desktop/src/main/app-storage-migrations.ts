@@ -3,6 +3,7 @@ import type { SqliteClient } from '@jini-ai/core/contracts/storage';
 import { sqliteHasColumn, sqliteKernel } from '@jini-ai/db/kernel/sqlite';
 import { executeDdl, migrate, sourceChecksum } from '@jini-ai/db/migrate';
 import { migrateNotifications } from '@difm/notifications/sqlite';
+import { prepareDesktopFilesStorage } from './composition/bridges/library-files-storage.ts';
 import { sqliteClient } from './sqlite-client.ts';
 
 type Column = { table: string; column: string; ddl: string };
@@ -78,6 +79,12 @@ export async function initializeAppStorage({ db, file, report }: {
   try { await migrateAppStorage({ db, file }); }
   catch (error) {
     report?.({ operation: 'storage.app.migrate', error });
+    db.close();
+    throw error;
+  }
+  try { await prepareDesktopFilesStorage({ db, file }); }
+  catch (error) {
+    report?.({ operation: 'storage.files.migrate', error });
     db.close();
     throw error;
   }

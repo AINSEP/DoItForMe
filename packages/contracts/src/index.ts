@@ -127,3 +127,5 @@ export * from './views.ts';
 export { pageTarget, parsePageTarget } from './view-target.ts';
 
 export * from './stickies.ts';
+export * from './first-call.js';
+export * from './view-bindings.js';

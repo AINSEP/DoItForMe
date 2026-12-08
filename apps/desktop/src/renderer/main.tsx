@@ -15,7 +15,7 @@ import { installTooltips } from './components/tooltips.ts';
 import { applyFirstPaintAppearance } from './appearance.ts';
 import { BrowserConfirmations } from './web/BrowserConfirmations.tsx';
 import { createNavModel } from './nav/nav-model.ts';
-import { loadCalendarPage } from '../features/calendar/renderer/index.ts';
+import { loadCalendarPage } from './composition/calendar-loader.ts';
 import { DIFM_PANELS, HOME_PANEL_ID } from './nav/panels.ts';
 import remixIcons from '@jini-ai/ui/remixicon.css?inline';
 import './styles.css';
