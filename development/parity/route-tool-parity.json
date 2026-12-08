@@ -3096,9 +3096,10 @@
         "action.route",
         "action.settings",
         "browser.ainsep_status",
+        "browser.control_status",
         "plugin.load"
       ],
-      "note": "Check AINSEP and read its installation guide, check the DIFM Chrome extension share, change the Claude Code Chrome preference, and manage permissions."
+      "note": "Read the browser selected for the turn and why, check AINSEP and read its installation guide, check the DIFM Chrome extension share, change the Claude Code Chrome preference, and manage permissions."
     },
     "route /settings?tab=execution": {
       "note": "Inspect local CLI installation and sign-in, rescan PATH, select a chat engine, and request the same one-time approval as the first Gemini chat. Use published page controls for mode selection or CLI help and ui.open_keys to open private key entry.",

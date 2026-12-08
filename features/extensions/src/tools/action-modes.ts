@@ -27,7 +27,7 @@ async function enableModePlugin<C extends CommandCaller>(enable: EnablePlugin<C>
 }
 
 const choice = z.object({ mode: actionMode, target: z.string(), permission: z.enum(['allowed', 'ask']), active: z.boolean() }).nullable();
-const preview = z.object({ choice, announcement: z.string().nullable() });
+const preview = z.object({ choice, announcement: z.string().nullable(), browser: z.literal('playwright').optional() });
 const announcements = { plugin: null, 'browser-tab': 'Switching to Browser tab…',
   computer: 'Switching to Computer control…' } as const;
 const proposed = (plan: ActionChoice | null) => ({ choice: plan, announcement: plan && announcements[plan.mode] });
@@ -36,6 +36,14 @@ function scopedRoute(modes: ActionModes, input: z.output<typeof actionRoute>, ca
   const route = modes.router.route(input);
   if (caller.actor === 'agent' && route?.mode === 'browser-tab' && caller.chatScope?.browserControl !== 'codex-browser') return null;
   return route;
+}
+
+function proposedRoute(modes: ActionModes, input: z.output<typeof actionRoute>, caller: CommandCaller) {
+  const route = scopedRoute(modes, input, caller);
+  if (!route && input.site && caller.actor === 'agent' && caller.chatScope?.browserControl === 'playwright') {
+    return { choice: null, browser: 'playwright' as const, announcement: 'Switching to the DIFM built-in browser…' };
+  }
+  return proposed(route);
 }
 
 async function runtimeRequest(modes: ActionModes, { action, id }: { action: 'runtime' | 'install' | 'remove'; id: RuntimeId }) {
@@ -61,7 +69,7 @@ function authorizeSettings(input: z.infer<typeof actionModeRequest>, caller: Com
 export function bindActionModeCommands<C extends CommandCaller>({ registry, modes, runLink, enable }: { registry: { register(definition: Command<C>): void }; modes: ActionModes; runLink: RunLink; enable: EnablePlugin<C> }) {
   const command = defineCommand<C>();
   registry.register(command({ id: 'action.route', description: 'Choose the safest capable action mode. Supply a discovered plugin and exact tool if it can serve this task. Say the returned announcement before using the selected mode. Owner permissions still apply.',
-    input: actionRoute, output: preview, risk: 'read', apply: (input, caller) => proposed(scopedRoute(modes, input, caller)),
+    input: actionRoute, output: preview, risk: 'read', apply: (input, caller) => proposedRoute(modes, input, caller),
   }));
   registry.register(command({ id: 'action.settings', description: 'Read or change Settings → How the AI can act. Use action state to read chromeIntegration.claude and action chromeIntegration with enabled true or false to set the Claude in Chrome preference for future runs. Browser-tab is the shared DIFM Chrome tab fallback for Codex. Use browser.ainsep_status for AINSEP availability.',
     input: actionModeRequest, output: z.unknown(), risk: 'local-reversible',

@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "browser-tab",
   "version": "1.0.0",
-  "description": "Read and assist in a tab in your Chrome through the DIFM extension.",
+  "description": "Read and assist in a shared Chrome tab or the DIFM built-in browser, according to the turn’s selected browser path.",
   "keywords": [
     "browser",
     "tab",
@@ -20,13 +20,13 @@
     "difm": {
       "enabledByDefault": true,
       "displayName": "Chrome Tab",
-      "desktopGuidance": "Use tab.* only when the turn selects the shared DIFM Chrome tab for Codex.",
+      "desktopGuidance": "Use tab.* only when the turn selects the shared DIFM Chrome tab for Codex or the DIFM built-in browser.",
       "provides": [
         "browser-tab"
       ],
       "i18n": {
         "es": {
-          "Use tab.* only when the turn selects the shared DIFM Chrome tab for Codex.": "Usa tab.* solo cuando el turno seleccione la pestaña de DIFM compartida para Codex."
+          "Use tab.* only when the turn selects the shared DIFM Chrome tab for Codex or the DIFM built-in browser.": "Usa tab.* solo cuando el turno seleccione la pestaña de DIFM compartida para Codex o el navegador integrado de DIFM."
         }
       }
     }

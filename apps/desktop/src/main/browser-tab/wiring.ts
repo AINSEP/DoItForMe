@@ -12,6 +12,7 @@ import type { PluginPackages } from '../plugins/packages.ts';
 import { browserOperations, type BrowserProvider, type BrowserStep } from '../../contracts/browser-provider.ts';
 import type { ActionModes } from '../action-modes/wiring.ts';
 import { bindBrowserSelection } from './selection.ts';
+import { builtInChromiumPath, launchChromium } from '../composition/bridges/extensions-browser.ts';
 
 const plugin = { id: 'browser-tab' };
 type Definition = Omit<ToolRegistration['descriptor'], 'id'>;
@@ -25,8 +26,19 @@ type BrowserPorts = {
 };
 
 type Engine = { provider: BrowserProvider; close: () => Promise<void> };
-type BrowserModule = { commands: Record<string, Definition>; validateInput: (id: string, input: unknown) => boolean; openSharedBrowser: (ports: BrowserPorts & { platform: NodeJS.Platform; fixture: boolean; onError: (error: unknown) => void }) => Promise<Engine | undefined> };
+type BrowserModule = { commands: Record<string, Definition>; validateInput: (id: string, input: unknown) => boolean; openSharedBrowser: (ports: BrowserPorts & { platform: NodeJS.Platform; fixture: boolean; onError: (error: unknown) => void }) => Promise<Engine | undefined>;
+  bindPlaywrightBrowser(ports: PlaywrightPorts): PlaywrightBrowser };
 type BrowserScope = (input: { runId: string }) => DesktopRunScope | null;
+type PlaywrightBrowser = {
+  run(runId: string, operation: typeof browserOperations[number], step: BrowserStep): Promise<unknown>;
+  closeTurn(runId: string): Promise<void>;
+  close(): Promise<unknown>;
+};
+type PlaywrightPorts = {
+  launch: () => ReturnType<typeof launchChromium>;
+  unshareableOrigin?: string;
+  onError(error: unknown): void;
+};
 
 async function reviewBrowserAction(proposal: Omit<ApprovalProposal, 'signal'>, caller: CommandCaller) {
   const { chatScope, signal, tool } = caller;
@@ -94,12 +106,15 @@ function approveShare({ dialog, window, focus }: { dialog: Pick<Dialog, 'showMes
   };
 }
 
-function tools({ commands, validateInput, selection, scopeOf, availableFor, registry }: Pick<BrowserModule, 'commands' | 'validateInput'> & {
+function tools({ commands, validateInput, selection, scopeOf, availableFor, registry, playwright, playwrightEnabled }: Pick<BrowserModule, 'commands' | 'validateInput'> & {
   selection: ReturnType<typeof bindBrowserSelection>; scopeOf: BrowserScope; availableFor: (chatId: string) => boolean; registry: DesktopRegistry;
+  playwright?: PlaywrightBrowser; playwrightEnabled(): boolean;
 }): ToolRegistration[] {
+  const unavailable = () => new ToolInputError({ message: 'The browser selected for this chat turn is unavailable.' });
   const eligible = ({ runId }: { runId: string }) => {
     const scope = scopeOf({ runId });
-    if (scope?.browserControl === 'codex-browser' && scope.libraryChatId && availableFor(scope.libraryChatId)) return scope.libraryChatId;
+    if (scope?.browserControl === 'codex-browser' && scope.libraryChatId && availableFor(scope.libraryChatId)) return scope;
+    if (scope?.browserControl === 'playwright' && playwright && playwrightEnabled()) return scope;
   };
   return Object.entries(commands).map(([id, definition]) => {
     const operation = browserOperations.find((value) => id === `tab.${value}`)!;
@@ -111,23 +126,39 @@ function tools({ commands, validateInput, selection, scopeOf, availableFor, regi
         : 'Invalid browser arguments. Use the tool schema and a reference from a fresh snapshot.'), output: z.json(),
       apply: async (input, caller) => {
         const { tool, actor } = caller;
-        const runId = tool?.context.run.id;
-        const chatId = runId && eligible({ runId });
-        if (actor !== 'agent' || !chatId || !tool) throw new ToolInputError({ message: 'Enable a browser action mode and use the DIFM Chrome extension from chat.' });
-        if (JSON.stringify(redactData(input)) !== JSON.stringify(input)) throw new ToolInputError({ message: 'Enter credentials and other secrets directly in Chrome.' });
-        const scoped: CommandCaller = { ...caller, chatScope: scopeOf({ runId }) ?? undefined };
-        const result = await selection.execute(operation, { input, chatId, signal: tool.context.signal,
-          report: tool.options?.onApprovalStateChange, approveSubmission: submissionReview(scoped) }, scoped);
+        if (actor !== 'agent' || !tool) throw unavailable();
+        const runId = tool.context.run.id;
+        const scope = eligible({ runId });
+        if (!scope) throw unavailable();
+        if (JSON.stringify(redactData(input)) !== JSON.stringify(input)) throw new ToolInputError({ message: 'Enter credentials and other secrets directly in your browser.' });
+        const scoped: CommandCaller = { ...caller, chatScope: scope };
+        const step = { input, chatId: scope.libraryChatId ?? runId, signal: tool.context.signal,
+          report: tool.options?.onApprovalStateChange, approveSubmission: submissionReview(scoped) };
+        const result = scope.browserControl === 'playwright' && playwright
+          ? await playwright.run(runId, operation, step) : await selection.execute(operation, step, scoped);
         return z.json().parse(redactData(result));
       },
     }));
     return {
       descriptor: { ...definition, id, timeoutMs: id === 'tab.wait_for' ? 135_000 : 125_000 },
       policy: { authorize: ({ principal, run }) => principal.id === 'desktop-operator' && eligible({ runId: run.id }) ? 'allow' : 'deny' },
-      handler: async (context, options) => registry.invoke(id, context.input, { actor: 'agent', origin: 'ai-run', scope: eligible({ runId: context.run.id }) ?? context.run.id,
+      handler: async (context, options) => registry.invoke(id, context.input, { actor: 'agent', origin: 'ai-run', scope: eligible({ runId: context.run.id })?.libraryChatId ?? context.run.id,
         turn: context.run.id, signal: context.signal, tool: { context, options } }),
     };
   });
+}
+
+function builtInBrowser(bindPlaywrightBrowser: BrowserModule['bindPlaywrightBrowser'], unshareableOrigin: string | undefined, onError: PlaywrightPorts['onError']) {
+  const executable = () => {
+    const configured = process.env['DIFM_CHROMIUM_PATH'];
+    return (configured ? builtInChromiumPath(configured) : undefined) ?? builtInChromiumPath();
+  };
+  const browser = bindPlaywrightBrowser({ unshareableOrigin, onError, launch: () => {
+    const executablePath = executable();
+    if (!executablePath) throw new Error('DIFM Chromium is not installed.');
+    return launchChromium({ executablePath, headless: true, timeout: 15_000 });
+  } });
+  return { browser, available: () => Boolean(executable()) };
 }
 
 export async function startBrowserCompanion({ userData, platform, packages, dialog, window, focus, logger, unshareableOrigin, modes, evalBrowser }: {
@@ -139,7 +170,10 @@ export async function startBrowserCompanion({ userData, platform, packages, dial
     return installed?.bundled === true && installed.enabled;
   };
   const root = path.join(packages.bundledDir, plugin.id);
-  const { commands, validateInput, openSharedBrowser } = await import(pathToFileURL(path.join(root, 'bridge.mjs')).href) as BrowserModule;
+  const { commands, validateInput, openSharedBrowser, bindPlaywrightBrowser } = await import(pathToFileURL(path.join(root, 'bridge.mjs')).href) as BrowserModule;
+  const reportPlaywright = (error: unknown) => logger.error('[difm] Built-in browser stopped', redactError(error));
+  const playwright = evalBrowser ? undefined : builtInBrowser(bindPlaywrightBrowser, unshareableOrigin, reportPlaywright);
+  const playwrightAvailable = () => bundled() && playwright?.available() === true;
   const sharedEnabled = () => bundled() && modes.store.enabled('browser-tab');
   const share = approveShare({ dialog, window, focus });
   const shared = await openSharedBrowser({ userData, enabled: sharedEnabled, unshareableOrigin, platform, fixture: Boolean(evalBrowser),
@@ -155,7 +189,8 @@ export async function startBrowserCompanion({ userData, platform, packages, dial
   const selection = bindBrowserSelection({ modes, shared: shared?.provider, unshareableOrigin });
   const enabled = () => Boolean(shared && sharedEnabled());
   const availableFor = (chatId: string) => enabled() && shared?.provider.availableFor?.(chatId) === true;
-  return { enabled, availableFor, chromeIntegration: modes.store.chromeIntegration,
+  return { enabled, availableFor, playwrightAvailable, closeTurn: (runId: string) => playwright?.browser.closeTurn(runId).catch(reportPlaywright),
+    chromeIntegration: modes.store.chromeIntegration,
     guidance: () => {
       const installed = packages.find(plugin);
       if (evalBrowser) return '';
@@ -163,10 +198,12 @@ export async function startBrowserCompanion({ userData, platform, packages, dial
     },
     loginTarget: selection.loginTarget, stop: selection.stop, pluginChanged: () => {
     if (!sharedEnabled()) selection.stop();
-  }, close: async () => { await shared?.close(); },
+    if (!bundled()) void playwright?.browser.close().catch(reportPlaywright);
+  }, close: async () => { await Promise.all([shared?.close(), playwright?.browser.close()]); },
     tools: ({ scopeOf, registry }: { scopeOf: BrowserScope; registry: DesktopRegistry }) => {
       registerBrowserReview(registry, evalBrowser);
-      return evalBrowser ? [] : tools({ commands, validateInput, selection, availableFor, scopeOf, registry });
+      return evalBrowser ? [] : tools({ commands, validateInput, selection, availableFor, scopeOf, registry,
+        playwright: playwright?.browser, playwrightEnabled: bundled });
     } };
 }
 
