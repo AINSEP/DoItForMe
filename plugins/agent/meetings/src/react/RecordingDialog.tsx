@@ -1,10 +1,10 @@
-import { useT } from '@jini-ai/ui';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { IconButton } from '../../../renderer/shared/IconButton.tsx';
+import type { MeetingUi } from './ports.ts';
 
-export function RecordingDialog({ title, closeLabel, pending, close, children }: {
-  title: string; closeLabel?: string; pending?: boolean; close: () => void; children: ReactNode;
+export function RecordingDialog({ title, closeLabel, pending, close, children, ui }: {
+  title: string; closeLabel?: string; pending?: boolean; close: () => void; children: ReactNode; ui: MeetingUi;
 }) {
+  const { useT, IconButton } = ui;
   const t = useT();
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();

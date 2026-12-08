@@ -1,41 +1,39 @@
-import type { IpcMain, IpcMainInvokeEvent, WebContents } from 'electron';
 import { defineCommand, type Caller, type CommandRegistry } from '@difm/commands';
 import { z } from 'zod';
 import {
-  recordingChannels, recordingFile, recordingReference, recordingRendererRequest, recordingRequest,
+  recordingFile, recordingReference, type recordingRendererRequest, type recordingRequest,
   recordingStatus, recordingTarget, type RecordingFile,
-} from '../contracts/index.ts';
-import { Recorder, type RecorderStorage } from './recorder.ts';
+} from '@difm/contracts/recording';
+import { Recorder, type CapturePort } from '../main/recorder.ts';
 
 type RecordingCaller = Caller & { chatScope?: { libraryChatId?: string; documentRefs?: readonly string[] } };
-type Ports<C extends RecordingCaller> = RecorderStorage & {
+type Ports<C extends RecordingCaller, Client> = ConstructorParameters<typeof Recorder<Client>>[0] & {
   registry: CommandRegistry<C>;
   userCall: (conversationId?: string) => C;
-  ipcMain: Pick<IpcMain, 'handle'>;
-  assertSender: (input: { event: IpcMainInvokeEvent }) => void;
-  changed: () => void;
+  onRenderer: (handler: (sender: Client, input: z.infer<typeof recordingRendererRequest>) => unknown) => void;
+  onRequest: (handler: (sender: Client, input: z.infer<typeof recordingRequest>) => unknown) => void;
   trash: (file: RecordingFile, caller: C) => void;
   get: (reference: string, transcriptOnly: boolean) => RecordingFile;
   open: (file: RecordingFile) => void;
   grant: (input: { conversationId: string; reference: string }) => void;
 };
 
-function captureClients(recorder: Recorder) {
-  const clients = new Map<WebContents, string>();
+function captureClients<Client>(recorder: Recorder<Client>, capture: CapturePort<Client>) {
+  const clients = new Map<Client, string>();
+  const target = ({ actor, scope }: Caller) => {
+    const entries = [...clients].filter(([sender]) => capture.isOpen(sender));
+    if (actor === 'user') return entries.find(([, id]) => id === scope);
+    return entries.length === 1 ? entries[0] : undefined;
+  };
   return {
-    scope: (sender: WebContents) => clients.get(sender),
-    target: ({ actor, scope }: Caller) => {
-      const entries = [...clients].filter(([sender]) => !sender.isDestroyed());
-      if (actor === 'user') return entries.find(([, id]) => id === scope);
-      return entries.length === 1 ? entries[0] : undefined;
-    },
-    attach: (sender: WebContents, clientId: string) => {
+    scope: (sender: Client) => clients.get(sender), target,
+    attach: (sender: Client, clientId: string) => {
       const previous = clients.get(sender);
       if (previous === clientId) return;
       if (previous) {
         recorder.disconnect(sender, 'The recording window reloaded.');
       } else {
-        sender.once('destroyed', () => {
+        capture.onClose(sender, () => {
           clients.delete(sender);
           recorder.disconnect(sender, 'The recording window closed.');
         });
@@ -47,7 +45,7 @@ function captureClients(recorder: Recorder) {
 
 const empty = z.strictObject({});
 
-function registerCaptureCommands<C extends RecordingCaller>({ registry, trash }: Ports<C>, recorder: Recorder, clients: ReturnType<typeof captureClients>) {
+function registerCaptureCommands<C extends RecordingCaller, Client>({ registry, trash }: Pick<Ports<C, Client>, 'registry' | 'trash'>, recorder: Recorder<Client>, clients: ReturnType<typeof captureClients<Client>>) {
   const command = defineCommand<C>();
   registry.register(command({ id: 'recording.start',
     description: 'Start an explicit local microphone recording (up to 30 minutes), only when the user asks to record.',
@@ -75,7 +73,7 @@ function registerCaptureCommands<C extends RecordingCaller>({ registry, trash }:
   }));
 }
 
-function registerFileCommands<C extends RecordingCaller>({ registry, get, open, grant }: Ports<C>) {
+function registerFileCommands<C extends RecordingCaller>({ registry, get, open, grant }: Pick<Ports<C, unknown>, 'registry' | 'get' | 'open' | 'grant'>) {
   const command = defineCommand<C>();
   const reviewTarget = (reference: string, caller: C) => {
     const conversationId = caller.chatScope?.libraryChatId;
@@ -108,21 +106,17 @@ function registerFileCommands<C extends RecordingCaller>({ registry, get, open, 
   }));
 }
 
-export function wireMeetingRecording<C extends RecordingCaller>(ports: Ports<C>) {
-  const { ipcMain, registry, userCall, assertSender } = ports;
-  const recorder = new Recorder(ports, ports.changed);
-  const clients = captureClients(recorder);
+export function mountMeeting<C extends RecordingCaller, Client>(ports: Ports<C, Client>) {
+  const { onRenderer, onRequest, registry, userCall, capture } = ports;
+  const recorder = new Recorder(ports);
+  const clients = captureClients(recorder, capture);
   registerCaptureCommands(ports, recorder, clients);
   registerFileCommands(ports);
-  ipcMain.handle(recordingChannels.renderer, (event, raw: unknown) => {
-    assertSender({ event });
-    const input = recordingRendererRequest.parse(raw);
-    if (input.action === 'attach') return clients.attach(event.sender, input.clientId);
-    return recorder.accept(event.sender, input);
+  onRenderer((sender, input) => {
+    if (input.action === 'attach') return clients.attach(sender, input.clientId);
+    return recorder.accept(sender, input);
   });
-  ipcMain.handle(recordingChannels.request, (event, raw: unknown) => {
-    assertSender({ event });
-    const request = recordingRequest.parse(raw);
+  onRequest((sender, request) => {
     const { action } = request;
     const caller = userCall();
     if (action === 'open') return registry.invoke('recording.open', { reference: request.reference }, caller);
@@ -133,7 +127,7 @@ export function wireMeetingRecording<C extends RecordingCaller>(ports: Ports<C>)
       if (!file) throw new Error('This microphone recording is unavailable.');
       return registry.invoke('library.transcribe', { reference: file.reference, provider: request.provider }, caller);
     }
-    const scope = clients.scope(event.sender) ?? caller.scope;
+    const scope = clients.scope(sender) ?? caller.scope;
     const input = 'id' in request ? { id: request.id } : {};
     return registry.invoke(`recording.${action}`, input, { ...caller, scope });
   });

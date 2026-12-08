@@ -1,18 +1,18 @@
-import { useT } from '@jini-ai/ui';
-import type { CommandUiState } from '../../../contracts/commands.ts';
-import { DialogForm } from '../../../renderer/shared/WorkspaceDialog.tsx';
+import type { MeetingUi } from './ports.ts';
 import { RecordingDialog } from './RecordingDialog.tsx';
 
 export function isMeetingApproval(command: string) {
   return command.startsWith('recording.') || command === 'library.transcribe' || command === 'actionItems.decide';
 }
 
-export function MeetingApproval({ proposal, error, pending, answer }: {
-  proposal: CommandUiState['approvals'][number]; error: string; pending: boolean; answer: (approved: boolean) => Promise<void>;
+export function MeetingApproval({ proposal, error, pending, answer, ui }: {
+  proposal: { description: string; preview?: { title: string; confirmLabel: string; detail: string } | null };
+  error: string; pending: boolean; answer: (approved: boolean) => Promise<void>; ui: MeetingUi;
 }) {
+  const { useT, DialogForm } = ui;
   const t = useT();
   const preview = proposal.preview;
-  return <RecordingDialog title={t(preview?.title ?? 'Approve command')} pending={pending}
+  return <RecordingDialog ui={ui} title={t(preview?.title ?? 'Approve command')} pending={pending}
     closeLabel={t('Decline')} close={() => void answer(false)}>
     <DialogForm onSubmit={(event) => { event.preventDefault(); void answer(true); }}
       actions={<button type="submit" className="difm-button is-primary" disabled={pending}>{t(preview?.confirmLabel ?? 'Approve')}</button>}>

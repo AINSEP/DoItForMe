@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { useT } from '@jini-ai/ui';
-import { notesError } from '../../../renderer/shared/notes.ts';
-import type { MeetingReviewDraft } from '../contracts/index.ts';
+import type { MeetingReviewDraft, MeetingUi } from './ports.ts';
 
 export function useMeetingReviewDraft({
-  review, conversationId, ready, composer,
+  review, conversationId, ready, composer, ui,
 }: {
-  review?: MeetingReviewDraft; conversationId?: string; ready: boolean;
+  review?: MeetingReviewDraft; conversationId?: string; ready: boolean; ui: MeetingUi;
   composer: { current: { insertText: (text: string) => void } | null };
 }) {
+  const { useT, notesError } = ui;
   const t = useT();
   const current = useRef({ review, conversationId });
   current.current = { review, conversationId };
@@ -25,6 +24,6 @@ export function useMeetingReviewDraft({
       handled.current = undefined;
       if (current.current.review?.file === review.file) review.done();
     });
-  }, [review, conversationId, ready, composer, t]);
+  }, [review, conversationId, ready, composer, t, notesError]);
   return error;
 }
