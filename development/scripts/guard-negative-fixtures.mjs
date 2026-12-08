@@ -13,11 +13,14 @@ import { git } from './lib/guard-source.mjs';
 import { scanWhy } from './lib/guard-why.mjs';
 
 const root = mkdtempSync(path.join(os.tmpdir(), 'difm-guard-fixtures-'));
-const put = (file, text) => {
-  const absolute = path.join(root, file);
+const fixtureWriter = (workspace) => (file, text) => {
+  const absolute = path.join(workspace, file);
   mkdirSync(path.dirname(absolute), { recursive: true });
   writeFileSync(absolute, typeof text === 'string' ? text : JSON.stringify(text));
 };
+const put = fixtureWriter(root);
+const rendererProject = 'apps/desktop/tsconfig.renderer.json';
+const rendererConfig = { compilerOptions: { jsx: 'preserve' }, include: ['src/**/*.tsx'] };
 
 async function boundaries() {
   put('package.json', { name: 'fixture' });
@@ -93,7 +96,7 @@ async function lintScopes() {
   const tsx = 'apps/desktop/src/features/alpha/renderer/View.tsx';
   put(css, 'a { color: #abcdef; font-family: Arial; }\n');
   put(tsx, "export function View() { fetch('/effect'); return <div />; }\n");
-  put('apps/desktop/tsconfig.renderer.json', { compilerOptions: { jsx: 'preserve' }, include: ['src/**/*.tsx'] });
+  put(rendererProject, rendererConfig);
   const { findings, hard } = await scanLint(root, [css, tsx]);
   assert.deepEqual(hard, []);
   assert.equal(findings.filter(({ file, rule }) => file === css && rule === 'lint/difm/theme-values').length, 2);
@@ -103,6 +106,10 @@ async function lintScopes() {
 const uiRule = /^lint\/difm\/(?:icon-button-name|dialog-close|visible-mime|theme-values)$/u;
 
 async function rendererUi() {
+  // In CI, typescript-eslint caches a Program per tsconfig path. This project
+  // must be complete before linting, not added to the one lintScopes parsed.
+  const workspace = path.join(root, 'renderer-ui');
+  const put = fixtureWriter(workspace);
   const tsx = 'packages/kernel/src/ui-fixture.tsx';
   const css = 'plugins/agent/sample/src/react/ui-fixture.css';
   const plugin = 'plugins/agent/sample/src/react/ui-fixture.tsx';
@@ -150,11 +157,15 @@ async function rendererUi() {
   put(tsx, clean);
   put(css, 'a { color: var(--accent); background: url(#abc); content: "hsl(20 50% 50%)"; }');
   put(plugin, 'export const SafePlugin = () => <button><Glyph />{t("Save")}</button>;');
-  for (const file of frozen) put(file, bad);
+  for (const file of frozen) put(file, `${bad}\nexport const Effect = () => fetch('/effect');\n`);
   for (const file of themes) put(file, badCss);
+  put(rendererProject, rendererConfig);
   const scan = async () => {
-    const { findings, hard } = await scanLint(root, files);
+    const { findings, hard } = await scanLint(workspace, files);
     assert.deepEqual(hard, []);
+    for (const file of frozen) {
+      assert.ok(findings.some((row) => row.file === file && row.rule === 'lint/difm/renderer-effects'), file);
+    }
     return findings.filter(({ rule }) => uiRule.test(rule));
   };
   assert.deepEqual(await scan(), []);
@@ -176,6 +187,7 @@ async function rendererUi() {
   assert.equal(compareDebt({ actual: [], proposed: actual, trusted: actual }).stale.length, actual.length);
   assert.deepEqual(compareDebt({ actual: [], proposed: [], trusted: actual }).stale, []);
   console.log('Renderer UI fixtures confirmed names, visible dialog X controls, friendly MIME labels, theme colors, exclusions and shrink-only debt.');
+  console.log('Frozen canvas fixtures still report renderer-effect violations in CanvasEditor.tsx and BoardCanvas.tsx.');
 }
 
 function rationale() {

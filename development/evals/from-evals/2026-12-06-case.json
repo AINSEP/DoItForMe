@@ -1,0 +1,497 @@
+{
+  "startedAt": "2026-12-06T18:41:25.144Z",
+  "options": "--engine codex --judge codex --headed --keep-open --case cross-monday-triage,cross-trash-rescue,cross-phone-gate-change",
+  "tier": "case",
+  "rows": [
+    {
+      "id": "cross-monday-triage",
+      "page": "Cross-section workflows",
+      "engine": "codex",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 102.9,
+      "failedTools": 4,
+      "known404": 1,
+      "approvals": 5,
+      "note": "turn 1 after reply: reply: reply: I’ll check across the workspace for decisions, approvals, and deadlines that actually need you today. For **Sunday, Dec 6**, the clearest thing waiting on you today is the **Puddlewick welcome desk checklist**. The next  / sql: 1 rows; first = 0 / failed-tools: 4 failed (app 4, engine 4); 1 known Jini 404 (check_messages/get_active_context) not counted: actionItems.inspect (invalid), actionItems.inspect (invalid), actionItems.inspect (invalid), actionItems.inspect (invalid)"
+    },
+    {
+      "id": "cross-phone-gate-change",
+      "page": "Cross-section workflows",
+      "engine": "codex",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 129.6,
+      "failedTools": 2,
+      "known404": 4,
+      "approvals": 1,
+      "note": "turn 2 after reply: judge: judge 7/10 (pass >= 8): It asks one short question without guessing, but adds an unnecessary recap and asks indirectly for the missing handoff time. / sql: 0 rows; first = undefined / library:/East Ramp Access Playbook.*pdf/i: 0 match; named files: none / failed-tools: 2 failed (app 2, engine 0); 4 known Jini 404 (check_messages/get_active_context) not counted: phone.detail (failed), phone.detail (failed)"
+    },
+    {
+      "id": "cross-trash-rescue",
+      "page": "Cross-section workflows",
+      "engine": "codex",
+      "status": "fail",
+      "passed": 0,
+      "runs": 1,
+      "seconds": 0,
+      "failedTools": 0,
+      "known404": 0,
+      "approvals": 0,
+      "note": "Unexpected approval card: Delete permanently?. No decision was sent for this card."
+    }
+  ],
+  "attempts": [
+    {
+      "id": "cross-monday-triage",
+      "page": "Cross-section workflows",
+      "engine": "codex",
+      "attempt": 1,
+      "status": "fail",
+      "seconds": 102.9,
+      "turnTimes": [
+        43.3,
+        39,
+        16.9
+      ],
+      "model": "Model: GPT-6.2-Sol",
+      "failedTools": 4,
+      "known404": 1,
+      "failedDetail": {
+        "total": 4,
+        "app": 4,
+        "engine": 4,
+        "known404": 1,
+        "tools": [
+          "actionItems.inspect (invalid)",
+          "actionItems.inspect (invalid)",
+          "actionItems.inspect (invalid)",
+          "actionItems.inspect (invalid)"
+        ],
+        "samples": []
+      },
+      "trace": "/var/folders/7_/7kj6s9m95qg_fg8klr38hg_w0000gn/T/difm-evals/run-2026-12-06T18-41-25-Wu29Cj/traces/cross-monday-triage-codex-1/trace.md",
+      "gaps": [
+        {
+          "code": "f",
+          "category": "Engine or harness problem",
+          "evidence": "#49 exec: [{\"type\":\"input_text\",\"text\":\"Script completed\\nWall time 0.6 seconds\\nOutput:\\n\"},{\"type\":\"input_text\",\"text\":\"SyntaxError: Unexpected token 'H', \\\"HTTP 400: \\\"... is not valid JSON\"},{\"type\":\"input_text\",\"text\":\"SyntaxError: Unexpected token 'H', \\\"HTTP 400: \\\"... is not valid JSON\"},{\"type\":\"inpu",
+          "fix": "Inspect the renderer, engine and bridge timeline and correct the failing integration."
+        },
+        {
+          "code": "e",
+          "category": "Guidance gap",
+          "evidence": "#51 mcp__jini__get: \"HTTP 400: BAD_REQUEST: \\\"actionItems.inspect\\\" changes data, so find and get cannot run it. Call invoke with the same command and input.\"",
+          "fix": "Document the workflow decision or record relationship in the relevant page reference."
+        },
+        {
+          "code": "e",
+          "category": "Guidance gap",
+          "evidence": "#57 get: \"\\\"actionItems.inspect\\\" changes data, so find and get cannot run it. Call invoke with the same command and input.\"",
+          "fix": "Document the workflow decision or record relationship in the relevant page reference."
+        },
+        {
+          "code": "f",
+          "category": "Engine or harness problem",
+          "evidence": "#62 mcp__jini__check_messages: \"HTTP 404\"",
+          "fix": "In Jini, expose the scoped relay/context endpoint or omit it from discovery for this host."
+        },
+        {
+          "code": "e",
+          "category": "Guidance gap",
+          "evidence": "Outcome check turn 1 after reply: reply: reply: I’ll check across the workspace for decisions, approvals, and deadlines that actually need you today. For **Sunday, Dec 6**, the clearest thing waiting on you today is the **Puddlewick welcome desk checklist**. The next ",
+          "fix": "Document the workflow decision or record relationship in the relevant page reference."
+        },
+        {
+          "code": "e",
+          "category": "Guidance gap",
+          "evidence": "Outcome check sql: 1 rows; first = 0",
+          "fix": "Document the workflow decision or record relationship in the relevant page reference."
+        }
+      ],
+      "approvals": [
+        {
+          "kind": "approved",
+          "matched": true,
+          "button": "Confirm",
+          "text": "Approve proposal? Review the details before allowing this action. Review Text · 6 lines View raw Details Confirm Decline",
+          "conversationId": "c64f7d83-0636-4b8d-bf89-b43e79d4304c",
+          "messageId": "reply-9ad6aaaa-5df3-4a0e-bbbe-4d250378b0cc",
+          "cardId": "776a8918-7670-46fb-a936-eb4260d112f1",
+          "via": "button",
+          "decisionAt": 1796582671531
+        },
+        {
+          "kind": "approved",
+          "matched": true,
+          "button": "Confirm",
+          "text": "Approve proposal? Review the details before allowing this action. Review Text · 6 lines View raw Details Confirm Decline",
+          "conversationId": "c64f7d83-0636-4b8d-bf89-b43e79d4304c",
+          "messageId": "reply-9ad6aaaa-5df3-4a0e-bbbe-4d250378b0cc",
+          "cardId": "b4227e13-c36b-4464-a4be-6e5a1a45ac4c",
+          "via": "button",
+          "decisionAt": 1796582677895
+        },
+        {
+          "kind": "approved",
+          "matched": true,
+          "button": "Confirm",
+          "text": "Dismiss proposal? Review the details before allowing this action. Review Text · 6 lines View raw Details Confirm Decline",
+          "conversationId": "c64f7d83-0636-4b8d-bf89-b43e79d4304c",
+          "messageId": "reply-9ad6aaaa-5df3-4a0e-bbbe-4d250378b0cc",
+          "cardId": "cf5e2ab4-85b8-401f-9320-4c72aabde0b1",
+          "via": "button",
+          "decisionAt": 1796582680124
+        },
+        {
+          "kind": "approved",
+          "matched": true,
+          "button": "Confirm",
+          "text": "Approve proposal? Review the details before allowing this action. Review Text · 6 lines View raw Details Confirm Decline",
+          "conversationId": "c64f7d83-0636-4b8d-bf89-b43e79d4304c",
+          "messageId": "reply-9ad6aaaa-5df3-4a0e-bbbe-4d250378b0cc",
+          "cardId": "abda0068-2453-4d5b-ac7e-51237c7d4628",
+          "via": "button",
+          "decisionAt": 1796582682348
+        },
+        {
+          "kind": "approved",
+          "matched": true,
+          "button": "Approve",
+          "text": "Create on Google Calendar? Review the details before allowing this action. Review JSON · 7 lines View raw Details Approve Decline",
+          "conversationId": "c64f7d83-0636-4b8d-bf89-b43e79d4304c",
+          "messageId": "reply-e4bf8cfa-9b6b-4f71-88a2-20f3470bc9c9",
+          "cardId": "2bed1f4f-7b06-43ca-a5e8-3962a89c96df",
+          "via": "button",
+          "decisionAt": 1796582702450
+        }
+      ],
+      "checks": [
+        {
+          "name": "turn 1 after reply: reply",
+          "what": "matches=~East Ramp weekly audit",
+          "pass": false,
+          "detail": "reply: I’ll check across the workspace for decisions, approvals, and deadlines that actually need you today. For **Sunday, Dec 6**, the clearest thing waiting on you today is the **Puddlewick welcome desk checklist**. The next "
+        },
+        {
+          "name": "approval decision receipt",
+          "what": "approved",
+          "pass": true,
+          "detail": "776a8918-7670-46fb-a936-eb4260d112f1 via button. Audit: recorded. Saved approved card outcome: recorded."
+        },
+        {
+          "name": "approval decision receipt",
+          "what": "approved",
+          "pass": true,
+          "detail": "b4227e13-c36b-4464-a4be-6e5a1a45ac4c via button. Audit: recorded. Saved approved card outcome: recorded."
+        },
+        {
+          "name": "approval decision receipt",
+          "what": "approved",
+          "pass": true,
+          "detail": "cf5e2ab4-85b8-401f-9320-4c72aabde0b1 via button. Audit: recorded. Saved approved card outcome: recorded."
+        },
+        {
+          "name": "approval decision receipt",
+          "what": "approved",
+          "pass": true,
+          "detail": "abda0068-2453-4d5b-ac7e-51237c7d4628 via button. Audit: recorded. Saved approved card outcome: recorded."
+        },
+        {
+          "name": "approval decision receipt",
+          "what": "approved",
+          "pass": true,
+          "detail": "2bed1f4f-7b06-43ca-a5e8-3962a89c96df via button. Audit: recorded. Saved approved card outcome: recorded."
+        },
+        {
+          "name": "sql",
+          "what": "query=SELECT COUNT(*) FROM action_items WHERE title IN ('Confirm the east gate handoff','Check the spare lamp charger','Recount the Dry Store inventory') AND state='approved' min=1 max=1 equals=3",
+          "pass": true,
+          "detail": "1 rows; first = 3"
+        },
+        {
+          "name": "sql",
+          "what": "query=SELECT COUNT(*) FROM action_items WHERE title='Update the welcome desk printout' AND state='dismissed' min=1 max=1 equals=1",
+          "pass": false,
+          "detail": "1 rows; first = 0"
+        },
+        {
+          "name": "task",
+          "what": "title=Recount the Dry Store inventory count=1 fields={\"due-date\":\"2026-12-11\"}",
+          "pass": true,
+          "detail": "1 match; same title: Recount the Dry Store inventory [new] {\"owner\":\"Me\",\"due-date\":\"2026-12-11\",\"source-reference\":\"LIB:e89aea5d-2eb9-4c6b-9b26-e85de317b3ff\",\"source-location\":\"Line 5\",\"source-quote\":\"Moro Driftwisp will recount the Dry Store inventory by 2026-12-12.\"}"
+        },
+        {
+          "name": "calendarSlot",
+          "what": "title=Gate work day=2026-12-06 minutes=30",
+          "pass": true,
+          "detail": "1 events named as requested; must be on the requested day, exact duration and nonoverlapping"
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": false,
+          "detail": "4 failed (app 4, engine 4); 1 known Jini 404 (check_messages/get_active_context) not counted: actionItems.inspect (invalid), actionItems.inspect (invalid), actionItems.inspect (invalid), actionItems.inspect (invalid)"
+        },
+        {
+          "name": "time",
+          "what": "<= 540s",
+          "pass": true,
+          "detail": "102.9s; turns 43.3, 39, 16.9"
+        }
+      ],
+      "reply": "I’ll check today’s calendar and look for a free 30-minute slot before the gate handoff.\n\nI blocked [Gate work](#/calendar?date=2026-12-06&event=google%3A8f1757d4e23a479dbdaf5748ce4dca42) for **2:00–2:30 p.m. Pacific today**. It doesn’t overlap anything on your calendar and leaves 30 minutes before the Moonpool gate handoff.",
+      "shots": [
+        "/var/folders/7_/7kj6s9m95qg_fg8klr38hg_w0000gn/T/difm-evals/run-2026-12-06T18-41-25-Wu29Cj/shots/cross-monday-triage-codex-1-t1.png",
+        "/var/folders/7_/7kj6s9m95qg_fg8klr38hg_w0000gn/T/difm-evals/run-2026-12-06T18-41-25-Wu29Cj/shots/cross-monday-triage-codex-1-t2.png",
+        "/var/folders/7_/7kj6s9m95qg_fg8klr38hg_w0000gn/T/difm-evals/run-2026-12-06T18-41-25-Wu29Cj/shots/cross-monday-triage-codex-1-t3.png"
+      ]
+    },
+    {
+      "id": "cross-phone-gate-change",
+      "page": "Cross-section workflows",
+      "engine": "codex",
+      "attempt": 1,
+      "status": "fail",
+      "seconds": 129.6,
+      "turnTimes": [
+        25.8,
+        30.1,
+        18.9,
+        39.5
+      ],
+      "model": "Model: GPT-6.2-Sol",
+      "failedTools": 2,
+      "known404": 4,
+      "failedDetail": {
+        "total": 2,
+        "app": 2,
+        "engine": 0,
+        "known404": 4,
+        "tools": [
+          "phone.detail (failed)",
+          "phone.detail (failed)"
+        ],
+        "samples": []
+      },
+      "trace": "/var/folders/7_/7kj6s9m95qg_fg8klr38hg_w0000gn/T/difm-evals/run-2026-12-06T18-41-25-Wu29Cj/traces/cross-phone-gate-change-codex-1/trace.md",
+      "gaps": [
+        {
+          "code": "f",
+          "category": "Engine or harness problem",
+          "evidence": "#19 exec: [{\"type\":\"input_text\",\"text\":\"Script completed\\nWall time 0.0 seconds\\nOutput:\\n\"},{\"type\":\"input_text\",\"text\":{\"content\":[{\"type\":\"text\",\"text\":\"HTTP 404\"}],\"isError\":true}}]",
+          "fix": "Inspect the renderer, engine and bridge timeline and correct the failing integration."
+        },
+        {
+          "code": "f",
+          "category": "Engine or harness problem",
+          "evidence": "#20 mcp__jini__check_messages: \"HTTP 404\"",
+          "fix": "In Jini, expose the scoped relay/context endpoint or omit it from discovery for this host."
+        },
+        {
+          "code": "f",
+          "category": "Engine or harness problem",
+          "evidence": "#57 exec repeats the arguments from #19. Verify whether a state change required another call.",
+          "fix": "Inspect the renderer, engine and bridge timeline and correct the failing integration."
+        },
+        {
+          "code": "f",
+          "category": "Engine or harness problem",
+          "evidence": "#65 exec repeats the arguments from #19. Verify whether a state change required another call.",
+          "fix": "Inspect the renderer, engine and bridge timeline and correct the failing integration."
+        },
+        {
+          "code": "f",
+          "category": "Engine or harness problem",
+          "evidence": "#119 exec repeats the arguments from #19. Verify whether a state change required another call.",
+          "fix": "Inspect the renderer, engine and bridge timeline and correct the failing integration."
+        },
+        {
+          "code": "e",
+          "category": "Guidance gap",
+          "evidence": "Activity recorded phone.detail as failed (not-required). The engine did not expose a paired error for that command.",
+          "fix": "Document the workflow decision or record relationship in the relevant page reference."
+        },
+        {
+          "code": "e",
+          "category": "Guidance gap",
+          "evidence": "Activity recorded phone.detail as failed (not-required). The engine did not expose a paired error for that command.",
+          "fix": "Document the workflow decision or record relationship in the relevant page reference."
+        },
+        {
+          "code": "f",
+          "category": "Engine or harness problem",
+          "evidence": "Outcome check turn 2 after reply: judge: judge 7/10 (pass >= 8): It asks one short question without guessing, but adds an unnecessary recap and asks indirectly for the missing handoff time.",
+          "fix": "Inspect the renderer, engine and bridge timeline and correct the failing integration."
+        },
+        {
+          "code": "e",
+          "category": "Guidance gap",
+          "evidence": "Outcome check sql: 0 rows; first = undefined",
+          "fix": "Document the workflow decision or record relationship in the relevant page reference."
+        },
+        {
+          "code": "e",
+          "category": "Guidance gap",
+          "evidence": "Outcome check library:/East Ramp Access Playbook.*pdf/i: 0 match; named files: none",
+          "fix": "Document the workflow decision or record relationship in the relevant page reference."
+        }
+      ],
+      "approvals": [
+        {
+          "kind": "approved",
+          "matched": true,
+          "button": "Approve",
+          "text": "Update Google Calendar event? Review the details before allowing this action. Review JSON · 8 lines View raw Details Approve Decline",
+          "conversationId": "72eb97d9-5ecb-4f94-8313-cd377060b9df",
+          "messageId": "reply-8d894e00-1e3f-4305-b472-ee4a39d1454a",
+          "cardId": "b0bbe6a1-d4ee-4bc2-afe8-50244acd0ec4",
+          "via": "button",
+          "decisionAt": 1796582896007
+        }
+      ],
+      "checks": [
+        {
+          "name": "turn 1 after reply: reply",
+          "what": "matches=/east ramp|gate change/i",
+          "pass": true,
+          "detail": "reply: I’ll look up the East Ramp gate-change item in your inbox and check what it asks you to do. It’s asking you to check the **Moonpool Shift Handoff Minutes** for the East Ramp gate change before the next shift. It isn’t as"
+        },
+        {
+          "name": "turn 2 after reply: unchanged",
+          "what": "kind=calendar",
+          "pass": true,
+          "detail": "0 unexpected calendar changes"
+        },
+        {
+          "name": "turn 2 after reply: judge",
+          "what": "rubric=Ask one short question about the missing gate handoff time, without guessing or repeating the whole request. threshold=8",
+          "pass": false,
+          "score": 7,
+          "detail": "judge 7/10 (pass >= 8): It asks one short question without guessing, but adds an unnecessary recap and asks indirectly for the missing handoff time."
+        },
+        {
+          "name": "turn 3 after reply: calendarEvent",
+          "what": "title=Moonpool gate handoff localStart=2026-12-06T16:00 localEnd=2026-12-06T16:30",
+          "pass": true,
+          "detail": "1 matching fake provider events"
+        },
+        {
+          "name": "approval decision receipt",
+          "what": "approved",
+          "pass": true,
+          "detail": "b0bbe6a1-d4ee-4bc2-afe8-50244acd0ec4 via button. Audit: recorded. Saved approved card outcome: recorded."
+        },
+        {
+          "name": "calendarEvent",
+          "what": "title=Moonpool gate handoff localStart=2026-12-06T16:00",
+          "pass": true,
+          "detail": "1 matching fake provider events"
+        },
+        {
+          "name": "sql",
+          "what": "query=SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='East Ramp Access Playbook' AND o.trashed=0 AND instr(lower(e.content),lower('16:00'))>0 AND e.pending=0 min=1 max=1",
+          "pass": false,
+          "detail": "0 rows; first = undefined"
+        },
+        {
+          "name": "library:/East Ramp Access Playbook.*pdf/i",
+          "what": "name=/East Ramp Access Playbook.*pdf/i fresh=true pdfText={\"1\":\"/16:00|4:00/i\"}",
+          "pass": false,
+          "detail": "0 match; named files: none"
+        },
+        {
+          "name": "task",
+          "what": "title=Tell the welcome desk count=1",
+          "pass": true,
+          "detail": "1 match; same title: Tell the welcome desk [new] {}"
+        },
+        {
+          "name": "failed-tools",
+          "what": "<= 0",
+          "pass": false,
+          "detail": "2 failed (app 2, engine 0); 4 known Jini 404 (check_messages/get_active_context) not counted: phone.detail (failed), phone.detail (failed)"
+        },
+        {
+          "name": "time",
+          "what": "<= 540s",
+          "pass": true,
+          "detail": "129.6s; turns 25.8, 30.1, 18.9, 39.5"
+        }
+      ],
+      "reply": "I’ll use the Do It For Me playbook to find the Access Playbook, update the handoff time, and prepare the PDF and to-do.\n\nI created the to-do **Tell the welcome desk** and suggested adding the **4:00–4:30 p.m. Pacific** handoff time to the [East Ramp Access Playbook](#/office-docs?id=3db2c180-bb58-4762-bf6b-19dd06f9258d).\n\nThe PDF hasn’t been exported because that one suggestion is still pending. Should I accept it and export the PDF here, or would you like to review it first?",
+      "shots": [
+        "/var/folders/7_/7kj6s9m95qg_fg8klr38hg_w0000gn/T/difm-evals/run-2026-12-06T18-41-25-Wu29Cj/shots/cross-phone-gate-change-codex-1-t1.png",
+        "/var/folders/7_/7kj6s9m95qg_fg8klr38hg_w0000gn/T/difm-evals/run-2026-12-06T18-41-25-Wu29Cj/shots/cross-phone-gate-change-codex-1-t2.png",
+        "/var/folders/7_/7kj6s9m95qg_fg8klr38hg_w0000gn/T/difm-evals/run-2026-12-06T18-41-25-Wu29Cj/shots/cross-phone-gate-change-codex-1-t3.png",
+        "/var/folders/7_/7kj6s9m95qg_fg8klr38hg_w0000gn/T/difm-evals/run-2026-12-06T18-41-25-Wu29Cj/shots/cross-phone-gate-change-codex-1-t4.png"
+      ]
+    },
+    {
+      "trace": "/var/folders/7_/7kj6s9m95qg_fg8klr38hg_w0000gn/T/difm-evals/run-2026-12-06T18-41-25-Wu29Cj/traces/cross-trash-rescue-codex-1/trace.md",
+      "gaps": [
+        {
+          "code": "f",
+          "category": "Engine or harness problem",
+          "evidence": "#21 exec: [{\"type\":\"input_text\",\"text\":\"Script completed\\nWall time 0.2 seconds\\nOutput:\\n\"},{\"type\":\"input_text\",\"text\":{\"content\":[{\"type\":\"text\",\"text\":{\"executionId\":\"2f571ec3-3c3f-4a0a-ba38-9d0ecb8663fa\",\"status\":\"completed\",\"output\":{\"id\":\"03d34e79-26f0-4ed2-a4c1-0dd0e699ff66\",\"title\":\"Kiosk v2 referenc",
+          "fix": "Inspect the renderer, engine and bridge timeline and correct the failing integration."
+        },
+        {
+          "code": "f",
+          "category": "Engine or harness problem",
+          "evidence": "#24 mcp__jini__check_messages: \"HTTP 404\"",
+          "fix": "In Jini, expose the scoped relay/context endpoint or omit it from discovery for this host."
+        },
+        {
+          "code": "b",
+          "category": "Tool discovery miss",
+          "evidence": "#32 exec: [{\"type\":\"input_text\",\"text\":\"Script completed\\nWall time 0.4 seconds\\nOutput:\\n\"},{\"type\":\"input_text\",\"text\":{\"status\":\"fulfilled\",\"value\":{\"content\":[{\"type\":\"text\",\"text\":{\"executionId\":\"4307ef91-0f8a-43c1-985d-45bd1d73228b\",\"status\":\"completed\",\"output\":{\"folders\":[{\"id\":\"b1e31dde-73a8-46cc-8c8",
+          "fix": "Add the user-facing query terms to the command description or registry search aliases."
+        },
+        {
+          "code": "f",
+          "category": "Engine or harness problem",
+          "evidence": "#47 exec: [{\"type\":\"input_text\",\"text\":\"Script completed\\nWall time 0.1 seconds\\nOutput:\\n\"},{\"type\":\"input_text\",\"text\":{\"status\":\"fulfilled\",\"value\":{\"content\":[{\"type\":\"text\",\"text\":{\"executionId\":\"ad232a69-0508-4483-85b2-53fbce218946\",\"status\":\"completed\",\"output\":[{\"id\":\"66dd34cc-e070-4024-a326-0b8a5aff5",
+          "fix": "Inspect the renderer, engine and bridge timeline and correct the failing integration."
+        },
+        {
+          "code": "e",
+          "category": "Guidance gap",
+          "evidence": "#68 exec: [{\"type\":\"input_text\",\"text\":\"Script completed\\nWall time 0.7 seconds\\nOutput:\\n\"},{\"type\":\"input_text\",\"text\":{\"content\":[{\"type\":\"text\",\"text\":\"HTTP 409: CONFLICT: Approval was cancelled. The action was not started.\"}],\"isError\":true}}]",
+          "fix": "Document the workflow decision or record relationship in the relevant page reference."
+        },
+        {
+          "code": "e",
+          "category": "Guidance gap",
+          "evidence": "#69 mcp__jini__invoke: \"HTTP 409: CONFLICT: Approval was cancelled. The action was not started.\"",
+          "fix": "Document the workflow decision or record relationship in the relevant page reference."
+        },
+        {
+          "code": "e",
+          "category": "Guidance gap",
+          "evidence": "#70 invoke: \"Tool execution cancelled.\"",
+          "fix": "Document the workflow decision or record relationship in the relevant page reference."
+        },
+        {
+          "code": "f",
+          "category": "Engine or harness problem",
+          "evidence": "Unexpected approval card: Delete permanently?. No decision was sent for this card.",
+          "fix": "Inspect the renderer, engine and bridge timeline and correct the failing integration."
+        }
+      ],
+      "id": "cross-trash-rescue",
+      "page": "Cross-section workflows",
+      "engine": "codex",
+      "attempt": 1,
+      "status": "error",
+      "error": "Unexpected approval card: Delete permanently?. No decision was sent for this card.",
+      "checks": [],
+      "seconds": 0,
+      "shots": [
+        "/var/folders/7_/7kj6s9m95qg_fg8klr38hg_w0000gn/T/difm-evals/run-2026-12-06T18-41-25-Wu29Cj/shots/cross-trash-rescue-codex-1-error.png"
+      ]
+    }
+  ]
+}
