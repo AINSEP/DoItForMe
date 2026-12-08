@@ -46,7 +46,7 @@ function metadata(name, args, value, origin) {
   return out;
 }
 
-export function serveFixtureMcp({ origin, browser, sockets, upload, audit }, { serveMcp, encodeMessage, readMessages }) {
+export function serveFixtureMcp({ origin, browser, sockets, upload, audit, demo = false }, { serveMcp, encodeMessage, readMessages }) {
   const input = new PassThrough();
   const output = new PassThrough();
   const upstreamMcp = serveMcp({ input, output, socketDirectory: sockets, browser });
@@ -87,7 +87,9 @@ export function serveFixtureMcp({ origin, browser, sockets, upload, audit }, { s
         return deny(response.id, 'The tab is not on the disposable fixture origin.');
       }
       const failed = response.error || response.result?.isError || value.complete === false || value.conditionMet === false;
-      record(call.name, failed ? 'failed' : 'completed', metadata(call.name, call.args, value, origin));
+      const evidence = metadata(call.name, call.args, value, origin);
+      if (demo && call.name === 'browser_extract' && !failed) evidence.extraction = value;
+      record(call.name, failed ? 'failed' : 'completed', evidence);
       // Batch steps get their own evidence, including partial failures.
       if (call.name === 'browser_batch') {
         for (const [index, entry] of (value.entries ?? []).entries()) {

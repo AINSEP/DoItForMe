@@ -56,7 +56,7 @@ export function ainsepTurnControl({ page, step, since, approvals, beforeApproval
   let waiting;
   return {
     async poll() {
-      if (await browserFixture.companion.duringTurn({ step, since, done: actions })) actions++;
+      if (await browserFixture.companion.duringTurn({ step, since: browserFixture.toReal?.(since) ?? since, done: actions })) actions++;
       const pending = await bridge({ page, call: 'chat.approvals.readPending', confirmDialogs: false });
       if (!pending || pending.cardId === lastCard) return false;
       if (forbidApproval) throw new Error('This turn expected no approval card. No decision was sent.');

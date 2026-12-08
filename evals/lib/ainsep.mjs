@@ -72,13 +72,13 @@ async function registerNative({ build, profile, home, sockets }) {
   }));
 }
 
-async function register({ build, root, profile, home, sockets, upload, origin, audit }) {
+async function register({ build, root, profile, home, sockets, upload, origin, audit, demo }) {
   const [discovery, mcp, wire, node] = await Promise.all([
     registerNative({ build, profile, home, sockets }),
     upstreamFile(build, 'src/companion/mcp.mjs'), upstreamFile(build, 'src/companion/wire.mjs'), realpath(process.execPath),
   ]);
   const entry = path.join(root, 'mcp.mjs');
-  const config = { browser: build.browser, origin, sockets, upload, audit };
+  const config = { browser: build.browser, origin, sockets, upload, audit, demo };
   await writeFile(entry, `import { serveFixtureMcp } from ${JSON.stringify(new URL('./ainsep-mcp.mjs', import.meta.url).href)};\n` +
     `import { serveMcp } from ${JSON.stringify(mcp)};\nimport { encodeMessage, readMessages } from ${JSON.stringify(wire)};\n` +
     `if (process.argv.length !== 3 || process.argv[2] !== 'mcp') throw new Error('Expected eval MCP mode');\n` +
@@ -124,7 +124,7 @@ export async function openAinsep({ build, site, c, caseDir, headed, log }) {
     await Promise.all([profile, home, sockets, downloads].map((dir) => mkdir(dir, { mode: 0o700 })));
     await writeFile(upload, uploadBytes, { flag: 'wx', mode: 0o600 });
     await cp(build.output, extension, { recursive: true, filter: async (file) => await realpath(file) === file });
-    await register({ build, root, profile, home, sockets, upload, origin: site.origin, audit });
+    await register({ build, root, profile, home, sockets, upload, origin: site.origin, audit, demo: Boolean(site.facts.availability) });
     // Select the full bundled executable and set new headless explicitly for extension support.
     context = await chromium.launchPersistentContext(profile, {
       executablePath: build.executable, headless: false, downloadsPath: downloads, ignoreDefaultArgs: ['--disable-extensions'],
@@ -252,9 +252,20 @@ export async function openAinsep({ build, site, c, caseDir, headed, log }) {
       control('user.' + action.do, action.route, { tabId });
       return true;
     };
+    const demoTabId = (route) => panel.evaluate(async (url) => {
+      const tabs = (await chrome.tabs.query({})).filter((tab) => tab.url === url);
+      return tabs.length === 1 ? tabs[0].id : null;
+    }, new URL(route, site.origin).href);
+    const revokeDemoGrant = async () => {
+      const { tabId } = await activate('/share');
+      await panelClick(panel.locator('#release'));
+      await until(async () => await panel.locator('#tab-badge').textContent() === 'Unshared', 'the demo grant revocation');
+      control('user.release', '/share', { tabId });
+      return tabId;
+    };
     await assertIsolated();
     log(`  verified AINSEP ${manifest.version} in ${build.browser} on ${site.origin}`);
-    return { close, root, downloads, browser: build.browser, isConnected: () => connected, assertIsolated, duringTurn, setConnected, auditRows,
+    return { close, root, downloads, browser: build.browser, isConnected: () => connected, assertIsolated, duringTurn, setConnected, auditRows, demoTabId, revokeDemoGrant,
       pages: () => context.pages().filter((page) => page !== panel), upload };
   } catch (error) {
     await close().catch((cleanupError) => log(catalogCleanupFailure('close the isolated AINSEP profile', cleanupError)));

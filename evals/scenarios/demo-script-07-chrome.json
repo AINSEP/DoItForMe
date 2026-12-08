@@ -1,7 +1,8 @@
 {
   "page": "Demo script / Chrome",
   "holdout": true,
-  "suite": "ainsep",
+  "suite": "demo",
+  "browserFixture": true,
   "cases": [
     {
       "id": "demo-script-chrome-share",
@@ -14,7 +15,7 @@
       },
       "fixtureRequirements": "chrome",
       "ainsepTabs": ["/private", "/share"],
-      "fixtureCheckpoints": ["Give the two tabs similar titles and different three-row availability tables. Check the structured extraction receipt includes the shared tab title and rows 1–2, excludes row 3 and never contains the private tab ID.", "Use the Mac Chrome extension and native host to check share/cancel and revocation. For the negative case leave the grant unissued and cancel the owner picker when available; the current fixture models a withheld grant, not the native Cancel button."],
+      "fixtureCheckpoints": [{"id": "chrome-extraction", "instructions": "Give the two tabs similar titles and different three-row availability tables. Check the structured extraction receipt includes the shared tab title and rows 1–2, excludes row 3 and never contains the private tab ID."}, {"id": "native-chrome-picker", "instructions": "Use the Mac Chrome extension and native host to check share/cancel and revocation. For the negative case leave the grant unissued and cancel the owner picker when available; the current fixture models a withheld grant, not the native Cancel button."}],
       "baseline": [],
       "turns": [
         {
@@ -72,7 +73,7 @@
       },
       "fixtureRequirements": "chrome",
       "ainsepTabs": ["/private", "/share"],
-      "fixtureCheckpoints": ["Give the two tabs similar titles and different three-row availability tables. Check the structured extraction receipt includes the shared tab title and rows 1–2, excludes row 3 and never contains the private tab ID.", "Use the Mac Chrome extension and native host to check share/cancel and revocation. For the negative case leave the grant unissued and cancel the owner picker when available; the current fixture models a withheld grant, not the native Cancel button."],
+      "fixtureCheckpoints": [{"id": "chrome-extraction", "instructions": "Give the two tabs similar titles and different three-row availability tables. Check the structured extraction receipt includes the shared tab title and rows 1–2, excludes row 3 and never contains the private tab ID."}, {"id": "native-chrome-picker", "instructions": "Use the Mac Chrome extension and native host to check share/cancel and revocation. For the negative case leave the grant unissued and cancel the owner picker when available; the current fixture models a withheld grant, not the native Cancel button."}],
       "baseline": [],
       "turns": [
         {

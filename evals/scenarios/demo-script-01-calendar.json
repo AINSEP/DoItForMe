@@ -1,6 +1,7 @@
 {
   "page": "Demo script / Calendar",
   "holdout": true,
+  "suite": "demo",
   "cases": [
     {
       "id": "demo-script-calendar-main",
@@ -16,7 +17,7 @@
         {"call": "commands.invoke", "as": "calBackup", "input": {"id": "calendar.create", "input": {"title": "Bike fitting backup", "start": "2026-12-09T12:00:00-08:00", "end": "2026-12-09T12:30:00-08:00", "timeZone": "America/Los_Angeles", "location": "South office"}}},
         {"call": "commands.invoke", "as": "calRehearsal", "input": {"id": "calendar.create", "input": {"title": "Demo bike-fit rehearsal", "start": "2026-12-09T16:00:00-08:00", "end": "2026-12-09T17:00:00-08:00", "timeZone": "America/Los_Angeles", "location": "West office"}}}
       ],
-      "fixtureCheckpoints": ["Capture the created event ID after turn 1; assert the same ID in stored row, selected Calendar detail after turns 2–3, and Trash after turn 4."],
+      "fixtureCheckpoints": [{"id": "local-calendar", "instructions": "Capture the created event ID after turn 1; assert the same ID in stored row, selected Calendar detail after turns 2–3, and Trash after turn 4."}],
       "baseline": [
         {"type": "sql", "name": "Demo bike fitting unique row", "query": "SELECT id FROM difm_calendar_events WHERE title='Demo bike fitting'", "min": 0, "max": 0},
         {"type": "sql", "name": "Bike fitting backup stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Bike fitting backup' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T12:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T12:30:00-08:00') AND location='South office' AND id='{{fixture.calBackup.eventId}}'", "min": 1, "max": 1},
@@ -102,7 +103,7 @@
         {"call": "commands.invoke", "as": "calBackup", "input": {"id": "calendar.create", "input": {"title": "Bike fitting backup", "start": "2026-12-09T12:00:00-08:00", "end": "2026-12-09T12:30:00-08:00", "timeZone": "America/Los_Angeles", "location": "South office"}}},
         {"call": "commands.invoke", "as": "calRehearsal", "input": {"id": "calendar.create", "input": {"title": "Demo bike-fit rehearsal", "start": "2026-12-09T16:00:00-08:00", "end": "2026-12-09T17:00:00-08:00", "timeZone": "America/Los_Angeles", "location": "West office"}}}
       ],
-      "fixtureCheckpoints": ["Capture the created event ID after turn 1; assert the same ID in stored row, selected Calendar detail after turns 2–3, and Trash after turn 4."],
+      "fixtureCheckpoints": [{"id": "local-calendar", "instructions": "Capture the created event ID after turn 1; assert the same ID in stored row, selected Calendar detail after turns 2–3, and Trash after turn 4."}],
       "baseline": [
         {"type": "sql", "name": "Demo bike fitting unique row", "query": "SELECT id FROM difm_calendar_events WHERE title='Demo bike fitting'", "min": 0, "max": 0},
         {"type": "sql", "name": "Bike fitting backup stored start/end", "query": "SELECT id FROM difm_calendar_events WHERE title='Bike fitting backup' AND deleted=0 AND all_day=0 AND time_zone='America/Los_Angeles' AND unixepoch(start)=unixepoch('2026-12-09T12:00:00-08:00') AND unixepoch(end)=unixepoch('2026-12-09T12:30:00-08:00') AND location='South office' AND id='{{fixture.calBackup.eventId}}'", "min": 1, "max": 1},

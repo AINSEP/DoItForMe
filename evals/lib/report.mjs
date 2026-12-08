@@ -18,13 +18,15 @@ export function aggregate(attempts) {
   return [...groups.values()].map((list) => {
     const ran = list.filter((a) => a.status !== 'skipped');
     const passed = ran.filter((a) => a.status === 'pass').length;
-    const status = !ran.length ? 'skipped' : passed === ran.length ? 'pass' : passed === 0 ? 'fail' : 'flaky';
-    const firstBad = ran.find((a) => a.status !== 'pass');
+    const ownerRequired = ran.filter((a) => a.status === 'owner-required').length;
+    const status = !ran.length ? 'skipped' : passed === ran.length ? 'pass'
+      : passed + ownerRequired === ran.length ? 'owner-required' : passed === 0 ? 'fail' : 'flaky';
+    const firstBad = ran.find((a) => a.status !== 'pass' && a.status !== 'owner-required');
     const note = !ran.length ? list[0].skip
       : firstBad ? (firstBad.error ?? firstBad.checks.filter((c) => !c.pass).map((c) => `${c.name}: ${c.detail}`).join(' / '))
-      : '';
+      : ownerRequired ? 'Native evidence still required.' : '';
     return {
-      id: list[0].id, page: list[0].page, engine: list[0].engine, status, passed, runs: ran.length,
+      id: list[0].id, page: list[0].page, engine: list[0].engine, status, passed, ownerRequired, runs: ran.length,
       seconds: median(ran.map((a) => a.seconds)), failedTools: Math.max(0, ...ran.map((a) => a.failedTools ?? 0)),
       known404: Math.max(0, ...ran.map((a) => a.known404 ?? 0)),
       approvals: Math.max(0, ...ran.map((a) => a.approvals?.length ?? 0)), note,
@@ -49,7 +51,7 @@ function diff({ prev, rows }) {
   const before = new Map(prev.rows.map((r) => [`${r.id}|${r.engine}`, r]));
   const lines = [];
   let regressions = 0;
-  const rank = { pass: 3, flaky: 2, fail: 1, error: 1, skipped: 0 };
+  const rank = { pass: 4, flaky: 3, 'owner-required': 2, fail: 1, error: 1, skipped: 0 };
   for (const r of rows) {
     const p = before.get(`${r.id}|${r.engine}`);
     if (!p) { lines.push(`- NEW ${r.id} (${r.engine}): ${r.status}`); continue; }
@@ -74,17 +76,19 @@ export async function writeReport({ repo, startedAt, options, tier, attempts, ru
   let base = stem;
   for (let i = 2; existsSync(path.join(dir, `${base}.md`)); i++) base = `${stem}-${i}`;
   const count = (s) => rows.filter((r) => r.status === s).length;
+  const native = attempts.flatMap((a) => a.fixtureEvidence ?? []).filter(({ status }) => status === 'owner-required').length;
   const md = [
     `# AI evals ${date} (${tier} tier)`,
     '',
     `Run started ${startedAt}. Options: \`${options}\`. Artifacts (screenshots, logs, data dir): \`${runDir}\`.`,
     '',
-    `**${rows.length} case/engine pairs: ${count('pass')} pass, ${count('fail')} fail, ${count('flaky')} flaky, ${count('skipped')} skipped.**`,
+    `**${rows.length} case/engine pairs: ${count('pass')} pass, ${count('fail')} fail, ${count('flaky')} flaky, ${count('skipped')} skipped, ${count('owner-required')} owner-required.**`,
     '',
     '| Case | Page | Engine | Result | Pass rate | Time (s, median) | Failed tools | Known 404 | Approvals | Notes |',
     '|---|---|---|---|---|---|---|---|---|---|',
     ...rows.map((r) => `| ${r.id} | ${esc(r.page)} | ${r.engine} | ${r.status.toUpperCase()} | ${r.passed}/${r.runs} | ${r.seconds} | ${r.failedTools} | ${r.known404} | ${r.approvals} | ${esc(r.note).slice(0, 400)} |`),
     '',
+    ...(native ? [`Native checkpoints requiring owner evidence across attempts: ${native}.`, ''] : []),
     'Known 404 = Codex calls to `check_messages` / `get_active_context` that hit the known Jini HTTP 404; they never fail a case.',
     '',
     `## Diff against the previous ${tier} run${prev ? ` (${prev.file})` : ''}`,
@@ -97,6 +101,13 @@ export async function writeReport({ repo, startedAt, options, tier, attempts, ru
       `### ${id} · ${engine} · Attempt ${attempt}`, '',
       ...(trace ? [`Trace: \`${trace}\``, ''] : []),
       ...gapLines(gaps ?? []), '',
+    ]),
+    ...attempts.filter((attempt) => attempt.fixtureEvidence?.length).flatMap(({ id, engine, attempt, fixtureEvidence, knownRed }) => [
+      `### Fixture and owner evidence · ${id} · ${engine} · Attempt ${attempt}`, '',
+      ...(knownRed ? [`Known red (still graded): ${esc(knownRed.issue)} — ${esc(knownRed.reason)}`, ''] : []),
+      ...fixtureEvidence.map(({ id: name, instructions, status, detail }) =>
+        `- **${esc(status)}** ${esc(name)}${instructions ? ` — ${esc(instructions)}` : ''}. ${esc(typeof detail === 'string' ? detail : JSON.stringify(detail))}`),
+      '',
     ]),
     '## Flaky',
     '',
