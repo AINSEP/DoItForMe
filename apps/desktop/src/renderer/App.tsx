@@ -9,7 +9,7 @@ import type { TasksBridge } from '../contracts/tasks.ts';
 import type { DifmBridge } from '../contracts/bridge.ts';
 import { libraryRouteAliases } from './pages/library/panels.ts';
 import { fallbackViewPanel, isWorkspacePageRoute } from './views/routes.ts';
-import { useViewerSession } from '../features/files/renderer/index.ts';
+import { useViewerSession } from './composition/files.ts';
 import { HOME_PANEL_ID, type PageContent } from './nav/panels.ts';
 import { rendererRecovery } from './diagnostics/port.ts';
 import { rememberWorkspaceBeforeChat } from '../features/first-call/renderer/index.ts';

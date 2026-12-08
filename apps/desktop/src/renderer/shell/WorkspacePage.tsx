@@ -37,7 +37,7 @@ const pages = { activity: Activity, plugins: Plugins, 'agent-plugins': AgentPlug
 const CalendarPage = loadCalendarPage ? lazy(loadCalendarPage) : () => null;
 const SchedulesPage = lazy(() => import('../../features/schedules/renderer/index.ts'));
 
-const LibraryPage = lazy(() => import('../pages/library/LibraryPage.tsx'));
+const LibraryPage = lazy(() => import('../composition/library.tsx'));
 const PdfsPage = lazy(() => import('../pages/pdfs/PdfsPage.tsx'));
 
 function renderLocalFilePage({ panel, pdf, library, t }: {

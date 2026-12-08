@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import type { DifmBridge } from '../../contracts/bridge.ts';
-import type { useViewerSession } from '../../features/files/renderer/index.ts';
+import type { useViewerSession } from '../composition/files.ts';
 import type { DifmPanel } from '../nav/panels.ts';
 import type { useSavedViews } from '../views/ViewsPage.tsx';
 import type { useInterfacePreferences } from '../hooks/use-interface-preferences.ts';

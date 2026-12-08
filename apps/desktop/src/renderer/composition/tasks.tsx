@@ -23,7 +23,7 @@ import { Disclosure } from '../components/Disclosure.tsx';
 import { useAgentInventory } from '../hooks/use-agent-inventory.ts';
 import { usePageTab } from '../hooks/use-page-tab.ts';
 import { pageEntity, pageTab, PriorityField, PriorityIndicator } from '../../features/first-call/renderer/index.ts';
-import { openLibraryFile } from '../../features/files/renderer/index.ts';
+import { openLibraryFile } from './files.ts';
 import { reviewReference } from '../../contracts/messaging.ts';
 import { RecordBacklinks, TaskArtifactContent, TaskFieldValue } from './notes-task-links.tsx';
 

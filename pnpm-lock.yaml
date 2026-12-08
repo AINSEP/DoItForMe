@@ -685,15 +685,24 @@ importers:
       '@difm/storage':
         specifier: workspace:*
         version: link:../../packages/storage
+      '@jini-ai/chat':
+        specifier: 0.7.8
+        version: 0.7.8(f672cc67cdae2d02580fc85d30712bf8)
       '@jini-ai/core':
         specifier: 0.7.8
         version: 0.7.8
+      '@jini-ai/db':
+        specifier: 0.7.8
+        version: 0.7.8(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@jini-ai/file-processor':
         specifier: 0.7.8
         version: 0.7.8(exceljs@4.4.0)(mammoth@1.13.1)(pdf-lib@1.17.1)(pptxgenjs@4.0.1)(unpdf@1.9.1(@napi-rs/canvas@1.2.1))(yauzl@3.4.0)
       '@jini-ai/ui':
         specifier: 0.7.8
         version: 0.7.8(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@dnd-kit/sortable@10.0.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(@dnd-kit/utilities@3.2.2(react@19.3.1))(@mcp-ui/client@7.1.1(@cfworker/json-schema@4.1.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@radix-ui/react-slot@1.5.2(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(class-variance-authority@0.7.1)(clsx@2.1.1)(parse5@8.0.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)
+      '@tanstack/react-virtual':
+        specifier: 3.13.12
+        version: 3.13.12(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tesseract.js-data/eng':
         specifier: 1.0.0
         version: 1.0.0

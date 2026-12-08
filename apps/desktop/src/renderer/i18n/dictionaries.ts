@@ -1,14 +1,13 @@
 import { memoryDiagnosticsEs } from '@difm/admin';
 import { recoveryEn, recoveryEs } from './recovery-i18n.ts';
 import { actionModesEn, actionModesEs, browserEs, chatEs, notificationsEs, schedulesEs, shellEs, workspaceEs } from '@difm/contracts';
-import { libraryEs } from '@difm/library-media';
+import { filesEs, libraryEs } from '@difm/library-media';
 import { calendarEs } from './calendar-i18n.ts';
 import { meetingEs } from './meeting-i18n.ts';
 import { slidesEs } from '../pages/slides/slides-i18n.ts';
 import { designEs } from '../pages/design/design-i18n.ts';
 import { notesEs, officeEs } from '@difm/notes-office';
 import { trashEs } from '../pages/trash-i18n.ts';
-import { filesEs } from './files-i18n.ts';
 import { skillsEs } from '../pages/skills/skills-i18n.ts';
 import { activityEs } from '../pages/activity-i18n.ts';
 import { audioEs } from '../audio/audio-i18n.ts';
