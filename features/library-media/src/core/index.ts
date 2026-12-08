@@ -15,3 +15,4 @@ export { boundedWord } from './scan/words.js';
 export { ocrExcerpt } from './scan/excerpt.js';
 export { ImageCapabilityError, type ImageProcessor } from './image-processor.js';
 export { libraryEs } from './catalog.js';
+export { filesEs } from './i18n/files-i18n.js';
