@@ -48,6 +48,20 @@ jobs:
           name: tool-coverage
           path: |
             .difm-integration/tool-coverage/*.json
-            .difm-integration/tool-coverage/screenshots/*.png
+            .difm-integration/tool-coverage/**/screenshots/*.png
           include-hidden-files: true
           if-no-files-found: warn
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-ci
+      - name: Build workspace dependencies
+        run: pnpm run build:workspaces
+      - name: Run the full test suite
+        run: pnpm test

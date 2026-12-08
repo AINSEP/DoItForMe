@@ -7,7 +7,7 @@ Desktop task manager driven by chat (Electron + React), built on the published `
 pnpm workspaces are declared in `pnpm-workspace.yaml`. Use Node 24 or newer and the pnpm version pinned in `package.json`.
 
 ## GitHub Actions
-- CI runs `pnpm run gates`, `pnpm run guards:fixtures`, and the deterministic tool-coverage behavior tests with a synthetic engine. See [CI checks](development/ci.md).
+- CI runs `pnpm run gates`, `pnpm run guards:fixtures`, `pnpm test`, and the deterministic tool-coverage behavior tests with a synthetic engine. See [CI checks](development/ci.md).
 - Never run `pnpm run evals`, demo-script cases, journeys, or anything that needs a real engine login or the owner's accounts in CI.
 
 ## Codex Cloud
