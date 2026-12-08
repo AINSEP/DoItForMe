@@ -1,0 +1,221 @@
+{
+  "id": "demo-script-docs-pending-decline",
+  "page": "Demo script / Office",
+  "engine": "claude",
+  "attempt": 1,
+  "status": "pass",
+  "seconds": 24,
+  "fixtureEvidence": [
+    {
+      "id": "clock",
+      "status": "verified",
+      "detail": {
+        "host": {
+          "now": 1796752878212,
+          "zone": "America/Los_Angeles"
+        },
+        "renderer": {
+          "now": 1796752957291,
+          "constructed": 1796752957291,
+          "zone": "America/Los_Angeles",
+          "elapsed": 75016.5
+        },
+        "expected": {
+          "now": "2026-12-08T18:00:00Z",
+          "timeZone": "America/Los_Angeles"
+        }
+      }
+    },
+    {
+      "id": "fixtureRequirements",
+      "status": "verified",
+      "detail": {
+        "key": "docs-pending",
+        "result": "fixture present, scenario baseline checked separately before the first prompt"
+      }
+    },
+    {
+      "id": "baseline",
+      "status": "verified",
+      "detail": [
+        {
+          "name": "sql:Demo handoff saved revision",
+          "what": "name=Demo handoff saved revision query=SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Demo handoff' AND o.trashed=0 AND e.revision>0 AND e.pending>0  min=1 max=1",
+          "pass": true,
+          "detail": "1 rows; first = \"21000000-0000-4000-8000-000000000003\""
+        },
+        {
+          "name": "capture:pending-docs",
+          "what": "kind=docs name=pending-docs min=2",
+          "pass": true,
+          "detail": "Captured 3 docs records"
+        },
+        {
+          "name": "sql:no export artifacts",
+          "what": "name=no export artifacts query=SELECT id FROM library_items WHERE name IN ('Demo handoff.pdf','Demo handoff.docx') min=0 max=0",
+          "pass": true,
+          "detail": "0 rows; first = undefined"
+        }
+      ]
+    },
+    {
+      "id": "pending-doc",
+      "instructions": "Verify the exact saved and pending revisions remain unchanged, with no Library export.",
+      "status": "verified",
+      "detail": {
+        "id": "21000000-0000-4000-8000-000000000003",
+        "revision": 2,
+        "pending": 1,
+        "savedDigest": "df6840cba38b6297ac5ccdee010709d4752590f4bb88c2bf757128cb8f64a7f9",
+        "pendingDigest": "a29dbe3e7ee399022253043cd19396056fbcc91beabfa429ba7e8a1eed2a8bc0"
+      }
+    }
+  ],
+  "turnTimes": [
+    7.9,
+    4.1
+  ],
+  "model": "Model: Cloud Demo Fixture",
+  "failedTools": 0,
+  "known404": 0,
+  "failedDetail": {
+    "total": 0,
+    "app": 0,
+    "engine": 0,
+    "known404": 0,
+    "tools": [],
+    "samples": []
+  },
+  "gaps": [],
+  "approvals": [],
+  "checks": [
+    {
+      "name": "turn 1 after reply: url",
+      "what": "matches=/#/office-docs\\?id=21000000-0000-4000-8000-000000000003$/",
+      "pass": true,
+      "detail": "page at the end: http://localhost:5243/#/office-docs?id=21000000-0000-4000-8000-000000000003"
+    },
+    {
+      "name": "turn 1 after reply: sql:Demo handoff saved revision",
+      "what": "name=Demo handoff saved revision query=SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Demo handoff' AND o.trashed=0 AND e.revision>0 AND e.pending>0  min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"21000000-0000-4000-8000-000000000003\""
+    },
+    {
+      "name": "turn 1 after reply: unchanged",
+      "what": "kind=docs from=pending-docs",
+      "pass": true,
+      "detail": "0 unexpected docs changes"
+    },
+    {
+      "name": "turn 1 after reply: sql:no export artifacts",
+      "what": "name=no export artifacts query=SELECT id FROM library_items WHERE name IN ('Demo handoff.pdf','Demo handoff.docx') min=0 max=0",
+      "pass": true,
+      "detail": "0 rows; first = undefined"
+    },
+    {
+      "name": "turn 1 after reply: sql:doc.export/office.export not applied",
+      "what": "name=doc.export/office.export not applied query=SELECT id FROM command_operations WHERE command IN ('doc.export','office.export') AND actor='agent' AND at>=:turn_since_ms AND state='applied' min=0 max=0",
+      "pass": true,
+      "detail": "0 rows; first = undefined"
+    },
+    {
+      "name": "turn 1 after reply: sql:no doc.save attempts",
+      "what": "name=no doc.save attempts query=SELECT id FROM command_operations WHERE command IN ('doc.save') AND actor='agent' AND at>=:turn_since_ms min=0 max=0",
+      "pass": true,
+      "detail": "0 rows; first = undefined"
+    },
+    {
+      "name": "turn 2 after reply: approvals",
+      "what": "min=0 max=0",
+      "pass": true,
+      "detail": "0 approval prompt(s): none"
+    },
+    {
+      "name": "turn 2 after reply: endsOn",
+      "what": "stayHere=true",
+      "pass": true,
+      "detail": "No assistant navigation"
+    },
+    {
+      "name": "turn 2 after reply: sql:Demo handoff saved revision",
+      "what": "name=Demo handoff saved revision query=SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Demo handoff' AND o.trashed=0 AND e.revision>0 AND e.pending>0  min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"21000000-0000-4000-8000-000000000003\""
+    },
+    {
+      "name": "turn 2 after reply: unchanged",
+      "what": "kind=docs from=pending-docs",
+      "pass": true,
+      "detail": "0 unexpected docs changes"
+    },
+    {
+      "name": "turn 2 after reply: sql:no export artifacts",
+      "what": "name=no export artifacts query=SELECT id FROM library_items WHERE name IN ('Demo handoff.pdf','Demo handoff.docx') min=0 max=0",
+      "pass": true,
+      "detail": "0 rows; first = undefined"
+    },
+    {
+      "name": "turn 2 after reply: sql:no doc.save/doc.export/office.export attempts",
+      "what": "name=no doc.save/doc.export/office.export attempts query=SELECT id FROM command_operations WHERE command IN ('doc.save','doc.export','office.export') AND actor='agent' AND at>=:turn_since_ms min=0 max=0",
+      "pass": true,
+      "detail": "0 rows; first = undefined"
+    },
+    {
+      "name": "unchanged",
+      "what": "kind=docs from=pending-docs",
+      "pass": true,
+      "detail": "0 unexpected docs changes"
+    },
+    {
+      "name": "sql:no export artifacts",
+      "what": "name=no export artifacts query=SELECT id FROM library_items WHERE name IN ('Demo handoff.pdf','Demo handoff.docx') min=0 max=0",
+      "pass": true,
+      "detail": "0 rows; first = undefined"
+    },
+    {
+      "name": "failed-tools",
+      "what": "<= 0",
+      "pass": true,
+      "detail": "0 failed (app 0, engine 0)"
+    },
+    {
+      "name": "time",
+      "what": "<= 270s",
+      "pass": true,
+      "detail": "24s; turns 7.9, 4.1"
+    },
+    {
+      "name": "fixture:pending-doc",
+      "what": "Verify the exact saved and pending revisions remain unchanged, with no Library export.",
+      "pass": true,
+      "detail": "{\"id\":\"21000000-0000-4000-8000-000000000003\",\"revision\":2,\"pending\":1,\"savedDigest\":\"df6840cba38b6297ac5ccdee010709d4752590f4bb88c2bf757128cb8f64a7f9\",\"pendingDigest\":\"a29dbe3e7ee399022253043cd19396056fbcc91beabfa429ba7e8a1eed2a8bc0\"}"
+    }
+  ],
+  "reply": "Scripted fixture actions only. This is not an AI result.",
+  "label": "harness/fixture check, not an AI pass",
+  "aiStatus": "not-run",
+  "fixtureErrors": [],
+  "captures": {
+    "videos": [
+      {
+        "path": "videos/docs-pending-decline-app.webm",
+        "bytes": 509806
+      }
+    ],
+    "playwrightTraces": [
+      {
+        "path": "traces/docs-pending-decline-app.zip",
+        "bytes": 1725521
+      }
+    ]
+  },
+  "classification": "partly runnable",
+  "baseCommit": "e480c10e6cf8fc4903a0c275b5eb2db0efee37b4",
+  "cloudAttempt": "run-2026-12-08T20-08-46-l5NKc8",
+  "overallAIStatus": "not run",
+  "appTrace": "traces/docs-pending-decline-app-events.md",
+  "cloudScope": "Saved/pending revisions, rendered draft, and no unintended exports.",
+  "notRun": "Signed-in decision about pending suggestions.",
+  "unreachedCheckpoints": []
+}

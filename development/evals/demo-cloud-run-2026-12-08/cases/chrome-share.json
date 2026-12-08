@@ -1,0 +1,117 @@
+{
+  "gaps": [
+    {
+      "code": "f",
+      "category": "Engine or harness problem",
+      "evidence": "cdpSession.send: Protocol error (Extensions.loadUnpacked): Loading of unpacked extensions is disabled by the administrator.",
+      "fix": "Inspect the renderer, engine and bridge timeline and correct the failing integration."
+    },
+    {
+      "code": "f",
+      "category": "Engine or harness problem",
+      "evidence": "No run events were captured. Check engine startup and the isolated eval host.",
+      "fix": "Inspect the renderer, engine and bridge timeline and correct the failing integration."
+    }
+  ],
+  "id": "demo-script-chrome-share",
+  "page": "Demo script / Chrome",
+  "engine": "claude",
+  "attempt": 1,
+  "status": "not-runnable",
+  "error": "cdpSession.send: Protocol error (Extensions.loadUnpacked): Loading of unpacked extensions is disabled by the administrator.",
+  "checks": [],
+  "fixtureEvidence": [
+    {
+      "id": "fixture seed page /share",
+      "status": "verified",
+      "detail": {
+        "title": "Field Desk Availability",
+        "rows": [
+          [
+            "Blue Lantern",
+            "09:30"
+          ],
+          [
+            "Copper Finch",
+            "13:15"
+          ],
+          [
+            "Silver Mast",
+            "16:45"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "fixture seed page /private",
+      "status": "verified",
+      "detail": {
+        "title": "Field Desk Availability — rehearsal",
+        "rows": [
+          [
+            "Violet Kite",
+            "08:20"
+          ],
+          [
+            "Ochre Fern",
+            "11:25"
+          ],
+          [
+            "Indigo Harbor",
+            "17:50"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "chrome-extraction",
+      "status": "not-run",
+      "detail": "Managed Chromium refused to load AINSEP."
+    },
+    {
+      "id": "native-chrome-picker",
+      "status": "owner-required",
+      "detail": "Mac Chrome picker, including native Cancel and revocation, was not run."
+    }
+  ],
+  "seconds": 0,
+  "approvals": [],
+  "browserRecords": [
+    {
+      "kind": "visit",
+      "route": "/share",
+      "query": {}
+    },
+    {
+      "kind": "visit",
+      "route": "/private",
+      "query": {}
+    }
+  ],
+  "browserMode": "ainsep",
+  "label": "harness/fixture check, not an AI pass",
+  "aiStatus": "not-run",
+  "fixtureErrors": [],
+  "captures": {
+    "videos": [
+      {
+        "path": "videos/chrome-share-seed-pages.webm",
+        "bytes": 198660
+      }
+    ],
+    "playwrightTraces": [
+      {
+        "path": "traces/chrome-share-seed-pages.zip",
+        "bytes": 33907
+      }
+    ]
+  },
+  "classification": "partly runnable",
+  "baseCommit": "e480c10e6cf8fc4903a0c275b5eb2db0efee37b4",
+  "cloudAttempt": "run-2026-12-08T20-05-08-fHJSxQ",
+  "overallAIStatus": "not run",
+  "appTrace": "traces/chrome-share-app-events.md",
+  "cloudScope": "Two recorded local seed pages. Managed Chromium blocked extension loading.",
+  "notRun": "AINSEP share, extraction, withheld grant, revocation and the native Mac picker.",
+  "unreachedCheckpoints": []
+}

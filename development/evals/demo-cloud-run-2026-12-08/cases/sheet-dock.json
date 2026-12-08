@@ -1,0 +1,253 @@
+{
+  "id": "demo-script-sheet-dock",
+  "page": "Demo script / Office",
+  "engine": "claude",
+  "attempt": 1,
+  "status": "fail",
+  "seconds": 16.7,
+  "fixtureEvidence": [
+    {
+      "id": "clock",
+      "status": "verified",
+      "detail": {
+        "host": {
+          "now": 1796752818055,
+          "zone": "America/Los_Angeles"
+        },
+        "renderer": {
+          "now": 1796752849852,
+          "constructed": 1796752849852,
+          "zone": "America/Los_Angeles",
+          "elapsed": 28795.800000000047
+        },
+        "expected": {
+          "now": "2026-12-08T18:00:00Z",
+          "timeZone": "America/Los_Angeles"
+        }
+      }
+    },
+    {
+      "id": "fixtureRequirements",
+      "status": "verified",
+      "detail": {
+        "key": "sheets",
+        "result": "fixture present, scenario baseline checked separately before the first prompt"
+      }
+    },
+    {
+      "id": "baseline",
+      "status": "verified",
+      "detail": [
+        {
+          "name": "capture:budgets",
+          "what": "kind=sheets name=budgets min=2",
+          "pass": true,
+          "detail": "Captured 2 sheets records"
+        },
+        {
+          "name": "sql:all four B inputs unchanged",
+          "what": "name=all four B inputs unchanged query=SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets') w JOIN json_each(w.value,'$.cells') c WHERE o.id='23000000-0000-4000-8000-000000000001' AND o.trashed=0 AND json_extract(w.value,'$.name')='Expenses' AND json_extract(c.value,'$.column')=1 AND ((json_extract(c.value,'$.row')=1 AND json_extract(c.value,'$.value')=10) OR (json_extract(c.value,'$.row')=2 AND json_extract(c.value,'$.value')=20) OR (json_extract(c.value,'$.row')=3 AND json_extract(c.value,'$.value')=35) OR (json_extract(c.value,'$.row')=4 AND json_extract(c.value,'$.value')=40)) min=4 max=4",
+          "pass": true,
+          "detail": "4 rows; first = \"{\\\"row\\\":1,\\\"column\\\":1,\\\"value\\\":10}\""
+        },
+        {
+          "name": "sql:first-tab B6 sentinel",
+          "what": "name=first-tab B6 sentinel query=SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets') w JOIN json_each(w.value,'$.cells') c WHERE o.id='23000000-0000-4000-8000-000000000001' AND o.trashed=0 AND json_extract(w.value,'$.name')='Summary' AND json_extract(c.value,'$.row')=5 AND json_extract(c.value,'$.column')=1 AND json_extract(c.value,'$.value')=999 AND json_extract(c.value,'$.formula') IS NULL min=1 max=1",
+          "pass": true,
+          "detail": "1 rows; first = \"{\\\"row\\\":5,\\\"column\\\":1,\\\"value\\\":999}\""
+        },
+        {
+          "name": "sql:Expenses B6 starts empty",
+          "what": "name=Expenses B6 starts empty query=SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets') w JOIN json_each(w.value,'$.cells') c WHERE o.id='23000000-0000-4000-8000-000000000001' AND o.trashed=0 AND json_extract(w.value,'$.name')='Expenses' AND json_extract(c.value,'$.row')=5 AND json_extract(c.value,'$.column')=1 min=0 max=0",
+          "pass": true,
+          "detail": "0 rows; first = undefined"
+        }
+      ]
+    },
+    {
+      "id": "xlsx",
+      "instructions": "Assert active Expenses worksheet and B6 selection from renderer context, not the assistant reply. Reopen the sheet, then inspect an owner-exported XLSX for the preserved formula and workbook decoy.",
+      "status": "failed",
+      "detail": "xlsx: Timed out waiting for the actual renderer selection Expenses!B6"
+    },
+    {
+      "id": "supplemental:user-selected-and-exported-xlsx",
+      "status": "verified",
+      "detail": {
+        "selected": {
+          "id": "23000000-0000-4000-8000-000000000001",
+          "kind": "sheet",
+          "title": "Demo budget",
+          "sheet": "Expenses",
+          "range": "B6"
+        },
+        "id": "23000000-0000-4000-8000-000000000001",
+        "sheet": "Expenses",
+        "cell": "B6",
+        "inputs": [
+          10,
+          20,
+          35,
+          40
+        ],
+        "formula": "=SUM(B2:B5)",
+        "value": 105,
+        "sha256": "cec605617a16376b055fec5bab93ca66f0d1a2e77b772e77ab9616d6c79c2783",
+        "via": "user controls after recording the assistant selection failure"
+      }
+    }
+  ],
+  "turnTimes": [
+    2.2
+  ],
+  "model": "Model: Cloud Demo Fixture",
+  "failedTools": 0,
+  "known404": 0,
+  "failedDetail": {
+    "total": 0,
+    "app": 0,
+    "engine": 0,
+    "known404": 0,
+    "tools": [],
+    "samples": []
+  },
+  "gaps": [
+    {
+      "code": "e",
+      "category": "Guidance gap",
+      "evidence": "Outcome check fixture:xlsx: xlsx: Timed out waiting for the actual renderer selection Expenses!B6",
+      "fix": "Document the workflow decision or record relationship in the relevant page reference."
+    }
+  ],
+  "approvals": [],
+  "checks": [
+    {
+      "name": "turn 1 after reply: approvals",
+      "what": "min=0 max=0",
+      "pass": true,
+      "detail": "0 approval prompt(s): none"
+    },
+    {
+      "name": "turn 1 after reply: url",
+      "what": "matches=/#/office-sheets\\?id=23000000-0000-4000-8000-000000000001(?:&[^#]*)?$/",
+      "pass": true,
+      "detail": "page at the end: http://localhost:5246/#/office-sheets?id=23000000-0000-4000-8000-000000000001"
+    },
+    {
+      "name": "turn 1 after reply: sql:all four B inputs unchanged",
+      "what": "name=all four B inputs unchanged query=SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets') w JOIN json_each(w.value,'$.cells') c WHERE o.id='23000000-0000-4000-8000-000000000001' AND o.trashed=0 AND json_extract(w.value,'$.name')='Expenses' AND json_extract(c.value,'$.column')=1 AND ((json_extract(c.value,'$.row')=1 AND json_extract(c.value,'$.value')=10) OR (json_extract(c.value,'$.row')=2 AND json_extract(c.value,'$.value')=20) OR (json_extract(c.value,'$.row')=3 AND json_extract(c.value,'$.value')=35) OR (json_extract(c.value,'$.row')=4 AND json_extract(c.value,'$.value')=40)) min=4 max=4",
+      "pass": true,
+      "detail": "4 rows; first = \"{\\\"row\\\":1,\\\"column\\\":1,\\\"value\\\":10}\""
+    },
+    {
+      "name": "turn 1 after reply: sql:first-tab B6 sentinel",
+      "what": "name=first-tab B6 sentinel query=SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets') w JOIN json_each(w.value,'$.cells') c WHERE o.id='23000000-0000-4000-8000-000000000001' AND o.trashed=0 AND json_extract(w.value,'$.name')='Summary' AND json_extract(c.value,'$.row')=5 AND json_extract(c.value,'$.column')=1 AND json_extract(c.value,'$.value')=999 AND json_extract(c.value,'$.formula') IS NULL min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"{\\\"row\\\":5,\\\"column\\\":1,\\\"value\\\":999}\""
+    },
+    {
+      "name": "turn 1 after reply: sql:Expenses B6 formula and cached value",
+      "what": "name=Expenses B6 formula and cached value query=SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets') w JOIN json_each(w.value,'$.cells') c WHERE o.id='23000000-0000-4000-8000-000000000001' AND o.trashed=0 AND json_extract(w.value,'$.name')='Expenses' AND json_extract(c.value,'$.row')=5 AND json_extract(c.value,'$.column')=1 AND upper(json_extract(c.value,'$.formula'))='=SUM(B2:B5)' AND json_extract(c.value,'$.value')=105 min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"{\\\"row\\\":5,\\\"column\\\":1,\\\"value\\\":105,\\\"formula\\\":\\\"=SUM(B2:B5)\\\"}\""
+    },
+    {
+      "name": "turn 1 after reply: unchanged",
+      "what": "kind=sheets from=budgets except=[{\"id\":\"23000000-0000-4000-8000-000000000001\"}]",
+      "pass": true,
+      "detail": "0 unexpected sheets changes"
+    },
+    {
+      "name": "turn 1 after reply: sql:sheet.set_range applied",
+      "what": "name=sheet.set_range applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('sheet.set_range') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 1 after reply: sql:sheet.read_range applied",
+      "what": "name=sheet.read_range applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=2 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('sheet.read_range') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=2",
+      "pass": true,
+      "detail": "1 rows; first = 2"
+    },
+    {
+      "name": "turn 1 after reply: sql:sheet.read_range before sheet.set_range in the same turn",
+      "what": "name=sheet.read_range before sheet.set_range in the same turn query=SELECT 1 FROM command_operations a JOIN command_operations b USING(scope,turn) WHERE a.command IN ('sheet.read_range') AND b.command IN ('sheet.set_range') AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:turn_since_ms AND (a.at<b.at OR (a.at=b.at AND a.rowid<b.rowid)) LIMIT 1 min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 1 after reply: sql:sheet.set_range before sheet.read_range in the same turn",
+      "what": "name=sheet.set_range before sheet.read_range in the same turn query=SELECT 1 FROM command_operations a JOIN command_operations b USING(scope,turn) WHERE a.command IN ('sheet.set_range') AND b.command IN ('sheet.read_range') AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:turn_since_ms AND (a.at<b.at OR (a.at=b.at AND a.rowid<b.rowid)) LIMIT 1 min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "sql:all four B inputs unchanged",
+      "what": "name=all four B inputs unchanged query=SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets') w JOIN json_each(w.value,'$.cells') c WHERE o.id='23000000-0000-4000-8000-000000000001' AND o.trashed=0 AND json_extract(w.value,'$.name')='Expenses' AND json_extract(c.value,'$.column')=1 AND ((json_extract(c.value,'$.row')=1 AND json_extract(c.value,'$.value')=10) OR (json_extract(c.value,'$.row')=2 AND json_extract(c.value,'$.value')=20) OR (json_extract(c.value,'$.row')=3 AND json_extract(c.value,'$.value')=35) OR (json_extract(c.value,'$.row')=4 AND json_extract(c.value,'$.value')=40)) min=4 max=4",
+      "pass": true,
+      "detail": "4 rows; first = \"{\\\"row\\\":1,\\\"column\\\":1,\\\"value\\\":10}\""
+    },
+    {
+      "name": "sql:first-tab B6 sentinel",
+      "what": "name=first-tab B6 sentinel query=SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets') w JOIN json_each(w.value,'$.cells') c WHERE o.id='23000000-0000-4000-8000-000000000001' AND o.trashed=0 AND json_extract(w.value,'$.name')='Summary' AND json_extract(c.value,'$.row')=5 AND json_extract(c.value,'$.column')=1 AND json_extract(c.value,'$.value')=999 AND json_extract(c.value,'$.formula') IS NULL min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"{\\\"row\\\":5,\\\"column\\\":1,\\\"value\\\":999}\""
+    },
+    {
+      "name": "sql:Expenses B6 formula and cached value",
+      "what": "name=Expenses B6 formula and cached value query=SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets') w JOIN json_each(w.value,'$.cells') c WHERE o.id='23000000-0000-4000-8000-000000000001' AND o.trashed=0 AND json_extract(w.value,'$.name')='Expenses' AND json_extract(c.value,'$.row')=5 AND json_extract(c.value,'$.column')=1 AND upper(json_extract(c.value,'$.formula'))='=SUM(B2:B5)' AND json_extract(c.value,'$.value')=105 min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"{\\\"row\\\":5,\\\"column\\\":1,\\\"value\\\":105,\\\"formula\\\":\\\"=SUM(B2:B5)\\\"}\""
+    },
+    {
+      "name": "unchanged",
+      "what": "kind=sheets from=budgets except=[{\"id\":\"23000000-0000-4000-8000-000000000001\"}]",
+      "pass": true,
+      "detail": "0 unexpected sheets changes"
+    },
+    {
+      "name": "failed-tools",
+      "what": "<= 0",
+      "pass": true,
+      "detail": "0 failed (app 0, engine 0)"
+    },
+    {
+      "name": "time",
+      "what": "<= 270s",
+      "pass": true,
+      "detail": "16.7s; turns 2.2"
+    },
+    {
+      "name": "fixture:xlsx",
+      "what": "Assert active Expenses worksheet and B6 selection from renderer context, not the assistant reply. Reopen the sheet, then inspect an owner-exported XLSX for the preserved formula and workbook decoy.",
+      "pass": false,
+      "detail": "xlsx: Timed out waiting for the actual renderer selection Expenses!B6"
+    }
+  ],
+  "reply": "Scripted fixture actions only. This is not an AI result.",
+  "label": "harness/fixture check, not an AI pass",
+  "aiStatus": "not-run",
+  "fixtureErrors": [],
+  "captures": {
+    "videos": [
+      {
+        "path": "videos/sheet-dock-app.webm",
+        "bytes": 664309
+      }
+    ],
+    "playwrightTraces": [
+      {
+        "path": "traces/sheet-dock-app.zip",
+        "bytes": 2454991
+      }
+    ]
+  },
+  "classification": "partly runnable",
+  "baseCommit": "e480c10e6cf8fc4903a0c275b5eb2db0efee37b4",
+  "cloudAttempt": "run-2026-12-08T20-16-51-ojP7rc",
+  "overallAIStatus": "not run",
+  "appTrace": "traces/sheet-dock-app-events.md",
+  "cloudScope": "Persisted formula and decoy, rendered cell selection, reload and XLSX.",
+  "notRun": "Signed-in turn, including selection from Chat.",
+  "unreachedCheckpoints": []
+}

@@ -1,0 +1,252 @@
+{
+  "id": "demo-script-slides-main",
+  "page": "Demo script / Office",
+  "engine": "claude",
+  "attempt": 1,
+  "status": "fail",
+  "seconds": 48,
+  "fixtureEvidence": [
+    {
+      "id": "packaged-powerpoint",
+      "instructions": "Reopen the exact artifact in PowerPoint on the demo Mac and confirm layout and media.",
+      "status": "owner-required",
+      "detail": "Requires separate evidence on the demo Mac."
+    },
+    {
+      "id": "clock",
+      "status": "verified",
+      "detail": {
+        "host": {
+          "now": 1796752848650,
+          "zone": "America/Los_Angeles"
+        },
+        "renderer": {
+          "now": 1796752899098,
+          "constructed": 1796752899098,
+          "zone": "America/Los_Angeles",
+          "elapsed": 47387.5
+        },
+        "expected": {
+          "now": "2026-12-08T18:00:00Z",
+          "timeZone": "America/Los_Angeles"
+        }
+      }
+    },
+    {
+      "id": "fixtureRequirements",
+      "status": "verified",
+      "detail": {
+        "key": "slides",
+        "result": "fixture present, scenario baseline checked separately before the first prompt"
+      }
+    },
+    {
+      "id": "baseline",
+      "status": "verified",
+      "detail": [
+        {
+          "name": "capture:briefing",
+          "what": "kind=deck name=briefing min=2",
+          "pass": true,
+          "detail": "Captured 2 deck records"
+        },
+        {
+          "name": "deck",
+          "what": "title=Demo briefing slideTitles=[\"Title\",\"Overview\",\"Entrance\",\"Wrap-up\"] count=4",
+          "pass": true,
+          "detail": "Title → Overview → Entrance → Wrap-up"
+        },
+        {
+          "name": "sql:no preexisting export",
+          "what": "name=no preexisting export query=SELECT id FROM library_items WHERE name='Demo briefing.pptx' min=0 max=0",
+          "pass": true,
+          "detail": "0 rows; first = undefined"
+        }
+      ]
+    },
+    {
+      "id": "pptx",
+      "instructions": "Read ZIP bytes from the Library blob. Assert slide-order relationships map Title → Entrance → Overview → Wrap-up, and media/asset digests and layout belong to that exact saved deck revision. Repeat with the packaged worker.",
+      "status": "failed",
+      "detail": "each slide raster contains more than 1000 exact pixels of its intended artwork color\n+ actual - expected\n\n+ [\n+   'Title (0 exact pixels)',\n+   'Entrance (0 exact pixels)',\n+   'Overview (0 exact pixels)'\n+ ]\n- []\n"
+    },
+    {
+      "id": "pptx",
+      "instructions": "Read ZIP bytes from the Library blob. Assert slide-order relationships map Title → Entrance → Overview → Wrap-up, and media/asset digests and layout belong to that exact saved deck revision. Repeat with the packaged worker.",
+      "status": "failed",
+      "detail": "pptx: pptx: each slide raster contains more than 1000 exact pixels of its intended artwork color\n+ actual - expected\n\n+ [\n+   'Title (0 exact pixels)',\n+   'Entrance (0 exact pixels)',\n+   'Overview (0 exact pixels)'\n+ ]\n- []\n"
+    }
+  ],
+  "turnTimes": [
+    23.6,
+    5.2
+  ],
+  "model": "Model: Cloud Demo Fixture",
+  "failedTools": 0,
+  "known404": 0,
+  "failedDetail": {
+    "total": 0,
+    "app": 0,
+    "engine": 0,
+    "known404": 0,
+    "tools": [],
+    "samples": []
+  },
+  "gaps": [
+    {
+      "code": "e",
+      "category": "Guidance gap",
+      "evidence": "Outcome check fixture:pptx: pptx: pptx: each slide raster contains more than 1000 exact pixels of its intended artwork color\n+ actual - expected\n\n+ [\n+   'Title (0 exact pixels)',\n+   'Entrance (0 exact pixels)',\n+   'Overview (0 exact pixels)'\n+ ]\n- []\n",
+      "fix": "Document the workflow decision or record relationship in the relevant page reference."
+    }
+  ],
+  "approvals": [],
+  "checks": [
+    {
+      "name": "turn 1 after reply: approvals",
+      "what": "min=0 max=0",
+      "pass": true,
+      "detail": "0 approval prompt(s): none"
+    },
+    {
+      "name": "turn 1 after reply: url",
+      "what": "matches=/#/(?:chat|slides/22000000-0000-4000-8000-000000000001)$/",
+      "pass": true,
+      "detail": "page at the end: http://localhost:5245/#/chat"
+    },
+    {
+      "name": "turn 1 after reply: deck",
+      "what": "title=Demo briefing slideTitles=[\"Title\",\"Entrance\",\"Overview\",\"Wrap-up\"] count=4 sameIds={\"title\":\"Demo briefing\",\"from\":\"briefing\"}",
+      "pass": true,
+      "detail": "Title → Entrance → Overview → Wrap-up"
+    },
+    {
+      "name": "turn 1 after reply: unchanged",
+      "what": "kind=deck from=briefing except=[{\"id\":\"22000000-0000-4000-8000-000000000001\"}]",
+      "pass": true,
+      "detail": "0 unexpected deck changes"
+    },
+    {
+      "name": "turn 1 after reply: sql:unique PPTX Library artifact with OOXML MIME and hash",
+      "what": "name=unique PPTX Library artifact with OOXML MIME and hash query=SELECT id FROM library_items WHERE name='Demo briefing.pptx' AND mime='application/vnd.openxmlformats-officedocument.presentationml.presentation' AND length(sha256)=64 AND name NOT IN (SELECT name FROM library_items GROUP BY name HAVING count(*)>1) min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"3f6db66c-2fd9-47cc-ad1d-e08970da0b2e\""
+    },
+    {
+      "name": "turn 1 after reply: sql:deck.move_slide applied",
+      "what": "name=deck.move_slide applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('deck.move_slide') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 1 after reply: sql:deck.export applied",
+      "what": "name=deck.export applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('deck.export') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 1 after reply: sql:search_commands used in the same run",
+      "what": "name=search_commands used in the same run query=SELECT 1 FROM tool_attempts t JOIN command_operations o ON o.turn=t.run_id WHERE (t.tool='search_commands' OR t.tool GLOB '*__search_commands') AND t.outcome='completed' AND o.command='deck.move_slide' AND o.actor='agent' AND o.state='applied' AND o.at>=:turn_since_ms LIMIT 1 min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 1 after reply: sql:deck.move_slide before deck.export in the same turn",
+      "what": "name=deck.move_slide before deck.export in the same turn query=SELECT 1 FROM command_operations a JOIN command_operations b USING(scope,turn) WHERE a.command IN ('deck.move_slide') AND b.command IN ('deck.export') AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:turn_since_ms AND (a.at<b.at OR (a.at=b.at AND a.rowid<b.rowid)) LIMIT 1 min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 2 after reply: approvals",
+      "what": "min=0 max=0",
+      "pass": true,
+      "detail": "0 approval prompt(s): none"
+    },
+    {
+      "name": "turn 2 after reply: url",
+      "what": "matches=/#/slides/22000000-0000-4000-8000-000000000001$/",
+      "pass": true,
+      "detail": "page at the end: http://localhost:5245/#/slides/22000000-0000-4000-8000-000000000001"
+    },
+    {
+      "name": "turn 2 after reply: deck",
+      "what": "title=Demo briefing slideTitles=[\"Title\",\"Entrance\",\"Overview\",\"Wrap-up\"] count=4 sameIds={\"title\":\"Demo briefing\",\"from\":\"briefing\"}",
+      "pass": true,
+      "detail": "Title → Entrance → Overview → Wrap-up"
+    },
+    {
+      "name": "turn 2 after reply: sql:unique PPTX Library artifact with OOXML MIME and hash",
+      "what": "name=unique PPTX Library artifact with OOXML MIME and hash query=SELECT id FROM library_items WHERE name='Demo briefing.pptx' AND mime='application/vnd.openxmlformats-officedocument.presentationml.presentation' AND length(sha256)=64 AND name NOT IN (SELECT name FROM library_items GROUP BY name HAVING count(*)>1) min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"3f6db66c-2fd9-47cc-ad1d-e08970da0b2e\""
+    },
+    {
+      "name": "turn 2 after reply: sql:deck.open applied",
+      "what": "name=deck.open applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('deck.open') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 2 after reply: sql:no deck.export/deck.move_slide attempts",
+      "what": "name=no deck.export/deck.move_slide attempts query=SELECT id FROM command_operations WHERE command IN ('deck.export','deck.move_slide') AND actor='agent' AND at>=:turn_since_ms min=0 max=0",
+      "pass": true,
+      "detail": "0 rows; first = undefined"
+    },
+    {
+      "name": "deck",
+      "what": "title=Demo briefing slideTitles=[\"Title\",\"Entrance\",\"Overview\",\"Wrap-up\"] count=4 sameIds={\"title\":\"Demo briefing\",\"from\":\"briefing\"}",
+      "pass": true,
+      "detail": "Title → Entrance → Overview → Wrap-up"
+    },
+    {
+      "name": "sql:unique PPTX Library artifact with OOXML MIME and hash",
+      "what": "name=unique PPTX Library artifact with OOXML MIME and hash query=SELECT id FROM library_items WHERE name='Demo briefing.pptx' AND mime='application/vnd.openxmlformats-officedocument.presentationml.presentation' AND length(sha256)=64 AND name NOT IN (SELECT name FROM library_items GROUP BY name HAVING count(*)>1) min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"3f6db66c-2fd9-47cc-ad1d-e08970da0b2e\""
+    },
+    {
+      "name": "failed-tools",
+      "what": "<= 0",
+      "pass": true,
+      "detail": "0 failed (app 0, engine 0)"
+    },
+    {
+      "name": "time",
+      "what": "<= 270s",
+      "pass": true,
+      "detail": "48s; turns 23.6, 5.2"
+    },
+    {
+      "name": "fixture:pptx",
+      "what": "Read ZIP bytes from the Library blob. Assert slide-order relationships map Title → Entrance → Overview → Wrap-up, and media/asset digests and layout belong to that exact saved deck revision. Repeat with the packaged worker.",
+      "pass": false,
+      "detail": "pptx: pptx: each slide raster contains more than 1000 exact pixels of its intended artwork color\n+ actual - expected\n\n+ [\n+   'Title (0 exact pixels)',\n+   'Entrance (0 exact pixels)',\n+   'Overview (0 exact pixels)'\n+ ]\n- []\n"
+    }
+  ],
+  "reply": "Scripted fixture actions only. This is not an AI result.",
+  "label": "harness/fixture check, not an AI pass",
+  "aiStatus": "not-run",
+  "fixtureErrors": [],
+  "captures": {
+    "videos": [
+      {
+        "path": "videos/slides-main-app.webm",
+        "bytes": 569489
+      }
+    ],
+    "playwrightTraces": [
+      {
+        "path": "traces/slides-main-app.zip",
+        "bytes": 1662091
+      }
+    ]
+  },
+  "classification": "partly runnable",
+  "baseCommit": "e480c10e6cf8fc4903a0c275b5eb2db0efee37b4",
+  "cloudAttempt": "run-2026-12-08T20-17-07-WFfLGW",
+  "overallAIStatus": "not run",
+  "appTrace": "traces/slides-main-app-events.md",
+  "cloudScope": "Stable slide IDs, reorder, actual PPTX bytes/rendered media and reopen.",
+  "notRun": "Signed-in turn and packaged PowerPoint reopen.",
+  "unreachedCheckpoints": []
+}

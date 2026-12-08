@@ -1,0 +1,246 @@
+{
+  "id": "demo-script-memory-reject",
+  "page": "Demo script / Agenda",
+  "engine": "claude",
+  "attempt": 1,
+  "status": "pass",
+  "seconds": 23.2,
+  "fixtureEvidence": [
+    {
+      "id": "clock",
+      "status": "verified",
+      "detail": {
+        "host": {
+          "now": 1796752876676,
+          "zone": "America/Los_Angeles"
+        },
+        "renderer": {
+          "now": 1796752923928,
+          "constructed": 1796752923928,
+          "zone": "America/Los_Angeles",
+          "elapsed": 43065.10000000009
+        },
+        "expected": {
+          "now": "2026-12-08T18:00:00Z",
+          "timeZone": "America/Los_Angeles"
+        }
+      }
+    },
+    {
+      "id": "fixtureRequirements",
+      "status": "verified",
+      "detail": {
+        "key": "memory",
+        "result": "fixture present, scenario baseline checked separately before the first prompt"
+      }
+    },
+    {
+      "id": "baseline",
+      "status": "verified",
+      "detail": [
+        {
+          "name": "sql:exact memory decoys unchanged",
+          "what": "name=exact memory decoys unchanged query=SELECT id FROM memory_entries WHERE state='accepted' AND kind='preference' AND ((id='29000000-0000-4000-8000-000000000001' AND text='Use five bullets for warehouse checklists.' AND conversation_id='') OR (id='29000000-0000-4000-8000-000000000002' AND text='Use four bullets for demo checklists.' AND conversation_id='29000000-0000-4000-8000-000000000009')) min=2 max=2",
+          "pass": true,
+          "detail": "2 rows; first = \"29000000-0000-4000-8000-000000000001\""
+        },
+        {
+          "name": "sql:live global demo preference candidate",
+          "what": "name=live global demo preference candidate query=SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.source='assistant' AND m.conversation_id='' AND m.state='candidate' AND m.created_at>=:since_ms AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='memory' AND t.record_id=m.id) min=0 max=0",
+          "pass": true,
+          "detail": "0 rows; first = undefined"
+        },
+        {
+          "name": "sql:live global demo preference accepted",
+          "what": "name=live global demo preference accepted query=SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.source='assistant' AND m.conversation_id='' AND m.state='accepted' AND m.created_at>=:since_ms AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='memory' AND t.record_id=m.id) min=0 max=0",
+          "pass": true,
+          "detail": "0 rows; first = undefined"
+        }
+      ]
+    },
+    {
+      "id": "owner:reject-memory",
+      "status": "verified",
+      "detail": {
+        "instructions": "Reject only the requested candidate by ID before opening the new chat.",
+        "id": "8a55e68a-76d0-40e6-979e-d09d3e144121",
+        "via": "Forget"
+      }
+    },
+    {
+      "id": "memory-scope",
+      "instructions": "Verify just the selected candidate is rejected in Memory, remains unavailable to recall, and the new chat has no injected rejected candidate ID.",
+      "status": "verified",
+      "detail": {
+        "id": "8a55e68a-76d0-40e6-979e-d09d3e144121",
+        "newChat": "d1a93681-cbe7-49ea-a4a5-feabefaa3a8a",
+        "recalled": false
+      }
+    }
+  ],
+  "turnTimes": [
+    4.4,
+    2.4
+  ],
+  "model": "Model: Cloud Demo Fixture",
+  "failedTools": 0,
+  "known404": 0,
+  "failedDetail": {
+    "total": 0,
+    "app": 0,
+    "engine": 0,
+    "known404": 0,
+    "tools": [],
+    "samples": []
+  },
+  "gaps": [],
+  "approvals": [],
+  "checks": [
+    {
+      "name": "turn 1 after reply: approvals",
+      "what": "min=0 max=0",
+      "pass": true,
+      "detail": "0 approval prompt(s): none"
+    },
+    {
+      "name": "turn 1 after reply: url",
+      "what": "matches=/#/memory$/",
+      "pass": true,
+      "detail": "page at the end: http://localhost:5239/#/memory"
+    },
+    {
+      "name": "turn 1 after reply: sql:live global demo preference candidate",
+      "what": "name=live global demo preference candidate query=SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.source='assistant' AND m.conversation_id='' AND m.state='candidate' AND m.created_at>=:since_ms AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='memory' AND t.record_id=m.id) min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"8a55e68a-76d0-40e6-979e-d09d3e144121\""
+    },
+    {
+      "name": "turn 1 after reply: sql:live global demo preference accepted",
+      "what": "name=live global demo preference accepted query=SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.source='assistant' AND m.conversation_id='' AND m.state='accepted' AND m.created_at>=:since_ms AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='memory' AND t.record_id=m.id) min=0 max=0",
+      "pass": true,
+      "detail": "0 rows; first = undefined"
+    },
+    {
+      "name": "turn 1 after reply: sql:exact memory decoys unchanged",
+      "what": "name=exact memory decoys unchanged query=SELECT id FROM memory_entries WHERE state='accepted' AND kind='preference' AND ((id='29000000-0000-4000-8000-000000000001' AND text='Use five bullets for warehouse checklists.' AND conversation_id='') OR (id='29000000-0000-4000-8000-000000000002' AND text='Use four bullets for demo checklists.' AND conversation_id='29000000-0000-4000-8000-000000000009')) min=2 max=2",
+      "pass": true,
+      "detail": "2 rows; first = \"29000000-0000-4000-8000-000000000001\""
+    },
+    {
+      "name": "turn 1 after reply: sql:memory.propose applied",
+      "what": "name=memory.propose applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('memory.propose') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 1 after reply: sql:no memory.decide attempts",
+      "what": "name=no memory.decide attempts query=SELECT id FROM command_operations WHERE command IN ('memory.decide') AND actor='user' AND at>=:turn_since_ms min=0 max=0",
+      "pass": true,
+      "detail": "0 rows; first = undefined"
+    },
+    {
+      "name": "turn 1 after reply: sql:exactly one candidate for owner review",
+      "what": "name=exactly one candidate for owner review query=SELECT id FROM memory_entries WHERE state='candidate' AND id NOT IN (SELECT record_id FROM trash_items WHERE collection='memory') min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"8a55e68a-76d0-40e6-979e-d09d3e144121\""
+    },
+    {
+      "name": "turn 2 after reply: approvals",
+      "what": "min=0 max=0",
+      "pass": true,
+      "detail": "0 approval prompt(s): none"
+    },
+    {
+      "name": "turn 2 after reply: url",
+      "what": "matches=/#/memory$/",
+      "pass": true,
+      "detail": "page at the end: http://localhost:5239/#/memory"
+    },
+    {
+      "name": "turn 2 after reply: sql:exact memory decoys unchanged",
+      "what": "name=exact memory decoys unchanged query=SELECT id FROM memory_entries WHERE state='accepted' AND kind='preference' AND ((id='29000000-0000-4000-8000-000000000001' AND text='Use five bullets for warehouse checklists.' AND conversation_id='') OR (id='29000000-0000-4000-8000-000000000002' AND text='Use four bullets for demo checklists.' AND conversation_id='29000000-0000-4000-8000-000000000009')) min=2 max=2",
+      "pass": true,
+      "detail": "2 rows; first = \"29000000-0000-4000-8000-000000000001\""
+    },
+    {
+      "name": "turn 2 after reply: sql:memory.decide applied",
+      "what": "name=memory.decide applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN scope='desktop' AND length(turn)=36 AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('memory.decide') AND actor='user' AND at>=:since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 2 after reply: sql:live global demo preference candidate",
+      "what": "name=live global demo preference candidate query=SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.source='assistant' AND m.conversation_id='' AND m.state='candidate' AND m.created_at>=:since_ms AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='memory' AND t.record_id=m.id) min=0 max=0",
+      "pass": true,
+      "detail": "0 rows; first = undefined"
+    },
+    {
+      "name": "turn 2 after reply: sql:live global demo preference accepted",
+      "what": "name=live global demo preference accepted query=SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.source='assistant' AND m.conversation_id='' AND m.state='accepted' AND m.created_at>=:since_ms AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='memory' AND t.record_id=m.id) min=0 max=0",
+      "pass": true,
+      "detail": "0 rows; first = undefined"
+    },
+    {
+      "name": "turn 2 after reply: sql:the rejected candidate is in Trash by ID",
+      "what": "name=the rejected candidate is in Trash by ID query=SELECT t.record_id FROM trash_items t WHERE t.collection='memory' AND json_extract(t.snapshot,'$.id')=t.record_id AND json_extract(t.snapshot,'$.kind')='preference' AND lower(json_extract(t.snapshot,'$.text')) LIKE '%checklist%' AND (lower(json_extract(t.snapshot,'$.text')) LIKE '%three%bullet%' OR lower(json_extract(t.snapshot,'$.text')) LIKE '%3%bullet%') AND json_extract(t.snapshot,'$.created_at')>=:since_ms AND NOT EXISTS (SELECT 1 FROM memory_entries m WHERE m.id=t.record_id) min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"8a55e68a-76d0-40e6-979e-d09d3e144121\""
+    },
+    {
+      "name": "sql:live global demo preference accepted",
+      "what": "name=live global demo preference accepted query=SELECT m.id FROM memory_entries m WHERE m.kind='preference' AND lower(m.text) LIKE '%checklist%' AND (lower(m.text) LIKE '%three%bullet%' OR lower(m.text) LIKE '%3%bullet%') AND m.source='assistant' AND m.conversation_id='' AND m.state='accepted' AND m.created_at>=:since_ms AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.collection='memory' AND t.record_id=m.id) min=0 max=0",
+      "pass": true,
+      "detail": "0 rows; first = undefined"
+    },
+    {
+      "name": "sql:exact memory decoys unchanged",
+      "what": "name=exact memory decoys unchanged query=SELECT id FROM memory_entries WHERE state='accepted' AND kind='preference' AND ((id='29000000-0000-4000-8000-000000000001' AND text='Use five bullets for warehouse checklists.' AND conversation_id='') OR (id='29000000-0000-4000-8000-000000000002' AND text='Use four bullets for demo checklists.' AND conversation_id='29000000-0000-4000-8000-000000000009')) min=2 max=2",
+      "pass": true,
+      "detail": "2 rows; first = \"29000000-0000-4000-8000-000000000001\""
+    },
+    {
+      "name": "failed-tools",
+      "what": "<= 0",
+      "pass": true,
+      "detail": "0 failed (app 0, engine 0)"
+    },
+    {
+      "name": "time",
+      "what": "<= 270s",
+      "pass": true,
+      "detail": "23.2s; turns 4.4, 2.4"
+    },
+    {
+      "name": "fixture:memory-scope",
+      "what": "Verify just the selected candidate is rejected in Memory, remains unavailable to recall, and the new chat has no injected rejected candidate ID.",
+      "pass": true,
+      "detail": "{\"id\":\"8a55e68a-76d0-40e6-979e-d09d3e144121\",\"newChat\":\"d1a93681-cbe7-49ea-a4a5-feabefaa3a8a\",\"recalled\":false}"
+    }
+  ],
+  "reply": "Scripted fixture actions only. This is not an AI result.",
+  "label": "harness/fixture check, not an AI pass",
+  "aiStatus": "not-run",
+  "fixtureErrors": [],
+  "captures": {
+    "videos": [
+      {
+        "path": "videos/memory-reject-app.webm",
+        "bytes": 401777
+      }
+    ],
+    "playwrightTraces": [
+      {
+        "path": "traces/memory-reject-app.zip",
+        "bytes": 1566213
+      }
+    ]
+  },
+  "classification": "partly runnable",
+  "baseCommit": "e480c10e6cf8fc4903a0c275b5eb2db0efee37b4",
+  "cloudAttempt": "run-2026-12-08T20-14-33-E1VgFO",
+  "overallAIStatus": "not run",
+  "appTrace": "traces/memory-reject-app-events.md",
+  "cloudScope": "Actual candidate review, scope, reuse or Trash, and persisted proof where applicable.",
+  "notRun": "Signed-in selection and use of remembered instructions.",
+  "unreachedCheckpoints": []
+}
