@@ -23,5 +23,17 @@ export async function migrateCalendar(source: Parameters<typeof sqliteKernel>[0]
     WHERE remote_id IS NOT NULL;
   CREATE INDEX IF NOT EXISTS difm_calendar_pending ON difm_calendar_events (pending);
   CREATE TABLE IF NOT EXISTS difm_calendar_state (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;`),
+    step('0002_local_events_only', `DROP INDEX IF EXISTS difm_calendar_remote;
+  DROP INDEX IF EXISTS difm_calendar_pending;
+  DROP TABLE IF EXISTS difm_calendar_state;
+  ALTER TABLE difm_calendar_events DROP COLUMN purged;
+  ALTER TABLE difm_calendar_events DROP COLUMN local_only;
+  ALTER TABLE difm_calendar_events DROP COLUMN provider;
+  ALTER TABLE difm_calendar_events DROP COLUMN remote_id;
+  ALTER TABLE difm_calendar_events DROP COLUMN remote_etag;
+  ALTER TABLE difm_calendar_events DROP COLUMN remote_updated;
+  ALTER TABLE difm_calendar_events DROP COLUMN last_synced;
+  ALTER TABLE difm_calendar_events DROP COLUMN pending;
+  ALTER TABLE difm_calendar_events DROP COLUMN notify;`),
   ] }, { appName: 'DIFM Calendar', atomicity: 'batch', historyCheck: 'ordered-prefix' });
 }

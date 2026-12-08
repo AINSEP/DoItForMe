@@ -1,6 +1,5 @@
 import type { EvalBrowser } from '@difm/contracts';
 import type { Diagnostics } from './diagnostics/index.ts';
-import type { CalendarSyncProvider, CalendarConnection } from '@difm/contracts';
 import { wireComputerUse } from '../computer-use/wiring.ts';
 import type { ComputerControls } from '../computer-use/session.ts';
 import { createDesktopCommands } from '../commands/service.ts';
@@ -21,8 +20,6 @@ export type ServicePorts = {
   diagnostics?: Diagnostics;
   evalBrowser?: EvalBrowser;
   stickyDesktop?: boolean;
-  calendarProvider?: CalendarSyncProvider;
-  calendarConnection?: CalendarConnection;
   feedReader?: Parameters<typeof createDesktopSchedules>[0]['feedReader'];
   computerProvider?: Parameters<typeof wireComputerUse>[0]['providerOverride'];
   transcriptionFixture?: Parameters<typeof registerTranscriptionCommands>[0]['fixture'];

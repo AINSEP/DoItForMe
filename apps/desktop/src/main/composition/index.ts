@@ -81,7 +81,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const close = bindShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications,
     messaging, incoming, phone, learning, browser, audio, stopTracker: tracker.stop, logger, closeBackups },
   { registry, ipcMain, assertSender, trash, values, changed: trashChanged, cleanup, logger, historyReady, report: diagnostics.record },
-  [() => calendar?.close(), audio.stop, detachReaders, () => recording.close(), commands.close, closeLogins, () => computer.close(), () => integrations.modes.close()]);
+  [audio.stop, detachReaders, () => recording.close(), commands.close, closeLogins, () => computer.close(), () => integrations.modes.close()]);
   startChat();
   return { chat, closeAudioWindow: audio.closeWindow, stickyDesktop: bindStickyDesktop(notes.stickies, integrations.locale, registry), widgetFrame: views.widgetFrame, close };
 }

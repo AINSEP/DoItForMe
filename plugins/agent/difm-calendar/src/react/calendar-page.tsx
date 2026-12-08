@@ -1,5 +1,4 @@
 import type { CalendarPagePorts, CalendarUi } from '../../../../../apps/desktop/src/renderer/composition/calendar-ui.ts';
-import { CalendarConnection } from './connection.tsx';
 import type FullCalendar from '@fullcalendar/react';
 import type { EventChangeArg } from '@fullcalendar/core';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -31,7 +30,6 @@ function CalendarHeader({ ui, state, create }: { ui: CalendarUi; state: Calendar
       </div>
     </header>
     {notice && <p className="difm-calendar-notice" role={notice.error ? 'alert' : 'status'}>{t(notice.text)}</p>}
-    {data.sync === 'error' && !notice && <p className="difm-calendar-notice" role="status">{t(data.google === 'unavailable' ? 'Google Calendar sign-in did not finish. Try again.' : 'Google Calendar sync failed. Your local events are still saved.')}</p>}
     {refreshing && <p className="difm-calendar-notice" role="status">{t('Refreshing calendar…')}</p>}
   </>;
 }
@@ -109,7 +107,7 @@ export default function CalendarPage(ports: CalendarPagePorts) {
     <div className="difm-calendar-layout">
       {context && <CalendarGrid ui={ui} key={linked?.date ?? 'calendar'} linkedDate={linked?.date} calendar={editing.calendar} bridge={bridge} context={context} data={data} saving={saving}
         reportError={reportError} runRead={runRead} createDraft={editing.setDraft} select={select} shift={editing.shift} />}
-      <CalendarSidePanel ui={ui} editor={editing.editor} connection={<CalendarConnection ui={ui} bridge={bridge} data={data} reportError={reportError} />} data={data} tab={editing.editor ? 'events' : context?.tab ?? 'events'} entry={entry} select={select} edit={editing.edit}
+      <CalendarSidePanel ui={ui} editor={editing.editor} data={data} tab={editing.editor ? 'events' : context?.tab ?? 'events'} entry={entry} select={select} edit={editing.edit}
         tabTo={(tab) => { void bridge.request({ action: 'tab', input: { tab } }).catch(reportError); }} />
     </div>
     {editing.dialog}

@@ -37,10 +37,8 @@ const codes = {
   DIFM_NO_TAB: sentence(409, { message: 'This DIFM tab is no longer connected.', action: 'Reload this tab and try again.' }),
   DIFM_NO_ROUTE: sentence(404, { message: 'This DIFM route is no longer available.', action: 'Open it from the workspace again.' }),
   DIFM_STARTING: sentence(503, { message: 'The local workspace is not ready.', action: 'Wait briefly, then reopen the workspace.' }),
-  DIFM_CALENDAR_CONFIG: sentence(409, { message: 'This build has no default Google sign-in client.', action: 'Use Advanced or ask the app owner to configure the shipped Desktop client.' }),
-  DIFM_CALENDAR_DISCONNECTED: sentence(409, { message: 'Google Calendar is not connected.', action: 'Sign in with Google from Calendar Sources.' }),
   DIFM_CALENDAR_NOT_FOUND: sentence(404, { message: 'The calendar event is no longer available.', action: 'Refresh Calendar or look in Trash.' }),
-  DIFM_CALENDAR_CHANGED: sentence(409, { message: 'The calendar event or sync queue changed.', action: 'Refresh and review the latest changes.' }),
+  DIFM_CALENDAR_CHANGED: sentence(409, { message: 'The calendar event changed.', action: 'Refresh and review the latest changes.' }),
   DIFM_TOO_LARGE: sentence(413, { message: 'The request is larger than this action accepts.', action: 'Send less data or fewer files.' }),
 };
 
@@ -54,7 +52,7 @@ export const catalog = createErrorCatalog({
     { error: RequestRefusal, codes: ['DIFM_UNTRUSTED', 'DIFM_NOT_FOUND', 'DIFM_NO_LIVE_PAGE', 'DIFM_BODY', 'DIFM_TOO_LARGE', 'DIFM_CANCELLED',
       'DIFM_NO_TAB', 'DIFM_NO_ROUTE', 'DIFM_STARTING'],
       codeOf: ({ error }) => 'DIFM_' + (error as RequestRefusal).code, text },
-    { error: CalendarRefusal, codes: ['DIFM_CALENDAR_CONFIG', 'DIFM_CALENDAR_DISCONNECTED', 'DIFM_CALENDAR_NOT_FOUND', 'DIFM_CALENDAR_CHANGED'],
+    { error: CalendarRefusal, codes: ['DIFM_CALENDAR_NOT_FOUND', 'DIFM_CALENDAR_CHANGED'],
       codeOf: ({ error }) => 'DIFM_CALENDAR_' + (error as CalendarRefusal).code, text },
     { error: z.ZodError, code: 'DIFM_INPUT', text },
     { error: ToolInputError, code: 'DIFM_INPUT', text },

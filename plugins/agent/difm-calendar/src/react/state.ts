@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CalendarBridge, CalendarContext, CalendarRead } from '@difm/contracts/calendar';
 
-const initial: CalendarRead = { bounds: null, entries: [], google: 'unavailable', sync: 'idle', canCreate: false, canUpdate: false, configured: false, existing: 0, pending: 0, revision: '', approvalRequired: false };
+const initial: CalendarRead = { bounds: null, entries: [], canCreate: false, canUpdate: false };
 import type { CalendarPagePorts } from '../../../../../apps/desktop/src/renderer/composition/calendar-ui.ts';
 
 function useCalendarReads({ bridge, onTasksChanged, onSchedulesChanged }: CalendarPagePorts, reportError: (error: unknown) => void) {

@@ -82,14 +82,7 @@
         "page.select_option",
         "page.scroll_to",
         "page.highlight",
-        "calendar.status",
-        "calendar.delete",
-        "calendar.connect",
-        "calendar.setup",
-        "calendar.disconnect",
-        "calendar.cancelConnect",
-        "calendar.setApproval",
-        "calendar.approveSync"
+        "calendar.delete"
       ]
     },
     "ipc difm:calendar:request/open": {
@@ -139,36 +132,6 @@
     "ipc difm:calendar:request/moveTask": {
       "plugin": "difm-calendar",
       "tools": ["calendar.moveTask"]
-    },
-    "ipc difm:calendar:request/connect": {
-      "plugin": "difm-calendar",
-      "tools": ["calendar.connect"]
-    },
-    "ipc difm:calendar:request/connectAdvanced": {
-      "plugin": "difm-calendar",
-      "reason": "human-secret",
-      "note": "The operator enters personal Desktop OAuth credentials in Advanced. The assistant can open Calendar Sources without receiving those values.",
-      "assistedBy": ["calendar.setup"]
-    },
-    "ipc difm:calendar:request/disconnect": {
-      "plugin": "difm-calendar",
-      "tools": ["calendar.disconnect"]
-    },
-    "ipc difm:calendar:request/cancelConnect": {
-      "plugin": "difm-calendar",
-      "tools": ["calendar.cancelConnect"]
-    },
-    "ipc difm:calendar:request/setApproval": {
-      "plugin": "difm-calendar",
-      "tools": ["calendar.setApproval"]
-    },
-    "ipc difm:calendar:request/approveSync": {
-      "plugin": "difm-calendar",
-      "tools": ["calendar.approveSync"]
-    },
-    "ipc difm:calendar:request/status": {
-      "plugin": "difm-calendar",
-      "tools": ["calendar.status"]
     },
     "ipc difm:calendar:changed": {
       "plugin": "difm-calendar",

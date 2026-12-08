@@ -36,8 +36,6 @@ const loaders = new Map([
 const optionalLoaders = new Map([
   [`${appRoot}/src/main/composition/slices/calendar.ts\0pathToFileURL(entry).href`,
     ['difm-calendar', 'index.mjs']],
-  [`${appRoot}/src/main/composition/bridges/google-calendar.ts\0pathToFileURL(entry).href`,
-    ['google-calendar', 'sync.mjs']],
   [`${appRoot}/src/features/calendar/renderer/index.ts\0import.meta.glob<CalendarPageModule>('../../../../../../plugins/agent/difm-calendar/src/react/calendar-page.tsx')`,
     ['difm-calendar', 'src/react/calendar-page.tsx']],
 ]);

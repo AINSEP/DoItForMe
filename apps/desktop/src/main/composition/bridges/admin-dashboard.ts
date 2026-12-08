@@ -51,8 +51,8 @@ function bindRecords({ db, chatDb }: { db: DatabaseSync; chatDb: DatabaseSync })
 function bindCalendar(calendar: CalendarBinding | undefined): DashboardPorts['calendar'] {
   return async (bounds) => {
     if (!calendar) return { sync: 'idle', entries: [] };
-    const { entries, sync } = calendar.read(bounds);
-    return { sync, entries: entries.flatMap((entry): Parameters<Awaited<ReturnType<DashboardPorts['calendar']>>['entries']['push']> =>
+    const { entries } = calendar.read(bounds);
+    return { sync: 'idle', entries: entries.flatMap((entry): Parameters<Awaited<ReturnType<DashboardPorts['calendar']>>['entries']['push']> =>
       entry.source === 'event' ? [entry] : entry.source === 'task' ? [entry] : []) };
   };
 }

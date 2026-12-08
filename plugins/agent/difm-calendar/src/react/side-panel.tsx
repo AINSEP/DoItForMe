@@ -12,7 +12,6 @@ export function recurrenceLabel(entry: CalendarEntry) {
   }
 }
 
-const status = { write: 'Connected', connecting: 'Connecting…', unavailable: 'Disconnected' } as const;
 const tabs = { events: 'Events', sources: 'Sources' } as const;
 
 function eventDate(locale: string, start: string, allDay: boolean) {
@@ -21,12 +20,12 @@ function eventDate(locale: string, start: string, allDay: boolean) {
 }
 
 type Props = {
-  ui: CalendarUi; connection: ReactNode; editor?: ReactNode; data: CalendarRead; tab: PanelTab; entry?: CalendarEntry;
+  ui: CalendarUi; editor?: ReactNode; data: CalendarRead; tab: PanelTab; entry?: CalendarEntry;
   select: (id: string | null) => void; tabTo: (tab: PanelTab) => void;
   edit: (entry: CalendarEntry) => void;
 };
 
-export function CalendarSidePanel({ ui, connection, editor, data, tab, entry, select, tabTo, edit }: Props) {
+export function CalendarSidePanel({ ui, editor, data, tab, entry, select, tabTo, edit }: Props) {
   const { t } = ui.useI18n();
   const id = useId();
   return <aside className="difm-calendar-panel" aria-label={t('Calendar sidebar')}>
@@ -44,24 +43,23 @@ export function CalendarSidePanel({ ui, connection, editor, data, tab, entry, se
           onClick={() => tabTo(name)}>{t(tabs[name])}</button>)}
     </div>
     <div id={id + '-panel'} role="tabpanel" aria-labelledby={id + tab} className="difm-calendar-panel-content">
-      {tab === 'sources' ? <><SourceList ui={ui} google={data.google} />{connection}</> : editor ?? <EventDetails ui={ui} data={data} entry={entry} select={select} edit={edit} />}
+      {tab === 'sources' ? <SourceList ui={ui} /> : editor ?? <EventDetails ui={ui} data={data} entry={entry} select={select} edit={edit} />}
     </div>
   </aside>;
 }
 
-function SourceList({ ui, google }: Pick<CalendarRead, 'google'> & { ui: CalendarUi }) {
+function SourceList({ ui }: { ui: CalendarUi }) {
   const { t } = ui.useI18n();
   return <>
         <ul className="difm-calendar-sources">
           {Object.entries(sources).map(([source, label]) => <li key={source} className={'difm-calendar-source-' + source}>
             <span className="difm-calendar-dot" aria-hidden="true" />{t(label)}
           </li>)}
-        <li>{t('Google Calendar')} <span className="difm-calendar-badge">{t(status[google])}</span></li>
         </ul>
       </>;
 }
 
-type DetailsProps = Omit<Props, 'tab' | 'tabTo' | 'connection' | 'editor'>;
+type DetailsProps = Omit<Props, 'tab' | 'tabTo' | 'editor'>;
 
 function SelectedEvent({ ui, data, entry, select, edit }: DetailsProps & { entry: CalendarEntry }) {
   const { t, locale } = ui.useI18n();
@@ -78,7 +76,6 @@ function SelectedEvent({ ui, data, entry, select, edit }: DetailsProps & { entry
           <p>{t(entry.allDay ? 'End date (exclusive)' : 'End')} · {eventDate(locale, entry.end, entry.allDay)}</p>
           {entry.location && <p>{entry.location}</p>}
           {entry.notes && <p>{entry.notes}</p>}
-          <p>{t(entry.syncState === 'synced' ? 'Synced' : entry.syncState === 'pending' ? 'Sync pending' : 'Not synced')}</p>
         </>}
         {(entry.source === 'task' || (entry.source === 'event' && data.canUpdate)) &&
           <button type="button" onClick={() => edit(entry)}>{t(entry.source === 'task' ? 'Move task due date' : 'Edit event')}</button>}

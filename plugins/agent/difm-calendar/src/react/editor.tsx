@@ -28,7 +28,6 @@ export function CalendarEditor({ ui, draft, close, save, remove, busy }: {
         title: form.get('title'), location: form.get('location'), notes: form.get('notes'),
         start: allDay ? start : new Date(start).toJSON(), end: allDay ? end : new Date(end).toJSON(),
         timeZone: form.get('timeZone'),
-        sendUpdates: form.get('sendUpdates') ?? 'none',
       };
       const parsed = createEvent.safeParse(args);
       if (!parsed.success) { setError(true); return; }
@@ -51,11 +50,6 @@ export function CalendarEditor({ ui, draft, close, save, remove, busy }: {
       <label>{t('Time zone')}<input name="timeZone" required maxLength={80} defaultValue={draft.event?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone} /></label>
       <label>{t('Location')}<input name="location" maxLength={1024} defaultValue={draft.event?.location} /></label>
       <label>{t('Notes')}<textarea name="notes" maxLength={8192} defaultValue={draft.event?.notes} /></label>
-      {draft.event?.googleConnected && <label>{t('Notify guests')}<select {...agentControl('calendar-event-notify', t('Notify guests'))} name="sendUpdates" defaultValue="none">
-        <option value="none">{t('No notifications')}</option>
-        <option value="all">{t('All guests')}</option>
-        <option value="externalOnly">{t('External guests only')}</option>
-      </select></label>}
       {error && <p role="alert">{t('Enter a title and an end after the start.')}</p>}
       <div className="difm-calendar-actions">
         <button type="button" {...agentControl('calendar-event-cancel', t('Cancel'))} onClick={close}>{t('Cancel')}</button>

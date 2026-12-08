@@ -40,10 +40,9 @@ export const calendarSelection = z.strictObject({ id: z.string().max(1024).nulla
 export const calendarPanelTab = z.enum(['events', 'sources']);
 
 const title = z.string().trim().min(1).max(160);
-export const notifications = z.enum(['none', 'all', 'externalOnly']);
 const fields = {
   title, location: z.string().trim().max(1024).optional(), notes: z.string().max(8192).optional(),
-  timeZone: timeZone.optional(), sendUpdates: notifications.default('none'),
+  timeZone: timeZone.optional(),
 };
 const validSpan = (value: { start?: string; end?: string }) => !value.start && !value.end || span.safeParse(value).success;
 export const createEvent = z.strictObject({ ...span.shape, ...fields }).refine(validSpan, 'The end must follow the start.');
@@ -51,22 +50,10 @@ export const eventTarget = z.strictObject({ eventId: z.string().min(1).max(512),
 export const updateEvent = eventTarget.extend({
   ...fields, title: title.optional(), start: eventTime.optional(), end: eventTime.optional(),
 }).refine(validSpan, 'Supply both start and end when moving an event.');
-export const connectCalendar = z.strictObject({ uploadExisting: z.boolean().optional() });
-export const advancedCalendar = connectCalendar.extend({
-  clientId: z.string().trim().min(1).max(300), clientSecret: z.string().trim().max(300).optional(),
-});
-export const calendarApproval = z.strictObject({ required: z.boolean() });
-export const syncTarget = z.strictObject({ revision: z.string().min(1).max(100) });
 export const moveTask = z.strictObject({ id: z.uuid(), date });
 export const empty = z.strictObject({});
 
 export const localEvent = z.object({
   eventId: z.string(), etag: z.string(), title: z.string(), start: eventTime, end: eventTime, allDay: z.boolean(),
   location: z.string().optional(), notes: z.string().optional(), timeZone: z.string().optional(),
-  syncState: z.enum(['not-synced', 'pending', 'synced']), googleConnected: z.boolean(),
 });
-export const connectionStatus = z.object({
-  google: z.enum(['unavailable', 'connecting', 'write']), configured: z.boolean(), approvalRequired: z.boolean(),
-  existing: z.number(), pending: z.number(), revision: z.string(),
-});
-export const connectResult = z.object({ status: z.enum(['opened', 'connected', 'needs-upload-choice']), existing: z.number() });
