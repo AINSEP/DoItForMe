@@ -2,7 +2,7 @@ import { useT } from '@jini-ai/ui';
 import { lazy, Suspense } from 'react';
 import type { NotesBridge } from '../../../contracts/notes.ts';
 import { NotesPage } from '../../composition/notes-office.tsx';
-import { AdminPresentation } from '../../components/AdminPresentation.tsx';
+import { AdminPresentation } from '../../composition/admin-presentation.tsx';
 
 export const noteWorkspaces = {
   notes: NotesPage,

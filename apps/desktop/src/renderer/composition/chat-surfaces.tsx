@@ -5,7 +5,7 @@ import type { ChatBridge } from '../../contracts/bridge.ts';
 import { mcpUiSandboxPath, mcpUiSandboxUrl, pieChartComponentId, secretCardSavedEvent } from '@difm/contracts';
 import { bindApprovalDecision, bindSecretCardActions } from '../bridge.ts';
 import { OpenChartButton } from '../components/OpenChartButton.tsx';
-import { VaultSecretInput, noCaptureAttrs } from '../components/VaultSecretInput.tsx';
+import { VaultSecretInput, noCaptureAttrs } from '@difm/secrets-vault/react';
 import { openCardLink } from '../external-link.ts';
 import { chatDeckEntry } from '../pages/slides/DeckEmbed.tsx';
 import { usePageHash } from '../shared/page-hash.ts';

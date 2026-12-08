@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react';
 import { useT } from '@jini-ai/ui';
 import { OfficePage, OfficeFileEditor } from '../composition/notes-office.tsx';
 import { officeDocumentsSlot } from '../composition/office-documents.tsx';
-import { AdminPresentation } from '../components/AdminPresentation.tsx';
+import { AdminPresentation } from '../composition/admin-presentation.tsx';
 import { PagePlaceholder } from '../components/PagePlaceholder.tsx';
 import { pluginPageRoute } from '../../contracts/plugin-pages.ts';
 import { PluginFullPage } from '../views/PluginFullPage.tsx';

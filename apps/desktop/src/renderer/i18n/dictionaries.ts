@@ -14,7 +14,7 @@ import { SETTINGS_DIALOG_DICTIONARIES } from '@jini-ai/ui';
 import { dialogEs } from './dialog-i18n.ts';
 import { playgroundEs } from '../pages/playground/playground-i18n.ts';
 import { settingsEs } from '../pages/settings-i18n.ts';
-import { apiKeysEs } from '../components/api-keys/api-keys-i18n.ts';
+import { apiKeysEs } from '@difm/secrets-vault';
 import { publishedChatEs } from '@difm/chat';
 import { pluginsEs } from '../pages/plugins-i18n.ts';
 import { integrationsEs } from '../pages/integrations-i18n.ts';

@@ -5,7 +5,7 @@ import * as views from '@difm/extensions/react';
 import { bindExtensionActions, readBridge, invoke, bindSkillReviewActions } from '../bridge.ts';
 import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
 import { ToggleSwitch } from '../components/ToggleSwitch.tsx';
-import { VaultSecretInput } from '../components/VaultSecretInput.tsx';
+import { VaultSecretInput } from '@difm/secrets-vault/react';
 import { usePageTab } from '../hooks/use-page-tab.ts';
 import { useFormats } from '../i18n/index.ts';
 import { usePluginText } from '../i18n/plugin-text.ts';

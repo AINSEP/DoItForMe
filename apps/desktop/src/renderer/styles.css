@@ -52,8 +52,6 @@
 .difm-icon-button:is([aria-pressed='true'], [aria-expanded='true']) { background: var(--selected-bg); color: var(--fg); }
 .jini-secret:has(> input + .jini-secret-toggle) { display: flex; align-items: stretch; gap: var(--space-2); }
 .jini-secret > input { min-inline-size: 0; flex: 1; }
-/* VaultSecretInput masks a text field instead of using type=password, so browsers never offer to save it. */
-.jini-secret > input[data-masked='true'] { -webkit-text-security: disc; font-family: var(--font-mono); letter-spacing: .08em; }
 .jini-secret > .jini-secret-toggle {
   display: grid; place-items: center; flex: none; inline-size: var(--control-size); min-block-size: var(--control-size);
   border: 1px solid var(--border-strong); border-radius: var(--r-sm); color: var(--fg-2); background: var(--surface); cursor: pointer;

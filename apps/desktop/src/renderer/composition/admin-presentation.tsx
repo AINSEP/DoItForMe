@@ -7,6 +7,7 @@ import { dictionaries } from '../i18n/dictionaries.ts';
 import { PreviewModalShell } from '@jini-ai/ui/preview-modal-shell';
 import { Notice, Spinner } from '@jini-ai/ui-kit/react';
 
+/** The desktop screens use this subset of the admin presentation ports. */
 const presentationKit: { components: Partial<AdminKit['components']>; hooks: Partial<AdminKit['hooks']> } = {
   components: { Icon, InfoTip, SettingsDialogShell, Notice, Spinner, PreviewModalShell, RemixIcon, CodeWithLines, CodeWrapToggle },
   hooks: { useAgentPluginFileTree, useCodeWrap },
