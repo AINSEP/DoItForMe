@@ -47,8 +47,8 @@ function fakeRunTransport({ messages }: { messages: unknown[] }) {
 }
 
 async function renderRun({ messages, inspect }: { messages: unknown[]; inspect: (main: HTMLElement) => void }) {
-  const dom = new JSDOM('<main></main>');
-  const globals = { window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true };
+  const dom = new JSDOM('<main></main>', { url: 'http://localhost/#/chat' });
+  const globals = { window: dom.window, document: dom.window.document, location: dom.window.location, IS_REACT_ACT_ENVIRONMENT: true };
   const main = dom.window.document.querySelector('main')!;
   Object.assign(globalThis, globals);
   const root = createRoot(main);

@@ -73,5 +73,9 @@ function bindModeControls(store: ActionModeStore, stop: Changes['stop'], changed
     if (!enabled) stop(mode);
     changed();
   };
-  return { permit, toggle };
+  const setChromeIntegration = (enabled: boolean) => {
+    store.setChromeIntegration(enabled);
+    changed();
+  };
+  return { permit, toggle, setChromeIntegration };
 }

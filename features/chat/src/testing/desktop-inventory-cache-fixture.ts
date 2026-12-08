@@ -9,6 +9,7 @@ import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { it } from 'node:test';
+import { setImmediate as tick } from 'node:timers/promises';
 import type { DesktopAgentSummary } from '@difm/contracts';
 
 function agent({ id }: { id: string }): DesktopAgentSummary {
@@ -16,7 +17,7 @@ function agent({ id }: { id: string }): DesktopAgentSummary {
 }
 
 export function registerInventoryCacheFixture<V extends ChatAppValues>(openFixture: OpenFixture<V>, startDesktopInventory: HostFactory<V>) {
-  it('returns the disk snapshot while the startup scan is pending, then replaces it', async (test) => {
+  it('exposes the disk snapshot while the model scan is pending, then replaces it', async (test) => {
     const userData = await mkdtemp(path.join(tmpdir(), 'difm-agents-'));
     const { values, close } = await openFixture(userData);
     test.after(() => { close(); return rm(userData, { recursive: true, force: true }); });
@@ -30,16 +31,19 @@ export function registerInventoryCacheFixture<V extends ChatAppValues>(openFixtu
     const slowScan = new Promise<DesktopAgentSummary[]>((resolve) => { completeScan = resolve; });
     const calls: boolean[] = [];
     const pushed: DesktopAgentSummary[][] = [];
-    const { listAgents, drain } = startDesktopInventory({ userData, values, publish: (agents) => pushed.push(agents), scan: ({ rescan }) => {
+    const { available, listAgents, drain } = startDesktopInventory({ userData, values, publish: (agents) => pushed.push(agents), scan: ({ rescan }) => {
       calls.push(rescan);
       return rescan ? Promise.resolve([]) : slowScan;
     } });
     assert.deepEqual(calls, [false]);
     const read = listAgents({ rescan: false });
-    assert.deepEqual(await Promise.race([read, Promise.resolve('scan still pending')]), cached);
+    assert.deepEqual(available(), cached);
+    assert.equal(await Promise.race([read, tick('scan still pending')]), 'scan still pending');
     assert.deepEqual(pushed, []);
     completeScan(fresh);
     await drain();
+    assert.deepEqual(await read, fresh);
+    assert.deepEqual(available(), fresh);
     assert.deepEqual(await listAgents({ rescan: false }), fresh);
     assert.deepEqual(pushed, [fresh]);
     assert.deepEqual(values.read({ key: 'agent-inventory' }), fresh);

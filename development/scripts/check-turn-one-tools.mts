@@ -1,6 +1,7 @@
 // Static launch-budget gate. Assemble the actual Jini bridge manifest with in-memory
 // descriptors. No CLI, MCP companion, model, browser, profile or live daemon is started.
 import assert from 'node:assert/strict';
+import { claudeInChromeTools, usesDifmTabTools } from '@difm/contracts';
 import { AGENT_DEFS } from '@jini-ai/agent-runtime';
 import { assembleRunToolHost } from '@jini-ai/mcp';
 import { desktopStartupIds, desktopStartupToolIds } from '../../apps/desktop/src/main/chat-startup-tools.ts';
@@ -9,14 +10,77 @@ import { commandToolIds } from '../../apps/desktop/src/main/commands/mcp.ts';
 import { renderUiToolId } from '../../apps/desktop/src/contracts/chat-chart.ts';
 import { bindDesktopTurnPolicy } from '../../apps/desktop/src/main/desktop-agent-turn-policy.ts';
 
+import { describeBrowserControl, exposesTabTool } from '../../apps/desktop/src/main/desktop-browser-policy.ts';
+
 const limit = 24;
 // Use the projection and live channel IDs, not command aliases or legacy registrations.
 const projectionIds = [...commandToolIds, renderUiToolId, gapListDescriptor.id];
-const catalogOnly = ['mcp__ainsep-browser__browser_snapshot', 'tab.snapshot', 'task.update', 'doc.read', 'integration.call'];
+const catalogOnly = ['mcp__ainsep-browser__browser_snapshot', 'tab.snapshot', 'browser.control_status', 'task.update', 'doc.read', 'integration.call'];
 assert.deepEqual([...projectionIds].sort(), [...desktopStartupIds].sort());
 const startupToolIds = desktopStartupToolIds([...projectionIds, ...catalogOnly]);
 assert.deepEqual(startupToolIds, [...desktopStartupIds]);
-const policy = bindDesktopTurnPolicy({ readPath: () => undefined, toolIds: startupToolIds });
+const turnPorts = { readPath: () => undefined, toolIds: startupToolIds };
+const policy = bindDesktopTurnPolicy(turnPorts);
+async function plannedTurn({ policy, id, browserChat = true }: { policy: ReturnType<typeof bindDesktopTurnPolicy>; id: string; browserChat?: boolean }) {
+  const scope = policy.snapshotScope({ scope: { externalWritesAllowed: true, browserChat: browserChat ? true : undefined,
+    toolProfile: 'full', libraryChatId: 'turn-one-gate' } });
+  const plan = await policy.plan({ input: { agentId: id, prompt: '' }, workDir: '.', scope, signals: null } as Parameters<typeof policy.plan>[0]);
+  return { scope, ...plan };
+}
+
+// The bridge stays the only startup MCP manifest. The browser catalog is
+// scoped to the selected provider and native Claude is enabled only on its path.
+async function checkBrowserOrder(id: string) {
+  for (const [ainsep, claude, codex, playwright] of Array.from({ length: 16 }, (_, bits) =>
+    [1, 2, 4, 8].map((bit) => Boolean(bits & bit)))) {
+    let playwrightProbes = 0;
+    const configured = bindDesktopTurnPolicy({ ...turnPorts, browserAvailability: {
+      ainsepConnected: async () => ainsep,
+      claudeInChromeAvailable: async () => claude,
+      codexBrowserAvailable: (chatId) => chatId === 'turn-one-gate' && codex,
+      playwrightAvailable: () => { playwrightProbes++; return playwright; },
+    } });
+    const { scope, runOptions } = await plannedTurn({ policy: configured, id });
+    const expected = ainsep ? 'ainsep' : id === 'claude' && claude ? 'claude-in-chrome'
+      : id === 'codex' && codex ? 'codex-browser' : playwright ? 'playwright' : 'none';
+    const active = [
+      ...(scope?.browserControl === 'ainsep' ? ['ainsep'] : []),
+      ...(runOptions.chromeIntegration === true ? ['claude-in-chrome'] : []),
+      ...(exposesTabTool(scope, 'tab.snapshot', () => codex) ? [scope?.browserControl] : []),
+    ];
+    assert.deepEqual(active, expected === 'none' ? [] : [expected], `${id} must attach only the highest-priority available browser`);
+    assert.equal(scope?.browserControl, expected, `${id} browser scope differs from browser attachment`);
+    assert.equal(usesDifmTabTools(scope?.browserControl), active.some((path) => path === 'codex-browser' || path === 'playwright'));
+    assert.equal(describeBrowserControl(expected).status, expected === 'none' ? 'unavailable' : 'selected');
+    assert.equal(playwrightProbes, Number(expected === 'playwright' || expected === 'none'));
+    assert.match(runOptions.systemPromptOverlay ?? '', /\(1\).*AINSEP.*\(2\).*Claude in Chrome.*\(3\).*on Codex.*\(4\).*Playwright/u);
+    if (expected === 'playwright') assert.match(runOptions.systemPromptOverlay ?? '', /connecting AINSEP gives the AI access to their real Chrome/u);
+    if (id === 'claude') assert.equal(runOptions.disallowedTools?.includes(claudeInChromeTools), expected !== 'claude-in-chrome');
+  }
+}
+
+const doNotProbe = () => { throw new Error('An isolated or non-interactive turn must not probe live browsers'); };
+const isolatedPorts = { ...turnPorts, browserAvailability: {
+  ainsepConnected: doNotProbe, claudeInChromeAvailable: doNotProbe, codexBrowserAvailable: doNotProbe, playwrightAvailable: doNotProbe,
+} };
+const fixture = bindDesktopTurnPolicy({ ...isolatedPorts, evalBrowser: { ainsep: { origin: 'http://localhost:1', root: '.' } } });
+for (const id of ['claude', 'codex']) {
+  const { scope, runOptions } = await plannedTurn({ policy: fixture, id });
+  assert.equal(scope?.browserControl, 'none');
+  assert.equal(runOptions.chromeIntegration, false);
+  assert.equal(exposesTabTool(scope, 'tab.snapshot', doNotProbe), false);
+  assert.doesNotMatch(runOptions.systemPromptOverlay ?? '', /Playwright|browser\.control_status/u);
+  assert.equal(runOptions.nativeCapabilities?.web, false);
+  assert.match(runOptions.systemPromptOverlay ?? '', /only the isolated ainsep-browser MCP/);
+  if (id === 'claude') {
+    assert.ok(runOptions.disallowedTools?.includes(claudeInChromeTools));
+    assert.deepEqual(runOptions.allowedTools?.filter((name) => name.startsWith('mcp__') && !name.startsWith('mcp__jini__')),
+      ['mcp__ainsep-browser__*']);
+  }
+}
+const nonInteractive = await plannedTurn({ policy: bindDesktopTurnPolicy(isolatedPorts), id: 'claude', browserChat: false });
+assert.equal(nonInteractive.scope?.browserControl, 'none');
+assert.equal(nonInteractive.runOptions.chromeIntegration, false);
 const nonce = '0'.repeat(48);
 const bridgeToolIds = [
   'start_run', 'get_run', 'cancel_run', 'get_active_context', 'list_agents', 'search_tools', 'describe_tool',
@@ -26,11 +90,10 @@ const bridgeToolIds = [
 for (const id of ['claude', 'codex', 'antigravity']) {
   const def = AGENT_DEFS.find((entry) => entry.id === id);
   assert.ok(def?.externalMcpInjection, `${id} must use the Jini MCP bridge`);
-  const scope = policy.snapshotScope({ scope: { externalWritesAllowed: true, browserChat: true, toolProfile: 'full' } });
-  const { runOptions } = await policy.plan({ input: { agentId: id, prompt: '' }, workDir: '.', scope, signals: null } as Parameters<typeof policy.plan>[0]);
-  assert.ok(runOptions.chromeIntegration !== true, `${id} must not attach a second browser tool server`);
+  await checkBrowserOrder(id);
+  const { runOptions } = await plannedTurn({ policy, id });
   assert.ok(!runOptions.allowedTools?.some((name) => name.startsWith('mcp__') && !name.startsWith('mcp__jini__')),
-    `${id} must not allow another MCP server at startup`);
+    `${id} must not allow another MCP server in the startup manifest`);
   const { required, options } = await assembleRunToolHost({ runId: 'turn-one-gate', resolveBaseUrl: () => 'http://127.0.0.1:1' }, {
     runManagement: true, agentList: true, activeContext: true, componentCatalog: true,
     startupToolIds, ...(def.promptViaStdin && def.promptInputFormat === 'stream-json' ? {} : { messageRelayNonce: nonce }),
@@ -49,5 +112,5 @@ for (const id of ['claude', 'codex', 'antigravity']) {
   assert.equal(options.resultPaging, true, `${id} bridge lost result paging`);
   assert.equal(concrete, startupToolIds.length, `${id} startup manifest omitted configured tools`);
   assert.ok(total <= limit, `${id} turn-1 MCP schema count ${total} exceeds ${limit}`);
-  console.log(`${id}: ${total}/${limit} turn-1 MCP schemas (${base} bridge, ${concrete} DIFM, 0 browser)`);
+  console.log(`${id}: ${total}/${limit} turn-1 MCP schemas (${base} bridge, ${concrete} DIFM, 0 startup browser schemas)`);
 }

@@ -9,6 +9,14 @@ export const command = defineCommand<TaskCommandCaller>();
 export const emptyInput = z.strictObject({});
 export { chatRun, jsonOutput };
 
+export class TaskCommandRefusal extends Error {
+  readonly code: 'SOURCE_REQUIRED' | 'DESKTOP_REQUIRED' | 'LOGIN_UNAVAILABLE';
+  constructor(code: TaskCommandRefusal['code']) {
+    super(code);
+    this.code = code;
+  }
+}
+
 export function scopedRecordCommand<S extends z.ZodType>({ id, description, input, risk, run }: {
   id: string; description: string; input: S; risk: 'read' | 'local-reversible' | 'bulk';
   run: (input: { data: z.output<S>; runId: string; signal: AbortSignal }) => unknown;

@@ -28,8 +28,9 @@ export type ChatRunMcpSlot = {
   start: (runId: string, work: () => ReturnType<Executor['run']>) => ReturnType<Executor['run']>;
 };
 
-export function bindChatExecutor({ startupToolIds, onLifecycle, openFast, observeNative, hasReplyText, startup, usesScopedChatMcp, runMcp }: {
+export function bindChatExecutor({ startupToolIds, onLifecycle, openFast, observeNative, hasReplyText, startup, usesScopedChatMcp, runMcp, onRunSettled }: {
   runMcp?: ChatRunMcpSlot;
+  onRunSettled?: (runId: string) => Promise<void> | undefined;
   openFast?: (input: { lifecycle: RunLifecycle; bridge: McpInjection }) => Executor['run'];
   observeNative?: (lifecycle: RunLifecycle, runs: Map<string, ChatNativeRun>) => RunLifecycle;
   usesScopedChatMcp: (agent: { id: string }) => boolean;
@@ -66,7 +67,7 @@ export function bindChatExecutor({ startupToolIds, onLifecycle, openFast, observ
         const execute = () => executor.run(run, optional);
         const dispatched = agent.id === 'antigravity' ? runGemini(run, optional)
           : startup.execute(input.runId, () => runMcp ? runMcp.start(input.runId, execute) : execute(), optional?.resumeSessionId);
-        return dispatched.catch((error: unknown) => { runs.delete(input.runId); throw error; });
+        return dispatched.catch((error: unknown) => { runs.delete(input.runId); throw error; }).finally(() => onRunSettled?.(input.runId));
       },
     };
   };
@@ -116,6 +117,8 @@ export function hostMcpPorts(runtime: DesktopAgentRuntime, workDir: string, eval
     launch: {
       command: process.execPath, args: [fileURLToPath(import.meta.resolve('@jini-ai/mcp/bin'))],
       env: { ELECTRON_RUN_AS_NODE: '1' },
+      // DIFM's scoped bridge has no generic daemon run or agent-list routes.
+      runManagement: false, agentList: false,
     },
     prepare: async ({ agentId, allowed }) => {
       if (runtime.bindings.defs.get({ id: agentId })?.externalMcpInjection !== 'env-passthrough' || !allowed) return;

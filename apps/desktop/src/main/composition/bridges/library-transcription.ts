@@ -1,4 +1,5 @@
 import { workspaceFileGrants } from '../../workspace-files.ts';
+import { CommandRefusal } from '@difm/commands';
 import type { LibraryItem } from '@difm/library-media';
 import type { CommandCaller, DesktopRegistry } from '../../commands/service.ts';
 import type { DesktopLibrary } from './library-resources.ts';
@@ -52,7 +53,7 @@ function currentRequest({ packages, library, credentials, fixture }: Ports, { re
   assertMedia(item, provider.maxBytes);
   const target = { pluginId: id, target: provider.credentialTarget };
   const credentialId = credentials.pluginRefs.get(target);
-  if (!credentialId) throw new Error(`Connect ${plugin.name} in its secure API-key card first.`);
+  if (!credentialId) throw new CommandRefusal('HUMAN_REQUIRED');
   const revision = JSON.stringify([chatId, item.id, item.sha256, item.name, item.mime, item.size, plugin.digest, credentialId]);
   return { item, chatId, plugin, provider, target, revision };
 }

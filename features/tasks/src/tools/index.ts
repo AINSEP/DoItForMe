@@ -12,5 +12,6 @@ export * from './task-context.ts';
 export * from './task-edits.ts';
 export { registerScheduleCatalog } from './schedules.ts';
 export { scheduleBackgroundCommand, type SchedulePower } from './schedule-settings.ts';
+export { TaskCommandRefusal } from './shared.ts';
 export { bindTaskExecution } from './execution-wire.ts';
 export { bindTaskExternalReads, bindTaskRunStop, scopeDesktopTools, taskTurnPlan, visibleDesktopTools } from './run-host.ts';

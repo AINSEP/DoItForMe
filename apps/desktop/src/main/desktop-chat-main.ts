@@ -13,8 +13,9 @@ import type { DesktopAutoPlugins } from './plugins/auto-plugin-runs.ts';
 import { bindCapabilityGuidance, bindTurnGuidance } from './plugins/auto-plugin-tools.ts';
 import { desktopCatalog } from './commands/catalog.ts';
 import { isStepPayload } from '@difm/chat';
-import { buildCommandTools, resolveCommandId } from './commands/mcp.ts';
-import type { DesktopRegistry } from './commands/service.ts';
+import { buildCommandTools, listCommandAvailability, resolveCommandId } from './commands/mcp.ts';
+import { command, type DesktopRegistry } from './commands/service.ts';
+import { z } from 'zod';
 import path from 'node:path';
 import { toolRegistryRevision, type ToolRegistration } from '@jini-ai/core';
 import { redactSecrets } from '../contracts/redaction.ts';
@@ -36,6 +37,7 @@ import { type ObserveEvalEvent, bindRunActivity } from './run-activity.ts';
 import type { ToolActivity } from './tool-activity.ts';
 import type { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
 import { bindDesktopTurnPolicy, usesScopedChatMcp, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
+import { describeBrowserControl, exposesTabTool, supportsClaudeBrowser } from './desktop-browser-policy.ts';
 import type { DesktopMemory } from './memory-wiring.ts';
 import { deckGuidance } from './slides/tools.ts';
 import { designGuidance } from './design/guidance.ts';
@@ -87,13 +89,19 @@ type ToolPorts = {
   featureGuidance?: FeatureGuidance; bindCommands: CommandRunBinding; stop: ReturnType<typeof bindTaskRunStop>;
   externalWritesAllowed: () => boolean;
   evalBrowser?: EvalBrowser;
+  observeToolCatalog?: ObserveToolCatalog;
 };
+
+/** In-process fixture hook. No renderer endpoint or tool exposes this inventory. */
+type ToolAvailability = { name: string; available: boolean };
+export type ObserveToolCatalog = (inventory: { commands: ToolAvailability[]; mcp: ToolAvailability[] }) => void;
 
 const externalEvalCommands = new Set(['integration.call', 'plugin.callRead', 'plugin.prepareInstall', 'plugin.install']);
 const allowAinsepEvalCommand = (id: string) =>
   !/^(web|weather|feed|watch|tab|logins|messaging)\./u.test(id) && !externalEvalCommands.has(id);
 
 function bindCommandSurface(ports: ToolPorts, scopeOf: ScopeOf) {
+  if (!ports.evalBrowser) registerBrowserStatus(ports.registry);
   const render = ports.bindCommands({ scopeOf, stop: ports.stop,
     externalWritesAllowed: (input) => runAllowsExternalWrites(scopeOf(input)) && ports.externalWritesAllowed() });
   const guidance = ports.autoPlugins && bindCapabilityGuidance({ auto: ports.autoPlugins, scopeOf }).forCommand;
@@ -108,7 +116,7 @@ function bindDesktopTools(ports: ToolPorts & { audit: CommandActivity; ainsep: A
   const toolsInScope = (scope: DesktopRunScope | null) => {
     if (scope?.skillLearning) return [];
     const visible = visibleDesktopTools({ scope, toolIds });
-    const available = scope?.browserFixture && ports.browser?.enabled() ? visible : visible.filter((id) => !id.startsWith('tab.'));
+    const available = visible.filter((id) => exposesTabTool(scope, id, ports.browser?.availableFor));
     if (scope?.task) return available;
     return desktopToolsForRun({ profile: exposedToolProfile(scope), toolIds: available });
   };
@@ -123,7 +131,13 @@ function bindDesktopTools(ports: ToolPorts & { audit: CommandActivity; ainsep: A
     catalog: ({ registry }) => desktopCatalog({ list: () => registry.list({}), revision: () => toolRegistryRevision({ registry }) }),
     catalogFor: ({ registry, scope }) => {
       const available = new Set(toolsInScope(scope));
-      return desktopCatalog({ list: () => registry.list({}).filter(({ id, metadata }) => available.has(id) || metadata?.mcpSource?.pluginId === 'ainsep') });
+      const visible = ({ id, metadata }: ReturnType<typeof registry.list>[number]) => available.has(id) ||
+        (scope?.browserControl === 'ainsep' && metadata?.mcpSource?.pluginId === 'ainsep');
+      ports.observeToolCatalog?.({
+        commands: listCommandAvailability(ports.registry, scope, ports.evalBrowser?.ainsep ? allowAinsepEvalCommand : undefined),
+        mcp: registry.list({}).map((tool) => ({ name: tool.id, available: visible(tool) })),
+      });
+      return desktopCatalog({ list: () => registry.list({}).filter(visible) });
     },
     prepareRun: ports.ainsep.prepareRun,
     executorOptions: { failureReporting: { reporter: ports.reporter }, delegate: { onAuthorize: ({ tool, run }) => toolsForRun({ runId: run.id }).includes(tool.id) ? 'allow' : 'deny' },
@@ -137,10 +151,27 @@ function bindDesktopTools(ports: ToolPorts & { audit: CommandActivity; ainsep: A
   return { tools, toolIds, startupToolIds, fastTools, scopeOf: (input: { runId: string }) => lookupScope(input) };
 }
 
-function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagnostics, conversations, eventLog, packages, tasks, isPdfShared, memory, activity, fastApi, skills, browser, postWrite, autoPlugins, featureGuidance, startup, ainsep, bindFastApiExecutor, observeEvalEvent, evalBrowser }: {
+function desktopBrowserAvailability({ ainsep, browser, runtime }: { ainsep: Ainsep; browser?: BrowserCompanion; runtime: DesktopRuntime }) {
+  return { ainsepConnected: ainsep.connected,
+    claudeInChromeAvailable: async () => Boolean(browser?.chromeIntegration('claude') && await supportsClaudeBrowser(runtime)),
+    codexBrowserAvailable: (chatId: string) => browser?.availableFor(chatId) === true,
+    playwrightAvailable: () => browser?.playwrightAvailable() === true };
+}
+
+function registerBrowserStatus(registry: DesktopRegistry) {
+  registry.register(command({
+    id: 'browser.control_status',
+    description: 'Read the browser path selected for this chat turn and why it was selected, or why none is available.',
+    input: z.strictObject({}), output: z.object({ provider: z.string(), status: z.string(), reason: z.string() }), risk: 'read',
+    apply: (_, caller) => caller.chatScope?.browserChat ? describeBrowserControl(caller.chatScope.browserControl ?? 'none')
+      : { provider: 'none', status: 'unavailable', reason: 'Browser control is only available in interactive browser chat.' },
+  }));
+}
+
+function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagnostics, conversations, eventLog, packages, tasks, isPdfShared, memory, activity, fastApi, skills, browser, postWrite, autoPlugins, featureGuidance, startup, ainsep, bindFastApiExecutor, observeEvalEvent, evalBrowser, observeToolCatalog }: {
   registry: DesktopRegistry; bindCommands: CommandRunBinding; tasks: TaskService; isPdfShared?: (input: { id: string }) => boolean; memory: DesktopMemory; packages: PluginPackages; runtime: DesktopRuntime; workDir: string; appVersion: string; diagnostics: ChatDiagnostics; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
   browser?: BrowserCompanion; fastApi?: FastApiKeys; skills?: SkillLearningStore; activity: ToolActivity; postWrite?: PostWrite;
-  autoPlugins?: DesktopAutoPlugins; featureGuidance?: FeatureGuidance; observeEvalEvent?: ObserveEvalEvent; startup: ChatStartup; ainsep: Ainsep; bindFastApiExecutor?: Awaited<ReturnType<typeof loadFastApiExecutor>>; evalBrowser?: EvalBrowser;
+  autoPlugins?: DesktopAutoPlugins; featureGuidance?: FeatureGuidance; observeEvalEvent?: ObserveEvalEvent; startup: ChatStartup; ainsep: Ainsep; bindFastApiExecutor?: Awaited<ReturnType<typeof loadFastApiExecutor>>; evalBrowser?: EvalBrowser; observeToolCatalog?: ObserveToolCatalog;
 }) {
   const externalWritesAllowed = () => allowExternalWrites({ tasks });
   let lifecycle: RunLifecycle | undefined;
@@ -150,7 +181,7 @@ function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagn
   const activityLog = bindRunActivity({ eventLog, activity, report, isStepPayload, observeResult: audit.observeResult,
     observeStartup: startup.observe, forgetStartup: startup.forget, observeEvalEvent,
     observePhone: (runId, payload) => scopeOf({ runId })?.phone?.recordActivity(payload) });
-  const { tools, toolIds, startupToolIds, fastTools, scopeOf } = bindDesktopTools({ audit, ainsep, reporter: diagnostics.reporter, registry, bindCommands, externalWritesAllowed, packages, stop, browser, autoPlugins, featureGuidance, evalBrowser });
+  const { tools, toolIds, startupToolIds, fastTools, scopeOf } = bindDesktopTools({ audit, ainsep, reporter: diagnostics.reporter, registry, bindCommands, externalWritesAllowed, packages, stop, browser, autoPlugins, featureGuidance, evalBrowser, observeToolCatalog });
   const fixture = ainsep.fixtureRuns;
   const runMcp = fixture && { ...fixture, start: (runId: string, execute: () => Promise<void>) =>
     fixture.start(scopeOf({ runId })?.browserChat === true, execute) };
@@ -164,6 +195,7 @@ function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagn
     credentials: desktopCredentials(),
     mcp: hostMcpPorts(runtime, workDir, Boolean(evalBrowser), requireGeminiTools),
     turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, toolIds, evalBrowser, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
+      browserAvailability: desktopBrowserAvailability({ ainsep, browser, runtime }),
       ...(autoPlugins ? { agentPluginGuidance: bindTurnGuidance({ auto: autoPlugins, activity }) } : {}),
       skillInstructions: (prompt, scopedTools) => selectedSkillInstructions(packages, prompt, scopedTools),
       isPdfShared, pluginGuidance: (scope) => pluginDiscoveryGuidance + describeLearnedSkills({ skills })
@@ -176,6 +208,7 @@ function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagn
     },
     shutdown: { deadline: () => ({ signal: AbortSignal.timeout(10_000), dispose: () => {} }) },
   }, { makeAgentExecutor: bindChatExecutor({ startupToolIds, startup, usesScopedChatMcp, runMcp,
+    onRunSettled: browser?.closeTurn,
     openFast: fastApi && bindFastApiExecutor && (({ lifecycle, bridge }) => bindFastApiExecutor({ keys: fastApi, lifecycle, bridge, catalog: fastTools, report: ({ operation, error }) => { diagnostics.reporter.record({ operation, step: operation, error }); } })),
     observeNative: postWrite && ((observed, runs) => inspectNativeWrites(observed, postWrite, runs)),
     hasReplyText: activityLog.hasReplyText, onLifecycle: (value) => { lifecycle = value; } }) })
@@ -186,10 +219,10 @@ function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagn
     });
 }
 
-export async function createDesktopChat({ registry, bindCommands, userData, appVersion, diagnostics, readyRuntime, conversations, eventLog, packages, tasks, isPdfShared, memory, activity, fastApi, skills, browser, postWrite, autoPlugins, featureGuidance, observeEvalEvent, evalBrowser }: {
+export async function createDesktopChat({ registry, bindCommands, userData, appVersion, diagnostics, readyRuntime, conversations, eventLog, packages, tasks, isPdfShared, memory, activity, fastApi, skills, browser, postWrite, autoPlugins, featureGuidance, observeEvalEvent, evalBrowser, observeToolCatalog }: {
   registry: DesktopRegistry; bindCommands: CommandRunBinding; userData: string; appVersion: string; diagnostics: ChatDiagnostics; readyRuntime: Promise<DesktopRuntime>; packages: PluginPackages; tasks: TaskService; isPdfShared?: (input: { id: string }) => boolean; memory: DesktopMemory;
   conversations: ChatDatabasePorts['conversations']; eventLog: Promise<EventLog>; activity: ToolActivity; browser?: BrowserCompanion; fastApi?: FastApiKeys; skills?: SkillLearningStore; postWrite?: PostWrite;
-  autoPlugins?: DesktopAutoPlugins; featureGuidance?: FeatureGuidance; observeEvalEvent?: ObserveEvalEvent; evalBrowser?: EvalBrowser;
+  autoPlugins?: DesktopAutoPlugins; featureGuidance?: FeatureGuidance; observeEvalEvent?: ObserveEvalEvent; evalBrowser?: EvalBrowser; observeToolCatalog?: ObserveToolCatalog;
 }) {
   const runtime = await readyRuntime;
   const workDir = path.join(userData, 'chat-work');
@@ -200,7 +233,7 @@ export async function createDesktopChat({ registry, bindCommands, userData, appV
     await packages.ready;
     const ainsep = await bindAinsep({ packages, registry, appVersion, disabled: Boolean(evalBrowser && !evalBrowser.ainsep), evalRoot: evalBrowser?.ainsep?.root });
     const bindFastApiExecutor = fastApi && await loadFastApiExecutor(packages.bundledDir);
-    const { host, scopeOf, finishRun, bufferedText, rawReplyText } = await startHost({ registry, bindCommands, runtime, workDir, appVersion, diagnostics, conversations, eventLog: await eventLog, packages, tasks, isPdfShared, memory, activity, fastApi, skills, browser, postWrite, autoPlugins, featureGuidance, startup, ainsep, bindFastApiExecutor, observeEvalEvent, evalBrowser });
+    const { host, scopeOf, finishRun, bufferedText, rawReplyText } = await startHost({ registry, bindCommands, runtime, workDir, appVersion, diagnostics, conversations, eventLog: await eventLog, packages, tasks, isPdfShared, memory, activity, fastApi, skills, browser, postWrite, autoPlugins, featureGuidance, startup, ainsep, bindFastApiExecutor, observeEvalEvent, evalBrowser, observeToolCatalog });
     return {
       host, workDir, scopeOf, finishRun, bufferedText, rawReplyText, autoPlugins, measureStartup: startup.turn,
       geminiTools, geminiToolsStatus: geminiTools && (() => geminiTools.status(workDir)), evaluation: Boolean(evalBrowser),

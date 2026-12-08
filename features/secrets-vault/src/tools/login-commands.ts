@@ -1,7 +1,7 @@
 import type { ToolDescriptor, ToolExecutionContext, ToolExecutionOptions } from '@jini-ai/core';
 import { z } from 'zod';
 import { loginFill, loginLookup, loginManage, loginSave, websiteOrigin,
-  type LoginDraft, type LoginFill, type LoginRequest, type VaultLoginDestination } from '@difm/contracts';
+  type BrowserControl, type LoginDraft, type LoginFill, type LoginRequest, type VaultLoginDestination } from '@difm/contracts';
 import { defineCommand, jsonOutput, type Caller, type CommandRegistry } from '@difm/commands';
 import { exportLogins, planLoginImport } from './login-csv.ts';
 import { createLoginApprovals } from './login-approvals.ts';
@@ -17,7 +17,7 @@ type LoginReview = {
   signal: AbortSignal;
 };
 export type LoginCommandCaller = Caller & {
-  chatScope?: { browserChat?: boolean; task?: unknown; libraryChatId?: string; approveInChat?: (proposal: LoginReview) => Promise<boolean> };
+  chatScope?: { browserChat?: boolean; browserControl?: BrowserControl; task?: unknown; libraryChatId?: string; approveInChat?: (proposal: LoginReview) => Promise<boolean> };
   tool?: { context: ToolExecutionContext; options?: ToolExecutionOptions };
 };
 type LoginDisplay = { site: string; username: string };
@@ -87,8 +87,15 @@ async function approveInChat(ask: NonNullable<NonNullable<LoginCommandCaller['ch
   } finally { report?.({ pending: false, decision: approved ? 'approved' : 'declined' }); }
 }
 
+function supportsLoginTarget(input: LoginFill, caller: LoginCommandCaller) {
+  return Boolean(input.computer) || caller.chatScope?.browserControl === 'codex-browser';
+}
+
 async function prepareFill(input: LoginFill, caller: LoginCommandCaller, { target, vault, approvals, unshareableOrigin, publicLoginText, auditLoginTarget }: FillPorts) {
   const { chatId, signal } = interactive(caller);
+  if (!supportsLoginTarget(input, caller)) {
+    return { status: 'unavailable', instruction: 'Saved browser logins require the shared DIFM Chrome tab selected for this turn.' };
+  }
   const entry = await vault.read(input.id);
   const destination = await target(input, chatId, signal);
   if (!entry || !destination) return { status: 'unavailable', instruction: 'Open the sign-in form in an active browser provider and take a fresh snapshot.' };

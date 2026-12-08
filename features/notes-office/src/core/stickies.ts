@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import { CommandRefusal } from '@difm/commands';
 import { stickyTextLimit, todoTypeId, type StickyBounds, type StickyMetadata, type StickyNote, type stickyPatch } from '@difm/contracts';
 import type { Notes } from './notes.js';
 
@@ -93,7 +94,7 @@ export function createStickies({ storage, transaction, notes, createTask, moveTo
     storage.save(id, { color, order, pinned, bounds, ...next });
   };
   const pin = ({ id, pinned, bounds }: { id: string; pinned: boolean; bounds?: StickyBounds }) => {
-    if (pinned && !desktopAvailable) throw new Error('Pinning is available in Electron.');
+    if (pinned && !desktopAvailable) throw new CommandRefusal('UNAVAILABLE');
     write(() => patch(id, { pinned, ...(bounds && { bounds }) }));
     return get(id);
   };

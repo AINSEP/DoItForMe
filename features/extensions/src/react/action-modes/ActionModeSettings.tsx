@@ -78,6 +78,9 @@ function ModeCard({ ui, mode, state, bridge, update, toggle }: { mode: ActionMod
       <input type="checkbox" role="switch" checked={state.enabled[mode]} onChange={({ currentTarget }) => toggle(mode, currentTarget.checked)} />
     </label>
     <p>{t(example)}</p>
+    {mode === 'browser-tab' && <p>{state.active[mode]
+      ? t('Chrome extension connected to {site}', { site: state.active[mode] })
+      : t('Open a website in Chrome, choose Share this tab in the DIFM extension, then approve in Do It For Me.')}</p>}
     <Permissions ui={ui} mode={mode} values={state.permissions[mode]} change={(target, allowed) => update(bridge.run({ action: 'permission', mode, target, allowed }))} />
     {computer && <><RuntimeControls ui={ui} id="computer-use" /><ComputerUseSettings ui={ui} bridge={computer} /></>}
   </section>;
@@ -102,7 +105,14 @@ export function ActionModeSettings({ ui, useActionDataHook = useActionData }: { 
   return <div className="difm-action-settings">
     {error && <p role="alert">{t('Could not save action mode settings.')}</p>}
     <AinsepSettings ui={ui} />
-    {actionModes.filter((mode) => mode !== 'browser-tab').map((mode) =>
+    <section className="difm-card difm-action-card">
+      <label className="difm-action-heading"><span>{t('Claude in Chrome for Claude Code')}</span>
+        <input type="checkbox" role="switch" checked={value.chromeIntegration.claude}
+          onChange={({ currentTarget }) => update(bridge.run({ action: 'chromeIntegration', enabled: currentTarget.checked }))} />
+      </label>
+      <p>{t('Changes apply to the next Claude Code run. Connect the Claude in Chrome extension from Claude Code with /chrome.')}</p>
+    </section>
+    {actionModes.map((mode) =>
       <ModeCard ui={ui} key={mode} mode={mode} state={value} bridge={bridge} update={update} toggle={toggle} />)}
     <RoutePreview ui={ui} bridge={bridge} />
   </div>;

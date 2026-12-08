@@ -46,7 +46,7 @@ export * from './skills/service.ts';
 export * from './skills/source.ts';
 export type { TrashService as ExtensionTrash, TrashStorage } from './ports.ts';
 export { taskDefinitions, type PluginTaskData } from './plugin-task-port.ts';
-export { launchChromium } from './playwright.ts';
+export { builtInChromiumPath, launchChromium } from './playwright.ts';
 export { mcpUiSandboxDocument, mcpUiSandboxPolicy } from './mcp-ui-sandbox.ts';
 export { bindExtensionMcp } from './mcp.ts';
 

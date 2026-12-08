@@ -151,6 +151,10 @@ All URLs are chatgpt.com/local/<id>, on branches codex/rf-cov-a…g. Merge them 
 - [ ] Not now: observability like Tovu.
 - [x] Stray dev servers 9536 (5190) and 38591 (5207) stopped by b9 with owner OK.
 
+### Tool behavior coverage debt
+
+- [ ] Replace each exact exception in `development/tool-coverage/allowlist.json` with a passing assertion of its real result or durable receipt. Remove the corresponding entry in the same change. Prioritize the demo flow gaps, then shared tool and plugin paths.
+
 ## LOG (older entries; many [~] items here are finished and merged)
 ## Running now
 - [x] WAVE 3 PUSHED 47b3a32: wave3a + wave3b + trash + pdf-sign (+4 smoke-found fixes). Smoke OK on 25 routes. Leftovers: Trash.tsx strings not in t(); Custom pages keep own trash; harmless 400 on library trash close; schedule pin label shows raw id.

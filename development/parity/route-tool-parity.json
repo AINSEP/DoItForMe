@@ -142,8 +142,7 @@
     },
     "ipc difm:action-items:decide": {
       "tools": [
-        "actionItems.decide",
-        "actionItems.review"
+        "actionItems.decide"
       ]
     },
     "ipc difm:action-items:inspect": {
@@ -162,6 +161,11 @@
       "note": "Action mode, permission, runtime and audit change notification."
     },
     "ipc difm:action-modes:request/audit": {
+      "tools": [
+        "action.settings"
+      ]
+    },
+    "ipc difm:action-modes:request/chromeIntegration": {
       "tools": [
         "action.settings"
       ]
@@ -1811,8 +1815,7 @@
     },
     "ipc difm:schedules:request/pause": {
       "tools": [
-        "schedule.setPaused",
-        "schedule_pause"
+        "schedule.setPaused"
       ]
     },
     "ipc difm:schedules:request/pin": {
@@ -2533,7 +2536,6 @@
         "propose_action_items",
         "read_action_source",
         "actionItems.pending",
-        "actionItems.review",
         "plugin.enable"
       ]
     },
@@ -3091,9 +3093,10 @@
         "action.route",
         "action.settings",
         "browser.ainsep_status",
+        "browser.control_status",
         "plugin.load"
       ],
-      "note": "Check AINSEP and read its installation guide, check the DIFM Chrome extension share, change the Claude Code Chrome preference, and manage permissions."
+      "note": "Read the browser selected for the turn and why, check AINSEP and read its installation guide, check the DIFM Chrome extension share, change the Claude Code Chrome preference, and manage permissions."
     },
     "route /settings?tab=execution": {
       "note": "Inspect local CLI installation and sign-in, rescan PATH, select a chat engine, and request the same one-time approval as the first Gemini chat. Use published page controls for mode selection or CLI help and ui.open_keys to open private key entry.",
@@ -3474,7 +3477,7 @@
     "route /action-items?item=:id": {
       "tools": [
         "actionItems.pending",
-        "actionItems.review"
+        "actionItems.decide"
       ]
     },
     "route /tasks?status=:status": {

@@ -12,19 +12,24 @@ describe('DIFM nav model', () => {
 
   it('derives the expected groups, headings and order from the panels data', () => {
     assert.deepEqual(shape(model.groups), [
-      { label: undefined, items: ['Chat'] },
-      { label: 'Work', items: ['Inbox', 'PDFs', 'Library', 'Notes', 'Action Items', 'Schedules', 'Memory'] },
+      { label: undefined, items: ['Dashboard', 'Chat'] },
+      { label: 'Work', items: ['Inbox', 'Action Items', 'Calendar', 'Schedules', 'Memory'] },
+      { label: 'Office', items: ['PDFs', 'Docs', 'Sheets', 'Slides'] },
       { label: 'Tasks', items: ['All Tasks'] },
-      { label: 'Library', items: ['Media', 'Documents', 'Sheets'] },
-      { label: 'Studio', items: ['Playground'] },
+      { label: 'Files', items: ['Folders', 'Media', 'Library'] },
+      { label: 'Studio', items: ['Design', 'Playground'] },
       { label: 'Add-ons', items: ['Plugins', 'Agent Plugins', 'Skills', 'Integrations'] },
-      { label: 'Administration', items: ['Settings', 'Secrets'] },
+      { label: 'Administration', items: ['Settings', 'Secrets', 'Activity', 'Trash'] },
     ]);
   });
 
   it('gives every item a stable route path from its panel id', () => {
     const hrefs = model.groups.flatMap((group) => group.items.map((item) => item.href));
-    assert.deepEqual(hrefs, ['/chat', '/work-inbox', '/pdfs', '/library', '/notes', '/action-items', '/calendar', '/schedules', '/memory', '/tasks', '/library-media', '/library-documents', '/sheets', '/playground', '/plugins', '/agent-plugins', '/skills', '/integrations', '/settings', '/secrets']);
+    assert.deepEqual(hrefs, [
+      '/dashboard', '/chat', '/work-inbox', '/action-items', '/calendar', '/schedules', '/memory',
+      '/pdfs', '/office-docs', '/office-sheets', '/slides', '/tasks', '/folders', '/library-media', '/library',
+      '/design', '/playground', '/plugins', '/agent-plugins', '/skills', '/integrations', '/settings', '/secrets', '/activity', '/trash',
+    ]);
   });
 
   it('sorts by nav.order, not array position, and appends a plugin-added page to its group', () => {

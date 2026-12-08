@@ -24,6 +24,7 @@ export type ServicePorts = {
   feedReader?: Parameters<typeof createDesktopSchedules>[0]['feedReader'];
   computerProvider?: Parameters<typeof wireComputerUse>[0]['providerOverride'];
   transcriptionFixture?: Parameters<typeof registerTranscriptionCommands>[0]['fixture'];
+  observeToolCatalog?: Parameters<typeof createDesktopChat>[0]['observeToolCatalog'];
   observeEvalEvent?: Parameters<typeof createDesktopChat>[0]['observeEvalEvent'];
   userData: string; appVersion: string; bundledDir: string; browserUrl?: string; unshareableOrigin?: string;
   env: NodeJS.ProcessEnv; runtimeEnv: NodeJS.ProcessEnv; platform: NodeJS.Platform;

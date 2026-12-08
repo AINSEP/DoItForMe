@@ -14,7 +14,7 @@ function scheduleTool<S extends z.ZodType>({ id, description, input, risk, run }
   });
 }
 
-export function bindScheduleTools({ schedules }: { schedules: Pick<ReturnType<typeof createDesktopSchedules>, 'proposals' | 'list' | 'deliveryTargets' | 'pause'> }) {
+export function bindScheduleTools({ schedules }: { schedules: Pick<ReturnType<typeof createDesktopSchedules>, 'proposals' | 'list' | 'deliveryTargets'> }) {
   return [
     scheduleTool({ id: 'schedule.propose', description: 'Propose a typed schedule. The user confirms the exact configuration in Work → Schedules. For reminders use job.kind model-free, job.handler reminder, zero tokens and a delivery route. Use a recurring timing or timing.kind once with an epoch timestamp in milliseconds. Set catchUp only when requested. Call schedule_list to find paired routes.',
       input: scheduleInput, risk: 'local-reversible', run: (input) => schedules.proposals.propose({ input }) }),
@@ -28,11 +28,6 @@ export function bindScheduleTools({ schedules }: { schedules: Pick<ReturnType<ty
           deliveryTargets: schedules.deliveryTargets(),
           nextOffset: offset + limit < all.length ? offset + limit : null,
         };
-      } }),
-    scheduleTool({ id: 'schedule.pause', description: 'Pause an existing schedule. An active run can finish; future occurrences are suspended.',
-      input: z.strictObject({ id: z.uuid() }), risk: 'local-reversible', run: ({ id }) => {
-        schedules.pause({ id, paused: true });
-        return { id, paused: true };
       } }),
   ];
 }

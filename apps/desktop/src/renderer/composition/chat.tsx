@@ -10,6 +10,7 @@ import { bindChatAttachmentActions, bindChatPluginExclusion, bindChatSelection, 
 import { IconButton } from '../shared/IconButton.tsx';
 import { EmptyState, PageHeading } from '../shared/PageLayout.tsx';
 import { useFormats } from '../i18n/index.ts';
+import { agentControl } from '../page-publication.ts';
 
 function useChatTitles(history?: ConversationBridge) {
   const [chats, setChats] = useState<readonly ChatConversation[]>([]);
@@ -24,6 +25,7 @@ function useChatTitles(history?: ConversationBridge) {
 
 const ui: MemoryUi = {
   useT, useFormats, useChatTitles, IconButton, EmptyState, PageHeading,
+  kindControl: (label) => agentControl('memory-kind', label),
   useMemoryView: ({ bridge }) => useMemoryView({ bridge, runMutation: bindMemoryMutation(bridge) }),
 };
 const Memory = lazy(loadMemoryPage);

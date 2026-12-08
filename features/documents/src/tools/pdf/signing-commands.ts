@@ -1,4 +1,5 @@
 import type { PdfSigningField } from '@difm/pdf';
+import { CommandRefusal } from '@difm/commands';
 import { jsonOutput, command } from '../command.js';
 import type { CommandCaller, DesktopRegistry } from '../command.js';
 import { selectedPdfSigner, type PdfSigningDraft } from '@difm/contracts';
@@ -6,7 +7,7 @@ import type { PdfLibrary } from '../../core/pdf-library.js';
 import { addAgentField, addSigningFields, editAgentField, finishSigning, setSigner, signingField, updateFieldTarget } from './signing-schemas.js';
 import { appearanceKey, canUseAppearance, isMark } from '../../adapters/pdf/signing-fields.js';
 import { pdfFileInput } from './schemas.js';
-import { requireReadyToFinish, type PdfSigningService } from '../../core/pdf-signing-service.js';
+import { signingFinishBlocker, type PdfSigningService } from '../../core/pdf-signing-service.js';
 
 export type RequirePdf = (id: string, caller: CommandCaller) => void;
 
@@ -117,7 +118,7 @@ function registerFinishSigning({ registry, signing, library, requireAccess }: Pd
       if (values) throw new Error('The user must finish from the viewer to include local form edits.');
       const { draft } = signing.state({ id });
       if (draft.revision !== revision) throw new Error('The signing draft changed. Reload it and try again.');
-      requireReadyToFinish(draft);
+      if (signingFinishBlocker(draft)) throw new CommandRefusal('HUMAN_REQUIRED');
       return JSON.stringify([draft.revision, library.entry({ id })!.name]);
     },
     approval: ({ id }) => ({ title: 'Finish signing', confirmLabel: 'Save signed copy',
@@ -137,7 +138,7 @@ function registerApplySavedSignature({ registry, signing, library, requireAccess
     const field = editableField(draft.fields, fieldId);
     if (!isMark(field.kind)) throw new Error('Choose a signature or initials field.');
     if (!saved || !canUseAppearance(field.signer, saved)) {
-      throw new Error('Only the signer can adopt a signature. Open the human signing step with pdf.start_signing using this PDF id, then ask the signer to adopt their signature and complete their fields.');
+      throw new CommandRefusal('HUMAN_REQUIRED');
     }
     return { saved, field, document: library.entry({ id })!.name };
   };

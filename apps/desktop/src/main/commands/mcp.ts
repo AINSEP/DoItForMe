@@ -10,7 +10,7 @@ import { legacyAliases, legacyKeywords, normalizeCommandInput } from './aliases.
 import type { CommandCaller, DesktopRegistry } from './service.ts';
 import { argumentError, commandError, missingLocalCalendar, unavailableCommand, unknownCommand, writeThroughRead } from './tool-errors.ts';
 
-import { commandToolIds } from '@difm/contracts';
+import { commandToolIds, usesDifmTabTools } from '@difm/contracts';
 export { commandToolIds };
 type ToolId = typeof commandToolIds[number];
 type Scope = (input: { runId: string }) => DesktopRunScope | null;
@@ -91,7 +91,8 @@ function desktopContextAvailable(scope: DesktopRunScope, id: string) {
 }
 
 function browserCommand(scope: DesktopRunScope, id: string) {
-  if (id.startsWith('tab.')) return scope.browserFixture === true;
+  if (id.startsWith('tab.')) return usesDifmTabTools(scope.browserControl);
+  if (id === 'browser.control_status') return scope.browserChat === true;
   if (id.startsWith('logins.')) return scope.browserChat === true;
   return undefined;
 }
@@ -106,6 +107,14 @@ function allowed(scope: DesktopRunScope | null, id: string, info: CommandInfo) {
   if (scope.toolProfile === 'skills') return id === 'skill.read' || id === 'plugin.readFile';
   if (scope.toolProfile === 'memory') return /^(memory|library|pdf|sheet|web|weather)\./u.test(id);
   return scope.toolProfile === 'full' && desktopContextAvailable(scope, id);
+}
+
+const commandAvailable = (scope: DesktopRunScope | null, info: CommandInfo, allowCommand?: (id: string) => boolean) =>
+  allowCommand?.(info.id) !== false && allowed(scope, info.id, info);
+
+/** Metadata-only, unpaginated view of the same command access policy used by the chat tools. */
+export function listCommandAvailability(registry: DesktopRegistry, scope: DesktopRunScope | null, allowCommand?: (id: string) => boolean) {
+  return registry.list().map((info) => ({ name: info.id, available: commandAvailable(scope, info, allowCommand) }));
 }
 
 /** Agent-plugin guidance for a command whose info lists guidanceCapabilities. Fail-open: no guidance on error. */
@@ -135,7 +144,7 @@ function session({ scopeOf, registry, suggest, context, options, guidance, allow
   const scope = scopeOf({ runId: context.run.id });
   const permitted = (id: string) => {
     const info = registry.describe(id);
-    return Boolean(info && allowCommand?.(id) !== false && allowed(scopeOf({ runId: context.run.id }), id, info));
+    return Boolean(info && commandAvailable(scopeOf({ runId: context.run.id }), info, allowCommand));
   };
   const caller: CommandCaller = {
     actor: 'agent', origin: 'ai-run', scope: scope?.libraryChatId ?? context.run.id, turn: context.run.id,
@@ -160,7 +169,7 @@ function session({ scopeOf, registry, suggest, context, options, guidance, allow
       if (readOnly && info.risk !== 'read') throw new Error(writeThroughRead(id));
       scope?.phone?.check();
       scope?.reportCommand?.(id);
-      return withInputErrors(info, () => guided(registry.invoke(id, normalizeCommandInput(id, input), caller), id, info.guidanceCapabilities));
+      return withInputErrors(info, () => guided(registry.invoke(id, normalizeCommandInput(id, input, command), caller), id, info.guidanceCapabilities));
     },
     undo: () => {
       if (!caller.historyAccess) throw new Error('Undo is available in an interactive chat.');

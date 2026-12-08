@@ -15,6 +15,7 @@ type ActionModes = {
   router: { route(input: z.output<typeof actionRoute>): ActionChoice | null };
   store: Pick<ActionModeStore, 'audit'>;
   toggle(mode: ActionMode, enabled: boolean): void;
+  setChromeIntegration(enabled: boolean): void;
   permit(mode: ActionMode, target: string, allow: boolean): void;
   stop(mode: ActionMode): void;
   state(): ActionModeState;
@@ -26,10 +27,24 @@ async function enableModePlugin<C extends CommandCaller>(enable: EnablePlugin<C>
 }
 
 const choice = z.object({ mode: actionMode, target: z.string(), permission: z.enum(['allowed', 'ask']), active: z.boolean() }).nullable();
-const preview = z.object({ choice, announcement: z.string().nullable() });
+const preview = z.object({ choice, announcement: z.string().nullable(), browser: z.literal('playwright').optional() });
 const announcements = { plugin: null, 'browser-tab': 'Switching to Browser tab…',
   computer: 'Switching to Computer control…' } as const;
 const proposed = (plan: ActionChoice | null) => ({ choice: plan, announcement: plan && announcements[plan.mode] });
+
+function scopedRoute(modes: ActionModes, input: z.output<typeof actionRoute>, caller: CommandCaller) {
+  const route = modes.router.route(input);
+  if (caller.actor === 'agent' && route?.mode === 'browser-tab' && caller.chatScope?.browserControl !== 'codex-browser') return null;
+  return route;
+}
+
+function proposedRoute(modes: ActionModes, input: z.output<typeof actionRoute>, caller: CommandCaller) {
+  const route = scopedRoute(modes, input, caller);
+  if (!route && input.site && caller.actor === 'agent' && caller.chatScope?.browserControl === 'playwright') {
+    return { choice: null, browser: 'playwright' as const, announcement: 'Switching to the DIFM built-in browser…' };
+  }
+  return proposed(route);
+}
 
 async function runtimeRequest(modes: ActionModes, { action, id }: { action: 'runtime' | 'install' | 'remove'; id: RuntimeId }) {
   if (action === 'install') await modes.install(id);
@@ -37,18 +52,16 @@ async function runtimeRequest(modes: ActionModes, { action, id }: { action: 'run
   return modes.runtimes.computerRuntime.status();
 }
 
-function canAccessMode(mode: ActionMode | undefined, fixture?: true) {
-  return mode === undefined || (mode === 'browser-tab' && fixture === true);
+function canManageFromChat(input: z.infer<typeof actionModeRequest>, caller: CommandCaller) {
+  if (!caller.chatScope?.browserChat || 'id' in input) return false;
+  return !('mode' in input) || input.mode === 'browser-tab';
 }
 
 function authorizeSettings(input: z.infer<typeof actionModeRequest>, caller: CommandCaller) {
-  const mode = 'mode' in input ? input.mode : undefined;
   if (input.action === 'permission' && input.mode === 'browser-tab' && input.allowed) {
     throw new Error('Share and approve the tab from the Chrome extension.');
   }
-  if (caller.actor !== 'agent') return;
-  const { browserChat, browserFixture } = caller.chatScope ?? {};
-  if (!browserChat || 'id' in input || !canAccessMode(mode, browserFixture)) {
+  if (caller.actor === 'agent' && !canManageFromChat(input, caller)) {
     throw new Error('Manage action mode settings in the app. Use browser.ainsep_status to check browser access.');
   }
 }
@@ -56,9 +69,9 @@ function authorizeSettings(input: z.infer<typeof actionModeRequest>, caller: Com
 export function bindActionModeCommands<C extends CommandCaller>({ registry, modes, runLink, enable }: { registry: { register(definition: Command<C>): void }; modes: ActionModes; runLink: RunLink; enable: EnablePlugin<C> }) {
   const command = defineCommand<C>();
   registry.register(command({ id: 'action.route', description: 'Choose the safest capable action mode. Supply a discovered plugin and exact tool if it can serve this task. Say the returned announcement before using the selected mode. Owner permissions still apply.',
-    input: actionRoute, output: preview, risk: 'read', apply: (input) => proposed(modes.router.route(input)),
+    input: actionRoute, output: preview, risk: 'read', apply: (input, caller) => proposedRoute(modes, input, caller),
   }));
-  registry.register(command({ id: 'action.settings', description: 'Read or change Settings → How the AI can act. Read settings, permissions and audit. Use browser.ainsep_status for browser availability. The browser-tab mode is reserved for isolated fixtures.',
+  registry.register(command({ id: 'action.settings', description: 'Read or change Settings → How the AI can act. Use action state to read chromeIntegration.claude and action chromeIntegration with enabled true or false to set the Claude in Chrome preference for future runs. Browser-tab is the shared DIFM Chrome tab fallback for Codex. Use browser.ainsep_status for AINSEP availability.',
     input: actionModeRequest, output: z.unknown(), risk: 'local-reversible',
     approvalCopy: { title: 'Enable browser access?', summary: 'Allow the DIFM Chrome extension to be used from chat.', actionVerb: 'Enable browser' },
     riskFor: (input) => input.action === 'toggle' && input.enabled ? 'external'
@@ -66,7 +79,7 @@ export function bindActionModeCommands<C extends CommandCaller>({ registry, mode
     apply: async (input, caller) => {
       authorizeSettings(input, caller);
       if ('id' in input) return runtimeRequest(modes, input);
-      if (input.action === 'preview') return modes.router.route(input.input);
+      if (input.action === 'preview') return scopedRoute(modes, input.input, caller);
       if (input.action === 'audit') {
         const audit = modes.store.audit();
         return { ...audit, runs: audit.runs.map((run) => ({ ...run, ...runLink(run.id) })) };
@@ -75,6 +88,7 @@ export function bindActionModeCommands<C extends CommandCaller>({ registry, mode
         if (input.enabled) await enableModePlugin(enable, modes, input.mode, caller);
         modes.toggle(input.mode, input.enabled);
       }
+      if (input.action === 'chromeIntegration') modes.setChromeIntegration(input.enabled);
       if (input.action === 'permission') modes.permit(input.mode, input.target, input.allowed);
       if (input.action === 'stop') modes.stop(input.mode);
       return modes.state();

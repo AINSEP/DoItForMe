@@ -12,7 +12,14 @@ export function registerChatSurfaceFixture({ callTool, renderRun }: {
 }) {
   it('renders Recharts sectors and their values from a fake assistant_render_ui run', async () => {
     const { result, messages } = await callTool({ input: { components: [component] } });
-    assert.match(JSON.stringify(result), /Pie chart sent/);
+    assert.ok(result && typeof result === 'object' && 'surfaceId' in result && typeof result.surfaceId === 'string');
+    const { surfaceId } = result;
+    assert.match(surfaceId, /^[a-f0-9-]{36}$/u);
+    assert.deepEqual(result, { rendered: true, surfaceId, updated: false });
+    assert.deepEqual(messages.map((message) => {
+      const row = message as { createSurface?: { surfaceId: string }; updateComponents?: { surfaceId: string } };
+      return row.createSurface?.surfaceId ?? row.updateComponents?.surfaceId;
+    }), [surfaceId, surfaceId]);
     await renderRun({ messages, inspect: (main) => {
       const sectors = [...main.querySelectorAll('.recharts-pie-sector path[d]')];
       assert.equal(sectors.length, 3, main.innerHTML);
@@ -23,7 +30,7 @@ export function registerChatSurfaceFixture({ callTool, renderRun }: {
 
   it('rejects invalid chart input and shows a clear refusal for malformed incoming surface data', async () => {
     const invalid = { ...component, data: [{ name: 'A', value: -30 }] };
-    await assert.rejects(callTool({ input: { components: [invalid] } }), /Invalid pie chart surface at components\.0\.data\.0\.value/);
+    await assert.rejects(callTool({ input: { components: [invalid] } }), /Invalid surface at components\.0\.data\.0\.value\. Too small: expected number to be >=0/);
     const surfaceId = 'bad-surface';
     const messages = [
       { version: 'v1.0', createSurface: { surfaceId, catalogId: createLabCatalog({}).catalogId } },

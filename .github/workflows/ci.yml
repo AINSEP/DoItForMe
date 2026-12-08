@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - codex/refactor
+
+permissions:
+  contents: read
+
+env:
+  DIFM_GUARD_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-ci
+      - name: Run gates
+        run: pnpm run gates
+      - name: Run guard fixtures
+        run: pnpm run guards:fixtures
+
+  tool-coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-ci
+      - name: Install the pinned Playwright Chromium
+        run: pnpm exec playwright-core install chromium
+      - name: Run tool coverage
+        run: xvfb-run -a pnpm run tool-coverage
+      - name: Upload tool coverage diagnostics
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: tool-coverage
+          path: |
+            .difm-integration/tool-coverage/*.json
+            .difm-integration/tool-coverage/**/screenshots/*.png
+          include-hidden-files: true
+          if-no-files-found: warn
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-ci
+      - name: Build workspace dependencies
+        run: pnpm run build:workspaces
+      - name: Run the full test suite
+        run: pnpm test

@@ -9,7 +9,7 @@ import { it } from 'node:test';
 import type { ChatMessage } from '@jini-ai/chat';
 import type { RunProtocolEvent } from '@jini-ai/protocol';
 import { CHAT_CHANNELS } from '../contracts/bridge.ts';
-import { CommandRegistry } from '@difm/commands';
+import { CommandRefusal, CommandRegistry } from '@difm/commands';
 import { randomUUID } from 'node:crypto';
 import type { IpcMain, WebContents } from 'electron';
 import { registerAgentPickerCommands } from '@difm/chat/tools';
@@ -55,6 +55,9 @@ function setup({ refuseStream = false, replayEnd = false, past = [] }: {
         },
       },
     },
+    measureStartup: <T>(_agentId: string, start: () => T) => start(),
+    bufferedText: () => '',
+    finishRun: async () => {},
     isAgentInstalled: ({ id }: { id: string }) => id !== 'antigravity',
   };
   const ports: ConstructorParameters<typeof ChatAgUi>[0]['ports'] = {
@@ -140,7 +143,7 @@ it('Desktop chat IPC lists, rescans and saves a valid picker selection from the 
   assert.deepEqual(calls.scanned, [{ rescan: false }, { rescan: true }]);
   assert.equal(await handlers.get(CHAT_CHANNELS.readSelection)!(event), null);
   const selection = { agentId: 'claude', model: 'opus' };
-  await assert.rejects(handlers.get(CHAT_CHANNELS.saveSelection)!(event, { ...selection, executablePath: '/foreign' }), /Unrecognized key/);
+  await assert.rejects(handlers.get(CHAT_CHANNELS.saveSelection)!(event, { ...selection, executablePath: '/foreign' }), (error) => error instanceof CommandRefusal && error.code === 'INPUT');
   await handlers.get(CHAT_CHANNELS.saveSelection)!(event, selection);
   assert.deepEqual(await handlers.get(CHAT_CHANNELS.readSelection)!(event), selection);
   await assert.rejects(handlers.get(CHAT_CHANNELS.saveSelection)!(event, { agentId: 'pi' }), /supported agent/);
@@ -170,12 +173,12 @@ it('Desktop chat IPC forwards AG-UI text once and persists the reply', async () 
   emit(endEvent({}));
   await tick();
   assert.deepEqual(pushed.map(({ message }) => message.event.type), [
-    EventType.RUN_STARTED, EventType.STATE_SNAPSHOT, EventType.TEXT_MESSAGE_START,
+    EventType.RUN_STARTED, EventType.STATE_SNAPSHOT, EventType.STEP_STARTED, EventType.STEP_FINISHED, EventType.TEXT_MESSAGE_START,
     EventType.TEXT_MESSAGE_CONTENT, EventType.TEXT_MESSAGE_CONTENT, EventType.TEXT_MESSAGE_END,
     EventType.STATE_DELTA, EventType.RUN_FINISHED,
   ]);
   assert.deepEqual(calls.saved[1], { id: 'reply-next', role: 'assistant', content: 'hello from claude',
-    runStatus: 'succeeded', agentId: 'claude', events: [] });
+    runStatus: 'succeeded', agentId: 'claude' });
   assert.equal(calls.unsubscribed, 1);
 });
 
@@ -224,7 +227,7 @@ it('Desktop chat IPC continues from persisted context and preserves the user mes
   assert.doesNotMatch(JSON.stringify(calls.started[0]), /Old version|Previous attempt/);
   emit(endEvent({}));
   await tick();
-  assert.deepEqual(calls.saved[0], { id: 'next', role: 'user', content: 'hello', attachments: undefined });
+  assert.deepEqual(calls.saved[0], { id: 'next', role: 'user', content: 'hello', attachments: undefined, secretRedaction: undefined });
 });
 
 it('Desktop chat IPC cancels on stream failure and releases a replayed subscription', async () => {
@@ -246,13 +249,15 @@ it('keeps events arriving during approval in the continuation segment', () => {
 
   const paused: AGUIEvent[] = [];
   turn.follow({ replay: true, sink: (event) => paused.push(event) });
-  assert.deepEqual(paused.map(({ type }) => type), [EventType.RUN_STARTED, EventType.STATE_SNAPSHOT, EventType.RUN_FINISHED]);
+  assert.deepEqual(paused.map(({ type }) => type), [EventType.RUN_STARTED, EventType.STATE_SNAPSHOT, EventType.STEP_STARTED, EventType.RUN_FINISHED]);
 
   const resumed: AGUIEvent[] = [];
   turn.beginSegment({ runId: 'turn-2' });
   turn.follow({ replay: false, sink: (event) => resumed.push(event) });
   assert.deepEqual(resumed.map(({ type }) => type), [
-    EventType.RUN_STARTED, EventType.STATE_SNAPSHOT, EventType.TEXT_MESSAGE_START, EventType.TEXT_MESSAGE_CONTENT,
+    EventType.RUN_STARTED, EventType.STATE_SNAPSHOT, EventType.STEP_FINISHED, EventType.TEXT_MESSAGE_START, EventType.TEXT_MESSAGE_CONTENT,
   ]);
-  assert.equal(paused.length, 3);
+  assert.equal(resumed[2]?.type === EventType.STEP_FINISHED && resumed[2].stepName, 'prepare');
+  assert.equal(resumed[4]?.type === EventType.TEXT_MESSAGE_CONTENT && resumed[4].delta, 'waiting event');
+  assert.equal(paused.length, 4);
 });

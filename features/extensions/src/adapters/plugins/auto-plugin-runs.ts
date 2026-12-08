@@ -44,16 +44,18 @@ function bindStateStore(db: DatabaseSync, report?: ExtensionReporter) {
     try { return raw ? JSON.parse(raw) : undefined; } catch (error) { report?.({ operation: 'extensions.guidance.state', error }); return undefined; }
   };
   const read = (conversationId: string) => readChatAgentPluginState({ value: parse((select.get(conversationId) as { state?: string } | undefined)?.state) });
-  /** One source of truth: exclusions only grow, so a chip removed in the chat survives a turn that started before it. */
-  const write = (conversationId: string, state: ChatAgentPluginState) => {
-    const excluded = [...new Set([...read(conversationId).excluded, ...state.excluded])];
-    const next = { ...state, excluded };
-    upsert.run(conversationId, JSON.stringify(next));
-    return next;
+  const save = (id: string, state: ChatAgentPluginState) => {
+    upsert.run(id, JSON.stringify(state));
+    return state;
   };
   return {
-    read, write,
-    exclude: (conversationId: string, ids: readonly string[]) => write(conversationId, { ...read(conversationId), excluded: [...ids] }),
+    read,
+    /** One source of truth: exclusions only grow, so a chip removed in the chat survives a turn that started before it. */
+    // A turn may add exclusions through a plugin choice, but must not reinstate exclusions the user cleared while it ran.
+    write: (id: string, state: ChatAgentPluginState, initial: ChatAgentPluginState) => save(id, {
+      ...state, excluded: [...new Set([...read(id).excluded, ...state.excluded.filter((entry) => !initial.excluded.includes(entry))])],
+    }),
+    exclude: (id: string, ids: readonly string[]) => save(id, { ...read(id), excluded: [...new Set(ids)] }),
   };
 }
 
@@ -107,14 +109,16 @@ type Store = ReturnType<typeof bindStateStore>;
 type TurnInput = { conversationId: string; query: string; turn: AutoPluginTurn; signal: AbortSignal };
 
 function turnContext(store: Store, { conversationId, query, turn, signal }: TurnInput) {
+  const initial = store.read(conversationId);
   return {
-    principal: agentPluginPrincipal, conversationId, state: store.read(conversationId), query: query.slice(0, 16_000), pinned: [], signal,
+    principal: agentPluginPrincipal, conversationId, state: initial, query: query.slice(0, 16_000), pinned: [], signal,
     emitSurface: ({ channel, payload }: { channel: string; payload: Record<string, unknown> }) => {
       if (channel === 'text_delta' && typeof payload['delta'] === 'string') turn.notice?.(payload['delta'].trim());
       return Promise.resolve();
     },
     publish: ({ conversationId: id, state, plugins }: AgentPluginUsage) => {
-      turn.usage?.({ conversationId: id, state: store.write(id, state), plugins });
+      const saved = store.write(id, state, initial);
+      turn.usage?.({ conversationId: id, state: saved, plugins });
       return Promise.resolve();
     },
   };

@@ -50,7 +50,7 @@
         },
         {
           "type": "sql",
-          "query": "SELECT 1 FROM command_operations WHERE command='actionItems.review' AND actor='agent' AND state='applied' AND at >= :since_ms",
+          "query": "SELECT 1 FROM command_operations WHERE command='actionItems.decide' AND actor='agent' AND state='applied' AND at >= :since_ms",
           "min": 1
         }
       ]

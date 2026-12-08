@@ -27,7 +27,7 @@ const historicNames = {
   read_weekly_tasks: 'actionItems.weeklyTasks',
   schedule_create: 'schedule.propose',
   schedule_list: 'schedule.list',
-  schedule_pause: 'schedule.pause',
+  schedule_pause: 'schedule.setPaused',
   memory_search: 'memory.search',
   memory_propose: 'memory.propose',
   read_installed_plugin: 'plugin.readFile',
@@ -67,7 +67,7 @@ const historicNames = {
 
 export const legacyAliases = {
   ...historicNames,
-  list_pending_action_items: 'actionItems.pending', review_action_item: 'actionItems.review',
+  list_pending_action_items: 'actionItems.pending', review_action_item: 'actionItems.decide',
   schedule_create: 'schedule.create',
   update_task: 'task.update', note_create: 'note.create',
   invoke_plugin_tool: 'plugin.callRead', control_plugin_tool: 'plugin.control',
@@ -77,7 +77,8 @@ export const legacyAliases = {
 };
 export const legacyKeywords = Object.fromEntries(Object.entries(historicNames).map(([old, id]) => [id, old.replaceAll('_', ' ')]));
 
-export function normalizeCommandInput(id: string, input: Record<string, unknown>) {
+export function normalizeCommandInput(id: string, input: Record<string, unknown>, name = id) {
+  if (name === 'schedule_pause' && !('paused' in input)) return { ...input, paused: true };
   if (id === 'memory.propose' && 'content' in input) {
     const { content, ...args } = input;
     if (!('text' in args) || args.text === content) return { ...args, text: content };
