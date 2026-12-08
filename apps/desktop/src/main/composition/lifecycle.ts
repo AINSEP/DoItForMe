@@ -32,7 +32,6 @@ export function bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, pa
     messaging.stop();
     incoming.stop();
     phone.stop();
-    audio.stop();
     const browserClosed = browser?.close();
     const schedulesClosed = schedules.close();
     const notificationsClosed = notifications.close();

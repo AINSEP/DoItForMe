@@ -28,6 +28,7 @@ export type { ServicePorts } from './ports.ts';
 
 export type CompositionServices = {
   chat: Pick<import('../chat-ipc.ts').ChatAgUi, 'open' | 'stop'>;
+  closeAudioWindow: ReturnType<typeof slices.messagingNotify.wireChannelRuns>['audio']['closeWindow'];
   stickyDesktop: { store: Awaited<ReturnType<typeof prepareWorkspace>>['notes']['stickies']; locale: () => string; unpin: (input: { id: string }) => Promise<unknown>; edit: (input: unknown) => Promise<unknown> };
   widgetFrame: Awaited<ReturnType<typeof prepareWorkspace>>['views']['widgetFrame'];
   close: () => Promise<void>;
@@ -80,9 +81,9 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const close = bindShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications,
     messaging, incoming, phone, learning, browser, audio, stopTracker: tracker.stop, logger, closeBackups },
   { registry, ipcMain, assertSender, trash, values, changed: trashChanged, cleanup, logger, historyReady, report: diagnostics.record },
-  [detachReaders, () => recording.close(), commands.close, closeLogins, () => computer.close(), () => integrations.modes.close()]);
+  [audio.stop, detachReaders, () => recording.close(), commands.close, closeLogins, () => computer.close(), () => integrations.modes.close()]);
   startChat();
-  return { chat, stickyDesktop: bindStickyDesktop(notes.stickies, integrations.locale, registry), widgetFrame: views.widgetFrame, close };
+  return { chat, closeAudioWindow: audio.closeWindow, stickyDesktop: bindStickyDesktop(notes.stickies, integrations.locale, registry), widgetFrame: views.widgetFrame, close };
 }
 
 function bindStickyDesktop(store: CompositionServices['stickyDesktop']['store'], locale: () => string, registry: ReturnType<typeof bindCommands>['registry']) {

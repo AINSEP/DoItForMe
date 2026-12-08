@@ -1,6 +1,6 @@
 import type { AudioProvider, AudioVoice } from '../../contracts/audio.ts';
 
-export type Capture = { result: Promise<string>; stop: () => void };
+export type Capture = { result: Promise<string | null>; stop: () => void };
 type BrowserAudioProvider = {
   capture?: (input: { signal: AbortSignal }) => Capture;
   prepare?: () => Promise<void>;

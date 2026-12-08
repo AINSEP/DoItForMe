@@ -14,7 +14,7 @@ import { CHAT_CHANNELS, type DesktopAgentSummary } from '../contracts/bridge.ts'
 import { openExternalSafe } from '../contracts/external-link.ts';
 import { phoneRunFromLink, phoneRunHash } from '../contracts/phone-runs.ts';
 import { pathToFileURL } from 'node:url';
-import { startServices } from './composition/index.ts';
+import { startServices, type CompositionServices } from './composition/index.ts';
 import { registerLibraryScheme } from './composition/transport/library-video.ts';
 import { isTrustedFrameUrl, resolveRendererTarget } from './renderer-target.ts';
 import { masterKeyEnv } from '@difm/contracts';
@@ -35,6 +35,7 @@ let diagnostics: Diagnostics | undefined;
 let mainWindow: BrowserWindow | undefined;
 let stickyWindows: ReturnType<typeof attachStickyWindows> | undefined;
 let desktopServicesReady = false;
+let closeAudioWindow: CompositionServices['closeAudioWindow'] | undefined;
 let pendingPhoneRun: string | undefined;
 
 const openWithShell = (url: string) => shell.openExternal(url);
@@ -66,7 +67,9 @@ function openMainWindow(): void {
     BrowserWindow, preloadPath: path.join(distDir, 'preload', 'preload.cjs'), target,
     icon: process.platform === 'darwin' ? undefined : devIcon, openExternal: openWithShell, record: diagnostics?.record,
   });
-  mainWindow.webContents.on('did-finish-load', showPhoneRun);
+  const contents = mainWindow.webContents;
+  contents.on('did-finish-load', showPhoneRun);
+  contents.once('destroyed', () => closeAudioWindow?.(contents));
   mainWindow.once('closed', () => { mainWindow = undefined; });
 }
 
@@ -191,6 +194,7 @@ if (!app.requestSingleInstanceLock()) {
         };
       },
     });
+    closeAudioWindow = services.closeAudioWindow;
     const windows = stickyWindows = attachStickyWindows({ ...services.stickyDesktop, target, preload: path.join(distDir, 'preload', 'sticky-window.cjs'),
       report: (error) => diagnostics?.record({ operation: 'sticky.window', error }) });
     closeServicesOnQuit({ diagnostics, close: async () => { windows.close(); await services.close(); } });

@@ -63,9 +63,10 @@ export type AudioProvider = {
 export type AudioSettings = { preferences: AudioPreferences; providers: AudioProvider[] };
 
 export interface AudioBridge {
-  read(): Promise<AudioSettings>;
-  save(input: Request<'save'>): Promise<AudioSettings>;
-  transcribe(input: Request<'transcribe'>): Promise<string>;
-  synthesize(input: Request<'synthesize'>): Promise<AudioData>;
+  // A null reply means the host cancelled the request because the window or app is closing.
+  read(): Promise<AudioSettings | null>;
+  save(input: Request<'save'>): Promise<AudioSettings | null>;
+  transcribe(input: Request<'transcribe'>): Promise<string | null>;
+  synthesize(input: Request<'synthesize'>): Promise<AudioData | null>;
   onChanged(input: { listener: () => void }): () => void;
 }

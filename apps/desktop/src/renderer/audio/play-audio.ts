@@ -57,6 +57,7 @@ export async function speakViaServer({ bridge, provider, text, signal, onBlocked
   for (const phrase of phrases(text)) {
     signal.throwIfAborted();
     const clip = await bridge.synthesize({ provider, text: phrase });
+    if (clip === null) return;
     await playClip({ player, clip, signal, onBlocked });
   }
 }
