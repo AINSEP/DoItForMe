@@ -92,28 +92,83 @@
         "calendar.approveSync"
       ]
     },
-    "ipc difm:calendar:request": {
+    "ipc difm:calendar:request/open": {
       "plugin": "difm-calendar",
-      "tools": [
-        "calendar.open",
-        "calendar.navigate",
-        "calendar.context",
-        "calendar.range",
-        "calendar.read",
-        "calendar.refresh",
-        "calendar.select",
-        "calendar.tab",
-        "calendar.create",
-        "calendar.update",
-        "calendar.moveTask",
-        "calendar.delete",
-        "calendar.connect",
-        "calendar.disconnect",
-        "calendar.cancelConnect",
-        "calendar.setApproval",
-        "calendar.approveSync",
-        "calendar.status"
-      ]
+      "tools": ["calendar.open"]
+    },
+    "ipc difm:calendar:request/navigate": {
+      "plugin": "difm-calendar",
+      "tools": ["calendar.navigate"]
+    },
+    "ipc difm:calendar:request/range": {
+      "plugin": "difm-calendar",
+      "tools": ["calendar.range"]
+    },
+    "ipc difm:calendar:request/context": {
+      "plugin": "difm-calendar",
+      "tools": ["calendar.context"]
+    },
+    "ipc difm:calendar:request/read": {
+      "plugin": "difm-calendar",
+      "tools": ["calendar.read"]
+    },
+    "ipc difm:calendar:request/refresh": {
+      "plugin": "difm-calendar",
+      "tools": ["calendar.refresh"]
+    },
+    "ipc difm:calendar:request/select": {
+      "plugin": "difm-calendar",
+      "tools": ["calendar.select"]
+    },
+    "ipc difm:calendar:request/tab": {
+      "plugin": "difm-calendar",
+      "tools": ["calendar.tab"]
+    },
+    "ipc difm:calendar:request/create": {
+      "plugin": "difm-calendar",
+      "tools": ["calendar.create"]
+    },
+    "ipc difm:calendar:request/update": {
+      "plugin": "difm-calendar",
+      "tools": ["calendar.update"]
+    },
+    "ipc difm:calendar:request/delete": {
+      "plugin": "difm-calendar",
+      "tools": ["calendar.delete"]
+    },
+    "ipc difm:calendar:request/moveTask": {
+      "plugin": "difm-calendar",
+      "tools": ["calendar.moveTask"]
+    },
+    "ipc difm:calendar:request/connect": {
+      "plugin": "difm-calendar",
+      "tools": ["calendar.connect"]
+    },
+    "ipc difm:calendar:request/connectAdvanced": {
+      "plugin": "difm-calendar",
+      "reason": "human-secret",
+      "note": "The operator enters personal Desktop OAuth credentials in Advanced. The assistant can open Calendar Sources without receiving those values.",
+      "assistedBy": ["calendar.setup"]
+    },
+    "ipc difm:calendar:request/disconnect": {
+      "plugin": "difm-calendar",
+      "tools": ["calendar.disconnect"]
+    },
+    "ipc difm:calendar:request/cancelConnect": {
+      "plugin": "difm-calendar",
+      "tools": ["calendar.cancelConnect"]
+    },
+    "ipc difm:calendar:request/setApproval": {
+      "plugin": "difm-calendar",
+      "tools": ["calendar.setApproval"]
+    },
+    "ipc difm:calendar:request/approveSync": {
+      "plugin": "difm-calendar",
+      "tools": ["calendar.approveSync"]
+    },
+    "ipc difm:calendar:request/status": {
+      "plugin": "difm-calendar",
+      "tools": ["calendar.status"]
     },
     "ipc difm:calendar:changed": {
       "plugin": "difm-calendar",

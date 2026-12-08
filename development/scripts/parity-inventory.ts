@@ -9,6 +9,7 @@ const multiplexers = {
   'app:change-sidebar': ['packages/contracts/src/sidebar.ts', 'sidebarRequest', 'action'],
   'app:change-sidebar/move': ['packages/contracts/src/sidebar.ts', 'sidebarMove', 'kind'],
   'audio:request': ['contracts/audio.ts', 'audioRequest', 'action'],
+  'calendar:request': ['main/composition/slices/calendar.ts', 'request', 'action'],
   'chat:live-document': ['packages/contracts/src/live-document.ts', 'liveDocumentCall', 'type'],
   'commands:invoke': ['features/command-gate/contracts/index.ts', 'rendererCommandCall', 'id'],
   'computer-use:request': ['main/computer-use/wiring.ts', 'request', 'type'],
