@@ -6,7 +6,7 @@ import {
   useTrashData, useTrashActions,
 } from '@difm/admin/react';
 import { setupControls, trashControls } from '../bridge.ts';
-import { ActionModeAudit } from '../pages/action-modes/ActionModeViews.tsx';
+import { ActionModeAudit } from './extensions.tsx';
 import { adminUi } from './admin-ui.ts';
 
 export { useSetupWizard } from '@difm/admin/react';

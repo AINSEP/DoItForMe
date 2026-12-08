@@ -6,7 +6,7 @@ import { AdminPresentation } from '../../composition/admin-presentation.tsx';
 
 export const noteWorkspaces = {
   notes: NotesPage,
-  'action-items': lazy(() => import('../action-items/ActionItemsPage.tsx')),
+  'action-items': lazy(() => import('../../composition/tasks.tsx').then(({ ActionItemsRoute }) => ({ default: ActionItemsRoute }))),
 };
 
 export function renderNoteWorkspace({ id, bridge }: { id: string; bridge?: NotesBridge }) {

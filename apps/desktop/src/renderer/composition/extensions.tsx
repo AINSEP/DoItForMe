@@ -10,7 +10,7 @@ import { usePageTab } from '../hooks/use-page-tab.ts';
 import { useFormats } from '../i18n/index.ts';
 import { usePluginText } from '../i18n/plugin-text.ts';
 import { InlinePageTabs } from '../pages/InlinePageTabs.tsx';
-import { ChannelSetupHelp } from '../pages/messaging/ChannelSetupHelp.tsx';
+import { ChannelSetupHelp } from './messaging-notify.tsx';
 import { Glyph } from '../shared/IconButton.tsx';
 import { EmptyState, PageHeading } from '../shared/PageLayout.tsx';
 import { DialogX, WorkspaceDialog, WorkspaceConfirmation } from '../shared/WorkspaceDialog.tsx';

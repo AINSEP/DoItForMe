@@ -1,7 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 import { useT } from '@jini-ai/ui';
 import { NotificationBell } from '../composition/messaging-notify.tsx';
-import { ActionModeBanners } from '../pages/action-modes/ActionModeViews.tsx';
+import { ActionModeBanners } from '../composition/extensions.tsx';
 import type { RendererSlots } from '../composition/slots.ts';
 import { SettingsMenu } from '../components/SettingsMenu.tsx';
 import type { useInterfacePreferences } from '../hooks/use-interface-preferences.ts';

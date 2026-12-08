@@ -20,7 +20,7 @@ export function registerLiveDocument(address: EditorAddress, handlers: Pick<Edit
 async function exportDeck(token: string, operation: DeckRenderOperation): Promise<LiveDocumentCall> {
   const decks = readBridge({ win: window })?.decks;
   if (!decks) throw new Error('Slide rendering is unavailable.');
-  const { renderDeck } = await import('./pages/slides/export.ts');
+  const { renderDeck } = await import('./composition/documents-export.ts');
   const file = await renderDeck(decks, operation.deck, operation.format, operation.slideId);
   if (file.size > maxDeckExportBytes) throw new Error('The slide export exceeds 64 MB.');
   return { type: 'exported', token, bytes: new Uint8Array(await file.arrayBuffer()) };
