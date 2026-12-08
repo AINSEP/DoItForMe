@@ -160,20 +160,35 @@ async function discovery(page, host, root) {
   const cold = await page.evaluate(() => window.difm.chat.listAgents());
   check(cold.some(({ models }) => models.some(({ id }) => id === 'claude-om-fixture-first')), 'native cold model absent from inventory');
   samples['cold inventory settled'] = measure(host.start);
+  await writeFile(join(root, 'rescan-model'), 'second');
   await writeFile(join(root, 'interrupt-list'), '');
   const interrupted = performance.now();
   await rescan.click();
   await until(async () => (await host.events()).some(({ type }) => type === 'interrupted'), 'native interrupted probe');
   await until(() => rescan.isEnabled(), 'interrupted rescan settled');
+  const recovered = await page.evaluate(() => window.difm.chat.listAgents());
+  check(recovered.some(({ models }) => models.some(({ id }) => id === 'claude-om-fixture-second')), 'interrupted native listing did not retry automatically');
   samples['interrupted rescan recovery control'] = measure(interrupted);
-  await rm(join(root, 'interrupt-list'));
-  await writeFile(join(root, 'rescan-model'), '');
+  await writeFile(join(root, 'rescan-model'), 'third');
   const retried = performance.now();
   await rescan.click();
   await until(() => rescan.isEnabled(), 'retry rescan settled');
   const current = await page.evaluate(() => window.difm.chat.listAgents());
-  check(current.some(({ models }) => models.some(({ id }) => id === 'claude-om-fixture-second')), 'retried native model absent from inventory');
+  check(current.some(({ models }) => models.some(({ id }) => id === 'claude-om-fixture-third')), 'retried native model absent from inventory');
   samples['retried model inventory settled'] = measure(retried);
+  await page.evaluate(async () => {
+    await window.difm.chat.saveSelection({ agentId: 'claude' });
+    location.hash = '/chat';
+  });
+  const chat = page.locator('section.difm-chat:visible');
+  const picker = chat.getByRole('button', { name: /^Model:/u });
+  await picker.click();
+  const third = page.getByRole('menuitemradio', { name: /fixture third/iu });
+  await third.click();
+  await until(async () => (await page.evaluate(() => window.difm.chat.readSelection()))?.model === 'claude-om-fixture-third', 'model picker persisted the native model');
+  assert.match(await picker.getAttribute('aria-label'), /fixture third/iu);
+  assert.equal(await chat.getByText('Scanning PATH…', { exact: true }).count(), 0);
+  samples['retried model selected in chat picker'] = measure(retried);
 }
 
 async function browserTurn(page, { threadId, runId, prompt, detach, parentRunId }) {
@@ -268,6 +283,80 @@ async function toggle(page, host) {
   samples['plugin roster sizes'] = { enabled: toolNames.length, disabled: next?.names.length };
 }
 
+async function mountedMedia(page) {
+  const name = 'om-media-preview.png';
+  const id = await page.evaluate(async (name) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 20;
+    canvas.getContext('2d').fillRect(0, 0, 20, 20);
+    const blob = await new Promise((done) => canvas.toBlob(done, 'image/png'));
+    const file = new File([blob], name, { type: 'image/png' });
+    const result = await window.difm.library.drop({ files: [file] });
+    if (result.imported !== 1) throw new Error('Could not import fixture image');
+    const found = await window.difm.library.request({ type: 'list', filter: { query: name } });
+    location.hash = '/library?tab=media';
+    return found.items.find((row) => row.name === name)?.id;
+  }, name);
+  assert(id);
+  const readSelection = () => page.evaluate(async () => {
+    const { capturePageContext } = await import('/composition/page-context.ts');
+    return capturePageContext({}).selection;
+  });
+  const tile = page.getByRole('button', { name: new RegExp(name, 'u') });
+  await tile.waitFor();
+  assert.equal(await readSelection(), undefined);
+  await tile.click();
+  await page.getByRole('heading', { name, exact: true }).waitFor();
+  assert.equal((await readSelection())?.id, id);
+  assert.equal((await readSelection())?.reference, 'LIB:' + id);
+  await page.getByRole('button', { name: 'Back to folder' }).click();
+  await until(async () => !await page.getByRole('heading', { name, exact: true }).isVisible(), 'viewer closed');
+  assert.equal(await readSelection(), undefined);
+  samples['mounted Media exact selection opens and clears'] = true;
+}
+
+async function mountedTranscript(page, host, root) {
+  const threadId = await page.evaluate(async () => {
+    const chat = await window.difm.chat.history.create();
+    await window.difm.chat.saveSelection({ agentId: 'claude', model: 'claude-om-fixture-third' });
+    location.hash = '/chat?conversation=' + chat.id;
+    return chat.id;
+  });
+  await writeFile(join(root, 'show-chart'), '');
+  await writeFile(join(root, 'show-idle'), '');
+  try {
+    const chat = page.locator('section.difm-chat:visible');
+    const input = chat.locator('textarea.jini-composer-input');
+    const prompt = 'OM mounted chart and idle regression';
+    await input.fill(prompt);
+    const start = performance.now();
+    await input.press('Enter');
+    const chart = chat.locator('.difm-data-view').filter({ hasText: 'Measured values' });
+    const before = chart.getByText('Before the chart', { exact: true });
+    const after = chart.getByText('After the chart', { exact: true });
+    const svg = chart.locator('.difm-chart svg.recharts-surface');
+    await svg.waitFor({ timeout: 20_000 });
+    const [above, figure, below] = await Promise.all([before.boundingBox(), chart.locator('figure').boundingBox(), after.boundingBox()]);
+    assert(above && figure && below);
+    assert(figure.y > above.y + above.height && below.y > figure.y + figure.height, 'chart captions must occupy separate visual blocks');
+    assert.equal(await chart.locator('table').count(), 0);
+    samples['mounted chart with separated captions'] = true;
+    const notice = chat.getByText('No response yet. You can keep waiting, or choose Stop and try again.', { exact: true });
+    await notice.waitFor({ timeout: 40_000 });
+    assert(await chat.locator('button.jini-composer-send--stop').isVisible());
+    samples['mounted idle notice before completion'] = measure(start);
+    await notice.waitFor({ state: 'hidden', timeout: 15_000 });
+    await chat.getByText(/Ordinary text/u).waitFor();
+    assert.deepEqual(persistedTurn(host.profile, threadId), { users: [prompt], runs: 1 });
+    assert.equal(await page.evaluate(() => globalThis.omUnexpectedScript), undefined);
+    samples['mounted OM28 headings level 4'] = await chat.getByRole('heading', { name: 'Timing fixture heading', level: 4 }).count();
+    if (!samples['mounted OM28 headings level 4']) assert(await chat.getByText('#### Timing fixture heading', { exact: true }).isVisible());
+  } finally {
+    await rm(join(root, 'show-chart'), { force: true });
+    await rm(join(root, 'show-idle'), { force: true });
+  }
+}
+
 async function runCheck(name, work) {
   try { await work(); }
   catch (error) { failures.push(name + ': ' + error.message); }
@@ -319,6 +408,8 @@ async function main() {
     await runCheck('settings with 30 enabled add-ons', () => settings(page, ids));
     await runCheck('chat accepts and reattaches one turn', () => turns(page, host));
     await runCheck('open plugin page and next turn observe toggle', () => toggle(page, host));
+    await runCheck('mounted Media selection', () => mountedMedia(page));
+    await runCheck('mounted chart and idle transcript', () => mountedTranscript(page, host, root));
     samples['fixture protocol events'] = (await host.events()).map(({ type, engine, model, message }) => ({ type, engine, model, message }));
     if (failures.length && host.errors()) console.error(host.errors());
   } finally {

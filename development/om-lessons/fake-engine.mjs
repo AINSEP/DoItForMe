@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, unlinkSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { setTimeout as delay } from 'node:timers/promises';
 import { randomUUID } from 'node:crypto';
@@ -17,10 +17,11 @@ if (args.includes('--version')) {
   process.stdin.resume();
   await delay(1300);
   if (existsSync(marker('interrupt-list'))) {
+    unlinkSync(marker('interrupt-list'));
     log('interrupted');
     process.exitCode = 2;
   } else {
-    const model = 'claude-om-fixture-' + (existsSync(marker('rescan-model')) ? 'second' : 'first');
+    const model = 'claude-om-fixture-' + (existsSync(marker('rescan-model')) ? readFileSync(marker('rescan-model'), 'utf8') : 'first');
     log('models', { model });
     send({ type: 'control_response', response: { subtype: 'success', response: { models: [{ value: model }] } } });
   }
@@ -50,6 +51,16 @@ if (args.includes('--version')) {
     await rpc('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'om-fixture', version: '1' } }, 1);
     await rpc('notifications/initialized', {});
     const native = (await rpc('tools/list', {}, 2))?.result?.tools?.map(({ name }) => name) ?? [];
+    if (existsSync(marker('show-chart'))) {
+      const name = native.find((candidate) => candidate.endsWith('assistant_render_ui'));
+      if (!name) throw new Error('Chart tool missing from the actual roster');
+      const result = await rpc('tools/call', { name, arguments: { components: [{ id: 'root', component: 'difm.data-view', blocks: [
+        { type: 'card', text: 'Before the chart' },
+        { type: 'chart', style: 'bar', title: 'Measured values', rows: [{ name: 'Monday', value: 4 }, { name: 'Tuesday', value: 7 }] },
+        { type: 'card', text: 'After the chart' },
+      ] }] } }, 4);
+      log('chart', { accepted: !result?.error && !result?.result?.isError });
+    }
     const found = await rpc('tools/call', { name: 'search_tools',
       arguments: { query: 'OM timing fixture metadata only browser_list_tabs', limit: 10 } }, 3);
     const ids = [];
@@ -71,7 +82,7 @@ if (args.includes('--version')) {
     log('prompt');
     send({ type: 'system', subtype: 'init', session_id: sessionId });
     try { log('tools', { names: await seeTools() }); } catch (error) { log('tool-error', { message: error.message }); }
-    await delay(1400);
+    await delay(existsSync(marker('show-idle')) ? 32_000 : 1400);
     const text = '#### Timing fixture heading\n\nOrdinary text. <script>globalThis.omUnexpectedScript = true</script>';
     send({ type: 'assistant', session_id: sessionId, message: { id: randomUUID(), role: 'assistant', content: [{ type: 'text', text }], model: 'claude-om-fixture-first' } });
     send({ type: 'result', subtype: 'success', is_error: false, session_id: sessionId, result: text,
