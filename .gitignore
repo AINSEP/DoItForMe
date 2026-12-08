@@ -16,3 +16,15 @@ node_modules/
 /packages/messaging/dist/
 /packages/sortable-nav/dist/
 /packages/contracts/dist/
+
+# Never commit a real SQLite database (owner rule 2026-12-08). Blank schema-only DBs allowed as *.blank.sqlite / *.blank.db
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+!*.blank.sqlite
+!*.blank.db

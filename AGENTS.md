@@ -24,6 +24,7 @@ pnpm workspaces are declared in `pnpm-workspace.yaml`. Use Node 24 or newer and 
 - IRON RULE: anything a user can do, or might struggle with, the in-app AI must be able to figure out and do for them. Every user-facing control needs a registry command for the same outcome, plus the read/context tools the AI needs to use it (positions, IDs, current page or selection). "Chatless" is only for truly human-only acts (signing itself, typing passwords, OS permission grants). Hand-checks must ask the AI to do each new control's job through chat.
 - Never use the OS keychain or Electron safeStorage.
 - Never commit secrets, personal data or build output.
+- Never commit a real SQLite database: the owner's or any user's data (`*.sqlite`, `*.db`, their `-wal`/`-shm`/`-journal` files). Only a blank database may ship, schema only with no user rows, named `*.blank.sqlite` or `*.blank.db`. `.gitignore` blocks every other name, and CI must fail on any other tracked file starting with "SQLite format 3" or on a blank database that holds user rows.
 - Never use OpenCode. Engines are Claude Code, Codex and agy only.
 - Vendor or use-case code lives only in `plugins/agent/<name>`, never in core. New actions are typed commands in the command registry with parity entries in `development/parity/route-tool-parity.json`.
 - Keep every `@jini-ai/*` package at the same published version.
