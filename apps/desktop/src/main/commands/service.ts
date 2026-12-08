@@ -1,4 +1,4 @@
-import type { ApprovalProposal } from '../chat-approval-cards.ts';
+import type { ApprovalProposal } from '../composition/bridges/chat-adapters.ts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { CommandRegistry, defineCommand, type Approval, type ApprovalCopy, type Caller, type Operation, type RunCommandOperation } from '@difm/commands';

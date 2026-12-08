@@ -3,7 +3,7 @@ import { browserRunGuidance, selectBrowserControl, type BrowserAvailability } fr
 import { chatEngineOptions, scopedToolsAvailable, usesScopedChatMcp } from '@difm/chat';
 export { desktopToolProfile, backgroundToolProfile, usesScopedChatMcp } from '@difm/chat';
 import { activeWorkspaceFiles, workspaceFileGrants } from './workspace-files.ts';
-import type { AskChatApproval } from './chat-approval-cards.ts';
+import type { AskChatApproval } from './composition/bridges/chat-adapters.ts';
 import type { OperateLivePage, RenderDeck, RequestLiveDocument, SaveLiveDocument } from './chat-live-document.ts';
 import type { AssistantContext } from '../contracts/assistant-context.ts';
 import { designCraft } from '@difm/views-design';

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { JSDOM } from 'jsdom';
-import { createChatApprovalCards } from '../../apps/desktop/src/main/chat-approval-cards.ts';
+import { createChatApprovalCards } from '../../apps/desktop/src/main/composition/bridges/chat-adapters.ts';
 import { cardAnswer, decisionLabel, readCardDom } from '../../evals/lib/approval-card.mjs';
 
 for (const [id, title, label, danger] of [

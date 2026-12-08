@@ -6,12 +6,11 @@ import { z } from 'zod';
 import { redactData, redactError } from '../../contracts/redaction.ts';
 import { command, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
 import type { BrowserWindow, Dialog } from 'electron';
-import type { ApprovalProposal } from '../chat-approval-cards.ts';
+import type { ApprovalProposal } from '../composition/bridges/chat-adapters.ts';
 import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
-import type { PluginPackages } from '../plugins/packages.ts';
+import { type PluginPackages, bindBrowserSelection } from '../composition/bridges/extensions-adapters.ts';
 import { browserOperations, type BrowserProvider, type BrowserStep } from '../../contracts/browser-provider.ts';
 import type { ActionModes } from '../action-modes/wiring.ts';
-import { bindBrowserSelection } from '../composition/bridges/extensions-adapters.ts';
 import { builtInChromiumPath, launchChromium } from '../composition/bridges/extensions-browser.ts';
 
 const plugin = { id: 'browser-tab' };

@@ -5,9 +5,7 @@ import type { CommandCaller, DesktopRegistry } from '../../commands/service.ts';
 import type { DesktopLibrary } from './library-resources.ts';
 import { maxDocumentText } from '@difm/notes-office';
 import { requirePluginCredential, type PluginToolCredentials } from '@difm/extensions/tools';
-import type { LocalPluginMcp } from './extensions-adapters.ts';
-import type { PluginPackages } from '../../plugins/packages.ts';
-import type { PluginRecord } from '../../plugins/registry.ts';
+import type { LocalPluginMcp, PluginPackages, PluginRecord } from './extensions-adapters.ts';
 import { transcriptionCommands, visibleItem, type TranscriptionInput } from '@difm/library-media/tools';
 
 type Ports = Pick<DesktopLibrary, 'library' | 'files'> & { packages: PluginPackages; call: LocalPluginMcp;

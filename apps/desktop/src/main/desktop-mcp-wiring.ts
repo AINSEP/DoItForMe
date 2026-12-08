@@ -3,10 +3,11 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { BrowserWindow, Dialog, Shell } from 'electron';
 import { openExternalSafe } from '../contracts/external-link.ts';
 import { bindDesktopMcpVault } from './composition/bridges/vault-mcp.ts';
-import { type ConnectionSecrets, createExternalMcpStore, bindExtensionMcp } from './composition/bridges/extensions-adapters.ts';
+import {
+  type ConnectionSecrets, createExternalMcpStore, bindExtensionMcp, type PluginPackages,
+} from './composition/bridges/extensions-adapters.ts';
 import type { ChatAgUi } from './chat-ipc.ts';
 import { bindMcpConfirmation } from './external-mcp-confirmation.ts';
-import type { PluginPackages } from './plugins/packages.ts';
 import type { PluginSecretRefs } from './composition/bridges/vault-ports.ts';
 import type { VaultStatusReader } from './composition/bridges/vault-ports.ts';
 

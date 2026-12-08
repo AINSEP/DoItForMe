@@ -7,8 +7,7 @@ import { chatOwner, streamChatRun } from './chat-adapters.ts';
 import type { DesktopChat } from '../../desktop-chat-main.ts';
 import { backgroundToolProfile } from '../../desktop-agent-turn-policy.ts';
 import { bindScheduleDelivery } from './tasks-notifications.ts';
-import { liveRecord, type TrashService } from '../../trash/service.ts';
-import { registerTrashTable } from './admin-storage.ts';
+import { liveRecord, type TrashService, registerTrashTable } from './admin-storage.ts';
 
 type Ports = Omit<Parameters<typeof createSchedules>[0], 'trash' | 'chats' | 'createDelivery' | 'readWeb'> & {
   chats: ChatDatabasePorts; trash: TrashService; protectedChat: () => string | undefined;

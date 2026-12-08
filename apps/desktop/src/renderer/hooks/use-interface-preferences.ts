@@ -6,7 +6,7 @@ import { useThemePreference } from '@jini-ai/ui/app-shell';
 import { displaySettings, type AppDataBridge, type DisplaySettings, type DisplayUpdates } from '../../contracts/app-data.ts';
 import type { SidebarRequest, SidebarSection } from '../../contracts/sidebar.ts';
 import { applyFont, readLegacyFont } from '../appearance.ts';
-import { sidebarRequestFor } from '../nav/sidebar-layout.ts';
+import { sidebarRequestFor } from '@difm/contracts';
 import { readLegacySidebar } from '../nav/sidebar-preferences.ts';
 import { folderTreeWidth } from '../../contracts/file-layout.ts';
 

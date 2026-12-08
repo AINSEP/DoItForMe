@@ -5,7 +5,7 @@ import {
   type ChatRunStore, type RunLink, projectCredentialCard, type Reply, streamChatRun, chatAgentPluginTurn,
 } from './composition/bridges/chat-adapters.ts';
 import type { DeckExportFormat, SlideDeck } from '../contracts/slides.ts';
-import { type AskChatApproval, type ChatApprovalCards } from './chat-approval-cards.ts';
+import type { AskChatApproval, ChatApprovalCards } from './composition/bridges/chat-adapters.ts';
 import { redactSecrets } from '../contracts/redaction.ts';
 import { fastApiId } from '../contracts/fast-api.ts';
 import { CommandApprovalError } from '@difm/commands';

@@ -1,9 +1,8 @@
 import { openChatDatabase, type ChatDatabasePorts } from './composition/bridges/chat-adapters.ts';
 import { openDesktopDatabase } from './desktop-database.ts';
 import { sqliteClient, sqliteTransaction } from './sqlite-client.ts';
-import { initializeTrash, liveRecord } from './trash/service.ts';
-import { isBrowserTool } from './tool-activity.ts';
-import type { PluginPackages } from './plugins/packages.ts';
+import { initializeTrash, liveRecord, isBrowserTool } from './composition/bridges/admin-storage.ts';
+import type { PluginPackages } from './composition/bridges/extensions-adapters.ts';
 import type { ChatFailureReporter } from '@difm/contracts';
 
 export function createChatDatabase({ userData, packages, report }: { userData: string; packages?: PluginPackages; report?: ChatFailureReporter }): ChatDatabasePorts {

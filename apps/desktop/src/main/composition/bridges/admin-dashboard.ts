@@ -7,7 +7,7 @@ import type { CalendarBinding } from '../slices/calendar.ts';
 import type { DesktopNotesWiring } from './notes-office.ts';
 import type { createDesktopNotifications } from './messaging-resources.ts';
 import { filterTasks } from '@difm/tasks';
-import type { TaskService } from '../../tasks/service.ts';
+import type { TaskService } from './tasks-persistence.ts';
 
 const dayMs = 24 * 60 * 60_000;
 const safeText = (input: string, length: number) => redactSecrets({ input }).slice(0, length);

@@ -5,7 +5,7 @@ import { CHAT_HISTORY_DDL } from '@jini-ai/chat/store/sqlite';
 import { SQLITE_EVENT_LOG_SCHEMA } from '@jini-ai/daemon/store/event-log/sqlite';
 import { runChatRetention } from '@difm/scheduler';
 import { createChatRunStore } from './chat-adapters.ts';
-import { createTrashService } from '../../trash/service.ts';
+import { createTrashService } from './admin-storage.ts';
 import { bindChatTrash } from './admin-trash-chat.ts';
 import { bindDesktopChatRetention } from './tasks-schedules.ts';
 

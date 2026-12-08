@@ -1,7 +1,7 @@
 import { createChatReferences as openReferences, type ChatReferences } from './composition/bridges/chat-adapters.ts';
 import { registerChatReferenceCommands } from '@difm/chat/tools';
 import type { DesktopRegistry } from './commands/service.ts';
-import { liveRecord } from './trash/service.ts';
+import { liveRecord } from './composition/bridges/admin-storage.ts';
 import { sqliteTransaction } from './sqlite-client.ts';
 
 export function createChatReferences({ registry, ...ports }:

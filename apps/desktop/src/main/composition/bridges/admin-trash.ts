@@ -1,12 +1,11 @@
 import { CHAT_CHANNELS } from '../../../contracts/bridge.ts';
-import { type TrashService } from '../../trash/service.ts';
+import { type TrashService, registerTrashTable } from './admin-storage.ts';
 import { bindLibraryTrash } from '@difm/library-media/adapters';
-import { registerTrashTable } from './admin-storage.ts';
 import { bindWorkspaceTrash } from './admin-trash-workspace.ts';
 import { bindChatTrash } from './admin-trash-chat.ts';
 import { TASK_CHANNELS } from '../../../contracts/tasks.ts';
 import { NOTES_CHANNELS } from '../../../contracts/notes.ts';
-import { createPluginPackages } from '../../plugins/packages.ts';
+import { createPluginPackages } from './extensions-adapters.ts';
 import { viewChannels } from '../../../contracts/views.ts';
 import { openDesktopDatabase } from '../../desktop-database.ts';
 import { createChatDatabase } from '../../chat-database.ts';

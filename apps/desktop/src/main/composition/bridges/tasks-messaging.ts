@@ -1,7 +1,7 @@
 import type { ChatFailureReporter } from '@difm/contracts';
 import type { DatabaseSync } from 'node:sqlite';
 import type { ApprovalsPort, ApprovalTarget } from '@difm/messaging-notify';
-import type { TaskService } from '../../tasks/service.ts';
+import type { TaskService } from './tasks-persistence.ts';
 
 function bindPendingApprovals({ db, now }: { db: DatabaseSync; now: () => number }) {
   const find = db.prepare(`SELECT task_id AS taskId FROM task_approvals

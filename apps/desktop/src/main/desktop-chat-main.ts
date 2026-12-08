@@ -1,15 +1,16 @@
 import type { EvalBrowser } from '@difm/contracts';
 import { bindChatExecutor, desktopCredentials, hostRunPorts, hostMcpPorts } from './composition/bridges/chat-adapters.ts';
 import type { OperationDispatcher } from './composition/diagnostics/dispatcher.ts';
-import { desktopStartupToolIds } from './chat-startup-tools.ts';
+import { desktopStartupToolIds, isStepPayload } from '@difm/chat';
 import { embeddedGuidance } from '@difm/notes-office/tools';
 import { describeLearnedSkills, bindCapabilityGuidance, bindTurnGuidance, pluginDiscoveryGuidance } from '@difm/extensions/tools';
-import { type SkillLearningStore, selectedSkillInstructions, type DesktopAutoPlugins } from './composition/bridges/extensions-adapters.ts';
+import {
+  type SkillLearningStore, selectedSkillInstructions, type DesktopAutoPlugins, type PluginPackages,
+} from './composition/bridges/extensions-adapters.ts';
 import { fastApiId } from '../contracts/fast-api.ts';
 import { loadFastApiExecutor } from './fast-api-executor.ts';
 import type { ChatVaultKeys as FastApiKeys } from './composition/bridges/vault-chat.ts';
 import { desktopCatalog } from './commands/catalog.ts';
-import { isStepPayload } from '@difm/chat';
 import { buildCommandTools, listCommandAvailability, resolveCommandId } from './commands/mcp.ts';
 import { command, type DesktopRegistry } from './commands/service.ts';
 import { z } from 'zod';
@@ -24,13 +25,13 @@ import { sheetGuidance, deckGuidance } from '@difm/documents/tools';
 import { scanGuidance } from '@difm/library-media/tools';
 import { libraryGuidance } from '@difm/library-media/tools';
 import { bindTaskRunStop, scopeDesktopTools, visibleDesktopTools } from './task-runner-host.ts';
-import type { TaskService } from './tasks/service.ts';
-import type { PluginPackages } from './plugins/packages.ts';
+import type { TaskService } from './composition/bridges/tasks-persistence.ts';
 import type { ChatDatabasePorts } from './chat-database.ts';
 import { bindAssistantBridge } from './assistant-bridge.ts';
-import { bindCommandActivity, gapListDescriptor, type CommandActivity } from './command-activity.ts';
-import { type ObserveEvalEvent, bindRunActivity } from './composition/bridges/admin-activity.ts';
-import type { ToolActivity } from './tool-activity.ts';
+import {
+  bindCommandActivity, gapListDescriptor, type CommandActivity, type ObserveEvalEvent, bindRunActivity,
+} from './composition/bridges/admin-activity.ts';
+import type { ToolActivity } from './composition/bridges/admin-storage.ts';
 import type { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
 import { bindDesktopTurnPolicy, usesScopedChatMcp, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
 import { describeBrowserControl, exposesTabTool, supportsClaudeBrowser } from './desktop-browser-policy.ts';

@@ -4,9 +4,10 @@ import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
 import type { DesktopLibrary } from '../composition/bridges/library-resources.ts';
 import type { PluginSecretRefs } from '../composition/bridges/vault-ports.ts';
 import type { VaultCredentialUse } from '@difm/contracts';
-import { registerPluginActions as registerActions, type LocalPluginMcp, type ActionRouter } from '../composition/bridges/extensions-adapters.ts';
+import {
+  registerPluginActions as registerActions, type LocalPluginMcp, type ActionRouter, type PluginPackages,
+} from '../composition/bridges/extensions-adapters.ts';
 import { bindPluginMedia } from './action-media.ts';
-import type { PluginPackages } from './packages.ts';
 
 type Ports = {
   registry: DesktopRegistry; router?: ActionRouter; packages: PluginPackages; call: LocalPluginMcp; library: DesktopLibrary;

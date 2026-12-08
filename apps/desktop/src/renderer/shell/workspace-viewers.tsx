@@ -8,12 +8,11 @@ import { pluginPageRoute } from '../../contracts/plugin-pages.ts';
 import { PluginFullPage } from '../views/PluginFullPage.tsx';
 import { CustomPage } from '../views/CustomPage.tsx';
 import { ViewsPage, useSavedViews } from '../views/ViewsPage.tsx';
-import { slidesPanelId, designPanelId } from '@difm/contracts';
+import { slidesPanelId, designPanelId, type DifmPanel } from '@difm/contracts';
 import type { useViewerSession } from '../composition/files.ts';
 import { customPanelId, viewsPanelId } from '../views/routes.ts';
 import type { DifmBridge } from '../../contracts/bridge.ts';
 import type { FolderTreePreferences } from '../../contracts/file-layout.ts';
-import type { DifmPanel } from '../nav/panels.ts';
 
 function OfficeLoading({ useTranslate = useT }: { useTranslate?: typeof useT }) {
   const t = useTranslate();

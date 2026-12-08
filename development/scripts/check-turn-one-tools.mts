@@ -5,7 +5,7 @@ import { claudeInChromeTools, usesDifmTabTools } from '@difm/contracts';
 import { AGENT_DEFS } from '@jini-ai/agent-runtime';
 import { assembleRunToolHost } from '@jini-ai/mcp';
 import { desktopStartupIds, desktopStartupToolIds } from '../../apps/desktop/src/main/chat-startup-tools.ts';
-import { gapListDescriptor } from '../../apps/desktop/src/main/command-activity.ts';
+import { gapListDescriptor } from '../../apps/desktop/src/main/composition/bridges/admin-activity.ts';
 import { commandToolIds } from '../../apps/desktop/src/main/commands/mcp.ts';
 import { renderUiToolId } from '../../apps/desktop/src/contracts/chat-chart.ts';
 import { bindDesktopTurnPolicy } from '../../apps/desktop/src/main/desktop-agent-turn-policy.ts';

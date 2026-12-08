@@ -1,5 +1,5 @@
 import { bindMemoryTrash } from './composition/bridges/admin-trash-workspace.ts';
-import type { TrashService } from './trash/service.ts';
+import type { TrashService } from './composition/bridges/admin-storage.ts';
 import type { DesktopRegistry } from './commands/service.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';

@@ -9,7 +9,7 @@ import { fastApiId, API_KEY_CHANNELS, apiKeyRequest, loginChannel, openKeysToolI
 import { bindKeyCommands, bindLoginCommands, bindSecretCommands } from '@difm/secrets-vault/tools';
 import type { IpcMainInvokeEvent } from 'electron';
 import { userCall, type DesktopRegistry } from '../../commands/service.ts';
-import { auditLoginTarget } from '../../command-activity.ts';
+import { auditLoginTarget } from '../bridges/admin-activity.ts';
 import { redactData, redactSecrets } from '../../../contracts/redaction.ts';
 import type { createDesktopIntegrations } from '../integrations.ts';
 import type { bindWorkspaceCredentials } from '../bridges/vault-extensions.ts';

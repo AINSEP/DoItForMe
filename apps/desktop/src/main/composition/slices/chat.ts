@@ -1,12 +1,11 @@
 import type { CommandContribution } from '@difm/contracts';
 import { approvalChannels } from '../../../contracts/chat-approval.ts';
-import { createChatApprovalCards, type ChatApprovalCards } from '../../chat-approval-cards.ts';
+import { createChatApprovalCards, type ChatApprovalCards, createChatRunStore, createChatAgUiApprovals } from '../bridges/chat-adapters.ts';
 import { type DesktopCommands, type CommandCaller } from '../../commands/service.ts';
 import { type ChatVaultKeys as FastApiKeys } from '../bridges/vault-chat.ts';
 import { nativeText } from '../../localized-dialog.ts';
 import { createAppValues } from '../../app-values.ts';
 import { createChatDatabase } from '../../chat-database.ts';
-import { createChatRunStore, createChatAgUiApprovals } from '../bridges/chat-adapters.ts';
 import { omitDesktopVaultKey } from '../bridges/vault-chat.ts';
 import { ChatAgUi } from '../../chat-ipc.ts';
 import { type DesktopChat } from '../../desktop-chat-main.ts';

@@ -1,5 +1,5 @@
 import { buildExternalMcpTools as createCatalog } from '@difm/extensions/tools';
-import { observeExternalRisk } from './command-activity.ts';
+import { observeExternalRisk } from './composition/bridges/admin-activity.ts';
 import { callWithCredential, type CredentialTools } from './external-mcp-elicitation.ts';
 import { callTaskExternalRead, taskReadAllowed } from './task-runner-external.ts';
 

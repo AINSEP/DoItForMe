@@ -12,9 +12,8 @@ import {
 } from '../composition/bridges/extensions-adapters.ts';
 import { command, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
 import type { ActionModes } from '../action-modes/wiring.ts';
-import type { PluginPackages } from '../plugins/packages.ts';
-import { mayGrantComputerApp } from '@difm/extensions';
-import { computerCommandId, computerToolEntries, computerTools, type ComputerTool } from './tools.ts';
+import type { PluginPackages } from '../composition/bridges/extensions-adapters.ts';
+import { mayGrantComputerApp, computerCommandId, computerToolEntries, computerTools, type ComputerTool } from '@difm/extensions';
 
 type ProviderEntry = ComputerUseProviderOption & {
   capabilities: ComputerUseCapabilities;

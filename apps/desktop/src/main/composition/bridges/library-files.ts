@@ -5,7 +5,7 @@ import type { Library } from '@difm/library-media';
 import { libraryItem, type LibraryFileStore } from '@difm/library-media';
 import type { BrowserWindow, dialog as electronDialog } from 'electron';
 import type { LibraryImport } from '../../../contracts/library.ts';
-import type { TaskService } from '../../tasks/service.ts';
+import type { TaskService } from './tasks-persistence.ts';
 
 export type LibraryDialogs = {
   getWindow: () => BrowserWindow | undefined;

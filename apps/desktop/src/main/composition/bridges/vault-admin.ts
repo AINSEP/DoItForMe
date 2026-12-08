@@ -1,6 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { liveRecord, type TrashService } from '../../trash/service.ts';
-import { registerTrashTable } from './admin-storage.ts';
+import { liveRecord, type TrashService, registerTrashTable } from './admin-storage.ts';
 import type { VaultActor } from '@difm/contracts';
 
 export { masterKeyEnv, mcpVaultKeyEnv, vaultKeyFiles } from '@difm/contracts';

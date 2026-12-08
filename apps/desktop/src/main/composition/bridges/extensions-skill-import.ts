@@ -2,7 +2,7 @@ import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { SKILL_CHANNELS } from '../../../contracts/skill-import.ts';
 import { bindSkillImportCommands } from '@difm/extensions/tools';
 import { userCall, type DesktopRegistry } from '../../commands/service.ts';
-import type { PluginPackages } from '../../plugins/packages.ts';
+import type { PluginPackages } from './extensions-adapters.ts';
 
 export function registerSkillImports(ports: {
   registry: DesktopRegistry; packages: PluginPackages; changed: () => void;

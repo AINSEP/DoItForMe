@@ -5,7 +5,7 @@ import { TASK_CHANNELS, type TaskQuery, type Task } from '@difm/contracts';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { userCall, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
 import { moveToTrashReview } from '../trash/ipc.ts';
-import type { TrashService } from '../trash/service.ts';
+import type { TrashService } from '../composition/bridges/admin-storage.ts';
 
 type QueryTasks = (input: TaskQuery, caller: CommandCaller) => { rows: Task[]; total: number };
 type Tracker = ReturnType<typeof bindTrackerImport>;

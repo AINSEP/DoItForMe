@@ -2,8 +2,7 @@ import { buildTaskTools, buildTaskRunTools, registerTaskEdit, registerActionItem
 import type { DesktopRunScope } from '../../desktop-agent-turn-policy.ts';
 import { registerPageControls } from '../../commands/page-controls.ts';
 import { type DesktopCommands } from '../../commands/service.ts';
-import type { ActionReview } from '../bridges/tasks-persistence.ts';
-import { type TaskService } from '../../tasks/service.ts';
+import type { ActionReview, TaskService } from '../bridges/tasks-persistence.ts';
 import { registerTaskNavigationIpc } from '../bridges/tasks-ipc.ts';
 
 export function bindTasks({ commands, tasks }: { commands: DesktopCommands; tasks: TaskService }) {

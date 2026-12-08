@@ -1,5 +1,5 @@
 import { bindHostWordReader } from './notes-word.ts';
-import { liveRecord, type TrashService } from '../../trash/service.ts';
+import { liveRecord, type TrashService } from './admin-storage.ts';
 import { legacyDocumentSource, type NoteLink, type OfficeNotesReader } from '@difm/contracts';
 import { visibleItem } from '@difm/library-media/tools';
 import { createStickies, type WordProcess } from '@difm/notes-office';
@@ -17,15 +17,12 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { PdfApi } from '@difm/pdf';
 import type { BrowserWindow, Dialog } from 'electron';
 import { actionItemsPluginId, type SourceRef } from '../../../contracts/notes.ts';
-import { actionItemsSchemaV1, migrateActionItemKinds } from '../../action-items/migration.ts';
-import { createActionReview } from '../../action-items/review-store.ts';
+import { actionItemsSchemaV1, migrateActionItemKinds, createActionReview, bindWeeklyTasks, type TaskService } from './tasks-persistence.ts';
 import { bindActionSourceHost, type ScopeLookup } from './tasks-sources.ts';
-import { bindWeeklyTasks } from './tasks-persistence.ts';
 import type { DesktopLibrary } from './library-resources.ts';
 import type { PdfLibrary } from '@difm/documents';
-import type { PluginPackages } from '../../plugins/packages.ts';
+import type { PluginPackages } from './extensions-adapters.ts';
 import { sqliteClient, sqliteTransaction } from '../../sqlite-client.ts';
-import type { TaskService } from '../../tasks/service.ts';
 
 type Ports = {
   stickyDesktop?: boolean;

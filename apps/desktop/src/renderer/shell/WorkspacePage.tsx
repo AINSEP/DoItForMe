@@ -11,7 +11,7 @@ import type { NotesBridge } from '../../contracts/notes.ts';
 import { renderNoteWorkspace } from '../pages/notes/workspace-routes.tsx';
 import type { MemoryBridge } from '../../contracts/memory.ts';
 import { MemoryPage } from '../composition/chat.tsx';
-import { MEMORY_PANEL_ID, PDFS_PANEL_ID } from '@difm/contracts';
+import { MEMORY_PANEL_ID, PDFS_PANEL_ID, LIBRARY_PANEL_ID, MEDIA_PANEL_ID, SCHEDULES_PANEL_ID, type DifmPanel } from '@difm/contracts';
 import type { LibraryBridge } from '../../contracts/library.ts';
 import type { SchedulesBridge } from '../../contracts/schedules.ts';
 import type { ActivityBridge } from '../../contracts/activity.ts';
@@ -24,8 +24,6 @@ import { Settings, type SettingsProps } from '../composition/admin-settings.tsx'
 import { Secrets } from '../composition/vault-ui.tsx';
 import { TasksRoute as TasksPage } from '../composition/tasks.tsx';
 import { Playground } from '../composition/playground.tsx';
-import { LIBRARY_PANEL_ID, MEDIA_PANEL_ID } from '../pages/library/panels.ts';
-import { SCHEDULES_PANEL_ID, type DifmPanel } from '../nav/panels.ts';
 
 const pages = { activity: Activity, plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills, integrations: Integrations, secrets: Secrets, playground: Playground } as const;
 

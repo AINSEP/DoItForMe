@@ -2,10 +2,8 @@
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
-import { DIFM_PANELS } from '../../apps/desktop/src/renderer/nav/panels.ts';
-import { workspacePanels } from '../../apps/desktop/src/renderer/nav/workspace-panels.ts';
-import { libraryRouteAliases } from '../../apps/desktop/src/renderer/pages/library/panels.ts';
-import { todoDefinition } from '../../apps/desktop/src/main/action-items/todo.ts';
+import { DIFM_PANELS, workspacePanels, libraryRouteAliases } from '@difm/contracts';
+import { todoDefinition } from '../../apps/desktop/src/main/composition/bridges/tasks-persistence.ts';
 import { legacyAliases, names } from '../../apps/desktop/src/main/commands/aliases.ts';
 import { computerToolEntries, computerCommandId } from '../../apps/desktop/src/main/computer-use/tools.ts';
 import { analyzeContracts, walk } from './parity-inventory.ts';
@@ -44,7 +42,7 @@ for (const file of main) walk(ast(file), (node) => {
   const fields = new Map(node.properties.flatMap((entry) => ts.isPropertyAssignment(entry) ? [[entry.name.getText(), entry.initializer] as const] : []));
   const id = literal(fields.get('id'));
   if (!id || !fields.has('description')) return;
-  if (visible.has(id) || hidden.has(id) || (file.endsWith('/views/tools.ts') && fields.has('schema'))) remember(id, file, literal(fields.get('description')));
+  if (visible.has(id) || hidden.has(id)) remember(id, file, literal(fields.get('description')));
 });
 
 const types = [todoDefinition];

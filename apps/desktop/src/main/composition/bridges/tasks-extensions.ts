@@ -1,14 +1,10 @@
 import type { ExtensionContribution, VaultDiagnostics } from '@difm/contracts';
-import { type TrashService } from '../../trash/service.ts';
+import type { TrashService } from './admin-storage.ts';
 import { skillsChangedChannel } from '../../../contracts/skills.ts';
-import { createSkillLearningStore } from './extensions-adapters.ts';
+import { createSkillLearningStore, createPluginLayers, createPluginRegistry, createPluginPackages } from './extensions-adapters.ts';
 import { TASK_CHANNELS } from '../../../contracts/tasks.ts';
-import { desktopTaskPluginId, desktopTaskState, todoDefinition } from '../../action-items/todo.ts';
-import { createTaskService } from '../../tasks/service.ts';
-import { createPluginLayers } from '../../plugins/layers.ts';
+import { desktopTaskPluginId, desktopTaskState, todoDefinition, createTaskService } from './tasks-persistence.ts';
 import { bindPluginTaskData } from '../../plugins/task-contributions.ts';
-import { createPluginRegistry } from '../../plugins/registry.ts';
-import { createPluginPackages } from '../../plugins/packages.ts';
 import { PLUGIN_CHANNELS } from '../../../contracts/plugins.ts';
 import { openDesktopDatabase } from '../../desktop-database.ts';
 import type { ServicePorts } from '../ports.ts';

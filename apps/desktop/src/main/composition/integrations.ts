@@ -1,5 +1,5 @@
 import { TRASH_CHANNELS } from '../../contracts/trash.ts';
-import { createTrashService } from '../trash/service.ts';
+import { createTrashService } from './bridges/admin-storage.ts';
 import { readTrashRetention } from '../trash/ipc.ts';
 import { COMMAND_CHANNELS } from '@difm/contracts';
 import { createDesktopCommands } from '../commands/service.ts';

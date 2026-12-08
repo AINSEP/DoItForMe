@@ -4,7 +4,7 @@ import { basename, isAbsolute } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import type { bindEmbeddedEditors } from '../../views/embedded.ts';
-import { liveRecord, type TrashService } from '../../trash/service.ts';
+import { liveRecord, type TrashService } from './admin-storage.ts';
 import { command, userCall, type CommandCaller, type DesktopCommands, type DesktopRegistry } from '../../commands/service.ts';
 import type { bindLibraryFileActions } from './library-files.ts';
 import { createImageRaster, readLibraryText } from './library-io.ts';

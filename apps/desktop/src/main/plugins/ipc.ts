@@ -2,9 +2,8 @@ import { createCheckedIpc } from '../composition/transport/handle-ipc.ts';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { packageInstall, PLUGIN_CHANNELS } from '../../contracts/plugins.ts';
 import { userCall, type DesktopRegistry } from '../commands/service.ts';
-import type { ExternalMcp, ScopedControls, PluginSetup } from '../composition/bridges/extensions-adapters.ts';
+import type { ExternalMcp, ScopedControls, PluginSetup, PluginPackages } from '../composition/bridges/extensions-adapters.ts';
 import { pluginControlRequest } from '../../contracts/plugin-control.ts';
-import type { PluginPackages } from './packages.ts';
 import { bindPackageCommands } from '@difm/extensions/tools';
 
 export { bindTogglePlugin } from '@difm/extensions/tools';

@@ -6,7 +6,7 @@ import type { AdminNavGroup } from '@jini-ai/core/contracts/site/nav';
 import { APP_DATA_CHANNELS, displaySettings, displayUpdates, type DisplayUpdates } from '../contracts/app-data.ts';
 import { z } from 'zod';
 import { registerSavedCharts } from './saved-charts.ts';
-import type { ViewStore } from './views/store.ts';
+import type { ViewStore } from './composition/bridges/views-storage.ts';
 import { command, userCall, type DesktopRegistry } from './commands/service.ts';
 import { emptyInput, jsonOutput } from './commands/actions.ts';
 import type { AppValues } from './app-values.ts';

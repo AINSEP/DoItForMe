@@ -1,5 +1,5 @@
 import { createCheckedIpc } from '../composition/transport/handle-ipc.ts';
-import type { TrashService } from '../trash/service.ts';
+import type { TrashService } from '../composition/bridges/admin-storage.ts';
 import type { Memory } from '@difm/memory';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { MEMORY_CHANNELS } from '../../contracts/memory.ts';

@@ -1,5 +1,5 @@
 import { createCheckedIpc } from './composition/transport/handle-ipc.ts';
-import type { TrashService } from './trash/service.ts';
+import type { TrashService } from './composition/bridges/admin-storage.ts';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { MCP_CHANNELS } from '../contracts/external-mcp.ts';
 import { bindIntegrationCommands } from '@difm/extensions/tools';

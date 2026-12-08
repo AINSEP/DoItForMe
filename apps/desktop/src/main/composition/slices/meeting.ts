@@ -6,7 +6,7 @@ import { recordingChannels, recordingRendererRequest, recordingRequest, recordin
 import type { CaptureInstruction, RecordingFile, RecordingStatus } from '@difm/contracts/recording';
 import type { AudioData } from '@difm/contracts/audio';
 import type { z } from 'zod';
-import { type TrashService } from '../../trash/service.ts';
+import type { TrashService } from '../bridges/admin-storage.ts';
 import { userCall, type DesktopCommands, type DesktopRegistry } from '../../commands/service.ts';
 import type { IpcMainInvokeEvent, WebContents } from 'electron';
 import { wireDesktopNotes } from '../bridges/notes-office.ts';
