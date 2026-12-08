@@ -50,11 +50,19 @@ Asked "Add dentist appointment to my calendar tomorrow at 3pm" with no Google co
 ## 3. Connecting Google is too hard
 - Today the user needs their own Google Cloud project, a Desktop OAuth client, and the ID and
   secret pasted into two credential cards. Owner: "How do I even actually sync my calendar?"
-- In the report, list the options and recommend one. For example: a DIFM-shipped OAuth
-  client with PKCE (what verification would that need), or keep bring-your-own with a
-  step-by-step in-app guide that the AI can walk through.
-- Implement the in-app guide now either way: one "Connect Google Calendar" flow in
-  Integrations, plus a registry command so the AI can open it and walk the user through.
+- Owner (decided): a regular user can't set up an OAuth client or an MCP sign-in. Connecting
+  must be one "Sign in with Google" button: browser consent, done.
+- Build that: DIFM ships its own Desktop OAuth client ID (config, not hard-coded secrets in
+  git; Desktop clients use PKCE plus a loopback redirect, so the "secret" isn't
+  confidential). Use the narrowest scope that does the job (`calendar.events`, not full
+  `calendar`). Store tokens the way other DIFM secrets are stored (never keychain or
+  safeStorage).
+- The owner will create the Google Cloud project and client. In the report, write the exact
+  steps for the owner: project, consent screen, test users, the Google verification needed
+  for a sensitive scope before public release, and its limits until then (100 test users,
+  "unverified app" screen). Make the client ID come from config so it can be filled later.
+- Keep bring-your-own client as an "Advanced" option only.
+- A "Connect Google Calendar" registry command lets the AI open the sign-in for the user.
 - When an event is created while not connected, the AI says it saved it here and offers to
   connect Google to sync.
 
