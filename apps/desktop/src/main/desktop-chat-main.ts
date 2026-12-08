@@ -36,6 +36,7 @@ import { type ObserveEvalEvent, bindRunActivity } from './run-activity.ts';
 import type { ToolActivity } from './tool-activity.ts';
 import type { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
 import { bindDesktopTurnPolicy, usesScopedChatMcp, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
+import { supportsClaudeBrowser } from './desktop-browser-policy.ts';
 import type { DesktopMemory } from './memory-wiring.ts';
 import { deckGuidance } from './slides/tools.ts';
 import { designGuidance } from './design/guidance.ts';
@@ -108,7 +109,8 @@ function bindDesktopTools(ports: ToolPorts & { audit: CommandActivity; ainsep: A
   const toolsInScope = (scope: DesktopRunScope | null) => {
     if (scope?.skillLearning) return [];
     const visible = visibleDesktopTools({ scope, toolIds });
-    const available = scope?.browserFixture && ports.browser?.enabled() ? visible : visible.filter((id) => !id.startsWith('tab.'));
+    const browserTab = scope?.browserControl === 'codex-browser' && scope.libraryChatId && ports.browser?.availableFor(scope.libraryChatId);
+    const available = browserTab ? visible : visible.filter((id) => !id.startsWith('tab.'));
     if (scope?.task) return available;
     return desktopToolsForRun({ profile: exposedToolProfile(scope), toolIds: available });
   };
@@ -123,7 +125,8 @@ function bindDesktopTools(ports: ToolPorts & { audit: CommandActivity; ainsep: A
     catalog: ({ registry }) => desktopCatalog({ list: () => registry.list({}), revision: () => toolRegistryRevision({ registry }) }),
     catalogFor: ({ registry, scope }) => {
       const available = new Set(toolsInScope(scope));
-      return desktopCatalog({ list: () => registry.list({}).filter(({ id, metadata }) => available.has(id) || metadata?.mcpSource?.pluginId === 'ainsep') });
+      return desktopCatalog({ list: () => registry.list({}).filter(({ id, metadata }) => available.has(id) ||
+        (scope?.browserControl === 'ainsep' && metadata?.mcpSource?.pluginId === 'ainsep')) });
     },
     prepareRun: ports.ainsep.prepareRun,
     executorOptions: { failureReporting: { reporter: ports.reporter }, delegate: { onAuthorize: ({ tool, run }) => toolsForRun({ runId: run.id }).includes(tool.id) ? 'allow' : 'deny' },
@@ -135,6 +138,12 @@ function bindDesktopTools(ports: ToolPorts & { audit: CommandActivity; ainsep: A
     return registrations.map(({ descriptor }) => descriptor).filter(({ id }) => ids.has(id));
   };
   return { tools, toolIds, startupToolIds, fastTools, scopeOf: (input: { runId: string }) => lookupScope(input) };
+}
+
+function desktopBrowserAvailability({ ainsep, browser, runtime }: { ainsep: Ainsep; browser?: BrowserCompanion; runtime: DesktopRuntime }) {
+  return { ainsepConnected: ainsep.connected,
+    claudeInChromeAvailable: async () => Boolean(browser?.chromeIntegration('claude') && await supportsClaudeBrowser(runtime)),
+    codexBrowserAvailable: (chatId: string) => browser?.availableFor(chatId) === true };
 }
 
 function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagnostics, conversations, eventLog, packages, tasks, isPdfShared, memory, activity, fastApi, skills, browser, postWrite, autoPlugins, featureGuidance, startup, ainsep, bindFastApiExecutor, observeEvalEvent, evalBrowser }: {
@@ -164,6 +173,7 @@ function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagn
     credentials: desktopCredentials(),
     mcp: hostMcpPorts(runtime, workDir, Boolean(evalBrowser), requireGeminiTools),
     turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, toolIds, evalBrowser, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
+      browserAvailability: desktopBrowserAvailability({ ainsep, browser, runtime }),
       ...(autoPlugins ? { agentPluginGuidance: bindTurnGuidance({ auto: autoPlugins, activity }) } : {}),
       skillInstructions: (prompt, scopedTools) => selectedSkillInstructions(packages, prompt, scopedTools),
       isPdfShared, pluginGuidance: (scope) => pluginDiscoveryGuidance + describeLearnedSkills({ skills })

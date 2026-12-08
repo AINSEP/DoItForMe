@@ -1,5 +1,5 @@
 import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
-import { commandToolIds, type ChatFailureReporter, type ChatScopeReader } from '@difm/contracts';
+import { claudeChromeRunOptions, commandToolIds, type ChatFailureReporter, type ChatScopeReader } from '@difm/contracts';
 import { taskSystemPrompt } from '../adapters/task-runner-context.ts';
 import type { TaskRunner } from '../adapters/task-runner-storage.ts';
 import type { Claim } from '../core/types.ts';
@@ -67,14 +67,17 @@ export function bindTaskRunStop({ cancel, report }: { cancel: Stop; report?: Cha
 export function taskTurnPlan({ input, workDir, path }: {
   input: { prompt: string }; workDir: string; path: string | undefined;
 }) {
+  // Dedicated task runs have no interactive browser scope. The desktop chat
+  // policy resolves a browser only for turns with that scope.
+  const { chromeIntegration, browserDenies } = claudeChromeRunOptions('none');
   return {
     prompt: input.prompt, cwd: workDir, auditLocation: 'desktop-task', allowPersonalMcpSetup: false,
     runOptions: {
-      permissionMode: 'restricted' as const, nativeToolAccess: false, chromeIntegration: false,
+      permissionMode: 'restricted' as const, nativeToolAccess: false, chromeIntegration,
       nativeCapabilities: { shell: false, fileWrite: false, subagents: false, web: false, userMcp: false, userSettings: false, workflows: false },
       ...(path === undefined ? {} : { credentialEnv: { PATH: path } }),
       allowedTools: [...taskTools, 'execute_delegated_tool', 'read_tool_result'].map((id) => `mcp__jini__${id}`),
-      disallowedTools: ['Read', 'Glob', 'Grep', 'mcp__claude-in-chrome__*', 'Computer'],
+      disallowedTools: ['Read', 'Glob', 'Grep', ...browserDenies, 'Computer'],
       systemPromptOverlay: taskSystemPrompt,
     },
   };

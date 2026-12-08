@@ -166,6 +166,11 @@
         "action.settings"
       ]
     },
+    "ipc difm:action-modes:request/chromeIntegration": {
+      "tools": [
+        "action.settings"
+      ]
+    },
     "ipc difm:action-modes:request/install": {
       "tools": [
         "action.settings"

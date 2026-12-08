@@ -55,7 +55,7 @@ function submissionReview(caller: CommandCaller): BrowserStep['approveSubmission
 function registerBrowserReview(registry: DesktopRegistry, evalBrowser?: EvalBrowser) {
   registry.register(command({
     id: 'action.reviewBrowser',
-    description: 'For an isolated AINSEP fixture, ask the owner in chat to approve one specific website form submission, post, send, purchase, deletion, account change or download. Supply the exact page URL and intended effect, including content, recipient, price or records when relevant. If declined, stop. Outside the fixture, use AINSEP’s inline confirmation instead.',
+    description: 'For Claude in Chrome, the shared DIFM Chrome tab on Codex, or the isolated AINSEP fixture, ask the owner in chat to approve a specific submission, post, send, purchase, deletion, account change or download. Supply the exact page URL and intended effect, including content, recipient, price or records when relevant. If declined, stop. On live AINSEP use its inline confirmation instead.',
     input: z.strictObject({ url: z.url({ protocol: /^https?$/u }).refine((value) => {
       const url = new URL(value);
       return !url.username && !url.password;
@@ -63,7 +63,10 @@ function registerBrowserReview(registry: DesktopRegistry, evalBrowser?: EvalBrow
     output: z.strictObject({ approved: z.boolean() }), risk: 'local-reversible',
     apply: async (input, caller) => {
       if (caller.actor !== 'agent' || !caller.chatScope?.browserChat) return { approved: false };
-      if (new URL(input.url).origin !== evalBrowser?.ainsep?.origin) return { approved: false };
+      const { browserControl } = caller.chatScope;
+      const eligible = evalBrowser ? new URL(input.url).origin === evalBrowser.ainsep?.origin
+        : browserControl === 'claude-in-chrome' || browserControl === 'codex-browser';
+      if (!eligible) return { approved: false };
       const approved = await reviewBrowserAction({
         descriptor: { id: 'action.reviewBrowser', metadata: {
           title: 'Approve this browser action?', summary: 'Review what will change on the website.', actionVerb: 'Approve',
@@ -91,12 +94,12 @@ function approveShare({ dialog, window, focus }: { dialog: Pick<Dialog, 'showMes
   };
 }
 
-function tools({ commands, validateInput, selection, scopeOf, enabled, registry }: Pick<BrowserModule, 'commands' | 'validateInput'> & {
-  selection: ReturnType<typeof bindBrowserSelection>; scopeOf: BrowserScope; enabled: () => boolean; registry: DesktopRegistry;
+function tools({ commands, validateInput, selection, scopeOf, availableFor, registry }: Pick<BrowserModule, 'commands' | 'validateInput'> & {
+  selection: ReturnType<typeof bindBrowserSelection>; scopeOf: BrowserScope; availableFor: (chatId: string) => boolean; registry: DesktopRegistry;
 }): ToolRegistration[] {
   const eligible = ({ runId }: { runId: string }) => {
     const scope = scopeOf({ runId });
-    return scope?.browserChat && enabled() ? scope.libraryChatId : undefined;
+    if (scope?.browserControl === 'codex-browser' && scope.libraryChatId && availableFor(scope.libraryChatId)) return scope.libraryChatId;
   };
   return Object.entries(commands).map(([id, definition]) => {
     const operation = browserOperations.find((value) => id === `tab.${value}`)!;
@@ -151,7 +154,8 @@ export async function startBrowserCompanion({ userData, platform, packages, dial
   modes.setSharedAvailable(() => Boolean(shared && sharedEnabled()));
   const selection = bindBrowserSelection({ modes, shared: shared?.provider, unshareableOrigin });
   const enabled = () => Boolean(shared && sharedEnabled());
-  return { enabled, chromeIntegration: modes.store.chromeIntegration,
+  const availableFor = (chatId: string) => enabled() && shared?.provider.availableFor?.(chatId) === true;
+  return { enabled, availableFor, chromeIntegration: modes.store.chromeIntegration,
     guidance: () => {
       const installed = packages.find(plugin);
       if (evalBrowser) return '';
@@ -162,7 +166,7 @@ export async function startBrowserCompanion({ userData, platform, packages, dial
   }, close: async () => { await shared?.close(); },
     tools: ({ scopeOf, registry }: { scopeOf: BrowserScope; registry: DesktopRegistry }) => {
       registerBrowserReview(registry, evalBrowser);
-      return evalBrowser ? [] : tools({ commands, validateInput, selection, enabled, scopeOf, registry });
+      return evalBrowser ? [] : tools({ commands, validateInput, selection, availableFor, scopeOf, registry });
     } };
 }
 

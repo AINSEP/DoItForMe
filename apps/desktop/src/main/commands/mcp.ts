@@ -91,7 +91,7 @@ function desktopContextAvailable(scope: DesktopRunScope, id: string) {
 }
 
 function browserCommand(scope: DesktopRunScope, id: string) {
-  if (id.startsWith('tab.')) return scope.browserFixture === true;
+  if (id.startsWith('tab.')) return scope.browserControl === 'codex-browser';
   if (id.startsWith('logins.')) return scope.browserChat === true;
   return undefined;
 }

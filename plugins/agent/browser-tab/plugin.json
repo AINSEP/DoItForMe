@@ -20,13 +20,13 @@
     "difm": {
       "enabledByDefault": true,
       "displayName": "Chrome Tab",
-      "desktopGuidance": "Use tab.* only when the run explicitly provides an isolated browser fixture. Otherwise discover AINSEP through the Jini catalog.",
+      "desktopGuidance": "Use tab.* only when the turn selects the shared DIFM Chrome tab for Codex.",
       "provides": [
         "browser-tab"
       ],
       "i18n": {
         "es": {
-          "Use tab.* only when the run explicitly provides an isolated browser fixture. Otherwise discover AINSEP through the Jini catalog.": "Usa tab.* solo cuando la ejecución proporcione un navegador de evaluación aislado. En los demás casos, busca AINSEP en el catálogo de Jini."
+          "Use tab.* only when the turn selects the shared DIFM Chrome tab for Codex.": "Usa tab.* solo cuando el turno seleccione la pestaña de DIFM compartida para Codex."
         }
       }
     }

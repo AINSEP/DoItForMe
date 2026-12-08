@@ -1,6 +1,5 @@
-import { fastApiId, type EvalBrowser } from '@difm/contracts';
+import { claudeChromeRunOptions, fastApiId, type BrowserControl, type EvalBrowser } from '@difm/contracts';
 
-const chromeTools = 'mcp__claude-in-chrome__*';
 const ainsepFixtureTools = 'mcp__ainsep-browser__*';
 
 export function usesScopedChatMcp({ id }: { id: string }) {
@@ -21,18 +20,26 @@ export function scopedToolsAvailable({ id }: { id: string }) {
   return id === fastApiId || usesScopedChatMcp({ id });
 }
 
-export function chatEngineOptions({ agentId, approvedTools, evalBrowser, fixtureBrowser }: {
-  agentId: string; approvedTools: string[]; evalBrowser: EvalBrowser | undefined; fixtureBrowser: boolean;
+function claudeToolRules({ approvedTools, fixtureBrowser, isolated, browserDenies }: {
+  approvedTools: string[]; fixtureBrowser: boolean; isolated: boolean; browserDenies: string[];
+}) {
+  const isolationDenies = ['WebSearch', 'Computer', ...(!fixtureBrowser ? [ainsepFixtureTools] : [])];
+  return {
+    allowedTools: [...approvedTools, ...(fixtureBrowser ? [ainsepFixtureTools] : [])],
+    disallowedTools: ['WebFetch', ...browserDenies, ...(isolated ? isolationDenies : [])],
+  };
+}
+
+export function chatEngineOptions({ agentId, approvedTools, evalBrowser, fixtureBrowser, browserControl }: {
+  agentId: string; approvedTools: string[]; evalBrowser: EvalBrowser | undefined; fixtureBrowser: boolean; browserControl: BrowserControl;
 }) {
   const isolated = Boolean(evalBrowser);
+  const { chromeIntegration, browserDenies } = claudeChromeRunOptions(!isolated && agentId === 'claude' ? browserControl : 'none');
   // agy cannot enforce the other per-run native-tool switches. Its host verifies scoped MCP setup before dispatch.
   if (agentId === 'antigravity') return { nativeCapabilities: { userMcp: true } };
   return {
-    chromeIntegration: false,
+    chromeIntegration,
     ...(scopedToolsAvailable({ id: agentId }) ? { nativeToolAccess: false, nativeCapabilities: { userMcp: false, userSettings: false, web: !isolated, workflows: false } } : {}),
-    ...(agentId === 'claude' ? {
-      allowedTools: [...approvedTools, ...(fixtureBrowser ? [ainsepFixtureTools] : [])],
-      disallowedTools: ['WebFetch', chromeTools, ...(isolated ? ['WebSearch', 'Computer', ...(!fixtureBrowser ? [ainsepFixtureTools] : [])] : [])],
-    } : {}),
+    ...(agentId === 'claude' ? claudeToolRules({ approvedTools, fixtureBrowser, isolated, browserDenies }) : {}),
   };
 }

@@ -79,6 +79,7 @@ function session(socket) {
   };
 }
 
+/** Open the existing companion only when the host grants access and the platform supports its socket. */
 async function approveShare(peer, message, ports) {
   const url = webUrl(message.origin);
   if (url?.origin === ports.unshareableOrigin) fail('Share a website tab instead of the Do It For Me tab.');
@@ -245,6 +246,7 @@ export async function startBrowserTab(ports) {
     stop: () => current?.close(),
     fillLogin: (step) => fillLogin(current, step, ports.enabled),
     origin: () => ['active', 'paused'].includes(current?.phase) ? current.origin : undefined,
+    availableFor: (chatId) => !!current && ['active', 'paused'].includes(current.phase) && (!current.chatId || current.chatId === chatId),
     async run({ command, input, chatId, signal, report, approveSubmission }) {
       if (!validateInput(command, input)) fail('Invalid Chrome tab arguments. Use the fields in the tool schema.');
       if (!ports.enabled()) fail('Enable the bundled Chrome Tab plugin in Agent Plugins.');
@@ -280,9 +282,9 @@ export async function startBrowserTab(ports) {
   };
 }
 
-/** Open the existing companion only when the host grants access and the platform supports its socket. */
+/** Keep the socket ready for future shares. The share handshake checks current permission. */
 export async function openSharedBrowser({ platform, fixture, onError, ...ports }) {
-  if (fixture || !ports.enabled() || (platform !== 'linux' && platform !== 'darwin')) return;
+  if (fixture || (platform !== 'linux' && platform !== 'darwin')) return;
   try { return await startBrowserTab(ports); }
   catch (error) { onError(error); }
 }
