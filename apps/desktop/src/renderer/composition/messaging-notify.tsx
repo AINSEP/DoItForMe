@@ -5,7 +5,7 @@ import { ChannelSetupHelp as Help, MessagingSettings as Messaging, NotificationS
   useDesktopPermission, useMessaging, useMessagingList, useNotificationInbox, usePreferences,
   type BellUi, type MessagingControls, type MessagingUi, type NotificationSettingsUi } from '@difm/messaging-notify/react';
 import { invoke, readBridge } from '../bridge.ts';
-import { VaultSecretInput } from '../components/VaultSecretInput.tsx';
+import { VaultSecretInput } from '@difm/secrets-vault/react';
 import { useFormats } from '../i18n/index.ts';
 import { usePluginText } from '../i18n/plugin-text.ts';
 import { WorkspaceDialog } from '../shared/WorkspaceDialog.tsx';

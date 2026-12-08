@@ -2,3 +2,4 @@ export { configureApiKeyProviders, type ApiKeyProvider, type ApiKeyProbe } from 
 export type { KeyDeclaration, VaultMcpServer } from './api-key-declarations.ts';
 export { loginSites } from './login-sites.ts';
 export { secretsEs } from './secrets-i18n.ts';
+export { apiKeysEs } from './api-keys-i18n.ts';
