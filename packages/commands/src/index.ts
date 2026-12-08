@@ -197,12 +197,9 @@ export class CommandRegistry<C extends Caller> {
   async #invoke(id: string, { raw, caller }: { raw: unknown; caller: C }) {
     const command = this.#commands.get(id);
     if (!command || command.available?.() === false) throw new CommandRefusal('UNAVAILABLE');
-    const entry = this.#startOperation({ command: id, caller, risk: command.info.risk });
+    const entry = this.#operation({ command: id, caller, risk: command.info.risk });
     try {
-      if (caller.actor === 'agent' && command.info.uiOnly) throw new CommandRefusal('HUMAN_REQUIRED');
-      const input = structuredClone(raw);
-      const prepared = command.prepare(input, { ...caller, operationId: entry.id });
-      entry.risk = prepared.risk;
+      const { input, prepared } = this.#prepareOperation(command, raw, caller, entry);
       await this.#verifyApproval({ command, input, prepared, caller });
       caller.signal?.throwIfAborted();
       const { output, inverse } = await this.#apply(prepared);
@@ -214,11 +211,21 @@ export class CommandRegistry<C extends Caller> {
     }
   }
 
-  #startOperation({ command, caller: { actor, scope, turn }, risk }: { command: string; caller: C; risk: Risk }) {
-    const { log, now, newId } = this.#options;
-    const entry: Operation = { id: newId(), command, actor, scope, turn, at: now(), risk, state: 'started' };
-    log(entry);
-    return entry;
+  #prepareOperation(command: Command<C>, raw: unknown, caller: C, entry: Operation) {
+    try {
+      if (caller.actor === 'agent' && command.info.uiOnly) throw new CommandRefusal('HUMAN_REQUIRED');
+      const input = structuredClone(raw);
+      const prepared = command.prepare(input, { ...caller, operationId: entry.id });
+      entry.risk = prepared.risk;
+      return { input, prepared };
+    } finally {
+      this.#options.log(entry);
+    }
+  }
+
+  #operation({ command, caller: { actor, scope, turn }, risk }: { command: string; caller: C; risk: Risk }): Operation {
+    const { now, newId } = this.#options;
+    return { id: newId(), command, actor, scope, turn, at: now(), risk, state: 'started' };
   }
 
   #completeOperation(entry: Operation, inverse?: Inverse) {
@@ -298,7 +305,8 @@ export class CommandRegistry<C extends Caller> {
     const { turn: target, entries } = this.#undoPlan(caller);
     const result = { turn: target, undone: [] as string[], skipped: [] as UndoIssue[] };
     if (target === null) return result;
-    const entry = this.#startOperation({ command: 'undo', caller, risk: 'local-reversible' });
+    const entry = this.#operation({ command: 'undo', caller, risk: 'local-reversible' });
+    this.#options.log(entry);
     this.#undoing = true;
     try {
       for (const operation of entries) {

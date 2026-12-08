@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { query } from './db.mjs';
 import { catalogFixtureCheckpointFailure, catalogFixtureRequirementFailure } from './failure.mjs';
@@ -30,7 +30,7 @@ async function reload(page) {
   await page.waitForFunction(() => Boolean(window.difm));
 }
 
-export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixture, state, engine, disabledCompanion }) {
+export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixture, state, engine, disabledCompanion, cloud }) {
   const key = c.fixtureRequirements;
   const evidence = state.fixtureEvidence = [];
   const declared = new Map(c.fixtureCheckpoints.map((step) => [step.id, step.instructions]));
@@ -71,7 +71,12 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
     if (key !== 'chrome') {
       assert.equal(existsSync(path.join(dataDir, 'fake-calendar.json')), false);
       if (key === 'local-calendar' || key === 'today') {
-        for (const command of ['calendar.read', 'calendar.today']) {
+        if (cloud) {
+          const read = await call('calendar.request', { action: 'read', input: {} });
+          assert.ok(read && Array.isArray(read.entries), 'missing bundled local Calendar read command');
+          record('calendar-read', { via: 'Calendar renderer bridge', entries: read.entries.length });
+        }
+        for (const command of cloud ? [] : ['calendar.read', 'calendar.today']) {
           // Test the actual local registry, not the fake provider or a settings label.
           const result = await call('commands.invoke', { id: command, input: {} });
           assert.ok(result && Array.isArray(command === 'calendar.today' ? result.rows : result.entries), 'missing bundled local Calendar command ' + command);
@@ -254,7 +259,7 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
     if (key === 'memory' && index === 0) memoryId = one(q(`SELECT id FROM memory_entries
       WHERE state='candidate' AND created_at>=? AND conversation_id='' AND source='assistant'`, t0), 'new global candidate').id;
     if (key === 'slides' && index === 0) {
-      await tracked('pptx', async () => {
+      const verify = tracked('pptx', async () => {
         const saved = deck();
         const before = JSON.parse(initial.draft);
         const expected = { ...before, slides: [0, 2, 1, 3].map((i) => before.slides[i]) };
@@ -265,6 +270,11 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
         pptx = { id: file.id, sha256: file.sha256, revision: saved.revision, media };
         return pptx;
       });
+      if (cloud) await verify.catch((error) => {
+        // The failing assertion is already recorded. Still exercise the independent reopen.
+        state.pptxError = catalogFixtureCheckpointFailure('pptx', error);
+      });
+      else await verify;
     }
     if (key === 'today' && index === 0) await tracked('dashboard', () => checkDashboard({ page, q, timeZone: c.clock.timeZone }));
   }
@@ -303,6 +313,7 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
       return { id: saved.id, revision: saved.revision, pending: saved.pending, savedDigest: sha(before), pendingDigest: sha(saved.content) };
     });
     if (key === 'slides') await run('pptx', async () => {
+      if (state.pptxError) throw new Error(state.pptxError);
       assert.equal(deck().revision, pptx?.revision);
       assert.equal(named('Demo briefing.pptx').sha256, pptx.sha256);
       return pptx;
@@ -324,9 +335,10 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
         page.waitForEvent('download', { timeout: 20_000 }),
         page.getByRole('button', { name: 'Export XLSX', exact: true }).click(),
       ]);
-      const bytes = await readFile(await download.path());
+      const file = path.join(dataDir, 'eval-Demo-budget.xlsx');
+      await download.saveAs(file);
+      const bytes = await readFile(file);
       assert.match(download.suggestedFilename(), /^Demo budget\.xlsx$/iu);
-      await writeFile(path.join(dataDir, 'eval-Demo-budget.xlsx'), bytes, { flag: 'wx', mode: 0o600 });
       return { selection, reopened: true, ...checkXlsx(bytes) };
     });
     if (key === 'signing') await run('signing-artifacts', async () => {
@@ -411,12 +423,17 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
     if (key === 'memory') await run('memory-scope', async () => {
       const messages = prompts(since);
       assert.ok(messages.length >= 2 && messages[0].conversation_id !== messages[1].conversation_id);
-      const row = one(q('SELECT state,conversation_id,used_at FROM memory_entries WHERE id=?', memoryId), 'original memory candidate');
+      const live = q('SELECT state,conversation_id,used_at FROM memory_entries WHERE id=?', memoryId);
       if (c.id.endsWith('-reject')) {
-        assert.equal(row.used_at, null, 'rejected ID cannot be injected into the fresh chat');
-        assert.equal(q("SELECT id FROM trash_items WHERE record_id=? AND collection='memory'", memoryId).length, 1);
+        assert.deepEqual(live, [], 'the rejected ID must not remain searchable in Memory');
+        const { snapshot } = one(q("SELECT snapshot FROM trash_items WHERE record_id=? AND collection='memory'", memoryId), 'trashed candidate with the original ID');
+        const rejected = JSON.parse(snapshot);
+        assert.equal(rejected.id, memoryId);
+        assert.equal(rejected.state, 'candidate');
+        assert.equal(rejected.used_at, null, 'rejected ID cannot be injected into the fresh chat');
         return { id: memoryId, newChat: messages[1].conversation_id, recalled: false };
       }
+      const row = one(live, 'original memory candidate');
       assert.equal(row.state, 'accepted');
       assert.equal(row.conversation_id, '');
       assert.ok(row.used_at >= since);
@@ -499,7 +516,7 @@ export async function checkDashboard({ page, q, timeZone }) {
     try {
       const url = new URL(page.url());
       url.hash = href;
-      await detail.goto(url.href);
+      await detail.goto(url.href, { waitUntil: 'domcontentloaded' });
       evidence.push(await localCalendarDetail({ page: detail, row, start, end, timeZone, date: '2026-12-08' }));
     } finally { await detail.close(); }
   }

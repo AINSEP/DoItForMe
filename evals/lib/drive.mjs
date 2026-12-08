@@ -279,7 +279,7 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
   const turnTimes = [];
   const checkpoints = [];
   const routes = [];
-  if (progress) progress.drive = { routes, approvals, turnTimes };
+  if (progress) progress.drive = { routes, approvals, turnTimes, checkpoints };
   let actor = 'harness';
   const record = (url) => {
     const hash = new URL(url).hash || '#/chat';

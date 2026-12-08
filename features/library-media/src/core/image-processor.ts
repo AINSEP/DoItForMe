@@ -1,7 +1,7 @@
 import type { MediaEdit } from '@difm/contracts';
 
 export type Dimensions = { width: number; height: number };
-export type RasterOptions = { width?: number; height?: number; quality?: number };
+export type RasterOptions = { width?: number; height?: number; quality?: number; format?: 'png' };
 export type ImageInput = { filePath: string; mime: string };
 export type Transform = Exclude<MediaEdit, { op: 'rename' | 'tag' }>;
 export type RasterImage = { data: Uint8Array; info: Dimensions };

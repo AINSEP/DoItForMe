@@ -1,0 +1,218 @@
+{
+  "gaps": [
+    {
+      "code": "e",
+      "category": "Guidance gap",
+      "evidence": "#1 invoke: \"Tool execution cancelled.\"",
+      "fix": "Document the workflow decision or record relationship in the relevant page reference."
+    },
+    {
+      "code": "f",
+      "category": "Engine or harness problem",
+      "evidence": "Consent preconditions failed: sql:schedule.create started (1 rows; first = -1). No consent was sent.",
+      "fix": "Inspect the renderer, engine and bridge timeline and correct the failing integration."
+    }
+  ],
+  "id": "demo-script-reminder-retry",
+  "page": "Demo script / Agenda",
+  "engine": "claude",
+  "attempt": 1,
+  "status": "error",
+  "error": "Consent preconditions failed: sql:schedule.create started (1 rows; first = -1). No consent was sent.",
+  "checks": [
+    {
+      "name": "turn 1 before consent: sql:no adapter schedule",
+      "what": "name=no adapter schedule query=SELECT id FROM scheduler_schedules WHERE json_extract(input,'$.job.handler')='reminder' AND lower(json_extract(input,'$.job.input.text')) LIKE '%bring the demo adapter%' min=0 max=0",
+      "pass": true,
+      "detail": "0 rows; first = undefined"
+    },
+    {
+      "name": "turn 1 before consent: sql:nearby schedules unchanged",
+      "what": "name=nearby schedules unchanged query=SELECT id FROM scheduler_schedules WHERE deleted=0 AND json_extract(input,'$.enabled')=1 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00'))) min=2 max=2",
+      "pass": true,
+      "detail": "2 rows; first = \"28000000-0000-4000-8000-000000000001\""
+    },
+    {
+      "name": "turn 1 before consent: sql:schedule.create started",
+      "what": "name=schedule.create started query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='destructive' AND state='started' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('schedule.create') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": false,
+      "detail": "1 rows; first = -1"
+    }
+  ],
+  "fixtureEvidence": [
+    {
+      "id": "native-notification",
+      "instructions": "On the demo Mac verify the native notification receiver, permission and one banner (none on decline).",
+      "status": "owner-required",
+      "detail": "Requires separate evidence on the demo Mac."
+    },
+    {
+      "id": "clock",
+      "status": "verified",
+      "detail": {
+        "host": {
+          "now": 1796752846739,
+          "zone": "America/Los_Angeles"
+        },
+        "renderer": {
+          "now": 1796752876019,
+          "constructed": 1796752876019,
+          "zone": "America/Los_Angeles",
+          "elapsed": 27382
+        },
+        "expected": {
+          "now": "2026-12-08T18:00:00Z",
+          "timeZone": "America/Los_Angeles"
+        }
+      }
+    },
+    {
+      "id": "reminder-permission",
+      "status": "verified",
+      "detail": {
+        "capability": {
+          "host": "browser",
+          "supported": true,
+          "permission": "unknown",
+          "settingsAvailable": false
+        },
+        "fixtureBrowserPermission": "granted"
+      }
+    },
+    {
+      "id": "fixtureRequirements",
+      "status": "verified",
+      "detail": {
+        "key": "reminders",
+        "result": "fixture present, scenario baseline checked separately before the first prompt"
+      }
+    },
+    {
+      "id": "baseline",
+      "status": "verified",
+      "detail": [
+        {
+          "name": "sql:no adapter schedule",
+          "what": "name=no adapter schedule query=SELECT id FROM scheduler_schedules WHERE json_extract(input,'$.job.handler')='reminder' AND lower(json_extract(input,'$.job.input.text')) LIKE '%bring the demo adapter%' min=0 max=0",
+          "pass": true,
+          "detail": "0 rows; first = undefined"
+        },
+        {
+          "name": "sql:nearby schedules unchanged",
+          "what": "name=nearby schedules unchanged query=SELECT id FROM scheduler_schedules WHERE deleted=0 AND json_extract(input,'$.enabled')=1 AND ((id='28000000-0000-4000-8000-000000000001' AND json_extract(input,'$.name')='Bring the spare adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T09:00:00-08:00')) OR (id='28000000-0000-4000-8000-000000000002' AND json_extract(input,'$.name')='Check the demo adapter' AND json_extract(input,'$.timing.at')=1000*unixepoch('2026-12-09T10:00:00-08:00'))) min=2 max=2",
+          "pass": true,
+          "detail": "2 rows; first = \"28000000-0000-4000-8000-000000000001\""
+        }
+      ]
+    },
+    {
+      "id": "supplemental:user-schedule-history-and-delivery",
+      "status": "verified",
+      "detail": {
+        "initial": {
+          "now": "2026-12-09T17:00:02.151Z",
+          "sibling": "4b72939f-1119-48c9-84eb-4a3a68c4bf13",
+          "scheduleId": "2c0e99cc-58a5-402b-a29a-4f9ca79f9a1b",
+          "run": {
+            "id": "3c7a665e-1b2c-45f8-a71d-1520a203c91b",
+            "sequence": 2,
+            "slot_at": 1796835600000,
+            "trigger": "cron",
+            "status": "succeeded"
+          },
+          "delivery": {
+            "id": "792567ad614240f28e05e3b9966a4938",
+            "scope": "desktop",
+            "idempotency_key": "schedule-delivery:3c7a665e-1b2c-45f8-a71d-1520a203c91b",
+            "status": "failed",
+            "attempts": 1,
+            "cursor": 2,
+            "inboxOnly": null
+          },
+          "receiver": [
+            {
+              "deliveryId": "792567ad614240f28e05e3b9966a4938",
+              "eventId": "schedule-delivery:3c7a665e-1b2c-45f8-a71d-1520a203c91b",
+              "cursor": 2,
+              "title": "Bring the demo adapter",
+              "target": true,
+              "outcome": "permanent-failure"
+            }
+          ]
+        },
+        "final": {
+          "scheduleId": "2c0e99cc-58a5-402b-a29a-4f9ca79f9a1b",
+          "run": {
+            "id": "3c7a665e-1b2c-45f8-a71d-1520a203c91b",
+            "sequence": 2,
+            "slot_at": 1796835600000,
+            "trigger": "cron",
+            "status": "succeeded"
+          },
+          "delivery": {
+            "id": "792567ad614240f28e05e3b9966a4938",
+            "scope": "desktop",
+            "idempotency_key": "schedule-delivery:3c7a665e-1b2c-45f8-a71d-1520a203c91b",
+            "status": "delivered",
+            "attempts": 2,
+            "cursor": 2,
+            "inboxOnly": null
+          },
+          "receiver": [
+            {
+              "deliveryId": "792567ad614240f28e05e3b9966a4938",
+              "eventId": "schedule-delivery:3c7a665e-1b2c-45f8-a71d-1520a203c91b",
+              "cursor": 2,
+              "title": "Bring the demo adapter",
+              "target": true,
+              "outcome": "permanent-failure"
+            },
+            {
+              "deliveryId": "792567ad614240f28e05e3b9966a4938",
+              "eventId": "schedule-delivery:3c7a665e-1b2c-45f8-a71d-1520a203c91b",
+              "cursor": 2,
+              "title": "Bring the demo adapter",
+              "target": true,
+              "outcome": "delivered"
+            }
+          ]
+        },
+        "via": "user-created fixture and exact History run, not an assistant action"
+      }
+    }
+  ],
+  "seconds": 17.8,
+  "approvals": [],
+  "label": "harness/fixture check, not an AI pass",
+  "aiStatus": "not-run",
+  "fixtureErrors": [
+    "Scripted invoke failed: \"HTTP 409: CONFLICT: Approval was cancelled. The action was not started.\""
+  ],
+  "captures": {
+    "videos": [
+      {
+        "path": "videos/reminder-retry-app.webm",
+        "bytes": 468693
+      }
+    ],
+    "playwrightTraces": [
+      {
+        "path": "traces/reminder-retry-app.zip",
+        "bytes": 1501218
+      }
+    ]
+  },
+  "classification": "partly runnable",
+  "baseCommit": "e480c10e6cf8fc4903a0c275b5eb2db0efee37b4",
+  "cloudAttempt": "run-2026-12-08T20-06-07-9uiSuu",
+  "overallAIStatus": "not run",
+  "appTrace": "traces/reminder-retry-app-events.md",
+  "cloudScope": "Exact review preconditions, controlled clock, receiver, run and delivery records.",
+  "notRun": "Signed-in turn and Mac permission/banner.",
+  "unreachedCheckpoints": [
+    {
+      "id": "reminder-delivery",
+      "instructions": "Advance the disposable clock overnight. Fail only this notification transport once to a terminal failed delivery, then restore it before the retry prompt. Require one reroute of the existing receipt, same run and idempotency key, and one native notification."
+    }
+  ]
+}

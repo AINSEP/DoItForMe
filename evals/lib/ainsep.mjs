@@ -9,17 +9,18 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import { bundledChromium } from './browser.mjs';
 import { fixtureURL } from './ainsep-mcp.mjs';
+import { captureSettings, finishCapture, startCapture } from './demo/cloud.mjs';
 import { uploadBytes } from './ainsep-sites/pages.mjs';
 
 export const defaultAinsepRepo = '/Users/la/Programming/AINSEP in Browsers';
 const quote = (value) => "'" + value.replaceAll("'", "'\"'\"'") + "'";
 const json = async (file) => JSON.parse(await readFile(file, 'utf8'));
 
-export async function buildAinsep({ directory = defaultAinsepRepo, log }) {
+export async function buildAinsep({ directory = defaultAinsepRepo, executable: requestedExecutable, log }) {
   if (!['darwin', 'linux'].includes(process.platform)) throw new Error('AINSEP native messaging requires macOS or Linux.');
   const repo = await realpath(directory);
   if ((await json(path.join(repo, 'package.json'))).name !== 'ainsep-in-browsers') throw new Error('Choose the AINSEP in Browsers source checkout.');
-  const executable = await realpath(bundledChromium());
+  const executable = await realpath(requestedExecutable ?? bundledChromium());
   const product = execFileSync(executable, ['--version'], { encoding: 'utf8', timeout: 10_000 }).trim();
   const browser = /^Google Chrome for Testing\b/u.test(product) ? 'chrome-for-testing' : /^Chromium\b/u.test(product) ? 'chromium' : null;
   if (!browser || executable.includes('/Google Chrome.app/')) throw new Error('Refusing anything other than Chrome for Testing or Chromium.');
@@ -100,7 +101,7 @@ export async function readAinsepAudit(file) {
   return raw.trim().split('\n').filter(Boolean).map((line) => JSON.parse(line));
 }
 
-export async function openAinsep({ build, site, c, caseDir, headed, log }) {
+export async function openAinsep({ build, site, c, caseDir, headed, captureDir, log }) {
   if (!fixtureURL(site.origin, site.origin) || new URL(site.origin).hostname !== 'localhost' ||
     site.proxy !== site.origin.replace('localhost', '127.0.0.1')) throw new Error('Expected the runner-owned localhost fixture proxy.');
   const root = await realpath(await mkdtemp('/tmp/difm-as-'));
@@ -115,9 +116,12 @@ export async function openAinsep({ build, site, c, caseDir, headed, log }) {
   const extensionOrigin = `chrome-extension://${id}`;
   const panelUrl = `${extensionOrigin}/${manifest.side_panel.default_path}`;
   const workerUrl = `${extensionOrigin}/${manifest.background.service_worker}`;
-  let context;
+  let context, panel;
   const close = async () => {
-    try { await context?.close(); }
+    try {
+      if (captureDir && context) await finishCapture({ context, page: panel, dir: captureDir });
+      else await context?.close();
+    }
     finally { await rm(root, { recursive: true, force: true }); }
   };
   try {
@@ -127,13 +131,14 @@ export async function openAinsep({ build, site, c, caseDir, headed, log }) {
     await register({ build, root, profile, home, sockets, upload, origin: site.origin, audit, demo: Boolean(site.facts.availability) });
     // Select the full bundled executable and set new headless explicitly for extension support.
     context = await chromium.launchPersistentContext(profile, {
-      executablePath: build.executable, headless: false, downloadsPath: downloads, ignoreDefaultArgs: ['--disable-extensions'],
+      ...(captureDir ? captureSettings(captureDir) : {}), executablePath: build.executable, headless: false, downloadsPath: downloads, ignoreDefaultArgs: ['--disable-extensions'],
       env: { PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin`, HOME: home, XDG_CONFIG_HOME: home, XDG_DATA_HOME: home, TMPDIR: root },
       args: [...(headed ? [] : ['--headless=new']), '--enable-unsafe-extension-debugging', '--disable-background-networking',
         '--disable-component-update', '--disable-sync', '--disable-default-apps', '--no-first-run', '--no-default-browser-check',
         '--disable-quic', '--force-webrtc-ip-handling-policy=disable_non_proxied_udp', '--password-store=basic', '--use-mock-keychain',
         `--proxy-server=${site.proxy}`, '--proxy-bypass-list=<-loopback>', '--host-resolver-rules=MAP * ~NOTFOUND'],
     });
+    if (captureDir) await startCapture(context);
     const cdp = await context.browser().newBrowserCDPSession();
     const loaded = await cdp.send('Extensions.loadUnpacked', { path: extension });
     if (loaded.id !== id) throw new Error('Chrome loaded a different extension ID than the dev build key identifies.');
@@ -159,7 +164,7 @@ export async function openAinsep({ build, site, c, caseDir, headed, log }) {
     // The former DIFM toolbar companion had this window-focus constraint. AINSEP now loads its side panel in a tab.
     /* Headless Chrome can open the toolbar popup but gives its request the popup window
        as currentWindow. Load the same extension UI in a background tab in the fixture window. */
-    const panel = await context.newPage();
+    panel = await context.newPage();
     await panel.goto(panelUrl, { timeout: 15_000 });
     const connection = () => panel.locator('#connection-status').textContent();
     await until(async () => await connection() === 'Connected', 'AINSEP native messaging in the disposable profile', 30_000);

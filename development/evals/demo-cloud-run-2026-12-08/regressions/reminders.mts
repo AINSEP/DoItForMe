@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+import { test } from 'node:test';
+import { bindScheduleDelivery } from '../../../../apps/desktop/src/main/composition/bridges/tasks-notifications.ts';
+import { CommandRegistry, type Caller, type Operation } from '../../../../packages/commands/src/index.ts';
+import { registerScheduleCatalog } from '../../../../features/tasks/src/tools/schedules.ts';
+
+type Ports = Parameters<typeof registerScheduleCatalog>;
+const caller = { actor: 'agent', origin: 'ai-run', scope: randomUUID(), turn: randomUUID(), timeZone: 'America/Los_Angeles' } as const;
+
+function catalog(approve: (proposal: { risk?: string; payload: unknown }) => Promise<boolean>, retryDelivery: Ports[0]['retryDelivery'] = () => assert.fail('No delivery should run in this registry-only test')) {
+  const operations: Operation[] = [];
+  const registry = new CommandRegistry<Caller>({ newId: randomUUID, now: Date.now, log: (row) => operations.push({ ...row }), approve });
+  const service = {
+    equivalent: () => undefined, list: () => [], proposals: { list: () => [] },
+    retryDelivery,
+    runNow: () => assert.fail('Retry must not start a scheduler run'),
+    create: () => assert.fail('A declined reminder must not be created'),
+  } as unknown as Ports[0];
+  registerScheduleCatalog(service, {
+    registry: registry as unknown as Ports[1]['registry'], navigate: () => {},
+    watchTrashPreview: (detail) => ({ title: 'Trash watch', detail, confirmLabel: 'Trash' }),
+  });
+  return { registry, operations };
+}
+
+test('a reminder awaiting approval is audited with its actual destructive risk', async () => {
+  let observed: Pick<Operation, 'command' | 'risk' | 'state'>[] = [];
+  const { registry, operations } = catalog(async (proposal) => {
+    assert.equal(proposal.risk, 'destructive');
+    observed = operations.map(({ command, risk, state }) => ({ command, risk, state }));
+    return false;
+  });
+  await assert.rejects(
+    registry.invoke('schedule.create', { text: 'Bring the demo adapter', at: '2026-12-09T09:00:00-08:00' }, caller),
+    /approval was declined/,
+  );
+  assert.deepEqual(observed, [{ command: 'schedule.create', risk: 'destructive', state: 'started' }]);
+});
+
+test('owner approval retries only the original delivery receipt and does not create a scheduler run', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  db.exec(`CREATE TABLE scheduler_runs (id TEXT PRIMARY KEY, sequence INTEGER);
+    CREATE TABLE notifications_desktop_events (run_sequence INTEGER, severity TEXT);
+    CREATE TABLE notifications_events (id TEXT PRIMARY KEY, event TEXT);
+    CREATE TABLE notifications_fenced_outbox (id TEXT PRIMARY KEY, idempotency_key TEXT, scope TEXT, status TEXT,
+      attempts INTEGER, attempts_before_retry INTEGER, claim_token TEXT, lease_expires_at TEXT, next_attempt_at TEXT, unresolved_attempt INTEGER);`);
+  const runId = randomUUID();
+  const decoyId = randomUUID();
+  const getRun = db.prepare('SELECT * FROM scheduler_runs ORDER BY sequence');
+  const getDelivery = db.prepare('SELECT * FROM notifications_fenced_outbox WHERE idempotency_key = ?');
+  const event = (id: string) => 'schedule-delivery:' + id;
+  for (const [index, id] of [runId, decoyId].entries()) {
+    db.prepare('INSERT INTO scheduler_runs VALUES (?, ?)').run(id, index + 1);
+    db.prepare('INSERT INTO notifications_fenced_outbox VALUES (?, ?, ?, ?, 3, 2, ?, ?, ?, NULL)')
+      .run(randomUUID(), event(id), 'desktop', 'failed', '', '2026-12-08', '2026-12-08');
+  }
+  let wakes = 0;
+  const delivery = bindScheduleDelivery({ db, notifications: { hasChannel: (channel: string) => channel === 'desktop',
+    changed: () => {}, wake: () => { wakes++; } } as unknown as Parameters<typeof bindScheduleDelivery>[0]['notifications'] });
+  const target = getDelivery.get(event(runId))!;
+  const decoy = getDelivery.get(event(decoyId));
+  const runs = getRun.all();
+  let accepted = false;
+  let approvals = 0;
+  const { registry } = catalog(async ({ risk, payload }) => {
+    approvals++;
+    assert.equal(risk, 'external');
+    assert.deepEqual(payload, { id: runId });
+    assert.deepEqual(getDelivery.get(event(runId)), target);
+    return accepted;
+  }, delivery.retry);
+  await assert.rejects(registry.invoke('schedule.retryDelivery', { id: runId }, caller), /approval was declined/);
+  assert.deepEqual(getDelivery.get(event(runId)), target);
+  assert.equal(wakes, 0);
+  accepted = true;
+  await registry.invoke('schedule.retryDelivery', { id: runId }, caller);
+  const next = getDelivery.get(event(runId))!;
+  assert.deepEqual({ ...next }, { ...target, status: 'pending', attempts: 0, attempts_before_retry: 5, next_attempt_at: next.next_attempt_at });
+  assert.deepEqual(getDelivery.get(event(decoyId)), decoy);
+  assert.deepEqual(getRun.all(), runs);
+  assert.equal(db.prepare('SELECT count(*) AS total FROM notifications_fenced_outbox').get()?.total, 2);
+  assert.equal(approvals, 2);
+  assert.equal(wakes, 1);
+});
+
+test('an assistant can request retry of a specific failed delivery without rerunning the reminder', () => {
+  const { registry } = catalog(async () => false);
+  const command = registry.describe('schedule.retryDelivery');
+  assert.ok(command, 'the exact-delivery command must exist');
+  assert.notEqual(command.uiOnly, true, 'the same scoped retry action must be available to chat, with owner approval');
+  assert.deepEqual(command.inputSchema.required, ['id']);
+  assert.equal(command.risk, 'external');
+});

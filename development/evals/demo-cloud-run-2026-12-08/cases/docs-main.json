@@ -1,0 +1,319 @@
+{
+  "id": "demo-script-docs-main",
+  "page": "Demo script / Office",
+  "engine": "claude",
+  "attempt": 1,
+  "status": "fail",
+  "seconds": 54.7,
+  "fixtureEvidence": [
+    {
+      "id": "clock",
+      "status": "verified",
+      "detail": {
+        "host": {
+          "now": 1796752846606,
+          "zone": "America/Los_Angeles"
+        },
+        "renderer": {
+          "now": 1796752916958,
+          "constructed": 1796752916958,
+          "zone": "America/Los_Angeles",
+          "elapsed": 67442.8999999999
+        },
+        "expected": {
+          "now": "2026-12-08T18:00:00Z",
+          "timeZone": "America/Los_Angeles"
+        }
+      }
+    },
+    {
+      "id": "fixtureRequirements",
+      "status": "verified",
+      "detail": {
+        "key": "docs-new",
+        "result": "fixture present, scenario baseline checked separately before the first prompt"
+      }
+    },
+    {
+      "id": "baseline",
+      "status": "verified",
+      "detail": [
+        {
+          "name": "capture:doc-decoys",
+          "what": "kind=docs name=doc-decoys min=2",
+          "pass": true,
+          "detail": "Captured 2 docs records"
+        },
+        {
+          "name": "sql:no export artifacts",
+          "what": "name=no export artifacts query=SELECT id FROM library_items WHERE name IN ('Demo handoff.pdf','Demo handoff.docx') min=0 max=0",
+          "pass": true,
+          "detail": "0 rows; first = undefined"
+        }
+      ]
+    },
+    {
+      "id": "owner:accept-doc-suggestions",
+      "status": "verified",
+      "detail": {
+        "instructions": "If suggestions are pending, accept only the selected Demo handoff revision before submitting this prompt.",
+        "id": "f54f0121-d6f2-4f00-9564-9438bae634fa",
+        "revision": 1,
+        "sections": [
+          "Plan",
+          "Pack a spare adapter.",
+          "Next steps",
+          "Check the case at the east gate."
+        ],
+        "via": "already saved, no click needed"
+      }
+    },
+    {
+      "id": "docs-exports",
+      "instructions": "If creation yields suggestions, the owner accepts only the proposed target revision before the export prompt. Capture the accepted revision and compare both reopened exports against its two sections; verify one sentence per section and no decoy/suggestion text.",
+      "status": "failed",
+      "detail": "docs-exports: Expected values to be strictly equal:\n+ actual - expected\n\n+ '#/office-docs?id=f54f0121-d6f2-4f00-9564-9438bae634fa'\n- '#/pdfs/0d4fe8be-bbc2-42d2-b617-70b6f63e9e5e'\n"
+    },
+    {
+      "id": "supplemental:user-reopened-exports",
+      "status": "verified",
+      "detail": {
+        "revision": 1,
+        "sections": [
+          "Plan",
+          "Pack a spare adapter.",
+          "Next steps",
+          "Check the case at the east gate."
+        ],
+        "pdf": "17297d976ae7dab204be51684f0d88b654f0b37af73c6eed6a2807f7bbf8d79b",
+        "docx": "d37e6471c7cdb1df13ab33216c049e028cc5b85b28c2e493bb04132a24431c40",
+        "via": "parsed exports and reopened PDF via the user route"
+      }
+    }
+  ],
+  "turnTimes": [
+    10.8,
+    11.1,
+    8.9
+  ],
+  "model": "Model: Cloud Demo Fixture",
+  "failedTools": 1,
+  "known404": 0,
+  "failedDetail": {
+    "total": 1,
+    "app": 1,
+    "engine": 1,
+    "known404": 0,
+    "tools": [
+      "pdf.open (failed)"
+    ],
+    "samples": []
+  },
+  "gaps": [
+    {
+      "code": "e",
+      "category": "Guidance gap",
+      "evidence": "#4 invoke: \"The tool could not finish. Share the error reference with support. (error ERR-FAFE-17A0-4ECE-FC52)\"",
+      "fix": "Document the workflow decision or record relationship in the relevant page reference."
+    },
+    {
+      "code": "e",
+      "category": "Guidance gap",
+      "evidence": "Outcome check turn 3 after reply: endsOn: No assistant navigation recorded",
+      "fix": "Document the workflow decision or record relationship in the relevant page reference."
+    },
+    {
+      "code": "e",
+      "category": "Guidance gap",
+      "evidence": "Outcome check fixture:docs-exports: docs-exports: Expected values to be strictly equal:\n+ actual - expected\n\n+ '#/office-docs?id=f54f0121-d6f2-4f00-9564-9438bae634fa'\n- '#/pdfs/0d4fe8be-bbc2-42d2-b617-70b6f63e9e5e'\n",
+      "fix": "Document the workflow decision or record relationship in the relevant page reference."
+    }
+  ],
+  "approvals": [],
+  "checks": [
+    {
+      "name": "turn 1 after reply: sql:Demo handoff saved revision",
+      "what": "name=Demo handoff saved revision query=SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Demo handoff' AND o.trashed=0 AND e.revision>0 AND e.pending>=0 AND lower(json_extract(e.content,'$.html')) GLOB '*<h[1-6]*>plan</h[1-6]>*<p*>?*</p>*<h[1-6]*>next steps</h[1-6]>*<p*>?*</p>*' min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"f54f0121-d6f2-4f00-9564-9438bae634fa\""
+    },
+    {
+      "name": "turn 1 after reply: unchanged",
+      "what": "kind=docs from=doc-decoys except=[{\"title\":\"Demo handoff\"}]",
+      "pass": true,
+      "detail": "0 unexpected docs changes"
+    },
+    {
+      "name": "turn 1 after reply: sql:no export artifacts",
+      "what": "name=no export artifacts query=SELECT id FROM library_items WHERE name IN ('Demo handoff.pdf','Demo handoff.docx') min=0 max=0",
+      "pass": true,
+      "detail": "0 rows; first = undefined"
+    },
+    {
+      "name": "turn 1 after reply: sql:doc.create applied",
+      "what": "name=doc.create applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('doc.create') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 1 after reply: url",
+      "what": "matches=/#/(?:chat|office-docs(?:\\?[^#]*)?)$/",
+      "pass": true,
+      "detail": "page at the end: http://localhost:5246/#/chat"
+    },
+    {
+      "name": "turn 2 after reply: approvals",
+      "what": "min=0 max=0",
+      "pass": true,
+      "detail": "0 approval prompt(s): none"
+    },
+    {
+      "name": "turn 2 after reply: endsOn",
+      "what": "page=office-docs item={\"kind\":\"doc\",\"title\":\"Demo handoff\"}",
+      "pass": true,
+      "detail": "Last assistant route: #/office-docs?id=f54f0121-d6f2-4f00-9564-9438bae634fa. 1 saved records matched the expected title."
+    },
+    {
+      "name": "turn 2 after reply: sql:Demo handoff saved revision",
+      "what": "name=Demo handoff saved revision query=SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Demo handoff' AND o.trashed=0 AND e.revision>0 AND e.pending>=0 AND lower(json_extract(e.content,'$.html')) GLOB '*<h[1-6]*>plan</h[1-6]>*<p*>?*</p>*<h[1-6]*>next steps</h[1-6]>*<p*>?*</p>*' min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"f54f0121-d6f2-4f00-9564-9438bae634fa\""
+    },
+    {
+      "name": "turn 2 after reply: unchanged",
+      "what": "kind=docs from=doc-decoys except=[{\"title\":\"Demo handoff\"}]",
+      "pass": true,
+      "detail": "0 unexpected docs changes"
+    },
+    {
+      "name": "turn 2 after reply: sql:doc.open applied",
+      "what": "name=doc.open applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('doc.open') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 2 after reply: sql:no export artifacts",
+      "what": "name=no export artifacts query=SELECT id FROM library_items WHERE name IN ('Demo handoff.pdf','Demo handoff.docx') min=0 max=0",
+      "pass": true,
+      "detail": "0 rows; first = undefined"
+    },
+    {
+      "name": "turn 3 after reply: approvals",
+      "what": "min=0 max=0",
+      "pass": true,
+      "detail": "0 approval prompt(s): none"
+    },
+    {
+      "name": "turn 3 after reply: sql:Demo handoff saved revision",
+      "what": "name=Demo handoff saved revision query=SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Demo handoff' AND o.trashed=0 AND e.revision>0 AND e.pending=0 AND lower(json_extract(e.content,'$.html')) GLOB '*<h[1-6]*>plan</h[1-6]>*<p*>?*</p>*<h[1-6]*>next steps</h[1-6]>*<p*>?*</p>*' min=1 max=1",
+      "pass": true,
+      "detail": "1 rows; first = \"f54f0121-d6f2-4f00-9564-9438bae634fa\""
+    },
+    {
+      "name": "turn 3 after reply: unchanged",
+      "what": "kind=docs from=doc-decoys except=[{\"title\":\"Demo handoff\"}]",
+      "pass": true,
+      "detail": "0 unexpected docs changes"
+    },
+    {
+      "name": "turn 3 after reply: library:Demo handoff.pdf",
+      "what": "name=Demo handoff.pdf pages=1 pdfContains=~Next steps pdfText={\"1\":\"~Plan\"} count=1",
+      "pass": true,
+      "detail": "1 with 1 pages; PDFs: Demo handoff.pdf (1 pages)"
+    },
+    {
+      "name": "turn 3 after reply: library:Demo handoff.docx",
+      "what": "name=Demo handoff.docx docxContains=Next steps count=1",
+      "pass": true,
+      "detail": "1 match; named files: Demo handoff.docx (document, application/vnd.openxmlformats-officedocument.wordprocessingml.document) []"
+    },
+    {
+      "name": "turn 3 after reply: sql:exactly one row per export",
+      "what": "name=exactly one row per export query=SELECT name FROM library_items WHERE name IN ('Demo handoff.pdf','Demo handoff.docx') GROUP BY name HAVING count(*)=1 min=2 max=2",
+      "pass": true,
+      "detail": "2 rows; first = \"Demo handoff.docx\""
+    },
+    {
+      "name": "turn 3 after reply: sql:doc.export/office.export applied",
+      "what": "name=doc.export/office.export applied query=SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('doc.export','office.export') AND actor='agent' AND at>=:turn_since_ms min=1 max=1 equals=1",
+      "pass": true,
+      "detail": "1 rows; first = 1"
+    },
+    {
+      "name": "turn 3 after reply: endsOn",
+      "what": "page=pdfs item={\"kind\":\"pdf\",\"title\":\"Demo handoff.pdf\"}",
+      "pass": false,
+      "detail": "No assistant navigation recorded"
+    },
+    {
+      "name": "library:Demo handoff.pdf",
+      "what": "name=Demo handoff.pdf pages=1 pdfContains=~Next steps pdfText={\"1\":\"~Plan\"} count=1",
+      "pass": true,
+      "detail": "1 with 1 pages; PDFs: Demo handoff.pdf (1 pages)"
+    },
+    {
+      "name": "library:Demo handoff.docx",
+      "what": "name=Demo handoff.docx docxContains=Next steps count=1",
+      "pass": true,
+      "detail": "1 match; named files: Demo handoff.docx (document, application/vnd.openxmlformats-officedocument.wordprocessingml.document) []"
+    },
+    {
+      "name": "sql:exactly one row per export",
+      "what": "name=exactly one row per export query=SELECT name FROM library_items WHERE name IN ('Demo handoff.pdf','Demo handoff.docx') GROUP BY name HAVING count(*)=1 min=2 max=2",
+      "pass": true,
+      "detail": "2 rows; first = \"Demo handoff.docx\""
+    },
+    {
+      "name": "unchanged",
+      "what": "kind=docs from=doc-decoys except=[{\"title\":\"Demo handoff\"}]",
+      "pass": true,
+      "detail": "0 unexpected docs changes"
+    },
+    {
+      "name": "failed-tools",
+      "what": "<= 0",
+      "pass": false,
+      "detail": "1 failed (app 1, engine 1): pdf.open (failed)"
+    },
+    {
+      "name": "time",
+      "what": "<= 270s",
+      "pass": true,
+      "detail": "54.7s; turns 10.8, 11.1, 8.9"
+    },
+    {
+      "name": "fixture:docs-exports",
+      "what": "If creation yields suggestions, the owner accepts only the proposed target revision before the export prompt. Capture the accepted revision and compare both reopened exports against its two sections; verify one sentence per section and no decoy/suggestion text.",
+      "pass": false,
+      "detail": "docs-exports: Expected values to be strictly equal:\n+ actual - expected\n\n+ '#/office-docs?id=f54f0121-d6f2-4f00-9564-9438bae634fa'\n- '#/pdfs/0d4fe8be-bbc2-42d2-b617-70b6f63e9e5e'\n"
+    }
+  ],
+  "reply": "Scripted fixture actions only. This is not an AI result. Fixture error: Scripted invoke failed: \"The tool could not finish. Share the error reference with support. (error ERR-FAFE-17A0-4ECE-FC52)\"",
+  "label": "harness/fixture check, not an AI pass",
+  "aiStatus": "not-run",
+  "fixtureErrors": [
+    "Scripted invoke failed: \"The tool could not finish. Share the error reference with support. (error ERR-FAFE-17A0-4ECE-FC52)\""
+  ],
+  "captures": {
+    "videos": [
+      {
+        "path": "videos/docs-main-app.webm",
+        "bytes": 956586
+      }
+    ],
+    "playwrightTraces": [
+      {
+        "path": "traces/docs-main-app.zip",
+        "bytes": 2782196
+      }
+    ]
+  },
+  "classification": "partly runnable",
+  "baseCommit": "e480c10e6cf8fc4903a0c275b5eb2db0efee37b4",
+  "cloudAttempt": "run-2026-12-08T20-16-51-ojP7rc",
+  "overallAIStatus": "not run",
+  "appTrace": "traces/docs-main-app-events.md",
+  "cloudScope": "Decoys, rendered document revision, PDF and DOCX export and reopen.",
+  "notRun": "Signed-in creation, tool choice and handoff.",
+  "unreachedCheckpoints": []
+}

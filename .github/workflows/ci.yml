@@ -61,7 +61,9 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/setup-ci
-      - name: Build workspace dependencies
-        run: pnpm run build:workspaces
+      - name: Install the pinned Playwright Chromium
+        run: pnpm exec playwright-core install chromium
+      - name: Install FFmpeg for the slide artwork regression
+        run: sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Run the full test suite
         run: pnpm test
