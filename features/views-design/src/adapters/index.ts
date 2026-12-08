@@ -17,3 +17,4 @@ export * from './views/embedded-sheets.ts';
 export * from './views/embedded-documents.ts';
 export * from './views/embedded-exports.ts';
 export type { ViewTrash } from './trash.ts';
+export { bindEmbeddedEditors, type EmbeddedEditors } from './views/embedded.ts';

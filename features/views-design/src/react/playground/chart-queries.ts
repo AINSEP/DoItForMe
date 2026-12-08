@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { findSpreadsheets, type ChartLibrary } from '@difm/views-design/react';
+import { findSpreadsheets } from './data.ts';
+import type { ChartLibrary } from './ports.ts';
 import type { LibraryItem, SheetsBridge } from '@difm/contracts';
 
 export function useSheetFiles(library: ChartLibrary) {

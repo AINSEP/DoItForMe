@@ -1,8 +1,12 @@
-import type { LiveDocumentSnapshot } from '../../contracts/live-document.ts';
-import type { AssistantObject } from '../../contracts/assistant-context.ts';
-import type { EditorAddress, EmbeddedPatch } from '../../contracts/embedded-editors.ts';
-import type { RequestLiveDocument } from '../chat-live-document.ts';
-import { patchDocument } from './embedded-documents.ts';
+import type { AssistantObject, DocumentContent, EditorAddress, EditorSelection, EmbeddedPatch, LiveDocumentOperation, LiveDocumentSnapshot } from '@difm/contracts';
+
+export type RequestLiveDocument = (
+  operation: Extract<LiveDocumentOperation, { type: 'read' | 'update' }>, signal: AbortSignal,
+) => Promise<LiveDocumentSnapshot | undefined>;
+export type SaveLiveDocument = (
+  operation: Extract<LiveDocumentOperation, { type: 'save' }>, signal: AbortSignal,
+) => Promise<number>;
+export type PatchLiveDocument = (content: DocumentContent, patch: DocPatch, selection?: EditorSelection) => Promise<DocumentContent>;
 
 export function activeLiveDocument<Request>({ request, active, officeId, address }: {
   request?: Request; active?: AssistantObject; officeId?: string; address: EditorAddress;
@@ -21,8 +25,8 @@ export async function readLiveDocument(request: RequestLiveDocument, address: Ed
 
 type DocPatch = Extract<EmbeddedPatch, { op: 'doc.insert' | 'doc.replace_section' | 'doc.rewrite_selection' | 'doc.format' }>;
 
-export async function updateLiveDocument({ request, address, revision, patch, signal, live }: {
-  request: RequestLiveDocument; address: EditorAddress; revision: number; patch: DocPatch; signal: AbortSignal; live: LiveDocumentSnapshot;
+export async function updateLiveDocument({ request, address, revision, patch, signal, live, patchDocument }: {
+  request: RequestLiveDocument; address: EditorAddress; revision: number; patch: DocPatch; signal: AbortSignal; live: LiveDocumentSnapshot; patchDocument: PatchLiveDocument;
 }) {
   if (live.revision !== revision) throw changed();
   const { html } = await patchDocument({ kind: 'Document', html: live.html }, patch, live.selection);
