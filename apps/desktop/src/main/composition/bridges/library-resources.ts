@@ -6,9 +6,8 @@ import { bindMediaEdits, createLibraryFiles, createSqliteLibraryRepository, migr
   createScanService, imageProcessor, repairSvgItems, noFileExcerpt, type ReadFileExcerpt } from '@difm/library-media/adapters';
 import { openPdfRaster } from '@difm/pdf/node';
 import { writeSheetRows } from '@difm/sheets/node';
-import { bindDocumentLibrary } from './sheet-library.ts';
+import { bindDocumentLibrary, createDesktopSheets } from './sheet-library.ts';
 import { createPdfLibrary, maxPdfFileBytes, pdfDraftSource, pdfMime } from '@difm/documents';
-import { createDesktopSheets } from '../../sheets-wiring.ts';
 import { sqliteClient, sqliteTransaction } from '../../sqlite-client.ts';
 import { liveRecord } from '../../trash/service.ts';
 

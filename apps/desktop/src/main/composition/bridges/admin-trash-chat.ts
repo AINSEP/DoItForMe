@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { chatOwner } from '../../chat-migration.ts';
+import { chatOwner } from './chat-adapters.ts';
 import { registerTrashTable } from '@difm/admin/adapters';
 import type { TrashService } from '@difm/admin/adapters';
 

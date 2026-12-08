@@ -331,15 +331,6 @@
       "file": "apps/desktop/src/main/desktop-agent-turn-policy.ts",
       "key": "directed-edge",
       "related": [
-        "apps/desktop/src/main/phone-chat.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/desktop-agent-turn-policy.ts",
-      "key": "directed-edge",
-      "related": [
         "apps/desktop/src/main/workspace-files.ts"
       ],
       "value": 1
@@ -449,15 +440,6 @@
       "key": "directed-edge",
       "related": [
         "apps/desktop/src/main/commands/service.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/phone-chat.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/desktop-agent-turn-policy.ts"
       ],
       "value": 1
     },

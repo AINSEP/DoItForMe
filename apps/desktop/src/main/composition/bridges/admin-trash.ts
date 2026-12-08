@@ -1,7 +1,7 @@
 import { CHAT_CHANNELS } from '../../../contracts/bridge.ts';
 import { type TrashService } from '../../trash/service.ts';
 import { bindLibraryTrash } from '@difm/library-media/adapters';
-import { registerTrashTable } from '../../trash/sql.ts';
+import { registerTrashTable } from './admin-storage.ts';
 import { bindWorkspaceTrash } from './admin-trash-workspace.ts';
 import { bindChatTrash } from './admin-trash-chat.ts';
 import { TASK_CHANNELS } from '../../../contracts/tasks.ts';
@@ -10,7 +10,7 @@ import { createPluginPackages } from '../../plugins/packages.ts';
 import { viewChannels } from '../../../contracts/views.ts';
 import { openDesktopDatabase } from '../../desktop-database.ts';
 import { createChatDatabase } from '../../chat-database.ts';
-import { createChatRunStore } from '../../chat-runs.ts';
+import { createChatRunStore } from './chat-adapters.ts';
 import { bindDesktopMcp } from '../../desktop-mcp-wiring.ts';
 import { startDesktopLibrary } from './library-resources.ts';
 import { scheduleChangedChannel } from '../../../contracts/schedules.ts';

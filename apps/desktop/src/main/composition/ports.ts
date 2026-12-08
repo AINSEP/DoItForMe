@@ -1,10 +1,10 @@
 import type { EvalBrowser } from '@difm/contracts';
 import type { Diagnostics } from './diagnostics/index.ts';
 import { wireComputerUse } from '../computer-use/wiring.ts';
-import type { ComputerControls } from '../computer-use/session.ts';
+import type { ComputerControls } from './bridges/extensions-adapters.ts';
 import { createDesktopCommands } from '../commands/service.ts';
 import type { BrowserWindow, IpcMain, Shell } from 'electron';
-import { type NotificationHost } from '../notifications-wiring.ts';
+import type { NotificationHost } from './bridges/notification-native.ts';
 import { type DesktopAgentSummary } from '../../contracts/bridge.ts';
 import { wireDesktopNotes } from './bridges/notes-office.ts';
 import { registerTranscriptionCommands } from './bridges/library-transcription.ts';

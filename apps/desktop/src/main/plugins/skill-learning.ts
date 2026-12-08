@@ -1,7 +1,6 @@
 import { bindSkillLearning as bindLearning } from '../composition/bridges/extensions-adapters.ts';
 import type { DesktopChat } from '../desktop-chat-main.ts';
-import type { Reply } from '../chat-run-projection.ts';
-import { streamChatRun } from '../chat-run-stream.ts';
+import { type Reply, streamChatRun } from '../composition/bridges/chat-adapters.ts';
 
 async function reviewTurn({ host, agentId, model, prompt }: { host: DesktopChat['host']; agentId: string; model?: string; prompt: string }) {
   const { runId } = await host.startTurn({ agentId, prompt }, { model, scope: { skillLearning: true, externalWritesAllowed: false } });

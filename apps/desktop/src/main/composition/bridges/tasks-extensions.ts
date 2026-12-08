@@ -1,7 +1,7 @@
 import type { ExtensionContribution, VaultDiagnostics } from '@difm/contracts';
 import { type TrashService } from '../../trash/service.ts';
 import { skillsChangedChannel } from '../../../contracts/skills.ts';
-import { createSkillLearningStore } from '../../plugins/skill-learning-store.ts';
+import { createSkillLearningStore } from './extensions-adapters.ts';
 import { TASK_CHANNELS } from '../../../contracts/tasks.ts';
 import { desktopTaskPluginId, desktopTaskState, todoDefinition } from '../../action-items/todo.ts';
 import { createTaskService } from '../../tasks/service.ts';

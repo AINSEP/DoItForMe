@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { registerVaultStorageChecks } from '@difm/secrets-vault/testing';
-import { createMcpResponseGuard } from './external-mcp-credentials.ts';
+import { createMcpResponseGuard } from './composition/bridges/extensions-adapters.ts';
 import { createDesktopSecrets } from './composition/bridges/vault-runtime.ts';
 
 registerVaultStorageChecks(createDesktopSecrets);

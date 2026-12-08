@@ -1,5 +1,5 @@
 import { bindTaskRunStop as bindStop, scopeDesktopTools as scopeTools } from '@difm/tasks/tools';
-import { desktopToolsForRun } from './memory/run.ts';
+import { desktopToolsForRun } from '@difm/chat/tools';
 
 export { bindTaskExternalReads, taskTurnPlan, visibleDesktopTools } from '@difm/tasks/tools';
 

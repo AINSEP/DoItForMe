@@ -4,7 +4,7 @@ import { type DesktopRunScope, updateRunWorkspace } from '../../desktop-agent-tu
 import type { DesktopLibrary } from './library-resources.ts';
 import { visibleItem } from '@difm/library-media/tools';
 import { workspaceFileGrants } from '../../workspace-files.ts';
-import { buildViewTools } from '../../views/tools.ts';
+import { buildViewTools } from '@difm/views-design/tools';
 import type { buildEmbeddedTools } from '../../views/embedded-tools.ts';
 
 type ScopeOf = ChatScopeReader<DesktopRunScope>;

@@ -8,7 +8,7 @@ import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
 import { redactData } from '../../contracts/redaction.ts';
 import { command, type DesktopRegistry } from '../commands/service.ts';
 import type { PluginPackages } from '../plugins/packages.ts';
-import { bindMcpConnection, mcpLimits } from '../external-mcp-connection.ts';
+import { bindMcpConnection, mcpLimits } from '../composition/bridges/extensions-adapters.ts';
 import { ainsepStatusInput, ainsepStatusOutput, type AinsepStatus } from '../../contracts/ainsep-browser.ts';
 
 import type { ChatRunMcpSlot } from '../composition/bridges/chat-adapters.ts';

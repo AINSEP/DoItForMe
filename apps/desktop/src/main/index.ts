@@ -4,7 +4,7 @@ import { catalogStartupCopy } from './composition/diagnostics/catalog.ts';
 import { createDiagnostics, installHostFatalHandlers, type Diagnostics } from './composition/diagnostics/index.ts';
 import { bindDesktopMcpUiSandbox } from './mcp-ui-sandbox.ts';
 import { redactError } from '../contracts/redaction.ts';
-import { recoverWorkspaceRestore } from './backups/restore.ts';
+import { recoverWorkspaceRestore } from './composition/bridges/admin-storage.ts';
 /** Electron window and application lifecycle. */
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';

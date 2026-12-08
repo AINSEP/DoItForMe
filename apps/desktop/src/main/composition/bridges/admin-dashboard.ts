@@ -5,8 +5,8 @@ import type { AdminFailure, DashboardPorts } from '@difm/admin';
 import { calendarHash } from '@difm/contracts/calendar';
 import type { CalendarBinding } from '../slices/calendar.ts';
 import type { DesktopNotesWiring } from './notes-office.ts';
-import type { createDesktopNotifications } from '../../notifications-wiring.ts';
-import { filterTasks } from '../../tasks/records.ts';
+import type { createDesktopNotifications } from './messaging-resources.ts';
+import { filterTasks } from '@difm/tasks';
 import type { TaskService } from '../../tasks/service.ts';
 
 const dayMs = 24 * 60 * 60_000;

@@ -2,7 +2,7 @@ import { rememberSecret, type ChatFailureReporter } from '@difm/contracts';
 import type { ChannelAdapter } from '@difm/messaging-notify';
 import { z } from 'zod';
 import { audioData } from '../../../contracts/audio.ts';
-import type { LocalPluginMcp } from '../../plugins/local-mcp.ts';
+import type { LocalPluginMcp } from './extensions-adapters.ts';
 
 const identifier = z.string().min(1).max(128);
 const identity = z.object({ id: identifier, label: identifier });

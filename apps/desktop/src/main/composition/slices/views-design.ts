@@ -15,7 +15,7 @@ import { bindViewRecords } from '../bridges/views-records.ts';
 import { userCall, type DesktopRegistry } from '../../commands/service.ts';
 import { redactSecrets } from '../../../contracts/redaction.ts';
 import { registerViewInspection } from '../view-inspection.ts';
-import { bindPluginToolRead, requirePluginReadTool } from '../../plugins/invoke-tool.ts';
+import { bindPluginToolRead, requirePluginReadTool } from '@difm/extensions/tools';
 import { assertChatSender } from '../transport/sender.ts';
 import type { ServicePorts } from '../ports.ts';
 import type { createDesktopIntegrations } from '../integrations.ts';

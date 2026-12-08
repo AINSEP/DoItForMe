@@ -3,7 +3,7 @@ import {
   createPluginPackages as bindPackages, createExternalMcpStore as bindExternalStore, type ExtensionTrash,
 } from '@difm/extensions/adapters';
 import { initializeTrash, liveRecord, type TrashService } from '../../trash/service.ts';
-import { registerSnapshotTable, registerTrashTable } from '../../trash/sql.ts';
+import { registerSnapshotTable, registerTrashTable } from './admin-storage.ts';
 import { resolveBundledUpstream } from '../../plugins/bundled-catalog.ts';
 import { createAppValues } from '../../app-values.ts';
 

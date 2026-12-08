@@ -1,12 +1,9 @@
-import { buildTaskTools } from '../../tasks/tools.ts';
-import { buildTaskRunTools } from '../../task-runner-tools.ts';
+import { buildTaskTools, buildTaskRunTools, registerTaskEdit, registerActionItemCommands, registerTaskDraftCommands } from '@difm/tasks/tools';
 import type { DesktopRunScope } from '../../desktop-agent-turn-policy.ts';
 import { registerPageControls } from '../../commands/page-controls.ts';
 import { type DesktopCommands } from '../../commands/service.ts';
-import { registerTaskEdit } from '../../commands/edits.ts';
 import type { ActionReview } from '../bridges/tasks-persistence.ts';
 import { type TaskService } from '../../tasks/service.ts';
-import { registerActionItemCommands, registerTaskDraftCommands } from '@difm/tasks/tools';
 import { registerTaskNavigationIpc } from '../bridges/tasks-ipc.ts';
 
 export function bindTasks({ commands, tasks }: { commands: DesktopCommands; tasks: TaskService }) {

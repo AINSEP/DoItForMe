@@ -1,4 +1,4 @@
-import { registerSnapshotTable } from '../trash/sql.ts';
+import { registerSnapshotTable } from '../composition/bridges/admin-storage.ts';
 import { liveRecord, type TrashService } from '../trash/service.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import { bindPluginTaskContributions } from '../composition/bridges/extensions-adapters.ts';

@@ -8,7 +8,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { userCall, type DesktopRegistry, type DesktopCommands } from '../../commands/service.ts';
 import { bindSlideAssets } from '../../slides/assets.ts';
 import { openSlideCapture } from '../../slides/render.ts';
-import { compileScreenCss } from '../../design/tailwind.ts';
+import { compileScreenCss } from '../bridges/views-design-assets.ts';
 import { updateRunWorkspace, type DesktopRunScope } from '../../desktop-agent-turn-policy.ts';
 import { bindPdfDialogs, readPickedPdf } from '../../pdf/dialogs.ts';
 import type { DesktopLibrary } from '../bridges/library-resources.ts';

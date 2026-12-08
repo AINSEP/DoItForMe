@@ -1,4 +1,4 @@
-import { claudeChromeRunOptions, type BrowserControl, type EvalBrowser } from '@difm/contracts';
+import { claudeChromeRunOptions, type BrowserControl, type EvalBrowser, type PhoneScope } from '@difm/contracts';
 import { browserRunGuidance, selectBrowserControl, type BrowserAvailability } from './desktop-browser-policy.ts';
 import { chatEngineOptions, scopedToolsAvailable, usesScopedChatMcp } from '@difm/chat';
 export { desktopToolProfile, backgroundToolProfile, usesScopedChatMcp } from '@difm/chat';
@@ -6,8 +6,8 @@ import { activeWorkspaceFiles, workspaceFileGrants } from './workspace-files.ts'
 import type { AskChatApproval } from './chat-approval-cards.ts';
 import type { OperateLivePage, RenderDeck, RequestLiveDocument, SaveLiveDocument } from './chat-live-document.ts';
 import type { AssistantContext } from '../contracts/assistant-context.ts';
-import { designCraft } from './design/guidance.ts';
-import { selectedSkillName } from './skills/service.ts';
+import { designCraft } from '@difm/views-design';
+import { selectedSkillName, type AutoPluginTurn } from './composition/bridges/extensions-adapters.ts';
 import { fastApiId } from '../contracts/fast-api.ts';
 import { createToolNameMap } from '@jini-ai/core';
 import { NAVIGATION_TURN_GUIDANCE } from '@jini-ai/agentic/core';
@@ -18,11 +18,9 @@ import type { AssistantHostRequired, TurnPlan } from '@jini-ai/daemon/host';
 import { dataViewComponentId } from '../contracts/chat-ui.ts';
 import type { SurfaceSnapshot } from '../contracts/chat-ui-events.ts';
 import { pieChartComponentId, renderUiToolId } from '../contracts/chat-chart.ts';
-import { desktopToolsForRun, memoryToolGuidance, type DesktopToolProfile } from './memory/run.ts';
-import type { PhoneScope } from './phone-chat.ts';
+import { desktopToolsForRun, memoryToolGuidance, type DesktopToolProfile } from '@difm/chat/tools';
 import { describeWorkspace, type WorkspaceContext } from '../contracts/workspace-context.ts';
 import { credentialCardDirective } from '../contracts/chat-credentials.ts';
-import type { AutoPluginTurn } from './plugins/auto-plugin-runs.ts';
 
 function memoryGuidanceFor(agent: { id: string }) {
   return scopedToolsAvailable(agent) ? memoryToolGuidance : '';

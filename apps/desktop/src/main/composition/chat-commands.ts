@@ -1,11 +1,11 @@
 import type { CommandRunBinding } from '../desktop-chat-main.ts';
-import { buildWorkspaceSectionTool } from '../workspace-tools.ts';
+import { buildWorkspaceSectionTool } from '@difm/chat/tools';
 import { buildChatRenderTool } from '../chat-render-tool.ts';
 import { buildExternalMcpTools } from '../external-mcp-tools.ts';
 import { bindTaskExternalReads } from '../task-runner-host.ts';
 import { bindPublicWeb } from '../adapters/public-web.ts';
-import { buildWebTools } from '../web-tools.ts';
-import { bindViewPlacement } from '../views/tools.ts';
+import { buildWebTools } from '@difm/extensions/tools';
+import { bindViewPlacement } from '@difm/views-design/tools';
 import { commandContribution } from './command-contribution.ts';
 import { bindChatPages } from './bridges/views-chat.ts';
 import type { startDesktopLibrary } from './bridges/library-resources.ts';

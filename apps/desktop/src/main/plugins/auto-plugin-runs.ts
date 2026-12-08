@@ -1,1 +1,0 @@
-export { type AutoPluginMatch, type AgentPluginUsage, type AutoPluginTurn, agentPluginPrincipal, loadAgentPluginToolId, loadAgentPluginCatalog, createDesktopAutoPlugins, type DesktopAutoPlugins } from '../composition/bridges/extensions-adapters.ts';

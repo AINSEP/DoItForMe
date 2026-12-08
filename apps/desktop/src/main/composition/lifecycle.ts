@@ -1,14 +1,13 @@
 import { bindSkillLearning } from '../plugins/skill-learning.ts';
 import { redactError } from '../../contracts/redaction.ts';
 import { wireAudio } from '../audio.ts';
-import { startDesktopMessaging } from '../messaging-wiring.ts';
-import { bindIncomingChat } from '../messaging-chat.ts';
+import { startDesktopMessaging, createDesktopNotifications } from './bridges/messaging-resources.ts';
+import { bindIncomingChat } from './bridges/messaging-chat.ts';
 import { bindPhoneChat } from '../phone-chat.ts';
-import { createDesktopNotifications } from '../notifications-wiring.ts';
 import { createPluginPackages } from '../plugins/packages.ts';
 import { openDesktopDatabase } from '../desktop-database.ts';
 import { createChatDatabase } from '../chat-database.ts';
-import { createChatRunStore } from '../chat-runs.ts';
+import { createChatRunStore } from './bridges/chat-adapters.ts';
 import { bindDesktopMcp } from '../desktop-mcp-wiring.ts';
 import { type DesktopChat } from '../desktop-chat-main.ts';
 import { startDesktopInventory } from '../desktop-inventory-cache.ts';

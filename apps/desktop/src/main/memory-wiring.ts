@@ -6,7 +6,7 @@ import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { openChatMemory } from './composition/bridges/chat-adapters.ts';
 import { sqliteTransaction } from './sqlite-client.ts';
 import { registerMemoryIpc } from './memory/ipc.ts';
-import { buildMemoryTools } from './memory/tools.ts';
+import { buildMemoryTools } from '@difm/chat/tools';
 
 export function wireDesktopMemory({ db, now, newId, changed, trash }: {
   db: DatabaseSync; trash: TrashService; now: () => number; newId: () => string; changed: () => void;

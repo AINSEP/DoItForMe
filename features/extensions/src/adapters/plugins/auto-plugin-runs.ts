@@ -132,7 +132,7 @@ function buildRuns({ packages, readMode, writeMode, list, rank, askAgentPluginCh
     list, rank, resolveForEntry: () => bindAgentPluginResolver({ packages, report }), formatPluginToolPointer,
     createAutomaticAgentPluginUse, readChatAgentPluginState,
     catalog: loadAgentPluginCatalog, metadata: {}, derivedRisk: new Map([[loadAgentPluginToolId, 'none']]),
-    catalogModule: 'apps/desktop/src/main/plugins/auto-plugin-runs.ts',
+    catalogModule: 'features/extensions/src/adapters/plugins/auto-plugin-runs.ts',
     copy: loadCopy,
     warn: (error) => report?.({ operation: 'extensions.guidance.catalog', error }),
   }, surfaces: {} as ChatDeleteSurfaceDeps, askAgentPluginChoice });

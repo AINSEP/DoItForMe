@@ -1,7 +1,6 @@
 import { viewFailureCopy, type ViewFailure, type ViewConnector } from '@difm/views-design';
 import type { ViewDraft } from '@difm/contracts';
-import { mcpLimits } from '../../external-mcp-connection.ts';
-import type { ExternalMcp } from '../../external-mcp.ts';
+import { mcpLimits, type ExternalMcp } from './extensions-adapters.ts';
 import { taskReadAllowed } from '../../task-runner-external.ts';
 
 type Args = ViewDraft['params'];

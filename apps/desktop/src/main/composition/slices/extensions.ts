@@ -1,14 +1,13 @@
 import { registerPluginActions } from '../../plugins/actions.ts';
-import { registerPluginInvocationCommands } from '../../plugins/invoke-tool.ts';
+import {
+  registerPluginInvocationCommands, buildPluginLayerTools, buildPluginTool, buildAutoPluginTools,
+  buildLearnedSkillTool, registerLearnedSkillList, registerSkillCreate,
+} from '@difm/extensions/tools';
 import type { CommandContribution } from '@difm/contracts';
 import type { CommandCaller } from '../../commands/service.ts';
-import { buildPluginLayerTools, buildPluginTool } from '../../plugins/tools.ts';
-import { buildAutoPluginTools } from '../../plugins/auto-plugin-tools.ts';
 import { APP_DATA_CHANNELS } from '../../../contracts/app-data.ts';
 import { type DesktopRegistry } from '../../commands/service.ts';
 import { skillsChangedChannel } from '../../../contracts/skills.ts';
-import { buildLearnedSkillTool, registerLearnedSkillList } from '../../plugins/learned-skill-tool.ts';
-import { registerSkillCreate } from '../../plugins/skill-create-command.ts';
 import { bindSkillLearning } from '../../plugins/skill-learning.ts';
 import { registerSkillLearningIpc } from '../../plugins/skill-learning-ipc.ts';
 import { createPluginPackages } from '../../plugins/packages.ts';
@@ -17,7 +16,7 @@ import { registerPluginIpc } from '../../plugins/ipc.ts';
 import { bindPluginAudit, bindPostWrite, registerPluginInspection, showPostWriteWarning } from '../../plugins/post-write.ts';
 import { createAppValues } from '../../app-values.ts';
 import { openDesktopDatabase } from '../../desktop-database.ts';
-import { createDesktopAutoPlugins } from '../../plugins/auto-plugin-runs.ts';
+import { createDesktopAutoPlugins } from '../bridges/extensions-adapters.ts';
 import type { ServicePorts } from '../ports.ts';
 
 export function bindExtensions(ports: Parameters<typeof registerPluginIpc>[0]) {

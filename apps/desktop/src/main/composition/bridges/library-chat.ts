@@ -2,7 +2,7 @@ import { openExternalSafe } from '../../../contracts/external-link.ts';
 import { createChatFiles } from '@difm/chat/adapters';
 import { chatAttachmentSource, maxChatFilesBytes } from '@difm/contracts';
 import { createImageThumbnail } from './library-io.ts';
-import { registerChatFileCommands } from '../../chat/tools.ts';
+import { registerChatFileCommands } from '@difm/chat/tools';
 import type { ChatReferences } from '../../chat-references.ts';
 import type { DesktopRegistry } from '../../commands/service.ts';
 import type { DesktopLibrary } from './library-resources.ts';

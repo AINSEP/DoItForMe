@@ -6,7 +6,7 @@ import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { skillRequest, skillsChannel } from '../../contracts/skills.ts';
 import { bindSkillReview } from '@difm/extensions/tools';
 import type { bindSkillLearning } from './skill-learning.ts';
-import type { SkillLearningStore } from './skill-learning-store.ts';
+import type { SkillLearningStore } from '../composition/bridges/extensions-adapters.ts';
 
 export function registerSkillLearningIpc({ registry, ipcMain, assertSender, skills, learning, changed }: {
   registry: DesktopRegistry;

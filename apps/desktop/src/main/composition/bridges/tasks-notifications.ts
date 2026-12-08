@@ -4,7 +4,7 @@ import { redactSecrets } from '../../../contracts/redaction.ts';
 import type { WatchPost } from '../../../contracts/watches.ts';
 import type { DesktopNotification } from '../../../contracts/notifications.ts';
 import type { DesktopSchedule, ScheduleDelivery, ScheduleHistory } from '../../../contracts/schedules.ts';
-import type { createDesktopNotifications } from '../../notifications-wiring.ts';
+import type { createDesktopNotifications } from './messaging-resources.ts';
 
 type Delivery = NonNullable<ScheduleHistory['delivery']>;
 type Notifications = ReturnType<typeof createDesktopNotifications>;

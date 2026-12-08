@@ -5,7 +5,7 @@ import { bindAudioOperations, validateAudioPreferences } from '@difm/messaging-n
 import { audioCancelled, audioChannels, audioData, audioPreferences, audioRequest, audioVoice, type AudioPreferences, type AudioSettings } from '../contracts/audio.ts';
 import { command, userCall, type DesktopRegistry } from './commands/service.ts';
 import type { AppValues } from './app-values.ts';
-import type { LocalPluginMcp } from './plugins/local-mcp.ts';
+import type { LocalPluginMcp } from './composition/bridges/extensions-adapters.ts';
 import type { PluginPackages } from './plugins/packages.ts';
 import type { PluginSecretRefs } from './composition/bridges/vault-ports.ts';
 import type { VaultStatusUse } from './composition/bridges/vault-ports.ts';

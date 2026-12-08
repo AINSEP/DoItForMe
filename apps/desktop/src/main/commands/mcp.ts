@@ -4,7 +4,7 @@ import { ToolInputError, type ToolExecutionContext, type ToolExecutionOptions, t
 import { mergeKeywordMaps } from '@jini-ai/registry/tool-catalog-builder';
 import { z } from 'zod';
 import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
-import { selectedSkillName } from '../skills/service.ts';
+import { selectedSkillName } from '../composition/bridges/extensions-adapters.ts';
 import { desktopCatalog } from './catalog.ts';
 import { legacyAliases, legacyKeywords, normalizeCommandInput } from './aliases.ts';
 import type { CommandCaller, DesktopRegistry } from './service.ts';

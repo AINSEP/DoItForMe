@@ -1,8 +1,10 @@
 import { chatIdleEventName } from '@difm/contracts';
 import { EventType } from '@ag-ui/core';
-import { ChatSession, renderTurnHistory, type ChatStart } from './composition/bridges/chat-adapters.ts';
+import {
+  ChatSession, renderTurnHistory, type ChatStart, type ChatAgUiApprovals, type ChatFiles, sessionFromEvent,
+  type ChatRunStore, type RunLink, projectCredentialCard, type Reply, streamChatRun, chatAgentPluginTurn,
+} from './composition/bridges/chat-adapters.ts';
 import type { DeckExportFormat, SlideDeck } from '../contracts/slides.ts';
-import type { ChatAgUiApprovals } from './chat-ag-ui-approvals.ts';
 import { type AskChatApproval, type ChatApprovalCards } from './chat-approval-cards.ts';
 import { redactSecrets } from '../contracts/redaction.ts';
 import { fastApiId } from '../contracts/fast-api.ts';
@@ -18,19 +20,14 @@ import type { AgentSelection } from '../contracts/bridge.ts';
 import { documentReferences } from '../contracts/notes.ts';
 import { libraryReferences } from '../contracts/library.ts';
 import { referenceContext, type ChatReferences } from './chat-references.ts';
-import type { ChatFiles } from './chat-files.ts';
 import { pdfIdsInMessage } from '../contracts/pdf.ts';
 import type { ChatDatabasePorts } from './chat-database.ts';
-import { sessionFromEvent, type ChatRunStore, type RunLink } from './chat-runs.ts';
 import type { DesktopChat } from './desktop-chat-main.ts';
 import { desktopToolProfile, usesDesktopBrowser, usesScopedChatMcp } from './desktop-agent-turn-policy.ts';
 import { type createAgentSelectionStore } from './desktop-agent-selection.ts';
-import { projectCredentialCard, type Reply } from './chat-run-projection.ts';
-import { streamChatRun } from './chat-run-stream.ts';
 import { activeWorkspaceFiles } from './workspace-files.ts';
 import type { ChatAgUiTurn } from './chat-ag-ui-turn.ts';
-import { chatAgentPluginTurn } from './chat-agent-plugins.ts';
-import type { AutoPluginTurn } from './plugins/auto-plugin-runs.ts';
+import type { AutoPluginTurn } from './composition/bridges/extensions-adapters.ts';
 import type { CredentialRequests } from './composition/bridges/vault-chat.ts';
 import { credentialPrincipalId } from './composition/bridges/vault-chat.ts';
 

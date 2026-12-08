@@ -9,10 +9,9 @@ import { z } from 'zod';
 import { dataViewComponentId } from '../../contracts/chat-ui.ts';
 import { emitChatSurface } from '../chat-render-tool.ts';
 import type { CommandCaller, DesktopRegistry } from '../commands/service.ts';
-import type { LocalPluginMcp } from './local-mcp.ts';
+import { type LocalPluginMcp, fields, maxText, textFields } from '../composition/bridges/extensions-adapters.ts';
 import type { PluginRecord } from './registry.ts';
 import type { PluginPackages } from './packages.ts';
-import { fields, maxText, textFields } from '../composition/bridges/extensions-adapters.ts';
 
 type Ports = { packages: PluginPackages; call: LocalPluginMcp };
 const finding = z.strictObject({ id: z.string().regex(/^[a-z0-9-]{1,60}$/u), description: z.string().max(160) });
