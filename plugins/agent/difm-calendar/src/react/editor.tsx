@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { createEvent } from '../core/schemas.mts';
+import { createEvent, span } from '../core/schemas.mts';
 import type { CalendarActions, LocalEvent, Span } from '@difm/contracts/calendar';
 import type { CalendarUi } from '../../../../../apps/desktop/src/renderer/composition/calendar-ui.ts';
 
@@ -30,7 +30,7 @@ export function CalendarEditor({ ui, draft, close, save, remove, busy }: {
         timeZone: form.get('timeZone'),
       };
       const parsed = createEvent.safeParse(args);
-      if (!parsed.success) { setError(true); return; }
+      if (!parsed.success || !span.safeParse(args).success) { setError(true); return; }
       void save(parsed.data).then((ok) => { if (ok) close(); });
     }}>
       <label>{t('Title')}<input name="title" {...agentControl('calendar-event-title', t('Title'))} required maxLength={160} defaultValue={draft.event?.title} /></label>

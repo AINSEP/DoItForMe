@@ -28,9 +28,19 @@ export type CalendarContext = {
   navigation: (Navigation & { token: string }) | null;
 };
 
+export const calendarTimeRefusals = {
+  TIME_GAP: { message: 'That local time does not exist in the selected time zone.', action: 'Choose a time before or after the clock change.' },
+  TIME_AMBIGUOUS: { message: 'That local time is ambiguous. Supply a timestamp with an explicit offset.', action: 'Ask whether to use the earlier or later occurrence.' },
+  INVALID_SPAN: { message: 'The Calendar end must follow the start and use the same time format.', action: 'Check both endpoints. Supply both when changing between timed and all-day.' },
+} as const;
+
 export class CalendarRefusal extends Error {
-  readonly code: 'NOT_FOUND' | 'CHANGED';
-  constructor(code: CalendarRefusal['code']) { super(code); this.name = 'CalendarRefusal'; this.code = code; }
+  readonly code: 'NOT_FOUND' | 'CHANGED' | keyof typeof calendarTimeRefusals;
+  constructor(code: CalendarRefusal['code']) {
+    super(code in calendarTimeRefusals ? calendarTimeRefusals[code as keyof typeof calendarTimeRefusals].message : code);
+    this.name = 'CalendarRefusal';
+    this.code = code;
+  }
 }
 
 type EventTarget = { eventId: string; etag: string };
@@ -46,7 +56,7 @@ export type CalendarActions = {
   refresh: [ReadInput, CalendarRead];
   select: [{ id: string | null }, void];
   tab: [{ tab: PanelTab }, void];
-  create: [Span & EventEdit & { title: string }, LocalEvent];
+  create: [Pick<Span, 'start'> & Partial<Pick<Span, 'end'>> & EventEdit & { title: string }, LocalEvent];
   update: [EventTarget & EventEdit & Partial<Span> & { title?: string }, LocalEvent];
   delete: [EventTarget, { trashId: string }];
   moveTask: [{ id: string; date: string }, unknown];

@@ -8,6 +8,7 @@ import type { CalendarEventFields, TrashActor } from '@difm/contracts';
 import type { Caller, CommandRegistry, defineCommand } from '@difm/commands';
 import { collection, eventOf, fieldsOf, revisionOf, type CalendarStore, type Row } from '../adapters/store.mts';
 import { localEntries, type LocalSources } from '../core/sources.mts';
+import { eventTiming } from '../core/timing.mts';
 
 export type CalendarCaller = Caller & { timeZone?: string };
 export type CalendarTrash = {
@@ -25,9 +26,7 @@ type Ports = {
   show(href: string | undefined, caller: CalendarCaller): void;
 };
 
-function timing({ start, end }: { start: string; end: string }) {
-  return { start, end, allDay: start.length === 10 };
-}
+const systemZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 function findActive(store: CalendarStore, id: string) {
   const row = store.get(id);
@@ -53,9 +52,10 @@ function registerWrites({ registry, command, store, trash, changed, stale, refus
 
   registry.register(command({
     id: 'calendar.create', risk: 'local-reversible', input: createEvent, output: localEvent,
-    description: 'Save an appointment, meeting, call or other event locally in the in-app Calendar, from any page. Use RFC 3339 times with offsets, or two dates with an exclusive end for all-day. Confirm the local save. Do not use tasks or schedules as substitutes.',
+    description: 'Save an event locally in the in-app Calendar. Use local date-times in timeZone (default: workspace zone), explicit offset timestamps, or dates with an exclusive end for all-day. Omit end for a one-hour event or one all-day date. Confirm the local save without substituting a task or reminder.',
     apply: (input, caller) => {
-      const row = store.create({ ...input, ...timing(input), timeZone: input.timeZone ?? caller.timeZone });
+      const timeZone = input.timeZone ?? caller.timeZone ?? systemZone();
+      const row = store.create({ ...input, ...eventTiming(input, timeZone, refuse) });
       changed();
       return eventOf(row);
     },
@@ -63,11 +63,13 @@ function registerWrites({ registry, command, store, trash, changed, stale, refus
   }));
   registry.register(command({
     id: 'calendar.update', risk: 'local-reversible', input: updateEvent, output: localEvent,
-    description: 'Edit a local Calendar event by eventId and etag from calendar.read or calendar.refresh. Title, notes, location and timezone are optional. If changing the time give both start and end.',
-    apply: ({ eventId, etag, ...changes }) => {
+    description: 'Edit a local Calendar event by eventId and etag from calendar.read or calendar.refresh. Pass only start to move the event and keep its duration. Pass both start and end to change between timed and all-day. Local date-times use timeZone or the workspace zone.',
+    apply: ({ eventId, etag, ...changes }, caller) => {
       const row = forTarget({ eventId, etag });
-      const fields: CalendarEventFields = { ...fieldsOf(row), ...changes };
-      const next = store.update(row, { ...fields, ...timing(fields) });
+      const timeZone = changes.timeZone ?? (changes.start || changes.end ? caller.timeZone : undefined)
+        ?? row.time_zone ?? caller.timeZone ?? systemZone();
+      const fields: CalendarEventFields = { ...fieldsOf(row), ...changes, ...eventTiming(changes, timeZone, refuse, row) };
+      const next = store.update(row, fields);
       changed();
       return eventOf(next);
     },
@@ -133,7 +135,7 @@ function registerNavigation({ registry, command, show, changed, newId }: Ports, 
 
 function todayBounds(timeZone?: string) {
   // Compute today's label in the workspace zone, then locate both local midnights across DST.
-  const zone = timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const zone = timeZone ?? systemZone();
   const dayFormat = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone: zone });
   const day = dayFormat.format(new Date());
   const utc = Date.parse(day + 'T00:00:00Z');

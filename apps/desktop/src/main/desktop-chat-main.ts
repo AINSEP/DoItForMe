@@ -54,7 +54,7 @@ type DesktopRuntime = Awaited<ReturnType<typeof createDesktopAgentRuntime>>;
 
 function taskGuidance({ externalWritesAllowed }: DesktopRunScope) {
   const basics = ' For task work, invoke task.types first. Read the relevant skills and use commands to save records and drafts.';
-  return externalWritesAllowed ? basics : basics + ' General external integration tools are read-only. The dedicated Calendar commands may propose individual events for the owner to approve. Never submit an application. Leave submission and confirmation to the user.';
+  return externalWritesAllowed ? basics : basics + ' General external integration tools are read-only. Never submit an application. Leave submission and confirmation to the user.';
 }
 
 export function allowExternalWrites({ tasks }: { tasks: TaskService }) {

@@ -50,6 +50,12 @@ export function unknownCommand(command: string, suggestions: string[]) {
   return `There is no command "${command}".${hint} Call search_commands with a few words about the action to find command IDs.`;
 }
 
+export function missingLocalCalendar(id: string) {
+  if (!/^calendar\.(?:open|navigate|range|context|read|refresh|select|tab|create|update|delete|moveTask|today)$/u.test(id)) return;
+  return { status: 'unavailable', started: false,
+    message: 'The local Calendar plugin is not installed or did not load. No event was saved. Do not substitute a task, reminder, or external calendar.' } as const;
+}
+
 export function unavailableCommand(id: string) {
   return `"${id}" is not available in this chat. Call search_commands to see the commands you can use here.`;
 }

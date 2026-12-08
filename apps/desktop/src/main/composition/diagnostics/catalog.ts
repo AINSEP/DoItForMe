@@ -4,7 +4,7 @@ import { createErrorCatalog } from '@jini-ai/core/errors/catalog';
 import { defineErrorScope } from '@jini-ai/core/errors/bindings';
 import { defineErrorSentences } from '@jini-ai/core/errors/sentences';
 import { z } from 'zod';
-import { CalendarRefusal } from '@difm/contracts/calendar';
+import { CalendarRefusal, calendarTimeRefusals } from '@difm/contracts/calendar';
 
 const scope = 'difm';
 const text = { mode: 'sentence' } as const;
@@ -39,6 +39,9 @@ const codes = {
   DIFM_STARTING: sentence(503, { message: 'The local workspace is not ready.', action: 'Wait briefly, then reopen the workspace.' }),
   DIFM_CALENDAR_NOT_FOUND: sentence(404, { message: 'The calendar event is no longer available.', action: 'Refresh Calendar or look in Trash.' }),
   DIFM_CALENDAR_CHANGED: sentence(409, { message: 'The calendar event changed.', action: 'Refresh and review the latest changes.' }),
+  DIFM_CALENDAR_TIME_GAP: sentence(400, calendarTimeRefusals.TIME_GAP),
+  DIFM_CALENDAR_TIME_AMBIGUOUS: sentence(400, calendarTimeRefusals.TIME_AMBIGUOUS),
+  DIFM_CALENDAR_INVALID_SPAN: sentence(400, calendarTimeRefusals.INVALID_SPAN),
   DIFM_TOO_LARGE: sentence(413, { message: 'The request is larger than this action accepts.', action: 'Send less data or fewer files.' }),
 };
 
@@ -52,7 +55,8 @@ export const catalog = createErrorCatalog({
     { error: RequestRefusal, codes: ['DIFM_UNTRUSTED', 'DIFM_NOT_FOUND', 'DIFM_NO_LIVE_PAGE', 'DIFM_BODY', 'DIFM_TOO_LARGE', 'DIFM_CANCELLED',
       'DIFM_NO_TAB', 'DIFM_NO_ROUTE', 'DIFM_STARTING'],
       codeOf: ({ error }) => 'DIFM_' + (error as RequestRefusal).code, text },
-    { error: CalendarRefusal, codes: ['DIFM_CALENDAR_NOT_FOUND', 'DIFM_CALENDAR_CHANGED'],
+    { error: CalendarRefusal, codes: ['DIFM_CALENDAR_NOT_FOUND', 'DIFM_CALENDAR_CHANGED', 'DIFM_CALENDAR_TIME_GAP',
+      'DIFM_CALENDAR_TIME_AMBIGUOUS', 'DIFM_CALENDAR_INVALID_SPAN'],
       codeOf: ({ error }) => 'DIFM_CALENDAR_' + (error as CalendarRefusal).code, text },
     { error: z.ZodError, code: 'DIFM_INPUT', text },
     { error: ToolInputError, code: 'DIFM_INPUT', text },

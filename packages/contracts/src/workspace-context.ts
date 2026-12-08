@@ -3,6 +3,7 @@ import { QueryParams } from './query-params.ts';
 import { filesRoute, viewerContext, viewerRoute, type ViewerContext } from './files.ts';
 import { readTaskLocation } from './task-location.ts';
 import { taskStatus } from './tasks.ts';
+import { workspaceTimeZone } from './task-query.ts';
 import { pluginId } from './plugin-id.ts';
 
 const pageNames = {
@@ -30,7 +31,7 @@ const routes = new Map([['files', 'folders'], ['sheets', 'library'], ['library-m
 const uuid = z.uuid();
 
 export const workspaceContext = z.strictObject({
-  page: pageId, section: z.string().max(24).optional(), recordId: uuid.optional(), timeZone: z.string().max(80).optional(), taskTypeId: pluginId.optional(), viewer: viewerContext.optional(),
+  page: pageId, section: z.string().max(24).optional(), recordId: uuid.optional(), timeZone: workspaceTimeZone.optional(), taskTypeId: pluginId.optional(), viewer: viewerContext.optional(),
   taskStatus: taskStatus.optional(), taskOffset: z.number().int().nonnegative().optional(), taskLayout: z.enum(['list', 'board']).optional(), taskPanel: z.enum(['references', 'stickies']).optional(), stickyId: uuid.optional(),
   phoneRunId: uuid.optional(), inboxQueue: z.literal('phone').optional(),
 }).refine(({ page, section }) => section === undefined || sectionsFor(page).includes(section));
