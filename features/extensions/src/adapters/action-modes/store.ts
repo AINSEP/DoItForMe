@@ -22,20 +22,25 @@ export function actionTarget(mode: ActionMode, raw: string) {
 function bindModePreferences(db: DatabaseSync, evalBrowser?: EvalBrowser) {
   const setting = db.prepare('SELECT value FROM action_mode_settings WHERE key = ?');
   const save = db.prepare('INSERT OR REPLACE INTO action_mode_settings VALUES (?, ?)');
+  const chromeKey = 'chrome-integration:claude';
   if (evalBrowser) {
     save.run('browser-tab', 'false');
     db.prepare("DELETE FROM action_mode_permissions WHERE mode = 'browser-tab'").run();
   }
-  const chromeIntegration = (_engine: 'claude') => false;
-  const enabled = (mode: ActionMode) => mode !== 'browser-tab'
+  const chromeIntegration = (_engine: 'claude') => !evalBrowser && setting.get(chromeKey)?.value !== 'false';
+  const enabled = (mode: ActionMode) => (mode !== 'browser-tab' || !evalBrowser)
     && (setting.get(mode)?.value ?? String(defaults[mode])) === 'true';
   return {
     enabled,
     toggle: (mode: ActionMode, value: boolean) => {
-      if (value && mode === 'browser-tab') throw new Error('DIFM Chrome Tab is not available in this host.');
+      if (value && mode === 'browser-tab' && evalBrowser) throw new Error('DIFM Chrome Tab is disabled by the eval host.');
       save.run(mode, String(value));
     },
     chromeIntegration,
+    setChromeIntegration: (value: boolean) => {
+      if (value && evalBrowser) throw new Error('Claude in Chrome is disabled by the eval host.');
+      save.run(chromeKey, String(value));
+    },
   };
 }
 

@@ -76,6 +76,7 @@ export * from './messaging-channel.ts';
 export * from './action-modes.js';
 export * from './ainsep-browser.js';
 export * from './browser-provider.js';
+export * from './browser-control.js';
 export * from './computer-use.js';
 export * from './external-mcp.js';
 export * from './mcp-ui-sandbox.js';

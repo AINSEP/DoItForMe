@@ -79,7 +79,7 @@ function bindPrepareRun({ companion, catalog, enabled, connect }: {
   enabled: () => boolean; connect: ReturnType<typeof bindCompanionConnection>;
 }): Prepare {
   return async ({ runId, scope }, optional) => {
-    if (!scope?.browserChat || !enabled()) return;
+    if (scope?.browserControl !== 'ainsep' || !enabled()) return;
     let session: McpSessionPort | undefined;
     try {
       const { launch } = await (await companion()).readCompanion();
@@ -121,7 +121,8 @@ export async function bindAinsep({ packages, registry, appVersion, disabled = fa
   }));
   // Fixture MCP is injected only into isolated CLI runs so its scripted reviews
   // remain exact. Production uses the run-scoped Jini catalog and inline cards.
-  return { prepareRun: bindPrepareRun({ companion, catalog, enabled: () => !evalRoot && enabled(), connect }),
+  return { connected: async () => (await status()).browsers?.some((name) => name !== 'firefox') === true,
+    prepareRun: bindPrepareRun({ companion, catalog, enabled: () => !evalRoot && enabled(), connect }),
     fixtureRuns: evalRoot ? (await companion()).bindFixtureBrowserRun({
       fixtureRunConfig: companion,
       fixtureLaunch: async () => enabled() ? (await (await companion()).readCompanion(evalRoot)).launch : undefined,

@@ -14,5 +14,6 @@ export type BrowserStep = {
 export type BrowserProvider = {
   stop(): void;
   origin(): string | undefined;
+  availableFor?(chatId: string): boolean;
   fillLogin?(step: { input: LoginBrowserFields; credentials: LoginCredentials; chatId: string; signal: AbortSignal }): Promise<LoginFillResult>;
 } & { [Operation in BrowserOperation]: (step: BrowserStep) => Promise<unknown> };

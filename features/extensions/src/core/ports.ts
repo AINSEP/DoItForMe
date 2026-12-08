@@ -1,4 +1,4 @@
-import type { ChatContextSlot, ChatToolProfile, VaultReference, VaultCredentialUse, VaultActor } from '@difm/contracts';
+import type { BrowserControl, ChatContextSlot, ChatToolProfile, VaultReference, VaultCredentialUse, VaultActor } from '@difm/contracts';
 import type { ToolDescriptor } from '@jini-ai/core';
 
 export type AskChatApproval = (proposal: {
@@ -18,6 +18,7 @@ export interface ExtensionChatScope extends Pick<ChatContextSlot, 'libraryChatId
   phone?: unknown;
   toolProfile?: ChatToolProfile;
   browserChat?: true;
+  browserControl?: BrowserControl;
   browserFixture?: true;
 }
 

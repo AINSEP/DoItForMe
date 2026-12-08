@@ -20,6 +20,7 @@ export type ActionChoice = { mode: ActionMode; target: string; permission: 'allo
 export const actionModeRequest = z.discriminatedUnion('action', [
   z.strictObject({ action: z.enum(['state', 'audit']) }),
   z.strictObject({ action: z.literal('toggle'), mode: actionMode, enabled: z.boolean() }),
+  z.strictObject({ action: z.literal('chromeIntegration'), enabled: z.boolean() }),
   z.strictObject({ action: z.literal('permission'), ...modeTarget, allowed: z.boolean() }),
   z.strictObject({ action: z.literal('preview'), input: actionRoute }),
   z.strictObject({ action: z.literal('stop'), mode: z.enum(['browser-tab', 'computer']) }),
@@ -37,7 +38,7 @@ export type RuntimeStatus = { supported: boolean; installed: boolean; installing
 export type ActionAudit = { at: number; runId: string; mode: ActionMode; target: string; operation: string; outcome: 'completed' | 'stopped' | 'failed' | 'declined' };
 export type ActionRun = { id: string; modes: ActionMode[]; at: number; conversationId?: string; messageId?: string };
 type RequestMap = {
-  state: ActionModeState; toggle: ActionModeState; permission: ActionModeState; stop: ActionModeState;
+  state: ActionModeState; toggle: ActionModeState; chromeIntegration: ActionModeState; permission: ActionModeState; stop: ActionModeState;
   preview: ActionChoice | null; runtime: RuntimeStatus; install: RuntimeStatus; remove: RuntimeStatus; audit: { entries: ActionAudit[]; runs: ActionRun[] };
 };
 type Request = z.infer<typeof actionModeRequest>;
