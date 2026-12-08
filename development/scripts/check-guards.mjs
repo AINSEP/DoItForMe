@@ -1,3 +1,4 @@
+import { frozenCanvasFiles } from '../../apps/desktop/eslint.config.mjs';
 import { checkStorageRatchet } from './lib/guard-storage.mjs';
 import { checkErrorRatchet } from './lib/guard-error-ratchet.mjs';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -11,11 +12,6 @@ import { code, git, sourceFiles } from './lib/guard-source.mjs';
 import { scanWhy } from './lib/guard-why.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
-const frozen = [
-  ...['BoardCanvas.tsx', 'scene.ts', 'reconcile.ts', 'grow.ts', 'board-sync.ts', 'canvas-guards.ts', 'screen-store.ts', 'engine.tsx', 'capture.ts']
-    .map((file) => `pages/design/${file}`),
-  ...['ViewCanvas.tsx', 'CanvasEditor.tsx', 'canvas-draft.ts', 'rebase-canvas.ts'].map((file) => `views/${file}`),
-].map((file) => `apps/desktop/src/renderer/${file}`);
 
 function show(label, rows) {
   if (!rows.length) return;
@@ -53,7 +49,7 @@ function sizeReport(current, initial) {
 }
 
 function frozenChanges(source) {
-  return git(source, ['diff', '--name-only', '-z', adoptionSource, '--', ...frozen]).split('\0').filter(Boolean)
+  return git(source, ['diff', '--name-only', '-z', adoptionSource, '--', ...frozenCanvasFiles]).split('\0').filter(Boolean)
     .map((file) => `  ${file} differs from the post-R0a frozen source.`);
 }
 

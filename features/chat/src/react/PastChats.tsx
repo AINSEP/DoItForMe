@@ -5,7 +5,7 @@ import { chatSearchLimit } from '@difm/contracts';
 import type { ConversationBridge } from '@difm/contracts';
 import type { useSessionChats } from './use-session-chats.js';
 import { SearchResults, useSearch } from './ChatHistorySearch.js';
-import type { ComponentPropsWithRef, ComponentType } from 'react';
+import type { ComponentPropsWithRef, ComponentType, ReactNode } from 'react';
 
 export type HistoryUi = {
   useT: typeof useT; useI18n: typeof useI18n;
@@ -19,13 +19,13 @@ type Search = ConversationBridge['search'];
 
 export interface PastChatsProps {
   ui: HistoryUi;
-  dialogId?: string;
   session: Session;
   busy: boolean;
   search?: Search;
   /** Called after a chat is reopened, so a popover can close itself. */
   onOpened?: () => void;
   onClose?: () => void;
+  closeControl?: ReactNode;
 }
 
 function chatDate({ updatedAt, locale }: { updatedAt?: number; locale: string }) {
@@ -109,7 +109,7 @@ function ChatList({ ui, chats, session, blocked, reopen, term }: { ui: HistoryUi
   </ul>;
 }
 
-export function PastChats({ session, busy, search, onOpened, onClose, ui, dialogId }: PastChatsProps) {
+export function PastChats({ session, busy, search, onOpened, onClose, closeControl, ui }: PastChatsProps) {
   const { useT, IconButton } = ui;
   const t = useT();
   const [query, setQuery] = useState('');
@@ -120,13 +120,13 @@ export function PastChats({ session, busy, search, onOpened, onClose, ui, dialog
     onOpened?.();
   };
   const chats = matching({ chats: session.chats, term, fallback: t('New chat') });
-  return <div className="difm-past-chats" id={dialogId} role={dialogId ? 'dialog' : undefined} aria-label={dialogId ? t('Past chats') : undefined}>
+  return <div className="difm-past-chats">
     <div className="difm-past-chats-head">
       <h2>{t('Chats')}</h2>
       <div className="difm-past-chats-head-actions">
         <IconButton label={t('New chat')} icon="chat-new-line" disabled={blocked || session.active?.messageCount === 0}
           onClick={() => { session.create(); onOpened?.(); }} />
-        <IconButton label={t('Hide conversations')} icon="close-line" onClick={onClose} hidden={!onClose} />
+        {closeControl ?? (onClose && <IconButton label={t('Hide conversations')} icon="close-line" onClick={onClose} />)}
       </div>
     </div>
     <input className="difm-past-chats-search" type="search" value={query} maxLength={chatSearchLimit}

@@ -25,6 +25,9 @@ function hasLabel(value) {
   }
   if (value.type === 'TSAsExpression' || value.type === 'TSNonNullExpression') return hasLabel(value.expression);
   if (value.type === 'ConditionalExpression') return hasLabel(value.consequent) && hasLabel(value.alternate);
+  if (value.type === 'LogicalExpression') {
+    return value.operator === '&&' ? false : hasLabel(value.left) || hasLabel(value.right);
+  }
   return !['undefined', 'null'].includes(value.name);
 }
 
@@ -36,7 +39,7 @@ function buttonContent(node) {
   if (node.type === 'JSXEmptyExpression' || node.type === 'Literal' && !node.value) return undefined;
   if (node.type !== 'JSXElement' && node.type !== 'JSXFragment') return 'text';
   const name = tag(node.openingElement);
-  if (/^(?:Glyph|svg|RemixIcon)$/u.test(name ?? '')) return 'icon';
+  if (/^(?:Glyph|svg|RemixIcon|[A-Z]\w*Icon)$/u.test(name ?? '')) return 'icon';
   return contentKind(node.children ?? []);
 }
 
@@ -50,7 +53,8 @@ function namedButton(node, context) {
   const names = tag(opening) === 'IconButton' ? ['label'] : ['aria-label', 'aria-labelledby', 'title', 'data-tooltip'];
   if (!names.some((name) => {
     const value = expression(attr(opening, name)?.value);
-    return name === 'aria-labelledby' ? value && value.value !== '' : hasLabel(value);
+    return name === 'aria-labelledby' && value?.type === 'Literal'
+      ? typeof value.value === 'string' && Boolean(value.value.trim()) : hasLabel(value);
   })) context.report({ node: opening, messageId: 'name' });
 }
 
@@ -60,20 +64,68 @@ const iconButtonName = {
     return {
       JSXElement(node) {
         const name = tag(node.openingElement);
-        if (name === 'IconButton' || name === 'button' && contentKind(node.children) === 'icon') namedButton(node, context);
+        const opening = node.openingElement;
+        const button = name === 'button' || expression(attr(opening, 'role')?.value)?.value === 'button';
+        if (name === 'IconButton' || button && contentKind(node.children) === 'icon') namedButton(node, context);
       },
     };
   },
 };
 
 const closeProps = ['onClose', 'close', 'onCancel'];
-const closeIcon = /^(?:close(?:-circle)?-(?:line|fill)|x)$/iu;
+const closeIcon = /^(?:close(?:-circle)?-(?:line|fill)|[x×✕✖])$/iu;
+
+function hasHandler(opening, name) {
+  const value = expression(attr(opening, name)?.value);
+  return Boolean(value && !['Literal', 'JSXEmptyExpression'].includes(value.type) && value.name !== 'undefined');
+}
+
+function staticallyTrue(opening, name) {
+  const value = attr(opening, name);
+  return Boolean(value && (!value.value || ['true', true].includes(expression(value.value)?.value)));
+}
+
+function hiddenControl(opening) {
+  if (staticallyTrue(opening, 'hidden') || staticallyTrue(opening, 'aria-hidden')) return true;
+  const style = expression(attr(opening, 'style')?.value);
+  return style?.type === 'ObjectExpression' && style.properties.some(({ key, value }) =>
+    (key?.name ?? key?.value) === 'display' && value?.value === 'none' ||
+    (key?.name ?? key?.value) === 'visibility' && value?.value === 'hidden');
+}
+
+function xGlyph(node) {
+  if (node.type === 'JSXText') return closeIcon.test(node.value.trim());
+  if (node.type === 'JSXExpressionContainer') return strings(node.expression).some((text) => closeIcon.test(text.trim()));
+  if (node.type !== 'JSXElement') return node.children?.some(xGlyph);
+  const opening = node.openingElement;
+  if (staticallyTrue(opening, 'hidden')) return false;
+  return /^(?:Close|X)Icon$/u.test(tag(opening) ?? '') ||
+    strings(expression(attr(opening, 'name')?.value)).some((icon) => closeIcon.test(icon)) ||
+    node.children.some(xGlyph);
+}
+
+function submitsDialog(opening) {
+  const type = attr(opening, 'type');
+  if (type && expression(type.value)?.value !== 'submit') return false;
+  const method = attr(opening, 'formMethod');
+  if (method) return expression(method.value)?.value === 'dialog';
+  for (let parent = opening.parent.parent; parent; parent = parent.parent) {
+    if (parent.type !== 'JSXElement') continue;
+    if (isDialog(parent.openingElement)) return false;
+    if (tag(parent.openingElement) === 'form') return expression(attr(parent.openingElement, 'method')?.value)?.value === 'dialog';
+  }
+  return false;
+}
+
 function closes(node) {
   const opening = node.openingElement;
-  if (tag(opening) === 'DialogX') return Boolean(attr(opening, 'onClose'));
-  if (!attr(opening, 'onClick')) return false;
-  if (tag(opening) === 'IconButton') return strings(expression(attr(opening, 'icon')?.value)).some((icon) => closeIcon.test(icon));
-  return tag(opening) === 'button' && ['aria-label', 'title'].some((name) => {
+  if (staticallyTrue(opening, 'disabled')) return false;
+  if (tag(opening) === 'DialogX') return hasHandler(opening, 'onClose');
+  if (tag(opening) === 'IconButton') {
+    return hasHandler(opening, 'onClick') && strings(expression(attr(opening, 'icon')?.value)).some((icon) => closeIcon.test(icon));
+  }
+  if (tag(opening) !== 'button' || !(hasHandler(opening, 'onClick') || submitsDialog(opening))) return false;
+  return node.children.some(xGlyph) || contentKind(node.children) === 'icon' && ['aria-label', 'title'].some((name) => {
     const label = expression(attr(opening, name)?.value);
     return label?.type === 'CallExpression' && strings(label.arguments[0]).some((value) => /^Close\b/u.test(value));
   });
@@ -81,7 +133,11 @@ function closes(node) {
 
 function hasCloseControl(node) {
   if (!node) return false;
-  if (node.type === 'JSXElement' && closes(node)) return true;
+  if (node.type === 'JSXElement') {
+    const opening = node.openingElement;
+    if (hiddenControl(opening) || isDialog(opening) || requiresClose(opening)) return false;
+    if (closes(node) || hasCloseControl(expression(attr(opening, 'closeControl')?.value))) return true;
+  }
   if (node.children?.some(hasCloseControl)) return true;
   if (node.type === 'JSXExpressionContainer') return hasCloseControl(node.expression);
   if (node.type === 'ConditionalExpression') return hasCloseControl(node.consequent) && hasCloseControl(node.alternate);
@@ -107,10 +163,7 @@ const dialogClose = {
     return {
       JSXOpeningElement(node) {
         const names = tag(node) === 'WorkspaceDialog' ? ['onClose'] : closeProps;
-        if (requiresClose(node) && !names.some((name) => {
-          const value = expression(attr(node, name)?.value);
-          return value && value.type !== 'Literal' && value.name !== 'undefined';
-        })) context.report({ node, messageId: 'handler' });
+        if (requiresClose(node) && !names.some((name) => hasHandler(node, name))) context.report({ node, messageId: 'handler' });
       },
       JSXElement(node) {
         if (isDialog(node.openingElement) && !node.children.some(hasCloseControl)) {
@@ -121,18 +174,25 @@ const dialogClose = {
   },
 };
 
-const mime = /\b(?:application|audio|font|image|model|text|video)\/[\w.+-]+\b/iu;
+const mime = /(?<![\w/.-])(?:application|audio|chemical|example|font|image|inode|message|model|multipart|text|video|x-[\w-]+)\/[\w.+-]+\b/iu;
+const mimeField = /^(?:mime|mimeType|mediaType|contentType)$/iu;
 
 function displaysMime(node) {
   if (!node) return false;
-  if (strings(node).some((value) => mime.test(value))) return true;
-  if (node.type === 'MemberExpression' || node.type === 'Identifier') {
-    return /^(?:mime|mimeType)$/iu.test(node.property?.name ?? node.name ?? '');
+  if (typeof node.value === 'string') return mime.test(node.value);
+  if (node.type === 'Identifier') return mimeField.test(node.name);
+  if (node.type === 'MemberExpression') {
+    return mimeField.test(node.computed ? node.property.value : node.property.name);
   }
   if (node.type === 'ConditionalExpression') return displaysMime(node.consequent) || displaysMime(node.alternate);
-  if (node.type === 'LogicalExpression' || node.type === 'BinaryExpression') return displaysMime(node.left) || displaysMime(node.right);
-  if (node.type === 'TemplateLiteral') return node.expressions.some(displaysMime);
-  if (node.type === 'CallExpression' && /^(?:t|translate)$/u.test(node.callee.name ?? '')) return node.arguments.some(displaysMime);
+  if (node.type === 'LogicalExpression') return displaysMime(node.right) || node.operator !== '&&' && displaysMime(node.left);
+  if (node.type === 'BinaryExpression' && node.operator === '+') return displaysMime(node.left) || displaysMime(node.right);
+  if (node.type === 'TemplateLiteral') return strings(node).some((value) => mime.test(value)) || node.expressions.some(displaysMime);
+  if (node.type === 'CallExpression' && /^(?:t|translate|String)$/u.test(node.callee.name ?? '')) {
+    return node.arguments.some((arg) => arg.type === 'ObjectExpression'
+      ? arg.properties.some(({ value }) => displaysMime(value)) : displaysMime(arg));
+  }
+  if (['TSAsExpression', 'TSNonNullExpression', 'ChainExpression'].includes(node.type)) return displaysMime(node.expression);
   return false;
 }
 
@@ -155,6 +215,8 @@ const visibleMime = {
 };
 
 const hex = /(?<![\w#-])#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{4}|[\da-f]{3})(?![\w-])/iu;
+// Only literal channels count. A token-driven function such as rgb(var(--channels) / .5) is not a literal.
+const functionalColor = /(?<![\w-])(?:rgba?|hsla?)\(\s*(?=[^()]*\d)(?:[-+.%\d,e\s]|deg|grad|rad|turn|none|\/)+\)/iu;
 const cssLiteral = /url\((?:[^()"']|"[^"]*"|'[^']*')*\)|"(?:\\.|[^"])*"|'(?:\\.|[^'])*'/giu;
 const fontToken = /var\(\s*--[\w-]+\s*\)$/u;
 const globalValue = /^(?:inherit|initial|unset|revert|revert-layer)$/iu;
@@ -175,10 +237,11 @@ function styleProperty(node) {
 }
 
 const themeValues = {
-  meta: { schema: [], messages: { color: 'Use a theme token for hex colors.', font: 'Use a theme token for font families.' } },
+  meta: { schema: [], messages: { color: 'Use a theme token for hex colors.', functionalColor: 'Use a theme token for RGB and HSL colors.', font: 'Use a theme token for font families.' } },
   create(context) {
     const check = (node, property, value) => {
       if (hex.test(value)) context.report({ node, messageId: 'color' });
+      if (functionalColor.test(value)) context.report({ node, messageId: 'functionalColor' });
       if (literalFont(property, value.trim())) context.report({ node, messageId: 'font' });
     };
     const css = context.filename.endsWith('_styles.js');
