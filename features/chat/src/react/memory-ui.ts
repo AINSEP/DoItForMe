@@ -6,6 +6,7 @@ export type MemoryChats = readonly { id: string; title: string | null }[];
 
 export interface MemoryUi {
   useT: () => I18nContextValue['t'];
+  kindControl: (label: string) => Record<string, string>;
   useFormats: () => { t: I18nContextValue['t']; date: (value: number | Date, options?: Intl.DateTimeFormatOptions) => string };
   useMemoryView: (input: Pick<Parameters<typeof useMemoryView>[0], 'bridge'>) => ReturnType<typeof useMemoryView>;
   useChatTitles: (history?: ConversationBridge) => MemoryChats;

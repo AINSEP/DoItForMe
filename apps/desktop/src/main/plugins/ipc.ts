@@ -40,7 +40,7 @@ export function registerPluginIpc(ports: Ports & {
   }
   ipc.handleIpc(PLUGIN_CHANNELS.install, async (raw) => {
     await packages.ready;
-    const { revision: _revision, ...details } = packages.installDetails(packageInstall.parse(raw));
-    await registry.invoke('plugin.install', details, userCall());
+    const { revision: _revision, token, ...details } = packages.installDetails(packageInstall.parse(raw));
+    await registry.invoke('plugin.install', { ...details, installRequestId: token }, userCall());
   });
 }

@@ -1,6 +1,7 @@
 import { type ExtensionReporter } from '../failures.ts';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import { CommandRefusal } from '@difm/commands';
 import { controlInventory, controlReview, type PluginControlRequest } from '@difm/contracts';
 import type { ConfirmExternal } from '../ports.ts';
 import type { VaultScopedWrites } from '../ports.ts';
@@ -66,7 +67,7 @@ function bindConnectionSettings(ports: Ports, invalidate: (id: string) => void) 
 async function connectedSession(ports: Ports, id: string, connectionId?: string) {
   const { plugin, controls } = requireEnabled(ports, id);
   const saved = ports.store.get(id);
-  if (!saved) throw new Error('Connect this plugin in its Settings tab.');
+  if (!saved) throw new CommandRefusal('HUMAN_REQUIRED');
   if (connectionId && saved.connectionId !== connectionId) throw new Error('The plugin connection changed. Reopen Settings.');
   const assertCurrent = () => {
     const current = checkConnection(ports, id, saved.connectionId);
@@ -100,7 +101,7 @@ function reviewControl(confirm: ConfirmExternal, context: ApprovalContext, {
 
 async function runScopedControl(ports: Ports, confirm: ConfirmExternal, input: Control, context: ApprovalContext) {
   const { id, tool, arguments: args, canWrite } = input;
-  if (!canWrite()) throw new Error('Plugin controls are unavailable in this run.');
+  if (!canWrite()) return { status: 'unavailable', message: 'Plugin controls are unavailable in this run.' };
   const { call, controls, saved, assertCurrent } = await connectedSession(ports, id);
   if (!Object.hasOwn(controls.tools, tool)) throw new Error('This plugin control is unavailable.');
   const { signal } = context;

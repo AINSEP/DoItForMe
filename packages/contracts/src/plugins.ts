@@ -16,7 +16,8 @@ export const packageFile = packageId.extend({ file: z.string().min(1).max(512) }
 export const pluginImprovement = packageFile.extend({ content: z.string().min(1).max(16_000), expectedUpstream: z.string().max(256 * 1024).optional() });
 export const packageServer = packageId.extend({ server: z.string().min(1).max(128) });
 export const packageInstall = z.strictObject({ token: z.uuid() });
-export const catalogInstall = packageInstall.extend({
+export const catalogInstall = z.strictObject({
+  installRequestId: z.uuid(),
   id: pluginId, name: z.string().min(1), version: z.string().min(1), family: pluginFamily, digest: z.string().regex(/^[a-f0-9]{64}$/u),
 });
 export const pluginCatalogQuery = z.strictObject({ query: z.string().max(240).default(''), limit: z.number().int().min(1).max(30).optional() });

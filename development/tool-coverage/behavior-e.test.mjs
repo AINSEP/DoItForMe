@@ -1,0 +1,631 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { after, before } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
+import { strToU8, zipSync } from 'fflate';
+import { createFixture } from './fixture.mjs';
+import { coverageTests } from './record.mjs';
+
+const test = coverageTests(process.env.DIFM_COVERAGE_EVIDENCE);
+let fixture;
+before(async () => {
+  fixture = await createFixture();
+  // Observe a copy of the real AG-UI responses. The fixture still consumes the original stream.
+  await fixture.page.evaluate(() => {
+    const fetchOriginal = window.fetch;
+    window.coverageFrames = [];
+    window.fetch = async (...args) => {
+      if (args[0] === '/__difm/ag-ui' && window.coverageSkill) {
+        const input = JSON.parse(args[1].body);
+        input.messages.at(-1).content = '/skill ' + window.coverageSkill + ' ' + input.messages.at(-1).content;
+        args[1] = { ...args[1], body: JSON.stringify(input) };
+      }
+      const response = await fetchOriginal(...args);
+      if (args[0] === '/__difm/ag-ui' && response.ok) {
+        void (async () => {
+          const reader = response.clone().body.pipeThrough(new TextDecoderStream()).getReader();
+          let buffer = '';
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) return;
+            buffer += value;
+            let end;
+            while ((end = buffer.indexOf('\n\n')) !== -1) {
+              const item = buffer.slice(0, end).split('\n').find((line) => line.startsWith('data: '));
+              buffer = buffer.slice(end + 2);
+              if (item) window.coverageFrames.push(JSON.parse(item.slice(6)));
+            }
+          }
+        })();
+      }
+      return response;
+    };
+  });
+});
+after(async () => { await fixture?.close(); });
+
+function db(sql, params = [], mode = 'get', file = 'app.db') {
+  const connection = new DatabaseSync(join(fixture.host.profile, file), { readOnly: true });
+  try { return connection.prepare(sql)[mode](...params); }
+  finally { connection.close(); }
+}
+const chatDb = (sql, params = []) => db(sql, params, 'get', 'chats.db');
+const invoke = ({ call }, command, input = {}) => call('invoke', { command, input });
+const get = ({ call }, command, input = {}) => call('get', { command, input });
+const browser = (work, arg) => fixture.page.evaluate(work, arg);
+const latestThread = () => browser(() => window.coverageFrames.filter(({ type }) => type === 'RUN_STARTED').at(-1).threadId);
+const commands = (turn) => ({
+  act: (command, input) => invoke(turn, command, input),
+  read: (command, input) => get(turn, command, input),
+});
+const trash = (collection, id) => db('SELECT record_id FROM trash_items WHERE collection=? AND record_id=?', [collection, id], 'get', collection === 'chat' ? 'chats.db' : 'app.db')?.record_id;
+
+async function review(pending, { title, detail, decide = 'confirm', beforeDecision } = {}) {
+  const outcome = pending.then((value) => ({ value }), (error) => ({ error }));
+  const notice = await Promise.race([outcome.then(({ value, error }) => {
+    throw new Error('Expected approval before completion: ' + (error?.message ?? JSON.stringify(value)));
+  }), (async () => {
+    const observe = () => browser(async () => {
+      const notice = await window.difm.chat.approvals.readPending();
+      if (!notice) return false;
+      const uri = 'ui://difm/approval/' + notice.cardId;
+      const findResource = (value) => {
+        if (!value || typeof value !== 'object') return;
+        if (value.uri === uri && typeof value.text === 'string') return value;
+        for (const child of Object.values(value)) {
+          const result = findResource(child);
+          if (result) return result;
+        }
+      };
+      for (const event of window.coverageFrames) {
+        const resource = findResource(event);
+        const plan = resource?.text.match(/var PLAN = (.*?);\s*var TEXT/u);
+        if (!plan) continue;
+        const { __exchangeId: exchangeId } = JSON.parse(plan[1]).confirm.params;
+        return { ...notice, exchangeId, card: resource.text };
+      }
+      return false;
+    });
+    const deadline = Date.now() + 8000;
+    while (Date.now() < deadline) {
+      const notice = await observe();
+      if (notice) return notice;
+      await delay(25);
+    }
+    throw new Error('Fixture did not receive an approval card');
+  })()]);
+  try {
+    if (title) assert.match(notice.card, title);
+    if (detail) assert.match(notice.card, detail);
+    await beforeDecision?.(notice);
+  } finally {
+    assert.match(notice.exchangeId, /^[a-f0-9-]{36}$/u);
+    const answer = await browser(({ conversationId, exchangeId, decide }) => window.difm.chat.approvals.recordDecision({
+      conversationId, answer: { __exchangeId: exchangeId, decision: decide },
+    }), { ...notice, decide });
+    assert.deepEqual(answer, { delivered: true });
+  }
+  const result = await outcome;
+  if (result.error) throw result.error;
+  return result.value;
+}
+
+test('Assistant commands open, move, close and toggle the rendered dock without navigating',
+  ['assistant.open', 'assistant.move', 'assistant.close', 'assistant.toggle'], async () => {
+    await fixture.turn(async (turn) => {
+      const { act } = commands(turn);
+      await act('navigation.open', { page: 'calendar' });
+      await fixture.page.waitForURL('**/#/calendar');
+      const launcher = fixture.page.locator('.difm-assistant-toggle');
+      const floating = fixture.page.locator('.difm-assistant-fab');
+      const dock = fixture.page.locator('#difm-assistant');
+      await act('assistant.open');
+      await dock.waitFor({ state: 'visible', timeout: 3000 });
+      assert.equal(await launcher.getAttribute('aria-expanded'), 'true');
+      await act('assistant.move', { corner: 'top-left' });
+      await fixture.page.waitForFunction(() => localStorage.getItem('difm.assistant.corner') === 'top-left');
+      assert.equal(await fixture.page.locator('#main-content').getAttribute('data-dock-side'), 'left');
+      await act('assistant.close');
+      await dock.waitFor({ state: 'hidden', timeout: 3000 });
+      assert.equal(await launcher.getAttribute('aria-expanded'), 'false');
+      assert.equal(await floating.getAttribute('data-corner'), 'top-left');
+      await act('assistant.toggle');
+      await dock.waitFor({ state: 'visible', timeout: 3000 });
+      assert.equal(await fixture.page.locator('#main-content').getAttribute('data-dock-side'), 'left');
+      assert.equal(new URL(fixture.page.url()).hash, '#/calendar');
+      await act('assistant.close');
+    });
+  });
+
+test('Chat creates, renames and trashes only the selected conversation',
+  ['chat.create', 'chat.list', 'chat.rename', 'chat.delete'], () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const first = await act('chat.create');
+    const decoy = await act('chat.create');
+    assert.notEqual(first.id, decoy.id);
+    for (const { id } of [first, decoy]) {
+      assert.equal(chatDb('SELECT id, title FROM ai_chats WHERE id=?', [id]).id, id);
+      assert.equal(chatDb('SELECT count(*) AS n FROM ai_chat_messages WHERE conversation_id=?', [id]).n, 0);
+    }
+    const row = async (id) => (await read('chat.list')).find((item) => item.id === id);
+    assert.equal((await row(first.id)).title, first.title);
+    await act('chat.rename', { id: first.id, title: 'Group e workshop' });
+    assert.equal((await row(first.id)).title, 'Group e workshop');
+    assert.equal((await row(decoy.id)).title, decoy.title);
+    await act('chat.delete', { id: first.id });
+    assert.equal(trash('chat', first.id), first.id);
+    assert.equal(await row(first.id), undefined);
+    assert.equal((await row(decoy.id)).title, decoy.title);
+  }));
+
+test('The live chat returns its user message, search link and only its granted reference',
+  ['chat.history', 'chat.search', 'chat.references'], () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const conversationId = await latestThread();
+    const note = await act('note.create', { title: 'Fixture handoff reference', body: 'Bring a sample.' });
+    const decoy = await act('note.create', { title: 'Fixture unshared reference', body: 'Not granted.' });
+    const reference = 'NOTE:' + note.id;
+    await browser((input) => window.difm.chat.files.saveReferences(input), { conversationId, references: [reference] });
+    const history = await read('chat.history', { conversationId });
+    const user = history.find((message) => message.role === 'user');
+    assert.match(user.content, /^tool-coverage fixture [a-f0-9-]{36}$/u);
+    const hits = await read('chat.search', { query: 'tool coverage fixture', conversationId });
+    assert.deepEqual(hits.map(({ conversationId, messageId, role }) => ({ conversationId, messageId, role })),
+      [{ conversationId, messageId: user.id, role: 'user' }]);
+    assert.match(hits[0].href, new RegExp('message=' + user.id));
+    assert.match(hits[0].snippet, /tool-coverage fixture/u);
+    const other = await act('chat.create');
+    await assert.rejects(read('chat.history', { conversationId: other.id }), /operation.*chat\.history/u);
+    assert.deepEqual(await read('chat.references'), [{ reference, name: 'Fixture handoff reference', kind: 'note' }]);
+    assert.notEqual(decoy.id, note.id);
+  }));
+
+test('Chat plugin exclusions replace just the target conversation’s exclusions, including reset',
+  ['chat.excludeAgentPlugins'], () => fixture.turn(async (turn) => {
+    const { act } = commands(turn);
+    const first = await act('chat.create');
+    const decoy = await act('chat.create');
+    const exclude = (id, excluded) => act('chat.excludeAgentPlugins', { conversationId: id, excluded });
+    const excluded = (id) => JSON.parse(db('SELECT state FROM chat_agent_plugin_state WHERE conversation_id=?', [id]).state).excluded;
+    await exclude(decoy.id, ['page-builder']);
+    await exclude(first.id, ['difm-playbook', 'workspace-starter']);
+    assert.deepEqual(excluded(first.id), ['difm-playbook', 'workspace-starter']);
+    await exclude(first.id, []);
+    assert.deepEqual(excluded(first.id), []);
+    assert.deepEqual(excluded(decoy.id), ['page-builder']);
+  }));
+
+test('The picker inventories/rescans the fixture engine and persists the chosen model',
+  ['chat.agents', 'chat.rescanAgents', 'chat.getSelection', 'chat.setSelection'], () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const claude = (items) => items.find(({ id }) => id === 'claude');
+    const agents = await read('chat.agents');
+    const original = claude(agents);
+    assert.equal(original.available, true);
+    const model = original.models.find(({ id }) => id === 'claude-tool-coverage-fixture');
+    assert.ok(model, JSON.stringify(original));
+    const rescanned = await act('chat.rescanAgents');
+    assert.deepEqual(claude(rescanned), original);
+    assert.ok(!rescanned.some(({ id, available }) => id === 'codex' && available));
+    const before = await read('chat.getSelection');
+    const input = { agentId: 'claude', model: model.id, reasoning: 'default' };
+    assert.notDeepEqual(before, input);
+    await act('chat.setSelection', input);
+    assert.deepEqual(await read('chat.getSelection'), input);
+    assert.deepEqual(await browser(() => window.difm.chat.readSelection()), input);
+  }));
+
+test('Memory proposes for review, recalls only accepted entries, pins and trashes the exact preference',
+  ['memory.propose', 'memory.search', 'memory.pin', 'memory.delete'], () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const text = 'Studiofixture prefers a paper checklist.';
+    const decoyText = 'Studiofixture prefers a wooden clipboard.';
+    await browser((text) => window.difm.memory.mutate({ action: 'create', kind: 'preference', text }), decoyText);
+    const find = (text) => db('SELECT id, state, pinned, source FROM memory_entries WHERE text=?', [text]);
+    const draft = await act('memory.propose', { text, kind: 'preference' });
+    assert.equal(draft.status, 'pending');
+    const candidate = find(text);
+    assert.deepEqual({ ...candidate }, { id: candidate.id, state: 'candidate', pinned: 0, source: 'assistant' });
+    const search = async () => (await read('memory.search', { query: 'Studiofixture' })).entries;
+    assert.deepEqual(await search(), [{ text: decoyText, kind: 'preference', pinned: false }]);
+    await browser((id) => window.difm.memory.mutate({ action: 'decide', id, accept: true }), candidate.id);
+    await act('memory.pin', { action: 'pin', id: candidate.id, pinned: true });
+    assert.equal(find(text).pinned, 1);
+    assert.equal(find(decoyText).pinned, 0);
+    assert.deepEqual((await search()).find((entry) => entry.text === text), { text, kind: 'preference', pinned: true });
+    await act('memory.delete', { action: 'delete', id: candidate.id });
+    assert.equal(trash('memory', candidate.id), candidate.id);
+    assert.deepEqual(await search(), [{ text: decoyText, kind: 'preference', pinned: false }]);
+  }));
+
+const pageDraft = (title, text) => ({
+  spec: { title, root: 'intro', nodes: [{ id: 'intro', component: 'Card', props: { title: 'Briefing', text } }] },
+  bindings: [],
+});
+function storedPage(id) {
+  const row = db('SELECT revision, pinned, saved, draft FROM editable_views WHERE id=?', [id]);
+  return { ...row, draft: JSON.parse(row.draft) };
+}
+
+test('Custom pages create, preview, revise, rename, undo, pin, render and trash the target',
+  ['page.create', 'page.preview', 'page.update', 'page.rename', 'page.undo', 'page.pin', 'page.list', 'page.manage'],
+  () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const title = 'Fixture rehearsal page';
+    const initial = pageDraft(title, 'First briefing');
+    const first = await act('page.create', initial);
+    const decoy = await act('page.create', pageDraft(title + ' backup', 'Backup briefing'));
+    const target = ({ id, revision }) => ({ id, revision });
+    assert.equal(storedPage(first.id).draft.spec.nodes[0].props.text, 'First briefing');
+    assert.equal(storedPage(first.id).saved, 0);
+    const preview = await act('page.preview', target(first));
+    assert.equal(preview.id, first.id);
+    const frames = await browser(() => window.coverageFrames);
+    const wire = JSON.stringify(frames);
+    assert.match(wire, new RegExp(preview.surfaceId));
+    assert.match(wire, new RegExp(first.id));
+    assert.match(wire, /"preview":true/u);
+    const updated = await act('page.update', { ...target(first), patches: [{ op: 'title', value: 'Updated rehearsal' }] });
+    assert.equal(storedPage(first.id).draft.spec.title, 'Updated rehearsal');
+    const renamed = await act('page.rename', { ...target(updated), title: 'Renamed rehearsal' });
+    assert.equal(storedPage(first.id).draft.spec.title, 'Renamed rehearsal');
+    const undone = await act('page.undo', target(renamed));
+    assert.equal(storedPage(first.id).draft.spec.title, 'Updated rehearsal');
+    const pinned = await act('page.pin', target(undone));
+    assert.equal(storedPage(first.id).pinned, 1);
+    assert.equal(pinned.route, '#/view-' + first.id);
+    assert.deepEqual(storedPage(decoy.id), { revision: 1, pinned: 0, saved: 0,
+      draft: { ...pageDraft(title + ' backup', 'Backup briefing'), params: {} } });
+    const saved = await read('page.list');
+    assert.equal(saved.find(({ id }) => id === first.id).title, 'Updated rehearsal');
+    assert.ok(!saved.some(({ id }) => id === decoy.id));
+    await act('page.manage', { id: first.id, action: 'open' });
+    await fixture.page.waitForURL('**/' + pinned.route);
+    await fixture.page.getByText('First briefing', { exact: true }).waitFor();
+    await act('page.manage', { ...target(pinned), action: 'trash', trashed: true });
+    assert.equal(trash('view', first.id), first.id);
+    assert.ok(!(await read('page.list')).some(({ id }) => id === first.id));
+    assert.equal((await read('page.list', { trashed: true })).find(({ id }) => id === first.id).title, 'Updated rehearsal');
+    assert.equal(storedPage(decoy.id).draft.spec.title, title + ' backup');
+  }));
+
+test('Catalog separates a template review from a plugin page, whose grant is approved in chat',
+  ['template.search', 'template.install', 'page.pluginAccess', 'chat.pendingApproval', 'chat.openPendingApproval'],
+  () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const entries = await read('template.search', { query: 'workspace' });
+    const simulator = entries.find(({ qualifiedId }) => qualifiedId === 'workspace-starter/workspace');
+    const tracker = (await read('template.search', { query: 'Project Tracker' })).find(({ qualifiedId }) => qualifiedId === 'workspace-starter/tracker');
+    assert.equal(simulator.kind, 'page');
+    assert.equal(simulator.granted, false);
+    assert.deepEqual(simulator.permissions, ['simulate-delivery']);
+    assert.equal(tracker.kind, 'template');
+    const count = () => db('SELECT count(*) AS n FROM editable_views').n;
+    const views = count();
+    const reviewInput = await act('template.install', { contribution: tracker.qualifiedId });
+    assert.equal(reviewInput.title, 'Project Tracker');
+    assert.equal(reviewInput.route, '#/custom?template=workspace-starter%2Ftracker');
+    assert.deepEqual(reviewInput.blockers, []);
+    assert.ok(reviewInput.components.includes('workspace-starter/board'));
+    assert.equal(count(), views);
+    await assert.rejects(act('template.install', { contribution: simulator.qualifiedId }), /DIFM_INPUT/u);
+    assert.equal(await read('chat.pendingApproval'), null);
+    assert.equal(await act('chat.openPendingApproval', { id: randomUUID() }), false);
+    const granted = (qualifiedId) => db('SELECT * FROM plugin_page_grants WHERE contribution=?', [qualifiedId]);
+    const request = act('page.pluginAccess', { contribution: simulator.qualifiedId, digest: simulator.digest, grant: true });
+    let cardId;
+    const result = await review(request, { title: /Grant plugin page access/u, detail: /simulate-delivery/u,
+      beforeDecision: (notice) => {
+        cardId = notice.cardId;
+        assert.ok(notice.conversationId);
+        assert.equal(granted(simulator.qualifiedId), undefined);
+      } });
+    assert.deepEqual(result, { page: 'plugin/workspace-starter/workspace', granted: true });
+    assert.ok(granted(simulator.qualifiedId));
+    assert.equal(granted(tracker.qualifiedId), undefined);
+    assert.equal(await read('chat.pendingApproval'), null);
+    const route = new URL(fixture.page.url()).hash;
+    assert.equal(await act('chat.openPendingApproval', { id: cardId }), false);
+    assert.equal(new URL(fixture.page.url()).hash, route);
+  }, { workspace: { page: 'dashboard' } }));
+
+test('Published live controls find, highlight, click, fill and scroll only the addressed calendar field',
+  ['page.context', 'page.find_elements', 'page.highlight', 'page.click', 'page.fill', 'page.scroll_to'], async () => {
+    await fixture.page.evaluate(() => { location.hash = '/calendar'; });
+    const button = fixture.page.locator('[data-agent-element="calendar-new-event"]');
+    await button.waitFor({ state: 'visible' });
+    await fixture.turn(async (turn) => {
+      const { act, read } = commands(turn);
+      const context = await read('page.context');
+      assert.match(context.route, /calendar$/u);
+      const controls = await read('page.find_elements', { query: 'calendar-new-event', withState: true });
+      assert.match(JSON.stringify(controls), /"handle":"calendar-new-event"/u);
+      assert.doesNotMatch(JSON.stringify(controls), /calendar-event-title/u);
+      await act('page.click', { handle: 'calendar-new-event' });
+      const title = fixture.page.locator('[data-agent-element="calendar-event-title"]');
+      const location = fixture.page.getByLabel('Location', { exact: true });
+      await title.waitFor({ state: 'visible' });
+      const original = await location.inputValue();
+      await act('page.fill', { handle: 'calendar-event-title', text: 'Fixture calendar rehearsal' });
+      assert.equal(await title.inputValue(), 'Fixture calendar rehearsal');
+      assert.equal(await location.inputValue(), original);
+      await read('page.highlight', { handle: 'calendar-event-title', durationMs: 1600 });
+      assert.notEqual(await title.evaluate((element) => element.style.outline), '');
+      assert.equal(await location.evaluate((element) => element.style.outline), '');
+      await fixture.page.waitForFunction(() => !document.querySelector('[data-agent-element="calendar-event-title"]').style.outline);
+      const cancel = fixture.page.locator('[data-agent-element="calendar-event-cancel"]');
+      await fixture.page.setViewportSize({ width: 950, height: 410 });
+      const withinViewport = (element) => {
+        const rect = element.getBoundingClientRect();
+        return rect.top >= 0 && rect.bottom <= innerHeight;
+      };
+      assert.equal(await cancel.evaluate(withinViewport), false);
+      await act('page.scroll_to', { handle: 'calendar-event-cancel' });
+      await fixture.page.waitForFunction((handle) => {
+        const rect = document.querySelector('[data-agent-element="' + handle + '"]').getBoundingClientRect();
+        return rect.top >= 0 && rect.bottom <= innerHeight;
+      }, 'calendar-event-cancel', { timeout: 3000 });
+      assert.equal(await title.inputValue(), 'Fixture calendar rehearsal');
+      assert.equal(await location.inputValue(), original);
+      await act('page.click', { handle: 'calendar-event-cancel' });
+      await title.waitFor({ state: 'hidden' });
+      assert.equal(db('SELECT count(*) AS n FROM difm_calendar_events WHERE title=?', ['Fixture calendar rehearsal']).n, 0);
+    }, { workspace: { page: 'calendar', timeZone: 'UTC' } });
+    await fixture.page.setViewportSize({ width: 1280, height: 720 });
+  });
+
+test('Page select changes the published memory-kind dropdown without changing its scope',
+  ['page.select_option'], async () => {
+    await fixture.page.evaluate(() => { location.hash = '/memory'; });
+    await fixture.page.getByRole('button', { name: 'Add memory', exact: true }).click();
+    const kind = fixture.page.getByLabel('Kind');
+    const scope = fixture.page.getByLabel('Scope');
+    assert.equal(await kind.inputValue(), 'fact');
+    const previous = await scope.inputValue();
+    await fixture.turn(async (turn) => {
+      const { act } = commands(turn);
+      await act('page.select_option', { handle: 'memory-kind', option: 'Preference' });
+      assert.equal(await kind.inputValue(), 'preference');
+      assert.equal(await scope.inputValue(), previous);
+      await assert.rejects(act('page.select_option', { handle: 'memory-kind', option: 'Not a kind' }), /page\.select_option/u);
+      assert.equal(await kind.inputValue(), 'preference');
+    }, { workspace: { page: 'memory' } });
+    await fixture.page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  });
+
+const pluginRow = (id) => db('SELECT payload, enabled FROM plugin_installs WHERE id=?', [id]);
+
+test('Plugin catalog finds the exact package and local skill, reads guidance and isolates the plugin’s notes',
+  ['plugin.search', 'plugin.list', 'plugin.describe', 'plugin.searchLocal', 'plugin.load',
+    'plugin.readFile', 'plugin.readNotes', 'plugin.saveNotes', 'skill.search'],
+  () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const id = 'page-builder';
+    const skill = 'build-a-page';
+    const decoy = 'difm-playbook';
+    const found = await read('plugin.search', { name: 'Page Builder' });
+    assert.deepEqual(found.map((item) => item.id), [id]);
+    assert.equal(found[0].status, 'enabled');
+    const list = await read('plugin.list', { status: 'enabled' });
+    assert.ok(list.some((item) => item.id === id && item.skills.includes(skill)));
+    assert.ok(list.some((item) => item.id === decoy));
+    const entry = await read('plugin.describe', { id });
+    const file = 'skills/build-a-page/SKILL.md';
+    assert.equal(entry.name, 'Page Builder');
+    assert.ok(entry.files.includes(file));
+    assert.equal(entry.skills[0].name, skill);
+    const skillResult = (await read('skill.search', { query: skill })).find((item) => item.plugin === id);
+    assert.equal(skillResult.name, skill);
+    assert.equal(skillResult.enabled, true);
+    const local = await read('plugin.searchLocal', { query: 'Page Builder', limit: 5 });
+    assert.match(JSON.stringify(local), /"page-builder"/u);
+    const loaded = await read('plugin.load', { pluginId: id, skill });
+    assert.match(JSON.stringify(loaded), /Call .*template\.search.*first for a new page/u);
+    const readBack = await read('plugin.readFile', { id, skill });
+    assert.equal(readBack.file, file);
+    assert.equal(readBack.truncated, false);
+    assert.match(readBack.content, /Call `template\.search` first for a new page/u);
+    const before = await read('plugin.readNotes', { id: decoy });
+    await act('plugin.saveNotes', { id, content: 'Use the rehearsal checklist first.' });
+    assert.deepEqual(await read('plugin.readNotes', { id }), { notes: 'Use the rehearsal checklist first.' });
+    assert.equal(db('SELECT content FROM plugin_notes WHERE plugin_id=?', [id]).content, 'Use the rehearsal checklist first.');
+    assert.deepEqual(await read('plugin.readNotes', { id: decoy }), before);
+  }));
+
+test('Plugin reads and controls stop at the missing account grant without connecting or changing another plugin',
+  ['plugin.callRead', 'plugin.control'], () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const id = 'home-assistant';
+    const request = { id, tool: 'list_areas', arguments: {} };
+    const decoy = pluginRow('page-builder');
+    assert.equal(await browser((id) => window.difm.plugins.controlSettings({ type: 'get', id }), id), null);
+    await browser((target) => window.difm.actionModes.request({ action: 'permission', mode: 'plugin', target, allowed: true }), id);
+    await assert.rejects(read('plugin.callRead', request), /DIFM_HUMAN_REQUIRED/u);
+    const control = await act('plugin.control', { id, tool: 'turn_on', arguments: { entity_id: 'light.fixture_lamp' } })
+      .then((value) => ({ value }), (error) => ({ error }));
+    if ('error' in control) assert.match(control.error.message, /DIFM_HUMAN_REQUIRED/u);
+    else assert.deepEqual(control.value, { status: 'unavailable', message: 'Plugin controls are unavailable in this run.' });
+    assert.equal(await browser((id) => window.difm.plugins.controlSettings({ type: 'get', id }), id), null);
+    assert.deepEqual(pluginRow('page-builder'), decoy);
+  }));
+
+test('Plugin staging binds the exact archive for approval; enable and removal touch only that package',
+  ['plugin.prepareInstall', 'plugin.install', 'plugin.enable', 'plugin.remove'], () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const available = await read('plugin.list', { status: 'available' });
+    const target = available.find(({ id }) => id === 'github-pages');
+    assert.ok(target, JSON.stringify(available));
+    const { id } = target;
+    const decoy = pluginRow('page-builder');
+    assert.equal(pluginRow(id), undefined);
+    const stage = await act('plugin.prepareInstall', { id });
+    assert.equal(stage.id, id);
+    assert.equal(stage.name, target.name);
+    assert.match(stage.digest, /^[a-f0-9]{64}$/u);
+    assert.match(stage.installRequestId, /^[a-f0-9-]{36}$/u);
+    assert.equal(pluginRow(id), undefined);
+    const { installRequestId, name, version, family, digest } = stage;
+    const request = { installRequestId, id, name, version, family, digest };
+    await assert.rejects(act('plugin.install', { ...request, digest: '0'.repeat(64) }), /DIFM_INPUT/u);
+    const install = await review(act('plugin.install', request), { detail: new RegExp(id),
+      beforeDecision: () => assert.equal(pluginRow(id), undefined) });
+    assert.equal(install.id, id);
+    assert.equal(pluginRow(id).enabled, 0);
+    assert.equal(JSON.parse(pluginRow(id).payload).digest, digest);
+    await review(act('plugin.enable', { id, enabled: true }), { title: /Change plugin availability/u, detail: new RegExp(id),
+      beforeDecision: () => assert.equal(pluginRow(id).enabled, 0) });
+    assert.equal(pluginRow(id).enabled, 1);
+    await act('plugin.remove', { id });
+    assert.equal(trash('plugin', id), id);
+    assert.equal(pluginRow(id).enabled, 0);
+    assert.deepEqual(pluginRow('page-builder'), decoy);
+  }));
+
+test('A plugin prompt improvement persists, reads back and is moved to Trash without changing another prompt',
+  ['plugin.saveImprovement', 'plugin.removeImprovement'], async () => {
+    const id = 'coverage-e-prompts';
+    const upstream = 'Original rehearsal guidance.';
+    const decoyText = 'Original backup guidance.';
+    const file = 'prompts/rehearsal.md';
+    const decoy = 'prompts/backup.md';
+    const archive = zipSync({
+      'plugin.json': strToU8(JSON.stringify({
+        $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',
+        name: id, version: '1.0.0', description: 'Local coverage prompt fixtures.',
+      })),
+      [file]: strToU8(upstream), [decoy]: strToU8(decoyText),
+    });
+    await browser(async ({ id, bytes }) => {
+      const { plugins } = window.difm;
+      const { token } = await plugins.preview({ family: 'agent', bytes: new Uint8Array(bytes) });
+      await plugins.install({ token });
+      await plugins.toggle({ id, enabled: true });
+    }, { id, bytes: [...archive] });
+    await fixture.turn(async (turn) => {
+      const { act, read } = commands(turn);
+      const target = { id, file };
+      const text = 'Read the revised rehearsal checklist.';
+      assert.equal((await read('plugin.readFile', target)).content, upstream);
+      await act('plugin.saveImprovement', { ...target, content: text, expectedUpstream: upstream });
+      const saved = () => db('SELECT content, base FROM plugin_overrides WHERE plugin_id=? AND file=?', [id, file]);
+      assert.deepEqual({ ...saved() }, { content: text, base: upstream });
+      assert.equal((await read('plugin.readFile', target)).content, text);
+      await review(act('plugin.removeImprovement', target), { detail: /prompts\/rehearsal.md/u,
+        beforeDecision: () => assert.equal(saved().content, text) });
+      assert.equal(saved(), undefined);
+      const key = JSON.stringify([id, file]);
+      assert.equal(trash('pluginOverride', key), key);
+      assert.equal((await read('plugin.readFile', target)).content, upstream);
+      assert.equal((await read('plugin.readFile', { id, file: decoy })).content, decoyText);
+    });
+  });
+
+test('Saved skills are approved, persisted and discoverable separately from bundled guidance',
+  ['skill.create', 'skill.learned', 'skill.read'], () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const name = 'coverage-rehearsal';
+    const description = 'Prepare the local rehearsal.';
+    const instructions = '1. Open the rehearsal list.\n2. Confirm the room is ready.';
+    const search = () => read('skill.learned', { query: 'coverage-rehearsal' });
+    assert.deepEqual(await search(), []);
+    const result = await review(act('skill.create', { name, description, instructions }), {
+      title: /Save the skill.*coverage-rehearsal/u,
+      detail: /Confirm the room is ready/u,
+      beforeDecision: () => assert.equal(db('SELECT name FROM skill_heads WHERE name=?', [name]), undefined),
+    });
+    assert.equal(result.key, 'learned:' + name);
+    const rows = await search();
+    assert.deepEqual(rows, [{ key: 'learned:' + name, name, version: 1, enabled: true }]);
+    assert.match((await read('skill.read', { name })).content, /name: coverage-rehearsal[\s\S]*Confirm the room is ready\./u);
+    assert.deepEqual(await read('skill.learned', { query: 'build-a-page' }), []);
+    await assert.rejects(read('skill.read', { name: 'build-a-page' }), /DIFM_INPUT/u);
+  }));
+
+test('The skill catalog identifies compatibility and imports only the approved source skill',
+  ['skill.catalog', 'skill.import'], () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const source = 'hermes';
+    const skill = 'systematic-debugging';
+    const catalog = () => read('skill.catalog', { source, query: 'systematic' });
+    const [initial] = await catalog();
+    assert.equal(initial.skill, skill);
+    assert.equal(initial.installed, false);
+    assert.deepEqual(initial.capabilities.sort(), ['files', 'terminal']);
+    assert.equal(initial.status, 'needs capability');
+    const result = await review(act('skill.import', { source, skill }), { detail: /systematic-debugging/u });
+    assert.equal(result.id, 'skill-hermes-systematic-debugging');
+    assert.equal(result.enabled, false);
+    const [installed] = await catalog();
+    assert.equal(installed.installed, true);
+    assert.equal(installed.enabled, false);
+    const row = JSON.parse(pluginRow(result.id).payload);
+    assert.equal(row.importedSkill.source, source);
+    assert.deepEqual(row.importedSkill.grants, []);
+    assert.ok(!pluginRow('skill-hermes-test-driven-development'));
+  }));
+
+test('An explicitly selected skill reads and writes only the reviewed local file',
+  ['skill.fileRead', 'skill.fileWrite'], async () => {
+    const path = join(fixture.host.profile, '..', 'scratch.txt');
+    const decoy = join(fixture.host.profile, '..', 'scratch-backup.txt');
+    await writeFile(path, 'Fixture source text');
+    await writeFile(decoy, 'Fixture decoy text');
+    const source = 'hermes';
+    const skill = 'systematic-debugging';
+    await browser(async ({ source, skill }) => {
+      const { plugins } = window.difm;
+      await plugins.importSkill({ source, skill });
+      await plugins.enableSkill({ source, skill, grants: ['terminal', 'files'] });
+      window.coverageSkill = skill;
+    }, { source, skill });
+    try {
+      await fixture.turn(async (turn) => {
+        const { act } = commands(turn);
+        const initial = await review(act('skill.fileRead', { path }), { detail: /scratch.txt/u });
+        assert.deepEqual(initial, { content: 'Fixture source text' });
+        const text = 'Revised fixture source text';
+        const result = await review(act('skill.fileWrite', { path, content: text }), {
+          detail: /Revised fixture source text/u,
+          beforeDecision: async () => assert.equal(await readFile(path, 'utf8'), 'Fixture source text'),
+        });
+        assert.deepEqual(result, { path, bytes: Buffer.byteLength(text) });
+        assert.equal(await readFile(path, 'utf8'), text);
+        assert.equal(await readFile(decoy, 'utf8'), 'Fixture decoy text');
+      });
+    } finally {
+      await browser(() => { delete window.coverageSkill; });
+    }
+  });
+
+test('The selected terminal skill runs the exact reviewed offline command but not an undeclared executable',
+  ['skill.terminal'], async () => {
+    const fakeGh = join(fixture.host.profile, '..', 'bin', 'gh');
+    const executed = join(fixture.host.profile, '..', 'gh-version-ran.txt');
+    await writeFile(fakeGh, `#!/bin/sh
+[ "$#" -eq 1 ] && [ "$1" = "--version" ] || exit 64
+printf 'fixture gh 1.0\n' > "${executed}"
+printf 'fixture gh 1.0\n'
+`, { mode: 0o700 });
+    await browser(async () => {
+      const { plugins } = window.difm;
+      await plugins.importSkill({ source: 'hermes', skill: 'github' });
+      await plugins.enableSkill({ source: 'hermes', skill: 'github', grants: ['terminal'] });
+      window.coverageSkill = 'github';
+    });
+    try {
+      await fixture.turn(async (turn) => {
+        const { act } = commands(turn);
+        const result = await review(act('skill.terminal', { command: 'gh', arguments: ['--version'] }), {
+          detail: /--version/u, beforeDecision: () => assert.rejects(readFile(executed), { code: 'ENOENT' }),
+        });
+        assert.deepEqual(result, { code: 0, stdout: 'fixture gh 1.0\n', stderr: '' });
+        await assert.rejects(act('skill.terminal', { command: 'claude', arguments: ['--version'] }), /operation.*skill\.terminal/u);
+        assert.equal(await readFile(executed, 'utf8'), 'fixture gh 1.0\n');
+      });
+    } finally {
+      await browser(() => { delete window.coverageSkill; });
+    }
+  });

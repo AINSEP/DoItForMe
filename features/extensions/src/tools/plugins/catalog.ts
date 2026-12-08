@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ToolInputError } from '@jini-ai/core';
 import { findPlugin, pluginTarget, resolvePluginId } from '@difm/contracts';
 import { catalogInstall, catalogPlugin, packageId, pluginCatalogQuery, pluginListEntry, pluginListQuery, pluginSetupItems } from '@difm/contracts';
 import type { ExternalMcp } from '../../adapters/external-mcp.ts';
@@ -50,8 +51,9 @@ function registerPluginReads({ registry, packages, setup }: Pick<CatalogPorts, '
   registry.register(command({ output: jsonOutput, id: 'plugin.prepareInstall', description: 'Stage an available plugin. Pass the returned package details to plugin.install for approval.',
     input: packageId, risk: 'local-reversible', apply: async (id, caller) => {
       await packages.ready;
-      const { update, ...preview } = await packages.previewBundled(id);
-      return caller.actor === 'user' ? { ...preview, update } : preview;
+      const { update, token, ...preview } = await packages.previewBundled(id);
+      // The agent gets a staged package reference, not a credential. Preserve the renderer's upload contract.
+      return caller.actor === 'user' ? { ...preview, token, update } : { ...preview, installRequestId: token };
     } }));
 }
 
@@ -60,16 +62,16 @@ export function registerPluginCatalog({ registry, packages, mcp, changed, setup,
   const installed = (target: z.output<typeof pluginTarget>) => ({ id: resolvePluginId(target, packages.listRecords()) });
   const toggle = bindTogglePlugin({ packages, mcp, changed, scoped });
   const installRevision = (input: z.infer<typeof catalogInstall>) => {
-    const { revision, ...staged } = packages.installDetails(input);
+    const { revision, token: _token, ...staged } = packages.installDetails({ token: input.installRequestId });
     if (Object.entries(staged).some(([key, value]) => input[key as keyof typeof input] !== value)) {
-      throw new Error('Package details changed. Stage the desired plugin again.');
+      throw new ToolInputError({ message: 'Package details changed. Stage the desired plugin again.' });
     }
     return revision + ':' + staged.digest;
   };
   registry.register(command({ output: jsonOutput, id: 'plugin.install', description: 'Install the exact staged plugin archive. Newly installed plugins start disabled.',
     input: catalogInstall, risk: 'external', revision: installRevision, apply: async (input) => {
       installRevision(input);
-      const result = await packages.install(input);
+      const result = await packages.install({ token: input.installRequestId });
       if (result.updated) {
         scoped?.invalidate(result.id);
         mcp.reconcilePlugin({ id: result.id, servers: packages.get(result).mcpServers });

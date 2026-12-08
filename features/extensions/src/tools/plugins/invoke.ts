@@ -1,6 +1,6 @@
 import { ToolInputError, type SurfaceEmitter, type ToolRegistration } from '@jini-ai/core';
 import { z } from 'zod';
-import { jsonResult } from '@difm/commands';
+import { CommandRefusal, jsonResult } from '@difm/commands';
 import { command, type CommandCaller, type DesktopRegistry } from '../commands.ts';
 import { pluginTarget, resolvePluginId } from '@difm/contracts';
 import type { PluginSecretRefs } from '../../core/ports.ts';
@@ -66,7 +66,10 @@ export function bindPluginToolRead({ packages, call, credentials, scoped }: Plug
       const credential = await resolveCredential({ plugin, tool, args, ...credentials });
       return await call({ id, server: servers[0]!.name, tool, args, signal, credential, expectedRoot: plugin.root });
     }
-    catch (error) { throw new ToolInputError({ message: catalogPluginReadFailure(error) }); }
+    catch (error) {
+      if (error instanceof CommandRefusal) throw error;
+      throw new ToolInputError({ message: catalogPluginReadFailure(error) });
+    }
   };
 }
 
