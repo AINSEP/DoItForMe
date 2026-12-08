@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { AudioBridge, AudioSettings } from '@difm/contracts/audio';
+import { isAudioCancelled, type AudioBridge, type AudioSettings } from '@difm/contracts/audio';
 import type { PluginBridge } from '@difm/contracts';
 
 export function useAudioSettings({ audio, plugins }: { audio?: AudioBridge; plugins?: PluginBridge }) {
@@ -11,7 +11,7 @@ export function useAudioSettings({ audio, plugins }: { audio?: AudioBridge; plug
     const refresh = () => {
       const current = ++revision.current;
       void audio.read().then((value) => {
-        if (current !== revision.current || value === null) return;
+        if (current !== revision.current || isAudioCancelled(value)) return;
         setSettings(value);
         setError(false);
       }).catch((error: unknown) => {

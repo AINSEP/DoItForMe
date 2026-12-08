@@ -11,6 +11,7 @@ type Session<Client> = {
   sender: Client;
   chatId?: string;
   cancelTimer?: () => void;
+  stopping?: boolean;
   finished: Promise<RecordingStatus>;
   resolve: (status: RecordingStatus) => void;
 };
@@ -50,10 +51,12 @@ type RecorderPorts<Client> = RecorderStorage & {
 
 const saveFailure = 'Could not save the microphone recording to Library.';
 
-export class Recorder<Client> {
+export class Recorder<Client extends object> {
   #state: RecordingStatus = idle;
   #session?: Session<Client>;
   #writing = false;
+  #closing = false;
+  readonly #closingClients = new WeakSet<Client>();
 
   readonly #ports: RecorderPorts<Client>;
 
@@ -95,6 +98,9 @@ export class Recorder<Client> {
   start(sender?: Client, chatId?: string) {
     if (this.#session) throw new Error('A microphone recording is already in progress.');
     if (!sender) throw new Error('Open one app window to start a microphone recording from chat.');
+    if (this.#closing || this.#closingClients.has(sender) || !this.#ports.capture.isOpen(sender)) {
+      throw new Error('The recording window is closing.');
+    }
     const id = this.#ports.newId();
     let resolve!: Session<Client>['resolve'];
     const finished = new Promise<RecordingStatus>((complete) => { resolve = complete; });
@@ -111,11 +117,20 @@ export class Recorder<Client> {
     if (state.phase === 'saved' && state.id === id) return state;
     if (!active || active.id !== id) throw new Error('This microphone recording is unavailable.');
     if (state.phase === 'starting') throw new Error('Allow microphone access before stopping the recording.');
-    if (state.phase === 'recording') {
-      this.#set({ ...state, phase: 'saving' });
-      this.#watch(active, stopTimeout, failures.capture);
-      this.#send(active.sender, { action: 'stop', id });
+    return this.#flush(active);
+  }
+
+  #flush(active: Session<Client>) {
+    if (this.#writing || active.stopping) return active.finished;
+    if (!this.#ports.capture.isOpen(active.sender)) {
+      this.disconnect(active.sender, 'The recording window closed.');
+      return active.finished;
     }
+    active.stopping = true;
+    const state = this.#state;
+    if (state.phase === 'recording') this.#set({ ...state, phase: 'saving' });
+    this.#watch(active, stopTimeout, failures.capture);
+    this.#send(active.sender, { action: 'stop', id: active.id });
     return active.finished;
   }
 
@@ -160,8 +175,8 @@ export class Recorder<Client> {
 
   #markStarted(active: Session<Client>) {
     if (this.#state.phase !== 'starting') return;
-    this.#watch(active, maxRecordingMs + stopTimeout, failures.capture);
-    this.#set({ phase: 'recording', id: active.id, startedAt: this.#ports.now() });
+    if (!active.stopping) this.#watch(active, maxRecordingMs + stopTimeout, failures.capture);
+    this.#set({ phase: active.stopping ? 'saving' : 'recording', id: active.id, startedAt: this.#ports.now() });
   }
 
   async #save(active: Session<Client>, startedAt: number, { mime, base64 }: AudioData) {
@@ -181,7 +196,14 @@ export class Recorder<Client> {
     } finally { this.#writing = false; }
   }
 
+  closeWindow(sender: Client) {
+    this.#closingClients.add(sender);
+    const active = this.#session;
+    return active?.sender === sender ? this.#flush(active) : undefined;
+  }
+
   close() {
-    if (this.#session && !this.#writing) this.#abort(this.#session, idle);
+    this.#closing = true;
+    if (this.#session) return this.#flush(this.#session);
   }
 }

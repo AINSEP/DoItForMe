@@ -3,7 +3,7 @@ import type { useT } from '@jini-ai/ui';
 
 type TextUi = { useT: typeof useT; browserProvider: ReadBrowserAudio };
 import { useEffect, useState, type FormEvent } from 'react';
-import type { AudioBridge, AudioPreferences, AudioProvider, AudioSettings, AudioVoice } from '@difm/contracts/audio';
+import { isAudioCancelled, type AudioBridge, type AudioPreferences, type AudioProvider, type AudioSettings, type AudioVoice } from '@difm/contracts/audio';
 import type { SecretsBridge, SecretSummary } from '@difm/contracts';
 import type { ReadBrowserAudio } from './voice-ports.js';
 import type { AudioState } from './use-audio-settings.js';
@@ -129,7 +129,7 @@ function useVoiceForm({ saveSettings, settings, accept }: { saveSettings: AudioB
     setResult(undefined);
     try {
       const saved = await saveSettings({ preferences, credentials });
-      if (saved === null) return;
+      if (isAudioCancelled(saved)) return;
       accept(saved);
       setChanges({});
       setCredentials({});

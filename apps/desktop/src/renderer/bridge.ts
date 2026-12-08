@@ -3,6 +3,7 @@ import type { StickyWindowBridge } from '@difm/contracts';
 import { BRIDGE_GLOBAL, type DifmBridge } from '../contracts/bridge.ts';
 
 import { viewRevisionChanged } from '@difm/contracts';
+import { isAudioCancelled } from '@difm/contracts/audio';
 import type { LibraryBridge } from '../contracts/library.ts';
 import type { NotesBridge } from '../contracts/notes.ts';
 import { createCommandPort } from './composition/typed-invoke.ts';
@@ -256,5 +257,8 @@ export function bindChatAttachmentActions(files: import('@difm/contracts').ChatF
 }
 
 export function bindAudioTranscription(bridge: import('@difm/contracts/audio').AudioBridge, provider: string) {
-  return (audio: import('@difm/contracts/audio').AudioData) => bridge.transcribe({ provider, audio });
+  return async (audio: import('@difm/contracts/audio').AudioData) => {
+    const reply = await bridge.transcribe({ provider, audio });
+    return isAudioCancelled(reply) ? null : reply;
+  };
 }

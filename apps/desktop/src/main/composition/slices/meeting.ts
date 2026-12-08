@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { recordingChannels, recordingRendererRequest, recordingRequest, recordingSource } from '@difm/contracts/recording';
-import type { CaptureInstruction, RecordingFile } from '@difm/contracts/recording';
+import type { CaptureInstruction, RecordingFile, RecordingStatus } from '@difm/contracts/recording';
 import type { AudioData } from '@difm/contracts/audio';
 import type { z } from 'zod';
 import { type TrashService } from '../../trash/service.ts';
@@ -17,6 +17,10 @@ import type { ServicePorts } from '../ports.ts';
 import type { openChatHistory } from './chat.ts';
 
 type Handler<Schema extends z.ZodType> = (sender: WebContents, input: z.infer<Schema>) => unknown;
+type RecordingLifecycle = {
+  closeWindow(contents: WebContents): Promise<RecordingStatus> | undefined;
+  close(): Promise<RecordingStatus> | undefined;
+};
 
 type Host = Pick<ServicePorts, 'ipcMain' | 'publishChange' | 'diagnostics' | 'bundledDir'> & {
   registry: DesktopRegistry; commands: DesktopCommands; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
@@ -31,7 +35,7 @@ export async function wireRecording(host: Host) {
   if (!existsSync(entry)) return { references, recording: undefined };
   const input = meetingPorts(host, references);
   try {
-    const plugin = await import(pathToFileURL(entry).href) as { mountMeeting(ports: typeof input): { close(): void } };
+    const plugin = await import(pathToFileURL(entry).href) as { mountMeeting(ports: typeof input): RecordingLifecycle };
     return { references, recording: plugin.mountMeeting(input) };
   } catch (error) {
     diagnostics?.record({ operation: 'meeting.load_plugin', error });

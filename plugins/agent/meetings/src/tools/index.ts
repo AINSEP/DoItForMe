@@ -7,7 +7,7 @@ import {
 import { Recorder, type CapturePort } from '../main/recorder.ts';
 
 type RecordingCaller = Caller & { chatScope?: { libraryChatId?: string; documentRefs?: readonly string[] } };
-type Ports<C extends RecordingCaller, Client> = ConstructorParameters<typeof Recorder<Client>>[0] & {
+type Ports<C extends RecordingCaller, Client extends object> = ConstructorParameters<typeof Recorder<Client>>[0] & {
   registry: CommandRegistry<C>;
   userCall: (conversationId?: string) => C;
   onRenderer: (handler: (sender: Client, input: z.infer<typeof recordingRendererRequest>) => unknown) => void;
@@ -18,7 +18,7 @@ type Ports<C extends RecordingCaller, Client> = ConstructorParameters<typeof Rec
   grant: (input: { conversationId: string; reference: string }) => void;
 };
 
-function captureClients<Client>(recorder: Recorder<Client>, capture: CapturePort<Client>) {
+function captureClients<Client extends object>(recorder: Recorder<Client>, capture: CapturePort<Client>) {
   const clients = new Map<Client, string>();
   const target = ({ actor, scope }: Caller) => {
     const entries = [...clients].filter(([sender]) => capture.isOpen(sender));
@@ -45,7 +45,7 @@ function captureClients<Client>(recorder: Recorder<Client>, capture: CapturePort
 
 const empty = z.strictObject({});
 
-function registerCaptureCommands<C extends RecordingCaller, Client>({ registry, trash }: Pick<Ports<C, Client>, 'registry' | 'trash'>, recorder: Recorder<Client>, clients: ReturnType<typeof captureClients<Client>>) {
+function registerCaptureCommands<C extends RecordingCaller, Client extends object>({ registry, trash }: Pick<Ports<C, Client>, 'registry' | 'trash'>, recorder: Recorder<Client>, clients: ReturnType<typeof captureClients<Client>>) {
   const command = defineCommand<C>();
   registry.register(command({ id: 'recording.start',
     description: 'Start an explicit local microphone recording (up to 30 minutes), only when the user asks to record.',
@@ -73,7 +73,7 @@ function registerCaptureCommands<C extends RecordingCaller, Client>({ registry, 
   }));
 }
 
-function registerFileCommands<C extends RecordingCaller>({ registry, get, open, grant }: Pick<Ports<C, unknown>, 'registry' | 'get' | 'open' | 'grant'>) {
+function registerFileCommands<C extends RecordingCaller>({ registry, get, open, grant }: Pick<Ports<C, object>, 'registry' | 'get' | 'open' | 'grant'>) {
   const command = defineCommand<C>();
   const reviewTarget = (reference: string, caller: C) => {
     const conversationId = caller.chatScope?.libraryChatId;
@@ -106,7 +106,7 @@ function registerFileCommands<C extends RecordingCaller>({ registry, get, open, 
   }));
 }
 
-export function mountMeeting<C extends RecordingCaller, Client>(ports: Ports<C, Client>) {
+export function mountMeeting<C extends RecordingCaller, Client extends object>(ports: Ports<C, Client>) {
   const { onRenderer, onRequest, registry, userCall, capture } = ports;
   const recorder = new Recorder(ports);
   const clients = captureClients(recorder, capture);
