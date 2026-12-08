@@ -13,7 +13,8 @@ before(async () => { fixture = await createFixture(); await watchApprovals(); })
 after(async () => { await fixture?.close(); });
 
 function sql(query, params = [], mode = 'get') {
-  const db = new DatabaseSync(join(fixture.host.profile, 'app.db'), { readOnly: mode !== 'run' });
+  // A fixture seed can coincide with a brief write from the live host.
+  const db = new DatabaseSync(join(fixture.host.profile, 'app.db'), { readOnly: mode !== 'run', timeout: 5000 });
   try { return db.prepare(query)[mode](...params); }
   finally { db.close(); }
 }
