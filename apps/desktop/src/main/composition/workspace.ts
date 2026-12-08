@@ -8,12 +8,12 @@ import { userCall, type DesktopCommands, type DesktopRegistry } from '../command
 import type { IpcMainInvokeEvent } from 'electron';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import { bindTaskQuery } from '../../features/page-check/main/index.ts';
+import { bindTaskQuery } from '@difm/tasks';
 import { startDesktopMessaging } from '../messaging-wiring.ts';
 import { wireDesktopNotes } from './bridges/notes-office.ts';
 import { MEMORY_CHANNELS } from '../../contracts/memory.ts';
 import { wireDesktopMemory } from '../memory-wiring.ts';
-import { bindTrackerImport } from '../tasks/tracker.ts';
+import type { bindTrackerImport } from '@difm/tasks/adapters';
 import { registerTaskIpc } from '../tasks/ipc.ts';
 import { registerSkillAccess } from '../skills/access.ts';
 import { createAppValues } from '../app-values.ts';

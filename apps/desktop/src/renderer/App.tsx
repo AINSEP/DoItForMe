@@ -12,7 +12,7 @@ import { fallbackViewPanel, isWorkspacePageRoute } from './views/routes.ts';
 import { useViewerSession } from './composition/files.ts';
 import { HOME_PANEL_ID, type PageContent } from './nav/panels.ts';
 import { rendererRecovery } from './diagnostics/port.ts';
-import { rememberWorkspaceBeforeChat } from '../features/first-call/renderer/index.ts';
+import { rememberWorkspaceBeforeChat } from './composition/page-context.ts';
 import { assistantContextAt } from './assistant-context.ts';
 import { bindFilesActions, bindMeetingActions, invoke } from './bridge.ts';
 import { replacePageHash } from './page-history.ts';

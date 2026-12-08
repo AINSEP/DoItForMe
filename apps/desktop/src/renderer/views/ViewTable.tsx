@@ -1,7 +1,7 @@
 import { useFormats } from '../i18n/index.ts';
 import { useState, type ReactNode } from 'react';
 import type { CatalogProps } from '../../contracts/view-catalog.ts';
-import { useTaskTableWindow } from '../../features/page-check/renderer/index.ts';
+import { useTaskTableWindow } from '../composition/page-check.ts';
 
 type Table = CatalogProps<'DataTable'>;
 type Cell = Table['rows'][number][number];

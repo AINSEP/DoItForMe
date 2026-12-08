@@ -13,7 +13,7 @@ import { bindScanVision } from './bridges/library-vision.ts';
 import { bindHostFileReader } from './bridges/library-reader.ts';
 import { bindHostWordReader } from './bridges/notes-word.ts';
 import { scheduleChangedChannel } from '../../contracts/schedules.ts';
-import { bindScheduledEngine } from '../scheduler/engine.ts';
+import { bindScheduledEngine } from './bridges/tasks-schedules.ts';
 import type { ServicePorts } from './ports.ts';
 import { bindWorkspaceCredentials } from './bridges/vault-extensions.ts';
 import { wireAppData } from './bridges/admin-settings.ts';
@@ -57,7 +57,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
     health: [{ id: 'computer-use', check: (plugin) => plugin.contributions?.computerUse ? computer.setupIssue() : undefined }] });
   const notifications = bindNotifications({ ...ports, db, messaging, assertSender, registry, t: integrations.t });
   const schedules = slices.schedules.startSchedules({ db, chats, historyReady, tasks, skills, createDocument: views.editors.createDocument, protectedChat: runs.protectedChat,
-    trash, packages, call: mcp.callPlugin, notifications, feedReader: ports.feedReader, deliveryTargets: messaging.deliveryTargets, background: ports.background?.(values), engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready }),
+    trash, packages, call: mcp.callPlugin, notifications, feedReader: ports.feedReader, deliveryTargets: messaging.deliveryTargets, background: ports.background?.(values), engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready, report: diagnostics.record }),
     report: diagnostics.record, changed: () => publishChange({ channel: scheduleChangedChannel }) }, { registry, t: integrations.t, schedulePower: ports.schedulePower });
   slices.libraryMedia.registerTranscriptionCommands({ registry, ...library, ...pluginTools, fixture: ports.transcriptionFixture });
   const calendar = await slices.calendar.bindCalendar({ ports, assertSender, commands, integrations, schedules });

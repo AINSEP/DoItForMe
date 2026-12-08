@@ -2,7 +2,7 @@ import { useT } from '@jini-ai/ui';
 import { useEffect, useState, type FormEvent } from 'react';
 import { z as catalog } from 'zod/v3';
 import type { z } from 'zod';
-import { chatTableClass } from '../../features/first-call/renderer/index.ts';
+import { chatTableClass } from '@difm/tasks/react';
 import { dataViewComponentId, dataViewProps, type uiBlock } from '../../contracts/chat-ui.ts';
 import { readBridge } from '../bridge.ts';
 import { ViewTable } from '../views/ViewTable.tsx';

@@ -1,6 +1,6 @@
 import type { AssistantContext } from '../contracts/assistant-context.ts';
 import { readViewerContext } from './composition/files.ts';
-import { capturePageContext } from '../features/first-call/renderer/index.ts';
+import { capturePageContext } from './composition/page-context.ts';
 import { currentOfficeId } from '@difm/contracts';
 import { currentViewId } from './views/routes.ts';
 import { readPageHistory } from './page-history.ts';

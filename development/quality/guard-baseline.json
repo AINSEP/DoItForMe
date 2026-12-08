@@ -3,24 +3,6 @@
   "source": "6df266481b0312ff1a37fdefc1eada68ef1a415c",
   "findings": [
     {
-      "rule": "boundary/legacy-feature-to-app-private",
-      "file": "apps/desktop/src/features/tasks-run/main/navigation.ts",
-      "key": "module:../../../main/commands/service.ts",
-      "related": [
-        "apps/desktop/src/main/commands/service.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/legacy-feature-to-app-private",
-      "file": "apps/desktop/src/features/tasks-run/main/runner.ts",
-      "key": "module:../../../main/commands/service.ts",
-      "related": [
-        "apps/desktop/src/main/commands/service.ts"
-      ],
-      "value": 1
-    },
-    {
       "rule": "boundary/package-public-entry",
       "file": "apps/desktop/src/renderer/pages/pdf/adapter.ts",
       "key": "module:@difm/pdf/worker?worker&inline",
@@ -358,15 +340,6 @@
       "file": "apps/desktop/src/main/desktop-agent-turn-policy.ts",
       "key": "directed-edge",
       "related": [
-        "apps/desktop/src/main/task-runner-host.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/desktop-agent-turn-policy.ts",
-      "key": "directed-edge",
-      "related": [
         "apps/desktop/src/main/workspace-files.ts"
       ],
       "value": 1
@@ -454,15 +427,6 @@
     },
     {
       "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/desktop-chat-main.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/task-runner-host.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
       "file": "apps/desktop/src/main/memory-wiring.ts",
       "key": "directed-edge",
       "related": [
@@ -503,33 +467,6 @@
       "key": "directed-edge",
       "related": [
         "apps/desktop/src/main/commands/service.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/task-runner-host.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/commands/mcp.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/task-runner-host.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/desktop-agent-turn-policy.ts"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "apps/desktop/src/main/task-runner-host.ts",
-      "key": "directed-edge",
-      "related": [
-        "apps/desktop/src/main/desktop-chat-main.ts"
       ],
       "value": 1
     },
@@ -610,20 +547,6 @@
       "rule": "boundary/unresolved-import",
       "file": "apps/desktop/src/renderer/pages/design/BoardCanvas.tsx",
       "key": "module:@excalidraw/excalidraw/index.css",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/features/first-call/renderer/PriorityField.tsx",
-      "key": "[\"PriorityField\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/features/first-call/renderer/PriorityIndicator.tsx",
-      "key": "[\"PriorityIndicator\",\"useT\",\"8194346b15aa4dd78726\"]",
       "related": [],
       "value": 1
     },
@@ -3657,13 +3580,6 @@
       "key": "seedWork:refactorFunction",
       "related": [],
       "value": 14
-    },
-    {
-      "rule": "lint/sonarjs/cognitive-complexity",
-      "file": "apps/desktop/src/features/first-call/renderer/index.ts",
-      "key": "readEntities:refactorFunction",
-      "related": [],
-      "value": 12
     },
     {
       "rule": "lint/sonarjs/cognitive-complexity",

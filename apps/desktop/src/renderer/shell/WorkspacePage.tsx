@@ -35,7 +35,7 @@ import { SCHEDULES_PANEL_ID, type DifmPanel } from '../nav/panels.ts';
 const pages = { activity: Activity, plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills, integrations: Integrations, secrets: Secrets, playground: Playground } as const;
 
 const CalendarPage = loadCalendarPage ? lazy(loadCalendarPage) : () => null;
-const SchedulesPage = lazy(() => import('../../features/schedules/renderer/index.ts'));
+const SchedulesPage = lazy(() => import('../composition/tasks-schedules.tsx'));
 
 const LibraryPage = lazy(() => import('../composition/library.tsx'));
 const PdfsPage = lazy(() => import('../pages/pdfs/PdfsPage.tsx'));

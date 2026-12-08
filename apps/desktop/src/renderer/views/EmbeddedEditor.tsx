@@ -1,6 +1,6 @@
 import { FileDropHint, docsDropLabel, sheetsDropLabel, useOfficeDrop } from '../composition/office-drop.ts';
 import { libraryFileHref, viewerRoute } from '@difm/contracts/files';
-import { pageEntity } from '../../features/first-call/renderer/index.ts';
+import { pageEntity } from '../shared/page-context-marks.ts';
 import { registerLiveDocument } from '../live-document.ts';
 import { useT } from '@jini-ai/ui';
 import { clearAssistantObject, focusAssistantDocument, selectAssistantObject } from '../assistant-context.ts';

@@ -13,7 +13,7 @@ import { assertChatSender } from './transport/sender.ts';
 import { createDesktopChat } from '../desktop-chat-main.ts';
 import { registerDesktopLibrary } from './slices/library-media.ts';
 import { createDesktopSchedules } from '../scheduler-wiring.ts';
-import { type SchedulePower } from '../../features/schedules/main/index.ts';
+import { type SchedulePower } from '@difm/tasks/tools';
 
 export type ServicePorts = {
   memoryMetrics?: import('./diagnostics/memory.ts').MemoryHostMetrics;

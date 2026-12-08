@@ -14,7 +14,7 @@ import { type EmbeddedSources } from '../../views/embedded.ts';
 import { bindViewRecords } from '../bridges/views-records.ts';
 import { userCall, type DesktopRegistry } from '../../commands/service.ts';
 import { redactSecrets } from '../../../contracts/redaction.ts';
-import { registerViewInspection } from '../../../features/page-check/main/index.ts';
+import { registerViewInspection } from '../view-inspection.ts';
 import { bindPluginToolRead, requirePluginReadTool } from '../../plugins/invoke-tool.ts';
 import { assertChatSender } from '../transport/sender.ts';
 import type { ServicePorts } from '../ports.ts';

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { viewRevisionChanged } from '../../contracts/chat-ag-ui.ts';
 import type { PersistedView, ViewBinding, ViewsBridge } from '../../contracts/views.ts';
-import { bindingKey, isTaskBinding, type SlotState } from '../../features/page-check/contracts/index.ts';
+import { bindingKey, isTaskBinding, type SlotState } from '@difm/contracts';
 import { readBridge } from '../bridge.ts';
 
 import { describeError } from '@difm/views-design';

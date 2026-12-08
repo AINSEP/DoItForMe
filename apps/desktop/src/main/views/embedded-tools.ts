@@ -2,7 +2,7 @@ import { documentCatalog, documentReadCommands, officeCatalog, type DocumentSave
 import { workspaceFileGrants } from '../workspace-files.ts';
 import { visibleItem } from '@difm/library-media/tools';
 import { libraryItem } from '../composition/bridges/library-files.ts';
-import { officeTarget as target, parseOfficeTarget } from '../../features/first-call/contracts/index.ts';
+import { officeTarget as target, parseOfficeTarget } from '@difm/contracts';
 import type { OfficeSession } from '@difm/contracts';
 import { activeLiveDocument, isLiveDocumentPatch, readLiveDocument, updateLiveDocument } from './live-document.ts';
 import type { AssistantObject } from '../../contracts/assistant-context.ts';

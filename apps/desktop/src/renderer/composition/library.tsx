@@ -2,7 +2,7 @@ import { StickySearchResults } from './stickies.tsx';
 import { libraryViewActions } from '../bridge.ts';
 import { LibraryPage } from '@difm/library-media/react';
 import type { LibraryBridge } from '../../contracts/library.ts';
-import { pageLibraryFilters } from '../../features/first-call/renderer/index.ts';
+import { pageLibraryFilters } from '../shared/page-context-marks.ts';
 import { pageContextMarks } from './page-context.ts';
 import { openLibraryFile } from './files.ts';
 import { FileDropHint, useFileDrop } from '../components/FileDrop.tsx';
