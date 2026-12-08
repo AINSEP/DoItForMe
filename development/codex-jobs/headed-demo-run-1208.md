@@ -2,7 +2,7 @@
 
 The owner is watching the screen. Demos failed in front of job interviewers. Run every demo case the way a live interview demo would run.
 
-- Repo: /Users/la/Programming/DoItForMe on `main`, after the final merge of the cloud jobs (the coordinator says which sha). Run `git status` (leave untracked files alone), then `pnpm install --frozen-lockfile`. Don't run `pnpm run build`: the eval runner builds the app itself.
+- Repo: /Users/la/Programming/DoItForMe on `main`, after the final merge of the cloud jobs (the coordinator says which sha). Run `git status` (leave untracked files alone), then `pnpm install --frozen-lockfile`. Then run `pnpm run build`: the runner imports the built workspace packages, such as @difm/contracts/dist.
 - Run: `DIFM_EVAL_AINSEP_REPO="/Users/la/Programming/AINSEP in Browsers" pnpm run evals --suite demo --engine codex --judge codex --headed`. Don't pass `--data-root`: the demo suite rejects it and makes its own throwaway temp profile for each case. Use the default port 5231. NEVER use port 5176 or the owner's userData.
 - You are the ONLY local job. Don't start other tests, builds or Codex runs. If `uptime` load goes over 15, finish the current case, then stop and report.
 - Before each case, print one plain line to stdout saying what is being tested, so the owner can follow along.
