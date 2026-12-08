@@ -11,7 +11,12 @@ export type PdfSigningService = Pick<PdfSigningBridge, 'update'> & {
   finish(input: Parameters<PdfSigningBridge['finish']>[0], actor: 'user' | 'agent', signal?: AbortSignal): Promise<PdfSigningDraft>;
 };
 
+export function signingFinishBlocker(draft: PdfSigningDraft) {
+  if (draft.fields.some(({ required, value }) => required && !value)) return 'Complete the required fields before finishing.';
+  if (!draft.fields.some(({ value }) => value?.kind === 'mark')) return 'Apply a signature or initials before finishing.';
+}
+
 export function requireReadyToFinish(draft: PdfSigningDraft) {
-  if (draft.fields.some(({ required, value }) => required && !value)) throw new Error('Complete the required fields before finishing.');
-  if (!draft.fields.some(({ value }) => value?.kind === 'mark')) throw new Error('Apply a signature or initials before finishing.');
+  const blocker = signingFinishBlocker(draft);
+  if (blocker) throw new Error(blocker);
 }
