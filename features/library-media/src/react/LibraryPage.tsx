@@ -90,19 +90,17 @@ function LibraryFilters({ state, useTHook = useT }: { state: ReturnType<typeof u
   </div>;
 }
 
-function LibraryResults({ state, documents, library, onOpen, libraryEntity, EmptyState, useTHook = useT }: {
+function LibraryResults({ state, documents, library, onOpen, libraryEntity, EmptyState, showEmpty, useTHook = useT }: {
   state: ReturnType<typeof useFilters>; documents: boolean; library: LibraryBridge; onOpen: ItemList['onOpen'];
-  libraryEntity: ItemList['libraryEntity']; EmptyState: LibraryPagePorts['EmptyState'];
+  libraryEntity: ItemList['libraryEntity']; EmptyState: LibraryPagePorts['EmptyState']; showEmpty: boolean;
 } & { useTHook?: typeof useT }) {
   const t = useTHook();
   if (state.result?.error) return <p role="alert">{t(state.result.error)}</p>;
   const page = state.result?.data;
   if (!page) return <p role="status">{t('Loading files…')}</p>;
   return <>
-    {page.items.length === 0 ? <EmptyState title={t('No files found')} hint={t('Import a file or clear your filters.')} />
-      : documents ? <DocumentList items={page.items} onOpen={onOpen} libraryEntity={libraryEntity} /> : <ul className="difm-card-list difm-library-grid">{page.items.map((item) => <li key={item.id} {...libraryEntity(item.id)}>
-        <FileTile item={item} library={library} onOpen={onOpen} />
-      </li>)}</ul>}
+    {page.items.length ? <FileResults items={page.items} documents={documents} library={library} onOpen={onOpen} libraryEntity={libraryEntity} />
+      : showEmpty && <EmptyState title={t('No files found')} hint={t('Import a file or clear your filters.')} />}
     {(state.offset > 0 || page.more) && <nav className="difm-library-controls" aria-label={t('Library pages')}>
       <button className="difm-button" disabled={state.offset === 0} onClick={() => state.move(-1)}>{t('Previous')}</button>
       <button className="difm-button" disabled={!page.more} onClick={() => state.move(1)}>{t('Next')}</button>
@@ -110,10 +108,17 @@ function LibraryResults({ state, documents, library, onOpen, libraryEntity, Empt
   </>;
 }
 
+function FileResults({ documents, library, ...props }: ItemList & { documents: boolean; library: LibraryBridge }) {
+  if (documents) return <DocumentList {...props} />;
+  return <ul className="difm-card-list difm-library-grid">{props.items.map((item) => <li key={item.id} {...props.libraryEntity(item.id)}>
+    <FileTile item={item} library={library} onOpen={props.onOpen} />
+  </li>)}</ul>;
+}
+
 type FormatImport = (result: LibraryImport, t: ReturnType<typeof useT>, locale: string) => string;
 export type LibraryPagePorts = {
   usePageHash: () => string;
-  StickySearch?: ComponentType<{ query: string }>;
+  StickySearch?: ComponentType<{ query: string; children: (showEmpty: boolean) => ReactNode }>;
   navigate: (hash: string) => void;
   openFile: (id: string) => void;
   pageEntity: (entity: ContextEntity) => Record<string, string>;
@@ -130,9 +135,10 @@ export type LibraryPagePorts = {
   EmptyState: ComponentType<{ title: string; hint: string }>;
 };
 
-function StickyMatches({ Search, query, tag, tab }: { Search: LibraryPagePorts['StickySearch']; query: string; tag: string; tab: string }) {
-  if (!Search || !query.trim() || tag.trim()) return null;
-  return tab === 'all' || tab === 'documents' ? <Search query={query} /> : null;
+function StickyMatches({ Search, query, tag, tab, children }: { Search: LibraryPagePorts['StickySearch']; query: string; tag: string; tab: string;
+  children: (showEmpty: boolean) => ReactNode }) {
+  if (!Search || !query.trim() || tag.trim() || (tab !== 'all' && tab !== 'documents')) return children(true);
+  return <Search query={query}>{children}</Search>;
 }
 
 export function LibraryPage({ library, actions, usePageHash, useFileDrop, navigate, openFile, pageEntity, pageLibraryFilters,
@@ -165,8 +171,10 @@ export function LibraryPage({ library, actions, usePageHash, useFileDrop, naviga
       group={id} label={t('File types')} />
     <LibraryFilters state={state} />
     <TabPanel group={id} active={route.tab.id}>
-      <StickyMatches Search={StickySearch} query={state.query} tag={state.tag} tab={route.tab.id} />
-      <LibraryResults state={state} documents={route.tab.id === 'documents'} library={library} onOpen={openFile} libraryEntity={libraryEntity} EmptyState={EmptyState} />
+      <StickyMatches Search={StickySearch} query={state.query} tag={state.tag} tab={route.tab.id}>
+        {(showEmpty) => <LibraryResults state={state} documents={route.tab.id === 'documents'} library={library} onOpen={openFile}
+          libraryEntity={libraryEntity} EmptyState={EmptyState} showEmpty={showEmpty} />}
+      </StickyMatches>
     </TabPanel>
   </div>;
 }

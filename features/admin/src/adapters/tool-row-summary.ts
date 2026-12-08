@@ -101,6 +101,8 @@ function arrayIn(object: Record<string, unknown>) {
 
 function objectSummary(object: Record<string, unknown>, tool: string) {
   const items = arrayIn(object);
+  // Library search returns two result lists in the same command output.
+  if (Array.isArray(object.items) && Array.isArray(object.stickies)) return listSummary([...object.items, ...object.stickies], tool);
   if (items) return listSummary(items, tool);
   const label = labelOf(object);
   if (label) return `Returned ${label}.`;

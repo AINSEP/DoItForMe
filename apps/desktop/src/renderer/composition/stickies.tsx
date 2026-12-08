@@ -19,8 +19,8 @@ export function StickiesRoute({ focusId }: { focusId?: string }) {
   return <StickiesBoard focusId={focusId} ui={{ ...boardUi, events: events() }} />;
 }
 
-export function StickySearchResults({ query }: { query: string }) {
-  return <StickySearch query={query} ui={{ useT, useNotesRead, invoke, events: events() }} />;
+export function StickySearchResults(props: Pick<ComponentProps<typeof StickySearch>, 'query' | 'children'>) {
+  return <StickySearch {...props} ui={{ useT, useNotesRead, invoke, events: events() }} />;
 }
 
 export function StickyWindowRoute({ bridge }: Pick<ComponentProps<typeof StickyWindow>, 'bridge'>) {
