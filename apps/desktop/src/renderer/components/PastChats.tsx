@@ -113,7 +113,7 @@ export function PastChats({ session, busy, search, onOpened, onClose }: PastChat
     <div className="difm-past-chats-head">
       <h2>{t('Chats')}</h2>
       <div className="difm-past-chats-head-actions">
-        <IconButton label={t('New chat')} icon="edit-box-line" disabled={blocked || session.active?.messageCount === 0}
+        <IconButton label={t('New chat')} icon="chat-new-line" disabled={blocked || session.active?.messageCount === 0}
           onClick={() => { session.create(); onOpened?.(); }} />
         {onClose && <IconButton label={t('Hide conversations')} icon="close-line" onClick={onClose} />}
       </div>

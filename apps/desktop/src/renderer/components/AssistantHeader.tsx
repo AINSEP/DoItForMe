@@ -22,7 +22,7 @@ const historyId = 'difm-chat-history';
 function ChatPageActions({ create, disabled, history }: { create: () => void; disabled: boolean; history: HistoryControls }) {
   const t = useT();
   return <div className="difm-chat-head-actions">
-    {!history.open && <IconButton label={t('New chat')} icon="edit-box-line" onClick={create} disabled={disabled} />}
+    {!history.open && <IconButton label={t('New chat')} icon="chat-new-line" onClick={create} disabled={disabled} />}
     <IconButton label={t(history.open ? 'Hide conversations' : 'Show conversations')} icon="layout-right-line"
       aria-expanded={history.open} aria-controls={historyId} onClick={history.toggle} />
   </div>;
@@ -33,10 +33,10 @@ function DockChatActions({ dock, session, busy, createDisabled, search }: {
 }) {
   const t = useT();
   return <div className="difm-chat-head-actions">
-    <IconButton label={t('New chat')} icon="edit-box-line" onClick={session.create} disabled={createDisabled} />
+    <IconButton label={t('New chat')} icon="chat-new-line" onClick={session.create} disabled={createDisabled} />
     <DockPastChats session={session} busy={busy} search={search} />
     <IconButton label={t('Expand to Chat')} icon="expand-diagonal-line" onClick={dock.onExpand} />
-    <IconButton label={t('Close assistant')} icon="close-line" onClick={dock.onClose} />
+    <IconButton className="difm-icon-button difm-chat-close" label={t('Close assistant')} icon="close-line" onClick={dock.onClose} />
   </div>;
 }
 
@@ -63,8 +63,7 @@ export function ChatHistory({ session, busy, open, overlay, history, close }: {
     {open && overlay && <button type="button" className="difm-chat-history-backdrop" tabIndex={-1} aria-label={t('Hide conversations')} onClick={close} />}
     <aside className="difm-chat-history" id={historyId} aria-label={t('Conversations')} hidden={!open}
       onKeyDown={(event) => { if (overlay && event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); close(); } }}>
-      {open && <IconButton className="difm-icon-button difm-chat-history-close" label={t('Hide conversations')} icon="close-line" onClick={close} />}
-      {open && <PastChats session={session} busy={busy} search={history?.search} />}
+      {open && <PastChats session={session} busy={busy} search={history?.search} onClose={overlay ? close : undefined} />}
     </aside>
   </>;
 }
