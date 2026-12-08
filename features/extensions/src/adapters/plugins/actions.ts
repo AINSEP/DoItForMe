@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Caller as RegistryCaller, Command } from '@difm/commands';
+import { CommandRefusal, type Caller as RegistryCaller, type Command } from '@difm/commands';
 import type { PluginContributions, VaultCredentialUse } from '@difm/contracts';
 import type { SurfaceEmitter } from '@jini-ai/core';
 import { generateMedia, sourceImage, type MediaAccess } from './action-media.ts';
@@ -52,7 +52,7 @@ function pluginAction<Caller extends RegistryCaller>(ports: ActionPorts<Caller>)
   };
   return {
     available,
-    info: { id, description: action.label, inputSchema: z.toJSONSchema(input), example: input.parse({}), outputSchema: {}, risk: 'external', undoable: false, background: true },
+    info: { id, description: action.label + '. Connect the requested provider in API Keys before generating.', inputSchema: z.toJSONSchema(input), example: input.parse({}), outputSchema: {}, risk: 'external', undoable: false, background: true },
     prepare: (raw, caller) => prepareAction({ ...ports, available, raw, caller }),
   };
 }
@@ -80,7 +80,7 @@ function prepareAction<Caller extends RegistryCaller>({ raw, caller, call, crede
       const target = Object.hasOwn(action.credentials, quote.credential) ? action.credentials[quote.credential] : undefined;
       if (!target) throw new Error('The plugin did not select a declared credential.');
       const keyId = credentials.pluginRefs.get({ pluginId: plugin.id, target });
-      if (!keyId) throw new Error('Open API Keys and connect the requested plugin provider.');
+      if (!keyId) throw new CommandRefusal('HUMAN_REQUIRED');
       const reference = z.string().regex(/^LIB:[0-9a-f-]{36}$/u).optional().parse(quote.arguments['imageReference']);
       const source = sourceImage(access, reference);
       approvedRequest = { args: quote.arguments, target, keyId, title: quote.label, reference, sourceId: source?.id };
