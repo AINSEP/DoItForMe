@@ -23,12 +23,13 @@ import { prepareWorkspace, registerWorkspaceSurfaces } from './workspace.ts';
 import { dispatchIpc } from './transport/dispatch-ipc.ts';
 import { createDiagnostics } from './diagnostics/index.ts';
 import { bindDiagnosticsCommands } from './diagnostics/commands.ts';
+import type { WebContents } from 'electron';
 
 export type { ServicePorts } from './ports.ts';
 
 export type CompositionServices = {
   chat: ChatDelivery;
-  closeAudioWindow: ReturnType<typeof slices.messagingNotify.wireChannelRuns>['audio']['closeWindow'];
+  closeWindow: (contents: WebContents) => Promise<unknown> | undefined;
   stickyDesktop: { store: Awaited<ReturnType<typeof prepareWorkspace>>['notes']['stickies']; locale: () => string; unpin: (input: { id: string }) => Promise<unknown>; edit: (input: unknown) => Promise<unknown> };
   widgetFrame: Awaited<ReturnType<typeof prepareWorkspace>>['views']['widgetFrame'];
   close: () => Promise<void>;
@@ -83,7 +84,15 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   { registry, ipcMain, assertSender, trash, values, changed: trashChanged, cleanup, logger, historyReady, report: diagnostics.record },
   [audio.stop, detachReaders, () => recording?.close(), commands.close, closeLogins, () => computer.close(), () => integrations.modes.close()]);
   startChat();
-  return { chat, closeAudioWindow: audio.closeWindow, stickyDesktop: bindStickyDesktop(notes.stickies, integrations.locale, registry), widgetFrame: views.widgetFrame, close };
+  return { chat, closeWindow: bindWindowClose(audio.closeWindow, recording), stickyDesktop: bindStickyDesktop(notes.stickies, integrations.locale, registry), widgetFrame: views.widgetFrame, close };
+}
+
+function bindWindowClose(closeAudio: (contents: WebContents) => void,
+  recording?: Pick<CompositionServices, 'closeWindow'>): CompositionServices['closeWindow'] {
+  return (contents) => {
+    closeAudio(contents);
+    return recording?.closeWindow(contents);
+  };
 }
 
 function bindStickyDesktop(store: CompositionServices['stickyDesktop']['store'], locale: () => string, registry: ReturnType<typeof bindCommands>['registry']) {

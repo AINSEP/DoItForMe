@@ -2,7 +2,7 @@ import { pathToFileURL } from 'node:url';
 import { installAppWindowNavigationPolicy, installGuestWindowOpenPolicy, installRendererNavigationPolicy } from '@jini-ai/desktop-host/electron/navigation-policy';
 import { externalLink, openExternalSafe } from '../contracts/external-link.ts';
 /** @file Creates the single DIFM window with a locked-down renderer. */
-import type { BrowserWindow as BrowserWindowInstance, BrowserWindowConstructorOptions } from 'electron';
+import type { BrowserWindow as BrowserWindowInstance, BrowserWindowConstructorOptions, Event } from 'electron';
 import type { Diagnostics } from './composition/diagnostics/index.ts';
 import type { RendererTarget } from './renderer-target.ts';
 
@@ -18,6 +18,31 @@ export interface MainWindowPorts {
   readonly openExternal: (url: string) => Promise<void>;
   readonly icon?: string;
   readonly record?: Diagnostics['record'];
+}
+
+type WindowDrainPort = Pick<BrowserWindowInstance, 'close' | 'isDestroyed'> & {
+  on: (name: 'close', listener: (event: Event) => void) => unknown;
+  removeListener: (name: 'close', listener: (event: Event) => void) => unknown;
+};
+
+/** Keep the renderer alive until the capture owner finishes saving a recording. */
+export function bindWindowDrain(window: WindowDrainPort,
+  prepareClose: () => Promise<unknown> | undefined, record?: Diagnostics['record']) {
+  let waiting = false;
+  const onClose = (event: Event) => {
+    const drain = waiting ? undefined : prepareClose();
+    if (waiting || drain) event.preventDefault();
+    if (!drain) return;
+    waiting = true;
+    void drain.then(() => {
+      window.removeListener('close', onClose);
+      if (!window.isDestroyed()) window.close();
+    }).catch((error: unknown) => {
+      waiting = false;
+      record?.({ operation: 'desktop.window_close', error });
+    });
+  };
+  window.on('close', onClose);
 }
 
 /** Keeps navigation inside the shell and hands browser URLs to the OS. */

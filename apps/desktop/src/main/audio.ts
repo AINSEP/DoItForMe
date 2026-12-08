@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { IpcMain, IpcMainInvokeEvent, WebContents } from 'electron';
 import { z } from 'zod';
 import { bindAudioOperations, validateAudioPreferences } from '@difm/messaging-notify';
-import { audioChannels, audioData, audioPreferences, audioRequest, audioVoice, type AudioPreferences, type AudioSettings } from '../contracts/audio.ts';
+import { audioCancelled, audioChannels, audioData, audioPreferences, audioRequest, audioVoice, type AudioPreferences, type AudioSettings } from '../contracts/audio.ts';
 import { command, userCall, type DesktopRegistry } from './commands/service.ts';
 import type { AppValues } from './app-values.ts';
 import type { LocalPluginMcp } from './plugins/local-mcp.ts';
@@ -21,6 +21,13 @@ type Save = Extract<Request, { action: 'save' }>;
 type Ports = { db: DatabaseSync; values: AppValues; packages: PluginPackages; call: LocalPluginMcp;
   refs: PluginSecretRefs; secrets: VaultStatusUse; changed: () => void };
 
+// The vault has no AbortSignal port. Let its I/O settle, then honor cancellation before using its result or error.
+async function finishVaultRead<T>(signal: AbortSignal, read: () => Promise<T>) {
+  signal.throwIfAborted();
+  try { return await read(); }
+  finally { signal.throwIfAborted(); }
+}
+
 function bindSettings({ db, values, packages, refs, secrets, changed }: Ports) {
   const preferences = (): AudioPreferences => audioPreferences.safeParse(values.read({ key })).data ?? defaults;
   const providers = (): AudioSettings['providers'] => packages.list().flatMap(({ id, name, enabled, bundled, contributions }) => {
@@ -32,7 +39,8 @@ function bindSettings({ db, values, packages, refs, secrets, changed }: Ports) {
   });
   const read = () => ({ preferences: preferences(), providers: providers() });
   const save = async ({ preferences: next, credentials }: Save, signal: AbortSignal) => {
-    const savedSecrets = Object.keys(credentials).length ? new Set((await secrets.list()).map(({ id }) => id)) : new Set<string>();
+    const savedSecrets = Object.keys(credentials).length
+      ? new Set((await finishVaultRead(signal, secrets.list)).map(({ id }) => id)) : new Set<string>();
     signal.throwIfAborted();
     const available = providers();
     validateAudioPreferences({ next, previous: preferences(), available });
@@ -50,13 +58,14 @@ function bindSettings({ db, values, packages, refs, secrets, changed }: Ports) {
   return { preferences, read, save };
 }
 
-async function providerCredential({ id, label, refs, secrets }: {
-  id: string; label?: string; refs: PluginSecretRefs; secrets: VaultStatusUse;
+async function providerCredential({ id, label, refs, secrets, signal }: {
+  id: string; label?: string; refs: PluginSecretRefs; secrets: VaultStatusUse; signal: AbortSignal;
 }) {
   if (!label) return;
   const reference = { pluginId: id, target };
   const secretId = refs.get(reference);
   const credential = secretId ? await secrets.resolve({ id: secretId }).catch(() => undefined) : undefined;
+  signal.throwIfAborted();
   if (!credential || refs.get(reference) !== secretId) throw new Error('Select a saved vault secret for this provider in Voice settings.');
   return credential;
 }
@@ -70,7 +79,7 @@ function bindProviderCall({ packages, call, refs, secrets }: Ports) {
     if (!plugin.enabled || !plugin.bundled || audio?.kind !== 'server') throw new Error('Enable the selected voice plugin.');
     const tool = audio[capability];
     if (!tool) throw new Error('Choose a provider that supports this voice operation.');
-    const credential = await providerCredential({ id, label: audio.credentialLabel, refs, secrets });
+    const credential = await providerCredential({ id, label: audio.credentialLabel, refs, secrets, signal });
     signal.throwIfAborted();
     try {
       const result = await call({ id, server: audio.server, tool, args, credential, expectedRoot: plugin.root, signal,
@@ -98,6 +107,10 @@ type AudioIpc = {
 
 const cancel = (target: AbortController) => target.abort(new RequestRefusal('CANCELLED'));
 
+function isCloseCancellation(signal: AbortSignal, error: unknown) {
+  return signal.aborted && (error === signal.reason || priorFailure(error)?.error.code === audioCancelled.code);
+}
+
 function bindAudioIpc({ ipcMain, assertSender, registry, controller }: AudioIpc & { controller: AbortController }) {
   const windows = new WeakMap<WebContents, AbortController>();
   const windowController = (contents: WebContents) => {
@@ -105,21 +118,23 @@ function bindAudioIpc({ ipcMain, assertSender, registry, controller }: AudioIpc 
     if (current) return current;
     const created = new AbortController();
     windows.set(contents, created);
+    contents.once('destroyed', () => cancel(created));
     return created;
   };
   const pending = new Set<Promise<unknown>>();
   ipcMain.handle(audioChannels.request, async (event, input: unknown) => {
-    const windowSignal = windows.get(event.sender)?.signal;
-    if (controller.signal.aborted || windowSignal?.aborted) return null;
+    if (controller.signal.aborted) return audioCancelled;
+    const { sender } = event;
+    if (windows.get(sender)?.signal.aborted || sender.isDestroyed()) return audioCancelled;
     assertSender({ event });
     const request = audioRequest.safeParse(input);
     if (!request.success) throw request.error;
-    const signal = AbortSignal.any([controller.signal, windowController(event.sender).signal]);
+    const signal = AbortSignal.any([controller.signal, windowController(sender).signal]);
     const work = registry.invoke('audio.' + request.data.action, request.data, { ...userCall(), signal });
     pending.add(work);
     try { return await work; }
     catch (error) {
-      if (signal.aborted && priorFailure(error)?.error.code === 'DIFM_CANCELLED') return null;
+      if (isCloseCancellation(signal, error)) return audioCancelled;
       throw error;
     }
     finally { pending.delete(work); }

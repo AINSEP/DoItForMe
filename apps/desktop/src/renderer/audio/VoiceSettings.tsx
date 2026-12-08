@@ -1,6 +1,6 @@
 import { useT } from '@jini-ai/ui';
 import { useEffect, useState, type FormEvent } from 'react';
-import type { AudioBridge, AudioPreferences, AudioProvider, AudioSettings, AudioVoice } from '../../contracts/audio.ts';
+import { isAudioCancelled, type AudioBridge, type AudioPreferences, type AudioProvider, type AudioSettings, type AudioVoice } from '../../contracts/audio.ts';
 import type { SecretsBridge, SecretSummary } from '../../contracts/secrets.ts';
 import { browserProvider } from './browser-provider.ts';
 import type { AudioState } from './use-audio-settings.ts';
@@ -127,7 +127,7 @@ function useVoiceForm({ bridge, settings, accept }: { bridge: AudioBridge; setti
     setResult(undefined);
     try {
       const saved = await bridge.save({ preferences, credentials });
-      if (saved === null) return;
+      if (isAudioCancelled(saved)) return;
       accept(saved);
       setChanges({});
       setCredentials({});

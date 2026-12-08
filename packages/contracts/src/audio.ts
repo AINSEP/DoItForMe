@@ -63,11 +63,20 @@ export type AudioProvider = {
 
 export type AudioSettings = { preferences: AudioPreferences; providers: AudioProvider[] };
 
+/** The tagged reply makes the old shutdown convention explicit. The previous contract read as follows. */
+
+// A null reply means the host cancelled the request because the window or app is closing.
+
+export const audioCancelled = { status: 'cancelled', code: 'DIFM_CANCELLED' } as const;
+type AudioReply<T> = T | typeof audioCancelled;
+export function isAudioCancelled(reply: AudioReply<AudioSettings | AudioData | string>): reply is typeof audioCancelled {
+  return typeof reply === 'object' && 'status' in reply && reply.status === audioCancelled.status && reply.code === audioCancelled.code;
+}
+
 export interface AudioBridge {
-  // A null reply means the host cancelled the request because the window or app is closing.
-  read(): Promise<AudioSettings | null>;
-  save(input: Request<'save'>): Promise<AudioSettings | null>;
-  transcribe(input: Request<'transcribe'>): Promise<string | null>;
-  synthesize(input: Request<'synthesize'>): Promise<AudioData | null>;
+  read(): Promise<AudioReply<AudioSettings>>;
+  save(input: Request<'save'>): Promise<AudioReply<AudioSettings>>;
+  transcribe(input: Request<'transcribe'>): Promise<AudioReply<string>>;
+  synthesize(input: Request<'synthesize'>): Promise<AudioReply<AudioData>>;
   onChanged(input: { listener: () => void }): () => void;
 }

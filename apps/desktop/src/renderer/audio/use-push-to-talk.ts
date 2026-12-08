@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { AudioBridge, AudioProvider } from '../../contracts/audio.ts';
+import { isAudioCancelled, type AudioBridge, type AudioProvider } from '../../contracts/audio.ts';
 import { browserProvider, type Capture } from './browser-provider.ts';
 import { captureAudio } from './record-audio.ts';
 
@@ -19,7 +19,10 @@ function startCapture({ bridge, provider, signal }: Pick<Props, 'bridge' | 'prov
   }
   if (!bridge) throw new Error('The microphone provider is unavailable.');
   if (provider.credentialLabel && !provider.credentialId) throw new Error('Select a saved vault secret in Voice settings.');
-  return captureAudio({ signal, transcribe: (audio) => bridge.transcribe({ provider: provider.id, audio }) });
+  return captureAudio({ signal, transcribe: async (audio) => {
+    const reply = await bridge.transcribe({ provider: provider.id, audio });
+    return isAudioCancelled(reply) ? null : reply;
+  } });
 }
 
 function describe(error: unknown, fallback: string) {
