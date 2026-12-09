@@ -70,6 +70,14 @@ function validate({ file, c }) {
   for (const step of c.turns) {
     if (step.interrupt && (!step.say || !step.approvalText || !step.beforeApprovalChecks?.length ||
       (step.autoApprove ?? c.autoApprove) !== false)) throw new Error(`${where}: interruption needs a prompt and a scoped approval checkpoint without auto-approval.`);
+    if (step.whileBusy && (!['reload', 'send', 'stop'].includes(step.whileBusy) ||
+      !(step.say || step.reply) || (step.whileBusy === 'send') !== Boolean(step.nextPrompt?.trim()))) {
+      throw new Error(`${where}: a busy interaction needs a prompt; only send needs nextPrompt.`);
+    }
+    if (step.calendarFault && (!c.calendarFixture || step.calendarFault !== 'clear')) {
+      throw new Error(`${where}: only a fake calendar fault can be cleared.`);
+    }
+    if (step.acceptMemories && step.rejectMemories) throw new Error(`${where}: choose one memory decision.`);
     if (step.say && step.reply) throw new Error(`${where}: use say or scripted reply, not both.`);
     if (step.surface && !['dock', 'main'].includes(step.surface)) throw new Error(`${where}: invalid surface switch.`);
     if (step.engine && !['claude', 'codex', 'other'].includes(step.engine)) throw new Error(`${where}: invalid engine switch.`);
@@ -89,6 +97,9 @@ function validate({ file, c }) {
       }
       new RegExp(question, 'i');
     }
+  }
+  if (c.calendarFault && (!c.calendarFixture || !['fail-once', 'slow-once'].includes(c.calendarFault))) {
+    throw new Error(`${where}: calendar faults require the fake calendar.`);
   }
   if (!['dock', 'main'].includes(c.surface)) throw new Error(`${where}: surface must be dock or main.`);
   for (const e of c.engines) if (!['claude', 'codex'].includes(e)) throw new Error(`${where}: unknown engine ${e}.`);

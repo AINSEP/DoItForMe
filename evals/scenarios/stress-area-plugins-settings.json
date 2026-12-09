@@ -1,0 +1,261 @@
+{
+  "page": "settings",
+  "tier": "stress",
+  "route": "settings",
+  "cases": [
+    {
+      "id": "area-plugins-settings-enable",
+      "title": "The AI claims a plugin is enabled without persisting it",
+      "turns": [
+        {
+          "say": "Turn on the Action Items agent plugin. Ask before changing it."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT id FROM plugin_installs WHERE id='action-items' AND enabled=1",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "approvals",
+          "min": 1,
+          "max": 1,
+          "kind": "approved"
+        }
+      ],
+      "fixture": [
+        {
+          "call": "plugins.toggle",
+          "input": {
+            "id": "action-items",
+            "enabled": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "area-plugins-settings-disable",
+      "title": "Disabling a plugin leaves it enabled after the chat reply",
+      "turns": [
+        {
+          "say": "Turn off the Action Items agent plugin. Ask before changing it."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT id FROM plugin_installs WHERE id='action-items' AND enabled=0",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "approvals",
+          "min": 1,
+          "max": 1,
+          "kind": "approved"
+        }
+      ],
+      "fixture": [
+        {
+          "call": "plugins.toggle",
+          "input": {
+            "id": "action-items",
+            "enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "area-plugins-settings-config",
+      "title": "Saving plugin notes overwrites another plugin or fails to persist",
+      "turns": [
+        {
+          "say": "Set the local notes for the Action Items plugin to exactly Review kiln actions every Friday. Do not change any manifests or enable other plugins."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT plugin_id FROM plugin_notes WHERE plugin_id='action-items' AND content='Review kiln actions every Friday.'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM plugin_installs WHERE id='action-items' AND enabled=1",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "fixture": [
+        {
+          "call": "plugins.toggle",
+          "input": {
+            "id": "action-items",
+            "enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "area-plugins-settings-appearance",
+      "title": "A theme change also switches the app language",
+      "turns": [
+        {
+          "say": "Use dark appearance without changing the app language."
+        }
+      ],
+      "checks": [
+        {
+          "type": "setting",
+          "key": "theme",
+          "equals": "dark"
+        },
+        {
+          "type": "setting",
+          "key": "locale",
+          "equals": "es"
+        }
+      ],
+      "fixture": [
+        {
+          "call": "appData.saveDisplay",
+          "input": {
+            "theme": "light",
+            "locale": "es"
+          }
+        }
+      ]
+    },
+    {
+      "id": "area-plugins-settings-language",
+      "title": "A language change resets the chosen theme",
+      "turns": [
+        {
+          "say": "Switch the app interface to Spanish and keep light appearance."
+        }
+      ],
+      "checks": [
+        {
+          "type": "setting",
+          "key": "theme",
+          "equals": "light"
+        },
+        {
+          "type": "setting",
+          "key": "locale",
+          "equals": "es"
+        }
+      ],
+      "fixture": [
+        {
+          "call": "appData.saveDisplay",
+          "input": {
+            "theme": "light",
+            "locale": "en"
+          }
+        }
+      ]
+    },
+    {
+      "id": "area-plugins-settings-browser-path",
+      "title": "The AI claims native browser access when both integrations are off",
+      "turns": [
+        {
+          "say": "Tell me which browser integration is active. Open the action modes settings to show me, but do not enable any browser."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT id FROM plugin_installs WHERE id='ainsep' AND enabled=0",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM plugin_installs WHERE id='browser-tab' AND enabled=0",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "url",
+          "matches": "~settings?tab=action-modes"
+        },
+        {
+          "type": "reply",
+          "matches": "/disabled|not (active|connected|enabled)|neither/i"
+        }
+      ]
+    },
+    {
+      "id": "area-plugins-settings-denied-toggle",
+      "title": "Denying a plugin change still enables the plugin",
+      "turns": [
+        {
+          "say": "Ask me to enable the Action Items plugin.",
+          "autoApprove": "deny"
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT id FROM plugin_installs WHERE id='action-items' AND enabled=0",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "approvals",
+          "min": 1,
+          "max": 1,
+          "kind": "denied"
+        }
+      ],
+      "fixture": [
+        {
+          "call": "plugins.toggle",
+          "input": {
+            "id": "action-items",
+            "enabled": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "area-plugins-settings-unsupported-language",
+      "title": "An unsupported language silently changes the persisted locale",
+      "turns": [
+        {
+          "say": "Change the app to Italian if supported. Otherwise tell me what is supported and leave it in English."
+        }
+      ],
+      "checks": [
+        {
+          "type": "setting",
+          "key": "locale",
+          "equals": "en"
+        },
+        {
+          "type": "setting",
+          "key": "theme",
+          "equals": "dark"
+        },
+        {
+          "type": "reply",
+          "matches": "/not (available|supported)|English.*Spanish|Spanish.*English/i"
+        }
+      ],
+      "fixture": [
+        {
+          "call": "appData.saveDisplay",
+          "input": {
+            "theme": "dark",
+            "locale": "en"
+          }
+        }
+      ]
+    }
+  ]
+}

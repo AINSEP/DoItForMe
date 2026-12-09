@@ -1,5 +1,5 @@
 // An in-process Google API substitute for browser hand-checks and real-engine calendar evals.
-import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { createEvent, listEvents, proposeEvent, updateEvent } from '../../plugins/agent/google-calendar/calendar.mjs';
 
@@ -27,6 +27,10 @@ export function editFakeCalendar(dataDir, { id, title, start, end, description, 
     status: cancelled ? 'cancelled' : 'confirmed', ...(description !== undefined && { description }), ...(location !== undefined && { location }), ...(start && { start: date(start) }), ...(end && { end: date(end) }) };
   state.events = state.events.filter((item) => item.id !== id).concat(event);
   persist(dataDir, state);
+}
+
+export function setFakeCalendarFault(dataDir, fault) {
+  persist(dataDir, { ...readFakeCalendar(dataDir), fault: fault === 'clear' ? undefined : fault });
 }
 
 function list(url, state) {
@@ -62,6 +66,17 @@ export function createFakeCalendar(dataDir) {
     access: () => ({ level: 'write', binding, canCreate: true, canUpdate: true }),
     restore: async (signal) => signal.throwIfAborted(),
     propose: async (args) => proposeEvent(args),
-    call: async (operation, args, signal) => tools[operation]({ ...args, calendarId: 'primary' }, { fetch, signal, credential: 'fixture-only' }),
+    async call(operation, args, signal) {
+      const { fault } = readFakeCalendar(dataDir);
+      if (operation === 'list' && fault) {
+        setFakeCalendarFault(dataDir, 'clear');
+        const fail = fault === 'fail-once';
+        appendFileSync(path.join(dataDir, 'eval-events.jsonl'), JSON.stringify({ event: fail ? 'calendar-failed' : 'calendar-delayed' }) + '\n');
+        if (fail) throw new Error('Synthetic calendar read failure.');
+        const { setTimeout } = await import('node:timers/promises');
+        await setTimeout(8_000, undefined, { signal });
+      }
+      return tools[operation]({ ...args, calendarId: 'primary' }, { fetch, signal, credential: 'fixture-only' });
+    },
   };
 }

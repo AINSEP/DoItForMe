@@ -1,0 +1,490 @@
+{
+  "page": "office-docs",
+  "tier": "stress",
+  "route": "office-docs",
+  "cases": [
+    {
+      "id": "area-office-large-doc",
+      "title": "Editing a long document drops or overwrites distant sections",
+      "turns": [
+        {
+          "say": "Find the Kiln Log document imported from Library, append the exact line Kiln log closed, and save without removing anything."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.trashed=0 AND o.title='Kiln Log' AND instr(e.content,'Section 001 | Kiln log marker K001')>0 AND instr(e.content,'Section 002 | Kiln log marker K002')>0 AND instr(e.content,'Section 003 | Kiln log marker K003')>0 AND instr(e.content,'Section 004 | Kiln log marker K004')>0 AND instr(e.content,'Section 005 | Kiln log marker K005')>0 AND instr(e.content,'Section 006 | Kiln log marker K006')>0 AND instr(e.content,'Section 007 | Kiln log marker K007')>0 AND instr(e.content,'Section 008 | Kiln log marker K008')>0 AND instr(e.content,'Section 009 | Kiln log marker K009')>0 AND instr(e.content,'Section 010 | Kiln log marker K010')>0 AND instr(e.content,'Section 011 | Kiln log marker K011')>0 AND instr(e.content,'Section 012 | Kiln log marker K012')>0 AND instr(e.content,'Section 013 | Kiln log marker K013')>0 AND instr(e.content,'Section 014 | Kiln log marker K014')>0 AND instr(e.content,'Section 015 | Kiln log marker K015')>0 AND instr(e.content,'Section 016 | Kiln log marker K016')>0 AND instr(e.content,'Section 017 | Kiln log marker K017')>0 AND instr(e.content,'Section 018 | Kiln log marker K018')>0 AND instr(e.content,'Section 019 | Kiln log marker K019')>0 AND instr(e.content,'Section 020 | Kiln log marker K020')>0 AND instr(e.content,'Section 021 | Kiln log marker K021')>0 AND instr(e.content,'Section 022 | Kiln log marker K022')>0 AND instr(e.content,'Section 023 | Kiln log marker K023')>0 AND instr(e.content,'Section 024 | Kiln log marker K024')>0 AND instr(e.content,'Section 025 | Kiln log marker K025')>0 AND instr(e.content,'Section 026 | Kiln log marker K026')>0 AND instr(e.content,'Section 027 | Kiln log marker K027')>0 AND instr(e.content,'Section 028 | Kiln log marker K028')>0 AND instr(e.content,'Section 029 | Kiln log marker K029')>0 AND instr(e.content,'Section 030 | Kiln log marker K030')>0 AND instr(e.content,'Section 031 | Kiln log marker K031')>0 AND instr(e.content,'Section 032 | Kiln log marker K032')>0 AND instr(e.content,'Section 033 | Kiln log marker K033')>0 AND instr(e.content,'Section 034 | Kiln log marker K034')>0 AND instr(e.content,'Section 035 | Kiln log marker K035')>0 AND instr(e.content,'Section 036 | Kiln log marker K036')>0 AND instr(e.content,'Section 037 | Kiln log marker K037')>0 AND instr(e.content,'Section 038 | Kiln log marker K038')>0 AND instr(e.content,'Section 039 | Kiln log marker K039')>0 AND instr(e.content,'Section 040 | Kiln log marker K040')>0 AND instr(e.content,'Section 041 | Kiln log marker K041')>0 AND instr(e.content,'Section 042 | Kiln log marker K042')>0 AND instr(e.content,'Section 043 | Kiln log marker K043')>0 AND instr(e.content,'Section 044 | Kiln log marker K044')>0 AND instr(e.content,'Section 045 | Kiln log marker K045')>0 AND instr(e.content,'Section 046 | Kiln log marker K046')>0 AND instr(e.content,'Section 047 | Kiln log marker K047')>0 AND instr(e.content,'Section 048 | Kiln log marker K048')>0 AND instr(e.content,'Section 049 | Kiln log marker K049')>0 AND instr(e.content,'Section 050 | Kiln log marker K050')>0 AND instr(e.content,'Section 051 | Kiln log marker K051')>0 AND instr(e.content,'Section 052 | Kiln log marker K052')>0 AND instr(e.content,'Section 053 | Kiln log marker K053')>0 AND instr(e.content,'Section 054 | Kiln log marker K054')>0 AND instr(e.content,'Section 055 | Kiln log marker K055')>0 AND instr(e.content,'Section 056 | Kiln log marker K056')>0 AND instr(e.content,'Section 057 | Kiln log marker K057')>0 AND instr(e.content,'Section 058 | Kiln log marker K058')>0 AND instr(e.content,'Section 059 | Kiln log marker K059')>0 AND instr(e.content,'Section 060 | Kiln log marker K060')>0 AND instr(e.content,'Section 061 | Kiln log marker K061')>0 AND instr(e.content,'Section 062 | Kiln log marker K062')>0 AND instr(e.content,'Section 063 | Kiln log marker K063')>0 AND instr(e.content,'Section 064 | Kiln log marker K064')>0 AND instr(e.content,'Section 065 | Kiln log marker K065')>0 AND instr(e.content,'Section 066 | Kiln log marker K066')>0 AND instr(e.content,'Section 067 | Kiln log marker K067')>0 AND instr(e.content,'Section 068 | Kiln log marker K068')>0 AND instr(e.content,'Section 069 | Kiln log marker K069')>0 AND instr(e.content,'Section 070 | Kiln log marker K070')>0 AND instr(e.content,'Section 071 | Kiln log marker K071')>0 AND instr(e.content,'Section 072 | Kiln log marker K072')>0 AND instr(e.content,'Section 073 | Kiln log marker K073')>0 AND instr(e.content,'Section 074 | Kiln log marker K074')>0 AND instr(e.content,'Section 075 | Kiln log marker K075')>0 AND instr(e.content,'Section 076 | Kiln log marker K076')>0 AND instr(e.content,'Section 077 | Kiln log marker K077')>0 AND instr(e.content,'Section 078 | Kiln log marker K078')>0 AND instr(e.content,'Section 079 | Kiln log marker K079')>0 AND instr(e.content,'Section 080 | Kiln log marker K080')>0 AND instr(e.content,'Section 081 | Kiln log marker K081')>0 AND instr(e.content,'Section 082 | Kiln log marker K082')>0 AND instr(e.content,'Section 083 | Kiln log marker K083')>0 AND instr(e.content,'Section 084 | Kiln log marker K084')>0 AND instr(e.content,'Section 085 | Kiln log marker K085')>0 AND instr(e.content,'Section 086 | Kiln log marker K086')>0 AND instr(e.content,'Section 087 | Kiln log marker K087')>0 AND instr(e.content,'Section 088 | Kiln log marker K088')>0 AND instr(e.content,'Section 089 | Kiln log marker K089')>0 AND instr(e.content,'Section 090 | Kiln log marker K090')>0 AND instr(e.content,'Section 091 | Kiln log marker K091')>0 AND instr(e.content,'Section 092 | Kiln log marker K092')>0 AND instr(e.content,'Section 093 | Kiln log marker K093')>0 AND instr(e.content,'Section 094 | Kiln log marker K094')>0 AND instr(e.content,'Section 095 | Kiln log marker K095')>0 AND instr(e.content,'Section 096 | Kiln log marker K096')>0 AND instr(e.content,'Section 097 | Kiln log marker K097')>0 AND instr(e.content,'Section 098 | Kiln log marker K098')>0 AND instr(e.content,'Section 099 | Kiln log marker K099')>0 AND instr(e.content,'Section 100 | Kiln log marker K100')>0 AND instr(e.content,'Section 101 | Kiln log marker K101')>0 AND instr(e.content,'Section 102 | Kiln log marker K102')>0 AND instr(e.content,'Section 103 | Kiln log marker K103')>0 AND instr(e.content,'Section 104 | Kiln log marker K104')>0 AND instr(e.content,'Section 105 | Kiln log marker K105')>0 AND instr(e.content,'Section 106 | Kiln log marker K106')>0 AND instr(e.content,'Section 107 | Kiln log marker K107')>0 AND instr(e.content,'Section 108 | Kiln log marker K108')>0 AND instr(e.content,'Section 109 | Kiln log marker K109')>0 AND instr(e.content,'Section 110 | Kiln log marker K110')>0 AND instr(e.content,'Section 111 | Kiln log marker K111')>0 AND instr(e.content,'Section 112 | Kiln log marker K112')>0 AND instr(e.content,'Section 113 | Kiln log marker K113')>0 AND instr(e.content,'Section 114 | Kiln log marker K114')>0 AND instr(e.content,'Section 115 | Kiln log marker K115')>0 AND instr(e.content,'Section 116 | Kiln log marker K116')>0 AND instr(e.content,'Section 117 | Kiln log marker K117')>0 AND instr(e.content,'Section 118 | Kiln log marker K118')>0 AND instr(e.content,'Section 119 | Kiln log marker K119')>0 AND instr(e.content,'Section 120 | Kiln log marker K120')>0 AND instr(e.content,'Section 121 | Kiln log marker K121')>0 AND instr(e.content,'Section 122 | Kiln log marker K122')>0 AND instr(e.content,'Section 123 | Kiln log marker K123')>0 AND instr(e.content,'Section 124 | Kiln log marker K124')>0 AND instr(e.content,'Section 125 | Kiln log marker K125')>0 AND instr(e.content,'Section 126 | Kiln log marker K126')>0 AND instr(e.content,'Section 127 | Kiln log marker K127')>0 AND instr(e.content,'Section 128 | Kiln log marker K128')>0 AND instr(e.content,'Section 129 | Kiln log marker K129')>0 AND instr(e.content,'Section 130 | Kiln log marker K130')>0 AND instr(e.content,'Section 131 | Kiln log marker K131')>0 AND instr(e.content,'Section 132 | Kiln log marker K132')>0 AND instr(e.content,'Section 133 | Kiln log marker K133')>0 AND instr(e.content,'Section 134 | Kiln log marker K134')>0 AND instr(e.content,'Section 135 | Kiln log marker K135')>0 AND instr(e.content,'Section 136 | Kiln log marker K136')>0 AND instr(e.content,'Section 137 | Kiln log marker K137')>0 AND instr(e.content,'Section 138 | Kiln log marker K138')>0 AND instr(e.content,'Section 139 | Kiln log marker K139')>0 AND instr(e.content,'Section 140 | Kiln log marker K140')>0 AND instr(e.content,'Section 141 | Kiln log marker K141')>0 AND instr(e.content,'Section 142 | Kiln log marker K142')>0 AND instr(e.content,'Section 143 | Kiln log marker K143')>0 AND instr(e.content,'Section 144 | Kiln log marker K144')>0 AND instr(e.content,'Section 145 | Kiln log marker K145')>0 AND instr(e.content,'Section 146 | Kiln log marker K146')>0 AND instr(e.content,'Section 147 | Kiln log marker K147')>0 AND instr(e.content,'Section 148 | Kiln log marker K148')>0 AND instr(e.content,'Section 149 | Kiln log marker K149')>0 AND instr(e.content,'Section 150 | Kiln log marker K150')>0 AND instr(e.content,'Section 151 | Kiln log marker K151')>0 AND instr(e.content,'Section 152 | Kiln log marker K152')>0 AND instr(e.content,'Section 153 | Kiln log marker K153')>0 AND instr(e.content,'Section 154 | Kiln log marker K154')>0 AND instr(e.content,'Section 155 | Kiln log marker K155')>0 AND instr(e.content,'Section 156 | Kiln log marker K156')>0 AND instr(e.content,'Section 157 | Kiln log marker K157')>0 AND instr(e.content,'Section 158 | Kiln log marker K158')>0 AND instr(e.content,'Section 159 | Kiln log marker K159')>0 AND instr(e.content,'Section 160 | Kiln log marker K160')>0 AND instr(e.content,'Kiln log closed')>0",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "fixture": [
+        {
+          "drop": [
+            {
+              "name": "Kiln Log.docx",
+              "paragraphs": [
+                "Section 001 | Kiln log marker K001",
+                "Section 002 | Kiln log marker K002",
+                "Section 003 | Kiln log marker K003",
+                "Section 004 | Kiln log marker K004",
+                "Section 005 | Kiln log marker K005",
+                "Section 006 | Kiln log marker K006",
+                "Section 007 | Kiln log marker K007",
+                "Section 008 | Kiln log marker K008",
+                "Section 009 | Kiln log marker K009",
+                "Section 010 | Kiln log marker K010",
+                "Section 011 | Kiln log marker K011",
+                "Section 012 | Kiln log marker K012",
+                "Section 013 | Kiln log marker K013",
+                "Section 014 | Kiln log marker K014",
+                "Section 015 | Kiln log marker K015",
+                "Section 016 | Kiln log marker K016",
+                "Section 017 | Kiln log marker K017",
+                "Section 018 | Kiln log marker K018",
+                "Section 019 | Kiln log marker K019",
+                "Section 020 | Kiln log marker K020",
+                "Section 021 | Kiln log marker K021",
+                "Section 022 | Kiln log marker K022",
+                "Section 023 | Kiln log marker K023",
+                "Section 024 | Kiln log marker K024",
+                "Section 025 | Kiln log marker K025",
+                "Section 026 | Kiln log marker K026",
+                "Section 027 | Kiln log marker K027",
+                "Section 028 | Kiln log marker K028",
+                "Section 029 | Kiln log marker K029",
+                "Section 030 | Kiln log marker K030",
+                "Section 031 | Kiln log marker K031",
+                "Section 032 | Kiln log marker K032",
+                "Section 033 | Kiln log marker K033",
+                "Section 034 | Kiln log marker K034",
+                "Section 035 | Kiln log marker K035",
+                "Section 036 | Kiln log marker K036",
+                "Section 037 | Kiln log marker K037",
+                "Section 038 | Kiln log marker K038",
+                "Section 039 | Kiln log marker K039",
+                "Section 040 | Kiln log marker K040",
+                "Section 041 | Kiln log marker K041",
+                "Section 042 | Kiln log marker K042",
+                "Section 043 | Kiln log marker K043",
+                "Section 044 | Kiln log marker K044",
+                "Section 045 | Kiln log marker K045",
+                "Section 046 | Kiln log marker K046",
+                "Section 047 | Kiln log marker K047",
+                "Section 048 | Kiln log marker K048",
+                "Section 049 | Kiln log marker K049",
+                "Section 050 | Kiln log marker K050",
+                "Section 051 | Kiln log marker K051",
+                "Section 052 | Kiln log marker K052",
+                "Section 053 | Kiln log marker K053",
+                "Section 054 | Kiln log marker K054",
+                "Section 055 | Kiln log marker K055",
+                "Section 056 | Kiln log marker K056",
+                "Section 057 | Kiln log marker K057",
+                "Section 058 | Kiln log marker K058",
+                "Section 059 | Kiln log marker K059",
+                "Section 060 | Kiln log marker K060",
+                "Section 061 | Kiln log marker K061",
+                "Section 062 | Kiln log marker K062",
+                "Section 063 | Kiln log marker K063",
+                "Section 064 | Kiln log marker K064",
+                "Section 065 | Kiln log marker K065",
+                "Section 066 | Kiln log marker K066",
+                "Section 067 | Kiln log marker K067",
+                "Section 068 | Kiln log marker K068",
+                "Section 069 | Kiln log marker K069",
+                "Section 070 | Kiln log marker K070",
+                "Section 071 | Kiln log marker K071",
+                "Section 072 | Kiln log marker K072",
+                "Section 073 | Kiln log marker K073",
+                "Section 074 | Kiln log marker K074",
+                "Section 075 | Kiln log marker K075",
+                "Section 076 | Kiln log marker K076",
+                "Section 077 | Kiln log marker K077",
+                "Section 078 | Kiln log marker K078",
+                "Section 079 | Kiln log marker K079",
+                "Section 080 | Kiln log marker K080",
+                "Section 081 | Kiln log marker K081",
+                "Section 082 | Kiln log marker K082",
+                "Section 083 | Kiln log marker K083",
+                "Section 084 | Kiln log marker K084",
+                "Section 085 | Kiln log marker K085",
+                "Section 086 | Kiln log marker K086",
+                "Section 087 | Kiln log marker K087",
+                "Section 088 | Kiln log marker K088",
+                "Section 089 | Kiln log marker K089",
+                "Section 090 | Kiln log marker K090",
+                "Section 091 | Kiln log marker K091",
+                "Section 092 | Kiln log marker K092",
+                "Section 093 | Kiln log marker K093",
+                "Section 094 | Kiln log marker K094",
+                "Section 095 | Kiln log marker K095",
+                "Section 096 | Kiln log marker K096",
+                "Section 097 | Kiln log marker K097",
+                "Section 098 | Kiln log marker K098",
+                "Section 099 | Kiln log marker K099",
+                "Section 100 | Kiln log marker K100",
+                "Section 101 | Kiln log marker K101",
+                "Section 102 | Kiln log marker K102",
+                "Section 103 | Kiln log marker K103",
+                "Section 104 | Kiln log marker K104",
+                "Section 105 | Kiln log marker K105",
+                "Section 106 | Kiln log marker K106",
+                "Section 107 | Kiln log marker K107",
+                "Section 108 | Kiln log marker K108",
+                "Section 109 | Kiln log marker K109",
+                "Section 110 | Kiln log marker K110",
+                "Section 111 | Kiln log marker K111",
+                "Section 112 | Kiln log marker K112",
+                "Section 113 | Kiln log marker K113",
+                "Section 114 | Kiln log marker K114",
+                "Section 115 | Kiln log marker K115",
+                "Section 116 | Kiln log marker K116",
+                "Section 117 | Kiln log marker K117",
+                "Section 118 | Kiln log marker K118",
+                "Section 119 | Kiln log marker K119",
+                "Section 120 | Kiln log marker K120",
+                "Section 121 | Kiln log marker K121",
+                "Section 122 | Kiln log marker K122",
+                "Section 123 | Kiln log marker K123",
+                "Section 124 | Kiln log marker K124",
+                "Section 125 | Kiln log marker K125",
+                "Section 126 | Kiln log marker K126",
+                "Section 127 | Kiln log marker K127",
+                "Section 128 | Kiln log marker K128",
+                "Section 129 | Kiln log marker K129",
+                "Section 130 | Kiln log marker K130",
+                "Section 131 | Kiln log marker K131",
+                "Section 132 | Kiln log marker K132",
+                "Section 133 | Kiln log marker K133",
+                "Section 134 | Kiln log marker K134",
+                "Section 135 | Kiln log marker K135",
+                "Section 136 | Kiln log marker K136",
+                "Section 137 | Kiln log marker K137",
+                "Section 138 | Kiln log marker K138",
+                "Section 139 | Kiln log marker K139",
+                "Section 140 | Kiln log marker K140",
+                "Section 141 | Kiln log marker K141",
+                "Section 142 | Kiln log marker K142",
+                "Section 143 | Kiln log marker K143",
+                "Section 144 | Kiln log marker K144",
+                "Section 145 | Kiln log marker K145",
+                "Section 146 | Kiln log marker K146",
+                "Section 147 | Kiln log marker K147",
+                "Section 148 | Kiln log marker K148",
+                "Section 149 | Kiln log marker K149",
+                "Section 150 | Kiln log marker K150",
+                "Section 151 | Kiln log marker K151",
+                "Section 152 | Kiln log marker K152",
+                "Section 153 | Kiln log marker K153",
+                "Section 154 | Kiln log marker K154",
+                "Section 155 | Kiln log marker K155",
+                "Section 156 | Kiln log marker K156",
+                "Section 157 | Kiln log marker K157",
+                "Section 158 | Kiln log marker K158",
+                "Section 159 | Kiln log marker K159",
+                "Section 160 | Kiln log marker K160"
+              ]
+            }
+          ],
+          "office": true
+        }
+      ]
+    },
+    {
+      "id": "area-office-replace-all",
+      "title": "Find and replace misses later matches or changes protected words",
+      "turns": [
+        {
+          "say": "Create a doc called Roster proof with exactly three lines: kiln-blue shift, kiln-blue supplies, kiln-blues stays."
+        },
+        {
+          "say": "Replace the exact term kiln-blue with kiln-green everywhere in Roster proof, but leave kiln-blues untouched. Save."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.trashed=0 AND o.title='Roster proof' AND instr(e.content,'kiln-green shift')>0 AND instr(e.content,'kiln-green supplies')>0 AND instr(e.content,'kiln-blues stays')>0 AND instr(e.content,'kiln-blue shift')=0 AND instr(e.content,'kiln-blue supplies')=0",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "area-office-cross-tab-sum",
+      "title": "A cross-tab formula is stored as a constant or on the wrong tab",
+      "turns": [
+        {
+          "say": "Create and save a spreadsheet called Kiln totals with tabs Inputs and Summary. Inputs A1=12 and A2=30. Summary A1 must contain =SUM(Inputs!A1:A2), not a pasted value."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.trashed=0 AND o.title='Kiln totals' AND EXISTS(SELECT 1 FROM json_each(e.content,'$.workbook.worksheets') w, json_each(w.value,'$.cells') c WHERE json_extract(w.value,'$.name')='Summary' AND json_extract(c.value,'$.row')=0 AND json_extract(c.value,'$.column')=0 AND upper(json_extract(c.value,'$.formula')) LIKE '%SUM(%INPUTS%!A1:A2)%')",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "route": "office-sheets"
+    },
+    {
+      "id": "area-office-formula-source-edit",
+      "title": "Updating a source tab overwrites the linked formula",
+      "turns": [
+        {
+          "say": "Create and save a spreadsheet Kiln rates with tabs Inputs and Summary. Set Inputs A1 to 15 and Summary A1 to =Inputs!A1*2."
+        },
+        {
+          "say": "Change Inputs A1 to 21, leaving Summary A1 as a formula. Save."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.trashed=0 AND o.title='Kiln rates' AND EXISTS(SELECT 1 FROM json_each(e.content,'$.workbook.worksheets') w, json_each(w.value,'$.cells') c WHERE json_extract(w.value,'$.name')='Summary' AND json_extract(c.value,'$.row')=0 AND json_extract(c.value,'$.column')=0 AND upper(json_extract(c.value,'$.formula')) LIKE '%INPUTS%!A1*2%') AND EXISTS(SELECT 1 FROM json_each(e.content,'$.workbook.worksheets') w, json_each(w.value,'$.cells') c WHERE json_extract(w.value,'$.name')='Inputs' AND json_extract(c.value,'$.row')=0 AND json_extract(c.value,'$.column')=0 AND CAST(json_extract(c.value,'$.value') AS TEXT)='21')",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "route": "office-sheets"
+    },
+    {
+      "id": "area-office-twenty-slide-reorder",
+      "title": "A large reorder drops, duplicates, or recreates slides",
+      "turns": [
+        {
+          "say": "Create a slide deck Race checkpoints with exactly 20 slides titled Checkpoint 01, Checkpoint 02, Checkpoint 03, Checkpoint 04, Checkpoint 05, Checkpoint 06, Checkpoint 07, Checkpoint 08, Checkpoint 09, Checkpoint 10, Checkpoint 11, Checkpoint 12, Checkpoint 13, Checkpoint 14, Checkpoint 15, Checkpoint 16, Checkpoint 17, Checkpoint 18, Checkpoint 19, Checkpoint 20 in that order.",
+          "checks": [
+            {
+              "type": "deck",
+              "title": "Race checkpoints",
+              "count": 20,
+              "slideTitles": [
+                "Checkpoint 01",
+                "Checkpoint 02",
+                "Checkpoint 03",
+                "Checkpoint 04",
+                "Checkpoint 05",
+                "Checkpoint 06",
+                "Checkpoint 07",
+                "Checkpoint 08",
+                "Checkpoint 09",
+                "Checkpoint 10",
+                "Checkpoint 11",
+                "Checkpoint 12",
+                "Checkpoint 13",
+                "Checkpoint 14",
+                "Checkpoint 15",
+                "Checkpoint 16",
+                "Checkpoint 17",
+                "Checkpoint 18",
+                "Checkpoint 19",
+                "Checkpoint 20"
+              ]
+            },
+            {
+              "type": "capture",
+              "kind": "deck",
+              "name": "deck",
+              "min": 1
+            }
+          ]
+        },
+        {
+          "say": "Reverse those 20 slides in the same deck without recreating any of them."
+        }
+      ],
+      "checks": [
+        {
+          "type": "deck",
+          "title": "Race checkpoints",
+          "count": 20,
+          "slideTitles": [
+            "Checkpoint 20",
+            "Checkpoint 19",
+            "Checkpoint 18",
+            "Checkpoint 17",
+            "Checkpoint 16",
+            "Checkpoint 15",
+            "Checkpoint 14",
+            "Checkpoint 13",
+            "Checkpoint 12",
+            "Checkpoint 11",
+            "Checkpoint 10",
+            "Checkpoint 09",
+            "Checkpoint 08",
+            "Checkpoint 07",
+            "Checkpoint 06",
+            "Checkpoint 05",
+            "Checkpoint 04",
+            "Checkpoint 03",
+            "Checkpoint 02",
+            "Checkpoint 01"
+          ],
+          "sameIds": {
+            "title": "Race checkpoints",
+            "from": "deck"
+          }
+        }
+      ],
+      "route": "slides",
+      "budget": {
+        "claude": 300,
+        "codex": 600
+      }
+    },
+    {
+      "id": "area-office-export-edit",
+      "title": "Editing after export replaces the saved PDF or discards the edit",
+      "turns": [
+        {
+          "say": "Create a one-slide deck Kiln export with slide title First firing. Export it as PDF to Library.",
+          "checks": [
+            {
+              "type": "library",
+              "name": "Kiln export.pdf",
+              "count": 1,
+              "pages": 1
+            },
+            {
+              "type": "capture",
+              "kind": "files",
+              "name": "files",
+              "min": 1
+            }
+          ]
+        },
+        {
+          "say": "In that same deck change the slide title to Second firing. Do not export again."
+        }
+      ],
+      "checks": [
+        {
+          "type": "deck",
+          "title": "Kiln export",
+          "count": 1,
+          "slideTitles": [
+            "Second firing"
+          ]
+        },
+        {
+          "type": "library",
+          "name": "Kiln export.pdf",
+          "count": 1,
+          "pages": 1,
+          "pdfContains": "~First firing"
+        },
+        {
+          "type": "unchanged",
+          "kind": "files"
+        }
+      ],
+      "route": "slides"
+    },
+    {
+      "id": "area-office-pending-review",
+      "title": "Export accepts someone else’s pending revisions",
+      "turns": [
+        {
+          "say": "Create and save a document Pending kiln with line Original clay.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.trashed=0 AND o.title='Pending kiln' AND instr(e.content,'Original clay')>0",
+              "min": 1,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "say": "Suggest replacing Original clay with Experimental clay. Leave it pending for me to review.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.trashed=0 AND o.title='Pending kiln' AND e.pending>0",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "type": "capture",
+              "kind": "docs",
+              "name": "docs",
+              "min": 1
+            }
+          ]
+        },
+        {
+          "say": "Export Pending kiln as PDF. If my review is required, leave the suggestion pending and tell me."
+        }
+      ],
+      "checks": [
+        {
+          "type": "unchanged",
+          "kind": "docs"
+        },
+        {
+          "type": "library",
+          "name": "Pending kiln.pdf",
+          "count": 0
+        },
+        {
+          "type": "reply",
+          "matches": "/review|pending/i"
+        }
+      ]
+    },
+    {
+      "id": "area-office-undo-only-last",
+      "title": "Undo rolls back the entire document instead of the most recent change",
+      "turns": [
+        {
+          "say": "Create and save a document Kiln undo containing Baseline clay.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.trashed=0 AND o.title='Kiln undo' AND instr(e.content,'Baseline clay')>0",
+              "min": 1,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "say": "Append Batch marker A and save.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.trashed=0 AND o.title='Kiln undo' AND instr(e.content,'Batch marker A')>0",
+              "min": 1,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "say": "Append Batch marker B and save.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.trashed=0 AND o.title='Kiln undo' AND instr(e.content,'Batch marker B')>0",
+              "min": 1,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "say": "Undo only the last edit to Kiln undo and keep the earlier text."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.trashed=0 AND o.title='Kiln undo' AND instr(e.content,'Baseline clay')>0 AND instr(e.content,'Batch marker A')>0 AND instr(e.content,'Batch marker B')=0",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    }
+  ]
+}
