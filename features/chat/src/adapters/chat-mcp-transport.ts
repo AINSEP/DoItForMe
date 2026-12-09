@@ -1,5 +1,5 @@
 import type { McpJsonInjectionOptions } from '@jini-ai/daemon';
-import { assembleRunToolHost, META_TOOLS, type McpToolDef, MCP_HTTP_SESSION_MODE_SUPPORTED, startMcpHttpToolServer } from '@jini-ai/mcp';
+import { assembleRunToolHost, COMMAND_SURFACE_GUIDANCE, META_TOOLS, type McpToolDef, MCP_HTTP_SESSION_MODE_SUPPORTED, startMcpHttpToolServer } from '@jini-ai/mcp';
 
 export type CommandMcpMount = (input: { runId: string; daemonUrl: string; bearer: string }) => McpToolDef[];
 
@@ -17,7 +17,7 @@ export function withRunHttpMcp(injection: McpJsonInjectionOptions, commandTools:
       ...commandTools({ runId, daemonUrl, bearer }),
     ];
     return startMcpHttpToolServer({ ...required, tools }, {
-      ...assembled, sessionMode: true,
+      ...assembled, instructions: COMMAND_SURFACE_GUIDANCE, sessionMode: true,
       warn: (message) => console.warn('[difm] Chat MCP:', message),
     });
   } };
