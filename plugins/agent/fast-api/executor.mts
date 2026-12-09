@@ -1,7 +1,6 @@
 import type { providerTurnAdapters, runProviderToolTurn, ProviderToolCall, ProviderToolDescriptor,
   ProviderToolResult, ProviderTurnEvent } from '@jini-ai/agent-runtime/providers/tool-turn';
 import type { createAgentExecutor } from '@jini-ai/daemon';
-import type { searchToolsTool } from '@jini-ai/mcp';
 import type { z } from 'zod';
 
 type Factory = typeof createAgentExecutor;
@@ -20,9 +19,9 @@ type Runtime = {
   runProviderToolTurn: typeof runProviderToolTurn;
   redactSecrets: (input: { input: string }, options?: { exactSecrets: readonly string[] }) => string;
   rememberSecret: (value: string) => void;
-  discovery: readonly (typeof searchToolsTool)[];
 };
-type Ports = { keys: FastApiKeys; bridge: Bridge; lifecycle: Lifecycle; catalog: Catalog; report?: ExtensionReporter };
+type CommandExecutor = (caller: { runId: string; bearer: string; daemonUrl: string }, request: { name: string; input?: unknown; signal?: AbortSignal }) => Promise<ProviderToolResult> | undefined;
+type Ports = { executeCommand: CommandExecutor; keys: FastApiKeys; bridge: Bridge; lifecycle: Lifecycle; catalog: Catalog; report?: ExtensionReporter };
 
 function countTokens(value: unknown) {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : 0;
@@ -66,7 +65,7 @@ function apiFailure({ stopReason, successful }: { stopReason: string | null; suc
 }
 
 // The unpacked adapter cannot resolve the application dependencies inside ASAR.
-export function bindFastApiRuntime({ z, fastApiLabel, providerTurnAdapters, runProviderToolTurn, redactSecrets, rememberSecret, discovery }: Runtime) {
+export function bindFastApiRuntime({ z, fastApiLabel, providerTurnAdapters, runProviderToolTurn, redactSecrets, rememberSecret }: Runtime) {
   const blockSchema = z.union([
     z.object({ type: z.literal('text'), text: z.string() }),
     z.object({ type: z.literal('image'), mimeType: z.string(), data: z.string() }),
@@ -87,20 +86,18 @@ export function bindFastApiRuntime({ z, fastApiLabel, providerTurnAdapters, runP
       isError: envelope.isError ?? result.isError };
   }
 
-  function bindDelegatedCall({ runId, bearer, bridge, signal, scrub, report }: {
-    runId: string; bearer: string; bridge: Bridge; signal: AbortSignal; report?: ExtensionReporter; scrub: (text: string) => string;
+  function bindDelegatedCall({ runId, bearer, bridge, signal, scrub, report, executeCommand }: {
+    runId: string; bearer: string; bridge: Bridge; signal: AbortSignal; report?: ExtensionReporter; scrub: (text: string) => string; executeCommand: CommandExecutor;
   }) {
     return async ({ name, input, id }: ProviderToolCall): Promise<ProviderToolResult> => {
       signal.throwIfAborted();
       try {
-        const meta = discovery.find((tool) => tool.name === name);
-        if (meta) {
-          const output = await meta.handler({ args: (input ?? {}) as Record<string, unknown>,
-            ctx: { baseUrl: bridge.daemonUrl, fetchImpl: fetch, authHeaders: { Authorization: `Bearer ${bearer}` }, signal } });
-          const entry = output as { targetToolIds?: string[]; id?: string; inputSchema?: unknown };
-          const described = entry?.targetToolIds?.includes('run_command') && entry.inputSchema && typeof entry.id === 'string'
-            ? { ...entry, call: `Use run_command with {"command":${JSON.stringify(entry.id)},"input":{...}}.` } : output;
-          return { content: scrub(JSON.stringify(described)) };
+        const command = executeCommand({ runId, bearer, daemonUrl: bridge.daemonUrl }, { name, input, signal });
+        if (command) {
+          const result = await command;
+          const content = typeof result.content === 'string' ? scrub(result.content) : result.content.map((block) =>
+            block.type === 'text' ? { ...block, text: scrub(block.text) } : block);
+          return { content, isError: result.isError };
         }
         // CLI MCP callbacks enter this same run-authenticated route and tool executor.
         const response = await fetch(`${bridge.daemonUrl}/api/delegated-tool-calls`, {
@@ -116,7 +113,7 @@ export function bindFastApiRuntime({ z, fastApiLabel, providerTurnAdapters, runP
     };
   }
 
-  function bindApiTurn({ keys, bridge, lifecycle, catalog, report }: { keys: FastApiKeys; bridge: Bridge; lifecycle: Lifecycle; catalog: Catalog; report?: ExtensionReporter }) {
+  function bindApiTurn({ keys, bridge, lifecycle, catalog, report, executeCommand }: Ports) {
     return async ({ runId, prompt }: Parameters<Run>[0], options: Parameters<Run>[1], signal: AbortSignal) => {
       const provider = await keys.resolve(options?.model);
       const bearer = await bridge.credential?.({ runId });
@@ -124,17 +121,14 @@ export function bindFastApiRuntime({ z, fastApiLabel, providerTurnAdapters, runP
       signal.throwIfAborted();
       rememberSecret(bearer);
       const scrub = (text: string) => redactSecrets({ input: text }, { exactSecrets: [provider.apiKey, bearer] });
-      const snapshot = () => [
-        ...discovery.map(({ name, description, inputSchema }) => ({ id: name, description, inputSchema })),
-        ...catalog({ runId }),
-      ];
+      const snapshot = () => catalog({ runId });
       const events = bindProviderEvents({ lifecycle, runId, report });
       events.emit({ type: 'status', label: fastApiLabel, model: provider.model });
       try {
         const result = await runProviderToolTurn({
           ...provider, adapters: providerTurnAdapters, system: options?.systemPromptOverlay ?? '',
           messages: [{ role: 'user', content: prompt, images: options?.imageContents }],
-          tools: snapshot(), executeTool: bindDelegatedCall({ runId, bearer, bridge, signal, scrub, report }),
+          tools: snapshot(), executeTool: bindDelegatedCall({ runId, bearer, bridge, signal, scrub, report, executeCommand }),
           onEvent: events.onEvent,
         }, { signal, maxTokens: 2048, maxToolTurns: 6, getToolSnapshot: snapshot });
         return apiFailure({ stopReason: result.stopReason, successful: await events.successful() });

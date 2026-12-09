@@ -1,54 +1,20 @@
-import { priorFailure } from '../composition/diagnostics/dispatcher.ts';
-import { CommandApprovalError, CommandRefusal, type CommandInfo } from '@difm/commands';
-import { ToolInputError, type ToolExecutionContext, type ToolExecutionOptions, type ToolRegistration } from '@jini-ai/core';
+import { CommandApprovalError, CommandRefusal as RegistryRefusal, type CommandInfo } from '@difm/commands';
+import { type ToolExecutionContext, type ToolDescriptor, type ToolMetadata, type ToolExecutionOptions, type ToolRegistration } from '@jini-ai/core';
 import { mergeKeywordMaps } from '@jini-ai/registry/tool-catalog-builder';
 import { z } from 'zod';
 import { selectedSkillName } from '../composition/bridges/extensions-adapters.ts';
 import { legacyAliases, legacyKeywords, normalizeCommandInput } from './aliases.ts';
 import type { CommandCaller, DesktopRegistry } from './service.ts';
-import { argumentError, fieldCorrections, supportsFirstCall, commandError, missingLocalCalendar, unavailableCommand, unknownCommand } from './tool-errors.ts';
+import { CommandRefusal, META_TOOLS, type McpToolDef } from '@jini-ai/mcp';
+import { createCommandSurface } from '@jini-ai/mcp/zod';
+import { randomUUID } from 'node:crypto';
+import { authoredCommandExamples } from './command-examples.ts';
 
 import { commandToolIds, usesDifmTabTools, type ScopedCommandContext } from '@difm/contracts';
 export { commandToolIds };
-type ToolId = typeof commandToolIds[number];
 type Scope = (input: { runId: string }) => ScopedCommandContext | null;
-// search_tools owns discovery now. Historical rationale for the retired local search_commands schema:
-/* Lenient on purpose: an empty or extra-keyed search still lists commands instead of failing. */
-const identifier = z.string().trim().min(1).max(100)
-  .describe('A command ID from search_tools, such as "task.list" or "note.create".');
-const target = z.strictObject({ command: identifier });
-const canonicalOperation = target.extend({ input: z.record(z.string(), z.unknown()).default({})
-  .describe('The command’s arguments as an object. Use {} when it takes none.') });
-const flatFirstCall = z.looseObject({ command: identifier, input: z.never().optional() })
-  .refine(({ command }) => supportsFirstCall(command))
-  .transform(({ command, input: _input, ...args }) => ({ command, input: args }));
-export const operation = z.union([canonicalOperation, flatFirstCall]);
-const empty = z.object({});
 const aliases = new Map(Object.entries(legacyAliases));
 export const resolveCommandId = (id: string) => aliases.get(id) ?? id;
-
-function surfaceTool<S extends z.ZodType>(id: ToolId, description: string, input: S, run: (
-  data: z.output<S>, context: ToolExecutionContext, options?: ToolExecutionOptions,
-) => unknown, invalidEnvelope?: (context: ToolExecutionContext, error: z.ZodError) => unknown): ToolRegistration {
-  return {
-    descriptor: { id, description, inputSchema: z.toJSONSchema(Object.is(input, operation) ? canonicalOperation : input, { io: 'input' }), readOnly: false },
-    policy: { authorize: ({ principal }) => principal.id === 'desktop-operator' ? 'allow' : 'deny' },
-    handler: async (context, options) => {
-      const parsed = input.safeParse(context.input ?? {});
-      if (!parsed.success) {
-        const recovery = invalidEnvelope?.(context, parsed.error);
-        if (recovery) return recovery;
-        throw new ToolInputError({ message: argumentError(id, parsed.error) });
-      }
-      try { return await run(parsed.data, context, options); }
-      catch (error) {
-        if (error instanceof CommandApprovalError) return { status: error.status, message: error.message, started: false };
-        if (error instanceof ToolInputError || priorFailure(error)) throw error;
-        throw new ToolInputError({ message: commandError(error) });
-      }
-    },
-  };
-}
 
 const taskTurnCommands = new Set([
   'taskRun.progress', 'taskRun.skill', 'taskRun.references', 'taskRun.draft', 'taskRun.complete', 'integration.call', 'integration.listTools',
@@ -59,7 +25,7 @@ const pluginReads = new Set(['plugin.search', 'plugin.describe', 'plugin.readFil
 const backgroundReads = new Set([...pluginReads, 'library.search', 'library.get']);
 const scheduledScheduleCommands = new Set(['schedule.history', 'schedule.openRun']);
 const notificationInboxCommands = new Set(['notification.inbox', 'notification.open', 'notification.read', 'notification.retry', 'notification.setOpen']);
-const historyCommands = new Set(['activity.list', 'undo.target']);
+const historyCommands = new Set(['activity.list', 'undo.target', 'undo.apply']);
 
 function isBackground(scope: ScopedCommandContext) {
   return Boolean(scope.scheduled || scope.channelMessage);
@@ -100,8 +66,12 @@ function browserCommand(scope: ScopedCommandContext, id: string) {
   return undefined;
 }
 
+function turnCanUseCommands(scope: ScopedCommandContext | null): scope is ScopedCommandContext {
+  return !!scope && !scope.skillLearning && !scope.ocrVision;
+}
+
 function allowed(scope: ScopedCommandContext | null, id: string, info: CommandInfo) {
-  if (!scope || info.uiOnly) return false;
+  if (!turnCanUseCommands(scope) || info.uiOnly) return false;
   const restricted = restrictedRun(scope, id, info);
   if (restricted !== undefined) return restricted;
   const browser = browserCommand(scope, id);
@@ -130,31 +100,9 @@ async function withGuidance(result: unknown, guidance: () => Promise<string>) {
   return output && typeof output === 'object' && !Array.isArray(output) ? { ...output, agentPluginGuidance: text } : { result: output, agentPluginGuidance: text };
 }
 
-// run_command returns the schema inline for repair. describe_tool is the current standalone lookup.
-// Historical rationale for the retired recovery hint:
-/* A command failed; a command-input error points at describe_command so the next call can be right. */
-// Remove after Jini 0.7.10: keep full, model-readable recovery with the failed call.
-function invalidInput(info: CommandInfo, error: z.ZodError) {
-  const corrections = fieldCorrections(error);
-  return { status: 'invalid', started: false, inputSchema: info.inputSchema,
-    example: { command: info.id, input: info.example },
-    corrections, message: corrections.join('. ') };
-}
-
-async function withInputErrors(info: CommandInfo, issues: () => z.ZodError | undefined, run: () => unknown) {
-  try { return await run(); }
-  catch (error) {
-    if ((error instanceof CommandRefusal && error.code === 'INPUT') || priorFailure(error)?.error.code === 'DIFM_INPUT') {
-      const invalid = issues();
-      if (invalid) return invalidInput(info, invalid);
-    }
-    throw error;
-  }
-}
-
 function session({ scopeOf, registry, context, options, guidance, allowCommand }: {
-  scopeOf: Scope; registry: DesktopRegistry;
-  context: ToolExecutionContext; options?: ToolExecutionOptions; guidance?: CommandGuidance; allowCommand?: (id: string) => boolean;
+  scopeOf: Scope; registry: DesktopRegistry; context: ToolExecutionContext; options?: ToolExecutionOptions;
+  guidance?: CommandGuidance; allowCommand?: (id: string) => boolean;
 }) {
   const scope = scopeOf({ runId: context.run.id });
   const permitted = (id: string) => {
@@ -163,42 +111,21 @@ function session({ scopeOf, registry, context, options, guidance, allowCommand }
   };
   const caller: CommandCaller = {
     actor: 'agent', origin: 'ai-run', scope: scope?.libraryChatId ?? context.run.id, turn: context.run.id,
-    signal: context.signal, skill: selectedSkillName(scope?.memoryQuery ?? ''), chatScope: scope ?? undefined, timeZone: scope?.workspace?.timeZone, tool: { context, options },
+    signal: context.signal, skill: selectedSkillName(scope?.memoryQuery ?? ''), chatScope: scope ?? undefined,
+    timeZone: scope?.workspace?.timeZone, tool: { context, options },
     historyAccess: isInteractiveChat(scope) ? permitted : undefined,
   };
-  const guided = (result: unknown, command: string, capabilities?: readonly string[]) => {
-    if (!guidance || !capabilities?.length) return result;
-    return withGuidance(result, () => guidance({ runId: context.run.id, command, capabilities, signal: context.signal }));
+  return async (id: string, input: Record<string, unknown>) => {
+    const info = registry.describe(id);
+    if (!info || !permitted(id)) throw new RegistryRefusal('UNAVAILABLE');
+    scope?.phone?.check();
+    scope?.reportCommand?.(id);
+    const output = registry.invoke(id, normalizeCommandInput(id, input), caller);
+    const capabilities = info.guidanceCapabilities;
+    return guidance && capabilities?.length
+      ? withGuidance(output, () => guidance({ runId: context.run.id, command: id, capabilities, signal: context.signal }))
+      : output;
   };
-  return {
-    permitted,
-    invoke: ({ command, input }: z.infer<typeof operation>) => {
-      const id = resolveCommandId(command);
-      const info = registry.describe(id);
-      if (!info) {
-        const missing = missingLocalCalendar(id);
-        if (missing) return missing;
-        throw new Error(unknownCommand(command));
-      }
-      if (!permitted(id)) throw new Error(unavailableCommand(id));
-      scope?.phone?.check();
-      scope?.reportCommand?.(id);
-      const normalized = normalizeCommandInput(id, input, command);
-      return withInputErrors(info, () => registry.inputIssues(id, normalized),
-        () => guided(registry.invoke(id, normalized, caller), id, info.guidanceCapabilities));
-    },
-    undo: () => {
-      if (!caller.historyAccess) throw new Error('Undo is available in an interactive chat.');
-      return registry.undo(caller, caller.historyAccess);
-    },
-  };
-}
-
-function humanStepFor(info: CommandInfo | null, scope: ScopedCommandContext | null, permitted: (id: string) => boolean) {
-  if (!info?.uiOnly || scope?.toolProfile !== 'full' || restrictedRun(scope, info.id, info) !== undefined) return;
-  const humanStep = info.humanStep ?? { reason: 'transport', hint: `Use the workspace UI. ${info.description}` };
-  const { assistedBy, ...hint } = humanStep;
-  return { id: info.id, uiOnly: true, humanStep: { ...hint, ...(assistedBy && permitted(assistedBy) ? { assistedBy } : {}) } };
 }
 
 const desktopKeywords = { get_page_context: 'current workspace route tab visible selection selected slide PDF page task note Library filters sidebar navigation folder tree width', 'task.update': 'update task set status', 'note.update': 'edit save replace note',
@@ -254,34 +181,248 @@ export function commandKeywords(registry: DesktopRegistry, installedKeywords: ()
   ] });
 }
 
-const jsonExample = z.record(z.string(), z.json());
+const jsonRecord = z.record(z.string(), z.json());
+const record = z.record(z.string(), z.unknown());
+export const commandDispatchId = 'difm_command_dispatch';
+const commitInput = z.strictObject({ token: z.uuid(), toolId: z.string(), input: record });
+type CommandBinding = { runId: string; commit: (input: z.input<typeof commitInput>, signal?: AbortSignal) => Promise<unknown>; forward?: (input: { toolId: string; input: unknown; readOnly: boolean }, signal?: AbortSignal) => Promise<unknown> };
+export type SurfaceContext = CommandBinding & { scope: ScopedCommandContext | null; raw?: unknown; inspect?: boolean };
 
-export function commandCatalogEntries(registry: DesktopRegistry, scope: ScopedCommandContext | null, allowCommand?: (id: string) => boolean) {
-  const permitted = (id: string) => {
-    const info = registry.describe(id);
-    return Boolean(info && commandAvailable(scope, info, allowCommand));
-  };
-  return registry.list().flatMap<(Pick<CommandInfo, 'id' | 'description'> & Partial<Omit<CommandInfo, 'inputExample'>> & { readOnly: boolean; inputExample?: z.output<typeof jsonExample> })>((info) => {
-    const { id, description, inputSchema, outputSchema, risk, undoable, inputExample } = info;
-    if (permitted(id)) return [{ id, description, inputSchema, outputSchema, inputExample: jsonExample.safeParse(inputExample).data,
-      readOnly: risk === 'read', risk, undoable, get example() { return info.example; } }];
-    const human = allowCommand?.(id) !== false && humanStepFor(info, scope, permitted);
-    return human ? [{ ...human, description, readOnly: true }] : [];
+function exampleUsage(example: Record<string, unknown> | undefined) {
+  if (example && Object.keys(example).length) return 'Illustrative only. Discover any workspace IDs, references, revisions or positions before use.';
+}
+
+export function commandCatalogEntries(registry: DesktopRegistry, keywords: Record<string, string> = {}) {
+  return registry.allInfos().flatMap((info) => {
+    if (info.uiOnly && !info.humanStep) return [];
+    const example = info.uiOnly ? {} : jsonRecord.safeParse(info.inputExample ?? authoredCommandExamples[info.id]).data;
+    const usageNotes = info.usageNotes ?? exampleUsage(example);
+    return [{
+      ...info, input: info.uiOnly ? z.strictObject({}) : info.surfaceInput ?? info.inputSchema,
+      example, usageNotes,
+      keywords: keywords[info.id]?.split(/\s+/u), readOnly: info.risk === 'read',
+    }];
   });
 }
 
-export function buildCommandTools({ registry, scopeOf, guidance, allowCommand }: {
+function describeHumanStep(info: CommandInfo) {
+  const hint = info.humanStep;
+  if (hint) throw new CommandRefusal({ code: 'human_action_required',
+    message: hint.hint + (hint.assistedBy ? ` The assisting command is ${hint.assistedBy}.` : '') });
+}
+
+function admission(context: SurfaceContext, info: CommandInfo, allowCommand?: (id: string) => boolean) {
+  const { scope } = context;
+  if (info.uiOnly && info.humanStep) {
+    return allowCommand?.(info.id) !== false && scope?.toolProfile === 'full' && restrictedRun(scope, info.id, info) === undefined;
+  }
+  return commandAvailable(scope, info, allowCommand);
+}
+
+type DispatchReply = { ok: true; output?: unknown } | { ok: false; code: string; message: string };
+function makeDispatchBridge({ registry, scopeOf, guidance, allowCommand }: {
   registry: DesktopRegistry; scopeOf: Scope; guidance?: CommandGuidance; allowCommand?: (id: string) => boolean;
 }) {
-  const access = (context: ToolExecutionContext, options?: ToolExecutionOptions) => session({ registry, scopeOf, context, options, guidance, allowCommand });
-  return [
-    // Remove after Jini 0.7.10 provides a host-bound run_command with input recovery.
-    surfaceTool('run_command', 'Run a DIFM command by ID with its arguments in input. Use search_tools for signatures or describe_tool for the full schema. External writes and destructive actions require approval.', operation,
-      (data, context, options) => access(context, options).invoke(data), (context, error) => {
-        const id = z.object({ command: identifier }).safeParse(context.input).data?.command;
-        const info = id && registry.describe(resolveCommandId(id));
-        return info && commandAvailable(scopeOf({ runId: context.run.id }), info, allowCommand) ? invalidInput(info, error) : undefined;
-      }),
-    surfaceTool('undo', 'Undo reversible changes from the latest mutating turn in this chat. Preview with run_command using undo.target. Report any skipped, stale or unavailable changes.', empty, (_, context) => access(context).undo()),
-  ];
+  const pending = new Map<string, { runId: string; id: string }>();
+  const tool: ToolRegistration = {
+    descriptor: { id: commandDispatchId, description: 'Internal authenticated command continuation.',
+      inputSchema: z.toJSONSchema(commitInput), metadata: { mcpGatewayOnly: true } as ToolMetadata },
+    policy: { authorize: ({ principal }) => principal.id === 'desktop-operator' ? 'allow' : 'deny' },
+    handler: async (context, options): Promise<DispatchReply> => {
+      const { token, toolId, input } = commitInput.parse(context.input);
+      const ticket = pending.get(token);
+      if (ticket?.runId !== context.run.id || ticket.id !== toolId) return { ok: false, code: 'unavailable', message: 'Command unavailable.' };
+      pending.delete(token);
+      try {
+        return { ok: true, output: await session({ registry, scopeOf, context, options, guidance, allowCommand })(toolId, input) };
+      } catch (error) {
+        const code = error instanceof CommandApprovalError ? error.status : error instanceof RegistryRefusal ? error.code : 'command_failed';
+        return { ok: false, code, message: error instanceof Error ? error.message : 'The command failed.' };
+      }
+    },
+  };
+  const dispatch = async ({ context, toolId, input, signal }: {
+    context: SurfaceContext; toolId: string; input: unknown; signal?: AbortSignal;
+  }) => {
+    const token = randomUUID();
+    pending.set(token, { runId: context.runId, id: toolId });
+    const original = z.object({ input: record }).safeParse(context.raw).data?.input;
+    try {
+      const reply = await context.commit({ token, toolId, input: original ?? record.parse(input) }, signal) as DispatchReply;
+      if (!reply.ok) throw new CommandRefusal({ code: reply.code, message: reply.message });
+      return reply.output;
+    } finally { pending.delete(token); }
+  };
+  return { tool, dispatch };
+}
+
+function federatedCommandEntries(descriptors: readonly ToolDescriptor[]) {
+  return descriptors.flatMap(({ id, description, inputSchema, inputExample, usageNotes, readOnly, metadata }) =>
+    metadata?.callerScope === 'host-only' ? [] : [{
+      id, description: description ?? id, input: inputSchema ?? { type: 'object', additionalProperties: false },
+      example: inputExample ?? jsonRecord.safeParse(authoredCommandExamples[id]).data, usageNotes, readOnly: readOnly === true,
+    }]);
+}
+
+async function inspectCommands(registry: DesktopRegistry, call: ReturnType<typeof createCommandSurface<SurfaceContext>>['call']) {
+    const context: SurfaceContext = { runId: 'conformance', scope: null, inspect: true,
+      commit: async () => { throw new Error('Conformance must not dispatch.'); } };
+    const commands = commandCatalogEntries(registry);
+    const uiOnly = new Set(commands.filter((info) => info.uiOnly).map(({ id }) => id));
+    const descriptions = await Promise.all(commands.map(async ({ id }) => {
+      const result = await call({ name: META_TOOLS.describe, input: { id } }, { context });
+      const block = result.content.find((part) => part.type === 'text');
+      return (result.structuredContent ?? JSON.parse(block?.text ?? '{}')) as {
+        id?: string; unavailableReason?: string; inputExample?: unknown;
+      };
+    }));
+    return { registered: registry.allInfos().length, exposed: commands.length, authored: commands.filter(({ example }) => example !== undefined).length,
+      quarantined: descriptions.flatMap((entry, index) => entry.unavailableReason || !entry.id ? [commands[index]!.id] : []),
+      invalid: descriptions.flatMap((entry) => entry.id && entry.inputExample !== undefined && !uiOnly.has(entry.id) &&
+        registry.inputIssues(entry.id, entry.inputExample) ? [entry.id] : []) };
+}
+
+function liveCommands(registry: DesktopRegistry, keywords: () => Record<string, string>) {
+  const plugins = new Map<string, readonly ToolDescriptor[]>();
+  let pluginRevision = 0;
+  const pluginList = () => {
+    const local = new Set(registry.allInfos().map(({ id }) => id));
+    return [...new Map([...plugins.values()].flat().filter(({ id }) => !local.has(id)).map((descriptor) => [descriptor.id, descriptor])).values()];
+  };
+  let vocabulary = keywords();
+  let vocabularyKey = JSON.stringify(vocabulary);
+  let vocabularyRevision = 0;
+  const refresh = () => {
+    const next = keywords();
+    const key = JSON.stringify(next);
+    if (key !== vocabularyKey) { vocabulary = next; vocabularyKey = key; vocabularyRevision++; }
+  };
+  const revision = () => `${registry.revision()}:${pluginRevision}:${vocabularyRevision}`;
+  const list = () => [...commandCatalogEntries(registry, vocabulary),
+    ...federatedCommandEntries(pluginList())];
+  const listRanked = () => [...registry.allInfos().map(({ id, description, inputSchema }) => ({ id, description, inputSchema })), ...pluginList()];
+  function federatedFor(id: string, runId: string) {
+    const own = plugins.get(runId)?.find((descriptor) => descriptor.id === id);
+    const indexed = pluginList().find((descriptor) => descriptor.id === id);
+    return !!own && !!indexed && JSON.stringify(own.inputSchema) === JSON.stringify(indexed.inputSchema) && own.readOnly === indexed.readOnly;
+  }
+  function publishPlugins(runId: string, descriptors: readonly ToolDescriptor[]) {
+    plugins.set(runId, descriptors);
+    pluginRevision++;
+    return () => { if (plugins.delete(runId)) pluginRevision++; };
+  }
+  return { revision, list, listRanked, refresh, federatedFor, publishPlugins, vocabulary: () => vocabulary };
+}
+
+export function bindCommandSurface({ registry, scopeOf, guidance, allowCommand, keywords, catalog, observe }: {
+  registry: DesktopRegistry; scopeOf: Scope; guidance?: CommandGuidance; allowCommand?: (id: string) => boolean;
+  keywords: () => Record<string, string>;
+  catalog?: (source: () => readonly ToolDescriptor[], revision: () => string, vocabulary: () => Record<string, string>) => ReturnType<typeof import('./catalog.ts').rankDesktopCommands>;
+  observe?: (event: { name: string; runId: string }) => void;
+}) {
+  const bridge = makeDispatchBridge({ registry, scopeOf, guidance, allowCommand });
+  const live = liveCommands(registry, keywords);
+  const surface = createCommandSurface<SurfaceContext, ReturnType<typeof live.list>[number]>({
+    commands: live,
+    ...(catalog && { catalog: catalog(live.listRanked, live.revision, live.vocabulary) }),
+    admit: ({ toolId, context, command }) => {
+      if (context.inspect) return true;
+      const info = registry.describe(toolId);
+      if (info) return admission(context, info, allowCommand);
+      return live.federatedFor(toolId, context.runId) && 'input' in command;
+    },
+    dispatch: (call) => {
+      const info = registry.describe(call.toolId);
+      if (info) {
+        describeHumanStep(info);
+        return bridge.dispatch(call);
+      }
+      if (!call.context.forward) throw new CommandRefusal({ code: 'unavailable', message: 'Command unavailable.' });
+      return call.context.forward({ toolId: call.toolId, input: call.input, readOnly: call.requireReadOnly === true }, call.signal);
+    },
+    observe: ({ call }) => observe?.({ name: call.name, runId: call.context.runId }),
+  });
+  const contextOf = (binding: CommandBinding, raw?: unknown): SurfaceContext => ({ ...binding, scope: scopeOf(binding), raw });
+  return {
+    surface, refresh: live.refresh, inspect: () => inspectCommands(registry, surface.call), bridge: bridge.tool,
+    publishPlugins: live.publishPlugins,
+    mcp: (binding: CommandBinding): McpToolDef[] => surface.toolsFor({ context: contextOf(binding) }).map((tool, index) => ({
+      ...tool,
+      handler: (request) => surface.toolsFor({ context: contextOf(binding, request.args) })[index]!.handler(request),
+    })),
+    executeTool: (binding: CommandBinding, request: { name: string; input?: unknown; signal?: AbortSignal }) =>
+      surface.executeTool(request, { context: contextOf(binding, request.input) }),
+  };
+}
+
+export const isCommandMetaTool = (name: string) => Object.values(META_TOOLS).some((id) => id === name);
+
+export function remoteCommandBinding({ runId, daemonUrl, bearer }: { runId: string; daemonUrl: string; bearer: string }): CommandBinding {
+  const remote = async (toolId: string, input: unknown, signal?: AbortSignal, requireReadOnly = false) => {
+    const response = await fetch(`${daemonUrl}/api/delegated-tool-calls`, {
+      method: 'POST', redirect: 'error', signal,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${bearer}` },
+      body: JSON.stringify({ runId, toolUseId: randomUUID(), toolId, input, requireReadOnly }),
+    });
+    const body = await response.json() as { result?: { status: string; output?: unknown }; error?: { message?: string } };
+    if (!response.ok || body.result?.status !== 'completed') {
+      throw new CommandRefusal({ code: 'command_failed', message: body.error?.message ?? 'The command could not finish.' });
+    }
+    return body.result.output;
+  };
+  return { runId, commit: (input, signal) => remote(commandDispatchId, input, signal),
+    forward: ({ toolId, input, readOnly }, signal) => remote(toolId, input, signal, readOnly) };
+}
+
+type StdioCall = ReturnType<typeof bindCommandSurface>['executeTool'];
+type StdioRequest = Parameters<StdioCall>[1];
+type StdioReply = Awaited<ReturnType<StdioCall>>;
+type CallStdio = (name: StdioRequest['name'], input: unknown) => Promise<StdioReply>;
+const stdioInput = z.object({ runId: z.string(), toolId: z.string(), input: z.unknown(), requireReadOnly: z.boolean().optional() });
+
+function jsonContent(result: StdioReply): unknown {
+  const text = typeof result.content === 'string' ? result.content : result.content.find((part) => part.type === 'text')?.text;
+  return JSON.parse(text ?? 'null') as unknown;
+}
+
+async function stdioRead({ url, call, registry }: { url: URL; call: CallStdio; registry: DesktopRegistry }) {
+  if (url.pathname === '/api/tools/search') {
+    const result = await call(META_TOOLS.search, { query: url.searchParams.get('q') || '', limit: Number(url.searchParams.get('limit') || 10) });
+    return Response.json({ hits: result.isError ? [] : jsonContent(result) });
+  }
+  if (!url.pathname.startsWith('/api/tools/')) return;
+  const id = decodeURIComponent(url.pathname.slice('/api/tools/'.length));
+  if (!registry.describe(id)) return;
+  const reply = await call(META_TOOLS.describe, { id });
+  if (reply.isError) return Response.json({ error: { code: 'NOT_FOUND', message: 'Command unavailable.' } }, { status: 404 });
+  return Response.json({ ...record.parse(jsonContent(reply)), metadata: { mcpGatewayOnly: true } });
+}
+
+function allowedStdioLength(request: Request) {
+  const length = Number(request.headers.get('content-length'));
+  return Number.isFinite(length) && length > 0 && length <= 1024 * 1024;
+}
+
+async function stdioWrite({ request, runId, call, registry }: { request: Request; runId: string; call: CallStdio; registry: DesktopRegistry }) {
+  if (!allowedStdioLength(request)) return;
+  const parsed = await request.clone().json().catch((): unknown => null);
+  const body = stdioInput.safeParse(parsed).data;
+  if (body?.runId !== runId || !registry.describe(body.toolId)) return;
+  const reply = await call(body.requireReadOnly ? META_TOOLS.executeReadonly : META_TOOLS.execute, { toolId: body.toolId, input: body.input });
+  const content = typeof reply.content === 'string' ? [{ type: 'text', text: reply.content }] : reply.content;
+  return Response.json({ result: { status: 'completed', executionId: randomUUID(), output: { ...reply, content } } });
+}
+
+// Gemini's inherited stdio child speaks Jini's daemon routes. Translate only its transport envelope.
+export function stdioCommandRoutes(binding: ReturnType<typeof bindCommandSurface>, registry: DesktopRegistry) {
+  return (request: Request, runId: string) => {
+    if (request.headers.has('origin') || request.headers.has('sec-fetch-site')) return;
+    const url = new URL(request.url);
+    const bearer = request.headers.get('authorization')?.match(/^Bearer (\S+)$/iu)?.[1];
+    if (!bearer) return;
+    const caller = remoteCommandBinding({ runId, daemonUrl: url.origin, bearer });
+    const call = (name: string, input: unknown) => binding.executeTool(caller, { name, input, signal: request.signal });
+    if (request.method === 'GET') return stdioRead({ url, call, registry });
+    if (request.method === 'POST' && url.pathname === '/api/delegated-tool-calls') return stdioWrite({ request, runId, call, registry });
+  };
 }

@@ -11,8 +11,8 @@ import {
 import { fastApiId } from '../contracts/fast-api.ts';
 import { loadFastApiExecutor } from './fast-api-executor.ts';
 import type { ChatVaultKeys as FastApiKeys } from './composition/bridges/vault-chat.ts';
-import { scopedDesktopCatalog } from './commands/catalog.ts';
-import { buildCommandTools, commandCatalogEntries, commandKeywords, listCommandAvailability } from './commands/mcp.ts';
+import { rankDesktopCommands } from './commands/catalog.ts';
+import { bindCommandSurface, commandDispatchId, commandKeywords, isCommandMetaTool, listCommandAvailability, remoteCommandBinding, stdioCommandRoutes } from './commands/mcp.ts';
 import { command, type DesktopRegistry } from './commands/service.ts';
 import { z } from 'zod';
 import path from 'node:path';
@@ -91,19 +91,26 @@ type ToolPorts = {
 
 /** In-process fixture hook. No renderer endpoint or tool exposes this inventory. */
 type ToolAvailability = { name: string; available: boolean };
-export type ObserveToolCatalog = (inventory: { commands: ToolAvailability[]; mcp: ToolAvailability[]; invalidExamples: string[] }) => void;
+export type ObserveToolCatalog = (inventory: { commands: ToolAvailability[]; mcp: ToolAvailability[]; invalidExamples: string[]; conformance?: Awaited<ReturnType<ReturnType<typeof bindCommandSurface>['inspect']>> }) => void;
 
 const externalEvalCommands = new Set(['integration.call', 'plugin.callRead', 'plugin.prepareInstall', 'plugin.install']);
 const allowAinsepEvalCommand = (id: string) =>
   !/^(web|weather|feed|watch|tab|logins|messaging)\./u.test(id) && !externalEvalCommands.has(id);
 
-function bindCommandSurface(ports: ToolPorts, scopeOf: ScopeOf) {
+function bindDesktopCommandMount(ports: ToolPorts & { audit: CommandActivitySink }, scopeOf: ScopeOf) {
   if (!ports.evalBrowser) registerBrowserStatus(ports.registry);
   const render = ports.bindCommands({ scopeOf, stop: ports.stop,
     externalWritesAllowed: (input) => runAllowsExternalWrites(scopeOf(input)) && ports.externalWritesAllowed() });
   const guidance = ports.autoPlugins && bindCapabilityGuidance({ auto: ports.autoPlugins, scopeOf: (input) => pluginDiscoveryGrant(scopeOf(input)) }).forCommand;
-  const tools = buildCommandTools({ registry: ports.registry, scopeOf, guidance, allowCommand: ports.evalBrowser?.ainsep ? allowAinsepEvalCommand : undefined });
-  return [...ports.taskRuns.scopeTools({ scopeOf, tools: [render] }), ...tools, ...(ports.browser?.tools({ scopeOf: (input) => browserTurnGrant(scopeOf(input)), registry: ports.registry }) ?? [])];
+  const keywords = () => catalogKeywords(ports);
+  const surface = bindCommandSurface({ registry: ports.registry, scopeOf, guidance, keywords,
+    observe: ({ name, runId }) => ports.audit.observeSearch?.({ attemptId: randomUUID(), executionId: null, workspaceId: 'difm',
+      runId, toolId: name, principalId: 'desktop-operator', phase: 'completed', at: new Date().toISOString() }),
+    allowCommand: ports.evalBrowser?.ainsep ? allowAinsepEvalCommand : undefined,
+    ...(process.env.DIFM_COMMAND_RANKER !== 'memory' && { catalog: (source, revision, vocabulary) => rankDesktopCommands(source, vocabulary, revision) }),
+  });
+  return { surface, registrations: [...ports.taskRuns.scopeTools({ scopeOf, tools: [render] }), surface.bridge,
+    ...(ports.browser?.tools({ scopeOf: (input) => browserTurnGrant(scopeOf(input)), registry: ports.registry }) ?? [])] };
 }
 
 type DesktopTools = AssistantHostRequired<DesktopRunScope, null, ChatMessage>['tools'];
@@ -112,34 +119,34 @@ function catalogKeywords(ports: ToolPorts) {
   return commandKeywords(ports.registry, ports.packages.catalog.installedKeywords, ports.featureGuidance?.keywords);
 }
 
-function bindScopedCatalog(ports: ToolPorts, toolsInScope: (scope: DesktopRunScope | null) => readonly string[]): DesktopTools['catalogFor'] {
+function bindScopedCatalog(ports: ToolPorts, toolsInScope: (scope: DesktopRunScope | null) => readonly string[], surface: ReturnType<typeof bindCommandSurface>): DesktopTools['catalogFor'] {
   const allowCommand = ports.evalBrowser?.ainsep ? allowAinsepEvalCommand : undefined;
-  return ({ registry, scope }) => {
+  return async ({ registry, scope }) => {
     const available = new Set(toolsInScope(scope));
     const visible = ({ id, metadata }: ReturnType<typeof registry.list>[number]) => available.has(id) ||
       (scope?.browserControl === 'ainsep' && metadata?.mcpSource?.pluginId === 'ainsep');
     ports.observeToolCatalog?.({
+      ...(process.env.DIFM_COMMAND_CONFORMANCE && { conformance: await surface.inspect() }),
       invalidExamples: ports.registry.list().filter(({ id, example, uiOnly }) =>
         !uiOnly && (example === undefined || ports.registry.inputIssues(id, example))).map(({ id }) => id),
       commands: listCommandAvailability(ports.registry, scope, allowCommand),
       mcp: registry.list({}).map((tool) => ({ name: tool.id, available: visible(tool) })),
     });
-    const commands = available.has('run_command') ? commandCatalogEntries(ports.registry, scope, allowCommand) : [];
-    return scopedDesktopCatalog({ tools: registry.list({}).filter(visible), commands,
-      keywords: catalogKeywords(ports) });
+    return rankDesktopCommands(() => registry.list({}).filter(visible), () => ({}));
   };
 }
 
 function bindDesktopTools(ports: ToolPorts & { audit: CommandActivitySink; gapToolId: string; ainsep: Ainsep; reporter: ErrorReporter }) {
   let lookupScope: ScopeOf = () => null;
-  const registrations = ports.audit.wrap(bindCommandSurface(ports, (input) => lookupScope(input)));
-  const toolIds = [...registrations.map(({ descriptor }) => descriptor.id), ports.gapToolId];
+  const { surface, registrations: items } = bindDesktopCommandMount(ports, (input) => lookupScope(input));
+  const registrations = ports.audit.wrap(items);
+  const toolIds = [...registrations.map(({ descriptor }) => descriptor.id), ...surface.surface.tools.map(({ name }) => name), ports.gapToolId];
   const toolsInScope = (scope: DesktopRunScope | null) => {
     if (scope?.skillLearning) return [];
     const visible = ports.taskRuns.visibleTools({ scope, toolIds });
     const available = visible.filter((id) => exposesTabTool(scope, id, ports.browser?.availableFor));
-    if (scope?.task) return available;
-    return desktopToolsForRun({ profile: exposedToolProfile(scope), toolIds: available });
+    const scoped = scope?.task ? available : desktopToolsForRun({ profile: exposedToolProfile(scope), toolIds: available });
+    return scope ? [...new Set([...scoped, commandDispatchId])] : scoped;
   };
   const toolsForRun = ({ runId }: { runId: string }) => toolsInScope(lookupScope({ runId }));
   // Browser commands are discoverable through the command bridge when needed.
@@ -150,9 +157,15 @@ function bindDesktopTools(ports: ToolPorts & { audit: CommandActivitySink; gapTo
       return registrations;
     },
     // Jini requires this fallback even when catalogFor supplies every run's authoritative view.
-    catalog: ({ registry }) => scopedDesktopCatalog({ tools: registry.list({}), commands: [], keywords: catalogKeywords(ports) }),
-    catalogFor: bindScopedCatalog(ports, toolsInScope),
-    prepareRun: (input, optional) => ports.ainsep.prepareRun({ ...input, scope: browserTurnGrant(input.scope) }, optional),
+    catalog: ({ registry }) => rankDesktopCommands(() => registry.list({}), () => ({})),
+    catalogFor: bindScopedCatalog(ports, toolsInScope, surface),
+    prepareRun: async (input, optional) => {
+      surface.refresh();
+      const prepared = await ports.ainsep.prepareRun({ ...input, scope: browserTurnGrant(input.scope) }, optional);
+      if (!prepared) return;
+      const withdraw = surface.publishPlugins(input.runId, prepared.descriptors);
+      return { ...prepared, release: async (args) => { withdraw(); await prepared.release?.(args); } };
+    },
     executorOptions: { failureReporting: { reporter: ports.reporter }, delegate: { onAuthorize: ({ tool, run }) => toolsForRun({ runId: run.id }).includes(tool.id) ? 'allow' : 'deny' },
       ...(ports.autoPlugins ? { prepareGuidance: bindCapabilityGuidance({ auto: ports.autoPlugins, scopeOf: (input) => pluginDiscoveryGrant(lookupScope(input)) }).forTool } : {}) },
     attemptAudit: {
@@ -164,9 +177,14 @@ function bindDesktopTools(ports: ToolPorts & { audit: CommandActivitySink; gapTo
   };
   const fastTools = ({ runId }: { runId: string }) => {
     const ids = new Set(startupToolIds({ runId }));
-    return registrations.map(({ descriptor }) => descriptor).filter(({ id }) => ids.has(id));
+    return [...surface.surface.providerTools, ...registrations.map(({ descriptor }) => descriptor).filter(({ id }) => ids.has(id))];
   };
-  return { tools, toolIds, startupToolIds, fastTools, scopeOf: (input: { runId: string }) => lookupScope(input) };
+  return { tools, toolIds, startupToolIds, fastTools,
+    stdioRoutes: stdioCommandRoutes(surface, ports.registry),
+    commandTools: (input: Parameters<typeof remoteCommandBinding>[0]) => surface.mcp(remoteCommandBinding(input)),
+    executeCommand: (input: Parameters<typeof remoteCommandBinding>[0], request: Parameters<typeof surface.executeTool>[1]) =>
+      isCommandMetaTool(request.name) ? surface.executeTool(remoteCommandBinding(input), request) : undefined,
+    scopeOf: (input: { runId: string }) => lookupScope(input) };
 }
 
 function desktopBrowserAvailability({ ainsep, browser, runtime }: { ainsep: Ainsep; browser?: BrowserCompanion; runtime: DesktopRuntime }) {
@@ -186,6 +204,11 @@ function registerBrowserStatus(registry: DesktopRegistry) {
   }));
 }
 
+function surfaceAudit(audit: CommandActivitySink, routes: ReturnType<typeof stdioCommandRoutes>) {
+  return { dispatch: async (input: Parameters<CommandActivitySink['dispatch']>[0]) =>
+    (await routes(input.request, input.caller.runId)) ?? audit.dispatch(input) };
+}
+
 function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagnostics, conversations, eventLog, packages, tasks, taskRuns, isPdfShared, memory, bindActivity, agentPluginGuidance, fastApi, skills, browser, postWrite, autoPlugins, featureGuidance, startup, ainsep, bindFastApiExecutor, evalBrowser, observeToolCatalog }: {
   registry: DesktopRegistry; bindCommands: CommandRunBinding; tasks: TaskService; taskRuns: TaskRunPorts; isPdfShared?: (input: { id: string }) => boolean; memory: DesktopMemory; packages: PluginPackages; runtime: DesktopRuntime; workDir: string; appVersion: string; diagnostics: ChatDiagnostics; conversations: ChatDatabasePorts['conversations']; eventLog: EventLog;
   browser?: BrowserCompanion; fastApi?: FastApiKeys; skills?: SkillLearningStore; bindActivity: BindChatActivity; agentPluginGuidance?: AgentPluginGuidance; postWrite?: PostWrite;
@@ -197,18 +220,16 @@ function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagn
     observeStartup: startup.observe, forgetStartup: startup.forget,
     observePhone: (runId, payload) => scopeOf({ runId })?.phone?.recordActivity(payload) });
   const stop = taskRuns.bindStop({ lifecycle: () => lifecycle, report });
-  const { tools, toolIds, startupToolIds, fastTools, scopeOf } = bindDesktopTools({ audit, gapToolId, ainsep, reporter: diagnostics.reporter, registry, bindCommands, externalWritesAllowed, packages, stop, taskRuns, browser, autoPlugins, featureGuidance, evalBrowser, observeToolCatalog });
+  const { tools, toolIds, startupToolIds, fastTools, scopeOf, commandTools, executeCommand, stdioRoutes } = bindDesktopTools({ audit, gapToolId, ainsep, reporter: diagnostics.reporter, registry, bindCommands, externalWritesAllowed, packages, stop, taskRuns, browser, autoPlugins, featureGuidance, evalBrowser, observeToolCatalog });
   const fixture = ainsep.fixtureRuns;
   const runMcp = fixture && { ...fixture, start: (runId: string, execute: () => Promise<void>) =>
     fixture.start(scopeOf({ runId })?.browserChat === true, execute) };
   return createAssistantHost<DesktopRunScope, null, ChatMessage>({
-    app: bindAssistantBridge(audit, { describe: startup.bridgeDescribe, run: diagnostics.dispatch,
+    app: bindAssistantBridge(surfaceAudit(audit, stdioRoutes), { describe: startup.bridgeDescribe, run: diagnostics.dispatch,
       readContext: readBridgeContext(scopeOf), readRun: (input) => lifecycle?.get(input) }),
     identity: { principal: { id: 'desktop-operator', roles: ['owner'] }, contextRef: 'desktop-chat', auditWorkspaceId: 'difm' },
     run: hostRunPorts({ runtime, workDir, eventLog: activityLog.log, isolateBrowser: Boolean(evalBrowser), usesScopedChatMcp, requireGeminiTools }),
-    tools,
-    conversations,
-    credentials: desktopCredentials(),
+    tools, conversations, credentials: desktopCredentials(),
     mcp: hostMcpPorts(runtime, workDir, Boolean(evalBrowser), requireGeminiTools),
     turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, taskTurnPlan: taskRuns.plan, toolIds, evalBrowser, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
       browserAvailability: desktopBrowserAvailability({ ainsep, browser, runtime }),
@@ -223,9 +244,9 @@ function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagn
       startFailureMessage: 'The selected agent could not start. Check its CLI installation and login.',
     },
     shutdown: { deadline: () => ({ signal: AbortSignal.timeout(10_000), dispose: () => {} }) },
-  }, { makeAgentExecutor: bindChatExecutor({ startupToolIds, startup, usesScopedChatMcp, runMcp,
+  }, { makeAgentExecutor: bindChatExecutor({ commandTools, startupToolIds, startup, usesScopedChatMcp, runMcp,
     onRunSettled: browser?.closeTurn,
-    openFast: fastApi && bindFastApiExecutor && (({ lifecycle, bridge }) => bindFastApiExecutor({ keys: fastApi, lifecycle, bridge, catalog: fastTools, report: ({ operation, error }) => { diagnostics.reporter.record({ operation, step: operation, error }); } })),
+    openFast: fastApi && bindFastApiExecutor && (({ lifecycle, bridge }) => bindFastApiExecutor({ keys: fastApi, lifecycle, bridge, catalog: fastTools, executeCommand, report: ({ operation, error }) => { diagnostics.reporter.record({ operation, step: operation, error }); } })),
     observeNative: postWrite && ((observed, runs) => inspectNativeWrites(observed, postWrite, runs)),
     hasReplyText: activityLog.hasReplyText, onLifecycle: (value) => { lifecycle = value; } }) })
     .then((host) => {

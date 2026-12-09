@@ -127,7 +127,7 @@ test('both workbook surfaces wait for the reopened editor and XLSX action before
 
 test('the three recorded first guesses dispatch the exact deck, task and Memory destinations', async () => {
   const { registerNavigation } = await import('../../../../apps/desktop/src/main/commands/navigation.ts');
-  const { operation } = await import('../../../../apps/desktop/src/main/commands/mcp.ts');
+  const { bindCommandSurface } = await import('../../../../apps/desktop/src/main/commands/mcp.ts');
   const { DIFM_PANELS } = await import('@difm/contracts');
   const { CommandRegistry } = await import('../../../../packages/commands/dist/index.js');
   const { randomUUID } = await import('node:crypto');
@@ -142,12 +142,16 @@ test('the three recorded first guesses dispatch the exact deck, task and Memory 
   });
   const published = registry.describe('navigation.open')?.inputSchema;
   assert.deepEqual(Object.keys(published?.properties ?? {}), ['page', 'item', 'tab']);
-  for (const [i, input] of [{ item: deck }, { item: { type: 'task', id: task } }, { page: 'memory' }, { page: '  MeMoRy ' }].entries()) {
-    const envelope = i === 2 ? { command: 'navigation.open', ...input } : { command: 'navigation.open', input };
-    const call = operation.parse(envelope);
-    const result = await registry.invoke(call.command, call.input, { actor: 'agent', origin: 'ai-run', scope: 'fixture',
-      turn: randomUUID(), chatScope: { externalWritesAllowed: false, openPage: (page: string) => opened.push(page) } });
-    assert.equal((result as { ok: boolean }).ok, true);
+  const runId = 'navigation-regression';
+  const mount = bindCommandSurface({ registry, keywords: () => ({}),
+    scopeOf: () => ({ toolProfile: 'full', externalWritesAllowed: false, openPage: (page: string) => opened.push(page) }) });
+  for (const input of [{ page: 'slides', item: deck }, { page: 'tasks', item: task }, { page: 'memory' }, { page: '  MeMoRy ' }]) {
+    const result = await mount.executeTool({ runId, commit: (value, signal) => mount.bridge.handler({
+      run: { id: runId }, principal: { id: 'desktop-operator', roles: ['owner'] }, executionId: randomUUID(),
+      input: value, signal: signal ?? new AbortController().signal,
+    }) }, { name: 'execute_delegated_tool', input: { toolId: 'navigation.open', input } });
+    assert.notEqual(result.isError, true, JSON.stringify(result));
+    assert.equal(JSON.parse(String(result.content)).ok, true);
   }
   assert.deepEqual(opened, ['slides/' + deck, 'tasks?task=' + task, 'memory', 'memory']);
 });

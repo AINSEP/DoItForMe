@@ -1,105 +1,86 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
-import { CommandRefusal, CommandRegistry } from '@difm/commands';
+import { CommandRegistry } from '@difm/commands';
 import { z } from 'zod';
-import { scopedDesktopCatalog } from './catalog.ts';
-import { buildCommandTools, commandCatalogEntries } from './mcp.ts';
+import { registerActivityHistory } from '@difm/admin/tools';
+import { bindCommandSurface } from './mcp.ts';
 import { command, type CommandCaller } from './service.ts';
-import { fieldCorrections } from './tool-errors.ts';
 
 function harness() {
   let value = 'original';
   let approvals = 0;
   let approved = false;
-  let permitted = true;
+  let visible = true;
   const registry = new CommandRegistry<CommandCaller>({
     newId: randomUUID, now: Date.now, log: () => {},
     approve: async (_proposal, caller) => {
       approvals++;
       assert.equal(caller.scope, 'chat');
-      assert.equal(caller.turn, 'run');
       return approved;
     },
   });
+  registerActivityHistory({ registry, list: () => assert.fail('Unexpected renderer history read.'),
+    listForChat: async () => ({ rows: [] }), redactTool: (id) => id });
   registry.register(command({
-    id: 'sample.write', description: 'Update the sample value', risk: 'external', input: z.strictObject({ text: z.string() }),
-    output: z.string(), example: { text: 'replacement' },
-    inverse: () => {
-      const original = value;
-      return () => () => { value = original; };
-    },
-    apply: ({ text }) => {
-      if (text === 'blocked by domain') throw new CommandRefusal('INPUT');
-      return (value = text);
-    },
+    id: 'sample.batch', description: 'Return a mixed batch.', risk: 'read',
+    input: z.strictObject({}), output: z.json(), apply: () => ({ batch: true, results: [
+      { index: 0, ok: true, result: 'found sample' }, { index: 1, ok: false, error: 'missing sample' },
+    ] }),
   }));
-  const scope = { libraryChatId: 'chat', toolProfile: 'full' as const, externalWritesAllowed: true };
-  const allowCommand = () => permitted;
-  const tools = buildCommandTools({ registry, scopeOf: () => scope, allowCommand });
-  const catalog = () => scopedDesktopCatalog({ tools: tools.map(({ descriptor }) => descriptor),
-    commands: commandCatalogEntries(registry, scope, allowCommand), keywords: {} });
-  const call = (name: string, input: unknown) => {
-    const tool = tools.find(({ descriptor: { id } }) => id === name);
-    assert.ok(tool);
-    return tool.handler({ executionId: randomUUID(), principal: { id: 'desktop-operator', roles: ['owner'] },
-      run: { id: 'run' }, input, signal: new AbortController().signal });
-  };
-  const envelope = (input: unknown) => ({ command: 'sample.write', input });
-  return { registry, catalog, call, envelope, approve: () => { approved = true; }, allow: (next: boolean) => { permitted = next; },
+  const mount = bindCommandSurface({ registry, keywords: () => ({}),
+    scopeOf: () => ({ libraryChatId: 'chat', toolProfile: 'full', externalWritesAllowed: true }),
+    allowCommand: (id) => id !== 'sample.write' || visible });
+  registry.register(command({
+    id: 'sample.write', description: 'Update the sample value', risk: 'external',
+    input: z.strictObject({ target: z.strictObject({ text: z.string() }) }), output: z.string(),
+    example: { target: { text: 'replacement' } },
+    inverse: () => { const start = value; return () => () => { value = start; }; },
+    apply: ({ target }) => (value = target.text),
+  }));
+  registry.register(command({
+    id: 'sample.human', description: 'Ask a human to sign.', risk: 'local-reversible', uiOnly: true,
+    humanStep: { reason: 'human-signature', hint: 'Sign in the workspace.', assistedBy: 'sample.write' },
+    input: z.strictObject({}), output: z.null(), apply: () => assert.fail('A human step cannot dispatch'),
+  }));
+  const runId = 'run';
+  const call = (name: string, input: unknown) => mount.executeTool({ runId, commit: (data, signal) =>
+    mount.bridge.handler({ executionId: randomUUID(), principal: { id: 'desktop-operator', roles: ['owner'] },
+      run: { id: runId }, input: data, signal: signal ?? new AbortController().signal }),
+  }, { name, input });
+  return { call, registry, approve: () => { approved = true; }, hide: () => { visible = false; },
     value: () => value, approvals: () => approvals };
 }
 
-test('command surface keeps grants, approval and undo in the existing registry', async () => {
-  const { registry, catalog, call, envelope, approve, allow, value, approvals } = harness();
-  assert.match(catalog().search({ query: 'update sample' })[0]?.signature ?? '', /text/u);
-  const descriptor = catalog().describe({ id: 'sample.write' });
-  assert.deepEqual(descriptor?.inputSchema, registry.describe('sample.write')?.inputSchema);
-  assert.equal(descriptor && 'call' in descriptor ? descriptor.call : undefined, 'Use run_command with {"command":"sample.write","input":{...}}.');
-  const invalid = await call('run_command', envelope({ wrong: 1 })) as { status: string; corrections: string[]; inputSchema: unknown; example: unknown };
-  assert.equal(invalid.status, 'invalid');
-  assert.match(invalid.corrections.join(' '), /wrong/u);
-  assert.deepEqual(invalid.inputSchema, registry.describe('sample.write')?.inputSchema);
-  assert.deepEqual(invalid.example, envelope({ text: 'replacement' }));
+test('the shared command surface validates before dispatch and retains approval, undo and human steps', async () => {
+  const { call, approve, hide, value, approvals } = harness();
+  const execute = 'execute_delegated_tool';
+  const toolId = 'sample.write';
+  const valid = { toolId, input: { target: { text: 'replacement' } } };
+  const invalid = await call(execute, { toolId, input: { target: { text: 9 } } });
+  assert.equal(invalid.isError, true);
+  assert.match(JSON.stringify(invalid), /invalid_command_arguments/u);
+  assert.match(JSON.stringify(invalid), /\/target\/text/u);
+  assert.match(JSON.stringify(invalid), /replacement/u);
+  assert.equal((await call('execute_readonly_delegated_tool', valid)).isError, true);
   assert.equal(approvals(), 0);
-  assert.equal((await call('run_command', envelope({ text: 'replacement' })) as { status: string }).status, 'declined');
-  assert.equal(value(), 'original');
+  assert.equal((await call(execute, valid)).isError, true);
   assert.equal(approvals(), 1);
-  approve();
-  assert.equal(await call('run_command', envelope({ text: 'replacement' })), 'replacement');
-  assert.equal(approvals(), 2);
-  await assert.rejects(async () => call('run_command', envelope({ text: 'blocked by domain' })), /INPUT/u);
-  allow(false);
-  assert.equal(catalog().describe({ id: 'sample.write' }), null);
-  await assert.rejects(async () => call('run_command', envelope({ text: 'blocked' })), /not available/u);
-  allow(true);
-  assert.deepEqual(await call('undo', {}), { turn: 'run', undone: ['sample.write'], skipped: [] });
   assert.equal(value(), 'original');
-});
-
-test('validation corrections preserve paths inside input alternatives', () => {
-  const schema = z.object({ target: z.union([z.strictObject({ id: z.string() }), z.strictObject({ key: z.string() })]) });
-  const parsed = schema.safeParse({ target: { wrongField: 1 } });
-  assert.ok(!parsed.success);
-  assert.match(fieldCorrections(parsed.error).join(' '), /target\.wrongField/u);
-});
-
-test('the shared SQLite catalog keeps keyword-only matches private and isolates snapshots', () => {
-  const { catalog } = harness();
-  const scoped = catalog();
-  const toolsOnly = scopedDesktopCatalog({
-    tools: [{ id: 'other.read', description: 'Read the other value.',
-      inputSchema: { type: 'object', properties: { key: { type: 'string' } }, required: ['key'] } }],
-    commands: [],
-    keywords: { 'other.read': 'zebrabridge' },
-  });
-  assert.equal(scoped.search({ query: 'update sample' })[0]?.id, 'sample.write');
-  const [hit] = toolsOnly.search({ query: 'zebrabridge' });
-  assert.equal(hit?.id, 'other.read');
-  assert.equal(hit.signature, 'key: string');
-  assert.equal(hit.description, 'Read the other value.');
-  assert.equal(toolsOnly.describe({ id: 'other.read' })?.description, hit.description);
-  assert.deepEqual(scoped.search({ query: 'zebrabridge' }), []);
-  assert.equal(toolsOnly.describe({ id: 'sample.write' }), null);
-  assert.equal(toolsOnly.search({ query: 'zebrabridge' })[0]?.id, 'other.read');
+  approve();
+  assert.notEqual((await call(execute, valid)).isError, true);
+  assert.equal(approvals(), 2);
+  assert.equal(value(), 'replacement');
+  const human = await call(execute, { toolId: 'sample.human', input: {} });
+  assert.equal(human.isError, true);
+  assert.match(JSON.stringify(human), /Sign in the workspace.*sample\.write/u);
+  const batch = await call('execute_readonly_delegated_tool', { toolId: 'sample.batch', input: {} });
+  assert.equal(batch.isError, true);
+  assert.match(JSON.stringify(batch), /found sample.*missing sample/u);
+  const undo = await call(execute, { toolId: 'undo.apply', input: {} });
+  assert.notEqual(undo.isError, true);
+  assert.match(JSON.stringify(undo), /sample\.write/u);
+  hide();
+  assert.equal((await call(execute, valid)).isError, true);
+  assert.equal(value(), 'original');
 });

@@ -27,7 +27,7 @@ export const deckGuidance = designedDeckGuidance + ' For structured outline deck
   'To use a chart or image, use a Library reference shared with this chat. For charts, the range has a label column followed by numeric values. ' +
   'Add slides in order so the preview fills in progressively. Use deck.apply_theme for structured decks and finish with a short summary of the storyline. ' +
   'Use deck.open to open the exact saved deck editor. After edits or export, leave the deck editor open and return the export link in chat instead of navigating to Library. Use deck.present only for presenter or audience view. deck.get, deck.save and deck.export default to the open deck. When asked to save a deck, use deck.save to confirm its persisted revision. ' +
-  'Use deck.export for a full-deck PDF or PPTX, or for a single-slide PNG with slideId, and include its returned path as a Markdown link. Use run_command with these command IDs.';
+  'Use deck.export for a full-deck PDF or PPTX, or for a single-slide PNG with slideId, and include its returned path as a Markdown link. ';
 
 type Ports = { store: DeckStore; assets: SlideAssets; documents: SlideDocuments;
   exportFile: FileExporter; renderer: SlideRenderer; navigate: (page: string) => void; report?: DocumentFailure;

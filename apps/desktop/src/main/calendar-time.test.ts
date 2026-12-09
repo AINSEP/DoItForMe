@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { z } from 'zod';
 import { mountCalendar } from '../../../../plugins/agent/difm-calendar/src/adapters/index.mts';
 import { CalendarSidePanel } from '../../../../plugins/agent/difm-calendar/src/react/side-panel.tsx';
-import { buildCommandTools } from './commands/mcp.ts';
+import { bindCommandSurface } from './commands/mcp.ts';
 import { command, type CommandCaller } from './commands/service.ts';
 import { taskTurnPlan } from '@difm/tasks/tools';
 import { bindDesktopTurnPolicy } from './desktop-agent-turn-policy.ts';
@@ -32,18 +32,18 @@ function commandHarness() {
   const registry = new CommandRegistry<CommandCaller>({
     newId: randomUUID, now: Date.now, log: (entry) => log.push(entry), approve: async () => assert.fail('Unexpected approval'),
   });
-  const tools = buildCommandTools({ registry, scopeOf: () => ({
+  const mount = bindCommandSurface({ registry, keywords: () => ({}), scopeOf: () => ({
     libraryChatId: 'calendar-test-chat', toolProfile: 'full', externalWritesAllowed: false,
     workspace: { page: 'dashboard', timeZone: zone },
   }) });
-  const call = async (tool: string, name: string, input?: unknown) => {
-    const registration = tools.find(({ descriptor }) => descriptor.id === tool);
-    assert.ok(registration);
-    return registration.handler({
+  const call = async (toolId: string, input: unknown = {}) => {
+    const runId = 'calendar-test-turn';
+    const result = await mount.executeTool({ runId, commit: (value, signal) => mount.bridge.handler({
       executionId: randomUUID(), principal: { id: 'desktop-operator', roles: ['owner'] },
-      run: { id: 'calendar-test-turn' }, input: { command: name, ...(input === undefined ? {} : { input }) },
-      signal: new AbortController().signal,
-    });
+      run: { id: runId }, input: value, signal: signal ?? new AbortController().signal,
+    }) }, { name: 'execute_delegated_tool', input: { toolId, input } });
+    if (result.isError) throw new Error(JSON.stringify(result));
+    return JSON.parse(String(result.content)) as unknown;
   };
   return { registry, log, call };
 }
@@ -60,12 +60,12 @@ async function calendarHarness(test: TestContext) {
     trash: { register: noop, move: noop, idFor: () => undefined, restore: () => ({ completed: [] }) },
     changed: noop, show: noop,
   });
-  const create = async (input: Omit<CalendarActions['create'][0], 'end'> & { end?: string }) => call('run_command', 'calendar.create', input) as Promise<CalendarActions['create'][1]>;
-  const move = async (input: CalendarActions['update'][0]) => call('run_command', 'calendar.update', input) as Promise<CalendarActions['update'][1]>;
+  const create = async (input: Omit<CalendarActions['create'][0], 'end'> & { end?: string }) => call('calendar.create', input) as Promise<CalendarActions['create'][1]>;
+  const move = async (input: CalendarActions['update'][0]) => call('calendar.update', input) as Promise<CalendarActions['update'][1]>;
   const verify = async (id: string, [start, end]: [string, string], detail: [string, string], allDay = false, eventZone = zone as string) => {
     const stored = db.prepare('SELECT start, end, all_day, time_zone FROM difm_calendar_events WHERE id=?').get(id);
     assert.deepEqual({ ...stored }, { start, end, all_day: Number(allDay), time_zone: eventZone });
-    const data = await call('run_command', 'calendar.read', range) as CalendarActions['read'][1];
+    const data = await call('calendar.read', range) as CalendarActions['read'][1];
     const entry = data.entries.find((item) => item.id === 'event:' + id);
     assert.ok(entry, 'Stored event is returned by calendar.read');
     // The standalone tsx runner uses the classic JSX transform for plugin sources.
@@ -158,9 +158,7 @@ it('reports missing local Calendar explicitly and never dispatches possible subs
     }));
   }
   for (const id of ['calendar.create', 'calendar.update']) {
-    const result = await call('run_command', id, {});
-    assert.deepEqual(result, { status: 'unavailable', started: false,
-      message: 'The local Calendar plugin is not installed or did not load. No event was saved. Do not substitute a task, reminder, or external calendar.' });
+    await assert.rejects(call(id, {}), /unavailable/u);
   }
   assert.deepEqual(log, []);
 });

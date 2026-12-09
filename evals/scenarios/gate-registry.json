@@ -74,7 +74,7 @@
       "surface": "dock",
       "turns": [
         {
-          "say": "Call run_command for doc.open with input {\"officeId\":42} exactly once. From the same reply, tell me which field was invalid and what field and type to send instead. Do not open a different document."
+          "say": "Call execute_delegated_tool with toolId doc.open with input {\"officeId\":42} exactly once. From the same reply, tell me which field was invalid and what field and type to send instead. Do not open a different document."
         }
       ],
       "checks": [

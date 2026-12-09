@@ -154,7 +154,8 @@ function describeInfo(info: CommandInfo, { fields }: Rule): CommandInfo {
     acceptsSlug = true;
     properties[field] = { anyOf: [properties[field], { type: 'string', minLength: 1, maxLength: 512, description: 'Current or former record slug.' }] };
   }
-  return { ...info, inputSchema: { ...info.inputSchema, properties },
+  const inputSchema = { ...info.inputSchema, properties };
+  return { ...info, inputSchema, surfaceInput: inputSchema,
     description: info.description + (acceptsSlug ? ' Record arguments also accept current or former slugs.' : '') +
       ' Returned records include their readable slug when available.' };
 }

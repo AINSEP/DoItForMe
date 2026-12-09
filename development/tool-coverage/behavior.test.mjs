@@ -22,12 +22,12 @@ function sqlite(sql, params = [], readOnly = true, mode = 'get') {
 }
 
 const subject = ({ call }) => ({
-  invoke: (command, input = {}) => call('run_command', { command, input }),
-  get: (command, input = {}) => call('run_command', { command, input }),
+  invoke: (command, input = {}) => call('execute_delegated_tool', { toolId: command, input }),
+  get: (command, input = {}) => call('execute_delegated_tool', { toolId: command, input }),
 });
 
 test('Calendar saves, moves and trashes the exact local event; agenda reads observe the changes',
-  ['run_command', 'calendar.create', 'calendar.update', 'calendar.delete', 'calendar.read', 'calendar.today', 'dashboard.get'],
+  ['execute_delegated_tool', 'calendar.create', 'calendar.update', 'calendar.delete', 'calendar.read', 'calendar.today', 'dashboard.get'],
   () => fixture.turn(async (turn) => {
     const { invoke, get } = subject(turn);
     const day = new Date().toISOString().slice(0, 10);

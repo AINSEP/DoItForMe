@@ -41,6 +41,7 @@ const test = coverageTests(process.env.DIFM_COVERAGE_EVIDENCE);
 test('main chat and side panel rank natural tool searches and keep model responses clean', ['search_tools', 'describe_tool'], async () => {
   const fixture = await createFixture();
   const misses = [];
+  const rankings = [];
   try {
     for (const [surface, context] of [
       ['main chat', {}],
@@ -55,15 +56,17 @@ test('main chat and side panel rank natural tool searches and keep model respons
           ranks.push(rank);
           assert.doesNotMatch(JSON.stringify(hits), /\[\[DIFM search\]\]|difmintent|dentist lunch meeting event/u);
           if (rank === 0) misses.push({ surface, query, id, hits: hits.map((hit) => hit.id) });
-          if (rank && id === 'navigation.open') assert.match(hits[rank - 1].signature, /page/u);
-          if (rank && id === 'note.append') assert.match(hits[rank - 1].signature, /markdown/u);
+          if (rank && id === 'navigation.open') assert.match(hits[rank - 1].inputSignature, /page/u);
+          if (rank && id === 'note.append') assert.match(hits[rank - 1].inputSignature, /markdown/u);
         }
+        rankings.push(ranks.filter((rank) => rank === 1).length / cases.length);
         console.log(`${surface}: top-1 ${ranks.filter((rank) => rank === 1).length}/${cases.length}, top-3 ${ranks.filter(Boolean).length}/${cases.length}`);
         const descriptor = await call('describe_tool', { id: 'calendar.create' });
         assert.doesNotMatch(JSON.stringify(descriptor), /\[\[DIFM search\]\]|dentist lunch meeting event/u);
       }, context);
     }
     assert.deepEqual(misses, []);
+    assert.ok(rankings.every((rate) => rate >= 0.93), JSON.stringify(rankings));
   } finally {
     await fixture.close();
   }

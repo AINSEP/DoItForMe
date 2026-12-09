@@ -7,7 +7,7 @@ type HistoryCaller = Caller & { timeZone?: string; historyAccess?: (id: string) 
 type Filters = { since?: string; changesOnly?: boolean };
 type ChatRow = Pick<ActivityRow, 'cursor' | 'at' | 'tool' | 'source' | 'risk' | 'approval' | 'outcome'>;
 type Ports<C extends HistoryCaller> = {
-  registry: Pick<CommandRegistry<C>, 'register' | 'undoTarget'>;
+  registry: Pick<CommandRegistry<C>, 'register' | 'undoTarget' | 'undo'>;
   list: (query: ActivityQuery, filters: Filters) => ReturnType<ActivityBridge['list']>;
   listForChat: (query: ActivityQuery, filters: Filters) => Promise<{ rows: ChatRow[]; next?: number }>;
   redactTool: (name: string) => string;
@@ -48,10 +48,18 @@ export function registerActivityHistory<C extends HistoryCaller>({ registry, lis
   }));
   registry.register(command({
     id: 'undo.target', risk: 'read', input: undoTargetInput, output: z.json(),
-    description: 'Preview the latest mutating turn in this chat that undo would target. Reports which commands have an inverse, lack one, are skipped, or previously failed a stale-state check. Use the undo tool to apply available inverses when asked.',
+    description: 'Preview the latest mutating turn in this chat that undo would target. Reports which commands have an inverse, lack one, are skipped, or previously failed a stale-state check. Use undo.apply to apply available inverses when asked.',
     apply: (_, caller) => {
       if (!caller.historyAccess) throw new Error('Undo is available in an interactive chat.');
       return registry.undoTarget(caller, caller.historyAccess);
+    },
+  }));
+  registry.register(command({
+    id: 'undo.apply', risk: 'local-reversible', input: z.strictObject({}), example: {}, output: z.json(),
+    description: 'Apply available inverses from the latest mutating turn in this chat. Preview with undo.target.',
+    apply: (_, caller) => {
+      if (!caller.historyAccess) throw new Error('Undo is available in an interactive chat.');
+      return registry.undo(caller, caller.historyAccess);
     },
   }));
 }

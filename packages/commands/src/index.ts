@@ -31,6 +31,8 @@ export type CommandInfo = {
   example?: unknown;
   /** Authored before binding, never the synthesized UI fallback. */
   inputExample?: unknown;
+  surfaceInput?: z.ZodType | Schema;
+  usageNotes?: string;
   /** Commands that scheduled and paired-message runs may invoke. */
   background?: boolean;
   /** Agent-plugin capabilities whose guidance should accompany this command's result. */
@@ -43,12 +45,16 @@ function parseInput<I extends z.ZodType>(schema: I, raw: unknown): z.output<I> {
   return checked.data;
 }
 
+function modelInputExample({ uiOnly, example }: { uiOnly?: boolean; example?: unknown }) {
+  return !uiOnly && example !== undefined ? { inputExample: example } : {};
+}
+
 /** The typed input, result and inverse stay together when commands enter the heterogeneous registry. */
 export function defineCommand<C extends Caller>() {
   return <I extends z.ZodType, O extends z.ZodType>(spec: {
     id: string; description: string; risk: Risk;
     input: I; output: O;
-    inputSchema?: Schema; outputSchema?: Schema; uiOnly?: boolean; humanStep?: HumanStep; example?: z.input<I>; background?: boolean; guidanceCapabilities?: readonly string[];
+    inputSchema?: Schema; outputSchema?: Schema; usageNotes?: string; uiOnly?: boolean; humanStep?: HumanStep; example?: z.input<I>; background?: boolean; guidanceCapabilities?: readonly string[];
     apply: (input: z.output<I>, caller: C) => z.input<O> | Promise<z.input<O>>;
     inverse?: (input: z.output<I>, caller: C) => (output: z.output<O>, raw: z.input<O>) => Inverse | undefined;
     revision?: (input: z.output<I>, caller: C) => string;
@@ -67,7 +73,7 @@ export function defineCommand<C extends Caller>() {
       info: {
         id: spec.id, description: spec.description, risk: spec.risk, undoable: Boolean(spec.inverse), uiOnly: spec.uiOnly, background: spec.background,
         ...(spec.guidanceCapabilities ? { guidanceCapabilities: spec.guidanceCapabilities } : {}),
-        inputSchema, ...(!spec.uiOnly && spec.example !== undefined ? { inputExample: spec.example } : {}),
+        inputSchema, surfaceInput: spec.inputSchema ?? spec.input, usageNotes: spec.usageNotes, ...modelInputExample(spec),
         ...(spec.approvalCopy ? { approvalCopy: spec.approvalCopy } : {}),
         ...(spec.humanStep ? { humanStep: spec.humanStep } : {}),
         get example() { return spec.uiOnly ? undefined : spec.example ?? minimalExample(inputSchema, (raw) => !inputIssues(raw)); },
@@ -165,6 +171,7 @@ export class CommandRegistry<C extends Caller> {
   readonly #options: { newId: () => string; now: () => number; log: (entry: Operation) => void;
     approve: (proposal: Approval, caller: C) => Promise<boolean>; decorate?: (command: Command<C>) => Command<C>; run?: RunCommandOperation };
   #afterApply?: ResultObserver<C>;
+  #revision = 0;
   #writes = 0;
   #undoing = false;
 
@@ -179,12 +186,15 @@ export class CommandRegistry<C extends Caller> {
     const { id } = command.info;
     if (this.#commands.has(id)) throw new Error('Duplicate command: ' + id);
     this.#commands.set(id, this.#options.decorate?.(command) ?? command);
+    this.#revision++;
   }
 
   observeResults(observer: ResultObserver<C>) {
     this.#afterApply = observer;
   }
 
+  revision() { return this.#revision; }
+  allInfos() { return [...this.#commands.values()].map(({ info }) => info); }
   list() { return [...this.#commands.values()].filter(({ available }) => available?.() !== false).map(({ info }) => info); }
   describe(id: string) {
     const command = this.#commands.get(id);
@@ -207,7 +217,7 @@ export class CommandRegistry<C extends Caller> {
       const { input, prepared } = this.#prepareOperation(command, raw, caller, entry);
       await this.#verifyApproval({ command, input, prepared, caller });
       caller.signal?.throwIfAborted();
-      const { output, inverse } = await this.#apply(prepared);
+      const { output, inverse } = await (id === 'undo.apply' ? prepared.apply() : this.#apply(prepared));
       this.#completeOperation(entry, inverse);
       return await this.#observe({ id, input, caller, output });
     } catch (error) {
@@ -235,7 +245,7 @@ export class CommandRegistry<C extends Caller> {
 
   #completeOperation(entry: Operation, inverse?: Inverse) {
     this.#options.log({ ...entry, state: 'applied' });
-    if (entry.risk === 'read') return;
+    if (entry.risk === 'read' || entry.command === 'undo.apply') return;
     this.#history.push({ ...entry, state: 'applied', inverse });
     if (this.#history.length > 500) this.#history.shift();
   }

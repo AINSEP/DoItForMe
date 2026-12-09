@@ -35,7 +35,8 @@ async function readCall(request: Request, report?: AdminFailure) {
 }
 
 function envelopeCommand(id: string, args: Record<string, unknown>, resolveCommandId: (id: string) => string) {
-  if (['run_command', 'invoke', 'find', 'get'].includes(id) && typeof args.command === 'string') return resolveCommandId(args.command);
+  if (id === 'difm_command_dispatch' && typeof args.toolId === 'string') return args.toolId;
+  if (['invoke', 'find', 'get'].includes(id) && typeof args.command === 'string') return resolveCommandId(args.command);
 }
 
 function isBrowserCommand(command: string, candidate: unknown): candidate is string {
@@ -135,8 +136,11 @@ function wrapRegistration({ registration, activity, safeObservation }: { registr
       options?.onApprovalStateChange?.(state, optional);
       reportApproval({ activity, current, safeObservation, approval: state.pending ? 'pending' : state.decision ?? 'unknown' });
     } });
-    current.outcome = resultOutcome({ output });
-    if (descriptor.id === 'undo') observeUndo(current, output);
+    const dispatched = descriptor.id === 'difm_command_dispatch' ? object(output) : undefined;
+    const data = dispatched ? dispatched.output : output;
+    current.outcome = dispatched?.ok === false
+      ? resultOutcome({ status: dispatched.code, isError: true }) : resultOutcome({ output: data }, current.read);
+    if (object(context.input).toolId === 'undo.apply') observeUndo(current, data);
     return output;
   } };
 }
