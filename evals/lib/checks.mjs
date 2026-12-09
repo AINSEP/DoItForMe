@@ -1,4 +1,4 @@
-import { endsOn } from './ends-on.mjs';
+import { deckIdAtSlug, endsOn } from './ends-on.mjs';
 import { readFakeCalendar } from '../fixtures/fake-calendar.mjs';
 // Outcome checks read the app's own SQLite state; process checks look at tool failures, secrets,
 // approvals and time. A case passes when every check passes.
@@ -329,7 +329,12 @@ export async function runChecks({ c, page, dataDir, since, replies = [], shots =
         const dock = !check.dock || await page.locator('section.difm-chat[data-view=dock]').isVisible();
         r = { pass: unique.size === 1 && rows.length === check.turns && dock,
           detail: `${rows.length} prompt(s) in ${unique.size} conversation(s); dock visible when required: ${dock}` };
-      } else if (check.type === 'url') r = { pass: textMatch(check.matches, url ?? ''), detail: `page at the end: ${url}` };
+      } else if (check.type === 'url') {
+        const slug = /#\/slides\/([^/?#]+)$/u.exec(url ?? '')?.[1];
+        const deckId = check.deckId && slug ? deckIdAtSlug({ dataDir, slug }) : undefined;
+        r = { pass: textMatch(check.matches, url ?? '') && (!check.deckId || deckId === check.deckId
+          || (check.allowChat && /#\/chat$/u.test(url ?? ''))), detail: `page at the end: ${url}${deckId ? ` (deck ${deckId})` : ''}` };
+      }
       else if (check.type === 'approvals') {
         const cards = approvals.filter((a) => check.kind ? a.kind === check.kind : !['password', 'consent'].includes(a.kind)).length;
         const chat = check.allowChat && approvals.some((a) => a.kind === 'consent');

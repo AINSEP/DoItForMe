@@ -33,6 +33,7 @@ import { useTaskQuery } from './shared/task-query.ts';
 import { usePluginPages, useSavedViews } from './views/ViewsPage.tsx';
 import { usePageHash } from './shared/page-hash.ts';
 import { FILES_PANEL_ID } from '@difm/contracts/files';
+import { currentRouteHash, subscribeRouteAddress, useRouteAddress } from './shared/route-address.ts';
 import { useAudioSettings } from './audio/use-audio-settings.ts';
 import { useAppVersion } from './hooks/use-app-version.ts';
 import { useAgentInventory } from './hooks/use-agent-inventory.ts';
@@ -108,6 +109,7 @@ export function App({ model: baseModel, bridge, slots, recovery = rendererRecove
   useLegacyOfficeRoute();
   const { chat, appData, calendar, commands, audio, recording, plugins, logins } = bridge ?? {};
   const presentation = useInterfacePreferences({ bridge: appData });
+  useRouteAddress(commands?.resolveRouteAddress);
   const hash = usePageHash();
   const viewer = useViewerSession(hash, { ...bridge, files: bridge?.files && bindFilesActions(bridge.files) });
   const { fileViewer, hasFilePage } = fileWorkspaceState({ viewer, bridge });
@@ -235,12 +237,11 @@ function useAssistantOpenEvents(setOpen: (open: boolean) => void) {
 function useLegacyOfficeRoute() {
   useEffect(() => {
     const redirect = () => {
-      const route = legacyOfficeRoute(location.hash);
+      const route = legacyOfficeRoute(currentRouteHash());
       if (route) replacePageHash(route);
     };
     redirect();
-    window.addEventListener('hashchange', redirect);
-    return () => window.removeEventListener('hashchange', redirect);
+    return subscribeRouteAddress(redirect);
   }, []);
 }
 

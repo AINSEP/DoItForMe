@@ -266,6 +266,7 @@ function buildCommandBridge({ call, subscribe }: BrowserTransport): DifmBridge['
     state: () => call({ channel: COMMAND_CHANNELS.state }),
     answer: (input) => call({ channel: COMMAND_CHANNELS.answer, input }),
     navigate: (input) => call({ channel: COMMAND_CHANNELS.navigate, input }),
+    resolveRouteAddress: (input) => call({ channel: COMMAND_CHANNELS.resolveRouteAddress, input }),
     onChanged: ({ listener }) => subscribe({ channel: COMMAND_CHANNELS.changed, listener }),
   };
 }

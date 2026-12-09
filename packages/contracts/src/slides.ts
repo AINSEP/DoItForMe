@@ -70,8 +70,8 @@ export function blankSlide(layout: SlideLayout, title = '', notes = ''): SlideCo
 export type DeckSlide = { id: string; content: SlideContent };
 export type DeckDraft = { title: string; theme: DeckTheme; slides: DeckSlide[]; style?: DeckStyle };
 export type DeckTarget = { id: string; revision: number };
-export type SlideDeck = DeckDraft & DeckTarget & { canUndo: boolean };
-export type DeckSummary = DeckTarget & { title: string; slideCount: number; theme: DeckTheme };
+export type SlideDeck = DeckDraft & DeckTarget & { slug?: string; canUndo: boolean };
+export type DeckSummary = DeckTarget & { slug?: string; title: string; slideCount: number; theme: DeckTheme };
 
 const id = z.uuid();
 const target = { id, revision: z.number().int().positive() };
@@ -84,11 +84,12 @@ export const deckAddSlide = z.strictObject({ ...target, slide: slideContent, aft
   position: z.number().int().min(1).max(maxDeckSlides).optional() });
 export const deckUpdateSlide = z.strictObject({ ...target, ...slideId, patch: slidePatch });
 export const deckApplyTheme = z.strictObject({ ...target, theme: deckTheme });
-export const deckGet = z.strictObject({ id });
+export const deckAddress = z.string().min(1).max(180).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/iu);
+export const deckGet = z.strictObject({ id: deckAddress.describe('Deck slug or UUID') });
 export const deckUndo = z.strictObject(target);
 const deckExportFormat = z.enum(['pptx', 'pdf', 'png']);
 export type DeckExportFormat = z.infer<typeof deckExportFormat>;
-export const deckSaved = deckUndo.partial();
+export const deckSaved = deckGet.extend({ revision: target.revision }).partial();
 export const deckExport = deckSaved.extend({ format: deckExportFormat, slideId: id.optional() });
 export const deckPresent = deckSaved.extend({ slideId: id.optional(), mode: z.enum(['presenter', 'audience']).optional() });
 export const deckExportMime: Record<DeckExportFormat, string> = {

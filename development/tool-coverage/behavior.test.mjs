@@ -6,7 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
 import { unzipSync, strFromU8 } from 'fflate';
 import { PDFDocument } from 'pdf-lib';
-import { createFixture } from './fixture.mjs';
+import { createFixture, waitForRecordHref } from './fixture.mjs';
 import { coverageTests } from './record.mjs';
 
 const directory = process.env.DIFM_COVERAGE_EVIDENCE;
@@ -130,7 +130,7 @@ test('Signing persists one empty field and hands that exact synthetic PDF to the
       const opened = await invoke('pdf.start_signing', { id });
       assert.equal(opened.panel, 'sign');
       assert.equal(opened.guided, true);
-      await fixture.page.waitForURL('**/#/pdfs/' + id + '/sign');
+      await waitForRecordHref(fixture, '#/pdfs/' + id + '/sign');
       assert.equal(sqlite('SELECT count(*) AS n FROM pdf_signing_audit WHERE source_id=?', [id]).n, 0);
     }, { workspace: { page: 'pdfs', recordId: id } });
   });

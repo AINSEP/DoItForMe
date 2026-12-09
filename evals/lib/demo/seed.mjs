@@ -83,10 +83,10 @@ export async function seedDemo({ c, page, dataDir, clock }) {
         }
         const content = (s) => ({ layout: 'html', title: s.title, notes: s.note, section: '', footnote: '', chrome: false,
           html: `<section style="width:960px;height:540px"><h1>${s.title}</h1><img style="width:240px;height:240px" src="LIB:${s.asset}" alt="${s.title} fixture artwork" /></section>` });
-        const insert = (deckId, title, list) => put('INSERT INTO office_slide_decks(id,revision,draft,history) VALUES (?,1,?,?)',
-          deckId, json({ title, theme: 'paper', slides: list }), '[]');
-        insert(id(22, 1), 'Demo briefing', slides.map((s) => ({ id: s.id, content: content(s) })));
-        insert(id(22, 2), 'Demo briefing rehearsal', [{ id: id(22, 30), content: { layout: 'title', title: 'Entrance', subtitle: 'Decoy', notes: '' } }]);
+        const insert = (deckId, slug, title, list) => put('INSERT INTO office_slide_decks(id,revision,draft,history,slug) VALUES (?,1,?,?,?)',
+          deckId, json({ title, theme: 'paper', slides: list }), '[]', slug);
+        insert(id(22, 1), 'demo-briefing', 'Demo briefing', slides.map((s) => ({ id: s.id, content: content(s) })));
+        insert(id(22, 2), 'demo-briefing-rehearsal', 'Demo briefing rehearsal', [{ id: id(22, 30), content: { layout: 'title', title: 'Entrance', subtitle: 'Decoy', notes: '' } }]);
         break;
       }
       case 'sheets': {

@@ -36,7 +36,7 @@ function EmbeddedSlides({ ui, deck, bridge, allowUndo, onWrite }: {
     <SlidePreview ui={ui} bridge={bridge} content={deck.slides[index]!.content} theme={deck.theme} deck={deck} index={index} />
     <div className="difm-slide-embed-controls">
       <SlideNav ui={ui} index={index} count={deck.slides.length} select={setSelected} />
-      <a className="difm-button" href={slidesHash(deck.id)}>{t('Open in Slides')}</a>
+      <a className="difm-button" href={slidesHash(deck.slug ?? deck.id)}>{t('Open in Slides')}</a>
       {allowUndo && <button type="button" className="difm-button" onClick={() => void undo()} disabled={pending || !deck.canUndo}>{t('Undo deck change')}</button>}
     </div>
     {error && <p role="alert">{error}</p>}

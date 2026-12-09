@@ -81,7 +81,16 @@ try {
     const sidebar = page.locator('nav,aside');
     const selector = route === 'view-*' ? 'a[href^="#/view-"]' : `a[href="#/${route}"]`;
     await sidebar.locator(selector).first().click();
-    await page.waitForURL(route === 'view-*' ? /#\/view-[0-9a-f-]+/ : (url) => url.hash.split('?')[0] === '#/' + route);
+    if (route === 'view-*') {
+      const href = await sidebar.locator(selector).first().getAttribute('href');
+      const expected = href?.slice('#/view-'.length);
+      await page.waitForURL((url) => {
+        const slug = /^#\/view-([a-z0-9-]+)$/u.exec(url.hash)?.[1];
+        if (!slug || slug === expected) return false;
+        const [row] = query({ dataDir, sql: "SELECT id FROM route_record_slugs WHERE family='view' AND slug=?", params: [slug] });
+        return row?.id === expected;
+      });
+    } else await page.waitForURL((url) => url.hash.split('?')[0] === '#/' + route);
   };
   const read = (sql, params) => query({ dataDir, sql, params });
   const calendar = () => readFakeCalendar(dataDir);

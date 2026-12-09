@@ -5,6 +5,7 @@ import { executeDdl, migrate, sourceChecksum } from '@jini-ai/db/migrate';
 import { migrateNotifications } from '@difm/notifications/sqlite';
 import { prepareDesktopFilesStorage } from './composition/bridges/library-files-storage.ts';
 import { sqliteClient } from './sqlite-client.ts';
+import { migrateSlideSlugs } from './slide-slug-migration.ts';
 
 type Column = { table: string; column: string; ddl: string };
 type Migration = { id: string; checksum: string; ddl: string; missingColumns?: readonly Column[] };
@@ -76,7 +77,10 @@ export function migrateAppStorage({ db, file }: { db: DatabaseSync; file: string
 export async function initializeAppStorage({ db, file, report }: {
   db: DatabaseSync; file: string; report?: (failure: { operation: string; error: unknown }) => void;
 }) {
-  try { await migrateAppStorage({ db, file }); }
+  try {
+    await migrateAppStorage({ db, file });
+    await migrateSlideSlugs({ db, file });
+  }
   catch (error) {
     report?.({ operation: 'storage.app.migrate', error });
     db.close();

@@ -5,11 +5,11 @@ import {
 } from '@difm/contracts';
 
 
-export type DeckRecord = { draft: DeckDraft; history: DeckDraft[]; revision: number };
+export type DeckRecord = { id?: string; slug?: string; draft: DeckDraft; history: DeckDraft[]; revision: number };
 type DeckEdit = DeckEditRequest;
 
-function reply(id: string, { draft, history, revision }: DeckRecord): SlideDeck {
-  return { ...draft, id, revision, canUndo: history.length > 0 };
+function reply(id: string, { id: canonicalId, slug, draft, history, revision }: DeckRecord): SlideDeck {
+  return { ...draft, id: canonicalId ?? id, ...(slug && { slug }), revision, canUndo: history.length > 0 };
 }
 
 export interface DeckPersistence {
@@ -118,16 +118,17 @@ export function createDeckStore({ storage, changed, newId, sanitizer }: {
     authorize?.(draft);
     storage.insert(id, draft);
     changed();
-    return reply(id, { draft, revision: 1, history: [] });
+    return reply(id, read({ id }));
   };
   const commit = ({ id, revision }: DeckTarget, draft: DeckDraft, history: DeckDraft[]) => {
     if (!storage.update({ id, revision }, draft, history)) throw staleDeck();
     changed();
-    return reply(id, { draft, history, revision: revision + 1 });
+    return reply(id, read({ id }));
   };
   const get = ({ id }: { id: string }) => reply(id, read({ id }));
   const edit = (change: DeckEdit, authorize?: (next: DeckDraft, previous: DeckDraft) => void) => {
-    const { draft, history, revision } = read(change);
+    const record = read(change);
+    const { draft, history, revision } = record;
     if (revision !== change.revision) throw staleDeck();
     if (change.type === 'undo') {
       const previous = history.pop();
@@ -136,7 +137,7 @@ export function createDeckStore({ storage, changed, newId, sanitizer }: {
     }
     const next = nextDraft(draft, change);
     authorize?.(next, draft);
-    if (JSON.stringify(next) === JSON.stringify(draft)) return reply(change.id, { draft, history, revision });
+    if (JSON.stringify(next) === JSON.stringify(draft)) return reply(change.id, record);
     return commit(change, next, [...history, draft].slice(-20));
   };
   return { list: storage.list, get, create, edit };

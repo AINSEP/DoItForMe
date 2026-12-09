@@ -1,3 +1,4 @@
+import { currentRouteHash } from './shared/route-address.ts';
 import { createRendererPagePort } from '@jini-ai/agentic/dom';
 import { HOME_PANEL_ID, libraryRouteAliases, type PageContextSnapshot } from '@difm/contracts';
 import { waitForLiveEditor } from '@difm/notes-office/react';
@@ -7,10 +8,14 @@ import { currentAssistantContext } from './assistant-context.ts';
 
 function destinationMounted(destination: string) {
   const [path = '', query] = destination.split('?', 2);
-  const [current, search] = location.hash.slice(1).split('?', 2);
-  const params = new URLSearchParams(search);
-  if (path !== current || [...new URLSearchParams(query)].some(([key, value]) => params.get(key) !== value)) return false;
-  const route = path.startsWith('/plugin/') ? path.slice(1) : path.split('/')[1] ?? '';
+  const hashes = [location.hash, currentRouteHash()];
+  if (!hashes.some((hash) => {
+    const [current, search] = hash.slice(1).split('?', 2);
+    const params = new URLSearchParams(search);
+    return path === current && [...new URLSearchParams(query)].every(([key, value]) => params.get(key) === value);
+  })) return false;
+  const mountedPath = currentRouteHash().split('?')[0]!.slice(1);
+  const route = mountedPath.startsWith('/plugin/') ? mountedPath.slice(1) : mountedPath.split('/')[1] ?? '';
   if (route === HOME_PANEL_ID) return Boolean(document.querySelector('.difm-main[data-chat-page="true"]'));
   return document.querySelector('.difm-page-content')?.getAttribute('data-agent-page') === (libraryRouteAliases.get(route) ?? route);
 }

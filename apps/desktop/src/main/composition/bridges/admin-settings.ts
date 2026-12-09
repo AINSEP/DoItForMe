@@ -19,7 +19,7 @@ export function wireAppData({ commands, tasks, views, library, trash, dialogs, c
   const fileActions = bindLibraryFileActions({ ...library, tasks, ...dialogs });
   wireFilesPage({ ...ports, library, trash, commands, views, fileActions, report });
   const panels = () => workspacePanels(DIFM_PANELS.filter(({ id }) => id !== 'calendar' || calendar), tasks.types.list(), { saved: views.store.list(), plugins: views.catalog.panels() });
-  registerNavigation({ commands, panels, report, lookupEntity: bindPageEntities({ registry: commands.registry, calendar, views, taskType: tasks.typeFor }) });
+  registerNavigation({ commands, panels, report, lookupEntity: bindPageEntities({ addresses: commands.routeAddresses, registry: commands.registry, calendar, views, taskType: tasks.typeFor }) });
   const sidebar: SettingsContribution<Parameters<typeof registerAppDataIpc>[0]['sidebarGroups']> = {
     id: 'sidebar', section: () => createNavModel({ panels: panels(), defaultPanelId: HOME_PANEL_ID }).groups,
   };

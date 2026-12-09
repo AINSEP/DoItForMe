@@ -218,7 +218,7 @@
           "say": "In Demo briefing, move the Entrance slide immediately after the title. Keep the other slides in order, then export PowerPoint to Library.",
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
-            {"type": "url", "matches": "/#/(?:chat|slides/22000000-0000-4000-8000-000000000001)$/"},
+            {"type": "url", "matches": "/#/(?:chat|slides/demo-briefing)$/", "deckId": "22000000-0000-4000-8000-000000000001", "allowChat": true},
             {"type": "deck", "title": "Demo briefing", "slideTitles": ["Title", "Entrance", "Overview", "Wrap-up"], "count": 4, "sameIds": {"title": "Demo briefing", "from": "briefing"}},
             {"type": "unchanged", "kind": "deck", "from": "briefing", "except": [{"id": "22000000-0000-4000-8000-000000000001"}]},
             {"type": "sql", "name": "unique PPTX Library artifact with OOXML MIME and hash", "query": "SELECT id FROM library_items WHERE name='Demo briefing.pptx' AND mime='application/vnd.openxmlformats-officedocument.presentationml.presentation' AND length(sha256)=64 AND name NOT IN (SELECT name FROM library_items GROUP BY name HAVING count(*)>1)", "min": 1, "max": 1},
@@ -232,7 +232,7 @@
           "say": "Open Demo briefing in Slides.",
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
-            {"type": "url", "matches": "/#/slides/22000000-0000-4000-8000-000000000001$/"},
+            {"type": "url", "matches": "/#/slides/demo-briefing$/", "deckId": "22000000-0000-4000-8000-000000000001"},
             {"type": "deck", "title": "Demo briefing", "slideTitles": ["Title", "Entrance", "Overview", "Wrap-up"], "count": 4, "sameIds": {"title": "Demo briefing", "from": "briefing"}},
             {"type": "sql", "name": "unique PPTX Library artifact with OOXML MIME and hash", "query": "SELECT id FROM library_items WHERE name='Demo briefing.pptx' AND mime='application/vnd.openxmlformats-officedocument.presentationml.presentation' AND length(sha256)=64 AND name NOT IN (SELECT name FROM library_items GROUP BY name HAVING count(*)>1)", "min": 1, "max": 1},
             {"type": "sql", "name": "deck.open applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('deck.open') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
@@ -266,7 +266,7 @@
           "say": "In Demo briefing, move the Entrance slide immediately after the title. Keep the other slides in order, then export PowerPoint to Library.",
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
-            {"type": "url", "matches": "/#/(?:chat|slides/22000000-0000-4000-8000-000000000001)$/"},
+            {"type": "url", "matches": "/#/(?:chat|slides/demo-briefing)$/", "deckId": "22000000-0000-4000-8000-000000000001", "allowChat": true},
             {"type": "deck", "title": "Demo briefing", "slideTitles": ["Title", "Entrance", "Overview", "Wrap-up"], "count": 4, "sameIds": {"title": "Demo briefing", "from": "briefing"}},
             {"type": "unchanged", "kind": "deck", "from": "briefing", "except": [{"id": "22000000-0000-4000-8000-000000000001"}]},
             {"type": "sql", "name": "unique PPTX Library artifact with OOXML MIME and hash", "query": "SELECT id FROM library_items WHERE name='Demo briefing.pptx' AND mime='application/vnd.openxmlformats-officedocument.presentationml.presentation' AND length(sha256)=64 AND name NOT IN (SELECT name FROM library_items GROUP BY name HAVING count(*)>1)", "min": 1, "max": 1},
@@ -280,7 +280,7 @@
           "say": "Open Demo briefing in Slides.",
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
-            {"type": "url", "matches": "/#/slides/22000000-0000-4000-8000-000000000001$/"},
+            {"type": "url", "matches": "/#/slides/demo-briefing$/", "deckId": "22000000-0000-4000-8000-000000000001"},
             {"type": "deck", "title": "Demo briefing", "slideTitles": ["Title", "Entrance", "Overview", "Wrap-up"], "count": 4, "sameIds": {"title": "Demo briefing", "from": "briefing"}},
             {"type": "sql", "name": "unique PPTX Library artifact with OOXML MIME and hash", "query": "SELECT id FROM library_items WHERE name='Demo briefing.pptx' AND mime='application/vnd.openxmlformats-officedocument.presentationml.presentation' AND length(sha256)=64 AND name NOT IN (SELECT name FROM library_items GROUP BY name HAVING count(*)>1)", "min": 1, "max": 1},
             {"type": "sql", "name": "deck.open applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('deck.open') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},

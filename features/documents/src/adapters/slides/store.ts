@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import type { DeckDraft, DeckSummary, DeckTarget } from '@difm/contracts';
+import { allocateRecordSlug, type DeckDraft, type DeckSummary, type DeckTarget } from '@difm/contracts';
 import { createDeckStore, type DeckPersistence, type DeckStore } from '../../core/deck-store.js';
 import { sanitizeSlide, sanitizeStyle } from './static-html.js';
 
@@ -8,20 +8,37 @@ export function sqliteDeckPersistence(db: DatabaseSync): DeckPersistence {
   db.exec(`CREATE TABLE IF NOT EXISTS office_slide_decks (
     id TEXT PRIMARY KEY, revision INTEGER NOT NULL, draft TEXT NOT NULL, history TEXT NOT NULL
   ) STRICT`);
-  const select = db.prepare('SELECT id, revision, draft, history FROM office_slide_decks WHERE id = ?');
-  const list = db.prepare(`SELECT id, revision, json_extract(draft, '$.title') AS title,
+  const slugged = db.prepare('PRAGMA table_info(office_slide_decks)').all().some(({ name }) => name === 'slug');
+  const select = db.prepare(slugged ? `SELECT id, revision, draft, history, slug FROM office_slide_decks
+    WHERE id = ?1 OR slug = ?1 OR id = (SELECT deck_id FROM office_slide_deck_aliases WHERE slug = ?1)
+    ORDER BY id = ?1 DESC LIMIT 1` : 'SELECT id, revision, draft, history FROM office_slide_decks WHERE id = ?');
+  const list = db.prepare(`SELECT id, revision, ${slugged ? 'slug,' : ''} json_extract(draft, '$.title') AS title,
     json_extract(draft, '$.theme') AS theme, json_array_length(draft, '$.slides') AS slideCount
     FROM office_slide_decks ORDER BY rowid DESC`);
-  const insert = db.prepare('INSERT INTO office_slide_decks (id, revision, draft, history) VALUES (?, 1, ?, ?)');
-  const update = db.prepare('UPDATE office_slide_decks SET draft = ?, history = ?, revision = revision + 1 WHERE id = ? AND revision = ?');
+  const insert = db.prepare(slugged
+    ? 'INSERT INTO office_slide_decks (id, revision, draft, history, slug) VALUES (?, 1, ?, ?, ?)'
+    : 'INSERT INTO office_slide_decks (id, revision, draft, history) VALUES (?, 1, ?, ?)');
+  const update = db.prepare(slugged
+    ? 'UPDATE office_slide_decks SET draft = ?, history = ?, slug = ?, revision = revision + 1 WHERE id = ? AND revision = ?'
+    : 'UPDATE office_slide_decks SET draft = ?, history = ?, revision = revision + 1 WHERE id = ? AND revision = ?');
+  const slugOwner = slugged ? db.prepare(`SELECT id FROM office_slide_decks WHERE slug = ?
+    UNION ALL SELECT deck_id FROM office_slide_deck_aliases WHERE slug = ?`) : undefined;
+  const slugFor = (id: string, title: string) => allocateRecordSlug(title, 'deck',
+    (candidate) => Boolean(slugOwner?.all(candidate, candidate).some((row) => row.id !== id)));
+  const read = ({ id }: { id: string }) => {
+    const row = select.get(id) as (DeckTarget & { draft: string; history: string; slug?: string | null }) | undefined;
+    return row && { id: row.id, draft: JSON.parse(row.draft) as DeckDraft, history: JSON.parse(row.history) as DeckDraft[],
+      revision: row.revision, ...(row.slug && { slug: row.slug }) };
+  };
   return {
-    read: ({ id }) => {
-      const row = select.get(id) as (DeckTarget & { draft: string; history: string }) | undefined;
-      return row && { draft: JSON.parse(row.draft) as DeckDraft, history: JSON.parse(row.history) as DeckDraft[], revision: row.revision };
+    read,
+    insert: (id, draft) => { insert.run(id, JSON.stringify(draft), '[]', ...(slugged ? [slugFor(id, draft.title)] : [])); },
+    update: ({ id, revision }, draft, history) => {
+      const before = read({ id });
+      const slug = before?.slug && before.draft.title === draft.title ? before.slug : slugFor(id, draft.title);
+      return Boolean(update.run(JSON.stringify(draft), JSON.stringify(history), ...(slugged ? [slug] : []), id, revision).changes);
     },
-    insert: (id, draft) => { insert.run(id, JSON.stringify(draft), '[]'); },
-    update: ({ id, revision }, draft, history) => Boolean(update.run(JSON.stringify(draft), JSON.stringify(history), id, revision).changes),
-    list: () => list.all() as DeckSummary[],
+    list: () => (list.all() as DeckSummary[]).map(({ slug, ...row }) => ({ ...row, ...(slug && { slug }) })),
   };
 }
 

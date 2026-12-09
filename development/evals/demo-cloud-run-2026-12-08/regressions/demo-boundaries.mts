@@ -10,7 +10,8 @@ test('the chat renderer accepts the exact Action Item evidence and retry-history
   assert.equal(isAgentPageDestination(`action-items?item=${id}&view=evidence`), true);
   assert.equal(isAgentPageDestination(`action-items?item=${id}`), true);
   assert.equal(isAgentPageDestination(`action-items?item=${id}&view=unknown`), false);
-  assert.equal(isAgentPageDestination('action-items?item=not-a-uuid&view=evidence'), false);
+  assert.equal(isAgentPageDestination('action-items?item=broken%2Fpath&view=evidence'), false);
+  assert.equal(isAgentPageDestination('action-items?item=review-summary&view=evidence'), true);
   assert.equal(isAgentPageDestination('schedules?run=123'), true);
   assert.equal(isAgentPageDestination('schedules?run=-1'), false);
 });

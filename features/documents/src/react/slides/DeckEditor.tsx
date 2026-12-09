@@ -238,7 +238,7 @@ function DeckWorkspace({ ui, useSlideDropHook = useSlideDrop, useEditControlsHoo
     {presentation && <Presenter ui={ui} deck={deck} bridge={bridge.decks}
       startIndex={Math.max(0, deck.slides.findIndex(({ id }) => id === presentation.slideId))}
       audience={presentation.mode === 'audience'} onMode={(slideId, mode) => void present(slideId, mode)}
-      onClose={() => { location.hash = slidesHash(deck.id); }} />}
+      onClose={() => { location.hash = slidesHash(deck.slug ?? deck.id); }} />}
   </section>;
 }
 

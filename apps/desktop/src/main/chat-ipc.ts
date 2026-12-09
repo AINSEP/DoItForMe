@@ -33,6 +33,7 @@ import { credentialPrincipalId } from './composition/bridges/vault-chat.ts';
 
 export interface ChatPorts {
   report?: ChatFailureReporter;
+  canonicalPage?: (page: string) => string;
   registry?: Pick<DesktopRegistry, 'invoke'>;
   ready: Promise<DesktopChat>;
   files?: ChatFiles;
@@ -87,8 +88,9 @@ function chatCanShareTab(turn: ChatAgUiTurn, agentId: string): true | undefined 
   if (turn.owner === 'app' && usesDesktopBrowser({ id: agentId })) return true;
 }
 
-function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttachments, approved, turn, agentPlugins, ask, resumeSessionId, reportCommand }: {
+function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttachments, approved, turn, agentPlugins, ask, resumeSessionId, reportCommand, canonicalPage }: {
   input: ChatStart; turn: ChatAgUiTurn; agentPlugins?: AutoPluginTurn; ask?: AskChatApproval;
+  canonicalPage?: ChatPorts['canonicalPage'];
   resumeSessionId?: string; reportCommand: (id: string) => void;
 } & PreparedTurn) {
   const { model, reasoning } = input;
@@ -101,7 +103,7 @@ function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttac
   const browserChat = chatCanShareTab(turn, input.agentId);
   const selectWorkspaceSection = (section: string) => turn.selectSection(section);
   return { conversationId, ...(model === undefined ? {} : { model }), ...(reasoning === undefined ? {} : { reasoning }),
-    attachments: prepared?.attachments, scope: { externalWritesAllowed: false, browserChat, approveInChat: ask, assistantContext: input.assistantContext, activeOfficeId: input.activeOfficeId, workspace: input.workspace, selectWorkspaceSection, openPage: (page: string) => turn.openPage(page), reportCommand, resumeSessionId, ...(turn.owner === 'app' && { liveDocument: turn.liveDocument.request, saveLiveDocument: turn.liveDocument.save, renderDeck: turn.liveDocument.renderDeck, pageControl: turn.liveDocument.pageControl, reloadPage: () => turn.reloadPage() }), ...(input.activeViewId ? { activeViewId: input.activeViewId } : {}), libraryChatId: conversationId, pdfFileIds, attachedFileIds, approvedFileIds, activeFileIds: activeFiles.library, surfaces, documentRefs: [...approved.documentRefs, ...documentReferences({ prompt: input.prompt }),
+    attachments: prepared?.attachments, scope: { externalWritesAllowed: false, browserChat, approveInChat: ask, assistantContext: input.assistantContext, activeOfficeId: input.activeOfficeId, workspace: input.workspace, selectWorkspaceSection, openPage: (page: string) => turn.openPage(canonicalPage?.(page) ?? page), reportCommand, resumeSessionId, ...(turn.owner === 'app' && { liveDocument: turn.liveDocument.request, saveLiveDocument: turn.liveDocument.save, renderDeck: turn.liveDocument.renderDeck, pageControl: turn.liveDocument.pageControl, reloadPage: () => turn.reloadPage() }), ...(input.activeViewId ? { activeViewId: input.activeViewId } : {}), libraryChatId: conversationId, pdfFileIds, attachedFileIds, approvedFileIds, activeFileIds: activeFiles.library, surfaces, documentRefs: [...approved.documentRefs, ...documentReferences({ prompt: input.prompt }),
       ...libraryReferences({ prompt: input.prompt }), ...selected.map(({ reference }) => reference), ...approved.files], memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }), ...(agentPlugins ? { agentPlugins } : {}) } };
 }
 
@@ -161,7 +163,7 @@ async function launchChatTurn(attempt: ChatAttempt, reportCommand: (id: string) 
     await prepareGeminiTurn(attempt);
     signal.throwIfAborted();
     const { runId } = await chat.host.startTurn({ prompt: turnPrompt(input, prepared, renderTurnHistory, resumeSessionId), agentId },
-      chatTurnOptions({ ...attempt, ...prepared, reportCommand }));
+      chatTurnOptions({ ...attempt, ...prepared, reportCommand, canonicalPage: ports.canonicalPage }));
     try { ports.runs?.bind({ pendingId, runId }); }
     catch (error) { logChatWriteError(ports)(error); }
     return { ...draft, runId, pendingId };

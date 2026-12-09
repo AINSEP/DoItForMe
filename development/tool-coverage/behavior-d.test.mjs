@@ -7,7 +7,7 @@ import { after, before } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { isDeepStrictEqual } from 'node:util';
 import { strFromU8, unzipSync } from 'fflate';
-import { createFixture } from './fixture.mjs';
+import { createFixture, expectRecordHref, waitForRecordHref } from './fixture.mjs';
 import { coverageTests } from './record.mjs';
 
 const test = coverageTests(process.env.DIFM_COVERAGE_EVIDENCE);
@@ -94,7 +94,7 @@ test('Slides edits a saved briefing by stable IDs, restores a removal, presents 
     const list = await get('deck.list', { query: ' HARBOR BRIEFING ' });
     assert.deepEqual(new Set(ids(list.decks)), new Set([current.id, decoy.id]));
     assert.deepEqual(list.decks.find(({ id }) => id === current.id),
-      { ...version(current), title: 'Harbor briefing', theme: 'paper', slideCount: 2 });
+      { ...version(current), title: 'Harbor briefing', slug: 'harbor-briefing', theme: 'paper', slideCount: 2 });
     assert.deepEqual((await read()).slides.map(({ title }) => title), ['Cover', 'Budget']);
     assert.deepEqual(JSON.parse(row('SELECT draft FROM office_slide_decks WHERE id = ?', current.id).draft).slides.map(({ content }) => content.title),
       ['Cover', 'Budget']);
@@ -131,12 +131,15 @@ test('Slides edits a saved briefing by stable IDs, restores a removal, presents 
     assert.deepEqual(await read(decoy.id), backup);
 
     const opened = await get('deck.open', { id: current.id });
-    assert.equal(opened.route, '#/slides/' + current.id);
+    assert.equal(opened.route, '#/slides/harbor-departure');
+    assert.equal(row('SELECT id FROM office_slide_decks WHERE slug = ?', opened.slug).id, current.id);
+    assert.equal((await get('deck.open', { id: 'Harbor departure' })).id, current.id);
+    assert.equal((await get('deck.open', { id: 'slides/harbor-departure' })).id, current.id);
     await fixture.page.waitForURL('**/' + opened.route);
     assert.deepEqual(await get('deck.save'), { ...version(current), title: 'Harbor departure', saved: true });
     const presented = await get('deck.present', { slideId: schedule, mode: 'audience' });
-    assert.equal(presented.route, opened.route + '/present/audience/' + schedule);
-    await fixture.page.waitForURL('**/' + presented.route);
+    expectRecordHref(fixture, presented.route, '#/slides/' + current.id + '/present/audience/' + schedule);
+    await waitForRecordHref(fixture, '#/slides/' + current.id + '/present/audience/' + schedule);
 
     const file = await invoke('deck.export', { format: 'pptx' });
     assert.equal(file.revision, current.revision);
@@ -193,7 +196,7 @@ test('Design edits one board, compiles its restyled screens, exports the exact a
       const { invoke, get } = tools(turn);
       const { id: decoy } = await invoke('design.board.create', { title: 'Harbor kiosk backup' });
       const { id: boardId } = await invoke('design.board.create', { title: 'Harbor kiosk' });
-      await fixture.page.waitForURL('**/#/design/' + boardId);
+      await waitForRecordHref(fixture, '#/design/' + boardId);
       const read = (id, screenId, navigate = false) => get('design.board.open', { id, screenId, navigate });
       const list = () => get('design.board.list', { query: ' HARBOR KIOSK ' });
       assert.deepEqual(new Set(ids(await list())), new Set([boardId, decoy]));
@@ -258,7 +261,7 @@ test('Design edits one board, compiles its restyled screens, exports the exact a
       await invoke('design.board.rename', { id: boardId, title: 'Harbor kiosk final' });
       assert.equal((await list()).find(({ id }) => id === boardId).title, 'Harbor kiosk final');
       await get('design.board.open', { id: decoy });
-      await fixture.page.waitForURL('**/#/design/' + decoy);
+      await waitForRecordHref(fixture, '#/design/' + decoy);
 
       const out = await invoke('design.export', { boardId, format: 'html' });
       assert.equal(out.name, 'harbor-kiosk-final-html.zip');
@@ -309,7 +312,7 @@ test('Design capture returns fresh rendered pixels for the exact screen, not its
       html: '<main style="background:#ffdd29;color:black"><h1>' + text + '</h1></main>' });
     const target = await makeScreen('Harbor departure status', 'Gate 3 OPEN');
     const decoy = await makeScreen('Harbor arrival status', 'Gate 8 CLOSED');
-    await fixture.page.waitForURL('**/#/design/' + boardId);
+    await waitForRecordHref(fixture, '#/design/' + boardId);
     const snapshot = ({ screenId }) => row('SELECT revision, thumbnail, thumb_revision FROM design_screens WHERE id = ?', screenId);
     const ready = (screen) => {
       const shot = snapshot(screen);
@@ -557,7 +560,7 @@ test('Playground saves, reads, renames, duplicates and pins one chart without mu
     assert.notEqual(id, decoy);
     const list = () => get('visualization.list');
     const saved = await list();
-    assert.deepEqual(saved.find((chart) => chart.id === id), { id, spec });
+    assert.deepEqual(saved.find((chart) => chart.id === id), { id, spec, slug: 'harbor-usage' });
     assert.equal(JSON.parse(row('SELECT spec FROM saved_visualizations WHERE id = ?', id).spec).chart.title, spec.chart.title);
     const change = (action, options) => invoke('visualization.change', { action, id, ...options });
     await change('rename', { title: 'Harbor departures' });
@@ -571,9 +574,9 @@ test('Playground saves, reads, renames, duplicates and pins one chart without mu
     assert.equal(JSON.parse(view.draft).spec.title, 'Harbor chart page');
     assert.deepEqual(JSON.parse(view.draft).spec.nodes.find(({ component }) => component === 'Chart').props.rows, rows);
     const after = await list();
-    assert.deepEqual(after.find((chart) => chart.id === id), { id, spec: renamed, viewId });
-    assert.deepEqual(after.find((chart) => chart.id === copy), { id: copy, spec: { chart: { ...spec.chart, title: 'Harbor departures copy' } } });
-    assert.deepEqual(after.find((chart) => chart.id === decoy), { id: decoy, spec: backup });
+    assert.deepEqual(after.find((chart) => chart.id === id), { id, spec: renamed, viewId, slug: 'harbor-departures' });
+    assert.deepEqual(after.find((chart) => chart.id === copy), { id: copy, slug: 'harbor-departures-copy', spec: { chart: { ...spec.chart, title: 'Harbor departures copy' } } });
+    assert.deepEqual(after.find((chart) => chart.id === decoy), { id: decoy, spec: backup, slug: 'harbor-usage-backup' });
   }));
 
 test('Media generation reaches the credential boundary without creating files for either provider-backed action',

@@ -129,6 +129,7 @@ const bridge: DifmBridge = {
     state: () => ipcRenderer.invoke('difm:commands:state'),
     answer: (input) => ipcRenderer.invoke('difm:commands:answer', input),
     navigate: (input) => ipcRenderer.invoke('difm:commands:navigate', input),
+    resolveRouteAddress: (hash) => ipcRenderer.invoke('difm:navigation:resolve-address', hash),
     onChanged: ({ listener }) => {
       const handler = () => listener();
       ipcRenderer.on('difm:commands:changed', handler);

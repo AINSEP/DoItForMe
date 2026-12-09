@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { after, before } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
-import { createFixture } from './fixture.mjs';
+import { createFixture, expectRecordHref, waitForRecordHref } from './fixture.mjs';
 import { coverageTests } from './record.mjs';
 
 const test = coverageTests(process.env.DIFM_COVERAGE_EVIDENCE);
@@ -214,8 +214,8 @@ test('Phone inbox lists and opens the selected transcript and refuses a stale re
       assert.deepEqual(original.reviews.map(({ id, state }) => ({ id, state })), [{ id: review, state: 'pending' }]);
       const backup = await get('phone.detail', { id: decoy });
       const { href } = await invoke('phone.open', { id: selected });
-      assert.equal(href, `#/work-inbox?phoneRun=${selected}`);
-      await fixture.page.waitForURL('**/' + href);
+      expectRecordHref(fixture, href, `#/work-inbox?phoneRun=${selected}`);
+      await waitForRecordHref(fixture, `#/work-inbox?phoneRun=${selected}`);
       await assert.rejects(invoke('phone.decide', { id: selected, approvalId: review, decision: 'approve' }), /DIFM_UNAVAILABLE/u);
       assert.equal(await invoke('phone.stop', { id: selected }), false);
       assert.deepEqual(await get('phone.detail', { id: selected }), original);
@@ -414,7 +414,7 @@ test('Recording captures only a synthetic stream, saves its bytes, opens the exa
       assert.equal(bytes.subarray(0, 4).toString('hex'), '1a45dfa3');
       assert.ok(bytes.byteLength > 100);
       assert.deepEqual(await invoke('recording.open', { reference: file.reference }), file);
-      await fixture.page.waitForURL('**/' + file.path);
+      await waitForRecordHref(fixture, file.path);
       const discarded = await approval(() => invoke('recording.discard', { id }), { title: 'Discard microphone recording?' });
       assert.deepEqual(discarded, { phase: 'idle' });
       assert.deepEqual(await get('recording.status'), { phase: 'idle' });

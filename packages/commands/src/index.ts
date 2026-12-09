@@ -161,14 +161,14 @@ export class CommandRegistry<C extends Caller> {
   readonly #commands = new Map<string, Command<C>>();
   readonly #history: Applied[] = [];
   readonly #options: { newId: () => string; now: () => number; log: (entry: Operation) => void;
-    approve: (proposal: Approval, caller: C) => Promise<boolean>; run?: RunCommandOperation };
+    approve: (proposal: Approval, caller: C) => Promise<boolean>; decorate?: (command: Command<C>) => Command<C>; run?: RunCommandOperation };
   #afterApply?: ResultObserver<C>;
   #writes = 0;
   #undoing = false;
 
   constructor(options: {
     newId: () => string; now: () => number; log: (entry: Operation) => void;
-    approve: (proposal: Approval, caller: C) => Promise<boolean>; run?: RunCommandOperation;
+    approve: (proposal: Approval, caller: C) => Promise<boolean>; decorate?: (command: Command<C>) => Command<C>; run?: RunCommandOperation;
   }) {
     this.#options = options;
   }
@@ -176,7 +176,7 @@ export class CommandRegistry<C extends Caller> {
   register(command: Command<C>) {
     const { id } = command.info;
     if (this.#commands.has(id)) throw new Error('Duplicate command: ' + id);
-    this.#commands.set(id, command);
+    this.#commands.set(id, this.#options.decorate?.(command) ?? command);
   }
 
   observeResults(observer: ResultObserver<C>) {

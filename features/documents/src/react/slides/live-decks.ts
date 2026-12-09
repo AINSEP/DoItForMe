@@ -31,6 +31,10 @@ function useDeckRead<T>(bridge: DecksBridge | undefined, read: (bridge: DecksBri
   return state;
 }
 
+function isDeckAddress(deck: SlideDeck | undefined, address: string) {
+  return deck?.id === address || deck?.slug === address;
+}
+
 export function useDeck(ui: DocumentsUi, bridge: DecksBridge | undefined, id: string, type: 'get' | 'open' = 'get') {
   const { invoke } = ui;
   const read = useCallback((port: DecksBridge) =>
@@ -38,7 +42,7 @@ export function useDeck(ui: DocumentsUi, bridge: DecksBridge | undefined, id: st
   const { value, error } = useDeckRead<SlideDeck>(bridge, read, 'Could not load this deck.');
   const [written, setWritten] = useState<SlideDeck>();
   const deck = written?.id === id && (value?.id !== id || written.revision > value.revision) ? written : value;
-  return { deck: deck?.id === id ? deck : undefined, error, setWritten };
+  return { deck: isDeckAddress(deck, id) ? deck : undefined, error, setWritten };
 }
 
 export function useDeckList(bridge?: DecksBridge) {

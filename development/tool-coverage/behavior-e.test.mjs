@@ -6,7 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { after, before } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { strToU8, zipSync } from 'fflate';
-import { createFixture } from './fixture.mjs';
+import { createFixture, waitForRecordHref } from './fixture.mjs';
 import { coverageTests } from './record.mjs';
 
 const test = coverageTests(process.env.DIFM_COVERAGE_EVIDENCE);
@@ -283,7 +283,7 @@ test('Custom pages create, preview, revise, rename, undo, pin, render and trash 
     assert.equal(saved.find(({ id }) => id === first.id).title, 'Updated rehearsal');
     assert.ok(!saved.some(({ id }) => id === decoy.id));
     await act('page.manage', { id: first.id, action: 'open' });
-    await fixture.page.waitForURL('**/' + pinned.route);
+    await waitForRecordHref(fixture, '#/view-' + first.id);
     await fixture.page.getByText('First briefing', { exact: true }).waitFor();
     await act('page.manage', { ...target(pinned), action: 'trash', trashed: true });
     assert.equal(trash('view', first.id), first.id);

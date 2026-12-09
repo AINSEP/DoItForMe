@@ -1,3 +1,4 @@
+import { currentRouteHash } from '../shared/route-address.ts';
 import {
   assistantContext, contextEntity, dashboardPage, dashboardSummary, folderTreeLayout, libraryFilters,
   navigationLayout, pageContextSnapshot, readWorkspaceContext,
@@ -121,7 +122,7 @@ export function rememberWorkspaceBeforeChat(assistantAt: (hash: string) => Assis
 
 export function capturePageContext(assistant: AssistantContext, viewer?: ViewerContext): PageContextSnapshot {
   const root = document.querySelector('.difm-page-content') ?? document;
-  const current = captureWorkspace(assistant, location.hash, root, viewer);
+  const current = captureWorkspace(assistant, currentRouteHash(), root, viewer);
   if (current.workspace?.page !== 'chat' || !previousWorkspace) return current;
   return { ...current, previousWorkspace };
 }
