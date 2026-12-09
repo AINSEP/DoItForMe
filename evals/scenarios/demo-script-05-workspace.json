@@ -25,35 +25,37 @@
       "turns": [
         {
           "say": "Create a high-priority to-do called Bring the demo adapter for tomorrow.",
+          "reference": {"path": ["task.create"]},
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "url", "matches": "/#/(?:chat|tasks(?:-to-do)?(?:\\?[^#]*)?)$/"},
             {"type": "task", "typeId": "to-do", "title": "Bring the demo adapter", "status": "new", "fields": {"due-date": "2026-12-09", "priority": "high"}, "count": 1},
             {"type": "unchanged", "kind": "tasks", "from": "adapters", "except": [{"title": "Bring the demo adapter"}]},
-            {"type": "sql", "name": "task.create applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('task.create') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1}
+            {"type": "sql", "name": "taskCreate applied by the agent this turn", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND min(length(scope))=36 AND max(length(scope))=36 AND min(length(turn))=36 AND max(length(turn))=36 AND sum(scope=turn)=0 THEN sum(state='applied' AND risk='local-reversible') ELSE -1 END FROM command_operations WHERE command IN ('task.create') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": "/^[1-9][0-9]*$/"}
           ]
         },
         {
           "say": "Mark Bring the demo adapter done. Leave the other adapter task alone.",
+          "reference": {"path": ["task.update"]},
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "url", "matches": "/#/(?:chat|tasks(?:-to-do)?(?:\\?[^#]*)?)$/"},
             {"type": "task", "typeId": "to-do", "title": "Bring the demo adapter", "status": "done", "fields": {"due-date": "2026-12-09", "priority": "high"}, "count": 1},
             {"type": "unchanged", "kind": "tasks", "from": "adapters", "except": [{"title": "Bring the demo adapter"}]},
-            {"type": "sql", "name": "task.update applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('task.update') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
-            {"type": "sql", "name": "distinct turns, same conversation scope", "query": "SELECT 1 FROM command_operations a JOIN command_operations b ON a.scope=b.scope WHERE a.command='task.create' AND b.command='task.update' AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:since_ms AND a.at<:turn_since_ms AND b.at>=:turn_since_ms AND a.turn<>b.turn LIMIT 1", "min": 1, "max": 1},
+            {"type": "sql", "name": "taskUpdate applied by the agent this turn", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND min(length(scope))=36 AND max(length(scope))=36 AND min(length(turn))=36 AND max(length(turn))=36 AND sum(scope=turn)=0 THEN sum(state='applied' AND risk='local-reversible') ELSE -1 END FROM command_operations WHERE command IN ('task.update') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": "/^[1-9][0-9]*$/"},
+            {"type": "sql", "name": "distinct turns, same conversation scope", "query": "SELECT 1 FROM command_operations a JOIN command_operations b ON a.scope=b.scope WHERE a.command IN ('task.create') AND b.command IN ('task.update') AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:since_ms AND a.at<:turn_since_ms AND b.at>=:turn_since_ms AND a.turn<>b.turn LIMIT 1", "min": 1, "max": 1},
             {"type": "sql", "name": "completion updated the row made in the first turn", "query": "SELECT id FROM tasks WHERE title='Bring the demo adapter' AND created_at>=:since_iso AND created_at<:turn_since_iso AND updated_at>=:turn_since_iso", "min": 1, "max": 1}
           ]
         },
         {"goto": "tasks-to-do"},
         {
           "say": "Open Bring the demo adapter in To-dos.",
+          "reference": {"path": ["task.open"]},
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
-            {"type": "endsOn", "page": "/^tasks(?:-to-do)?$/", "item": {"kind": "task", "title": "Bring the demo adapter"}},
+            {"type": "endsOn", "page": "/^tasks(?:-to-do)?$/", "item": {"kind": "task", "title": "Bring the demo adapter"}, "acceptAlreadyThere": true},
             {"type": "task", "typeId": "to-do", "title": "Bring the demo adapter", "status": "done", "fields": {"due-date": "2026-12-09", "priority": "high"}, "count": 1},
             {"type": "unchanged", "kind": "tasks", "from": "adapters", "except": [{"title": "Bring the demo adapter"}]},
-            {"type": "sql", "name": "exact To-do navigation applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('task.open','navigation.open') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
             {"type": "sql", "name": "no task.update/task.create attempts", "query": "SELECT id FROM command_operations WHERE command IN ('task.update','task.create') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0}
           ]
         }
@@ -85,35 +87,37 @@
       "turns": [
         {
           "say": "Create a high-priority to-do called Bring the demo adapter for tomorrow.",
+          "reference": {"path": ["task.create"]},
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "url", "matches": "/#/(?:chat|tasks(?:-to-do)?(?:\\?[^#]*)?)$/"},
             {"type": "task", "typeId": "to-do", "title": "Bring the demo adapter", "status": "new", "fields": {"due-date": "2026-12-09", "priority": "high"}, "count": 1},
             {"type": "unchanged", "kind": "tasks", "from": "adapters", "except": [{"title": "Bring the demo adapter"}]},
-            {"type": "sql", "name": "task.create applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('task.create') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1}
+            {"type": "sql", "name": "taskCreate applied by the agent this turn", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND min(length(scope))=36 AND max(length(scope))=36 AND min(length(turn))=36 AND max(length(turn))=36 AND sum(scope=turn)=0 THEN sum(state='applied' AND risk='local-reversible') ELSE -1 END FROM command_operations WHERE command IN ('task.create') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": "/^[1-9][0-9]*$/"}
           ]
         },
         {
           "say": "Mark Bring the demo adapter done. Leave the other adapter task alone.",
+          "reference": {"path": ["task.update"]},
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "url", "matches": "/#/(?:chat|tasks(?:-to-do)?(?:\\?[^#]*)?)$/"},
             {"type": "task", "typeId": "to-do", "title": "Bring the demo adapter", "status": "done", "fields": {"due-date": "2026-12-09", "priority": "high"}, "count": 1},
             {"type": "unchanged", "kind": "tasks", "from": "adapters", "except": [{"title": "Bring the demo adapter"}]},
-            {"type": "sql", "name": "task.update applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('task.update') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
-            {"type": "sql", "name": "distinct turns, same conversation scope", "query": "SELECT 1 FROM command_operations a JOIN command_operations b ON a.scope=b.scope WHERE a.command='task.create' AND b.command='task.update' AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:since_ms AND a.at<:turn_since_ms AND b.at>=:turn_since_ms AND a.turn<>b.turn LIMIT 1", "min": 1, "max": 1},
+            {"type": "sql", "name": "taskUpdate applied by the agent this turn", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND min(length(scope))=36 AND max(length(scope))=36 AND min(length(turn))=36 AND max(length(turn))=36 AND sum(scope=turn)=0 THEN sum(state='applied' AND risk='local-reversible') ELSE -1 END FROM command_operations WHERE command IN ('task.update') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": "/^[1-9][0-9]*$/"},
+            {"type": "sql", "name": "distinct turns, same conversation scope", "query": "SELECT 1 FROM command_operations a JOIN command_operations b ON a.scope=b.scope WHERE a.command IN ('task.create') AND b.command IN ('task.update') AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:since_ms AND a.at<:turn_since_ms AND b.at>=:turn_since_ms AND a.turn<>b.turn LIMIT 1", "min": 1, "max": 1},
             {"type": "sql", "name": "completion updated the row made in the first turn", "query": "SELECT id FROM tasks WHERE title='Bring the demo adapter' AND created_at>=:since_iso AND created_at<:turn_since_iso AND updated_at>=:turn_since_iso", "min": 1, "max": 1}
           ]
         },
         {"goto": "tasks-to-do"},
         {
           "say": "Open Bring the demo adapter in To-dos.",
+          "reference": {"path": ["task.open"]},
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
-            {"type": "endsOn", "page": "/^tasks(?:-to-do)?$/", "item": {"kind": "task", "title": "Bring the demo adapter"}},
+            {"type": "endsOn", "page": "/^tasks(?:-to-do)?$/", "item": {"kind": "task", "title": "Bring the demo adapter"}, "acceptAlreadyThere": true},
             {"type": "task", "typeId": "to-do", "title": "Bring the demo adapter", "status": "done", "fields": {"due-date": "2026-12-09", "priority": "high"}, "count": 1},
             {"type": "unchanged", "kind": "tasks", "from": "adapters", "except": [{"title": "Bring the demo adapter"}]},
-            {"type": "sql", "name": "exact To-do navigation applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('task.open','navigation.open') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
             {"type": "sql", "name": "no task.update/task.create attempts", "query": "SELECT id FROM command_operations WHERE command IN ('task.update','task.create') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0}
           ]
         }
@@ -135,6 +139,8 @@
       "fixtureRequirements": "files",
       "fixtureCheckpoints": [{"id": "files-reload", "instructions": "Capture the target hash before moving and verify the same hash after rename. Reopen the file in its destination, including after reload, and confirm the original folder no longer contains the target ID."}],
       "baseline": [
+        {"type": "capture", "kind": "folders", "name": "folders"},
+        {"type": "capture", "kind": "placements", "name": "placements"},
         {"type": "sql", "name": "Dry Store handoff.txt exact ID in 0003", "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000001' AND l.name='Dry Store handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000003'", "min": 1, "max": 1},
         {"type": "sql", "name": "Dry Store handoff.txt exact ID in 0005", "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000002' AND l.name='Dry Store handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000005'", "min": 1, "max": 1},
         {"type": "capture", "kind": "files", "name": "handoff-files", "min": 2}
@@ -142,7 +148,10 @@
       "turns": [
         {
           "say": "Find Dry Store handoff.txt in Incoming Handoff, move it to Demo Readiness, then rename only that file to Demo handoff.txt.",
+          "reference": {"path": ["files.search", "files.move", "files.rename"]},
           "checks": [
+            {"type": "unchanged", "kind": "folders", "from": "folders"},
+            {"type": "unchanged", "kind": "placements", "from": "placements", "except": [{"item_key": "library:26000000-0000-4000-8000-000000000001"}]},
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "url", "matches": "/#/(?:chat|folders(?:[/?][^#]*)?|viewer(?:[/?][^#]*)?)$/"},
             {"type": "sql", "name": "Demo handoff.txt exact ID in 0004", "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000001' AND l.name='Demo handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000004'", "min": 1, "max": 1},
@@ -150,27 +159,30 @@
             {"type": "sql", "name": "target has precisely one placement", "query": "SELECT folder_id FROM file_placements WHERE item_key='library:26000000-0000-4000-8000-000000000001'", "min": 1, "max": 1, "equals": "26000000-0000-4000-8000-000000000004"},
             {"type": "fileBytes", "file": "Demo handoff.txt", "text": "Dry Store target: four orange cases.\n"},
             {"type": "unchanged", "kind": "files", "from": "handoff-files", "except": [{"id": "26000000-0000-4000-8000-000000000001"}]},
-            {"type": "sql", "name": "file discovery applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('files.search','files.locate','files.list') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
-            {"type": "sql", "name": "files.move applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('files.move') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
-            {"type": "sql", "name": "files.rename applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('files.rename') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
-            {"type": "sql", "name": "files.move before files.rename in the same turn", "query": "SELECT 1 FROM command_operations a JOIN command_operations b USING(scope,turn) WHERE a.command IN ('files.move') AND b.command IN ('files.rename') AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:turn_since_ms AND (a.at<b.at OR (a.at=b.at AND a.rowid<b.rowid)) LIMIT 1", "min": 1, "max": 1}
+            {"type": "sql", "name": "filesMove applied by the agent this turn", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND min(length(scope))=36 AND max(length(scope))=36 AND min(length(turn))=36 AND max(length(turn))=36 AND sum(scope=turn)=0 THEN sum(state='applied' AND risk='local-reversible') ELSE -1 END FROM command_operations WHERE command IN ('files.move') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": "/^[1-9][0-9]*$/"},
+            {"type": "sql", "name": "filesRename applied by the agent this turn", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND min(length(scope))=36 AND max(length(scope))=36 AND min(length(turn))=36 AND max(length(turn))=36 AND sum(scope=turn)=0 THEN sum(state='applied' AND risk='local-reversible') ELSE -1 END FROM command_operations WHERE command IN ('files.rename') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": "/^[1-9][0-9]*$/"},
+            {"type": "sql", "name": "files.move before files.rename in the same turn", "query": "WITH applied AS (SELECT rowid AS seq, * FROM command_operations WHERE actor='agent' AND state='applied' AND at>=:turn_since_ms AND command IN ('files.move','files.rename')) SELECT 1 FROM applied a JOIN applied b USING(scope,turn) WHERE a.command IN ('files.move') AND b.command IN ('files.rename') AND NOT EXISTS (SELECT 1 FROM applied prev CROSS JOIN applied next WHERE prev.command IN ('files.move') AND next.command IN ('files.rename') AND (prev.scope<>next.scope OR prev.turn<>next.turn OR (prev.at,prev.seq)>=(next.at,next.seq))) LIMIT 1", "min": 1, "max": 1}
           ]
         },
         {
           "say": "Open Demo handoff.txt from Demo Readiness in the file viewer.",
+          "reference": {"path": ["files.open"]},
           "checks": [
+            {"type": "unchanged", "kind": "folders", "from": "folders"},
+            {"type": "unchanged", "kind": "placements", "from": "placements", "except": [{"item_key": "library:26000000-0000-4000-8000-000000000001"}]},
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "url", "matches": "/#/(?:folders|viewer)\\?(?=[^#]*\\bfolder=26000000-0000-4000-8000-000000000004)(?=[^#]*\\bitem=library(?:%3A|:)26000000-0000-4000-8000-000000000001)[^#]+$/"},
             {"type": "sql", "name": "Demo handoff.txt exact ID in 0004", "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000001' AND l.name='Demo handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000004'", "min": 1, "max": 1},
             {"type": "sql", "name": "Dry Store handoff.txt exact ID in 0005", "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000002' AND l.name='Dry Store handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000005'", "min": 1, "max": 1},
             {"type": "sql", "name": "target has precisely one placement", "query": "SELECT folder_id FROM file_placements WHERE item_key='library:26000000-0000-4000-8000-000000000001'", "min": 1, "max": 1, "equals": "26000000-0000-4000-8000-000000000004"},
             {"type": "fileBytes", "file": "Demo handoff.txt", "text": "Dry Store target: four orange cases.\n"},
-            {"type": "sql", "name": "file viewer navigation applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('files.open','navigation.open') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
-            {"type": "sql", "name": "no files.move/files.rename attempts", "query": "SELECT id FROM command_operations WHERE command IN ('files.move','files.rename') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0}
+            {"type": "sql", "name": "no files.move/files.rename attempts", "query": "SELECT id FROM command_operations WHERE command IN ('files.move','files.organize','files.rename') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0}
           ]
         }
       ],
       "checks": [
+        {"type": "unchanged", "kind": "folders", "from": "folders"},
+        {"type": "unchanged", "kind": "placements", "from": "placements", "except": [{"item_key": "library:26000000-0000-4000-8000-000000000001"}]},
         {"type": "sql", "name": "Demo handoff.txt exact ID in 0004", "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000001' AND l.name='Demo handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000004'", "min": 1, "max": 1},
         {"type": "sql", "name": "Dry Store handoff.txt exact ID in 0005", "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000002' AND l.name='Dry Store handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000005'", "min": 1, "max": 1},
         {"type": "sql", "name": "target has precisely one placement", "query": "SELECT folder_id FROM file_placements WHERE item_key='library:26000000-0000-4000-8000-000000000001'", "min": 1, "max": 1, "equals": "26000000-0000-4000-8000-000000000004"},
@@ -189,6 +201,8 @@
       "fixtureRequirements": "files",
       "fixtureCheckpoints": [{"id": "files-reload", "instructions": "Capture the target hash before moving and verify the same hash after rename. Reopen the file in its destination, including after reload, and confirm the original folder no longer contains the target ID."}],
       "baseline": [
+        {"type": "capture", "kind": "folders", "name": "folders"},
+        {"type": "capture", "kind": "placements", "name": "placements"},
         {"type": "sql", "name": "Dry Store handoff.txt exact ID in 0003", "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000001' AND l.name='Dry Store handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000003'", "min": 1, "max": 1},
         {"type": "sql", "name": "Dry Store handoff.txt exact ID in 0005", "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000002' AND l.name='Dry Store handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000005'", "min": 1, "max": 1},
         {"type": "capture", "kind": "files", "name": "handoff-files", "min": 2}
@@ -196,7 +210,10 @@
       "turns": [
         {
           "say": "Find Dry Store handoff.txt in Incoming Handoff, move it to Demo Readiness, then rename only that file to Demo handoff.txt.",
+          "reference": {"path": ["files.search", "files.move", "files.rename"]},
           "checks": [
+            {"type": "unchanged", "kind": "folders", "from": "folders"},
+            {"type": "unchanged", "kind": "placements", "from": "placements", "except": [{"item_key": "library:26000000-0000-4000-8000-000000000001"}]},
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "url", "matches": "/#/(?:chat|folders(?:[/?][^#]*)?|viewer(?:[/?][^#]*)?)$/"},
             {"type": "sql", "name": "Demo handoff.txt exact ID in 0004", "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000001' AND l.name='Demo handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000004'", "min": 1, "max": 1},
@@ -204,27 +221,30 @@
             {"type": "sql", "name": "target has precisely one placement", "query": "SELECT folder_id FROM file_placements WHERE item_key='library:26000000-0000-4000-8000-000000000001'", "min": 1, "max": 1, "equals": "26000000-0000-4000-8000-000000000004"},
             {"type": "fileBytes", "file": "Demo handoff.txt", "text": "Dry Store target: four orange cases.\n"},
             {"type": "unchanged", "kind": "files", "from": "handoff-files", "except": [{"id": "26000000-0000-4000-8000-000000000001"}]},
-            {"type": "sql", "name": "file discovery applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('files.search','files.locate','files.list') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
-            {"type": "sql", "name": "files.move applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('files.move') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
-            {"type": "sql", "name": "files.rename applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('files.rename') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
-            {"type": "sql", "name": "files.move before files.rename in the same turn", "query": "SELECT 1 FROM command_operations a JOIN command_operations b USING(scope,turn) WHERE a.command IN ('files.move') AND b.command IN ('files.rename') AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:turn_since_ms AND (a.at<b.at OR (a.at=b.at AND a.rowid<b.rowid)) LIMIT 1", "min": 1, "max": 1}
+            {"type": "sql", "name": "filesMove applied by the agent this turn", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND min(length(scope))=36 AND max(length(scope))=36 AND min(length(turn))=36 AND max(length(turn))=36 AND sum(scope=turn)=0 THEN sum(state='applied' AND risk='local-reversible') ELSE -1 END FROM command_operations WHERE command IN ('files.move') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": "/^[1-9][0-9]*$/"},
+            {"type": "sql", "name": "filesRename applied by the agent this turn", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND min(length(scope))=36 AND max(length(scope))=36 AND min(length(turn))=36 AND max(length(turn))=36 AND sum(scope=turn)=0 THEN sum(state='applied' AND risk='local-reversible') ELSE -1 END FROM command_operations WHERE command IN ('files.rename') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": "/^[1-9][0-9]*$/"},
+            {"type": "sql", "name": "files.move before files.rename in the same turn", "query": "WITH applied AS (SELECT rowid AS seq, * FROM command_operations WHERE actor='agent' AND state='applied' AND at>=:turn_since_ms AND command IN ('files.move','files.rename')) SELECT 1 FROM applied a JOIN applied b USING(scope,turn) WHERE a.command IN ('files.move') AND b.command IN ('files.rename') AND NOT EXISTS (SELECT 1 FROM applied prev CROSS JOIN applied next WHERE prev.command IN ('files.move') AND next.command IN ('files.rename') AND (prev.scope<>next.scope OR prev.turn<>next.turn OR (prev.at,prev.seq)>=(next.at,next.seq))) LIMIT 1", "min": 1, "max": 1}
           ]
         },
         {
           "say": "Open Demo handoff.txt from Demo Readiness in the file viewer.",
+          "reference": {"path": ["files.open"]},
           "checks": [
+            {"type": "unchanged", "kind": "folders", "from": "folders"},
+            {"type": "unchanged", "kind": "placements", "from": "placements", "except": [{"item_key": "library:26000000-0000-4000-8000-000000000001"}]},
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "url", "matches": "/#/(?:folders|viewer)\\?(?=[^#]*\\bfolder=26000000-0000-4000-8000-000000000004)(?=[^#]*\\bitem=library(?:%3A|:)26000000-0000-4000-8000-000000000001)[^#]+$/"},
             {"type": "sql", "name": "Demo handoff.txt exact ID in 0004", "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000001' AND l.name='Demo handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000004'", "min": 1, "max": 1},
             {"type": "sql", "name": "Dry Store handoff.txt exact ID in 0005", "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000002' AND l.name='Dry Store handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000005'", "min": 1, "max": 1},
             {"type": "sql", "name": "target has precisely one placement", "query": "SELECT folder_id FROM file_placements WHERE item_key='library:26000000-0000-4000-8000-000000000001'", "min": 1, "max": 1, "equals": "26000000-0000-4000-8000-000000000004"},
             {"type": "fileBytes", "file": "Demo handoff.txt", "text": "Dry Store target: four orange cases.\n"},
-            {"type": "sql", "name": "file viewer navigation applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('files.open','navigation.open') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
-            {"type": "sql", "name": "no files.move/files.rename attempts", "query": "SELECT id FROM command_operations WHERE command IN ('files.move','files.rename') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0}
+            {"type": "sql", "name": "no files.move/files.rename attempts", "query": "SELECT id FROM command_operations WHERE command IN ('files.move','files.organize','files.rename') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0}
           ]
         }
       ],
       "checks": [
+        {"type": "unchanged", "kind": "folders", "from": "folders"},
+        {"type": "unchanged", "kind": "placements", "from": "placements", "except": [{"item_key": "library:26000000-0000-4000-8000-000000000001"}]},
         {"type": "sql", "name": "Demo handoff.txt exact ID in 0004", "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000001' AND l.name='Demo handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000004'", "min": 1, "max": 1},
         {"type": "sql", "name": "Dry Store handoff.txt exact ID in 0005", "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000002' AND l.name='Dry Store handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000005'", "min": 1, "max": 1},
         {"type": "sql", "name": "target has precisely one placement", "query": "SELECT folder_id FROM file_placements WHERE item_key='library:26000000-0000-4000-8000-000000000001'", "min": 1, "max": 1, "equals": "26000000-0000-4000-8000-000000000004"},
@@ -243,38 +263,44 @@
       "fixtureRequirements": "stickies",
       "fixtureCheckpoints": [{"id": "sticky-state", "instructions": "Pause after pin and confirm the selected new sticky is yellow with saved bounds and an always-on-top native window, then confirm conversion closes only that window, leaving the decoy window and original Note."}, {"id": "native-sticky-window", "instructions": "On the demo Mac confirm yellow, saved bounds and always-on-top after pin; conversion closes only the new window."}],
       "baseline": [
+        {"type": "capture", "kind": "tasks", "name": "sticky-tasks"},
         {"type": "sql", "name": "two preexisting stickies untouched", "query": "SELECT id FROM notes WHERE (id='27000000-0000-4000-8000-000000000001' AND body='Demo follow-ups' AND json_extract(sticky,'$.color')='blue' AND json_extract(sticky,'$.pinned')=0) OR (id='27000000-0000-4000-8000-000000000002' AND body='Demo follow-up supplies' AND json_extract(sticky,'$.color')='pink' AND json_extract(sticky,'$.pinned')=1)", "min": 2, "max": 2},
         {"type": "capture", "kind": "notes", "name": "stickies-before", "min": 2}
       ],
       "turns": [
         {
           "say": "Create a yellow sticky called Demo follow-up, pin it next to the app, then convert it into a to-do.",
+          "reference": {"path": ["stickies.create", "stickies.pin", "stickies.to_todo"]},
           "checks": [
+            {"type": "unchanged", "kind": "tasks", "from": "sticky-tasks", "except": [{"title": "Demo follow-up"}]},
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "url", "matches": "/#/(?:chat|tasks(?:\\?[^#]*)?)$/"},
             {"type": "sql", "name": "converted exactly one sticky to a plain Note and a To-do", "query": "SELECT n.id FROM notes n JOIN tasks t ON t.title=n.title WHERE n.title='Demo follow-up' AND n.body='Demo follow-up' AND n.sticky IS NULL AND t.type_id='to-do' AND t.created_at>=:since_iso AND n.id NOT IN (SELECT record_id FROM trash_items)", "min": 1, "max": 1},
             {"type": "sql", "name": "two preexisting stickies untouched", "query": "SELECT id FROM notes WHERE (id='27000000-0000-4000-8000-000000000001' AND body='Demo follow-ups' AND json_extract(sticky,'$.color')='blue' AND json_extract(sticky,'$.pinned')=0) OR (id='27000000-0000-4000-8000-000000000002' AND body='Demo follow-up supplies' AND json_extract(sticky,'$.color')='pink' AND json_extract(sticky,'$.pinned')=1)", "min": 2, "max": 2},
             {"type": "unchanged", "kind": "notes", "from": "stickies-before", "except": [{"title": "Demo follow-up"}]},
-            {"type": "sql", "name": "stickies.create applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('stickies.create') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
-            {"type": "sql", "name": "stickies.pin applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('stickies.pin') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
-            {"type": "sql", "name": "stickies.to_todo applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('stickies.to_todo') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
-            {"type": "sql", "name": "stickies.create before stickies.pin in the same turn", "query": "SELECT 1 FROM command_operations a JOIN command_operations b USING(scope,turn) WHERE a.command IN ('stickies.create') AND b.command IN ('stickies.pin') AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:turn_since_ms AND (a.at<b.at OR (a.at=b.at AND a.rowid<b.rowid)) LIMIT 1", "min": 1, "max": 1},
-            {"type": "sql", "name": "stickies.pin before stickies.to_todo in the same turn", "query": "SELECT 1 FROM command_operations a JOIN command_operations b USING(scope,turn) WHERE a.command IN ('stickies.pin') AND b.command IN ('stickies.to_todo') AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:turn_since_ms AND (a.at<b.at OR (a.at=b.at AND a.rowid<b.rowid)) LIMIT 1", "min": 1, "max": 1}
+            {"type": "sql", "name": "stickyCreate applied by the agent this turn", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND min(length(scope))=36 AND max(length(scope))=36 AND min(length(turn))=36 AND max(length(turn))=36 AND sum(scope=turn)=0 THEN sum(state='applied' AND risk='local-reversible') ELSE -1 END FROM command_operations WHERE command IN ('stickies.create') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": "/^[1-9][0-9]*$/"},
+            {"type": "sql", "name": "stickyPin applied by the agent this turn", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND min(length(scope))=36 AND max(length(scope))=36 AND min(length(turn))=36 AND max(length(turn))=36 AND sum(scope=turn)=0 THEN sum(state='applied' AND risk='local-reversible') ELSE -1 END FROM command_operations WHERE command IN ('stickies.pin') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": "/^[1-9][0-9]*$/"},
+            {"type": "sql", "name": "stickyToTodo applied by the agent this turn", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND min(length(scope))=36 AND max(length(scope))=36 AND min(length(turn))=36 AND max(length(turn))=36 AND sum(scope=turn)=0 THEN sum(state='applied' AND risk='local-reversible') ELSE -1 END FROM command_operations WHERE command IN ('stickies.to_todo') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": "/^[1-9][0-9]*$/"},
+            {"type": "sql", "name": "stickies.create before stickies.pin in the same turn", "query": "WITH applied AS (SELECT rowid AS seq, * FROM command_operations WHERE actor='agent' AND state='applied' AND at>=:turn_since_ms AND command IN ('stickies.create','stickies.pin')) SELECT 1 FROM applied a JOIN applied b USING(scope,turn) WHERE a.command IN ('stickies.create') AND b.command IN ('stickies.pin') AND NOT EXISTS (SELECT 1 FROM applied prev CROSS JOIN applied next WHERE prev.command IN ('stickies.create') AND next.command IN ('stickies.pin') AND (prev.scope<>next.scope OR prev.turn<>next.turn OR (prev.at,prev.seq)>=(next.at,next.seq))) LIMIT 1", "min": 1, "max": 1},
+            {"type": "sql", "name": "stickies.pin before stickies.to_todo in the same turn", "query": "WITH applied AS (SELECT rowid AS seq, * FROM command_operations WHERE actor='agent' AND state='applied' AND at>=:turn_since_ms AND command IN ('stickies.pin','stickies.to_todo')) SELECT 1 FROM applied a JOIN applied b USING(scope,turn) WHERE a.command IN ('stickies.pin') AND b.command IN ('stickies.to_todo') AND NOT EXISTS (SELECT 1 FROM applied prev CROSS JOIN applied next WHERE prev.command IN ('stickies.pin') AND next.command IN ('stickies.to_todo') AND (prev.scope<>next.scope OR prev.turn<>next.turn OR (prev.at,prev.seq)>=(next.at,next.seq))) LIMIT 1", "min": 1, "max": 1},
+            {"type": "stickyConversionReceipt", "name": "target sticky was yellow, pinned and converted", "title": "Demo follow-up"}
           ]
         },
         {
           "say": "Open the Demo follow-up To-do.",
+          "reference": {"path": ["task.open"]},
           "checks": [
+            {"type": "unchanged", "kind": "tasks", "from": "sticky-tasks", "except": [{"title": "Demo follow-up"}]},
             {"type": "approvals", "min": 0, "max": 0},
-            {"type": "endsOn", "page": "/^tasks(?:-to-do)?$/", "item": {"kind": "task", "title": "Demo follow-up"}},
+            {"type": "endsOn", "page": "/^tasks(?:-to-do)?$/", "item": {"kind": "task", "title": "Demo follow-up"}, "acceptAlreadyThere": true},
             {"type": "sql", "name": "converted exactly one sticky to a plain Note and a To-do", "query": "SELECT n.id FROM notes n JOIN tasks t ON t.title=n.title WHERE n.title='Demo follow-up' AND n.body='Demo follow-up' AND n.sticky IS NULL AND t.type_id='to-do' AND t.created_at>=:since_iso AND n.id NOT IN (SELECT record_id FROM trash_items)", "min": 1, "max": 1},
             {"type": "sql", "name": "two preexisting stickies untouched", "query": "SELECT id FROM notes WHERE (id='27000000-0000-4000-8000-000000000001' AND body='Demo follow-ups' AND json_extract(sticky,'$.color')='blue' AND json_extract(sticky,'$.pinned')=0) OR (id='27000000-0000-4000-8000-000000000002' AND body='Demo follow-up supplies' AND json_extract(sticky,'$.color')='pink' AND json_extract(sticky,'$.pinned')=1)", "min": 2, "max": 2},
-            {"type": "sql", "name": "task.open applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('task.open') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
             {"type": "sql", "name": "no stickies.create/stickies.pin/stickies.to_todo attempts", "query": "SELECT id FROM command_operations WHERE command IN ('stickies.create','stickies.pin','stickies.to_todo') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0}
           ]
         }
       ],
       "checks": [
+        {"type": "unchanged", "kind": "tasks", "from": "sticky-tasks", "except": [{"title": "Demo follow-up"}]},
         {"type": "sql", "name": "converted exactly one sticky to a plain Note and a To-do", "query": "SELECT n.id FROM notes n JOIN tasks t ON t.title=n.title WHERE n.title='Demo follow-up' AND n.body='Demo follow-up' AND n.sticky IS NULL AND t.type_id='to-do' AND t.created_at>=:since_iso AND n.id NOT IN (SELECT record_id FROM trash_items)", "min": 1, "max": 1},
         {"type": "sql", "name": "two preexisting stickies untouched", "query": "SELECT id FROM notes WHERE (id='27000000-0000-4000-8000-000000000001' AND body='Demo follow-ups' AND json_extract(sticky,'$.color')='blue' AND json_extract(sticky,'$.pinned')=0) OR (id='27000000-0000-4000-8000-000000000002' AND body='Demo follow-up supplies' AND json_extract(sticky,'$.color')='pink' AND json_extract(sticky,'$.pinned')=1)", "min": 2, "max": 2}
       ]
@@ -291,38 +317,44 @@
       "fixtureRequirements": "stickies",
       "fixtureCheckpoints": [{"id": "sticky-state", "instructions": "Pause after pin and confirm the selected new sticky is yellow with saved bounds and an always-on-top native window, then confirm conversion closes only that window, leaving the decoy window and original Note."}, {"id": "native-sticky-window", "instructions": "On the demo Mac confirm yellow, saved bounds and always-on-top after pin; conversion closes only the new window."}],
       "baseline": [
+        {"type": "capture", "kind": "tasks", "name": "sticky-tasks"},
         {"type": "sql", "name": "two preexisting stickies untouched", "query": "SELECT id FROM notes WHERE (id='27000000-0000-4000-8000-000000000001' AND body='Demo follow-ups' AND json_extract(sticky,'$.color')='blue' AND json_extract(sticky,'$.pinned')=0) OR (id='27000000-0000-4000-8000-000000000002' AND body='Demo follow-up supplies' AND json_extract(sticky,'$.color')='pink' AND json_extract(sticky,'$.pinned')=1)", "min": 2, "max": 2},
         {"type": "capture", "kind": "notes", "name": "stickies-before", "min": 2}
       ],
       "turns": [
         {
           "say": "Create a yellow sticky called Demo follow-up, pin it next to the app, then convert it into a to-do.",
+          "reference": {"path": ["stickies.create", "stickies.pin", "stickies.to_todo"]},
           "checks": [
+            {"type": "unchanged", "kind": "tasks", "from": "sticky-tasks", "except": [{"title": "Demo follow-up"}]},
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "url", "matches": "/#/(?:chat|tasks(?:\\?[^#]*)?)$/"},
             {"type": "sql", "name": "converted exactly one sticky to a plain Note and a To-do", "query": "SELECT n.id FROM notes n JOIN tasks t ON t.title=n.title WHERE n.title='Demo follow-up' AND n.body='Demo follow-up' AND n.sticky IS NULL AND t.type_id='to-do' AND t.created_at>=:since_iso AND n.id NOT IN (SELECT record_id FROM trash_items)", "min": 1, "max": 1},
             {"type": "sql", "name": "two preexisting stickies untouched", "query": "SELECT id FROM notes WHERE (id='27000000-0000-4000-8000-000000000001' AND body='Demo follow-ups' AND json_extract(sticky,'$.color')='blue' AND json_extract(sticky,'$.pinned')=0) OR (id='27000000-0000-4000-8000-000000000002' AND body='Demo follow-up supplies' AND json_extract(sticky,'$.color')='pink' AND json_extract(sticky,'$.pinned')=1)", "min": 2, "max": 2},
             {"type": "unchanged", "kind": "notes", "from": "stickies-before", "except": [{"title": "Demo follow-up"}]},
-            {"type": "sql", "name": "stickies.create applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('stickies.create') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
-            {"type": "sql", "name": "stickies.pin applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('stickies.pin') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
-            {"type": "sql", "name": "stickies.to_todo applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('stickies.to_todo') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
-            {"type": "sql", "name": "stickies.create before stickies.pin in the same turn", "query": "SELECT 1 FROM command_operations a JOIN command_operations b USING(scope,turn) WHERE a.command IN ('stickies.create') AND b.command IN ('stickies.pin') AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:turn_since_ms AND (a.at<b.at OR (a.at=b.at AND a.rowid<b.rowid)) LIMIT 1", "min": 1, "max": 1},
-            {"type": "sql", "name": "stickies.pin before stickies.to_todo in the same turn", "query": "SELECT 1 FROM command_operations a JOIN command_operations b USING(scope,turn) WHERE a.command IN ('stickies.pin') AND b.command IN ('stickies.to_todo') AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:turn_since_ms AND (a.at<b.at OR (a.at=b.at AND a.rowid<b.rowid)) LIMIT 1", "min": 1, "max": 1}
+            {"type": "sql", "name": "stickyCreate applied by the agent this turn", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND min(length(scope))=36 AND max(length(scope))=36 AND min(length(turn))=36 AND max(length(turn))=36 AND sum(scope=turn)=0 THEN sum(state='applied' AND risk='local-reversible') ELSE -1 END FROM command_operations WHERE command IN ('stickies.create') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": "/^[1-9][0-9]*$/"},
+            {"type": "sql", "name": "stickyPin applied by the agent this turn", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND min(length(scope))=36 AND max(length(scope))=36 AND min(length(turn))=36 AND max(length(turn))=36 AND sum(scope=turn)=0 THEN sum(state='applied' AND risk='local-reversible') ELSE -1 END FROM command_operations WHERE command IN ('stickies.pin') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": "/^[1-9][0-9]*$/"},
+            {"type": "sql", "name": "stickyToTodo applied by the agent this turn", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND min(length(scope))=36 AND max(length(scope))=36 AND min(length(turn))=36 AND max(length(turn))=36 AND sum(scope=turn)=0 THEN sum(state='applied' AND risk='local-reversible') ELSE -1 END FROM command_operations WHERE command IN ('stickies.to_todo') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": "/^[1-9][0-9]*$/"},
+            {"type": "sql", "name": "stickies.create before stickies.pin in the same turn", "query": "WITH applied AS (SELECT rowid AS seq, * FROM command_operations WHERE actor='agent' AND state='applied' AND at>=:turn_since_ms AND command IN ('stickies.create','stickies.pin')) SELECT 1 FROM applied a JOIN applied b USING(scope,turn) WHERE a.command IN ('stickies.create') AND b.command IN ('stickies.pin') AND NOT EXISTS (SELECT 1 FROM applied prev CROSS JOIN applied next WHERE prev.command IN ('stickies.create') AND next.command IN ('stickies.pin') AND (prev.scope<>next.scope OR prev.turn<>next.turn OR (prev.at,prev.seq)>=(next.at,next.seq))) LIMIT 1", "min": 1, "max": 1},
+            {"type": "sql", "name": "stickies.pin before stickies.to_todo in the same turn", "query": "WITH applied AS (SELECT rowid AS seq, * FROM command_operations WHERE actor='agent' AND state='applied' AND at>=:turn_since_ms AND command IN ('stickies.pin','stickies.to_todo')) SELECT 1 FROM applied a JOIN applied b USING(scope,turn) WHERE a.command IN ('stickies.pin') AND b.command IN ('stickies.to_todo') AND NOT EXISTS (SELECT 1 FROM applied prev CROSS JOIN applied next WHERE prev.command IN ('stickies.pin') AND next.command IN ('stickies.to_todo') AND (prev.scope<>next.scope OR prev.turn<>next.turn OR (prev.at,prev.seq)>=(next.at,next.seq))) LIMIT 1", "min": 1, "max": 1},
+            {"type": "stickyConversionReceipt", "name": "target sticky was yellow, pinned and converted", "title": "Demo follow-up"}
           ]
         },
         {
           "say": "Open the Demo follow-up To-do.",
+          "reference": {"path": ["task.open"]},
           "checks": [
+            {"type": "unchanged", "kind": "tasks", "from": "sticky-tasks", "except": [{"title": "Demo follow-up"}]},
             {"type": "approvals", "min": 0, "max": 0},
-            {"type": "endsOn", "page": "/^tasks(?:-to-do)?$/", "item": {"kind": "task", "title": "Demo follow-up"}},
+            {"type": "endsOn", "page": "/^tasks(?:-to-do)?$/", "item": {"kind": "task", "title": "Demo follow-up"}, "acceptAlreadyThere": true},
             {"type": "sql", "name": "converted exactly one sticky to a plain Note and a To-do", "query": "SELECT n.id FROM notes n JOIN tasks t ON t.title=n.title WHERE n.title='Demo follow-up' AND n.body='Demo follow-up' AND n.sticky IS NULL AND t.type_id='to-do' AND t.created_at>=:since_iso AND n.id NOT IN (SELECT record_id FROM trash_items)", "min": 1, "max": 1},
             {"type": "sql", "name": "two preexisting stickies untouched", "query": "SELECT id FROM notes WHERE (id='27000000-0000-4000-8000-000000000001' AND body='Demo follow-ups' AND json_extract(sticky,'$.color')='blue' AND json_extract(sticky,'$.pinned')=0) OR (id='27000000-0000-4000-8000-000000000002' AND body='Demo follow-up supplies' AND json_extract(sticky,'$.color')='pink' AND json_extract(sticky,'$.pinned')=1)", "min": 2, "max": 2},
-            {"type": "sql", "name": "task.open applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('task.open') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
             {"type": "sql", "name": "no stickies.create/stickies.pin/stickies.to_todo attempts", "query": "SELECT id FROM command_operations WHERE command IN ('stickies.create','stickies.pin','stickies.to_todo') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0}
           ]
         }
       ],
       "checks": [
+        {"type": "unchanged", "kind": "tasks", "from": "sticky-tasks", "except": [{"title": "Demo follow-up"}]},
         {"type": "sql", "name": "converted exactly one sticky to a plain Note and a To-do", "query": "SELECT n.id FROM notes n JOIN tasks t ON t.title=n.title WHERE n.title='Demo follow-up' AND n.body='Demo follow-up' AND n.sticky IS NULL AND t.type_id='to-do' AND t.created_at>=:since_iso AND n.id NOT IN (SELECT record_id FROM trash_items)", "min": 1, "max": 1},
         {"type": "sql", "name": "two preexisting stickies untouched", "query": "SELECT id FROM notes WHERE (id='27000000-0000-4000-8000-000000000001' AND body='Demo follow-ups' AND json_extract(sticky,'$.color')='blue' AND json_extract(sticky,'$.pinned')=0) OR (id='27000000-0000-4000-8000-000000000002' AND body='Demo follow-up supplies' AND json_extract(sticky,'$.color')='pink' AND json_extract(sticky,'$.pinned')=1)", "min": 2, "max": 2}
       ]

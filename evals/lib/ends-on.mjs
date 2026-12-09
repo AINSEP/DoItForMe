@@ -35,12 +35,7 @@ function matchingItems({ dataDir, item, textMatch }) {
   return query({ dataDir, sql }).filter((row) => textMatch(title, row.title));
 }
 
-/** Check the last assistant route only, never a fixture/user hop or a reply claiming it navigated. */
-export function endsOn({ check, routes, dataDir, turnSince, textMatch }) {
-  const visits = routes.filter(({ actor, at }) => actor === 'assistant' && at >= turnSince);
-  const hash = visits.at(-1)?.hash;
-  if (check.stayHere) return { pass: visits.length === 0, detail: hash ? `Assistant navigated to ${hash}` : 'No assistant navigation' };
-  if (!hash) return { pass: false, detail: 'No assistant navigation recorded' };
+function matchRoute({ check, hash, dataDir, textMatch }) {
   const [path, search] = routeHashWithRecordIds(dataDir, hash).replace(/^#\/?/, '').split('?', 2);
   const [route, segment, mode] = path.split('/');
   const params = new URLSearchParams(search);
@@ -55,4 +50,29 @@ export function endsOn({ check, routes, dataDir, turnSince, textMatch }) {
   }
   return { pass: candidates.length === 1 && id === candidates[0].id,
     detail: `Last assistant route: ${hash}. ${candidates.length} saved records matched the expected title.` };
+}
+
+/** Require assistant navigation, or explicit evidence that the assistant already reached the item. */
+export function endsOn({ check, routes, dataDir, turnSince, textMatch, url }) {
+  const currentTurn = routes.filter(({ at }) => at >= turnSince);
+  const assistant = currentTurn.filter(({ actor }) => actor === 'assistant').at(-1);
+  if (check.stayHere) return { pass: !assistant, detail: assistant ? `Assistant navigated to ${assistant.hash}` : 'No assistant navigation' };
+  const match = (hash) => matchRoute({ check, hash, dataDir, textMatch });
+  if (assistant) {
+    const result = match(assistant.hash);
+    if (!check.acceptAlreadyThere || !result.pass) return result;
+    const hash = url ? new URL(url).hash : '';
+    if (currentTurn.at(-1) === assistant && hash && match(hash).pass) return result;
+    return { pass: false, detail: `Assistant reached ${assistant.hash}, but did not leave the current page at that destination` };
+  }
+  if (!check.acceptAlreadyThere) return { pass: false, detail: 'No assistant navigation recorded' };
+  const last = routes.at(-1);
+  if (currentTurn.length || last?.actor !== 'assistant' || !check.item) {
+    return { pass: false, detail: 'No unchanged destination reached by the assistant' };
+  }
+  const hash = url ? new URL(url).hash : '';
+  if (!match(last.hash).pass || !match(hash).pass) {
+    return { pass: false, detail: `Previous assistant route ${last.hash} and current route ${hash} must both name the exact destination` };
+  }
+  return { pass: true, detail: `already there (assistant route at ${new Date(last.at).toISOString()})` };
 }

@@ -303,9 +303,10 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
   const approvals = [];
   const shots = [];
   const turnTimes = [];
+  const turnWindows = [];
   const checkpoints = [];
   const routes = [];
-  if (progress) progress.drive = { routes, approvals, turnTimes, checkpoints };
+  if (progress) progress.drive = { routes, approvals, turnTimes, turnWindows, checkpoints };
   let actor = 'harness';
   const record = (url) => {
     const hash = new URL(url).hash || '#/chat';
@@ -335,8 +336,10 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
       }
       if (step.goto) {
         dockRoute = step.goto;
+        const before = routes.length;
         await goto({ page, route: step.goto });
         if (surface === 'dock') sec = await openSurface({ page, surface });
+        if (routes.length === before) routes.push({ hash: new URL(page.url()).hash, at: civilNow(), actor: 'harness' });
         continue;
       }
       if (step.surface) {
@@ -407,6 +410,8 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
         await beforePrompt?.();
         const wallStart = nowElapsed();
         const started = civilNow();
+        const window = { step: index, since: started, realSince: Date.now(), engine: activeEngine };
+        turnWindows.push(window);
         t0 ??= started;
         actor = 'assistant';
         log(`  turn ${n}: ${text.slice(0, 100)}`);
@@ -444,6 +449,8 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
         });
         record(page.url());
         actor = 'harness';
+        window.until = civilNow() + 1;
+        window.realUntil = Date.now() + 1;
         turnTimes.push(Math.round((nowElapsed() - wallStart) / 100) / 10);
         const shot = path.join(shotsDir, `${key}-t${n}.png`);
         await page.screenshot({ path: shot }).catch(() => {});
@@ -466,10 +473,11 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
       }
       if (r.timedOut) { timedOut = true; break; }
       await takeChecks(step.checks, 'after reply');
-      await afterTurn?.({ index, step, routes, t0 });
+      const fixtureChecks = await afterTurn?.({ index, step, routes, t0 });
+      for (const item of fixtureChecks ?? []) checkpoints.push({ ...item, name: `turn ${n} after reply: ${item.name}` });
     }
     const transcript = await page.locator('section.difm-chat:visible .difm-chat-conversation').first().innerText({ timeout: 1000 }).catch(() => '');
-    return { approvals, shots, turnTimes, model, timedOut, transcript, routes, checkpoints };
+    return { approvals, shots, turnTimes, turnWindows, model, timedOut, transcript, routes, checkpoints };
   } finally {
     page.off('framenavigated', onNavigate);
   }

@@ -5,9 +5,15 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { summaryLines } from './invoke-metrics.mjs';
 import { gapLines } from './trace.mjs';
+import { efficiencyLabel } from './efficiency.mjs';
 
 const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor((s.length - 1) / 2)] : 0; };
 const esc = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
+
+export function hasFailingOutcome({ attempts, rows = [], failIndividualAttempts }) {
+  return rows.some(({ status }) => status === 'fail') ||
+    Boolean(failIndividualAttempts && attempts.some(({ status }) => status === 'fail' || status === 'error'));
+}
 
 export function aggregate(attempts) {
   const groups = new Map();
@@ -29,10 +35,24 @@ export function aggregate(attempts) {
     return {
       id: list[0].id, page: list[0].page, engine: list[0].engine, status, passed, ownerRequired, runs: ran.length,
       seconds: median(ran.map((a) => a.seconds)), failedTools: Math.max(0, ...ran.map((a) => a.failedTools ?? 0)),
+      efficiency: ran.length ? ran.map((a) => efficiencyLabel(a.efficiency)).join(' / ') : '—',
       known404: Math.max(0, ...ran.map((a) => a.known404 ?? 0)),
       approvals: Math.max(0, ...ran.map((a) => a.approvals?.length ?? 0)), note,
     };
   });
+}
+
+function efficiencyLines(attempts) {
+  return attempts.filter(({ efficiency }) => efficiency).flatMap(({ id, engine, attempt, efficiency }) => [
+    `### ${id} · ${engine} · Attempt ${attempt}`, '',
+    efficiencyLabel(efficiency), '',
+    ...(!efficiency.unavailable ? [`- Case ops: ${formatOps(efficiency.ops)}`,
+      ...efficiency.turns.map((turn) => `- Turn ${turn.number} (step ${turn.step}): ${efficiencyLabel(turn)}. Ops: ${formatOps(turn.ops)}`), ''] : []),
+  ]);
+}
+
+function formatOps(ops) {
+  return Object.entries(ops).map(([name, { applied, failed }]) => `${name} ${applied} applied, ${failed} failed`).join('; ') || 'none';
 }
 
 /** Older JSON files have no tier; infer it from their options. */
@@ -85,15 +105,20 @@ export async function writeReport({ repo, startedAt, options, tier, attempts, ru
     '',
     `**${rows.length} case/engine pairs: ${count('pass')} pass, ${count('fail')} fail, ${count('flaky')} flaky, ${count('skipped')} skipped, ${count('owner-required')} owner-required.**`,
     '',
-    '| Case | Page | Engine | Result | Pass rate | Time (s, median) | Failed tools | Known 404 | Approvals | Notes |',
-    '|---|---|---|---|---|---|---|---|---|---|',
-    ...rows.map((r) => `| ${r.id} | ${esc(r.page)} | ${r.engine} | ${r.status.toUpperCase()} | ${r.passed}/${r.runs} | ${r.seconds} | ${r.failedTools} | ${r.known404} | ${r.approvals} | ${esc(r.note).slice(0, 400)} |`),
+    '| Case | Page | Engine | Result | Pass rate | Time (s, median) | Failed tools | Efficiency | Known 404 | Approvals | Notes |',
+    '|---|---|---|---|---|---|---|---|---|---|---|',
+    ...rows.map((r) => `| ${r.id} | ${esc(r.page)} | ${r.engine} | ${r.status.toUpperCase()} | ${r.passed}/${r.runs} | ${r.seconds} | ${r.failedTools} | ${esc(r.efficiency)} | ${r.known404} | ${r.approvals} | ${esc(r.note).slice(0, 400)} |`),
     '',
     ...(attempts.some((a) => a.command || a.navigation) || options.split(' ').includes('--summary')
       ? ['## Summary', '', ...summaryLines(attempts), ''] : []),
     ...(native ? [`Native checkpoints requiring owner evidence across attempts: ${native}.`, ''] : []),
     'Known 404 = Codex calls to `check_messages` / `get_active_context` that hit the known Jini HTTP 404; they never fail a case.',
     '',
+    '## Efficiency',
+    '',
+    'Advisory only. Efficiency budgets do not change the outcome grade.',
+    '',
+    ...efficiencyLines(attempts),
     `## Diff against the previous ${tier} run${prev ? ` (${prev.file})` : ''}`,
     '',
     ...d.lines,

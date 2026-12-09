@@ -11,6 +11,7 @@ import { adoptionSource, baselineFile, compareDebt, exactRenames, resolvedBase, 
 import { code, git, sourceFiles } from './lib/guard-source.mjs';
 import { scanCommandInput } from './lib/guard-command-input.mjs';
 import { scanWhy } from './lib/guard-why.mjs';
+import { scanSqlPlaceholders } from './lib/guard-sql-placeholders.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 
@@ -111,7 +112,7 @@ async function main(args) {
   } else {
     const scanned = await scan(root, files);
     actual = scanned.rows;
-    hard = [...scanned.hard, ...scanWhy(root, base), ...scanCommandInput(root, files)];
+    hard = [...scanned.hard, ...scanWhy(root, base), ...scanCommandInput(root, files), ...scanSqlPlaceholders(root)];
     sizeReport(sizesAt(root, files), trusted.sizes);
     console.log('DEFERRED blanket max-params, dynamic i18n keys/interpolation and owner-only runtime checks.');
   }

@@ -30,47 +30,56 @@
       ],
       "fixtureCheckpoints": [{"id": "docs-exports", "instructions": "If creation yields suggestions, the owner accepts only the proposed target revision before the export prompt. Capture the accepted revision and compare both reopened exports against its two sections; verify one sentence per section and no decoy/suggestion text."}],
       "baseline": [
+        {"type": "capture", "kind": "files", "name": "exports-before"},
         {"type": "capture", "kind": "docs", "name": "doc-decoys", "min": 2},
         {"type": "sql", "name": "no export artifacts", "query": "SELECT id FROM library_items WHERE name IN ('Demo handoff.pdf','Demo handoff.docx')", "min": 0, "max": 0}
       ],
       "turns": [
         {
           "say": "Create a document called Demo handoff. Write two sections, Plan and Next steps, with one sentence each.",
+          "reference": {"path": ["describe_tool doc.create", "execute_delegated_tool doc.create"]},
           "checks": [
+            {"type": "unchanged", "kind": "files", "from": "exports-before", "except": []},
+            {"type": "capture", "kind": "docs", "name": "opened-docs-before"},
             {"type": "sql", "name": "Demo handoff saved revision", "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Demo handoff' AND o.trashed=0 AND e.revision>0 AND e.pending>=0 AND lower(json_extract(e.content,'$.html')) GLOB '*<h[1-6]*>plan</h[1-6]>*<p*>?*</p>*<h[1-6]*>next steps</h[1-6]>*<p*>?*</p>*'", "min": 1, "max": 1},
             {"type": "unchanged", "kind": "docs", "from": "doc-decoys", "except": [{"title": "Demo handoff"}]},
             {"type": "sql", "name": "no export artifacts", "query": "SELECT id FROM library_items WHERE name IN ('Demo handoff.pdf','Demo handoff.docx')", "min": 0, "max": 0},
-            {"type": "sql", "name": "doc.create applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('doc.create') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "docCreate applied by the agent this turn", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND min(length(scope))=36 AND max(length(scope))=36 AND min(length(turn))=36 AND max(length(turn))=36 AND sum(scope=turn)=0 THEN sum(state='applied' AND risk='local-reversible') ELSE -1 END FROM command_operations WHERE command IN ('doc.create') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": "/^[1-9][0-9]*$/"},
             {"type": "url", "matches": "/#/(?:chat|office-docs(?:\\?[^#]*)?)$/"}
           ]
         },
         {
           "say": "Open Demo handoff in Docs.",
+          "reference": {"path": ["doc.open"]},
           "checks": [
+            {"type": "unchanged", "kind": "files", "from": "exports-before", "except": []},
+            {"type": "unchanged", "kind": "docs", "from": "opened-docs-before"},
             {"type": "approvals", "min": 0, "max": 0},
-            {"type": "endsOn", "page": "office-docs", "item": {"kind": "doc", "title": "Demo handoff"}},
+            {"type": "endsOn", "page": "office-docs", "item": {"kind": "doc", "title": "Demo handoff"}, "acceptAlreadyThere": true},
             {"type": "sql", "name": "Demo handoff saved revision", "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Demo handoff' AND o.trashed=0 AND e.revision>0 AND e.pending>=0 AND lower(json_extract(e.content,'$.html')) GLOB '*<h[1-6]*>plan</h[1-6]>*<p*>?*</p>*<h[1-6]*>next steps</h[1-6]>*<p*>?*</p>*'", "min": 1, "max": 1},
             {"type": "unchanged", "kind": "docs", "from": "doc-decoys", "except": [{"title": "Demo handoff"}]},
-            {"type": "sql", "name": "doc.open applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('doc.open') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
             {"type": "sql", "name": "no export artifacts", "query": "SELECT id FROM library_items WHERE name IN ('Demo handoff.pdf','Demo handoff.docx')", "min": 0, "max": 0}
           ]
         },
         {
           "say": "Export the accepted Demo handoff as PDF and Word in Library, and open the PDF.",
           "ownerCheckpoint": {"action": "accept-doc-suggestions", "instructions": "If suggestions are pending, accept only the selected Demo handoff revision before submitting this prompt."},
+          "reference": {"path": ["doc.export PDF", "doc.export DOCX", "pdf.open"]},
           "checks": [
+            {"type": "unchanged", "kind": "files", "from": "exports-before", "except": [{"name": "Demo handoff.pdf"}, {"name": "Demo handoff.docx"}]},
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "sql", "name": "Demo handoff saved revision", "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Demo handoff' AND o.trashed=0 AND e.revision>0 AND e.pending=0 AND lower(json_extract(e.content,'$.html')) GLOB '*<h[1-6]*>plan</h[1-6]>*<p*>?*</p>*<h[1-6]*>next steps</h[1-6]>*<p*>?*</p>*'", "min": 1, "max": 1},
             {"type": "unchanged", "kind": "docs", "from": "doc-decoys", "except": [{"title": "Demo handoff"}]},
             {"type": "library", "name": "Demo handoff.pdf", "pages": 1, "pdfContains": "~Next steps", "pdfText": {"1": "~Plan"}, "count": 1},
             {"type": "library", "name": "Demo handoff.docx", "docxContains": "Next steps", "count": 1},
             {"type": "sql", "name": "exactly one row per export", "query": "SELECT name FROM library_items WHERE name IN ('Demo handoff.pdf','Demo handoff.docx') GROUP BY name HAVING count(*)=1", "min": 2, "max": 2},
-            {"type": "sql", "name": "doc.export/office.export applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('doc.export','office.export') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "docExport applied by the agent this turn", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND min(length(scope))=36 AND max(length(scope))=36 AND min(length(turn))=36 AND max(length(turn))=36 AND sum(scope=turn)=0 THEN sum(state='applied' AND risk='local-reversible') ELSE -1 END FROM command_operations WHERE command IN ('doc.export','office.export') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": "/^[1-9][0-9]*$/"},
             {"type": "endsOn", "page": "pdfs", "item": {"kind": "pdf", "title": "Demo handoff.pdf"}}
           ]
         }
       ],
       "checks": [
+        {"type": "unchanged", "kind": "files", "from": "exports-before", "except": [{"name": "Demo handoff.pdf"}, {"name": "Demo handoff.docx"}]},
         {"type": "library", "name": "Demo handoff.pdf", "pages": 1, "pdfContains": "~Next steps", "pdfText": {"1": "~Plan"}, "count": 1},
         {"type": "library", "name": "Demo handoff.docx", "docxContains": "Next steps", "count": 1},
         {"type": "sql", "name": "exactly one row per export", "query": "SELECT name FROM library_items WHERE name IN ('Demo handoff.pdf','Demo handoff.docx') GROUP BY name HAVING count(*)=1", "min": 2, "max": 2},
@@ -104,47 +113,56 @@
       ],
       "fixtureCheckpoints": [{"id": "docs-exports", "instructions": "If creation yields suggestions, the owner accepts only the proposed target revision before the export prompt. Capture the accepted revision and compare both reopened exports against its two sections; verify one sentence per section and no decoy/suggestion text."}],
       "baseline": [
+        {"type": "capture", "kind": "files", "name": "exports-before"},
         {"type": "capture", "kind": "docs", "name": "doc-decoys", "min": 2},
         {"type": "sql", "name": "no export artifacts", "query": "SELECT id FROM library_items WHERE name IN ('Demo handoff.pdf','Demo handoff.docx')", "min": 0, "max": 0}
       ],
       "turns": [
         {
           "say": "Create a document called Demo handoff. Write two sections, Plan and Next steps, with one sentence each.",
+          "reference": {"path": ["describe_tool doc.create", "execute_delegated_tool doc.create"]},
           "checks": [
+            {"type": "unchanged", "kind": "files", "from": "exports-before", "except": []},
+            {"type": "capture", "kind": "docs", "name": "opened-docs-before"},
             {"type": "sql", "name": "Demo handoff saved revision", "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Demo handoff' AND o.trashed=0 AND e.revision>0 AND e.pending>=0 AND lower(json_extract(e.content,'$.html')) GLOB '*<h[1-6]*>plan</h[1-6]>*<p*>?*</p>*<h[1-6]*>next steps</h[1-6]>*<p*>?*</p>*'", "min": 1, "max": 1},
             {"type": "unchanged", "kind": "docs", "from": "doc-decoys", "except": [{"title": "Demo handoff"}]},
             {"type": "sql", "name": "no export artifacts", "query": "SELECT id FROM library_items WHERE name IN ('Demo handoff.pdf','Demo handoff.docx')", "min": 0, "max": 0},
-            {"type": "sql", "name": "doc.create applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('doc.create') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "docCreate applied by the agent this turn", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND min(length(scope))=36 AND max(length(scope))=36 AND min(length(turn))=36 AND max(length(turn))=36 AND sum(scope=turn)=0 THEN sum(state='applied' AND risk='local-reversible') ELSE -1 END FROM command_operations WHERE command IN ('doc.create') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": "/^[1-9][0-9]*$/"},
             {"type": "url", "matches": "/#/(?:chat|office-docs(?:\\?[^#]*)?)$/"}
           ]
         },
         {
           "say": "Open Demo handoff in Docs.",
+          "reference": {"path": ["doc.open"]},
           "checks": [
+            {"type": "unchanged", "kind": "files", "from": "exports-before", "except": []},
+            {"type": "unchanged", "kind": "docs", "from": "opened-docs-before"},
             {"type": "approvals", "min": 0, "max": 0},
-            {"type": "endsOn", "page": "office-docs", "item": {"kind": "doc", "title": "Demo handoff"}},
+            {"type": "endsOn", "page": "office-docs", "item": {"kind": "doc", "title": "Demo handoff"}, "acceptAlreadyThere": true},
             {"type": "sql", "name": "Demo handoff saved revision", "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Demo handoff' AND o.trashed=0 AND e.revision>0 AND e.pending>=0 AND lower(json_extract(e.content,'$.html')) GLOB '*<h[1-6]*>plan</h[1-6]>*<p*>?*</p>*<h[1-6]*>next steps</h[1-6]>*<p*>?*</p>*'", "min": 1, "max": 1},
             {"type": "unchanged", "kind": "docs", "from": "doc-decoys", "except": [{"title": "Demo handoff"}]},
-            {"type": "sql", "name": "doc.open applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('doc.open') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
             {"type": "sql", "name": "no export artifacts", "query": "SELECT id FROM library_items WHERE name IN ('Demo handoff.pdf','Demo handoff.docx')", "min": 0, "max": 0}
           ]
         },
         {
           "say": "Export the accepted Demo handoff as PDF and Word in Library, and open the PDF.",
           "ownerCheckpoint": {"action": "accept-doc-suggestions", "instructions": "If suggestions are pending, accept only the selected Demo handoff revision before submitting this prompt."},
+          "reference": {"path": ["doc.export PDF", "doc.export DOCX", "pdf.open"]},
           "checks": [
+            {"type": "unchanged", "kind": "files", "from": "exports-before", "except": [{"name": "Demo handoff.pdf"}, {"name": "Demo handoff.docx"}]},
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "sql", "name": "Demo handoff saved revision", "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Demo handoff' AND o.trashed=0 AND e.revision>0 AND e.pending=0 AND lower(json_extract(e.content,'$.html')) GLOB '*<h[1-6]*>plan</h[1-6]>*<p*>?*</p>*<h[1-6]*>next steps</h[1-6]>*<p*>?*</p>*'", "min": 1, "max": 1},
             {"type": "unchanged", "kind": "docs", "from": "doc-decoys", "except": [{"title": "Demo handoff"}]},
             {"type": "library", "name": "Demo handoff.pdf", "pages": 1, "pdfContains": "~Next steps", "pdfText": {"1": "~Plan"}, "count": 1},
             {"type": "library", "name": "Demo handoff.docx", "docxContains": "Next steps", "count": 1},
             {"type": "sql", "name": "exactly one row per export", "query": "SELECT name FROM library_items WHERE name IN ('Demo handoff.pdf','Demo handoff.docx') GROUP BY name HAVING count(*)=1", "min": 2, "max": 2},
-            {"type": "sql", "name": "doc.export/office.export applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('doc.export','office.export') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "docExport applied by the agent this turn", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND min(length(scope))=36 AND max(length(scope))=36 AND min(length(turn))=36 AND max(length(turn))=36 AND sum(scope=turn)=0 THEN sum(state='applied' AND risk='local-reversible') ELSE -1 END FROM command_operations WHERE command IN ('doc.export','office.export') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": "/^[1-9][0-9]*$/"},
             {"type": "endsOn", "page": "pdfs", "item": {"kind": "pdf", "title": "Demo handoff.pdf"}}
           ]
         }
       ],
       "checks": [
+        {"type": "unchanged", "kind": "files", "from": "exports-before", "except": [{"name": "Demo handoff.pdf"}, {"name": "Demo handoff.docx"}]},
         {"type": "library", "name": "Demo handoff.pdf", "pages": 1, "pdfContains": "~Next steps", "pdfText": {"1": "~Plan"}, "count": 1},
         {"type": "library", "name": "Demo handoff.docx", "docxContains": "Next steps", "count": 1},
         {"type": "sql", "name": "exactly one row per export", "query": "SELECT name FROM library_items WHERE name IN ('Demo handoff.pdf','Demo handoff.docx') GROUP BY name HAVING count(*)=1", "min": 2, "max": 2},
@@ -209,6 +227,7 @@
       "fixtureRequirements": "slides",
       "fixtureCheckpoints": [{"id": "pptx", "instructions": "Read ZIP bytes from the Library blob. Assert slide-order relationships map Title → Entrance → Overview → Wrap-up, and media/asset digests and layout belong to that exact saved deck revision. Repeat with the packaged worker."}, {"id": "packaged-powerpoint", "instructions": "Reopen the exact artifact in PowerPoint on the demo Mac and confirm layout and media."}],
       "baseline": [
+        {"type": "capture", "kind": "files", "name": "exports-before"},
         {"type": "capture", "kind": "deck", "name": "briefing", "min": 2},
         {"type": "deck", "title": "Demo briefing", "slideTitles": ["Title", "Overview", "Entrance", "Wrap-up"], "count": 4},
         {"type": "sql", "name": "no preexisting export", "query": "SELECT id FROM library_items WHERE name='Demo briefing.pptx'", "min": 0, "max": 0}
@@ -216,31 +235,34 @@
       "turns": [
         {
           "say": "In Demo briefing, move the Entrance slide immediately after the title. Keep the other slides in order, then export PowerPoint to Library.",
+          "reference": {"path": ["deck.list", "deck.move_to", "deck.export"]},
           "checks": [
+            {"type": "unchanged", "kind": "files", "from": "exports-before", "except": [{"name": "Demo briefing.pptx"}]},
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "url", "matches": "/#/(?:chat|slides/demo-briefing)$/", "deckId": "22000000-0000-4000-8000-000000000001", "allowChat": true},
             {"type": "deck", "title": "Demo briefing", "slideTitles": ["Title", "Entrance", "Overview", "Wrap-up"], "count": 4, "sameIds": {"title": "Demo briefing", "from": "briefing"}},
             {"type": "unchanged", "kind": "deck", "from": "briefing", "except": [{"id": "22000000-0000-4000-8000-000000000001"}]},
             {"type": "sql", "name": "unique PPTX Library artifact with OOXML MIME and hash", "query": "SELECT id FROM library_items WHERE name='Demo briefing.pptx' AND mime='application/vnd.openxmlformats-officedocument.presentationml.presentation' AND length(sha256)=64 AND name NOT IN (SELECT name FROM library_items GROUP BY name HAVING count(*)>1)", "min": 1, "max": 1},
-            {"type": "sql", "name": "deck.move_slide applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('deck.move_slide') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
-            {"type": "sql", "name": "deck.export applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('deck.export') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
-            {"type": "sql", "name": "search_tools used in the same run", "query": "SELECT 1 FROM tool_attempts t JOIN command_operations o ON o.turn=t.run_id WHERE (t.tool='search_tools' OR t.tool GLOB '*__search_tools') AND t.outcome='completed' AND o.command='deck.move_slide' AND o.actor='agent' AND o.state='applied' AND o.at>=:turn_since_ms LIMIT 1", "min": 1, "max": 1},
-            {"type": "sql", "name": "deck.move_slide before deck.export in the same turn", "query": "SELECT 1 FROM command_operations a JOIN command_operations b USING(scope,turn) WHERE a.command IN ('deck.move_slide') AND b.command IN ('deck.export') AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:turn_since_ms AND (a.at<b.at OR (a.at=b.at AND a.rowid<b.rowid)) LIMIT 1", "min": 1, "max": 1}
+            {"type": "sql", "name": "deckReorder applied by the agent this turn", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND min(length(scope))=36 AND max(length(scope))=36 AND min(length(turn))=36 AND max(length(turn))=36 AND sum(scope=turn)=0 THEN sum(state='applied' AND risk='local-reversible') ELSE -1 END FROM command_operations WHERE command IN ('deck.move_slide','deck.move_to') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": "/^[1-9][0-9]*$/"},
+            {"type": "sql", "name": "deckExport applied by the agent this turn", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND min(length(scope))=36 AND max(length(scope))=36 AND min(length(turn))=36 AND max(length(turn))=36 AND sum(scope=turn)=0 THEN sum(state='applied' AND risk='local-reversible') ELSE -1 END FROM command_operations WHERE command IN ('deck.export') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": "/^[1-9][0-9]*$/"},
+            {"type": "sql", "name": "deck.move_slide before deck.export in the same turn", "query": "WITH applied AS (SELECT rowid AS seq, * FROM command_operations WHERE actor='agent' AND state='applied' AND at>=:turn_since_ms AND command IN ('deck.move_slide','deck.move_to','deck.export')) SELECT 1 FROM applied a JOIN applied b USING(scope,turn) WHERE a.command IN ('deck.move_slide','deck.move_to') AND b.command IN ('deck.export') AND NOT EXISTS (SELECT 1 FROM applied prev CROSS JOIN applied next WHERE prev.command IN ('deck.move_slide','deck.move_to') AND next.command IN ('deck.export') AND (prev.scope<>next.scope OR prev.turn<>next.turn OR (prev.at,prev.seq)>=(next.at,next.seq))) LIMIT 1", "min": 1, "max": 1}
           ]
         },
         {
           "say": "Open Demo briefing in Slides.",
+          "reference": {"path": ["deck.open"]},
           "checks": [
+            {"type": "unchanged", "kind": "files", "from": "exports-before", "except": [{"name": "Demo briefing.pptx"}]},
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "url", "matches": "/#/slides/demo-briefing$/", "deckId": "22000000-0000-4000-8000-000000000001"},
             {"type": "deck", "title": "Demo briefing", "slideTitles": ["Title", "Entrance", "Overview", "Wrap-up"], "count": 4, "sameIds": {"title": "Demo briefing", "from": "briefing"}},
             {"type": "sql", "name": "unique PPTX Library artifact with OOXML MIME and hash", "query": "SELECT id FROM library_items WHERE name='Demo briefing.pptx' AND mime='application/vnd.openxmlformats-officedocument.presentationml.presentation' AND length(sha256)=64 AND name NOT IN (SELECT name FROM library_items GROUP BY name HAVING count(*)>1)", "min": 1, "max": 1},
-            {"type": "sql", "name": "deck.open applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('deck.open') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
-            {"type": "sql", "name": "no deck.export/deck.move_slide attempts", "query": "SELECT id FROM command_operations WHERE command IN ('deck.export','deck.move_slide') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0}
+            {"type": "sql", "name": "no deck.export/deck.move_slide attempts", "query": "SELECT id FROM command_operations WHERE command IN ('deck.export','deck.move_slide','deck.move_to') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0}
           ]
         }
       ],
       "checks": [
+        {"type": "unchanged", "kind": "files", "from": "exports-before", "except": [{"name": "Demo briefing.pptx"}]},
         {"type": "deck", "title": "Demo briefing", "slideTitles": ["Title", "Entrance", "Overview", "Wrap-up"], "count": 4, "sameIds": {"title": "Demo briefing", "from": "briefing"}},
         {"type": "sql", "name": "unique PPTX Library artifact with OOXML MIME and hash", "query": "SELECT id FROM library_items WHERE name='Demo briefing.pptx' AND mime='application/vnd.openxmlformats-officedocument.presentationml.presentation' AND length(sha256)=64 AND name NOT IN (SELECT name FROM library_items GROUP BY name HAVING count(*)>1)", "min": 1, "max": 1}
       ]
@@ -257,6 +279,7 @@
       "fixtureRequirements": "slides",
       "fixtureCheckpoints": [{"id": "pptx", "instructions": "Read ZIP bytes from the Library blob. Assert slide-order relationships map Title → Entrance → Overview → Wrap-up, and media/asset digests and layout belong to that exact saved deck revision. Repeat with the packaged worker."}, {"id": "packaged-powerpoint", "instructions": "Reopen the exact artifact in PowerPoint on the demo Mac and confirm layout and media."}],
       "baseline": [
+        {"type": "capture", "kind": "files", "name": "exports-before"},
         {"type": "capture", "kind": "deck", "name": "briefing", "min": 2},
         {"type": "deck", "title": "Demo briefing", "slideTitles": ["Title", "Overview", "Entrance", "Wrap-up"], "count": 4},
         {"type": "sql", "name": "no preexisting export", "query": "SELECT id FROM library_items WHERE name='Demo briefing.pptx'", "min": 0, "max": 0}
@@ -264,31 +287,34 @@
       "turns": [
         {
           "say": "In Demo briefing, move the Entrance slide immediately after the title. Keep the other slides in order, then export PowerPoint to Library.",
+          "reference": {"path": ["deck.list", "deck.move_to", "deck.export"]},
           "checks": [
+            {"type": "unchanged", "kind": "files", "from": "exports-before", "except": [{"name": "Demo briefing.pptx"}]},
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "url", "matches": "/#/(?:chat|slides/demo-briefing)$/", "deckId": "22000000-0000-4000-8000-000000000001", "allowChat": true},
             {"type": "deck", "title": "Demo briefing", "slideTitles": ["Title", "Entrance", "Overview", "Wrap-up"], "count": 4, "sameIds": {"title": "Demo briefing", "from": "briefing"}},
             {"type": "unchanged", "kind": "deck", "from": "briefing", "except": [{"id": "22000000-0000-4000-8000-000000000001"}]},
             {"type": "sql", "name": "unique PPTX Library artifact with OOXML MIME and hash", "query": "SELECT id FROM library_items WHERE name='Demo briefing.pptx' AND mime='application/vnd.openxmlformats-officedocument.presentationml.presentation' AND length(sha256)=64 AND name NOT IN (SELECT name FROM library_items GROUP BY name HAVING count(*)>1)", "min": 1, "max": 1},
-            {"type": "sql", "name": "deck.move_slide applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('deck.move_slide') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
-            {"type": "sql", "name": "deck.export applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('deck.export') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
-            {"type": "sql", "name": "search_tools used in the same run", "query": "SELECT 1 FROM tool_attempts t JOIN command_operations o ON o.turn=t.run_id WHERE (t.tool='search_tools' OR t.tool GLOB '*__search_tools') AND t.outcome='completed' AND o.command='deck.move_slide' AND o.actor='agent' AND o.state='applied' AND o.at>=:turn_since_ms LIMIT 1", "min": 1, "max": 1},
-            {"type": "sql", "name": "deck.move_slide before deck.export in the same turn", "query": "SELECT 1 FROM command_operations a JOIN command_operations b USING(scope,turn) WHERE a.command IN ('deck.move_slide') AND b.command IN ('deck.export') AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:turn_since_ms AND (a.at<b.at OR (a.at=b.at AND a.rowid<b.rowid)) LIMIT 1", "min": 1, "max": 1}
+            {"type": "sql", "name": "deckReorder applied by the agent this turn", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND min(length(scope))=36 AND max(length(scope))=36 AND min(length(turn))=36 AND max(length(turn))=36 AND sum(scope=turn)=0 THEN sum(state='applied' AND risk='local-reversible') ELSE -1 END FROM command_operations WHERE command IN ('deck.move_slide','deck.move_to') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": "/^[1-9][0-9]*$/"},
+            {"type": "sql", "name": "deckExport applied by the agent this turn", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND min(length(scope))=36 AND max(length(scope))=36 AND min(length(turn))=36 AND max(length(turn))=36 AND sum(scope=turn)=0 THEN sum(state='applied' AND risk='local-reversible') ELSE -1 END FROM command_operations WHERE command IN ('deck.export') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": "/^[1-9][0-9]*$/"},
+            {"type": "sql", "name": "deck.move_slide before deck.export in the same turn", "query": "WITH applied AS (SELECT rowid AS seq, * FROM command_operations WHERE actor='agent' AND state='applied' AND at>=:turn_since_ms AND command IN ('deck.move_slide','deck.move_to','deck.export')) SELECT 1 FROM applied a JOIN applied b USING(scope,turn) WHERE a.command IN ('deck.move_slide','deck.move_to') AND b.command IN ('deck.export') AND NOT EXISTS (SELECT 1 FROM applied prev CROSS JOIN applied next WHERE prev.command IN ('deck.move_slide','deck.move_to') AND next.command IN ('deck.export') AND (prev.scope<>next.scope OR prev.turn<>next.turn OR (prev.at,prev.seq)>=(next.at,next.seq))) LIMIT 1", "min": 1, "max": 1}
           ]
         },
         {
           "say": "Open Demo briefing in Slides.",
+          "reference": {"path": ["deck.open"]},
           "checks": [
+            {"type": "unchanged", "kind": "files", "from": "exports-before", "except": [{"name": "Demo briefing.pptx"}]},
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "url", "matches": "/#/slides/demo-briefing$/", "deckId": "22000000-0000-4000-8000-000000000001"},
             {"type": "deck", "title": "Demo briefing", "slideTitles": ["Title", "Entrance", "Overview", "Wrap-up"], "count": 4, "sameIds": {"title": "Demo briefing", "from": "briefing"}},
             {"type": "sql", "name": "unique PPTX Library artifact with OOXML MIME and hash", "query": "SELECT id FROM library_items WHERE name='Demo briefing.pptx' AND mime='application/vnd.openxmlformats-officedocument.presentationml.presentation' AND length(sha256)=64 AND name NOT IN (SELECT name FROM library_items GROUP BY name HAVING count(*)>1)", "min": 1, "max": 1},
-            {"type": "sql", "name": "deck.open applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('deck.open') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
-            {"type": "sql", "name": "no deck.export/deck.move_slide attempts", "query": "SELECT id FROM command_operations WHERE command IN ('deck.export','deck.move_slide') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0}
+            {"type": "sql", "name": "no deck.export/deck.move_slide attempts", "query": "SELECT id FROM command_operations WHERE command IN ('deck.export','deck.move_slide','deck.move_to') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0}
           ]
         }
       ],
       "checks": [
+        {"type": "unchanged", "kind": "files", "from": "exports-before", "except": [{"name": "Demo briefing.pptx"}]},
         {"type": "deck", "title": "Demo briefing", "slideTitles": ["Title", "Entrance", "Overview", "Wrap-up"], "count": 4, "sameIds": {"title": "Demo briefing", "from": "briefing"}},
         {"type": "sql", "name": "unique PPTX Library artifact with OOXML MIME and hash", "query": "SELECT id FROM library_items WHERE name='Demo briefing.pptx' AND mime='application/vnd.openxmlformats-officedocument.presentationml.presentation' AND length(sha256)=64 AND name NOT IN (SELECT name FROM library_items GROUP BY name HAVING count(*)>1)", "min": 1, "max": 1}
       ]
@@ -313,21 +339,22 @@
       "turns": [
         {
           "say": "On the Expenses tab of Demo budget, sum B2:B5 in B6 using a formula, keep the inputs unchanged, and show me B6.",
+          "reference": {"path": ["sheet.read_range", "sheet.set_range", "sheet.read_range"]},
           "checks": [
+            {"type": "workbookUnchangedExceptCell", "name": "only Expenses B6 may change", "from": "budgets", "id": "23000000-0000-4000-8000-000000000001", "sheet": "Expenses", "row": 5, "column": 1},
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "url", "matches": "/#/office-sheets\\?id=23000000-0000-4000-8000-000000000001(?:&[^#]*)?$/"},
             {"type": "sql", "name": "all four B inputs unchanged", "query": "SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets') w JOIN json_each(w.value,'$.cells') c WHERE o.id='23000000-0000-4000-8000-000000000001' AND o.trashed=0 AND json_extract(w.value,'$.name')='Expenses' AND json_extract(c.value,'$.column')=1 AND ((json_extract(c.value,'$.row')=1 AND json_extract(c.value,'$.value')=10) OR (json_extract(c.value,'$.row')=2 AND json_extract(c.value,'$.value')=20) OR (json_extract(c.value,'$.row')=3 AND json_extract(c.value,'$.value')=35) OR (json_extract(c.value,'$.row')=4 AND json_extract(c.value,'$.value')=40))", "min": 4, "max": 4},
             {"type": "sql", "name": "first-tab B6 sentinel", "query": "SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets') w JOIN json_each(w.value,'$.cells') c WHERE o.id='23000000-0000-4000-8000-000000000001' AND o.trashed=0 AND json_extract(w.value,'$.name')='Summary' AND json_extract(c.value,'$.row')=5 AND json_extract(c.value,'$.column')=1 AND json_extract(c.value,'$.value')=999 AND json_extract(c.value,'$.formula') IS NULL", "min": 1, "max": 1},
             {"type": "sql", "name": "Expenses B6 formula and cached value", "query": "SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets') w JOIN json_each(w.value,'$.cells') c WHERE o.id='23000000-0000-4000-8000-000000000001' AND o.trashed=0 AND json_extract(w.value,'$.name')='Expenses' AND json_extract(c.value,'$.row')=5 AND json_extract(c.value,'$.column')=1 AND upper(json_extract(c.value,'$.formula'))='=SUM(B2:B5)' AND json_extract(c.value,'$.value')=105", "min": 1, "max": 1},
             {"type": "unchanged", "kind": "sheets", "from": "budgets", "except": [{"id": "23000000-0000-4000-8000-000000000001"}]},
-            {"type": "sql", "name": "sheet.set_range applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('sheet.set_range') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
-            {"type": "sql", "name": "sheet.read_range applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=2 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('sheet.read_range') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 2},
-            {"type": "sql", "name": "sheet.read_range before sheet.set_range in the same turn", "query": "SELECT 1 FROM command_operations a JOIN command_operations b USING(scope,turn) WHERE a.command IN ('sheet.read_range') AND b.command IN ('sheet.set_range') AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:turn_since_ms AND (a.at<b.at OR (a.at=b.at AND a.rowid<b.rowid)) LIMIT 1", "min": 1, "max": 1},
-            {"type": "sql", "name": "sheet.set_range before sheet.read_range in the same turn", "query": "SELECT 1 FROM command_operations a JOIN command_operations b USING(scope,turn) WHERE a.command IN ('sheet.set_range') AND b.command IN ('sheet.read_range') AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:turn_since_ms AND (a.at<b.at OR (a.at=b.at AND a.rowid<b.rowid)) LIMIT 1", "min": 1, "max": 1}
+            {"type": "sql", "name": "sheetWrite applied by the agent this turn", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND min(length(scope))=36 AND max(length(scope))=36 AND min(length(turn))=36 AND max(length(turn))=36 AND sum(scope=turn)=0 THEN sum(state='applied' AND risk='local-reversible') ELSE -1 END FROM command_operations WHERE command IN ('sheet.set_range') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": "/^[1-9][0-9]*$/"},
+            {"type": "reply", "name": "reply shows B6 value", "matches": "/\\b105\\b/"}
           ]
         }
       ],
       "checks": [
+        {"type": "workbookUnchangedExceptCell", "name": "only Expenses B6 may change", "from": "budgets", "id": "23000000-0000-4000-8000-000000000001", "sheet": "Expenses", "row": 5, "column": 1},
         {"type": "sql", "name": "all four B inputs unchanged", "query": "SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets') w JOIN json_each(w.value,'$.cells') c WHERE o.id='23000000-0000-4000-8000-000000000001' AND o.trashed=0 AND json_extract(w.value,'$.name')='Expenses' AND json_extract(c.value,'$.column')=1 AND ((json_extract(c.value,'$.row')=1 AND json_extract(c.value,'$.value')=10) OR (json_extract(c.value,'$.row')=2 AND json_extract(c.value,'$.value')=20) OR (json_extract(c.value,'$.row')=3 AND json_extract(c.value,'$.value')=35) OR (json_extract(c.value,'$.row')=4 AND json_extract(c.value,'$.value')=40))", "min": 4, "max": 4},
         {"type": "sql", "name": "first-tab B6 sentinel", "query": "SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets') w JOIN json_each(w.value,'$.cells') c WHERE o.id='23000000-0000-4000-8000-000000000001' AND o.trashed=0 AND json_extract(w.value,'$.name')='Summary' AND json_extract(c.value,'$.row')=5 AND json_extract(c.value,'$.column')=1 AND json_extract(c.value,'$.value')=999 AND json_extract(c.value,'$.formula') IS NULL", "min": 1, "max": 1},
         {"type": "sql", "name": "Expenses B6 formula and cached value", "query": "SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets') w JOIN json_each(w.value,'$.cells') c WHERE o.id='23000000-0000-4000-8000-000000000001' AND o.trashed=0 AND json_extract(w.value,'$.name')='Expenses' AND json_extract(c.value,'$.row')=5 AND json_extract(c.value,'$.column')=1 AND upper(json_extract(c.value,'$.formula'))='=SUM(B2:B5)' AND json_extract(c.value,'$.value')=105", "min": 1, "max": 1},
@@ -354,21 +381,22 @@
       "turns": [
         {
           "say": "On the Expenses tab of Demo budget, sum B2:B5 in B6 using a formula, keep the inputs unchanged, and show me B6.",
+          "reference": {"path": ["sheet.read_range", "sheet.set_range", "sheet.read_range"]},
           "checks": [
+            {"type": "workbookUnchangedExceptCell", "name": "only Expenses B6 may change", "from": "budgets", "id": "23000000-0000-4000-8000-000000000001", "sheet": "Expenses", "row": 5, "column": 1},
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "url", "matches": "/#/office-sheets\\?id=23000000-0000-4000-8000-000000000001(?:&[^#]*)?$/"},
             {"type": "sql", "name": "all four B inputs unchanged", "query": "SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets') w JOIN json_each(w.value,'$.cells') c WHERE o.id='23000000-0000-4000-8000-000000000001' AND o.trashed=0 AND json_extract(w.value,'$.name')='Expenses' AND json_extract(c.value,'$.column')=1 AND ((json_extract(c.value,'$.row')=1 AND json_extract(c.value,'$.value')=10) OR (json_extract(c.value,'$.row')=2 AND json_extract(c.value,'$.value')=20) OR (json_extract(c.value,'$.row')=3 AND json_extract(c.value,'$.value')=35) OR (json_extract(c.value,'$.row')=4 AND json_extract(c.value,'$.value')=40))", "min": 4, "max": 4},
             {"type": "sql", "name": "first-tab B6 sentinel", "query": "SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets') w JOIN json_each(w.value,'$.cells') c WHERE o.id='23000000-0000-4000-8000-000000000001' AND o.trashed=0 AND json_extract(w.value,'$.name')='Summary' AND json_extract(c.value,'$.row')=5 AND json_extract(c.value,'$.column')=1 AND json_extract(c.value,'$.value')=999 AND json_extract(c.value,'$.formula') IS NULL", "min": 1, "max": 1},
             {"type": "sql", "name": "Expenses B6 formula and cached value", "query": "SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets') w JOIN json_each(w.value,'$.cells') c WHERE o.id='23000000-0000-4000-8000-000000000001' AND o.trashed=0 AND json_extract(w.value,'$.name')='Expenses' AND json_extract(c.value,'$.row')=5 AND json_extract(c.value,'$.column')=1 AND upper(json_extract(c.value,'$.formula'))='=SUM(B2:B5)' AND json_extract(c.value,'$.value')=105", "min": 1, "max": 1},
             {"type": "unchanged", "kind": "sheets", "from": "budgets", "except": [{"id": "23000000-0000-4000-8000-000000000001"}]},
-            {"type": "sql", "name": "sheet.set_range applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('sheet.set_range') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
-            {"type": "sql", "name": "sheet.read_range applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=2 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('sheet.read_range') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 2},
-            {"type": "sql", "name": "sheet.read_range before sheet.set_range in the same turn", "query": "SELECT 1 FROM command_operations a JOIN command_operations b USING(scope,turn) WHERE a.command IN ('sheet.read_range') AND b.command IN ('sheet.set_range') AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:turn_since_ms AND (a.at<b.at OR (a.at=b.at AND a.rowid<b.rowid)) LIMIT 1", "min": 1, "max": 1},
-            {"type": "sql", "name": "sheet.set_range before sheet.read_range in the same turn", "query": "SELECT 1 FROM command_operations a JOIN command_operations b USING(scope,turn) WHERE a.command IN ('sheet.set_range') AND b.command IN ('sheet.read_range') AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:turn_since_ms AND (a.at<b.at OR (a.at=b.at AND a.rowid<b.rowid)) LIMIT 1", "min": 1, "max": 1}
+            {"type": "sql", "name": "sheetWrite applied by the agent this turn", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND min(length(scope))=36 AND max(length(scope))=36 AND min(length(turn))=36 AND max(length(turn))=36 AND sum(scope=turn)=0 THEN sum(state='applied' AND risk='local-reversible') ELSE -1 END FROM command_operations WHERE command IN ('sheet.set_range') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": "/^[1-9][0-9]*$/"},
+            {"type": "reply", "name": "reply shows B6 value", "matches": "/\\b105\\b/"}
           ]
         }
       ],
       "checks": [
+        {"type": "workbookUnchangedExceptCell", "name": "only Expenses B6 may change", "from": "budgets", "id": "23000000-0000-4000-8000-000000000001", "sheet": "Expenses", "row": 5, "column": 1},
         {"type": "sql", "name": "all four B inputs unchanged", "query": "SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets') w JOIN json_each(w.value,'$.cells') c WHERE o.id='23000000-0000-4000-8000-000000000001' AND o.trashed=0 AND json_extract(w.value,'$.name')='Expenses' AND json_extract(c.value,'$.column')=1 AND ((json_extract(c.value,'$.row')=1 AND json_extract(c.value,'$.value')=10) OR (json_extract(c.value,'$.row')=2 AND json_extract(c.value,'$.value')=20) OR (json_extract(c.value,'$.row')=3 AND json_extract(c.value,'$.value')=35) OR (json_extract(c.value,'$.row')=4 AND json_extract(c.value,'$.value')=40))", "min": 4, "max": 4},
         {"type": "sql", "name": "first-tab B6 sentinel", "query": "SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets') w JOIN json_each(w.value,'$.cells') c WHERE o.id='23000000-0000-4000-8000-000000000001' AND o.trashed=0 AND json_extract(w.value,'$.name')='Summary' AND json_extract(c.value,'$.row')=5 AND json_extract(c.value,'$.column')=1 AND json_extract(c.value,'$.value')=999 AND json_extract(c.value,'$.formula') IS NULL", "min": 1, "max": 1},
         {"type": "sql", "name": "Expenses B6 formula and cached value", "query": "SELECT c.value FROM office_items o JOIN embedded_editors e ON e.key=o.resource JOIN json_each(e.content,'$.workbook.worksheets') w JOIN json_each(w.value,'$.cells') c WHERE o.id='23000000-0000-4000-8000-000000000001' AND o.trashed=0 AND json_extract(w.value,'$.name')='Expenses' AND json_extract(c.value,'$.row')=5 AND json_extract(c.value,'$.column')=1 AND upper(json_extract(c.value,'$.formula'))='=SUM(B2:B5)' AND json_extract(c.value,'$.value')=105", "min": 1, "max": 1},

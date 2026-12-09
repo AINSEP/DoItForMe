@@ -24,8 +24,7 @@ export function createMemoryDeckPersistence(): DeckPersistence {
   };
 }
 
-export function createSqliteDeckFixture() {
-  const db = new DatabaseSync(':memory:');
+export function createSqliteDeckFixture(db = new DatabaseSync(':memory:')) {
   return { storage: sqliteDeckPersistence(db), close: () => db.close() };
 }
 
