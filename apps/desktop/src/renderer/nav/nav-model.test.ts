@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { AdminPanel } from '@jini-ai/admin/core';
-import { createNavModel, findPanel, panelIdFromHash, DIFM_PANELS, HOME_PANEL_ID } from '@difm/contracts';
+import { createNavModel, findPanel, panelIdFromHash, DIFM_PANELS, HOME_PANEL_ID, sidebarActiveId, workspacePanels, todoTypeId, taskTypeDefinition } from '@difm/contracts';
 
 const shape = (groups: ReturnType<typeof createNavModel>['groups']) =>
   groups.map((group) => ({ label: group.label, items: group.items.map((item) => item.label) }));
@@ -14,7 +14,7 @@ describe('DIFM nav model', () => {
       { label: undefined, items: ['Dashboard', 'Chat'] },
       { label: 'Work', items: ['Inbox', 'Action Items', 'Calendar', 'Schedules', 'Memory'] },
       { label: 'Office', items: ['PDFs', 'Docs', 'Sheets', 'Slides'] },
-      { label: 'Tasks', items: ['All Tasks'] },
+      { label: 'Tasks', items: ['All Tasks', 'Stickies'] },
       { label: 'Files', items: ['Folders', 'Media', 'Library'] },
       { label: 'Studio', items: ['Design', 'Playground'] },
       { label: 'Add-ons', items: ['Plugins', 'Agent Plugins', 'Skills', 'Integrations'] },
@@ -22,11 +22,11 @@ describe('DIFM nav model', () => {
     ]);
   });
 
-  it('gives every item a stable route path from its panel id', () => {
+  it('gives every item a stable route path', () => {
     const hrefs = model.groups.flatMap((group) => group.items.map((item) => item.href));
     assert.deepEqual(hrefs, [
       '/dashboard', '/chat', '/work-inbox', '/action-items', '/calendar', '/schedules', '/memory',
-      '/pdfs', '/office-docs', '/office-sheets', '/slides', '/tasks', '/folders', '/library-media', '/library',
+      '/pdfs', '/office-docs', '/office-sheets', '/slides', '/tasks', '/tasks?panel=stickies', '/folders', '/library-media', '/library',
       '/design', '/playground', '/plugins', '/agent-plugins', '/skills', '/integrations', '/settings', '/secrets', '/activity', '/trash',
     ]);
   });
@@ -54,4 +54,20 @@ describe('DIFM nav model', () => {
   it('rejects a default panel that does not exist', () => {
     assert.throws(() => createNavModel({ panels: DIFM_PANELS, defaultPanelId: 'missing' }), /not in the panel list/);
   });
+});
+
+it('puts Stickies after To-dos and highlights it only for the Stickies tab', () => {
+  const todo = taskTypeDefinition.parse({ id: todoTypeId, name: 'To-do', plural: 'To-dos', fields: [] });
+  const panels = workspacePanels(DIFM_PANELS, [{ ...todo, pluginId: todoTypeId, installed: true, enabled: true }]);
+  const model = createNavModel({ panels, defaultPanelId: HOME_PANEL_ID });
+  const tasks = model.groups.find(({ label }) => label === 'Tasks')?.items;
+  assert.deepEqual(tasks?.map(({ label }) => label), ['All Tasks', 'To-dos', 'Stickies']);
+  for (const hash of ['#/tasks?panel=stickies', '#/tasks?sticky=00000000-0000-4000-8000-000000000000&panel=stickies']) {
+    const page = panelIdFromHash({ model, hash });
+    assert.equal(page, 'tasks');
+    assert.equal(sidebarActiveId(page, hash), 'stickies');
+  }
+  for (const hash of ['#/tasks', '#/tasks?panel=references', '#/tasks?task=00000000-0000-4000-8000-000000000000&panel=stickies']) {
+    assert.equal(sidebarActiveId('tasks', hash), 'tasks');
+  }
 });

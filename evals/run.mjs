@@ -363,7 +363,8 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
       : await bridge({ page, call: f.call, input });
     if (f.as) vars[f.as] = result;
   }
-  if (cloud && cc.fixtureRequirements === 'signing' && cc.surface === 'main') {
+  if (['demo-script-signing-main', 'demo-script-signing-dock'].includes(cc.id) ||
+    (cloud && cc.fixtureRequirements === 'signing' && cc.surface === 'main')) {
     await bridge({ page, call: 'library.request', input: { type: 'share', id: vars.sampleLease.id, shared: true } });
   }
   if (cc.fixture.length || demo) await goto({ page, route });

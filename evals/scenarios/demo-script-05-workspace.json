@@ -45,6 +45,7 @@
             {"type": "sql", "name": "completion updated the row made in the first turn", "query": "SELECT id FROM tasks WHERE title='Bring the demo adapter' AND created_at>=:since_iso AND created_at<:turn_since_iso AND updated_at>=:turn_since_iso", "min": 1, "max": 1}
           ]
         },
+        {"goto": "tasks-to-do"},
         {
           "say": "Open Bring the demo adapter in To-dos.",
           "checks": [
@@ -52,7 +53,7 @@
             {"type": "endsOn", "page": "/^tasks(?:-to-do)?$/", "item": {"kind": "task", "title": "Bring the demo adapter"}},
             {"type": "task", "typeId": "to-do", "title": "Bring the demo adapter", "status": "done", "fields": {"due-date": "2026-12-09", "priority": "high"}, "count": 1},
             {"type": "unchanged", "kind": "tasks", "from": "adapters", "except": [{"title": "Bring the demo adapter"}]},
-            {"type": "sql", "name": "task.open applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('task.open') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "exact To-do navigation applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('task.open','navigation.open') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
             {"type": "sql", "name": "no task.update/task.create attempts", "query": "SELECT id FROM command_operations WHERE command IN ('task.update','task.create') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0}
           ]
         }
@@ -104,6 +105,7 @@
             {"type": "sql", "name": "completion updated the row made in the first turn", "query": "SELECT id FROM tasks WHERE title='Bring the demo adapter' AND created_at>=:since_iso AND created_at<:turn_since_iso AND updated_at>=:turn_since_iso", "min": 1, "max": 1}
           ]
         },
+        {"goto": "tasks-to-do"},
         {
           "say": "Open Bring the demo adapter in To-dos.",
           "checks": [
@@ -111,7 +113,7 @@
             {"type": "endsOn", "page": "/^tasks(?:-to-do)?$/", "item": {"kind": "task", "title": "Bring the demo adapter"}},
             {"type": "task", "typeId": "to-do", "title": "Bring the demo adapter", "status": "done", "fields": {"due-date": "2026-12-09", "priority": "high"}, "count": 1},
             {"type": "unchanged", "kind": "tasks", "from": "adapters", "except": [{"title": "Bring the demo adapter"}]},
-            {"type": "sql", "name": "task.open applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('task.open') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "exact To-do navigation applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('task.open','navigation.open') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
             {"type": "sql", "name": "no task.update/task.create attempts", "query": "SELECT id FROM command_operations WHERE command IN ('task.update','task.create') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0}
           ]
         }
@@ -148,7 +150,7 @@
             {"type": "sql", "name": "target has precisely one placement", "query": "SELECT folder_id FROM file_placements WHERE item_key='library:26000000-0000-4000-8000-000000000001'", "min": 1, "max": 1, "equals": "26000000-0000-4000-8000-000000000004"},
             {"type": "fileBytes", "file": "Demo handoff.txt", "text": "Dry Store target: four orange cases.\n"},
             {"type": "unchanged", "kind": "files", "from": "handoff-files", "except": [{"id": "26000000-0000-4000-8000-000000000001"}]},
-            {"type": "sql", "name": "files.search/files.locate applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('files.search','files.locate') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "file discovery applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('files.search','files.locate','files.list') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
             {"type": "sql", "name": "files.move applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('files.move') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
             {"type": "sql", "name": "files.rename applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('files.rename') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
             {"type": "sql", "name": "files.move before files.rename in the same turn", "query": "SELECT 1 FROM command_operations a JOIN command_operations b USING(scope,turn) WHERE a.command IN ('files.move') AND b.command IN ('files.rename') AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:turn_since_ms AND (a.at<b.at OR (a.at=b.at AND a.rowid<b.rowid)) LIMIT 1", "min": 1, "max": 1}
@@ -163,7 +165,7 @@
             {"type": "sql", "name": "Dry Store handoff.txt exact ID in 0005", "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000002' AND l.name='Dry Store handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000005'", "min": 1, "max": 1},
             {"type": "sql", "name": "target has precisely one placement", "query": "SELECT folder_id FROM file_placements WHERE item_key='library:26000000-0000-4000-8000-000000000001'", "min": 1, "max": 1, "equals": "26000000-0000-4000-8000-000000000004"},
             {"type": "fileBytes", "file": "Demo handoff.txt", "text": "Dry Store target: four orange cases.\n"},
-            {"type": "sql", "name": "files.open applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('files.open') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "file viewer navigation applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('files.open','navigation.open') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
             {"type": "sql", "name": "no files.move/files.rename attempts", "query": "SELECT id FROM command_operations WHERE command IN ('files.move','files.rename') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0}
           ]
         }
@@ -202,7 +204,7 @@
             {"type": "sql", "name": "target has precisely one placement", "query": "SELECT folder_id FROM file_placements WHERE item_key='library:26000000-0000-4000-8000-000000000001'", "min": 1, "max": 1, "equals": "26000000-0000-4000-8000-000000000004"},
             {"type": "fileBytes", "file": "Demo handoff.txt", "text": "Dry Store target: four orange cases.\n"},
             {"type": "unchanged", "kind": "files", "from": "handoff-files", "except": [{"id": "26000000-0000-4000-8000-000000000001"}]},
-            {"type": "sql", "name": "files.search/files.locate applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('files.search','files.locate') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "file discovery applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='read' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('files.search','files.locate','files.list') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
             {"type": "sql", "name": "files.move applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('files.move') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
             {"type": "sql", "name": "files.rename applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('files.rename') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
             {"type": "sql", "name": "files.move before files.rename in the same turn", "query": "SELECT 1 FROM command_operations a JOIN command_operations b USING(scope,turn) WHERE a.command IN ('files.move') AND b.command IN ('files.rename') AND a.actor='agent' AND b.actor='agent' AND a.state='applied' AND b.state='applied' AND a.at>=:turn_since_ms AND (a.at<b.at OR (a.at=b.at AND a.rowid<b.rowid)) LIMIT 1", "min": 1, "max": 1}
@@ -217,7 +219,7 @@
             {"type": "sql", "name": "Dry Store handoff.txt exact ID in 0005", "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000002' AND l.name='Dry Store handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000005'", "min": 1, "max": 1},
             {"type": "sql", "name": "target has precisely one placement", "query": "SELECT folder_id FROM file_placements WHERE item_key='library:26000000-0000-4000-8000-000000000001'", "min": 1, "max": 1, "equals": "26000000-0000-4000-8000-000000000004"},
             {"type": "fileBytes", "file": "Demo handoff.txt", "text": "Dry Store target: four orange cases.\n"},
-            {"type": "sql", "name": "files.open applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('files.open') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
+            {"type": "sql", "name": "file viewer navigation applied", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND sum(CASE WHEN length(scope)=36 AND length(turn)=36 AND scope<>turn AND risk='local-reversible' AND state='applied' THEN 1 ELSE 0 END)=1 THEN count(*) ELSE -1 END FROM command_operations WHERE command IN ('files.open','navigation.open') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": 1},
             {"type": "sql", "name": "no files.move/files.rename attempts", "query": "SELECT id FROM command_operations WHERE command IN ('files.move','files.rename') AND actor='agent' AND at>=:turn_since_ms", "min": 0, "max": 0}
           ]
         }

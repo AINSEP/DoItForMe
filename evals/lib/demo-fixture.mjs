@@ -7,6 +7,7 @@ import { catalogFixtureCheckpointFailure, catalogFixtureRequirementFailure } fro
 import { bridge, goto } from './drive.mjs';
 import { nativeDemoCheckpoints } from './demo-metadata.mjs';
 import { checkDocExports, checkPptx, checkXlsx, documentSections, libraryBlob, normalize, pdfText } from './demo/artifacts.mjs';
+import { reopenWorkbookForExport } from './demo/workbook.mjs';
 import { reminderCheckpoint, waitForEvidence } from './demo/reminders.mjs';
 import { fileBody, id, inboxFile, inboxQuote, inboxTitle, mark, moonpool, pendingSentinel, seedDemo, sha, signedName } from './demo/seed.mjs';
 import { localCalendarDetail, routeHash, routeParams } from './demo/local-calendar.mjs';
@@ -322,7 +323,7 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
       assert.equal(selection?.id, id(23, 1), 'renderer must select the saved workbook');
       assert.equal(selection.sheet, 'Expenses');
       assert.equal(selection.range, 'B6');
-      await reload(page);
+      await reopenWorkbookForExport(page, reload);
       assert.equal(routeParams(page).get('id'), id(23, 1));
       await visible(page.getByRole('button', { name: 'Export workbook', exact: true }));
       await page.getByRole('button', { name: 'Export workbook', exact: true }).click();

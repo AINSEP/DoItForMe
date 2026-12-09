@@ -59,7 +59,7 @@ function routeForHash(hash: string) {
   const [path, raw] = hash.replace(/^#\/?/u, '').split('?', 2);
   const query = new URLSearchParams(raw);
   const params = new URLSearchParams();
-  for (const key of ['id', 'task', 'phoneRun', 'view', 'chart', 'run', 'date', 'event', 'tab', 'type', 'status', 'layout', 'panel', 'offset', 'queue', 'folder', 'item']) {
+  for (const key of ['id', 'task', 'phoneRun', 'view', 'chart', 'run', 'date', 'event', 'tab', 'type', 'status', 'layout', 'panel', 'sticky', 'offset', 'queue', 'folder', 'item']) {
     const value = query.get(key);
     if (value && /^[\w:-]{1,80}$/u.test(value)) params.set(key, value);
   }
@@ -87,13 +87,17 @@ function readFileLayout(root: ParentNode) {
   return { navigation, folderTree };
 }
 
+function readActiveTab(root: ParentNode, workspace: ReturnType<typeof readWorkspaceContext>) {
+  const tab = [...root.querySelectorAll(`[${attributes.tab}]`)].find(inViewport)?.getAttribute(attributes.tab);
+  return tab ?? (workspace?.recordId ? undefined : workspace?.taskPanel) ?? workspace?.section ?? null;
+}
+
 function captureWorkspace(assistant: AssistantContext, hash: string, root: ParentNode, viewer?: ViewerContext) {
   const route = routeForHash(hash);
   const workspace = readWorkspaceContext(hash, viewer);
-  const tab = [...root.querySelectorAll(`[${attributes.tab}]`)].find(inViewport)?.getAttribute(attributes.tab);
   const filters = [...root.querySelectorAll(`[${attributes.filters}]`)].find(inViewport)?.getAttribute(attributes.filters);
   return pageContextSnapshot.parse({
-    route, tab: tab ?? workspace?.section ?? null, workspace, assistant: assistantContext.safeParse(assistant).data,
+    route, tab: readActiveTab(root, workspace), workspace, assistant: assistantContext.safeParse(assistant).data,
     ...readEntities(root), ...readFileLayout(root), libraryFilters: libraryFilters.safeParse(JSON.parse(filters ?? 'null')).data,
     dashboard: workspace?.page === dashboardPage ? readDashboard(root) : undefined,
   });

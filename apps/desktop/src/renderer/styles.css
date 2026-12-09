@@ -13,7 +13,16 @@
   margin-inline-end: var(--panel-gap); margin-block-end: var(--panel-gap);
   border: var(--border-width) solid var(--border); border-block-start: 0; border-radius: 0 0 var(--r-lg) var(--r-lg);
 }
-.difm-page-content { flex: 1; min-width: 0; overflow: auto; padding: var(--space-2) clamp(var(--space-4), 3vw, var(--space-10)) var(--space-6); container: difm-content / inline-size; }
+.difm-page-content {
+  --difm-compact-page-gutter: var(--space-4);
+  flex: 1; min-width: 0; overflow: auto;
+  padding: var(--space-2) clamp(var(--difm-compact-page-gutter), 3vw, var(--space-10)) var(--space-6);
+  container: difm-content / inline-size;
+}
+/* Keep the viewer chrome full width while aligning the editor with its content gutter. */
+.difm-file-viewer-content > :is(.difm-embedded-editor[data-office='true'], .difm-slides-editor) {
+  margin-inline: var(--difm-compact-page-gutter);
+}
 .difm-main:focus { outline: none; }
 .difm-skip { position: absolute; z-index: 5; inset-block-start: -60px; inset-inline-start: var(--space-3); padding: var(--space-2) var(--space-3); background: var(--accent); color: var(--accent-ink); border-radius: var(--r-sm); }
 .difm-skip:focus { inset-block-start: var(--space-3); }
@@ -156,7 +165,7 @@
 
 @media (max-width: 720px) {
   .cms-nav:not(.is-rail) { width: clamp(132px, 30vw, 180px); }
-  .difm-page-content { padding-inline: var(--space-4); padding-block-end: var(--space-5); }
+  .difm-page-content { padding-inline: var(--difm-compact-page-gutter); padding-block-end: var(--space-5); }
 }
 @media (prefers-reduced-motion: reduce) { .cms-nav, .cms-group-chevron { transition: none; } }
 

@@ -1,3 +1,4 @@
+import { ToolInputError } from '@jini-ai/core';
 import { jsonOutput, command, nativeOutput } from '../command.js';
 import { type CommandCaller, type DesktopRegistry } from '../command.js';
 import type { PdfApi } from '@difm/pdf';
@@ -70,7 +71,7 @@ export function registerPdfCommands(ports: PdfCommandPorts) {
   const requireAccess = (id: string, caller: CommandCaller) => {
     if (!ports.library.entry({ id }) || (caller.actor !== 'user' && !allowChatPdf({
       scope: caller.chatScope, id, isShared: ports.library.isShared, visible: ports.visible,
-    }))) throw new Error('Use a PDF the user shared with the assistant on the PDFs page or made available in this conversation.');
+    }))) throw new ToolInputError({ message: 'Use a PDF the user shared with the assistant on the PDFs page or made available in this conversation.' });
   };
   const show = (caller: CommandCaller, page: string) => {
     if (caller.chatScope?.openPage) caller.chatScope.openPage(page);
