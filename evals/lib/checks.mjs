@@ -1,4 +1,5 @@
-import { deckIdAtSlug, endsOn } from './ends-on.mjs';
+import { endsOn } from './ends-on.mjs';
+import { routeHashWithRecordIds } from './route-slugs.mjs';
 import { readFakeCalendar } from '../fixtures/fake-calendar.mjs';
 // Outcome checks read the app's own SQLite state; process checks look at tool failures, secrets,
 // approvals and time. A case passes when every check passes.
@@ -318,7 +319,8 @@ export async function runChecks({ c, page, dataDir, since, replies = [], shots =
       else if (check.type === 'navigation') {
         let matched = 0;
         for (const [index, { hash, actor }] of routes.entries()) {
-          if ((index === 0 || actor === 'assistant') && textMatch(check.sequence[matched], hash)) matched++;
+          if ((index === 0 || actor === 'assistant') && (textMatch(check.sequence[matched], hash)
+            || textMatch(check.sequence[matched], routeHashWithRecordIds(dataDir, hash)))) matched++;
         }
         r = { pass: matched === check.sequence.length, detail: `Matched ${matched}/${check.sequence.length}: ${routes.map(({ hash }) => hash).join(' → ')}` };
       } else if (check.type === 'engineSwitch') {
@@ -330,9 +332,11 @@ export async function runChecks({ c, page, dataDir, since, replies = [], shots =
         r = { pass: unique.size === 1 && rows.length === check.turns && dock,
           detail: `${rows.length} prompt(s) in ${unique.size} conversation(s); dock visible when required: ${dock}` };
       } else if (check.type === 'url') {
-        const slug = /#\/slides\/([^/?#]+)$/u.exec(url ?? '')?.[1];
-        const deckId = check.deckId && slug ? deckIdAtSlug({ dataDir, slug }) : undefined;
-        r = { pass: textMatch(check.matches, url ?? '') && (!check.deckId || deckId === check.deckId
+        const hashStart = (url ?? '').indexOf('#');
+        const direct = textMatch(check.matches, url ?? '');
+        const hash = hashStart < 0 || (direct && !check.deckId) ? '' : routeHashWithRecordIds(dataDir, url.slice(hashStart));
+        const deckId = check.deckId && /^#\/slides\/([^/?#]+)$/u.exec(hash)?.[1];
+        r = { pass: (direct || Boolean(hash && textMatch(check.matches, url.slice(0, hashStart) + hash))) && (!check.deckId || deckId === check.deckId
           || (check.allowChat && /#\/chat$/u.test(url ?? ''))), detail: `page at the end: ${url}${deckId ? ` (deck ${deckId})` : ''}` };
       }
       else if (check.type === 'approvals') {

@@ -59,7 +59,7 @@ export async function captureWorkbookControls({ page, dataDir }) {
   }, 'the user-selected rendered Expenses!B6');
   assert.equal(selected.id, workbook);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  assert.equal(routeParams(page).get('id'), workbook);
+  assert.equal(routeParams(page, dataDir).get('id'), workbook);
   await button(page, 'Export workbook').click({ timeout: 25_000 });
   const [download] = await Promise.all([page.waitForEvent('download'), button(page, 'Export XLSX').click()]);
   const file = path.join(dataDir, 'eval-supplement-Demo-budget.xlsx');

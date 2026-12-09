@@ -15,7 +15,7 @@
     "tools:check": "node --import tsx development/scripts/check-turn-one-tools.mts",
     "i18n:check": "node development/scripts/check-guards.mjs --i18n",
     "test": "pnpm run build:workspaces && pnpm run test:demo-regressions && pnpm --filter difm-desktop run test",
-    "test:demo-regressions": "node --conditions=@difm/source --import tsx --disable-warning=ExperimentalWarning --test \"development/evals/demo-cloud-run-2026-12-08/regressions/{demo-boundaries,document-export,reminders,slide-artwork}.mts\" && node --disable-warning=ExperimentalWarning --test development/evals/demo-cloud-run-2026-12-08/regressions/workbook-selection.mts",
+    "test:demo-regressions": "node --conditions=@difm/source --import tsx --disable-warning=ExperimentalWarning --test \"development/evals/demo-cloud-run-2026-12-08/regressions/{demo-boundaries,document-export,reminders,slide-artwork}.mts\" && node --disable-warning=ExperimentalWarning --test development/evals/demo-cloud-run-2026-12-08/regressions/workbook-selection.mts evals/lib/route-slugs.test.mjs",
     "typecheck": "pnpm --filter difm-desktop run typecheck",
     "build": "pnpm --filter difm-desktop run build",
     "build:workspaces": "pnpm --filter @difm/notifications --filter @difm/sortable-nav --filter @difm/editor --filter @difm/memory --filter @difm/mcp-oauth --filter @difm/scheduler --filter @difm/pdf --filter @difm/sheets run build && tsc -b tsconfig.workspaces.json && node development/scripts/copy-feature-assets.mjs",
