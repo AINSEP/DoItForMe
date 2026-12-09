@@ -2,9 +2,10 @@ import type { RunLifecycle } from '@jini-ai/daemon';
 import type { AssistantBridgeAppPort } from '@jini-ai/daemon/host';
 import { bindAssistantBridge as bindBridge } from './composition/bridges/chat-adapters.ts';
 import { priorFailure } from './composition/diagnostics/dispatcher.ts';
-import { commandBodyLimit, type CommandActivity } from './composition/bridges/admin-activity.ts';
+import { commandBodyLimit } from './composition/bridges/admin-activity.ts';
+import type { CommandActivitySink } from './chat-activity-port.ts';
 
-export function bindAssistantBridge({ dispatch }: CommandActivity,
+export function bindAssistantBridge({ dispatch }: Pick<CommandActivitySink, 'dispatch'>,
   { readContext, readRun, ...ports }: Pick<Parameters<typeof bindBridge>[0], 'run' | 'describe'> & {
     readContext: (input: { runId: string }) => { route: string; recordId: string | undefined; changedAt?: number } | undefined;
     readRun: (input: { runId: string }) => ReturnType<RunLifecycle['get']> | undefined;

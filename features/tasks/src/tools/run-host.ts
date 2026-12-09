@@ -1,19 +1,16 @@
 import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
-import { claudeChromeRunOptions, commandToolIds, type ChatFailureReporter, type ChatScopeReader } from '@difm/contracts';
+import { claudeChromeRunOptions, commandToolIds, type ChatFailureReporter, type ChatScopeReader, type TaskInvocationScope, type TaskRunCancel } from '@difm/contracts';
 import { taskSystemPrompt } from '../adapters/task-runner-context.ts';
 import type { TaskRunner } from '../adapters/task-runner-storage.ts';
-import type { Claim } from '../core/types.ts';
 
 const taskTools = commandToolIds.filter((id) => id !== 'undo');
 
-export function visibleDesktopTools({ scope, toolIds }: { scope: Pick<InvocationScope, 'task'> | null; toolIds: readonly string[] }) {
+export function visibleDesktopTools({ scope, toolIds }: { scope: Pick<TaskInvocationScope, 'task'> | null; toolIds: readonly string[] }) {
   if (!scope) return [];
   return scope.task ? taskTools : toolIds;
 }
 
-type InvocationScope = { task?: Claim; ocrVision?: true; phone?: { check(): void } };
-type ScopeOf = ChatScopeReader<InvocationScope>;
-type Stop = (input: { runId: string; reason: string }) => Promise<unknown> | undefined;
+type ScopeOf = ChatScopeReader<TaskInvocationScope>;
 
 export function scopeDesktopTools({ tools, scopeOf, phoneToolAllowed }: {
   tools: readonly ToolRegistration[]; scopeOf: ScopeOf; phoneToolAllowed: (id: string) => boolean;
@@ -36,7 +33,7 @@ export function scopeDesktopTools({ tools, scopeOf, phoneToolAllowed }: {
   }));
 }
 
-export function bindTaskExternalReads({ scopeOf, runner }: { scopeOf: ScopeOf; runner: Pick<TaskRunner, 'active' | 'reserveReceipt' | 'finishReceipt'> }) {
+export function bindTaskExternalReads({ scopeOf, runner }: { scopeOf: ChatScopeReader<Pick<TaskInvocationScope, 'task'>>; runner: Pick<TaskRunner, 'active' | 'reserveReceipt' | 'finishReceipt'> }) {
   return ({ runId }: { runId: string }) => {
     const claim = scopeOf({ runId })?.task;
     if (!claim) return undefined;
@@ -53,7 +50,7 @@ export function bindTaskExternalReads({ scopeOf, runner }: { scopeOf: ScopeOf; r
   };
 }
 
-export function bindTaskRunStop({ cancel, report }: { cancel: Stop; report?: ChatFailureReporter }) {
+export function bindTaskRunStop({ cancel, report }: { cancel: TaskRunCancel; report?: ChatFailureReporter }) {
   return ({ runId }: { runId: string }) => {
     // Give the call that recorded the terminal step a chance to return its result.
     const timer = setTimeout(() => {

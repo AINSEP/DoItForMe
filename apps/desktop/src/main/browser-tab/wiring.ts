@@ -4,15 +4,15 @@ import { pathToFileURL } from 'node:url';
 import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
 import { z } from 'zod';
 import { redactData, redactError } from '../../contracts/redaction.ts';
-import { command, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
+import { defineCommand, type CommandRegistry } from '@difm/commands';
 import type { BrowserWindow, Dialog } from 'electron';
-import type { ApprovalProposal } from '@difm/contracts';
-import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
+import type { ApprovalProposal, AskChatApproval, BrowserTurnGrant, ChatScopeReader, CommandCaller, CommandRegistrar } from '@difm/contracts';
 import { type PluginPackages, bindBrowserSelection } from '../composition/bridges/extensions-adapters.ts';
 import { browserOperations, type BrowserProvider, type BrowserStep } from '../../contracts/browser-provider.ts';
 import type { ActionModes } from '../action-modes/wiring.ts';
 import { builtInChromiumPath, launchChromium } from '../composition/bridges/extensions-browser.ts';
 
+const command = defineCommand<CommandCaller>();
 const plugin = { id: 'browser-tab' };
 type Definition = Omit<ToolRegistration['descriptor'], 'id'>;
 
@@ -27,7 +27,8 @@ type BrowserPorts = {
 type Engine = { provider: BrowserProvider; close: () => Promise<void> };
 type BrowserModule = { commands: Record<string, Definition>; validateInput: (id: string, input: unknown) => boolean; openSharedBrowser: (ports: BrowserPorts & { platform: NodeJS.Platform; fixture: boolean; onError: (error: unknown) => void }) => Promise<Engine | undefined>;
   bindPlaywrightBrowser(ports: PlaywrightPorts): PlaywrightBrowser };
-type BrowserScope = (input: { runId: string }) => DesktopRunScope | null;
+type BrowserScope = ChatScopeReader<BrowserTurnGrant>;
+type BrowserRegistry = CommandRegistrar<CommandCaller> & Pick<CommandRegistry<CommandCaller>, 'invoke'>;
 type PlaywrightBrowser = {
   run(runId: string, operation: typeof browserOperations[number], step: BrowserStep): Promise<unknown>;
   closeTurn(runId: string): Promise<void>;
@@ -39,9 +40,7 @@ type PlaywrightPorts = {
   onError(error: unknown): void;
 };
 
-async function reviewBrowserAction(proposal: Omit<ApprovalProposal, 'signal'>, caller: CommandCaller) {
-  const { chatScope, signal, tool } = caller;
-  const ask = chatScope?.approveInChat;
+async function reviewBrowserAction(proposal: Omit<ApprovalProposal, 'signal'>, { signal, tool }: Pick<CommandCaller, 'signal' | 'tool'>, ask?: AskChatApproval) {
   if (!signal || !ask || JSON.stringify(redactData(proposal.details)) !== JSON.stringify(proposal.details)) return false;
   const report = tool?.options?.onApprovalStateChange ?? (() => {});
   report({ pending: true });
@@ -54,16 +53,16 @@ async function reviewBrowserAction(proposal: Omit<ApprovalProposal, 'signal'>, c
   }
 }
 
-function submissionReview(caller: CommandCaller): BrowserStep['approveSubmission'] {
+function submissionReview(caller: Pick<CommandCaller, 'signal' | 'tool'>, ask?: AskChatApproval): BrowserStep['approveSubmission'] {
   return (form) => reviewBrowserAction({
     descriptor: { id: 'tab.submit', metadata: {
       title: 'Submit website form?', summary: 'Review the destination and fields before sending them to the website.', actionVerb: 'Submit form',
     } },
     details: [{ label: 'Destination', value: form.url }, { label: 'Form button', value: form.label }, ...form.fields.map(({ label, value }) => ({ label, value }))],
-  }, caller);
+  }, caller, ask);
 }
 
-function registerBrowserReview(registry: DesktopRegistry, evalBrowser?: EvalBrowser) {
+function registerBrowserReview(registry: CommandRegistrar<CommandCaller>, evalBrowser?: EvalBrowser) {
   registry.register(command({
     id: 'action.reviewBrowser',
     description: 'For Claude in Chrome, the shared DIFM Chrome tab on Codex, or the isolated AINSEP fixture, ask the owner in chat to approve a specific submission, post, send, purchase, deletion, account change or download. Supply the exact page URL and intended effect, including content, recipient, price or records when relevant. If declined, stop. On live AINSEP use its inline confirmation instead.',
@@ -83,7 +82,7 @@ function registerBrowserReview(registry: DesktopRegistry, evalBrowser?: EvalBrow
           title: 'Approve this browser action?', summary: 'Review what will change on the website.', actionVerb: 'Approve',
         } },
         details: [{ label: 'Destination', value: input.url }, { label: 'Action', value: input.action }],
-      }, caller);
+      }, caller, caller.chatScope.approveInChat);
       return { approved };
     },
   }));
@@ -106,7 +105,7 @@ function approveShare({ dialog, window, focus }: { dialog: Pick<Dialog, 'showMes
 }
 
 function tools({ commands, validateInput, selection, scopeOf, availableFor, registry, playwright, playwrightEnabled }: Pick<BrowserModule, 'commands' | 'validateInput'> & {
-  selection: ReturnType<typeof bindBrowserSelection>; scopeOf: BrowserScope; availableFor: (chatId: string) => boolean; registry: DesktopRegistry;
+  selection: ReturnType<typeof bindBrowserSelection>; scopeOf: BrowserScope; availableFor: (chatId: string) => boolean; registry: BrowserRegistry;
   playwright?: PlaywrightBrowser; playwrightEnabled(): boolean;
 }): ToolRegistration[] {
   const unavailable = () => new ToolInputError({ message: 'The browser selected for this chat turn is unavailable.' });
@@ -130,11 +129,10 @@ function tools({ commands, validateInput, selection, scopeOf, availableFor, regi
         const scope = eligible({ runId });
         if (!scope) throw unavailable();
         if (JSON.stringify(redactData(input)) !== JSON.stringify(input)) throw new ToolInputError({ message: 'Enter credentials and other secrets directly in your browser.' });
-        const scoped: CommandCaller = { ...caller, chatScope: scope };
         const step = { input, chatId: scope.libraryChatId ?? runId, signal: tool.context.signal,
-          report: tool.options?.onApprovalStateChange, approveSubmission: submissionReview(scoped) };
+          report: tool.options?.onApprovalStateChange, approveSubmission: submissionReview(caller, scope.approveInChat) };
         const result = scope.browserControl === 'playwright' && playwright
-          ? await playwright.run(runId, operation, step) : await selection.execute(operation, step, scoped);
+          ? await playwright.run(runId, operation, step) : await selection.execute(operation, step, { ...caller, chatScope: scope });
         return z.json().parse(redactData(result));
       },
     }));
@@ -199,7 +197,7 @@ export async function startBrowserCompanion({ userData, platform, packages, dial
     if (!sharedEnabled()) selection.stop();
     if (!bundled()) void playwright?.browser.close().catch(reportPlaywright);
   }, close: async () => { await Promise.all([shared?.close(), playwright?.browser.close()]); },
-    tools: ({ scopeOf, registry }: { scopeOf: BrowserScope; registry: DesktopRegistry }) => {
+    tools: ({ scopeOf, registry }: { scopeOf: BrowserScope; registry: BrowserRegistry }) => {
       registerBrowserReview(registry, evalBrowser);
       return evalBrowser ? [] : tools({ commands, validateInput, selection, availableFor, scopeOf, registry,
         playwright: playwright?.browser, playwrightEnabled: bundled });

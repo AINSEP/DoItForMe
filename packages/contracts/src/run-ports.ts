@@ -3,6 +3,7 @@ import type { SurfaceDetail } from '@jini-ai/core/contracts/cards';
 import type { BrowserControl } from './browser-control.js';
 import type { ChatContextSlot, ChatDocumentSlot, ChatRunCaller, ChatToolProfile, PhoneScope } from './chat-ports.js';
 import type { DeckExportFormat, SlideDeck } from './slides.js';
+import type { Claim } from './task-run-types.js';
 import type { WorkspaceContext } from './workspace-context.js';
 
 export type ApprovalProposal = {
@@ -52,4 +53,35 @@ export type CommandCaller = ChatRunCaller & {
   chatScope?: CommandRunContext;
   timeZone?: string;
   historyAccess?: (id: string) => boolean;
+};
+
+/** Run attributes Tasks uses to authorize invocation and fence external reads. */
+export type TaskInvocationScope = {
+  task?: Claim;
+  ocrVision?: true;
+  phone?: { check(): void };
+};
+
+export type TaskRunCancel = (input: { runId: string; reason: string }) => Promise<unknown> | undefined;
+
+/** Browser receives only the selected provider, conversation and current approval callback. */
+export type BrowserTurnGrant = Pick<CommandRunContext, 'browserControl' | 'libraryChatId' | 'approveInChat'>;
+
+/** Paid plugin actions receive a fresh projection of authorization and media access. */
+export type PluginTurnGrant = FileGrantScope & Pick<CommandRunContext,
+  'libraryChatId' | 'toolProfile' | 'approveInChat' | 'scheduled' | 'channelMessage'> & {
+  phone?: { check(): void };
+  task?: true;
+  reportProgress?: (message: string) => void;
+};
+
+export type ScopedCommandContext = CommandRunContext & Pick<TaskInvocationScope, 'task' | 'ocrVision'> & {
+  skillLearning?: true;
+  memoryQuery?: string;
+  reportCommand?: (id: string) => void;
+};
+
+export type PluginDiscoveryGrant = {
+  toolProfile?: ChatToolProfile;
+  agentPlugins?: { turnId: string };
 };

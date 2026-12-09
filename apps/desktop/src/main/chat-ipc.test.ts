@@ -26,17 +26,31 @@ import { assertChatSender } from './composition/transport/sender.ts';
 type Handler = (event: unknown, input?: unknown) => Promise<unknown>;
 type Emit = (event: RunProtocolEvent) => void;
 
+function recordChatIO() {
+  const eventOrder: string[] = [];
+  const pushed: { channel: string; message: ChatAgUiFrame }[] = [];
+  const saved: unknown[] = [];
+  return {
+    eventOrder, pushed, saved,
+    send: (channel: string, message: ChatAgUiFrame) => {
+      eventOrder.push(message.event.type);
+      pushed.push({ channel, message });
+    },
+    saveMessage: ({ message }: { message: ChatMessage }) => {
+      eventOrder.push('persist:' + message.role);
+      saved.push(message);
+    },
+  };
+}
+
 function setup({ refuseStream = false, replayEnd = false, past = [] }: {
   refuseStream?: boolean; replayEnd?: boolean; past?: ChatMessage[];
 } = {}) {
   const handlers = new Map<string, Handler>();
   const frame = { url: 'file:///ok', parent: null, detached: false };
-  const pushed: { channel: string; message: ChatAgUiFrame }[] = [];
-  const sender = {
-    mainFrame: frame, isDestroyed: () => false, once: () => {}, removeListener: () => {},
-    send: (channel: string, message: ChatAgUiFrame) => pushed.push({ channel, message }),
-  };
-  const calls = { started: [] as unknown[], canceled: [] as unknown[], saved: [] as unknown[], scanned: [] as unknown[], selections: [] as unknown[], unsubscribed: 0 };
+  const { eventOrder, pushed, saved, send, saveMessage } = recordChatIO();
+  const sender = { mainFrame: frame, isDestroyed: () => false, once: () => {}, removeListener: () => {}, send };
+  const calls = { started: [] as unknown[], canceled: [] as unknown[], saved, scanned: [] as unknown[], selections: [] as unknown[], unsubscribed: 0 };
   let emit: Emit = () => assert.fail('The stream has not been attached.');
   const chat = {
     host: {
@@ -64,7 +78,7 @@ function setup({ refuseStream = false, replayEnd = false, past = [] }: {
     conversations: {
       create: () => ({ id: 'chat-1' }),
       loadMessages: () => past,
-      saveMessage: ({ message }: { message: unknown }) => { calls.saved.push(message); },
+      saveMessage,
     } as never,
     selection: {
       read: () => calls.selections.at(-1) ?? null,
@@ -74,7 +88,7 @@ function setup({ refuseStream = false, replayEnd = false, past = [] }: {
   const agUi = new ChatAgUi({ ports, approvals: createChatAgUiApprovals() });
   mountFixture({ ports, agUi, handlers, sender: sender as unknown as WebContents, url: frame.url,
     listAgents: async (input) => { calls.scanned.push(input); return []; } });
-  return { handlers, frame, sender, calls, pushed, emit: (event: RunProtocolEvent) => emit(event) };
+  return { handlers, frame, sender, calls, pushed, eventOrder, emit: (event: RunProtocolEvent) => emit(event) };
 }
 
 function mountFixture({ ports, agUi, handlers, sender, url, listAgents }: {
@@ -161,7 +175,7 @@ it('Desktop chat IPC rejects excluded agents, invalid model fields and uninstall
 });
 
 it('Desktop chat IPC forwards AG-UI text once and persists the reply', async () => {
-  const { handlers, frame, sender, emit, pushed, calls } = setup();
+  const { handlers, frame, sender, emit, calls, eventOrder } = setup();
   await handlers.get(CHAT_CHANNELS.start)!({ sender, senderFrame: frame }, startInput);
   await tick();
   emit({ kind: 'stdout', payload: { chunk: 'ignored raw output' } } as RunProtocolEvent);
@@ -171,9 +185,9 @@ it('Desktop chat IPC forwards AG-UI text once and persists the reply', async () 
   emit(endEvent({}));
   emit(endEvent({}));
   await tick();
-  assert.deepEqual(pushed.map(({ message }) => message.event.type), [
-    EventType.RUN_STARTED, EventType.STATE_SNAPSHOT, EventType.STEP_STARTED, EventType.STEP_FINISHED, EventType.TEXT_MESSAGE_START,
-    EventType.TEXT_MESSAGE_CONTENT, EventType.TEXT_MESSAGE_CONTENT, EventType.TEXT_MESSAGE_END,
+  assert.deepEqual(eventOrder, [
+    EventType.RUN_STARTED, EventType.STATE_SNAPSHOT, EventType.STEP_STARTED, 'persist:user', EventType.STEP_FINISHED, EventType.TEXT_MESSAGE_START,
+    EventType.TEXT_MESSAGE_CONTENT, EventType.TEXT_MESSAGE_CONTENT, 'persist:assistant', EventType.TEXT_MESSAGE_END,
     EventType.STATE_DELTA, EventType.RUN_FINISHED,
   ]);
   assert.deepEqual(calls.saved[1], { id: 'reply-next', role: 'assistant', content: 'hello from claude',
