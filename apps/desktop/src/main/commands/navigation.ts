@@ -14,6 +14,7 @@ const itemId = z.string().trim().min(1).max(512);
 const typedItem = z.strictObject({ type: z.string().min(1).max(32), id: itemId });
 const tabId = z.string().min(1).max(512);
 const canonicalNavigationInput = z.strictObject({ page: z.string().trim().min(1).max(200).describe('Exact page ID from navigation.list.'), item: itemId.optional(), tab: tabId.optional() });
+// Record and date query keys are produced only by the authorized lookup, never taken from model input.
 export const navigationInput = canonicalNavigationInput.extend({
   page: canonicalNavigationInput.shape.page.optional(), item: z.union([itemId, typedItem]).optional(),
   entity: typedItem.optional(), query: z.strictObject({ tab: tabId.optional() }).optional(),

@@ -19,7 +19,8 @@ const subject = ({ call }) => ({
 });
 
 function sqlite(sql, params = [], mode = 'get') {
-  const db = new DatabaseSync(join(fixture.host.profile, 'app.db'), { readOnly: mode !== 'run' });
+  // The Sheets seed write can overlap a brief transaction on the live host connection.
+  const db = new DatabaseSync(join(fixture.host.profile, 'app.db'), { readOnly: mode !== 'run', timeout: 5000 });
   try { return db.prepare(sql)[mode](...params); }
   finally { db.close(); }
 }
