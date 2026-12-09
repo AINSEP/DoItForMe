@@ -13,6 +13,26 @@ const usage: Record<string, string> = {
   undo: '{}',
 };
 
+const record = '00000000-0000-4000-8000-000000000001';
+const firstCalls = new Map<string, { shape: string; input: Record<string, unknown> }>([
+  ['navigation.open', { shape: '{page: string, item?: string, tab?: string}', input: { page: 'memory' } }],
+  ['task.open', { shape: '{id: task UUID}', input: { id: record } }],
+  ['deck.open', { shape: '{id: deck UUID}', input: { id: record } }],
+  ['pdf.open', { shape: '{id: PDF Library UUID}', input: { id: record } }],
+  ['files.open', { shape: '{key: file item key}', input: { key: 'library:' + record } }],
+  ['memory.search', { shape: '{query: string}', input: { query: 'packing checklist preference' } }],
+]);
+
+export const supportsFirstCall = (command: string) => firstCalls.has(command);
+
+export function firstCallRecovery(command: string, error?: z.ZodError) {
+  const guide = firstCalls.get(command);
+  if (!guide) return;
+  const example = { command, input: guide.input };
+  return { status: 'invalid', started: false, shape: guide.shape, example,
+    message: `${error ? issues(error) : 'The arguments did not match the command'}. Send ${guide.shape}. Worked example: ${JSON.stringify(example)}. Replace example values with the requested target.` };
+}
+
 function issues(error: z.ZodError) {
   return error.issues.flatMap((issue) => {
     // Use structured keys, never the rejected argument values. "Unrecognized key: ..."
