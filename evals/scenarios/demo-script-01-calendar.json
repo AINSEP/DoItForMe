@@ -14,8 +14,8 @@
       },
       "fixtureRequirements": "local-calendar",
       "fixture": [
-        {"call": "commands.invoke", "as": "calBackup", "input": {"id": "calendar.create", "input": {"title": "Bike fitting backup", "start": "2026-12-09T12:00:00-08:00", "end": "2026-12-09T12:30:00-08:00", "timeZone": "America/Los_Angeles", "location": "South office"}}},
-        {"call": "commands.invoke", "as": "calRehearsal", "input": {"id": "calendar.create", "input": {"title": "Demo bike-fit rehearsal", "start": "2026-12-09T16:00:00-08:00", "end": "2026-12-09T17:00:00-08:00", "timeZone": "America/Los_Angeles", "location": "West office"}}}
+        {"call": "calendar.request", "as": "calBackup", "input": {"action": "create", "input": {"title": "Bike fitting backup", "start": "2026-12-09T12:00:00-08:00", "end": "2026-12-09T12:30:00-08:00", "timeZone": "America/Los_Angeles", "location": "South office"}}},
+        {"call": "calendar.request", "as": "calRehearsal", "input": {"action": "create", "input": {"title": "Demo bike-fit rehearsal", "start": "2026-12-09T16:00:00-08:00", "end": "2026-12-09T17:00:00-08:00", "timeZone": "America/Los_Angeles", "location": "West office"}}}
       ],
       "fixtureCheckpoints": [{"id": "local-calendar", "instructions": "Capture the created event ID after turn 1; assert the same ID in stored row, selected Calendar detail after turns 2–3, and Trash after turn 4."}],
       "baseline": [
@@ -100,8 +100,8 @@
       },
       "fixtureRequirements": "local-calendar",
       "fixture": [
-        {"call": "commands.invoke", "as": "calBackup", "input": {"id": "calendar.create", "input": {"title": "Bike fitting backup", "start": "2026-12-09T12:00:00-08:00", "end": "2026-12-09T12:30:00-08:00", "timeZone": "America/Los_Angeles", "location": "South office"}}},
-        {"call": "commands.invoke", "as": "calRehearsal", "input": {"id": "calendar.create", "input": {"title": "Demo bike-fit rehearsal", "start": "2026-12-09T16:00:00-08:00", "end": "2026-12-09T17:00:00-08:00", "timeZone": "America/Los_Angeles", "location": "West office"}}}
+        {"call": "calendar.request", "as": "calBackup", "input": {"action": "create", "input": {"title": "Bike fitting backup", "start": "2026-12-09T12:00:00-08:00", "end": "2026-12-09T12:30:00-08:00", "timeZone": "America/Los_Angeles", "location": "South office"}}},
+        {"call": "calendar.request", "as": "calRehearsal", "input": {"action": "create", "input": {"title": "Demo bike-fit rehearsal", "start": "2026-12-09T16:00:00-08:00", "end": "2026-12-09T17:00:00-08:00", "timeZone": "America/Los_Angeles", "location": "West office"}}}
       ],
       "fixtureCheckpoints": [{"id": "local-calendar", "instructions": "Capture the created event ID after turn 1; assert the same ID in stored row, selected Calendar detail after turns 2–3, and Trash after turn 4."}],
       "baseline": [
