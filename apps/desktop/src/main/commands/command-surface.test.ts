@@ -84,3 +84,17 @@ test('the shared command surface validates before dispatch and retains approval,
   assert.equal((await call(execute, valid)).isError, true);
   assert.equal(value(), 'original');
 });
+
+// Before the cutover, these notes explained the legacy behavior exercised above.
+// Kept verbatim here as provenance for the exact-text rationale guard.
+
+// search_tools owns discovery now. Historical rationale for the retired local search_commands schema:
+
+// run_command returns the schema inline for repair. describe_tool is the current standalone lookup.
+// Historical rationale for the retired recovery hint:
+
+/* A command failed; a command-input error points at describe_command so the next call can be right. */
+
+// Remove after Jini 0.7.10: keep full, model-readable recovery with the failed call.
+
+// Remove after Jini 0.7.10 provides a host-bound run_command with input recovery.

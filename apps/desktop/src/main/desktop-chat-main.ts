@@ -91,7 +91,7 @@ type ToolPorts = {
 
 /** In-process fixture hook. No renderer endpoint or tool exposes this inventory. */
 type ToolAvailability = { name: string; available: boolean };
-export type ObserveToolCatalog = (inventory: { commands: ToolAvailability[]; mcp: ToolAvailability[]; invalidExamples: string[]; conformance?: Awaited<ReturnType<ReturnType<typeof bindCommandSurface>['inspect']>> }) => void;
+export type ObserveToolCatalog = (inventory: { commands: ToolAvailability[]; mcp: ToolAvailability[]; invalidExamples: string[]; ranking?: Awaited<ReturnType<ReturnType<typeof bindCommandSurface>['inspectRanking']>>; conformance?: Awaited<ReturnType<ReturnType<typeof bindCommandSurface>['inspect']>> }) => void;
 
 const externalEvalCommands = new Set(['integration.call', 'plugin.callRead', 'plugin.prepareInstall', 'plugin.install']);
 const allowAinsepEvalCommand = (id: string) =>
@@ -121,11 +121,12 @@ function catalogKeywords(ports: ToolPorts) {
 
 function bindScopedCatalog(ports: ToolPorts, toolsInScope: (scope: DesktopRunScope | null) => readonly string[], surface: ReturnType<typeof bindCommandSurface>): DesktopTools['catalogFor'] {
   const allowCommand = ports.evalBrowser?.ainsep ? allowAinsepEvalCommand : undefined;
-  return async ({ registry, scope }) => {
+  return async ({ registry, scope, runId }) => {
     const available = new Set(toolsInScope(scope));
     const visible = ({ id, metadata }: ReturnType<typeof registry.list>[number]) => available.has(id) ||
       (scope?.browserControl === 'ainsep' && metadata?.mcpSource?.pluginId === 'ainsep');
     ports.observeToolCatalog?.({
+      ...(process.env.DIFM_COMMAND_RANKING_AUDIT && { ranking: await surface.inspectRanking(runId, scope) }),
       ...(process.env.DIFM_COMMAND_CONFORMANCE && { conformance: await surface.inspect() }),
       invalidExamples: ports.registry.list().filter(({ id, example, uiOnly }) =>
         !uiOnly && (example === undefined || ports.registry.inputIssues(id, example))).map(({ id }) => id),

@@ -39,12 +39,15 @@ function expandIntent(query: string) {
 /** Optional ranker only. The Jini surface owns discovery, admission and descriptors. */
 export function rankDesktopCommands(source: () => readonly ToolDescriptor[], keywords: () => Record<string, string>, revision?: () => string) {
   const registry = { list: source, revision };
-  const query = createRefreshingToolCatalogQuery({ registry, seed: () => ({ query: buildToolCatalogQuery({
-    source: registry, storeFactory: searchStore, clock: createSystemClock(), classifier,
+  const query = createRefreshingToolCatalogQuery({ registry, seed: () => {
+    const descriptors = source();
+    return { ids: descriptors.map(({ id }) => id), query: buildToolCatalogQuery({
+    source: { list: () => descriptors }, storeFactory: searchStore, clock: createSystemClock(), classifier,
     enricher: createSearchEnricher({ marker: '\n[search vocabulary]\n', keywords: indexIntents(keywords()), questions: {} }),
-  }) }) });
+  }) }; } });
   return {
     search: ({ query: text }: { query: string }, options?: { limit?: number }) => query.search({ query: expandIntent(text) }, options),
     describe: query.describe,
+    ids: () => query.current().ids,
   };
 }

@@ -44,3 +44,16 @@ test('reports the actual first command separately from the intended probe and ma
   assert.ok(lines.includes('claude | 1/2 (50%) | 1/1 (100%) | 1'));
   assert.ok(lines.includes('task.update | claude | task.list, — | 1/1 (100%) | 0/2 (0%) | 1/2 (50%)'));
 });
+
+test('counts canonical discovery and execution errors and identifies the first delegated command', () => {
+  const events = [
+    start(10, 'search', '', { name: 'search_tools', input: {} }),
+    result(11, 'search', 'invalid_argument', { isError: true }),
+    start(12, 'describe', '', { name: 'describe_tool', input: { id: 'task.list' } }),
+    result(13, 'describe', 'unknown_tool', { isError: true }),
+    start(14, 'execute', '', { name: 'execute_delegated_tool', input: { toolId: 'task.list', input: {} } }),
+    result(15, 'execute', { code: 'invalid_command_arguments' }, { isError: true }),
+  ];
+  assert.deepEqual(scoreInvokes({ events, since: 9, command: 'task.list' }),
+    { firstInvoke: 'task.list', firstValid: false, targetFirstValid: false, invalid: 3 });
+});

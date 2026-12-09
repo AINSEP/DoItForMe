@@ -1,10 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-const invalidInput = /(?:HTTP (?:400|413|422)\b|\bBAD_REQUEST\b|\bDIFM_UNAVAILABLE\b|invalid[_ -](?:input|tab|page|argument)|unknown[_ -](?:item|tool|command|page)|validation error|rejected its input|could not use these arguments|there is no command|not available in this chat|only a published tab)/i;
+const invalidInput = /(?:HTTP (?:400|413|422)\b|\bBAD_REQUEST\b|\bDIFM_UNAVAILABLE\b|invalid[_ -](?:command[_ -])?(?:input|tab|page|argument)|unknown[_ -](?:item|tool|command|page)|validation error|rejected its input|could not use these arguments|there is no command|not available in this chat|only a published tab)/i;
 const approvalResult = /DIFM_APPROVAL|approval (?:was )?(?:required|declined|expired|cancelled)|denied during confirmation/i;
 const toolName = (data) => (data.bridgeCall?.name ?? data.name ?? '').replace(/^(?:functions\.)?mcp__jini__/, '');
-const commandTools = new Set(['invoke', 'find', 'get', 'search_commands', 'describe_command']);
+const commandTools = new Set(['invoke', 'find', 'get', 'search_commands', 'describe_command', 'search_tools', 'describe_tool', 'execute_delegated_tool', 'execute_readonly_delegated_tool']);
 
 export function scoreInvokes({ events, since, command, successAt }) {
   const calls = new Map();
@@ -15,7 +15,7 @@ export function scoreInvokes({ events, since, command, successAt }) {
     if (data.type === 'tool_use' && commandTools.has(name)) {
       const input = data.bridgeCall?.input ?? data.input;
       const key = runId + ':' + data.id;
-      if (!calls.has(key)) calls.set(key, { at, runId, name, command: typeof input?.command === 'string' ? input.command : null,
+      if (!calls.has(key)) calls.set(key, { at, runId, name, command: typeof input?.toolId === 'string' ? input.toolId : typeof input?.command === 'string' ? input.command : null,
         bridge: data.toolOrigin === 'bridge', input: JSON.stringify(input) });
     }
     if (data.type === 'tool_result') {
@@ -40,7 +40,7 @@ export function scoreInvokes({ events, since, command, successAt }) {
     if (copy) paired.add(copy);
     return !copy;
   });
-  const first = unique.find(({ name }) => name === 'invoke');
+  const first = unique.find(({ name }) => name === 'invoke' || name === 'execute_delegated_tool' || name === 'execute_readonly_delegated_tool');
   return {
     invalid: unique.filter((call) => call.invalid && (successAt === undefined || call.at <= successAt)).length,
     ...(command && { firstInvoke: first?.command ?? null, firstValid: first?.invalid === undefined ? null : !first.invalid,
