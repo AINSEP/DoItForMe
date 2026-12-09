@@ -25,7 +25,7 @@ const commandIntents = {
 
 const intentToken = (phrase: string) => 'difmintent' + phrase.replaceAll(' ', '');
 
-function indexIntents(keywords: Record<string, string>) {
+export function rankingVocabulary(keywords: Record<string, string>) {
   const indexed = { ...keywords };
   for (const [phrase, id] of Object.entries(commandIntents)) indexed[id] = [indexed[id], intentToken(phrase)].filter(Boolean).join(' ');
   return indexed;
@@ -42,9 +42,10 @@ export function rankDesktopCommands(source: () => readonly ToolDescriptor[], key
   const query = createRefreshingToolCatalogQuery({ registry, seed: () => {
     const descriptors = source();
     return { ids: descriptors.map(({ id }) => id), query: buildToolCatalogQuery({
-    source: { list: () => descriptors }, storeFactory: searchStore, clock: createSystemClock(), classifier,
-    enricher: createSearchEnricher({ marker: '\n[search vocabulary]\n', keywords: indexIntents(keywords()), questions: {} }),
-  }) }; } });
+      source: { list: () => descriptors }, storeFactory: searchStore, clock: createSystemClock(), classifier,
+      enricher: createSearchEnricher({ marker: '\n[search vocabulary]\n', keywords: rankingVocabulary(keywords()), questions: {} }),
+    }) };
+  } });
   return {
     search: ({ query: text }: { query: string }, options?: { limit?: number }) => query.search({ query: expandIntent(text) }, options),
     describe: query.describe,

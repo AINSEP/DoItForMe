@@ -8,6 +8,7 @@ import type { CommandCaller, DesktopRegistry } from './service.ts';
 import { CommandRefusal, META_TOOLS, type McpToolDef } from '@jini-ai/mcp';
 import { createCommandSurface } from '@jini-ai/mcp/zod';
 import { randomUUID } from 'node:crypto';
+import { rankingVocabulary } from './catalog.ts';
 import { authoredCommandExamples } from './command-examples.ts';
 
 import { commandToolIds, usesDifmTabTools, type ScopedCommandContext } from '@difm/contracts';
@@ -300,7 +301,7 @@ function liveCommands(registry: DesktopRegistry, keywords: () => Record<string, 
     if (key !== vocabularyKey) { vocabulary = next; vocabularyKey = key; vocabularyRevision++; }
   };
   const revision = () => `${registry.revision()}:${pluginRevision}:${vocabularyRevision}`;
-  const list = () => [...commandCatalogEntries(registry, vocabulary),
+  const list = () => [...commandCatalogEntries(registry, rankingVocabulary(vocabulary)),
     ...federatedCommandEntries(pluginList())];
   const listRanked = () => [...registry.allInfos().map(({ id, description, inputSchema }) => ({ id, description, inputSchema })), ...pluginList()];
   function federatedFor(id: string, runId: string) {
