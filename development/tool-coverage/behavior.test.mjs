@@ -16,7 +16,7 @@ before(async () => { fixture = await createFixture(directory, 'behavior'); });
 after(async () => { await fixture?.close(); });
 
 function sqlite(sql, params = [], readOnly = true, mode = 'get') {
-  const db = new DatabaseSync(join(fixture.host.profile, 'app.db'), { readOnly });
+  const db = new DatabaseSync(join(fixture.host.profile, 'app.db'), { readOnly, timeout: 5000 });
   try { return db.prepare(sql)[mode](...params); }
   finally { db.close(); }
 }
