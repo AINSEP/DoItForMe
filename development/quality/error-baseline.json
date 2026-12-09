@@ -7,7 +7,6 @@
     {"rule":"errors/catch-reporter-copy","file":"apps/desktop/src/main/background-residency.ts","key":"bindBackgroundResidency/attach/save:942e0fe0b1954dfd0463","related":[],"value":1},
     {"rule":"errors/catch-reporter-copy","file":"apps/desktop/src/main/background-residency.ts","key":"bindBackgroundResidency/attach:fc64748f3d124519273a","related":[],"value":1},
     {"rule":"errors/catch-reporter-copy","file":"apps/desktop/src/main/chat-ipc.ts","key":"prepareGeminiTurn:77e8a65188af1965e4df","related":[],"value":1},
-    {"rule":"errors/catch-reporter-copy","file":"apps/desktop/src/main/commands/mcp.ts","key":"surfaceTool/handler:91a8a5077a068dce8fa9","related":[],"value":1},
     {"rule":"errors/catch-reporter-copy","file":"apps/desktop/src/main/commands/scoped.ts","key":"scopedRecordCommand/apply:8dae62d47cd753614d92","related":[],"value":1},
     {"rule":"errors/catch-reporter-copy","file":"apps/desktop/src/main/composition/lifecycle.ts","key":"bindServiceShutdown/ReturnStatement:7b1c1e0c1b5b6a464e50/ready.then((chat) => chat.close()).catch:5793e0b73a8098a83781:43a6d45f15f4e6d81ed4","related":[],"value":1},
     {"rule":"errors/catch-reporter-copy","file":"apps/desktop/src/main/pdf/dialogs.ts","key":"writeCopy:b1e5ce5c6565ff8ffa89","related":[],"value":1},

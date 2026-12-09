@@ -220,6 +220,10 @@ function admission(context: SurfaceContext, info: CommandInfo, allowCommand?: (i
 }
 
 type DispatchReply = { ok: true; output?: unknown } | { ok: false; code: string; message: string };
+function dispatchRefusal(error: unknown): DispatchReply {
+  const code = error instanceof CommandApprovalError ? error.status : error instanceof RegistryRefusal ? error.code : 'command_failed';
+  return { ok: false, code, message: error instanceof Error ? error.message : 'The command failed.' };
+}
 function makeDispatchBridge({ registry, scopeOf, guidance, allowCommand }: {
   registry: DesktopRegistry; scopeOf: Scope; guidance?: CommandGuidance; allowCommand?: (id: string) => boolean;
 }) {
@@ -235,10 +239,7 @@ function makeDispatchBridge({ registry, scopeOf, guidance, allowCommand }: {
       pending.delete(token);
       try {
         return { ok: true, output: await session({ registry, scopeOf, context, options, guidance, allowCommand })(toolId, input) };
-      } catch (error) {
-        const code = error instanceof CommandApprovalError ? error.status : error instanceof RegistryRefusal ? error.code : 'command_failed';
-        return { ok: false, code, message: error instanceof Error ? error.message : 'The command failed.' };
-      }
+      } catch (error) { return dispatchRefusal(error); }
     },
   };
   const dispatch = async ({ context, toolId, input, signal }: {
@@ -406,7 +407,10 @@ function allowedStdioLength(request: Request) {
 
 async function stdioWrite({ request, runId, call, registry }: { request: Request; runId: string; call: CallStdio; registry: DesktopRegistry }) {
   if (!allowedStdioLength(request)) return;
-  const parsed = await request.clone().json().catch((): unknown => null);
+  const parsed = await request.clone().json().catch((error: unknown): unknown => {
+    if (error instanceof SyntaxError) return null;
+    throw error;
+  });
   const body = stdioInput.safeParse(parsed).data;
   if (body?.runId !== runId || !registry.describe(body.toolId)) return;
   const reply = await call(body.requireReadOnly ? META_TOOLS.executeReadonly : META_TOOLS.execute, { toolId: body.toolId, input: body.input });
