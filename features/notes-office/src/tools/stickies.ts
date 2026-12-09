@@ -32,7 +32,7 @@ export function stickyCommands<C extends Caller>(stickies: Stickies) {
     input: stickyMoveInput, risk: 'local-reversible', apply: stickies.move,
   }),
   command({ output: stickyNote,
-    id: 'stickies.pin', description: 'Open a sticky in an always-on-top desktop window. Optionally give window bounds in screen coordinates.',
+    id: 'stickies.pin', description: 'Open a sticky in an always-on-top window in the desktop app only. Pass the exact id from stickies.create or stickies.list. Check desktopAvailable with stickies.list when unsure. In a browser, explain that pinning requires the desktop app. Omit bounds for default placement.',
     input: stickyWindowBounds, risk: 'local-reversible', apply: (input) => stickies.pin({ ...input, pinned: true }),
   }),
   command({ output: stickyNote,

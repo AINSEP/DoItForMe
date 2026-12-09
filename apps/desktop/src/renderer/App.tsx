@@ -1,3 +1,4 @@
+import { openPageEventName } from '@difm/contracts';
 import type { RecoveryPort } from './diagnostics/boundaries.tsx';
 import { assistantId } from './shared/ShellChrome.tsx';
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
@@ -174,7 +175,7 @@ function useChatDock(chatPage: boolean, fileViewer: boolean, commands: DifmBridg
   const returnToFab = useRef(false);
   const wasOpen = useRef(false);
   const [dockOpen, setDockOpen] = useState(() => sessionStorage.getItem(assistantDockSessionKey) === 'open');
-  useOfficeAssistant(setDockOpen);
+  useAssistantOpenEvents(setDockOpen);
   useEffect(() => { if (fileViewer) setDockOpen(true); }, [fileViewer]);
   const closeChat = useCallback(() => setDockOpen(false), []);
   useEffect(() => {
@@ -217,11 +218,15 @@ function useChatDock(chatPage: boolean, fileViewer: boolean, commands: DifmBridg
   return { assistantButton, fabButton, dockOpen: dockOpen && !chatPage, toggle, closeChat, expandChat, setDockOpen };
 }
 
-function useOfficeAssistant(setOpen: (open: boolean) => void) {
+function useAssistantOpenEvents(setOpen: (open: boolean) => void) {
   useEffect(() => {
     const open = () => setOpen(true);
     window.addEventListener('difm:office-assist', open);
-    return () => window.removeEventListener('difm:office-assist', open);
+    window.addEventListener(openPageEventName, open);
+    return () => {
+      window.removeEventListener('difm:office-assist', open);
+      window.removeEventListener(openPageEventName, open);
+    };
   }, [setOpen]);
 }
 
