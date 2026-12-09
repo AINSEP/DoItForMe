@@ -26,7 +26,8 @@ if (ainsep !== undefined) {
 }
 await runBrowserHost({
   ...(fixtures.calendarDisabled ? { bundledDir: path.join(dataDir, 'eval-bundles-without-calendar') } : {}),
-  ...(fixtures.reminder ? { notification: demoNotificationReceiver({ dataDir, failOnce: fixtures.reminder === 'retry' }) } : {}),
+  ...(fixtures.reminder || fixtures.reminderRetry === true
+    ? { notification: demoNotificationReceiver({ dataDir, failOnce: fixtures.reminder === 'retry' || fixtures.reminderRetry === true }) } : {}),
   evalBrowser: ainsep ? { ainsep } : {},
   feedReader: fixtures.feed ? fakeFeedReader(dataDir) : undefined,
   computerProvider: fixtures.computer ? fakeComputer(dataDir) : undefined,

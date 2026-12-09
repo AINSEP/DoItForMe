@@ -2,11 +2,13 @@ import type { CommandRunBinding } from '../desktop-chat-main.ts';
 import { buildWorkspaceSectionTool } from '@difm/chat/tools';
 import { buildChatRenderTool } from '../chat-render-tool.ts';
 import { buildExternalMcpTools } from '../external-mcp-tools.ts';
-import { bindTaskExternalReads } from '../task-runner-host.ts';
+import { bindTaskExternalReads } from '@difm/tasks/tools';
 import { bindPublicWeb } from '../adapters/public-web.ts';
 import { buildWebTools } from '@difm/extensions/tools';
 import { bindViewPlacement } from '@difm/views-design/tools';
 import { commandContribution } from './command-contribution.ts';
+import { taskInvocationScope } from './bridges/tasks-run.ts';
+import { pluginDiscoveryGrant, pluginTurnGrant } from './bridges/turn-grants.ts';
 import { bindChatPages } from './bridges/views-chat.ts';
 import type { startDesktopLibrary } from './bridges/library-resources.ts';
 import type { createDesktopIntegrations } from './integrations.ts';
@@ -34,20 +36,21 @@ export function bindRunCommands({ integrations, workspace, library, credentialRe
   return ({ scopeOf, stop, externalWritesAllowed }) => {
     const pages = bindChatPages({ scopeOf, library, views: { ...views, openPage: (route) => integrations.commands.navigate({ page: route.slice(2) }) } });
     const { chatForRun, allowedImage } = pages;
+    const taskScopeOf = (input: { runId: string }) => taskInvocationScope(scopeOf(input));
     const backgroundScope = (input: { runId: string }) => {
       const scope = scopeOf(input);
       return Boolean(scope?.scheduled || scope?.channelMessage);
     };
-    slices.extensions.mountPluginRuntime({ registry, library, scopeOf, place: bindViewPlacement(pages),
+    slices.extensions.mountPluginRuntime({ registry, library, scopeOf: (input) => pluginTurnGrant(scopeOf(input)), place: bindViewPlacement(pages),
       ports: { ...pluginTools, requestCredential: credentialRequests.request },
       canWrite: (runId) => externalWritesAllowed({ runId }) });
     slices.extensions.mountCommandContributions({ registry, contributions: [
       commandContribution('chat', [buildWorkspaceSectionTool(scopeOf)]),
       commandContribution('views-design', slices.viewsDesign.viewCommands(pages)),
       commandContribution('notes-office', [...slices.notesOffice.officeCommands(pages), ...notes.buildTools({ scopeOf })]),
-      commandContribution('extensions', [...slices.extensions.pluginCommands({ packages, skills, autoPlugins, scopeOf }),
+      commandContribution('extensions', [...slices.extensions.pluginCommands({ packages, skills, autoPlugins, scopeOf: (input) => pluginDiscoveryGrant(scopeOf(input)) }),
         ...buildExternalMcpTools({ mcp, credentials: { cards, secrets }, router: pluginTools.router, externalWritesAllowed,
-          taskRead: bindTaskExternalReads({ scopeOf, runner: tasks.runner }), phoneScope: (input) => scopeOf(input)?.phone, backgroundScope }),
+          taskRead: bindTaskExternalReads({ scopeOf: taskScopeOf, runner: tasks.runner }), phoneScope: (input) => scopeOf(input)?.phone, backgroundScope }),
         ...buildWebTools({ read, active: ({ runId }) => Boolean(chatForRun(runId)),
           log: ({ runId, origin, status }) => console.info('[difm] public GET', { runId, origin, status }) })]),
       commandContribution('secrets-vault', [credentialRequests.definition]),
@@ -58,7 +61,7 @@ export function bindRunCommands({ integrations, workspace, library, credentialRe
       commandContribution('documents', slices.documents.sheetCommands({ ...library,
         chatForRun: (input) => scopeOf(input)?.libraryChatId, approvedFiles: (input) => workspaceFileGrants(scopeOf(input)),
       })),
-      commandContribution('tasks', slices.tasks.taskCommands({ tasks, packages, scopeOf, stop })),
+      commandContribution('tasks', slices.tasks.taskCommands({ tasks, packages, scopeOf: taskScopeOf, stop })),
     ] });
     // Live A2UI is a surface emission channel with its original startup descriptor.
     return buildChatRenderTool({

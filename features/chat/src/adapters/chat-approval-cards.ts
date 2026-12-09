@@ -1,28 +1,16 @@
 import { randomUUID } from 'node:crypto';
-import { SURFACE_EXCHANGE_ID_PARAM, type ToolDescriptor } from '@jini-ai/core';
+import { SURFACE_EXCHANGE_ID_PARAM } from '@jini-ai/core';
 import type { HumanConfirmSpec } from '@jini-ai/core/contracts/site/human-confirm';
-import type { SurfaceDetail } from '@jini-ai/core/contracts/cards';
 import { createTimeoutScheduler } from '@jini-ai/daemon/scheduler';
 import { createSurfaceExchangeStore } from '@jini-ai/daemon/surface-exchanges';
 import { requireHumanConfirm } from '@jini-ai/daemon/surface-exchanges/human-confirm';
 import { createSystemClock } from '@jini-ai/platform/system';
 import type { UIResource, UIResourceUri } from '@jini-ai/protocol/mcp-ui';
 import { buildConfirmationSurface, buildOutcomeSurface, toolApprovalConfirmation } from '@jini-ai/ui/mcp-ui/surfaces';
-import { approvalTool, approvalUriPrefix, type ApprovalAnswer, type ApprovalNotice } from '@difm/contracts';
+import { approvalTool, approvalUriPrefix, type ApprovalAnswer, type ApprovalNotice, type ApprovalProposal } from '@difm/contracts';
 import { redactData } from '@difm/contracts';
 import type { ChatAgUiTurn as Turn } from './chat-ag-ui-turn.ts';
 type ChatAgUiTurn = Pick<Turn, 'approvalOpened' | 'messageId' | 'approvalClosed' | 'terminal' | 'lifetime' | 'owner' | 'threadId' | 'runId'>;
-
-export type ApprovalProposal = {
-  descriptor: Pick<ToolDescriptor, 'id' | 'inputSchema' | 'metadata'>;
-  input?: unknown;
-  details?: readonly (SurfaceDetail & { translateValue?: boolean })[];
-  danger?: boolean;
-  timeoutMs?: number;
-  remember?: { label: string; accepted: () => void };
-  signal: AbortSignal;
-};
-export type AskChatApproval = (proposal: ApprovalProposal) => Promise<boolean>;
 
 type Result = 'Approval granted.' | 'Approval declined.' | 'This approval is no longer available.';
 const unavailable: Result = 'This approval is no longer available.';

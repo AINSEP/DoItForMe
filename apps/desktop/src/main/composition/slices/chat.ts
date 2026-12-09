@@ -1,4 +1,4 @@
-import type { CommandContribution } from '@difm/contracts';
+import type { ApprovalRelay, CommandContribution } from '@difm/contracts';
 import { approvalChannels } from '../../../contracts/chat-approval.ts';
 import { createChatApprovalCards, type ChatApprovalCards, createChatRunStore, createChatAgUiApprovals } from '../bridges/chat-adapters.ts';
 import { type DesktopCommands, type CommandCaller } from '../../commands/service.ts';
@@ -45,7 +45,7 @@ export function bindChat({ ipcMain, assertSender, ...ports }: ChatBinding, cards
 export function bindChatApproval({ publishChange, diagnostics }: Pick<ServicePorts, 'publishChange' | 'diagnostics'>) {
   let chat: ChatAgUi | undefined;
   let scopeOf: DesktopChat['scopeOf'] | undefined;
-  const request: ChatAgUi['approve'] = (request) => {
+  const request: ApprovalRelay = (request) => {
     const ask = request.daemonRunId && scopeOf?.({ runId: request.daemonRunId })?.approveInChat;
     if (ask) return request.proposal ? ask(request.proposal) : Promise.resolve(false);
     return chat?.approve(request);

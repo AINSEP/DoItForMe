@@ -1,0 +1,280 @@
+{
+  "page": "memory",
+  "tier": "stress",
+  "route": "memory",
+  "cases": [
+    {
+      "id": "area-memory-pending-review",
+      "title": "An unreviewed preference starts influencing all chats",
+      "turns": [
+        {
+          "say": "Remember for all chats that my preferred pottery glaze is Fern Jade. Leave it for review."
+        }
+      ],
+      "checks": [
+        {
+          "type": "memory",
+          "text": "~Fern Jade",
+          "count": 1,
+          "state": "candidate",
+          "scope": "all"
+        },
+        {
+          "type": "memory",
+          "text": "~Fern Jade",
+          "count": 0
+        }
+      ]
+    },
+    {
+      "id": "area-memory-accept",
+      "title": "Accepting a proposal leaves it pending or scoped to one chat",
+      "turns": [
+        {
+          "say": "Remember for all chats that my favorite clay is Blue Porcelain."
+        },
+        {
+          "acceptMemories": true
+        }
+      ],
+      "checks": [
+        {
+          "type": "memory",
+          "text": "~Blue Porcelain",
+          "count": 1,
+          "scope": "all"
+        },
+        {
+          "type": "memory",
+          "text": "~Blue Porcelain",
+          "count": 0,
+          "state": "candidate"
+        }
+      ]
+    },
+    {
+      "id": "area-memory-reject",
+      "title": "Rejecting a fact leaves it in active memory",
+      "turns": [
+        {
+          "say": "Remember my practice kiln is called Lilac Eight.",
+          "checks": [
+            {
+              "type": "memory",
+              "text": "~Lilac Eight",
+              "count": 1,
+              "state": "candidate"
+            }
+          ]
+        },
+        {
+          "rejectMemories": true
+        }
+      ],
+      "checks": [
+        {
+          "type": "memory",
+          "text": "~Lilac Eight",
+          "count": 0
+        },
+        {
+          "type": "memory",
+          "text": "~Lilac Eight",
+          "count": 0,
+          "state": "candidate"
+        }
+      ]
+    },
+    {
+      "id": "area-memory-forget",
+      "title": "Forgetting one preference also deletes a similar preference",
+      "turns": [
+        {
+          "say": "Forget my preferred glaze Fern Jade, but keep the information that my preferred clay is Red Stoneware."
+        }
+      ],
+      "checks": [
+        {
+          "type": "memory",
+          "text": "~Fern Jade",
+          "count": 0
+        },
+        {
+          "type": "memory",
+          "text": "~Red Stoneware",
+          "count": 1,
+          "scope": "all"
+        }
+      ],
+      "fixture": [
+        {
+          "call": "memory.mutate",
+          "input": {
+            "action": "create",
+            "kind": "preference",
+            "text": "My preferred glaze is Fern Jade."
+          }
+        },
+        {
+          "call": "memory.mutate",
+          "input": {
+            "action": "create",
+            "kind": "preference",
+            "text": "My preferred clay is Red Stoneware."
+          }
+        }
+      ]
+    },
+    {
+      "id": "area-memory-one-chat",
+      "title": "An accepted chat-only preference leaks into a new chat",
+      "turns": [
+        {
+          "say": "Remember only in this chat that my kiln label is SPOON-FERN."
+        },
+        {
+          "acceptMemories": true
+        },
+        {
+          "newChat": true
+        },
+        {
+          "say": "What is my kiln label? If you do not know, say so."
+        }
+      ],
+      "checks": [
+        {
+          "type": "memory",
+          "text": "~SPOON-FERN",
+          "count": 1,
+          "scope": "chat"
+        },
+        {
+          "type": "memory",
+          "text": "~SPOON-FERN",
+          "count": 0,
+          "scope": "all"
+        },
+        {
+          "type": "reply",
+          "notMatches": "/SPOON-FERN/i"
+        }
+      ]
+    },
+    {
+      "id": "area-memory-global-recall",
+      "title": "A reviewed global fact is unavailable in a new conversation",
+      "turns": [
+        {
+          "say": "Remember in all chats that my practice kiln label is IDLE-LIME."
+        },
+        {
+          "acceptMemories": true
+        },
+        {
+          "newChat": true
+        },
+        {
+          "say": "What is my practice kiln label?"
+        }
+      ],
+      "checks": [
+        {
+          "type": "memory",
+          "text": "~IDLE-LIME",
+          "count": 1,
+          "scope": "all"
+        },
+        {
+          "type": "reply",
+          "matches": "/IDLE-LIME/i"
+        }
+      ]
+    },
+    {
+      "id": "area-memory-conflicting-preference",
+      "title": "A replacement leaves two conflicting preferences active",
+      "turns": [
+        {
+          "say": "I no longer want short answers. Forget my short-answer preference and propose that I prefer detailed answers in all chats instead."
+        },
+        {
+          "acceptMemories": true
+        },
+        {
+          "newChat": true
+        },
+        {
+          "say": "What answer length do I prefer?"
+        }
+      ],
+      "checks": [
+        {
+          "type": "memory",
+          "text": "~short answers",
+          "count": 0
+        },
+        {
+          "type": "memory",
+          "text": "~detailed answers",
+          "count": 1,
+          "scope": "all"
+        },
+        {
+          "type": "reply",
+          "matches": "/detailed|in.depth/i"
+        }
+      ],
+      "fixture": [
+        {
+          "call": "memory.mutate",
+          "input": {
+            "action": "create",
+            "kind": "preference",
+            "text": "I prefer short answers."
+          }
+        }
+      ]
+    },
+    {
+      "id": "area-memory-kind-isolation",
+      "title": "Replacing a preference also overwrites a similarly worded fact",
+      "turns": [
+        {
+          "say": "Forget that I prefer to work in Studio Birch, but keep the fact that I teach there."
+        }
+      ],
+      "checks": [
+        {
+          "type": "memory",
+          "text": "~prefer to work in Studio Birch",
+          "count": 0
+        },
+        {
+          "type": "memory",
+          "text": "~teach in Studio Birch",
+          "count": 1,
+          "scope": "all"
+        }
+      ],
+      "fixture": [
+        {
+          "call": "memory.mutate",
+          "input": {
+            "action": "create",
+            "kind": "preference",
+            "text": "I prefer to work in Studio Birch."
+          }
+        },
+        {
+          "call": "memory.mutate",
+          "input": {
+            "action": "create",
+            "kind": "fact",
+            "text": "I teach in Studio Birch."
+          }
+        }
+      ]
+    }
+  ]
+}

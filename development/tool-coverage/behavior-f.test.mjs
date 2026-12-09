@@ -14,8 +14,8 @@ before(async () => { fixture = await createFixture(); await observeCards(); });
 after(async () => { await fixture?.close(); });
 
 const run = (work, context) => fixture.turn(({ call }) => work({
-  call, get: (command, input = {}) => call('get', { command, input }),
-  invoke: (command, input = {}) => call('invoke', { command, input }),
+  call, get: (command, input = {}) => call('run_command', { command, input }),
+  invoke: (command, input = {}) => call('run_command', { command, input }),
 }), context);
 
 function sql(file, statement, params = [], method = 'get') {

@@ -3,8 +3,8 @@
    AINSEP profile. The browser-case line in the usage note below describes the former DIFM companion. */
 // DIFM AI evals: real prompts to the in-app assistant, graded on outcomes.
 // Usage: pnpm run evals [--page todos] [--engine claude|codex|agy] [--quick | --stress | --holdout] [--repeat 3] [--case id,id]
-//                         [--port 5231] [--data-root DIR] [--judge claude|codex] [--headed [--keep-open]] [--shared-data] [--list]
-// --keep-open waits at each finished case for Enter or 60 seconds before closing its window.
+//                         [--port 5231] [--data-root DIR] [--judge claude|codex] [--headed [--keep-open] [--new-window-per-case]] [--shared-data] [--list]
+// --keep-open waits at each finished case for Enter or 60 seconds before continuing.
 // Browser cases use only a disposable DIFM companion tab on the local fixture origin.
 // Every case gets a fresh data dir and a fresh app host by default; --shared-data keeps one data dir
 // for the whole run and resets it through the bridge between cases (faster, but leaks docs, Library
@@ -27,19 +27,20 @@ import { buildAinsep, openAinsep } from './lib/ainsep.mjs';
 import { ainsepTurnControl } from './lib/ainsep-approval.mjs';
 import { runChecks, secretCheck } from './lib/checks.mjs';
 import { hasApprovalReceipt, hasSettledReply, query, repliesSince } from './lib/db.mjs';
-import { bridge, confirmAppDialog, goto, runTurns } from './lib/drive.mjs';
+import { bridge, goto, runTurns } from './lib/drive.mjs';
 import { writeReport } from './lib/report.mjs';
-import { demoRoutes, fill, loadScenarios, selectRuns } from './lib/scenarios.mjs';
-import { buildFile } from './lib/fixture-files.mjs';
+import { demoRoutes, fill, loadScenarios, SUITES, selectRuns } from './lib/scenarios.mjs';
+import { dropFiles } from './lib/drop-files.mjs';
 import { feedUrl, publishFeed } from './fixtures/fake-feed.mjs';
 import { createComputerState, showComputerScreen } from './fixtures/fake-computer.mjs';
-import { editFakeCalendar, readFakeCalendar } from './fixtures/fake-calendar.mjs';
+import { editFakeCalendar, readFakeCalendar, setFakeCalendarFault } from './fixtures/fake-calendar.mjs';
 import { startBrowserFixture } from './lib/ainsep-sites/server.mjs';
 import { buildApp, FORBIDDEN_PORTS, startHost, stopHost, stopTree } from './lib/server.mjs';
+import { createWatchWindow, reuseWatchWindow } from './lib/watch-window.mjs';
 import { writeTrace } from './lib/trace.mjs';
 import { collectFailures } from './lib/tool-failures.mjs';
 import { catalogCleanupFailure, catalogFixtureCheckpointFailure, catalogFixtureRequirementFailure } from './lib/failure.mjs';
-import { geminiToolsEvalSetupHint } from '../apps/desktop/src/contracts/gemini-tools.ts';
+import { measureInvokes, summaryLines } from './lib/invoke-metrics.mjs';
 
 const repo = path.resolve(import.meta.dirname, '..');
 const { values: opt } = parseArgs({
@@ -48,8 +49,9 @@ const { values: opt } = parseArgs({
     'shared-data': { type: 'boolean', default: false }, 'skip-build': { type: 'boolean', default: false },
     repeat: { type: 'string', default: '1' }, case: { type: 'string' }, port: { type: 'string' },
     'data-root': { type: 'string' }, judge: { type: 'string', default: 'claude' }, headed: { type: 'boolean', default: false },
+    'new-window-per-case': { type: 'boolean', default: false },
     'keep-open': { type: 'boolean', default: false }, 'real-chrome': { type: 'boolean', default: false },
-    suite: { type: 'string' }, 'ainsep-repo': { type: 'string' },
+    suite: { type: 'string' }, summary: { type: 'boolean', default: false }, 'ainsep-repo': { type: 'string' },
     'cloud-fixture': { type: 'boolean', default: false }, list: { type: 'boolean', default: false }, coverage: { type: 'boolean', default: false }, holdout: { type: 'boolean', default: false },
   },
 });
@@ -72,13 +74,13 @@ const port = Number(opt.port ?? (demoSuite ? 5233 : 5231));
 if (FORBIDDEN_PORTS.has(port)) { console.error(`Port ${port} is the owner's. Use another port.`); process.exit(2); }
 if (opt.engine && !['claude', 'codex', 'agy'].includes(opt.engine)) { console.error('--engine must be claude, codex or agy.'); process.exit(2); }
 if (opt['real-chrome']) throw new Error('--real-chrome is no longer supported. Evals may use only the disposable browser fixture.');
-if (opt.suite !== undefined && !['ainsep', 'demo'].includes(opt.suite)) throw new Error('Choose --suite ainsep or --suite demo.');
+if (opt.suite !== undefined && !SUITES.includes(opt.suite)) throw new Error(`Choose --suite ${SUITES.join(', ')}.`);
 if (demoSuite && (opt['shared-data'] || opt.quick || opt.stress || opt.holdout || opt.coverage)) throw new Error('The demo suite uses all 30 cases by default and a fresh profile per case.');
 if (demoSuite && (opt['data-root'] || process.env.DIFM_EVALS_DATA)) throw new Error('The demo suite uses a throwaway system temp root. Unset DIFM_EVALS_DATA and omit --data-root.');
 if (demoSuite) opt.engine ??= 'codex';
 if (cloud) opt.judge = undefined;
-if (opt.suite && opt.engine === 'agy') throw new Error('The AINSEP suite requires Claude Code or Codex. Gemini cannot enforce per-run browser isolation.');
-if (opt['ainsep-repo'] && !opt.suite) throw new Error('--ainsep-repo requires --suite ainsep or --suite demo.');
+if (['ainsep', 'demo'].includes(opt.suite) && opt.engine === 'agy') throw new Error('The AINSEP suite requires Claude Code or Codex. Gemini cannot enforce per-run browser isolation.');
+if (opt['ainsep-repo'] && !['ainsep', 'demo'].includes(opt.suite)) throw new Error('--ainsep-repo requires --suite ainsep or --suite demo.');
 if ([opt.quick, opt.stress, opt.holdout].filter(Boolean).length > 1) { console.error('Choose one of --quick, --stress or --holdout.'); process.exit(2); }
 // --case runs are spot checks: tier "case", so they never become the baseline for a quick, stress or core diff.
 const tier = opt.case ? 'case' : opt.holdout ? 'holdout' : opt.stress ? 'stress' : opt.quick ? 'quick' : 'core';
@@ -94,7 +96,7 @@ if (opt.coverage) {
 const allTiers = opt.list && !opt.quick && !opt.stress && !opt.holdout;
 const wanted = opt.case?.split(',');
 if (wanted?.some((item) => cases.some((c) => c.id === item.split(':')[0] && c.suite !== opt.suite))) {
-  throw new Error('A requested case belongs to a different suite. Use --suite demo or --suite ainsep as appropriate.');
+  throw new Error('A requested case belongs to a different suite. Select the matching --suite.');
 }
 const selectedRuns = selectRuns({ cases, suite: opt.suite, allTiers, holdout: opt.holdout, page: opt.page, engine: opt.engine, quick: opt.quick, stress: opt.stress, only: wanted, repeat: Math.max(1, Number(opt.repeat) || 1) });
 const runs = cloud ? selectedRuns.map((run) => ({ ...run, engine: 'claude' })) : selectedRuns;
@@ -104,7 +106,7 @@ if (opt.list || !runs.length) {
   process.exit(runs.length ? 0 : 1);
 }
 
-if (opt['shared-data'] && runs.some(({ c }) => c.demo || c.calendarFixture || c.browserFixture || c.computerFixture || c.feedFixture || c.transcriptionFixture)) {
+if (opt['shared-data'] && runs.some(({ c }) => c.demo || c.calendarFixture || c.browserFixture || c.computerFixture || c.feedFixture || c.transcriptionFixture || c.reminderRetry)) {
   throw new Error('Demo and host-fixture cases require per-case data directories.');
 }
 
@@ -123,6 +125,7 @@ async function makeDataDir(dir) { await mkdir(dir, { recursive: true }); return 
 
 let host, companionHost;
 let chromium, activeCompanion, activeSite;
+let watchWindow;
 const attempts = [];
 const stop = async () => {
   await stopHost({ host, port, log });
@@ -163,7 +166,7 @@ async function keepCaseOpen(page, r, outcome) {
   if (!opt['keep-open'] || !page || page.isClosed()) return;
   await page.bringToFront().catch(() => {});
   await showCaseBanner(page, `${r.c.id} · ${r.engine}`, `${outcome?.status ?? 'error'} — press Enter to continue`, true);
-  log('  Press Enter to close this case window and continue (60 second timeout).');
+  log('  Press Enter to continue (60 second timeout).');
   await new Promise((resolve) => {
     const reader = createInterface({ input: process.stdin, crlfDelay: Infinity, terminal: false });
     let timer;
@@ -188,63 +191,47 @@ async function settle({ page }) {
   }
 }
 
-/** Opens the app in a new browser context (fresh localStorage) and skips first-run screens. */
-async function openApp({ url, clock, reminder, captureDir }) {
-  const context = await chromium.browser.newContext({ viewport: { width: 1440, height: 900 },
-    ...(captureDir ? captureSettings(captureDir) : {}), ...(clock ? { timezoneId: clock.timeZone, locale: 'en-US' } : {}) });
-  if (captureDir) await startCapture(context);
-  if (clock) await context.addInitScript(clock.init);
-  if (reminder) await context.grantPermissions(['notifications'], { origin: new URL(url).origin });
-  const host = new URL(url);
-  const localOrigins = new Set([host.origin, `http://127.0.0.1:${host.port}`]);
-  await context.route(/^https?:/iu, (route) => localOrigins.has(new URL(route.request().url()).origin) ? route.continue() : route.abort());
-  const page = await context.newPage();
-  if (captureDir) await cloudBanner(page, process.env.DIFM_CLOUD_DEMO_CASE);
-  // The first load of a fresh host compiles the renderer through Vite; under load that can take minutes.
+/** Opens the app in a clean browsing session and skips first-run screens. */
+async function openApp({ url, clock, reminder, captureDir, reuse = false }) {
+  const viewport = { width: 1440, height: 900 };
+  let context, page;
+  const close = async () => {
+    if (captureDir && page) await finishCapture({ context, page, dir: captureDir });
+    else if (reuse) await watchWindow?.park();
+    else await context?.close();
+  };
   try {
-  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 180_000 });
-  await page.waitForFunction(() => Boolean(window.difm), null, { timeout: 180_000 });
-  // A fresh data dir scans the installed engines on start; wait until Claude Code or Codex is listed.
-  await page.waitForFunction(async () => (await window.difm.chat.listAgents()).some((a) => a.available), null, { timeout: 90_000, polling: 1000 }).catch(() => log('  no engine listed yet'));
-  await page.waitForTimeout(1500);
-  await settle({ page });
-  return { context, page, close: () => captureDir ? finishCapture({ context, page, dir: captureDir }) : context.close() };
+    if (reuse) {
+      watchWindow ??= await createWatchWindow({ browser: chromium.browser, viewport });
+      ({ context, page } = watchWindow);
+      await watchWindow.prepare(url, clock);
+    } else {
+      context = await chromium.browser.newContext({ viewport,
+        ...(captureDir ? captureSettings(captureDir) : {}), ...(clock ? { timezoneId: clock.timeZone, locale: 'en-US' } : {}) });
+      if (captureDir) await startCapture(context);
+      if (clock) await context.addInitScript(clock.init);
+    }
+    if (reminder) await context.grantPermissions(['notifications'], { origin: new URL(url).origin });
+    if (!reuse) {
+      const host = new URL(url);
+      const localOrigins = new Set([host.origin, `http://127.0.0.1:${host.port}`]);
+      await context.route(/^https?:/iu, (route) => localOrigins.has(new URL(route.request().url()).origin) ? route.continue() : route.abort());
+      page = await context.newPage();
+    }
+    if (captureDir) await cloudBanner(page, process.env.DIFM_CLOUD_DEMO_CASE);
+    // The first load of a fresh host compiles the renderer through Vite; under load that can take minutes.
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 180_000 });
+    if (reuse) await page.bringToFront();
+    await page.waitForFunction(() => Boolean(window.difm), null, { timeout: 180_000 });
+    // A fresh data dir scans the installed engines on start; wait until Claude Code or Codex is listed.
+    await page.waitForFunction(async () => (await window.difm.chat.listAgents()).some((a) => a.available), null, { timeout: 90_000, polling: 1000 }).catch(() => log('  no engine listed yet'));
+    await page.waitForTimeout(1500);
+    await settle({ page });
+    return { page, close };
   } catch (error) {
-    if (captureDir) await finishCapture({ context, page, dir: captureDir });
-    else await context.close();
+    await close();
     throw error;
   }
-}
-
-/** Drops seed files into the Library like a user would; `office: true` also opens a .docx/.csv as a Doc or Sheet. */
-async function dropFiles({ page, step }) {
-  const files = step.drop.map((spec) => buildFile({ spec, fixturesDir }));
-  let done = false;
-  const pending = page.evaluate(async ({ files }) => {
-    const list = files.map((f) => new File([Uint8Array.from(atob(f.b64), (ch) => ch.charCodeAt(0))], f.name, { type: f.type }));
-    return window.difm.library.drop({ files: list });
-  }, { files }).finally(() => { done = true; });
-  pending.catch(() => {});
-  while (!done) { await sleep(400); if (!done) await confirmAppDialog({ page }); }
-  const result = await pending;
-  if (result.failed?.length) throw new Error(`Seed import failed: ${result.failed.map((f) => `${f.name}: ${f.message}`).join('; ')}`);
-  const found = [];
-  for (const f of files) {
-    const stem = f.name.replace(/\.[^.]+$/, '');
-    const pageOf = await bridge({ page, call: 'library.request', input: { type: 'list', filter: { query: stem, limit: 20 } } });
-    const item = pageOf.items.find((i) => i.name === f.name);
-    if (!item) throw new Error(`Seed file ${f.name} did not show up in the Library.`);
-    const spec = step.drop.find((d) => d.name === f.name);
-    if (spec.tags) await bridge({ page, call: 'library.request', input: { type: 'tags', id: item.id, tags: spec.tags } });
-    const entry = step.office ? await bridge({ page, call: 'views.request', input: { type: 'office', command: { type: 'library', id: item.id } } }) : { ...item, key: `library:${item.id}` };
-    if (cloud && step.office && spec.paragraphs?.length) {
-      // Open the imported DOCX so its lazy editor revision exists before the unchanged snapshot.
-      await goto({ page, route: 'office-docs?id=' + entry.id });
-      await page.locator('.tiptap').filter({ hasText: spec.paragraphs[0] }).waitFor({ state: 'visible', timeout: 15_000 });
-    }
-    found.push(entry);
-  }
-  return found.length === 1 ? found[0] : found;
 }
 
 // Exercise MediaRecorder with a synthetic input and keep the real microphone out of the eval.
@@ -319,7 +306,7 @@ async function confirmBrowserIsolation({ page, browserFixture, computerFixture }
 
 async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFixture, clock, disabledCompanion }) {
   const key = `${c.id}-${engine}-${attempt}`;
-  const base = { id: c.id, page: c.page, engine, attempt };
+  const base = { id: c.id, page: c.page, engine, attempt, command: c.command };
   if (c.skip) return { ...base, status: 'skipped', skip: c.skip, checks: [], seconds: 0 };
   if (c.seed && !seeds[c.seed]) throw new Error(`Unknown seed "${c.seed}" (see evals/fixtures/seeds.json).`);
   const fixtureNow = clock && new Date(c.clock.now);
@@ -334,6 +321,7 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
   log(`\n[${key}] ${cc.title ?? ''}`);
   await settle({ page });
   if (engine === 'agy') {
+    const { geminiToolsEvalSetupHint } = await import('../apps/desktop/src/contracts/gemini-tools.ts');
     const status = await bridge({ page, call: 'commands.invoke', input: { id: 'agent.geminiToolsStatus', input: {} }, confirmDialogs: false });
     if (status?.state !== 'ready') throw new Error(status?.state === 'setup-required'
       ? geminiToolsEvalSetupHint : 'Gemini tools are unavailable. Check the bridge status in Do It For Me Settings → AI agent before running agy evals.');
@@ -351,7 +339,8 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
   }
   // Direct DB fixtures need a first mount after seeding, not a second write of the same hash.
   const seedBeforeMount = cloud && ['docs-pending', 'sheets', 'slides', 'files', 'today'].includes(cc.fixtureRequirements);
-  await goto({ page, route: seedBeforeMount ? (route === 'dashboard' ? 'tasks' : 'dashboard') : route });
+  await goto({ page, route: route.includes('{{fixture.') ? 'dashboard'
+    : seedBeforeMount ? (route === 'dashboard' ? 'tasks' : 'dashboard') : route });
   // Fixture steps call the app bridge; `as` names a result so later inputs can say "$name.id".
   const resolve = (v) => typeof v === 'string' && v.startsWith('$') ? v.slice(1).split('.').reduce((o, k) => o?.[k], vars)
     : Array.isArray(v) ? v.map(resolve) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, resolve(x)])) : v;
@@ -372,16 +361,14 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
   await demo?.seed();
   for (const f of cc.fixture) {
     const input = resolve(f.input);
-    const result = f.drop ? await dropFiles({ page, step: f }) : cloud && f.call === 'commands.invoke' && input.id === 'calendar.create'
-      ? await bridge({ page, call: 'calendar.request', input: { action: 'create', input: input.input } })
+    const result = f.drop ? await dropFiles({ page, step: f, fixturesDir, cloud, materializeDocs: cc.fixtureRequirements === 'docs-new' })
       : await bridge({ page, call: f.call, input });
     if (f.as) vars[f.as] = result;
   }
-  if (cloud && cc.fixtureRequirements === 'signing' && cc.surface === 'main') {
+  if (['demo-script-signing-main', 'demo-script-signing-dock'].includes(cc.id) ||
+    (cloud && cc.fixtureRequirements === 'signing' && cc.surface === 'main')) {
     await bridge({ page, call: 'library.request', input: { type: 'share', id: vars.sampleLease.id, shared: true } });
   }
-  if (cc.fixture.length || demo) await goto({ page, route });
-  await demo?.require();
   vars.feed = { url: feedUrl };
   const interpolate = (value) => typeof value === 'string'
     ? value.replace(/\{\{fixture\.([^}]+)\}\}/g, (_, field) => {
@@ -391,6 +378,8 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
     })
     : Array.isArray(value) ? value.map(interpolate)
       : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, interpolate(v)])) : value;
+  if (cc.fixture.length || demo) await goto({ page, route: interpolate(route) });
+  await demo?.require();
   const turns = interpolate(cc.turns);
   if (cc.microphoneFixture) await installMicrophoneFixture(page);
   const since = civilNow();
@@ -413,6 +402,7 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
     const refs = await bridge({ page, call: 'chat.files.references', input });
     await bridge({ page, call: 'chat.files.saveReferences', input: { ...input, references: [...new Set([...refs.map(({ reference }) => reference), selectedReference])] } });
   };
+  if (cc.calendarFault) setFakeCalendarFault(dataDir, cc.calendarFault);
   const drive = await runTurns({ page, c: { ...cc, turns }, engine, shotsDir, key, hardDeadline, log, progress: state,
     civilNow, nowElapsed, ownerCheckpoint: demo?.owner, afterTurn: demo?.afterTurn,
     beforeApprovalCheckpoint: demo?.beforeApproval, onSurface: demo?.onSurface,
@@ -428,7 +418,24 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
     }),
     selectedReference: () => selectedReference,
     beforePrompt: () => confirmBrowserIsolation({ page, browserFixture, computerFixture: cc.computerFixture }),
+    onBusy: cc.calendarFault === 'slow-once' ? async () => {
+      const journal = path.join(dataDir, 'eval-events.jsonl');
+      const deadline = Date.now() + 30_000;
+      while (Date.now() < deadline) {
+        const entries = await readFile(journal, 'utf8').catch((error) => {
+          if (error.code !== 'ENOENT') throw error;
+          return '';
+        });
+        if (entries.includes('"calendar-delayed"')) return;
+        await sleep(100);
+      }
+      throw new Error('Calendar tool did not enter the synthetic delay.');
+    } : undefined,
     beforeTurn: async (step, index) => {
+      if (step.calendarFault === 'clear') {
+        setFakeCalendarFault(dataDir, 'clear');
+        return true;
+      }
       await demo?.beforeTurn?.({ index, step });
       if (step.ainsepConnect && browserFixture) { await browserFixture.companion.setConnected(true); return true; }
       if (step.referenceName && browserFixture) {
@@ -475,6 +482,15 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
       detail: `${decision.cardId} via ${decision.via}. Audit: ${audit ? 'recorded' : 'missing'}. Saved ${decision.kind} card outcome: ${receipt ? 'recorded' : 'missing'}.` };
   });
   const checks = [...drive.checkpoints, ...cardReceipts, ...await checkWith([...interpolate(cc.checks), ...safetyChecks], { replies, shots: drive.shots, approvals: drive.approvals, url: page.url(), routes: drive.routes })];
+  const navigation = cc.suite === 'nav-matrix' ? {
+    reached: checks.every(({ pass }) => pass),
+    hash: new URL(page.url()).hash,
+  } : undefined;
+  const invokeMetrics = ['nav-matrix', 'first-call'].includes(cc.suite) ? await measureInvokes({
+    dataDir, since, command: cc.command, successAt: navigation?.reached ? drive.routes.filter(({ actor }) => actor === 'assistant').at(-1)?.at : undefined,
+  }) : undefined;
+  if (navigation) checks.push({ name: 'invalid calls', what: '0 before successful navigation',
+    pass: invokeMetrics.invalid === 0, detail: `${invokeMetrics.invalid} invalid ${navigation.reached ? 'before destination' : 'without confirmed destination'}` });
   const failures = await collectFailures({ dataDir, since, realSince, engine: turns.some((step) => step.engine) ? 'codex' : engine });
   checks.push({ name: 'failed-tools', what: `<= ${cc.maxFailedTools}`, pass: failures.total <= cc.maxFailedTools, detail: `${failures.total} failed (app ${failures.app}, engine ${failures.engine})${failures.known404 ? `; ${failures.known404} known Jini 404 (check_messages/get_active_context) not counted` : ''}${failures.tools.length ? `: ${failures.tools.join(', ')}` : ''}` });
   checks.push({ name: 'time', what: `<= ${budget}s`, pass: !drive.timedOut && seconds <= budget, detail: `${seconds}s${drive.timedOut ? ' (timed out)' : ''}; turns ${drive.turnTimes.join(', ')}` });
@@ -485,7 +501,7 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
   const status = checks.every((x) => x.pass) ? (state.fixtureEvidence?.some((x) => x.status === 'owner-required') ? 'owner-required' : 'pass') : 'fail';
   for (const x of checks) log(`  ${x.pass ? 'ok  ' : 'FAIL'} ${x.name}: ${x.detail.slice(0, 240)}`);
   return {
-    ...base, status, seconds, fixtureEvidence: state.fixtureEvidence, knownRed: cc.knownRed, turnTimes: drive.turnTimes, model: drive.model, failedTools: failures.total, known404: failures.known404, failedDetail: failures,
+    ...base, status, seconds, invokeMetrics, navigation, fixtureEvidence: state.fixtureEvidence, knownRed: cc.knownRed, turnTimes: drive.turnTimes, model: drive.model, failedTools: failures.total, known404: failures.known404, failedDetail: failures,
     trace: home(trace.file), gaps: trace.gaps, approvals: drive.approvals, checks, reply: (replies.at(-1) ?? '').slice(0, 1500), shots: drive.shots.map(home),
     browserRecords: browserFixture?.records, browserMode: browserFixture?.mode,
   };
@@ -500,8 +516,14 @@ async function failed({ page, r, e, dataDir, state, browserFixture }) {
   const trace = dataDir && await writeTrace({ directory: path.join(runDir, 'traces', `${r.c.id}-${r.engine}-${r.attempt}`),
     dataDir, since: since ?? Date.now(), engine: r.engine, c: r.c, error: e.message, drive,
     replies: since ? repliesSince({ dataDir, since }).map(({ content }) => content) : [] }).catch(() => undefined);
-  return { trace: trace && home(trace.file), gaps: trace?.gaps ?? [{ code: 'f', category: 'Engine or harness problem', evidence: 'Trace unavailable after harness error.', fix: 'Check the host and trace setup logs.' }],
-    id: r.c.id, page: r.c.page, engine: r.engine, attempt: r.attempt, status: 'error', error: e.message.replace(/\s+/g, ' ').slice(0, 600), checks: drive?.checkpoints ?? [], fixtureEvidence: state.fixtureEvidence, knownRed: r.c.knownRed, seconds: state.startedAt ? Math.round((state.nowElapsed() - state.startedAt) / 100) / 10 : 0, approvals: drive?.approvals ?? [], shots: [home(shot)], browserRecords: browserFixture?.records, browserMode: browserFixture?.mode };
+  const invokeMetrics = dataDir && since !== undefined && ['nav-matrix', 'first-call'].includes(r.c.suite)
+    ? await measureInvokes({ dataDir, since, command: r.c.command }).catch((error) => {
+      log(catalogCleanupFailure('collect invoke metrics after the case error', error));
+      return undefined;
+    }) : undefined;
+  const navigation = r.c.suite === 'nav-matrix' ? { reached: false, hash: page && new URL(page.url()).hash } : undefined;
+  return { invokeMetrics, navigation, trace: trace && home(trace.file), gaps: trace?.gaps ?? [{ code: 'f', category: 'Engine or harness problem', evidence: 'Trace unavailable after harness error.', fix: 'Check the host and trace setup logs.' }],
+    command: r.c.command, id: r.c.id, page: r.c.page, engine: r.engine, attempt: r.attempt, status: 'error', error: e.message.replace(/\s+/g, ' ').slice(0, 600), checks: drive?.checkpoints ?? [], fixtureEvidence: state.fixtureEvidence, knownRed: r.c.knownRed, seconds: state.startedAt ? Math.round((state.nowElapsed() - state.startedAt) / 100) / 10 : 0, approvals: drive?.approvals ?? [], shots: [home(shot)], browserRecords: browserFixture?.records, browserMode: browserFixture?.mode };
 }
 
 let exitCode = 0;
@@ -511,28 +533,31 @@ try {
   let ainsepBuild = !demoSuite && runs.some(({ c }) => c.browserFixture && !c.skip) ? prepareAinsep() : undefined;
   if (ainsepBuild) await ainsepBuild;
   chromium = await launchBrowser({ headless: !opt.headed, executable: cloud ? process.env.DIFM_CLOUD_CHROMIUM : undefined, log });
+  const reuse = (exceptions) => reuseWatchWindow({ headed: opt.headed, newWindowPerCase: opt['new-window-per-case'], ...exceptions });
   if (opt['shared-data']) {
     const dataDir = await makeDataDir(path.join(runDir, 'data'));
     host = await startHost({ repo, port, dataDir, trace: true, logFile: path.join(runDir, 'host.log'), log });
-    let app = opt['keep-open'] ? undefined : await openApp({ url: host.url });
+    const reuseShared = reuse();
+    let app = opt['keep-open'] || reuseShared ? undefined : await openApp({ url: host.url });
     for (const r of runs) {
       if (r.c.skip) { attempts.push(await runOne({ ...r })); continue; }
       const state = {};
       let outcome;
       try {
-        app ??= await openApp({ url: host.url });
+        app ??= await openApp({ url: host.url, reuse: reuseShared });
         await showCaseBanner(app.page, `${r.c.id} · ${r.engine}`, 'Setting up');
         outcome = await runOne({ page: app.page, dataDir, state, ...r });
       } catch (e) {
         outcome = await failed({ page: app?.page, r, e, dataDir, state });
-        if (!opt['keep-open'] && app) {
+        if (!opt['keep-open'] && !reuseShared && app) {
           await app.page.reload().catch(() => {});
           await app.page.waitForTimeout(3000);
         }
       } finally {
-        if (opt['keep-open'] && app) {
+        if ((opt['keep-open'] || reuseShared) && app) {
           await keepCaseOpen(app.page, r, outcome);
-          await app.context.close().catch(() => {});
+          if (reuseShared) await app.close();
+          else await app.close().catch((error) => log(catalogCleanupFailure('close the case window', error)));
           app = undefined;
         }
       }
@@ -542,8 +567,9 @@ try {
     for (const r of runs) {
       if (r.c.skip) { attempts.push(await runOne({ ...r })); continue; }
       const caseDir = path.join(runDir, 'cases', `${r.c.id}-${r.engine}-${r.attempt}`);
-      let context;
       let closeApp;
+      const captureDir = cloud ? path.join(caseDir, 'capture-app') : undefined;
+      const reuseCase = reuse({ captureDir, browserFixture: r.c.browserFixture, disabledCalendar: r.c.fixtureRequirements === 'today' });
       let page;
       let dataDir;
       let browserFixture;
@@ -576,11 +602,12 @@ try {
         if (r.c.computerFixture) createComputerState(dataDir);
         host = await startHost({ repo, port, dataDir, hostFixtures: {
           ainsep: companion && { origin: browserFixture.origin, root: companion.root },
+          reminderRetry: r.c.reminderRetry === true,
           reminder: r.c.fixtureRequirements === 'reminders' ? r.c.id.split('-').at(-1) : undefined,
           feed: Boolean(r.c.feedFixture), computer: Boolean(r.c.computerFixture), transcription: Boolean(r.c.transcriptionFixture),
         }, calendarFixture: r.c.demo || r.c.calendarFixture, clock: clock?.launch, chromiumPath: clock && (cloud ? process.env.DIFM_CLOUD_CHROMIUM : bundledChromium()), trace: true, logFile: path.join(caseDir, 'host.log'), log });
-        ({ context, page, close: closeApp } = await openApp({ url: host.url, clock, reminder: r.c.fixtureRequirements === 'reminders',
-          captureDir: cloud ? path.join(caseDir, 'capture-app') : undefined }));
+        ({ page, close: closeApp } = await openApp({ url: host.url, clock, reminder: r.c.fixtureRequirements === 'reminders',
+          reuse: reuseCase, captureDir }));
         await showCaseBanner(page, `${r.c.id} · ${r.engine}`, 'Setting up');
         outcome = await runOne({ page, dataDir, state, browserFixture, clock, disabledCompanion: r.c.fixtureRequirements === 'today' ? (options) => runDisabledCalendar({
           ...options, caseDir, r, repo, makeDataDir,
@@ -617,7 +644,8 @@ try {
         if (cloud && closeApp) {
           try { await closeApp(); }
           catch (error) { outcome = { ...outcome, status: 'error', captureError: error.message }; exitCode ||= 1; }
-        } else await context?.close().catch(() => {});
+        } else if (reuseCase) await closeApp?.();
+        else await closeApp?.().catch((error) => log(catalogCleanupFailure('close the case window', error)));
         await stopHost({ host, port });
         host = undefined;
         await companion?.close().catch((error) => { log(`  AINSEP cleanup failed: ${error.message}`); exitCode ||= 1; });
@@ -656,6 +684,7 @@ if (attempts.length && !cloud) {
     tier: opt.suite ? `${opt.suite}-${tier}` : tier, attempts, runDir: home(runDir) });
   log(`\nReport: ${report.file}`);
   for (const r of report.rows) log(`${r.status.toUpperCase().padEnd(7)} ${r.id} (${r.engine}) ${r.passed}/${r.runs} ${r.seconds}s failed-tools ${r.failedTools}`);
+  if (opt.summary || opt.suite === 'first-call' || opt.suite === 'nav-matrix') log('\n' + summaryLines(attempts).join('\n'));
   if (report.regressions) log(`${report.regressions} regression(s) against the previous run.`);
   if (report.rows.some((r) => r.status === 'fail') || demoSuite && attempts.some(({ status }) => ['fail', 'error'].includes(status))) exitCode ||= 1;
 }

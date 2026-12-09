@@ -77,6 +77,24 @@ export const legacyAliases = {
 };
 export const legacyKeywords = Object.fromEntries(Object.entries(historicNames).map(([old, id]) => [id, old.replaceAll('_', ' ')]));
 
+const firstGuessFields = new Map([
+  ['task.open', ['id', 'taskId', 'item']],
+  ['deck.open', ['id', 'deckId', 'item']],
+  ['pdf.open', ['id', 'fileId', 'pdfId', 'item']],
+  ['files.open', ['key', 'item', 'fileKey', 'id']],
+  ['memory.search', ['query', 'text', 'q']],
+]);
+
+function normalizeFirstGuess(id: string, input: Record<string, unknown>) {
+  const [field, ...aliases] = firstGuessFields.get(id) ?? [];
+  if (!field || field in input) return input;
+  const guessed = aliases.filter((name) => name in input);
+  if (guessed.length !== 1) return input;
+  const { [guessed[0]!]: value, ...rest } = input;
+  if (typeof value !== 'string') return input;
+  return { ...rest, [field]: id === 'pdf.open' ? value.replace(/^(?:LIB:|library:)/u, '') : value };
+}
+
 export function normalizeCommandInput(id: string, input: Record<string, unknown>, name = id) {
   if (name === 'schedule_pause' && !('paused' in input)) return { ...input, paused: true };
   if (id === 'memory.propose' && 'content' in input) {
@@ -85,5 +103,5 @@ export function normalizeCommandInput(id: string, input: Record<string, unknown>
     throw new Error('Pass the memory text as text or content, or give both the same value.');
   }
   if (id === 'office.export' && input.format === 'markdown') return { ...input, format: 'md' };
-  return input;
+  return normalizeFirstGuess(id, input);
 }

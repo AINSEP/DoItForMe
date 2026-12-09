@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { scoreInvokes, summaryLines } from './invoke-metrics.mjs';
+
+const event = (at, data, runId = 'run') => ({ at, data, runId, event: 'agent' });
+const start = (at, id, command, options) => event(at, {
+  type: 'tool_use', name: 'mcp__jini__invoke', id, input: { command, input: {} }, ...options,
+});
+const result = (at, toolUseId, content, options) => event(at, { type: 'tool_result', toolUseId, content, ...options });
+
+test('excludes discovery, deduplicates paired events, counts only invalid invokes before arrival', () => {
+  const events = [
+    start(10, 'search', 'navigation.open', { name: 'search_commands' }),
+    start(11, 'first', 'navigation.open'),
+    start(12, 'bridge', 'navigation.open', { name: 'invoke', toolOrigin: 'bridge' }),
+    result(13, 'bridge', { ok: false, code: 'unknown_item' }),
+    result(14, 'first', 'HTTP 400: bad shape', { isError: true, delegatedToolUseId: 'bridge' }),
+    start(15, 'second', 'doc.open'),
+    result(19, 'second', { ok: true }),
+    start(21, 'late', 'navigation.open'),
+    result(22, 'late', 'HTTP 400: bad shape', { isError: true }),
+  ];
+  assert.deepEqual(scoreInvokes({ events, since: 10, successAt: 20, command: 'navigation.open' }),
+    { firstInvoke: 'navigation.open', firstValid: false, targetFirstValid: false, invalid: 1 });
+  assert.equal(scoreInvokes({ events, since: 10 }).invalid, 2);
+});
+
+test('does not call an approval denial invalid or a missing result valid', () => {
+  const events = [start(10, 'first', 'task.delete'), result(12, 'first', 'HTTP 400: DIFM_APPROVAL', { isError: true })];
+  assert.deepEqual(scoreInvokes({ events, since: 9, command: 'task.delete' }),
+    { firstInvoke: 'task.delete', firstValid: true, targetFirstValid: true, invalid: 0 });
+  assert.equal(scoreInvokes({ events: events.slice(0, 1), since: 9, command: 'task.delete' }).firstValid, null);
+});
+
+test('reports the actual first command separately from the intended probe and marks missing evidence', () => {
+  const events = [start(10, 'first', 'task.list'), result(12, 'first', '[]')];
+  const invokeMetrics = scoreInvokes({ events, since: 9, command: 'task.update' });
+  assert.deepEqual(invokeMetrics, { firstInvoke: 'task.list', firstValid: true, targetFirstValid: null, invalid: 0 });
+  const lines = summaryLines([
+    { engine: 'claude', command: 'task.update', status: 'pass', invokeMetrics },
+    { engine: 'claude', command: 'task.update', status: 'error' },
+    { engine: 'claude', command: 'task.update', status: 'skipped' },
+  ]);
+  assert.ok(lines.includes('claude | 1/2 (50%) | 1/1 (100%) | 1'));
+  assert.ok(lines.includes('task.update | claude | task.list, — | 1/1 (100%) | 0/2 (0%) | 1/2 (50%)'));
+});

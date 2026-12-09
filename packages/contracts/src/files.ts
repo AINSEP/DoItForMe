@@ -16,7 +16,7 @@ export const filesPanel = {
 export const fileItemTypes = ['library', 'office', 'deck', 'board', 'page'] as const;
 export type FileItemType = typeof fileItemTypes[number];
 /** `<type>:<record id>`, for example `library:<uuid>`. */
-export const fileItemKey = z.string().regex(/^(library|office|deck|board|page):[0-9a-f-]{36}$/u);
+export const fileItemKey = z.string().regex(/^(library|office|deck|board|page):[0-9a-f-]{36}$/u).meta({ examples: ['library:00000000-0000-4000-8000-000000000001'] });
 export const folderColors = ['gray', 'red', 'orange', 'yellow', 'green', 'blue', 'purple'] as const;
 export const folderName = z.string().trim().min(1).max(120).refine((value) => !/[/\\]/u.test(value), 'Folder names cannot contain slashes.');
 const folderId = z.uuid();

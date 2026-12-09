@@ -53,8 +53,8 @@ function db(sql, params = [], mode = 'get', file = 'app.db') {
   finally { connection.close(); }
 }
 const chatDb = (sql, params = []) => db(sql, params, 'get', 'chats.db');
-const invoke = ({ call }, command, input = {}) => call('invoke', { command, input });
-const get = ({ call }, command, input = {}) => call('get', { command, input });
+const invoke = ({ call }, command, input = {}) => call('run_command', { command, input });
+const get = ({ call }, command, input = {}) => call('run_command', { command, input });
 const browser = (work, arg) => fixture.page.evaluate(work, arg);
 const latestThread = () => browser(() => window.coverageFrames.filter(({ type }) => type === 'RUN_STARTED').at(-1).threadId);
 const commands = (turn) => ({

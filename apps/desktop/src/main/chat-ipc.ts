@@ -5,7 +5,7 @@ import {
   type ChatRunStore, type RunLink, projectCredentialCard, type Reply, streamChatRun, chatAgentPluginTurn,
 } from './composition/bridges/chat-adapters.ts';
 import type { DeckExportFormat, SlideDeck } from '../contracts/slides.ts';
-import type { AskChatApproval, ChatApprovalCards } from './composition/bridges/chat-adapters.ts';
+import type { ChatApprovalCards } from './composition/bridges/chat-adapters.ts';
 import { redactSecrets } from '../contracts/redaction.ts';
 import { fastApiId } from '../contracts/fast-api.ts';
 import { CommandApprovalError } from '@difm/commands';
@@ -14,7 +14,7 @@ import { requireGeminiTools } from './commands/gemini-tools.ts';
 import { randomUUID } from 'node:crypto';
 import type { RunProtocolEvent } from '@jini-ai/protocol';
 import { translateRunAgentPayload } from '@jini-ai/chat/core/run-events';
-import type { ChatFailureReporter } from '@difm/contracts';
+import type { AskChatApproval, ChatFailureReporter } from '@difm/contracts';
 import { previousMessages, sessionKey, existingSurfaceContext, recentAttachmentRefs, turnPrompt, canRetryResume, runWithResume } from '@difm/chat';
 import type { AgentSelection } from '../contracts/bridge.ts';
 import { documentReferences } from '../contracts/notes.ts';

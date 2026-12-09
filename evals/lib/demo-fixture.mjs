@@ -7,6 +7,7 @@ import { catalogFixtureCheckpointFailure, catalogFixtureRequirementFailure } fro
 import { bridge, goto } from './drive.mjs';
 import { nativeDemoCheckpoints } from './demo-metadata.mjs';
 import { checkDocExports, checkPptx, checkXlsx, documentSections, libraryBlob, normalize, pdfText } from './demo/artifacts.mjs';
+import { downloadReopenedWorkbook, reopenWorkbookForExport } from './demo/workbook.mjs';
 import { reminderCheckpoint, waitForEvidence } from './demo/reminders.mjs';
 import { fileBody, id, inboxFile, inboxQuote, inboxTitle, mark, moonpool, pendingSentinel, seedDemo, sha, signedName } from './demo/seed.mjs';
 import { localCalendarDetail, routeHash, routeParams } from './demo/local-calendar.mjs';
@@ -71,16 +72,11 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
     if (key !== 'chrome') {
       assert.equal(existsSync(path.join(dataDir, 'fake-calendar.json')), false);
       if (key === 'local-calendar' || key === 'today') {
-        if (cloud) {
-          const read = await call('calendar.request', { action: 'read', input: {} });
-          assert.ok(read && Array.isArray(read.entries), 'missing bundled local Calendar read command');
-          record('calendar-read', { via: 'Calendar renderer bridge', entries: read.entries.length });
-        }
-        for (const command of cloud ? [] : ['calendar.read', 'calendar.today']) {
-          // Test the actual local registry, not the fake provider or a settings label.
-          const result = await call('commands.invoke', { id: command, input: {} });
-          assert.ok(result && Array.isArray(command === 'calendar.today' ? result.rows : result.entries), 'missing bundled local Calendar command ' + command);
-        }
+        // The Calendar bridge dispatches to the bundled local registry. The generic
+        // renderer invoke allowlist does not expose calendar.read or calendar.today.
+        const read = await call('calendar.request', { action: 'read', input: {} });
+        assert.ok(read && Array.isArray(read.entries), 'missing bundled local Calendar read command');
+        record('calendar-read', { via: 'Calendar renderer bridge', entries: read.entries.length });
       }
     }
     if (key === 'chrome') {
@@ -327,14 +323,9 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
       assert.equal(selection?.id, id(23, 1), 'renderer must select the saved workbook');
       assert.equal(selection.sheet, 'Expenses');
       assert.equal(selection.range, 'B6');
-      await reload(page);
+      await reopenWorkbookForExport(page, reload);
       assert.equal(routeParams(page).get('id'), id(23, 1));
-      await visible(page.getByRole('button', { name: 'Export workbook', exact: true }));
-      await page.getByRole('button', { name: 'Export workbook', exact: true }).click();
-      const [download] = await Promise.all([
-        page.waitForEvent('download', { timeout: 20_000 }),
-        page.getByRole('button', { name: 'Export XLSX', exact: true }).click(),
-      ]);
+      const download = await downloadReopenedWorkbook(page);
       const file = path.join(dataDir, 'eval-Demo-budget.xlsx');
       await download.saveAs(file);
       const bytes = await readFile(file);

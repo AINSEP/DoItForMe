@@ -173,6 +173,7 @@ function registerReads({ registry, command, store, local }: Ports, context: Cale
   }));
   registry.register(command({
     id: 'calendar.range', risk: 'read', input: visibleRange.extend({ token: z.string().optional() }), output: z.json(),
+    example: { view: 'day', date: '2026-01-01', bounds: { start: '2026-01-01T00:00:00Z', end: '2026-01-02T00:00:00Z' } },
     description: 'Read a rendered Calendar range and publish its visible context.',
     apply: ({ token, ...range }) => {
       context.range = range;

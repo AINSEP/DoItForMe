@@ -31,7 +31,7 @@ const calendarHostEs = {
 
 export const dictionaries = {
   // Jini fills {name} with the transport wrapper's tool id (often a bare "Invoke"), so the running label drops it.
-  en: mergeCatalogs(SETTINGS_DIALOG_DICTIONARIES.en, actionModesEn, recoveryEn, { 'Running {name}…': 'Working…' }),
+  en: mergeCatalogs(SETTINGS_DIALOG_DICTIONARIES.en, actionModesEn, recoveryEn, { 'Running {name}…': 'Working…', Stickies: 'Stickies' }),
   es: mergeCatalogs(
     SETTINGS_DIALOG_DICTIONARIES.es,
     recoveryEs,

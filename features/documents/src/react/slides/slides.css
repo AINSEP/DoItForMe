@@ -25,7 +25,11 @@
 }
 .difm-slide-tile-detail span { color: var(--muted); font-size: var(--text-sm); }
 
-.difm-page-content:has(.difm-slides-editor) { padding: 0; }
+.difm-page-content:has(.difm-slides-editor):not([data-file-workspace='true']) {
+  padding-block: 0;
+  padding-inline: var(--difm-compact-page-gutter, var(--space-4));
+}
+.difm-page-content:has(.difm-slide-toolbar[data-fullscreen]) { --difm-compact-page-gutter: 0; }
 .difm-shell:has(.difm-slide-toolbar[data-fullscreen]) .cms-nav { display: none; }
 .difm-slides-editor {
   display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--surface-2);

@@ -1,5 +1,4 @@
-import type { WorkspaceContext } from '../contracts/workspace-context.ts';
-import type { DesktopRunScope } from './desktop-agent-turn-policy.ts';
+import type { FileGrantScope, WorkspaceContext } from '@difm/contracts';
 
 export function activeWorkspaceFiles(workspace?: WorkspaceContext) {
   const { viewer, page, recordId } = workspace ?? {};
@@ -12,7 +11,7 @@ export function activeWorkspaceFiles(workspace?: WorkspaceContext) {
   return { library: pdf, pdf };
 }
 
-export function workspaceFileGrants(scope?: DesktopRunScope | null) {
+export function workspaceFileGrants(scope?: FileGrantScope | null) {
   if (!scope) return;
   return [...(scope.approvedFileIds ?? []), ...(scope.activeFileIds ?? [])];
 }

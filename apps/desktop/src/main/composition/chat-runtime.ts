@@ -1,6 +1,9 @@
 import type { Diagnostics } from './diagnostics/index.ts';
 import { bindRunCommands, type RunCommandResources } from './chat-commands.ts';
 import { filesGuidance, filesKeywords } from '@difm/library-media/tools';
+import { bindTurnGuidance } from '@difm/extensions/tools';
+import { bindChatActivity } from './bridges/chat-activity.ts';
+import { bindTaskRuns } from './bridges/tasks-run.ts';
 import { createDesktopChat } from '../desktop-chat-main.ts';
 import type { ServicePorts } from './ports.ts';
 import { slices } from './manifest.ts';
@@ -18,9 +21,11 @@ export function stageChat(resources: ChatStagePorts) {
   const ready = catalogReady.then(() => {
     const autoPlugins = slices.extensions.bindAutoPlugins({ db, packages, values, publishChange });
     return createDesktopChat({
-      registry: commands.registry, diagnostics: resources.diagnostics, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, packages, tasks,
-      isPdfShared: pdf.library.isShared, memory, observeEvalEvent, evalBrowser, observeToolCatalog,
-      activity, fastApi, skills, browser, postWrite, autoPlugins, featureGuidance: { prompt: filesGuidance, keywords: filesKeywords },
+      registry: commands.registry, diagnostics: resources.diagnostics, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, packages, tasks, taskRuns: bindTaskRuns(),
+      isPdfShared: pdf.library.isShared, memory, evalBrowser, observeToolCatalog,
+      bindActivity: bindChatActivity({ activity, registry: commands.registry, reporter: resources.diagnostics.reporter, observeEvalEvent }),
+      agentPluginGuidance: bindTurnGuidance({ auto: autoPlugins, activity }),
+      fastApi, skills, browser, postWrite, autoPlugins, featureGuidance: { prompt: filesGuidance, keywords: filesKeywords },
       bindCommands: bindRunCommands({ ...resources, autoPlugins }),
     });
   });

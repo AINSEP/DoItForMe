@@ -1,8 +1,7 @@
 import { chatRun, command, jsonOutput } from '../commands.ts';
 import { ToolInputError } from '@jini-ai/core';
-import type { DesktopRunScope } from '../../adapters/plugins/auto-plugin-runs.ts';
 import { z } from 'zod';
-import { pluginTarget, resolvePluginId, type ChatScopeReader } from '@difm/contracts';
+import { pluginTarget, resolvePluginId, type ChatScopeReader, type PluginDiscoveryGrant } from '@difm/contracts';
 import type { PluginPackages } from '../../adapters/plugins/packages.ts';
 
 const parameters = pluginTarget.extend({ skill: z.string().max(80).optional(), file: z.string().min(1).max(512).optional() });
@@ -15,7 +14,8 @@ function enabledPlugin({ packages, id }: { packages: PluginPackages; id: string 
   return record;
 }
 
-function isSkillRun(scope: DesktopRunScope | null | undefined) {
+type SkillScope = Pick<PluginDiscoveryGrant, 'toolProfile'>;
+function isSkillRun(scope: SkillScope | null | undefined) {
   return scope?.toolProfile === 'skills';
 }
 
@@ -34,7 +34,7 @@ function requestedFile({ plugin, requested, skill }: {
   return requested ?? readFileName({ plugin, name: skill });
 }
 
-export function buildPluginTool({ packages, scopeOf }: { packages: PluginPackages; scopeOf?: ChatScopeReader<DesktopRunScope> }) {
+export function buildPluginTool({ packages, scopeOf }: { packages: PluginPackages; scopeOf?: ChatScopeReader<SkillScope> }) {
   return command({
     id: 'plugin.readFile', description: 'Read an enabled Do It For Me plugin manifest or its effective skill, prompt, or supporting text file.',
     risk: 'read', input: parameters, inputSchema: { ...z.toJSONSchema(parameters), examples: [{ name: 'Action Items' }] },

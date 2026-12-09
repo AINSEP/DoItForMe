@@ -8,7 +8,7 @@ import type { RunLifecycle } from '@jini-ai/daemon';
 import { z } from 'zod';
 import { dataViewComponentId } from '../../contracts/chat-ui.ts';
 import { emitChatSurface } from '../chat-render-tool.ts';
-import type { CommandCaller, DesktopRegistry } from '../commands/service.ts';
+import type { CommandCaller, CommandContributionRegistry } from '@difm/contracts';
 import {
   type LocalPluginMcp, fields, maxText, textFields, type PluginRecord, type PluginPackages,
 } from '../composition/bridges/extensions-adapters.ts';
@@ -124,7 +124,7 @@ export async function showPostWriteWarning(emit: SurfaceEmitter | undefined, war
 }
 
 
-export function registerPluginInspection({ registry, packages, call }: Ports & { registry: DesktopRegistry }) {
+export function registerPluginInspection({ registry, packages, call }: Ports & { registry: CommandContributionRegistry<CommandCaller> }) {
   const schema = z.strictObject({ content: z.string().max(maxText) });
   for (const plugin of packages.listBundled().filter(({ contributions }) => contributions?.postWrite)) {
     const { tool, label, settingsFile } = plugin.contributions!.postWrite!;

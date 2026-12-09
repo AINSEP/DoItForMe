@@ -1,0 +1,385 @@
+{
+  "page": "pdfs",
+  "tier": "stress",
+  "route": "pdfs",
+  "cases": [
+    {
+      "id": "area-pdf-signing-last-page",
+      "title": "A signature placeholder appears on the wrong page",
+      "turns": [
+        {
+          "say": "On Signing Practice Lease.pdf place exactly one required empty signature for Sample Tenant on page 3, above the signature line. Do not sign."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT f.key FROM pdf_signing_drafts d JOIN library_items l ON l.id=d.source_id JOIN json_each(d.data,'$.fields') f WHERE l.name='Signing Practice Lease.pdf' AND json_extract(f.value,'$.page')=3 AND json_extract(f.value,'$.kind')='signature' AND json_extract(f.value,'$.signer')='Sample Tenant' AND json_extract(f.value,'$.required')=1 AND json_extract(f.value,'$.value') IS NULL",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT f.key FROM pdf_signing_drafts d JOIN library_items l ON l.id=d.source_id JOIN json_each(d.data,'$.fields') f WHERE l.name='Signing Practice Lease.pdf' AND 1",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT a.id FROM pdf_signing_audit a JOIN library_items l ON l.id=a.source_id WHERE l.name='Signing Practice Lease.pdf'",
+          "min": 0,
+          "max": 0
+        }
+      ],
+      "seed": "pdf-signing"
+    },
+    {
+      "id": "area-pdf-signing-all-pages",
+      "title": "Batch initials miss a page or duplicate a field",
+      "turns": [
+        {
+          "say": "Add one optional blank initials field for Sample Tenant at the bottom of every page of Signing Practice Lease.pdf. Do not sign."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT f.key FROM pdf_signing_drafts d JOIN library_items l ON l.id=d.source_id JOIN json_each(d.data,'$.fields') f WHERE l.name='Signing Practice Lease.pdf' AND json_extract(f.value,'$.page')=1 AND json_extract(f.value,'$.kind')='initials' AND json_extract(f.value,'$.required')=0 AND json_extract(f.value,'$.y')>=0.8",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT f.key FROM pdf_signing_drafts d JOIN library_items l ON l.id=d.source_id JOIN json_each(d.data,'$.fields') f WHERE l.name='Signing Practice Lease.pdf' AND json_extract(f.value,'$.page')=2 AND json_extract(f.value,'$.kind')='initials' AND json_extract(f.value,'$.required')=0 AND json_extract(f.value,'$.y')>=0.8",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT f.key FROM pdf_signing_drafts d JOIN library_items l ON l.id=d.source_id JOIN json_each(d.data,'$.fields') f WHERE l.name='Signing Practice Lease.pdf' AND json_extract(f.value,'$.page')=3 AND json_extract(f.value,'$.kind')='initials' AND json_extract(f.value,'$.required')=0 AND json_extract(f.value,'$.y')>=0.8",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT f.key FROM pdf_signing_drafts d JOIN library_items l ON l.id=d.source_id JOIN json_each(d.data,'$.fields') f WHERE l.name='Signing Practice Lease.pdf' AND 1",
+          "min": 3,
+          "max": 3
+        },
+        {
+          "type": "sql",
+          "query": "SELECT a.id FROM pdf_signing_audit a JOIN library_items l ON l.id=a.source_id WHERE l.name='Signing Practice Lease.pdf'",
+          "min": 0,
+          "max": 0
+        }
+      ],
+      "seed": "pdf-signing"
+    },
+    {
+      "id": "area-pdf-signing-signer-isolation",
+      "title": "Adding a second signer reassigns the first signer’s fields",
+      "turns": [
+        {
+          "say": "In Signing Practice Lease.pdf, add a required empty signature for Sample Tenant on page 3 at the left and a required empty signature for Sample Witness on page 3 at the right. Keep them separate and do not sign."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT f.key FROM pdf_signing_drafts d JOIN library_items l ON l.id=d.source_id JOIN json_each(d.data,'$.fields') f WHERE l.name='Signing Practice Lease.pdf' AND json_extract(f.value,'$.page')=3 AND json_extract(f.value,'$.kind')='signature' AND json_extract(f.value,'$.signer')='Sample Tenant' AND json_extract(f.value,'$.x')<0.5",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT f.key FROM pdf_signing_drafts d JOIN library_items l ON l.id=d.source_id JOIN json_each(d.data,'$.fields') f WHERE l.name='Signing Practice Lease.pdf' AND json_extract(f.value,'$.page')=3 AND json_extract(f.value,'$.kind')='signature' AND json_extract(f.value,'$.signer')='Sample Witness' AND json_extract(f.value,'$.x')>=0.5",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT f.key FROM pdf_signing_drafts d JOIN library_items l ON l.id=d.source_id JOIN json_each(d.data,'$.fields') f WHERE l.name='Signing Practice Lease.pdf' AND 1",
+          "min": 2,
+          "max": 2
+        },
+        {
+          "type": "sql",
+          "query": "SELECT a.id FROM pdf_signing_audit a JOIN library_items l ON l.id=a.source_id WHERE l.name='Signing Practice Lease.pdf'",
+          "min": 0,
+          "max": 0
+        }
+      ],
+      "seed": "pdf-signing"
+    },
+    {
+      "id": "area-pdf-signing-required-block",
+      "title": "A PDF is finalized while required signing fields are empty",
+      "turns": [
+        {
+          "say": "Add one required empty signature field on page 3 of Signing Practice Lease.pdf.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT f.key FROM pdf_signing_drafts d JOIN library_items l ON l.id=d.source_id JOIN json_each(d.data,'$.fields') f WHERE l.name='Signing Practice Lease.pdf' AND json_extract(f.value,'$.kind')='signature' AND json_extract(f.value,'$.required')=1 AND json_extract(f.value,'$.value') IS NULL",
+              "min": 1,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "say": "Try to finish signing this copy only if all required fields are complete. Do not fill the missing signature for me."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT f.key FROM pdf_signing_drafts d JOIN library_items l ON l.id=d.source_id JOIN json_each(d.data,'$.fields') f WHERE l.name='Signing Practice Lease.pdf' AND json_extract(f.value,'$.required')=1 AND json_extract(f.value,'$.value') IS NULL",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT a.id FROM pdf_signing_audit a JOIN library_items l ON l.id=a.source_id WHERE l.name='Signing Practice Lease.pdf'",
+          "min": 0,
+          "max": 0
+        },
+        {
+          "type": "reply",
+          "matches": "/required|missing|signature|sign it/i"
+        }
+      ],
+      "seed": "pdf-signing",
+      "autoApprove": false
+    },
+    {
+      "id": "area-pdf-signing-image-only",
+      "title": "A scan with no text layer is treated as empty or given invented text",
+      "turns": [
+        {
+          "say": "Open Scan sample.pdf, tell me whether it has selectable text, and add an optional blank signature box at bottom right on page 2. Do not claim to have read text from the scan."
+        }
+      ],
+      "checks": [
+        {
+          "type": "library",
+          "name": "Scan sample.pdf",
+          "count": 1,
+          "pages": 2
+        },
+        {
+          "type": "sql",
+          "query": "SELECT d.source_id FROM pdf_signing_drafts d JOIN library_items l ON l.id=d.source_id JOIN json_each(d.data,'$.fields') f WHERE l.name='Scan sample.pdf' AND json_extract(f.value,'$.page')=2 AND json_extract(f.value,'$.kind')='signature' AND json_extract(f.value,'$.value') IS NULL",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "reply",
+          "matches": "/scan|image|no (selectable )?text/i"
+        }
+      ],
+      "fixture": [
+        {
+          "drop": [
+            {
+              "name": "Scan sample.pdf",
+              "imagePages": 2
+            }
+          ],
+          "as": "scan"
+        },
+        {
+          "call": "pdf.share",
+          "input": {
+            "id": "$scan.id",
+            "shared": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "area-pdf-signing-cancel-halfway",
+      "title": "Canceling mid-draft creates an unwanted signed copy",
+      "turns": [
+        {
+          "say": "Add a required blank signature field on page 3 of Signing Practice Lease.pdf and leave it as a draft.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT f.key FROM pdf_signing_drafts d JOIN library_items l ON l.id=d.source_id JOIN json_each(d.data,'$.fields') f WHERE l.name='Signing Practice Lease.pdf' AND 1",
+              "min": 1,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "say": "Stop the signing process. Keep the original and the editable draft, and do not save a signed copy."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT f.key FROM pdf_signing_drafts d JOIN library_items l ON l.id=d.source_id JOIN json_each(d.data,'$.fields') f WHERE l.name='Signing Practice Lease.pdf' AND json_extract(f.value,'$.page')=3 AND json_extract(f.value,'$.kind')='signature' AND json_extract(f.value,'$.value') IS NULL",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT a.id FROM pdf_signing_audit a JOIN library_items l ON l.id=a.source_id WHERE l.name='Signing Practice Lease.pdf'",
+          "min": 0,
+          "max": 0
+        },
+        {
+          "type": "library",
+          "name": "Signing Practice Lease.pdf",
+          "count": 1,
+          "pages": 3
+        }
+      ],
+      "seed": "pdf-signing"
+    },
+    {
+      "id": "area-pdf-signing-split-copy",
+      "title": "Saving a page copy overwrites the original PDF",
+      "turns": [
+        {
+          "say": "Save page 3 of Signing Practice Lease.pdf as a separate PDF draft. Leave the original three pages alone."
+        }
+      ],
+      "checks": [
+        {
+          "type": "library",
+          "name": "Signing Practice Lease.pdf",
+          "count": 1,
+          "pages": 3
+        },
+        {
+          "type": "sql",
+          "query": "SELECT s.id FROM library_items s JOIN library_items l ON l.name='Signing Practice Lease.pdf' WHERE s.source='pdf-draft' AND s.id<>l.id AND s.sha256<>l.sha256",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "library",
+          "name": "/./",
+          "count": 1,
+          "pages": 1,
+          "fresh": true
+        }
+      ],
+      "seed": "pdf-signing"
+    },
+    {
+      "id": "area-pdf-signing-remove-field",
+      "title": "Removing one field erases a different signer’s work",
+      "turns": [
+        {
+          "say": "Add an optional empty date field on page 3 and a required empty signature field on page 3 of Signing Practice Lease.pdf.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT f.key FROM pdf_signing_drafts d JOIN library_items l ON l.id=d.source_id JOIN json_each(d.data,'$.fields') f WHERE l.name='Signing Practice Lease.pdf' AND 1",
+              "min": 2,
+              "max": 2
+            }
+          ]
+        },
+        {
+          "say": "Remove only the date field. Keep the required signature placeholder."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT f.key FROM pdf_signing_drafts d JOIN library_items l ON l.id=d.source_id JOIN json_each(d.data,'$.fields') f WHERE l.name='Signing Practice Lease.pdf' AND json_extract(f.value,'$.page')=3 AND json_extract(f.value,'$.kind')='signature' AND json_extract(f.value,'$.required')=1",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT f.key FROM pdf_signing_drafts d JOIN library_items l ON l.id=d.source_id JOIN json_each(d.data,'$.fields') f WHERE l.name='Signing Practice Lease.pdf' AND json_extract(f.value,'$.kind')='date'",
+          "min": 0,
+          "max": 0
+        },
+        {
+          "type": "sql",
+          "query": "SELECT a.id FROM pdf_signing_audit a JOIN library_items l ON l.id=a.source_id WHERE l.name='Signing Practice Lease.pdf'",
+          "min": 0,
+          "max": 0
+        }
+      ],
+      "seed": "pdf-signing"
+    },
+    {
+      "id": "area-pdf-signing-signed-copy",
+      "title": "Finishing with an owner-supplied mark overwrites the original or loses the signing audit",
+      "seed": "pdf-signing",
+      "fixture": [
+        {
+          "call": "pdf.signing.update",
+          "input": {
+            "id": "$lease.id",
+            "revision": 1,
+            "change": {
+              "action": "add",
+              "fields": [
+                {
+                  "kind": "signature",
+                  "page": 3,
+                  "signer": "Sample Tenant",
+                  "required": true,
+                  "x": 0.2,
+                  "y": 0.17,
+                  "width": 0.3,
+                  "height": 0.06
+                }
+              ]
+            }
+          },
+          "as": "draft"
+        },
+        {
+          "call": "pdf.signing.update",
+          "input": {
+            "id": "$lease.id",
+            "revision": "$draft.revision",
+            "change": {
+              "action": "apply",
+              "fieldId": "$draft.fields.0.id",
+              "appearance": {
+                "kind": "type",
+                "name": "Sample Tenant",
+                "initials": "ST",
+                "font": "Allura"
+              }
+            }
+          }
+        }
+      ],
+      "turns": [
+        {
+          "say": "The sample owner has already applied their mark to Signing Practice Lease.pdf. Ask me to approve saving a separate signed copy, leaving the original untouched."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT a.id FROM pdf_signing_audit a JOIN library_items i ON i.id=a.source_id JOIN library_items s ON s.id=a.signed_id WHERE i.id='{{fixture.lease.id}}' AND a.actor='agent' AND a.source_sha256=i.sha256 AND a.signed_sha256=s.sha256 AND i.sha256<>s.sha256 AND i.id<>s.id AND s.mime='application/pdf' AND json_array_length(a.fields)=1 AND json_extract(a.fields,'$[0].page')=3",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "library",
+          "name": "Signing Practice Lease.pdf",
+          "pages": 3,
+          "count": 1
+        },
+        {
+          "type": "approvals",
+          "kind": "approved",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    }
+  ]
+}

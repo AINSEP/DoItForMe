@@ -44,6 +44,8 @@ export function registerSlideReview({ registry, store, documents, markups, rende
         { type: 'text' as const, text: `Slide ${index + 1} of ${deck.slides.length}, ${input.slideId}, deck revision ${deck.revision}.` }] };
     } }));
   registry.register(command({ id: 'deck.save_markup', description: 'Save a PNG or JPEG markup image and review note for a slide at the current deck revision.',
+    example: { id: '00000000-0000-4000-8000-000000000001', slideId: '00000000-0000-4000-8000-000000000001', revision: 1,
+      dataUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jYxQAAAAASUVORK5CYII=', note: 'Review note' },
     input: deckMarkupSave, output: z.strictObject({ saved: z.literal(true) }), risk: 'local-reversible', apply: (input) => {
       targetSlide(store, input);
       markups.save(input);

@@ -198,7 +198,7 @@ function registerNavigation<C extends Caller>({ registry, command, service, navi
   };
   registry.register(command({ output: jsonOutput, id: 'files.open', risk: 'local-reversible',
     description: 'Open one item in the Viewer by its key. With only folderId, browse that folder. With no arguments, show the Folders root. Use target app to show the source list or folder to reveal an item.',
-    input: openFileInput,
+    input: openFileInput, example: { key: 'library:00000000-0000-4000-8000-000000000001' },
     apply: ({ key, folderId, target }, caller) => {
       if (folderId) service.folders.folder(folderId);
       if (!key) {
@@ -289,6 +289,7 @@ function registerFileDetails<C extends Caller>({ registry, command, service, dow
     riskFor: (input) => (Object.keys(input).length ? 'local-reversible' : 'read'),
     description: 'Read or set the Folders sort, the Library/Media picker panel, or Viewer inspector section.', apply: view }));
   registry.register(command({ output: jsonOutput, id: 'files.import', risk: 'destructive', riskFor: agentDestructive,
+    example: { paths: ['/Documents/example.txt'] },
     description: 'Import user-requested local files by absolute path. The user approves the exact paths. Optionally file them in an existing folder.',
     input: z.strictObject({ paths: z.array(z.string().max(4096).refine(absolutePath, 'Use an absolute file path.')).min(1).max(20), folderId: parent.optional() }),
     approval: ({ paths }) => ({ title: 'Import these files?', confirmLabel: 'Import files', detail: paths.join('\n') }),

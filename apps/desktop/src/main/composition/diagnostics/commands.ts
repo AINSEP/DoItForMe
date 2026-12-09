@@ -17,7 +17,7 @@ export function bindDiagnosticsCommands({ registry, diagnostics }: { registry: D
   }));
   registry.register(command({
     id: 'diagnostics.errors.get', risk: 'read', description: 'Look up a redacted error record or retrieve its shareable ERR reference.',
-    input: reference, output: incidentRecord, apply: ({ id }) => {
+    input: reference, example: { id: 'ERR-0000-0000-0000-0000' }, output: incidentRecord, apply: ({ id }) => {
       const entry = log.get(id);
       if (!entry) throw new RequestRefusal('NOT_FOUND');
       return entry;

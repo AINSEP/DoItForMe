@@ -1,5 +1,5 @@
 import { buildTaskTools, buildTaskRunTools, registerTaskEdit, registerActionItemCommands, registerTaskDraftCommands } from '@difm/tasks/tools';
-import type { DesktopRunScope } from '../../desktop-agent-turn-policy.ts';
+import type { ChatScopeReader, TaskInvocationScope } from '@difm/contracts';
 import { registerPageControls } from '../../commands/page-controls.ts';
 import { type DesktopCommands } from '../../commands/service.ts';
 import type { ActionReview, TaskService } from '../bridges/tasks-persistence.ts';
@@ -21,7 +21,7 @@ export function mountTasks({ ipcMain, assertSender, registry, tasks, navigate, n
 }
 
 export function taskCommands({ tasks, packages, scopeOf, stop }: Pick<Parameters<typeof buildTaskRunTools>[0], 'tasks' | 'packages' | 'stop'> & {
-  scopeOf: (input: { runId: string }) => DesktopRunScope | null;
+  scopeOf: ChatScopeReader<Pick<TaskInvocationScope, 'task'>>;
 }) {
   return [...buildTaskTools({ tasks }), ...buildTaskRunTools({ tasks, packages, stop, taskScope: (input) => scopeOf(input)?.task })];
 }

@@ -136,7 +136,9 @@ export async function openAinsep({ build, site, c, caseDir, headed, captureDir, 
       args: [...(headed ? [] : ['--headless=new']), '--enable-unsafe-extension-debugging', '--disable-background-networking',
         '--disable-component-update', '--disable-sync', '--disable-default-apps', '--no-first-run', '--no-default-browser-check',
         '--disable-quic', '--force-webrtc-ip-handling-policy=disable_non_proxied_udp', '--password-store=basic', '--use-mock-keychain',
-        `--proxy-server=${site.proxy}`, '--proxy-bypass-list=<-loopback>', '--host-resolver-rules=MAP * ~NOTFOUND'],
+        `--proxy-server=${site.proxy}`, '--proxy-bypass-list=<-loopback>',
+        // Chromium resolves the proxy endpoint through these rules too, even for an IP literal.
+        '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
     });
     if (captureDir) await startCapture(context);
     const cdp = await context.browser().newBrowserCDPSession();

@@ -1,0 +1,38 @@
+@import '@jini-ai/ui/styles/variables.css';
+
+/* The browser can paint this while the renderer module graph is still loading. */
+body:has(.difm-startup) {
+  margin: 0;
+}
+
+.difm-startup {
+  color-scheme: light dark;
+  display: grid;
+  grid-template-columns: minmax(min-content, 16%) minmax(0, 1fr);
+  min-block-size: 100dvh;
+  background: Canvas;
+  color: CanvasText;
+  font-family: var(--jini-font-ui);
+  font-size: var(--jini-font-size-sm);
+}
+
+.difm-startup-brand {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--jini-space-2);
+  padding: var(--jini-space-3);
+  border-inline-end: var(--jini-border-width, thin) solid color-mix(in srgb, CanvasText 18%, Canvas);
+}
+
+.difm-startup-brand img {
+  inline-size: var(--jini-space-5);
+  block-size: var(--jini-space-5);
+}
+
+.difm-startup-page {
+  padding: var(--jini-space-3) var(--jini-space-4);
+}
+
+.difm-startup-page p {
+  margin: 0;
+}

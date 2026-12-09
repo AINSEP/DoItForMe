@@ -11,6 +11,7 @@ import { mountCalendar } from '../../../../plugins/agent/difm-calendar/src/adapt
 import { CalendarSidePanel } from '../../../../plugins/agent/difm-calendar/src/react/side-panel.tsx';
 import { buildCommandTools } from './commands/mcp.ts';
 import { command, type CommandCaller } from './commands/service.ts';
+import { taskTurnPlan } from '@difm/tasks/tools';
 import { bindDesktopTurnPolicy } from './desktop-agent-turn-policy.ts';
 import { sqliteClient } from './sqlite-client.ts';
 
@@ -31,7 +32,7 @@ function commandHarness() {
   const registry = new CommandRegistry<CommandCaller>({
     newId: randomUUID, now: Date.now, log: (entry) => log.push(entry), approve: async () => assert.fail('Unexpected approval'),
   });
-  const tools = buildCommandTools({ registry, installedKeywords: () => [], scopeOf: () => ({
+  const tools = buildCommandTools({ registry, scopeOf: () => ({
     libraryChatId: 'calendar-test-chat', toolProfile: 'full', externalWritesAllowed: false,
     workspace: { page: 'dashboard', timeZone: zone },
   }) });
@@ -59,12 +60,12 @@ async function calendarHarness(test: TestContext) {
     trash: { register: noop, move: noop, idFor: () => undefined, restore: () => ({ completed: [] }) },
     changed: noop, show: noop,
   });
-  const create = async (input: Omit<CalendarActions['create'][0], 'end'> & { end?: string }) => call('invoke', 'calendar.create', input) as Promise<CalendarActions['create'][1]>;
-  const move = async (input: CalendarActions['update'][0]) => call('invoke', 'calendar.update', input) as Promise<CalendarActions['update'][1]>;
+  const create = async (input: Omit<CalendarActions['create'][0], 'end'> & { end?: string }) => call('run_command', 'calendar.create', input) as Promise<CalendarActions['create'][1]>;
+  const move = async (input: CalendarActions['update'][0]) => call('run_command', 'calendar.update', input) as Promise<CalendarActions['update'][1]>;
   const verify = async (id: string, [start, end]: [string, string], detail: [string, string], allDay = false, eventZone = zone as string) => {
     const stored = db.prepare('SELECT start, end, all_day, time_zone FROM difm_calendar_events WHERE id=?').get(id);
     assert.deepEqual({ ...stored }, { start, end, all_day: Number(allDay), time_zone: eventZone });
-    const data = await call('get', 'calendar.read', range) as CalendarActions['read'][1];
+    const data = await call('run_command', 'calendar.read', range) as CalendarActions['read'][1];
     const entry = data.entries.find((item) => item.id === 'event:' + id);
     assert.ok(entry, 'Stored event is returned by calendar.read');
     // The standalone tsx runner uses the classic JSX transform for plugin sources.
@@ -99,7 +100,7 @@ it('uses a one-hour default for a timed create when only the start is known', as
 
 it('supplies the local date and zone to the assistant before resolving relative dates', async (test) => {
   test.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-08T02:00:00Z') });
-  const policy = bindDesktopTurnPolicy({ readPath: () => undefined });
+  const policy = bindDesktopTurnPolicy({ readPath: () => undefined, taskTurnPlan });
   const scope = policy.snapshotScope({ scope: {
     externalWritesAllowed: false, libraryChatId: 'calendar-test-chat', toolProfile: 'full',
     workspace: { page: 'dashboard', timeZone: zone },
@@ -157,10 +158,9 @@ it('reports missing local Calendar explicitly and never dispatches possible subs
     }));
   }
   for (const id of ['calendar.create', 'calendar.update']) {
-    const result = await call('invoke', id, {});
+    const result = await call('run_command', id, {});
     assert.deepEqual(result, { status: 'unavailable', started: false,
       message: 'The local Calendar plugin is not installed or did not load. No event was saved. Do not substitute a task, reminder, or external calendar.' });
-    assert.deepEqual(await call('describe_command', id), { found: false, ...(result as object) });
   }
   assert.deepEqual(log, []);
 });

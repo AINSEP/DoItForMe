@@ -1,15 +1,5 @@
-import type { BrowserControl, ChatContextSlot, ChatToolProfile, VaultReference, VaultCredentialUse, VaultActor } from '@difm/contracts';
-import type { ToolDescriptor } from '@jini-ai/core';
-
-export type AskChatApproval = (proposal: {
-  descriptor: Pick<ToolDescriptor, 'id' | 'inputSchema' | 'metadata'>;
-  input?: unknown;
-  details?: readonly { label: string; value: string; translateValue?: boolean }[];
-  danger?: boolean;
-  timeoutMs?: number;
-  remember?: { label: string; accepted: () => void };
-  signal: AbortSignal;
-}) => Promise<boolean>;
+import type { AskChatApproval, BrowserControl, ChatContextSlot, ChatToolProfile, VaultReference, VaultCredentialUse, VaultActor } from '@difm/contracts';
+export type { AskChatApproval };
 
 export interface ExtensionChatScope extends Pick<ChatContextSlot, 'libraryChatId'> {
   approveInChat?: AskChatApproval;

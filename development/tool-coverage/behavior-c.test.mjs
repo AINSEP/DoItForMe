@@ -14,8 +14,8 @@ before(async () => { fixture = await createFixture(); });
 after(async () => { await fixture?.close(); });
 
 const subject = ({ call }) => ({
-  invoke: (command, input) => call('invoke', { command, input }),
-  get: (command, input) => call('get', { command, input }),
+  invoke: (command, input) => call('run_command', { command, input }),
+  get: (command, input) => call('run_command', { command, input }),
 });
 
 function sqlite(sql, params = [], mode = 'get') {
@@ -126,6 +126,13 @@ test('Docs imports a Library file, edits its exact section and selection, undoes
       assert.deepEqual(editor(doc.id).content, beforeFormat.content);
       assert.equal(editor(doc.id).pending, beforeFormat.pending);
 
+      const pending = editor(doc.id);
+      assert.ok(pending.pending > 0);
+      const beforeExport = sqlite("SELECT count(*) AS n FROM library_items WHERE source='office-export'").n;
+      await assert.rejects(invoke('doc.export', { ...target, revision: edit.revision, format: 'pdf' }), /\[DIFM_INPUT\]/u);
+      await assert.rejects(invoke('office.export', { id: doc.id, revision: edit.revision, format: 'md' }), /\[DIFM_INPUT\]/u);
+      assert.equal(sqlite("SELECT count(*) AS n FROM library_items WHERE source='office-export'").n, beforeExport);
+      assert.deepEqual(editor(doc.id), pending);
       const saved = await invoke('doc.save', { ...target, revision: edit.revision });
       const output = await invoke('office.export', { id: doc.id, revision: saved.revision, format: 'md' });
       const exported = refId(output.reference);
@@ -289,6 +296,7 @@ test('PDFs resolves a shared Library reference, opens its viewer, searches the s
       const listed = await get('pdf.list', { query: 'ring fitting' });
       assert.deepEqual(listed.map(({ id, pages }) => [id, pages]), [[source, 2]]);
       assert.deepEqual(listed[0].signing, { fields: 0, pending: 0 });
+      await assert.rejects(invoke('pdf.open', { id: decoy }), /\[DIFM_INPUT\]/u);
       const opened = await invoke('pdf.open', target);
       assert.equal(opened.opened.id, source);
       await fixture.page.waitForURL((url) => url.hash === '#/pdfs/' + source);

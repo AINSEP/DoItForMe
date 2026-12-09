@@ -56,6 +56,11 @@ export const demoRoutes = {
   media: (id) => `library/${id}`,
 };
 
+export const SUITES = ['ainsep', 'demo', 'nav-matrix', 'first-call'];
+const nonOutcome = new Set(['reply', 'judge', 'approvals', 'capture', 'fixtureEvent']);
+const stateOutcome = ({ type, query }) => typeof type === 'string' && !nonOutcome.has(type)
+  && (type !== 'sql' || (typeof query === 'string' && /\b(?:FROM|JOIN)\s+(?!command_operations\b|tool_attempts\b)[a-z_]/i.test(query)));
+
 const DEFAULTS = { surface: 'dock', engines: ['claude', 'codex'], autoApprove: true, maxFailedTools: 0, budget: { claude: 90, codex: 270 }, tier: 'core' };
 
 function validate({ file, c }) {
@@ -63,6 +68,16 @@ function validate({ file, c }) {
   if (!/^[a-z0-9-]+$/.test(c.id ?? '')) throw new Error(`${where}: id must be kebab-case.`);
   if (!Array.isArray(c.turns) || !c.turns.length) throw new Error(`${where}: needs at least one turn.`);
   for (const step of c.turns) {
+    if (step.interrupt && (!step.say || !step.approvalText || !step.beforeApprovalChecks?.length ||
+      (step.autoApprove ?? c.autoApprove) !== false)) throw new Error(`${where}: interruption needs a prompt and a scoped approval checkpoint without auto-approval.`);
+    if (step.whileBusy && (!['reload', 'send', 'stop'].includes(step.whileBusy) ||
+      !(step.say || step.reply) || (step.whileBusy === 'send') !== Boolean(step.nextPrompt?.trim()))) {
+      throw new Error(`${where}: a busy interaction needs a prompt; only send needs nextPrompt.`);
+    }
+    if (step.calendarFault && (!c.calendarFixture || step.calendarFault !== 'clear')) {
+      throw new Error(`${where}: only a fake calendar fault can be cleared.`);
+    }
+    if (step.acceptMemories && step.rejectMemories) throw new Error(`${where}: choose one memory decision.`);
     if (step.say && step.reply) throw new Error(`${where}: use say or scripted reply, not both.`);
     if (step.surface && !['dock', 'main'].includes(step.surface)) throw new Error(`${where}: invalid surface switch.`);
     if (step.engine && !['claude', 'codex', 'other'].includes(step.engine)) throw new Error(`${where}: invalid engine switch.`);
@@ -83,10 +98,21 @@ function validate({ file, c }) {
       new RegExp(question, 'i');
     }
   }
+  if (c.calendarFault && (!c.calendarFixture || !['fail-once', 'slow-once'].includes(c.calendarFault))) {
+    throw new Error(`${where}: calendar faults require the fake calendar.`);
+  }
   if (!['dock', 'main'].includes(c.surface)) throw new Error(`${where}: surface must be dock or main.`);
   for (const e of c.engines) if (!['claude', 'codex'].includes(e)) throw new Error(`${where}: unknown engine ${e}.`);
   if (!Array.isArray(c.checks)) throw new Error(`${where}: checks must be a list.`);
-  if (c.suite !== undefined && !['ainsep', 'demo'].includes(c.suite) || c.suite !== 'demo' && Boolean(c.browserFixture) !== (c.suite === 'ainsep')) {
+  if (!c.checks.length) throw new Error(`${where}: needs at least one outcome check.`);
+  if (['nav-matrix', 'first-call'].includes(c.suite) || c.regression) {
+    const outcomes = [...c.checks, ...c.turns.flatMap(({ checks = [] }) => checks)];
+    if (!outcomes.some(stateOutcome)) throw new Error(`${where}: needs a persisted or rendered outcome check.`);
+  }
+  if (c.suite === 'first-call' && (!/^[a-z][\w.-]*$/i.test(c.command ?? '') || c.turns.length !== 1 || !c.turns[0].say?.trim())) {
+    throw new Error(`${where}: first-call needs a command ID and one natural-language prompt.`);
+  }
+  if (c.suite !== undefined && !SUITES.includes(c.suite) || c.suite !== 'demo' && Boolean(c.browserFixture) !== (c.suite === 'ainsep')) {
     throw new Error(`${where}: browser fixtures require an opt-in suite.`);
   }
   validateDemoMetadata(c, where);
@@ -127,6 +153,8 @@ export async function loadScenarios({ dir }) {
       cases.push(c);
     }
   }
+  const commands = cases.filter(({ suite }) => suite === 'first-call').map(({ command }) => command);
+  if (commands.length !== new Set(commands).size) throw new Error('Duplicate first-call command.');
   return cases;
 }
 

@@ -65,6 +65,10 @@ function switchWorkspaceSection({ section, originalHash }: { section: string; or
 /** Open a requested page only in the window running this chat. */
 function openRequestedPage(page: unknown) {
   if (typeof page !== 'string' || page.length > 1800 || !isAgentPageDestination(page)) return;
+  const fromMainChat = /^#\/chat(?:[?]|$)/u.test(location.hash);
+  if (fromMainChat && /^(?:work-inbox|action-items)(?:[?]|$)/u.test(page)) {
+    window.addEventListener('hashchange', () => window.dispatchEvent(new Event(openPageEventName)), { once: true });
+  }
   location.hash = '/' + page;
   return location.hash;
 }

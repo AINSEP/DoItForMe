@@ -20,7 +20,9 @@ export function registerReviewActions({ registry, review, enabled, navigate }: P
     apply: ({ id, view }, caller) => {
       if (caller.actor === 'agent' && !enabled()) throw new Error('Enable Action Items before reviewing proposals.');
       const item = pending(id);
-      navigate(`${actionItemHref(id).slice(2)}&view=${view}`);
+      const page = `${actionItemHref(id).slice(2)}&view=${view}`;
+      const open = caller.chatScope?.openPage ?? navigate;
+      open(page);
       return caller.actor === 'agent' ? redactData(item) : item;
     },
   }));

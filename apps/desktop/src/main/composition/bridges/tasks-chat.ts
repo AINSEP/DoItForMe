@@ -10,7 +10,6 @@ import { visibleItem } from '@difm/library-media/tools';
 import { registerTaskRunnerIpc } from './tasks-ipc.ts';
 import { createPluginPackages } from './extensions-adapters.ts';
 import { bindDesktopMcp } from '../../desktop-mcp-wiring.ts';
-import { type DesktopChat } from '../../desktop-chat-main.ts';
 import { createAgentSelectionStore, readAgentSelection } from '../../desktop-agent-selection.ts';
 import { startDesktopInventory } from '../../desktop-inventory-cache.ts';
 import { startDesktopLibrary } from './library-resources.ts';
@@ -22,7 +21,7 @@ import { workspaceFileGrants } from '../../workspace-files.ts';
 export function bindTasksChat({ registry, ipcMain, publishChange, diagnostics, assertSender, tasks, packages, mcp, ready, selection, inventory, library, notes, navigate, fastApi }:
   { tasks: TaskService; packages: ReturnType<typeof createPluginPackages>; mcp: ReturnType<typeof bindDesktopMcp>; fastApi: FastApiKeys } &
   Pick<ServicePorts, 'ipcMain' | 'publishChange' | 'diagnostics'> & {
-    registry: DesktopRegistry; assertSender: (input: { event: IpcMainInvokeEvent }) => void; ready: Promise<DesktopChat>;
+    registry: DesktopRegistry; assertSender: (input: { event: IpcMainInvokeEvent }) => void; ready: Parameters<typeof registerTaskRunnerIpc>[0]['ready'];
     selection: ReturnType<typeof createAgentSelectionStore>; inventory: ReturnType<typeof startDesktopInventory>;
     library: Awaited<ReturnType<typeof startDesktopLibrary>>; notes: ReturnType<typeof wireDesktopNotes>; navigate: (href: string) => void;
   }) {

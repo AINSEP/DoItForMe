@@ -8,7 +8,7 @@
       "surface": "dock",
       "turns": [
         {
-          "say": "Use describe_command for assistant.move, then move this assistant launcher to the upper-left corner."
+          "say": "Use describe_tool for assistant.move, then move this assistant launcher to the upper-left corner."
         }
       ],
       "checks": [
@@ -51,7 +51,7 @@
       "surface": "dock",
       "turns": [
         {
-          "say": "Export my Team Offsite Plan document as Markdown into the Library. Use describe_command for the export input and verify the saved file."
+          "say": "Export my Team Offsite Plan document as Markdown into the Library. Use describe_tool for the export input and verify the saved file."
         }
       ],
       "checks": [
@@ -74,7 +74,7 @@
       "surface": "dock",
       "turns": [
         {
-          "say": "Try invoking doc.open with {\"officeId\":42} exactly once. Then call describe_command for doc.open and tell me which field was invalid and its expected type. Do not open a different document."
+          "say": "Call run_command for doc.open with input {\"officeId\":42} exactly once. From the same reply, tell me which field was invalid and what field and type to send instead. Do not open a different document."
         }
       ],
       "checks": [
