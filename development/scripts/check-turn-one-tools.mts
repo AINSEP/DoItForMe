@@ -75,7 +75,8 @@ for (const id of ['claude', 'codex']) {
   const overlay = runOptions.systemPromptOverlay ?? '';
   assert.match(overlay, /actionItems\.inspect.*actionItems\.readSource.*actionItems\.decide.*confirmation card/u);
   assert.match(overlay, /deck\.list.*deck\.open.*not the Library page/u);
-  assert.match(overlay, /schedule\.create.*approval card collect consent/u);
+  assert.match(overlay, /schedule\.create directly with text and at.*Do not ask an extra question.*approval card collect consent/u);
+  assert.doesNotMatch(overlay, /schedule\.overview before saving any schedule/u);
   assert.match(overlay, /call memory\.search.*even in a new chat/u);
   if (id === 'claude') {
     assert.ok(runOptions.disallowedTools?.includes(claudeInChromeTools));

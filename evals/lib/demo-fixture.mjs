@@ -7,7 +7,7 @@ import { catalogFixtureCheckpointFailure, catalogFixtureRequirementFailure } fro
 import { bridge, goto } from './drive.mjs';
 import { nativeDemoCheckpoints } from './demo-metadata.mjs';
 import { checkDocExports, checkPptx, checkXlsx, documentSections, libraryBlob, normalize, pdfText } from './demo/artifacts.mjs';
-import { reopenWorkbookForExport } from './demo/workbook.mjs';
+import { downloadReopenedWorkbook, reopenWorkbookForExport } from './demo/workbook.mjs';
 import { reminderCheckpoint, waitForEvidence } from './demo/reminders.mjs';
 import { fileBody, id, inboxFile, inboxQuote, inboxTitle, mark, moonpool, pendingSentinel, seedDemo, sha, signedName } from './demo/seed.mjs';
 import { localCalendarDetail, routeHash, routeParams } from './demo/local-calendar.mjs';
@@ -325,12 +325,7 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
       assert.equal(selection.range, 'B6');
       await reopenWorkbookForExport(page, reload);
       assert.equal(routeParams(page).get('id'), id(23, 1));
-      await visible(page.getByRole('button', { name: 'Export workbook', exact: true }));
-      await page.getByRole('button', { name: 'Export workbook', exact: true }).click();
-      const [download] = await Promise.all([
-        page.waitForEvent('download', { timeout: 20_000 }),
-        page.getByRole('button', { name: 'Export XLSX', exact: true }).click(),
-      ]);
+      const download = await downloadReopenedWorkbook(page);
       const file = path.join(dataDir, 'eval-Demo-budget.xlsx');
       await download.saveAs(file);
       const bytes = await readFile(file);
