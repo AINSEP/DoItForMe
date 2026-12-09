@@ -13,9 +13,10 @@ export function slugRecord({ dataDir, family, slug, parent }) {
   return row && family === 'event' ? { ...row, id: 'event:' + row.id } : row;
 }
 
-/** Evaluate the canonical route against retained stable IDs without reusing application resolution. */
+/** Resolve route addresses for identity checks without reusing application resolution. */
 export function routeHashWithRecordIds(dataDir, hash) {
   if (!hash.startsWith('#/')) return hash;
+  // Evaluate the canonical route against retained stable IDs without reusing application resolution.
   return translateRouteHash(hash, (family, slug, parent) => {
     // A legacy UUID already names the record. Local events may also carry a type prefix.
     if (/^(?:event:)?[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iu.test(slug)) return undefined;
