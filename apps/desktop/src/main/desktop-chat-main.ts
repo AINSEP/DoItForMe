@@ -11,12 +11,12 @@ import {
 import { fastApiId } from '../contracts/fast-api.ts';
 import { loadFastApiExecutor } from './fast-api-executor.ts';
 import type { ChatVaultKeys as FastApiKeys } from './composition/bridges/vault-chat.ts';
-import { desktopCatalog, scopedDesktopCatalog } from './commands/catalog.ts';
+import { scopedDesktopCatalog } from './commands/catalog.ts';
 import { buildCommandTools, commandCatalogEntries, commandKeywords, listCommandAvailability } from './commands/mcp.ts';
 import { command, type DesktopRegistry } from './commands/service.ts';
 import { z } from 'zod';
 import path from 'node:path';
-import { toolRegistryRevision, type ToolRegistration } from '@jini-ai/core';
+import type { ToolRegistration } from '@jini-ai/core';
 import { redactSecrets } from '../contracts/redaction.ts';
 import type { ErrorReporter } from '@jini-ai/core/errors/reporter';
 import type { EventLog, RunLifecycle } from '@jini-ai/daemon';
@@ -108,6 +108,10 @@ function bindCommandSurface(ports: ToolPorts, scopeOf: ScopeOf) {
 
 type DesktopTools = AssistantHostRequired<DesktopRunScope, null, ChatMessage>['tools'];
 
+function catalogKeywords(ports: ToolPorts) {
+  return commandKeywords(ports.registry, ports.packages.catalog.installedKeywords, ports.featureGuidance?.keywords);
+}
+
 function bindScopedCatalog(ports: ToolPorts, toolsInScope: (scope: DesktopRunScope | null) => readonly string[]): DesktopTools['catalogFor'] {
   const allowCommand = ports.evalBrowser?.ainsep ? allowAinsepEvalCommand : undefined;
   return ({ registry, scope }) => {
@@ -122,7 +126,7 @@ function bindScopedCatalog(ports: ToolPorts, toolsInScope: (scope: DesktopRunSco
     });
     const commands = available.has('run_command') ? commandCatalogEntries(ports.registry, scope, allowCommand) : [];
     return scopedDesktopCatalog({ tools: registry.list({}).filter(visible), commands,
-      keywords: commandKeywords(ports.registry, ports.packages.catalog.installedKeywords, ports.featureGuidance?.keywords) });
+      keywords: catalogKeywords(ports) });
   };
 }
 
@@ -145,7 +149,8 @@ function bindDesktopTools(ports: ToolPorts & { audit: CommandActivitySink; gapTo
       lookupScope = scopeOf;
       return registrations;
     },
-    catalog: ({ registry }) => desktopCatalog({ list: () => registry.list({}), revision: () => toolRegistryRevision({ registry }) }),
+    // Jini requires this fallback even when catalogFor supplies every run's authoritative view.
+    catalog: ({ registry }) => scopedDesktopCatalog({ tools: registry.list({}), commands: [], keywords: catalogKeywords(ports) }),
     catalogFor: bindScopedCatalog(ports, toolsInScope),
     prepareRun: (input, optional) => ports.ainsep.prepareRun({ ...input, scope: browserTurnGrant(input.scope) }, optional),
     executorOptions: { failureReporting: { reporter: ports.reporter }, delegate: { onAuthorize: ({ tool, run }) => toolsForRun({ runId: run.id }).includes(tool.id) ? 'allow' : 'deny' },
