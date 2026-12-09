@@ -3,6 +3,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { summaryLines } from './invoke-metrics.mjs';
 import { gapLines } from './trace.mjs';
 
 const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor((s.length - 1) / 2)] : 0; };
@@ -88,6 +89,8 @@ export async function writeReport({ repo, startedAt, options, tier, attempts, ru
     '|---|---|---|---|---|---|---|---|---|---|',
     ...rows.map((r) => `| ${r.id} | ${esc(r.page)} | ${r.engine} | ${r.status.toUpperCase()} | ${r.passed}/${r.runs} | ${r.seconds} | ${r.failedTools} | ${r.known404} | ${r.approvals} | ${esc(r.note).slice(0, 400)} |`),
     '',
+    ...(attempts.some((a) => a.command || a.navigation) || options.split(' ').includes('--summary')
+      ? ['## Summary', '', ...summaryLines(attempts), ''] : []),
     ...(native ? [`Native checkpoints requiring owner evidence across attempts: ${native}.`, ''] : []),
     'Known 404 = Codex calls to `check_messages` / `get_active_context` that hit the known Jini HTTP 404; they never fail a case.',
     '',
