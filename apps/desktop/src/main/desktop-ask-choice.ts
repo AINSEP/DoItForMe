@@ -22,10 +22,13 @@ export function canAskDesktopChoice(scope: ChoiceScope | null): boolean {
   return Boolean(scope?.libraryChatId && scope.approveInChat && scope.liveDocument && !scope.scheduled && !scope.channelMessage && !scope.phone);
 }
 
+// Match Jini's and Tovu's five-minute window so a person has time to read and answer.
+const choiceTtlMs = 5 * 60_000;
+
 export function createDesktopAskChoice(scopeOf: (input: { runId: string }) => ChoiceScope | null) {
   const exchanges = createSurfaceExchangeStore({ clock: createSystemClock(), scheduler: createTimeoutScheduler({}),
-    idGenerator: { newId: randomUUID }, defaultChannel: 'mcp-ui' }, { idleTtlMs: 90_000, maxLifetimeMs: 90_000 });
-  const pendingQuestions = createAskChoiceAnswerTicketStore({ now: Date.now, newTicketId: randomUUID, ttlMs: 90_000 });
+    idGenerator: { newId: randomUUID }, defaultChannel: 'mcp-ui' }, { idleTtlMs: choiceTtlMs, maxLifetimeMs: choiceTtlMs });
+  const pendingQuestions = createAskChoiceAnswerTicketStore({ now: Date.now, newTicketId: randomUUID, ttlMs: choiceTtlMs });
   const active = new Set<string>();
   const tool = (call: Parameters<typeof customAnswerExchanges>[0]['call']) => createAskChoiceTool({
     toolId: askChoiceToolId, description: 'Ask one short question with concrete options when ambiguity would change the result. The user can choose an option or type their own answer. Do not change anything before a valid answer.',
