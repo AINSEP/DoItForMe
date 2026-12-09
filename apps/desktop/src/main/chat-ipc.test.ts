@@ -274,3 +274,21 @@ it('keeps events arriving during approval in the continuation segment', () => {
   assert.equal(resumed[4]?.type === EventType.TEXT_MESSAGE_CONTENT && resumed[4].delta, 'waiting event');
   assert.equal(paused.length, 4);
 });
+
+it('yields to the main loop during a 2,000-event chat burst without losing or reordering text', async () => {
+  const { handlers, frame, sender, emit, pushed, calls } = setup();
+  await handlers.get(CHAT_CHANNELS.start)!({ sender, senderFrame: frame }, startInput);
+  await tick();
+  const deltas = Array.from({ length: 2_000 }, (_, i) => ` #${i}`);
+  const delivered = () => pushed.flatMap(({ message: { event } }) =>
+    event.type === EventType.TEXT_MESSAGE_CONTENT ? [event.delta] : []);
+  const duringBurst = tick().then(() => delivered().length);
+  for (const delta of deltas) emit({ kind: 'agent', payload: { type: 'text_delta', delta } } as RunProtocolEvent);
+  emit(endEvent({}));
+  const early = await duringBurst;
+  assert(early > 0 && early < deltas.length, `main loop ran after ${early} of ${deltas.length} events`);
+  for (let i = 0; i < 100 && pushed.at(-1)?.message.event.type !== EventType.RUN_FINISHED; i++) await tick();
+  assert.equal(pushed.at(-1)?.message.event.type, EventType.RUN_FINISHED);
+  assert.deepEqual(delivered(), deltas);
+  assert.equal((calls.saved[1] as ChatMessage).content, deltas.join(''));
+});

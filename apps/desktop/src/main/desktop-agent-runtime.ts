@@ -25,14 +25,13 @@ const withEngineAdapters: BundledEngineLoader = async ({ bindings, bundledDir, u
   const adapters = join(bundledDir, 'engine-adapters');
   // The adapters ship outside app.asar and cannot resolve packages inside it.
   const mcpInstaller = { installOwnedJsonAgent, planAgentInstall };
-  const [agy, codex, tools] = await Promise.all([
+  const [agy, tools] = await Promise.all([
     import(pathToFileURL(join(adapters, 'native-session.mjs')).href) as Promise<{ bindAntigravityResume: (input: RuntimeBindings) => RuntimeBindings }>,
-    import(pathToFileURL(join(adapters, 'session-store.mjs')).href) as Promise<{ bindCodexSessionStore: (input: RuntimeBindings, userData: string) => RuntimeBindings }>,
     import(pathToFileURL(join(adapters, 'workspace-tools.mjs')).href) as Promise<{ bindAntigravityTools: (input: {
       home: string; setupHint: string; launch: McpLaunchSpec; files: typeof files; bindings: RuntimeBindings; mcpInstaller: typeof mcpInstaller;
     }) => GeminiTools }>,
   ]);
-  return { bindings: codex.bindCodexSessionStore(agy.bindAntigravityResume(bindings), userData),
+  return { bindings: agy.bindAntigravityResume(bindings),
     geminiTools: tools.bindAntigravityTools({ home: homedir(), setupHint: geminiToolsEvalSetupHint, launch: bridgeLaunch(env), files, bindings, mcpInstaller }) };
 };
 

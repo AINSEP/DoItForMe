@@ -1,3 +1,4 @@
+import { setImmediate as yieldToHost } from 'node:timers/promises';
 import type { ChatFailureReporter, ChatSurfaceUpgrade } from '@difm/contracts';
 import type { SqliteClient } from '@jini-ai/core/contracts/storage';
 import type { ChatSqliteTransaction } from './sqlite-port.js';
@@ -13,7 +14,7 @@ import { createKernelSqliteEventLog, type SqliteEventLogDatabase } from '@jini-a
 import { sqliteKernel } from '@jini-ai/db/kernel/sqlite';
 import { createSystemClock } from '@jini-ai/platform/system';
 import { chatOwner, migrateLegacyChats } from './chat-migration.ts';
-import { upgradeChatSurfaces } from './surface-upgrades.ts';
+import { bindChatSurfaceUpgrades } from './surface-upgrades.ts';
 import { bindChatSearch } from './chat-search.ts';
 
 const schema = `
@@ -51,6 +52,22 @@ function gapStore({ db, isBrowserTool }: { db: DatabaseSync; isBrowserTool: (nam
   };
 }
 
+// History card upgrades and credential scrubbing are per message, so a long
+// conversation does not have to occupy the main loop for the whole transform.
+async function prepareHistory({ messages, definitions }: { messages: ChatMessage[]; definitions: readonly ChatSurfaceUpgrade[] }) {
+  const safe: ChatMessage[] = [];
+  const upgrade = bindChatSurfaceUpgrades(definitions);
+  let start = performance.now();
+  for (const message of messages) {
+    if (performance.now() - start >= 8) {
+      await yieldToHost();
+      start = performance.now();
+    }
+    safe.push(redactData(upgrade(message)));
+  }
+  return safe;
+}
+
 function bindConversations({ db, store, migrationError, upgrades, liveChat, isBrowserTool }: {
   db: DatabaseSync; store: ReturnType<typeof createSqliteChatStore>; migrationError: unknown; upgrades: () => readonly ChatSurfaceUpgrade[]; liveChat: string; isBrowserTool: (name: string) => boolean;
 }, { newId = randomUUID } = {}): ConversationStorePort<ChatMessage> & { ensure: (input: { id: string }) => Promise<unknown> } {
@@ -73,8 +90,7 @@ function bindConversations({ db, store, migrationError, upgrades, liveChat, isBr
       requireHistory();
       requireVisible(input.conversationId);
       const messages = await store.messages(input);
-      const definitions = upgrades();
-      return redactData(upgradeChatSurfaces({ messages, definitions }));
+      return prepareHistory({ messages, definitions: upgrades() });
     },
     rename: async (input) => { requireHistory(); requireVisible(input.id); await store.rename({ ...input, title: redactSecrets({ input: input.title }) }); },
     remove: (input) => { requireHistory(); return store.delete(input); },

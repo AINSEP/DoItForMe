@@ -121,7 +121,10 @@ export async function createDesktopAgentRuntime({ baseEnv, bundledDir, userData,
   const explicitPath = baseEnv['DIFM_AGENT_PATH'];
   const loginEnv = (): Promise<NodeJS.ProcessEnv> => explicitPath ? Promise.resolve({ ...baseEnv, PATH: explicitPath }) : readAgentEnv({ baseEnv, readLogin });
   const hostEnv = await loginEnv();
-  const runtime = createNativeAgentRuntime({ env: hostEnv }, { codex: { disablePlugins: true } });
+  // A fresh staged home builds its own SQLite index before emitting stdout.
+  // Scope that scan to DIFM rollouts. The native login is still owned by Codex.
+  const runtime = createNativeAgentRuntime({ env: hostEnv }, { codex: { disablePlugins: true },
+    appDataDir: userData });
   const { readEnv, scanAgents, setupEngines } = bindInventory({ runtime, readEnv: loginEnv });
   const execution = bindDesktopExecution({ env: hostEnv });
   const nativeBindings = createAgentRuntimeBindings({ runtime });
