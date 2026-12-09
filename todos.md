@@ -31,7 +31,9 @@ Everything from waves 1–3 is on main: command registry, AG-UI chat, key icon +
 - ASKED the owner for an OK to merge refactor into main: M7, the CI fix, C1, C2 and one-window. Do the merge AFTER the Sonnet run ends, because the run uses the main checkout.
 - Readable slug URLs: the Dec 2 queue item, part (a), for every routed record. Owner asked again. Branch codex/readable-slugs (c0389892): chatgpt.com/local/6b18a284-df00-83ea-b405-6680671ad195
 - MAIN MERGED again 12-08 ~5:07pm with the owner's OK ('merge whatever'): demo-fixes c98ed737, ui-stickies-nav-padding and ui-padding-pass went into refactor 46a6e022, then main f9b2f27e, pushed. The old local demo-core eval files were moved to scratchpad/local-eval-backup.
-- Headed demo rerun running 5:08pm (28 cases, chrome excluded, Codex engine): log scratchpad/demo-rerun-1708.log.
+- Demo rerun KILLED by the owner at ~5:15pm ('kill the demo tests'). Rerun only when the owner asks.
+- Stress part 2, per-area depth (owner: 'add more stress tests'): 11 areas with 8 or more cases each, including safety/injection and resilience. Branch codex/stress-evals-areas 8592bea9: chatgpt.com/local/6b18aac1-ff24-83e9-97e7-cb50cb71419a
+- (old) Headed demo rerun running 5:08pm (28 cases, chrome excluded, Codex engine): log scratchpad/demo-rerun-1708.log.
 - More stress tests (owner): nav-matrix + first-call suites + 30 or more stress cases. Branch codex/stress-evals-more 31c73da4: chatgpt.com/local/6b18aa3f-5b20-83e8-9a1d-6a09e217c193
 - MAIN MERGED 12-08 ~5:15pm with the owner's OK: codex/refactor → main 59791e63, pushed (M7, CI fix, C1/C2, one-window evals, browser order).
 - navigation.open root cause (12-08): the engine invokes it blind and guesses {item:'<uuid>'} without a page, {item:{type,id}}, or {page:'memory'}, and gets 'invalid' each time. Fix sent to the demo-fixes task: forgiving input, errors that show the accepted shape, a test with the real shapes, and the same check for task/deck/pdf/files.open and memory.search.
