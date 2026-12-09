@@ -83,12 +83,14 @@ if (!cloud && !opt.list && !opt.coverage && (process.env.CI || process.env.CODEX
 }
 if (opt['keep-open'] && !opt.headed) throw new Error('--keep-open requires --headed.');
 const demoSuite = opt.suite === 'demo';
+// The 30 owner demo-script cases plus demo-script-todo-ambiguous; a changed count means a case was lost or added silently.
+const DEMO_CASE_COUNT = 31;
 const port = Number(opt.port ?? (demoSuite ? 5233 : 5231));
 if (FORBIDDEN_PORTS.has(port)) { console.error(`Port ${port} is the owner's. Use another port.`); process.exit(2); }
 if (opt.engine && !['claude', 'codex', 'agy'].includes(opt.engine)) { console.error('--engine must be claude, codex or agy.'); process.exit(2); }
 if (opt['real-chrome']) throw new Error('--real-chrome is no longer supported. Evals may use only the disposable browser fixture.');
 if (opt.suite !== undefined && !SUITES.includes(opt.suite)) throw new Error(`Choose --suite ${SUITES.join(', ')}.`);
-if (demoSuite && (opt['shared-data'] || opt.quick || opt.stress || opt.holdout || opt.coverage)) throw new Error('The demo suite uses all 30 cases by default and a fresh profile per case.');
+if (demoSuite && (opt['shared-data'] || opt.quick || opt.stress || opt.holdout || opt.coverage)) throw new Error(`The demo suite uses all ${DEMO_CASE_COUNT} cases by default and a fresh profile per case.`);
 if (demoSuite && (opt['data-root'] || process.env.DIFM_EVALS_DATA)) throw new Error('The demo suite uses a throwaway system temp root. Unset DIFM_EVALS_DATA and omit --data-root.');
 if (demoSuite) opt.engine ??= 'codex';
 if (cloud) opt.judge = undefined;
@@ -101,7 +103,7 @@ const fixturesDir = path.join(repo, 'evals', 'fixtures');
 const seeds = JSON.parse(await readFile(path.join(fixturesDir, 'seeds.json'), 'utf8'));
 
 const cases = await loadScenarios({ dir: path.join(repo, 'evals', 'scenarios') });
-if (demoSuite && cases.filter((c) => c.suite === 'demo').length !== 30) throw new Error('The demo suite must contain exactly 30 cases.');
+if (demoSuite && cases.filter((c) => c.suite === 'demo').length !== DEMO_CASE_COUNT) throw new Error(`The demo suite must contain exactly ${DEMO_CASE_COUNT} cases.`);
 if (opt.coverage) {
   const { writeCoverage } = await import('./lib/coverage.mjs');
   process.exit(await writeCoverage({ repo, cases }) ? 0 : 1);
