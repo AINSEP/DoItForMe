@@ -30,6 +30,6 @@ pnpm workspaces are declared in `pnpm-workspace.yaml`. Use Node 24 or newer and 
 - Never use OpenCode. Engines are Claude Code, Codex and agy only.
 - Vendor or use-case code lives only in `plugins/agent/<name>`, never in core. New actions are typed commands in the command registry with parity entries in `development/parity/route-tool-parity.json`.
 - Keep every `@jini-ai/*` package at the same published version.
-- Never touch port 5176 or the owner's userData.
+- Agents may read the owner's app data (`~/Library/Application Support/Do It For Me`: chats, logs, databases) to debug what the owner saw, preferably from a copy. Automated tests, evals and hand-checks still use their own throwaway data folder and a port other than 5176, so they never overwrite the owner's data or collide with the owner's running app.
 - Never edit Jini (`@jini-ai/*`). Report needed Jini changes in `development/` instead.
 - Write a short report of what you ran and the results in `development/`.
