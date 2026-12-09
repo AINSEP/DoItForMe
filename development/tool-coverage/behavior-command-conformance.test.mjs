@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
 import { META_TOOLS } from '@jini-ai/mcp';
 import { assertCommandSurface } from '@jini-ai/mcp/testing';
 import { createFixture } from './fixture.mjs';
+import { coverageTests } from './record.mjs';
 
-test('the published command surface conforms and no registry command is quarantined', async () => {
+const test = coverageTests(process.env.DIFM_COVERAGE_EVIDENCE);
+
+test('the published command surface conforms and no registry command is quarantined', Object.values(META_TOOLS), async () => {
   await assertCommandSurface();
   process.env.DIFM_COMMAND_CONFORMANCE = '1';
   const fixture = await createFixture();
