@@ -59,10 +59,10 @@ function row(sql, ...params) {
 }
 
 const mcp = ({ call }) => ({
-  get: (command, input = {}) => call('get', { command, input }),
-  invoke: (command, input = {}) => call('invoke', { command, input }),
+  get: (command, input = {}) => call('run_command', { command, input }),
+  invoke: (command, input = {}) => call('run_command', { command, input }),
   approved: async (command, input, text, beforeDecision = () => {}) => {
-    const operation = call('invoke', { command, input });
+    const operation = call('run_command', { command, input });
     const pending = fixture.page.waitForFunction(() => window.coverageCards.length || window.coverageCardError, null, { timeout: 7000 });
     const first = await Promise.race([
       operation.then((result) => ({ result })),

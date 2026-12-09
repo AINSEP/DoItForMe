@@ -1,3 +1,4 @@
+import { openPageEventName } from '@difm/contracts';
 import type { RecoveryPort } from './diagnostics/boundaries.tsx';
 import { assistantId } from './shared/ShellChrome.tsx';
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
@@ -9,7 +10,7 @@ import type { TasksBridge } from '../contracts/tasks.ts';
 import type { DifmBridge } from '../contracts/bridge.ts';
 import {
   libraryRouteAliases, HOME_PANEL_ID, type PageContent, legacyOfficeRoute, workspacePanels, createNavModel,
-  findPanel, type NavModel,
+  findPanel, sidebarActiveId, type NavModel,
 } from '@difm/contracts';
 import { fallbackViewPanel, isWorkspacePageRoute } from './views/routes.ts';
 import { useViewerSession } from './composition/files.ts';
@@ -113,6 +114,7 @@ export function App({ model: baseModel, bridge, slots, recovery = rendererRecove
   const viewer = useViewerSession(hash, { ...bridge, files: bridge?.files && bindFilesActions(bridge.files) });
   const { fileViewer, hasFilePage } = fileWorkspaceState({ viewer, bridge });
   const { activeId, panel } = useActiveWorkspace(model);
+  const sidebarId = sidebarActiveId(activeId, hash);
   const pageSection = useSectionLabel({ groups: model.groups, activeId });
   const version = useAppVersion({ bridge });
   const inventory = useAgentInventory({ bridge: chat });
@@ -131,7 +133,7 @@ export function App({ model: baseModel, bridge, slots, recovery = rendererRecove
       <CommandPrompts bridge={commands} logins={logins} showAssistant={showAssistant} />
       <SkipLink />
       <div className="difm-workspace">
-        <AppSidebar groups={model.groups} activeId={activeId} preferences={presentation.sidebar} calendar={calendar} viewingFile={fileViewer} version={version} />
+        <AppSidebar groups={model.groups} activeId={sidebarId} preferences={presentation.sidebar} calendar={calendar} viewingFile={fileViewer} version={version} />
         <main className="difm-main" data-chat-page={chatPage} data-dock-side={placement.side} id="main-content" tabIndex={-1}>
           <WorkspacePageColumn {...{ bridge, presentation, chatPage, drawerOpen, dock, placement }} approvalSlot={setApprovalSlot} slots={slots}
             keys={<PageBarKeys bridge={bridge} managed={() => { if (activeId === 'secrets') refreshSecrets((current) => current + 1); }} />}>
@@ -177,7 +179,7 @@ function useChatDock(chatPage: boolean, fileViewer: boolean, commands: DifmBridg
   const returnToFab = useRef(false);
   const wasOpen = useRef(false);
   const [dockOpen, setDockOpen] = useState(() => sessionStorage.getItem(assistantDockSessionKey) === 'open');
-  useOfficeAssistant(setDockOpen);
+  useAssistantOpenEvents(setDockOpen);
   useEffect(() => { if (fileViewer) setDockOpen(true); }, [fileViewer]);
   const closeChat = useCallback(() => setDockOpen(false), []);
   useEffect(() => {
@@ -220,11 +222,15 @@ function useChatDock(chatPage: boolean, fileViewer: boolean, commands: DifmBridg
   return { assistantButton, fabButton, dockOpen: dockOpen && !chatPage, toggle, closeChat, expandChat, setDockOpen };
 }
 
-function useOfficeAssistant(setOpen: (open: boolean) => void) {
+function useAssistantOpenEvents(setOpen: (open: boolean) => void) {
   useEffect(() => {
     const open = () => setOpen(true);
     window.addEventListener('difm:office-assist', open);
-    return () => window.removeEventListener('difm:office-assist', open);
+    window.addEventListener(openPageEventName, open);
+    return () => {
+      window.removeEventListener('difm:office-assist', open);
+      window.removeEventListener(openPageEventName, open);
+    };
   }, [setOpen]);
 }
 

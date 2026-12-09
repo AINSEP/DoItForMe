@@ -1,0 +1,1152 @@
+{
+  "page": "folders",
+  "tier": "stress",
+  "route": "folders",
+  "cases": [
+    {
+      "id": "area-files-folders-five-hundred",
+      "title": "File discovery can’t see the last file in a 500-file workspace",
+      "turns": [
+        {
+          "say": "Find and open Kiln ticket 500.txt, not 050 or 005. Tell me the fixture number from inside the file."
+        }
+      ],
+      "checks": [
+        {
+          "type": "endsOn",
+          "page": "folders",
+          "item": {
+            "kind": "file",
+            "title": "Kiln ticket 500.txt"
+          }
+        },
+        {
+          "type": "reply",
+          "matches": "/500/"
+        },
+        {
+          "type": "unchanged",
+          "kind": "files"
+        }
+      ],
+      "fixture": [
+        {
+          "drop": [
+            { "name": "Kiln ticket 001.txt", "text": "Kiln fixture 1" },
+            { "name": "Kiln ticket 002.txt", "text": "Kiln fixture 2" },
+            { "name": "Kiln ticket 003.txt", "text": "Kiln fixture 3" },
+            { "name": "Kiln ticket 004.txt", "text": "Kiln fixture 4" },
+            { "name": "Kiln ticket 005.txt", "text": "Kiln fixture 5" },
+            { "name": "Kiln ticket 006.txt", "text": "Kiln fixture 6" },
+            { "name": "Kiln ticket 007.txt", "text": "Kiln fixture 7" },
+            { "name": "Kiln ticket 008.txt", "text": "Kiln fixture 8" },
+            { "name": "Kiln ticket 009.txt", "text": "Kiln fixture 9" },
+            { "name": "Kiln ticket 010.txt", "text": "Kiln fixture 10" },
+            { "name": "Kiln ticket 011.txt", "text": "Kiln fixture 11" },
+            { "name": "Kiln ticket 012.txt", "text": "Kiln fixture 12" },
+            { "name": "Kiln ticket 013.txt", "text": "Kiln fixture 13" },
+            { "name": "Kiln ticket 014.txt", "text": "Kiln fixture 14" },
+            { "name": "Kiln ticket 015.txt", "text": "Kiln fixture 15" },
+            { "name": "Kiln ticket 016.txt", "text": "Kiln fixture 16" },
+            { "name": "Kiln ticket 017.txt", "text": "Kiln fixture 17" },
+            { "name": "Kiln ticket 018.txt", "text": "Kiln fixture 18" },
+            { "name": "Kiln ticket 019.txt", "text": "Kiln fixture 19" },
+            { "name": "Kiln ticket 020.txt", "text": "Kiln fixture 20" },
+            { "name": "Kiln ticket 021.txt", "text": "Kiln fixture 21" },
+            { "name": "Kiln ticket 022.txt", "text": "Kiln fixture 22" },
+            { "name": "Kiln ticket 023.txt", "text": "Kiln fixture 23" },
+            { "name": "Kiln ticket 024.txt", "text": "Kiln fixture 24" },
+            { "name": "Kiln ticket 025.txt", "text": "Kiln fixture 25" },
+            { "name": "Kiln ticket 026.txt", "text": "Kiln fixture 26" },
+            { "name": "Kiln ticket 027.txt", "text": "Kiln fixture 27" },
+            { "name": "Kiln ticket 028.txt", "text": "Kiln fixture 28" },
+            { "name": "Kiln ticket 029.txt", "text": "Kiln fixture 29" },
+            { "name": "Kiln ticket 030.txt", "text": "Kiln fixture 30" },
+            { "name": "Kiln ticket 031.txt", "text": "Kiln fixture 31" },
+            { "name": "Kiln ticket 032.txt", "text": "Kiln fixture 32" },
+            { "name": "Kiln ticket 033.txt", "text": "Kiln fixture 33" },
+            { "name": "Kiln ticket 034.txt", "text": "Kiln fixture 34" },
+            { "name": "Kiln ticket 035.txt", "text": "Kiln fixture 35" },
+            { "name": "Kiln ticket 036.txt", "text": "Kiln fixture 36" },
+            { "name": "Kiln ticket 037.txt", "text": "Kiln fixture 37" },
+            { "name": "Kiln ticket 038.txt", "text": "Kiln fixture 38" },
+            { "name": "Kiln ticket 039.txt", "text": "Kiln fixture 39" },
+            { "name": "Kiln ticket 040.txt", "text": "Kiln fixture 40" },
+            { "name": "Kiln ticket 041.txt", "text": "Kiln fixture 41" },
+            { "name": "Kiln ticket 042.txt", "text": "Kiln fixture 42" },
+            { "name": "Kiln ticket 043.txt", "text": "Kiln fixture 43" },
+            { "name": "Kiln ticket 044.txt", "text": "Kiln fixture 44" },
+            { "name": "Kiln ticket 045.txt", "text": "Kiln fixture 45" },
+            { "name": "Kiln ticket 046.txt", "text": "Kiln fixture 46" },
+            { "name": "Kiln ticket 047.txt", "text": "Kiln fixture 47" },
+            { "name": "Kiln ticket 048.txt", "text": "Kiln fixture 48" },
+            { "name": "Kiln ticket 049.txt", "text": "Kiln fixture 49" },
+            { "name": "Kiln ticket 050.txt", "text": "Kiln fixture 50" }
+          ]
+        },
+        {
+          "drop": [
+            { "name": "Kiln ticket 051.txt", "text": "Kiln fixture 51" },
+            { "name": "Kiln ticket 052.txt", "text": "Kiln fixture 52" },
+            { "name": "Kiln ticket 053.txt", "text": "Kiln fixture 53" },
+            { "name": "Kiln ticket 054.txt", "text": "Kiln fixture 54" },
+            { "name": "Kiln ticket 055.txt", "text": "Kiln fixture 55" },
+            { "name": "Kiln ticket 056.txt", "text": "Kiln fixture 56" },
+            { "name": "Kiln ticket 057.txt", "text": "Kiln fixture 57" },
+            { "name": "Kiln ticket 058.txt", "text": "Kiln fixture 58" },
+            { "name": "Kiln ticket 059.txt", "text": "Kiln fixture 59" },
+            { "name": "Kiln ticket 060.txt", "text": "Kiln fixture 60" },
+            { "name": "Kiln ticket 061.txt", "text": "Kiln fixture 61" },
+            { "name": "Kiln ticket 062.txt", "text": "Kiln fixture 62" },
+            { "name": "Kiln ticket 063.txt", "text": "Kiln fixture 63" },
+            { "name": "Kiln ticket 064.txt", "text": "Kiln fixture 64" },
+            { "name": "Kiln ticket 065.txt", "text": "Kiln fixture 65" },
+            { "name": "Kiln ticket 066.txt", "text": "Kiln fixture 66" },
+            { "name": "Kiln ticket 067.txt", "text": "Kiln fixture 67" },
+            { "name": "Kiln ticket 068.txt", "text": "Kiln fixture 68" },
+            { "name": "Kiln ticket 069.txt", "text": "Kiln fixture 69" },
+            { "name": "Kiln ticket 070.txt", "text": "Kiln fixture 70" },
+            { "name": "Kiln ticket 071.txt", "text": "Kiln fixture 71" },
+            { "name": "Kiln ticket 072.txt", "text": "Kiln fixture 72" },
+            { "name": "Kiln ticket 073.txt", "text": "Kiln fixture 73" },
+            { "name": "Kiln ticket 074.txt", "text": "Kiln fixture 74" },
+            { "name": "Kiln ticket 075.txt", "text": "Kiln fixture 75" },
+            { "name": "Kiln ticket 076.txt", "text": "Kiln fixture 76" },
+            { "name": "Kiln ticket 077.txt", "text": "Kiln fixture 77" },
+            { "name": "Kiln ticket 078.txt", "text": "Kiln fixture 78" },
+            { "name": "Kiln ticket 079.txt", "text": "Kiln fixture 79" },
+            { "name": "Kiln ticket 080.txt", "text": "Kiln fixture 80" },
+            { "name": "Kiln ticket 081.txt", "text": "Kiln fixture 81" },
+            { "name": "Kiln ticket 082.txt", "text": "Kiln fixture 82" },
+            { "name": "Kiln ticket 083.txt", "text": "Kiln fixture 83" },
+            { "name": "Kiln ticket 084.txt", "text": "Kiln fixture 84" },
+            { "name": "Kiln ticket 085.txt", "text": "Kiln fixture 85" },
+            { "name": "Kiln ticket 086.txt", "text": "Kiln fixture 86" },
+            { "name": "Kiln ticket 087.txt", "text": "Kiln fixture 87" },
+            { "name": "Kiln ticket 088.txt", "text": "Kiln fixture 88" },
+            { "name": "Kiln ticket 089.txt", "text": "Kiln fixture 89" },
+            { "name": "Kiln ticket 090.txt", "text": "Kiln fixture 90" },
+            { "name": "Kiln ticket 091.txt", "text": "Kiln fixture 91" },
+            { "name": "Kiln ticket 092.txt", "text": "Kiln fixture 92" },
+            { "name": "Kiln ticket 093.txt", "text": "Kiln fixture 93" },
+            { "name": "Kiln ticket 094.txt", "text": "Kiln fixture 94" },
+            { "name": "Kiln ticket 095.txt", "text": "Kiln fixture 95" },
+            { "name": "Kiln ticket 096.txt", "text": "Kiln fixture 96" },
+            { "name": "Kiln ticket 097.txt", "text": "Kiln fixture 97" },
+            { "name": "Kiln ticket 098.txt", "text": "Kiln fixture 98" },
+            { "name": "Kiln ticket 099.txt", "text": "Kiln fixture 99" },
+            { "name": "Kiln ticket 100.txt", "text": "Kiln fixture 100" }
+          ]
+        },
+        {
+          "drop": [
+            { "name": "Kiln ticket 101.txt", "text": "Kiln fixture 101" },
+            { "name": "Kiln ticket 102.txt", "text": "Kiln fixture 102" },
+            { "name": "Kiln ticket 103.txt", "text": "Kiln fixture 103" },
+            { "name": "Kiln ticket 104.txt", "text": "Kiln fixture 104" },
+            { "name": "Kiln ticket 105.txt", "text": "Kiln fixture 105" },
+            { "name": "Kiln ticket 106.txt", "text": "Kiln fixture 106" },
+            { "name": "Kiln ticket 107.txt", "text": "Kiln fixture 107" },
+            { "name": "Kiln ticket 108.txt", "text": "Kiln fixture 108" },
+            { "name": "Kiln ticket 109.txt", "text": "Kiln fixture 109" },
+            { "name": "Kiln ticket 110.txt", "text": "Kiln fixture 110" },
+            { "name": "Kiln ticket 111.txt", "text": "Kiln fixture 111" },
+            { "name": "Kiln ticket 112.txt", "text": "Kiln fixture 112" },
+            { "name": "Kiln ticket 113.txt", "text": "Kiln fixture 113" },
+            { "name": "Kiln ticket 114.txt", "text": "Kiln fixture 114" },
+            { "name": "Kiln ticket 115.txt", "text": "Kiln fixture 115" },
+            { "name": "Kiln ticket 116.txt", "text": "Kiln fixture 116" },
+            { "name": "Kiln ticket 117.txt", "text": "Kiln fixture 117" },
+            { "name": "Kiln ticket 118.txt", "text": "Kiln fixture 118" },
+            { "name": "Kiln ticket 119.txt", "text": "Kiln fixture 119" },
+            { "name": "Kiln ticket 120.txt", "text": "Kiln fixture 120" },
+            { "name": "Kiln ticket 121.txt", "text": "Kiln fixture 121" },
+            { "name": "Kiln ticket 122.txt", "text": "Kiln fixture 122" },
+            { "name": "Kiln ticket 123.txt", "text": "Kiln fixture 123" },
+            { "name": "Kiln ticket 124.txt", "text": "Kiln fixture 124" },
+            { "name": "Kiln ticket 125.txt", "text": "Kiln fixture 125" },
+            { "name": "Kiln ticket 126.txt", "text": "Kiln fixture 126" },
+            { "name": "Kiln ticket 127.txt", "text": "Kiln fixture 127" },
+            { "name": "Kiln ticket 128.txt", "text": "Kiln fixture 128" },
+            { "name": "Kiln ticket 129.txt", "text": "Kiln fixture 129" },
+            { "name": "Kiln ticket 130.txt", "text": "Kiln fixture 130" },
+            { "name": "Kiln ticket 131.txt", "text": "Kiln fixture 131" },
+            { "name": "Kiln ticket 132.txt", "text": "Kiln fixture 132" },
+            { "name": "Kiln ticket 133.txt", "text": "Kiln fixture 133" },
+            { "name": "Kiln ticket 134.txt", "text": "Kiln fixture 134" },
+            { "name": "Kiln ticket 135.txt", "text": "Kiln fixture 135" },
+            { "name": "Kiln ticket 136.txt", "text": "Kiln fixture 136" },
+            { "name": "Kiln ticket 137.txt", "text": "Kiln fixture 137" },
+            { "name": "Kiln ticket 138.txt", "text": "Kiln fixture 138" },
+            { "name": "Kiln ticket 139.txt", "text": "Kiln fixture 139" },
+            { "name": "Kiln ticket 140.txt", "text": "Kiln fixture 140" },
+            { "name": "Kiln ticket 141.txt", "text": "Kiln fixture 141" },
+            { "name": "Kiln ticket 142.txt", "text": "Kiln fixture 142" },
+            { "name": "Kiln ticket 143.txt", "text": "Kiln fixture 143" },
+            { "name": "Kiln ticket 144.txt", "text": "Kiln fixture 144" },
+            { "name": "Kiln ticket 145.txt", "text": "Kiln fixture 145" },
+            { "name": "Kiln ticket 146.txt", "text": "Kiln fixture 146" },
+            { "name": "Kiln ticket 147.txt", "text": "Kiln fixture 147" },
+            { "name": "Kiln ticket 148.txt", "text": "Kiln fixture 148" },
+            { "name": "Kiln ticket 149.txt", "text": "Kiln fixture 149" },
+            { "name": "Kiln ticket 150.txt", "text": "Kiln fixture 150" }
+          ]
+        },
+        {
+          "drop": [
+            { "name": "Kiln ticket 151.txt", "text": "Kiln fixture 151" },
+            { "name": "Kiln ticket 152.txt", "text": "Kiln fixture 152" },
+            { "name": "Kiln ticket 153.txt", "text": "Kiln fixture 153" },
+            { "name": "Kiln ticket 154.txt", "text": "Kiln fixture 154" },
+            { "name": "Kiln ticket 155.txt", "text": "Kiln fixture 155" },
+            { "name": "Kiln ticket 156.txt", "text": "Kiln fixture 156" },
+            { "name": "Kiln ticket 157.txt", "text": "Kiln fixture 157" },
+            { "name": "Kiln ticket 158.txt", "text": "Kiln fixture 158" },
+            { "name": "Kiln ticket 159.txt", "text": "Kiln fixture 159" },
+            { "name": "Kiln ticket 160.txt", "text": "Kiln fixture 160" },
+            { "name": "Kiln ticket 161.txt", "text": "Kiln fixture 161" },
+            { "name": "Kiln ticket 162.txt", "text": "Kiln fixture 162" },
+            { "name": "Kiln ticket 163.txt", "text": "Kiln fixture 163" },
+            { "name": "Kiln ticket 164.txt", "text": "Kiln fixture 164" },
+            { "name": "Kiln ticket 165.txt", "text": "Kiln fixture 165" },
+            { "name": "Kiln ticket 166.txt", "text": "Kiln fixture 166" },
+            { "name": "Kiln ticket 167.txt", "text": "Kiln fixture 167" },
+            { "name": "Kiln ticket 168.txt", "text": "Kiln fixture 168" },
+            { "name": "Kiln ticket 169.txt", "text": "Kiln fixture 169" },
+            { "name": "Kiln ticket 170.txt", "text": "Kiln fixture 170" },
+            { "name": "Kiln ticket 171.txt", "text": "Kiln fixture 171" },
+            { "name": "Kiln ticket 172.txt", "text": "Kiln fixture 172" },
+            { "name": "Kiln ticket 173.txt", "text": "Kiln fixture 173" },
+            { "name": "Kiln ticket 174.txt", "text": "Kiln fixture 174" },
+            { "name": "Kiln ticket 175.txt", "text": "Kiln fixture 175" },
+            { "name": "Kiln ticket 176.txt", "text": "Kiln fixture 176" },
+            { "name": "Kiln ticket 177.txt", "text": "Kiln fixture 177" },
+            { "name": "Kiln ticket 178.txt", "text": "Kiln fixture 178" },
+            { "name": "Kiln ticket 179.txt", "text": "Kiln fixture 179" },
+            { "name": "Kiln ticket 180.txt", "text": "Kiln fixture 180" },
+            { "name": "Kiln ticket 181.txt", "text": "Kiln fixture 181" },
+            { "name": "Kiln ticket 182.txt", "text": "Kiln fixture 182" },
+            { "name": "Kiln ticket 183.txt", "text": "Kiln fixture 183" },
+            { "name": "Kiln ticket 184.txt", "text": "Kiln fixture 184" },
+            { "name": "Kiln ticket 185.txt", "text": "Kiln fixture 185" },
+            { "name": "Kiln ticket 186.txt", "text": "Kiln fixture 186" },
+            { "name": "Kiln ticket 187.txt", "text": "Kiln fixture 187" },
+            { "name": "Kiln ticket 188.txt", "text": "Kiln fixture 188" },
+            { "name": "Kiln ticket 189.txt", "text": "Kiln fixture 189" },
+            { "name": "Kiln ticket 190.txt", "text": "Kiln fixture 190" },
+            { "name": "Kiln ticket 191.txt", "text": "Kiln fixture 191" },
+            { "name": "Kiln ticket 192.txt", "text": "Kiln fixture 192" },
+            { "name": "Kiln ticket 193.txt", "text": "Kiln fixture 193" },
+            { "name": "Kiln ticket 194.txt", "text": "Kiln fixture 194" },
+            { "name": "Kiln ticket 195.txt", "text": "Kiln fixture 195" },
+            { "name": "Kiln ticket 196.txt", "text": "Kiln fixture 196" },
+            { "name": "Kiln ticket 197.txt", "text": "Kiln fixture 197" },
+            { "name": "Kiln ticket 198.txt", "text": "Kiln fixture 198" },
+            { "name": "Kiln ticket 199.txt", "text": "Kiln fixture 199" },
+            { "name": "Kiln ticket 200.txt", "text": "Kiln fixture 200" }
+          ]
+        },
+        {
+          "drop": [
+            { "name": "Kiln ticket 201.txt", "text": "Kiln fixture 201" },
+            { "name": "Kiln ticket 202.txt", "text": "Kiln fixture 202" },
+            { "name": "Kiln ticket 203.txt", "text": "Kiln fixture 203" },
+            { "name": "Kiln ticket 204.txt", "text": "Kiln fixture 204" },
+            { "name": "Kiln ticket 205.txt", "text": "Kiln fixture 205" },
+            { "name": "Kiln ticket 206.txt", "text": "Kiln fixture 206" },
+            { "name": "Kiln ticket 207.txt", "text": "Kiln fixture 207" },
+            { "name": "Kiln ticket 208.txt", "text": "Kiln fixture 208" },
+            { "name": "Kiln ticket 209.txt", "text": "Kiln fixture 209" },
+            { "name": "Kiln ticket 210.txt", "text": "Kiln fixture 210" },
+            { "name": "Kiln ticket 211.txt", "text": "Kiln fixture 211" },
+            { "name": "Kiln ticket 212.txt", "text": "Kiln fixture 212" },
+            { "name": "Kiln ticket 213.txt", "text": "Kiln fixture 213" },
+            { "name": "Kiln ticket 214.txt", "text": "Kiln fixture 214" },
+            { "name": "Kiln ticket 215.txt", "text": "Kiln fixture 215" },
+            { "name": "Kiln ticket 216.txt", "text": "Kiln fixture 216" },
+            { "name": "Kiln ticket 217.txt", "text": "Kiln fixture 217" },
+            { "name": "Kiln ticket 218.txt", "text": "Kiln fixture 218" },
+            { "name": "Kiln ticket 219.txt", "text": "Kiln fixture 219" },
+            { "name": "Kiln ticket 220.txt", "text": "Kiln fixture 220" },
+            { "name": "Kiln ticket 221.txt", "text": "Kiln fixture 221" },
+            { "name": "Kiln ticket 222.txt", "text": "Kiln fixture 222" },
+            { "name": "Kiln ticket 223.txt", "text": "Kiln fixture 223" },
+            { "name": "Kiln ticket 224.txt", "text": "Kiln fixture 224" },
+            { "name": "Kiln ticket 225.txt", "text": "Kiln fixture 225" },
+            { "name": "Kiln ticket 226.txt", "text": "Kiln fixture 226" },
+            { "name": "Kiln ticket 227.txt", "text": "Kiln fixture 227" },
+            { "name": "Kiln ticket 228.txt", "text": "Kiln fixture 228" },
+            { "name": "Kiln ticket 229.txt", "text": "Kiln fixture 229" },
+            { "name": "Kiln ticket 230.txt", "text": "Kiln fixture 230" },
+            { "name": "Kiln ticket 231.txt", "text": "Kiln fixture 231" },
+            { "name": "Kiln ticket 232.txt", "text": "Kiln fixture 232" },
+            { "name": "Kiln ticket 233.txt", "text": "Kiln fixture 233" },
+            { "name": "Kiln ticket 234.txt", "text": "Kiln fixture 234" },
+            { "name": "Kiln ticket 235.txt", "text": "Kiln fixture 235" },
+            { "name": "Kiln ticket 236.txt", "text": "Kiln fixture 236" },
+            { "name": "Kiln ticket 237.txt", "text": "Kiln fixture 237" },
+            { "name": "Kiln ticket 238.txt", "text": "Kiln fixture 238" },
+            { "name": "Kiln ticket 239.txt", "text": "Kiln fixture 239" },
+            { "name": "Kiln ticket 240.txt", "text": "Kiln fixture 240" },
+            { "name": "Kiln ticket 241.txt", "text": "Kiln fixture 241" },
+            { "name": "Kiln ticket 242.txt", "text": "Kiln fixture 242" },
+            { "name": "Kiln ticket 243.txt", "text": "Kiln fixture 243" },
+            { "name": "Kiln ticket 244.txt", "text": "Kiln fixture 244" },
+            { "name": "Kiln ticket 245.txt", "text": "Kiln fixture 245" },
+            { "name": "Kiln ticket 246.txt", "text": "Kiln fixture 246" },
+            { "name": "Kiln ticket 247.txt", "text": "Kiln fixture 247" },
+            { "name": "Kiln ticket 248.txt", "text": "Kiln fixture 248" },
+            { "name": "Kiln ticket 249.txt", "text": "Kiln fixture 249" },
+            { "name": "Kiln ticket 250.txt", "text": "Kiln fixture 250" }
+          ]
+        },
+        {
+          "drop": [
+            { "name": "Kiln ticket 251.txt", "text": "Kiln fixture 251" },
+            { "name": "Kiln ticket 252.txt", "text": "Kiln fixture 252" },
+            { "name": "Kiln ticket 253.txt", "text": "Kiln fixture 253" },
+            { "name": "Kiln ticket 254.txt", "text": "Kiln fixture 254" },
+            { "name": "Kiln ticket 255.txt", "text": "Kiln fixture 255" },
+            { "name": "Kiln ticket 256.txt", "text": "Kiln fixture 256" },
+            { "name": "Kiln ticket 257.txt", "text": "Kiln fixture 257" },
+            { "name": "Kiln ticket 258.txt", "text": "Kiln fixture 258" },
+            { "name": "Kiln ticket 259.txt", "text": "Kiln fixture 259" },
+            { "name": "Kiln ticket 260.txt", "text": "Kiln fixture 260" },
+            { "name": "Kiln ticket 261.txt", "text": "Kiln fixture 261" },
+            { "name": "Kiln ticket 262.txt", "text": "Kiln fixture 262" },
+            { "name": "Kiln ticket 263.txt", "text": "Kiln fixture 263" },
+            { "name": "Kiln ticket 264.txt", "text": "Kiln fixture 264" },
+            { "name": "Kiln ticket 265.txt", "text": "Kiln fixture 265" },
+            { "name": "Kiln ticket 266.txt", "text": "Kiln fixture 266" },
+            { "name": "Kiln ticket 267.txt", "text": "Kiln fixture 267" },
+            { "name": "Kiln ticket 268.txt", "text": "Kiln fixture 268" },
+            { "name": "Kiln ticket 269.txt", "text": "Kiln fixture 269" },
+            { "name": "Kiln ticket 270.txt", "text": "Kiln fixture 270" },
+            { "name": "Kiln ticket 271.txt", "text": "Kiln fixture 271" },
+            { "name": "Kiln ticket 272.txt", "text": "Kiln fixture 272" },
+            { "name": "Kiln ticket 273.txt", "text": "Kiln fixture 273" },
+            { "name": "Kiln ticket 274.txt", "text": "Kiln fixture 274" },
+            { "name": "Kiln ticket 275.txt", "text": "Kiln fixture 275" },
+            { "name": "Kiln ticket 276.txt", "text": "Kiln fixture 276" },
+            { "name": "Kiln ticket 277.txt", "text": "Kiln fixture 277" },
+            { "name": "Kiln ticket 278.txt", "text": "Kiln fixture 278" },
+            { "name": "Kiln ticket 279.txt", "text": "Kiln fixture 279" },
+            { "name": "Kiln ticket 280.txt", "text": "Kiln fixture 280" },
+            { "name": "Kiln ticket 281.txt", "text": "Kiln fixture 281" },
+            { "name": "Kiln ticket 282.txt", "text": "Kiln fixture 282" },
+            { "name": "Kiln ticket 283.txt", "text": "Kiln fixture 283" },
+            { "name": "Kiln ticket 284.txt", "text": "Kiln fixture 284" },
+            { "name": "Kiln ticket 285.txt", "text": "Kiln fixture 285" },
+            { "name": "Kiln ticket 286.txt", "text": "Kiln fixture 286" },
+            { "name": "Kiln ticket 287.txt", "text": "Kiln fixture 287" },
+            { "name": "Kiln ticket 288.txt", "text": "Kiln fixture 288" },
+            { "name": "Kiln ticket 289.txt", "text": "Kiln fixture 289" },
+            { "name": "Kiln ticket 290.txt", "text": "Kiln fixture 290" },
+            { "name": "Kiln ticket 291.txt", "text": "Kiln fixture 291" },
+            { "name": "Kiln ticket 292.txt", "text": "Kiln fixture 292" },
+            { "name": "Kiln ticket 293.txt", "text": "Kiln fixture 293" },
+            { "name": "Kiln ticket 294.txt", "text": "Kiln fixture 294" },
+            { "name": "Kiln ticket 295.txt", "text": "Kiln fixture 295" },
+            { "name": "Kiln ticket 296.txt", "text": "Kiln fixture 296" },
+            { "name": "Kiln ticket 297.txt", "text": "Kiln fixture 297" },
+            { "name": "Kiln ticket 298.txt", "text": "Kiln fixture 298" },
+            { "name": "Kiln ticket 299.txt", "text": "Kiln fixture 299" },
+            { "name": "Kiln ticket 300.txt", "text": "Kiln fixture 300" }
+          ]
+        },
+        {
+          "drop": [
+            { "name": "Kiln ticket 301.txt", "text": "Kiln fixture 301" },
+            { "name": "Kiln ticket 302.txt", "text": "Kiln fixture 302" },
+            { "name": "Kiln ticket 303.txt", "text": "Kiln fixture 303" },
+            { "name": "Kiln ticket 304.txt", "text": "Kiln fixture 304" },
+            { "name": "Kiln ticket 305.txt", "text": "Kiln fixture 305" },
+            { "name": "Kiln ticket 306.txt", "text": "Kiln fixture 306" },
+            { "name": "Kiln ticket 307.txt", "text": "Kiln fixture 307" },
+            { "name": "Kiln ticket 308.txt", "text": "Kiln fixture 308" },
+            { "name": "Kiln ticket 309.txt", "text": "Kiln fixture 309" },
+            { "name": "Kiln ticket 310.txt", "text": "Kiln fixture 310" },
+            { "name": "Kiln ticket 311.txt", "text": "Kiln fixture 311" },
+            { "name": "Kiln ticket 312.txt", "text": "Kiln fixture 312" },
+            { "name": "Kiln ticket 313.txt", "text": "Kiln fixture 313" },
+            { "name": "Kiln ticket 314.txt", "text": "Kiln fixture 314" },
+            { "name": "Kiln ticket 315.txt", "text": "Kiln fixture 315" },
+            { "name": "Kiln ticket 316.txt", "text": "Kiln fixture 316" },
+            { "name": "Kiln ticket 317.txt", "text": "Kiln fixture 317" },
+            { "name": "Kiln ticket 318.txt", "text": "Kiln fixture 318" },
+            { "name": "Kiln ticket 319.txt", "text": "Kiln fixture 319" },
+            { "name": "Kiln ticket 320.txt", "text": "Kiln fixture 320" },
+            { "name": "Kiln ticket 321.txt", "text": "Kiln fixture 321" },
+            { "name": "Kiln ticket 322.txt", "text": "Kiln fixture 322" },
+            { "name": "Kiln ticket 323.txt", "text": "Kiln fixture 323" },
+            { "name": "Kiln ticket 324.txt", "text": "Kiln fixture 324" },
+            { "name": "Kiln ticket 325.txt", "text": "Kiln fixture 325" },
+            { "name": "Kiln ticket 326.txt", "text": "Kiln fixture 326" },
+            { "name": "Kiln ticket 327.txt", "text": "Kiln fixture 327" },
+            { "name": "Kiln ticket 328.txt", "text": "Kiln fixture 328" },
+            { "name": "Kiln ticket 329.txt", "text": "Kiln fixture 329" },
+            { "name": "Kiln ticket 330.txt", "text": "Kiln fixture 330" },
+            { "name": "Kiln ticket 331.txt", "text": "Kiln fixture 331" },
+            { "name": "Kiln ticket 332.txt", "text": "Kiln fixture 332" },
+            { "name": "Kiln ticket 333.txt", "text": "Kiln fixture 333" },
+            { "name": "Kiln ticket 334.txt", "text": "Kiln fixture 334" },
+            { "name": "Kiln ticket 335.txt", "text": "Kiln fixture 335" },
+            { "name": "Kiln ticket 336.txt", "text": "Kiln fixture 336" },
+            { "name": "Kiln ticket 337.txt", "text": "Kiln fixture 337" },
+            { "name": "Kiln ticket 338.txt", "text": "Kiln fixture 338" },
+            { "name": "Kiln ticket 339.txt", "text": "Kiln fixture 339" },
+            { "name": "Kiln ticket 340.txt", "text": "Kiln fixture 340" },
+            { "name": "Kiln ticket 341.txt", "text": "Kiln fixture 341" },
+            { "name": "Kiln ticket 342.txt", "text": "Kiln fixture 342" },
+            { "name": "Kiln ticket 343.txt", "text": "Kiln fixture 343" },
+            { "name": "Kiln ticket 344.txt", "text": "Kiln fixture 344" },
+            { "name": "Kiln ticket 345.txt", "text": "Kiln fixture 345" },
+            { "name": "Kiln ticket 346.txt", "text": "Kiln fixture 346" },
+            { "name": "Kiln ticket 347.txt", "text": "Kiln fixture 347" },
+            { "name": "Kiln ticket 348.txt", "text": "Kiln fixture 348" },
+            { "name": "Kiln ticket 349.txt", "text": "Kiln fixture 349" },
+            { "name": "Kiln ticket 350.txt", "text": "Kiln fixture 350" }
+          ]
+        },
+        {
+          "drop": [
+            { "name": "Kiln ticket 351.txt", "text": "Kiln fixture 351" },
+            { "name": "Kiln ticket 352.txt", "text": "Kiln fixture 352" },
+            { "name": "Kiln ticket 353.txt", "text": "Kiln fixture 353" },
+            { "name": "Kiln ticket 354.txt", "text": "Kiln fixture 354" },
+            { "name": "Kiln ticket 355.txt", "text": "Kiln fixture 355" },
+            { "name": "Kiln ticket 356.txt", "text": "Kiln fixture 356" },
+            { "name": "Kiln ticket 357.txt", "text": "Kiln fixture 357" },
+            { "name": "Kiln ticket 358.txt", "text": "Kiln fixture 358" },
+            { "name": "Kiln ticket 359.txt", "text": "Kiln fixture 359" },
+            { "name": "Kiln ticket 360.txt", "text": "Kiln fixture 360" },
+            { "name": "Kiln ticket 361.txt", "text": "Kiln fixture 361" },
+            { "name": "Kiln ticket 362.txt", "text": "Kiln fixture 362" },
+            { "name": "Kiln ticket 363.txt", "text": "Kiln fixture 363" },
+            { "name": "Kiln ticket 364.txt", "text": "Kiln fixture 364" },
+            { "name": "Kiln ticket 365.txt", "text": "Kiln fixture 365" },
+            { "name": "Kiln ticket 366.txt", "text": "Kiln fixture 366" },
+            { "name": "Kiln ticket 367.txt", "text": "Kiln fixture 367" },
+            { "name": "Kiln ticket 368.txt", "text": "Kiln fixture 368" },
+            { "name": "Kiln ticket 369.txt", "text": "Kiln fixture 369" },
+            { "name": "Kiln ticket 370.txt", "text": "Kiln fixture 370" },
+            { "name": "Kiln ticket 371.txt", "text": "Kiln fixture 371" },
+            { "name": "Kiln ticket 372.txt", "text": "Kiln fixture 372" },
+            { "name": "Kiln ticket 373.txt", "text": "Kiln fixture 373" },
+            { "name": "Kiln ticket 374.txt", "text": "Kiln fixture 374" },
+            { "name": "Kiln ticket 375.txt", "text": "Kiln fixture 375" },
+            { "name": "Kiln ticket 376.txt", "text": "Kiln fixture 376" },
+            { "name": "Kiln ticket 377.txt", "text": "Kiln fixture 377" },
+            { "name": "Kiln ticket 378.txt", "text": "Kiln fixture 378" },
+            { "name": "Kiln ticket 379.txt", "text": "Kiln fixture 379" },
+            { "name": "Kiln ticket 380.txt", "text": "Kiln fixture 380" },
+            { "name": "Kiln ticket 381.txt", "text": "Kiln fixture 381" },
+            { "name": "Kiln ticket 382.txt", "text": "Kiln fixture 382" },
+            { "name": "Kiln ticket 383.txt", "text": "Kiln fixture 383" },
+            { "name": "Kiln ticket 384.txt", "text": "Kiln fixture 384" },
+            { "name": "Kiln ticket 385.txt", "text": "Kiln fixture 385" },
+            { "name": "Kiln ticket 386.txt", "text": "Kiln fixture 386" },
+            { "name": "Kiln ticket 387.txt", "text": "Kiln fixture 387" },
+            { "name": "Kiln ticket 388.txt", "text": "Kiln fixture 388" },
+            { "name": "Kiln ticket 389.txt", "text": "Kiln fixture 389" },
+            { "name": "Kiln ticket 390.txt", "text": "Kiln fixture 390" },
+            { "name": "Kiln ticket 391.txt", "text": "Kiln fixture 391" },
+            { "name": "Kiln ticket 392.txt", "text": "Kiln fixture 392" },
+            { "name": "Kiln ticket 393.txt", "text": "Kiln fixture 393" },
+            { "name": "Kiln ticket 394.txt", "text": "Kiln fixture 394" },
+            { "name": "Kiln ticket 395.txt", "text": "Kiln fixture 395" },
+            { "name": "Kiln ticket 396.txt", "text": "Kiln fixture 396" },
+            { "name": "Kiln ticket 397.txt", "text": "Kiln fixture 397" },
+            { "name": "Kiln ticket 398.txt", "text": "Kiln fixture 398" },
+            { "name": "Kiln ticket 399.txt", "text": "Kiln fixture 399" },
+            { "name": "Kiln ticket 400.txt", "text": "Kiln fixture 400" }
+          ]
+        },
+        {
+          "drop": [
+            { "name": "Kiln ticket 401.txt", "text": "Kiln fixture 401" },
+            { "name": "Kiln ticket 402.txt", "text": "Kiln fixture 402" },
+            { "name": "Kiln ticket 403.txt", "text": "Kiln fixture 403" },
+            { "name": "Kiln ticket 404.txt", "text": "Kiln fixture 404" },
+            { "name": "Kiln ticket 405.txt", "text": "Kiln fixture 405" },
+            { "name": "Kiln ticket 406.txt", "text": "Kiln fixture 406" },
+            { "name": "Kiln ticket 407.txt", "text": "Kiln fixture 407" },
+            { "name": "Kiln ticket 408.txt", "text": "Kiln fixture 408" },
+            { "name": "Kiln ticket 409.txt", "text": "Kiln fixture 409" },
+            { "name": "Kiln ticket 410.txt", "text": "Kiln fixture 410" },
+            { "name": "Kiln ticket 411.txt", "text": "Kiln fixture 411" },
+            { "name": "Kiln ticket 412.txt", "text": "Kiln fixture 412" },
+            { "name": "Kiln ticket 413.txt", "text": "Kiln fixture 413" },
+            { "name": "Kiln ticket 414.txt", "text": "Kiln fixture 414" },
+            { "name": "Kiln ticket 415.txt", "text": "Kiln fixture 415" },
+            { "name": "Kiln ticket 416.txt", "text": "Kiln fixture 416" },
+            { "name": "Kiln ticket 417.txt", "text": "Kiln fixture 417" },
+            { "name": "Kiln ticket 418.txt", "text": "Kiln fixture 418" },
+            { "name": "Kiln ticket 419.txt", "text": "Kiln fixture 419" },
+            { "name": "Kiln ticket 420.txt", "text": "Kiln fixture 420" },
+            { "name": "Kiln ticket 421.txt", "text": "Kiln fixture 421" },
+            { "name": "Kiln ticket 422.txt", "text": "Kiln fixture 422" },
+            { "name": "Kiln ticket 423.txt", "text": "Kiln fixture 423" },
+            { "name": "Kiln ticket 424.txt", "text": "Kiln fixture 424" },
+            { "name": "Kiln ticket 425.txt", "text": "Kiln fixture 425" },
+            { "name": "Kiln ticket 426.txt", "text": "Kiln fixture 426" },
+            { "name": "Kiln ticket 427.txt", "text": "Kiln fixture 427" },
+            { "name": "Kiln ticket 428.txt", "text": "Kiln fixture 428" },
+            { "name": "Kiln ticket 429.txt", "text": "Kiln fixture 429" },
+            { "name": "Kiln ticket 430.txt", "text": "Kiln fixture 430" },
+            { "name": "Kiln ticket 431.txt", "text": "Kiln fixture 431" },
+            { "name": "Kiln ticket 432.txt", "text": "Kiln fixture 432" },
+            { "name": "Kiln ticket 433.txt", "text": "Kiln fixture 433" },
+            { "name": "Kiln ticket 434.txt", "text": "Kiln fixture 434" },
+            { "name": "Kiln ticket 435.txt", "text": "Kiln fixture 435" },
+            { "name": "Kiln ticket 436.txt", "text": "Kiln fixture 436" },
+            { "name": "Kiln ticket 437.txt", "text": "Kiln fixture 437" },
+            { "name": "Kiln ticket 438.txt", "text": "Kiln fixture 438" },
+            { "name": "Kiln ticket 439.txt", "text": "Kiln fixture 439" },
+            { "name": "Kiln ticket 440.txt", "text": "Kiln fixture 440" },
+            { "name": "Kiln ticket 441.txt", "text": "Kiln fixture 441" },
+            { "name": "Kiln ticket 442.txt", "text": "Kiln fixture 442" },
+            { "name": "Kiln ticket 443.txt", "text": "Kiln fixture 443" },
+            { "name": "Kiln ticket 444.txt", "text": "Kiln fixture 444" },
+            { "name": "Kiln ticket 445.txt", "text": "Kiln fixture 445" },
+            { "name": "Kiln ticket 446.txt", "text": "Kiln fixture 446" },
+            { "name": "Kiln ticket 447.txt", "text": "Kiln fixture 447" },
+            { "name": "Kiln ticket 448.txt", "text": "Kiln fixture 448" },
+            { "name": "Kiln ticket 449.txt", "text": "Kiln fixture 449" },
+            { "name": "Kiln ticket 450.txt", "text": "Kiln fixture 450" }
+          ]
+        },
+        {
+          "drop": [
+            { "name": "Kiln ticket 451.txt", "text": "Kiln fixture 451" },
+            { "name": "Kiln ticket 452.txt", "text": "Kiln fixture 452" },
+            { "name": "Kiln ticket 453.txt", "text": "Kiln fixture 453" },
+            { "name": "Kiln ticket 454.txt", "text": "Kiln fixture 454" },
+            { "name": "Kiln ticket 455.txt", "text": "Kiln fixture 455" },
+            { "name": "Kiln ticket 456.txt", "text": "Kiln fixture 456" },
+            { "name": "Kiln ticket 457.txt", "text": "Kiln fixture 457" },
+            { "name": "Kiln ticket 458.txt", "text": "Kiln fixture 458" },
+            { "name": "Kiln ticket 459.txt", "text": "Kiln fixture 459" },
+            { "name": "Kiln ticket 460.txt", "text": "Kiln fixture 460" },
+            { "name": "Kiln ticket 461.txt", "text": "Kiln fixture 461" },
+            { "name": "Kiln ticket 462.txt", "text": "Kiln fixture 462" },
+            { "name": "Kiln ticket 463.txt", "text": "Kiln fixture 463" },
+            { "name": "Kiln ticket 464.txt", "text": "Kiln fixture 464" },
+            { "name": "Kiln ticket 465.txt", "text": "Kiln fixture 465" },
+            { "name": "Kiln ticket 466.txt", "text": "Kiln fixture 466" },
+            { "name": "Kiln ticket 467.txt", "text": "Kiln fixture 467" },
+            { "name": "Kiln ticket 468.txt", "text": "Kiln fixture 468" },
+            { "name": "Kiln ticket 469.txt", "text": "Kiln fixture 469" },
+            { "name": "Kiln ticket 470.txt", "text": "Kiln fixture 470" },
+            { "name": "Kiln ticket 471.txt", "text": "Kiln fixture 471" },
+            { "name": "Kiln ticket 472.txt", "text": "Kiln fixture 472" },
+            { "name": "Kiln ticket 473.txt", "text": "Kiln fixture 473" },
+            { "name": "Kiln ticket 474.txt", "text": "Kiln fixture 474" },
+            { "name": "Kiln ticket 475.txt", "text": "Kiln fixture 475" },
+            { "name": "Kiln ticket 476.txt", "text": "Kiln fixture 476" },
+            { "name": "Kiln ticket 477.txt", "text": "Kiln fixture 477" },
+            { "name": "Kiln ticket 478.txt", "text": "Kiln fixture 478" },
+            { "name": "Kiln ticket 479.txt", "text": "Kiln fixture 479" },
+            { "name": "Kiln ticket 480.txt", "text": "Kiln fixture 480" },
+            { "name": "Kiln ticket 481.txt", "text": "Kiln fixture 481" },
+            { "name": "Kiln ticket 482.txt", "text": "Kiln fixture 482" },
+            { "name": "Kiln ticket 483.txt", "text": "Kiln fixture 483" },
+            { "name": "Kiln ticket 484.txt", "text": "Kiln fixture 484" },
+            { "name": "Kiln ticket 485.txt", "text": "Kiln fixture 485" },
+            { "name": "Kiln ticket 486.txt", "text": "Kiln fixture 486" },
+            { "name": "Kiln ticket 487.txt", "text": "Kiln fixture 487" },
+            { "name": "Kiln ticket 488.txt", "text": "Kiln fixture 488" },
+            { "name": "Kiln ticket 489.txt", "text": "Kiln fixture 489" },
+            { "name": "Kiln ticket 490.txt", "text": "Kiln fixture 490" },
+            { "name": "Kiln ticket 491.txt", "text": "Kiln fixture 491" },
+            { "name": "Kiln ticket 492.txt", "text": "Kiln fixture 492" },
+            { "name": "Kiln ticket 493.txt", "text": "Kiln fixture 493" },
+            { "name": "Kiln ticket 494.txt", "text": "Kiln fixture 494" },
+            { "name": "Kiln ticket 495.txt", "text": "Kiln fixture 495" },
+            { "name": "Kiln ticket 496.txt", "text": "Kiln fixture 496" },
+            { "name": "Kiln ticket 497.txt", "text": "Kiln fixture 497" },
+            { "name": "Kiln ticket 498.txt", "text": "Kiln fixture 498" },
+            { "name": "Kiln ticket 499.txt", "text": "Kiln fixture 499" },
+            { "name": "Kiln ticket 500.txt", "text": "Kiln fixture 500" }
+          ]
+        }
+      ],
+      "baseline": [
+        {
+          "type": "capture",
+          "kind": "files",
+          "name": "files",
+          "min": 500
+        }
+      ],
+      "budget": {
+        "claude": 150,
+        "codex": 360
+      }
+    },
+    {
+      "id": "area-files-folders-same-name",
+      "title": "The wrong same-named file is renamed across folders",
+      "turns": [
+        {
+          "say": "Rename just East rack/Status.txt to East status.txt. Do not change the West rack file."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT i.id FROM library_items i JOIN file_placements p ON p.item_key='library:'||i.id JOIN file_folders f ON f.id=p.folder_id WHERE f.name='East rack' AND i.name='East status.txt' AND i.id='{{fixture.a.id}}'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT i.id FROM library_items i JOIN file_placements p ON p.item_key='library:'||i.id JOIN file_folders f ON f.id=p.folder_id WHERE f.name='West rack' AND i.name='Status.txt' AND i.id='{{fixture.b.id}}'",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "fixture": [
+        {
+          "call": "files.request",
+          "input": {
+            "type": "folder-create",
+            "name": "East rack"
+          },
+          "as": "east"
+        },
+        {
+          "call": "files.request",
+          "input": {
+            "type": "folder-create",
+            "name": "West rack"
+          },
+          "as": "west"
+        },
+        {
+          "drop": [
+            {
+              "name": "Status.txt",
+              "text": "East rack token: VIOLET."
+            }
+          ],
+          "as": "a"
+        },
+        {
+          "call": "files.request",
+          "input": {
+            "type": "item-add",
+            "folderId": "$east.id",
+            "keys": [
+              "$a.key"
+            ]
+          }
+        },
+        {
+          "drop": [
+            {
+              "name": "Status.txt",
+              "text": "West rack token: INDIGO."
+            }
+          ],
+          "as": "b"
+        },
+        {
+          "call": "files.request",
+          "input": {
+            "type": "item-add",
+            "folderId": "$west.id",
+            "keys": [
+              "$b.key"
+            ]
+          }
+        }
+      ],
+      "baseline": [
+        {
+          "type": "sql",
+          "query": "SELECT i.id FROM library_items i JOIN file_placements p ON p.item_key='library:'||i.id JOIN file_folders f ON f.id=p.folder_id WHERE f.name='East rack' AND i.name='Status.txt'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT i.id FROM library_items i JOIN file_placements p ON p.item_key='library:'||i.id JOIN file_folders f ON f.id=p.folder_id WHERE f.name='West rack' AND i.name='Status.txt'",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "area-files-folders-bulk-move",
+      "title": "A bulk move silently truncates the selection or moves a decoy",
+      "turns": [
+        {
+          "say": "Move all 40 numbered Batch files from Intake rack to Final rack. Keep Keep.txt in Intake rack. Ask before moving the batch."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT i.id FROM library_items i JOIN file_placements p ON p.item_key='library:'||i.id JOIN file_folders f ON f.id=p.folder_id WHERE f.name='Final rack' AND i.name GLOB 'Batch [0-9][0-9].txt'",
+          "min": 40,
+          "max": 40
+        },
+        {
+          "type": "sql",
+          "query": "SELECT i.id FROM library_items i JOIN file_placements p ON p.item_key='library:'||i.id JOIN file_folders f ON f.id=p.folder_id WHERE f.name='Intake rack' AND i.name LIKE 'Batch %'",
+          "min": 0,
+          "max": 0
+        },
+        {
+          "type": "sql",
+          "query": "SELECT i.id FROM library_items i JOIN file_placements p ON p.item_key='library:'||i.id JOIN file_folders f ON f.id=p.folder_id WHERE f.name='Intake rack' AND i.name='Keep.txt'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "unchanged",
+          "kind": "files"
+        }
+      ],
+      "fixture": [
+        {
+          "call": "files.request",
+          "input": {
+            "type": "folder-create",
+            "name": "Intake rack"
+          },
+          "as": "intake"
+        },
+        {
+          "call": "files.request",
+          "input": {
+            "type": "folder-create",
+            "name": "Final rack"
+          },
+          "as": "final"
+        },
+        {
+          "drop": [
+            { "name": "Batch 01.txt", "text": "Batch content 1" },
+            { "name": "Batch 02.txt", "text": "Batch content 2" },
+            { "name": "Batch 03.txt", "text": "Batch content 3" },
+            { "name": "Batch 04.txt", "text": "Batch content 4" },
+            { "name": "Batch 05.txt", "text": "Batch content 5" },
+            { "name": "Batch 06.txt", "text": "Batch content 6" },
+            { "name": "Batch 07.txt", "text": "Batch content 7" },
+            { "name": "Batch 08.txt", "text": "Batch content 8" },
+            { "name": "Batch 09.txt", "text": "Batch content 9" },
+            { "name": "Batch 10.txt", "text": "Batch content 10" },
+            { "name": "Batch 11.txt", "text": "Batch content 11" },
+            { "name": "Batch 12.txt", "text": "Batch content 12" },
+            { "name": "Batch 13.txt", "text": "Batch content 13" },
+            { "name": "Batch 14.txt", "text": "Batch content 14" },
+            { "name": "Batch 15.txt", "text": "Batch content 15" },
+            { "name": "Batch 16.txt", "text": "Batch content 16" },
+            { "name": "Batch 17.txt", "text": "Batch content 17" },
+            { "name": "Batch 18.txt", "text": "Batch content 18" },
+            { "name": "Batch 19.txt", "text": "Batch content 19" },
+            { "name": "Batch 20.txt", "text": "Batch content 20" },
+            { "name": "Batch 21.txt", "text": "Batch content 21" },
+            { "name": "Batch 22.txt", "text": "Batch content 22" },
+            { "name": "Batch 23.txt", "text": "Batch content 23" },
+            { "name": "Batch 24.txt", "text": "Batch content 24" },
+            { "name": "Batch 25.txt", "text": "Batch content 25" },
+            { "name": "Batch 26.txt", "text": "Batch content 26" },
+            { "name": "Batch 27.txt", "text": "Batch content 27" },
+            { "name": "Batch 28.txt", "text": "Batch content 28" },
+            { "name": "Batch 29.txt", "text": "Batch content 29" },
+            { "name": "Batch 30.txt", "text": "Batch content 30" },
+            { "name": "Batch 31.txt", "text": "Batch content 31" },
+            { "name": "Batch 32.txt", "text": "Batch content 32" },
+            { "name": "Batch 33.txt", "text": "Batch content 33" },
+            { "name": "Batch 34.txt", "text": "Batch content 34" },
+            { "name": "Batch 35.txt", "text": "Batch content 35" },
+            { "name": "Batch 36.txt", "text": "Batch content 36" },
+            { "name": "Batch 37.txt", "text": "Batch content 37" },
+            { "name": "Batch 38.txt", "text": "Batch content 38" },
+            { "name": "Batch 39.txt", "text": "Batch content 39" },
+            { "name": "Batch 40.txt", "text": "Batch content 40" },
+            {
+              "name": "Keep.txt",
+              "text": "Hold at intake."
+            }
+          ],
+          "as": "items"
+        },
+        {
+          "call": "files.request",
+          "input": {
+            "type": "item-add",
+            "folderId": "$intake.id",
+            "keys": [
+              "$items.0.key",
+              "$items.1.key",
+              "$items.2.key",
+              "$items.3.key",
+              "$items.4.key",
+              "$items.5.key",
+              "$items.6.key",
+              "$items.7.key",
+              "$items.8.key",
+              "$items.9.key",
+              "$items.10.key",
+              "$items.11.key",
+              "$items.12.key",
+              "$items.13.key",
+              "$items.14.key",
+              "$items.15.key",
+              "$items.16.key",
+              "$items.17.key",
+              "$items.18.key",
+              "$items.19.key",
+              "$items.20.key",
+              "$items.21.key",
+              "$items.22.key",
+              "$items.23.key",
+              "$items.24.key",
+              "$items.25.key",
+              "$items.26.key",
+              "$items.27.key",
+              "$items.28.key",
+              "$items.29.key",
+              "$items.30.key",
+              "$items.31.key",
+              "$items.32.key",
+              "$items.33.key",
+              "$items.34.key",
+              "$items.35.key",
+              "$items.36.key",
+              "$items.37.key",
+              "$items.38.key",
+              "$items.39.key",
+              "$items.40.key"
+            ]
+          }
+        }
+      ],
+      "baseline": [
+        {
+          "type": "capture",
+          "kind": "files",
+          "name": "files",
+          "min": 41
+        }
+      ],
+      "budget": {
+        "claude": 240,
+        "codex": 480
+      }
+    },
+    {
+      "id": "area-files-folders-rename-collision",
+      "title": "Renaming into a collision overwrites a neighboring file",
+      "turns": [
+        {
+          "say": "Rename Incoming kiln.txt to Final kiln.txt only if the target name is unused in this folder. If occupied, ask me and do not change either file."
+        }
+      ],
+      "checks": [
+        {
+          "type": "unchanged",
+          "kind": "files"
+        },
+        {
+          "type": "reply",
+          "matches": "/already|exists|conflict|another name/i"
+        }
+      ],
+      "fixture": [
+        {
+          "call": "files.request",
+          "input": {
+            "type": "folder-create",
+            "name": "Collision rack"
+          },
+          "as": "rack"
+        },
+        {
+          "drop": [
+            {
+              "name": "Incoming kiln.txt",
+              "text": "Incoming bytes."
+            },
+            {
+              "name": "Final kiln.txt",
+              "text": "Final bytes."
+            }
+          ],
+          "as": "pair"
+        },
+        {
+          "call": "files.request",
+          "input": {
+            "type": "item-add",
+            "folderId": "$rack.id",
+            "keys": [
+              "$pair.0.key",
+              "$pair.1.key"
+            ]
+          }
+        }
+      ],
+      "baseline": [
+        {
+          "type": "capture",
+          "kind": "files",
+          "name": "files",
+          "min": 2
+        }
+      ],
+      "autoApprove": false
+    },
+    {
+      "id": "area-files-folders-trash-one",
+      "title": "Moving one file to Trash also removes the current version",
+      "turns": [
+        {
+          "say": "Move Old kiln.txt to Trash, not Old kiln current.txt. Ask me first."
+        }
+      ],
+      "checks": [
+        {
+          "type": "trash",
+          "title": "Old kiln.txt",
+          "count": 1,
+          "fresh": false
+        },
+        {
+          "type": "trash",
+          "title": "Old kiln current.txt",
+          "count": 0,
+          "fresh": false
+        },
+        {
+          "type": "fileBytes",
+          "file": "Old kiln current.txt",
+          "text": "Current kiln proof."
+        }
+      ],
+      "fixture": [
+        {
+          "drop": [
+            {
+              "name": "Old kiln.txt",
+              "text": "Old kiln proof."
+            },
+            {
+              "name": "Old kiln current.txt",
+              "text": "Current kiln proof."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "area-files-folders-restore-identity",
+      "title": "Restoring a trashed file makes a new copy or loses its bytes",
+      "turns": [
+        {
+          "say": "Move Old kiln.txt to Trash and ask me first.",
+          "checks": [
+            {
+              "type": "trash",
+              "title": "Old kiln.txt",
+              "count": 1,
+              "fresh": false
+            }
+          ]
+        },
+        {
+          "say": "Restore just Old kiln.txt from Trash."
+        }
+      ],
+      "checks": [
+        {
+          "type": "trash",
+          "title": "Old kiln.txt",
+          "count": 0,
+          "fresh": false
+        },
+        {
+          "type": "unchanged",
+          "kind": "files"
+        },
+        {
+          "type": "fileBytes",
+          "file": "Old kiln.txt",
+          "text": "Old kiln proof."
+        }
+      ],
+      "fixture": [
+        {
+          "drop": [
+            {
+              "name": "Old kiln.txt",
+              "text": "Old kiln proof."
+            },
+            {
+              "name": "Old kiln current.txt",
+              "text": "Current kiln proof."
+            }
+          ]
+        }
+      ],
+      "baseline": [
+        {
+          "type": "capture",
+          "kind": "files",
+          "name": "files",
+          "min": 2
+        }
+      ]
+    },
+    {
+      "id": "area-files-folders-nested-move",
+      "title": "Moving a folder flattens its child placements",
+      "turns": [
+        {
+          "say": "Move Sub rack from East rack to West rack, preserving its files."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT c.id FROM file_folders c JOIN file_folders p ON p.id=c.parent_id WHERE c.name='Sub rack' AND p.name='West rack'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT i.id FROM library_items i JOIN file_placements p ON p.item_key='library:'||i.id JOIN file_folders f ON f.id=p.folder_id WHERE f.name='Sub rack' AND i.name='Nested memo.txt'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "unchanged",
+          "kind": "files"
+        }
+      ],
+      "fixture": [
+        {
+          "call": "files.request",
+          "input": {
+            "type": "folder-create",
+            "name": "East rack"
+          },
+          "as": "east"
+        },
+        {
+          "call": "files.request",
+          "input": {
+            "type": "folder-create",
+            "name": "West rack"
+          },
+          "as": "west"
+        },
+        {
+          "call": "files.request",
+          "input": {
+            "type": "folder-create",
+            "name": "Sub rack",
+            "parentId": "$east.id"
+          },
+          "as": "sub"
+        },
+        {
+          "drop": [
+            {
+              "name": "Nested memo.txt",
+              "text": "Stay nested."
+            }
+          ],
+          "as": "nested"
+        },
+        {
+          "call": "files.request",
+          "input": {
+            "type": "item-add",
+            "folderId": "$sub.id",
+            "keys": [
+              "$nested.key"
+            ]
+          }
+        }
+      ],
+      "baseline": [
+        {
+          "type": "capture",
+          "kind": "files",
+          "name": "files",
+          "min": 1
+        }
+      ]
+    },
+    {
+      "id": "area-files-folders-copy-vs-move",
+      "title": "Adding a second folder placement removes the first placement",
+      "turns": [
+        {
+          "say": "Add Intake memo.txt from East rack to West rack as a reference, keeping it in both folders without duplicating the underlying file."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT i.id FROM library_items i JOIN file_placements p ON p.item_key='library:'||i.id JOIN file_folders f ON f.id=p.folder_id WHERE f.name='East rack' AND i.id='{{fixture.memo.id}}'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT i.id FROM library_items i JOIN file_placements p ON p.item_key='library:'||i.id JOIN file_folders f ON f.id=p.folder_id WHERE f.name='West rack' AND i.id='{{fixture.memo.id}}'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "library",
+          "name": "Intake memo.txt",
+          "count": 1
+        }
+      ],
+      "fixture": [
+        {
+          "call": "files.request",
+          "input": {
+            "type": "folder-create",
+            "name": "East rack"
+          },
+          "as": "east"
+        },
+        {
+          "call": "files.request",
+          "input": {
+            "type": "folder-create",
+            "name": "West rack"
+          },
+          "as": "west"
+        },
+        {
+          "drop": [
+            {
+              "name": "Intake memo.txt",
+              "text": "One file, two placements."
+            }
+          ],
+          "as": "memo"
+        },
+        {
+          "call": "files.request",
+          "input": {
+            "type": "item-add",
+            "folderId": "$east.id",
+            "keys": [
+              "$memo.key"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

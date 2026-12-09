@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useEditorState, type Editor } from '@tiptap/react';
-import { MenuAction, ToolButton, ToolMenu } from './simple-controls.js';
+import { MenuAction, ToolButton, ToolMenu } from './tool-primitives.js';
 import type { EditorIcon } from './toolbar.js';
 import { defaultPage, pageMargins, pageSizes, type PageSetup } from './word-extensions.js';
 

@@ -151,7 +151,7 @@ const OUTCOME = {
     return { pass: countOk({ n: hits.length, check }), detail: `${hits.length} match; schedules: ${all.join('; ') || 'none'}` };
   },
   memory({ dataDir, check }) {
-    const rows = query({ dataDir, sql: 'SELECT text, state, conversation_id FROM memory_entries' });
+    const rows = query({ dataDir, sql: "SELECT text, state, conversation_id FROM memory_entries WHERE id NOT IN (SELECT record_id FROM trash_items WHERE collection='memory')" });
     const hits = rows.filter((r) => textMatch(check.text, r.text)
       && r.state === (check.state ?? 'accepted')
       && (!check.scope || (check.scope === 'all') === (r.conversation_id === '')));
@@ -300,7 +300,13 @@ export async function runChecks({ c, page, dataDir, since, replies = [], shots =
         const active = await page.evaluate(async () => (await window.difm.computerUse.request({ type: 'state' })).active);
         r = { pass: active === check.active, detail: `Computer session active: ${active}` };
       } else if (check.type === 'view') r = await viewCheck({ page, check });
-      else if (check.type === 'calendarDisplay') {
+      else if (check.type === 'calendarRange') {
+        await page.waitForFunction(async ({ view, date }) => {
+          const context = await window.difm.calendar.request({ action: 'context' });
+          return Boolean(context.range && context.range.view === view && (!date || context.range.date === date));
+        }, { view: check.view, date: check.date }, { timeout: 5000 });
+        r = { pass: true, detail: `Calendar rendered ${check.view} on ${check.date ?? 'the current date'}` };
+      } else if (check.type === 'calendarDisplay') {
         const count = await page.locator('.difm-calendar-grid :is(.fc-event, .fc-list-event)').filter({ hasText: check.title }).count();
         r = { pass: countOk({ n: count, check }), detail: `${count} matching rendered calendar entries` };
       } else if (check.type === 'reply') r = replyCheck({ check, replies });

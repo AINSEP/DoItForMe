@@ -9,8 +9,8 @@ export const screenId = z.enum([
 export const renderCrash = z.strictObject({ id: issueId, screen: screenId, code: z.literal('RENDER_CRASH') });
 export type RenderCrash = z.infer<typeof renderCrash>;
 export const incidentRecord = z.strictObject({
-  id: issueId, operation: z.string(), time: z.string(), screen: screenId.optional(),
-  code: z.enum(['INCIDENT', 'RENDER_CRASH', 'TEST_ERROR']),
+  id: issueId, operation: z.string(), time: z.string(), durationMs: z.int().positive().optional(), screen: screenId.optional(),
+  code: z.enum(['INCIDENT', 'RENDER_CRASH', 'TEST_ERROR', 'MAIN_STALL']),
 });
 export type IncidentRecord = z.infer<typeof incidentRecord>;
 export const pageReloadEvent = 'difm.diagnostics.page_reload';

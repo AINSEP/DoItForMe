@@ -15,7 +15,7 @@ import type { createBrowserClients } from './browser-clients.ts';
 import type { createIpcAdapter } from './ipc-adapter.ts';
 import type { createLocalAccess } from './local-access.ts';
 import type { createRpcHandler } from './rpc-http.ts';
-import type { createWebRenderer } from './vite-renderer.ts';
+import { rendererHmrPath, type createWebRenderer } from './vite-renderer.ts';
 
 type Request = { req: IncomingMessage; res: ServerResponse };
 type Ports = {
@@ -152,6 +152,13 @@ export function createHttpServer(ports: Ports, { makeServer = createServer } = {
     void dispatch(operation, () => serve({ req, res, ...ports })).catch((error: unknown) => sendFailure({ res, error, operation }));
   });
   server.on('upgrade', (req, socket, head) => {
+    const protocol = req.headers['sec-websocket-protocol'];
+    if (ports.renderer.hmr && reqPath(req.url) === rendererHmrPath &&
+      (protocol === 'vite-hmr' || protocol === 'vite-ping') && ports.access.local({ req }) &&
+      typeof req.headers.origin === 'string') {
+      ports.renderer.hmr(req, socket, head);
+      return;
+    }
     void dispatch('http.bridge.upgrade', () => upgrade({ req, socket, head, ...ports })).catch((error: unknown) => {
       if (!priorFailure(error)) throw error;
       socket.destroy();

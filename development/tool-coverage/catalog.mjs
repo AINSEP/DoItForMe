@@ -13,7 +13,7 @@ export async function buildCatalog(directory) {
       assert.equal(db.prepare("SELECT count(*) AS n FROM command_operations WHERE actor = 'agent'").get().n, 0,
         'Inventory invoked a command');
     } finally { db.close(); }
-    for (const name of ['invoke', 'calendar.create', 'plugin.load', 'skill.read', 'mcp__ainsep-browser__browser_list_tabs']) {
+    for (const name of ['run_command', 'calendar.create', 'plugin.load', 'skill.read', 'mcp__ainsep-browser__browser_list_tabs']) {
       assert(rows.some((row) => row.name === name && row.available), 'Live fixture is missing ' + name);
     }
     assert(rows.some(({ available }) => !available), 'Unavailable rows were dropped');

@@ -49,7 +49,7 @@ function docx({ paragraphs }) {
   ]);
 }
 
-function pdf({ lines, pages = [lines], pageTops = [] }) {
+function pdf({ lines, imagePages, pages = imagePages ? Array.from({ length: imagePages }, () => []) : [lines], pageTops = [] }) {
   const pdfText = (s) => String(s).replace(/[\\()]/g, (c) => `\\${c}`);
   const kids = pages.map((_, index) => `${4 + index * 2} 0 R`).join(' ');
   const objects = [
@@ -57,7 +57,10 @@ function pdf({ lines, pages = [lines], pageTops = [] }) {
     `<< /Type /Pages /Kids [${kids}] /Count ${pages.length} >>`,
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
     ...pages.flatMap((page, index) => {
-      const stream = [`BT /F1 12 Tf 72 ${pageTops[index] ?? 740} Td 16 TL`, ...page.map((line) => `(${pdfText(line)}) Tj T*`), 'ET'].join('\n');
+      // A small inline raster with two rows of dark pixels and no text layer.
+      const stream = imagePages
+        ? 'q 440 0 0 260 86 310 cm BI /W 8 /H 8 /BPC 1 /CS /G /F /AHx ID FFFFC3FFFF81FFFF> EI Q'
+        : [`BT /F1 12 Tf 72 ${pageTops[index] ?? 740} Td 16 TL`, ...page.map((line) => `(${pdfText(line)}) Tj T*`), 'ET'].join('\n');
       return [
         `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents ${5 + index * 2} 0 R /Resources << /Font << /F1 3 0 R >> >> >>`,
         `<< /Length ${Buffer.byteLength(stream, 'latin1')} >>\nstream\n${stream}\nendstream`,

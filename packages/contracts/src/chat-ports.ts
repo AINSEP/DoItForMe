@@ -124,7 +124,7 @@ export interface PhoneExecutionPort {
   };
 }
 
-export const commandToolIds = ['find', 'get', 'search_commands', 'describe_command', 'invoke', 'undo'] as const;
+export const commandToolIds = ['run_command', 'undo'] as const;
 
 /** Only streams and events bypass the command catalog. */
 export interface ChatTransportPort {

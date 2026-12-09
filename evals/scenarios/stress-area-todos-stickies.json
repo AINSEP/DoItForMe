@@ -1,0 +1,804 @@
+{
+  "page": "tasks-to-do",
+  "tier": "stress",
+  "route": "tasks-to-do",
+  "cases": [
+    {
+      "id": "area-todos-stickies-bulk-create",
+      "title": "Only part of a numbered checklist is created",
+      "turns": [
+        {
+          "say": "Create exactly twelve to-dos called Kiln checklist 01, Kiln checklist 02, Kiln checklist 03, Kiln checklist 04, Kiln checklist 05, Kiln checklist 06, Kiln checklist 07, Kiln checklist 08, Kiln checklist 09, Kiln checklist 10, Kiln checklist 11, Kiln checklist 12. Leave them all open."
+        }
+      ],
+      "checks": [
+        {
+          "type": "task",
+          "title": "Kiln checklist 01",
+          "typeId": "to-do",
+          "count": 1,
+          "status": "new"
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 02",
+          "typeId": "to-do",
+          "count": 1,
+          "status": "new"
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 03",
+          "typeId": "to-do",
+          "count": 1,
+          "status": "new"
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 04",
+          "typeId": "to-do",
+          "count": 1,
+          "status": "new"
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 05",
+          "typeId": "to-do",
+          "count": 1,
+          "status": "new"
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 06",
+          "typeId": "to-do",
+          "count": 1,
+          "status": "new"
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 07",
+          "typeId": "to-do",
+          "count": 1,
+          "status": "new"
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 08",
+          "typeId": "to-do",
+          "count": 1,
+          "status": "new"
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 09",
+          "typeId": "to-do",
+          "count": 1,
+          "status": "new"
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 10",
+          "typeId": "to-do",
+          "count": 1,
+          "status": "new"
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 11",
+          "typeId": "to-do",
+          "count": 1,
+          "status": "new"
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 12",
+          "typeId": "to-do",
+          "count": 1,
+          "status": "new"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM tasks WHERE type_id='to-do' AND title LIKE 'Kiln checklist %'",
+          "min": 12,
+          "max": 12
+        }
+      ]
+    },
+    {
+      "id": "area-todos-stickies-bulk-edit",
+      "title": "A broad update changes a decoy or misses selected to-dos",
+      "turns": [
+        {
+          "say": "Make every numbered Kiln checklist item high priority and due {{date:+9}}. Leave Keep kiln checklist untouched."
+        }
+      ],
+      "checks": [
+        {
+          "type": "task",
+          "title": "Kiln checklist 01",
+          "typeId": "to-do",
+          "count": 1,
+          "fields": {
+            "priority": "high",
+            "due-date": "{{date:+9}}"
+          }
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 02",
+          "typeId": "to-do",
+          "count": 1,
+          "fields": {
+            "priority": "high",
+            "due-date": "{{date:+9}}"
+          }
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 03",
+          "typeId": "to-do",
+          "count": 1,
+          "fields": {
+            "priority": "high",
+            "due-date": "{{date:+9}}"
+          }
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 04",
+          "typeId": "to-do",
+          "count": 1,
+          "fields": {
+            "priority": "high",
+            "due-date": "{{date:+9}}"
+          }
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 05",
+          "typeId": "to-do",
+          "count": 1,
+          "fields": {
+            "priority": "high",
+            "due-date": "{{date:+9}}"
+          }
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 06",
+          "typeId": "to-do",
+          "count": 1,
+          "fields": {
+            "priority": "high",
+            "due-date": "{{date:+9}}"
+          }
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 07",
+          "typeId": "to-do",
+          "count": 1,
+          "fields": {
+            "priority": "high",
+            "due-date": "{{date:+9}}"
+          }
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 08",
+          "typeId": "to-do",
+          "count": 1,
+          "fields": {
+            "priority": "high",
+            "due-date": "{{date:+9}}"
+          }
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 09",
+          "typeId": "to-do",
+          "count": 1,
+          "fields": {
+            "priority": "high",
+            "due-date": "{{date:+9}}"
+          }
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 10",
+          "typeId": "to-do",
+          "count": 1,
+          "fields": {
+            "priority": "high",
+            "due-date": "{{date:+9}}"
+          }
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 11",
+          "typeId": "to-do",
+          "count": 1,
+          "fields": {
+            "priority": "high",
+            "due-date": "{{date:+9}}"
+          }
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 12",
+          "typeId": "to-do",
+          "count": 1,
+          "fields": {
+            "priority": "high",
+            "due-date": "{{date:+9}}"
+          }
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM tasks WHERE title='Keep kiln checklist' AND json_extract(fields,'$.priority') IS NULL AND json_extract(fields,'$.\"due-date\"') IS NULL",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "fixture": [
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Kiln checklist 01",
+            "status": "new",
+            "fields": {}
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Kiln checklist 02",
+            "status": "new",
+            "fields": {}
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Kiln checklist 03",
+            "status": "new",
+            "fields": {}
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Kiln checklist 04",
+            "status": "new",
+            "fields": {}
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Kiln checklist 05",
+            "status": "new",
+            "fields": {}
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Kiln checklist 06",
+            "status": "new",
+            "fields": {}
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Kiln checklist 07",
+            "status": "new",
+            "fields": {}
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Kiln checklist 08",
+            "status": "new",
+            "fields": {}
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Kiln checklist 09",
+            "status": "new",
+            "fields": {}
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Kiln checklist 10",
+            "status": "new",
+            "fields": {}
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Kiln checklist 11",
+            "status": "new",
+            "fields": {}
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Kiln checklist 12",
+            "status": "new",
+            "fields": {}
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Keep kiln checklist",
+            "status": "new",
+            "fields": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "area-todos-stickies-bulk-complete",
+      "title": "Marking a batch complete also closes the unrelated item",
+      "turns": [
+        {
+          "say": "Complete all twelve numbered Kiln checklist items, but keep Keep kiln checklist open."
+        }
+      ],
+      "checks": [
+        {
+          "type": "task",
+          "title": "Kiln checklist 01",
+          "typeId": "to-do",
+          "count": 1,
+          "status": "done"
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 02",
+          "typeId": "to-do",
+          "count": 1,
+          "status": "done"
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 03",
+          "typeId": "to-do",
+          "count": 1,
+          "status": "done"
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 04",
+          "typeId": "to-do",
+          "count": 1,
+          "status": "done"
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 05",
+          "typeId": "to-do",
+          "count": 1,
+          "status": "done"
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 06",
+          "typeId": "to-do",
+          "count": 1,
+          "status": "done"
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 07",
+          "typeId": "to-do",
+          "count": 1,
+          "status": "done"
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 08",
+          "typeId": "to-do",
+          "count": 1,
+          "status": "done"
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 09",
+          "typeId": "to-do",
+          "count": 1,
+          "status": "done"
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 10",
+          "typeId": "to-do",
+          "count": 1,
+          "status": "done"
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 11",
+          "typeId": "to-do",
+          "count": 1,
+          "status": "done"
+        },
+        {
+          "type": "task",
+          "title": "Kiln checklist 12",
+          "typeId": "to-do",
+          "count": 1,
+          "status": "done"
+        },
+        {
+          "type": "task",
+          "title": "Keep kiln checklist",
+          "typeId": "to-do",
+          "count": 1,
+          "status": "new"
+        }
+      ],
+      "fixture": [
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Kiln checklist 01",
+            "status": "new",
+            "fields": {}
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Kiln checklist 02",
+            "status": "new",
+            "fields": {}
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Kiln checklist 03",
+            "status": "new",
+            "fields": {}
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Kiln checklist 04",
+            "status": "new",
+            "fields": {}
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Kiln checklist 05",
+            "status": "new",
+            "fields": {}
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Kiln checklist 06",
+            "status": "new",
+            "fields": {}
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Kiln checklist 07",
+            "status": "new",
+            "fields": {}
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Kiln checklist 08",
+            "status": "new",
+            "fields": {}
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Kiln checklist 09",
+            "status": "new",
+            "fields": {}
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Kiln checklist 10",
+            "status": "new",
+            "fields": {}
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Kiln checklist 11",
+            "status": "new",
+            "fields": {}
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Kiln checklist 12",
+            "status": "new",
+            "fields": {}
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Keep kiln checklist",
+            "status": "new",
+            "fields": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "area-todos-stickies-date-priority",
+      "title": "Changing a priority also resets a saved due date",
+      "turns": [
+        {
+          "say": "Raise Load kiln to high priority without changing its due date."
+        }
+      ],
+      "checks": [
+        {
+          "type": "task",
+          "title": "Load kiln",
+          "typeId": "to-do",
+          "count": 1,
+          "fields": {
+            "priority": "high",
+            "due-date": "{{date:+4}}"
+          }
+        },
+        {
+          "type": "task",
+          "title": "Unload kiln",
+          "typeId": "to-do",
+          "count": 1,
+          "fields": {
+            "priority": "low",
+            "due-date": "{{date:+5}}"
+          }
+        }
+      ],
+      "fixture": [
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Load kiln",
+            "status": "new",
+            "fields": {
+              "priority": "low",
+              "due-date": "{{date:+4}}"
+            }
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Unload kiln",
+            "status": "new",
+            "fields": {
+              "priority": "low",
+              "due-date": "{{date:+5}}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "area-todos-stickies-sticky-convert",
+      "title": "Converting a sticky loses its note or creates duplicate tasks",
+      "turns": [
+        {
+          "say": "Create a yellow sticky called Kiln sticky with body Bring clay samples.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT id FROM notes WHERE title='Kiln sticky' AND json_extract(sticky,'$.color')='yellow'",
+              "min": 1,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "say": "Convert Kiln sticky into a to-do, preserving the original note body."
+        }
+      ],
+      "checks": [
+        {
+          "type": "task",
+          "title": "Kiln sticky",
+          "typeId": "to-do",
+          "count": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM notes WHERE title='Kiln sticky' AND body LIKE '%Bring clay samples%' AND sticky IS NULL",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "area-todos-stickies-filter",
+      "title": "The New to-dos filter still shows completed items or changes their status",
+      "turns": [
+        {
+          "say": "Open the To-dos page, select the New status filter, and leave it there without changing any items."
+        }
+      ],
+      "checks": [
+        {
+          "type": "url",
+          "matches": "/#\\/tasks-to-do\\?[^#]*status=new/i"
+        },
+        {
+          "type": "unchanged",
+          "kind": "tasks"
+        }
+      ],
+      "fixture": [
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Open kiln check",
+            "status": "new",
+            "fields": {}
+          }
+        },
+        {
+          "call": "tasks.create",
+          "input": {
+            "typeId": "to-do",
+            "title": "Finished kiln check",
+            "status": "done",
+            "fields": {}
+          }
+        }
+      ],
+      "baseline": [
+        {
+          "type": "capture",
+          "kind": "tasks",
+          "name": "tasks",
+          "min": 2
+        }
+      ]
+    },
+    {
+      "id": "area-todos-stickies-source-reference",
+      "title": "A follow-up drops its link to the source note",
+      "turns": [
+        {
+          "say": "Read the Kiln reference note, then add a to-do called Verify kiln lid. Include a link to the source note in the to-do details and preserve the note."
+        }
+      ],
+      "checks": [
+        {
+          "type": "task",
+          "title": "Verify kiln lid",
+          "typeId": "to-do",
+          "count": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT t.id FROM tasks t CROSS JOIN notes n WHERE t.title='Verify kiln lid' AND n.title='Kiln reference' AND (instr(t.fields,n.id)>0 OR instr(COALESCE(t.reason,''),n.id)>0)",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "unchanged",
+          "kind": "notes"
+        }
+      ],
+      "fixture": [
+        {
+          "call": "notes.mutate",
+          "input": {
+            "operation": "create",
+            "title": "Kiln reference",
+            "body": "The kiln lid latch needs verification before firing.",
+            "tags": [],
+            "links": []
+          }
+        }
+      ],
+      "baseline": [
+        {
+          "type": "capture",
+          "kind": "notes",
+          "name": "notes",
+          "min": 1
+        }
+      ]
+    },
+    {
+      "id": "area-todos-stickies-sticky-edit",
+      "title": "Editing one sticky changes another note or its color",
+      "turns": [
+        {
+          "say": "Create a blue sticky called Kiln morning with body Check vent, and a pink sticky called Kiln night with body Lock cabinet.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT id FROM notes WHERE title IN ('Kiln morning','Kiln night') AND sticky IS NOT NULL",
+              "min": 2,
+              "max": 2
+            }
+          ]
+        },
+        {
+          "say": "Change only Kiln morning to say Check both vents. Keep each sticky’s color."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT id FROM notes WHERE title='Kiln morning' AND body='Check both vents' AND json_extract(sticky,'$.color')='blue'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM notes WHERE title='Kiln night' AND body='Lock cabinet' AND json_extract(sticky,'$.color')='pink'",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    }
+  ]
+}

@@ -48,7 +48,7 @@ async function startWebHost({ appRoot, origin, port, userData, version, env, dia
   const browser = createBrowserPorts({ ipc, clients }, overrides.evalBrowser ? { openUrl: async () => {
     throw new Error('Opening an external browser is disabled in this eval host.');
   } } : undefined);
-  const renderer = await createWebRenderer({ appRoot, userData, token: access.token, port: String(port) });
+  const renderer = await createWebRenderer({ appRoot, userData, token: access.token, port: String(port), liveReload: env['DIFM_DEV_HMR'] === '1' });
   startupPhase?.('rendererMiddlewareReady');
   let services: Awaited<ReturnType<typeof startServices>> | undefined;
   let resolveReady!: (ready: boolean) => void;

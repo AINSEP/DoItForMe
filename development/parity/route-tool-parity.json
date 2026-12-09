@@ -3279,8 +3279,11 @@
       ]
     },
     "route /tasks?panel=stickies": {
-      "note": "Manage saved stickies, including color, drag order, pin state and window bounds, approved deletion and To-do conversion. Page controls handle unsaved board drafts.",
+      "note": "The Stickies sidebar link opens this Tasks tab through navigation.open or task.open. Manage saved stickies, including color, drag order, pin state and window bounds, approved deletion and To-do conversion. Page controls handle unsaved board drafts.",
       "tools": [
+        "navigation.open",
+        "navigation.list",
+        "page.context",
         "task.open",
         "task.context",
         "get_page_context",

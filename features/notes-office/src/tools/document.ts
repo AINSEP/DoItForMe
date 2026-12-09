@@ -67,7 +67,7 @@ export function documentCatalog<C extends Caller>(ports: DocumentCommands<C>) {
     apply: ports.importFiles,
   }),
     command({
-    id: 'doc.save', description: 'Save edits to the active document and accept pending suggestions. Only accept suggestions covered by the owner’s request. Use {} for the open document, or give its target and optional revision from doc.read. A successful save returns saved true, pending 0 and the saved revision. Link the Office document using the returned title and route.',
+    id: 'doc.save', description: 'Save edits to the active document. This can save suggestions authored in this turn when explicitly requested. Suggestions already pending at the start of the turn must be reviewed by the owner in the editor. Use {} for the open document, or give its target and optional revision from doc.read. A successful save returns saved true, pending 0 and the saved revision. Link the Office document using the returned title and route.',
     input: z.union([saveInput, z.strictObject({ local: localSave })]), inputSchema: z.toJSONSchema(saveInput),
     output: z.union([saveReply, z.custom<{ kind: 'Document' }>((value) => (value as { kind?: string } | undefined)?.kind === 'Document')]),
     outputSchema: z.toJSONSchema(saveReply),
@@ -79,7 +79,7 @@ export function documentCatalog<C extends Caller>(ports: DocumentCommands<C>) {
     },
   }),
     command({
-    id: 'doc.export', description: 'Export a document to Library as PDF, Word DOCX, or both. Defaults to the active doc and saves a draft edited entirely by this run. If suggestions are pending, report their count and offer to accept them before exporting. Return each exported file as a Markdown link using its path.',
+    id: 'doc.export', description: 'Export a document to Library as PDF, Word DOCX, or both. Defaults to the active doc and saves a draft edited entirely by this run. Pending suggestions block export. Ask the owner to review them in the editor. Never accept suggestions just to fulfill an export request. Return each exported file as a Markdown link using its path.',
     input: z.union([exportInput, z.strictObject({ local: localExport })]), inputSchema: z.toJSONSchema(exportInput),
     output: z.union([exportReply, downloadReply]), outputSchema: z.toJSONSchema(exportReply),
     risk: 'local-reversible',

@@ -8,6 +8,7 @@ import type { CommandCaller, DesktopRegistry } from './service.ts';
 
 type Ports = {
   registry: DesktopRegistry;
+  taskType: (input: { id: string; actor: CommandCaller['actor'] }) => { id: string };
   calendar?: Pick<CalendarBinding, 'findEvent'>;
   views: { editors: { findOfficeItem: (id: string) => OfficeItem | undefined }; store: { list: () => readonly { id: string }[] } };
 };
@@ -29,9 +30,12 @@ async function fileEntity(registry: DesktopRegistry, id: string, caller: Command
   return { params: { id }, query: { tab: 'viewer', ...(file.folderId && { folder: file.folderId }) } };
 }
 
-async function taskExists(registry: DesktopRegistry, page: string, id: string, caller: CommandCaller) {
-  const { task } = z.object({ task: z.object({ typeId: z.string() }) }).parse(await registry.invoke('task.get', { id }, caller));
-  return !page.startsWith('tasks-') || page.slice(6) === task.typeId;
+async function existingRecord(check: () => Promise<boolean>, missing: string) {
+  try { return await check(); }
+  catch (error) {
+    if (error instanceof Error && error.message === missing) return false;
+    throw error;
+  }
 }
 
 function officeExists(item: OfficeItem | undefined, type: string) {
@@ -39,9 +43,12 @@ function officeExists(item: OfficeItem | undefined, type: string) {
   return type !== 'note' || item.quickNote;
 }
 
-async function recordExists({ registry, views }: Ports, { page, type, id }: Parameters<PageEntityLookup>[0], caller: CommandCaller) {
+async function recordExists({ views, taskType }: Ports, { page, type, id }: Parameters<PageEntityLookup>[0], caller: CommandCaller) {
   switch (type) {
-    case 'task': return taskExists(registry, page, id, caller);
+    case 'task': return existingRecord(async () => {
+      const result = taskType({ id, actor: caller.actor });
+      return !page.startsWith('tasks-') || page.slice(6) === result.id;
+    }, 'This task is unavailable.');
     case 'doc':
     case 'sheet':
     case 'note': return officeExists(views.editors.findOfficeItem(id), type);

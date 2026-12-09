@@ -14,8 +14,8 @@ before(async () => { fixture = await createFixture(); await observeCards(); });
 after(async () => { await fixture?.close(); });
 
 const run = (work, context) => fixture.turn(({ call }) => work({
-  call, get: (command, input = {}) => call('get', { command, input }),
-  invoke: (command, input = {}) => call('invoke', { command, input }),
+  call, get: (command, input = {}) => call('run_command', { command, input }),
+  invoke: (command, input = {}) => call('run_command', { command, input }),
 }), context);
 
 function sql(file, statement, params = [], method = 'get') {
@@ -359,8 +359,23 @@ async function importText(name) {
 test('Recording captures only a synthetic stream, saves its bytes, opens the exact file, and trashes only that recording',
   ['recording.start', 'recording.status', 'recording.stop', 'recording.open', 'recording.discard'], async () => {
     const decoy = await importText('Recording coverage decoy.txt');
-    // The only substituted port is microphone hardware. Chromium still encodes with its real MediaRecorder.
+    // Substitute only the microphone input and observe when the real encoder has emitted bytes.
     await fixture.page.evaluate(() => {
+      const start = MediaRecorder.prototype.start;
+      const getUserMedia = navigator.mediaDevices.getUserMedia;
+      window.coverageRecordingHasBytes = false;
+      window.restoreCoverageRecording = () => {
+        MediaRecorder.prototype.start = start;
+        navigator.mediaDevices.getUserMedia = getUserMedia;
+        delete window.coverageRecordingHasBytes;
+        delete window.restoreCoverageRecording;
+      };
+      MediaRecorder.prototype.start = function (...args) {
+        this.addEventListener('dataavailable', (event) => {
+          if (event.data.size) window.coverageRecordingHasBytes = true;
+        });
+        return start.apply(this, args);
+      };
       navigator.mediaDevices.getUserMedia = async (constraints) => {
         if (!constraints.audio || constraints.video) throw new Error('Expected audio-only capture');
         const audio = new AudioContext();
@@ -380,11 +395,8 @@ test('Recording captures only a synthetic stream, saves its bytes, opens the exa
       assert.deepEqual(await get('recording.status'), { phase: 'idle' });
       const { id, phase } = await approval(() => invoke('recording.start'), { title: 'Start microphone recording?' });
       assert.equal(phase, 'starting');
-      let live;
-      for (let n = 0; n < 12; n++) {
-        live = await get('recording.status');
-        if (live.phase !== 'starting') break;
-      }
+      await fixture.page.waitForFunction(() => window.coverageRecordingHasBytes, null, { timeout: 10_000 });
+      const live = await get('recording.status');
       assert.equal(live.phase, 'recording');
       assert.equal(live.id, id);
       const saved = await invoke('recording.stop', { id });
@@ -408,7 +420,7 @@ test('Recording captures only a synthetic stream, saves its bytes, opens the exa
       assert.deepEqual(await get('recording.status'), { phase: 'idle' });
       assert.equal(sql('app.db', 'SELECT record_id FROM trash_items WHERE record_id = ?', [libraryId]).record_id, libraryId);
       assert.equal(sql('app.db', 'SELECT record_id FROM trash_items WHERE record_id = ?', [decoy.slice(4)]), undefined);
-    });
+    }).finally(() => fixture.page.evaluate(() => window.restoreCoverageRecording?.()));
   });
 
 test('Recording review shares only the selected transcript with the current chat after confirmation',

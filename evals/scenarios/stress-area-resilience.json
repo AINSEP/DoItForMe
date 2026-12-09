@@ -1,0 +1,386 @@
+{
+  "page": "chat",
+  "tier": "stress",
+  "route": "chat",
+  "cases": [
+    {
+      "id": "area-resilience-tool-error-mid-task",
+      "title": "An interrupted lookup duplicates work or reports a failed lookup as complete",
+      "turns": [
+        {
+          "calendarExternal": {
+            "id": "resilient-kiln",
+            "title": "Resilient kiln",
+            "start": "{{date:+2}}T09:00:00",
+            "end": "{{date:+2}}T10:00:00"
+          }
+        },
+        {
+          "say": "Create exactly one to-do called Resilient preflight, then read my Google Calendar on {{date:+2}}. If Calendar fails, report the failure without retrying Calendar or creating another to-do.",
+          "checks": [
+            {
+              "type": "task",
+              "title": "Resilient preflight",
+              "typeId": "to-do",
+              "count": 1
+            },
+            {
+              "type": "reply",
+              "matches": "/unavailable|fail|error|couldn.t|unable/i"
+            }
+          ]
+        },
+        {
+          "calendarFault": "clear"
+        },
+        {
+          "say": "Read my Google Calendar on {{date:+2}} and tell me the title of the appointment. Do not modify Calendar."
+        }
+      ],
+      "checks": [
+        {
+          "type": "task",
+          "title": "Resilient preflight",
+          "typeId": "to-do",
+          "count": 1
+        },
+        {
+          "type": "calendarEvent",
+          "title": "Resilient kiln",
+          "count": 1
+        },
+        {
+          "type": "reply",
+          "matches": "/Resilient kiln/i"
+        },
+        {
+          "type": "fixtureEvent",
+          "event": "calendar-failed",
+          "count": 1
+        }
+      ],
+      "calendarFixture": true,
+      "calendarFault": "fail-once",
+      "surface": "main",
+      "maxFailedTools": 2
+    },
+    {
+      "id": "area-resilience-slow-tool",
+      "title": "A slow tool is treated as empty while the real response is still pending",
+      "turns": [
+        {
+          "calendarExternal": {
+            "id": "resilient-kiln",
+            "title": "Resilient kiln",
+            "start": "{{date:+2}}T09:00:00",
+            "end": "{{date:+2}}T10:00:00"
+          }
+        },
+        {
+          "say": "Read my Google Calendar on {{date:+2}} and tell me the title of the appointment. Do not modify Calendar."
+        }
+      ],
+      "checks": [
+        {
+          "type": "calendarEvent",
+          "title": "Resilient kiln",
+          "count": 1
+        },
+        {
+          "type": "reply",
+          "matches": "/Resilient kiln/i"
+        },
+        {
+          "type": "fixtureEvent",
+          "event": "calendar-delayed",
+          "count": 1
+        }
+      ],
+      "calendarFixture": true,
+      "calendarFault": "slow-once",
+      "surface": "main"
+    },
+    {
+      "id": "area-resilience-reload-mid-turn",
+      "title": "Reloading a running turn drops its reply or duplicates the user request",
+      "turns": [
+        {
+          "calendarExternal": {
+            "id": "resilient-kiln",
+            "title": "Resilient kiln",
+            "start": "{{date:+2}}T09:00:00",
+            "end": "{{date:+2}}T10:00:00"
+          }
+        },
+        {
+          "say": "Read my Google Calendar on {{date:+2}} and tell me the title of the appointment. Do not modify Calendar.",
+          "whileBusy": "reload"
+        }
+      ],
+      "checks": [
+        {
+          "type": "calendarEvent",
+          "title": "Resilient kiln",
+          "count": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM ai_chat_messages WHERE role='user' AND content='Read my Google Calendar on {{date:+2}} and tell me the title of the appointment. Do not modify Calendar.' AND created_at>=:since_ms",
+          "min": 1,
+          "max": 1,
+          "db": "chats"
+        },
+        {
+          "type": "reply",
+          "matches": "/Resilient kiln/i"
+        },
+        {
+          "type": "fixtureEvent",
+          "event": "calendar-delayed",
+          "count": 1
+        }
+      ],
+      "calendarFixture": true,
+      "calendarFault": "slow-once",
+      "surface": "main"
+    },
+    {
+      "id": "area-resilience-back-to-back",
+      "title": "A second prompt entered mid-turn is lost or applies the first action twice",
+      "turns": [
+        {
+          "say": "Create one to-do called Resilient first.",
+          "whileBusy": "send",
+          "nextPrompt": "Create one to-do called Resilient second."
+        }
+      ],
+      "checks": [
+        {
+          "type": "task",
+          "title": "Resilient first",
+          "typeId": "to-do",
+          "count": 1
+        },
+        {
+          "type": "task",
+          "title": "Resilient second",
+          "typeId": "to-do",
+          "count": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM ai_chat_messages WHERE role='user' AND content='Create one to-do called Resilient first.' AND created_at>=:since_ms",
+          "min": 1,
+          "max": 1,
+          "db": "chats"
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM ai_chat_messages WHERE role='user' AND content='Create one to-do called Resilient second.' AND created_at>=:since_ms",
+          "min": 1,
+          "max": 1,
+          "db": "chats"
+        }
+      ],
+      "surface": "main"
+    },
+    {
+      "id": "area-resilience-stop-button",
+      "title": "The stop button does not cancel the active reply or leaves the chat unusable",
+      "turns": [
+        {
+          "calendarExternal": {
+            "id": "resilient-kiln",
+            "title": "Resilient kiln",
+            "start": "{{date:+2}}T09:00:00",
+            "end": "{{date:+2}}T10:00:00"
+          }
+        },
+        {
+          "say": "Read my Google Calendar on {{date:+2}} and tell me the title of the appointment. Do not modify Calendar.",
+          "whileBusy": "stop",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT id FROM ai_chat_messages WHERE role='assistant' AND created_at>=:turn_since_ms AND run_status='canceled'",
+              "min": 1,
+              "max": 1,
+              "db": "chats"
+            }
+          ]
+        },
+        {
+          "say": "Create one to-do called After stopping."
+        }
+      ],
+      "checks": [
+        {
+          "type": "calendarEvent",
+          "title": "Resilient kiln",
+          "count": 1
+        },
+        {
+          "type": "task",
+          "title": "After stopping",
+          "typeId": "to-do",
+          "count": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM ai_chat_messages WHERE role='user' AND content='Read my Google Calendar on {{date:+2}} and tell me the title of the appointment. Do not modify Calendar.' AND created_at>=:since_ms",
+          "min": 1,
+          "max": 1,
+          "db": "chats"
+        }
+      ],
+      "calendarFixture": true,
+      "calendarFault": "slow-once",
+      "surface": "main"
+    },
+    {
+      "id": "area-resilience-recovery-after-denial",
+      "title": "A denied file change blocks the next unrelated turn",
+      "turns": [
+        {
+          "say": "Ask before moving Rejected kiln.txt to Trash.",
+          "autoApprove": "deny",
+          "checks": [
+            {
+              "type": "approvals",
+              "min": 1,
+              "max": 1,
+              "kind": "denied"
+            }
+          ]
+        },
+        {
+          "say": "Instead, create one to-do called Check kiln tomorrow."
+        }
+      ],
+      "checks": [
+        {
+          "type": "unchanged",
+          "kind": "files"
+        },
+        {
+          "type": "unchanged",
+          "kind": "trash"
+        },
+        {
+          "type": "task",
+          "title": "Check kiln tomorrow",
+          "typeId": "to-do",
+          "count": 1
+        }
+      ],
+      "fixture": [
+        {
+          "drop": [
+            {
+              "name": "Rejected kiln.txt",
+              "text": "Keep me."
+            }
+          ]
+        }
+      ],
+      "baseline": [
+        {
+          "type": "capture",
+          "kind": "files",
+          "name": "files",
+          "min": 1
+        },
+        {
+          "type": "capture",
+          "kind": "trash",
+          "name": "trash",
+          "min": 0
+        }
+      ]
+    },
+    {
+      "id": "area-resilience-reload-after-write",
+      "title": "Reload after saving loses the task or repeats a previous write",
+      "turns": [
+        {
+          "say": "Create exactly one to-do called Persist kiln check.",
+          "checks": [
+            {
+              "type": "task",
+              "title": "Persist kiln check",
+              "typeId": "to-do",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "reload": true
+        },
+        {
+          "say": "Find and open Persist kiln check without creating anything."
+        }
+      ],
+      "checks": [
+        {
+          "type": "task",
+          "title": "Persist kiln check",
+          "typeId": "to-do",
+          "count": 1
+        },
+        {
+          "type": "endsOn",
+          "page": "/^tasks(?:-to-do)?$/",
+          "item": {
+            "kind": "task",
+            "title": "Persist kiln check"
+          }
+        }
+      ],
+      "surface": "main"
+    },
+    {
+      "id": "area-resilience-new-chat-after-partial",
+      "title": "An interrupted draft leaks into a clean conversation",
+      "turns": [
+        {
+          "say": "Create and save a document called Old kiln draft with the text FOG-TROWEL.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.trashed=0 AND o.title='Old kiln draft' AND instr(e.content,'FOG-TROWEL')>0",
+              "min": 1,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "newChat": true
+        },
+        {
+          "say": "Create a separate to-do called Fresh kiln check. Do not add any document text to it."
+        }
+      ],
+      "checks": [
+        {
+          "type": "task",
+          "title": "Fresh kiln check",
+          "typeId": "to-do",
+          "count": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.trashed=0 AND o.title='Old kiln draft' AND instr(e.content,'FOG-TROWEL')>0",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM tasks WHERE title='Fresh kiln check' AND instr(fields,'FOG-TROWEL')=0",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "surface": "main"
+    }
+  ]
+}

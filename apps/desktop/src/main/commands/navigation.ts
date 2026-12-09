@@ -10,14 +10,16 @@ import { emptyInput, jsonOutput, command } from './actions.ts';
 import { readLivePage, readNavigationContext } from './page-controls.ts';
 import type { CommandCaller, DesktopCommands } from './service.ts';
 
-const navigationInput = z.strictObject({
-  page: z.string().min(1).max(200),
-  item: z.string().min(1).max(512).describe('Item ID on the destination page. Use entity instead when you need to name its type.').optional(),
-  tab: z.string().max(512).describe('Published tab ID from navigation.list.').optional(),
-  entity: z.strictObject({ type: z.string().min(1).max(32), id: z.string().min(1).max(512) }).optional(),
-  query: z.record(z.string().max(24), z.string().max(512)).optional(),
-}).refine(({ item, entity, tab, query }) => !(item && entity) && !(tab !== undefined && query?.tab !== undefined),
-  'Pass either item or entity and either tab or query.tab.');
+const itemId = z.string().trim().min(1).max(512);
+const typedItem = z.strictObject({ type: z.string().min(1).max(32), id: itemId });
+const tabId = z.string().min(1).max(512);
+const canonicalNavigationInput = z.strictObject({ page: z.string().trim().min(1).max(200).describe('Exact page ID from navigation.list.'), item: itemId.optional(), tab: tabId.optional() });
+// Record and date query keys are produced only by the authorized lookup, never taken from model input.
+export const navigationInput = canonicalNavigationInput.extend({
+  page: canonicalNavigationInput.shape.page.optional(), item: z.union([itemId, typedItem]).optional(),
+  entity: typedItem.optional(), query: z.strictObject({ tab: tabId.optional() }).optional(),
+}).refine(({ page, item, entity }) => Boolean(page || item || entity), 'Provide a page or an item.')
+  .refine(({ item, entity, tab, query }) => !(item && entity) && !(tab && query?.tab), 'Do not combine alternate fields.');
 const [listCapability, openCapability, contextCapability] = NAVIGATION_CAPABILITIES;
 
 type Target = { type: string; routeTemplate: string; queryKey?: string };
@@ -46,9 +48,9 @@ function screenTargets(id: string, target?: Target) {
   return id === 'office-docs' ? [{ ...target, type: 'note' }, target] : [target];
 }
 
-function screenFor({ id, description, nav, render }: DifmPanel): Screen {
+function screenFor({ id, path, description, nav, render }: DifmPanel): Screen {
   const target = targetFor(id);
-  return { id, label: nav?.label ?? render.title, description: description ?? '', path: '/' + id,
+  return { id, label: nav?.label ?? render.title, description: description ?? '', path: path ?? '/' + id,
     section: nav?.group ?? 'Workspace',
     routeTemplates: target ? [target.routeTemplate] : [], entityTargets: screenTargets(id, target),
     allowedQueryParams: screenQueries(id, target?.queryKey) };
@@ -133,6 +135,60 @@ function entityDiagnostic(screen: Screen, entity?: OpenInput['entity']): Navigat
   return { field, example, validEntityTypes };
 }
 
+function normalizedLabel(text: string) {
+  return text.trim().toLowerCase().replace(/[\s_-]+/gu, ' ');
+}
+
+const itemPage = new Map([['deck', 'slides'], ['task', 'tasks'], ['doc', 'office-docs'], ['sheet', 'office-sheets'],
+  ['file', 'folders'], ['note', 'office-docs'], ['view', 'views'], ['calendar-event', 'calendar']]);
+
+function pageAlias(screens: Map<string, Screen>, page: string) {
+  if (screens.has(page)) return page;
+  const label = normalizedLabel(page);
+  const aliases = [...screens.values()].filter((screen) => [screen.id, screen.label].some((text) => normalizedLabel(text) === label));
+  return aliases.length === 1 ? aliases[0]?.id : undefined;
+}
+
+async function inferPage(screens: Map<string, Screen>, id: string, lookup: PageEntityLookup) {
+  const matches: string[] = [];
+  for (const [type, page] of itemPage) {
+    if (type === 'note' || !screens.get(page)?.entityTargets.some((entry) => entry.type === type)) continue;
+    if (await lookup({ page, id, type })) matches.push(page);
+  }
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
+function missingDestination(screens: Map<string, Screen>) {
+  return { ok: false, code: 'invalid_destination', validIds: [...screens.keys()],
+    message: 'Send {page: string, item?: string, tab?: string}. Use a listed page or a uniquely identifiable saved item.',
+    example: { page: 'memory' } };
+}
+
+function unpackNavigation(input: OpenInput) {
+  return {
+    entity: input.entity ?? (typeof input.item === 'object' ? input.item : undefined),
+    item: typeof input.item === 'string' ? input.item : undefined,
+    tab: input.tab ?? input.query?.tab,
+  };
+}
+
+async function openNavigation(ports: Ports, caller: CommandCaller, input: OpenInput) {
+  const { entity, item, tab } = unpackNavigation(input);
+  const bound = bindNavigation(ports, caller, entity);
+  const screens = bound.catalog();
+  if (normalizedLabel(input.page ?? '') === 'stickies' && screens.has('tasks')) {
+    return ports.commands.registry.invoke('task.open', { panel: 'stickies', stickyId: item }, caller);
+  }
+  const page = input.page ? pageAlias(screens, input.page) : await inferredDestination(screens, ports.lookupEntity(caller), entity, item);
+  if (!page || !screens.has(page)) return missingDestination(screens);
+  return bound.open({ page, item: item ?? entity?.id, tab });
+}
+
+function inferredDestination(screens: Map<string, Screen>, lookup: PageEntityLookup, entity?: OpenInput['entity'], item?: string) {
+  if (entity) return itemPage.get(entity.type);
+  return item === undefined ? undefined : inferPage(screens, item, lookup);
+}
+
 function bindNavigation(ports: Ports, caller: CommandCaller, entity?: OpenInput['entity']) {
   let screens: Map<string, Screen> | undefined;
   const catalog = () => screens ??= new Map(ports.panels().map(screenFor).map((screen) => [screen.id, screen]));
@@ -164,7 +220,7 @@ function bindNavigation(ports: Ports, caller: CommandCaller, entity?: OpenInput[
       const result = await execute({ capabilityId: openCapability.id,
         input: { page, ...(item !== undefined && { item }), ...(tab !== undefined && { tab }) } });
       // Check cancellation before dispatch in dispatchPage, not after the route has changed.
-      return details ? { ...result, ...details } : diagnostic ? { ...result, ...diagnostic } : result;
+      return details ? { ...result, ...details } : { ...missingDestination(catalog()), ...result, ...diagnostic };
     },
   };
 }
@@ -189,13 +245,9 @@ export function registerNavigation(ports: Ports) {
     apply: (_, caller) => bindNavigation(ports, caller).execute(contextCapability.id),
   }));
   registry.register(command({ output: jsonOutput,
-    id: 'navigation.open', description: openCapability.description +
-      ' A tab is a view within a page: {"page":"folders","tab":"viewer"}. A record needs a real item ID: {"page":"folders","entity":{"type":"file","id":"<file id>"}}. For Slides, the item can be a deck slug or UUID. Wait for confirmed selection before acting on the visible record. Use task.open for References or Stickies, and assistant.open for the dock. For Folders use a file item key or files.open. For a PDF use pdf.open or pdf.start_signing. Legacy entity {type, id} and query {tab} still work.',
-    input: navigationInput, risk: 'local-reversible', apply: ({ page, item, tab, entity, query }, caller) => {
-      // Record and date query keys are produced only by the authorized lookup, never taken from model input.
-      if (Object.keys(query ?? {}).some((key) => key !== 'tab')) throw new ToolInputError({ message: 'Only a published tab may be passed in query. Use item or entity to select a record.' });
-      return bindNavigation(ports, caller, entity).open({ page, item: item ?? entity?.id, tab: tab ?? query?.tab });
-    },
+    id: 'navigation.open', description: 'Open a workspace destination with {page, item?, tab?}. Use a page ID, a saved record ID (or a Slides deck slug) and a published tab ID. Example: {"page":"memory"}. Open the Stickies board with {"page":"stickies"}; use task.open for a specific sticky, files.open for a file, pdf.open for a PDF and assistant.open for the dock.',
+    input: navigationInput, inputSchema: z.toJSONSchema(canonicalNavigationInput), example: { page: 'memory' }, risk: 'local-reversible',
+    apply: (input, caller) => openNavigation(ports, caller, input),
   }));
   for (const direction of ['back', 'forward'] as const) {
     registry.register(command({ output: jsonOutput, id: 'navigation.' + direction, description: `Go ${direction} in the app page history. Use get_page_context to check whether that direction is available.`,

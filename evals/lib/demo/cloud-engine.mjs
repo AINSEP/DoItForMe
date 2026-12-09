@@ -70,7 +70,7 @@ async function mcp() {
     return value;
   };
   const invoke = async (command, input = {}, expectedDenial) => {
-    const receipt = await tool('invoke', { command, input }, expectedDenial);
+    const receipt = await tool('run_command', { command, input }, expectedDenial);
     if (receipt?.status === 'completed') return receipt.output;
     if (expectedDenial && /(?:declin|reject|cancel|denied|not approved)/iu.test(JSON.stringify(receipt))) return receipt;
     throw new Error('Scripted command ' + command + ' did not complete: ' + JSON.stringify(receipt)?.slice(0, 900));
@@ -83,7 +83,7 @@ async function turn(prompt, { tool, invoke: cmd }) {
   if (caseId.includes('-calendar-')) {
     if (prompt.startsWith('Add a local')) {
       assert.ok(Array.isArray((await cmd('calendar.today')).rows), 'missing bundled Calendar today rows');
-      await tool('search_commands', { query: 'create a local calendar event' });
+      await tool('search_tools', { query: 'create a local calendar event' });
       await cmd('calendar.create', { title: eventName, start: iso('13:00'), end: iso('14:00'), timeZone: 'America/Los_Angeles' });
     } else if (prompt.startsWith('Open tomorrow')) {
       await cmd('calendar.open', { id: 'event:' + event().id, date: '2026-12-09' });
@@ -114,7 +114,7 @@ async function turn(prompt, { tool, invoke: cmd }) {
   if (caseId.includes('-slides-')) {
     const deck = id(22, 1);
     if (prompt.startsWith('In Demo briefing')) {
-      await tool('search_commands', { query: 'reorder slides and export deck' });
+      await tool('search_tools', { query: 'reorder slides and export deck' });
       await cmd('deck.move_slide', { id: deck, revision: 1, slideId: id(22, 12), direction: 'up' });
       await cmd('deck.export', { id: deck, revision: 2, format: 'pptx' });
     } else {
@@ -210,7 +210,7 @@ async function turn(prompt, { tool, invoke: cmd }) {
       if (caseId.endsWith('-retry')) {
         // Observe the actual advertised human-only boundary. Do not click Retry
         // on behalf of the assistant or substitute a fresh scheduler run.
-        await tool('describe_command', { command: 'schedule.retryDelivery' });
+        await tool('describe_tool', { id: 'schedule.retryDelivery' });
       }
     }
     return;

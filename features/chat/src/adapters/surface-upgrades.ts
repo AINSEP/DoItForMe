@@ -55,15 +55,14 @@ function upgradeRoot({ root, upgrades }: { root: unknown; upgrades: ReadonlyMap<
   return blocks.length <= 6 ? { ...parsed.data, blocks } : root;
 }
 
-export function upgradeChatSurfaces({ messages, definitions }: { messages: ChatMessage[]; definitions: readonly Upgrade[] }): ChatMessage[] {
-  if (!definitions.length) return messages;
+export function bindChatSurfaceUpgrades(definitions: readonly Upgrade[]) {
   const upgrades = new Map(definitions.map((config) => [config.blockType, config]));
-  return messages.map((message) => message.events ? { ...message, events: message.events.map((event) => {
+  return (message: ChatMessage): ChatMessage => upgrades.size && message.events ? { ...message, events: message.events.map((event) => {
     if (event.kind !== 'ext' || event.name !== 'a2ui') return event;
     const data = readChatSurface({ event });
     if (!data || !('updateComponents' in data)) return event;
     const { updateComponents } = data;
     const components = updateComponents.components.map((root) => upgradeRoot({ root, upgrades }));
     return { ...event, data: { ...data, updateComponents: { ...updateComponents, components } } };
-  }) } : message);
+  }) } : message;
 }

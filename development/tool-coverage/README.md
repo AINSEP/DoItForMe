@@ -10,7 +10,7 @@ The command builds the web host, starts a fresh loopback profile and uses a synt
 
 A second isolated profile runs the behavior tests through the same agent MCP path. Artifacts in `.difm-integration/tool-coverage/` are replaced for each invocation:
 
-- `tool-catalog.json` contains canonical names and fixture availability. It includes commands accessed through `invoke`, `get` or `find`, scoped delegated tools, and names published directly by MCP.
+- `tool-catalog.json` contains canonical names and fixture availability. It includes commands accessed through `run_command`, scoped delegated tools, and names published directly by MCP.
 - `covered-tools.json` contains only the IDs whose registered behavior tests completed all their assertions.
 - `tool-coverage.json` reconciles the catalog, behavior and eval evidence, exception debt, and demo capability gaps.
 

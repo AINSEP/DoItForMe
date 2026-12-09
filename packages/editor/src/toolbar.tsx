@@ -1,8 +1,9 @@
 import { useId, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { useEditorState, type Editor } from '@tiptap/react';
 import { imageReference, type EditorImage } from './images.js';
+import type { EditorTranslate } from './presentation-types.js';
 
-export type EditorTranslate = (key: string, vars?: Record<string, string | number>) => string;
+export type { EditorTranslate } from './presentation-types.js';
 export type EditorIcon = (props: { name: string }) => ReactNode;
 
 export const english: EditorTranslate = (key, vars) =>
