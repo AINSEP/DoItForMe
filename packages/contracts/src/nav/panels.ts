@@ -21,6 +21,7 @@ import { pdfsPanel } from './pdfs.ts';
 import { sidebarSectionLabels } from '../sidebar.ts';
 import { slidesPanel } from './slides.ts';
 import { todoTypeId, type ListedTaskType } from '../tasks.ts';
+import { taskHash } from '../task-location.ts';
 import type { DifmPanel } from './panel.ts';
 
 const GROUP_WORK = 'Work';
@@ -33,6 +34,7 @@ export const GROUP_SYSTEM = 'Administration';
 export const HOME_PANEL_ID = 'chat';
 export const SCHEDULES_PANEL_ID = 'schedules';
 export const ACTIVITY_PANEL_ID = 'activity';
+export const STICKIES_PANEL_ID = 'stickies';
 
 // A thin monitor in the same 18x18 stroke style as the other sidebar icons.
 const dashboardIcon = '<rect x="2" y="3" width="14" height="9.5" rx="1.5"/><path d="M6.5 15.5h5M9 12.5v3"/>';
@@ -68,6 +70,13 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
     description: 'Browse tasks across all types.',
     render: { title: 'All Tasks', summary: 'Browse tasks across all types.', taskView: { inbox: false } },
     nav: { label: 'All Tasks', group: GROUP_TASKS, order: 10, icon: '<path d="M7 4h8M7 9h8M7 14h8M3 4h1M3 9h1M3 14h1"/>' },
+  },
+  {
+    id: STICKIES_PANEL_ID,
+    path: taskHash({ panel: 'stickies' }).slice(1),
+    description: 'Open the Stickies board to view and organize your sticky notes.',
+    render: { title: 'Stickies', summary: '' },
+    nav: { label: 'Stickies', group: GROUP_TASKS, order: 30, icon: '<path d="M11 15.5H4a1.5 1.5 0 0 1-1.5-1.5V4A1.5 1.5 0 0 1 4 2.5h10A1.5 1.5 0 0 1 15.5 4v7L11 15.5zM11 15.5v-3A1.5 1.5 0 0 1 12.5 11h3"/>' },
   },
   filesPanel,
   ...libraryPanels,

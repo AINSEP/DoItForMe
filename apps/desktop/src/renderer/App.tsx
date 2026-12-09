@@ -9,7 +9,7 @@ import type { TasksBridge } from '../contracts/tasks.ts';
 import type { DifmBridge } from '../contracts/bridge.ts';
 import {
   libraryRouteAliases, HOME_PANEL_ID, type PageContent, legacyOfficeRoute, workspacePanels, createNavModel,
-  findPanel, type NavModel,
+  findPanel, sidebarActiveId, type NavModel,
 } from '@difm/contracts';
 import { fallbackViewPanel, isWorkspacePageRoute } from './views/routes.ts';
 import { useViewerSession } from './composition/files.ts';
@@ -107,9 +107,11 @@ export function App({ model: baseModel, bridge, slots, recovery = rendererRecove
   useLegacyOfficeRoute();
   const { chat, appData, calendar, commands, audio, recording, plugins, logins } = bridge ?? {};
   const presentation = useInterfacePreferences({ bridge: appData });
-  const viewer = useViewerSession(usePageHash(), { ...bridge, files: bridge?.files && bindFilesActions(bridge.files) });
+  const hash = usePageHash();
+  const viewer = useViewerSession(hash, { ...bridge, files: bridge?.files && bindFilesActions(bridge.files) });
   const { fileViewer, hasFilePage } = fileWorkspaceState({ viewer, bridge });
   const { activeId, panel } = useActiveWorkspace(model);
+  const sidebarId = sidebarActiveId(activeId, hash);
   const pageSection = useSectionLabel({ groups: model.groups, activeId });
   const version = useAppVersion({ bridge });
   const inventory = useAgentInventory({ bridge: chat });
@@ -128,7 +130,7 @@ export function App({ model: baseModel, bridge, slots, recovery = rendererRecove
       <CommandPrompts bridge={commands} logins={logins} showAssistant={showAssistant} />
       <SkipLink />
       <div className="difm-workspace">
-        <AppSidebar groups={model.groups} activeId={activeId} preferences={presentation.sidebar} calendar={calendar} viewingFile={fileViewer} version={version} />
+        <AppSidebar groups={model.groups} activeId={sidebarId} preferences={presentation.sidebar} calendar={calendar} viewingFile={fileViewer} version={version} />
         <main className="difm-main" data-chat-page={chatPage} data-dock-side={placement.side} id="main-content" tabIndex={-1}>
           <WorkspacePageColumn {...{ bridge, presentation, chatPage, drawerOpen, dock, placement }} approvalSlot={setApprovalSlot} slots={slots}
             keys={<PageBarKeys bridge={bridge} managed={() => { if (activeId === 'secrets') refreshSecrets((current) => current + 1); }} />}>

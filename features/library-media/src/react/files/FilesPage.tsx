@@ -210,7 +210,7 @@ function FolderPage({ useTHook, useFolderWorkspaceHook, useFolderTreeResizeHook,
       if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setOver(false);
     }} onDrop={(event) => { setOver(false); state.drop(event, folderId); }}>
       <FolderHeader ui={ui} state={state} title={title} trail={trail} inside={Boolean(current)} upload={() => upload.current?.click()} />
-      <FileDropHint label={t(current ? 'Drop files to add them to this folder' : 'Drop files to import them to Library')} over={over} />
+      <div className="difm-folders-drop"><FileDropHint label={t(current ? 'Drop files to add them to this folder' : 'Drop files to import them to Library')} over={over} /></div>
       <div className="difm-folders-list"><FolderResults ui={ui} state={state} title={title} inside={Boolean(current)} reveal={reveal} /></div>
       <FolderStatus ui={ui} action={state.action} count={state.filtering.rows.length} />
       {current && <input ref={upload} type="file" multiple hidden onChange={(event) => {
