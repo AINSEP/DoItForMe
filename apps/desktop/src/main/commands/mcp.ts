@@ -250,7 +250,8 @@ function makeDispatchBridge({ registry, scopeOf, guidance, allowCommand }: {
     try {
       const reply = await context.commit({ token, toolId, input: original ?? record.parse(input) }, signal) as DispatchReply;
       if (!reply.ok) throw new CommandRefusal({ code: reply.code, message: reply.message });
-      return reply.output;
+      // A void command still needs a JSON value for the MCP text block.
+      return reply.output ?? null;
     } finally { pending.delete(token); }
   };
   return { tool, dispatch };

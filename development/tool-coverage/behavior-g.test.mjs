@@ -565,7 +565,7 @@ test('Page a saved oversized result from the real MCP transport without losing i
       if (cursor.nextOffset === null) assert.equal(restored.length, cursor.totalChars);
       offset = cursor.nextOffset;
     }
-    const decoded = JSON.parse(restored).output;
+    const decoded = JSON.parse(restored);
     assert.equal(decoded.id, id);
     assert.equal(decoded.title, title);
     assert.equal(decoded.body, body.slice(0, 12_000));
