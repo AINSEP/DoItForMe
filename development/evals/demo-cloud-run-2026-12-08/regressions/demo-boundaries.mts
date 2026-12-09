@@ -151,10 +151,8 @@ test('the three recorded first guesses dispatch the exact deck, task and Memory 
   assert.deepEqual(opened, ['slides/' + deck, 'tasks?task=' + task, 'memory', 'memory']);
 });
 
-test('related commands normalize one natural guess and return a worked retry for invalid input', async () => {
+test('related commands normalize one natural guess', async () => {
   const { normalizeCommandInput } = await import('../../../../apps/desktop/src/main/commands/aliases.ts');
-  const { recoverCommandInput } = await import('../../../../apps/desktop/src/main/commands/mcp.ts');
-  const { CommandRefusal } = await import('../../../../packages/commands/dist/index.js');
   const expected = [
     ['task.open', { taskId: id }, { id }],
     ['deck.open', { deckId: id }, { id }],
@@ -164,9 +162,6 @@ test('related commands normalize one natural guess and return a worked retry for
   ] as const;
   for (const [command, input, normalized] of expected) {
     assert.deepEqual(normalizeCommandInput(command, input), normalized);
-    const recovery = recoverCommandInput(command, new CommandRefusal('INPUT'));
-    assert.equal(recovery?.status, 'invalid');
-    assert.equal(recovery?.example.command, command);
-    assert.match(recovery?.message ?? '', /Worked example/u);
+
   }
 });

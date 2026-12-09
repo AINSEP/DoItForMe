@@ -1,3 +1,4 @@
+import type { ToolAttemptEvent } from '@jini-ai/core/contracts/site/daemon-tool-audit';
 import type { ChatFailureReporter } from '@difm/contracts';
 import type { ToolRegistration } from '@jini-ai/core';
 import type { AssistantBridgeAppPort } from '@jini-ai/daemon/host';
@@ -6,6 +7,7 @@ import type { EventLog, RunAgentPayload } from '@jini-ai/protocol';
 type Authenticated = Extract<ReturnType<Parameters<AssistantBridgeAppPort['prepare']>[0]['authenticate']>, { allowed: true }>;
 
 export type CommandActivitySink = {
+  observeSearch?(attempt: ToolAttemptEvent): void;
   wrap(registrations: readonly ToolRegistration[]): ToolRegistration[];
   dispatch(input: { request: Request; caller: Authenticated['caller']; handle: () => Promise<Response> }): Promise<Response>;
 };

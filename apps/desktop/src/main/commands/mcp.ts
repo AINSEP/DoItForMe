@@ -4,17 +4,16 @@ import { ToolInputError, type ToolExecutionContext, type ToolExecutionOptions, t
 import { mergeKeywordMaps } from '@jini-ai/registry/tool-catalog-builder';
 import { z } from 'zod';
 import { selectedSkillName } from '../composition/bridges/extensions-adapters.ts';
-import { desktopCatalog } from './catalog.ts';
 import { legacyAliases, legacyKeywords, normalizeCommandInput } from './aliases.ts';
 import type { CommandCaller, DesktopRegistry } from './service.ts';
-import { argumentError, firstCallRecovery, supportsFirstCall, commandError, missingLocalCalendar, unavailableCommand, unknownCommand, writeThroughRead } from './tool-errors.ts';
+import { argumentError, fieldCorrections, supportsFirstCall, commandError, missingLocalCalendar, unavailableCommand, unknownCommand } from './tool-errors.ts';
 
 import { commandToolIds, usesDifmTabTools, type ScopedCommandContext } from '@difm/contracts';
 export { commandToolIds };
 type ToolId = typeof commandToolIds[number];
 type Scope = (input: { runId: string }) => ScopedCommandContext | null;
 const identifier = z.string().trim().min(1).max(100)
-  .describe('A command ID from search_commands, such as "task.list" or "note.create".');
+  .describe('A command ID from search_tools, such as "task.list" or "note.create".');
 const target = z.strictObject({ command: identifier });
 const canonicalOperation = target.extend({ input: z.record(z.string(), z.unknown()).default({})
   .describe('The command’s arguments as an object. Use {} when it takes none.') });
@@ -22,30 +21,20 @@ const flatFirstCall = z.looseObject({ command: identifier, input: z.never().opti
   .refine(({ command }) => supportsFirstCall(command))
   .transform(({ command, input: _input, ...args }) => ({ command, input: args }));
 export const operation = z.union([canonicalOperation, flatFirstCall]);
-// Lenient on purpose: an empty or extra-keyed search still lists commands instead of failing.
-const search = z.object({
-  query: z.string().max(240).default('').describe('A few words about the action or domain, such as "create task" or "skills". Leave empty to list commands.'),
-  limit: z.number().int().min(1).max(40).default(15).describe('How many commands to return, 1 to 40.'),
-});
 const empty = z.object({});
 const aliases = new Map(Object.entries(legacyAliases));
 export const resolveCommandId = (id: string) => aliases.get(id) ?? id;
 
-function recoverEnvelope(input: unknown, error: z.ZodError) {
-  const command = z.object({ command: identifier }).safeParse(input).data?.command;
-  return command ? firstCallRecovery(command, error) : undefined;
-}
-
 function surfaceTool<S extends z.ZodType>(id: ToolId, description: string, input: S, run: (
   data: z.output<S>, context: ToolExecutionContext, options?: ToolExecutionOptions,
-) => unknown): ToolRegistration {
+) => unknown, invalidEnvelope?: (context: ToolExecutionContext, error: z.ZodError) => unknown): ToolRegistration {
   return {
-    descriptor: { id, description, inputSchema: z.toJSONSchema(Object.is(input, operation) ? canonicalOperation : input, { io: 'input' }), readOnly: id !== 'invoke' && id !== 'undo' },
+    descriptor: { id, description, inputSchema: z.toJSONSchema(Object.is(input, operation) ? canonicalOperation : input, { io: 'input' }), readOnly: false },
     policy: { authorize: ({ principal }) => principal.id === 'desktop-operator' ? 'allow' : 'deny' },
     handler: async (context, options) => {
       const parsed = input.safeParse(context.input ?? {});
       if (!parsed.success) {
-        const recovery = Object.is(input, operation) ? recoverEnvelope(context.input, parsed.error) : undefined;
+        const recovery = invalidEnvelope?.(context, parsed.error);
         if (recovery) return recovery;
         throw new ToolInputError({ message: argumentError(id, parsed.error) });
       }
@@ -53,7 +42,7 @@ function surfaceTool<S extends z.ZodType>(id: ToolId, description: string, input
       catch (error) {
         if (error instanceof CommandApprovalError) return { status: error.status, message: error.message, started: false };
         if (error instanceof ToolInputError || priorFailure(error)) throw error;
-        throw new ToolInputError({ message: commandError(error, (parsed.data as { command?: unknown }).command) });
+        throw new ToolInputError({ message: commandError(error) });
       }
     },
   };
@@ -139,27 +128,27 @@ async function withGuidance(result: unknown, guidance: () => Promise<string>) {
   return output && typeof output === 'object' && !Array.isArray(output) ? { ...output, agentPluginGuidance: text } : { result: output, agentPluginGuidance: text };
 }
 
-type Suggest = (query: string, permitted: (id: string) => boolean) => string[];
-
-export function recoverCommandInput(command: string, error: unknown) {
-  if (error instanceof z.ZodError) return firstCallRecovery(command, error);
-  if ((error instanceof CommandRefusal && error.code === 'INPUT') || priorFailure(error)?.error.code === 'DIFM_INPUT') {
-    return firstCallRecovery(command);
-  }
+// Remove after Jini 0.7.10: keep full, model-readable recovery with the failed call.
+function invalidInput(info: CommandInfo, error: z.ZodError) {
+  const corrections = fieldCorrections(error);
+  return { status: 'invalid', started: false, inputSchema: info.inputSchema,
+    example: { command: info.id, input: info.example },
+    corrections, message: corrections.join('. ') };
 }
 
-async function withInputErrors(info: CommandInfo, run: () => unknown) {
+async function withInputErrors(info: CommandInfo, issues: () => z.ZodError | undefined, run: () => unknown) {
   try { return await run(); }
   catch (error) {
-    const recovery = recoverCommandInput(info.id, error);
-    if (recovery) return recovery;
-    if (error instanceof z.ZodError) throw new ToolInputError({ message: commandError(error, info.id, info.inputSchema) });
+    if ((error instanceof CommandRefusal && error.code === 'INPUT') || priorFailure(error)?.error.code === 'DIFM_INPUT') {
+      const invalid = issues();
+      if (invalid) return invalidInput(info, invalid);
+    }
     throw error;
   }
 }
 
-function session({ scopeOf, registry, suggest, context, options, guidance, allowCommand }: {
-  scopeOf: Scope; registry: DesktopRegistry; suggest: Suggest;
+function session({ scopeOf, registry, context, options, guidance, allowCommand }: {
+  scopeOf: Scope; registry: DesktopRegistry;
   context: ToolExecutionContext; options?: ToolExecutionOptions; guidance?: CommandGuidance; allowCommand?: (id: string) => boolean;
 }) {
   const scope = scopeOf({ runId: context.run.id });
@@ -178,19 +167,20 @@ function session({ scopeOf, registry, suggest, context, options, guidance, allow
   };
   return {
     permitted,
-    invoke: ({ command, input }: z.infer<typeof operation>, readOnly: boolean) => {
+    invoke: ({ command, input }: z.infer<typeof operation>) => {
       const id = resolveCommandId(command);
       const info = registry.describe(id);
       if (!info) {
         const missing = missingLocalCalendar(id);
         if (missing) return missing;
-        throw new Error(unknownCommand(command, suggest(command, permitted)));
+        throw new Error(unknownCommand(command));
       }
       if (!permitted(id)) throw new Error(unavailableCommand(id));
-      if (readOnly && info.risk !== 'read') throw new Error(writeThroughRead(id));
       scope?.phone?.check();
       scope?.reportCommand?.(id);
-      return withInputErrors(info, () => guided(registry.invoke(id, normalizeCommandInput(id, input, command), caller), id, info.guidanceCapabilities));
+      const normalized = normalizeCommandInput(id, input, command);
+      return withInputErrors(info, () => registry.inputIssues(id, normalized),
+        () => guided(registry.invoke(id, normalized, caller), id, info.guidanceCapabilities));
     },
     undo: () => {
       if (!caller.historyAccess) throw new Error('Undo is available in an interactive chat.');
@@ -249,59 +239,41 @@ const desktopKeywords = { get_page_context: 'current workspace route tab visible
   'pdf.finish_signing': 'finish finalize save signed PDF certificate approval',
   'skill.create': 'create new make save add skill from this chat reusable procedure workflow SKILL.md learn weekly review' };
 
-function commandCatalog({ registry, installedKeywords, keywords }: { registry: DesktopRegistry; installedKeywords: () => Record<string, string>[]; keywords?: Record<string, string> }) {
-  return desktopCatalog({ list: () => registry.list().map(({ id, description, inputSchema, outputSchema, risk }) =>
-      ({ id, description, inputSchema, outputSchema, readOnly: risk === 'read' })),
-    keywords: () => mergeKeywordMaps({ maps: [
-      { ...legacyKeywords, ...desktopKeywords, ...keywords },
-      ...installedKeywords().map((declaration) => Object.fromEntries(Object.entries(declaration).flatMap(([raw, words]) => {
-        const id = resolveCommandId(raw);
-        return registry.describe(id) ? [[id, words]] : [];
-      }))),
-    ] }) });
+export function commandKeywords(registry: DesktopRegistry, installedKeywords: () => Record<string, string>[], keywords?: Record<string, string>) {
+  return mergeKeywordMaps({ maps: [
+    { ...legacyKeywords, ...desktopKeywords, ...keywords },
+    ...installedKeywords().map((declaration) => Object.fromEntries(Object.entries(declaration).flatMap(([raw, words]) => {
+      const id = resolveCommandId(raw);
+      return registry.describe(id) ? [[id, words]] : [];
+    }))),
+  ] });
 }
 
-export function buildCommandTools({ registry, scopeOf, installedKeywords, guidance, keywords, allowCommand }: {
-  registry: DesktopRegistry; scopeOf: Scope; installedKeywords: () => Record<string, string>[]; guidance?: CommandGuidance;
-  keywords?: Record<string, string>; allowCommand?: (id: string) => boolean;
+export function commandCatalogEntries(registry: DesktopRegistry, scope: ScopedCommandContext | null, allowCommand?: (id: string) => boolean) {
+  const permitted = (id: string) => {
+    const info = registry.describe(id);
+    return Boolean(info && commandAvailable(scope, info, allowCommand));
+  };
+  return registry.list().flatMap<(Pick<CommandInfo, 'id' | 'description'> & Partial<CommandInfo> & { readOnly: boolean })>((info) => {
+    const { id, description, inputSchema, outputSchema, risk, undoable } = info;
+    if (permitted(id)) return [{ id, description, inputSchema, outputSchema, readOnly: risk === 'read', risk, undoable, get example() { return info.example; } }];
+    const human = allowCommand?.(id) !== false && humanStepFor(info, scope, permitted);
+    return human ? [{ ...human, description, readOnly: true }] : [];
+  });
+}
+
+export function buildCommandTools({ registry, scopeOf, guidance, allowCommand }: {
+  registry: DesktopRegistry; scopeOf: Scope; guidance?: CommandGuidance; allowCommand?: (id: string) => boolean;
 }) {
-  const catalog = commandCatalog({ registry, installedKeywords, keywords });
-  const suggest: Suggest = (query, permitted) => catalog.search({ query: query.replace(/[._-]+/gu, ' ') }, { limit: 40 })
-    .map(({ id }) => id).filter(permitted).slice(0, 3);
-  const access = (context: ToolExecutionContext, options?: ToolExecutionOptions) => session({ registry, scopeOf, suggest, context, options, guidance, allowCommand });
-  const read = (data: z.infer<typeof operation>, context: ToolExecutionContext, options?: ToolExecutionOptions) => access(context, options).invoke(data, true);
-  const summary = ({ id, description, risk, undoable }: CommandInfo) => ({ id, description, risk, undoable });
+  const access = (context: ToolExecutionContext, options?: ToolExecutionOptions) => session({ registry, scopeOf, context, options, guidance, allowCommand });
   return [
-    surfaceTool('find', 'Run a read command (risk "read") that lists or searches records, such as task.list, note.search or skill.search. '
-      + 'Send {"command": "<id>", "input": {...}}. Use invoke for commands that change data.', operation, read),
-    surfaceTool('get', 'Run a read command for one record. Use the input field in its schema: task.get takes id, files.read takes key, and library.get takes reference. '
-      + 'Send {"command": "<id>", "input": {...}}. Call describe_command if unsure.', operation, read),
-    surfaceTool('search_commands', 'Find command IDs by a few words about the action or domain, such as "create task", "add to my calendar" or "skills". '
-      + 'Send {"query": "..."}; send {} to list commands. Then call describe_command for a command\'s input schema.', search, ({ query, limit }, context) => {
-      const { permitted } = access(context);
-      const all = registry.list().filter(({ id }) => permitted(id));
-      if (!query.trim()) return all.slice(0, limit).map(summary);
-      const byId = new Map(all.map((info) => [info.id, info]));
-      return catalog.search({ query }, { limit: registry.list().length }).flatMap(({ id }) => {
-        const info = byId.get(id);
-        return info ? [summary(info)] : [];
-      }).slice(0, limit);
-    }),
-    surfaceTool('describe_command', 'Get a command’s schemas, risk and example, or its human-step hint. Send {"command": "<id>"}.', target, ({ command }, context) => {
-      const id = resolveCommandId(command);
-      const { permitted } = access(context);
-      if (permitted(id)) return registry.describe(id);
-      const info = registry.describe(id);
-      const humanStep = humanStepFor(info, scopeOf({ runId: context.run.id }), permitted);
-      if (humanStep) return humanStep;
-      const missing = !info && missingLocalCalendar(id);
-      if (missing) return { found: false, ...missing };
-      const message = info ? unavailableCommand(id) : unknownCommand(command, suggest(command, permitted));
-      return { found: false, message };
-    }),
-    surfaceTool('invoke', 'Run one command by ID: send {"command": "<id>", "input": {...}} with input matching describe_command. '
-      + 'Works for read and write commands. External writes and destructive changes ask the owner for approval first.', operation,
-      (data, context, options) => access(context, options).invoke(data, false)),
-    surfaceTool('undo', 'Undo reversible changes from the latest mutating turn in this chat. Use get with undo.target to preview. Report any skipped, stale or unavailable changes from the result.', empty, (_, context) => access(context).undo()),
+    // Remove after Jini 0.7.10 provides a host-bound run_command with input recovery.
+    surfaceTool('run_command', 'Run a DIFM command by ID with its arguments in input. Use search_tools for signatures or describe_tool for the full schema. External writes and destructive actions require approval.', operation,
+      (data, context, options) => access(context, options).invoke(data), (context, error) => {
+        const id = z.object({ command: identifier }).safeParse(context.input).data?.command;
+        const info = id && registry.describe(resolveCommandId(id));
+        return info && commandAvailable(scopeOf({ runId: context.run.id }), info, allowCommand) ? invalidInput(info, error) : undefined;
+      }),
+    surfaceTool('undo', 'Undo reversible changes from the latest mutating turn in this chat. Preview with run_command using undo.target. Report any skipped, stale or unavailable changes.', empty, (_, context) => access(context).undo()),
   ];
 }

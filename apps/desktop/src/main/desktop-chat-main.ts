@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { EvalBrowser } from '@difm/contracts';
 import { bindChatExecutor, desktopCredentials, hostRunPorts, hostMcpPorts } from './composition/bridges/chat-adapters.ts';
 import type { OperationDispatcher } from './composition/diagnostics/dispatcher.ts';
@@ -10,8 +11,8 @@ import {
 import { fastApiId } from '../contracts/fast-api.ts';
 import { loadFastApiExecutor } from './fast-api-executor.ts';
 import type { ChatVaultKeys as FastApiKeys } from './composition/bridges/vault-chat.ts';
-import { desktopCatalog } from './commands/catalog.ts';
-import { buildCommandTools, listCommandAvailability } from './commands/mcp.ts';
+import { desktopCatalog, scopedDesktopCatalog } from './commands/catalog.ts';
+import { buildCommandTools, commandCatalogEntries, commandKeywords, listCommandAvailability } from './commands/mcp.ts';
 import { command, type DesktopRegistry } from './commands/service.ts';
 import { z } from 'zod';
 import path from 'node:path';
@@ -49,7 +50,7 @@ type ChatDiagnostics = { reporter: ErrorReporter; dispatch: OperationDispatcher 
 type DesktopRuntime = Awaited<ReturnType<typeof createDesktopAgentRuntime>>;
 
 function taskGuidance({ externalWritesAllowed }: DesktopRunScope) {
-  const basics = ' For task work, invoke task.types first. Read the relevant skills and use commands to save records and drafts.';
+  const basics = ' For task work, call task.types first. Read the relevant skills and use commands to save records and drafts.';
   return externalWritesAllowed ? basics : basics + ' General external integration tools are read-only. Never submit an application. Leave submission and confirmation to the user.';
 }
 
@@ -90,7 +91,7 @@ type ToolPorts = {
 
 /** In-process fixture hook. No renderer endpoint or tool exposes this inventory. */
 type ToolAvailability = { name: string; available: boolean };
-export type ObserveToolCatalog = (inventory: { commands: ToolAvailability[]; mcp: ToolAvailability[] }) => void;
+export type ObserveToolCatalog = (inventory: { commands: ToolAvailability[]; mcp: ToolAvailability[]; invalidExamples: string[] }) => void;
 
 const externalEvalCommands = new Set(['integration.call', 'plugin.callRead', 'plugin.prepareInstall', 'plugin.install']);
 const allowAinsepEvalCommand = (id: string) =>
@@ -101,8 +102,28 @@ function bindCommandSurface(ports: ToolPorts, scopeOf: ScopeOf) {
   const render = ports.bindCommands({ scopeOf, stop: ports.stop,
     externalWritesAllowed: (input) => runAllowsExternalWrites(scopeOf(input)) && ports.externalWritesAllowed() });
   const guidance = ports.autoPlugins && bindCapabilityGuidance({ auto: ports.autoPlugins, scopeOf: (input) => pluginDiscoveryGrant(scopeOf(input)) }).forCommand;
-  const tools = buildCommandTools({ registry: ports.registry, scopeOf, installedKeywords: ports.packages.catalog.installedKeywords, guidance, keywords: ports.featureGuidance?.keywords, allowCommand: ports.evalBrowser?.ainsep ? allowAinsepEvalCommand : undefined });
+  const tools = buildCommandTools({ registry: ports.registry, scopeOf, guidance, allowCommand: ports.evalBrowser?.ainsep ? allowAinsepEvalCommand : undefined });
   return [...ports.taskRuns.scopeTools({ scopeOf, tools: [render] }), ...tools, ...(ports.browser?.tools({ scopeOf: (input) => browserTurnGrant(scopeOf(input)), registry: ports.registry }) ?? [])];
+}
+
+type DesktopTools = AssistantHostRequired<DesktopRunScope, null, ChatMessage>['tools'];
+
+function bindScopedCatalog(ports: ToolPorts, toolsInScope: (scope: DesktopRunScope | null) => readonly string[]): DesktopTools['catalogFor'] {
+  const allowCommand = ports.evalBrowser?.ainsep ? allowAinsepEvalCommand : undefined;
+  return ({ registry, scope }) => {
+    const available = new Set(toolsInScope(scope));
+    const visible = ({ id, metadata }: ReturnType<typeof registry.list>[number]) => available.has(id) ||
+      (scope?.browserControl === 'ainsep' && metadata?.mcpSource?.pluginId === 'ainsep');
+    ports.observeToolCatalog?.({
+      invalidExamples: ports.registry.list().filter(({ id, example, uiOnly }) =>
+        !uiOnly && (example === undefined || ports.registry.inputIssues(id, example))).map(({ id }) => id),
+      commands: listCommandAvailability(ports.registry, scope, allowCommand),
+      mcp: registry.list({}).map((tool) => ({ name: tool.id, available: visible(tool) })),
+    });
+    const commands = available.has('run_command') ? commandCatalogEntries(ports.registry, scope, allowCommand) : [];
+    return scopedDesktopCatalog({ tools: registry.list({}).filter(visible), commands,
+      keywords: commandKeywords(ports.registry, ports.packages.catalog.installedKeywords, ports.featureGuidance?.keywords) });
+  };
 }
 
 function bindDesktopTools(ports: ToolPorts & { audit: CommandActivitySink; gapToolId: string; ainsep: Ainsep; reporter: ErrorReporter }) {
@@ -119,25 +140,21 @@ function bindDesktopTools(ports: ToolPorts & { audit: CommandActivitySink; gapTo
   const toolsForRun = ({ runId }: { runId: string }) => toolsInScope(lookupScope({ runId }));
   // Browser commands are discoverable through the command bridge when needed.
   const startupToolIds = (input: { runId: string }) => desktopStartupToolIds(toolsForRun(input));
-  const tools: AssistantHostRequired<DesktopRunScope, null, ChatMessage>['tools'] = {
+  const tools: DesktopTools = {
     build: ({ scopeOf }) => {
       lookupScope = scopeOf;
       return registrations;
     },
     catalog: ({ registry }) => desktopCatalog({ list: () => registry.list({}), revision: () => toolRegistryRevision({ registry }) }),
-    catalogFor: ({ registry, scope }) => {
-      const available = new Set(toolsInScope(scope));
-      const visible = ({ id, metadata }: ReturnType<typeof registry.list>[number]) => available.has(id) ||
-        (scope?.browserControl === 'ainsep' && metadata?.mcpSource?.pluginId === 'ainsep');
-      ports.observeToolCatalog?.({
-        commands: listCommandAvailability(ports.registry, scope, ports.evalBrowser?.ainsep ? allowAinsepEvalCommand : undefined),
-        mcp: registry.list({}).map((tool) => ({ name: tool.id, available: visible(tool) })),
-      });
-      return desktopCatalog({ list: () => registry.list({}).filter(visible) });
-    },
+    catalogFor: bindScopedCatalog(ports, toolsInScope),
     prepareRun: (input, optional) => ports.ainsep.prepareRun({ ...input, scope: browserTurnGrant(input.scope) }, optional),
     executorOptions: { failureReporting: { reporter: ports.reporter }, delegate: { onAuthorize: ({ tool, run }) => toolsForRun({ runId: run.id }).includes(tool.id) ? 'allow' : 'deny' },
       ...(ports.autoPlugins ? { prepareGuidance: bindCapabilityGuidance({ auto: ports.autoPlugins, scopeOf: (input) => pluginDiscoveryGrant(lookupScope(input)) }).forTool } : {}) },
+    attemptAudit: {
+      sink: { append: async (event) => { ports.audit.observeSearch?.(event); } },
+      now: () => new Date().toISOString(), newAttemptId: randomUUID, readErrorId: () => undefined,
+      onSinkError: (error) => { ports.reporter.record({ operation: 'admin.activity.discovery', step: 'admin.activity.discovery', error }); },
+    },
     auditListDescription: 'List recent browser and native tool gaps in this desktop profile.',
   };
   const fastTools = ({ runId }: { runId: string }) => {

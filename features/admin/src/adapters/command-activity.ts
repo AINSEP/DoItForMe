@@ -1,3 +1,4 @@
+import type { ToolAttemptEvent } from '@jini-ai/core/contracts/site/daemon-tool-audit';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { ToolDescriptor, ToolRegistration } from '@jini-ai/core';
 import type { AssistantBridgeAppPort } from '@jini-ai/daemon/host';
@@ -34,7 +35,7 @@ async function readCall(request: Request, report?: AdminFailure) {
 }
 
 function envelopeCommand(id: string, args: Record<string, unknown>, resolveCommandId: (id: string) => string) {
-  if (['invoke', 'find', 'get'].includes(id) && typeof args.command === 'string') return resolveCommandId(args.command);
+  if (['run_command', 'invoke', 'find', 'get'].includes(id) && typeof args.command === 'string') return resolveCommandId(args.command);
 }
 
 function isBrowserCommand(command: string, candidate: unknown): candidate is string {
@@ -61,7 +62,7 @@ async function commandInput(request: Request, resolveCommandId: (id: string) => 
 
 const toolStatuses = [
   ['human_action_required', 'denied'], ['unknown', 'unknown'], ['timed-out', 'timed-out'], ['cancelled', 'cancelled'], ['partial_failure', 'partial-failure'],
-  ['closed', 'denied'], ['declined', 'denied'], ['denied', 'denied'], ['not_sent', 'denied'], ['rate_limited', 'failed'], ['failed', 'failed'], ['error', 'failed'],
+  ['invalid', 'invalid'], ['closed', 'denied'], ['declined', 'denied'], ['denied', 'denied'], ['not_sent', 'denied'], ['rate_limited', 'failed'], ['failed', 'failed'], ['error', 'failed'],
 ] as const;
 
 function resultOutcome(result: Record<string, unknown>, read = false): ActivityRow['outcome'] | undefined {
@@ -189,6 +190,15 @@ function bindObservation(report?: AdminFailure): Observe {
   };
 }
 
+function bindSearchObservation(activity: ToolActivity, agentForRun: (runId: string) => string) {
+  return ({ attemptId, runId, principalId, toolId, phase }: ToolAttemptEvent) => {
+    if (toolId !== 'search_tools' || phase !== 'completed') return;
+    const id = activity.begin({ id: attemptId, runId, principal: principalId, agent: agentForRun(runId),
+      source: 'command', tool: toolId, descriptor: { id: toolId, readOnly: true }, input: undefined });
+    activity.finish(id, 'completed', 0);
+  };
+}
+
 /** Observe the authenticated Jini request before its validation and policy gates run. */
 export function bindCommandActivity<C extends Caller>({ activity, registry, agentForRun, resolveCommandId, report }: {
   activity: ToolActivity; registry: Pick<CommandRegistry<C>, 'describe'>; agentForRun: (runId: string) => string;
@@ -238,7 +248,7 @@ export function bindCommandActivity<C extends Caller>({ activity, registry, agen
     const response = await input.handle();
     return response.ok ? response : safeResponse(response, await readResponse(response));
   }
-  return { wrap, dispatch, observeResult };
+  return { wrap, dispatch, observeResult, observeSearch: bindSearchObservation(activity, agentForRun) };
 }
 
 export type CommandActivity = ReturnType<typeof bindCommandActivity>;

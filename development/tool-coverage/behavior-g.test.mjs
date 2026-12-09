@@ -23,9 +23,9 @@ function sqlite(sql, params = [], mode = 'get', database = 'app.db') {
 }
 
 const subject = ({ call }) => ({
-  invoke: (command, input = {}) => call('invoke', { command, input }),
-  get: (command, input = {}) => call('get', { command, input }),
-  find: (command, input = {}) => call('find', { command, input }),
+  invoke: (command, input = {}) => call('run_command', { command, input }),
+  get: (command, input = {}) => call('run_command', { command, input }),
+  find: (command, input = {}) => call('run_command', { command, input }),
 });
 const note = (id) => sqlite('SELECT title, body, tags, revision, sticky FROM notes WHERE id = ?', [id]);
 const trashed = (id) => sqlite('SELECT record_id FROM trash_items WHERE record_id = ?', [id]);
@@ -56,7 +56,7 @@ async function turnEvents(work, context) {
 }
 
 test('Find the intended note and follow its link, then persist append, rename and full revision edits',
-  ['find', 'note.create', 'note.get', 'note.search', 'note.list', 'note.links', 'note.backlinks', 'note.append', 'note.rename', 'note.update'],
+  ['run_command', 'note.create', 'note.get', 'note.search', 'note.list', 'note.links', 'note.backlinks', 'note.append', 'note.rename', 'note.update'],
   () => fixture.turn(async (turn) => {
     const { invoke, get, find } = subject(turn);
     const source = await invoke('note.create', { title: 'Lighthouse intake', body: 'Original lighthouse brief', tags: ['inbound'] });
@@ -210,7 +210,7 @@ test('Move, recolor and promote one sticky while preserving the other note on th
     await invoke('stickies.move', { id: target.id, position: 2 });
     assert.deepEqual((await list()).items.map(({ id }) => id), [decoy.id, target.id]);
     const positioned = note(target.id);
-    const pin = await turn.call('describe_command', { command: 'stickies.pin' });
+    const pin = await turn.call('describe_tool', { id: 'stickies.pin' });
     assert.match(JSON.stringify(pin), /desktopAvailable/u);
 
     await assert.rejects(invoke('stickies.pin', { id: target.id }), /\[DIFM_UNAVAILABLE\]/u);
@@ -300,9 +300,8 @@ test('Stickies is discoverable and both agent navigation commands open the exist
     const catalog = await get('navigation.list');
     assert.ok(catalog.some(({ id, label, section }) => id === 'stickies' && label === 'Stickies' && section === 'Tasks'));
     const href = '#/tasks?panel=stickies';
-    const result = await invoke('navigation.open', { page: 'stickies' });
-    assert.equal(result.href, href);
-    assert.equal(result.selection, 'confirmed');
+    // The Stickies alias returns the task.open receipt, not the generic page selection receipt.
+    assert.deepEqual(await invoke('navigation.open', { page: 'stickies' }), { href });
     await route(href);
     assert.equal((await get('get_page_context')).workspace.taskPanel, 'stickies');
     assert.equal((await get('page.context')).tab, 'stickies');
@@ -432,18 +431,46 @@ test('Send synthetic notifications, navigate the bell, mark one read and retain 
   }));
 
 test('Command discovery describes revision inputs and keeps unrelated commands distinct',
-  ['search_commands', 'describe_command'], () => fixture.turn(async ({ call }) => {
-    const hits = await call('search_commands', { query: 'note append markdown revision', limit: 12 });
+  ['search_tools', 'describe_tool'], () => fixture.turn(async ({ call }) => {
+    const hits = await call('search_tools', { query: 'note append markdown revision', limit: 12 });
     const append = hits.find(({ id }) => id === 'note.append');
-    assert.equal(append.risk, 'local-reversible');
-    assert.equal(append.undoable, true);
-    const descriptor = await call('describe_command', { command: append.id });
+    assert.equal(append.readOnly, false);
+    assert.match(append.signature, /revision/u);
+    const descriptor = await call('describe_tool', { id: append.id });
     assert.equal(descriptor.id, append.id);
+    assert.equal(descriptor.risk, 'local-reversible');
+    assert.equal(descriptor.undoable, true);
+    assert.match(descriptor.call, /run_command/u);
     assert.deepEqual([...descriptor.inputSchema.required].sort(), ['id', 'markdown', 'revision']);
     assert.equal(descriptor.inputSchema.properties.markdown.type, 'string');
-    const decoy = await call('describe_command', { command: 'note.get' });
+    const decoy = await call('describe_tool', { id: 'note.get' });
     assert.equal(decoy.risk, 'read');
     assert.deepEqual(decoy.inputSchema.required, ['id']);
+  }));
+
+test('Jini ranks first-call intent and run_command returns field-level recovery',
+  ['search_tools', 'describe_tool', 'run_command'], () => fixture.turn(async ({ call, catalog }) => {
+    const rows = await catalog();
+    for (const id of ['search_commands', 'describe_command', 'invoke', 'get', 'find']) {
+      assert(!rows.some(({ name, available }) => available && name === id), id);
+    }
+    for (const [query, id, field] of [
+      ['open memory', 'navigation.open', 'page'], ['open task', 'task.open', 'id'],
+      ['open file', 'files.open', 'key'], ['open pdf', 'pdf.open', 'id'], ['search memory', 'memory.search', 'query'],
+    ]) {
+      const hits = await call('search_tools', { query });
+      assert.equal(hits[0]?.id, id, JSON.stringify(hits));
+      assert.match(hits[0].signature, new RegExp(field, 'u'));
+      assert(hits.length <= 10);
+      assert.equal(sqlite("SELECT tool FROM tool_attempts WHERE tool = 'search_tools' ORDER BY seq DESC LIMIT 1").tool, 'search_tools');
+    }
+    const descriptor = await call('describe_tool', { id: 'note.append' });
+    const invalid = await call('run_command', { command: 'note.append', input: { wrongField: true } });
+    assert.equal(invalid.status, 'invalid');
+    assert.equal(invalid.started, false);
+    assert.deepEqual(invalid.inputSchema, descriptor.inputSchema);
+    assert.deepEqual(invalid.example, { command: 'note.append', input: descriptor.example });
+    assert.match(invalid.corrections.join(' '), /wrongField/u);
   }));
 
 // Read the same engine RPC envelope when the fixture's command-only decoder cannot
@@ -489,13 +516,13 @@ test('Discover and execute inert delegated operations and verify the read-only g
     const title = 'Coverage delegated record';
     const decoy = await invoke('note.create', { title: title + ' decoy', body: 'Control' });
     const payload = { command: 'note.create', input: { title, body: 'Created through delegated invoke' } };
-    const denied = await raw('execute_readonly_delegated_tool', { toolId: 'invoke', input: payload });
+    const denied = await raw('execute_readonly_delegated_tool', { toolId: 'run_command', input: payload });
     assert.equal(denied.isError, true);
     assert.match(JSON.stringify(denied.content), /read.only|denied|403/iu);
     assert.equal(sqlite('SELECT count(*) AS n FROM notes WHERE title = ?', [title]).n, 0);
-    const result = await call('execute_delegated_tool', { toolId: 'invoke', input: payload });
+    const result = await call('execute_delegated_tool', { toolId: 'run_command', input: payload });
     assert.equal(note(result.id).body, payload.input.body);
-    const read = await call('execute_readonly_delegated_tool', { toolId: 'get', input: { command: 'note.get', input: { id: result.id } } });
+    const read = await call('run_command', { command: 'note.get', input: { id: result.id } });
     assert.equal(read.id, result.id);
     assert.equal(read.body, payload.input.body);
     assert.equal((await get('note.get', { id: decoy.id })).body, 'Control');
@@ -530,7 +557,7 @@ test('Page a saved oversized result from the real MCP transport without losing i
     const title = 'Coverage paged result';
     const id = randomUUID();
     sqlite('INSERT INTO notes(id, title, body, tags, revision, updated_at) VALUES (?, ?, ?, ?, 1, ?)', [id, title, body, '[]', Date.now()], 'run');
-    const result = await raw('get', { command: 'note.get', input: { id } });
+    const result = await raw('run_command', { command: 'note.get', input: { id } });
     assert.ok(!result.isError);
     const hint = result.content.find(({ text }) => text.includes('Saved tool result')).text;
     const { resultId } = JSON.parse(hint.match(/read_tool_result\((\{[^}]+\})\)/u)[1]);
