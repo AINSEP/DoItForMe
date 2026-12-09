@@ -1,7 +1,7 @@
 import { createDesktopSearchStore } from './search-store.ts';
 import type { ToolDescriptor } from '@jini-ai/core';
 import {
-  buildToolCatalogQuery, createRefreshingToolCatalogQuery,
+  buildToolCatalogQuery,
   type SourceClassifier,
 } from '@jini-ai/registry/tool-catalog-builder';
 import { createSearchEnricher } from '@jini-ai/core/tool-catalog-memory';
@@ -25,7 +25,7 @@ const commandIntents = {
 
 const intentToken = (phrase: string) => 'difmintent' + phrase.replaceAll(' ', '');
 
-function indexIntents(keywords: Record<string, string>) {
+export function rankingVocabulary(keywords: Record<string, string>) {
   const indexed = { ...keywords };
   for (const [phrase, id] of Object.entries(commandIntents)) indexed[id] = [indexed[id], intentToken(phrase)].filter(Boolean).join(' ');
   return indexed;
@@ -38,13 +38,22 @@ function expandIntent(query: string) {
 
 /** Optional ranker only. The Jini surface owns discovery, admission and descriptors. */
 export function rankDesktopCommands(source: () => readonly ToolDescriptor[], keywords: () => Record<string, string>, revision?: () => string) {
-  const registry = { list: source, revision };
-  const query = createRefreshingToolCatalogQuery({ registry, seed: () => ({ query: buildToolCatalogQuery({
-    source: registry, storeFactory: searchStore, clock: createSystemClock(), classifier,
-    enricher: createSearchEnricher({ marker: '\n[search vocabulary]\n', keywords: indexIntents(keywords()), questions: {} }),
-  }) }) });
+  const seed = () => {
+    const descriptors = source();
+    return { revision: revision?.(), ids: descriptors.map(({ id }) => id), query: buildToolCatalogQuery({
+      source: { list: () => descriptors }, storeFactory: searchStore, clock: createSystemClock(), classifier,
+      enricher: createSearchEnricher({ marker: '\n[search vocabulary]\n', keywords: rankingVocabulary(keywords()), questions: {} }),
+    }) };
+  };
+  let snapshot = seed();
+  const current = () => {
+    // The stock refresher watches Jini-owned registries, not DIFM's revision callback.
+    if (revision?.() !== snapshot.revision) snapshot = seed();
+    return snapshot;
+  };
   return {
-    search: ({ query: text }: { query: string }, options?: { limit?: number }) => query.search({ query: expandIntent(text) }, options),
-    describe: query.describe,
+    search: ({ query: text }: { query: string }, options?: { limit?: number }) => current().query.search({ query: expandIntent(text) }, options),
+    describe: (input: { id: string }) => current().query.describe(input),
+    ids: () => current().ids,
   };
 }

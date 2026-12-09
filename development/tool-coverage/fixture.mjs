@@ -31,7 +31,7 @@ async function clean(root) {
   for (const entry of await readdir(root, { withFileTypes: true })) if (entry.isDirectory()) await clean(join(root, entry.name));
 }
 
-async function startHost(root, port, withCompanion) {
+async function startHost(root, port, withCompanion, ranker) {
   const home = join(root, 'home');
   const bin = join(root, 'bin');
   const profile = join(root, 'data');
@@ -51,7 +51,7 @@ async function startHost(root, port, withCompanion) {
       DIFM_AGENT_PATH: bin, DIFM_USER_DATA_DIR: profile, DIFM_DEV_OPEN: '0', ELECTRON_RUN_AS_NODE: '1',
       DIFM_DEV_PORT: String(port), TOOL_COVERAGE_FIXTURE: root,
       ...(process.env.DIFM_COMMAND_CONFORMANCE && { DIFM_COMMAND_CONFORMANCE: process.env.DIFM_COMMAND_CONFORMANCE }),
-      ...(process.env.DIFM_COMMAND_RANKER && { DIFM_COMMAND_RANKER: process.env.DIFM_COMMAND_RANKER }),
+      ...(ranker && { DIFM_COMMAND_RANKER: ranker, DIFM_COMMAND_RANKING_AUDIT: '1' }),
     }, stdio: ['ignore', 'pipe', 'pipe'] });
   const ended = once(child, 'exit');
   const lines = createInterface({ input: child.stdout });
@@ -82,7 +82,7 @@ function parseResult(result, name) {
   return content.output;
 }
 
-export async function createFixture(directory, label = 'fixture', { withCompanion = true } = {}) {
+export async function createFixture(directory, label = 'fixture', { withCompanion = true, ranker = process.env.DIFM_COMMAND_RANKER } = {}) {
   const root = await mkdtemp(join(tmpdir(), 'difm-tool-coverage-'));
   let browser;
   let host;
@@ -95,7 +95,7 @@ export async function createFixture(directory, label = 'fixture', { withCompanio
     }
   }
   try {
-    host = await startHost(root, await loopbackPort(), withCompanion);
+    host = await startHost(root, await loopbackPort(), withCompanion, ranker);
     const chromiumPath = process.env.DIFM_COVERAGE_CHROMIUM
       ?? (!existsSync(chromium.executablePath()) && existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined);
     browser = await chromium.launch({ headless: true, executablePath: chromiumPath,

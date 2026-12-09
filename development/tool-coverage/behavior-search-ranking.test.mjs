@@ -38,36 +38,38 @@ const cases = [
 ];
 
 const test = coverageTests(process.env.DIFM_COVERAGE_EVIDENCE);
-test('main chat and side panel rank natural tool searches and keep model responses clean', ['search_tools', 'describe_tool'], async () => {
-  const fixture = await createFixture();
-  const misses = [];
-  const rankings = [];
-  try {
-    for (const [surface, context] of [
-      ['main chat', {}],
-      ['side panel', { assistantContext: { page: 'files' } }],
-    ]) {
-      await fixture.turn(async ({ call }) => {
-        const ranks = [];
-        for (const [query, id] of cases) {
-          const hits = await call('search_tools', { query, limit: 3 });
-          assert.ok(Array.isArray(hits) && hits.length <= 3, query);
-          const rank = hits.findIndex((hit) => hit.id === id) + 1;
-          ranks.push(rank);
-          assert.doesNotMatch(JSON.stringify(hits), /\[\[DIFM search\]\]|difmintent|dentist lunch meeting event/u);
-          if (rank === 0) misses.push({ surface, query, id, hits: hits.map((hit) => hit.id) });
-          if (rank && id === 'navigation.open') assert.match(hits[rank - 1].inputSignature, /page/u);
-          if (rank && id === 'note.append') assert.match(hits[rank - 1].inputSignature, /markdown/u);
-        }
-        rankings.push(ranks.filter((rank) => rank === 1).length / cases.length);
-        console.log(`${surface}: top-1 ${ranks.filter((rank) => rank === 1).length}/${cases.length}, top-3 ${ranks.filter(Boolean).length}/${cases.length}`);
-        const descriptor = await call('describe_tool', { id: 'calendar.create' });
-        assert.doesNotMatch(JSON.stringify(descriptor), /\[\[DIFM search\]\]|dentist lunch meeting event/u);
-      }, context);
-    }
-    assert.deepEqual(misses, []);
-    assert.ok(rankings.every((rate) => rate >= 0.93), JSON.stringify(rankings));
-  } finally {
-    await fixture.close();
+test('compare SQLite and in-memory ranking in both chat layouts', ['search_tools', 'describe_tool'], async () => {
+  for (const ranker of ['sqlite', 'memory']) {
+    const fixture = await createFixture(undefined, ranker, { ranker });
+    try {
+      for (const [surface, context] of [
+        ['main chat', {}],
+        ['side panel', { assistantContext: { page: 'files' } }],
+      ]) {
+        await fixture.turn(async ({ call, inventory }) => {
+          const ranks = [];
+          for (const [query, id] of cases) {
+            const hits = await call('search_tools', { query, limit: 5 });
+            assert.ok(Array.isArray(hits) && hits.length <= 5, query);
+            const rank = hits.findIndex((hit) => hit.id === id);
+            ranks.push(rank === -1 ? Infinity : rank + 1);
+            assert.doesNotMatch(JSON.stringify(hits), /\[\[DIFM search\]\]|difmintent|dentist lunch meeting event/u);
+            if (rank >= 0 && id === 'navigation.open') assert.match(hits[rank].inputSignature, /page/u);
+            if (rank >= 0 && id === 'note.append') assert.match(hits[rank].inputSignature, /markdown/u);
+          }
+          const [top1, top3, top5] = [1, 3, 5].map((k) => ranks.filter((rank) => rank <= k).length);
+          const defaults = await call('search_tools', { query: cases[0][0] });
+          console.log(`${ranker} ${surface}: top-1 ${top1}/29, top-3 ${top3}/29, top-5 ${top5}/29, omitted limit ${defaults.length} results`);
+          if (ranker === 'sqlite') {
+            assert.ok(top1 >= 27 && top3 === 29, `${surface}: ${top1}/29 top-1, ${top3}/29 top-3`);
+            const { ranking } = await inventory();
+            assert.ok(ranking.admitted.length > 0);
+            assert.deepEqual(ranking.sqlite, ranking.admitted, 'SQLite has exactly the admitted command IDs');
+          }
+          const descriptor = await call('describe_tool', { id: 'calendar.create' });
+          assert.doesNotMatch(JSON.stringify(descriptor), /\[\[DIFM search\]\]|dentist lunch meeting event/u);
+        }, context);
+      }
+    } finally { await fixture.close(); }
   }
 });

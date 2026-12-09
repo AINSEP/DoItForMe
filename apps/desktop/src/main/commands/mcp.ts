@@ -8,6 +8,7 @@ import type { CommandCaller, DesktopRegistry } from './service.ts';
 import { CommandRefusal, META_TOOLS, type McpToolDef } from '@jini-ai/mcp';
 import { createCommandSurface } from '@jini-ai/mcp/zod';
 import { randomUUID } from 'node:crypto';
+import { rankingVocabulary } from './catalog.ts';
 import { authoredCommandExamples } from './command-examples.ts';
 
 import { commandToolIds, usesDifmTabTools, type ScopedCommandContext } from '@difm/contracts';
@@ -300,7 +301,7 @@ function liveCommands(registry: DesktopRegistry, keywords: () => Record<string, 
     if (key !== vocabularyKey) { vocabulary = next; vocabularyKey = key; vocabularyRevision++; }
   };
   const revision = () => `${registry.revision()}:${pluginRevision}:${vocabularyRevision}`;
-  const list = () => [...commandCatalogEntries(registry, vocabulary),
+  const list = () => [...commandCatalogEntries(registry, rankingVocabulary(vocabulary)),
     ...federatedCommandEntries(pluginList())];
   const listRanked = () => [...registry.allInfos().map(({ id, description, inputSchema }) => ({ id, description, inputSchema })), ...pluginList()];
   function federatedFor(id: string, runId: string) {
@@ -316,6 +317,15 @@ function liveCommands(registry: DesktopRegistry, keywords: () => Record<string, 
   return { revision, list, listRanked, refresh, federatedFor, publishPlugins, vocabulary: () => vocabulary };
 }
 
+async function inspectRanking(call: ReturnType<typeof createCommandSurface<SurfaceContext>>['call'],
+  context: SurfaceContext, rankedIds: readonly string[], surfaceIds: readonly string[], admit: (id: string) => boolean) {
+  const admitted = await Promise.all(surfaceIds.map(async (id) => {
+    const result = await call({ name: META_TOOLS.describe, input: { id } }, { context });
+    return result.isError ? [] : [id];
+  }));
+  return { sqlite: rankedIds.filter(admit).sort(), admitted: admitted.flat().sort() };
+}
+
 export function bindCommandSurface({ registry, scopeOf, guidance, allowCommand, keywords, catalog, observe }: {
   registry: DesktopRegistry; scopeOf: Scope; guidance?: CommandGuidance; allowCommand?: (id: string) => boolean;
   keywords: () => Record<string, string>;
@@ -324,15 +334,15 @@ export function bindCommandSurface({ registry, scopeOf, guidance, allowCommand, 
 }) {
   const bridge = makeDispatchBridge({ registry, scopeOf, guidance, allowCommand });
   const live = liveCommands(registry, keywords);
+  const ranker = catalog?.(live.listRanked, live.revision, live.vocabulary);
+  const admit = (context: SurfaceContext, id: string) => {
+    const info = registry.describe(id);
+    return info ? admission(context, info, allowCommand) : live.federatedFor(id, context.runId);
+  };
   const surface = createCommandSurface<SurfaceContext, ReturnType<typeof live.list>[number]>({
     commands: live,
-    ...(catalog && { catalog: catalog(live.listRanked, live.revision, live.vocabulary) }),
-    admit: ({ toolId, context, command }) => {
-      if (context.inspect) return true;
-      const info = registry.describe(toolId);
-      if (info) return admission(context, info, allowCommand);
-      return live.federatedFor(toolId, context.runId) && 'input' in command;
-    },
+    ...(ranker && { catalog: ranker }),
+    admit: ({ toolId, context }) => context.inspect === true || admit(context, toolId),
     dispatch: (call) => {
       const info = registry.describe(call.toolId);
       if (info) {
@@ -347,6 +357,10 @@ export function bindCommandSurface({ registry, scopeOf, guidance, allowCommand, 
   const contextOf = (binding: CommandBinding, raw?: unknown): SurfaceContext => ({ ...binding, scope: scopeOf(binding), raw });
   return {
     surface, refresh: live.refresh, inspect: () => inspectCommands(registry, surface.call), bridge: bridge.tool,
+    inspectRanking: (runId: string, scope: ScopedCommandContext | null) => {
+      const context = { runId, scope, commit: async () => { throw new Error('Ranking inspection must not dispatch.'); } };
+      return ranker && inspectRanking(surface.call, context, ranker.ids(), live.list().map(({ id }) => id), (id) => admit(context, id));
+    },
     publishPlugins: live.publishPlugins,
     mcp: (binding: CommandBinding): McpToolDef[] => surface.toolsFor({ context: contextOf(binding) }).map((tool, index) => ({
       ...tool,
@@ -436,18 +450,15 @@ export function stdioCommandRoutes(binding: ReturnType<typeof bindCommandSurface
 
 /** Catalog guidance entries are schema-bearing but are not Jini registry execution targets. */
 
-// search_tools owns discovery now. Historical rationale for the retired local search_commands schema:
+// The retired search_commands schema was intentionally lenient before Jini took over discovery.
 
 /* Lenient on purpose: an empty or extra-keyed search still lists commands instead of failing. */
 
-// run_command returns the schema inline for repair. describe_tool is the current standalone lookup.
-// Historical rationale for the retired recovery hint:
+// The retired run_command returned its schema inline so the model could repair a call immediately.
 
-/* A command failed; a command-input error points at describe_command so the next call can be right. */
+/* A command-input failure used to point at describe_command so the next call could succeed. */
 
-// Remove after Jini 0.7.10: keep full, model-readable recovery with the failed call.
-
-// Remove after Jini 0.7.10 provides a host-bound run_command with input recovery.
+// DIFM kept model-readable recovery inline until a host-bound Jini gateway owned it.
 
 /**
  * Errors the model can act on. Each names what was wrong and what to send instead, because the
