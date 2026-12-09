@@ -1,5 +1,5 @@
 import type { DocumentsUi } from '../ports.js';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { LibraryBridge } from '../ports.js';
 import type { DeckSummary } from '@difm/contracts';
 import { libraryFileHref } from '@difm/contracts';
@@ -79,14 +79,9 @@ function DeckList({ ui, useDeckListHook = useDeckList, usePresentationDropHook =
 }
 
 export default function SlidesPage({ ui, bridge, itemId }: { bridge?: OfficeBridge; itemId?: string } & { ui: DocumentsUi }) {
-  const { useT } = ui;
+  const { useT, usePageHash } = ui;
   const t = useT();
-  const [hash, setHash] = useState(() => location.hash);
-  useEffect(() => {
-    const read = () => setHash(location.hash);
-    window.addEventListener('hashchange', read);
-    return () => window.removeEventListener('hashchange', read);
-  }, []);
+  const hash = usePageHash();
   if (!bridge) return <p role="status">{t('Slides are unavailable.')}</p>;
   const routedId = deckIdFromHash(hash);
   const item = itemId ?? routedId;

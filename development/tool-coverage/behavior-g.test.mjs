@@ -8,7 +8,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { PDFDocument } from 'pdf-lib';
-import { createFixture } from './fixture.mjs';
+import { createFixture, waitForRecordHref } from './fixture.mjs';
 import { coverageTests } from './record.mjs';
 
 const test = coverageTests(process.env.DIFM_COVERAGE_EVIDENCE);
@@ -124,11 +124,7 @@ test('Track the real Calendar view, switch its panel, and reschedule only the se
     const task = await invoke('task.create', { title: 'Calendar primary fitting', due: date });
     const event = await invoke('calendar.create', { title: 'Calendar pickup', start: date, end: next, timeZone: 'UTC' });
     await invoke('calendar.open', { date, id: 'event:' + event.eventId });
-    await fixture.page.waitForURL((url) => {
-      const [path, query] = url.hash.split('?');
-      const params = new URLSearchParams(query);
-      return path === '#/calendar' && params.get('event') === 'event:' + event.eventId && params.get('date') === date;
-    });
+    await waitForRecordHref(fixture, '#/calendar?' + new URLSearchParams({ date, event: 'event:' + event.eventId }));
     await eventually(() => get('calendar.context'), (value) => assert.equal(value.selected, 'event:' + event.eventId));
     await invoke('calendar.navigate', { view: 'week', date });
     await eventually(() => get('calendar.context'), (value) => {
@@ -351,7 +347,7 @@ test('Dashboard opens the selected unfinished signing draft without signing eith
       const { signing } = await get('dashboard.get');
       assert.ok(ids.every((id) => signing.items.some((item) => item.id === id)));
       await invoke('dashboard.openSigning', { id: ids[0] });
-      await route('#/pdfs/' + ids[0] + '/sign');
+      await waitForRecordHref(fixture, '#/pdfs/' + ids[0] + '/sign');
       assert.equal(sqlite('SELECT count(*) AS n FROM pdf_signing_audit WHERE source_id IN (?, ?)', ids).n, 0);
       assert.equal(sqlite('SELECT count(*) AS n FROM pdf_signing_drafts WHERE source_id IN (?, ?)', ids).n, 2);
     });

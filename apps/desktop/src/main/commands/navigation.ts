@@ -70,15 +70,26 @@ const unobserved = 'Navigation was sent to the app, but the destination was not 
 
 async function dispatchPage({ commands, report }: Pick<Ports, 'commands' | 'report'>, caller: CommandCaller, path: string, entityId?: string): Promise<{ selection: Selection; warning?: string }> {
   caller.signal?.throwIfAborted();
+  const { canonical, internal } = pageAddresses(commands, path);
   const scope = caller.chatScope;
   if (!scope?.openPage) {
-    commands.navigate({ page: path.slice(1) });
+    commands.navigate({ page: canonical.slice(1) });
     return { selection: 'unsupported' };
   }
-  scope.openPage(path.slice(1));
-  const workspace = readWorkspaceContext('#' + path);
+  scope.openPage(canonical.slice(1));
+  updateOpenedWorkspace(scope, internal, entityId);
+  return scope.pageControl ? observeOpen(caller, canonical, entityId, report) : { selection: 'unsupported' };
+}
+
+function pageAddresses(commands: DesktopCommands, path: string) {
+  const route = commands.routeAddresses?.()?.translate('#' + path);
+  if (!route) return { canonical: path, internal: '#' + path };
+  return { canonical: route.canonical.slice(1), internal: route.internal };
+}
+
+function updateOpenedWorkspace(scope: NonNullable<CommandCaller['chatScope']>, hash: string, entityId?: string) {
+  const workspace = readWorkspaceContext(hash);
   updateRunWorkspace(scope, workspace?.page === 'slides' && entityId ? { ...workspace, recordId: entityId } : workspace);
-  return scope.pageControl ? observeOpen(caller, path, entityId, report) : { selection: 'unsupported' };
 }
 
 async function observeOpen(caller: CommandCaller, path: string, entityId: string | undefined, report?: ChatFailureReporter): Promise<{ selection: Selection; warning?: string }> {
@@ -172,7 +183,14 @@ function unpackNavigation(input: OpenInput) {
   };
 }
 
-async function openNavigation(ports: Ports, caller: CommandCaller, input: OpenInput) {
+function unpackPageShorthand(input: OpenInput) {
+  if (!input.page || input.item || input.entity) return input;
+  const shorthand = /^slides\/([a-z0-9-]+)$/u.exec(input.page);
+  return shorthand ? { ...input, page: 'slides', item: shorthand[1] } : input;
+}
+
+async function openNavigation(ports: Ports, caller: CommandCaller, raw: OpenInput) {
+  const input = unpackPageShorthand(raw);
   const { entity, item, tab } = unpackNavigation(input);
   const bound = bindNavigation(ports, caller, entity);
   const screens = bound.catalog();
@@ -211,7 +229,7 @@ function bindNavigation(ports: Ports, caller: CommandCaller, entity?: OpenInput[
       }
       const { selected, destination: { path, nextAction, entityId } } = found;
       const observed = await dispatchPage(ports, caller, path, entityId ?? selectionId(selected));
-      details = { label: screen.label, href: '#' + path, entity: selected, nextAction, ...observed };
+      details = { label: screen.label, href: ports.commands.routeAddresses?.()?.translate('#' + path).canonical ?? '#' + path, entity: selected, nextAction, ...observed };
       return { ok: true, selection: observed.selection };
     },
   } });
@@ -245,7 +263,7 @@ export function registerNavigation(ports: Ports) {
     apply: (_, caller) => bindNavigation(ports, caller).execute(contextCapability.id),
   }));
   registry.register(command({ output: jsonOutput,
-    id: 'navigation.open', description: 'Open a workspace destination with {page, item?, tab?}. Use a page ID, a saved record ID (or a Slides deck slug) and a published tab ID. Example: {"page":"memory"}. Open the Stickies board with {"page":"stickies"}; use task.open for a specific sticky, files.open for a file, pdf.open for a PDF and assistant.open for the dock.',
+    id: 'navigation.open', description: 'Open a workspace destination with {page, item?, tab?}. Use a page ID, a saved record ID or readable slug and a published tab ID. Example: {"page":"memory"}. Open the Stickies board with {"page":"stickies"}; use task.open for a specific sticky, files.open for a file, pdf.open for a PDF and assistant.open for the dock.',
     input: navigationInput, inputSchema: z.toJSONSchema(canonicalNavigationInput), example: { page: 'memory' }, risk: 'local-reversible',
     apply: (input, caller) => openNavigation(ports, caller, input),
   }));

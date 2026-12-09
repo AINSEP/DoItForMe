@@ -775,6 +775,10 @@
         "pdf.start_signing"
       ]
     },
+    "ipc difm:navigation:resolve-address": {
+      "reason": "transport",
+      "note": "Translates same-workspace record addresses at the URL boundary. navigation.open and the owning record commands provide the assistant equivalent, and page.context returns the ID and slug."
+    },
     "ipc difm:commands:navigate": {
       "tools": [
         "navigation.open"
@@ -3252,7 +3256,7 @@
       ]
     },
     "route /slides/:id/present/:mode/:slideId": {
-      "note": "Open a presenter or audience view by deck slug or UUID and stable slide ID. deck.open returns to the editor.",
+      "note": "Open a presenter or audience view with deck and slide slugs or legacy IDs. Slide slugs are scoped to their deck. deck.open returns to the editor.",
       "tools": [
         "deck.present",
         "deck.open",
@@ -3303,7 +3307,7 @@
       ]
     },
     "route /tasks?panel=stickies&sticky=:id": {
-      "note": "Library matches open the board with the matching sticky focused. Use the same board commands.",
+      "note": "Library matches open the board with the matching sticky focused. The sticky query uses a readable slug, and task.open also accepts the sticky UUID.",
       "tools": [
         "task.open",
         "task.context",

@@ -134,3 +134,4 @@ export * from './view-bindings.js';
 export * from './chat-chart.ts';
 
 export { allocateRecordSlug, recordSlugBase } from './record-slug.ts';
+export { hashFromWorkspaceLink, hasRouteAddress, translateRouteHash, type RouteAddress, type RouteLookup, type RouteTranslation } from './route-address.ts';

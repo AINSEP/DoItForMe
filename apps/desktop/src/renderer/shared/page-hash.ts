@@ -1,12 +1,9 @@
 import { useSyncExternalStore } from 'react';
 
-function subscribeHash(listener: () => void) {
-  window.addEventListener('hashchange', listener);
-  return () => window.removeEventListener('hashchange', listener);
-}
+import { currentRouteHash, subscribeRouteAddress } from './route-address.ts';
 
 export function usePageHash() {
-  return useSyncExternalStore(subscribeHash, () => location.hash);
+  return useSyncExternalStore(subscribeRouteAddress, currentRouteHash);
 }
 
 export function useNotificationParameter({ key }: { key: 'task' | 'run' | 'phoneRun' | 'notification' }) {

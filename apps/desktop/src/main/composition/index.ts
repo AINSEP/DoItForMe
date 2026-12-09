@@ -1,3 +1,5 @@
+import path from 'node:path';
+import { wireRouteAddresses } from './transport/route-addresses.ts';
 import type { ChatDelivery } from '../../contracts/chat-delivery.ts';
 import { userCall } from '../commands/service.ts';
 import { bindServiceShutdown } from './lifecycle.ts';
@@ -79,7 +81,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
     keysChanged: slices.secretsVault.bindKeyChange({ selection, fastApi, inventory, publishChange }) });
   const learning = slices.extensions.wireSkillLearning({ ipcMain, assertSender, registry, skills, packages, conversations, runs,
     eventLog: historyReady, chat: () => ready, publishChange, pluginsChanged: pluginsUpdated });
-  const { chat, detachReaders } = approval.bindChat({ credentialRequests, openApproval: (notice) => navigate(chatApprovalHref(notice)),
+  const { chat, detachReaders } = approval.bindChat({ canonicalPage: commands.canonicalPage, credentialRequests, openApproval: (notice) => navigate(chatApprovalHref(notice)),
     ipcMain, assertSender, ready, registry, conversations, runs, historyReady, report: diagnostics.record, search: chats.search, selection,
     fastModelAvailable: fastApi.supports, files: chatFiles, references, trashChat: (id, caller) => { trash.move('chat', [id], caller); },
   }, integrations);
@@ -88,8 +90,13 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
     messaging, incoming, phone, learning, browser, audio, stopTracker: tracker.stop, logger, closeBackups },
   { registry, ipcMain, assertSender, trash, values, changed: trashChanged, cleanup, logger, historyReady, report: diagnostics.record },
   [audio.stop, detachReaders, () => recording?.close(), commands.close, closeLogins, () => computer.close(), () => integrations.modes.close()]);
-  startChat();
+  await startWorkspaceChat(startChat, { db, file, chatDb: chats.db, chatFile: path.join(userData, 'chats.db'), commands, ipcMain, assertSender, pendingApproval: () => chat.pendingApproval() });
   return { chat, closeWindow: bindWindowClose(audio.closeWindow, recording), stickyDesktop: bindStickyDesktop(notes.stickies, integrations.locale, registry), widgetFrame: views.widgetFrame, close };
+}
+
+async function startWorkspaceChat(startChat: () => void, routes: Parameters<typeof wireRouteAddresses>[0]) {
+  await wireRouteAddresses(routes);
+  startChat();
 }
 
 function bindWindowClose(closeAudio: (contents: WebContents) => void,

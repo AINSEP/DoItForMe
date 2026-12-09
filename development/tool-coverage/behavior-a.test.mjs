@@ -4,7 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { after, before } from 'node:test';
-import { createFixture } from './fixture.mjs';
+import { createFixture, waitForRecordHref, expectRecordHref } from './fixture.mjs';
 import { coverageTests } from './record.mjs';
 
 const test = coverageTests(process.env.DIFM_COVERAGE_EVIDENCE);
@@ -146,17 +146,15 @@ test('Folder paths, labels and placements follow the chosen file, including the 
     const located = await get('files.locate', { query: 'zircon convoy 359' });
     assert.deepEqual(located.matches.map(({ key }) => key), [item.key]);
     const opened = await invoke('files.open', { key: item.key, target: 'viewer' });
-    const route = new URLSearchParams(opened.href.split('?')[1]);
-    assert.equal(route.get('folder'), folder.id);
-    assert.equal(route.get('item'), item.key);
-    assert.equal(route.get('tab'), 'viewer');
-    await fixture.page.waitForURL('**/' + opened.href);
+    const exact = '#/folders?' + new URLSearchParams({ folder: folder.id, item: item.key, tab: 'viewer' });
+    expectRecordHref(fixture, opened.href, exact);
+    await waitForRecordHref(fixture, exact);
     const read = await get('files.read', { key: item.key });
     assert.equal(read.key, item.key);
     assert.equal(read.text, content);
     await assert.rejects(get('files.read', { key: decoy.key }), /\[DIFM_INPUT\]/u);
     const back = await invoke('files.back');
-    await fixture.page.waitForURL('**/' + back.href);
+    await waitForRecordHref(fixture, '#/folders?' + new URLSearchParams({ folder: folder.id, item: item.key }));
     assert.equal(back.folderId, folder.id);
     assert.equal(new URLSearchParams(back.href.split('?')[1]).has('tab'), false);
 

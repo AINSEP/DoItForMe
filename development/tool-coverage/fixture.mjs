@@ -1,3 +1,4 @@
+import { matchesRecordHash } from '../../evals/lib/route-slugs.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -191,4 +192,12 @@ async function runTurn({ page, host, root, work, context = {} }) {
       assert.equal(events.at(-1)?.type, 'RUN_FINISHED', JSON.stringify(events.at(-1)));
     }
   }
+}
+
+export function expectRecordHref(fixture, actual, legacy) {
+  assert(matchesRecordHash(fixture.host.profile, actual, legacy), actual + ' should resolve to ' + legacy);
+}
+
+export function waitForRecordHref(fixture, legacy) {
+  return fixture.page.waitForURL(({ hash }) => matchesRecordHash(fixture.host.profile, hash, legacy));
 }

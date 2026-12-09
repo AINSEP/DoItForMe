@@ -10,7 +10,6 @@
     {"rule":"errors/catch-reporter-copy","file":"apps/desktop/src/main/commands/mcp.ts","key":"surfaceTool/handler:91a8a5077a068dce8fa9","related":[],"value":1},
     {"rule":"errors/catch-reporter-copy","file":"apps/desktop/src/main/commands/scoped.ts","key":"scopedRecordCommand/apply:8dae62d47cd753614d92","related":[],"value":1},
     {"rule":"errors/catch-reporter-copy","file":"apps/desktop/src/main/composition/lifecycle.ts","key":"bindServiceShutdown/ReturnStatement:7b1c1e0c1b5b6a464e50/ready.then((chat) => chat.close()).catch:5793e0b73a8098a83781:43a6d45f15f4e6d81ed4","related":[],"value":1},
-    {"rule":"errors/catch-reporter-copy","file":"apps/desktop/src/main/index.ts","key":"showPhoneRun/window.loadURL(url.href).catch:5793e0b73a8098a83781:74d104473a546b00cede","related":[],"value":1},
     {"rule":"errors/catch-reporter-copy","file":"apps/desktop/src/main/pdf/dialogs.ts","key":"writeCopy:b1e5ce5c6565ff8ffa89","related":[],"value":1},
     {"rule":"errors/catch-reporter-copy","file":"apps/desktop/src/main/plugins/post-write.ts","key":"advisory:421ddbb3f0b61b8e7081","related":[],"value":1},
     {"rule":"errors/catch-reporter-copy","file":"apps/desktop/src/main/window.ts","key":"guardContents/handOff/openExternalSafe(raw, openExternal).catch:b1f7303dc5ce75f2b496:e6970f33c4be86968928","related":[],"value":1},

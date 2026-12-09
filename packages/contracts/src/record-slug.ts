@@ -1,7 +1,9 @@
 /** Normalize a record title to lowercase ASCII words, retaining numbers. */
 export function recordSlugBase(title: string | null | undefined, type: string) {
-  return title?.normalize('NFKD').replace(/\p{Mark}+/gu, '').toLowerCase()
-    .replace(/[^a-z0-9]+/gu, '-').replace(/^-|-$/gu, '') || `untitled-${type}`;
+  const normalized = title?.normalize('NFKD').replace(/\p{Mark}+/gu, '').toLowerCase()
+    .replace(/[^a-z0-9]+/gu, '-').replace(/^-|-$/gu, '').slice(0, 120).replace(/-$/u, '');
+  if (normalized && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u.test(normalized)) return `record-${normalized}`;
+  return normalized || `untitled-${type}`;
 }
 
 /** The caller checks both live slugs and aliases in the record's namespace. */

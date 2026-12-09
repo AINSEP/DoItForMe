@@ -1,3 +1,4 @@
+import type { RouteAddresses } from '../route-addresses.ts';
 import { deckAddress } from '@difm/contracts';
 import { fileItemKey } from '@difm/contracts/files';
 import type { PageEntityLookup } from '@jini-ai/core/contracts/site/agentic';
@@ -8,6 +9,7 @@ import type { CommandCaller, DesktopRegistry } from './service.ts';
 
 type Ports = {
   registry: DesktopRegistry;
+  addresses?: () => RouteAddresses | undefined;
   taskType: (input: { id: string; actor: CommandCaller['actor'] }) => { id: string };
   calendar?: Pick<CalendarBinding, 'findEvent'>;
   views: { editors: { findOfficeItem: (id: string) => OfficeItem | undefined }; store: { list: () => readonly { id: string }[] } };
@@ -21,13 +23,13 @@ function eventDay(start: string, timeZone?: string) {
 function eventEntity(calendar: Ports['calendar'], id: string, timeZone?: string) {
   const event = calendar?.findEvent(id);
   if (!event) return null;
-  return { params: { id: 'event:' + event.eventId }, query: { date: eventDay(event.start, timeZone) } };
+  return { params: { id: 'event:' + event.eventId }, query: { date: eventDay(event.start, timeZone) }, entityId: event.eventId };
 }
 
 async function fileEntity(registry: DesktopRegistry, id: string, caller: CommandCaller) {
   if (!fileItemKey.safeParse(id).success) return null;
   const file = z.object({ folderId: z.uuid().nullable() }).parse(await registry.invoke('files.get', { key: id }, caller));
-  return { params: { id }, query: { tab: 'viewer', ...(file.folderId && { folder: file.folderId }) } };
+  return { params: { id }, query: { tab: 'viewer', ...(file.folderId && { folder: file.folderId }) }, entityId: id };
 }
 
 async function existingRecord(check: () => Promise<boolean>, missing: string) {
@@ -57,19 +59,31 @@ async function recordExists({ views, taskType }: Ports, { page, type, id }: Para
   }
 }
 
+function resolveEntityAddress(addresses: RouteAddresses | undefined, type: string, address: string) {
+  if (!addresses) return address;
+  if (type === 'file') {
+    const route = addresses.translate('#/folders?' + new URLSearchParams({ item: address }));
+    return new URLSearchParams(route.internal.split('?')[1]).get('item') ?? address;
+  }
+  return addresses.lookup(type === 'calendar-event' ? 'event' : type, address)?.id ?? address;
+}
+
+async function deckEntity(registry: DesktopRegistry, id: string, caller: CommandCaller) {
+  if (!deckAddress.safeParse(id).success) return null;
+  const deck = z.object({ id: z.uuid(), slug: deckAddress.optional() }).parse(await registry.invoke('deck.get', { id }, caller));
+  return { params: { id: deck.slug ?? deck.id }, entityId: deck.id };
+}
+
 /** Only resolve existing records reachable through the same workspace services as the UI. */
 export function bindPageEntities(ports: Ports) {
   return (caller: CommandCaller): PageEntityLookup => async (entity) => {
-    const { type, id } = entity;
+    const { type } = entity;
+    const addresses = ports.addresses?.();
+    const id = resolveEntityAddress(addresses, type, entity.id);
     if (type === 'calendar-event') return eventEntity(ports.calendar, id, caller.timeZone);
     if (type === 'file') return fileEntity(ports.registry, id, caller);
-    if (type === 'deck') {
-      if (!deckAddress.safeParse(id).success) return null;
-      const deck = z.object({ id: z.uuid(), slug: deckAddress.optional() })
-        .parse(await ports.registry.invoke('deck.get', { id }, caller));
-      return { params: { id: deck.slug ?? deck.id }, entityId: deck.id };
-    }
+    if (type === 'deck') return addresses && !addresses.lookup('deck', id) ? null : deckEntity(ports.registry, id, caller);
     if (!z.uuid().safeParse(id).success || !await recordExists(ports, entity, caller)) return null;
-    return { params: { id } };
+    return { params: { id }, entityId: id };
   };
 }

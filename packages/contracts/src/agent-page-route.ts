@@ -4,12 +4,12 @@ import { FILES_PANEL_ID, fileItemKey } from './files.ts';
 import { readWorkspaceContext, sectionsFor } from './workspace-context.ts';
 
 const isFileRoute = (route: string) => route === FILES_PANEL_ID || route === 'files';
-const isUuid = (value: string) => z.uuid().safeParse(value).success;
+const isAddress = (value: string) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(value) && value.length <= 512;
 
 function fileQuery([key, value]: [string, string]) {
   switch (key) {
-    case 'folder': return isUuid(value);
-    case 'item': return fileItemKey.safeParse(value).success;
+    case 'folder': return isAddress(value);
+    case 'item': return fileItemKey.safeParse(value).success || /^(library|office|deck|board|page):[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(value);
     case 'tab': return value === 'viewer';
     case 'all': return value === '1';
     default: return false;
@@ -37,13 +37,13 @@ function queryAllowed(route: string, params: [string, string][]) {
   if (special !== undefined) return special;
   if (isFileRoute(route)) return params.every(fileQuery);
   const allowed = sectionsFor(readWorkspaceContext('#/' + route)?.page ?? 'chat');
-  return params.every(([key, value]) => key === 'tab' ? allowed.includes(value) : ['id', 'view', 'task'].includes(key) && isUuid(value));
+  return params.every(([key, value]) => key === 'tab' ? allowed.includes(value) : ['id', 'view', 'task'].includes(key) && isAddress(value));
 }
 
 function recordQueryAllowed(route: string, params: [string, string][]) {
   if (route === 'action-items') return params.some(([key]) => key === 'item')
-    && params.every(([key, value]) => key === 'item' ? isUuid(value) : key === 'view' && ['evidence', 'details'].includes(value));
+    && params.every(([key, value]) => key === 'item' ? isAddress(value) : key === 'view' && ['evidence', 'details'].includes(value));
   if (route === 'schedules' && params.some(([key]) => key === 'run')) {
-    return params.length === 1 && params.every(([key, value]) => key === 'run' && /^[1-9]\d{0,15}$/u.test(value));
+    return params.length === 1 && params.every(([key, value]) => key === 'run' && isAddress(value));
   }
 }

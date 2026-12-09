@@ -22,9 +22,16 @@ export async function readLivePage({ capabilityId, input }: Omit<LivePageOperati
   return reply;
 }
 
-function readOpenRecord({ workspace, assistant }: PageContextSnapshot) {
+function selectedRecord(workspace: PageContextSnapshot['workspace'], assistant: PageContextSnapshot['assistant']) {
   const recordId = workspace?.recordId;
   return workspace?.viewer?.active ?? assistant?.object ?? (recordId ? { id: recordId } : null);
+}
+
+function readOpenRecord(snapshot: PageContextSnapshot) {
+  const { workspace, assistant } = snapshot;
+  const current = selectedRecord(workspace, assistant);
+  const record = snapshot.routeRecords?.find(({ id }) => id === workspace?.recordId) ?? snapshot.routeRecords?.[0];
+  return record ? { ...current, ...record } : current;
 }
 
 export async function readNavigationContext(caller: CommandCaller): Promise<PageContext> {
@@ -44,7 +51,7 @@ export function registerPageControls(registry: DesktopRegistry) {
       id, input: schema, inputSchema: { ...capability.inputSchema }, risk: capability.risk === 'read' ? 'read' : 'local-reversible',
       output: z.unknown(), outputSchema: { type: 'object' },
       description: id === 'get_page_context' ? capability.description +
-        ' Also returns the selected record, visible IDs and revisions, workspace route and tab. Live context includes pageHistory (canGoBack and canGoForward), the assistant dock state, and the effective navigation layout and folder tree width where applicable. On Chat, previousWorkspace refers to the last workspace page in this window. Re-read after navigating.'
+        ' Also returns the selected record with its ID and slug, visible IDs and revisions, workspace route and tab. Live context includes pageHistory (canGoBack and canGoForward), the assistant dock state, and the effective navigation layout and folder tree width where applicable. On Chat, previousWorkspace refers to the last workspace page in this window. Re-read after navigating.'
         : capability.description,
       apply: async (args, caller) => {
         const { result, snapshot } = await readLivePage({ capabilityId, input: args }, caller);

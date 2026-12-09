@@ -5,7 +5,6 @@ import { diagnosticId } from './composition/diagnostics/reporter.ts';
 import { catalogStartupCopy } from './composition/diagnostics/catalog.ts';
 import { createDiagnostics, installHostFatalHandlers, type Diagnostics } from './composition/diagnostics/index.ts';
 import { bindDesktopMcpUiSandbox } from './mcp-ui-sandbox.ts';
-import { redactError } from '../contracts/redaction.ts';
 import { recoverWorkspaceRestore } from './composition/bridges/admin-storage.ts';
 /** Electron window and application lifecycle. */
 import { existsSync, mkdirSync } from 'node:fs';
@@ -14,7 +13,7 @@ import { app, BrowserWindow, dialog, ipcMain, Notification, powerMonitor, protoc
 import { applyDockIcon } from '@jini-ai/desktop-host/electron/windows';
 import { CHAT_CHANNELS, type DesktopAgentSummary } from '../contracts/bridge.ts';
 import { openExternalSafe } from '../contracts/external-link.ts';
-import { phoneRunFromLink, phoneRunHash } from '../contracts/phone-runs.ts';
+import { hashFromWorkspaceLink } from '@difm/contracts';
 import { pathToFileURL } from 'node:url';
 import { startServices, type CompositionServices } from './composition/index.ts';
 import { registerLibraryScheme } from './composition/transport/library-video.ts';
@@ -38,27 +37,27 @@ let mainWindow: BrowserWindow | undefined;
 let stickyWindows: ReturnType<typeof attachStickyWindows> | undefined;
 let desktopServicesReady = false;
 let prepareWindowClose: CompositionServices['closeWindow'] | undefined;
-let pendingPhoneRun: string | undefined;
+let pendingWorkspaceRoute: string | undefined;
 
 const openWithShell = (url: string) => shell.openExternal(url);
 
-function showPhoneRun() {
+function showWorkspaceRoute() {
   const window = mainWindow;
-  const id = pendingPhoneRun;
-  if (!window || !id || window.webContents.isLoadingMainFrame()) return;
-  pendingPhoneRun = undefined;
+  const hash = pendingWorkspaceRoute;
+  if (!window || !hash || window.webContents.isLoadingMainFrame()) return;
+  pendingWorkspaceRoute = undefined;
   const url = new URL(target.kind === 'url' ? target.url : pathToFileURL(target.file));
-  url.hash = phoneRunHash(id);
-  void window.loadURL(url.href).catch((error: unknown) => console.error('[difm] Could not open phone run', redactError(error)));
+  url.hash = hash;
+  void window.loadURL(url.href).catch((error: unknown) => diagnostics?.record({ operation: 'workspace.deep_link', error }));
 }
 
-function acceptPhoneLink(values: readonly string[]) {
+function acceptWorkspaceLink(values: readonly string[]) {
   for (const value of values) {
-    const id = phoneRunFromLink(value);
-    if (!id) continue;
-    pendingPhoneRun = id;
+    const hash = hashFromWorkspaceLink(value);
+    if (!hash) continue;
+    pendingWorkspaceRoute = hash;
     if (desktopServicesReady) focusExistingWindow();
-    showPhoneRun();
+    showWorkspaceRoute();
     return;
   }
 }
@@ -70,7 +69,7 @@ function openMainWindow(): void {
     icon: process.platform === 'darwin' ? undefined : devIcon, openExternal: openWithShell, record: diagnostics?.record,
   });
   const contents = mainWindow.webContents;
-  contents.on('did-finish-load', showPhoneRun);
+  contents.on('did-finish-load', showWorkspaceRoute);
   bindWindowDrain(mainWindow, () => prepareWindowClose?.(contents), diagnostics?.record);
   mainWindow.once('closed', () => { mainWindow = undefined; });
 }
@@ -150,13 +149,13 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   const background = bindBackgroundResidency({ app, standardProfile, focus: focusExistingWindow });
-  app.on('second-instance', (_event, args) => { focusExistingWindow(); acceptPhoneLink(args); });
+  app.on('second-instance', (_event, args) => { focusExistingWindow(); acceptWorkspaceLink(args); });
   app.on('open-url', (event, url) => {
-    if (!phoneRunFromLink(url)) return;
+    if (!hashFromWorkspaceLink(url)) return;
     event.preventDefault();
-    acceptPhoneLink([url]);
+    acceptWorkspaceLink([url]);
   });
-  acceptPhoneLink(process.argv);
+  acceptWorkspaceLink(process.argv);
   app.on('window-all-closed', () => {
     if (!background.isResident()) app.quit();
   });

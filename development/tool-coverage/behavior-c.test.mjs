@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { after, before } from 'node:test';
 import { unzipSync, strFromU8 } from 'fflate';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
-import { createFixture } from './fixture.mjs';
+import { createFixture, expectRecordHref, waitForRecordHref } from './fixture.mjs';
 import { coverageTests } from './record.mjs';
 
 const test = coverageTests(process.env.DIFM_COVERAGE_EVIDENCE);
@@ -61,10 +61,10 @@ test('Docs lists, opens, renames, duplicates, and trashes a handoff without touc
     assert.deepEqual(new Set(listed.map(({ id }) => id)), new Set([original.officeId, decoy.officeId]));
     const entry = listed.find(({ id }) => id === original.officeId);
     assert.equal(entry.reference, 'OFFICE:' + original.officeId);
-    assert.equal(entry.route, '#/office-docs?id=' + original.officeId);
+    expectRecordHref(fixture, entry.route, '#/office-docs?id=' + original.officeId);
     const opened = await invoke('doc.open', target);
     assert.equal(opened.route, entry.route);
-    await fixture.page.waitForURL((url) => url.hash === entry.route);
+    await waitForRecordHref(fixture, '#/office-docs?id=' + original.officeId);
     assert.ok(officeRow(original.officeId).opened > 0);
 
     const renamed = await invoke('doc.rename', { ...target, revision: entry.revision, title: 'Studio handoff final' });
@@ -163,8 +163,8 @@ test('Sheets builds a budget, checks formulas, formatting and a chart, then undo
     assert.deepEqual(new Set(list.map(({ id }) => id)), new Set([book.id, decoy.id]));
     assert.equal(list.find(({ id }) => id === book.id).reference, 'OFFICE:' + book.id);
     const opened = await invoke('sheet.open', target);
-    assert.equal(opened.route, '#/office-sheets?id=' + book.id);
-    await fixture.page.waitForURL((url) => url.hash === opened.route);
+    expectRecordHref(fixture, opened.route, '#/office-sheets?id=' + book.id);
+    await waitForRecordHref(fixture, '#/office-sheets?id=' + book.id);
     assert.ok(officeRow(book.id).opened > 0);
 
     const read = (range, sheet = 'Sheet1', officeId = book.id) => get('sheet.read_range', { officeId, sheet, range });
@@ -300,7 +300,7 @@ test('PDFs resolves a shared Library reference, opens its viewer, searches the s
       await assert.rejects(invoke('pdf.open', { id: decoy }), /\[DIFM_INPUT\]/u);
       const opened = await invoke('pdf.open', target);
       assert.equal(opened.opened.id, source);
-      await fixture.page.waitForURL((url) => url.hash === '#/pdfs/' + source);
+      await waitForRecordHref(fixture, '#/pdfs/' + source);
 
       const found = await get('pdf.find_text', { ...target, query: 'ring FITTING', pages: [2], includeLines: false });
       assert.deepEqual(found.map(({ page, text, source }) => [page, text, source]), [[2, 'Ring fitting appointment', 'text']]);
@@ -432,7 +432,7 @@ test('Signing detects a candidate, edits exact fields, and refuses to sign or fi
       const handoff = await invoke('pdf.start_signing', { id });
       assert.equal(handoff.guided, true);
       assert.equal(handoff.panel, 'sign');
-      await fixture.page.waitForURL((url) => url.hash === '#/pdfs/' + id + '/sign');
+      await waitForRecordHref(fixture, '#/pdfs/' + id + '/sign');
       assert.deepEqual(persisted(), beforeRefusal);
     });
   });

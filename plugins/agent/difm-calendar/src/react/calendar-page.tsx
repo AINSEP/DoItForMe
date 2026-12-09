@@ -1,7 +1,7 @@
 import type { CalendarPagePorts, CalendarUi } from '../../../../../apps/desktop/src/renderer/composition/calendar-ui.ts';
 import type FullCalendar from '@fullcalendar/react';
 import type { EventChangeArg } from '@fullcalendar/core';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { readCalendarHash } from '../core/schemas.mts';
 import type { CalendarEntry } from '@difm/contracts/calendar';
 import { CalendarEditor, MoveTaskDialog, type EventDraft } from './editor.tsx';
@@ -82,19 +82,12 @@ function eventSelection(ui: CalendarUi, entry?: CalendarEntry) {
   return ui.pageEntity({ ...record, revision: null, title }, true);
 }
 
-function subscribeHash(listener: () => void) {
-  window.addEventListener('hashchange', listener);
-  return () => window.removeEventListener('hashchange', listener);
-}
-
-const readHash = () => window.location.hash;
-
 export default function CalendarPage(ports: CalendarPagePorts) {
   const { bridge, ui } = ports;
   const state = useCalendarState(ports);
   const { context, data, saving, runRead, reportError } = state;
   const editing = useCalendarEditing(ports, state);
-  const hash = useSyncExternalStore(subscribeHash, readHash);
+  const hash = ui.usePageHash();
   const linked = readCalendarHash(hash);
   const linkedId = linked?.id;
   useEffect(() => {

@@ -46,7 +46,7 @@ export function endsOn({ check, routes, dataDir, turnSince, textMatch }) {
   const pageMatches = textMatch(check.page, route === 'plugin' ? path : route) && (!check.tab || params.get('tab') === check.tab) && (!check.mode || mode === check.mode);
   if (!pageMatches || !check.item) return { pass: pageMatches, detail: `Last assistant route: ${hash}` };
   const address = recordId({ kind: check.item.kind, route, segment, params });
-  const id = check.item.kind === 'deck' ? deckIdAtSlug({ dataDir, slug: address }) : address;
+  const id = routeRecordId({ dataDir, kind: check.item.kind, slug: address });
   const candidates = matchingItems({ dataDir, item: check.item, textMatch });
   if (check.item.kind === 'calendarEvent' && candidates.length === 1) {
     const { start } = candidates[0];
@@ -60,4 +60,14 @@ export function endsOn({ check, routes, dataDir, turnSince, textMatch }) {
 export function deckIdAtSlug({ dataDir, slug }) {
   if (!slug) return undefined;
   return query({ dataDir, sql: 'SELECT id FROM office_slide_decks WHERE slug = ?', params: [slug] })[0]?.id;
+}
+
+const slugFamilies = { file: 'library', calendarEvent: 'event' };
+
+export function routeRecordId({ dataDir, kind, slug }) {
+  if (!slug) return undefined;
+  if (kind === 'deck') return deckIdAtSlug({ dataDir, slug });
+  if (/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iu.test(slug)) return undefined;
+  const family = slugFamilies[kind] ?? kind;
+  return query({ dataDir, sql: 'SELECT id FROM route_record_slugs WHERE family = ? AND slug = ?', params: [family, slug] })[0]?.id;
 }

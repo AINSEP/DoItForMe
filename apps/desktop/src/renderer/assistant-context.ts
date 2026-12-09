@@ -4,7 +4,7 @@ import { capturePageContext } from './composition/page-context.ts';
 import { currentOfficeId } from '@difm/contracts';
 import { currentViewId } from './views/routes.ts';
 import { readPageHistory } from './page-history.ts';
-import { readSlideRoute } from './hooks/use-slide-route.ts';
+import { currentRouteHash, currentRouteRecords } from './shared/route-address.ts';
 import { readAssistantObject } from './shared/assistant-selection.ts';
 
 export { clearAssistantObject, focusAssistantDocument, selectAssistantObject, useAssistantObject } from './shared/assistant-selection.ts';
@@ -15,14 +15,19 @@ export function assistantContextAt(hash: string): AssistantContext {
 }
 
 export function currentAssistantContext() {
-  const context = assistantContextAt(location.hash);
-  const pageContext = { ...capturePageContext(context, readViewerContext(location.hash)), pageHistory: readPageHistory(),
+  const hash = currentRouteHash();
+  const context = { ...assistantContextAt(hash), object: readAssistantObject() };
+  const pageContext = { ...capturePageContext(context, readViewerContext(hash)), pageHistory: readPageHistory(),
     assistantDockOpen: Boolean(document.querySelector('.difm-chat[data-view="dock"]:not([hidden])')) };
-  const deck = readSlideRoute(location.hash);
-  if (deck && pageContext.workspace?.page === 'slides') {
-    pageContext.workspace = { ...pageContext.workspace, recordId: deck.id, recordSlug: deck.slug };
-  }
+  const records = currentRouteRecords();
+  pageContext.workspace = withRecordAddress(pageContext.workspace, records);
   const workspace = pageContext.workspace && { ...pageContext.workspace, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
-  return { activeViewId: currentViewId(), activeOfficeId: currentOfficeId(location.hash) ?? workspace?.viewer?.active?.officeId,
-    assistantContext: context, workspace, pageContext };
+  return { activeViewId: currentViewId(), activeOfficeId: currentOfficeId(hash) ?? workspace?.viewer?.active?.officeId,
+    assistantContext: context, workspace, pageContext: { ...pageContext, ...(records.length && { route: location.hash }), routeRecords: records } };
+}
+
+function withRecordAddress(workspace: ReturnType<typeof capturePageContext>['workspace'], records: ReturnType<typeof currentRouteRecords>) {
+  const selected = records.find(({ id }) => id === workspace?.recordId) ?? records[0];
+  if (!selected || !workspace) return workspace;
+  return { ...workspace, recordId: /^[0-9a-f-]{36}$/iu.test(selected.id) ? selected.id : workspace.recordId, recordSlug: selected.slug };
 }

@@ -31,6 +31,7 @@ export const COMMAND_CHANNELS = {
   answer: 'difm:commands:answer',
   changed: 'difm:commands:changed',
   navigate: 'difm:commands:navigate',
+  resolveRouteAddress: 'difm:navigation:resolve-address',
 } as const;
 
 export type PageHistoryDirection = 'back' | 'forward';

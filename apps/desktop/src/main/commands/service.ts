@@ -1,3 +1,5 @@
+import { addressableCommand } from './route-addresses.ts';
+import type { RouteAddresses } from '../route-addresses.ts';
 import type { ApprovalProposal, ApprovalRelay, ApprovalRelayRequest, CommandCaller } from '@difm/contracts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
@@ -135,19 +137,24 @@ export function createDesktopCommands({ db, changed, approve, navigationTarget, 
   db: DatabaseSync; changed: () => void; runOperation?: RunCommandOperation; approve?: ApprovalRelay; navigationTarget?: () => WebContents | undefined;
 }) {
   const approvals = approvalQueue(changed);
+  let addresses: RouteAddresses | undefined;
   const registry: DesktopRegistry = new CommandRegistry<CommandCaller>({
+    decorate: (entry) => addressableCommand(entry, () => addresses),
     newId: randomUUID, now: Date.now, log: operationLog(db), run: runOperation,
     approve: (proposal, caller) => phoneApproval(proposal, caller) ??
       relayApproval(approve, proposal, caller, registry.describe(proposal.command)) ?? approvals.queue(proposal, caller),
   });
   const navigation = rendererRelay<PageNavigation>({ changed, navigationTarget });
   const assistant = rendererRelay<NonNullable<CommandUiState['assistant']>>({ changed, navigationTarget });
+  const canonicalPage = (page: string) => addresses?.translate('#/' + page).canonical.slice(2) ?? page;
   return {
-    registry,
+    registry, canonicalPage,
+    setRouteAddresses: (value: RouteAddresses) => { addresses = value; },
+    routeAddresses: () => addresses,
     confirm: ({ title, message, detail, signal, daemonRunId }: ApprovalRelayRequest) =>
       approvals.queue({ id: randomUUID(), command: title, description: message, payload: {},
         preview: { title, detail, confirmLabel: 'Confirm this request' } }, { actor: 'agent', origin: 'ai-run', scope: 'desktop', turn: daemonRunId ?? '', signal }),
-    navigate: ({ page }: { page: string }) => navigation.send({ id: randomUUID(), page }, true),
+    navigate: ({ page }: { page: string }) => navigation.send({ id: randomUUID(), page: canonicalPage(page) }, true),
     stepHistory: (direction: PageHistoryDirection) => navigation.send({ id: randomUUID(), direction }, true),
     setAssistant: (action: AssistantAction, { inCurrentTab = false } = {}) => {
       assistant.send({ id: randomUUID(), action }, inCurrentTab);

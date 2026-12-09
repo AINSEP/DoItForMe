@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before } from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
-import { createFixture } from './fixture.mjs';
+import { createFixture, waitForRecordHref, expectRecordHref } from './fixture.mjs';
 import { coverageTests } from './record.mjs';
 
 const test = coverageTests(process.env.DIFM_COVERAGE_EVIDENCE);
@@ -116,8 +116,8 @@ test('Find, open, edit, undo and trash a specific to-do without touching its nei
       assert.equal(saved.task.fields['due-date'], due);
       assert.equal(saved.task.fields.priority, 'high');
       const opened = await invoke('task.open', task(picked.id));
-      assert.equal(opened.href, '#/tasks?task=' + picked.id);
-      await fixture.page.waitForURL('**/' + opened.href);
+      expectRecordHref(fixture, opened.href, '#/tasks?task=' + picked.id);
+      await waitForRecordHref(fixture, '#/tasks?task=' + picked.id);
     });
     await fixture.turn(async (turn) => {
       const { get, invoke, approved } = mcp(turn);
@@ -322,7 +322,7 @@ test('Queue exact quotes from a shared source, inspect the evidence, create one 
         assert.equal(evidence.id, picked.id);
         assert.equal(evidence.sourceTitle, title);
         assert.equal(evidence.quote, quotes[0]);
-        await fixture.page.waitForURL('**/#/action-items?item=' + picked.id + '&view=evidence');
+        await waitForRecordHref(fixture, '#/action-items?item=' + picked.id + '&view=evidence');
         const done = await invoke('task.create', { title: 'Coverage print minutes circulated', status: 'done' });
         const day = done.updatedAt.slice(0, 10);
         const weekly = await get('actionItems.weeklyTasks', { since: day, until: day });
@@ -411,8 +411,8 @@ test('Stage, save, reschedule, run, open and trash one reminder, and pin only th
       assert.deepEqual(await get('schedule.history', { id: spare.id }), []);
       const opened = await invoke('schedule.openRun', { cursor: history[0].cursor });
       assert.equal(opened.run.id, run.id);
-      assert.equal(opened.path, '#/schedules?run=' + history[0].cursor);
-      await fixture.page.waitForURL('**/' + opened.path);
+      expectRecordHref(fixture, opened.path, '#/schedules?run=' + history[0].cursor);
+      await waitForRecordHref(fixture, '#/schedules?run=' + history[0].cursor);
       await invoke('schedule.delete', { id: chosen.id });
       assert.equal(scheduleRow(chosen.id).deleted, 1);
       assert.equal(row('SELECT record_id FROM trash_items WHERE record_id=?', chosen.id).record_id, chosen.id);

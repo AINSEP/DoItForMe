@@ -1,59 +1,70 @@
-# Readable slugs · December 8, 2026
+# Readable workspace URLs · December 8, 2026
 
-Status: **incomplete**. The worktree is on `codex/readable-slugs` from `c03898926329069625d0bb17bbc5e2960439994a`. Guard comparison base is `d27f3d41`. No commit or push.
+Started on `codex/readable-slugs` at `af94b00c`. Merged `origin/codex/refactor` at `505e77ba` first, producing `c4688486`. The previous implementation covered deck slugs only. This pass keeps stable IDs inside the app and resolves title-based addresses at the shared renderer and command navigation boundary.
 
-## Route inventory
+## Route coverage
 
-These are the record-addressing routes found in the parity inventory and the route readers/builders. Static tabs, pagination offsets, filters and UI mode flags are not record addresses.
+Each address below uses the current slug in the browser URL and can resolve an existing legacy ID or slug alias. The route matrix is a deterministic codec regression, not a substitute for the live checks below. Static keys, file-type prefixes, view modes and dates are retained.
 
-| Record | Existing route or address |
+| Family | Addresses and coverage |
 | --- | --- |
-| Slide decks and presented slides | `#/slides/:id`, `#/slides/:id/present/:mode/:slideId` |
-| Office documents and legacy notes | `#/office-docs?id=:id`, `#/notes/:id` |
-| Worksheets and imported spreadsheets | `#/office-sheets?id=:id`, `#/sheets/:id` |
-| PDFs | `#/pdfs/:id`, `#/pdfs/:id/sign` |
-| Design boards | `#/design/:id` |
-| Saved views, pinned custom pages and embedded editors | `#/views?view=:id`, `#/view-:id`; embedded editors are addressed within their containing view or Office record |
-| Plugin pages and plugin-defined task types | `#/plugin/:pluginId/:routeKey`, `#/tasks-:type`, `?type=:type` on task/inbox routes. These already use readable registered keys. The Plugins and Agent Plugins lists use static tabs and select individual packages in the UI. |
-| Tasks | `#/tasks/:id`, `#/tasks?task=:id`, `#/tasks-:type?task=:id`, `#/work-inbox?task=:id` |
-| Stickies | `#/tasks?panel=stickies&sticky=:id` |
-| Folders | `#/folders?folder=:id`, `#/files?folder=:id`; legacy path entries include `#/folders/:id`, `#/files/:id` |
-| Folder selections and file viewers | `#/folders?folder=:id&item=:key`, `#/folders?item=:key`, and the `#/files` alias. Keys are `library:<id>`, `office:<id>`, `deck:<id>`, `board:<id>`, or `page:<id>`. The `tab=viewer` flag opens the item in its viewer. |
-| Library and Media | `#/library/:id`, `#/library-media/:id`, `#/library-documents/:id`, and legacy file viewer paths listed under folders |
-| Memory | `#/memory`, `#/settings?tab=memory`; no memory entry in the route readers inspected |
-| Schedules, watches and run history | `#/schedules?run=:cursor`; The schedule/watches lists themselves do not carry a record ID |
-| Chats, message search and approvals | `#/chat?conversation=:id`, `#/chat?conversation=:id&message=:id`, with `&approval=:id` for approval cards |
-| Phone runs | `#/work-inbox?phoneRun=:id`, `difm://work-inbox?phoneRun=:id` |
-| Dashboard notifications | `#/dashboard?notification=:id` |
-| Calendar events | `#/calendar?date=:date&event=:id`, including provider-prefixed keys |
-| Action items and meeting review | `#/action-items?item=:id` |
-| Saved charts | `#/playground?tab=saved&chart=:id` |
+| Slides | `#/slides/:deck` and `#/slides/:deck/present/:mode/:slide`. Decks keep their original column and alias table. Slides are scoped to the parent deck. Host/SQL test covers exact deck title, UUID, old slide slug and renamed presenter URL. |
+| Office documents and Notes | `#/office-docs?id=:doc` and legacy `#/notes/:note`. Legacy Notes links map into the Office workspace. `doc.open`, `doc.list` and `note.get/list` recognize the relevant record namespace. |
+| Office spreadsheets and imported sheets | `#/office-sheets?id=:sheet` and legacy `#/sheets/:file`. Native spreadsheets use their Office name, imported files use their Library name. |
+| PDFs | `#/pdfs/:pdf`, `#/pdfs/:pdf/sign`. The viewer and signing suffix is preserved. `pdf.open` and `pdf.start_signing` keep their existing authorization checks. |
+| Design boards | `#/design/:board`. Board name changes are captured and `design.board.open/list` publish both identifiers. Design screens are selected inside the board, not separate routes. |
+| Saved views and Custom pages | `#/views?view=:view`, `#/view-:view`. Both use the saved view title, including pinned pages. Embedded editors continue to use the containing page or Office record address. |
+| Tasks and Inbox | `#/tasks/:task`, `#/tasks?task=:task`, `#/tasks-:type?task=:task`, `#/work-inbox?task=:task`. The registered type key stays intact. `task.open/get/list/context` keep stable task IDs. |
+| Stickies | `#/tasks?panel=stickies&sticky=:sticky`. Uses the note title from the Stickies record. `task.open` and `stickies.list` use that namespace. |
+| Folders and Viewer | `#/folders?folder=:folder&item=:typeKey`, `#/folders?item=:typeKey`, `#/files` alias and legacy `#/folders/:folder`, `#/files/:folder`. Preserves `library:`, `office:`, `deck:`, `board:` and `page:` prefixes plus `tab=viewer`. |
+| Library and Media | `#/library/:file`, `#/library-media/:file`, `#/library-documents/:file`, and Library items opened through the Folders Viewer. A file's stored name supplies its slug. |
+| Memory | `#/memory` and `#/settings?tab=memory` already have readable static URLs. No shipped record-selection route was found. The slug index can address memory records without putting their private text into URLs. |
+| Schedules and Watches | `#/schedules?run=:run` resolves the historical run cursor via its name-based slug. `schedule.openRun` accepts either and `schedule.history` returns both. Schedule and watch lists use static tabs. Scheduled Calendar occurrences retain an occurrence suffix. |
+| Chat, message search and approval cards | `#/chat?conversation=:chat&message=:message&approval=:approval`. Conversations use their title, while messages and approval cards get type-based names. Current approvals are addressable before an outcome is saved. |
+| Plugins | `#/plugin/:pluginKey/:routeKey`, `#/tasks-:type` and task type filters already use registered readable keys. The Plugins and Agent Plugins catalogs use static tabs and in-page selection, with no saved record ID in the URL. |
+| Phone runs | `#/work-inbox?phoneRun=:run` plus legacy `difm://work-inbox?phoneRun=:id`. `phone.open/detail/list` recognize the stored run title and ID. |
+| Dashboard notifications | `#/dashboard?notification=:notification`. Uses the notification title where available. `notification.open/read` recognize both identifiers. |
+| Calendar | `#/calendar?date=:date&event=:event`. Preserves the date, resolves local event IDs and keeps typed task and schedule occurrence keys. |
+| Action Items and meeting review | `#/action-items?item=:item&view=evidence` and its details/default variants. `actionItems.inspect/pending/list` keep the proposal ID available. |
+| Saved charts | `#/playground?tab=saved&chart=:chart`. Uses the saved chart title. Pinned charts use the Custom page's slug. |
 
-No tracked `*.blank.sqlite` files were found at the starting revision. The new deck migration has an in-memory blank database regression that asserts zero deck and alias rows.
+## Storage and compatibility
 
-## Local implementation and verification
+- The forward, checksummed migration adds a `slug` column in the shared route index in the app and chat databases, with a unique `(family, slug)` index. Decks retain their existing source-table slug column. The sidecar index keeps IDs and existing references intact, including where record types share the same source table.
+- SQLite triggers capture inserts, title changes, and deletions with the record write. Backfill orders legacy rows deterministically. Allocation normalizes to ASCII, adds `-2` and higher suffixes for collisions, and uses `untitled-<type>` when no title is available. Earlier slugs are reserved as aliases. Slide aliases are deck-scoped.
+- Existing routes resolve to stable IDs before selection, so UI and command authorization continue to use the same IDs. Canonicalization uses `history.replaceState`, preserving the current history slot, unrelated query parameters, and viewer/presenter state.
+- No tracked `*.blank.sqlite` or `*.blank.db` needed regeneration. A blank-database regression exercises the schema with no record or alias rows.
+- The parity entry describes the shared read transport. Demo and journey route checks resolve the current slug in SQL and compare the exact saved ID. Demo-script cases, journeys and AI evals were not run.
 
-- Added shared ASCII slug generation and allocation, a slide-deck migration with a unique slug index and rename aliases, and slide editor routing and deck command changes. The presenter mode keeps the stable child slide ID unchanged.
-- Slide demo end-route checks and the slide journey now map the route slug back to the exact deck UUID in SQL. Demo-script cases, evals and journeys were not launched.
-- Five focused Node tests passed for normalization, suffix collisions, slide backfill and alias persistence, UUID resolution, zero-row blank migration, and replacing a browser URL without losing its presenter state or adding history.
-- `pnpm run guards:fixtures` and `pnpm run playbook:check` passed. The baseline parity pass reported 695 entries and zero classification errors. The tool-coverage allowlist check reported zero grandfathered entries.
-- `pnpm test` passed with 63 tests after the storage and navigation changes. The subsequent URL-history regression passed separately.
-- `DIFM_GUARD_BASE=d27f3d41 pnpm run gates` passed type checks and builds, then found two new complexity violations. They were refactored without changing allowances. The next standalone guard run flagged an unhandled redirect error, which now receives a classified renderer warning. The final standalone guard recheck passed at `d27f3d41`. The full gates command was not rerun end to end after those fixes.
+## Verification
 
-## Browser-mode hand-check
+### Browser mode
 
-Ran the app in browser mode on `http://localhost:5249` with a throwaway profile. Used headless Chromium, so screenshots show the viewport only and do not contain a native address bar. The URL assertions below were read directly from the browser.
+The app ran on loopback port 5251 with a throwaway profile. Playwright's Chromium download was denied with HTTP 403, so these isolated checks used the Linux Chromium available to the repository's synthetic regression harness. The viewport captures do not include native address-bar chrome. The hashes below were read from the actual browser URL, and SQLite checks confirmed the intended record IDs.
 
-| Action | Observed URL or outcome |
-| --- | --- |
-| Created **Q3 Launch Deck** in the Slides UI | `#/slides/q3-launch-deck` |
-| Opened the generated UUID link | Replaced with `#/slides/q3-launch-deck` without an additional history entry |
-| Renamed it **Q3 Launch Deck Revised** and reopened its previous slug | Replaced with `#/slides/q3-launch-deck-revised`. Both URLs returned the exact same deck UUID. |
+| Family | Observed canonical address | Verified |
+| --- | --- | --- |
+| Slides | `#/slides/q3-launch-deck`, then `#/slides/q3-launch-deck-revised` | Created and renamed in the UI. The old UUID and previous slug redirected in place, without adding a history entry. The navigation command opened the same deck by title and `slides/<slug>`. [Create](readable-slugs-2026-12-08/deck-created.png) · [Rename](readable-slugs-2026-12-08/deck-renamed.png) |
+| Office Docs | `#/office-docs?id=readable-doc-trial-updated` | UUID and previous slug resolved to the renamed document. [Capture](readable-slugs-2026-12-08/doc.png) |
+| Office Sheets | `#/office-sheets?id=readable-sheet-trial-updated` | UUID and previous slug resolved to the renamed workbook. [Capture](readable-slugs-2026-12-08/sheet.png) |
+| Folders | `#/folders?folder=updated-sample-folder` | UUID and previous slug resolved to the renamed folder. [Capture](readable-slugs-2026-12-08/folders.png) |
+| Library Viewer | `#/folders?item=library%3Aslugged-library-sample-txt&tab=viewer` | The file identity, type prefix and Viewer tab were retained. [Capture](readable-slugs-2026-12-08/library.png) |
+| Tasks | `#/tasks?task=route-check-task` | UUID selected the seeded task. [Capture](readable-slugs-2026-12-08/task.png) |
+| Stickies | `#/tasks?panel=stickies&sticky=route-check-sticky` | UUID resolved to the created sticky and preserved the panel. [Capture](readable-slugs-2026-12-08/sticky.png) |
+| Design | `#/design/route-check-board` | UUID resolved to the created board. [Capture](readable-slugs-2026-12-08/board.png) |
+| Calendar | `#/calendar?date=2026-12-08&event=route-check-event` | Prefixed UUID resolved to the created event without changing the date. [Capture](readable-slugs-2026-12-08/event.png) |
+| Chat | `#/chat?conversation=route-check-conversation` | UUID resolved to the renamed conversation in the chat database. [Capture](readable-slugs-2026-12-08/chat.png) |
+| PDF signing | `#/pdfs/route-check-pdf-pdf/sign` | UUID resolved to the imported PDF and preserved the signing route. [Capture](readable-slugs-2026-12-08/pdf.png) |
 
-Both requested prompts were submitted. “open the Q3 launch deck” remained in progress without a response, and “open slides/q3-launch-deck” remained queued behind it. Neither live-chat navigation was verified.
+### Automated and synthetic checks
 
-Viewport captures: [created](readable-slugs-2026-12-08/deck-created.png), [renamed](readable-slugs-2026-12-08/deck-renamed.png).
+- The unit suite passed with 15 demo-adjacent regressions and 91 desktop tests. Those regressions did not run demo-script cases.
+- Guard negative fixtures passed. Route parity classified 696 routes and IPC actions with zero errors. The tool-coverage allowlist remains at zero grandfathered entries.
+- Targeted synthetic tool coverage passed for Design, Slides, saved charts, Folders Viewer, Action Items evidence, and schedule run history, including exact record ID checks. This checks the tool path without treating the synthetic engine as a live language-model test.
+- The full per-family manual UI, live-chat, legacy-link and rename matrix was not completed. Families without browser evidence above have codec/fixture coverage only. Electron OS-level deep link delivery was not exercised in browser mode.
 
-## Outstanding
+The in-app chat received both exact prompts, “open the Q3 launch deck” and “open slides/q3-launch-deck”. Neither produced a response or navigation in the smoke window. This leaves live language-model navigation unverified even though the command and synthetic tool paths passed by title and slug.
 
-Extend persistence, canonicalization, backward links, context tools and exact-record fixture coverage to all remaining route families. Verify the required hand-checks, including title and slug navigation through a live in-app agent and old `difm://` links. Dropping the hash remains a separate history routing and Electron protocol follow-up.
+Type checking, desktop and web builds, route parity, transport inventories, and feature conformance passed during the gates run.
+
+Removing the hash remains a separate history-routing and Electron protocol follow-up.
