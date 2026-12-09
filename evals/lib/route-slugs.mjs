@@ -13,7 +13,7 @@ export function slugRecord({ dataDir, family, slug, parent }) {
   return row && family === 'event' ? { ...row, id: 'event:' + row.id } : row;
 }
 
-/** Resolve route addresses for identity checks without reusing application resolution. */
+/** Evaluate the canonical route against retained stable IDs without reusing application resolution. */
 export function routeHashWithRecordIds(dataDir, hash) {
   if (!hash.startsWith('#/')) return hash;
   return translateRouteHash(hash, (family, slug, parent) => {
