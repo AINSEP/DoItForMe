@@ -56,7 +56,7 @@ export function defineCommand<C extends Caller>() {
     approvalDetails?: (input: z.output<I>, caller: C) => unknown;
     /** Explicit outbound consent for a renderer-initiated upload. */
     requiresRendererApproval?: true;
-    handlesApproval?: true;
+    handlesApproval?: true; // Some commands discover the target asynchronously and enforce a persisted per-target approval.
   }): Command<C> => {
     const inputSchema = spec.inputSchema ?? z.toJSONSchema(spec.input, { io: 'input' });
     const inputIssues = (raw: unknown) => spec.input.safeParse(raw).error;

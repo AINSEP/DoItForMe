@@ -4,6 +4,14 @@
  * Framework-free so it is unit-tested under plain Node. The panel list is passed in so it
  * can include pages registered at runtime.
  */
+
+// Historical rationale for injecting panels. The model does not require app.db as the source.
+/**
+ * @file The sidebar nav model: `buildNav` over a panels array, plus hash-route lookup.
+ *
+ * Framework-free so it is unit-tested under plain Node. Takes the panels as an argument (never
+ * imports them) because the panel list will come from `app.db` later.
+ */
 import { buildNav, type AdminPanel } from '@jini-ai/admin/core';
 import type { AdminNavGroup } from '@jini-ai/core/contracts/site/nav';
 import { readTaskLocation } from '../task-location.ts';

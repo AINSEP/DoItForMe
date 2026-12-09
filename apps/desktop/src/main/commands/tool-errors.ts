@@ -16,6 +16,8 @@ function issueCorrections(issues: readonly z.core.$ZodIssue[], parent: readonly 
   return issues.flatMap((issue) => {
     const path = [...parent, ...issue.path];
     if (issue.code === 'invalid_union' && issue.errors.length) return issue.errors.flatMap((branch) => issueCorrections(branch, path));
+    // Use structured keys, never the rejected argument values. "Unrecognized key: ..."
+    // looks like a labeled credential to the output scrubber.
     if (issue.code === 'unrecognized_keys') {
       return issue.keys.map((key) => `Unknown field ${JSON.stringify([...path, key].map(String).join('.').slice(0, 80))}`);
     }

@@ -74,6 +74,8 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
       if (key === 'local-calendar' || key === 'today') {
         // The Calendar bridge dispatches to the bundled local registry. The generic
         // renderer invoke allowlist does not expose calendar.read or calendar.today.
+
+        // Test the actual local registry, not the fake provider or a settings label.
         const read = await call('calendar.request', { action: 'read', input: {} });
         assert.ok(read && Array.isArray(read.entries), 'missing bundled local Calendar read command');
         record('calendar-read', { via: 'Calendar renderer bridge', entries: read.entries.length });

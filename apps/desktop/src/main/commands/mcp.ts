@@ -12,6 +12,8 @@ import { commandToolIds, usesDifmTabTools, type ScopedCommandContext } from '@di
 export { commandToolIds };
 type ToolId = typeof commandToolIds[number];
 type Scope = (input: { runId: string }) => ScopedCommandContext | null;
+// search_tools owns discovery now. Historical rationale for the retired local search_commands schema:
+/* Lenient on purpose: an empty or extra-keyed search still lists commands instead of failing. */
 const identifier = z.string().trim().min(1).max(100)
   .describe('A command ID from search_tools, such as "task.list" or "note.create".');
 const target = z.strictObject({ command: identifier });
@@ -128,6 +130,9 @@ async function withGuidance(result: unknown, guidance: () => Promise<string>) {
   return output && typeof output === 'object' && !Array.isArray(output) ? { ...output, agentPluginGuidance: text } : { result: output, agentPluginGuidance: text };
 }
 
+// run_command returns the schema inline for repair. describe_tool is the current standalone lookup.
+// Historical rationale for the retired recovery hint:
+/* A command failed; a command-input error points at describe_command so the next call can be right. */
 // Remove after Jini 0.7.10: keep full, model-readable recovery with the failed call.
 function invalidInput(info: CommandInfo, error: z.ZodError) {
   const corrections = fieldCorrections(error);
