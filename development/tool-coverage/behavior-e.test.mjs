@@ -6,7 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { after, before } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { strToU8, zipSync } from 'fflate';
-import { createFixture, waitForRecordHref } from './fixture.mjs';
+import { createFixture, expectRecordHref, waitForRecordHref } from './fixture.mjs';
 import { coverageTests } from './record.mjs';
 
 const test = coverageTests(process.env.DIFM_COVERAGE_EVIDENCE);
@@ -175,7 +175,8 @@ test('The live chat returns its user message, search link and only its granted r
     const hits = await read('chat.search', { query: 'tool coverage fixture', conversationId });
     assert.deepEqual(hits.map(({ conversationId, messageId, role }) => ({ conversationId, messageId, role })),
       [{ conversationId, messageId: user.id, role: 'user' }]);
-    assert.match(hits[0].href, new RegExp('message=' + user.id));
+    expectRecordHref(fixture, hits[0].href, '#/chat?' +
+      new URLSearchParams({ conversation: conversationId, message: user.id }));
     assert.match(hits[0].snippet, /tool-coverage fixture/u);
     const other = await act('chat.create');
     await assert.rejects(read('chat.history', { conversationId: other.id }), /operation.*chat\.history/u);

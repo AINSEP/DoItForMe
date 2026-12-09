@@ -399,10 +399,16 @@ test('Send synthetic notifications, navigate the bell, mark one read and retain 
     assert.equal(permission.host, 'browser');
     assert.equal(permission.settingsAvailable, false);
     assert.deepEqual(await invoke('notification.openSettings'), { opened: false });
+    // Test the preference above, then allow deliveries regardless of the runner's local time.
+    await invoke('notification.save', { preferences: { quietHours: null } });
     const current = await invoke('notification.test', { title: 'Coverage check arrived', body: 'Inventory is ready' });
     const decoy = await invoke('notification.test', { title: 'Coverage backup arrived', body: 'Leave this unread' });
-    const inbox = await get('notification.inbox');
     const matching = (result, id) => result.entries.find(({ event }) => event.id === id);
+    // The browser delivery worker can add inboxOnly after the event is first visible.
+    const inbox = await eventually(() => get('notification.inbox'), (result) => {
+      assert.equal(matching(result, current.id)?.status, 'delivered');
+      assert.equal(matching(result, decoy.id)?.status, 'delivered');
+    });
     assert.equal(matching(inbox, current.id).event.body, 'Inventory is ready');
     assert.equal(matching(inbox, decoy.id).event.title, 'Coverage backup arrived');
     assert.ok(inbox.unread >= 2);
@@ -423,7 +429,6 @@ test('Send synthetic notifications, navigate the bell, mark one read and retain 
     assert.equal(matching(inbox, current.id).readAt, null);
     assert.ok(matching(read, current.id).readAt >= matching(read, current.id).event.at);
     await invoke('notification.setOpen', { open: false });
-    await invoke('notification.save', { preferences: { quietHours: null } });
   }));
 
 test('Command discovery describes revision inputs and keeps unrelated commands distinct',
