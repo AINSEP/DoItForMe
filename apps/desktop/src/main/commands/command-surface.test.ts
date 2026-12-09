@@ -83,3 +83,23 @@ test('validation corrections preserve paths inside input alternatives', () => {
   assert.ok(!parsed.success);
   assert.match(fieldCorrections(parsed.error).join(' '), /target\.wrongField/u);
 });
+
+test('the shared SQLite catalog keeps keyword-only matches private and isolates snapshots', () => {
+  const { catalog } = harness();
+  const scoped = catalog();
+  const toolsOnly = scopedDesktopCatalog({
+    tools: [{ id: 'other.read', description: 'Read the other value.',
+      inputSchema: { type: 'object', properties: { key: { type: 'string' } }, required: ['key'] } }],
+    commands: [],
+    keywords: { 'other.read': 'zebrabridge' },
+  });
+  assert.equal(scoped.search({ query: 'update sample' })[0]?.id, 'sample.write');
+  const [hit] = toolsOnly.search({ query: 'zebrabridge' });
+  assert.equal(hit?.id, 'other.read');
+  assert.equal(hit.signature, 'key: string');
+  assert.equal(hit.description, 'Read the other value.');
+  assert.equal(toolsOnly.describe({ id: 'other.read' })?.description, hit.description);
+  assert.deepEqual(scoped.search({ query: 'zebrabridge' }), []);
+  assert.equal(toolsOnly.describe({ id: 'sample.write' }), null);
+  assert.equal(toolsOnly.search({ query: 'zebrabridge' })[0]?.id, 'other.read');
+});
