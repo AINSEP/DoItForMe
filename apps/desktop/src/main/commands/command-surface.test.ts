@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
-import { CommandRegistry } from '@difm/commands';
+import { CommandRegistry, jsonResult } from '@difm/commands';
 import { z } from 'zod';
 import { registerActivityHistory } from '@difm/admin/tools';
 import { bindCommandSurface } from './mcp.ts';
@@ -24,7 +24,7 @@ function harness() {
     listForChat: async () => ({ rows: [] }), redactTool: (id) => id });
   registry.register(command({
     id: 'sample.batch', description: 'Return a mixed batch.', risk: 'read',
-    input: z.strictObject({}), output: z.json(), apply: () => ({ batch: true, results: [
+    input: z.strictObject({}), output: z.json(), apply: () => jsonResult({ batch: true, results: [
       { index: 0, ok: true, result: 'found sample' }, { index: 1, ok: false, error: 'missing sample' },
     ] }),
   }));
