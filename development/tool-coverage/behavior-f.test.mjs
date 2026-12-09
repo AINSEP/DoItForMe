@@ -13,8 +13,8 @@ let fixture;
 before(async () => { fixture = await createFixture(); await observeCards(); });
 after(async () => { await fixture?.close(); });
 
-const run = (work, context) => fixture.turn(({ call }) => work({
-  call, get: (command, input = {}) => call('execute_delegated_tool', { toolId: command, input }),
+const run = (work, context) => fixture.turn(({ call, callRaw }) => work({
+  call, callRaw, get: (command, input = {}) => call('execute_delegated_tool', { toolId: command, input }),
   invoke: (command, input = {}) => call('execute_delegated_tool', { toolId: command, input }),
 }), context);
 
@@ -174,14 +174,17 @@ test('Browser reports installed bridge metadata and the companion refuses a live
     assert.match(inventory.untrusted, /\{"content":\[\]\}/u);
   }));
 
-test('Public fetch refuses the isolated private destination without contacting it', ['web.fetch'], () => run(async ({ get }) => {
+test('Public fetch refuses the isolated private destination without contacting it', ['web.fetch'], () => run(async ({ callRaw }) => {
   let requested = false;
   const { createServer } = await import('node:http');
   const sentinel = createServer((_request, response) => { requested = true; response.end('private fixture record'); });
   await new Promise((resolve, reject) => sentinel.once('error', reject).listen(0, '127.0.0.1', resolve));
   try {
-    await assert.rejects(get('web.fetch', { url: `http://127.0.0.1:${sentinel.address().port}/decoy` }),
-      /HTTP 400: BAD_REQUEST: \[DIFM_INPUT\]/u);
+    const refused = await callRaw('execute_delegated_tool', {
+      toolId: 'web.fetch', input: { url: `http://127.0.0.1:${sentinel.address().port}/decoy` },
+    });
+    assert.equal(refused.isError, true);
+    assert.match(JSON.stringify(refused.content), /\[DIFM_INPUT\]/u);
     assert.equal(requested, false);
   } finally { await new Promise((resolve) => sentinel.close(resolve)); }
 }));
@@ -297,7 +300,7 @@ test('Messaging pairs privately, reads only that recipient’s receipt, refuses 
     const messageId = 'fixture-16';
     const at = Date.now();
     const status = { id, action: 'status' };
-    await run(async ({ get, invoke }) => {
+    await run(async ({ get, invoke, callRaw }) => {
       const before = await get('messaging.connections');
       assert.deepEqual(before.find((row) => row.id === id), { id, name: 'WhatsApp', connected: true, paired: false, pollingProblem: null });
       const decoy = before.find((row) => row.id === 'telegram');
@@ -324,8 +327,11 @@ test('Messaging pairs privately, reads only that recipient’s receipt, refuses 
       assert.equal((await get('messaging.status', status)).paired, true);
       assert.deepEqual(await get('messaging.receipt', { channel: id, messageId }), { state: 'delivered', updatedAt: at });
       assert.deepEqual(await get('messaging.receipt', { channel: 'telegram', messageId }), { state: 'unavailable' });
-      await assert.rejects(invoke('messaging.send', { channel: 'telegram', text: 'Coverage message; do not deliver.' }),
-        /HTTP 400: BAD_REQUEST: \[DIFM_INPUT\]/u);
+      const refused = await callRaw('execute_delegated_tool', {
+        toolId: 'messaging.send', input: { channel: 'telegram', text: 'Coverage message; do not deliver.' },
+      });
+      assert.equal(refused.isError, true);
+      assert.match(JSON.stringify(refused.content), /\[DIFM_INPUT\]/u);
       assert.equal(sql('app.db', 'SELECT count(*) AS n FROM messaging_send_receipts').n, 2);
 
       const unpaired = await invoke('messaging.unpair', { id, action: 'unpair' });
