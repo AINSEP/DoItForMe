@@ -18,6 +18,9 @@ test('the published command surface conforms and no registry command is quaranti
           listTools: () => advertised.filter((name) => names.includes(name)).map((name) => ({ name })),
           call: ({ name, input }) => callRaw(name, input),
         });
+        for (const retired of ['run_command', 'search_commands', 'describe_command', 'undo', 'difm_command_dispatch']) {
+          assert(!advertised.includes(retired), retired + ' must not be advertised');
+        }
         const { conformance } = await inventory();
         assert.ok(conformance.registered >= conformance.exposed && conformance.exposed > 400);
         assert.deepEqual(conformance.quarantined, []);
