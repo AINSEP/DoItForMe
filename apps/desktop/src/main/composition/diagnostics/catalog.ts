@@ -74,3 +74,9 @@ export function catalogStartupCopy(profileInUse: boolean) {
     ? '[DIFM_PROFILE_IN_USE] Close the other DIFM instance or select a different data folder.'
     : '[DIFM_STARTUP] Check that the local port and DIFM data folder are available, then reopen DIFM.';
 }
+
+export function catalogStallWriteFailure(error: unknown) {
+  const diskFull = (error as NodeJS.ErrnoException | null)?.code === 'ENOSPC';
+  return diskFull ? '[difm] The disk is full. Free space to save main-process stall diagnostics.'
+    : '[difm] Could not save main-process stall diagnostics. Check that the local data folder is writable.';
+}

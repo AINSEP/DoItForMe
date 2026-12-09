@@ -1,5 +1,6 @@
 /** Owns the Electron process and its Vite server, unless using a standalone DIFM renderer. */
-import { spawn } from 'node:child_process';
+import { launchChild } from './dev-process.ts';
+import { watchDesktopMain } from './dev-restart.ts';
 import path from 'node:path';
 import { createServer } from 'vite';
 import { devElectronPath } from './dev-app.ts';
@@ -24,17 +25,12 @@ async function startRenderer({ port, standalone }: { port: number; standalone: b
 
 async function runElectron({ url, close }: { url: string; close: () => Promise<void> }) {
   try {
-    const binary = devElectronPath(appRoot);
-    const electron = spawn(binary, ['.'], { cwd: appRoot, stdio: 'inherit', env: { ...process.env, DIFM_RENDERER_URL: url } });
-    const stop = () => { electron.kill(); };
-    process.once('SIGINT', stop);
-    process.once('SIGTERM', stop);
-    return await new Promise<number>((resolve, reject) => {
-      electron.once('error', reject);
-      electron.once('exit', (code, signal) => resolve(code ?? (signal === 'SIGINT' || signal === 'SIGTERM' ? 0 : 1)));
-    }).finally(() => {
-      process.removeListener('SIGINT', stop);
-      process.removeListener('SIGTERM', stop);
+    const command = devElectronPath(appRoot);
+    const pnpm = process.env['npm_execpath'];
+    if (!pnpm) throw new Error('Start DIFM through pnpm.');
+    return await watchDesktopMain({ appRoot,
+      launch: () => launchChild({ command, args: ['.'], cwd: appRoot, env: { ...process.env, DIFM_RENDERER_URL: url }, graceful: true }),
+      build: () => launchChild({ command: process.execPath, args: [pnpm, 'run', 'build:main'], cwd: appRoot, env: process.env }),
     });
   } finally {
     await close();

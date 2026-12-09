@@ -1,5 +1,7 @@
 import { NOTES_CHANNELS } from '../contracts/notes.ts';
 import { attachStickyWindows } from './stickies/windows.ts';
+import { installMainStallWatchdog } from './composition/diagnostics/stall-watchdog.ts';
+import { diagnosticId } from './composition/diagnostics/reporter.ts';
 import { catalogStartupCopy } from './composition/diagnostics/catalog.ts';
 import { createDiagnostics, installHostFatalHandlers, type Diagnostics } from './composition/diagnostics/index.ts';
 import { bindDesktopMcpUiSandbox } from './mcp-ui-sandbox.ts';
@@ -172,6 +174,11 @@ if (!app.requestSingleInstanceLock()) {
     diagnostics = createDiagnostics({ userData, version: app.getVersion() });
     installHostFatalHandlers({ reporter: diagnostics.reporter, exit: ({ code }) => app.exit(code) });
     bindProcessIncidents(diagnostics);
+    const { log } = diagnostics;
+    const stalls = installMainStallWatchdog((stall) => log.add({
+      ...stall, id: diagnosticId(), time: new Date().toISOString(), code: 'MAIN_STALL',
+    }));
+    app.once('will-quit', stalls.close);
     await recoverWorkspaceRestore(userData, diagnostics.record);
     const env = { ...process.env };
     delete process.env[masterKeyEnv];

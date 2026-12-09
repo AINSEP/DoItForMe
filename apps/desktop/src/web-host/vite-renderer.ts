@@ -1,6 +1,8 @@
+import { randomBytes } from 'node:crypto';
 import { globSync, realpathSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import type { IncomingMessage, ServerResponse } from 'node:http';
+import { createServer as createUpgradeTarget, type IncomingMessage, type ServerResponse } from 'node:http';
+import type { Duplex } from 'node:stream';
 import path from 'node:path';
 import { createServer, normalizePath, type Plugin } from 'vite';
 import { webBridge } from '../contracts/web-transport.ts';
@@ -17,7 +19,14 @@ function disableViteClientSocket(): Plugin {
   };
 }
 
-export async function createWebRenderer({ appRoot, userData, token, port }: { appRoot: string; userData: string; token: string; port: string }) {
+export const rendererHmrPath = '/__difm_hmr';
+
+export async function createWebRenderer({ appRoot, userData, token, port, liveReload }: {
+  appRoot: string; userData: string; token: string; port: string; liveReload?: boolean;
+}) {
+  // Only the checked browser-host upgrade path can forward to this unbound server.
+  const upgradeTarget = liveReload ? createUpgradeTarget() : undefined;
+  const nonce = upgradeTarget && randomBytes(16).toString('hex');
   const renderer = path.join(appRoot, 'src', 'renderer');
   const workspace = path.resolve(appRoot, '../..');
   const featureSources = globSync('src/features/*/{renderer,contracts}', { cwd: appRoot }).map((folder) => path.join(appRoot, folder));
@@ -29,11 +38,14 @@ export async function createWebRenderer({ appRoot, userData, token, port }: { ap
     appType: 'custom',
     cacheDir: path.join(workspace, 'node_modules', '.vite-difm-web', port),
     envDir: false,
+    ...(nonce && { html: { cspNonce: nonce } }),
     server: {
-      middlewareMode: true, ws: false, hmr: false, cors: false,
+      middlewareMode: true, cors: false,
+      ...(upgradeTarget ? { port: Number(port), ws: { server: upgradeTarget, path: rendererHmrPath, clientPort: Number(port) } }
+        : { ws: false as const, hmr: false as const }),
       fs: { allow: [renderer, ...featureSources, ...livePackages, ...pluginPages, path.join(appRoot, 'src', 'contracts'), path.join(workspace, 'packages'), path.join(workspace, 'node_modules'), path.join(appRoot, 'node_modules')] },
     },
-    plugins: [disableViteClientSocket(), {
+    plugins: [...(upgradeTarget ? [] : [disableViteClientSocket()]), {
       name: 'difm-web-bootstrap',
       transformIndexHtml: () => [{ tag: 'meta', attrs: { name: webBridge.token, content: token }, injectTo: 'head' }],
       configResolved: (config) => {
@@ -47,8 +59,10 @@ export async function createWebRenderer({ appRoot, userData, token, port }: { ap
     const html = await readFile(path.join(renderer, 'index.html'), 'utf8');
     const page = await server.transformIndexHtml('/', html, req.url);
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.setHeader('Content-Security-Policy', "script-src 'self' 'wasm-unsafe-eval'; frame-ancestors 'none'; form-action 'self'");
+    res.setHeader('Content-Security-Policy', `script-src 'self' 'wasm-unsafe-eval'${nonce ? " 'nonce-" + nonce + "'" : ''}; frame-ancestors 'none'; form-action 'self'`);
     res.end(page);
   };
-  return { document, assets: server.middlewares, close: () => server.close() };
+  return { document, assets: server.middlewares, close: () => server.close(),
+    hmr: upgradeTarget && ((req: IncomingMessage, socket: Duplex, head: Buffer) => upgradeTarget.emit('upgrade', req, socket, head)),
+  };
 }

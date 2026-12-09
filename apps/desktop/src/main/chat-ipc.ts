@@ -198,7 +198,7 @@ async function streamChat({ chat, turn, ports, signal, agentPlugins, resumeSessi
   const outcome = new Promise<AttemptOutcome>((done, fail) => { resolve = done; reject = fail; });
   void outcome.catch(logChatWriteError(ports, 'chat.stream'));
   const requests = turn.owner === 'app' ? ports.credentialRequests : undefined;
-  await streamChatRun({ lifecycle: chat.host.lifecycle, runId, agentId, stopSignal: signal,
+  await streamChatRun({ lifecycle: chat.host.lifecycle, runId, agentId, stopSignal: signal, cooperative: true,
     allowCredentialDirective: Boolean(requests && !usesScopedChatMcp({ id: agentId })),
     push: (event) => turn.project(event), bufferedText: () => chat.bufferedText(runId),
     rawReplyText: () => chat.rawReplyText?.(runId) ?? '', awaitingInput: () => turn.awaitingInput,

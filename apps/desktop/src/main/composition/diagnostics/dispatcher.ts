@@ -1,3 +1,4 @@
+import { measureMainWork } from './stall-watchdog.ts';
 import { ToolInputError } from '@jini-ai/core';
 import { runOperation, type DescribedFailure, type ErrorReporter } from '@jini-ai/core/errors/reporter';
 import type { ObservabilityPort } from '@jini-ai/core/contracts/observability';
@@ -38,7 +39,7 @@ export function createDispatcher(deps: { reporter: ErrorReporter; observability:
     const result = await runOperation({
       deps, operation, scope: 'difm', step: operation,
       fallback: { message: `DIFM could not complete ${operation}.`, action: 'Retry once. If it still fails, share the error ID.' },
-      work: async () => work(),
+      work: async () => measureMainWork(operation, work),
     }, { audience: 'signed-in' });
     if (result.ok) return result.value;
     if ('failure' in result) {
