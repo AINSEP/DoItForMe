@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import type { EditorTranslate } from './toolbar.js';
+import type { EditorTranslate } from './presentation-types.js';
 import { Image } from '@tiptap/extension-image';
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tiptap/react';
 

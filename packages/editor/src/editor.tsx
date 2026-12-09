@@ -5,7 +5,8 @@ import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { Markdown } from '@tiptap/markdown';
 import StarterKit from '@tiptap/starter-kit';
 import { EditorTranslation, libraryImage, type EditorImageSource } from './images.js';
-import { english, FormatButton, FormattingToolbar, safeLink, type EditorIcon, type EditorTranslate } from './toolbar.js';
+import { english, FormatButton, FormattingToolbar, safeLink, type EditorIcon } from './toolbar.js';
+import type { EditorTranslate } from './presentation-types.js';
 
 export type RichTextEditorProps = {
   initialMarkdown: string;

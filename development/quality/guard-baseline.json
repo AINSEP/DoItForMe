@@ -129,24 +129,6 @@
       "value": 1
     },
     {
-      "rule": "boundary/type-cycle",
-      "file": "packages/editor/src/images.tsx",
-      "key": "directed-edge",
-      "related": [
-        "packages/editor/src/toolbar.tsx"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/type-cycle",
-      "file": "packages/editor/src/toolbar.tsx",
-      "key": "directed-edge",
-      "related": [
-        "packages/editor/src/images.tsx"
-      ],
-      "value": 1
-    },
-    {
       "rule": "boundary/unmodeled-loader",
       "file": "packages/pdf/fixtures/generate.mjs",
       "key": "asset:`./${name}.pdf`",
