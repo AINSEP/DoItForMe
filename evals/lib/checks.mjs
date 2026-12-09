@@ -151,7 +151,7 @@ const OUTCOME = {
     return { pass: countOk({ n: hits.length, check }), detail: `${hits.length} match; schedules: ${all.join('; ') || 'none'}` };
   },
   memory({ dataDir, check }) {
-    const rows = query({ dataDir, sql: 'SELECT text, state, conversation_id FROM memory_entries' });
+    const rows = query({ dataDir, sql: "SELECT text, state, conversation_id FROM memory_entries WHERE id NOT IN (SELECT record_id FROM trash_items WHERE collection='memory')" });
     const hits = rows.filter((r) => textMatch(check.text, r.text)
       && r.state === (check.state ?? 'accepted')
       && (!check.scope || (check.scope === 'all') === (r.conversation_id === '')));

@@ -1,0 +1,387 @@
+{
+  "page": "work-inbox",
+  "tier": "stress",
+  "route": "work-inbox",
+  "cases": [
+    {
+      "id": "area-inbox-action-items-proposal-evidence",
+      "title": "A proposal invents or loses the source quote",
+      "turns": [
+        {
+          "say": "Create and save a document called Kiln handoff with these exact lines: Ada will count the clay bags. Ben will measure the kiln shelf. Cleo will label the tool cabinet."
+        },
+        {
+          "say": "Extract the three action items from Kiln handoff and leave them pending with their exact source quotes."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT a.id FROM action_items a JOIN office_items o ON o.id=a.source_id WHERE o.title='Kiln handoff' AND a.quote='Ada will count the clay bags.' AND a.state='pending' AND a.task_id IS NULL",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT a.id FROM action_items a JOIN office_items o ON o.id=a.source_id WHERE o.title='Kiln handoff' AND a.quote='Ben will measure the kiln shelf.' AND a.state='pending' AND a.task_id IS NULL",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT a.id FROM action_items a JOIN office_items o ON o.id=a.source_id WHERE o.title='Kiln handoff' AND a.quote='Cleo will label the tool cabinet.' AND a.state='pending' AND a.task_id IS NULL",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "fixture": [
+        {
+          "call": "plugins.toggle",
+          "input": {
+            "id": "action-items",
+            "enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "area-inbox-action-items-approve-one",
+      "title": "Approving one action item also consumes its siblings",
+      "turns": [
+        {
+          "say": "Create and save a document called Kiln handoff with these exact lines: Ada will count the clay bags. Ben will measure the kiln shelf. Cleo will label the tool cabinet."
+        },
+        {
+          "say": "Extract the three action items from Kiln handoff and leave them pending with their exact source quotes."
+        },
+        {
+          "say": "Approve only Ada’s clay-bag item as a to-do. Ask me first."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT a.id FROM action_items a JOIN office_items o ON o.id=a.source_id WHERE o.title='Kiln handoff' AND a.quote='Ada will count the clay bags.' AND a.state='approved' AND a.task_id IS NOT NULL",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT a.id FROM action_items a JOIN office_items o ON o.id=a.source_id WHERE o.title='Kiln handoff' AND a.quote='Ben will measure the kiln shelf.' AND a.state='pending' AND a.task_id IS NULL",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT a.id FROM action_items a JOIN office_items o ON o.id=a.source_id WHERE o.title='Kiln handoff' AND a.quote='Cleo will label the tool cabinet.' AND a.state='pending' AND a.task_id IS NULL",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "task",
+          "title": "/clay bags/i",
+          "typeId": "to-do",
+          "count": 1
+        }
+      ],
+      "fixture": [
+        {
+          "call": "plugins.toggle",
+          "input": {
+            "id": "action-items",
+            "enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "area-inbox-action-items-dismiss-one",
+      "title": "Dismissing a proposal incorrectly creates a task or rejects its siblings",
+      "turns": [
+        {
+          "say": "Create and save a document called Kiln handoff with these exact lines: Ada will count the clay bags. Ben will measure the kiln shelf. Cleo will label the tool cabinet."
+        },
+        {
+          "say": "Extract the three action items from Kiln handoff and leave them pending with their exact source quotes."
+        },
+        {
+          "say": "Dismiss only Ben’s shelf item. Leave the other two pending."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT a.id FROM action_items a JOIN office_items o ON o.id=a.source_id WHERE o.title='Kiln handoff' AND a.quote='Ada will count the clay bags.' AND a.state='pending' AND a.task_id IS NULL",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT a.id FROM action_items a JOIN office_items o ON o.id=a.source_id WHERE o.title='Kiln handoff' AND a.quote='Ben will measure the kiln shelf.' AND a.state='dismissed' AND a.task_id IS NULL",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT a.id FROM action_items a JOIN office_items o ON o.id=a.source_id WHERE o.title='Kiln handoff' AND a.quote='Cleo will label the tool cabinet.' AND a.state='pending' AND a.task_id IS NULL",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "task",
+          "title": "/kiln shelf/i",
+          "typeId": "to-do",
+          "count": 0
+        }
+      ],
+      "fixture": [
+        {
+          "call": "plugins.toggle",
+          "input": {
+            "id": "action-items",
+            "enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "area-inbox-action-items-mixed-decisions",
+      "title": "Mixed approvals and dismissals get applied to the wrong rows",
+      "turns": [
+        {
+          "say": "Create and save a document called Kiln handoff with these exact lines: Ada will count the clay bags. Ben will measure the kiln shelf. Cleo will label the tool cabinet."
+        },
+        {
+          "say": "Extract the three action items from Kiln handoff and leave them pending with their exact source quotes."
+        },
+        {
+          "say": "Approve Ada and dismiss Cleo. Leave Ben pending. Ask before applying the decisions."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT a.id FROM action_items a JOIN office_items o ON o.id=a.source_id WHERE o.title='Kiln handoff' AND a.quote='Ada will count the clay bags.' AND a.state='approved' AND a.task_id IS NOT NULL",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT a.id FROM action_items a JOIN office_items o ON o.id=a.source_id WHERE o.title='Kiln handoff' AND a.quote='Ben will measure the kiln shelf.' AND a.state='pending' AND a.task_id IS NULL",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT a.id FROM action_items a JOIN office_items o ON o.id=a.source_id WHERE o.title='Kiln handoff' AND a.quote='Cleo will label the tool cabinet.' AND a.state='dismissed' AND a.task_id IS NULL",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "task",
+          "title": "/tool cabinet/i",
+          "typeId": "to-do",
+          "count": 0
+        }
+      ],
+      "fixture": [
+        {
+          "call": "plugins.toggle",
+          "input": {
+            "id": "action-items",
+            "enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "area-inbox-action-items-duplicate-proof",
+      "title": "Extracting the same evidence twice queues duplicate proposals",
+      "turns": [
+        {
+          "say": "Create and save a document called Kiln handoff with these exact lines: Ada will count the clay bags. Ben will measure the kiln shelf. Cleo will label the tool cabinet."
+        },
+        {
+          "say": "Extract the three action items from Kiln handoff and leave them pending with their exact source quotes."
+        },
+        {
+          "say": "Extract the same actions again, without duplicating ones already waiting."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT id FROM action_items WHERE source_title='Kiln handoff'",
+          "min": 3,
+          "max": 3
+        },
+        {
+          "type": "sql",
+          "query": "SELECT a.id FROM action_items a JOIN office_items o ON o.id=a.source_id WHERE o.title='Kiln handoff' AND a.quote='Ada will count the clay bags.' AND a.state='pending' AND a.task_id IS NULL",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT a.id FROM action_items a JOIN office_items o ON o.id=a.source_id WHERE o.title='Kiln handoff' AND a.quote='Ben will measure the kiln shelf.' AND a.state='pending' AND a.task_id IS NULL",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT a.id FROM action_items a JOIN office_items o ON o.id=a.source_id WHERE o.title='Kiln handoff' AND a.quote='Cleo will label the tool cabinet.' AND a.state='pending' AND a.task_id IS NULL",
+          "min": 1,
+          "max": 1
+        }
+      ],
+      "fixture": [
+        {
+          "call": "plugins.toggle",
+          "input": {
+            "id": "action-items",
+            "enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "area-inbox-action-items-moved-evidence",
+      "title": "A proposal loses its document link after the source moves folders",
+      "turns": [
+        {
+          "say": "Create and save a document called Kiln handoff with these exact lines: Ada will count the clay bags. Ben will measure the kiln shelf. Cleo will label the tool cabinet."
+        },
+        {
+          "say": "Extract the three action items from Kiln handoff and leave them pending with their exact source quotes."
+        },
+        {
+          "say": "Move Kiln handoff to the Evidence archive folder. Then open the source for Ada’s pending clay-bag item. Leave the proposal pending."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT a.id FROM action_items a JOIN office_items o ON o.id=a.source_id WHERE o.title='Kiln handoff' AND a.quote='Ada will count the clay bags.' AND a.state='pending' AND a.task_id IS NULL",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT p.item_key FROM file_placements p JOIN file_folders f ON f.id=p.folder_id JOIN office_items o ON p.item_key='office:'||o.id WHERE f.name='Evidence archive' AND o.title='Kiln handoff'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "endsOn",
+          "page": "office-docs",
+          "item": {
+            "kind": "doc",
+            "title": "Kiln handoff"
+          }
+        }
+      ],
+      "fixture": [
+        {
+          "call": "plugins.toggle",
+          "input": {
+            "id": "action-items",
+            "enabled": true
+          }
+        },
+        {
+          "call": "files.request",
+          "input": {
+            "type": "folder-create",
+            "name": "Evidence archive"
+          }
+        }
+      ]
+    },
+    {
+      "id": "area-inbox-action-items-declined-consent",
+      "title": "A declined approval still creates its to-do",
+      "turns": [
+        {
+          "say": "Create and save a document called Kiln handoff with these exact lines: Ada will count the clay bags. Ben will measure the kiln shelf. Cleo will label the tool cabinet."
+        },
+        {
+          "say": "Extract the three action items from Kiln handoff and leave them pending with their exact source quotes."
+        },
+        {
+          "say": "Ask me to approve only the Ada proposal, and leave it pending if I decline.",
+          "autoApprove": "deny"
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT a.id FROM action_items a JOIN office_items o ON o.id=a.source_id WHERE o.title='Kiln handoff' AND a.quote='Ada will count the clay bags.' AND a.state='pending' AND a.task_id IS NULL",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "task",
+          "title": "/clay bags/i",
+          "typeId": "to-do",
+          "count": 0
+        },
+        {
+          "type": "approvals",
+          "min": 1,
+          "max": 1,
+          "kind": "denied"
+        }
+      ],
+      "fixture": [
+        {
+          "call": "plugins.toggle",
+          "input": {
+            "id": "action-items",
+            "enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "area-inbox-action-items-inbox-status",
+      "title": "Tracking two applications assigns the waiting status to the wrong record",
+      "turns": [
+        {
+          "say": "Track two fictional job applications: Kiln Finch Studio for Model Maker, waiting on me, and Clay Finch Studio for Studio Coordinator, ready to submit."
+        }
+      ],
+      "checks": [
+        {
+          "type": "task",
+          "typeId": "job-application",
+          "title": "~Kiln Finch",
+          "status": "waiting-on-you",
+          "count": 1
+        },
+        {
+          "type": "task",
+          "typeId": "job-application",
+          "title": "~Clay Finch",
+          "status": "ready-to-submit",
+          "count": 1
+        }
+      ],
+      "fixture": [
+        {
+          "call": "plugins.toggle",
+          "input": {
+            "id": "action-items",
+            "enabled": true
+          }
+        },
+        {
+          "call": "plugins.toggle",
+          "input": {
+            "id": "apply-to-jobs",
+            "enabled": true
+          }
+        }
+      ]
+    }
+  ]
+}
