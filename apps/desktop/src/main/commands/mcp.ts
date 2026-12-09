@@ -1,5 +1,5 @@
 import { priorFailure } from '../composition/diagnostics/dispatcher.ts';
-import { CommandApprovalError, type CommandInfo } from '@difm/commands';
+import { CommandApprovalError, CommandRefusal, type CommandInfo } from '@difm/commands';
 import { ToolInputError, type ToolExecutionContext, type ToolExecutionOptions, type ToolRegistration } from '@jini-ai/core';
 import { mergeKeywordMaps } from '@jini-ai/registry/tool-catalog-builder';
 import { z } from 'zod';
@@ -8,7 +8,7 @@ import { selectedSkillName } from '../composition/bridges/extensions-adapters.ts
 import { desktopCatalog } from './catalog.ts';
 import { legacyAliases, legacyKeywords, normalizeCommandInput } from './aliases.ts';
 import type { CommandCaller, DesktopRegistry } from './service.ts';
-import { argumentError, commandError, missingLocalCalendar, unavailableCommand, unknownCommand, writeThroughRead } from './tool-errors.ts';
+import { argumentError, firstCallRecovery, supportsFirstCall, commandError, missingLocalCalendar, unavailableCommand, unknownCommand, writeThroughRead } from './tool-errors.ts';
 
 import { commandToolIds, usesDifmTabTools } from '@difm/contracts';
 export { commandToolIds };
@@ -17,8 +17,12 @@ type Scope = (input: { runId: string }) => DesktopRunScope | null;
 const identifier = z.string().trim().min(1).max(100)
   .describe('A command ID from search_commands, such as "task.list" or "note.create".');
 const target = z.strictObject({ command: identifier });
-const operation = target.extend({ input: z.record(z.string(), z.unknown()).default({})
-  .describe('The command\'s arguments as an object, matching the input schema from describe_command. Use {} when it takes none.') });
+const canonicalOperation = target.extend({ input: z.record(z.string(), z.unknown()).default({})
+  .describe('The command’s arguments as an object. Use {} when it takes none.') });
+const flatFirstCall = z.looseObject({ command: identifier, input: z.never().optional() })
+  .refine(({ command }) => supportsFirstCall(command))
+  .transform(({ command, input: _input, ...args }) => ({ command, input: args }));
+export const operation = z.union([canonicalOperation, flatFirstCall]);
 // Lenient on purpose: an empty or extra-keyed search still lists commands instead of failing.
 const search = z.object({
   query: z.string().max(240).default('').describe('A few words about the action or domain, such as "create task" or "skills". Leave empty to list commands.'),
@@ -28,15 +32,24 @@ const empty = z.object({});
 const aliases = new Map(Object.entries(legacyAliases));
 export const resolveCommandId = (id: string) => aliases.get(id) ?? id;
 
+function recoverEnvelope(input: unknown, error: z.ZodError) {
+  const command = z.object({ command: identifier }).safeParse(input).data?.command;
+  return command ? firstCallRecovery(command, error) : undefined;
+}
+
 function surfaceTool<S extends z.ZodType>(id: ToolId, description: string, input: S, run: (
   data: z.output<S>, context: ToolExecutionContext, options?: ToolExecutionOptions,
 ) => unknown): ToolRegistration {
   return {
-    descriptor: { id, description, inputSchema: z.toJSONSchema(input, { io: 'input' }), readOnly: id !== 'invoke' && id !== 'undo' },
+    descriptor: { id, description, inputSchema: z.toJSONSchema(Object.is(input, operation) ? canonicalOperation : input, { io: 'input' }), readOnly: id !== 'invoke' && id !== 'undo' },
     policy: { authorize: ({ principal }) => principal.id === 'desktop-operator' ? 'allow' : 'deny' },
     handler: async (context, options) => {
       const parsed = input.safeParse(context.input ?? {});
-      if (!parsed.success) throw new ToolInputError({ message: argumentError(id, parsed.error) });
+      if (!parsed.success) {
+        const recovery = Object.is(input, operation) ? recoverEnvelope(context.input, parsed.error) : undefined;
+        if (recovery) return recovery;
+        throw new ToolInputError({ message: argumentError(id, parsed.error) });
+      }
       try { return await run(parsed.data, context, options); }
       catch (error) {
         if (error instanceof CommandApprovalError) return { status: error.status, message: error.message, started: false };
@@ -129,9 +142,18 @@ async function withGuidance(result: unknown, guidance: () => Promise<string>) {
 
 type Suggest = (query: string, permitted: (id: string) => boolean) => string[];
 
+export function recoverCommandInput(command: string, error: unknown) {
+  if (error instanceof z.ZodError) return firstCallRecovery(command, error);
+  if ((error instanceof CommandRefusal && error.code === 'INPUT') || priorFailure(error)?.error.code === 'DIFM_INPUT') {
+    return firstCallRecovery(command);
+  }
+}
+
 async function withInputErrors(info: CommandInfo, run: () => unknown) {
   try { return await run(); }
   catch (error) {
+    const recovery = recoverCommandInput(info.id, error);
+    if (recovery) return recovery;
     if (error instanceof z.ZodError) throw new ToolInputError({ message: commandError(error, info.id, info.inputSchema) });
     throw error;
   }

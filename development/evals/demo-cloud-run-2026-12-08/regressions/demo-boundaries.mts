@@ -69,3 +69,104 @@ test('the workbook fixture closes a visible dock before reopening for owner expo
     assert.deepEqual(events, dockOpen ? ['Close assistant', 'hidden', 'reload'] : ['reload']);
   }
 });
+
+test('legacy navigation query allows a tab but not arbitrary URL parameters', async () => {
+  const { navigationInput } = await import('../../../../apps/desktop/src/main/commands/navigation.ts');
+  const { z } = await import('zod');
+  const schema = z.toJSONSchema(navigationInput, { io: 'input' });
+  assert.deepEqual(Object.keys(schema.properties?.query?.properties ?? {}), ['tab']);
+  assert.equal(schema.properties?.query?.additionalProperties, false);
+  assert.match(schema.properties?.page?.description ?? '', /Exact page ID/u);
+  for (const input of [
+    { page: 'memory' },
+    { page: 'slides', item: id },
+    { page: 'tasks-to-do', entity: { type: 'task', id } },
+    { page: 'library', tab: 'documents' },
+    { page: 'library', query: { tab: 'documents' } },
+  ]) assert.equal(navigationInput.safeParse(input).success, true, JSON.stringify(input));
+  for (const query of [{ id }, { task: id }, { view: id }, { folder: id }]) {
+    assert.equal(navigationInput.safeParse({ page: 'slides', query }).success, false);
+  }
+});
+
+test('both workbook surfaces wait for the reopened editor and XLSX action before downloading', async () => {
+  const { reopenWorkbookForExport, downloadReopenedWorkbook } = await import('../../../../evals/lib/demo/workbook.mjs');
+  for (const dockOpen of [false, true]) {
+    const events: string[] = [];
+    const download = {};
+    const page = {
+      locator: (selector: string) => selector === '.difm-sheet-actions' ? {
+        getByRole: (_role: string, { name }: { name: string }) => name === 'Export workbook' ? {
+          click: async ({ timeout }: { timeout: number }) => {
+            assert.ok(timeout > 8_000);
+            assert.equal(events.at(-1), 'reload');
+            events.push('toolbar');
+          },
+        } : {
+          waitFor: async () => { assert.equal(events.at(-1), 'toolbar'); events.push('ready'); },
+          click: async () => { assert.equal(events.at(-1), 'download listener'); events.push('xlsx'); },
+        },
+      } : {
+        isVisible: async () => dockOpen,
+        getByRole: () => ({ click: async () => { events.push('close'); } }),
+        waitFor: async () => { events.push('hidden'); },
+      },
+      waitForEvent: async (event: string) => {
+        assert.equal(event, 'download');
+        assert.equal(events.at(-1), 'ready');
+        events.push('download listener');
+        return download;
+      },
+    };
+    await reopenWorkbookForExport(page, async () => { events.push('reload'); });
+    assert.equal(await downloadReopenedWorkbook(page), download);
+    assert.deepEqual(events, [...(dockOpen ? ['close', 'hidden'] : []), 'reload', 'toolbar', 'ready', 'download listener', 'xlsx']);
+  }
+});
+
+test('the three recorded first guesses dispatch the exact deck, task and Memory destinations', async () => {
+  const { registerNavigation } = await import('../../../../apps/desktop/src/main/commands/navigation.ts');
+  const { operation } = await import('../../../../apps/desktop/src/main/commands/mcp.ts');
+  const { DIFM_PANELS } = await import('@difm/contracts');
+  const { CommandRegistry } = await import('../../../../packages/commands/dist/index.js');
+  const { randomUUID } = await import('node:crypto');
+  const deck = '22000000-0000-4000-8000-000000000001';
+  const task = '26000000-0000-4000-8000-000000000001';
+  const opened: string[] = [];
+  const registry = new CommandRegistry({ newId: randomUUID, now: Date.now, log: () => {}, approve: async () => false });
+  registerNavigation({
+    commands: { registry } as unknown as Parameters<typeof registerNavigation>[0]['commands'],
+    panels: () => DIFM_PANELS,
+    lookupEntity: () => ({ type, id }) => (type === 'deck' && id === deck || type === 'task' && id === task) ? { params: { id } } : null,
+  });
+  const published = registry.describe('navigation.open')?.inputSchema;
+  assert.deepEqual(Object.keys(published?.properties ?? {}), ['page', 'item', 'tab']);
+  for (const [i, input] of [{ item: deck }, { item: { type: 'task', id: task } }, { page: 'memory' }, { page: '  MeMoRy ' }].entries()) {
+    const envelope = i === 2 ? { command: 'navigation.open', ...input } : { command: 'navigation.open', input };
+    const call = operation.parse(envelope);
+    const result = await registry.invoke(call.command, call.input, { actor: 'agent', origin: 'ai-run', scope: 'fixture',
+      turn: randomUUID(), chatScope: { externalWritesAllowed: false, openPage: (page: string) => opened.push(page) } });
+    assert.equal((result as { ok: boolean }).ok, true);
+  }
+  assert.deepEqual(opened, ['slides/' + deck, 'tasks?task=' + task, 'memory', 'memory']);
+});
+
+test('related commands normalize one natural guess and return a worked retry for invalid input', async () => {
+  const { normalizeCommandInput } = await import('../../../../apps/desktop/src/main/commands/aliases.ts');
+  const { recoverCommandInput } = await import('../../../../apps/desktop/src/main/commands/mcp.ts');
+  const { CommandRefusal } = await import('../../../../packages/commands/dist/index.js');
+  const expected = [
+    ['task.open', { taskId: id }, { id }],
+    ['deck.open', { deckId: id }, { id }],
+    ['pdf.open', { fileId: 'LIB:' + id }, { id }],
+    ['files.open', { item: 'library:' + id }, { key: 'library:' + id }],
+    ['memory.search', { text: 'packing preference' }, { query: 'packing preference' }],
+  ] as const;
+  for (const [command, input, normalized] of expected) {
+    assert.deepEqual(normalizeCommandInput(command, input), normalized);
+    const recovery = recoverCommandInput(command, new CommandRefusal('INPUT'));
+    assert.equal(recovery?.status, 'invalid');
+    assert.equal(recovery?.example.command, command);
+    assert.match(recovery?.message ?? '', /Worked example/u);
+  }
+});
