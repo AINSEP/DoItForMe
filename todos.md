@@ -24,6 +24,7 @@ Everything from waves 1–3 is on main: command registry, AG-UI chat, key icon +
   - Real failures in 11: no approval cards in inbox x3; docs exported after a decline; stickies.pin invalid; pdf.open fails; slides end on library; sheet-dock times out; memory; reminder-retry.
   - Report and evidence are on codex/demo-fixes-1208 (c8f1feb3). Fix brief: development/codex-jobs/demo-fixes-1208.md. Filed in the Tovu bug inbox.
   - SENT: demo-fixes at chatgpt.com/local/6b18a0bf-7e34-83e9-93ca-fec05455d1ac, ui-padding-pass at chatgpt.com/local/6b18a0fa-b940-83ea-87b1-7432556701a5
+- The chrome-share and chrome-cancel cases DO use AINSEP: a dev build loaded into a throwaway Chrome for Testing. Setup failed at the fixture proxy probe (ERR_PROXY_CONNECTION_FAILED), which is a harness bug. Fix job codex/ainsep-proxy-fix: chatgpt.com/local/6b18a1f1-dab4-83e8-84fa-69d0bae221a9. After it lands, rerun those 2 on the Mac.
 - Owner idea: rerun the 22 runnable cases with Claude Sonnet 5.5 as the engine, and the coordinator judges. Log: scratchpad/demo-sonnet.log. This separates Codex engine behavior from real app bugs.
 - Load hit about 290 during the Codex run and fell to 14 after it.
 4:16pm:
