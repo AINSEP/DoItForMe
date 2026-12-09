@@ -1,21 +1,27 @@
-# Quick win: command signatures in search, full describe on failure (branch codex/command-signatures)
+# Move DIFM onto Jini's meta tools: search_tools, describe_tool, run_command (branch codex/command-signatures)
 
 Start from `codex/command-signatures`, cut from `codex/refactor` at `42633c47`.
 
-**Root cause (verified, Dec 8):** DIFM's own command surface (`apps/desktop/src/main/commands/mcp.ts`) is what the engine uses for DIFM commands, not Jini's `search_tools`/`describe_tool`/`run_command`. Its `search_commands` returns only `{id, description, risk, undoable}` (mcp.ts:273), with no input format. Both Codex and Sonnet then call `invoke` blind and guess. The `invoke` error lists field names but sends the engine off to `describe_command`.
+**Owner decision (Dec 8):** our command architecture is wrong. Use Jini's method, as Tovu does, instead of patching DIFM's own surface.
+
+**Root cause (verified):** for its own commands, DIFM uses a hand-built surface in `apps/desktop/src/main/commands/mcp.ts` (find, get, search_commands, describe_command, invoke, undo). Its `search_commands` returns only `{id, description, risk, undoable}` (mcp.ts:273), with no input format, so Codex and Sonnet both call `invoke` blind and guess. Jini's own `search_tools` is SQLite FTS5 + bm25, returns the top 10 with a compact input signature in each hit, and comes with `describe_tool` and `run_command`. DIFM currently uses those only for delegated tools such as AINSEP.
 
 **Do:**
-1. Add a compact input signature to every `search_commands` and `find` hit. Use the published Jini helper `inputSignature()` from `@jini-ai/registry` (tool-catalog-builder/input-signature): required fields plus types, at most about 300 bytes. Where it is too long, say "call describe_command". Do not edit Jini.
-2. When `invoke` fails input validation, return the full `registry.describe(id)` output inline (input schema, example, notes or human-step hint) plus field-level corrections: missing, wrong type, unknown key. One reply, no extra round trip. Do this for `get` too.
-3. Update the tool descriptions (search_commands, invoke) so they say the signature is in the search hit, and that a failure returns the full schema.
-4. Deterministic tests:
-   - a search hit includes a signature for navigation.open, task.open, files.open, pdf.open and memory.search;
-   - a bad invoke returns the schema and example and names the wrong field;
-   - every registered command's example passes its own input schema. List any that fail and fix their examples.
-   - keep the startup schema budget: measure the size of search results before and after, and report it.
-5. Record what Jini 0.7.10 will replace (tovu-86 is building a Jini-owned command surface), so this can be removed after the upgrade.
+1. Put every DIFM registry command into Jini's tool catalog, and expose ONE meta surface to the engine: Jini's `search_tools`, `describe_tool` and `run_command`. Use only published `@jini-ai/*` APIs. Never edit Jini.
+   - Approvals, risk, undo, grants, the caller context and parity must behave exactly as they do today through `invoke`.
+   - Undo stays reachable: as a command, or a kept tool if Jini has no slot for it.
+2. Retire DIFM's duplicate surface tools (`search_commands`, `describe_command`, `invoke`, `get`, `find`). If the evals or playbook name them, update those names. Keep short aliases only if something external depends on them, and list each one.
+3. When `run_command` fails input validation, the engine must get the full schema, an example and field corrections in the same reply. If the published Jini can't do that, add the smallest DIFM-side wrapper around `run_command` that does it, and mark it "remove after Jini 0.7.10".
+4. Write the gaps for Jini 0.7.10 in `development/jini-command-surface-needs-2026-12-08.md`. tovu-86 is building a Jini-owned command surface that apps reuse, so list exactly what DIFM needed and didn't get.
+5. Deterministic tests:
+   - a search for "open memory", "open task", "open file", "open pdf" and "search memory" returns the right command at the top, with its signature;
+   - a bad `run_command` returns the schema and example and names the wrong field;
+   - every command's example passes its own schema;
+   - approvals and undo behave as before;
+   - measure startup token size before and after.
+6. Update the playbook (`plugins/agent/difm-playbook`) and the tool-coverage gate so they use the new names.
 
-Report: `development/command-signatures-report-2026-12-08.md`.
+Report: `development/command-surface-migration-report-2026-12-08.md`.
 
 ## Rules (all DIFM Codex jobs)
 - You may run unit/integration tests (Vitest, Node) in this Codex Cloud sandbox. Do NOT run demo-script cases, `pnpm run evals`, or `pnpm run journeys`. No headed runs, no Mac.
