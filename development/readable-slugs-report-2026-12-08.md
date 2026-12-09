@@ -16,8 +16,8 @@ Each address below uses the current slug in the browser URL and can resolve an e
 | Saved views and Custom pages | `#/views?view=:view`, `#/view-:view`. Both use the saved view title, including pinned pages. Embedded editors continue to use the containing page or Office record address. |
 | Tasks and Inbox | `#/tasks/:task`, `#/tasks?task=:task`, `#/tasks-:type?task=:task`, `#/work-inbox?task=:task`. The registered type key stays intact. `task.open/get/list/context` keep stable task IDs. |
 | Stickies | `#/tasks?panel=stickies&sticky=:sticky`. Uses the note title from the Stickies record. `task.open` and `stickies.list` use that namespace. |
-| Folders and Viewer | `#/folders?folder=:folder&item=:typeKey`, `#/folders?item=:typeKey`, `#/files` alias and legacy `#/folders/:folder`, `#/files/:folder`. Preserves `library:`, `office:`, `deck:`, `board:` and `page:` prefixes plus `tab=viewer`. |
-| Library and Media | `#/library/:file`, `#/library-media/:file`, `#/library-documents/:file`, and Library items opened through the Folders Viewer. A file's stored name supplies its slug. |
+| Folders and Viewer | `#/folders?folder=:folder&item=:typeKey`, `#/folders?item=:typeKey`, `#/files` alias. Preserves `library:`, `office:`, `deck:`, `board:` and `page:` prefixes plus `tab=viewer`. |
+| Library and Media | `#/library/:file`, `#/library-media/:file`, `#/library-documents/:file`, and Library items opened through the Folders Viewer, including legacy `#/folders/:file` and `#/files/:file` links. A file's stored name supplies its slug. |
 | Memory | `#/memory` and `#/settings?tab=memory` already have readable static URLs. No shipped record-selection route was found. The slug index can address memory records without putting their private text into URLs. |
 | Schedules and Watches | `#/schedules?run=:run` resolves the historical run cursor via its name-based slug. `schedule.openRun` accepts either and `schedule.history` returns both. Schedule and watch lists use static tabs. Scheduled Calendar occurrences retain an occurrence suffix. |
 | Chat, message search and approval cards | `#/chat?conversation=:chat&message=:message&approval=:approval`. Conversations use their title, while messages and approval cards get type-based names. Current approvals are addressable before an outcome is saved. |
@@ -55,16 +55,23 @@ The app ran on loopback port 5251 with a throwaway profile. Playwright's Chromiu
 | Calendar | `#/calendar?date=2026-12-08&event=route-check-event` | Prefixed UUID resolved to the created event without changing the date. [Capture](readable-slugs-2026-12-08/event.png) |
 | Chat | `#/chat?conversation=route-check-conversation` | UUID resolved to the renamed conversation in the chat database. [Capture](readable-slugs-2026-12-08/chat.png) |
 | PDF signing | `#/pdfs/route-check-pdf-pdf/sign` | UUID resolved to the imported PDF and preserved the signing route. [Capture](readable-slugs-2026-12-08/pdf.png) |
+| Saved charts | `#/playground?tab=saved&chart=route-check-chart` | UUID resolved to the exact saved chart. [Capture](readable-slugs-2026-12-08/chart.png) |
+| Custom pages | `#/view-route-check-page` | UUID resolved to the pinned view created from the chart. [Capture](readable-slugs-2026-12-08/view.png) |
+| Phone Inbox | `#/work-inbox?phoneRun=route-check-phone` | UUID resolved to the seeded phone run in the chat database. [Capture](readable-slugs-2026-12-08/phone.png) |
+| Action Items | `#/action-items?item=route-check-proposal&view=evidence` | UUID resolved to the seeded proposal and preserved the evidence view. [Capture](readable-slugs-2026-12-08/action-item.png) |
+| Schedule runs | `#/schedules?run=route-check-schedule` | Legacy cursor resolved to the seeded historical run. [Capture](readable-slugs-2026-12-08/run.png) |
+| Dashboard notifications | `#/dashboard?notification=route-check-notification` | Legacy ID resolved to the synthetic test notification. [Capture](readable-slugs-2026-12-08/notification.png) |
+| Chat messages and approvals | `#/chat?conversation=route-check-conversation&message=untitled-message-3&approval=untitled-approval` | All three legacy IDs resolved to their exact saved chat, message, and synthetic approval outcome. [Capture](readable-slugs-2026-12-08/approval.png) |
 
 ### Automated and synthetic checks
 
-- The unit suite passed with 15 demo-adjacent regressions and 91 desktop tests. Those regressions did not run demo-script cases.
+- The unit suite passed with 15 demo-adjacent regressions and 91 desktop tests. A later desktop rerun passed all 93 tests after adding the two legacy Library path regressions. Those regressions did not run demo-script cases.
 - Guard negative fixtures passed. Route parity classified 696 routes and IPC actions with zero errors. The tool-coverage allowlist remains at zero grandfathered entries.
 - Targeted synthetic tool coverage passed for Design, Slides, saved charts, Folders Viewer, Action Items evidence, schedule run history, Custom pages, and Phone Inbox, including exact record ID checks. This checks the tool path without treating the synthetic engine as a live language-model test.
 - The full per-family manual UI, live-chat, legacy-link and rename matrix was not completed. Families without browser evidence above have codec/fixture coverage only. Electron OS-level deep link delivery was not exercised in browser mode.
 
 The in-app chat received both exact prompts, “open the Q3 launch deck” and “open slides/q3-launch-deck”. Neither produced a response or navigation in the smoke window. This leaves live language-model navigation unverified even though the command and synthetic tool paths passed by title and slug.
 
-Type checking, desktop and web builds, route parity, transport inventories, and feature conformance passed during the gates run. The storage checker initially mistook three SQLite trigger bodies for raw transaction starts. The final DDL makes the trigger scope explicit with `FOR EACH ROW`. The storage ratchet then passed at `d27f3d41` with zero raw transactions and zero raw statements. All 28 focused slug tests passed after that change. The full gates command was not rerun end to end after this last fix.
+Type checking, desktop and web builds, route parity, transport inventories, and feature conformance passed during the gates run. The storage checker initially mistook three SQLite trigger bodies for raw transaction starts. The final DDL makes the trigger scope explicit with `FOR EACH ROW`. The storage ratchet then passed at `d27f3d41` with zero raw transactions and zero raw statements. All 30 focused slug tests passed after that change and the legacy Library path correction. The final `DIFM_GUARD_BASE=d27f3d41 pnpm run gates` rerun passed end to end, including the playbook fixture check.
 
 Removing the hash remains a separate history-routing and Electron protocol follow-up.

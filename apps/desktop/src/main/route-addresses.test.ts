@@ -36,7 +36,7 @@ const routeCases = [
   ['#/views?view=:key', 'view'], ['#/tasks?task=:key', 'task'], ['#/tasks-sales?task=:key', 'task'],
   ['#/work-inbox?task=:key', 'task'], ['#/tasks?panel=stickies&sticky=:key', 'sticky'],
   ['#/folders?folder=:key&item=library%3A:key&tab=viewer', 'folder library'],
-  ['#/files?item=office%3A:key', 'office'], ['#/library/:key', 'library'], ['#/library-media/:key', 'library'],
+  ['#/folders/:key', 'library'], ['#/files/:key', 'library'], ['#/files?item=office%3A:key', 'office'], ['#/library/:key', 'library'], ['#/library-media/:key', 'library'],
   ['#/memory?id=:key', 'memory'], ['#/schedules?run=:key', 'run'],
   ['#/chat?conversation=:key&message=:key&approval=:key', 'chat message approval'],
   ['#/work-inbox?phoneRun=:key', 'phone'], ['#/dashboard?notification=:key', 'notification'],

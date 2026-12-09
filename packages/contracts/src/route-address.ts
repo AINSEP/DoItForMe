@@ -3,7 +3,7 @@ import { QueryParams } from './query-params.ts';
 /** The URL vocabulary is deliberately narrower than arbitrary query parameter values. */
 const pathFamilies = new Map([
   ['slides', 'deck'], ['notes', 'note'], ['sheets', 'library'], ['pdfs', 'pdf'],
-  ['design', 'board'], ['tasks', 'task'], ['folders', 'folder'], ['files', 'folder'],
+  ['design', 'board'], ['tasks', 'task'], ['folders', 'library'], ['files', 'library'],
   ['library', 'library'], ['library-media', 'library'], ['library-documents', 'library'],
 ]);
 

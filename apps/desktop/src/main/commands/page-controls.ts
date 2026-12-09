@@ -30,7 +30,9 @@ function selectedRecord(workspace: PageContextSnapshot['workspace'], assistant: 
 function readOpenRecord(snapshot: PageContextSnapshot) {
   const { workspace, assistant } = snapshot;
   const current = selectedRecord(workspace, assistant);
-  const record = snapshot.routeRecords?.find(({ id }) => id === workspace?.recordId) ?? snapshot.routeRecords?.[0];
+  const visibleId = current?.id;
+  const records = snapshot.routeRecords;
+  const record = visibleId ? records?.find(({ id }) => id === visibleId) : records?.[0];
   return record ? { ...current, ...record } : current;
 }
 

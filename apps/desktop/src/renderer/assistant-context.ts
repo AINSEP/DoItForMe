@@ -27,7 +27,9 @@ export function currentAssistantContext() {
 }
 
 function withRecordAddress(workspace: ReturnType<typeof capturePageContext>['workspace'], records: ReturnType<typeof currentRouteRecords>) {
-  const selected = records.find(({ id }) => id === workspace?.recordId) ?? records[0];
-  if (!selected || !workspace) return workspace;
+  if (!workspace) return workspace;
+  const visibleId = workspace.viewer?.active?.id ?? workspace.recordId;
+  const selected = visibleId ? records.find(({ id }) => id === visibleId) : records[0];
+  if (!selected) return workspace;
   return { ...workspace, recordId: /^[0-9a-f-]{36}$/iu.test(selected.id) ? selected.id : workspace.recordId, recordSlug: selected.slug };
 }
