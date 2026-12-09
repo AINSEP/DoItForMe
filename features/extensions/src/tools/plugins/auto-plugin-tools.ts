@@ -4,12 +4,11 @@ import { projectAgentPluginSearchPage } from '@jini-ai/agent-plugins/lifecycle';
 import type { ToolExecutionContext } from '@jini-ai/core';
 import type { PrepareToolGuidance } from '@jini-ai/core/contracts/site/daemon';
 import { z } from 'zod';
-import type { ChatScopeReader } from '@difm/contracts';
-import type { DesktopRunScope } from '../../adapters/plugins/auto-plugin-runs.ts';
-import type { DesktopAutoPlugins } from '../../adapters/plugins/auto-plugin-runs.ts';
+import type { ChatScopeReader, PluginDiscoveryGrant } from '@difm/contracts';
+import type { AutoPluginTurn, DesktopAutoPlugins } from '../../adapters/plugins/auto-plugin-runs.ts';
 import { describeLoaded } from '../../adapters/plugins/auto-plugin-report.ts';
 
-type ScopeOf = ChatScopeReader<DesktopRunScope>;
+type ScopeOf = ChatScopeReader<Pick<PluginDiscoveryGrant, 'agentPlugins'>>;
 const searchInput = z.strictObject({ query: z.string().max(240).optional(), offset: z.number().int().min(0).max(500).optional(), limit: z.number().int().min(1).max(20).optional() });
 
 /** The daemon starts runs after the turn plan, so automatic guidance is keyed by the turn id kept in the run scope. */
@@ -51,7 +50,7 @@ type Activity = { begin: (input: { runId: string; principal: string; agent: stri
 
 /** Turn guidance for the chat plan, with one Activity row naming what was auto-loaded and why. */
 export function bindTurnGuidance({ auto, activity }: { auto: DesktopAutoPlugins; activity: Activity }) {
-  return ({ scope, query, agentId }: { scope: DesktopRunScope; query: string; agentId: string }) => {
+  return ({ scope, query, agentId }: { scope: { agentPlugins?: AutoPluginTurn; libraryChatId?: string }; query: string; agentId: string }) => {
     const turn = scope.agentPlugins;
     const conversationId = scope.libraryChatId;
     if (!turn || !conversationId) return Promise.resolve('');

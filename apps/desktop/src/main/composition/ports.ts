@@ -10,7 +10,8 @@ import { wireDesktopNotes } from './bridges/notes-office.ts';
 import { registerTranscriptionCommands } from './bridges/library-transcription.ts';
 import type { bindBackgroundResidency } from '../background-residency.ts';
 import { assertChatSender } from './transport/sender.ts';
-import { createDesktopChat } from '../desktop-chat-main.ts';
+import type { ObserveEvalEvent } from './bridges/admin-activity.ts';
+import type { createDesktopChat } from '../desktop-chat-main.ts';
 import { registerDesktopLibrary } from './slices/library-media.ts';
 import { createDesktopSchedules } from '../scheduler-wiring.ts';
 import { type SchedulePower } from '@difm/tasks/tools';
@@ -25,7 +26,7 @@ export type ServicePorts = {
   computerProvider?: Parameters<typeof wireComputerUse>[0]['providerOverride'];
   transcriptionFixture?: Parameters<typeof registerTranscriptionCommands>[0]['fixture'];
   observeToolCatalog?: Parameters<typeof createDesktopChat>[0]['observeToolCatalog'];
-  observeEvalEvent?: Parameters<typeof createDesktopChat>[0]['observeEvalEvent'];
+  observeEvalEvent?: ObserveEvalEvent;
   userData: string; appVersion: string; bundledDir: string; browserUrl?: string; unshareableOrigin?: string;
   env: NodeJS.ProcessEnv; runtimeEnv: NodeJS.ProcessEnv; platform: NodeJS.Platform;
   ipcMain: Pick<IpcMain, 'handle'>;

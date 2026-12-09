@@ -11,6 +11,7 @@ import { mountCalendar } from '../../../../plugins/agent/difm-calendar/src/adapt
 import { CalendarSidePanel } from '../../../../plugins/agent/difm-calendar/src/react/side-panel.tsx';
 import { buildCommandTools } from './commands/mcp.ts';
 import { command, type CommandCaller } from './commands/service.ts';
+import { taskTurnPlan } from '@difm/tasks/tools';
 import { bindDesktopTurnPolicy } from './desktop-agent-turn-policy.ts';
 import { sqliteClient } from './sqlite-client.ts';
 
@@ -99,7 +100,7 @@ it('uses a one-hour default for a timed create when only the start is known', as
 
 it('supplies the local date and zone to the assistant before resolving relative dates', async (test) => {
   test.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-08T02:00:00Z') });
-  const policy = bindDesktopTurnPolicy({ readPath: () => undefined });
+  const policy = bindDesktopTurnPolicy({ readPath: () => undefined, taskTurnPlan });
   const scope = policy.snapshotScope({ scope: {
     externalWritesAllowed: false, libraryChatId: 'calendar-test-chat', toolProfile: 'full',
     workspace: { page: 'dashboard', timeZone: zone },

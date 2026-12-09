@@ -3,7 +3,7 @@ import {
   registerPluginInvocationCommands, buildPluginLayerTools, buildPluginTool, buildAutoPluginTools,
   buildLearnedSkillTool, registerLearnedSkillList, registerSkillCreate,
 } from '@difm/extensions/tools';
-import type { CommandContribution } from '@difm/contracts';
+import type { ChatScopeReader, CommandContribution, CommandRegistrar, PluginDiscoveryGrant } from '@difm/contracts';
 import type { CommandCaller } from '../../commands/service.ts';
 import { APP_DATA_CHANNELS } from '../../../contracts/app-data.ts';
 import { type DesktopRegistry } from '../../commands/service.ts';
@@ -61,14 +61,14 @@ export function wirePostWrite({ db, registry, packages, call }: { db: ReturnType
 }
 
 export function mountCommandContributions({ registry, contributions }: {
-  registry: DesktopRegistry; contributions: readonly CommandContribution<CommandCaller>[];
+  registry: CommandRegistrar<CommandCaller>; contributions: readonly CommandContribution<CommandCaller>[];
 }) {
   for (const contribution of contributions) contribution.bind(registry);
 }
 
 export function pluginCommands({ packages, skills, autoPlugins, scopeOf }: {
   packages: ReturnType<typeof createPluginPackages>; skills: Parameters<typeof buildLearnedSkillTool>[0]['skills'];
-  autoPlugins: ReturnType<typeof createDesktopAutoPlugins>; scopeOf: Parameters<typeof buildAutoPluginTools>[0]['scopeOf'];
+  autoPlugins: ReturnType<typeof createDesktopAutoPlugins>; scopeOf: ChatScopeReader<PluginDiscoveryGrant>;
 }) {
   return [buildPluginTool({ packages, scopeOf }), ...buildAutoPluginTools({ auto: autoPlugins, scopeOf }),
     ...buildPluginLayerTools({ packages }), buildLearnedSkillTool({ skills })];
@@ -76,7 +76,7 @@ export function pluginCommands({ packages, skills, autoPlugins, scopeOf }: {
 
 /** Paid plugin actions (image and video generation) and plugin inspections become typed registry commands. */
 export function mountPluginRuntime({ registry, ports, library, scopeOf, place, canWrite }: {
-  registry: DesktopRegistry; ports: Omit<Parameters<typeof registerPluginInvocationCommands>[0], 'registry' | 'place' | 'canWrite'>;
+  registry: Parameters<typeof registerPluginInspection>[0]['registry']; ports: Omit<Parameters<typeof registerPluginInvocationCommands>[0], 'registry' | 'place' | 'canWrite'>;
   library: Parameters<typeof registerPluginActions>[0]['library']; scopeOf: Parameters<typeof registerPluginActions>[0]['scopeOf'];
   place: Parameters<typeof registerPluginInvocationCommands>[0]['place']; canWrite: (runId: string) => boolean;
 }) {

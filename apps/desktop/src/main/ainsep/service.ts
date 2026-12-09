@@ -4,9 +4,9 @@ import { createToolRegistry, createToolRegistrationScope, ToolInputError } from 
 import { createToolExecutor } from '@jini-ai/daemon';
 import { buildFederatedMcpRegistrations, defaultFederationMessages, type FederationDeps, type McpSessionPort } from '@jini-ai/mcp/federation';
 import type { PrepareRunTools } from '@jini-ai/daemon/host';
-import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
+import type { AskChatApproval, BrowserTurnGrant, CommandCaller, CommandRegistrar } from '@difm/contracts';
 import { redactData } from '../../contracts/redaction.ts';
-import { command, type DesktopRegistry } from '../commands/service.ts';
+import { defineCommand } from '@difm/commands';
 import { type PluginPackages, bindMcpConnection, mcpLimits } from '../composition/bridges/extensions-adapters.ts';
 import { ainsepStatusInput, ainsepStatusOutput, type AinsepStatus } from '../../contracts/ainsep-browser.ts';
 
@@ -21,11 +21,12 @@ type Companion = {
   companionStatus: (input: { evalRoot?: string; enabled: () => boolean;
     live: (launch: AinsepLaunch, signal?: AbortSignal) => Promise<AinsepStatus['browsers']>; signal?: AbortSignal }) => Promise<AinsepStatus>;
 };
-type Prepare = PrepareRunTools<DesktopRunScope>;
+type Prepare = PrepareRunTools<BrowserTurnGrant>;
 type Confirm = NonNullable<FederationDeps['confirmCall']>;
 const jini = { ToolInputError, createToolRegistry, createToolRegistrationScope, createToolExecutor, buildFederatedMcpRegistrations, defaultFederationMessages };
 type Catalog = { prepareBrowserCatalog: (input: { session: McpSessionPort; runId: string; isEnabled: () => boolean;
   limits: typeof mcpLimits; maySend: (input: unknown) => boolean; confirmCall: Confirm; jini: typeof jini }) => Promise<NonNullable<Awaited<ReturnType<Prepare>>>> };
+const command = defineCommand<CommandCaller>();
 const id = 'ainsep';
 
 function browserNames(result: unknown): NonNullable<AinsepStatus['browsers']> | null {
@@ -55,7 +56,7 @@ async function liveBrowsers(connect: ReturnType<typeof bindCompanionConnection>,
 const maySend = (input: unknown) => JSON.stringify(input) === JSON.stringify(redactData(input));
 const refused = { confirmed: false as const, result: { cancelled: true } };
 
-function confirmThroughChat(ask: DesktopRunScope['approveInChat']): Confirm {
+function confirmThroughChat(ask: AskChatApproval | undefined): Confirm {
   return async ({ context, request }) => {
     if (!ask || context.signal.aborted || !maySend(request.arguments)) return refused;
     context.onApprovalStateChange?.({ pending: true });
@@ -96,7 +97,7 @@ function bindPrepareRun({ companion, catalog, enabled, connect }: {
 }
 
 export async function bindAinsep({ packages, registry, appVersion, disabled = false, evalRoot }: {
-  packages: PluginPackages; registry: DesktopRegistry; appVersion: string; disabled?: boolean; evalRoot?: string;
+  packages: PluginPackages; registry: CommandRegistrar<CommandCaller>; appVersion: string; disabled?: boolean; evalRoot?: string;
 }) {
   const root = path.join(packages.bundledDir, id);
   const moduleUrl = (file: string) => pathToFileURL(path.join(root, file)).href;

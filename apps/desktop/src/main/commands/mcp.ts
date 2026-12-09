@@ -3,17 +3,16 @@ import { CommandApprovalError, type CommandInfo } from '@difm/commands';
 import { ToolInputError, type ToolExecutionContext, type ToolExecutionOptions, type ToolRegistration } from '@jini-ai/core';
 import { mergeKeywordMaps } from '@jini-ai/registry/tool-catalog-builder';
 import { z } from 'zod';
-import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
 import { selectedSkillName } from '../composition/bridges/extensions-adapters.ts';
 import { desktopCatalog } from './catalog.ts';
 import { legacyAliases, legacyKeywords, normalizeCommandInput } from './aliases.ts';
 import type { CommandCaller, DesktopRegistry } from './service.ts';
 import { argumentError, commandError, missingLocalCalendar, unavailableCommand, unknownCommand, writeThroughRead } from './tool-errors.ts';
 
-import { commandToolIds, usesDifmTabTools } from '@difm/contracts';
+import { commandToolIds, usesDifmTabTools, type ScopedCommandContext } from '@difm/contracts';
 export { commandToolIds };
 type ToolId = typeof commandToolIds[number];
-type Scope = (input: { runId: string }) => DesktopRunScope | null;
+type Scope = (input: { runId: string }) => ScopedCommandContext | null;
 const identifier = z.string().trim().min(1).max(100)
   .describe('A command ID from search_commands, such as "task.list" or "note.create".');
 const target = z.strictObject({ command: identifier });
@@ -58,11 +57,11 @@ const scheduledScheduleCommands = new Set(['schedule.history', 'schedule.openRun
 const notificationInboxCommands = new Set(['notification.inbox', 'notification.open', 'notification.read', 'notification.retry', 'notification.setOpen']);
 const historyCommands = new Set(['activity.list', 'undo.target']);
 
-function isBackground(scope: DesktopRunScope) {
+function isBackground(scope: ScopedCommandContext) {
   return Boolean(scope.scheduled || scope.channelMessage);
 }
 
-export function isInteractiveChat(scope: DesktopRunScope | null) {
+export function isInteractiveChat(scope: ScopedCommandContext | null) {
   return Boolean(scope?.libraryChatId && scope.toolProfile === 'full' && !scope.task && !scope.phone
     && !scope.skillLearning && !scope.ocrVision && !isBackground(scope));
 }
@@ -72,7 +71,7 @@ function phoneAllowed(id: string, info: CommandInfo) {
 }
 
 // Task, phone and background runs each have a closed allowlist.
-function restrictedRun(scope: DesktopRunScope, id: string, info: CommandInfo) {
+function restrictedRun(scope: ScopedCommandContext, id: string, info: CommandInfo) {
   if (historyCommands.has(id)) return isInteractiveChat(scope);
   if (scope.task) return taskTurnCommands.has(id);
   if (scope.phone) return phoneAllowed(id, info);
@@ -85,19 +84,19 @@ const restrictedToOtherRuns = (id: string) => id === 'phone.saveAttachment' || (
 const pageControls = new Set(['get_page_context', 'page.find_elements', 'page.click', 'page.fill', 'page.select_option', 'page.scroll_to', 'page.highlight']);
 pageControls.add('page.context');
 
-function desktopContextAvailable(scope: DesktopRunScope, id: string) {
+function desktopContextAvailable(scope: ScopedCommandContext, id: string) {
   if (notificationInboxCommands.has(id)) return Boolean(scope.pageControl && isInteractiveChat(scope));
   return !pageControls.has(id) || Boolean(scope.pageControl);
 }
 
-function browserCommand(scope: DesktopRunScope, id: string) {
+function browserCommand(scope: ScopedCommandContext, id: string) {
   if (id.startsWith('tab.')) return usesDifmTabTools(scope.browserControl);
   if (id === 'browser.control_status') return scope.browserChat === true;
   if (id.startsWith('logins.')) return scope.browserChat === true;
   return undefined;
 }
 
-function allowed(scope: DesktopRunScope | null, id: string, info: CommandInfo) {
+function allowed(scope: ScopedCommandContext | null, id: string, info: CommandInfo) {
   if (!scope || info.uiOnly) return false;
   const restricted = restrictedRun(scope, id, info);
   if (restricted !== undefined) return restricted;
@@ -109,11 +108,11 @@ function allowed(scope: DesktopRunScope | null, id: string, info: CommandInfo) {
   return scope.toolProfile === 'full' && desktopContextAvailable(scope, id);
 }
 
-const commandAvailable = (scope: DesktopRunScope | null, info: CommandInfo, allowCommand?: (id: string) => boolean) =>
+const commandAvailable = (scope: ScopedCommandContext | null, info: CommandInfo, allowCommand?: (id: string) => boolean) =>
   allowCommand?.(info.id) !== false && allowed(scope, info.id, info);
 
 /** Metadata-only, unpaginated view of the same command access policy used by the chat tools. */
-export function listCommandAvailability(registry: DesktopRegistry, scope: DesktopRunScope | null, allowCommand?: (id: string) => boolean) {
+export function listCommandAvailability(registry: DesktopRegistry, scope: ScopedCommandContext | null, allowCommand?: (id: string) => boolean) {
   return registry.list().map((info) => ({ name: info.id, available: commandAvailable(scope, info, allowCommand) }));
 }
 
@@ -178,7 +177,7 @@ function session({ scopeOf, registry, suggest, context, options, guidance, allow
   };
 }
 
-function humanStepFor(info: CommandInfo | null, scope: DesktopRunScope | null, permitted: (id: string) => boolean) {
+function humanStepFor(info: CommandInfo | null, scope: ScopedCommandContext | null, permitted: (id: string) => boolean) {
   if (!info?.uiOnly || scope?.toolProfile !== 'full' || restrictedRun(scope, info.id, info) !== undefined) return;
   const humanStep = info.humanStep ?? { reason: 'transport', hint: `Use the workspace UI. ${info.description}` };
   const { assistedBy, ...hint } = humanStep;

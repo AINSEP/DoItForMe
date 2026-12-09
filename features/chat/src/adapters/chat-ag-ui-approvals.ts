@@ -1,11 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { EventType, type RunAgentInput } from '@ag-ui/core';
 import { confirmationInterrupt, createAgUiResumeRegistry } from '@jini-ai/chat/server/ag-ui/resume';
-import { approvalEventName } from '@difm/contracts';
+import { approvalEventName, type ChatApproval } from '@difm/contracts';
 import type { ChatAgUiTurn as Turn } from './chat-ag-ui-turn.ts';
 type ChatAgUiTurn = Pick<Turn, 'emit' | 'follow' | 'closeMessage' | 'beginSegment' | 'segmentId' | 'owner' | 'threadId' | 'runId' | 'terminal' | 'lifetime'>;
 
-export type ChatApproval = { title: string; message: string; detail: string; signal: AbortSignal };
 type Pause = { turn: ChatAgUiTurn; finish: (allow: boolean) => void };
 type ResumeRegistry = ReturnType<typeof createAgUiResumeRegistry<Pause>>;
 
