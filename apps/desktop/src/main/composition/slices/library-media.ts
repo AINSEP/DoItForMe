@@ -9,7 +9,7 @@ import { bindLibraryVideo } from '../transport/library-video.ts';
 import { mountLibraryTransport } from '../transport/library.ts';
 import { bindLibraryFileActions, type LibraryDialogs } from '../bridges/library-files.ts';
 import { moveToTrashReview } from '../../trash/ipc.ts';
-import type { TrashService } from '../../trash/service.ts';
+import type { TrashService } from '../bridges/admin-storage.ts';
 import type { CommandCaller } from '../../commands/service.ts';
 import type { protocol as electronProtocol } from 'electron';
 

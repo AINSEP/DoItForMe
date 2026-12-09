@@ -7,10 +7,12 @@ import { WorkspaceChat } from './shell/WorkspaceChat.tsx';
 import { useAssistantCorner } from './components/AssistantLauncher.tsx';
 import type { TasksBridge } from '../contracts/tasks.ts';
 import type { DifmBridge } from '../contracts/bridge.ts';
-import { libraryRouteAliases } from './pages/library/panels.ts';
+import {
+  libraryRouteAliases, HOME_PANEL_ID, type PageContent, legacyOfficeRoute, workspacePanels, createNavModel,
+  findPanel, type NavModel,
+} from '@difm/contracts';
 import { fallbackViewPanel, isWorkspacePageRoute } from './views/routes.ts';
 import { useViewerSession } from './composition/files.ts';
-import { HOME_PANEL_ID, type PageContent } from './nav/panels.ts';
 import { rendererRecovery } from './diagnostics/port.ts';
 import { rememberWorkspaceBeforeChat } from './composition/page-context.ts';
 import { assistantContextAt } from './assistant-context.ts';
@@ -21,7 +23,6 @@ import { useI18n, useT } from '@jini-ai/ui';
 import type { RendererSlots } from './composition/slots.ts';
 import type { AssistantAction } from '../contracts/assistant-context.ts';
 import { pluginTranslator } from './i18n/plugin-text.ts';
-import { legacyOfficeRoute } from '@difm/contracts';
 import { ApiKeysLauncher } from './composition/vault-ui.tsx';
 import { AppSidebar } from './components/AppSidebar.tsx';
 import { CommandPrompts } from './components/CommandPrompts.tsx';
@@ -37,8 +38,6 @@ import { useAgentInventory } from './hooks/use-agent-inventory.ts';
 import { useHashRoute } from './hooks/use-hash-route.ts';
 import { useInterfacePreferences } from './hooks/use-interface-preferences.ts';
 import { DRAWER_BELOW, useNarrowWindow } from './hooks/use-narrow-window.ts';
-import { workspacePanels } from './nav/workspace-panels.ts';
-import { createNavModel, findPanel, type NavModel } from './nav/nav-model.ts';
 
 export interface AppProps {
   readonly model: NavModel<PageContent>;

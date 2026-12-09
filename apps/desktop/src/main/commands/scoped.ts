@@ -1,7 +1,6 @@
-import { defineCommand, type Caller } from '@difm/commands';
+import { defineCommand, type Caller, jsonOutput, type recordedInverse } from '@difm/commands';
 import { ToolInputError, type ToolExecutionContext, type ToolExecutionOptions } from '@jini-ai/core';
 
-import { jsonOutput, type recordedInverse } from './output.ts';
 import { z } from 'zod';
 
 export { jsonOutput };

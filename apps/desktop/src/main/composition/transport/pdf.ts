@@ -2,7 +2,7 @@ import type { PdfSigningSuggestion } from '@difm/pdf';
 import { PDF_CHANNELS } from '../../../contracts/pdf.ts';
 import { PDF_SIGNING_CHANNELS } from '../../../contracts/pdf-signing.ts';
 import type { DesktopRegistry } from '../../commands/service.ts';
-import type { PdfSigningService } from '../../pdf/signing.ts';
+import type { PdfSigningService } from '@difm/documents';
 import { discardResult, emptyArgs, mountCommandRoutes, type CommandRoute } from './command-routes.ts';
 import type { CheckedIpc } from './handle-ipc.ts';
 

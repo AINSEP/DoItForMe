@@ -1,11 +1,11 @@
 import type { ChatFailureReporter, SettingsContribution } from '@difm/contracts';
 import { bindPageEntities } from '../../commands/page-entities.ts';
 import type { CalendarBinding } from '../slices/calendar.ts';
-import { type TrashService } from '../../trash/service.ts';
+import type { TrashService } from './admin-storage.ts';
 import { createNavModel, DIFM_PANELS, HOME_PANEL_ID, workspacePanels } from '@difm/contracts';
 import { type DesktopCommands } from '../../commands/service.ts';
 import { registerNavigation } from '../../commands/navigation.ts';
-import { type TaskService } from '../../tasks/service.ts';
+import type { TaskService } from './tasks-persistence.ts';
 import { bindLibraryFileActions, type LibraryDialogs } from './library-files.ts';
 import { registerAppDataIpc } from '../../app-data-ipc.ts';
 import { type DesktopLibrary } from './library-resources.ts';

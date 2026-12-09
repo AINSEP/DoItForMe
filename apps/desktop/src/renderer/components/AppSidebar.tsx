@@ -4,17 +4,15 @@ import { useSidebarEmptyClickToggle } from '@jini-ai/admin/shell/hooks/use-sideb
 import { useT } from '@jini-ai/ui';
 import { pageNavigation } from '../shared/page-context-marks.ts';
 import { FILES_PANEL_ID } from '@difm/contracts/files';
-import { LIBRARY_PANEL_ID, MEDIA_PANEL_ID } from '../pages/library/panels.ts';
+import { LIBRARY_PANEL_ID, MEDIA_PANEL_ID, sidebarGroups, type NamedGroup, DIFM_PANELS } from '@difm/contracts';
 import { useNarrowWindow, RAIL_BELOW } from '../hooks/use-narrow-window.ts';
 import { SortableGroup, SortableGroups, SortableItem, useSortableOrder, type SortableOrderPort, type SortableTranslate } from '@difm/sortable-nav/react';
 import '@difm/sortable-nav/style.css';
 import { useCallback, useLayoutEffect, useMemo, useRef, type MouseEvent, type RefObject } from 'react';
 import type { useInterfacePreferences } from '../hooks/use-interface-preferences.ts';
-import { sidebarGroups, type NamedGroup } from '../nav/sidebar-layout.ts';
 import './sidebar-order.css';
 import type { DisplaySettings } from '../../contracts/app-data.ts';
 import { customPanelId, viewsPanelId } from '../views/routes.ts';
-import { DIFM_PANELS } from '../nav/panels.ts';
 import type { CalendarBridge } from '@difm/contracts/calendar';
 import { IconButton } from '../shared/IconButton.tsx';
 import { SidebarBrand } from '../shared/ShellChrome.tsx';

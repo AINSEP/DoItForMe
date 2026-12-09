@@ -4,12 +4,11 @@ import type { DatabaseSync } from 'node:sqlite';
 import { bindActionModeCommands } from '@difm/extensions/tools';
 import { actionModeChannels, actionModeRequest, type RuntimeId } from '../../contracts/action-modes.ts';
 import { userCall, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
-import type { ChatRunStore } from '../chat-runs.ts';
-import type { PluginPackages } from '../plugins/packages.ts';
+import type { ChatRunStore } from '../composition/bridges/chat-adapters.ts';
+import {
+  type PluginPackages, type bindActionRouter, bindActionModeRuntime, bindActionModeStore,
+} from '../composition/bridges/extensions-adapters.ts';
 import { bindActionRuntimes } from './runtimes.ts';
-import type { bindActionRouter } from './router.ts';
-import { bindActionModeRuntime } from '../composition/bridges/extensions-adapters.ts';
-import { bindActionModeStore } from './store.ts';
 
 type Ports = {
   db: DatabaseSync; packages: PluginPackages; userData: string;

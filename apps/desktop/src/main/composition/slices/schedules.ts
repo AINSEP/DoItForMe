@@ -14,4 +14,4 @@ export function startSchedules(options: Parameters<typeof createDesktopSchedules
   return { ...schedules, close: () => { disconnect?.(); return schedules.close(); } };
 }
 
-export { bindScheduleTools as scheduleCommands } from '../../scheduler/tools.ts';
+export { bindScheduleTools as scheduleCommands } from '@difm/tasks/tools';

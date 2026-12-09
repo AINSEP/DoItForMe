@@ -1,10 +1,7 @@
 import { z } from 'zod';
-import { streamChatRun } from '../../chat-run-stream.ts';
-import type { Reply } from '../../chat-run-projection.ts';
+import { streamChatRun, type Reply, prepareImageAttachments, supportsChatImages, desktopAgentDef } from './chat-adapters.ts';
 import type { DesktopChat } from '../../desktop-chat-main.ts';
 import { defaultAgentSelection, type AgentSelection } from '../../../contracts/bridge.ts';
-import { prepareImageAttachments, supportsChatImages } from '../../chat-files.ts';
-import { desktopAgentDef } from '../../desktop-agent-inventory.ts';
 import { boundedWord } from '@difm/library-media';
 import type { ScanRaster } from '@difm/library-media';
 

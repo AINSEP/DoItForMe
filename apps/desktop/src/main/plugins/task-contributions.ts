@@ -1,11 +1,9 @@
-import { registerSnapshotTable } from '../trash/sql.ts';
-import { liveRecord, type TrashService } from '../trash/service.ts';
+import { registerSnapshotTable, liveRecord, type TrashService } from '../composition/bridges/admin-storage.ts';
 import type { DatabaseSync } from 'node:sqlite';
-import { bindPluginTaskContributions } from '../composition/bridges/extensions-adapters.ts';
+import { bindPluginTaskContributions, type PluginRegistry } from '../composition/bridges/extensions-adapters.ts';
 export { taskDefinitions } from '../composition/bridges/extensions-adapters.ts';
 import { sqliteTransaction } from '../sqlite-client.ts';
-import type { TaskService } from '../tasks/service.ts';
-import type { PluginRegistry } from './registry.ts';
+import type { TaskService } from '../composition/bridges/tasks-persistence.ts';
 
 export function bindPluginTaskData({ db, tasks, registry, trash }: {
   db: DatabaseSync; tasks: TaskService; registry: PluginRegistry; trash: TrashService;

@@ -1,6 +1,6 @@
 export type { TaskService } from '@difm/tasks/adapters';
 import { createTaskService as createService } from '@difm/tasks/adapters';
-import { initializeTrash, liveRecord, type TrashService } from '../../trash/service.ts';
+import { initializeTrash, liveRecord, type TrashService } from './admin-storage.ts';
 
 export function createTaskService(ports: Omit<Parameters<typeof createService>[0], 'liveTask'>, options?: Parameters<typeof createService>[1]) {
   initializeTrash(ports.db);

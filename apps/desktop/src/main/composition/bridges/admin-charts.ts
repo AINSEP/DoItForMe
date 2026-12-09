@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { createSavedCharts } from '@difm/admin/adapters';
 import { viewChart } from '../../../contracts/view-catalog.ts';
-import type { ViewStore } from '../../views/store.ts';
+import type { ViewStore } from './views-storage.ts';
 
 export function bindAdminCharts({ views, ...ports }: { db: DatabaseSync; changed: () => void; newId: () => string; views: ViewStore }) {
   return createSavedCharts({ ...ports, views: {

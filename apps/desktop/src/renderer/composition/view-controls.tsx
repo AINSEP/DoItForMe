@@ -4,7 +4,7 @@ import type { OfficeKind } from '@difm/contracts';
 import { CollectionView as Collection, EmbeddedSource as Source, PageDialog as Dialog,
   ViewEditor as Editor, ViewTable as Table } from '@difm/views-design/react';
 import { useTaskTableWindow } from './page-check.ts';
-import { useDeckList } from '../pages/slides/live-decks.ts';
+import { useDeckList } from '@difm/documents/react';
 import { readBridge } from '../bridge.ts';
 import { requestViewEffect } from './command-effects.ts';
 import { useFormats } from '../i18n/index.ts';

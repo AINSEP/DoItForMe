@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { jsonOutput } from './output.ts';
+import { jsonOutput } from '@difm/commands';
 
 export { command } from './service.ts';
 export { jsonOutput };

@@ -3,7 +3,7 @@ import { priorFailure } from '../composition/diagnostics/dispatcher.ts';
 import path from 'node:path';
 import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, screen, type Display } from 'electron';
 import { computerUseChannels } from '../../contracts/computer-use.ts';
-import type { ComputerControls } from './session.ts';
+import type { ComputerControls } from '../composition/bridges/extensions-adapters.ts';
 
 const accelerator = 'CommandOrControl+Shift+Alt+Esc';
 const title = 'AI is controlling your computer';

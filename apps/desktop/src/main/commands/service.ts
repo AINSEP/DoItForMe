@@ -1,23 +1,14 @@
-import type { ApprovalProposal } from '../chat-approval-cards.ts';
+import type { ApprovalProposal, ApprovalRelay, ApprovalRelayRequest, CommandCaller } from '@difm/contracts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { CommandRegistry, defineCommand, type Approval, type ApprovalCopy, type Caller, type Operation, type RunCommandOperation } from '@difm/commands';
-import type { ToolExecutionContext, ToolExecutionOptions } from '@jini-ai/core';
+import { CommandRegistry, defineCommand, type Approval, type ApprovalCopy, type Operation, type RunCommandOperation } from '@difm/commands';
 import type { WebContents } from 'electron';
 import { z } from 'zod';
 import type { AssistantAction } from '../../contracts/assistant-context.ts';
 import { redactData, redactSecrets } from '../../contracts/redaction.ts';
-import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
-import type { ChatAgUi } from '../chat-ipc.ts';
 import { COMMAND_CHANNELS, type CommandUiState, type PageHistoryDirection, type PageNavigation } from '../../contracts/commands.ts';
 
-export type CommandCaller = Caller & {
-  skill?: string;
-  chatScope?: DesktopRunScope;
-  timeZone?: string;
-  historyAccess?: (id: string) => boolean;
-  tool?: { context: ToolExecutionContext; options?: ToolExecutionOptions };
-};
+export type { CommandCaller };
 export const command = defineCommand<CommandCaller>();
 export type DesktopRegistry = CommandRegistry<CommandCaller>;
 export const userCall = (): CommandCaller => ({ actor: 'user', origin: 'renderer', scope: 'desktop', turn: randomUUID() });
@@ -45,7 +36,7 @@ function commandCard(proposal: Approval, signal: AbortSignal, info: ReturnType<D
   };
 }
 
-function relayApproval(relay: ChatAgUi['approve'] | undefined, proposal: Approval, caller: CommandCaller, info: ReturnType<DesktopRegistry['describe']>) {
+function relayApproval(relay: ApprovalRelay | undefined, proposal: Approval, caller: CommandCaller, info: ReturnType<DesktopRegistry['describe']>) {
   const { signal, turn: daemonRunId } = caller;
   if (!signal || caller.actor !== 'agent') return;
   const card = commandCard(proposal, signal, info);
@@ -141,7 +132,7 @@ function rendererRelay<T>({ changed, navigationTarget }: {
 }
 
 export function createDesktopCommands({ db, changed, approve, navigationTarget, runOperation }: {
-  db: DatabaseSync; changed: () => void; runOperation?: RunCommandOperation; approve?: ChatAgUi['approve']; navigationTarget?: () => WebContents | undefined;
+  db: DatabaseSync; changed: () => void; runOperation?: RunCommandOperation; approve?: ApprovalRelay; navigationTarget?: () => WebContents | undefined;
 }) {
   const approvals = approvalQueue(changed);
   const registry: DesktopRegistry = new CommandRegistry<CommandCaller>({
@@ -153,7 +144,7 @@ export function createDesktopCommands({ db, changed, approve, navigationTarget, 
   const assistant = rendererRelay<NonNullable<CommandUiState['assistant']>>({ changed, navigationTarget });
   return {
     registry,
-    confirm: ({ title, message, detail, signal, daemonRunId }: Parameters<ChatAgUi['approve']>[0]) =>
+    confirm: ({ title, message, detail, signal, daemonRunId }: ApprovalRelayRequest) =>
       approvals.queue({ id: randomUUID(), command: title, description: message, payload: {},
         preview: { title, detail, confirmLabel: 'Confirm this request' } }, { actor: 'agent', origin: 'ai-run', scope: 'desktop', turn: daemonRunId ?? '', signal }),
     navigate: ({ page }: { page: string }) => navigation.send({ id: randomUUID(), page }, true),

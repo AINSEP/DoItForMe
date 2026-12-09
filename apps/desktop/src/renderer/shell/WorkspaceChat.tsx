@@ -1,7 +1,7 @@
 import { useT } from '@jini-ai/ui';
 import type { ComponentProps, MouseEventHandler, Ref, RefObject } from 'react';
 import { PageErrorBoundary, type RecoveryPort } from '../diagnostics/boundaries.tsx';
-import { ActionModeBanners } from '../pages/action-modes/ActionModeViews.tsx';
+import { ActionModeBanners } from '../composition/extensions.tsx';
 import { ChatPanel } from '../components/ChatPanel.tsx';
 import { chatApprovalNoticeId } from '../shared/ShellChrome.tsx';
 import type { DifmBridge } from '../../contracts/bridge.ts';

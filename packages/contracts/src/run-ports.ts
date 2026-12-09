@@ -1,0 +1,87 @@
+import type { ToolDescriptor } from '@jini-ai/core';
+import type { SurfaceDetail } from '@jini-ai/core/contracts/cards';
+import type { BrowserControl } from './browser-control.js';
+import type { ChatContextSlot, ChatDocumentSlot, ChatRunCaller, ChatToolProfile, PhoneScope } from './chat-ports.js';
+import type { DeckExportFormat, SlideDeck } from './slides.js';
+import type { Claim } from './task-run-types.js';
+import type { WorkspaceContext } from './workspace-context.js';
+
+export type ApprovalProposal = {
+  descriptor: Pick<ToolDescriptor, 'id' | 'inputSchema' | 'metadata'>;
+  input?: unknown;
+  details?: readonly (SurfaceDetail & { translateValue?: boolean })[];
+  danger?: boolean;
+  timeoutMs?: number;
+  remember?: { label: string; accepted: () => void };
+  signal: AbortSignal;
+};
+
+export type AskChatApproval = (proposal: ApprovalProposal) => Promise<boolean>;
+export type ChatApproval = { title: string; message: string; detail: string; signal: AbortSignal };
+export type ApprovalRelayRequest = ChatApproval & { daemonRunId?: string; proposal?: ApprovalProposal };
+
+/** Undefined means no live chat owns this approval and the caller may use its fallback. */
+export type ApprovalRelay = (request: ApprovalRelayRequest) => Promise<boolean> | undefined;
+
+export type FileGrantScope = {
+  approvedFileIds?: readonly string[];
+  activeFileIds?: readonly string[];
+};
+
+export type RunWorkspaceState = FileGrantScope & Pick<ChatContextSlot, 'assistantContext' | 'activeOfficeId' | 'activeViewId'> & {
+  workspace?: WorkspaceContext;
+  workspaceChangedAt?: number;
+};
+
+/** The live command context, excluding engine planning, resume and plugin turn state. */
+export type CommandRunContext = RunWorkspaceState & ChatContextSlot & ChatDocumentSlot<SlideDeck, DeckExportFormat> & {
+  externalWritesAllowed: boolean;
+  approveInChat?: AskChatApproval;
+  browserChat?: true;
+  browserFixture?: true;
+  browserControl?: BrowserControl;
+  scheduled?: true;
+  channelMessage?: true;
+  phone?: PhoneScope;
+  toolProfile?: ChatToolProfile;
+  attachedFileIds?: readonly string[];
+  documentRefs?: readonly string[];
+};
+
+export type CommandCaller = ChatRunCaller & {
+  skill?: string;
+  chatScope?: CommandRunContext;
+  timeZone?: string;
+  historyAccess?: (id: string) => boolean;
+};
+
+/** Run attributes Tasks uses to authorize invocation and fence external reads. */
+export type TaskInvocationScope = {
+  task?: Claim;
+  ocrVision?: true;
+  phone?: { check(): void };
+};
+
+export type TaskRunCancel = (input: { runId: string; reason: string }) => Promise<unknown> | undefined;
+
+/** Browser receives only the selected provider, conversation and current approval callback. */
+export type BrowserTurnGrant = Pick<CommandRunContext, 'browserControl' | 'libraryChatId' | 'approveInChat'>;
+
+/** Paid plugin actions receive a fresh projection of authorization and media access. */
+export type PluginTurnGrant = FileGrantScope & Pick<CommandRunContext,
+  'libraryChatId' | 'toolProfile' | 'approveInChat' | 'scheduled' | 'channelMessage'> & {
+  phone?: { check(): void };
+  task?: true;
+  reportProgress?: (message: string) => void;
+};
+
+export type ScopedCommandContext = CommandRunContext & Pick<TaskInvocationScope, 'task' | 'ocrVision'> & {
+  skillLearning?: true;
+  memoryQuery?: string;
+  reportCommand?: (id: string) => void;
+};
+
+export type PluginDiscoveryGrant = {
+  toolProfile?: ChatToolProfile;
+  agentPlugins?: { turnId: string };
+};

@@ -14,8 +14,9 @@ import { readAgentSelection } from './desktop-agent-selection.js';
 import type { ChatDatabasePorts } from './chat-database.js';
 import type { ChatRunStore } from './chat-runs.js';
 import { ChatAgUiTurn } from './chat-ag-ui-turn.js';
-import type { ChatAgUiApprovals, ChatApproval } from './chat-ag-ui-approvals.js';
-import { createChatApprovalCards, type AskChatApproval, type ApprovalProposal, type ChatApprovalCards } from './chat-approval-cards.js';
+import type { ApprovalRelayRequest, AskChatApproval, ApprovalProposal } from '@difm/contracts';
+import type { ChatAgUiApprovals } from './chat-ag-ui-approvals.js';
+import { createChatApprovalCards, type ChatApprovalCards } from './chat-approval-cards.js';
 
 export type ChatStart = AgentSelection & { requestId: string; conversationId: string; messageId: string; prompt: string;
   secretRedaction?: ChatMessage['secretRedaction']; attachmentRefs?: string[]; assistantContext?: z.infer<typeof assistantContext>;
@@ -177,7 +178,7 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
   pendingApprovalSummary() { return this.#cards.pendingSummary(); }
   answerApproval(input: Parameters<ChatApprovalCards['answer']>[0]) { return this.#cards.answer(input); }
 
-  approve({ daemonRunId, proposal, ...request }: ChatApproval & { daemonRunId?: string; proposal?: ApprovalProposal }) {
+  approve({ daemonRunId, proposal, ...request }: ApprovalRelayRequest) {
     const turn = this.#active?.turn;
     if (!daemonRunId || turn?.daemonRunId !== daemonRunId) return;
     if (turn.owner === 'app') return proposal ? this.#ask({ turn, proposal }) : Promise.resolve(false);

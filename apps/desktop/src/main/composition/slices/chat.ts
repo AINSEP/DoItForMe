@@ -1,19 +1,17 @@
-import type { CommandContribution } from '@difm/contracts';
+import type { ApprovalRelay, CommandContribution } from '@difm/contracts';
 import { approvalChannels } from '../../../contracts/chat-approval.ts';
-import { createChatApprovalCards, type ChatApprovalCards } from '../../chat-approval-cards.ts';
+import { createChatApprovalCards, type ChatApprovalCards, createChatRunStore, createChatAgUiApprovals } from '../bridges/chat-adapters.ts';
 import { type DesktopCommands, type CommandCaller } from '../../commands/service.ts';
 import { type ChatVaultKeys as FastApiKeys } from '../bridges/vault-chat.ts';
 import { nativeText } from '../../localized-dialog.ts';
 import { createAppValues } from '../../app-values.ts';
 import { createChatDatabase } from '../../chat-database.ts';
-import { createChatRunStore } from '../../chat-runs.ts';
 import { omitDesktopVaultKey } from '../bridges/vault-chat.ts';
-import { createChatAgUiApprovals } from '../../chat-ag-ui-approvals.ts';
 import { ChatAgUi } from '../../chat-ipc.ts';
 import { type DesktopChat } from '../../desktop-chat-main.ts';
 import { createDesktopAgentRuntime } from '../../desktop-agent-runtime.ts';
 import { startDesktopInventory } from '../../desktop-inventory-cache.ts';
-import { registerChatCommands } from '../../chat/tools.ts';
+import { registerChatCommands } from '@difm/chat/tools';
 import { mountChatCommands, mountChatStreams } from '../transport/chat.ts';
 import { createCheckedIpc, type AssertSender } from '../transport/handle-ipc.ts';
 import type { ServicePorts } from '../ports.ts';
@@ -47,7 +45,7 @@ export function bindChat({ ipcMain, assertSender, ...ports }: ChatBinding, cards
 export function bindChatApproval({ publishChange, diagnostics }: Pick<ServicePorts, 'publishChange' | 'diagnostics'>) {
   let chat: ChatAgUi | undefined;
   let scopeOf: DesktopChat['scopeOf'] | undefined;
-  const request: ChatAgUi['approve'] = (request) => {
+  const request: ApprovalRelay = (request) => {
     const ask = request.daemonRunId && scopeOf?.({ runId: request.daemonRunId })?.approveInChat;
     if (ask) return request.proposal ? ask(request.proposal) : Promise.resolve(false);
     return chat?.approve(request);

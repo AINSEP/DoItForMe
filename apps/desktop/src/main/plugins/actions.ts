@@ -1,19 +1,16 @@
 import { workspaceFileGrants } from '../workspace-files.ts';
-import type { CommandCaller, DesktopRegistry } from '../commands/service.ts';
-import type { DesktopRunScope } from '../desktop-agent-turn-policy.ts';
 import type { DesktopLibrary } from '../composition/bridges/library-resources.ts';
 import type { PluginSecretRefs } from '../composition/bridges/vault-ports.ts';
-import type { VaultCredentialUse } from '@difm/contracts';
-import { registerPluginActions as registerActions } from '../composition/bridges/extensions-adapters.ts';
+import type { ChatScopeReader, CommandCaller, CommandContributionRegistry, PluginTurnGrant, VaultCredentialUse } from '@difm/contracts';
+import {
+  registerPluginActions as registerActions, type LocalPluginMcp, type ActionRouter, type PluginPackages,
+} from '../composition/bridges/extensions-adapters.ts';
 import { bindPluginMedia } from './action-media.ts';
-import type { LocalPluginMcp } from './local-mcp.ts';
-import type { ActionRouter } from '../action-modes/router.ts';
-import type { PluginPackages } from './packages.ts';
 
 type Ports = {
-  registry: DesktopRegistry; router?: ActionRouter; packages: PluginPackages; call: LocalPluginMcp; library: DesktopLibrary;
+  registry: CommandContributionRegistry<CommandCaller>; router?: ActionRouter; packages: PluginPackages; call: LocalPluginMcp; library: DesktopLibrary;
   credentials: { pluginRefs: Pick<PluginSecretRefs, 'get'>; secrets: VaultCredentialUse };
-  scopeOf: (input: { runId: string }) => DesktopRunScope | null;
+  scopeOf: ChatScopeReader<PluginTurnGrant>;
 };
 
 export function registerPluginActions({ registry, router, packages, call, credentials, library, scopeOf }: Ports) {

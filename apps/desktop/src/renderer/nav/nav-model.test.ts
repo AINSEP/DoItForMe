@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { AdminPanel } from '@jini-ai/admin/core';
-import { createNavModel, findPanel, panelIdFromHash } from './nav-model.ts';
-import { DIFM_PANELS, HOME_PANEL_ID } from './panels.ts';
+import { createNavModel, findPanel, panelIdFromHash, DIFM_PANELS, HOME_PANEL_ID } from '@difm/contracts';
 
 const shape = (groups: ReturnType<typeof createNavModel>['groups']) =>
   groups.map((group) => ({ label: group.label, items: group.items.map((item) => item.label) }));

@@ -4,7 +4,7 @@ import { useI18n, useT } from '@jini-ai/ui';
 import type { ComponentProps } from 'react';
 import { TasksPage, ActionItemsPage, MeetingActionReview, SchedulesPage, PriorityField, PriorityIndicator, type TaskUi, type TaskLibrary } from '@difm/tasks/react';
 import { TaskFiles } from '@difm/library-media/react';
-import { ActionRunModes } from '../pages/action-modes/ActionModeViews.tsx';
+import { ActionRunModes } from './extensions.tsx';
 import { invoke, libraryViewActions, requestSchedule } from '../bridge.ts';
 import { agentControl } from '../page-publication.ts';
 import { replacePageHash } from '../page-history.ts';

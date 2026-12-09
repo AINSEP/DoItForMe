@@ -2,10 +2,7 @@ import type { PluginCredentialCard } from '@jini-ai/core/contracts/credentials';
 import type { VaultDiagnostics } from '@difm/contracts';
 import type { ApiKeyProbe, KeyDeclaration, VaultMcpServer as Server } from '@difm/secrets-vault';
 import type { InstalledPackage } from '../../../contracts/plugins.ts';
-import { readAgentPackageServers } from '../../plugins/agent-packages.ts';
-import { readPluginCredentials } from '../../plugins/credential-declarations.ts';
-import type { PluginServerRecord } from '../../plugins/bundled-stdio.ts';
-import type { PluginPackages } from '../../plugins/packages.ts';
+import { readAgentPackageServers, readPluginCredentials, type PluginServerRecord, type PluginPackages } from './extensions-adapters.ts';
 
 function pluginMeta({ id, name, enabled, i18n }: InstalledPackage) {
   return { id, name, enabled, i18n };

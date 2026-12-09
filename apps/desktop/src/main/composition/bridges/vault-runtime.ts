@@ -2,7 +2,7 @@ import { createDesktopSecrets as createStorage, loadFastApiKeys, createSecretCar
 import type { VaultDiagnostics } from '@difm/contracts';
 import { rememberSecret, redactSecrets } from '../../../contracts/redaction.ts';
 import { sqliteClient } from '../../sqlite-client.ts';
-import type { TrashService } from '../../trash/service.ts';
+import type { TrashService } from './admin-storage.ts';
 import { registerVaultTrash, vaultTrash } from './vault-admin.ts';
 
 type Storage = Pick<Parameters<typeof createStorage>[0], 'db' | 'file' | 'userData' | 'env'>;

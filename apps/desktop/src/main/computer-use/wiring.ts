@@ -6,15 +6,14 @@ import { z } from 'zod';
 import { computerUseChannels, type ComputerProviderApp, type ComputerUseCapabilities, type ComputerUseProvider, type ComputerUseProviderOption, type ComputerUseState } from '../../contracts/computer-use.ts';
 import type { LoginFill, LoginTarget } from '../../contracts/logins.ts';
 import { PLUGIN_CHANNELS } from '../../contracts/plugins.ts';
-import { pluginIdleMs } from '../plugins/idle-session.ts';
+import {
+  pluginIdleMs, createComputerAudit, openComputerMcp, appSummary, bindComputerCall, type ComputerControls,
+  type ComputerSession,
+} from '../composition/bridges/extensions-adapters.ts';
 import { command, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
 import type { ActionModes } from '../action-modes/wiring.ts';
-import type { PluginPackages } from '../plugins/packages.ts';
-import { createComputerAudit } from './audit.ts';
-import { openComputerMcp } from './mcp.ts';
-import { mayGrantComputerApp } from './policy.ts';
-import { appSummary, bindComputerCall, type ComputerControls, type ComputerSession } from './session.ts';
-import { computerCommandId, computerToolEntries, computerTools, type ComputerTool } from './tools.ts';
+import type { PluginPackages } from '../composition/bridges/extensions-adapters.ts';
+import { mayGrantComputerApp, computerCommandId, computerToolEntries, computerTools, type ComputerTool } from '@difm/extensions';
 
 type ProviderEntry = ComputerUseProviderOption & {
   capabilities: ComputerUseCapabilities;

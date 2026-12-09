@@ -8,13 +8,11 @@ import { pluginPageRoute } from '../../contracts/plugin-pages.ts';
 import { PluginFullPage } from '../views/PluginFullPage.tsx';
 import { CustomPage } from '../views/CustomPage.tsx';
 import { ViewsPage, useSavedViews } from '../views/ViewsPage.tsx';
-import { slidesPanelId } from '../pages/slides/routes.ts';
-import { designPanelId } from '../pages/design/routes.ts';
+import { slidesPanelId, designPanelId, type DifmPanel } from '@difm/contracts';
 import type { useViewerSession } from '../composition/files.ts';
 import { customPanelId, viewsPanelId } from '../views/routes.ts';
 import type { DifmBridge } from '../../contracts/bridge.ts';
 import type { FolderTreePreferences } from '../../contracts/file-layout.ts';
-import type { DifmPanel } from '../nav/panels.ts';
 
 function OfficeLoading({ useTranslate = useT }: { useTranslate?: typeof useT }) {
   const t = useTranslate();
@@ -56,7 +54,7 @@ function renderDesignPage(id: string, bridge: DifmBridge | undefined) {
 }
 
 const FilesWorkspace = lazy(() => import('../composition/files-workspace.tsx'));
-const PdfFile = lazy(() => import('../pages/pdf/PdfFile.tsx'));
+const PdfFile = lazy(() => import('../composition/documents.tsx').then(({ PdfFile }) => ({ default: PdfFile })));
 
 function ViewerLoading({ useTranslate = useT }: { useTranslate?: typeof useT }) {
   const t = useTranslate();

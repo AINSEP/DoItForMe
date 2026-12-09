@@ -1,10 +1,10 @@
 import { createCheckedIpc } from './composition/transport/handle-ipc.ts';
-import type { TrashService } from './trash/service.ts';
+import type { TrashService } from './composition/bridges/admin-storage.ts';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { MCP_CHANNELS } from '../contracts/external-mcp.ts';
 import { bindIntegrationCommands } from '@difm/extensions/tools';
 import { userCall, type DesktopRegistry } from './commands/service.ts';
-import type { ExternalMcp } from './external-mcp.ts';
+import type { ExternalMcp } from './composition/bridges/extensions-adapters.ts';
 
 export function registerExternalMcpIpc({ ipcMain, mcp, assertSender, registry, trash }: {
   ipcMain: Pick<IpcMain, 'handle'>; mcp: ExternalMcp; registry: DesktopRegistry; trash: TrashService; assertSender: (input: { event: IpcMainInvokeEvent }) => void;

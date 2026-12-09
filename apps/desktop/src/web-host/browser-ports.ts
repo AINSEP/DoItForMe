@@ -4,7 +4,7 @@ import type { BrowserWindow, Dialog, MessageBoxOptions, Protocol, SaveDialogOpti
 import open from 'open';
 import { openExternalSafe } from '../contracts/external-link.ts';
 import type { BrowserAction } from '../contracts/web-transport.ts';
-import type { NotificationHost } from '../main/notifications-wiring.ts';
+import type { NotificationHost } from '../main/composition/bridges/notification-native.ts';
 import type { createBrowserClients } from './browser-clients.ts';
 import type { createIpcAdapter } from './ipc-adapter.ts';
 

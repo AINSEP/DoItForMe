@@ -3,7 +3,7 @@ import { useT } from '@jini-ai/ui';
 import { calendarUi } from '../composition/calendar-ui.ts';
 import { loadCalendarPage } from '../composition/calendar-loader.ts';
 import { dashboardPage } from '../../contracts/dashboard.ts';
-import Dashboard from '../pages/Dashboard.tsx';
+import { Dashboard } from '../composition/admin-dashboard.tsx';
 import type { RendererSlots } from '../composition/slots.ts';
 import type { ListedTaskType, TasksBridge } from '../../contracts/tasks.ts';
 import type { PdfBridge } from '../../contracts/pdf.ts';
@@ -11,25 +11,19 @@ import type { NotesBridge } from '../../contracts/notes.ts';
 import { renderNoteWorkspace } from '../pages/notes/workspace-routes.tsx';
 import type { MemoryBridge } from '../../contracts/memory.ts';
 import { MemoryPage } from '../composition/chat.tsx';
-import { MEMORY_PANEL_ID } from '../pages/memory/panel.ts';
+import { MEMORY_PANEL_ID, PDFS_PANEL_ID, LIBRARY_PANEL_ID, MEDIA_PANEL_ID, SCHEDULES_PANEL_ID, type DifmPanel } from '@difm/contracts';
 import type { LibraryBridge } from '../../contracts/library.ts';
 import type { SchedulesBridge } from '../../contracts/schedules.ts';
 import type { ActivityBridge } from '../../contracts/activity.ts';
 import type { ChatBridge, DifmBridge } from '../../contracts/bridge.ts';
 import { AdminPresentation } from '../composition/admin-presentation.tsx';
 import { PagePlaceholder } from '../components/PagePlaceholder.tsx';
-import { AgentPlugins } from '../pages/AgentPlugins.tsx';
-import { Plugins } from '../pages/Plugins.tsx';
-import { Skills } from '../pages/Skills.tsx';
-import { Integrations } from '../pages/Integrations.tsx';
+import { AgentPlugins, Plugins, Skills, Integrations } from '../composition/extensions.tsx';
 import { Activity, Trash, TrashSettings } from '../composition/admin-pages.tsx';
-import { Settings, type SettingsProps } from '../pages/Settings.tsx';
+import { Settings, type SettingsProps } from '../composition/admin-settings.tsx';
 import { Secrets } from '../composition/vault-ui.tsx';
-import { TasksPage } from '../pages/tasks/TasksPage.tsx';
-import { Playground } from '../pages/Playground.tsx';
-import { PDFS_PANEL_ID } from '../pages/pdfs/routes.ts';
-import { LIBRARY_PANEL_ID, MEDIA_PANEL_ID } from '../pages/library/panels.ts';
-import { SCHEDULES_PANEL_ID, type DifmPanel } from '../nav/panels.ts';
+import { TasksRoute as TasksPage } from '../composition/tasks.tsx';
+import { Playground } from '../composition/playground.tsx';
 
 const pages = { activity: Activity, plugins: Plugins, 'agent-plugins': AgentPlugins, skills: Skills, integrations: Integrations, secrets: Secrets, playground: Playground } as const;
 
@@ -37,7 +31,7 @@ const CalendarPage = loadCalendarPage ? lazy(loadCalendarPage) : undefined;
 const SchedulesPage = lazy(() => import('../composition/tasks-schedules.tsx'));
 
 const LibraryPage = lazy(() => import('../composition/library.tsx'));
-const PdfsPage = lazy(() => import('../pages/pdfs/PdfsPage.tsx'));
+const PdfsPage = lazy(() => import('../composition/documents.tsx').then(({ PdfsPage }) => ({ default: PdfsPage })));
 
 function renderLocalFilePage({ panel, pdf, library, t }: {
   panel: DifmPanel; pdf?: PdfBridge; library?: LibraryBridge; t: ReturnType<typeof useT>;

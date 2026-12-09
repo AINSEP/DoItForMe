@@ -71,16 +71,11 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
     if (key !== 'chrome') {
       assert.equal(existsSync(path.join(dataDir, 'fake-calendar.json')), false);
       if (key === 'local-calendar' || key === 'today') {
-        if (cloud) {
-          const read = await call('calendar.request', { action: 'read', input: {} });
-          assert.ok(read && Array.isArray(read.entries), 'missing bundled local Calendar read command');
-          record('calendar-read', { via: 'Calendar renderer bridge', entries: read.entries.length });
-        }
-        for (const command of cloud ? [] : ['calendar.read', 'calendar.today']) {
-          // Test the actual local registry, not the fake provider or a settings label.
-          const result = await call('commands.invoke', { id: command, input: {} });
-          assert.ok(result && Array.isArray(command === 'calendar.today' ? result.rows : result.entries), 'missing bundled local Calendar command ' + command);
-        }
+        // The Calendar bridge dispatches to the bundled local registry. The generic
+        // renderer invoke allowlist does not expose calendar.read or calendar.today.
+        const read = await call('calendar.request', { action: 'read', input: {} });
+        assert.ok(read && Array.isArray(read.entries), 'missing bundled local Calendar read command');
+        record('calendar-read', { via: 'Calendar renderer bridge', entries: read.entries.length });
       }
     }
     if (key === 'chrome') {

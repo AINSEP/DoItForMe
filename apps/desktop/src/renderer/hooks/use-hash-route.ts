@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { panelIdFromHash, type NavModel } from '../nav/nav-model.ts';
+import { panelIdFromHash, type NavModel } from '@difm/contracts';
 
 /**
  * The active panel id from `location.hash` (`#/skills`). Hash routing works over `file://`, so the

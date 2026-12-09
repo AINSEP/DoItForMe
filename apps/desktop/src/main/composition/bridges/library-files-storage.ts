@@ -2,8 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { createFileFolders, migrateFiles, type FileFolderTrash } from '@difm/library-media/adapters';
 import { sqliteKernel } from '@jini-ai/db/kernel/sqlite';
 import { sqliteClient, sqliteTransaction } from '../../sqlite-client.ts';
-import { liveRecord, type TrashService } from '../../trash/service.ts';
-import { registerTrashTable } from '../../trash/sql.ts';
+import { liveRecord, type TrashService, registerTrashTable } from './admin-storage.ts';
 
 export function prepareDesktopFilesStorage({ db, file }: { db: DatabaseSync; file: string }) {
   return migrateFiles({ db, kernel: sqliteKernel({ source: sqliteClient({ db, file }) }) });

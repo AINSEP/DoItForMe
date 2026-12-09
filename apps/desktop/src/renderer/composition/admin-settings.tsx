@@ -2,7 +2,7 @@ import { useT } from '@jini-ai/ui';
 import type { ComponentProps } from 'react';
 import type { BackupBridge, SettingsContribution } from '@difm/contracts';
 import { Settings as AdminSettings, type SettingsProps as ViewProps, type SettingsSection } from '@difm/admin/react';
-import { ActionModeSettings } from '../pages/action-modes/ActionModeSettings.tsx';
+import { ActionModeSettings } from './extensions.tsx';
 import { AgentSettings } from '../pages/AgentSettings.tsx';
 import { VoiceSettings } from '../audio/VoiceSettings.tsx';
 import { Glyph } from '../shared/IconButton.tsx';

@@ -1,12 +1,9 @@
 import { readFile, readdir, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { journeys } from '../../journeys/sections.mjs';
-import { DIFM_PANELS } from '../../apps/desktop/src/renderer/nav/panels.ts';
-import { createNavModel } from '../../apps/desktop/src/renderer/nav/nav-model.ts';
-import { sidebarLayout } from '../../apps/desktop/src/renderer/nav/sidebar-layout.ts';
+import { DIFM_PANELS, createNavModel, sidebarLayout, workspacePanels } from '@difm/contracts';
 import { defaultSidebarOrder } from '../../apps/desktop/src/contracts/sidebar.ts';
-import { workspacePanels } from '../../apps/desktop/src/renderer/nav/workspace-panels.ts';
-import { todoDefinition } from '../../apps/desktop/src/main/action-items/todo.ts';
+import { todoDefinition } from '../../apps/desktop/src/main/composition/bridges/tasks-persistence.ts';
 
 const manifest = async (file) => JSON.parse(await readFile(file, 'utf8'));
 const routeId = (case_) => case_.openDemo?.type === 'views' ? 'view-*' : (case_.route ?? 'chat').replace(/^#\/?/, '').split(/[/?]/)[0];

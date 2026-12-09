@@ -1,14 +1,13 @@
 import { bindSkillLearning } from '../plugins/skill-learning.ts';
 import { redactError } from '../../contracts/redaction.ts';
 import { wireAudio } from '../audio.ts';
-import { startDesktopMessaging } from '../messaging-wiring.ts';
-import { bindIncomingChat } from '../messaging-chat.ts';
-import { bindPhoneChat } from '../phone-chat.ts';
-import { createDesktopNotifications } from '../notifications-wiring.ts';
-import { createPluginPackages } from '../plugins/packages.ts';
+import { startDesktopMessaging, createDesktopNotifications } from './bridges/messaging-resources.ts';
+import { bindIncomingChat } from './bridges/messaging-chat.ts';
+import type { wirePhoneRuns } from './bridges/phone-chat.ts';
+import { createPluginPackages } from './bridges/extensions-adapters.ts';
 import { openDesktopDatabase } from '../desktop-database.ts';
 import { createChatDatabase } from '../chat-database.ts';
-import { createChatRunStore } from '../chat-runs.ts';
+import { createChatRunStore } from './bridges/chat-adapters.ts';
 import { bindDesktopMcp } from '../desktop-mcp-wiring.ts';
 import { type DesktopChat } from '../desktop-chat-main.ts';
 import { startDesktopInventory } from '../desktop-inventory-cache.ts';
@@ -23,7 +22,7 @@ export function bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, pa
   packages: ReturnType<typeof createPluginPackages>; libraryIpc: ReturnType<typeof registerDesktopLibrary>;
   drainTasks: () => Promise<void>; schedules: ReturnType<typeof createDesktopSchedules>;
   notifications: ReturnType<typeof createDesktopNotifications>; messaging: ReturnType<typeof startDesktopMessaging>; stopTracker: () => void; logger: ServicePorts['logger'];
-  incoming: ReturnType<typeof bindIncomingChat>; phone: ReturnType<typeof bindPhoneChat>; browser: BrowserCompanion; learning: ReturnType<typeof bindSkillLearning>;
+  incoming: ReturnType<typeof bindIncomingChat>; phone: ReturnType<typeof wirePhoneRuns>['phone']; browser: BrowserCompanion; learning: ReturnType<typeof bindSkillLearning>;
   audio: ReturnType<typeof wireAudio>; closeBackups: () => Promise<void>;
 }) {
   return async () => {

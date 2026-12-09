@@ -1,6 +1,6 @@
 import { catalogStartupCopy } from '../main/composition/diagnostics/catalog.ts';
 import { createDiagnostics, installHostFatalHandlers, type Diagnostics, type DiagnosticPorts } from '../main/composition/diagnostics/index.ts';
-import { recoverWorkspaceRestore } from '../main/backups/restore.ts';
+import { recoverWorkspaceRestore } from '../main/composition/bridges/admin-storage.ts';
 import { readFileSync, realpathSync } from 'node:fs';
 import type { Server } from 'node:http';
 import path from 'node:path';

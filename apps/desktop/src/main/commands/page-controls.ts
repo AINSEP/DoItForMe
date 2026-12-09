@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { readWorkspaceContext } from '../../contracts/workspace-context.ts';
 import { redactData } from '../../contracts/redaction.ts';
 import { updateRunWorkspace } from '../desktop-agent-turn-policy.ts';
-import { jsonResult } from './output.ts';
+import { jsonResult } from '@difm/commands';
 import { command, type CommandCaller, type DesktopRegistry } from './service.ts';
 
 // Limit the renderer bridge to capabilities already exposed on DIFM's published controls.

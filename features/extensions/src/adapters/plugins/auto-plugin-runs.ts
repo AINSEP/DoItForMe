@@ -1,5 +1,4 @@
 import { type ExtensionReporter } from '../failures.ts';
-import type { ExtensionChatScope } from '../../core/ports.ts';
 import type { ChatPluginTurnSlot, ChatPluginUsage } from '@difm/contracts';
 import { loadPluginInputSchema } from '../../tools/plugin-load.ts';
 import { randomUUID } from 'node:crypto';
@@ -17,7 +16,6 @@ export type AutoPluginMatch = { id: string; name: string; why: string };
 /** What Jini's chat usage strip reads: the chat's plugin decision, exclusions and the plugins in use. */
 export type AgentPluginUsage = ChatPluginUsage & { state: ChatAgentPluginState };
 export type AutoPluginTurn = ChatPluginTurnSlot & { report?: (loaded: AutoPluginLoaded) => void };
-export type DesktopRunScope = ExtensionChatScope & { agentPlugins?: AutoPluginTurn };
 
 export const agentPluginPrincipal: Principal = { id: 'desktop-operator', roles: ['owner'] };
 const workspaceId = 'difm';
@@ -132,7 +130,7 @@ function buildRuns({ packages, readMode, writeMode, list, rank, askAgentPluginCh
     list, rank, resolveForEntry: () => bindAgentPluginResolver({ packages, report }), formatPluginToolPointer,
     createAutomaticAgentPluginUse, readChatAgentPluginState,
     catalog: loadAgentPluginCatalog, metadata: {}, derivedRisk: new Map([[loadAgentPluginToolId, 'none']]),
-    catalogModule: 'apps/desktop/src/main/plugins/auto-plugin-runs.ts',
+    catalogModule: 'features/extensions/src/adapters/plugins/auto-plugin-runs.ts',
     copy: loadCopy,
     warn: (error) => report?.({ operation: 'extensions.guidance.catalog', error }),
   }, surfaces: {} as ChatDeleteSurfaceDeps, askAgentPluginChoice });

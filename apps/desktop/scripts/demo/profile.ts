@@ -10,28 +10,24 @@ import { createNodePdf } from '@difm/pdf/node';
 import { createScheduler } from '@difm/scheduler';
 import { createSqliteSchedulerStore, migrateScheduler } from '@difm/scheduler/sqlite';
 import type { DatabaseSync } from 'node:sqlite';
-import { actionItemsSchemaV1, migrateActionItemKinds } from '../../src/main/action-items/migration.ts';
-import { createActionReview } from '../../src/main/action-items/review-store.ts';
-import { desktopTaskPluginId, desktopTaskState, todoDefinition } from '../../src/main/action-items/todo.ts';
+import {
+  actionItemsSchemaV1, migrateActionItemKinds, createActionReview, desktopTaskPluginId, desktopTaskState,
+  todoDefinition, createTaskService,
+} from '../../src/main/composition/bridges/tasks-persistence.ts';
 import { createAppValues } from '../../src/main/app-values.ts';
-import { createDesignStore } from '../../src/main/design/store.ts';
+import { createDesignStore, createViewStore } from '../../src/main/composition/bridges/views-storage.ts';
 import { registerSavedCharts } from '../../src/main/saved-charts.ts';
-import { createToolActivity } from '../../src/main/tool-activity.ts';
+import { createToolActivity, createTrashService, liveRecord } from '../../src/main/composition/bridges/admin-storage.ts';
 import { userCall, type CommandCaller } from '../../src/main/commands/service.ts';
 import { openDesktopDatabase } from '../../src/main/desktop-database.ts';
 import { migrateAppStorage } from '../../src/main/app-storage-migrations.ts';
 import { startDesktopLibrary } from '../../src/main/composition/bridges/library-resources.ts';
-import { migrateDesktopNotificationSources } from '../../src/main/notifications-migration.ts';
-import { createPhoneRunStore } from '../../src/main/phone-run-store.ts';
-import { createPluginLayers } from '../../src/main/plugins/layers.ts';
-import { createPluginPackages } from '../../src/main/plugins/packages.ts';
-import { createPluginRegistry } from '../../src/main/plugins/registry.ts';
+import { migrateDesktopNotificationSources } from '../../src/main/composition/bridges/messaging-resources.ts';
+import { createPhoneRunStore } from '../../src/main/composition/bridges/chat-adapters.ts';
+import { createPluginLayers, createPluginPackages, createPluginRegistry } from '../../src/main/composition/bridges/extensions-adapters.ts';
 import { bindPluginTaskData } from '../../src/main/plugins/task-contributions.ts';
 import { sqliteClient, sqliteTransaction } from '../../src/main/sqlite-client.ts';
 import { createPdfSigning, openSlideDecks as createDeckStore } from '../../src/main/composition/slices/documents.ts';
-import { createTaskService } from '../../src/main/tasks/service.ts';
-import { createTrashService, liveRecord } from '../../src/main/trash/service.ts';
-import { createViewStore } from '../../src/main/views/store.ts';
 import { bindEmbeddedEditors } from '../../src/main/views/embedded.ts';
 import { openDesktopFileFolders } from '../../src/main/composition/bridges/library-files-storage.ts';
 import { deckCreate, type DeckTheme, type SlideContent } from '../../src/contracts/slides.ts';
