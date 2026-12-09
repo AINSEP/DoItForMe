@@ -31,6 +31,7 @@ Everything from waves 1–3 is on main: command registry, AG-UI chat, key icon +
 - ASKED the owner for an OK to merge refactor into main: M7, the CI fix, C1, C2 and one-window. Do the merge AFTER the Sonnet run ends, because the run uses the main checkout.
 - Readable slug URLs: the Dec 2 queue item, part (a), for every routed record. Owner asked again. Branch codex/readable-slugs (c0389892): chatgpt.com/local/6b18a284-df00-83ea-b405-6680671ad195
 - MAIN MERGED again 12-08 ~5:07pm with the owner's OK ('merge whatever'): demo-fixes c98ed737, ui-stickies-nav-padding and ui-padding-pass went into refactor 46a6e022, then main f9b2f27e, pushed. The old local demo-core eval files were moved to scratchpad/local-eval-backup.
+- 12-09 3:17am check: no change (fix job still on the owner network prompt; main RED; owed-ux blocked; Jini 0.7.9).
 - 12-09 2:37am check: no change. slug-coverage-fix is still on the owner network prompt (chatgpt.com/local/6b190929-b584-83e9-9f19-a90c019201a5). Main RED. owed-ux blocked. Jini 0.7.9.
 - 12-09 1:57am check: CORRECTION: slug-coverage-fix is STILL blocked on the network prompt. The 1:17am "Thinking" was a stale render. OWNER: Accept or Decline at chatgpt.com/local/6b190929-b584-83e9-9f19-a90c019201a5. Main still RED. owed-ux unchanged. Jini 0.7.9. Scrub blocked.
 - 12-09 1:17am check: main still RED. The slug-coverage-fix network prompt was answered and the job is running again, not pushed yet. owed-ux unchanged (8d9075dc). Jini 0.7.9. Scrub blocked.
