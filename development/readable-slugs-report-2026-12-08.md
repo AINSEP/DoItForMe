@@ -60,11 +60,11 @@ The app ran on loopback port 5251 with a throwaway profile. Playwright's Chromiu
 
 - The unit suite passed with 15 demo-adjacent regressions and 91 desktop tests. Those regressions did not run demo-script cases.
 - Guard negative fixtures passed. Route parity classified 696 routes and IPC actions with zero errors. The tool-coverage allowlist remains at zero grandfathered entries.
-- Targeted synthetic tool coverage passed for Design, Slides, saved charts, Folders Viewer, Action Items evidence, and schedule run history, including exact record ID checks. This checks the tool path without treating the synthetic engine as a live language-model test.
+- Targeted synthetic tool coverage passed for Design, Slides, saved charts, Folders Viewer, Action Items evidence, schedule run history, Custom pages, and Phone Inbox, including exact record ID checks. This checks the tool path without treating the synthetic engine as a live language-model test.
 - The full per-family manual UI, live-chat, legacy-link and rename matrix was not completed. Families without browser evidence above have codec/fixture coverage only. Electron OS-level deep link delivery was not exercised in browser mode.
 
 The in-app chat received both exact prompts, “open the Q3 launch deck” and “open slides/q3-launch-deck”. Neither produced a response or navigation in the smoke window. This leaves live language-model navigation unverified even though the command and synthetic tool paths passed by title and slug.
 
-Type checking, desktop and web builds, route parity, transport inventories, and feature conformance passed during the gates run.
+Type checking, desktop and web builds, route parity, transport inventories, and feature conformance passed during the gates run. The storage checker initially mistook three SQLite trigger bodies for raw transaction starts. The final DDL makes the trigger scope explicit with `FOR EACH ROW`. The storage ratchet then passed at `d27f3d41` with zero raw transactions and zero raw statements. All 28 focused slug tests passed after that change. The full gates command was not rerun end to end after this last fix.
 
 Removing the hash remains a separate history-routing and Electron protocol follow-up.

@@ -16,15 +16,15 @@ function capture(db: DatabaseSync, { family, table, id = 'id', title, when = '1'
   const changes = 'INSERT INTO route_slug_changes (family,id,title,deleted)';
   db.exec(`
     ${changes} SELECT '${family}', CAST(row.${id} AS TEXT), ${title}, 0 FROM ${table} AS row WHERE ${when} ORDER BY row.${id};
-    CREATE TRIGGER "route_slug_${family}_insert" AFTER INSERT ON ${table} BEGIN
+    CREATE TRIGGER "route_slug_${family}_insert" AFTER INSERT ON ${table} FOR EACH ROW BEGIN
       ${changes} SELECT '${family}', CAST(row.${id} AS TEXT), ${title}, 0 FROM ${table} AS row WHERE row.${id} = new.${id} AND (${when});
     END;
-    CREATE TRIGGER "route_slug_${family}_update" AFTER UPDATE ON ${table} BEGIN
+    CREATE TRIGGER "route_slug_${family}_update" AFTER UPDATE ON ${table} FOR EACH ROW BEGIN
       ${changes} SELECT '${family}', CAST(row.${id} AS TEXT), ${title}, NOT (${when}) FROM ${table} AS row WHERE row.${id} = new.${id}
         AND ((${title.replaceAll('row.', 'old.')}) IS NOT (${title.replaceAll('row.', 'new.')})
           OR (${when.replaceAll('row.', 'old.')}) IS NOT (${when.replaceAll('row.', 'new.')}));
     END;
-    CREATE TRIGGER "route_slug_${family}_delete" AFTER DELETE ON ${table} BEGIN
+    CREATE TRIGGER "route_slug_${family}_delete" AFTER DELETE ON ${table} FOR EACH ROW BEGIN
       ${changes} VALUES ('${family}', old.${id}, NULL, 1);
     END;
   `);
