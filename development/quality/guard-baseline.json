@@ -111,24 +111,6 @@
       "value": 1
     },
     {
-      "rule": "boundary/runtime-cycle",
-      "file": "packages/editor/src/simple-controls.tsx",
-      "key": "directed-edge",
-      "related": [
-        "packages/editor/src/word-tools.tsx"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/runtime-cycle",
-      "file": "packages/editor/src/word-tools.tsx",
-      "key": "directed-edge",
-      "related": [
-        "packages/editor/src/simple-controls.tsx"
-      ],
-      "value": 1
-    },
-    {
       "rule": "boundary/unmodeled-loader",
       "file": "packages/pdf/fixtures/generate.mjs",
       "key": "asset:`./${name}.pdf`",

@@ -8,7 +8,8 @@ import { TaskItem, TaskList } from '@tiptap/extension-list';
 import StarterKit from '@tiptap/starter-kit';
 import { libraryImage, type EditorImageSource } from './images.js';
 import { safeLink, type EditorIcon } from './toolbar.js';
-import { SimpleMenus, SimpleToolbar, ToolMenu } from './simple-controls.js';
+import { SimpleMenus, SimpleToolbar } from './simple-controls.js';
+import { ToolMenu } from './tool-primitives.js';
 
 import { Columns, Comment, Contents, defaultPage, Footnote, Highlight, PageBreak, PageProperties, PageRegion, ParagraphOptions, Subscript, Superscript } from './word-extensions.js';
 import { PageTools } from './word-tools.js';
