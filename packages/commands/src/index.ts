@@ -56,12 +56,11 @@ export function defineCommand<C extends Caller>() {
     approvalDetails?: (input: z.output<I>, caller: C) => unknown;
     /** Explicit outbound consent for a renderer-initiated upload. */
     requiresRendererApproval?: true;
-    // Some commands discover the target asynchronously and enforce a persisted per-target approval.
     handlesApproval?: true;
   }): Command<C> => {
     const inputSchema = spec.inputSchema ?? z.toJSONSchema(spec.input, { io: 'input' });
-    const accepts = (raw: unknown) => spec.input.safeParse(raw).success;
-    if (spec.example !== undefined && !accepts(spec.example)) throw new Error(`Invalid example for ${spec.id}.`);
+    const inputIssues = (raw: unknown) => spec.input.safeParse(raw).error;
+    if (spec.example !== undefined && inputIssues(spec.example)) throw new Error(`Invalid example for ${spec.id}.`);
     return {
       info: {
         id: spec.id, description: spec.description, risk: spec.risk, undoable: Boolean(spec.inverse), uiOnly: spec.uiOnly, background: spec.background,
@@ -69,9 +68,10 @@ export function defineCommand<C extends Caller>() {
         inputSchema,
         ...(spec.approvalCopy ? { approvalCopy: spec.approvalCopy } : {}),
         ...(spec.humanStep ? { humanStep: spec.humanStep } : {}),
-        get example() { return spec.uiOnly ? undefined : spec.example ?? minimalExample(inputSchema, accepts); },
+        get example() { return spec.uiOnly ? undefined : spec.example ?? minimalExample(inputSchema, (raw) => !inputIssues(raw)); },
         outputSchema: spec.outputSchema ?? z.toJSONSchema(spec.output),
       },
+      inputIssues,
       prepare: (raw, caller) => {
         const input = parseInput(spec.input, raw);
         return {
@@ -96,6 +96,7 @@ export function defineCommand<C extends Caller>() {
 export type Command<C extends Caller> = {
   info: CommandInfo;
   available?: () => boolean;
+  inputIssues?: (raw: unknown) => z.ZodError | undefined;
   prepare: (input: unknown, caller: C) => {
     risk: Risk;
     revision: () => string;
@@ -187,6 +188,8 @@ export class CommandRegistry<C extends Caller> {
     const command = this.#commands.get(id);
     return command?.available?.() === false ? null : command?.info ?? null;
   }
+
+  inputIssues(id: string, raw: unknown) { return this.#commands.get(id)?.inputIssues?.(raw); }
 
   async invoke(id: string, raw: unknown, caller: C) {
     const work = () => this.#invoke(id, { raw, caller });

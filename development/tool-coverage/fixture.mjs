@@ -71,9 +71,10 @@ async function startHost(root, port, withCompanion) {
   } catch (failure) { await stop(); throw failure; }
 }
 
-function parseResult(result) {
+function parseResult(result, name) {
   assert(!result.isError, JSON.stringify(result.content));
   const content = result.structuredContent ?? JSON.parse(result.content[0].text);
+  if (name === 'search_tools' || name === 'describe_tool') return content;
   assert.equal(content.status, 'completed', JSON.stringify(content));
   return content.output;
 }
@@ -160,7 +161,7 @@ async function runTurn({ page, host, root, work, context = {} }) {
       await publish(join(dir, index + '-call.json'), { name, arguments: args });
       const { result, error: issue } = await waitForJson(join(dir, index + '-result.json'));
       assert(!issue, issue);
-      try { return parseResult(result); }
+      try { return parseResult(result, name); }
       catch (error) {
         if (result.isError) {
           const diagnostics = await readFile(join(host.profile, 'diagnostics-errors.json'), 'utf8').catch(() => '[]');
@@ -171,7 +172,8 @@ async function runTurn({ page, host, root, work, context = {} }) {
       }
     };
     const catalog = async () => {
-      const { commands, mcp } = JSON.parse(await readFile(join(root, 'registry.json'), 'utf8'));
+      const { commands, mcp, invalidExamples } = JSON.parse(await readFile(join(root, 'registry.json'), 'utf8'));
+      assert.deepEqual(invalidExamples, [], "Executable command examples must pass their input schemas");
       // Decode only MCP registry names. Commands are invoked by ID, never by a wire alias.
       const map = createToolNameMap({ toolIds: mcp.filter(({ available }) => available).map(({ name }) => name) });
       const unique = new Map();

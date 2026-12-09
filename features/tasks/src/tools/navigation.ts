@@ -4,7 +4,7 @@ import type { TaskService } from '../adapters/tasks/service.ts';
 
 export function registerTaskNavigation({ registry, tasks, navigate }: { registry: DesktopRegistry; tasks: TaskService; navigate: (href: string) => void }) {
   registry.register(command({ output: jsonOutput, id: 'task.open', description: 'Open a task, All Tasks, a task type page, the Inbox, reference data, or the Stickies board (panel: stickies, optional stickyId from stickies.list). Set status, type filter, List or Board layout, and offset for the requested page (50 tasks per list page).',
-    input: taskOpenInput, risk: 'local-reversible', apply: (input, caller) => {
+    input: taskOpenInput, example: { id: '00000000-0000-4000-8000-000000000001' }, risk: 'local-reversible', apply: (input, caller) => {
       const { actor } = caller;
       if (input.typeId) {
         if (actor === 'agent') tasks.types.requireEnabled({ id: input.typeId });

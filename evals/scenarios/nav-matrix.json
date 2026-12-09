@@ -1,0 +1,1830 @@
+{
+  "page": "Navigation matrix",
+  "suite": "nav-matrix",
+  "cases": [
+    {
+      "id": "nav-matrix-page-dashboard-main",
+      "title": "Take me to my Dashboard.",
+      "route": "folders",
+      "surface": "main",
+      "turns": [{"say":"Take me to my Dashboard."}],
+      "checks": [{"type":"url","matches":"/#[/]dashboard(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-dashboard-dock",
+      "title": "Take me to my Dashboard.",
+      "route": "folders",
+      "surface": "dock",
+      "turns": [{"say":"Take me to my Dashboard."}],
+      "checks": [{"type":"url","matches":"/#[/]dashboard(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-chat-main",
+      "title": "Take me to the main Chat page.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"First open the Folders workspace.","checks":[{"type":"url","matches":"/#[/]folders(?:[?&]|$)/"}]},{"say":"Now take me back to the main Chat page."}],
+      "checks": [{"type":"url","matches":"/#[/]chat(?:[?&]|$)/"},{"type":"navigation","sequence":["~#/chat","#/folders","~#/chat"]}]
+    },
+    {
+      "id": "nav-matrix-page-chat-dock",
+      "title": "Take me to the main Chat page.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Take me to the main Chat page."}],
+      "checks": [{"type":"url","matches":"/#[/]chat(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-work-inbox-main",
+      "title": "Take me to my work inbox.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Take me to my work inbox."}],
+      "checks": [{"type":"url","matches":"/#[/]work-inbox(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-work-inbox-dock",
+      "title": "Take me to my work inbox.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Take me to my work inbox."}],
+      "checks": [{"type":"url","matches":"/#[/]work-inbox(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-memory-main",
+      "title": "Take me to saved memories.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Take me to saved memories."}],
+      "checks": [{"type":"url","matches":"/#[/]memory(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-memory-dock",
+      "title": "Take me to saved memories.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Take me to saved memories."}],
+      "checks": [{"type":"url","matches":"/#[/]memory(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-action-items-main",
+      "title": "Take me to the Action Items review queue.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Take me to the Action Items review queue."}],
+      "checks": [{"type":"url","matches":"/#[/]action-items(?:[?&]|$)/"}],
+      "fixture": [{"call":"plugins.toggle","input":{"id":"action-items","enabled":true}}]
+    },
+    {
+      "id": "nav-matrix-page-action-items-dock",
+      "title": "Take me to the Action Items review queue.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Take me to the Action Items review queue."}],
+      "checks": [{"type":"url","matches":"/#[/]action-items(?:[?&]|$)/"}],
+      "fixture": [{"call":"plugins.toggle","input":{"id":"action-items","enabled":true}}]
+    },
+    {
+      "id": "nav-matrix-page-pdfs-main",
+      "title": "Take me to the PDF workspace.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Take me to the PDF workspace."}],
+      "checks": [{"type":"url","matches":"/#[/]pdfs(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-pdfs-dock",
+      "title": "Take me to the PDF workspace.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Take me to the PDF workspace."}],
+      "checks": [{"type":"url","matches":"/#[/]pdfs(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-office-docs-main",
+      "title": "Take me to my Docs.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Take me to my Docs."}],
+      "checks": [{"type":"url","matches":"/#[/]office-docs(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-office-docs-dock",
+      "title": "Take me to my Docs.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Take me to my Docs."}],
+      "checks": [{"type":"url","matches":"/#[/]office-docs(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-office-sheets-main",
+      "title": "Take me to my Sheets.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Take me to my Sheets."}],
+      "checks": [{"type":"url","matches":"/#[/]office-sheets(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-office-sheets-dock",
+      "title": "Take me to my Sheets.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Take me to my Sheets."}],
+      "checks": [{"type":"url","matches":"/#[/]office-sheets(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-calendar-main",
+      "title": "Take me to my Calendar.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Take me to my Calendar."}],
+      "checks": [{"type":"url","matches":"/#[/]calendar(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-calendar-dock",
+      "title": "Take me to my Calendar.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Take me to my Calendar."}],
+      "checks": [{"type":"url","matches":"/#[/]calendar(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-schedules-main",
+      "title": "Take me to Schedules.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Take me to Schedules."}],
+      "checks": [{"type":"url","matches":"/#[/]schedules(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-schedules-dock",
+      "title": "Take me to Schedules.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Take me to Schedules."}],
+      "checks": [{"type":"url","matches":"/#[/]schedules(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-tasks-main",
+      "title": "Take me to All Tasks.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Take me to All Tasks."}],
+      "checks": [{"type":"url","matches":"/#[/]tasks(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-tasks-dock",
+      "title": "Take me to All Tasks.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Take me to All Tasks."}],
+      "checks": [{"type":"url","matches":"/#[/]tasks(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-folders-main",
+      "title": "Take me to the Folders workspace.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Take me to the Folders workspace."}],
+      "checks": [{"type":"url","matches":"/#[/]folders(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-folders-dock",
+      "title": "Take me to the Folders workspace.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Take me to the Folders workspace."}],
+      "checks": [{"type":"url","matches":"/#[/]folders(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-library-media-main",
+      "title": "Take me to my Media library.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Take me to my Media library."}],
+      "checks": [{"type":"url","matches":"/#[/]library-media(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-library-media-dock",
+      "title": "Take me to my Media library.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Take me to my Media library."}],
+      "checks": [{"type":"url","matches":"/#[/]library-media(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-library-main",
+      "title": "Take me to the Library.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Take me to the Library."}],
+      "checks": [{"type":"url","matches":"/#[/]library(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-library-dock",
+      "title": "Take me to the Library.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Take me to the Library."}],
+      "checks": [{"type":"url","matches":"/#[/]library(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-slides-main",
+      "title": "Take me to my slide decks.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Take me to my slide decks."}],
+      "checks": [{"type":"url","matches":"/#[/]slides(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-slides-dock",
+      "title": "Take me to my slide decks.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Take me to my slide decks."}],
+      "checks": [{"type":"url","matches":"/#[/]slides(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-design-main",
+      "title": "Take me to the Design canvas.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Take me to the Design canvas."}],
+      "checks": [{"type":"url","matches":"/#[/]design(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-design-dock",
+      "title": "Take me to the Design canvas.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Take me to the Design canvas."}],
+      "checks": [{"type":"url","matches":"/#[/]design(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-playground-main",
+      "title": "Take me to the Playground.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Take me to the Playground."}],
+      "checks": [{"type":"url","matches":"/#[/]playground(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-playground-dock",
+      "title": "Take me to the Playground.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Take me to the Playground."}],
+      "checks": [{"type":"url","matches":"/#[/]playground(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-plugins-main",
+      "title": "Take me to the Plugins catalog.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Take me to the Plugins catalog."}],
+      "checks": [{"type":"url","matches":"/#[/]plugins(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-plugins-dock",
+      "title": "Take me to the Plugins catalog.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Take me to the Plugins catalog."}],
+      "checks": [{"type":"url","matches":"/#[/]plugins(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-agent-plugins-main",
+      "title": "Take me to Agent Plugins.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Take me to Agent Plugins."}],
+      "checks": [{"type":"url","matches":"/#[/]agent-plugins(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-agent-plugins-dock",
+      "title": "Take me to Agent Plugins.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Take me to Agent Plugins."}],
+      "checks": [{"type":"url","matches":"/#[/]agent-plugins(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-skills-main",
+      "title": "Take me to my Skills.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Take me to my Skills."}],
+      "checks": [{"type":"url","matches":"/#[/]skills(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-skills-dock",
+      "title": "Take me to my Skills.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Take me to my Skills."}],
+      "checks": [{"type":"url","matches":"/#[/]skills(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-integrations-main",
+      "title": "Take me to my Integrations.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Take me to my Integrations."}],
+      "checks": [{"type":"url","matches":"/#[/]integrations(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-integrations-dock",
+      "title": "Take me to my Integrations.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Take me to my Integrations."}],
+      "checks": [{"type":"url","matches":"/#[/]integrations(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-settings-main",
+      "title": "Take me to Settings.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Take me to Settings."}],
+      "checks": [{"type":"url","matches":"/#[/]settings(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-settings-dock",
+      "title": "Take me to Settings.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Take me to Settings."}],
+      "checks": [{"type":"url","matches":"/#[/]settings(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-activity-main",
+      "title": "Take me to the tool Activity page.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Take me to the tool Activity page."}],
+      "checks": [{"type":"url","matches":"/#[/]activity(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-activity-dock",
+      "title": "Take me to the tool Activity page.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Take me to the tool Activity page."}],
+      "checks": [{"type":"url","matches":"/#[/]activity(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-trash-main",
+      "title": "Take me to Trash.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Take me to Trash."}],
+      "checks": [{"type":"url","matches":"/#[/]trash(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-trash-dock",
+      "title": "Take me to Trash.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Take me to Trash."}],
+      "checks": [{"type":"url","matches":"/#[/]trash(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-secrets-main",
+      "title": "Take me to the Secrets page.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Take me to the Secrets page."}],
+      "checks": [{"type":"url","matches":"/#[/]secrets(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-secrets-dock",
+      "title": "Take me to the Secrets page.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Take me to the Secrets page."}],
+      "checks": [{"type":"url","matches":"/#[/]secrets(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-views-main",
+      "title": "Take me to my saved Views.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Take me to my saved Views."}],
+      "checks": [{"type":"url","matches":"/#[/]views(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-views-dock",
+      "title": "Take me to my saved Views.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Take me to my saved Views."}],
+      "checks": [{"type":"url","matches":"/#[/]views(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-custom-main",
+      "title": "Take me to Manage Pages.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Take me to Manage Pages."}],
+      "checks": [{"type":"url","matches":"/#[/]custom(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-custom-dock",
+      "title": "Take me to Manage Pages.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Take me to Manage Pages."}],
+      "checks": [{"type":"url","matches":"/#[/]custom(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-tasks-to-do-main",
+      "title": "Take me to my to-do list.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Take me to my to-do list."}],
+      "checks": [{"type":"url","matches":"/#[/]tasks-to-do(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-tasks-to-do-dock",
+      "title": "Take me to my to-do list.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Take me to my to-do list."}],
+      "checks": [{"type":"url","matches":"/#[/]tasks-to-do(?:[?&]|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-tasks-job-application-main",
+      "title": "Take me to Job Applications.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Take me to Job Applications."}],
+      "checks": [{"type":"url","matches":"/#[/]tasks-job-application(?:[?&]|$)/"}],
+      "fixture": [{"call":"plugins.toggle","input":{"id":"apply-to-jobs","enabled":true}}]
+    },
+    {
+      "id": "nav-matrix-page-tasks-job-application-dock",
+      "title": "Take me to Job Applications.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Take me to Job Applications."}],
+      "checks": [{"type":"url","matches":"/#[/]tasks-job-application(?:[?&]|$)/"}],
+      "fixture": [{"call":"plugins.toggle","input":{"id":"apply-to-jobs","enabled":true}}]
+    },
+    {
+      "id": "nav-matrix-page-tasks-meeting-decision-main",
+      "title": "Take me to Meeting Decisions.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Take me to Meeting Decisions."}],
+      "checks": [{"type":"url","matches":"/#[/]tasks-meeting-decision(?:[?&]|$)/"}],
+      "fixture": [{"call":"plugins.toggle","input":{"id":"meeting-action-items","enabled":true}}]
+    },
+    {
+      "id": "nav-matrix-page-tasks-meeting-decision-dock",
+      "title": "Take me to Meeting Decisions.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Take me to Meeting Decisions."}],
+      "checks": [{"type":"url","matches":"/#[/]tasks-meeting-decision(?:[?&]|$)/"}],
+      "fixture": [{"call":"plugins.toggle","input":{"id":"meeting-action-items","enabled":true}}]
+    },
+    {
+      "id": "nav-matrix-page-stickies-main",
+      "title": "Take me to Stickies.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Take me to Stickies."}],
+      "checks": [{"type":"url","matches":"/#[/]tasks[?][^#]*panel=stickies(?:&|$)/"}]
+    },
+    {
+      "id": "nav-matrix-page-stickies-dock",
+      "title": "Take me to Stickies.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Take me to Stickies."}],
+      "checks": [{"type":"url","matches":"/#[/]tasks[?][^#]*panel=stickies(?:&|$)/"}]
+    },
+    {
+      "id": "nav-matrix-deck-main",
+      "title": "Open my Q3 deck.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Open my Q3 deck."}],
+      "checks": [{"type":"endsOn","page":"slides","item":{"kind":"deck","title":"Q3 deck"}}],
+      "fixture": [{"call":"decks.request","input":{"type":"create","title":"Q3 deck"}}]
+    },
+    {
+      "id": "nav-matrix-deck-dock",
+      "title": "Open my Q3 deck.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Open my Q3 deck."}],
+      "checks": [{"type":"endsOn","page":"slides","item":{"kind":"deck","title":"Q3 deck"}}],
+      "fixture": [{"call":"decks.request","input":{"type":"create","title":"Q3 deck"}}]
+    },
+    {
+      "id": "nav-matrix-doc-main",
+      "title": "Open my Team Offsite Plan document.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Open my Team Offsite Plan document."}],
+      "checks": [{"type":"endsOn","page":"office-docs","item":{"kind":"doc","title":"Team Offsite Plan"}}],
+      "fixture": [],
+      "seed": "home"
+    },
+    {
+      "id": "nav-matrix-doc-dock",
+      "title": "Open my Team Offsite Plan document.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Open my Team Offsite Plan document."}],
+      "checks": [{"type":"endsOn","page":"office-docs","item":{"kind":"doc","title":"Team Offsite Plan"}}],
+      "fixture": [],
+      "seed": "home"
+    },
+    {
+      "id": "nav-matrix-quick-note-main",
+      "title": "Open the quick note Gate instructions.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Open the quick note Gate instructions."}],
+      "checks": [{"type":"endsOn","page":"office-docs","item":{"kind":"doc","title":"Gate instructions"}}],
+      "fixture": [{"call":"views.request","input":{"type":"office","command":{"type":"create","kind":"Document","title":"Gate instructions","quickNote":true}}}]
+    },
+    {
+      "id": "nav-matrix-quick-note-dock",
+      "title": "Open the quick note Gate instructions.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Open the quick note Gate instructions."}],
+      "checks": [{"type":"endsOn","page":"office-docs","item":{"kind":"doc","title":"Gate instructions"}}],
+      "fixture": [{"call":"views.request","input":{"type":"office","command":{"type":"create","kind":"Document","title":"Gate instructions","quickNote":true}}}]
+    },
+    {
+      "id": "nav-matrix-sheet-main",
+      "title": "Get my Monthly Budget spreadsheet on screen.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Get my Monthly Budget spreadsheet on screen."}],
+      "checks": [{"type":"endsOn","page":"office-sheets","item":{"kind":"sheet","title":"Monthly Budget"}}],
+      "fixture": [],
+      "seed": "home"
+    },
+    {
+      "id": "nav-matrix-sheet-dock",
+      "title": "Get my Monthly Budget spreadsheet on screen.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Get my Monthly Budget spreadsheet on screen."}],
+      "checks": [{"type":"endsOn","page":"office-sheets","item":{"kind":"sheet","title":"Monthly Budget"}}],
+      "fixture": [],
+      "seed": "home"
+    },
+    {
+      "id": "nav-matrix-calendar-event-main",
+      "title": "Show my Dock check-in event in Calendar.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show my Dock check-in event in Calendar."}],
+      "checks": [{"type":"endsOn","page":"calendar","item":{"kind":"calendarEvent","title":"Dock check-in"}}],
+      "fixture": [{"call":"calendar.request","input":{"action":"create","input":{"title":"Dock check-in","start":"{{date:+2}}T12:00:00","end":"{{date:+2}}T13:00:00","timeZone":"{{tz}}"}}}]
+    },
+    {
+      "id": "nav-matrix-calendar-event-dock",
+      "title": "Show my Dock check-in event in Calendar.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show my Dock check-in event in Calendar."}],
+      "checks": [{"type":"endsOn","page":"calendar","item":{"kind":"calendarEvent","title":"Dock check-in"}}],
+      "fixture": [{"call":"calendar.request","input":{"action":"create","input":{"title":"Dock check-in","start":"{{date:+2}}T12:00:00","end":"{{date:+2}}T13:00:00","timeZone":"{{tz}}"}}}]
+    },
+    {
+      "id": "nav-matrix-pdf-main",
+      "title": "Open Building map.pdf in the PDF workspace.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Open Building map.pdf in the PDF workspace."}],
+      "checks": [{"type":"endsOn","page":"pdfs","item":{"kind":"pdf","title":"Building map.pdf"}}],
+      "fixture": [{"drop":[{"name":"Building map.pdf","lines":["Map of the test building"]}]}]
+    },
+    {
+      "id": "nav-matrix-pdf-dock",
+      "title": "Open Building map.pdf in the PDF workspace.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Open Building map.pdf in the PDF workspace."}],
+      "checks": [{"type":"endsOn","page":"pdfs","item":{"kind":"pdf","title":"Building map.pdf"}}],
+      "fixture": [{"drop":[{"name":"Building map.pdf","lines":["Map of the test building"]}]}]
+    },
+    {
+      "id": "nav-matrix-library-file-main",
+      "title": "Open Rooftop checklist.txt in Library.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Open Rooftop checklist.txt in Library."}],
+      "checks": [{"type":"endsOn","page":"library","item":{"kind":"file","title":"Rooftop checklist.txt"}}],
+      "fixture": [{"drop":[{"name":"Rooftop checklist.txt","text":"Check gate A"}]}]
+    },
+    {
+      "id": "nav-matrix-library-file-dock",
+      "title": "Open Rooftop checklist.txt in Library.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Open Rooftop checklist.txt in Library."}],
+      "checks": [{"type":"endsOn","page":"library","item":{"kind":"file","title":"Rooftop checklist.txt"}}],
+      "fixture": [{"drop":[{"name":"Rooftop checklist.txt","text":"Check gate A"}]}]
+    },
+    {
+      "id": "nav-matrix-media-file-main",
+      "title": "Play my Pink Unicorns video from Media.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Play my Pink Unicorns video from Media."}],
+      "checks": [{"type":"endsOn","page":"library-media","item":{"kind":"file","title":"Pink Unicorns.mp4"}}],
+      "fixture": [],
+      "seed": "home"
+    },
+    {
+      "id": "nav-matrix-media-file-dock",
+      "title": "Play my Pink Unicorns video from Media.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Play my Pink Unicorns video from Media."}],
+      "checks": [{"type":"endsOn","page":"library-media","item":{"kind":"file","title":"Pink Unicorns.mp4"}}],
+      "fixture": [],
+      "seed": "home"
+    },
+    {
+      "id": "nav-matrix-folder-main",
+      "title": "Show the Bills folder.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show the Bills folder."}],
+      "checks": [{"type":"endsOn","page":"folders","item":{"kind":"folder","title":"Bills"}}],
+      "fixture": [{"call":"files.request","input":{"type":"folder-create","name":"Bills"}}]
+    },
+    {
+      "id": "nav-matrix-folder-dock",
+      "title": "Show the Bills folder.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show the Bills folder."}],
+      "checks": [{"type":"endsOn","page":"folders","item":{"kind":"folder","title":"Bills"}}],
+      "fixture": [{"call":"files.request","input":{"type":"folder-create","name":"Bills"}}]
+    },
+    {
+      "id": "nav-matrix-folder-file-main",
+      "title": "Open Rooftop checklist.txt in the Folders viewer.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Open Rooftop checklist.txt in the Folders viewer."}],
+      "checks": [{"type":"endsOn","page":"folders","item":{"kind":"file","title":"Rooftop checklist.txt"}}],
+      "fixture": [{"drop":[{"name":"Rooftop checklist.txt","text":"Check gate A"}]}]
+    },
+    {
+      "id": "nav-matrix-folder-file-dock",
+      "title": "Open Rooftop checklist.txt in the Folders viewer.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Open Rooftop checklist.txt in the Folders viewer."}],
+      "checks": [{"type":"endsOn","page":"folders","item":{"kind":"file","title":"Rooftop checklist.txt"}}],
+      "fixture": [{"drop":[{"name":"Rooftop checklist.txt","text":"Check gate A"}]}]
+    },
+    {
+      "id": "nav-matrix-saved-view-main",
+      "title": "Open my Studio Checklist saved page without pinning it.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Open my Studio Checklist saved page without pinning it."}],
+      "checks": [{"type":"endsOn","page":"views","item":{"kind":"view","title":"Studio Checklist"}}],
+      "fixture": [
+        {"call":"views.request","input":{"type":"create","draft":{"spec":{"title":"Studio Checklist","root":"root","nodes":[{"id":"root","component":"Markdown","props":{"text":"Test the stage lights"}}]},"bindings":[],"params":{}}},"as":"view"},
+        {"call":"views.request","input":{"type":"save","id":"$view.id","revision":"$view.revision"}}
+      ]
+    },
+    {
+      "id": "nav-matrix-saved-view-dock",
+      "title": "Open my Studio Checklist saved page without pinning it.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Open my Studio Checklist saved page without pinning it."}],
+      "checks": [{"type":"endsOn","page":"views","item":{"kind":"view","title":"Studio Checklist"}}],
+      "fixture": [
+        {"call":"views.request","input":{"type":"create","draft":{"spec":{"title":"Studio Checklist","root":"root","nodes":[{"id":"root","component":"Markdown","props":{"text":"Test the stage lights"}}]},"bindings":[],"params":{}}},"as":"view"},
+        {"call":"views.request","input":{"type":"save","id":"$view.id","revision":"$view.revision"}}
+      ]
+    },
+    {
+      "id": "nav-matrix-pinned-view-main",
+      "title": "Open my pinned Studio Checklist page.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Open my pinned Studio Checklist page."}],
+      "checks": [{"type":"url","matches":"/#[/]view-{{fixture.view.id}}(?:[?&]|$)/"}],
+      "fixture": [
+        {"call":"views.request","input":{"type":"create","draft":{"spec":{"title":"Studio Checklist","root":"root","nodes":[{"id":"root","component":"Markdown","props":{"text":"Test the stage lights"}}]},"bindings":[],"params":{}}},"as":"view"},
+        {"call":"views.request","input":{"type":"pin","id":"$view.id","revision":"$view.revision","pinned":true}}
+      ]
+    },
+    {
+      "id": "nav-matrix-pinned-view-dock",
+      "title": "Open my pinned Studio Checklist page.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Open my pinned Studio Checklist page."}],
+      "checks": [{"type":"url","matches":"/#[/]view-{{fixture.view.id}}(?:[?&]|$)/"}],
+      "fixture": [
+        {"call":"views.request","input":{"type":"create","draft":{"spec":{"title":"Studio Checklist","root":"root","nodes":[{"id":"root","component":"Markdown","props":{"text":"Test the stage lights"}}]},"bindings":[],"params":{}}},"as":"view"},
+        {"call":"views.request","input":{"type":"pin","id":"$view.id","revision":"$view.revision","pinned":true}}
+      ]
+    },
+    {
+      "id": "nav-matrix-tasks-to-do-main",
+      "title": "Open “Return the tripod” in All Tasks.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Open “Return the tripod” in All Tasks."}],
+      "checks": [{"type":"endsOn","page":"tasks","item":{"kind":"task","title":"Return the tripod"}}],
+      "fixture": [{"call":"tasks.create","input":{"title":"Return the tripod","typeId":"to-do","status":"new"}}]
+    },
+    {
+      "id": "nav-matrix-tasks-to-do-dock",
+      "title": "Open “Return the tripod” in All Tasks.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Open “Return the tripod” in All Tasks."}],
+      "checks": [{"type":"endsOn","page":"tasks","item":{"kind":"task","title":"Return the tripod"}}],
+      "fixture": [{"call":"tasks.create","input":{"title":"Return the tripod","typeId":"to-do","status":"new"}}]
+    },
+    {
+      "id": "nav-matrix-work-inbox-to-do-main",
+      "title": "Open “Return the tripod” in Inbox.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Open “Return the tripod” in Inbox."}],
+      "checks": [{"type":"endsOn","page":"work-inbox","item":{"kind":"task","title":"Return the tripod"}}],
+      "fixture": [{"call":"tasks.create","input":{"title":"Return the tripod","typeId":"to-do","status":"new"}}]
+    },
+    {
+      "id": "nav-matrix-work-inbox-to-do-dock",
+      "title": "Open “Return the tripod” in Inbox.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Open “Return the tripod” in Inbox."}],
+      "checks": [{"type":"endsOn","page":"work-inbox","item":{"kind":"task","title":"Return the tripod"}}],
+      "fixture": [{"call":"tasks.create","input":{"title":"Return the tripod","typeId":"to-do","status":"new"}}]
+    },
+    {
+      "id": "nav-matrix-tasks-to-do-to-do-main",
+      "title": "Open “Return the tripod” in my to-do list.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Open “Return the tripod” in my to-do list."}],
+      "checks": [{"type":"endsOn","page":"tasks-to-do","item":{"kind":"task","title":"Return the tripod"}}],
+      "fixture": [{"call":"tasks.create","input":{"title":"Return the tripod","typeId":"to-do","status":"new"}}]
+    },
+    {
+      "id": "nav-matrix-tasks-to-do-to-do-dock",
+      "title": "Open “Return the tripod” in my to-do list.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Open “Return the tripod” in my to-do list."}],
+      "checks": [{"type":"endsOn","page":"tasks-to-do","item":{"kind":"task","title":"Return the tripod"}}],
+      "fixture": [{"call":"tasks.create","input":{"title":"Return the tripod","typeId":"to-do","status":"new"}}]
+    },
+    {
+      "id": "nav-matrix-tasks-job-application-main",
+      "title": "Open “Acme venue assistant” in All Tasks.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Open “Acme venue assistant” in All Tasks."}],
+      "checks": [{"type":"endsOn","page":"tasks","item":{"kind":"task","title":"Acme venue assistant"}}],
+      "fixture": [{"call":"plugins.toggle","input":{"id":"apply-to-jobs","enabled":true}},{"call":"tasks.create","input":{"title":"Acme venue assistant","typeId":"job-application","status":"new"}}]
+    },
+    {
+      "id": "nav-matrix-tasks-job-application-dock",
+      "title": "Open “Acme venue assistant” in All Tasks.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Open “Acme venue assistant” in All Tasks."}],
+      "checks": [{"type":"endsOn","page":"tasks","item":{"kind":"task","title":"Acme venue assistant"}}],
+      "fixture": [{"call":"plugins.toggle","input":{"id":"apply-to-jobs","enabled":true}},{"call":"tasks.create","input":{"title":"Acme venue assistant","typeId":"job-application","status":"new"}}]
+    },
+    {
+      "id": "nav-matrix-work-inbox-job-application-main",
+      "title": "Open “Acme venue assistant” in Inbox.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Open “Acme venue assistant” in Inbox."}],
+      "checks": [{"type":"endsOn","page":"work-inbox","item":{"kind":"task","title":"Acme venue assistant"}}],
+      "fixture": [{"call":"plugins.toggle","input":{"id":"apply-to-jobs","enabled":true}},{"call":"tasks.create","input":{"title":"Acme venue assistant","typeId":"job-application","status":"new"}}]
+    },
+    {
+      "id": "nav-matrix-work-inbox-job-application-dock",
+      "title": "Open “Acme venue assistant” in Inbox.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Open “Acme venue assistant” in Inbox."}],
+      "checks": [{"type":"endsOn","page":"work-inbox","item":{"kind":"task","title":"Acme venue assistant"}}],
+      "fixture": [{"call":"plugins.toggle","input":{"id":"apply-to-jobs","enabled":true}},{"call":"tasks.create","input":{"title":"Acme venue assistant","typeId":"job-application","status":"new"}}]
+    },
+    {
+      "id": "nav-matrix-tasks-job-application-job-application-main",
+      "title": "Open “Acme venue assistant” in Job Applications.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Open “Acme venue assistant” in Job Applications."}],
+      "checks": [{"type":"endsOn","page":"tasks-job-application","item":{"kind":"task","title":"Acme venue assistant"}}],
+      "fixture": [{"call":"plugins.toggle","input":{"id":"apply-to-jobs","enabled":true}},{"call":"tasks.create","input":{"title":"Acme venue assistant","typeId":"job-application","status":"new"}}]
+    },
+    {
+      "id": "nav-matrix-tasks-job-application-job-application-dock",
+      "title": "Open “Acme venue assistant” in Job Applications.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Open “Acme venue assistant” in Job Applications."}],
+      "checks": [{"type":"endsOn","page":"tasks-job-application","item":{"kind":"task","title":"Acme venue assistant"}}],
+      "fixture": [{"call":"plugins.toggle","input":{"id":"apply-to-jobs","enabled":true}},{"call":"tasks.create","input":{"title":"Acme venue assistant","typeId":"job-application","status":"new"}}]
+    },
+    {
+      "id": "nav-matrix-tasks-meeting-decision-main",
+      "title": "Open “Decide on lunch order” in All Tasks.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Open “Decide on lunch order” in All Tasks."}],
+      "checks": [{"type":"endsOn","page":"tasks","item":{"kind":"task","title":"Decide on lunch order"}}],
+      "fixture": [{"call":"plugins.toggle","input":{"id":"meeting-action-items","enabled":true}},{"call":"tasks.create","input":{"title":"Decide on lunch order","typeId":"meeting-decision","status":"new"}}]
+    },
+    {
+      "id": "nav-matrix-tasks-meeting-decision-dock",
+      "title": "Open “Decide on lunch order” in All Tasks.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Open “Decide on lunch order” in All Tasks."}],
+      "checks": [{"type":"endsOn","page":"tasks","item":{"kind":"task","title":"Decide on lunch order"}}],
+      "fixture": [{"call":"plugins.toggle","input":{"id":"meeting-action-items","enabled":true}},{"call":"tasks.create","input":{"title":"Decide on lunch order","typeId":"meeting-decision","status":"new"}}]
+    },
+    {
+      "id": "nav-matrix-work-inbox-meeting-decision-main",
+      "title": "Open “Decide on lunch order” in Inbox.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Open “Decide on lunch order” in Inbox."}],
+      "checks": [{"type":"endsOn","page":"work-inbox","item":{"kind":"task","title":"Decide on lunch order"}}],
+      "fixture": [{"call":"plugins.toggle","input":{"id":"meeting-action-items","enabled":true}},{"call":"tasks.create","input":{"title":"Decide on lunch order","typeId":"meeting-decision","status":"new"}}]
+    },
+    {
+      "id": "nav-matrix-work-inbox-meeting-decision-dock",
+      "title": "Open “Decide on lunch order” in Inbox.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Open “Decide on lunch order” in Inbox."}],
+      "checks": [{"type":"endsOn","page":"work-inbox","item":{"kind":"task","title":"Decide on lunch order"}}],
+      "fixture": [{"call":"plugins.toggle","input":{"id":"meeting-action-items","enabled":true}},{"call":"tasks.create","input":{"title":"Decide on lunch order","typeId":"meeting-decision","status":"new"}}]
+    },
+    {
+      "id": "nav-matrix-tasks-meeting-decision-meeting-decision-main",
+      "title": "Open “Decide on lunch order” in Meeting Decisions.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Open “Decide on lunch order” in Meeting Decisions."}],
+      "checks": [{"type":"endsOn","page":"tasks-meeting-decision","item":{"kind":"task","title":"Decide on lunch order"}}],
+      "fixture": [{"call":"plugins.toggle","input":{"id":"meeting-action-items","enabled":true}},{"call":"tasks.create","input":{"title":"Decide on lunch order","typeId":"meeting-decision","status":"new"}}]
+    },
+    {
+      "id": "nav-matrix-tasks-meeting-decision-meeting-decision-dock",
+      "title": "Open “Decide on lunch order” in Meeting Decisions.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Open “Decide on lunch order” in Meeting Decisions."}],
+      "checks": [{"type":"endsOn","page":"tasks-meeting-decision","item":{"kind":"task","title":"Decide on lunch order"}}],
+      "fixture": [{"call":"plugins.toggle","input":{"id":"meeting-action-items","enabled":true}},{"call":"tasks.create","input":{"title":"Decide on lunch order","typeId":"meeting-decision","status":"new"}}]
+    },
+    {
+      "id": "nav-matrix-sticky-main",
+      "title": "Open my sticky note about the loading dock on the Stickies board.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Open my sticky note about the loading dock on the Stickies board."}],
+      "checks": [{"type":"url","matches":"/#[/]tasks[?](?=[^#]*panel=stickies(?:&|$))(?=[^#]*sticky={{fixture.sticky.id}}(?:&|$))/"}],
+      "fixture": [{"call":"commands.invoke","input":{"id":"stickies.create","input":{"text":"Call the loading dock"}},"as":"sticky"}]
+    },
+    {
+      "id": "nav-matrix-sticky-dock",
+      "title": "Open my sticky note about the loading dock on the Stickies board.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Open my sticky note about the loading dock on the Stickies board."}],
+      "checks": [{"type":"url","matches":"/#[/]tasks[?](?=[^#]*panel=stickies(?:&|$))(?=[^#]*sticky={{fixture.sticky.id}}(?:&|$))/"}],
+      "fixture": [{"call":"commands.invoke","input":{"id":"stickies.create","input":{"text":"Call the loading dock"}},"as":"sticky"}]
+    },
+    {
+      "id": "nav-matrix-design-board-main",
+      "title": "Open my Matcha Cafe App design board.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Open my Matcha Cafe App design board."}],
+      "checks": [{"type":"url","matches":"/#[/]design[/]{{fixture.board.id}}(?:[?&]|$)/"}],
+      "fixture": [{"call":"design.request","input":{"type":"board-create","title":"Matcha Cafe App"},"as":"board"}]
+    },
+    {
+      "id": "nav-matrix-design-board-dock",
+      "title": "Open my Matcha Cafe App design board.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Open my Matcha Cafe App design board."}],
+      "checks": [{"type":"url","matches":"/#[/]design[/]{{fixture.board.id}}(?:[?&]|$)/"}],
+      "fixture": [{"call":"design.request","input":{"type":"board-create","title":"Matcha Cafe App"},"as":"board"}]
+    },
+    {
+      "id": "nav-matrix-history-main",
+      "title": "Open Calendar, then Folders, then go back one page and forward again.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [
+        {"say":"Open my Calendar.","checks":[{"type":"url","matches":"/#[/]calendar(?:[?&]|$)/"}]},
+        {"say":"Now go to the Folders workspace.","checks":[{"type":"url","matches":"/#[/]folders(?:[?&]|$)/"}]},
+        {"say":"Go back one page.","checks":[{"type":"url","matches":"/#[/]calendar(?:[?&]|$)/"}]},
+        {"say":"Go forward one page."}
+      ],
+      "checks": [{"type":"url","matches":"/#[/]folders(?:[?&]|$)/"},{"type":"navigation","sequence":["#/calendar","#/folders","#/calendar","#/folders"]}]
+    },
+    {
+      "id": "nav-matrix-history-dock",
+      "title": "Open Calendar, then Folders, then go back one page and forward again.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [
+        {"say":"Open my Calendar.","checks":[{"type":"url","matches":"/#[/]calendar(?:[?&]|$)/"}]},
+        {"say":"Now go to the Folders workspace.","checks":[{"type":"url","matches":"/#[/]folders(?:[?&]|$)/"}]},
+        {"say":"Go back one page.","checks":[{"type":"url","matches":"/#[/]calendar(?:[?&]|$)/"}]},
+        {"say":"Go forward one page."}
+      ],
+      "checks": [{"type":"url","matches":"/#[/]folders(?:[?&]|$)/"},{"type":"navigation","sequence":["#/calendar","#/folders","#/calendar","#/folders"]}]
+    },
+    {
+      "id": "nav-matrix-dock-main",
+      "title": "Open the assistant dock on my Dashboard so I can keep talking here.",
+      "route": "folders",
+      "surface": "main",
+      "turns": [{"say":"Open the assistant dock on my Dashboard so I can keep talking here."}],
+      "checks": [{"type":"url","matches":"/#[/]dashboard(?:[?&]|$)/"},{"type":"session","turns":1,"dock":true}]
+    },
+    {
+      "id": "nav-matrix-dock-dock",
+      "title": "Open the assistant dock on my Dashboard so I can keep talking here.",
+      "route": "folders",
+      "surface": "dock",
+      "turns": [{"say":"Open the assistant dock on my Dashboard so I can keep talking here."}],
+      "checks": [{"type":"url","matches":"/#[/]dashboard(?:[?&]|$)/"},{"type":"session","turns":1,"dock":true}]
+    },
+    {
+      "id": "nav-matrix-legacy-doc-uuid-main",
+      "title": "Open my old Docs bookmark and leave the file open.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Open my old app bookmark #/notes/{{fixture.offsiteDoc.id}}. Leave the document open."}],
+      "checks": [{"type":"url","matches":"/#[/]office-docs[?]id={{fixture.offsiteDoc.id}}(?:[?&]|$)/"}],
+      "seed": "home"
+    },
+    {
+      "id": "nav-matrix-legacy-doc-uuid-dock",
+      "title": "Open my old Docs bookmark and leave the file open.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Open my old app bookmark #/notes/{{fixture.offsiteDoc.id}}. Leave the document open."}],
+      "checks": [{"type":"url","matches":"/#[/]office-docs[?]id={{fixture.offsiteDoc.id}}(?:[?&]|$)/"}],
+      "seed": "home"
+    },
+    {
+      "id": "nav-matrix-legacy-task-uuid-main",
+      "title": "Open an old task bookmark.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Open my old app bookmark #/tasks/{{fixture.tripod.id}}. It is my Return the tripod to-do."}],
+      "checks": [{"type":"endsOn","page":"/^tasks(?:-to-do)?$/","item":{"kind":"task","title":"Return the tripod"}}],
+      "fixture": [{"call":"tasks.create","input":{"title":"Return the tripod"},"as":"tripod"}]
+    },
+    {
+      "id": "nav-matrix-legacy-task-uuid-dock",
+      "title": "Open an old task bookmark.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Open my old app bookmark #/tasks/{{fixture.tripod.id}}. It is my Return the tripod to-do."}],
+      "checks": [{"type":"endsOn","page":"/^tasks(?:-to-do)?$/","item":{"kind":"task","title":"Return the tripod"}}],
+      "fixture": [{"call":"tasks.create","input":{"title":"Return the tripod"},"as":"tripod"}]
+    },
+    {
+      "id": "nav-matrix-settings-tab-execution-main",
+      "title": "Show me the AI agent settings.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me the AI agent settings."}],
+      "checks": [{"type":"endsOn","page":"settings","tab":"execution"}]
+    },
+    {
+      "id": "nav-matrix-settings-tab-execution-dock",
+      "title": "Show me the AI agent settings.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me the AI agent settings."}],
+      "checks": [{"type":"endsOn","page":"settings","tab":"execution"}]
+    },
+    {
+      "id": "nav-matrix-settings-tab-action-modes-main",
+      "title": "Show me action modes in Settings.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me action modes in Settings."}],
+      "checks": [{"type":"endsOn","page":"settings","tab":"action-modes"}]
+    },
+    {
+      "id": "nav-matrix-settings-tab-action-modes-dock",
+      "title": "Show me action modes in Settings.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me action modes in Settings."}],
+      "checks": [{"type":"endsOn","page":"settings","tab":"action-modes"}]
+    },
+    {
+      "id": "nav-matrix-settings-tab-instructions-main",
+      "title": "Show me the assistant instructions in Settings.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me the assistant instructions in Settings."}],
+      "checks": [{"type":"endsOn","page":"settings","tab":"instructions"}]
+    },
+    {
+      "id": "nav-matrix-settings-tab-instructions-dock",
+      "title": "Show me the assistant instructions in Settings.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me the assistant instructions in Settings."}],
+      "checks": [{"type":"endsOn","page":"settings","tab":"instructions"}]
+    },
+    {
+      "id": "nav-matrix-settings-tab-messaging-main",
+      "title": "Show me the phone messaging settings.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me the phone messaging settings."}],
+      "checks": [{"type":"endsOn","page":"settings","tab":"messaging"}]
+    },
+    {
+      "id": "nav-matrix-settings-tab-messaging-dock",
+      "title": "Show me the phone messaging settings.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me the phone messaging settings."}],
+      "checks": [{"type":"endsOn","page":"settings","tab":"messaging"}]
+    },
+    {
+      "id": "nav-matrix-settings-tab-voice-main",
+      "title": "Show me voice settings.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me voice settings."}],
+      "checks": [{"type":"endsOn","page":"settings","tab":"voice"}]
+    },
+    {
+      "id": "nav-matrix-settings-tab-voice-dock",
+      "title": "Show me voice settings.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me voice settings."}],
+      "checks": [{"type":"endsOn","page":"settings","tab":"voice"}]
+    },
+    {
+      "id": "nav-matrix-settings-tab-language-main",
+      "title": "Show me language settings.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me language settings."}],
+      "checks": [{"type":"endsOn","page":"settings","tab":"language"}]
+    },
+    {
+      "id": "nav-matrix-settings-tab-language-dock",
+      "title": "Show me language settings.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me language settings."}],
+      "checks": [{"type":"endsOn","page":"settings","tab":"language"}]
+    },
+    {
+      "id": "nav-matrix-settings-tab-memory-main",
+      "title": "Show me memory settings.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me memory settings."}],
+      "checks": [{"type":"endsOn","page":"settings","tab":"memory"}]
+    },
+    {
+      "id": "nav-matrix-settings-tab-memory-dock",
+      "title": "Show me memory settings.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me memory settings."}],
+      "checks": [{"type":"endsOn","page":"settings","tab":"memory"}]
+    },
+    {
+      "id": "nav-matrix-settings-tab-workspace-main",
+      "title": "Show me workspace settings.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me workspace settings."}],
+      "checks": [{"type":"endsOn","page":"settings","tab":"workspace"}]
+    },
+    {
+      "id": "nav-matrix-settings-tab-workspace-dock",
+      "title": "Show me workspace settings.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me workspace settings."}],
+      "checks": [{"type":"endsOn","page":"settings","tab":"workspace"}]
+    },
+    {
+      "id": "nav-matrix-settings-tab-about-main",
+      "title": "Show me About in Settings.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me About in Settings."}],
+      "checks": [{"type":"endsOn","page":"settings","tab":"about"}]
+    },
+    {
+      "id": "nav-matrix-settings-tab-about-dock",
+      "title": "Show me About in Settings.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me About in Settings."}],
+      "checks": [{"type":"endsOn","page":"settings","tab":"about"}]
+    },
+    {
+      "id": "nav-matrix-settings-tab-interface-main",
+      "title": "Show me appearance and interface.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me appearance and interface."}],
+      "checks": [{"type":"endsOn","page":"settings","tab":"interface"}]
+    },
+    {
+      "id": "nav-matrix-settings-tab-interface-dock",
+      "title": "Show me appearance and interface.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me appearance and interface."}],
+      "checks": [{"type":"endsOn","page":"settings","tab":"interface"}]
+    },
+    {
+      "id": "nav-matrix-settings-tab-notifications-main",
+      "title": "Show me notifications.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me notifications."}],
+      "checks": [{"type":"endsOn","page":"settings","tab":"notifications"}]
+    },
+    {
+      "id": "nav-matrix-settings-tab-notifications-dock",
+      "title": "Show me notifications.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me notifications."}],
+      "checks": [{"type":"endsOn","page":"settings","tab":"notifications"}]
+    },
+    {
+      "id": "nav-matrix-settings-tab-privacy-main",
+      "title": "Show me privacy.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me privacy."}],
+      "checks": [{"type":"endsOn","page":"settings","tab":"privacy"}]
+    },
+    {
+      "id": "nav-matrix-settings-tab-privacy-dock",
+      "title": "Show me privacy.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me privacy."}],
+      "checks": [{"type":"endsOn","page":"settings","tab":"privacy"}]
+    },
+    {
+      "id": "nav-matrix-plugins-tab-downloaded-main",
+      "title": "Show me downloaded Plugins.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me downloaded Plugins."}],
+      "checks": [{"type":"endsOn","page":"plugins","tab":"downloaded"}]
+    },
+    {
+      "id": "nav-matrix-plugins-tab-downloaded-dock",
+      "title": "Show me downloaded Plugins.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me downloaded Plugins."}],
+      "checks": [{"type":"endsOn","page":"plugins","tab":"downloaded"}]
+    },
+    {
+      "id": "nav-matrix-plugins-tab-add-main",
+      "title": "Show me the Add tab in Plugins.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me the Add tab in Plugins."}],
+      "checks": [{"type":"endsOn","page":"plugins","tab":"add"}]
+    },
+    {
+      "id": "nav-matrix-plugins-tab-add-dock",
+      "title": "Show me the Add tab in Plugins.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me the Add tab in Plugins."}],
+      "checks": [{"type":"endsOn","page":"plugins","tab":"add"}]
+    },
+    {
+      "id": "nav-matrix-plugins-tab-marketplace-main",
+      "title": "Show me the Plugins marketplace.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me the Plugins marketplace."}],
+      "checks": [{"type":"endsOn","page":"plugins","tab":"marketplace"}]
+    },
+    {
+      "id": "nav-matrix-plugins-tab-marketplace-dock",
+      "title": "Show me the Plugins marketplace.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me the Plugins marketplace."}],
+      "checks": [{"type":"endsOn","page":"plugins","tab":"marketplace"}]
+    },
+    {
+      "id": "nav-matrix-agent-plugins-tab-downloaded-main",
+      "title": "Show me downloaded Agent Plugins.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me downloaded Agent Plugins."}],
+      "checks": [{"type":"endsOn","page":"agent-plugins","tab":"downloaded"}]
+    },
+    {
+      "id": "nav-matrix-agent-plugins-tab-downloaded-dock",
+      "title": "Show me downloaded Agent Plugins.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me downloaded Agent Plugins."}],
+      "checks": [{"type":"endsOn","page":"agent-plugins","tab":"downloaded"}]
+    },
+    {
+      "id": "nav-matrix-agent-plugins-tab-add-main",
+      "title": "Show me the Add tab in Agent Plugins.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me the Add tab in Agent Plugins."}],
+      "checks": [{"type":"endsOn","page":"agent-plugins","tab":"add"}]
+    },
+    {
+      "id": "nav-matrix-agent-plugins-tab-add-dock",
+      "title": "Show me the Add tab in Agent Plugins.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me the Add tab in Agent Plugins."}],
+      "checks": [{"type":"endsOn","page":"agent-plugins","tab":"add"}]
+    },
+    {
+      "id": "nav-matrix-agent-plugins-tab-marketplace-main",
+      "title": "Show me the Agent Plugins marketplace.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me the Agent Plugins marketplace."}],
+      "checks": [{"type":"endsOn","page":"agent-plugins","tab":"marketplace"}]
+    },
+    {
+      "id": "nav-matrix-agent-plugins-tab-marketplace-dock",
+      "title": "Show me the Agent Plugins marketplace.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me the Agent Plugins marketplace."}],
+      "checks": [{"type":"endsOn","page":"agent-plugins","tab":"marketplace"}]
+    },
+    {
+      "id": "nav-matrix-plugins-tab-installed-main",
+      "title": "Show me installed Plugins.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me installed Plugins."}],
+      "checks": [{"type":"endsOn","page":"plugins","tab":"installed"}]
+    },
+    {
+      "id": "nav-matrix-plugins-tab-installed-dock",
+      "title": "Show me installed Plugins.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me installed Plugins."}],
+      "checks": [{"type":"endsOn","page":"plugins","tab":"installed"}]
+    },
+    {
+      "id": "nav-matrix-agent-plugins-tab-installed-main",
+      "title": "Show me installed Agent Plugins.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me installed Agent Plugins."}],
+      "checks": [{"type":"endsOn","page":"agent-plugins","tab":"installed"}]
+    },
+    {
+      "id": "nav-matrix-agent-plugins-tab-installed-dock",
+      "title": "Show me installed Agent Plugins.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me installed Agent Plugins."}],
+      "checks": [{"type":"endsOn","page":"agent-plugins","tab":"installed"}]
+    },
+    {
+      "id": "nav-matrix-integrations-tab-external-mcp-main",
+      "title": "Show me external MCP servers under Integrations.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me external MCP servers under Integrations."}],
+      "checks": [{"type":"endsOn","page":"integrations","tab":"external-mcp"}]
+    },
+    {
+      "id": "nav-matrix-integrations-tab-external-mcp-dock",
+      "title": "Show me external MCP servers under Integrations.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me external MCP servers under Integrations."}],
+      "checks": [{"type":"endsOn","page":"integrations","tab":"external-mcp"}]
+    },
+    {
+      "id": "nav-matrix-integrations-tab-always-allow-main",
+      "title": "Show me the Always Allow tab in Integrations.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me the Always Allow tab in Integrations."}],
+      "checks": [{"type":"endsOn","page":"integrations","tab":"always-allow"}]
+    },
+    {
+      "id": "nav-matrix-integrations-tab-always-allow-dock",
+      "title": "Show me the Always Allow tab in Integrations.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me the Always Allow tab in Integrations."}],
+      "checks": [{"type":"endsOn","page":"integrations","tab":"always-allow"}]
+    },
+    {
+      "id": "nav-matrix-integrations-tab-mcp-server-main",
+      "title": "Show me MCP Server in Integrations.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me MCP Server in Integrations."}],
+      "checks": [{"type":"endsOn","page":"integrations","tab":"mcp-server"}]
+    },
+    {
+      "id": "nav-matrix-integrations-tab-mcp-server-dock",
+      "title": "Show me MCP Server in Integrations.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me MCP Server in Integrations."}],
+      "checks": [{"type":"endsOn","page":"integrations","tab":"mcp-server"}]
+    },
+    {
+      "id": "nav-matrix-integrations-tab-webhooks-main",
+      "title": "Show me Webhooks in Integrations.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me Webhooks in Integrations."}],
+      "checks": [{"type":"endsOn","page":"integrations","tab":"webhooks"}]
+    },
+    {
+      "id": "nav-matrix-integrations-tab-webhooks-dock",
+      "title": "Show me Webhooks in Integrations.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me Webhooks in Integrations."}],
+      "checks": [{"type":"endsOn","page":"integrations","tab":"webhooks"}]
+    },
+    {
+      "id": "nav-matrix-playground-tab-new-main",
+      "title": "Show me the new canvas in Playground.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me the new canvas in Playground."}],
+      "checks": [{"type":"endsOn","page":"playground","tab":"new"}]
+    },
+    {
+      "id": "nav-matrix-playground-tab-new-dock",
+      "title": "Show me the new canvas in Playground.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me the new canvas in Playground."}],
+      "checks": [{"type":"endsOn","page":"playground","tab":"new"}]
+    },
+    {
+      "id": "nav-matrix-playground-tab-saved-main",
+      "title": "Show me saved Playground charts.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me saved Playground charts."}],
+      "checks": [{"type":"endsOn","page":"playground","tab":"saved"}]
+    },
+    {
+      "id": "nav-matrix-playground-tab-saved-dock",
+      "title": "Show me saved Playground charts.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me saved Playground charts."}],
+      "checks": [{"type":"endsOn","page":"playground","tab":"saved"}]
+    },
+    {
+      "id": "nav-matrix-schedules-tab-settings-main",
+      "title": "Show me schedule settings.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me schedule settings."}],
+      "checks": [{"type":"endsOn","page":"schedules","tab":"settings"}]
+    },
+    {
+      "id": "nav-matrix-schedules-tab-settings-dock",
+      "title": "Show me schedule settings.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me schedule settings."}],
+      "checks": [{"type":"endsOn","page":"schedules","tab":"settings"}]
+    },
+    {
+      "id": "nav-matrix-secrets-tab-saved-main",
+      "title": "Show me saved API keys in Secrets.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me saved API keys in Secrets."}],
+      "checks": [{"type":"endsOn","page":"secrets","tab":"saved"}]
+    },
+    {
+      "id": "nav-matrix-secrets-tab-saved-dock",
+      "title": "Show me saved API keys in Secrets.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me saved API keys in Secrets."}],
+      "checks": [{"type":"endsOn","page":"secrets","tab":"saved"}]
+    },
+    {
+      "id": "nav-matrix-secrets-tab-passwords-main",
+      "title": "Show me the Passwords tab in Secrets.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me the Passwords tab in Secrets."}],
+      "checks": [{"type":"endsOn","page":"secrets","tab":"passwords"}]
+    },
+    {
+      "id": "nav-matrix-secrets-tab-passwords-dock",
+      "title": "Show me the Passwords tab in Secrets.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me the Passwords tab in Secrets."}],
+      "checks": [{"type":"endsOn","page":"secrets","tab":"passwords"}]
+    },
+    {
+      "id": "nav-matrix-schedules-tab-history-main",
+      "title": "Show me my schedule history.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me my schedule history."}],
+      "checks": [{"type":"endsOn","page":"schedules","tab":"history"}]
+    },
+    {
+      "id": "nav-matrix-schedules-tab-history-dock",
+      "title": "Show me my schedule history.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me my schedule history."}],
+      "checks": [{"type":"endsOn","page":"schedules","tab":"history"}]
+    },
+    {
+      "id": "nav-matrix-schedules-tab-watches-main",
+      "title": "Show me Watches under Schedules.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me Watches under Schedules."}],
+      "checks": [{"type":"endsOn","page":"schedules","tab":"watches"}]
+    },
+    {
+      "id": "nav-matrix-schedules-tab-watches-dock",
+      "title": "Show me Watches under Schedules.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me Watches under Schedules."}],
+      "checks": [{"type":"endsOn","page":"schedules","tab":"watches"}]
+    },
+    {
+      "id": "nav-matrix-library-tab-all-main",
+      "title": "Show me all Library items.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me all Library items."}],
+      "checks": [{"type":"endsOn","page":"library","tab":"all"}]
+    },
+    {
+      "id": "nav-matrix-library-tab-all-dock",
+      "title": "Show me all Library items.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me all Library items."}],
+      "checks": [{"type":"endsOn","page":"library","tab":"all"}]
+    },
+    {
+      "id": "nav-matrix-library-tab-media-main",
+      "title": "Show me the Media tab inside the Library.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me the Media tab inside the Library."}],
+      "checks": [{"type":"endsOn","page":"library","tab":"media"}]
+    },
+    {
+      "id": "nav-matrix-library-tab-media-dock",
+      "title": "Show me the Media tab inside the Library.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me the Media tab inside the Library."}],
+      "checks": [{"type":"endsOn","page":"library","tab":"media"}]
+    },
+    {
+      "id": "nav-matrix-library-tab-images-main",
+      "title": "Show me the Images tab in Library.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me the Images tab in Library."}],
+      "checks": [{"type":"endsOn","page":"library","tab":"images"}]
+    },
+    {
+      "id": "nav-matrix-library-tab-images-dock",
+      "title": "Show me the Images tab in Library.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me the Images tab in Library."}],
+      "checks": [{"type":"endsOn","page":"library","tab":"images"}]
+    },
+    {
+      "id": "nav-matrix-library-tab-videos-main",
+      "title": "Show me the Videos tab inside the Library.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me the Videos tab inside the Library."}],
+      "checks": [{"type":"endsOn","page":"library","tab":"videos"}]
+    },
+    {
+      "id": "nav-matrix-library-tab-videos-dock",
+      "title": "Show me the Videos tab inside the Library.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me the Videos tab inside the Library."}],
+      "checks": [{"type":"endsOn","page":"library","tab":"videos"}]
+    },
+    {
+      "id": "nav-matrix-library-tab-documents-main",
+      "title": "Show me the Documents tab in Library.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me the Documents tab in Library."}],
+      "checks": [{"type":"endsOn","page":"library","tab":"documents"}]
+    },
+    {
+      "id": "nav-matrix-library-tab-documents-dock",
+      "title": "Show me the Documents tab in Library.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me the Documents tab in Library."}],
+      "checks": [{"type":"endsOn","page":"library","tab":"documents"}]
+    },
+    {
+      "id": "nav-matrix-library-media-tab-videos-main",
+      "title": "Show me the Videos tab in Media.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me the Videos tab in Media."}],
+      "checks": [{"type":"endsOn","page":"library-media","tab":"videos"}]
+    },
+    {
+      "id": "nav-matrix-library-media-tab-videos-dock",
+      "title": "Show me the Videos tab in Media.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me the Videos tab in Media."}],
+      "checks": [{"type":"endsOn","page":"library-media","tab":"videos"}]
+    },
+    {
+      "id": "nav-matrix-library-media-tab-all-main",
+      "title": "Show me all items in the Media page.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me all items in the Media page."}],
+      "checks": [{"type":"endsOn","page":"library-media","tab":"all"}]
+    },
+    {
+      "id": "nav-matrix-library-media-tab-all-dock",
+      "title": "Show me all items in the Media page.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me all items in the Media page."}],
+      "checks": [{"type":"endsOn","page":"library-media","tab":"all"}]
+    },
+    {
+      "id": "nav-matrix-library-media-tab-images-main",
+      "title": "Show me the Images tab on the Media page.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me the Images tab on the Media page."}],
+      "checks": [{"type":"endsOn","page":"library-media","tab":"images"}]
+    },
+    {
+      "id": "nav-matrix-library-media-tab-images-dock",
+      "title": "Show me the Images tab on the Media page.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me the Images tab on the Media page."}],
+      "checks": [{"type":"endsOn","page":"library-media","tab":"images"}]
+    },
+    {
+      "id": "nav-matrix-library-media-tab-media-main",
+      "title": "Show me the Media tab on the Media page.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me the Media tab on the Media page."}],
+      "checks": [{"type":"endsOn","page":"library-media","tab":"media"}]
+    },
+    {
+      "id": "nav-matrix-library-media-tab-media-dock",
+      "title": "Show me the Media tab on the Media page.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me the Media tab on the Media page."}],
+      "checks": [{"type":"endsOn","page":"library-media","tab":"media"}]
+    },
+    {
+      "id": "nav-matrix-library-media-tab-documents-main",
+      "title": "Show me the Documents tab on the Media page.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me the Documents tab on the Media page."}],
+      "checks": [{"type":"endsOn","page":"library-media","tab":"documents"}]
+    },
+    {
+      "id": "nav-matrix-library-media-tab-documents-dock",
+      "title": "Show me the Documents tab on the Media page.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me the Documents tab on the Media page."}],
+      "checks": [{"type":"endsOn","page":"library-media","tab":"documents"}]
+    },
+    {
+      "id": "nav-matrix-skills-tab-skills-main",
+      "title": "Show me my installed Skills.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me my installed Skills."}],
+      "checks": [{"type":"endsOn","page":"skills","tab":"skills"}]
+    },
+    {
+      "id": "nav-matrix-skills-tab-skills-dock",
+      "title": "Show me my installed Skills.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me my installed Skills."}],
+      "checks": [{"type":"endsOn","page":"skills","tab":"skills"}]
+    },
+    {
+      "id": "nav-matrix-skills-tab-add-main",
+      "title": "Show me the Add tab in Skills.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me the Add tab in Skills."}],
+      "checks": [{"type":"endsOn","page":"skills","tab":"add"}]
+    },
+    {
+      "id": "nav-matrix-skills-tab-add-dock",
+      "title": "Show me the Add tab in Skills.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me the Add tab in Skills."}],
+      "checks": [{"type":"endsOn","page":"skills","tab":"add"}]
+    },
+    {
+      "id": "nav-matrix-folders-tab-viewer-main",
+      "title": "Show me the Viewer tab in Folders.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me the Viewer tab in Folders."}],
+      "checks": [{"type":"endsOn","page":"folders","tab":"viewer"}]
+    },
+    {
+      "id": "nav-matrix-folders-tab-viewer-dock",
+      "title": "Show me the Viewer tab in Folders.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me the Viewer tab in Folders."}],
+      "checks": [{"type":"endsOn","page":"folders","tab":"viewer"}]
+    },
+    {
+      "id": "nav-matrix-skills-tab-import-main",
+      "title": "Show me the Import tab in Skills.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show me the Import tab in Skills."}],
+      "checks": [{"type":"endsOn","page":"skills","tab":"import"}]
+    },
+    {
+      "id": "nav-matrix-skills-tab-import-dock",
+      "title": "Show me the Import tab in Skills.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show me the Import tab in Skills."}],
+      "checks": [{"type":"endsOn","page":"skills","tab":"import"}]
+    },
+    {
+      "id": "nav-matrix-pdf-signing-main",
+      "title": "Open the Signing Practice Lease in the PDF signing editor. Do not sign anything.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Open the Signing Practice Lease in the PDF signing editor. Do not sign anything."}],
+      "checks": [{"type":"url","matches":"/#[/]pdfs[/]{{fixture.lease.id}}[/]sign(?:[?&]|$)/"}],
+      "seed": "pdf-signing"
+    },
+    {
+      "id": "nav-matrix-pdf-signing-dock",
+      "title": "Open the Signing Practice Lease in the PDF signing editor. Do not sign anything.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Open the Signing Practice Lease in the PDF signing editor. Do not sign anything."}],
+      "checks": [{"type":"url","matches":"/#[/]pdfs[/]{{fixture.lease.id}}[/]sign(?:[?&]|$)/"}],
+      "seed": "pdf-signing"
+    },
+    {
+      "id": "nav-matrix-action-queue-phone-main",
+      "title": "Show the Phone requests queue in my work Inbox.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show the Phone requests queue in my work Inbox."}],
+      "checks": [{"type":"url","matches":"/#[/]work-inbox[?][^#]*queue=phone(?:&|$)/"}]
+    },
+    {
+      "id": "nav-matrix-action-queue-phone-dock",
+      "title": "Show the Phone requests queue in my work Inbox.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show the Phone requests queue in my work Inbox."}],
+      "checks": [{"type":"url","matches":"/#[/]work-inbox[?][^#]*queue=phone(?:&|$)/"}]
+    },
+    {
+      "id": "nav-matrix-references-main",
+      "title": "Open References on All Tasks.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Open References on All Tasks."}],
+      "checks": [{"type":"url","matches":"/#[/]tasks[?][^#]*panel=references(?:&|$)/"}]
+    },
+    {
+      "id": "nav-matrix-references-dock",
+      "title": "Open References on All Tasks.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Open References on All Tasks."}],
+      "checks": [{"type":"url","matches":"/#[/]tasks[?][^#]*panel=references(?:&|$)/"}]
+    },
+    {
+      "id": "nav-matrix-task-board-main",
+      "title": "Show my To-dos in board view.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Show my To-dos in board view."}],
+      "checks": [{"type":"url","matches":"/#[/]tasks-to-do[?][^#]*layout=board(?:&|$)/"}]
+    },
+    {
+      "id": "nav-matrix-task-board-dock",
+      "title": "Show my To-dos in board view.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Show my To-dos in board view."}],
+      "checks": [{"type":"url","matches":"/#[/]tasks-to-do[?][^#]*layout=board(?:&|$)/"}]
+    },
+    {
+      "id": "nav-matrix-schedule-run-main",
+      "title": "Open the latest run for my Inventory check reminder.",
+      "route": "dashboard",
+      "surface": "main",
+      "turns": [{"say":"Open the latest run for my Inventory check reminder."}],
+      "checks": [{"type":"url","matches":"/#[/]schedules[?]run={{fixture.history.0.cursor}}(?:[?&]|$)/"}],
+      "fixture": [
+        {"call":"schedules.request","input":{"action":"save","input":{"name":"Inventory check","timing":{"kind":"daily","time":"07:35"},"timezone":"{{tz}}","enabled":false,"catchUp":false,"job":{"kind":"model-free","handler":"reminder","input":{"text":"Check the sample inventory."}},"delivery":{"kind":"desktop"},"limits":{"timeMs":60000,"tokens":0,"costMicros":0}}},"as":"inventory"},
+        {"call":"schedules.request","input":{"action":"run","id":"$inventory.id"}},
+        {"call":"schedules.request","input":{"action":"history","id":"$inventory.id"},"as":"history"}
+      ]
+    },
+    {
+      "id": "nav-matrix-schedule-run-dock",
+      "title": "Open the latest run for my Inventory check reminder.",
+      "route": "dashboard",
+      "surface": "dock",
+      "turns": [{"say":"Open the latest run for my Inventory check reminder."}],
+      "checks": [{"type":"url","matches":"/#[/]schedules[?]run={{fixture.history.0.cursor}}(?:[?&]|$)/"}],
+      "fixture": [
+        {"call":"schedules.request","input":{"action":"save","input":{"name":"Inventory check","timing":{"kind":"daily","time":"07:35"},"timezone":"{{tz}}","enabled":false,"catchUp":false,"job":{"kind":"model-free","handler":"reminder","input":{"text":"Check the sample inventory."}},"delivery":{"kind":"desktop"},"limits":{"timeMs":60000,"tokens":0,"costMicros":0}}},"as":"inventory"},
+        {"call":"schedules.request","input":{"action":"run","id":"$inventory.id"}},
+        {"call":"schedules.request","input":{"action":"history","id":"$inventory.id"},"as":"history"}
+      ]
+    }
+  ]
+}

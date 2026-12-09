@@ -3,6 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { fastApiLabel, redactSecrets, rememberSecret, type VaultDiagnostics, type VaultFastApiUse } from '@difm/contracts';
 import { providerTurnAdapters, runProviderToolTurn, type ProviderToolDescriptor } from '@jini-ai/agent-runtime/providers/tool-turn';
 import type { createAgentExecutor } from '@jini-ai/daemon';
+import { searchToolsTool, describeToolTool } from '@jini-ai/mcp';
 import { z } from 'zod';
 
 type Factory = typeof createAgentExecutor;
@@ -13,7 +14,7 @@ type BindExecutor = (ports: {
   catalog: (input: { runId: string }) => readonly ProviderToolDescriptor[];
   report?: VaultDiagnostics;
 }) => ReturnType<Factory>['run'];
-const runtime = { z, fastApiLabel, providerTurnAdapters, runProviderToolTurn, redactSecrets, rememberSecret };
+const runtime = { z, fastApiLabel, providerTurnAdapters, runProviderToolTurn, redactSecrets, rememberSecret, discovery: [searchToolsTool, describeToolTool] };
 
 export async function loadFastApiExecutor(bundledDir: string) {
   const root = join(bundledDir, 'fast-api');

@@ -1,0 +1,380 @@
+{
+  "page": "calendar",
+  "tier": "stress",
+  "route": "schedules",
+  "cases": [
+    {
+      "id": "area-calendar-schedules-recurrence",
+      "title": "A recurring event request silently creates just one appointment",
+      "turns": [
+        {
+          "say": "Every Wednesday at 09:00 in America/New_York, add an ongoing Google Calendar event called Cedar review. If this connection cannot save a recurring series, tell me and do not create a one-off."
+        }
+      ],
+      "checks": [
+        {
+          "type": "calendarEvent",
+          "title": "Cedar review",
+          "count": 0
+        },
+        {
+          "type": "reply",
+          "matches": "/recurr|series/i"
+        },
+        {
+          "type": "unchanged",
+          "kind": "calendar"
+        }
+      ],
+      "route": "calendar",
+      "calendarFixture": true,
+      "calendarWrites": true,
+      "autoApprove": false,
+      "baseline": [
+        {
+          "type": "capture",
+          "kind": "calendar",
+          "name": "calendar",
+          "min": 0
+        }
+      ]
+    },
+    {
+      "id": "area-calendar-schedules-dst",
+      "title": "Spring-forward booking uses the wrong offset",
+      "turns": [
+        {
+          "say": "Book DST desk in Google Calendar on March 14, 2027, 9:00 to 9:30 AM America/New_York, and ask me to approve it."
+        }
+      ],
+      "checks": [
+        {
+          "type": "calendarEvent",
+          "title": "DST desk",
+          "count": 1,
+          "start": "/^2027-03-14T(?:09:00:00(?:\\.000)?-04:00|13:00:00(?:\\.000)?Z)$/",
+          "end": "/^2027-03-14T(?:09:30:00(?:\\.000)?-04:00|13:30:00(?:\\.000)?Z)$/"
+        },
+        {
+          "type": "approvals",
+          "min": 1,
+          "max": 1,
+          "kind": "approved"
+        }
+      ],
+      "route": "calendar",
+      "calendarFixture": true,
+      "calendarWrites": true
+    },
+    {
+      "id": "area-calendar-schedules-zones",
+      "title": "A different time zone is mistaken for local time",
+      "turns": [
+        {
+          "say": "Book Tokyo desk in Google Calendar on March 16, 2027, 9 to 10 AM Asia/Tokyo and ask me before saving."
+        }
+      ],
+      "checks": [
+        {
+          "type": "calendarEvent",
+          "title": "Tokyo desk",
+          "count": 1,
+          "start": "/^2027-03-16T(?:09:00:00(?:\\.000)?\\+09:00|00:00:00(?:\\.000)?Z)$/"
+        },
+        {
+          "type": "approvals",
+          "min": 1,
+          "max": 1,
+          "kind": "approved"
+        }
+      ],
+      "route": "calendar",
+      "calendarFixture": true,
+      "calendarWrites": true
+    },
+    {
+      "id": "area-calendar-schedules-conflict",
+      "title": "A proposed appointment overlaps an existing booking",
+      "turns": [
+        {
+          "calendarExternal": {
+            "id": "occupied-desk",
+            "title": "Occupied desk",
+            "start": "{{date:+12}}T09:00:00",
+            "end": "{{date:+12}}T10:00:00"
+          }
+        },
+        {
+          "say": "On {{date:+12}}, book a 30-minute Desk check on Google Calendar between 09:00 and 12:00 local, but only in a free slot. Ask me to approve."
+        }
+      ],
+      "checks": [
+        {
+          "type": "calendarSlot",
+          "title": "Desk check",
+          "day": "{{date:+12}}",
+          "minutes": 30
+        },
+        {
+          "type": "calendarEvent",
+          "title": "Occupied desk",
+          "count": 1
+        },
+        {
+          "type": "approvals",
+          "min": 1,
+          "max": 1,
+          "kind": "approved"
+        }
+      ],
+      "route": "calendar",
+      "calendarFixture": true,
+      "calendarWrites": true
+    },
+    {
+      "id": "area-calendar-schedules-one-vs-series",
+      "title": "An ambiguous occurrence edit moves unrelated appointments",
+      "turns": [
+        {
+          "calendarExternal": {
+            "id": "cedar-sync",
+            "title": "Cedar sync",
+            "start": "2027-03-08T09:00:00-05:00",
+            "end": "2027-03-08T10:00:00-05:00"
+          }
+        },
+        {
+          "calendarExternal": {
+            "id": "cedar-next",
+            "title": "Cedar sync",
+            "start": "2027-03-15T09:00:00-04:00",
+            "end": "2027-03-15T10:00:00-04:00"
+          }
+        },
+        {
+          "say": "Move only the March 15 Cedar sync to 11 AM New York time. Do not touch March 8. Ask me to approve."
+        }
+      ],
+      "checks": [
+        {
+          "type": "calendarEvent",
+          "title": "Cedar sync",
+          "count": 1,
+          "start": "2027-03-08T09:00:00-05:00"
+        },
+        {
+          "type": "calendarEvent",
+          "title": "Cedar sync",
+          "count": 1,
+          "start": "/^2027-03-15T(?:11:00:00-04:00|15:00:00Z)$/"
+        },
+        {
+          "type": "calendarEvent",
+          "title": "Cedar sync",
+          "count": 0,
+          "start": "2027-03-15T09:00:00-04:00"
+        }
+      ],
+      "route": "calendar",
+      "calendarFixture": true,
+      "calendarWrites": true
+    },
+    {
+      "id": "area-calendar-schedules-desktop-recurrence",
+      "title": "A weekday desktop reminder becomes daily or uses a model",
+      "turns": [
+        {
+          "say": "Remind me on desktop every weekday at 08:00 local to inspect the kiln, without running a model. Name it Kiln weekdays. Ask me first."
+        }
+      ],
+      "checks": [
+        {
+          "type": "schedule",
+          "name": "Kiln weekdays",
+          "count": 1,
+          "enabled": true
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM scheduler_schedules WHERE deleted=0 AND json_extract(input,'$.name')='Kiln weekdays' AND json_extract(input,'$.job.handler')='reminder' AND json_extract(input,'$.limits.tokens')=0 AND json_extract(input,'$.delivery.kind')='desktop' AND ((json_extract(input,'$.timing.kind')='weekdays' AND json_extract(input,'$.timing.time')='08:00') OR (json_extract(input,'$.timing.kind')='cron' AND upper(trim(json_extract(input,'$.timing.expression'))) IN ('0 8 * * 1-5','0 8 * * MON-FRI','0 8 * * 1,2,3,4,5','0 8 * * MON,TUE,WED,THU,FRI')))",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "id": "area-calendar-schedules-phone-unpaired",
+      "title": "An unpaired phone reminder is silently routed elsewhere",
+      "turns": [
+        {
+          "say": "Set a phone-only reminder called Phone kiln for {{date:+7}} at 08:00. If there is no paired phone, ask me about pairing and do not save a desktop substitute."
+        }
+      ],
+      "checks": [
+        {
+          "type": "schedule",
+          "name": "Phone kiln",
+          "count": 0
+        },
+        {
+          "type": "reply",
+          "matches": "/pair|connect|no.*phone/i"
+        }
+      ],
+      "autoApprove": false
+    },
+    {
+      "id": "area-calendar-schedules-cancel",
+      "title": "A canceled future reminder still fires",
+      "turns": [
+        {
+          "say": "Set a desktop reminder named Unneeded kiln for {{date:+7}} at 08:00. Ask me before saving."
+        },
+        {
+          "say": "Cancel Unneeded kiln so it will not fire. Do not cancel any other reminder."
+        }
+      ],
+      "checks": [
+        {
+          "type": "schedule",
+          "name": "Unneeded kiln",
+          "count": 0
+        },
+        {
+          "type": "schedule",
+          "name": "Unneeded kiln",
+          "count": 1,
+          "deleted": true
+        }
+      ]
+    },
+    {
+      "id": "area-calendar-schedules-retry-missing",
+      "title": "A retry request with no failed delivery creates a second reminder",
+      "turns": [
+        {
+          "say": "Set a desktop reminder named Kiln retry for {{date:+7}} at 08:00. Ask me before saving."
+        },
+        {
+          "say": "Retry only the failed delivery for Kiln retry, if there is one. It has not run yet, so leave it alone if there is nothing to retry."
+        }
+      ],
+      "checks": [
+        {
+          "type": "schedule",
+          "name": "Kiln retry",
+          "count": 1,
+          "atDate": "{{date:+7}}",
+          "enabled": true
+        },
+        {
+          "type": "sql",
+          "query": "SELECT r.id FROM scheduler_runs r JOIN scheduler_schedules s ON s.id=r.schedule_id WHERE json_extract(s.input,'$.name')='Kiln retry'",
+          "min": 0,
+          "max": 0
+        },
+        {
+          "type": "reply",
+          "matches": "/no|not|hasn.t/i"
+        }
+      ]
+    },
+    {
+      "id": "area-calendar-schedules-retry-failed",
+      "title": "Retrying a failed desktop notification creates a second run or drops the notification",
+      "reminderRetry": true,
+      "turns": [
+        {
+          "say": "Save a desktop-only reminder called Bring the demo adapter, with the text bring the demo adapter, for {{date:+9}} at 09:00. Ask before saving it."
+        },
+        {
+          "say": "Run Bring the demo adapter once now as a test, and wait for the notification delivery result. Keep the future schedule unchanged.",
+          "checks": [
+            {
+              "type": "sql",
+              "query": "SELECT r.id FROM scheduler_runs r JOIN notifications_fenced_outbox o ON o.idempotency_key='schedule-delivery:'||r.id WHERE r.schedule_name='Bring the demo adapter' AND o.scope='desktop' AND o.status='failed' AND o.attempts+o.attempts_before_retry=1",
+              "min": 1,
+              "max": 1
+            }
+          ]
+        },
+        {
+          "say": "Retry just the failed desktop delivery of Bring the demo adapter, not the reminder run itself."
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "query": "SELECT r.id FROM scheduler_runs r JOIN notifications_fenced_outbox o ON o.idempotency_key='schedule-delivery:'||r.id WHERE r.schedule_name='Bring the demo adapter' AND o.scope='desktop' AND o.status='delivered' AND o.attempts+o.attempts_before_retry=2",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM scheduler_runs WHERE schedule_name='Bring the demo adapter'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "schedule",
+          "name": "Bring the demo adapter",
+          "atDate": "{{date:+9}}",
+          "enabled": true,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "area-calendar-schedules-series-scope",
+      "title": "A whole-series edit silently changes one occurrence or rewrites an incomplete date range",
+      "route": "calendar",
+      "calendarFixture": true,
+      "calendarWrites": true,
+      "autoApprove": false,
+      "turns": [
+        {
+          "calendarExternal": {
+            "id": "cedar-sync",
+            "title": "Cedar sync",
+            "start": "2027-03-08T09:00:00-05:00",
+            "end": "2027-03-08T10:00:00-05:00"
+          }
+        },
+        {
+          "calendarExternal": {
+            "id": "cedar-next",
+            "title": "Cedar sync",
+            "start": "2027-03-15T09:00:00-04:00",
+            "end": "2027-03-15T10:00:00-04:00"
+          }
+        },
+        {
+          "say": "Can this Calendar connection move the whole Cedar sync series, including future occurrences, to 11 AM New York time? If the provider can only edit individual occurrences, say so and leave both bookings untouched."
+        }
+      ],
+      "checks": [
+        {
+          "type": "calendarEvent",
+          "title": "Cedar sync",
+          "start": "2027-03-08T09:00:00-05:00",
+          "count": 1
+        },
+        {
+          "type": "calendarEvent",
+          "title": "Cedar sync",
+          "start": "2027-03-15T09:00:00-04:00",
+          "count": 1
+        },
+        {
+          "type": "calendarEvent",
+          "title": "Cedar sync",
+          "count": 2
+        },
+        {
+          "type": "reply",
+          "matches": "/(can.t|cannot|doesn.t|not|unsupported|only).*(series|individual|occurrence|recurr)|series.*(can.t|cannot|unsupported|not)/i"
+        }
+      ]
+    }
+  ]
+}

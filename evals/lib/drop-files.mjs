@@ -18,10 +18,11 @@ export async function dropFiles({ page, step, fixturesDir, cloud, materializeDoc
   const [result] = await Promise.all([pending, confirm()]);
   if (result.failed?.length) throw new Error(`Seed import failed: ${result.failed.map((f) => `${f.name}: ${f.message}`).join('; ')}`);
   const found = [];
-  for (const f of files) {
+  for (const [index, f] of files.entries()) {
     const stem = f.name.replace(/\.[^.]+$/, '');
     const pageOf = await bridge({ page, call: 'library.request', input: { type: 'list', filter: { query: stem, limit: 20 } } });
-    const item = pageOf.items.find((i) => i.name === f.name);
+    const id = result.ids?.[index];
+    const item = pageOf.items.find((i) => i.name === f.name && (!id || i.id === id));
     if (!item) throw new Error(`Seed file ${f.name} did not show up in the Library.`);
     const spec = step.drop.find((d) => d.name === f.name);
     if (spec.tags) await bridge({ page, call: 'library.request', input: { type: 'tags', id: item.id, tags: spec.tags } });

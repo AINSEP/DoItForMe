@@ -81,7 +81,7 @@ function labelOf(item: unknown) {
 }
 
 function nounFor(tool: string) {
-  if (/search_commands$/u.test(tool)) return ['command', 'commands'];
+  if (/(?:search_tools|search_commands)$/u.test(tool)) return ['command', 'commands'];
   if (/search_tools$/u.test(tool)) return ['tool', 'tools'];
   return ['result', 'results'];
 }

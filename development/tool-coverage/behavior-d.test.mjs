@@ -16,15 +16,15 @@ before(async () => { fixture = await createFixture(); });
 after(async () => { await fixture?.close(); });
 
 const tools = ({ call }) => ({
-  invoke: (command, input = {}) => call('invoke', { command, input }),
-  get: (command, input = {}) => call('get', { command, input }),
+  invoke: (command, input = {}) => call('run_command', { command, input }),
+  get: (command, input = {}) => call('run_command', { command, input }),
 });
 
 // The shared fixture parses JSON receipts, while the MCP wire sends image replies
 // as native content blocks. Read the exact call's wire reply left by the fixture engine.
 async function capture(turn, command, input) {
   const request = { command, input };
-  try { await turn.call('get', request); }
+  try { await turn.call('run_command', request); }
   catch (error) { if (!(error instanceof SyntaxError)) throw error; }
   const root = dirname(fixture.host.profile);
   for (const dir of await readdir(root, { withFileTypes: true })) {
@@ -32,7 +32,7 @@ async function capture(turn, command, input) {
     const path = join(root, dir.name);
     for (const name of (await readdir(path)).filter((file) => /^\d+-call\.json$/u.test(file))) {
       const args = JSON.parse(await readFile(join(path, name), 'utf8'));
-      if (args.name !== 'get' || !isDeepStrictEqual(args.arguments, request)) continue;
+      if (args.name !== 'run_command' || !isDeepStrictEqual(args.arguments, request)) continue;
       const { result, error } = JSON.parse(await readFile(join(path, name.replace('-call', '-result')), 'utf8'));
       assert(!error, error);
       assert(!result.isError, JSON.stringify(result.content));
@@ -585,7 +585,7 @@ test('Media generation reaches the credential boundary without creating files fo
       ['image.generate', { prompt: 'A postcard of a quiet harbor', provider: 'openai', count: 2 }],
       ['video.generate', { prompt: 'A slow pan across the harbor', seconds: 3, resolution: '1080p' }],
     ]) {
-      const description = await call('describe_command', { command });
+      const description = await call('describe_tool', { id: command });
       assert.match(description.description, /Connect the requested provider in API Keys/u);
       await assert.rejects(invoke(command, input), /DIFM_HUMAN_REQUIRED.*workspace operator/u);
       assert.equal(mediaCount(), starting);

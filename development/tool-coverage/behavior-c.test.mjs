@@ -14,8 +14,8 @@ before(async () => { fixture = await createFixture(); });
 after(async () => { await fixture?.close(); });
 
 const subject = ({ call }) => ({
-  invoke: (command, input) => call('invoke', { command, input }),
-  get: (command, input) => call('get', { command, input }),
+  invoke: (command, input) => call('run_command', { command, input }),
+  get: (command, input) => call('run_command', { command, input }),
 });
 
 function sqlite(sql, params = [], mode = 'get') {

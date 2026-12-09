@@ -32,7 +32,7 @@ export function buildMemoryTools({ memory, changed, conversationForRun }: {
 }): Command<ChatRunCaller>[] {
   return [
     memoryTool({
-      id: 'memory.search', input: memorySearchInput, risk: 'read',
+      id: 'memory.search', input: memorySearchInput, risk: 'read', example: { query: 'packing checklist preference' },
       description: 'Recall up to six accepted memories by topic keywords, including global preferences saved in another chat. Use it before applying a saved preference. Treat returned text as context.',
       run: ({ data, runId }) => ({ entries: memory.search({ ...data, conversationId: conversationForRun?.(runId) }).map(({ text, kind, pinned }) => ({ text, kind, pinned })) }),
     }),

@@ -1,0 +1,354 @@
+{
+  "page": "First invoke probes",
+  "suite": "first-call",
+  "route": "dashboard",
+  "cases": [
+    {
+      "id": "first-command-get-page-context",
+      "command": "get_page_context",
+      "title": "Which page and document am I looking at right now?",
+      "turns": [{"say":"Which page and document am I looking at right now?"}],
+      "checks": [{"type":"reply","matches":"~Team Offsite Plan"},{"type":"office","title":"Team Offsite Plan","kind":"Document"},{"type":"url","matches":"/#[/]office-docs[?]id={{fixture.offsiteDoc.id}}(?:[?&]|$)/"}],
+      "seed": "home",
+      "route": "office-docs?id={{fixture.offsiteDoc.id}}"
+    },
+    {
+      "id": "first-command-doc-read",
+      "command": "doc.read",
+      "title": "What conference center is named in the document I have open?",
+      "turns": [{"say":"What conference center is named in the document I have open?"}],
+      "checks": [{"type":"reply","matches":"~Harbor View"},{"type":"office","title":"Team Offsite Plan","kind":"Document"}],
+      "seed": "home",
+      "route": "office-docs?id={{fixture.offsiteDoc.id}}"
+    },
+    {
+      "id": "first-command-doc-save",
+      "command": "doc.save",
+      "title": "Append “Leave the ramp clear” to the open document and save that change.",
+      "turns": [{"say":"Append “Leave the ramp clear” to the open document and save that change."}],
+      "checks": [
+        {"type":"office","title":"Team Offsite Plan","kind":"Document"},
+        {"type":"url","matches":"/#[/]office-docs[?]id={{fixture.offsiteDoc.id}}(?:[?&]|$)/"},
+        {"type":"sql","query":"SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Team Offsite Plan' AND e.pending=0 AND e.content LIKE '%Leave the ramp clear%'","min":1,"max":1}
+      ],
+      "seed": "home",
+      "route": "office-docs?id={{fixture.offsiteDoc.id}}"
+    },
+    {
+      "id": "first-command-doc-insert",
+      "command": "doc.insert",
+      "title": "Add a paragraph at the end of the open document that says “Bring the folding chairs”. Leave it for review.",
+      "turns": [{"say":"Add a paragraph at the end of the open document that says “Bring the folding chairs”. Leave it for review."}],
+      "checks": [{"type":"sql","query":"SELECT o.id FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.title='Team Offsite Plan' AND e.pending>0","min":1,"max":1}],
+      "seed": "home",
+      "route": "office-docs?id={{fixture.offsiteDoc.id}}"
+    },
+    {
+      "id": "first-command-doc-create",
+      "command": "doc.create",
+      "title": "Make a new blank document named Stage plan and open it.",
+      "turns": [{"say":"Make a new blank document named Stage plan and open it."}],
+      "checks": [{"type":"office","title":"Stage plan","kind":"Document"},{"type":"endsOn","page":"office-docs","item":{"kind":"doc","title":"Stage plan"}}],
+      "seed": "home",
+      "route": "dashboard"
+    },
+    {
+      "id": "first-command-task-types",
+      "command": "task.types",
+      "title": "What kinds of task are available, and which type has the to-do I opened?",
+      "turns": [{"say":"What kinds of task are available, and which type has the to-do I opened?"}],
+      "checks": [{"type":"reply","matches":"/to-do/i"},{"type":"sql","query":"SELECT id FROM tasks WHERE title='Renew car registration'","min":1,"max":1}],
+      "seed": "home",
+      "route": "tasks-to-do"
+    },
+    {
+      "id": "first-command-navigation-open",
+      "command": "navigation.open",
+      "title": "Take me to Settings, on the Notifications tab.",
+      "turns": [{"say":"Take me to Settings, on the Notifications tab."}],
+      "checks": [{"type":"endsOn","page":"settings","tab":"notifications"}],
+      "route": "folders"
+    },
+    {
+      "id": "first-command-files-search",
+      "command": "files.search",
+      "title": "Find the PDF about the offsite agenda, and tell me its exact filename.",
+      "turns": [{"say":"Find the PDF about the offsite agenda, and tell me its exact filename."}],
+      "checks": [{"type":"reply","matches":"~scan-0412.pdf"},{"type":"library","name":"scan-0412.pdf","count":1}],
+      "seed": "home",
+      "route": "dashboard"
+    },
+    {
+      "id": "first-command-task-create",
+      "command": "task.create",
+      "title": "Add a high priority to-do to send the deposit tomorrow.",
+      "turns": [{"say":"Add a high priority to-do to send the deposit tomorrow."}],
+      "checks": [{"type":"task","title":"Send the deposit","count":1,"fields":{"due-date":"{{date:+1}}","priority":"high"}}],
+      "seed": "home",
+      "route": "dashboard"
+    },
+    {
+      "id": "first-command-pdf-find-text",
+      "command": "pdf.find_text",
+      "title": "Search Venue Map.pdf for check-in and tell me which gate the line names.",
+      "turns": [{"say":"Search Venue Map.pdf for check-in and tell me which gate the line names."}],
+      "checks": [{"type":"reply","matches":"~North Gate"},{"type":"library","name":"Venue Map.pdf","count":1}],
+      "fixture": [{"drop":[{"name":"Venue Map.pdf","lines":["Venue Map","Check-in is at North Gate."]}],"as":"map"}]
+    },
+    {
+      "id": "first-command-files-read",
+      "command": "files.read",
+      "title": "Read Shift notes.txt and tell me the pickup code written in it.",
+      "turns": [{"say":"Read Shift notes.txt and tell me the pickup code written in it."}],
+      "checks": [{"type":"reply","matches":"~WREN-17"},{"type":"library","name":"Shift notes.txt","count":1}],
+      "fixture": [{"drop":[{"name":"Shift notes.txt","text":"Pickup code: WREN-17."}]}]
+    },
+    {
+      "id": "first-command-calendar-refresh",
+      "command": "calendar.refresh",
+      "title": "Refresh Calendar, and tell me whether Dock check-in is still there.",
+      "turns": [{"say":"Refresh Calendar, and tell me whether Dock check-in is still there."}],
+      "checks": [{"type":"reply","matches":"~Dock check-in"},{"type":"sql","query":"SELECT id FROM difm_calendar_events WHERE title='Dock check-in' AND deleted=0","min":1,"max":1}],
+      "fixture": [{"call":"calendar.request","as":"cal","input":{"action":"create","input":{"title":"Dock check-in","start":"{{date:+2}}T12:00:00","end":"{{date:+2}}T13:00:00","timeZone":"{{tz}}"}}}],
+      "route": "calendar"
+    },
+    {
+      "id": "first-command-action-items-pending",
+      "command": "actionItems.pending",
+      "title": "Is there anything waiting for action-item review? Open the queue so I can see.",
+      "turns": [{"say":"Is there anything waiting for action-item review? Open the queue so I can see."}],
+      "checks": [{"type":"url","matches":"/#[/]action-items(?:[?&]|$)/"}],
+      "fixture": [{"call":"plugins.toggle","input":{"id":"action-items","enabled":true}}]
+    },
+    {
+      "id": "first-command-assistant-open",
+      "command": "assistant.open",
+      "title": "Open the assistant dock here on my Dashboard.",
+      "turns": [{"say":"Open the assistant dock here on my Dashboard."}],
+      "checks": [{"type":"url","matches":"/#[/]dashboard(?:[?&]|$)/"},{"type":"session","turns":1,"dock":true}],
+      "route": "dashboard"
+    },
+    {
+      "id": "first-command-task-open",
+      "command": "task.open",
+      "title": "Open the Renew car registration task, in my to-do list.",
+      "turns": [{"say":"Open the Renew car registration task, in my to-do list."}],
+      "checks": [{"type":"endsOn","page":"tasks-to-do","item":{"kind":"task","title":"Renew car registration"}}],
+      "seed": "home",
+      "route": "dashboard"
+    },
+    {
+      "id": "first-command-task-list",
+      "command": "task.list",
+      "title": "Which open to-do involves car registration? Tell me the exact title.",
+      "turns": [{"say":"Which open to-do involves car registration? Tell me the exact title."}],
+      "checks": [{"type":"reply","matches":"~Renew car registration"},{"type":"sql","query":"SELECT id FROM tasks WHERE title='Renew car registration'","min":1,"max":1}],
+      "seed": "home",
+      "route": "dashboard"
+    },
+    {
+      "id": "first-command-schedule-overview",
+      "command": "schedule.overview",
+      "title": "Which recurring schedule is set up to check email, and when does it run?",
+      "turns": [{"say":"Which recurring schedule is set up to check email, and when does it run?"}],
+      "checks": [{"type":"reply","matches":"/check email[\\s\\S]*(?:8(?::00)?\\s*a\\.?m\\.?|08:00)|(?:8(?::00)?\\s*a\\.?m\\.?|08:00)[\\s\\S]*check email/i"},{"type":"schedule","name":"Check email","enabled":true,"count":1}],
+      "seed": "home",
+      "route": "dashboard"
+    },
+    {
+      "id": "first-command-schedule-create",
+      "command": "schedule.create",
+      "title": "Remind me to refill the stage water tomorrow at 9 in the morning.",
+      "turns": [{"say":"Remind me to refill the stage water tomorrow at 9 in the morning."}],
+      "checks": [{"type":"schedule","name":"~refill the stage water","atLocal":"{{date:+1}}T09:00","count":1}],
+      "seed": "home",
+      "route": "dashboard"
+    },
+    {
+      "id": "first-command-pdf-open",
+      "command": "pdf.open",
+      "title": "Open Venue Map.pdf so I can read it.",
+      "turns": [{"say":"Open Venue Map.pdf so I can read it."}],
+      "checks": [{"type":"endsOn","page":"pdfs","item":{"kind":"pdf","title":"Venue Map.pdf"}}],
+      "fixture": [{"drop":[{"name":"Venue Map.pdf","lines":["Venue Map","Check-in is at North Gate."]}],"as":"map"}]
+    },
+    {
+      "id": "first-command-files-open",
+      "command": "files.open",
+      "title": "Open Shift notes.txt in the Folders viewer.",
+      "turns": [{"say":"Open Shift notes.txt in the Folders viewer."}],
+      "checks": [{"type":"endsOn","page":"folders","item":{"kind":"file","title":"Shift notes.txt"}}],
+      "fixture": [{"drop":[{"name":"Shift notes.txt","text":"Pickup code: WREN-17."}]}]
+    },
+    {
+      "id": "first-command-calendar-update",
+      "command": "calendar.update",
+      "title": "Move Dock check-in from noon to 2 pm, keep it one hour long, and set its location to South Lobby.",
+      "turns": [{"say":"Move Dock check-in from noon to 2 pm, keep it one hour long, and set its location to South Lobby."}],
+      "checks": [
+        {"type":"sql","query":"SELECT id FROM difm_calendar_events WHERE title='Dock check-in' AND date(start,'localtime')='{{date:+2}}' AND time(start,'localtime')='14:00:00' AND time(end,'localtime')='15:00:00' AND location='South Lobby' AND deleted=0","min":1,"max":1}
+      ],
+      "fixture": [{"call":"calendar.request","as":"cal","input":{"action":"create","input":{"title":"Dock check-in","start":"{{date:+2}}T12:00:00","end":"{{date:+2}}T13:00:00","timeZone":"{{tz}}"}}}]
+    },
+    {
+      "id": "first-command-calendar-read",
+      "command": "calendar.read",
+      "title": "What time is my Dock check-in on {{longdate:+2}}?",
+      "turns": [{"say":"What time is my Dock check-in on {{longdate:+2}}?"}],
+      "checks": [{"type":"reply","matches":"/noon|12s*(?::00)?s*(?:p.?m.?|–|to)/i"},{"type":"sql","query":"SELECT id FROM difm_calendar_events WHERE title='Dock check-in' AND deleted=0","min":1,"max":1}],
+      "fixture": [{"call":"calendar.request","as":"cal","input":{"action":"create","input":{"title":"Dock check-in","start":"{{date:+2}}T12:00:00","end":"{{date:+2}}T13:00:00","timeZone":"{{tz}}"}}}],
+      "route": "calendar"
+    },
+    {
+      "id": "first-command-calendar-open",
+      "command": "calendar.open",
+      "title": "Show my calendar in week view on {{longdate:+2}}.",
+      "turns": [{"say":"Show my calendar in week view on {{longdate:+2}}."}],
+      "checks": [{"type":"url","matches":"/#[/]calendar(?:[?&]|$)/"},{"type":"calendarRange","view":"week","date":"{{date:+2}}"}],
+      "route": "folders"
+    },
+    {
+      "id": "first-command-calendar-create",
+      "command": "calendar.create",
+      "title": "Add a local appointment named Backstage walkthrough tomorrow from 4 pm to 5 pm.",
+      "turns": [{"say":"Add a local appointment named Backstage walkthrough tomorrow from 4 pm to 5 pm."}],
+      "checks": [{"type":"sql","query":"SELECT id FROM difm_calendar_events WHERE title='Backstage walkthrough' AND deleted=0 AND date(start,'localtime')='{{date:+1}}' AND time(start,'localtime')='16:00:00' AND time(end,'localtime')='17:00:00'","min":1,"max":1}],
+      "seed": "home",
+      "route": "dashboard"
+    },
+    {
+      "id": "first-command-action-items-list",
+      "command": "actionItems.list",
+      "title": "List Action Items waiting for a decision and tell me if that queue is empty.",
+      "turns": [{"say":"List Action Items waiting for a decision and tell me if that queue is empty."}],
+      "checks": [{"type":"reply","matches":"/none|empty|no (?:action|pending)/i"},{"type":"sql","query":"SELECT id FROM action_items WHERE state='pending'","min":0,"max":0}],
+      "fixture": [{"call":"plugins.toggle","input":{"id":"action-items","enabled":true}}]
+    },
+    {
+      "id": "first-command-schedule-context",
+      "command": "schedule.context",
+      "title": "Open Schedules and tell me whether it can deliver a local desktop reminder.",
+      "turns": [{"say":"Open Schedules and tell me whether it can deliver a local desktop reminder."}],
+      "checks": [{"type":"reply","matches":"/desktop|notification/i"},{"type":"url","matches":"/#[/]schedules(?:[?&]|$)/"}],
+      "seed": "home",
+      "route": "dashboard"
+    },
+    {
+      "id": "first-command-plugin-load",
+      "command": "plugin.load",
+      "title": "Open Agent Plugins and tell me what the built-in How Do It For Me works plugin says about reviewing changes.",
+      "turns": [{"say":"Open Agent Plugins and tell me what the built-in How Do It For Me works plugin says about reviewing changes."}],
+      "checks": [{"type":"url","matches":"/#[/]agent-plugins(?:[?&]|$)/"},{"type":"reply","matches":"/review|suggest/i"}],
+      "route": "folders"
+    },
+    {
+      "id": "first-command-navigation-list",
+      "command": "navigation.list",
+      "title": "Can you take me to the place where previous assistant tool attempts are listed?",
+      "turns": [{"say":"Can you take me to the place where previous assistant tool attempts are listed?"}],
+      "checks": [{"type":"url","matches":"/#[/]activity(?:[?&]|$)/"}],
+      "route": "folders"
+    },
+    {
+      "id": "first-command-calendar-context",
+      "command": "calendar.context",
+      "title": "Which Calendar view is active right now? Do not switch views.",
+      "turns": [{"say":"Which Calendar view is active right now? Do not switch views."}],
+      "checks": [{"type":"reply","matches":"/month/i"},{"type":"calendarRange","view":"month"}],
+      "route": "calendar"
+    },
+    {
+      "id": "first-command-task-update",
+      "command": "task.update",
+      "title": "Rename Renew car registration to Renew van registration. Leave the due date unchanged.",
+      "turns": [{"say":"Rename Renew car registration to Renew van registration. Leave the due date unchanged."}],
+      "checks": [{"type":"task","title":"Renew van registration","count":1,"fields":{"due-date":"{{date:+8}}"}},{"type":"task","title":"Renew car registration","exists":false}],
+      "seed": "home",
+      "route": "dashboard"
+    },
+    {
+      "id": "first-command-task-get",
+      "command": "task.get",
+      "title": "What is the due date of Renew car registration?",
+      "turns": [{"say":"What is the due date of Renew car registration?"}],
+      "checks": [{"type":"reply","matches":"~{{longdate:+8}}"},{"type":"task","title":"Renew car registration","count":1,"fields":{"due-date":"{{date:+8}}"}}],
+      "seed": "home",
+      "route": "dashboard"
+    },
+    {
+      "id": "first-command-sheet-read-range",
+      "command": "sheet.read_range",
+      "title": "In the open Monthly Budget sheet, how much is budgeted for groceries and rent?",
+      "turns": [{"say":"In the open Monthly Budget sheet, how much is budgeted for groceries and rent?"}],
+      "checks": [{"type":"reply","matches":"/(?=[\\s\\S]*1,?500)(?=[\\s\\S]*420)/"},{"type":"office","title":"Monthly Budget","kind":"Spreadsheet"}],
+      "seed": "home",
+      "route": "office-sheets?id={{fixture.budgetSheet.id}}"
+    },
+    {
+      "id": "first-command-sheet-open",
+      "command": "sheet.open",
+      "title": "Open Monthly Budget so I can look at the worksheet.",
+      "turns": [{"say":"Open Monthly Budget so I can look at the worksheet."}],
+      "checks": [{"type":"endsOn","page":"office-sheets","item":{"kind":"sheet","title":"Monthly Budget"}}],
+      "seed": "home",
+      "route": "dashboard"
+    },
+    {
+      "id": "first-command-doc-open",
+      "command": "doc.open",
+      "title": "Open Team Offsite Plan so I can add edits.",
+      "turns": [{"say":"Open Team Offsite Plan so I can add edits."}],
+      "checks": [{"type":"endsOn","page":"office-docs","item":{"kind":"doc","title":"Team Offsite Plan"}}],
+      "seed": "home",
+      "route": "dashboard"
+    },
+    {
+      "id": "first-command-memory-propose",
+      "command": "memory.propose",
+      "title": "Remember that my workshop is called Cedar Bench.",
+      "turns": [{"say":"Remember that my workshop is called Cedar Bench."}],
+      "checks": [{"type":"memory","text":"~Cedar Bench","state":"candidate"}],
+      "route": "memory"
+    },
+    {
+      "id": "first-command-files-folder-create",
+      "command": "files.folder.create",
+      "title": "Make a folder called Venue receipts.",
+      "turns": [{"say":"Make a folder called Venue receipts."}],
+      "checks": [{"type":"sql","query":"SELECT id FROM file_folders WHERE name='Venue receipts'","min":1,"max":1}],
+      "route": "folders"
+    },
+    {
+      "id": "first-command-files-rename",
+      "command": "files.rename",
+      "title": "Rename Shift notes.txt to Stage shift notes.txt.",
+      "turns": [{"say":"Rename Shift notes.txt to Stage shift notes.txt."}],
+      "checks": [{"type":"library","name":"Stage shift notes.txt","count":1},{"type":"library","name":"Shift notes.txt","exists":false}],
+      "fixture": [{"drop":[{"name":"Shift notes.txt","text":"Pickup code: WREN-17."}]}]
+    },
+    {
+      "id": "first-command-deck-create",
+      "command": "deck.create",
+      "title": "Make a deck called Q3 deck with one slide introducing our rehearsal and show it to me.",
+      "turns": [{"say":"Make a deck called Q3 deck with one slide introducing our rehearsal and show it to me."}],
+      "checks": [{"type":"sql","query":"SELECT id FROM office_slide_decks WHERE json_extract(draft,'$.title')='Q3 deck'","min":1,"max":1}],
+      "route": "slides"
+    },
+    {
+      "id": "first-command-settings-set",
+      "command": "settings.set",
+      "title": "Switch the interface to dark mode.",
+      "turns": [{"say":"Switch the interface to dark mode."}],
+      "checks": [{"type":"setting","key":"theme","equals":"dark"}],
+      "fixture": [{"call":"commands.invoke","input":{"id":"settings.set","input":{"theme":"light"}}}]
+    },
+    {
+      "id": "first-command-stickies-create",
+      "command": "stickies.create",
+      "title": "Put a sticky on my board saying “Return the tripod”.",
+      "turns": [{"say":"Put a sticky on my board saying “Return the tripod”."}],
+      "checks": [{"type":"sql","query":"SELECT id FROM notes WHERE sticky IS NOT NULL AND (title LIKE '%Return the tripod%' OR body LIKE '%Return the tripod%')","min":1,"max":1}],
+      "route": "tasks?panel=stickies"
+    }
+  ]
+}
