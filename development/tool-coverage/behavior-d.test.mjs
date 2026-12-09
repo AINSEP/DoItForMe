@@ -123,7 +123,7 @@ test('Slides edits a saved briefing by stable IDs, restores a removal, presents 
     await edit('move_slide', { slideId: budget, direction: 'up' }, () => [cover, schedule, budget, duplicate]);
     await edit('move_to', { slideId: budget, position: 1 }, () => [budget, cover, schedule, duplicate]);
     await edit('remove_slide', { slideId: duplicate }, () => [budget, cover, schedule]);
-    await edit('undo.apply', {}, () => [budget, cover, schedule, duplicate]);
+    await edit('undo', {}, () => [budget, cover, schedule, duplicate]);
     assert.deepEqual(await readSlide(budget), budgetBefore);
     const order = () => [budget, cover, schedule, duplicate];
     assert.equal((await edit('apply_theme', { theme: 'midnight' }, order)).theme, 'midnight');

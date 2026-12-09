@@ -426,3 +426,33 @@ export function stdioCommandRoutes(binding: ReturnType<typeof bindCommandSurface
     if (request.method === 'POST' && url.pathname === '/api/delegated-tool-calls') return stdioWrite({ request, runId, call, registry });
   };
 }
+
+// Historical rationale retained from the retired DIFM envelope and discovery adapters.
+
+/** Catalog guidance entries are schema-bearing but are not Jini registry execution targets. */
+
+// search_tools owns discovery now. Historical rationale for the retired local search_commands schema:
+
+/* Lenient on purpose: an empty or extra-keyed search still lists commands instead of failing. */
+
+// run_command returns the schema inline for repair. describe_tool is the current standalone lookup.
+// Historical rationale for the retired recovery hint:
+
+/* A command failed; a command-input error points at describe_command so the next call can be right. */
+
+// Remove after Jini 0.7.10: keep full, model-readable recovery with the failed call.
+
+// Remove after Jini 0.7.10 provides a host-bound run_command with input recovery.
+
+/**
+ * Errors the model can act on. Each names what was wrong and what to send instead, because the
+ * model reads only this text when it repairs a call.
+ */
+
+// Use structured keys, never the rejected argument values. "Unrecognized key: ..."
+// looks like a labeled credential to the output scrubber.
+
+/** The surface tool's own arguments did not parse. */
+
+// Jini 0.7.8 always emits a generic gateway instruction, even for
+// catalog-only guidance. Only rewrite descriptions explicitly owned by DIFM.
