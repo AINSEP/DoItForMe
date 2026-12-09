@@ -452,7 +452,7 @@ export function stdioCommandRoutes(binding: ReturnType<typeof bindCommandSurface
 
 // The retired search_commands schema was intentionally lenient before Jini took over discovery.
 
-/* Empty or extra-keyed searches used to list commands instead of failing. */
+/* Lenient on purpose: an empty or extra-keyed search still lists commands instead of failing. */
 
 // The retired run_command returned its schema inline so the model could repair a call immediately.
 
