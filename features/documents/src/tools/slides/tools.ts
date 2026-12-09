@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { command, type CommandCaller, type DesktopRegistry } from '../command.js';
 import { emptyInput, nativeOutput } from '../command.js';
 import {
-  chartSource, chatDeckComponentId, deckAddSlide, deckApplyTheme, deckCreate, deckExport, deckExportMime, deckExportName, deckGet, deckSaved, deckRename, deckMoveSlide,
+  chartSource, chatDeckComponentId, deckAddSlide, deckAddress, deckApplyTheme, deckCreate, deckExport, deckExportMime, deckExportName, deckGet, deckSaved, deckRename, deckMoveSlide,
   deckRemoveSlide, deckUndo, deckUpdateSlide, deckTheme, deckStyle, deckSetStyle, deckMoveTo, deckDuplicateSlide, deckPresent,
   isHtmlDeck, libraryAsset, slideContent, slideLayout, type DeckStyle, type SlideContent, type SlideDeck,
 } from '@difm/contracts';
@@ -66,8 +66,8 @@ function authorizeSlide(assets: SlideAssets, caller: CommandCaller, content: Sli
 }
 
 function outline(deck: SlideDeck) {
-  const { id, title, theme, revision, canUndo, slides } = deck;
-  return { id, title, theme, revision, canUndo, designed: isHtmlDeck(deck), slides: slides.map(({ id, content }) => ({
+  const { id, slug, title, theme, revision, canUndo, slides } = deck;
+  return { id, ...(slug && { slug }), title, theme, revision, canUndo, designed: isHtmlDeck(deck), slides: slides.map(({ id, content }) => ({
     id, title: content.title, layout: content.layout,
   })) };
 }
@@ -85,10 +85,10 @@ async function emitDeck(emit: SurfaceEmitter, deck: SlideDeck) {
   return surfaceId;
 }
 
-const summarySchema = deckUndo.extend({ title: z.string(), theme: deckTheme, slideCount: z.number().int() });
+const summarySchema = deckUndo.extend({ slug: z.string().optional(), title: z.string(), theme: deckTheme, slideCount: z.number().int() });
 const slideSchema = z.strictObject({ id: z.uuid(), content: slideContent });
 const outlineSchema = deckUndo.extend({
-  title: z.string(), theme: deckTheme, canUndo: z.boolean(), designed: z.boolean(),
+  slug: z.string().optional(), title: z.string(), theme: deckTheme, canUndo: z.boolean(), designed: z.boolean(),
   slides: z.array(z.strictObject({ id: z.uuid(), title: z.string(), layout: slideLayout })),
 });
 const fullDeck = outlineSchema.omit({ designed: true }).extend({ slides: z.array(slideSchema), style: deckStyle.optional() });
@@ -97,7 +97,7 @@ const editResult = (deck: SlideDeck, caller: CommandCaller) => caller.actor === 
 
 function savedDeck(store: DeckStore, input: z.infer<typeof deckSaved>, caller: CommandCaller) {
   const workspace = caller.chatScope?.workspace;
-  const id = input.id ?? (workspace?.page === 'slides' ? workspace.recordId : undefined);
+  const id = input.id ?? (workspace?.page === 'slides' ? workspace.recordId ?? workspace.recordSlug : undefined);
   if (!id) throw new Error('Open a deck or find its ID with deck.list.');
   const deck = store.get({ id });
   if (input.revision !== undefined && input.revision !== deck.revision) {
@@ -110,19 +110,22 @@ function registerDeckNavigation({ registry, store, navigate, setWorkspace }: Por
   const open = (page: string, id: string, caller: CommandCaller) => {
     if (caller.chatScope?.openPage) {
       caller.chatScope.openPage(page);
-      setWorkspace(caller, { page: 'slides', recordId: id });
+      setWorkspace(caller, { page: 'slides', recordId: id, recordSlug: store.get({ id }).slug });
     } else navigate(page);
   };
-  registry.register(command({ id: 'deck.open', description: 'Open a specific slide deck by ID in Office → Slides. Find its ID with deck.list.',
-    input: z.union([deckGet, z.strictObject({ deckId: z.uuid() })]), inputSchema: z.toJSONSchema(deckGet),
+  registry.register(command({ id: 'deck.open', description: 'Open a slide deck in Office → Slides by slug, UUID or slides/<slug>. To resolve a title, use deck.list.',
+    input: z.union([z.strictObject({ id: z.union([deckAddress, z.string().regex(/^slides\/[a-z0-9-]+$/u)]) }),
+      z.strictObject({ deckId: deckAddress })]), inputSchema: z.toJSONSchema(z.strictObject({
+      id: z.string().describe('Deck slug, UUID or slides/<slug>'),
+    })),
     output: z.union([fullDeck, outlineSchema.extend({ route: z.string() })]), risk: 'read',
     apply: (input, caller) => {
       // Models often name the deck ID deckId; accept it so the open does not fail on the first try.
       const id = 'id' in input ? input.id : input.deckId;
-      const deck = store.get({ id });
+      const deck = store.get({ id: id.replace(/^slides\//u, '') });
       if (caller.actor === 'user') return deck;
-      const page = `slides/${id}`;
-      open(page, id, caller);
+      const page = `slides/${deck.slug ?? deck.id}`;
+      open(page, deck.id, caller);
       return { ...outline(deck), route: `#/${page}` };
     } }));
   registry.register(command({ id: 'deck.present', description: 'Open the deck at an optional slideId in presenter view (notes, timer and next slide) or audience view (slide only). Defaults to the active deck.',
@@ -130,7 +133,7 @@ function registerDeckNavigation({ registry, store, navigate, setWorkspace }: Por
       const deck = savedDeck(store, input, caller);
       const slide = input.slideId ? deck.slides.find(({ id }) => id === input.slideId) : deck.slides[0];
       if (!slide) throw new Error('This slide is unavailable.');
-      const page = `slides/${deck.id}/present/${input.mode ?? 'presenter'}/${slide.id}`;
+      const page = `slides/${deck.slug ?? deck.id}/present/${input.mode ?? 'presenter'}/${slide.id}`;
       if (caller.actor !== 'user') open(page, deck.id, caller);
       return { route: `#/${page}` };
     } }));
@@ -178,7 +181,7 @@ function renderStructuredDeck(deck: SlideDeck, format: z.infer<typeof deckExport
 }
 
 function registerDeckReads({ registry, store, assets }: Ports & { registry: DesktopRegistry }) {
-  registry.register(command({ id: 'deck.list', description: 'Find Office slide decks by title.',
+  registry.register(command({ id: 'deck.list', description: 'Find Office slide decks by title or slug. Returns each deck UUID and slug.',
     input: z.strictObject({ query: z.string().max(120).optional(), search: z.string().max(120).optional().describe('Same as query.'),
       offset: z.number().int().nonnegative().optional() }),
     output: z.union([z.array(summarySchema), z.strictObject({ decks: z.array(summarySchema), nextOffset: z.number().nullable() })]),
@@ -186,19 +189,19 @@ function registerDeckReads({ registry, store, assets }: Ports & { registry: Desk
       const query = text ?? search ?? '';
       const decks = store.list();
       if (caller.actor === 'user') return decks;
-      const matches = decks.filter(({ title }) => title.toLowerCase().includes(query.trim().toLowerCase()));
+      const matches = decks.filter(({ title, slug }) => [title, slug].some((name) => name?.toLowerCase().includes(query.trim().toLowerCase())));
       return { decks: matches.slice(offset, offset + 25), nextOffset: matches.length > offset + 25 ? offset + 25 : null };
     } }));
-  registry.register(command({ id: 'deck.get', description: 'Read the deck outline and shared HTML style, or one full slide including HTML by slideId. Defaults to the active deck.',
+  registry.register(command({ id: 'deck.get', description: 'Read the deck outline and shared HTML style, or one full slide including HTML by slideId. Supply a slug or UUID, or omit it for the active deck.',
     input: deckGet.partial().extend({ slideId: z.uuid().optional() }),
-    output: z.union([fullDeck, outlineSchema.extend({ style: deckStyle.optional() }), deckUndo.extend({ slide: slideSchema })]),
+    output: z.union([fullDeck, outlineSchema.extend({ style: deckStyle.optional() }), deckUndo.extend({ slug: z.string().optional(), slide: slideSchema })]),
     risk: 'read', apply: ({ id, slideId }, caller) => {
       const deck = savedDeck(store, { id }, caller);
       if (caller.actor === 'user') return deck;
       if (!slideId) return { ...outline(deck), style: deck.style };
       const slide = deck.slides.find((item) => item.id === slideId);
       if (!slide) throw new Error('This slide is unavailable.');
-      return { id: deck.id, revision: deck.revision, slide };
+      return { id: deck.id, ...(deck.slug && { slug: deck.slug }), revision: deck.revision, slide };
     } }));
   registry.register(command({ id: 'deck.chart', description: 'Read a chart range from a Library spreadsheet.',
     input: z.strictObject({ source: chartSource }), uiOnly: true, risk: 'read',

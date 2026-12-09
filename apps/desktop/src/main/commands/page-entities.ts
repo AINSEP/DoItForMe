@@ -1,3 +1,4 @@
+import { deckAddress } from '@difm/contracts';
 import { fileItemKey } from '@difm/contracts/files';
 import type { PageEntityLookup } from '@jini-ai/core/contracts/site/agentic';
 import { z } from 'zod';
@@ -45,7 +46,6 @@ async function recordExists({ registry, views }: Ports, { page, type, id }: Para
     case 'sheet':
     case 'note': return officeExists(views.editors.findOfficeItem(id), type);
     case 'view': return views.store.list().some((view) => view.id === id);
-    case 'deck': await registry.invoke('deck.get', { id }, caller); return true;
     default: return false;
   }
 }
@@ -56,6 +56,12 @@ export function bindPageEntities(ports: Ports) {
     const { type, id } = entity;
     if (type === 'calendar-event') return eventEntity(ports.calendar, id, caller.timeZone);
     if (type === 'file') return fileEntity(ports.registry, id, caller);
+    if (type === 'deck') {
+      if (!deckAddress.safeParse(id).success) return null;
+      const deck = z.object({ id: z.uuid(), slug: deckAddress.optional() })
+        .parse(await ports.registry.invoke('deck.get', { id }, caller));
+      return { params: { id: deck.slug ?? deck.id }, entityId: deck.id };
+    }
     if (!z.uuid().safeParse(id).success || !await recordExists(ports, entity, caller)) return null;
     return { params: { id } };
   };

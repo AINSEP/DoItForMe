@@ -45,7 +45,8 @@ export function endsOn({ check, routes, dataDir, turnSince, textMatch }) {
   const params = new URLSearchParams(search);
   const pageMatches = textMatch(check.page, route === 'plugin' ? path : route) && (!check.tab || params.get('tab') === check.tab) && (!check.mode || mode === check.mode);
   if (!pageMatches || !check.item) return { pass: pageMatches, detail: `Last assistant route: ${hash}` };
-  const id = recordId({ kind: check.item.kind, route, segment, params });
+  const address = recordId({ kind: check.item.kind, route, segment, params });
+  const id = check.item.kind === 'deck' ? deckIdAtSlug({ dataDir, slug: address }) : address;
   const candidates = matchingItems({ dataDir, item: check.item, textMatch });
   if (check.item.kind === 'calendarEvent' && candidates.length === 1) {
     const { start } = candidates[0];
@@ -54,4 +55,9 @@ export function endsOn({ check, routes, dataDir, turnSince, textMatch }) {
   }
   return { pass: candidates.length === 1 && id === candidates[0].id,
     detail: `Last assistant route: ${hash}. ${candidates.length} saved records matched the expected title.` };
+}
+
+export function deckIdAtSlug({ dataDir, slug }) {
+  if (!slug) return undefined;
+  return query({ dataDir, sql: 'SELECT id FROM office_slide_decks WHERE slug = ?', params: [slug] })[0]?.id;
 }

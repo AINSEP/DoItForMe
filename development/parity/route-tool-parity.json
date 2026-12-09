@@ -3228,7 +3228,7 @@
       ]
     },
     "route /slides/:id": {
-      "note": "After deck.open, deck.get, deck.save and deck.export default to the opened deck in the same run.",
+      "note": "Open with a deck slug or UUID. UUIDs and renamed slug aliases replace the URL with the current slug. After deck.open, deck.get, deck.save and deck.export default to the opened deck in the same run.",
       "tools": [
         "deck.get",
         "deck.open",
@@ -3252,7 +3252,7 @@
       ]
     },
     "route /slides/:id/present/:mode/:slideId": {
-      "note": "Open a presenter or audience view at a stable slide ID. deck.open returns to the editor.",
+      "note": "Open a presenter or audience view by deck slug or UUID and stable slide ID. deck.open returns to the editor.",
       "tools": [
         "deck.present",
         "deck.open",

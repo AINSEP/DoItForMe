@@ -4,6 +4,7 @@ import { filesRoute, viewerContext, viewerRoute, type ViewerContext } from './fi
 import { readTaskLocation } from './task-location.ts';
 import { taskStatus } from './tasks.ts';
 import { workspaceTimeZone } from './task-query.ts';
+import { deckIdFromHash } from './nav/slides.ts';
 import { pluginId } from './plugin-id.ts';
 
 const pageNames = {
@@ -31,7 +32,7 @@ const routes = new Map([['files', 'folders'], ['sheets', 'library'], ['library-m
 const uuid = z.uuid();
 
 export const workspaceContext = z.strictObject({
-  page: pageId, section: z.string().max(24).optional(), recordId: uuid.optional(), timeZone: workspaceTimeZone.optional(), taskTypeId: pluginId.optional(), viewer: viewerContext.optional(),
+  page: pageId, section: z.string().max(24).optional(), recordId: uuid.optional(), recordSlug: z.string().max(180).optional(), timeZone: workspaceTimeZone.optional(), taskTypeId: pluginId.optional(), viewer: viewerContext.optional(),
   taskStatus: taskStatus.optional(), taskOffset: z.number().int().nonnegative().optional(), taskLayout: z.enum(['list', 'board']).optional(), taskPanel: z.enum(['references', 'stickies']).optional(), stickyId: uuid.optional(),
   phoneRunId: uuid.optional(), inboxQueue: z.literal('phone').optional(),
 }).refine(({ page, section }) => section === undefined || sectionsFor(page).includes(section));
@@ -59,8 +60,15 @@ export function readWorkspaceContext(hash: string, viewer?: ViewerContext): Work
   const sections = sectionsFor(page.data);
   const tab = params.get('tab');
   const section = tab && sections.includes(tab) ? tab : defaultSection(route, sections);
-  const recordId = readRecordId(hash, route, record, params);
-  return { page: page.data, section, recordId, viewer: viewer ?? initialViewer(hash), ...taskContext(readTaskLocation(hash), params) };
+  return { page: page.data, section, ...routeRecord(hash, route, record, params, viewer),
+    viewer: viewer ?? initialViewer(hash), ...taskContext(readTaskLocation(hash), params) };
+}
+
+function routeRecord(hash: string, route: string, record: string | undefined, params: QueryParams, viewer?: ViewerContext) {
+  const recordId = readRecordId(hash, route, record, params) ?? (route === 'slides' ? viewer?.active?.id : undefined);
+  const address = deckIdFromHash(hash);
+  const recordSlug = address && !uuid.safeParse(address).success ? address : undefined;
+  return { recordId, ...(recordSlug && { recordSlug }) };
 }
 
 function initialViewer(hash: string): ViewerContext | undefined {
@@ -95,11 +103,11 @@ function recordFor(route: string, record: string | undefined, query: QueryParams
   return recordRoutes.has(route) || routes.has(route) ? record : undefined;
 }
 
-export function describeWorkspace({ page, section, recordId, taskTypeId, viewer, ...task }: WorkspaceContext) {
+export function describeWorkspace({ page, section, recordId, recordSlug, taskTypeId, viewer, ...task }: WorkspaceContext) {
   const location = section ? `${pageNames[page]} (section: ${section})` : pageNames[page];
   const files = page === 'folders' ? ' The Folders page shows filed items; use the files.* commands.' : '';
   const record = recordId ? ` ${page === 'folders' && !viewer?.active ? 'Open folder ID' : 'Open record ID'}: ${recordId}.` : '';
-  return `Workspace page at the time this turn started: ${location}.${taskTypeId ? ` Task type ID: ${taskTypeId}.` : ''}${record}${files}${describeViewer(viewer)}${describeTaskDetails(task)}`;
+  return `Workspace page at the time this turn started: ${location}.${taskTypeId ? ` Task type ID: ${taskTypeId}.` : ''}${record}${recordSlug ? ` Open record slug: ${recordSlug}.` : ''}${files}${describeViewer(viewer)}${describeTaskDetails(task)}`;
 }
 
 function describeTaskDetails({ phoneRunId, taskStatus, taskLayout, taskPanel, stickyId }: Pick<WorkspaceContext, 'phoneRunId' | 'taskStatus' | 'taskLayout' | 'taskPanel' | 'stickyId'>) {

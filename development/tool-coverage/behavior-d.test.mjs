@@ -131,7 +131,9 @@ test('Slides edits a saved briefing by stable IDs, restores a removal, presents 
     assert.deepEqual(await read(decoy.id), backup);
 
     const opened = await get('deck.open', { id: current.id });
-    assert.equal(opened.route, '#/slides/' + current.id);
+    assert.equal(opened.route, '#/slides/harbor-departure');
+    assert.equal(row('SELECT id FROM office_slide_decks WHERE slug = ?', opened.slug).id, current.id);
+    assert.equal((await get('deck.open', { id: 'slides/harbor-departure' })).id, current.id);
     await fixture.page.waitForURL('**/' + opened.route);
     assert.deepEqual(await get('deck.save'), { ...version(current), title: 'Harbor departure', saved: true });
     const presented = await get('deck.present', { slideId: schedule, mode: 'audience' });

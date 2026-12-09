@@ -132,3 +132,5 @@ export * from './stickies.ts';
 export * from './first-call.js';
 export * from './view-bindings.js';
 export * from './chat-chart.ts';
+
+export { allocateRecordSlug, recordSlugBase } from './record-slug.ts';

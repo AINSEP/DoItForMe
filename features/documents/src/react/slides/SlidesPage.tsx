@@ -14,7 +14,7 @@ function DeckTile({ ui, deck }: { deck: DeckSummary } & { ui: DocumentsUi }) {
   const { useFormats } = ui;
   const { number, t } = useFormats();
   const theme = themes[deck.theme];
-  return <li><a className="difm-slide-tile" href={slidesHash(deck.id)}>
+  return <li><a className="difm-slide-tile" href={slidesHash(deck.slug ?? deck.id)}>
     <div className="difm-slide-tile-cover" style={{ background: theme.background, color: theme.ink, borderBlockStartColor: theme.accent }}>
       <strong>{deck.title}</strong>
     </div>
@@ -72,8 +72,8 @@ function DeckList({ ui, useDeckListHook = useDeckList, usePresentationDropHook =
     {decks ? (decks.length ? <ul>{decks.map((deck) => <DeckTile ui={ui} key={deck.id} deck={deck} />)}</ul>
       : <EmptyState title={t('No decks yet')} hint={t('Create a deck or ask the assistant to outline one.')} />) : !error && <p role="status">{t('Loading decks…')}</p>}
     {creating && <DeckTitleDialog ui={ui} onClose={() => setCreating(false)} onSave={async (title) => {
-      const { id } = await ui.createDeck(title);
-      location.hash = slidesHash(id);
+      const { id, slug } = await ui.createDeck(title);
+      location.hash = slidesHash(slug ?? id);
     }} />}
   </section>;
 }

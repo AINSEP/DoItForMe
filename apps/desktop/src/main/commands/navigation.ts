@@ -74,7 +74,8 @@ async function dispatchPage({ commands, report }: Pick<Ports, 'commands' | 'repo
     return { selection: 'unsupported' };
   }
   scope.openPage(path.slice(1));
-  updateRunWorkspace(scope, readWorkspaceContext('#' + path));
+  const workspace = readWorkspaceContext('#' + path);
+  updateRunWorkspace(scope, workspace?.page === 'slides' && entityId ? { ...workspace, recordId: entityId } : workspace);
   return scope.pageControl ? observeOpen(caller, path, entityId, report) : { selection: 'unsupported' };
 }
 
@@ -92,7 +93,7 @@ async function observeOpen(caller: CommandCaller, path: string, entityId: string
 
 async function resolveDestination(screen: Screen, entity: OpenInput['entity'], tab: string | undefined, lookupEntity: PageEntityLookup) {
   const query = tab === undefined ? undefined : { tab };
-  if (!entity) return resolvePageNavigation({ screen, input: { query } });
+  if (!entity) return { ...await resolvePageNavigation({ screen, input: { query } }), entityId: undefined };
   const target = screen.entityTargets.find(({ type }) => type === entity.type);
   if (!target) return;
   const record = await lookupEntity({ page: screen.id, ...entity });
@@ -100,7 +101,7 @@ async function resolveDestination(screen: Screen, entity: OpenInput['entity'], t
   const resolved = target.queryKey && record.params.id
     ? { ...record, query: { ...record.query, [target.queryKey]: record.params.id } }
     : record;
-  return resolvePageNavigation({ screen, input: { entity, query } }, { lookupEntity: async () => resolved });
+  return { ...await resolvePageNavigation({ screen, input: { entity, query } }, { lookupEntity: async () => resolved }), entityId: record.entityId };
 }
 
 type DestinationDetails = { selection: Selection; warning?: string; label: string; href: string; entity?: OpenInput['entity']; nextAction?: NonNullable<Awaited<ReturnType<typeof resolveDestination>>>['nextAction'] };
@@ -152,8 +153,8 @@ function bindNavigation(ports: Ports, caller: CommandCaller, entity?: OpenInput[
         diagnostic = entityDiagnostic(screen, entity);
         return { ok: false, code: 'unknown_item', validIds: [] };
       }
-      const { selected, destination: { path, nextAction } } = found;
-      const observed = await dispatchPage(ports, caller, path, selectionId(selected));
+      const { selected, destination: { path, nextAction, entityId } } = found;
+      const observed = await dispatchPage(ports, caller, path, entityId ?? selectionId(selected));
       details = { label: screen.label, href: '#' + path, entity: selected, nextAction, ...observed };
       return { ok: true, selection: observed.selection };
     },
@@ -189,7 +190,7 @@ export function registerNavigation(ports: Ports) {
   }));
   registry.register(command({ output: jsonOutput,
     id: 'navigation.open', description: openCapability.description +
-      ' A tab is a view within a page: {"page":"folders","tab":"viewer"}. A record needs a real item ID: {"page":"folders","entity":{"type":"file","id":"<file id>"}}. Wait for confirmed selection before acting on the visible record. Use task.open for References or Stickies, and assistant.open for the dock. For Folders use a file item key or files.open. For a PDF use pdf.open or pdf.start_signing. Legacy entity {type, id} and query {tab} still work.',
+      ' A tab is a view within a page: {"page":"folders","tab":"viewer"}. A record needs a real item ID: {"page":"folders","entity":{"type":"file","id":"<file id>"}}. For Slides, the item can be a deck slug or UUID. Wait for confirmed selection before acting on the visible record. Use task.open for References or Stickies, and assistant.open for the dock. For Folders use a file item key or files.open. For a PDF use pdf.open or pdf.start_signing. Legacy entity {type, id} and query {tab} still work.',
     input: navigationInput, risk: 'local-reversible', apply: ({ page, item, tab, entity, query }, caller) => {
       // Record and date query keys are produced only by the authorized lookup, never taken from model input.
       if (Object.keys(query ?? {}).some((key) => key !== 'tab')) throw new ToolInputError({ message: 'Only a published tab may be passed in query. Use item or entity to select a record.' });

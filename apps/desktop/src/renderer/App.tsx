@@ -32,6 +32,7 @@ import { useTaskQuery } from './shared/task-query.ts';
 import { usePluginPages, useSavedViews } from './views/ViewsPage.tsx';
 import { usePageHash } from './shared/page-hash.ts';
 import { FILES_PANEL_ID } from '@difm/contracts/files';
+import { useSlideRoute } from './hooks/use-slide-route.ts';
 import { useAudioSettings } from './audio/use-audio-settings.ts';
 import { useAppVersion } from './hooks/use-app-version.ts';
 import { useAgentInventory } from './hooks/use-agent-inventory.ts';
@@ -107,7 +108,9 @@ export function App({ model: baseModel, bridge, slots, recovery = rendererRecove
   useLegacyOfficeRoute();
   const { chat, appData, calendar, commands, audio, recording, plugins, logins } = bridge ?? {};
   const presentation = useInterfacePreferences({ bridge: appData });
-  const viewer = useViewerSession(usePageHash(), { ...bridge, files: bridge?.files && bindFilesActions(bridge.files) });
+  const hash = usePageHash();
+  useSlideRoute(hash, bridge?.decks);
+  const viewer = useViewerSession(hash, { ...bridge, files: bridge?.files && bindFilesActions(bridge.files) });
   const { fileViewer, hasFilePage } = fileWorkspaceState({ viewer, bridge });
   const { activeId, panel } = useActiveWorkspace(model);
   const pageSection = useSectionLabel({ groups: model.groups, activeId });
