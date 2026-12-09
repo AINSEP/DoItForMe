@@ -138,7 +138,7 @@ async function deliverCardDecision(page, { conversationId }, answer) {
   if (!receipt?.delivered) throw new Error('The app did not accept the approval decision.');
 }
 
-async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadline, approvals, log, hasReply, isBusy, approvalOrigin, approvalTitle, approvalText, approvalSingleTrashItem, beforeApproval, forbidApproval, controlled, civilNow, uiOnly, nowElapsed }) {
+async function waitTurn({ page, sec, interrupt, autoApprove, duringApproval, secret, deadline, approvals, log, hasReply, isBusy, approvalOrigin, approvalTitle, approvalText, approvalSingleTrashItem, beforeApproval, forbidApproval, controlled, civilNow, uiOnly, nowElapsed }) {
   const decision = autoApprove === 'deny' ? 'cancel' : 'confirm';
   const kind = decision === 'cancel' ? 'denied' : 'approved';
   const scoped = approvalOrigin || approvalTitle || approvalText;
@@ -149,6 +149,7 @@ async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadli
       reviewLines.filter((line) => line.includes(' · ')).length === 1 &&
       reviewLines.some((line) => line.startsWith(approvalText + ' · '))));
   let handled = false;
+  let interrupted = false;
   let waiting;
   let sawBusy = false;
   let idle = 0;
@@ -166,6 +167,10 @@ async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadli
   };
   while (nowElapsed() < deadline) {
     await sleep(1000);
+    if (interrupted) {
+      if (!(await isBusy?.()) && (!hasReply || await hasReply())) return { timedOut: false, interrupted };
+      continue;
+    }
     if (controlled) {
       if (await controlled.poll()) { idle = 0; continue; }
     } else {
@@ -177,13 +182,21 @@ async function waitTurn({ page, sec, autoApprove, duringApproval, secret, deadli
         waiting.polls++;
         const graceElapsed = waiting.polls >= 3 && Date.now() - waiting.since >= 5000;
         const { card, control, frames } = await readPendingCard(page, pending.cardId, decision);
-        if (!frames.length && !waiting.opened && autoApprove !== false) {
+        if (!frames.length && !waiting.opened && (autoApprove !== false || interrupt)) {
           const link = page.getByRole('link').and(page.locator(`a[href$="&approval=${pending.cardId}"]`)).first();
           if (await link.isVisible()) {
             await link.click({ timeout: 1500 });
             waiting = { ...waiting, opened: true, since: Date.now(), polls: 0 };
             continue;
           }
+        }
+        if (interrupt && card) {
+          if (!matches(card)) unexpected(card);
+          await beforeDecision();
+          await page.locator('button.jini-composer-send--stop:visible').first().click({ timeout: 5000 });
+          approvals.push({ kind: 'interrupted', matched: true, cardId: pending.cardId, text: card.text.slice(0, 300) });
+          interrupted = true;
+          continue;
         }
         if (autoApprove === false) {
           if (card && !waiting.shown) {
@@ -385,7 +398,7 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
           (c.suite === 'demo' && (step.autoApprove ?? c.autoApprove) === false);
         const controlled = turnControl?.({ page, step, since: started, approvals, forbidApproval,
           beforeApproval: (extra) => takeChecks([...(step.beforeApprovalChecks ?? []), ...(extra ?? [])], 'before consent') });
-        const r = await waitTurn({ page, sec, autoApprove: step.autoApprove ?? c.autoApprove,
+        const r = await waitTurn({ page, sec, interrupt: step.interrupt, autoApprove: step.autoApprove ?? c.autoApprove,
           duringApproval: continuation ? undefined : step.duringApproval, secret: step.secret,
           deadline: hardDeadline, approvals, log, civilNow, nowElapsed, uiOnly: c.suite === 'demo', approvalOrigin: step.approvalOrigin,
           approvalTitle: step.approvalTitle, approvalText: step.approvalText, approvalSingleTrashItem: step.approvalSingleTrashItem,
@@ -409,7 +422,7 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
       };
       let r = await sendTurn(message);
       const expectsConsent = step.beforeApprovalChecks?.length || step.approvalTitle || step.approvalText || step.approvalOrigin;
-      if (!turnControl && !r.timedOut && expectsConsent && !answeredCard()) {
+      if (!turnControl && !r.timedOut && expectsConsent && !answeredCard() && !r.interrupted) {
         const question = readReply?.(t0) ?? '';
         if (step.chatConsent && new RegExp(step.chatConsent.question, 'i').test(question)) {
           await takeChecks(step.beforeApprovalChecks, 'before consent');
