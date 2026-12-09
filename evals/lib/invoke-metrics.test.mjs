@@ -71,3 +71,10 @@ test('the advisory projection does not merge a completed rejection with a later 
   assert.deepEqual(scoreInvokes({ events, since: 0, command: 'task.list' }),
     { firstInvoke: 'task.list', firstValid: false, targetFirstValid: false, invalid: 1 });
 });
+
+test('a slow bridge echo inside the engine call is one work call, but an independent dispatch is not', () => {
+  const bridge = (at, id) => start(at, id, null, { name: 'difm_command_dispatch', toolOrigin: 'bridge', input: { toolId: 'task.list', input: {} } });
+  const events = [start(10, 'outer', 'task.list'), bridge(2_010, 'echo'), result(2_012, 'echo', { ok: true }),
+    result(2_015, 'outer', { ok: true }), bridge(2_020, 'new')];
+  assert.deepEqual(uniqueToolCalls(events, 0).map(({ at, delegated }) => [at, delegated]), [[2_010, true], [2_020, false]]);
+});

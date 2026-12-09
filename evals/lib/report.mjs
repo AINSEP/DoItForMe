@@ -116,7 +116,7 @@ export async function writeReport({ repo, startedAt, options, tier, attempts, ru
     '',
     '## Efficiency',
     '',
-    'Advisory only. Efficiency budgets do not change the outcome grade.',
+    'Advisory only. Work calls (app commands) and lookup calls (discovery and tool loading) have separate budgets. Other calls are reported without a call budget. Efficiency never changes the outcome grade.',
     '',
     ...efficiencyLines(attempts),
     `## Diff against the previous ${tier} run${prev ? ` (${prev.file})` : ''}`,

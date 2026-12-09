@@ -443,8 +443,8 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
     isBusy: (start) => query({ dataDir, db: 'chats',
       sql: "SELECT 1 FROM ai_chat_messages WHERE role='assistant' AND created_at >= ? AND run_status IN ('queued','running') LIMIT 1",
       params: [start] }).length > 0,
-    checkpoint: (checks, routes, approvals, turnSince, shots) => checkWith(checks, {
-      url: page.url(), routes, approvals, turnSince, shots, replies: repliesSince({ dataDir, since: turnSince }).map(({ content }) => content),
+    checkpoint: (checks, routes, approvals, turnSince, shots, choiceShown) => checkWith(checks, {
+      url: page.url(), routes, approvals, turnSince, shots, choiceShown, replies: repliesSince({ dataDir, since: turnSince }).map(({ content }) => content),
     }),
     selectedReference: ({ referenceDocument }) => referenceDocument
       ? officeDocumentReference({ dataDir, title: referenceDocument }) : selectedReference,

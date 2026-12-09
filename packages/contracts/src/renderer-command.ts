@@ -14,6 +14,7 @@ import type { WatchList } from './task-schedules.ts';
 import { z } from 'zod';
 import type { PdfBridge, PdfSigningBridge } from './documents-pdf.ts';
 import type { ChatFilesBridge } from './chat-files.ts';
+import type { ChoiceAnswer } from './chat-choice.ts';
 import type { deckCapture, deckGet, deckMarkupSave, deckPresent, SlideDeck, SlideScreenshot } from './slides.ts';
 import type { EditorDownload } from './embedded-editors.ts';
 import { editorExportInput } from './embedded-editors.ts';
@@ -62,6 +63,7 @@ type RendererCommands = {
   'navigation.back': [Record<string, never>, unknown];
   'navigation.forward': [Record<string, never>, unknown];
   'chat.saveReferences': Operation<ChatFilesBridge['saveReferences']>;
+  'chat.answerChoice': [ChoiceAnswer, { delivered: true }];
   'doc.import_files': [{ mode: 'create'; sources: string[] } | { mode: 'append'; sources: string[]; target: { id: string; node?: string; revision: number } }, unknown];
   'deck.open': [z.input<typeof deckGet>, SlideDeck];
   'deck.present': [z.input<typeof deckPresent>, { route: string }];
@@ -201,6 +203,7 @@ export const rendererCommandId = z.enum({
   'navigation.back': 'navigation.back',
   'navigation.forward': 'navigation.forward',
   'chat.saveReferences': 'chat.saveReferences',
+  'chat.answerChoice': 'chat.answerChoice',
   'deck.open': 'deck.open',
   'deck.present': 'deck.present',
   'deck.capture': 'deck.capture',

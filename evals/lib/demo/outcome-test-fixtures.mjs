@@ -58,6 +58,7 @@ const schemas = {
   todo: tasks,
   files: library + `
     CREATE TABLE file_folders (id TEXT PRIMARY KEY, name TEXT NOT NULL, parent_id TEXT, color TEXT, created INTEGER NOT NULL, updated INTEGER NOT NULL) STRICT;
+    CREATE TABLE file_folder_labels (folder_id TEXT NOT NULL, label TEXT NOT NULL, PRIMARY KEY(folder_id, label)) STRICT;
     CREATE TABLE file_placements (item_key TEXT NOT NULL, folder_id TEXT NOT NULL, placed INTEGER NOT NULL, PRIMARY KEY (item_key, folder_id)) STRICT;`,
   stickies: tasks + `
     CREATE TABLE notes (id TEXT PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, tags TEXT NOT NULL CHECK(json_valid(tags)),
@@ -112,7 +113,7 @@ export async function fixture(t, scenario, schema, substitutions = {}) {
       return substitutions[name];
     }) };
   });
-  const run = async (checks, { step = 0, hash = '#/chat', routes = [], replies = [], approvals = [], display = [], stepOptions = {} } = {}) => {
+  const run = async (checks, { step = 0, hash = '#/chat', routes = [], replies = [], approvals = [], display = [], stepOptions = {}, choiceShown = false } = {}) => {
     const { fixtureStep } = stepOptions;
     const page = {
       url: () => caseUrl(hash),
@@ -124,7 +125,7 @@ export async function fixture(t, scenario, schema, substitutions = {}) {
       }),
     };
     const result = await runChecks({ c: { checks: ready(checks) }, page, url: page.url(), dataDir, since, turnSince: at(step),
-      replies, approvals, routes, snapshots, log: () => {} });
+      replies, approvals, routes, snapshots, choiceShown, log: () => {} });
     if (fixtureStep?.verifyMemoryRecallScope) result.push(checkMemoryRecallScope({ dataDir, since, turnSince: at(step) }));
     return result;
   };

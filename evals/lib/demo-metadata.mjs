@@ -8,6 +8,7 @@ const requirements = {
   signing: ['signing-artifacts'],
   inbox: ['inbox-evidence'],
   todo: ['todo-reload'],
+  'todo-create': [],
   files: ['files-reload'],
   stickies: ['sticky-state', 'native-sticky-window'],
   reminders: ['reminder-delivery', 'native-notification'],

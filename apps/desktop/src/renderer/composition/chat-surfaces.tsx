@@ -3,7 +3,7 @@ import { bindChatSurfaces, ChatSecretCard as SecretCard, DesktopChatSurfaces as 
 import type { ComponentProps } from 'react';
 import type { ChatBridge } from '../../contracts/bridge.ts';
 import { mcpUiSandboxPath, mcpUiSandboxUrl, pieChartComponentId, secretCardSavedEvent } from '@difm/contracts';
-import { bindApprovalDecision, bindSecretCardActions } from '../bridge.ts';
+import { bindApprovalDecision, bindSecretCardActions, invoke } from '../bridge.ts';
 import { OpenChartButton } from '../components/OpenChartButton.tsx';
 import { VaultSecretInput, noCaptureAttrs } from '@difm/secrets-vault/react';
 import { openCardLink } from '../external-link.ts';
@@ -30,8 +30,9 @@ const bindings = bindChatSurfaces({
     <OpenChartButton spec={{ components: [{ id: 'root', component: pieChartComponentId, ...props }] }} /></div>,
 });
 
-export function DesktopChatSurfaces({ approvals, ...props }: Omit<ComponentProps<typeof Surfaces>, 'useI18n' | 'recordDecision' | 'bindings'> & {
+export function DesktopChatSurfaces({ approvals, ...props }: Omit<ComponentProps<typeof Surfaces>, 'useI18n' | 'recordDecision' | 'recordChoice' | 'bindings'> & {
   approvals?: ChatBridge['approvals'];
 }) {
-  return <Surfaces {...props} useI18n={useI18n} bindings={bindings} recordDecision={bindApprovalDecision(approvals)} />;
+  return <Surfaces {...props} useI18n={useI18n} bindings={bindings} recordDecision={bindApprovalDecision(approvals)}
+    recordChoice={(input) => invoke('chat.answerChoice', input)} />;
 }

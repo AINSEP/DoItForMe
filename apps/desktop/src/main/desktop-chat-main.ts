@@ -1,6 +1,5 @@
-import { approvalPlan, redactData } from '@difm/contracts';
 import { randomUUID } from 'node:crypto';
-import type { EvalBrowser } from '@difm/contracts';
+import { approvalPlan, askChoiceToolId, choiceAnswer, redactData, type EvalBrowser } from '@difm/contracts';
 import { bindChatExecutor, desktopCredentials, hostRunPorts, hostMcpPorts } from './composition/bridges/chat-adapters.ts';
 import type { OperationDispatcher } from './composition/diagnostics/dispatcher.ts';
 import { desktopStartupToolIds } from '@difm/chat';
@@ -42,6 +41,7 @@ import type { BrowserCompanion } from './browser-tab/wiring.ts';
 import { bindEngineStartup, type ChatStartup } from './composition/bridges/chat-startup.ts';
 import { bindAinsep, type Ainsep } from './ainsep/service.ts';
 import { requireGeminiTools } from './commands/gemini-tools.ts';
+import { canAskDesktopChoice, createDesktopAskChoice } from './desktop-ask-choice.ts';
 
 type AgentPluginGuidance = Parameters<typeof bindDesktopTurnPolicy>[0]['agentPluginGuidance'];
 
@@ -155,7 +155,7 @@ function bindToolsInScope(ports: Pick<ToolPorts, 'taskRuns' | 'browser'>, toolId
     const base = ports.taskRuns.visibleTools({ scope, toolIds });
     const visible = scope?.task && scope.browserAccess && scope.browserControl === 'playwright'
       ? [...base, ...toolIds.filter((id) => id.startsWith('tab.'))] : base;
-    const available = visible.filter((id) => exposesTabTool(scope, id, ports.browser?.availableFor));
+    const available = visible.filter((id) => id === askChoiceToolId ? canAskDesktopChoice(scope) : exposesTabTool(scope, id, ports.browser?.availableFor));
     const scoped = scope?.task ? available : desktopToolsForRun({ profile: exposedToolProfile(scope), toolIds: available });
     return scope ? [...new Set([...scoped, commandDispatchId])] : scoped;
   };
@@ -164,7 +164,10 @@ function bindToolsInScope(ports: Pick<ToolPorts, 'taskRuns' | 'browser'>, toolId
 function bindDesktopTools(ports: ToolPorts & { audit: CommandActivitySink; gapToolId: string; ainsep: Ainsep; reporter: ErrorReporter }) {
   let lookupScope: ScopeOf = () => null;
   const { surface, registrations: items } = bindDesktopCommandMount(ports, (input) => lookupScope(input));
-  const registrations = ports.audit.wrap(items);
+  const choice = createDesktopAskChoice((input) => lookupScope(input));
+  ports.registry.register(command({ id: 'chat.answerChoice', description: 'Deliver the operator’s answer to a pending choice card in this chat.',
+    input: choiceAnswer, output: z.object({ delivered: z.literal(true) }), risk: 'local-reversible', uiOnly: true, apply: choice.answer }));
+  const registrations = ports.audit.wrap([...items, choice.registration]);
   const toolIds = [...registrations.map(({ descriptor }) => descriptor.id), ...surface.surface.tools.map(({ name }) => name), ports.gapToolId];
   const toolsInScope = bindToolsInScope(ports, toolIds);
   const toolsForRun = ({ runId }: { runId: string }) => toolsInScope(lookupScope({ runId }));

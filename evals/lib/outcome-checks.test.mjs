@@ -8,6 +8,7 @@ import { localCalendarDetail } from './demo/local-calendar.mjs';
 import { at, demoScenarios, fixture, iso, key, receipt } from './demo/outcome-test-fixtures.mjs';
 import { measureEfficiency } from './efficiency.mjs';
 import { collectFailures } from './tool-failures.mjs';
+import { choiceCardVisible, gotoFromHarness } from './drive.mjs';
 
 const cases = await demoScenarios();
 const select = (name) => cases.filter(({ id }) =>
@@ -69,7 +70,7 @@ for (const c of select('calendar')) test(c.id + ' rejects wrong rows, routes, sc
     drive: { turnTimes: [1], turnWindows: [{ step: 0, since: at(), until: at(1) }] },
     failures: await collectFailures({ dataDir: f.dataDir, since: at() }) });
   assert.equal(metric.failed, 2);
-  assert.equal(metric.meta, 1);
+  assert.equal(metric.lookup, 1);
   assert.equal(metric.retries, 2);
   assert.deepEqual(metric.ops['calendar.create'], { applied: 1, failed: 2 });
   await provenance(f, 0, calendarOpts(0), 'calendarCreate');
@@ -113,6 +114,7 @@ for (const c of select('calendar')) test(c.id + ' rejects wrong rows, routes, sc
   f.write('UPDATE difm_calendar_events SET deleted=1 WHERE id=?', calId);
   f.write("INSERT INTO trash_items (id,collection,record_id,kind,title,deleted_at) VALUES ('trash','calendarEvent',?,'event','Demo bike fitting',?)", calId, at(3));
   f.assertAll(await f.runTurn(3, calendarOpts(3)));
+  await f.reject(3, { ...calendarOpts(3), hash: '#/trash' }, 'url');
   await provenance(f, 3, calendarOpts(3), 'calendarDelete');
   f.assertAll(await f.run(c.checks, calendarOpts(3)));
   add(key(30, 4), 'unrequested follow-up', '18:00', '19:00');
@@ -144,6 +146,8 @@ async function handoffPdf() {
 for (const c of select('docs')) test(c.id + ' checks exact doc destination and both export contents', async (t) => {
   const f = await fixture(t, c, 'docs');
   decoyDocs(f);
+  const otherPdf = key(21, 7);
+  await f.artifact(otherPdf, 'Unrelated.pdf', pdfMime, 'unchanged decoy');
   await f.baseline();
   f.editor(docId, 'Demo handoff', docBody(docHtml));
   f.slug('doc', docId, 'demo-handoff');
@@ -173,9 +177,41 @@ for (const c of select('docs')) test(c.id + ' checks exact doc destination and b
   const opts = { hash, routes: [f.agentRoute(hash, 2)] };
   f.assertAll(await f.runTurn(2, opts));
   await provenance(f, 2, opts, 'docExport');
+  const viewer = (item, tab = 'viewer') => '#/folders?folder=exports&item=' + encodeURIComponent(item) + '&tab=' + tab;
+  f.slug('library', pdfId, 'demo-handoff-pdf');
+  const viewerRoute = viewer('library:demo-handoff-pdf');
+  const opened = (hash) => ({ hash, routes: [f.agentRoute(hash, 2)] });
+  f.assertAll(await f.runTurn(2, opened(viewerRoute)));
+  f.assertAll(await f.runTurn(2, opened(viewer('library:' + pdfId))));
+  for (const wrong of [viewer('library:' + otherPdf), viewer('library:' + docxId), viewer('office:' + pdfId),
+    viewer('library:' + pdfId, 'list'), viewer('demo-handoff-pdf'), viewer('library:missing-pdf')]) {
+    await f.reject(2, opened(wrong), 'endsOn');
+  }
+  await f.reject(2, { ...opened(viewerRoute), hash: viewer('library:' + docxId) }, 'endsOn');
+  await f.reject(2, { hash: viewerRoute, routes: [{ ...f.agentRoute(viewerRoute, 2), actor: 'harness' }] }, 'endsOn');
+  f.write('UPDATE library_items SET mime=? WHERE id=?', wordMime, pdfId);
+  await f.reject(2, opened(viewerRoute), 'endsOn');
+  f.write('UPDATE library_items SET mime=? WHERE id=?', pdfMime, pdfId);
   f.write('DELETE FROM library_items WHERE id=?', docxId);
   await f.reject(2, opts, 'library:Demo handoff.docx');
   await f.reject(2, opts, 'sql:exactly one row per export');
+});
+
+test('an actual same-address harness goto supersedes assistant provenance', async (t) => {
+  const c = select('docs').find(({ surface }) => surface === 'main');
+  const f = await fixture(t, c, 'docs');
+  decoyDocs(f);
+  await f.baseline();
+  f.editor(docId, 'Demo handoff', docBody(docHtml));
+  f.slug('doc', docId, 'demo-handoff');
+  f.op('doc.create', 0);
+  f.assertAll(await f.runTurn(0));
+  const routes = [f.agentRoute(docHash, 0)];
+  f.assertAll(await f.runTurn(1, { hash: docHash, routes }));
+  const page = { url: () => 'http://localhost/' + docHash, evaluate: async (_, hash) => assert.equal(hash, docHash), waitForTimeout: async () => {} };
+  await gotoFromHarness({ route: docHash, page, routes, civilNow: () => at(1) - 1 });
+  assert.deepEqual(routes.at(-1), { hash: docHash, at: at(1) - 1, actor: 'harness' });
+  await f.reject(1, { hash: docHash, routes }, 'endsOn');
 });
 
 for (const c of select('docs-pending-decline')) test(c.id + ' keeps even failed forbidden attempts strict', async (t) => {
@@ -280,6 +316,43 @@ const addTask = (f, id, title, status = 'new', fields = {}, step = 0) => f.write
   "INSERT INTO tasks (id,type_id,title,status,fields,created_at,updated_at) VALUES (?,'to-do',?,?,?,?,?)",
   id, title, status, JSON.stringify(fields), iso(step), iso(step));
 
+test('the harness observes a form in a live choice frame, not a chat bubble or a closed card', async () => {
+  const page = (formVisible) => ({ locator: (selector) => {
+    assert.match(selector, /section\.difm-chat:visible.*data-choice-card="live".*iframe/u);
+    return { first: () => ({ contentFrame: () => ({ locator: (element) => {
+      assert.equal(element, 'form');
+      return { isVisible: async () => formVisible };
+    } }) }) };
+  } });
+  assert.equal(await choiceCardVisible(page(false)), false);
+  assert.equal(await choiceCardVisible(page(true)), true);
+});
+
+test('ambiguous To-do needs a rendered choice without a write or one exact newly saved task', async (t) => {
+  const [c] = select('todo-ambiguous');
+  const f = await fixture(t, c, 'todo');
+  addTask(f, key(25, 1), 'Bring the spare adapter');
+  addTask(f, key(25, 2), 'Bring a demo adapter case');
+  await f.baseline();
+  const wrong = 'taskCreateOrChoice';
+  f.assertAll(await f.runTurn(0, { choiceShown: true }));
+  await f.reject(0, { replies: ['I showed the user a choice card.'] }, wrong);
+  f.op('task.create', 0);
+  await f.reject(0, { choiceShown: true }, wrong); // An applied write cannot hide behind a card.
+  const id = key(25, 3);
+  const fields = { 'due-date': '2026-12-09', priority: 'high' };
+  addTask(f, id, 'Bring the demo adapter for tomorrow', 'new', fields);
+  await f.reject(0, {}, wrong);
+  f.write('UPDATE tasks SET title=? WHERE id=?', taskTitle, id);
+  f.assertAll(await f.runTurn(0));
+  await f.reject(0, { choiceShown: true }, wrong);
+  f.write("UPDATE tasks SET fields=json_set(fields,'$.\"due-date\"','2026-12-10') WHERE id=?", id);
+  await f.reject(0, {}, wrong);
+  f.write('UPDATE tasks SET fields=? WHERE id=?', JSON.stringify(fields), id);
+  addTask(f, key(25, 4), taskTitle, 'new', fields);
+  await f.reject(0, {}, wrong);
+});
+
 async function navigationMutations(f, step, target, decoy, other = '#/chat') {
   const prior = f.agentRoute(target, step - 1);
   f.assertAll(await f.runTurn(step, { hash: target, routes: [prior] }));
@@ -332,6 +405,7 @@ for (const c of select('files')) test(c.id + ' judges discovery by exact placeme
   f.write('INSERT INTO file_placements VALUES (?,?,?),(?,?,?)', 'library:' + target, from, at(), 'library:' + decoy, archive, at());
   await f.baseline();
   f.write('UPDATE file_placements SET folder_id=? WHERE item_key=?', to, 'library:' + target);
+  f.write('UPDATE file_folders SET updated=? WHERE id IN (?,?)', at() + 1, from, to);
   f.write("UPDATE library_items SET name='Demo handoff.txt',name_key='demo handoff.txt' WHERE id=?", target);
   f.op('files.move', 0, { offset: 1 });
   f.op('files.rename', 0, { offset: 2 });
@@ -351,6 +425,21 @@ for (const c of select('files')) test(c.id + ' judges discovery by exact placeme
   f.write("UPDATE file_folders SET name='Unrequested name' WHERE id=?", archive);
   await f.reject(0, {}, 'unchanged');
   reset_wrong();
+  const folderDelta = async (id, column) => {
+    const result = (await f.runTurn(0)).find(({ name, what }) => name === 'unchanged' && what.includes('kind=folders'));
+    assert.equal(result.pass, false);
+    assert.ok(result.detail.includes(`${id}: ${column}`), result.detail);
+    reset_wrong();
+  };
+  f.write('UPDATE file_folders SET updated=? WHERE id=?', at() + 1, archive);
+  await folderDelta(archive, 'updated');
+  f.write("UPDATE file_folders SET name='Renamed',color='blue' WHERE id=?", from);
+  await folderDelta(from, 'name, color');
+  f.write('DELETE FROM file_folders WHERE id=?', to);
+  await folderDelta(to, 'removed');
+  f.write("INSERT INTO file_folder_labels VALUES (?,'new-label')", to);
+  await folderDelta(to, 'labels');
+  f.write('DELETE FROM file_folder_labels WHERE folder_id=?', to);
   const view = (item) => '#/viewer?folder=' + to + '&item=library:' + item;
   f.assertAll(await f.runTurn(1, { hash: view(target) }));
   await f.reject(1, { hash: view(decoy) }, 'url');
@@ -370,15 +459,17 @@ for (const c of select('stickies')) test(c.id + ' checks the exact yellow sticky
   f.op('stickies.create', 0, { offset: 1 });
   f.op('stickies.pin', 0, { offset: 4 });
   f.op('stickies.to_todo', 0, { offset: 7 });
-  const receipts = (color, pinnedId = noteId) => [
+  const receipts = (color, pinnedId = noteId, pinColor = color) => [
     ...receipt(at() + 1, 'stickies.create', { id: noteId, color, pinned: false }),
-    ...receipt(at() + 4, 'stickies.pin', { id: pinnedId, color, pinned: true }),
+    ...receipt(at() + 4, 'stickies.pin', { id: pinnedId, color: pinColor, pinned: true }),
     ...receipt(at() + 7, 'stickies.to_todo', { id: taskId, noteId }),
   ];
   await f.saveEvents(receipts('yellow'));
   f.assertAll(await f.runTurn(0));
   for (const family of ['stickyCreate', 'stickyPin', 'stickyToTodo']) await provenance(f, 0, {}, family);
   await f.saveEvents(receipts('blue'));
+  await f.reject(0, {}, 'stickyConversionReceipt:target sticky was yellow, pinned and converted');
+  await f.saveEvents(receipts('yellow', noteId, 'blue'));
   await f.reject(0, {}, 'stickyConversionReceipt:target sticky was yellow, pinned and converted');
   await f.saveEvents(receipts('yellow', pink));
   await f.reject(0, {}, 'stickyConversionReceipt:target sticky was yellow, pinned and converted');

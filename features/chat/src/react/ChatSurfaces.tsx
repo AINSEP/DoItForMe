@@ -3,8 +3,8 @@ import { McpUiHost } from '@jini-ai/ui/mcp-ui';
 import { parseUIResource, readActionPlan, type McpUiToolCallHandler } from '@jini-ai/protocol/mcp-ui';
 import { SURFACE_EXCHANGE_ID_PARAM } from '@jini-ai/core';
 import type { QuestionForm as Form } from '@jini-ai/chat/core';
-import { approvalFormMeta, approvalDecision, approvalTool, approvalUriPrefix } from '@difm/contracts';
-import type { ApprovalAnswer } from '@difm/contracts';
+import { approvalFormMeta, approvalDecision, approvalTool, approvalUriPrefix, askChoiceToolId, choiceAnswer, choiceUriPrefix } from '@difm/contracts';
+import type { ApprovalAnswer, ChoiceAnswer } from '@difm/contracts';
 import type { ComponentType } from 'react';
 import { useI18n, useT } from '@jini-ai/ui';
 import type { ChatTransport } from '@jini-ai/chat';
@@ -47,7 +47,7 @@ function bindSurfaceCatalog(entries: SurfaceEntry[]): ChatSurfaces {
 }
 
 const clock = { nowMs: Date.now };
-const CardReply = createContext<McpUiToolCallHandler | undefined>(undefined);
+const CardReply = createContext<{ approval: McpUiToolCallHandler; choice: McpUiToolCallHandler } | undefined>(undefined);
 function useApprovalCardFocus(cardId: string | undefined, hash: string) {
   const card = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -115,10 +115,24 @@ function McpCard({ ui, useFocus, ...props }: ExtEventRenderProps & { ui: ChatSur
   const resource = parseUIResource({ value: props.events.at(-1) });
   const uri = resource?.resource.uri;
   const cardId = uri?.startsWith(approvalUriPrefix) ? uri.slice(approvalUriPrefix.length) : undefined;
+  const choiceId = uri?.startsWith(choiceUriPrefix) ? uri.slice(choiceUriPrefix.length) : undefined;
   const card = useFocus(cardId, hash);
   if (!resource) return <ui.ChatSecretCard {...props} />;
-  const approval = cardId ? renderApprovalCard({ resource, active: props.runStreaming === true, redeem, t }) : undefined;
-  const approvalProps = cardId ? { onToolCall: redeem, maxHeight: Number.POSITIVE_INFINITY } : undefined;
+  const approval = cardId ? renderApprovalCard({ resource, active: props.runStreaming === true, redeem: redeem?.approval, t }) : undefined;
+  const approvalProps = cardId ? { onToolCall: redeem?.approval, maxHeight: Number.POSITIVE_INFINITY } : undefined;
+  if (choiceId) {
+    const respond: McpUiToolCallHandler = (call) => {
+      const answer = choiceAnswer.shape.answer.safeParse(call.arguments);
+      if (!props.runStreaming || !redeem || !answer.success || answer.data.__exchangeId !== choiceId) {
+        throw new Error(t('This choice is no longer available.'));
+      }
+      return redeem.choice(call);
+    };
+    return <div data-choice-card={props.runStreaming ? 'live' : 'closed'}>
+      <McpUiSurfaceCard {...props} onToolCall={respond} maxHeight={Number.POSITIVE_INFINITY}
+        sandboxProxyUrl={sandboxProxyUrl} onOpenLink={ui.openCardLink} />
+    </div>;
+  }
   return <div ref={card} tabIndex={cardId ? -1 : undefined} data-approval-card={cardId}>
     {approval ?? <McpUiSurfaceCard {...props} {...approvalProps} sandboxProxyUrl={sandboxProxyUrl} onOpenLink={ui.openCardLink} />}
   </div>;
@@ -139,18 +153,24 @@ export function bindChatSurfaces(ui: ChatSurfaceUi) {
 }
 export type ChatSurfaceBindings = ReturnType<typeof bindChatSurfaces>;
 
-export function DesktopChatSurfaces({ transport, children, recordDecision, conversationId, useI18n: useCopy, bindings }: {
+export function DesktopChatSurfaces({ transport, children, recordDecision, recordChoice, conversationId, useI18n: useCopy, bindings }: {
   useI18n: typeof useI18n; bindings: ChatSurfaceBindings;
-  transport: ChatTransport; children: ReactNode; recordDecision?: (input: ApprovalAnswer) => Promise<unknown>; conversationId?: string;
+  transport: ChatTransport; children: ReactNode; recordDecision?: (input: ApprovalAnswer) => Promise<unknown>;
+  recordChoice?: (input: ChoiceAnswer) => Promise<unknown>; conversationId?: string;
 }) {
   const { locale, t } = useCopy();
   const { surfaces, extensions } = bindings;
-  const redeem: McpUiToolCallHandler = ({ name, arguments: args }) => {
+  const choice: McpUiToolCallHandler = ({ name, arguments: args }) => {
+    const answer = choiceAnswer.safeParse({ conversationId, answer: args });
+    if (name !== askChoiceToolId || !recordChoice || !answer.success) throw new Error(t('This choice is no longer available.'));
+    return recordChoice(answer.data);
+  };
+  const approval: McpUiToolCallHandler = ({ name, arguments: args }) => {
     const answer = approvalDecision.safeParse(args);
     if (name !== approvalTool || !answer.success || !conversationId || !recordDecision) throw new Error(t('This approval is no longer available.'));
     return recordDecision({ conversationId, answer: answer.data });
   };
   return <ChatSurfacesProvider surfaces={surfaces}>
-    <JiniChatProvider transport={transport} i18n={{ locale, t }} extEventRendererRegistry={extensions}><CardReply.Provider value={redeem}>{children}</CardReply.Provider></JiniChatProvider>
+    <JiniChatProvider transport={transport} i18n={{ locale, t }} extEventRendererRegistry={extensions}><CardReply.Provider value={{ approval, choice }}>{children}</CardReply.Provider></JiniChatProvider>
   </ChatSurfacesProvider>;
 }

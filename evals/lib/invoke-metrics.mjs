@@ -48,8 +48,8 @@ export function uniqueToolCalls(events, since, { include = () => true, pairDispa
   const unique = ordered.filter((call, i) => {
     if (call.bridge) return true;
     const copy = ordered.find((other, j) => j > i && other.bridge && !paired.has(other) &&
-      other.runId === call.runId && other.at - call.at <= 1000 &&
-      (!pairDispatches || call.resultAt === undefined || other.at <= call.resultAt) &&
+      other.runId === call.runId &&
+      (pairDispatches && call.resultAt !== undefined ? other.at <= call.resultAt : other.at - call.at <= 1000) &&
       ((other.name === call.name && JSON.stringify(other.input) === JSON.stringify(call.input)) ||
         (pairDispatches && call.delegated && call.command &&
           (other.name === call.command || other.name === 'difm_command_dispatch' && other.command === call.command) &&

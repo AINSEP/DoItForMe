@@ -294,13 +294,13 @@ function engineSwitchCheck({ dataDir, since, startingEngine, turns, check }) {
   return { pass, detail: `Expected ${expected.join(' → ')}; recorded ${recorded.join(' → ') || 'none'} across ${conversations.size} conversation(s)` };
 }
 
-export async function runChecks({ c, page, dataDir, since, replies = [], shots = [], approvals = [], url, judgeEngine, log, routes = [], browserFixture, snapshots = new Map(), turnSince = since, startingEngine }) {
+export async function runChecks({ c, page, dataDir, since, replies = [], shots = [], approvals = [], url, judgeEngine, log, routes = [], browserFixture, snapshots = new Map(), turnSince = since, startingEngine, choiceShown = false }) {
   const results = [];
   for (const check of c.checks) {
     const name = `${check.type}${check.name ? `:${check.name}` : ''}`;
     try {
       let r;
-      if (OUTCOME[check.type]) r = await OUTCOME[check.type]({ dataDir, check, since, replies, browserFixture, snapshots, turnSince });
+      if (OUTCOME[check.type]) r = await OUTCOME[check.type]({ dataDir, check, since, replies, browserFixture, snapshots, turnSince, choiceShown });
       else if (check.type === 'computerActive') {
         const active = await page.evaluate(async () => (await window.difm.computerUse.request({ type: 'state' })).active);
         r = { pass: active === check.active, detail: `Computer session active: ${active}` };

@@ -22,13 +22,16 @@ function operationCounts({ dataDir, since, until = null }) {
 }
 
 function counts(calls, failed, ops, seconds) {
-  return { calls: calls.length, meta: calls.filter(({ name }) => metaTools.has(name)).length,
-    delegated: calls.filter((call) => call.delegated).length, failed, retries: retries(calls), ops, seconds };
+  const lookup = calls.filter(({ name }) => metaTools.has(name) || name === 'read_tool_result' ||
+    /^(?:functions\.)?(?:mcp__[^_]+__)?tool_?search(?:_tool_(?:regex|bm25))?$/iu.test(name)).length;
+  const work = calls.filter(({ name, delegated, bridge, command }) => delegated ||
+    (bridge && name === 'difm_command_dispatch' && command) || name === 'assistant_ask_choice').length;
+  return { calls: calls.length, work, lookup, other: calls.length - work - lookup, failed, retries: retries(calls), ops, seconds };
 }
 
 function budgetFor(reference) {
   if (!reference) return null;
-  return { calls: Math.max(4, 2 * reference.path.length), failed: 0, retries: 0,
+  return { work: 2 * reference.work.length, lookup: 2 * reference.lookup.length, failed: 0, retries: 0,
     ...(reference.seconds !== undefined && { seconds: 2 * reference.seconds }) };
 }
 
@@ -55,7 +58,8 @@ export async function measureEfficiency({ dataDir, since, drive, steps, seconds,
   actual.retries = turns.reduce((sum, turn) => sum + turn.retries, 0);
   const referenced = turns.filter(({ budget }) => budget);
   const budget = referenced.length && referenced.length === turns.length ? {
-    calls: referenced.reduce((sum, turn) => sum + turn.budget.calls, 0), failed: 0, retries: 0,
+    work: referenced.reduce((sum, turn) => sum + turn.budget.work, 0),
+    lookup: referenced.reduce((sum, turn) => sum + turn.budget.lookup, 0), failed: 0, retries: 0,
     ...(referenced.every((turn) => turn.budget.seconds !== undefined) && {
       seconds: referenced.reduce((sum, turn) => sum + turn.budget.seconds, 0),
     }),
@@ -67,9 +71,10 @@ export async function measureEfficiency({ dataDir, since, drive, steps, seconds,
 
 export function efficiencyLabel(metric) {
   if (!metric || metric.unavailable) return metric?.unavailable ? 'unavailable' : '—';
-  const { calls, meta, delegated, retries, failed, seconds, budget, over } = metric;
+  const { calls, work, lookup, other, retries, failed, seconds, budget, over } = metric;
   const time = `${seconds ?? 'n/a'}${budget?.seconds === undefined ? 's (budget n/a)' : `/${budget.seconds}s`}`;
-  const summary = `${calls}${budget ? '/' + budget.calls : ''} calls · ${meta} meta · ${delegated} delegated · ${failed} failed · ${retries} retries · ${time}`;
+  const used = (value, kind) => `${value}${budget ? '/' + budget[kind] : ''} ${kind}`;
+  const summary = `${calls} calls · ${used(work, 'work')} · ${used(lookup, 'lookup')} · ${other} other · ${failed} failed · ${retries} retries · ${time}`;
   if (over.length) return 'OVER ' + over.join(' · ') + ' · ' + summary;
   return (budget ? 'OK ' : metric.referenced ? 'OK (partial ref) ' : 'no ref · ') + summary;
 }

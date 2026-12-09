@@ -43,27 +43,48 @@ test('dedupes a bridge dispatch and its engine echo, with real failures and retr
   const failures = await collectFailures({ dataDir: f.dataDir, since });
   assert.equal(failures.total, 1);
   assert.equal(failures.known404, 1);
-  const steps = [{ reference: { path: ['task.update'], seconds: 2 } }, {}];
+  const steps = [{ reference: { work: ['task.update'], lookup: ['tasks'], seconds: 2 } }, {}];
   const windows = [0, 1].map((step) => ({ step, since: at(step), until: at(step + 1) }));
   const metric = await measureEfficiency({ dataDir: f.dataDir, since, drive: { turnTimes: [1.2, 2.6], turnWindows: windows }, seconds: 4, steps, failures });
   assert.equal(uniqueToolCalls(events, since).length, 6);
-  assert.deepEqual(metric.turns.map(({ calls, meta, delegated, failed, retries, seconds }) => ({ calls, meta, delegated, failed, retries, seconds })), [
-    { calls: 4, meta: 1, delegated: 2, failed: 1, retries: 1, seconds: 1.2 },
-    { calls: 2, meta: 0, delegated: 1, failed: 0, retries: 0, seconds: 2.6 },
+  assert.deepEqual(metric.turns.map(({ calls, lookup, work, other, failed, retries, seconds }) => ({ calls, lookup, work, other, failed, retries, seconds })), [
+    { calls: 4, lookup: 1, work: 2, other: 1, failed: 1, retries: 1, seconds: 1.2 },
+    { calls: 2, lookup: 0, work: 1, other: 1, failed: 0, retries: 0, seconds: 2.6 },
   ]);
   assert.deepEqual(metric.ops[cmd], { applied: 2, failed: 1 });
   assert.equal(metric.retries, 1);
-  assert.deepEqual(metric.turns[0].budget, { calls: 4, seconds: 4, failed: 0, retries: 0 });
+  assert.deepEqual(metric.turns[0].budget, { work: 2, lookup: 2, seconds: 4, failed: 0, retries: 0 });
   assert.match(efficiencyLabel(metric), /^OVER /u);
   assert.match(efficiencyLabel(metric.turns[1]), /^no ref.*budget n\/a/u);
+});
+
+test('ToolSearch and discovery cannot consume work allowance, and delayed echoes count once', async (t) => {
+  const f = await fixture(t, {}, undefined);
+  const events = [
+    start(10, 'loader', 'ToolSearch', {}),
+    start(20, 'search', 'search_tools', {}),
+    start(30, 'describe', 'describe_tool', {}),
+    start(40, 'outer', 'execute_delegated_tool', { toolId: 'sheet.read_range', input: {} }),
+    ...receipt(at() + 2_500, 'difm_command_dispatch', {}, key(92, 1), { id: 'inner' }).map((entry) => entry.data.type === 'tool_use'
+      ? { ...entry, data: { ...entry.data, input: { toolId: 'sheet.read_range', input: {} } } } : entry),
+    result(2_800, 'outer', { ok: true }),
+  ];
+  await f.saveEvents(events);
+  const measure = (work, lookup) => measureEfficiency({ dataDir: f.dataDir, since, seconds: 3, failures: { total: 0 },
+    drive: { turnTimes: [3], turnWindows: [{ step: 0, since: at() }] }, steps: [{ reference: { work, lookup } }] });
+  const overLookup = await measure(['sheet.read_range', 'sheet.set_range'], ['sheets']);
+  assert.deepEqual([overLookup.calls, overLookup.work, overLookup.lookup], [4, 1, 3]);
+  assert.deepEqual(overLookup.over, ['turn 1 lookup 3/2']);
+  const overWork = await measure([], ['sheets', 'workspace context']);
+  assert.deepEqual(overWork.over, ['turn 1 work 1/0']);
 });
 
 test('advisory efficiency does not hide a failure, fail a pass, change exit conditions or affect diff rank', async (t) => {
   const f = await fixture(t, {}, undefined);
   const args = { repo: f.dataDir, options: '', tier: 'case', runDir: f.dataDir };
   const base = { page: 'test', engine: 'test', attempt: 1, seconds: 1 };
-  const ok = { calls: 3, meta: 1, delegated: 2, failed: 0, retries: 0, seconds: 1, budget: { calls: 4 }, turns: [], ops: {}, over: [] };
-  const over = { ...ok, calls: 9, over: ['calls 9/4'], ops: { 'sheet.read_range': { applied: 4, failed: 0 } } };
+  const ok = { calls: 3, lookup: 1, work: 2, other: 0, failed: 0, retries: 0, seconds: 1, budget: { work: 4, lookup: 2 }, turns: [], ops: {}, over: [] };
+  const over = { ...ok, calls: 10, work: 9, over: ['work 9/4'], ops: { 'sheet.read_range': { applied: 4, failed: 0 } } };
   const pass = { ...base, id: 'good result', status: 'pass', checks: [{ name: 'exact row', pass: true }] };
   const fail = { ...base, id: 'wrong result', status: 'fail', checks: [{ name: 'exact row', pass: false, detail: 'wrong ID' }] };
   await writeReport({ ...args, startedAt: '2026-12-08T01:00:00Z', attempts: [{ ...pass, efficiency: ok }, { ...fail, efficiency: over }] });
@@ -77,7 +98,7 @@ test('advisory efficiency does not hide a failure, fail a pass, change exit cond
   }
   const md = await readFile(file, 'utf8');
   assert.match(md, /Failed tools \| Efficiency/u);
-  assert.match(md, /PASS.*OVER calls 9\/4/u);
+  assert.match(md, /PASS.*OVER work 9\/4/u);
   assert.match(md, /FAIL.*OK.*wrong ID/u);
   assert.match(md, /sheet\.read_range 4 applied/u);
 });

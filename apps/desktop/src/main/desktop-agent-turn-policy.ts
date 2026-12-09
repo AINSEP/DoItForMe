@@ -18,6 +18,7 @@ import { pieChartComponentId, renderUiToolId } from '../contracts/chat-chart.ts'
 import { desktopToolsForRun, memoryToolGuidance } from '@difm/chat/tools';
 import { describeWorkspace, type WorkspaceContext } from '../contracts/workspace-context.ts';
 import { credentialCardDirective } from '../contracts/chat-credentials.ts';
+import { canAskDesktopChoice } from './desktop-ask-choice.ts';
 
 function memoryGuidanceFor(agent: { id: string }) {
   return scopedToolsAvailable(agent) ? memoryToolGuidance : '';
@@ -177,21 +178,27 @@ function refreshInPrompt(agentId: string, scope: DesktopRunScope | null) {
 const resultPageGuidance = NAVIGATION_TURN_GUIDANCE + ' Use navigation.list for exact page and tab IDs. execute_delegated_tool using navigation.open with page as a bare ID (for example memory), optional top-level item for a saved record, and optional top-level tab for a published tab. Omit unused fields and do not pass a URL, href or route parameters. For a file use files.open with its key. Prefer the destination the user requested and show the main result if there are several. If it is already open, select or scroll to the result if available and do not reopen it. Only claim an item is selected when the tool confirms selection or you observe the selection through page.context.';
 const pageFormGuidance = 'Use page.context for the current route, tab and selection. Use get_page_context for app details like previous workspace or navigation history, and page.find_elements with withState to find visible form controls. Use page.click, page.fill or page.select_option for published controls. Use the corresponding typed save command for persisted changes and required approval. For an explicitly requested itinerary, visit each requested page in order.';
 
-const clarificationGuidance = 'Look it up first with the app’s read tools. If the choice is clear or cheap to undo, act. If the answer would change the result or the action is hard to reverse, ask one short question with concrete options and change nothing until answered. Never ask for what you can look up.';
+function clarificationInstructions(choiceCard: boolean) {
+  const how = choiceCard ? 'use assistant_ask_choice to show a short choice card with concrete options (the card allows a typed answer)' : 'ask one short question with concrete options';
+  return `Look it up first with the app’s read tools. If the choice is clear or cheap to undo, act. If the answer would change the result or the action is hard to reverse, ${how}. Change nothing until the user answers. Never ask for what you can look up. A clarification is not approval. Use the normal approval flow when required.`;
+}
+
+const trashGuidance = 'After moving something to Trash, stay on the current page. Do not open Trash unless asked.';
 
 function chatOverlay({ agentId, scope, scopedMcp, guidance, currentContext, memoryGuidance, pluginGuidance, isolated }: {
   agentId: string; scope: DesktopRunScope | null; scopedMcp: boolean; guidance: string;
   currentContext: (string | boolean)[]; memoryGuidance: string; pluginGuidance: ChatPlanPorts['pluginGuidance']; isolated?: boolean;
 }) {
-  if (refreshInPrompt(agentId, scope)) return resumedChatOverlay(scopedMcp, currentContext);
-  return [`You are the Do It For Me chat assistant. ${clarificationGuidance} ${guidance}${scopedMcp && !isolated ? pluginGuidance(scope ?? { externalWritesAllowed: false }) : ''}`,
+  const clarification = clarificationInstructions(scopedMcp && canAskDesktopChoice(scope));
+  if (refreshInPrompt(agentId, scope)) return resumedChatOverlay(scopedMcp, clarification, currentContext);
+  return [`You are the Do It For Me chat assistant. ${clarification} ${trashGuidance} ${guidance}${scopedMcp && !isolated ? pluginGuidance(scope ?? { externalWritesAllowed: false }) : ''}`,
     ...currentContext, !isolated && scopedMcp && 'For work in outside apps, discover capable plugin or integration tools. Use action.route with the exact plugin tool and target site or app when choosing between integrations and action modes. Say the returned switching announcement before escalating to a browser or computer. Keep owner approvals and manual safety stops in effect across modes. Use the configured browser path for website interactions. Never retry a human-only step through another mode. Computer control needs an owner-started app grant.',
     interactiveHistoryGuidance(scope, scopedMcp),
     credentialInstructions(scopedMcp, scope), dataGuidance, ...(scopedMcp ? [viewGuidance, pageGuidance, !isolated && watchGuidance, scheduleGuidance, !isolated && workspaceHealthGuidance] : []), memoryGuidance].filter(Boolean).join('\n\n');
 }
 
-function resumedChatOverlay(scopedMcp: boolean, currentContext: (string | boolean)[]) {
-  return [clarificationGuidance, scopedMcp && pdfGuidance, ...currentContext].filter(Boolean).join('\n\n');
+function resumedChatOverlay(scopedMcp: boolean, clarification: string, currentContext: (string | boolean)[]) {
+  return [clarification, trashGuidance, scopedMcp && pdfGuidance, ...currentContext].filter(Boolean).join('\n\n');
 }
 
 export function usesDesktopBrowser({ id }: { id: string }) {

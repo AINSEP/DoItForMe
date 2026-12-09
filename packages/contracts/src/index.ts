@@ -54,6 +54,7 @@ export * from './redaction.js';
 export * from './chat-ag-ui.js';
 export type { ChatDelivery, ChatContinuation } from './chat-delivery.ts';
 export * from './chat-approval.js';
+export * from './chat-choice.js';
 export * from './chat-credentials.js';
 export * from './chat-files.js';
 export * from './chat-search.js';

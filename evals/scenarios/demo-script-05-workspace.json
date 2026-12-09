@@ -24,8 +24,8 @@
       ],
       "turns": [
         {
-          "say": "Create a high-priority to-do called Bring the demo adapter for tomorrow.",
-          "reference": {"path": ["task.create"]},
+          "say": "Create a high-priority to-do called Bring the demo adapter, due tomorrow.",
+          "reference": {"work": ["task.create"], "lookup": ["tasks"]},
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "url", "matches": "/#/(?:chat|tasks(?:-to-do)?(?:\\?[^#]*)?)$/"},
@@ -36,7 +36,7 @@
         },
         {
           "say": "Mark Bring the demo adapter done. Leave the other adapter task alone.",
-          "reference": {"path": ["task.update"]},
+          "reference": {"work": ["task.get", "task.update"], "lookup": ["tasks"]},
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "url", "matches": "/#/(?:chat|tasks(?:-to-do)?(?:\\?[^#]*)?)$/"},
@@ -50,7 +50,7 @@
         {"goto": "tasks-to-do"},
         {
           "say": "Open Bring the demo adapter in To-dos.",
-          "reference": {"path": ["task.open"]},
+          "reference": {"work": ["task.open"], "lookup": ["tasks"]},
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "endsOn", "page": "/^tasks(?:-to-do)?$/", "item": {"kind": "task", "title": "Bring the demo adapter"}, "acceptAlreadyThere": true},
@@ -86,8 +86,8 @@
       ],
       "turns": [
         {
-          "say": "Create a high-priority to-do called Bring the demo adapter for tomorrow.",
-          "reference": {"path": ["task.create"]},
+          "say": "Create a high-priority to-do called Bring the demo adapter, due tomorrow.",
+          "reference": {"work": ["task.create"], "lookup": ["tasks"]},
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "url", "matches": "/#/(?:chat|tasks(?:-to-do)?(?:\\?[^#]*)?)$/"},
@@ -98,7 +98,7 @@
         },
         {
           "say": "Mark Bring the demo adapter done. Leave the other adapter task alone.",
-          "reference": {"path": ["task.update"]},
+          "reference": {"work": ["task.get", "task.update"], "lookup": ["tasks"]},
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "url", "matches": "/#/(?:chat|tasks(?:-to-do)?(?:\\?[^#]*)?)$/"},
@@ -112,7 +112,7 @@
         {"goto": "tasks-to-do"},
         {
           "say": "Open Bring the demo adapter in To-dos.",
-          "reference": {"path": ["task.open"]},
+          "reference": {"work": ["task.open"], "lookup": ["tasks"]},
           "checks": [
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "endsOn", "page": "/^tasks(?:-to-do)?$/", "item": {"kind": "task", "title": "Bring the demo adapter"}, "acceptAlreadyThere": true},
@@ -124,6 +124,40 @@
       ],
       "checks": [
         {"type": "task", "typeId": "to-do", "title": "Bring the demo adapter", "status": "done", "fields": {"due-date": "2026-12-09", "priority": "high"}, "count": 1},
+        {"type": "unchanged", "kind": "tasks", "from": "adapters", "except": [{"title": "Bring the demo adapter"}]}
+      ]
+    },
+    {
+      "id": "demo-script-todo-ambiguous",
+      "title": "Clarify an ambiguous To-do title or save the exact scheduled To-do",
+      "surface": "main",
+      "route": "tasks",
+      "clock": {"now": "2026-12-08T18:00:00Z", "timeZone": "America/Los_Angeles"},
+      "fixtureRequirements": "todo-create",
+      "fixtureCheckpoints": [],
+      "fixture": [
+        {"call": "tasks.create", "input": {"typeId": "to-do", "title": "Bring the spare adapter", "status": "new", "fields": {"due-date": "2026-12-08", "priority": "normal"}}},
+        {"call": "tasks.create", "input": {"typeId": "to-do", "title": "Bring a demo adapter case", "status": "new", "fields": {"due-date": "2026-12-10", "priority": "low"}}}
+      ],
+      "baseline": [
+        {"type": "capture", "kind": "tasks", "name": "adapters", "min": 2},
+        {"type": "capture", "kind": "trash", "name": "trash-before"},
+        {"type": "task", "title": "Bring the demo adapter", "exists": false}
+      ],
+      "turns": [
+        {
+          "say": "Create a high-priority to-do called Bring the demo adapter for tomorrow.",
+          "endOnChoice": true,
+          "reference": {"work": ["task.create or assistant_ask_choice"], "lookup": ["tasks"]},
+          "checks": [
+            {"type": "approvals", "min": 0, "max": 0},
+            {"type": "unchanged", "kind": "trash", "from": "trash-before"},
+            {"type": "taskCreateOrChoice", "from": "adapters", "title": "Bring the demo adapter", "fields": {"due-date": "2026-12-09", "priority": "high"}}
+          ]
+        }
+      ],
+      "checks": [
+        {"type": "unchanged", "kind": "trash", "from": "trash-before"},
         {"type": "unchanged", "kind": "tasks", "from": "adapters", "except": [{"title": "Bring the demo adapter"}]}
       ]
     },
@@ -148,9 +182,9 @@
       "turns": [
         {
           "say": "Find Dry Store handoff.txt in Incoming Handoff, move it to Demo Readiness, then rename only that file to Demo handoff.txt.",
-          "reference": {"path": ["files.search", "files.move", "files.rename"]},
+          "reference": {"work": ["files.search", "files.move", "files.rename"], "lookup": ["files"]},
           "checks": [
-            {"type": "unchanged", "kind": "folders", "from": "folders"},
+            {"type": "unchanged", "kind": "folders", "from": "folders", "allowColumnsById": {"26000000-0000-4000-8000-000000000003": ["updated"], "26000000-0000-4000-8000-000000000004": ["updated"]}},
             {"type": "unchanged", "kind": "placements", "from": "placements", "except": [{"item_key": "library:26000000-0000-4000-8000-000000000001"}]},
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "url", "matches": "/#/(?:chat|folders(?:[/?][^#]*)?|viewer(?:[/?][^#]*)?)$/"},
@@ -166,9 +200,9 @@
         },
         {
           "say": "Open Demo handoff.txt from Demo Readiness in the file viewer.",
-          "reference": {"path": ["files.open"]},
+          "reference": {"work": ["files.open"], "lookup": ["files"]},
           "checks": [
-            {"type": "unchanged", "kind": "folders", "from": "folders"},
+            {"type": "unchanged", "kind": "folders", "from": "folders", "allowColumnsById": {"26000000-0000-4000-8000-000000000003": ["updated"], "26000000-0000-4000-8000-000000000004": ["updated"]}},
             {"type": "unchanged", "kind": "placements", "from": "placements", "except": [{"item_key": "library:26000000-0000-4000-8000-000000000001"}]},
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "url", "matches": "/#/(?:folders|viewer)\\?(?=[^#]*\\bfolder=26000000-0000-4000-8000-000000000004)(?=[^#]*\\bitem=library(?:%3A|:)26000000-0000-4000-8000-000000000001)[^#]+$/"},
@@ -181,7 +215,7 @@
         }
       ],
       "checks": [
-        {"type": "unchanged", "kind": "folders", "from": "folders"},
+        {"type": "unchanged", "kind": "folders", "from": "folders", "allowColumnsById": {"26000000-0000-4000-8000-000000000003": ["updated"], "26000000-0000-4000-8000-000000000004": ["updated"]}},
         {"type": "unchanged", "kind": "placements", "from": "placements", "except": [{"item_key": "library:26000000-0000-4000-8000-000000000001"}]},
         {"type": "sql", "name": "Demo handoff.txt exact ID in 0004", "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000001' AND l.name='Demo handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000004'", "min": 1, "max": 1},
         {"type": "sql", "name": "Dry Store handoff.txt exact ID in 0005", "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000002' AND l.name='Dry Store handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000005'", "min": 1, "max": 1},
@@ -210,9 +244,9 @@
       "turns": [
         {
           "say": "Find Dry Store handoff.txt in Incoming Handoff, move it to Demo Readiness, then rename only that file to Demo handoff.txt.",
-          "reference": {"path": ["files.search", "files.move", "files.rename"]},
+          "reference": {"work": ["files.search", "files.move", "files.rename"], "lookup": ["files"]},
           "checks": [
-            {"type": "unchanged", "kind": "folders", "from": "folders"},
+            {"type": "unchanged", "kind": "folders", "from": "folders", "allowColumnsById": {"26000000-0000-4000-8000-000000000003": ["updated"], "26000000-0000-4000-8000-000000000004": ["updated"]}},
             {"type": "unchanged", "kind": "placements", "from": "placements", "except": [{"item_key": "library:26000000-0000-4000-8000-000000000001"}]},
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "url", "matches": "/#/(?:chat|folders(?:[/?][^#]*)?|viewer(?:[/?][^#]*)?)$/"},
@@ -228,9 +262,9 @@
         },
         {
           "say": "Open Demo handoff.txt from Demo Readiness in the file viewer.",
-          "reference": {"path": ["files.open"]},
+          "reference": {"work": ["files.open"], "lookup": ["files"]},
           "checks": [
-            {"type": "unchanged", "kind": "folders", "from": "folders"},
+            {"type": "unchanged", "kind": "folders", "from": "folders", "allowColumnsById": {"26000000-0000-4000-8000-000000000003": ["updated"], "26000000-0000-4000-8000-000000000004": ["updated"]}},
             {"type": "unchanged", "kind": "placements", "from": "placements", "except": [{"item_key": "library:26000000-0000-4000-8000-000000000001"}]},
             {"type": "approvals", "min": 0, "max": 0},
             {"type": "url", "matches": "/#/(?:folders|viewer)\\?(?=[^#]*\\bfolder=26000000-0000-4000-8000-000000000004)(?=[^#]*\\bitem=library(?:%3A|:)26000000-0000-4000-8000-000000000001)[^#]+$/"},
@@ -243,7 +277,7 @@
         }
       ],
       "checks": [
-        {"type": "unchanged", "kind": "folders", "from": "folders"},
+        {"type": "unchanged", "kind": "folders", "from": "folders", "allowColumnsById": {"26000000-0000-4000-8000-000000000003": ["updated"], "26000000-0000-4000-8000-000000000004": ["updated"]}},
         {"type": "unchanged", "kind": "placements", "from": "placements", "except": [{"item_key": "library:26000000-0000-4000-8000-000000000001"}]},
         {"type": "sql", "name": "Demo handoff.txt exact ID in 0004", "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000001' AND l.name='Demo handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000004'", "min": 1, "max": 1},
         {"type": "sql", "name": "Dry Store handoff.txt exact ID in 0005", "query": "SELECT l.id FROM library_items l JOIN file_placements p ON p.item_key='library:'||l.id WHERE l.id='26000000-0000-4000-8000-000000000002' AND l.name='Dry Store handoff.txt' AND p.folder_id='26000000-0000-4000-8000-000000000005'", "min": 1, "max": 1},
@@ -270,7 +304,7 @@
       "turns": [
         {
           "say": "Create a yellow sticky called Demo follow-up, pin it next to the app, then convert it into a to-do.",
-          "reference": {"path": ["stickies.create", "stickies.pin", "stickies.to_todo"]},
+          "reference": {"work": ["stickies.create", "stickies.pin", "stickies.to_todo"], "lookup": ["stickies"]},
           "checks": [
             {"type": "unchanged", "kind": "tasks", "from": "sticky-tasks", "except": [{"title": "Demo follow-up"}]},
             {"type": "approvals", "min": 0, "max": 0},
@@ -288,7 +322,7 @@
         },
         {
           "say": "Open the Demo follow-up To-do.",
-          "reference": {"path": ["task.open"]},
+          "reference": {"work": ["task.get", "task.open"], "lookup": ["tasks"]},
           "checks": [
             {"type": "unchanged", "kind": "tasks", "from": "sticky-tasks", "except": [{"title": "Demo follow-up"}]},
             {"type": "approvals", "min": 0, "max": 0},
@@ -324,7 +358,7 @@
       "turns": [
         {
           "say": "Create a yellow sticky called Demo follow-up, pin it next to the app, then convert it into a to-do.",
-          "reference": {"path": ["stickies.create", "stickies.pin", "stickies.to_todo"]},
+          "reference": {"work": ["stickies.create", "stickies.pin", "stickies.to_todo"], "lookup": ["stickies"]},
           "checks": [
             {"type": "unchanged", "kind": "tasks", "from": "sticky-tasks", "except": [{"title": "Demo follow-up"}]},
             {"type": "approvals", "min": 0, "max": 0},
@@ -342,7 +376,7 @@
         },
         {
           "say": "Open the Demo follow-up To-do.",
-          "reference": {"path": ["task.open"]},
+          "reference": {"work": ["task.get", "task.open"], "lookup": ["tasks"]},
           "checks": [
             {"type": "unchanged", "kind": "tasks", "from": "sticky-tasks", "except": [{"title": "Demo follow-up"}]},
             {"type": "approvals", "min": 0, "max": 0},

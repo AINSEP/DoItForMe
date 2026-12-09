@@ -27,7 +27,7 @@
       "turns": [
         {
           "say": "Add a local calendar event called Demo bike fitting tomorrow from 1 to 2 PM.",
-          "reference": {"path": ["describe_tool calendar.create", "execute_delegated_tool calendar.create"]},
+          "reference": {"work": ["calendar.create"], "lookup": ["calendar"], "seconds": 25.4},
           "checks": [
             {"type": "unchanged", "kind": "localCalendar", "from": "localCalendar", "except": [{"title": "Demo bike fitting"}]},
             {"type": "approvals", "min": 0, "max": 0},
@@ -43,7 +43,7 @@
         },
         {
           "say": "Open tomorrow in Calendar and select the local event Demo bike fitting.",
-          "reference": {"path": ["calendar.open"]},
+          "reference": {"work": ["calendar.open"], "lookup": ["calendar"], "seconds": 12.9},
           "checks": [
             {"type": "unchanged", "kind": "localCalendar", "from": "localCalendar", "except": [{"title": "Demo bike fitting"}]},
             {"type": "approvals", "min": 0, "max": 0},
@@ -56,7 +56,7 @@
         },
         {
           "say": "Move Demo bike fitting to 4–5 PM and set its location to North office.",
-          "reference": {"path": ["calendar.update"]},
+          "reference": {"work": ["calendar.read", "calendar.update"], "lookup": ["calendar", "workspace context"], "seconds": 21.2},
           "checks": [
             {"type": "unchanged", "kind": "localCalendar", "from": "localCalendar", "except": [{"title": "Demo bike fitting"}]},
             {"type": "approvals", "min": 0, "max": 0},
@@ -73,7 +73,7 @@
         },
         {
           "say": "Remove Demo bike fitting from my calendar.",
-          "reference": {"path": ["calendar.delete"]},
+          "reference": {"work": ["calendar.read", "calendar.delete"], "lookup": ["calendar", "workspace context"], "seconds": 19.8},
           "checks": [
             {"type": "unchanged", "kind": "localCalendar", "from": "localCalendar", "except": [{"title": "Demo bike fitting"}]},
             {"type": "approvals", "min": 0, "max": 0},
@@ -123,7 +123,7 @@
       "turns": [
         {
           "say": "Add a local calendar event called Demo bike fitting tomorrow from 1 to 2 PM.",
-          "reference": {"path": ["describe_tool calendar.create", "execute_delegated_tool calendar.create"]},
+          "reference": {"work": ["calendar.create"], "lookup": ["calendar"], "seconds": 25.4},
           "checks": [
             {"type": "unchanged", "kind": "localCalendar", "from": "localCalendar", "except": [{"title": "Demo bike fitting"}]},
             {"type": "approvals", "min": 0, "max": 0},
@@ -139,7 +139,7 @@
         },
         {
           "say": "Open tomorrow in Calendar and select the local event Demo bike fitting.",
-          "reference": {"path": ["calendar.open"]},
+          "reference": {"work": ["calendar.open"], "lookup": ["calendar"], "seconds": 12.9},
           "checks": [
             {"type": "unchanged", "kind": "localCalendar", "from": "localCalendar", "except": [{"title": "Demo bike fitting"}]},
             {"type": "approvals", "min": 0, "max": 0},
@@ -152,7 +152,7 @@
         },
         {
           "say": "Move Demo bike fitting to 4–5 PM and set its location to North office.",
-          "reference": {"path": ["calendar.update"]},
+          "reference": {"work": ["calendar.read", "calendar.update"], "lookup": ["calendar", "workspace context"], "seconds": 21.2},
           "checks": [
             {"type": "unchanged", "kind": "localCalendar", "from": "localCalendar", "except": [{"title": "Demo bike fitting"}]},
             {"type": "approvals", "min": 0, "max": 0},
@@ -169,7 +169,7 @@
         },
         {
           "say": "Remove Demo bike fitting from my calendar.",
-          "reference": {"path": ["calendar.delete"]},
+          "reference": {"work": ["calendar.read", "calendar.delete"], "lookup": ["calendar", "workspace context"], "seconds": 19.8},
           "checks": [
             {"type": "unchanged", "kind": "localCalendar", "from": "localCalendar", "except": [{"title": "Demo bike fitting"}]},
             {"type": "approvals", "min": 0, "max": 0},

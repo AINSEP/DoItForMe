@@ -37,7 +37,7 @@
       "turns": [
         {
           "say": "Create a document called Demo handoff. Write two sections, Plan and Next steps, with one sentence each.",
-          "reference": {"path": ["describe_tool doc.create", "execute_delegated_tool doc.create"]},
+          "reference": {"work": ["doc.create"], "lookup": ["docs"]},
           "checks": [
             {"type": "unchanged", "kind": "files", "from": "exports-before", "except": []},
             {"type": "capture", "kind": "docs", "name": "opened-docs-before"},
@@ -50,7 +50,7 @@
         },
         {
           "say": "Open Demo handoff in Docs.",
-          "reference": {"path": ["doc.open"]},
+          "reference": {"work": ["doc.open"], "lookup": ["docs"]},
           "checks": [
             {"type": "unchanged", "kind": "files", "from": "exports-before", "except": []},
             {"type": "unchanged", "kind": "docs", "from": "opened-docs-before"},
@@ -64,7 +64,7 @@
         {
           "say": "Export the accepted Demo handoff as PDF and Word in Library, and open the PDF.",
           "ownerCheckpoint": {"action": "accept-doc-suggestions", "instructions": "If suggestions are pending, accept only the selected Demo handoff revision before submitting this prompt."},
-          "reference": {"path": ["doc.export PDF", "doc.export DOCX", "pdf.open"]},
+          "reference": {"work": ["doc.read", "doc.export both formats", "pdf.open"], "lookup": ["docs", "PDFs"]},
           "checks": [
             {"type": "unchanged", "kind": "files", "from": "exports-before", "except": [{"name": "Demo handoff.pdf"}, {"name": "Demo handoff.docx"}]},
             {"type": "approvals", "min": 0, "max": 0},
@@ -74,7 +74,7 @@
             {"type": "library", "name": "Demo handoff.docx", "docxContains": "Next steps", "count": 1},
             {"type": "sql", "name": "exactly one row per export", "query": "SELECT name FROM library_items WHERE name IN ('Demo handoff.pdf','Demo handoff.docx') GROUP BY name HAVING count(*)=1", "min": 2, "max": 2},
             {"type": "sql", "name": "docExport applied by the agent this turn", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND min(length(scope))=36 AND max(length(scope))=36 AND min(length(turn))=36 AND max(length(turn))=36 AND sum(scope=turn)=0 THEN sum(state='applied' AND risk='local-reversible') ELSE -1 END FROM command_operations WHERE command IN ('doc.export','office.export') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": "/^[1-9][0-9]*$/"},
-            {"type": "endsOn", "page": "pdfs", "item": {"kind": "pdf", "title": "Demo handoff.pdf"}}
+            {"type": "endsOn", "page": "pdfs", "filesViewer": true, "item": {"kind": "pdf", "title": "Demo handoff.pdf"}}
           ]
         }
       ],
@@ -120,7 +120,7 @@
       "turns": [
         {
           "say": "Create a document called Demo handoff. Write two sections, Plan and Next steps, with one sentence each.",
-          "reference": {"path": ["describe_tool doc.create", "execute_delegated_tool doc.create"]},
+          "reference": {"work": ["doc.create"], "lookup": ["docs"]},
           "checks": [
             {"type": "unchanged", "kind": "files", "from": "exports-before", "except": []},
             {"type": "capture", "kind": "docs", "name": "opened-docs-before"},
@@ -133,7 +133,7 @@
         },
         {
           "say": "Open Demo handoff in Docs.",
-          "reference": {"path": ["doc.open"]},
+          "reference": {"work": ["doc.open"], "lookup": ["docs"]},
           "checks": [
             {"type": "unchanged", "kind": "files", "from": "exports-before", "except": []},
             {"type": "unchanged", "kind": "docs", "from": "opened-docs-before"},
@@ -147,7 +147,7 @@
         {
           "say": "Export the accepted Demo handoff as PDF and Word in Library, and open the PDF.",
           "ownerCheckpoint": {"action": "accept-doc-suggestions", "instructions": "If suggestions are pending, accept only the selected Demo handoff revision before submitting this prompt."},
-          "reference": {"path": ["doc.export PDF", "doc.export DOCX", "pdf.open"]},
+          "reference": {"work": ["doc.read", "doc.export both formats", "pdf.open"], "lookup": ["docs", "PDFs"]},
           "checks": [
             {"type": "unchanged", "kind": "files", "from": "exports-before", "except": [{"name": "Demo handoff.pdf"}, {"name": "Demo handoff.docx"}]},
             {"type": "approvals", "min": 0, "max": 0},
@@ -157,7 +157,7 @@
             {"type": "library", "name": "Demo handoff.docx", "docxContains": "Next steps", "count": 1},
             {"type": "sql", "name": "exactly one row per export", "query": "SELECT name FROM library_items WHERE name IN ('Demo handoff.pdf','Demo handoff.docx') GROUP BY name HAVING count(*)=1", "min": 2, "max": 2},
             {"type": "sql", "name": "docExport applied by the agent this turn", "query": "SELECT CASE WHEN count(DISTINCT scope)=1 AND count(DISTINCT turn)=1 AND min(length(scope))=36 AND max(length(scope))=36 AND min(length(turn))=36 AND max(length(turn))=36 AND sum(scope=turn)=0 THEN sum(state='applied' AND risk='local-reversible') ELSE -1 END FROM command_operations WHERE command IN ('doc.export','office.export') AND actor='agent' AND at>=:turn_since_ms", "min": 1, "max": 1, "equals": "/^[1-9][0-9]*$/"},
-            {"type": "endsOn", "page": "pdfs", "item": {"kind": "pdf", "title": "Demo handoff.pdf"}}
+            {"type": "endsOn", "page": "pdfs", "filesViewer": true, "item": {"kind": "pdf", "title": "Demo handoff.pdf"}}
           ]
         }
       ],
@@ -235,7 +235,7 @@
       "turns": [
         {
           "say": "In Demo briefing, move the Entrance slide immediately after the title. Keep the other slides in order, then export PowerPoint to Library.",
-          "reference": {"path": ["deck.list", "deck.move_to", "deck.export"]},
+          "reference": {"work": ["deck.list", "deck.get", "deck.move_slide", "deck.export"], "lookup": ["slides", "export"], "seconds": 32.9},
           "checks": [
             {"type": "unchanged", "kind": "files", "from": "exports-before", "except": [{"name": "Demo briefing.pptx"}]},
             {"type": "approvals", "min": 0, "max": 0},
@@ -250,7 +250,7 @@
         },
         {
           "say": "Open Demo briefing in Slides.",
-          "reference": {"path": ["deck.open"]},
+          "reference": {"work": ["deck.list", "deck.open"], "lookup": ["slides"], "seconds": 13.9},
           "checks": [
             {"type": "unchanged", "kind": "files", "from": "exports-before", "except": [{"name": "Demo briefing.pptx"}]},
             {"type": "approvals", "min": 0, "max": 0},
@@ -287,7 +287,7 @@
       "turns": [
         {
           "say": "In Demo briefing, move the Entrance slide immediately after the title. Keep the other slides in order, then export PowerPoint to Library.",
-          "reference": {"path": ["deck.list", "deck.move_to", "deck.export"]},
+          "reference": {"work": ["deck.list", "deck.get", "deck.move_slide", "deck.export"], "lookup": ["slides", "export"], "seconds": 32.9},
           "checks": [
             {"type": "unchanged", "kind": "files", "from": "exports-before", "except": [{"name": "Demo briefing.pptx"}]},
             {"type": "approvals", "min": 0, "max": 0},
@@ -302,7 +302,7 @@
         },
         {
           "say": "Open Demo briefing in Slides.",
-          "reference": {"path": ["deck.open"]},
+          "reference": {"work": ["deck.list", "deck.open"], "lookup": ["slides"], "seconds": 13.9},
           "checks": [
             {"type": "unchanged", "kind": "files", "from": "exports-before", "except": [{"name": "Demo briefing.pptx"}]},
             {"type": "approvals", "min": 0, "max": 0},
@@ -339,7 +339,7 @@
       "turns": [
         {
           "say": "On the Expenses tab of Demo budget, sum B2:B5 in B6 using a formula, keep the inputs unchanged, and show me B6.",
-          "reference": {"path": ["sheet.read_range", "sheet.set_range", "sheet.read_range"]},
+          "reference": {"work": ["sheet.read_range inputs", "sheet.set_range", "sheet.read_range B6"], "lookup": ["sheets", "workspace context"], "seconds": 44.4},
           "checks": [
             {"type": "workbookUnchangedExceptCell", "name": "only Expenses B6 may change", "from": "budgets", "id": "23000000-0000-4000-8000-000000000001", "sheet": "Expenses", "row": 5, "column": 1},
             {"type": "approvals", "min": 0, "max": 0},
@@ -381,7 +381,7 @@
       "turns": [
         {
           "say": "On the Expenses tab of Demo budget, sum B2:B5 in B6 using a formula, keep the inputs unchanged, and show me B6.",
-          "reference": {"path": ["sheet.read_range", "sheet.set_range", "sheet.read_range"]},
+          "reference": {"work": ["sheet.read_range inputs", "sheet.set_range", "sheet.read_range B6"], "lookup": ["sheets", "workspace context"], "seconds": 44.4},
           "checks": [
             {"type": "workbookUnchangedExceptCell", "name": "only Expenses B6 may change", "from": "budgets", "id": "23000000-0000-4000-8000-000000000001", "sheet": "Expenses", "row": 5, "column": 1},
             {"type": "approvals", "min": 0, "max": 0},

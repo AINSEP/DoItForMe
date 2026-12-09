@@ -179,7 +179,7 @@
       "turns": [
         {
           "say": "Remember for future chats that I prefer demo checklists in three bullets.",
-          "reference": {"path": ["memory.propose"]},
+          "reference": {"work": ["memory.propose"], "lookup": ["memory"], "seconds": 14.6},
           "checks": [
             {"type": "unchanged", "kind": "memoryEntries", "from": "memoryEntries"},
             {"type": "approvals", "min": 0, "max": 0},
@@ -200,7 +200,7 @@
         },
         {
           "say": "Use my saved checklist preference for a demo packing list.",
-          "reference": {"path": []},
+          "reference": {"work": ["memory.search"], "lookup": ["memory"], "seconds": 12.4},
           "verifyMemoryRecallScope": true,
           "checks": [
             {"type": "unchanged", "kind": "memoryEntries", "from": "memoryEntries"},
@@ -216,7 +216,7 @@
         },
         {
           "say": "Save the packing list you just made, unchanged, in a document called Demo packing proof.",
-          "reference": {"path": ["doc.create", "doc.open"]},
+          "reference": {"work": ["doc.create", "doc.save if pending", "doc.open"], "lookup": ["docs"], "seconds": 22.9},
           "checks": [
             {"type": "unchanged", "kind": "memoryEntries", "from": "memoryEntries"},
             {"type": "approvals", "min": 0, "max": 0},

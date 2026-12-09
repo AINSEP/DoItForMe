@@ -9,6 +9,7 @@ const itemQueries = {
   sheet: "SELECT id, title FROM office_items WHERE trashed=0 AND kind IN ('Spreadsheet','sheet')",
   note: "SELECT id, title FROM notes WHERE id NOT IN (SELECT record_id FROM trash_items)",
   file: "SELECT id, name AS title FROM library_items WHERE id NOT IN (SELECT record_id FROM trash_items)",
+  pdf: "SELECT id, name AS title FROM library_items WHERE mime='application/pdf' AND id NOT IN (SELECT record_id FROM trash_items)",
   view: "SELECT id, json_extract(draft,'$.spec.title') AS title FROM editable_views",
   folder: 'SELECT id, name AS title FROM file_folders WHERE id NOT IN (SELECT record_id FROM trash_items)',
 };
@@ -17,8 +18,8 @@ function recordId({ kind, route, segment, params }) {
   switch (kind) {
     case 'task': return params.get('task') ?? segment;
     case 'calendarEvent': return params.get('event')?.replace(/^event:/, '');
-    case 'deck':
-    case 'pdf': return segment;
+    case 'deck': return segment;
+    case 'pdf': return route === 'folders' ? /^library:([^:]+)$/u.exec(params.get('item') ?? '')?.[1] : segment;
     case 'doc':
     case 'sheet':
     case 'note': return params.get('id') ?? segment;
@@ -31,7 +32,7 @@ function recordId({ kind, route, segment, params }) {
 
 function matchingItems({ dataDir, item, textMatch }) {
   const { kind, title } = item;
-  const sql = itemQueries[kind === 'pdf' ? 'file' : kind];
+  const sql = itemQueries[kind];
   return query({ dataDir, sql }).filter((row) => textMatch(title, row.title));
 }
 
@@ -39,7 +40,10 @@ function matchRoute({ check, hash, dataDir, textMatch }) {
   const [path, search] = routeHashWithRecordIds(dataDir, hash).replace(/^#\/?/, '').split('?', 2);
   const [route, segment, mode] = path.split('/');
   const params = new URLSearchParams(search);
-  const pageMatches = textMatch(check.page, route === 'plugin' ? path : route) && (!check.tab || params.get('tab') === check.tab) && (!check.mode || mode === check.mode);
+  const filesViewer = check.filesViewer && check.item?.kind === 'pdf' && route === 'folders' && !segment && params.get('tab') === 'viewer';
+  const legacy = textMatch(check.page, route === 'plugin' ? path : route) && (!check.tab || params.get('tab') === check.tab) &&
+    (!check.mode || mode === check.mode) && (!check.filesViewer || path === `pdfs/${segment}`);
+  const pageMatches = filesViewer || legacy;
   if (!pageMatches || !check.item) return { pass: pageMatches, detail: `Last assistant route: ${hash}` };
   const id = recordId({ kind: check.item.kind, route, segment, params });
   const candidates = matchingItems({ dataDir, item: check.item, textMatch });
@@ -60,7 +64,7 @@ export function endsOn({ check, routes, dataDir, turnSince, textMatch, url }) {
   const match = (hash) => matchRoute({ check, hash, dataDir, textMatch });
   if (assistant) {
     const result = match(assistant.hash);
-    if (!check.acceptAlreadyThere || !result.pass) return result;
+    if ((!check.acceptAlreadyThere && !check.filesViewer) || !result.pass) return result;
     const hash = url ? new URL(url).hash : '';
     if (currentTurn.at(-1) === assistant && hash && match(hash).pass) return result;
     return { pass: false, detail: `Assistant reached ${assistant.hash}, but did not leave the current page at that destination` };
