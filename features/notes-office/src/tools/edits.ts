@@ -39,7 +39,8 @@ export function noteEdits<C extends Caller>({ service, reviewTrash, isSticky }: 
     },
     inverse,
   }), command({
-    id: 'note.append', description: 'Append Markdown at the current note revision.',
+    id: 'note.append', description: 'Append Markdown at the current note revision. Use the ID and revision from note.get.',
+    example: { id: '00000000-0000-4000-8000-000000000001', revision: 1, markdown: 'Follow-up notes' },
     input: noteVersion.extend({ markdown: z.string().trim().min(1).max(20_000) }),
     output: noteVersion, risk: 'local-reversible', inverse,
     apply: (input) => {

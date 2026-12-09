@@ -20,7 +20,8 @@ function noteReads<C extends Caller>({ service, canReadLink, isSticky }: Ports<C
   const { notes, documents } = service;
   return [
     command({ output: jsonOutput, id: 'note.list', description: 'Search local notes and stickies by words.', input: noteQuery, risk: 'read', apply: notes.find }),
-    command({ output: jsonOutput, id: 'note.get', description: 'Read a note and its revision by UUID.', input: id, risk: 'read',
+    command({ output: jsonOutput, id: 'note.get', description: 'Read a note and its revision by UUID. Use the ID from note.list.', input: id, risk: 'read',
+    example: { id: '00000000-0000-4000-8000-000000000001' },
     apply: (input, { actor }) => {
       const note = notes.get(input);
       return actor === 'user' ? note : { ...note, ...(isSticky?.(input.id) && { sticky: true }), body: note.body.slice(0, 12_000), truncated: note.body.length > 12_000 };
