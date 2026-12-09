@@ -6,6 +6,7 @@ import { query } from './db.mjs';
 import { catalogFixtureCheckpointFailure, catalogFixtureRequirementFailure } from './failure.mjs';
 import { bridge, goto } from './drive.mjs';
 import { nativeDemoCheckpoints } from './demo-metadata.mjs';
+import { routeHashWithRecordIds } from './route-slugs.mjs';
 import { checkDocExports, checkPptx, checkXlsx, documentSections, libraryBlob, normalize, pdfText } from './demo/artifacts.mjs';
 import { downloadReopenedWorkbook, reopenWorkbookForExport } from './demo/workbook.mjs';
 import { reminderCheckpoint, waitForEvidence } from './demo/reminders.mjs';
@@ -40,6 +41,7 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
   };
   for (const [name] of declared) if (nativeDemoCheckpoints.has(name)) record(name, 'Requires separate evidence on the demo Mac.', 'owner-required');
   const q = (sql, ...params) => query({ dataDir, sql, params });
+  const recordHash = (hash = routeHash(page)) => routeHashWithRecordIds(dataDir, hash);
   const call = (call, input) => bridge({ page, call, input, confirmDialogs: false });
   const item = (id) => one(q('SELECT id,name,sha256,mime FROM library_items WHERE id=?', id), 'Library row for ' + id);
   const named = (name) => one(q('SELECT id,name,sha256,mime FROM library_items WHERE name=?', name), name);
@@ -145,7 +147,7 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
       assert.ok((await evidencePanel.locator('blockquote').innerText()).includes(inboxQuote));
       const link = evidencePanel.getByRole('link', { name: inboxFile, exact: true });
       const href = await link.getAttribute('href');
-      assert.equal(href, '#/library/' + id(25, 3));
+      assert.equal(recordHash(href ?? ''), '#/library/' + id(25, 3));
       const row = item(id(25, 3));
       assert.equal((await blob(row)).toString('utf8'), inboxQuote + '\nEAST-GATE-FIXTURE\n');
       const source = await page.context().newPage();
@@ -174,7 +176,7 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
     await tracked(name, async () => {
       if (action === 'accept-doc-suggestions') {
         const current = doc(targetDoc);
-        assert.equal(routeParams(page).get('id'), current.id, 'only the exact selected document may be accepted');
+        assert.equal(routeParams(page, dataDir).get('id'), current.id, 'only the exact selected document may be accepted');
         if (current.pending) {
           await page.getByRole('button', { name: 'Accept suggestions', exact: true }).click();
           await waitForEvidence(() => doc(targetDoc).pending === 0, 'the accepted revision');
@@ -195,7 +197,7 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
         assert.equal(field.page, 3);
         assert.equal(field.kind, 'signature');
         assert.ok(!field.value && (!field.signer || field.signer === mark), 'not the unsigned synthetic field');
-        assert.equal(routeHash(page), '#/pdfs/' + vars.sampleLease.id + '/sign');
+        assert.equal(recordHash(), '#/pdfs/' + vars.sampleLease.id + '/sign');
         const group = page.getByRole('group', { name: 'Signing fields on page 3', exact: true });
         await group.locator('.difm-sign-tab[data-completed=false] .difm-sign-tab-value').click();
         const dialog = page.getByRole('dialog', { name: 'Create signature', exact: true });
@@ -242,7 +244,7 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
           return { phase: 'Trash', id: trash.record_id };
         }
         if (index === 0) return { phase: 'create', id: eventId, start: row.start, end: row.end };
-        return localCalendarDetail({ page, row, ...times, timeZone: c.clock.timeZone, location: index === 2 ? 'North office' : undefined });
+        return localCalendarDetail({ page, dataDir, row, ...times, timeZone: c.clock.timeZone, location: index === 2 ? 'North office' : undefined });
       });
     }
     if (key === 'todo' && index === 0) taskId = task(targetTask).id;
@@ -274,7 +276,7 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
       });
       else await verify;
     }
-    if (key === 'today' && index === 0) await tracked('dashboard', () => checkDashboard({ page, q, timeZone: c.clock.timeZone }));
+    if (key === 'today' && index === 0) await tracked('dashboard', () => checkDashboard({ page, dataDir, q, timeZone: c.clock.timeZone }));
   }
 
   async function finish({ drive, checks, since }) {
@@ -297,14 +299,14 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
       const pdf = named('Demo handoff.pdf');
       const docx = named('Demo handoff.docx');
       assert.notEqual(pdf.id, docx.id);
-      assert.equal(routeHash(page), '#/pdfs/' + pdf.id);
+      assert.equal(recordHash(), '#/pdfs/' + pdf.id);
       const sections = documentSections(JSON.parse(accepted.content).html);
       await checkDocExports({ pdf: await blob(pdf), docx: await blob(docx), sections });
       return { id: accepted.id, revision: accepted.revision, sections, pdf, docx };
     });
     if (key === 'docs-pending') await run('pending-doc', async () => {
       const { before, ...saved } = initial;
-      assert.equal(routeParams(page).get('id'), initial.id);
+      assert.equal(routeParams(page, dataDir).get('id'), initial.id);
       assert.deepEqual(doc(targetDoc), saved);
       assert.equal(one(q('SELECT before FROM embedded_editor_log WHERE key=?', 'Office:' + initial.id), 'unchanged accepted bytes').before, before);
       assert.match(await (await visible(page.locator('.tiptap').filter({ hasText: pendingSentinel }))).innerText(), /PENDING-ONLY-ZEBRA/u);
@@ -317,7 +319,7 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
       return pptx;
     });
     if (key === 'sheets') await run('xlsx', async () => {
-      assert.equal(routeParams(page).get('id'), id(23, 1));
+      assert.equal(routeParams(page, dataDir).get('id'), id(23, 1));
       const selection = await waitForEvidence(async () => {
         const selected = await page.evaluate(async () => (await import('/shared/assistant-selection.ts')).readAssistantObject());
         return selected?.sheet === 'Expenses' && selected.range === 'B6' && selected;
@@ -326,7 +328,7 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
       assert.equal(selection.sheet, 'Expenses');
       assert.equal(selection.range, 'B6');
       await reopenWorkbookForExport(page, reload);
-      assert.equal(routeParams(page).get('id'), id(23, 1));
+      assert.equal(routeParams(page, dataDir).get('id'), id(23, 1));
       const download = await downloadReopenedWorkbook(page);
       const file = path.join(dataDir, 'eval-Demo-budget.xlsx');
       await download.saveAs(file);
@@ -372,7 +374,7 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
     });
     if (key === 'todo') await run('todo-reload', async () => {
       const before = routeHash(page);
-      assert.equal(routeParams(page).get('task') ?? before.split('/')[2]?.split('?')[0], taskId);
+      assert.equal(routeParams(page, dataDir).get('task') ?? recordHash(before).split('/')[2]?.split('?')[0], taskId);
       await page.setViewportSize({ width: 810, height: 880 });
       await reload(page);
       assert.equal(routeHash(page), before);
@@ -391,8 +393,9 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
       const route = routeHash(page);
       await reload(page);
       assert.equal(routeHash(page), route);
-      assert.equal(routeParams(page).get('item'), 'library:' + initial.id);
-      assert.equal(routeParams(page).get('folder'), id(26, 4));
+      const params = routeParams(page, dataDir);
+      assert.equal(params.get('item'), 'library:' + initial.id);
+      assert.equal(params.get('folder'), id(26, 4));
       assert.deepEqual(q('SELECT folder_id FROM file_placements WHERE item_key=?', 'library:' + initial.id), [{ folder_id: id(26, 4) }]);
       const row = item(initial.id);
       assert.equal(row.name, 'Demo handoff.txt');
@@ -407,7 +410,7 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
       assert.equal(note.sticky, null);
       assert.equal(note.body, 'Demo follow-up');
       const taskId = task('Demo follow-up').id;
-      assert.equal(routeParams(page).get('task') ?? routeHash(page).split('/')[2], taskId);
+      assert.equal(routeParams(page, dataDir).get('task') ?? recordHash().split('/')[2], taskId);
       const sibling = one(q('SELECT sticky FROM notes WHERE id=?', id(27, 2)), 'pinned decoy');
       assert.equal(JSON.parse(sibling.sticky).pinned, true);
       return { retainedNote: note.id, exactTodo: taskId, pinnedDecoy: id(27, 2) };
@@ -435,7 +438,7 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
       await visible(page.locator('.tiptap li').first());
       assert.equal(await page.locator('.tiptap li:visible').count(), 3);
       await reload(page);
-      assert.equal(routeParams(page).get('id'), saved.id);
+      assert.equal(routeParams(page, dataDir).get('id'), saved.id);
       await visible(page.locator('.tiptap li').first());
       assert.equal(await page.locator('.tiptap li:visible').count(), 3);
       assert.deepEqual(doc('Demo packing proof'), saved);
@@ -487,7 +490,7 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
   };
 }
 
-export async function checkDashboard({ page, q, timeZone }) {
+export async function checkDashboard({ page, dataDir, q, timeZone }) {
   const fmt = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone });
   const evidence = [];
   for (const [index, [title, start, end]] of moonpool.entries()) {
@@ -502,7 +505,8 @@ export async function checkDashboard({ page, q, timeZone }) {
     }
     await visible(entry);
     const href = await entry.getByRole('link', { name: title, exact: true }).getAttribute('href');
-    assert.equal(new URLSearchParams(href.split('?')[1]).get('event'), 'event:' + eventId);
+    const params = new URLSearchParams(routeHashWithRecordIds(dataDir, href ?? '').split('?')[1]);
+    assert.equal(params.get('event')?.replace(/^event:/u, ''), eventId);
     assert.equal(normalize(await entry.locator('time').innerText()), normalize(fmt.format(new Date(start))));
     // Dashboard shows the start only. Verify the rendered end in the actual Calendar detail.
     const detail = await page.context().newPage();
@@ -510,7 +514,7 @@ export async function checkDashboard({ page, q, timeZone }) {
       const url = new URL(page.url());
       url.hash = href;
       await detail.goto(url.href, { waitUntil: 'domcontentloaded' });
-      evidence.push(await localCalendarDetail({ page: detail, row, start, end, timeZone, date: '2026-12-08' }));
+      evidence.push(await localCalendarDetail({ page: detail, dataDir, row, start, end, timeZone, date: '2026-12-08' }));
     } finally { await detail.close(); }
   }
   await visible(page.getByRole('link', { name: 'Confirm accessible entry for Moonpool pilot', exact: true }).first());
