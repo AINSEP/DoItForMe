@@ -27,8 +27,9 @@ function literals(node: ts.Node, pattern: RegExp) {
 function rendererRoutes() {
   const routes = new Set<string>();
   for (const panel of [...DIFM_PANELS, viewsPanel, customPanel]) {
-    routes.add(`route /${panel.id}`);
-    const context = readWorkspaceContext(`#/${panel.id}`);
+    const path = panel.path ?? `/${panel.id}`;
+    routes.add(`route ${path}`);
+    const context = readWorkspaceContext(`#${path}`);
     for (const tab of context ? sectionsFor(context.page) : []) routes.add(`route /${panel.id}?tab=${tab}`);
   }
   for (const [alias] of libraryRouteAliases) {

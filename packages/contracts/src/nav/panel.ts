@@ -11,4 +11,4 @@ export interface PageContent {
   readonly taskView?: { inbox: boolean; typeId?: string };
 }
 
-export type DifmPanel = AdminPanel<PageContent>;
+export type DifmPanel = AdminPanel<PageContent> & { readonly path?: string };

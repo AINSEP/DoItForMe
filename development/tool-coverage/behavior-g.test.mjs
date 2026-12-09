@@ -164,6 +164,13 @@ test('Reorder and reset the sidebar without resetting display preferences or sec
     const files = defaults.find(({ section }) => section === 'files');
     assert.equal(files.handle, 'group:files');
     assert.equal(files.items.find(({ id }) => id === 'folders').handle, 'item:folders');
+    const tasks = defaults.find(({ section }) => section === 'tasks');
+    assert.equal(tasks.items.find(({ id }) => id === 'stickies').handle, 'item:stickies');
+    await invoke('sidebar.move', { kind: 'item', item: 'stickies', section: 'tasks', anchor: 'tasks', position: 'before' });
+    assert.equal((await get('sidebar.list')).find(({ section }) => section === 'tasks').items[0].id, 'stickies');
+    await invoke('settings.set', { sidebarItems: { stickies: false } });
+    assert.equal((await get('sidebar.list')).find(({ section }) => section === 'tasks').items[0].hidden, true);
+    await invoke('settings.set', { sidebarItems: { stickies: true } });
     await invoke('settings.set', { locale: 'en', folderTreeWidth: 400, sidebarSections: { files: false },
       sidebarItems: { folders: false } });
     await invoke('settings.set', { font: 'geist' });
@@ -286,6 +293,24 @@ test('Read live page context and navigate Dashboard and workspace history',
       await route('#/dashboard');
     }, { workspace: { page: 'calendar' } });
   });
+
+test('Stickies is discoverable and both agent navigation commands open the existing Tasks tab',
+  ['navigation.list', 'navigation.open', 'task.open', 'page.context', 'get_page_context'], () => fixture.turn(async (turn) => {
+    const { invoke, get } = subject(turn);
+    const catalog = await get('navigation.list');
+    assert.ok(catalog.some(({ id, label, section }) => id === 'stickies' && label === 'Stickies' && section === 'Tasks'));
+    const href = '#/tasks?panel=stickies';
+    const result = await invoke('navigation.open', { page: 'stickies' });
+    assert.equal(result.href, href);
+    assert.equal(result.selection, 'confirmed');
+    await route(href);
+    assert.equal((await get('get_page_context')).workspace.taskPanel, 'stickies');
+    assert.equal((await get('page.context')).tab, 'stickies');
+    await invoke('navigation.open', { page: 'tasks' });
+    await route('#/tasks');
+    assert.equal((await invoke('task.open', { panel: 'stickies' })).href, href);
+    await route(href);
+  }));
 
 test('Select a real workspace section and request reload of the exact live page',
   ['navigation.selectSection', 'diagnostics.page.reload'], async () => {
