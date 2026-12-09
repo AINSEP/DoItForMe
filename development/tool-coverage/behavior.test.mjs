@@ -6,7 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
 import { unzipSync, strFromU8 } from 'fflate';
 import { PDFDocument } from 'pdf-lib';
-import { createFixture, waitForRecordHref } from './fixture.mjs';
+import { createFixture, expectRecordHref, waitForRecordHref } from './fixture.mjs';
 import { coverageTests } from './record.mjs';
 
 const directory = process.env.DIFM_COVERAGE_EVIDENCE;
@@ -16,7 +16,7 @@ before(async () => { fixture = await createFixture(directory, 'behavior'); });
 after(async () => { await fixture?.close(); });
 
 function sqlite(sql, params = [], readOnly = true, mode = 'get') {
-  const db = new DatabaseSync(join(fixture.host.profile, 'app.db'), { readOnly });
+  const db = new DatabaseSync(join(fixture.host.profile, 'app.db'), { readOnly, timeout: 5000 });
   try { return db.prepare(sql)[mode](...params); }
   finally { db.close(); }
 }
@@ -151,7 +151,7 @@ test('Inbox reads the exact saved proposal and returns a review link without dec
       assert.equal(result.items[0].id, chosen);
       assert.equal(result.items[0].title, 'Book the venue');
       assert.equal(result.items[0].quote, 'Call the venue');
-      assert.match(result.items[0].href, new RegExp(chosen));
+      expectRecordHref(fixture, result.items[0].href, '#/action-items?item=' + chosen);
       assert.deepEqual({ ...sqlite('SELECT state, task_id FROM action_items WHERE id=?', [chosen]) }, { state: 'pending', task_id: null });
     });
   });

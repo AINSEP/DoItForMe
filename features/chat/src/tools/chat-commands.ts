@@ -14,9 +14,18 @@ import { chatReferencesInput, chatReferenceGrant, chatSearchInput } from './chat
 
 const chatId = z.string().regex(/^[\w-]{1,80}$/u);
 const reference = z.string().regex(chatFileReference);
+const uploadBytes = z.instanceof(ArrayBuffer);
 const upload = z.strictObject({ conversationId: chatId, files: z.array(z.strictObject({
-  name: z.string().trim().min(1).max(240), bytes: z.instanceof(ArrayBuffer),
+  name: z.string().trim().min(1).max(240), bytes: uploadBytes,
 })).min(1).max(maxChatFiles).refine((files) => files.reduce((total, { bytes }) => total + bytes.byteLength, 0) <= maxChatFilesBytes) });
+// Native IPC bytes have no JSON wire equivalent. Publish the containing shape
+// without advertising that a model can supply those bytes as JSON.
+const uploadInputSchema = z.toJSONSchema(upload, {
+  io: 'input', unrepresentable: 'any',
+  override: ({ zodSchema, jsonSchema }) => {
+    if (zodSchema === uploadBytes) Object.assign(jsonSchema, { not: {}, description: 'Native renderer ArrayBuffer.' });
+  },
+});
 const resolve = z.strictObject({ conversationId: chatId, references: z.array(reference).max(maxChatFiles) });
 
 
@@ -95,7 +104,7 @@ type Files = Pick<ChatFilesBridge, 'upload' | 'resolve'> & {
 };
 
 export function registerChatFileCommands(registry: Ports['registry'], files: Files) {
-  registry.register(command({ ...nativeOutput, id: 'chat.uploadFiles', input: upload, inputSchema: {}, risk: 'bulk',
+  registry.register(command({ ...nativeOutput, id: 'chat.uploadFiles', input: upload, inputSchema: uploadInputSchema, risk: 'bulk',
     description: 'Attach files selected by the user to a conversation.', apply: files.upload }));
   registry.register(command({ ...nativeOutput, id: 'chat.resolveFiles', input: resolve, risk: 'read',
     description: 'Resolve the attachments in a conversation for the user.', apply: files.resolve }));

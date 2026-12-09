@@ -2,9 +2,10 @@ import { createDesktopSearchStore } from './search-store.ts';
 import type { commandCatalogEntries } from './mcp.ts';
 import type { ToolDescriptor, ToolMetadata } from '@jini-ai/core';
 import {
-  buildToolCatalogQuery, createSearchEnricher,
+  buildToolCatalogQuery,
   type SourceClassifier,
 } from '@jini-ai/registry/tool-catalog-builder';
+import { createSearchEnricher } from '@jini-ai/core/tool-catalog-memory';
 import { createSystemClock } from '@jini-ai/platform/system';
 
 const searchStore = createDesktopSearchStore();

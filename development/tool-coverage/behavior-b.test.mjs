@@ -115,6 +115,8 @@ test('Find, open, edit, undo and trash a specific to-do without touching its nei
       assert.equal(saved.task.title, title);
       assert.equal(saved.task.fields['due-date'], due);
       assert.equal(saved.task.fields.priority, 'high');
+      const backup = await invoke('task.open', task(spare.id));
+      expectRecordHref(fixture, backup.href, '#/tasks?task=' + spare.id);
       const opened = await invoke('task.open', task(picked.id));
       expectRecordHref(fixture, opened.href, '#/tasks?task=' + picked.id);
       await waitForRecordHref(fixture, '#/tasks?task=' + picked.id);
@@ -130,7 +132,7 @@ test('Find, open, edit, undo and trash a specific to-do without touching its nei
       assert.equal(amended.title, 'Coverage restored print pickup');
       assert.equal(amended.fields.notes, 'Collect at side door.');
       assert.equal(amended.fields['due-date'], due);
-      assert.deepEqual((await get('task.get', task(spare.id))).task, spare);
+      assert.deepEqual((await get('task.get', task(spare.id))).task, { ...spare, slug: 'coverage-print-pickup-backup' });
       await turn.call('undo', {});
       assert.equal((await get('task.get', task(picked.id))).task.title, title);
       assert.equal((await get('task.get', task(picked.id))).task.fields.notes, undefined);
@@ -139,7 +141,7 @@ test('Find, open, edit, undo and trash a specific to-do without touching its nei
       });
       assert.equal(row('SELECT record_id FROM trash_items WHERE record_id=?', picked.id).record_id, picked.id);
       assert.deepEqual((await get('task.list', { query: title })).rows.map(({ id }) => id), [spare.id]);
-      assert.deepEqual((await get('task.get', task(spare.id))).task, spare);
+      assert.deepEqual((await get('task.get', task(spare.id))).task, { ...spare, slug: 'coverage-print-pickup-backup' });
     }, { workspace: { page: 'tasks', recordId: picked.id } });
   });
 
@@ -217,7 +219,9 @@ test('Save scoped answers and a domain note, then import only a reviewed tracker
     assert.equal(imported.total, 1);
     assert.equal(imported.rows[0].fields.role, 'Typesetter');
     assert.equal(imported.rows[0].fields.company, 'Coverage Press');
-    assert.deepEqual((await get('task.get', task(spare.id))).task, spare);
+    assert.deepEqual((await get('task.get', task(spare.id))).task, { ...spare, slug: 'coverage-tracker-existing' });
+    const { href } = await invoke('task.open', task(spare.id));
+    expectRecordHref(fixture, href, '#/tasks?task=' + spare.id);
   }));
 
 test('Start a real task review at the human step, refresh it and reject just that attempt',

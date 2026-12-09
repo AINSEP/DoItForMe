@@ -254,14 +254,17 @@ export function commandKeywords(registry: DesktopRegistry, installedKeywords: ()
   ] });
 }
 
+const jsonExample = z.record(z.string(), z.json());
+
 export function commandCatalogEntries(registry: DesktopRegistry, scope: ScopedCommandContext | null, allowCommand?: (id: string) => boolean) {
   const permitted = (id: string) => {
     const info = registry.describe(id);
     return Boolean(info && commandAvailable(scope, info, allowCommand));
   };
-  return registry.list().flatMap<(Pick<CommandInfo, 'id' | 'description'> & Partial<CommandInfo> & { readOnly: boolean })>((info) => {
-    const { id, description, inputSchema, outputSchema, risk, undoable } = info;
-    if (permitted(id)) return [{ id, description, inputSchema, outputSchema, readOnly: risk === 'read', risk, undoable, get example() { return info.example; } }];
+  return registry.list().flatMap<(Pick<CommandInfo, 'id' | 'description'> & Partial<Omit<CommandInfo, 'inputExample'>> & { readOnly: boolean; inputExample?: z.output<typeof jsonExample> })>((info) => {
+    const { id, description, inputSchema, outputSchema, risk, undoable, inputExample } = info;
+    if (permitted(id)) return [{ id, description, inputSchema, outputSchema, inputExample: jsonExample.safeParse(inputExample).data,
+      readOnly: risk === 'read', risk, undoable, get example() { return info.example; } }];
     const human = allowCommand?.(id) !== false && humanStepFor(info, scope, permitted);
     return human ? [{ ...human, description, readOnly: true }] : [];
   });

@@ -29,6 +29,8 @@ export type CommandInfo = {
   uiOnly?: boolean;
   humanStep?: HumanStep;
   example?: unknown;
+  /** Authored before binding, never the synthesized UI fallback. */
+  inputExample?: unknown;
   /** Commands that scheduled and paired-message runs may invoke. */
   background?: boolean;
   /** Agent-plugin capabilities whose guidance should accompany this command's result. */
@@ -65,7 +67,7 @@ export function defineCommand<C extends Caller>() {
       info: {
         id: spec.id, description: spec.description, risk: spec.risk, undoable: Boolean(spec.inverse), uiOnly: spec.uiOnly, background: spec.background,
         ...(spec.guidanceCapabilities ? { guidanceCapabilities: spec.guidanceCapabilities } : {}),
-        inputSchema,
+        inputSchema, ...(!spec.uiOnly && spec.example !== undefined ? { inputExample: spec.example } : {}),
         ...(spec.approvalCopy ? { approvalCopy: spec.approvalCopy } : {}),
         ...(spec.humanStep ? { humanStep: spec.humanStep } : {}),
         get example() { return spec.uiOnly ? undefined : spec.example ?? minimalExample(inputSchema, (raw) => !inputIssues(raw)); },
