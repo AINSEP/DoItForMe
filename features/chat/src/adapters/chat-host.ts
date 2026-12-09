@@ -6,7 +6,7 @@ import { createNodeCredentialCrypto } from '@jini-ai/daemon/run-credentials';
 import type { ChatMessage } from '@jini-ai/chat';
 import type { NativeCapabilities } from '@jini-ai/core/contracts/agents';
 import { fastApiId, redactSecrets, rememberSecret, type GeminiToolState, type ChatNativeRun } from '@difm/contracts';
-import { withRunHttpMcp } from './chat-mcp-transport.js';
+import { withRunHttpMcp, type CommandMcpMount } from './chat-mcp-transport.js';
 import type { DesktopAgentRuntime } from './desktop-agent-runtime.js';
 import { observeReplyActivity } from './reply-activity.js';
 
@@ -28,7 +28,8 @@ export type ChatRunMcpSlot = {
   start: (runId: string, work: () => ReturnType<Executor['run']>) => ReturnType<Executor['run']>;
 };
 
-export function bindChatExecutor({ startupToolIds, onLifecycle, openFast, observeNative, hasReplyText, startup, usesScopedChatMcp, runMcp, onRunSettled }: {
+export function bindChatExecutor({ commandTools, startupToolIds, onLifecycle, openFast, observeNative, hasReplyText, startup, usesScopedChatMcp, runMcp, onRunSettled }: {
+  commandTools: CommandMcpMount;
   runMcp?: ChatRunMcpSlot;
   onRunSettled?: (runId: string) => Promise<void> | undefined;
   openFast?: (input: { lifecycle: RunLifecycle; bridge: McpInjection }) => Executor['run'];
@@ -46,7 +47,7 @@ export function bindChatExecutor({ startupToolIds, onLifecycle, openFast, observ
     const { mcpJsonInjection, ...unbridgedOptions } = options;
     if (!mcpJsonInjection) throw new Error('The assistant requires staged CLI configuration.');
     const unbridged = createAgentExecutor(startup.ports(driver), unbridgedOptions);
-    const bridge = startup.bridge(withRunHttpMcp({ ...mcpJsonInjection, startupToolIds }));
+    const bridge = startup.bridge(withRunHttpMcp({ ...mcpJsonInjection, startupToolIds }, commandTools));
     const ports = startup.ports(driver);
     const isolated = createAgentExecutor(runMcp?.ports(ports) ?? ports, {
       ...unbridgedOptions, mcpJsonInjection: runMcp?.injection(bridge) ?? bridge,

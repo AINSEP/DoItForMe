@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { claudeInChromeTools, usesDifmTabTools } from '@difm/contracts';
 import { AGENT_DEFS } from '@jini-ai/agent-runtime';
-import { assembleRunToolHost } from '@jini-ai/mcp';
+import { assembleRunToolHost, createCommandSurface, META_TOOLS } from '@jini-ai/mcp';
 import { desktopStartupIds, desktopStartupToolIds } from '../../apps/desktop/src/main/chat-startup-tools.ts';
 import { gapListDescriptor } from '../../apps/desktop/src/main/composition/bridges/admin-activity.ts';
 import { commandToolIds } from '../../apps/desktop/src/main/commands/mcp.ts';
@@ -14,12 +14,14 @@ import { describeBrowserControl, exposesTabTool } from '../../apps/desktop/src/m
 
 const limit = 24;
 // Use the projection and live channel IDs, not command aliases or legacy registrations.
-const projectionIds = [...commandToolIds, renderUiToolId, gapListDescriptor.id];
+const projectionIds = [renderUiToolId, gapListDescriptor.id];
+const surface = createCommandSurface({ commands: [], dispatch: assert.fail });
+assert.deepEqual(surface.tools.map(({ name }) => name).sort(), [...commandToolIds].sort());
 const catalogOnly = ['mcp__ainsep-browser__browser_snapshot', 'tab.snapshot', 'browser.control_status', 'task.update', 'doc.read', 'integration.call'];
 assert.deepEqual([...projectionIds].sort(), [...desktopStartupIds].sort());
 const startupToolIds = desktopStartupToolIds([...projectionIds, ...catalogOnly]);
 assert.deepEqual(startupToolIds, [...desktopStartupIds]);
-const turnPorts = { readPath: () => undefined, toolIds: startupToolIds };
+const turnPorts = { readPath: () => undefined, toolIds: [...startupToolIds, ...commandToolIds] };
 const policy = bindDesktopTurnPolicy(turnPorts);
 async function plannedTurn({ policy, id, browserChat = true }: { policy: ReturnType<typeof bindDesktopTurnPolicy>; id: string; browserChat?: boolean }) {
   const scope = policy.snapshotScope({ scope: { externalWritesAllowed: true, browserChat: browserChat ? true : undefined,
@@ -110,11 +112,13 @@ for (const id of ['claude', 'codex', 'antigravity']) {
       return Response.json({ id: toolId, description: 'Static gate descriptor', inputSchema: { type: 'object', properties: {} } });
     },
   });
-  const base = required.tools.length + Number(options.resultPaging === true);
+  const canonical = new Set<string>(Object.values(META_TOOLS));
+  const toolNames = [...required.tools.filter(({ name }) => !canonical.has(name)), ...surface.tools].map(({ name }) => name);
+  const base = toolNames.length + Number(options.resultPaging === true);
   const concrete = options.delegatedTools?.initialTools?.length ?? 0;
   const total = base + concrete;
   const expected = def.promptViaStdin && def.promptInputFormat === 'stream-json' ? bridgeToolIds : [...bridgeToolIds, 'check_messages'];
-  assert.deepEqual(required.tools.map(({ name }) => name).sort(), [...expected].sort(), `${id} bridge tool parity changed`);
+  assert.deepEqual(toolNames.sort(), [...expected].sort(), `${id} bridge tool parity changed`);
   assert.equal(options.resultPaging, true, `${id} bridge lost result paging`);
   assert.equal(concrete, startupToolIds.length, `${id} startup manifest omitted configured tools`);
   assert.ok(total <= limit, `${id} turn-1 MCP schema count ${total} exceeds ${limit}`);

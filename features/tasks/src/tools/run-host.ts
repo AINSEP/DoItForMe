@@ -3,7 +3,7 @@ import { claudeChromeRunOptions, commandToolIds, type ChatFailureReporter, type 
 import { taskSystemPrompt } from '../adapters/task-runner-context.ts';
 import type { TaskRunner } from '../adapters/task-runner-storage.ts';
 
-const taskTools = commandToolIds.filter((id) => id !== 'undo');
+const taskTools = commandToolIds;
 
 export function visibleDesktopTools({ scope, toolIds }: { scope: Pick<TaskInvocationScope, 'task'> | null; toolIds: readonly string[] }) {
   if (!scope) return [];

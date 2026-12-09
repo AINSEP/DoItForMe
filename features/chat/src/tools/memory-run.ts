@@ -7,7 +7,7 @@ export const memoryToolGuidance = 'When the user asks you to recall or apply a s
 
 export type DesktopToolProfile = ChatToolProfile;
 
-const phoneTools = new Set<string>(commandToolIds.filter((id) => id !== 'undo'));
+const phoneTools = new Set<string>(commandToolIds);
 
 export function desktopToolsForRun({ profile, toolIds }: {
   profile: DesktopToolProfile | undefined; toolIds: readonly string[];
@@ -15,5 +15,5 @@ export function desktopToolsForRun({ profile, toolIds }: {
   if (profile === 'phone') return toolIds.filter((id) => phoneTools.has(id));
   if (profile === 'full') return toolIds;
   if (profile === 'skills') return toolIds.filter((id) => phoneTools.has(id));
-  return profile === 'memory' ? toolIds.filter((id) => (id === 'assistant_render_ui' || commandToolIds.some((command) => command === id && command !== 'undo'))) : [];
+  return profile === 'memory' ? toolIds.filter((id) => (id === 'assistant_render_ui' || commandToolIds.some((command) => command === id))) : [];
 }

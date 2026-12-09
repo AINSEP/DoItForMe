@@ -42,6 +42,6 @@ export function translateSkill(body: string) {
     return { ...state, text: state.text + prose };
   }, { text: '', fence: undefined as string | undefined });
   const notes = [...used].map(([name, target]) => `- \`${name}\` maps to ${target}.`);
-  const preface = notes.length ? ['## Do It For Me tools', '', 'Look up command schemas with search_tools and describe_tool, then call run_command. Fenced examples retain upstream syntax. Use only tools available in this chat.', '', ...notes, ''].join('\n') + '\n' : '';
+  const preface = notes.length ? ['## Do It For Me tools', '', 'Look up command schemas with search_tools and describe_tool, then follow the returned call instructions. Fenced examples retain upstream syntax. Use only tools available in this chat.', '', ...notes, ''].join('\n') + '\n' : '';
   return { body: preface + translated.text, capabilities: [...capabilities] };
 }

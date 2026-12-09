@@ -1,8 +1,7 @@
 import { createDesktopSearchStore } from './search-store.ts';
-import type { commandCatalogEntries } from './mcp.ts';
-import type { ToolDescriptor, ToolMetadata } from '@jini-ai/core';
+import type { ToolDescriptor } from '@jini-ai/core';
 import {
-  buildToolCatalogQuery,
+  buildToolCatalogQuery, createRefreshingToolCatalogQuery,
   type SourceClassifier,
 } from '@jini-ai/registry/tool-catalog-builder';
 import { createSearchEnricher } from '@jini-ai/core/tool-catalog-memory';
@@ -37,26 +36,15 @@ function expandIntent(query: string) {
   return Object.hasOwn(commandIntents, phrase) ? query + ' ' + intentToken(phrase) : query;
 }
 
-/** Catalog guidance entries are schema-bearing but are not Jini registry execution targets. */
-export function scopedDesktopCatalog({ tools, commands, keywords }: {
-  tools: readonly ToolDescriptor[];
-  commands: ReturnType<typeof commandCatalogEntries>;
-  keywords: Record<string, string>;
-}) {
-  const registered = new Set(tools.map(({ id }) => id));
-  const commandById = new Map(commands.filter(({ id }) => !registered.has(id)).map((info) => [info.id, info]));
-  const query = buildToolCatalogQuery({
-    source: { list: () => [...tools, ...[...commandById.values()].filter(({ uiOnly }) => !uiOnly)] },
-    storeFactory: searchStore, clock: createSystemClock(), classifier,
-    enricher: createSearchEnricher({ marker: ' [[DIFM search]]', keywords: indexIntents(keywords), questions: {} }),
-  });
+/** Optional ranker only. The Jini surface owns discovery, admission and descriptors. */
+export function rankDesktopCommands(source: () => readonly ToolDescriptor[], keywords: () => Record<string, string>, revision?: () => string) {
+  const registry = { list: source, revision };
+  const query = createRefreshingToolCatalogQuery({ registry, seed: () => ({ query: buildToolCatalogQuery({
+    source: registry, storeFactory: searchStore, clock: createSystemClock(), classifier,
+    enricher: createSearchEnricher({ marker: '\n[search vocabulary]\n', keywords: indexIntents(keywords()), questions: {} }),
+  }) }) });
   return {
     search: ({ query: text }: { query: string }, options?: { limit?: number }) => query.search({ query: expandIntent(text) }, options),
-    describe: ({ id }: { id: string }) => {
-      const info = commandById.get(id);
-      if (!info) return query.describe({ id });
-      return { source: 'desktop', ...info, targetToolIds: ['run_command'], metadata: { mcpGatewayOnly: true } as ToolMetadata,
-        ...(info.uiOnly ? {} : { call: `Use run_command with {"command":${JSON.stringify(id)},"input":{...}}.` }) };
-    },
+    describe: query.describe,
   };
 }

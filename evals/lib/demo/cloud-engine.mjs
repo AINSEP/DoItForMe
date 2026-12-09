@@ -69,12 +69,8 @@ async function mcp() {
     }
     return value;
   };
-  const invoke = async (command, input = {}, expectedDenial) => {
-    const receipt = await tool('run_command', { command, input }, expectedDenial);
-    if (receipt?.status === 'completed') return receipt.output;
-    if (expectedDenial && /(?:declin|reject|cancel|denied|not approved)/iu.test(JSON.stringify(receipt))) return receipt;
-    throw new Error('Scripted command ' + command + ' did not complete: ' + JSON.stringify(receipt)?.slice(0, 900));
-  };
+  const invoke = (toolId, input = {}, expectedDenial) =>
+    tool('execute_delegated_tool', { toolId, input }, expectedDenial);
   return { tool, invoke };
 }
 

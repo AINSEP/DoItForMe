@@ -2550,6 +2550,7 @@
       "tools": [
         "activity.list",
         "undo.target",
+        "undo.apply",
         "tool_gaps_list"
       ]
     },

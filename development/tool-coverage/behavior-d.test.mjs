@@ -16,15 +16,15 @@ before(async () => { fixture = await createFixture(); });
 after(async () => { await fixture?.close(); });
 
 const tools = ({ call }) => ({
-  invoke: (command, input = {}) => call('run_command', { command, input }),
-  get: (command, input = {}) => call('run_command', { command, input }),
+  invoke: (command, input = {}) => call('execute_delegated_tool', { toolId: command, input }),
+  get: (command, input = {}) => call('execute_delegated_tool', { toolId: command, input }),
 });
 
 // The shared fixture parses JSON receipts, while the MCP wire sends image replies
 // as native content blocks. Read the exact call's wire reply left by the fixture engine.
 async function capture(turn, command, input) {
-  const request = { command, input };
-  try { await turn.call('run_command', request); }
+  const request = { toolId: command, input };
+  try { await turn.call('execute_delegated_tool', request); }
   catch (error) { if (!(error instanceof SyntaxError)) throw error; }
   const root = dirname(fixture.host.profile);
   for (const dir of await readdir(root, { withFileTypes: true })) {
@@ -32,7 +32,7 @@ async function capture(turn, command, input) {
     const path = join(root, dir.name);
     for (const name of (await readdir(path)).filter((file) => /^\d+-call\.json$/u.test(file))) {
       const args = JSON.parse(await readFile(join(path, name), 'utf8'));
-      if (args.name !== 'run_command' || !isDeepStrictEqual(args.arguments, request)) continue;
+      if (args.name !== 'execute_delegated_tool' || !isDeepStrictEqual(args.arguments, request)) continue;
       const { result, error } = JSON.parse(await readFile(join(path, name.replace('-call', '-result')), 'utf8'));
       assert(!error, error);
       assert(!result.isError, JSON.stringify(result.content));

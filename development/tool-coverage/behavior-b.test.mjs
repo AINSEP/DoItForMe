@@ -59,10 +59,10 @@ function row(sql, ...params) {
 }
 
 const mcp = ({ call }) => ({
-  get: (command, input = {}) => call('run_command', { command, input }),
-  invoke: (command, input = {}) => call('run_command', { command, input }),
+  get: (command, input = {}) => call('execute_delegated_tool', { toolId: command, input }),
+  invoke: (command, input = {}) => call('execute_delegated_tool', { toolId: command, input }),
   approved: async (command, input, text, beforeDecision = () => {}) => {
-    const operation = call('run_command', { command, input });
+    const operation = call('execute_delegated_tool', { toolId: command, input });
     const pending = fixture.page.waitForFunction(() => window.coverageCards.length || window.coverageCardError, null, { timeout: 7000 });
     const first = await Promise.race([
       operation.then((result) => ({ result })),
@@ -133,7 +133,7 @@ test('Find, open, edit, undo and trash a specific to-do without touching its nei
       assert.equal(amended.fields.notes, 'Collect at side door.');
       assert.equal(amended.fields['due-date'], due);
       assert.deepEqual((await get('task.get', task(spare.id))).task, { ...spare, slug: 'coverage-print-pickup-backup' });
-      await turn.call('undo', {});
+      await turn.call('execute_delegated_tool', { toolId: 'undo.apply', input: {} });
       assert.equal((await get('task.get', task(picked.id))).task.title, title);
       assert.equal((await get('task.get', task(picked.id))).task.fields.notes, undefined);
       await approved('task.delete', task(picked.id), [title], () => {
@@ -400,7 +400,7 @@ test('Stage, save, reschedule, run, open and trash one reminder, and pin only th
       assert.equal(JSON.parse(scheduleRow(chosen.id).input).enabled, false);
       await approved('schedule.setPaused', { id: chosen.id, paused: false }, ['Resume the schedule']);
       assert.equal(clock.format(scheduleRow(chosen.id).next_at), moved.timing.time);
-      await invoke('schedule_pause', { id: chosen.id });
+      await invoke('schedule.setPaused', { id: chosen.id, paused: true });
       assert.equal(JSON.parse(scheduleRow(chosen.id).input).enabled, false);
       assert.equal(scheduleRow(chosen.id).next_at, null);
       await approved('schedule.setPaused', { id: chosen.id, paused: false }, ['Resume the schedule']);

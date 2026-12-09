@@ -20,8 +20,8 @@ function sql(query, params = [], mode = 'get') {
 }
 
 const subject = ({ call }) => ({
-  invoke: (command, input = {}) => call('run_command', { command, input }),
-  get: (command, input = {}) => call('run_command', { command, input }),
+  invoke: (command, input = {}) => call('execute_delegated_tool', { toolId: command, input }),
+  get: (command, input = {}) => call('execute_delegated_tool', { toolId: command, input }),
 });
 
 function libraryRow(id) {

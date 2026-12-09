@@ -50,6 +50,8 @@ async function startHost(root, port, withCompanion) {
       XDG_CONFIG_HOME: join(home, '.config'), XDG_CACHE_HOME: join(home, '.cache'), XDG_DATA_HOME: join(home, '.local/share'),
       DIFM_AGENT_PATH: bin, DIFM_USER_DATA_DIR: profile, DIFM_DEV_OPEN: '0', ELECTRON_RUN_AS_NODE: '1',
       DIFM_DEV_PORT: String(port), TOOL_COVERAGE_FIXTURE: root,
+      ...(process.env.DIFM_COMMAND_CONFORMANCE && { DIFM_COMMAND_CONFORMANCE: process.env.DIFM_COMMAND_CONFORMANCE }),
+      ...(process.env.DIFM_COMMAND_RANKER && { DIFM_COMMAND_RANKER: process.env.DIFM_COMMAND_RANKER }),
     }, stdio: ['ignore', 'pipe', 'pipe'] });
   const ended = once(child, 'exit');
   const lines = createInterface({ input: child.stdout });
@@ -75,7 +77,7 @@ async function startHost(root, port, withCompanion) {
 function parseResult(result, name) {
   assert(!result.isError, JSON.stringify(result.content));
   const content = result.structuredContent ?? JSON.parse(result.content[0].text);
-  if (name === 'search_tools' || name === 'describe_tool') return content;
+  if (['search_tools', 'describe_tool', 'execute_delegated_tool', 'execute_readonly_delegated_tool'].includes(name)) return content;
   assert.equal(content.status, 'completed', JSON.stringify(content));
   return content.output;
 }
@@ -158,10 +160,7 @@ async function runTurn({ page, host, root, work, context = {} }) {
     connected = true;
     const call = async (name, args) => {
       assert(names.includes(name), 'Not advertised by tools/list: ' + name);
-      const index = n++;
-      await publish(join(dir, index + '-call.json'), { name, arguments: args });
-      const { result, error: issue } = await waitForJson(join(dir, index + '-result.json'));
-      assert(!issue, issue);
+      const result = await callRaw(name, args);
       try { return parseResult(result, name); }
       catch (error) {
         if (result.isError) {
@@ -172,19 +171,29 @@ async function runTurn({ page, host, root, work, context = {} }) {
         throw error;
       }
     };
+    const callRaw = async (name, args) => {
+      assert(names.includes(name), 'Not advertised by tools/list: ' + name);
+      const index = n++;
+      await publish(join(dir, index + '-call.json'), { name, arguments: args });
+      const { result, error: issue } = await waitForJson(join(dir, index + '-result.json'));
+      assert(!issue, issue);
+      return result;
+    };
+    const inventory = async () => JSON.parse(await readFile(join(root, 'registry.json'), 'utf8'));
     const catalog = async () => {
-      const { commands, mcp, invalidExamples } = JSON.parse(await readFile(join(root, 'registry.json'), 'utf8'));
+      const { commands, mcp, invalidExamples } = await inventory();
       assert.deepEqual(invalidExamples, [], "Executable command examples must pass their input schemas");
       // Decode only MCP registry names. Commands are invoked by ID, never by a wire alias.
       const map = createToolNameMap({ toolIds: mcp.filter(({ available }) => available).map(({ name }) => name) });
       const unique = new Map();
       for (const { name, available } of [...commands, ...mcp,
         ...names.map((wire) => ({ name: map.toolIdFor({ wireName: wire }) ?? wire, available: true }))]) {
-        unique.set(name, { name, available: Boolean(available || unique.get(name)?.available) });
+        if (name === 'difm_command_dispatch') continue;
+      unique.set(name, { name, available: Boolean(available || unique.get(name)?.available) });
       }
       return [...unique.values()].sort((a, b) => a.name.localeCompare(b.name, 'en'));
     };
-    return await work({ call, catalog });
+    return await work({ call, callRaw, catalog, names, inventory });
   } finally {
     if (connected) {
       await publish(join(dir, n + '-call.json'), { end: true });
