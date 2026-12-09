@@ -30,6 +30,7 @@ Everything from waves 1–3 is on main: command registry, AG-UI chat, key icon +
   - the Sonnet headed rerun, from the main checkout.
 - ASKED the owner for an OK to merge refactor into main: M7, the CI fix, C1, C2 and one-window. Do the merge AFTER the Sonnet run ends, because the run uses the main checkout.
 - Readable slug URLs: the Dec 2 queue item, part (a), for every routed record. Owner asked again. Branch codex/readable-slugs (c0389892): chatgpt.com/local/6b18a284-df00-83ea-b405-6680671ad195
+- Owner-request audit (owner asked 12-08: "how many requests did agents never carry out?"). Sonnet pass over 678 owner messages found about 180 requests: about 113 done, 36 partial, 24 open, 5 in progress, 6 obsolete, 2 'lost'. The top-bar 'lost' was wrong. Codex is verifying against the code on codex/request-audit (6e7016fd): chatgpt.com/local/6b18a426-0b58-83e8-919e-744e03e8c19d. Then put the owed items on this list. Tovu was asked to run the same audit for all apps with Codex.
 - History scrub: waits for every job above plus the Sonnet run.
 4:30pm:
 - Headed Codex demo run DONE: 3 of 30 pass, 2 need the owner (reminder notification), 25 fail.
