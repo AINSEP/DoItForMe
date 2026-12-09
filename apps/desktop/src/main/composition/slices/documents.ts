@@ -9,7 +9,7 @@ import { userCall, type DesktopRegistry, type DesktopCommands } from '../../comm
 import { bindSlideAssets } from '../../slides/assets.ts';
 import { openSlideCapture } from '../../slides/render.ts';
 import { compileScreenCss } from '../bridges/views-design-assets.ts';
-import { updateRunWorkspace, type DesktopRunScope } from '../../desktop-agent-turn-policy.ts';
+import { updateRunWorkspace } from '../../desktop-agent-turn-policy.ts';
 import { bindPdfDialogs, readPickedPdf } from '../../pdf/dialogs.ts';
 import type { DesktopLibrary } from '../bridges/library-resources.ts';
 import { visibleDocument } from '../bridges/library-documents.ts';
@@ -56,7 +56,7 @@ export function mountDocumentSurfaces({ db, publishChange, ipcMain, assertSender
   const renderer = createSlideRenderer({ open: openSlideCapture, report });
   registerDeckCommands({ store, assets, documents, registry, renderer, report,
     navigate: (page) => { commands.navigate({ page }); },
-    setWorkspace: (caller, context) => { if (caller.chatScope) updateRunWorkspace(caller.chatScope as DesktopRunScope, context); },
+    setWorkspace: (caller, context) => { if (caller.chatScope) updateRunWorkspace(caller.chatScope, context); },
     exportFile: async (file, options) => (await saveOfficeExports(library, [file], options))[0]!,
   });
   registerSlideReview({ store, documents, registry, renderer, markups: openSlideMarkups(db) });

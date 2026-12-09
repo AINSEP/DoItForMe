@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { ChatAgentPluginsEvent, ChatPluginTurnSlot } from '@difm/contracts';
-import type { AskChatApproval } from './chat-approval-cards.ts';
+import type { AskChatApproval } from '@difm/contracts';
 import type { ChatAgUiTurn } from './chat-ag-ui-turn.ts';
 
 export type ChatAgentPluginTurn = ChatPluginTurnSlot & { usageEvents: () => ChatAgentPluginsEvent[] };
