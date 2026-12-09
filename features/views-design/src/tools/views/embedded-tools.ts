@@ -1,3 +1,4 @@
+import { ToolInputError } from '@jini-ai/core';
 import { recordedInverse, withCommandUndo, type Caller, type Command } from '@difm/commands';
 import { editorAddress, editorRevision, embeddedPatch, officeHref, officeTarget as target, parseOfficeTarget, rangeInput,
   type AssistantContext, type AssistantObject, type ChatRunCaller, type EditorAddress, type EditorDownload, type EditorSnapshot,
@@ -28,10 +29,21 @@ type Ports = {
   }): Command<ChatRunCaller>;
 };
 
+// Legacy persisted suggestions lack an author field. Track only batches started from
+// a clean revision by this exact run, so Save cannot accept an earlier pending batch.
+const pendingByRun = new WeakMap<EmbeddedRunScope, Map<string, number>>();
+
+function recordPending(scope: EmbeddedRunScope, key: string, before: EditorSnapshot, after: EditorSnapshot) {
+  const pending = pendingByRun.get(scope) ?? new Map<string, number>();
+  if (after.pending && (!before.pending || pending.get(key) === before.revision)) pending.set(key, after.revision);
+  else pending.delete(key);
+  pendingByRun.set(scope, pending);
+}
+
 type Kind = EditorSnapshot['kind'];
 const suggestionStatus = (pending: number) => ({
   pending,
-  ...(pending ? { message: 'Suggestions are pending owner approval. Office export uses the accepted text.' } : {}),
+  ...(pending ? { message: 'Suggestions are pending owner approval. Export is blocked until the owner reviews them.' } : {}),
 });
 const versioned = target.extend({ revision: editorRevision });
 
@@ -123,6 +135,7 @@ export function embeddedEdits(ports: Ports, kind: Kind) {
       }
       const snapshot = await ports.editors.execute({ address: selected, revision, patch, ai: true,
         validate: () => { address(ports, runId, selected.node ? selected : { officeId: selected.id }, kind); } });
+      if (scope && current.kind === 'Document') recordPending(scope, block.key, current, snapshot);
       const result = { ...replyTarget(selected), revision: snapshot.revision, ...suggestionStatus(snapshot.pending), undoable: snapshot.canUndo };
       if (id === 'undo' || snapshot.revision === revision) return result;
       return withCommandUndo(result, async () => {
@@ -221,11 +234,18 @@ async function confirmDocumentSave(editors: EmbeddedEditors, selected: z.output<
   return { ...replyTarget(selected), revision, saved: true as const, pending: 0 as const, ...(office && { title: office.title, route: officeHref(office) }) };
 }
 
+function requireOwnedSuggestions(scope: EmbeddedRunScope | undefined, key: string, snapshot: EditorSnapshot) {
+  if (snapshot.pending && (!scope || pendingByRun.get(scope)?.get(key) !== snapshot.revision)) {
+    throw new ToolInputError({ message: 'The owner must review existing pending suggestions in the editor before saving.' });
+  }
+}
+
 export async function saveChatDocument(ports: EditorPorts, input: SaveInput, scope: EmbeddedRunScope | undefined, signal: AbortSignal) {
   const context = editorContext(scope);
   const selected = resolveAddress(ports, context, input, 'Document');
   const { editors } = ports;
-  const { snapshot } = await editors.open(selected);
+  const { block, snapshot } = await editors.open(selected);
+  requireOwnedSuggestions(scope, block.key, snapshot);
   const save = activeLiveDocument({ request: scope?.saveLiveDocument, address: selected, active: context.active, officeId: context.officeId });
   const expected = input.revision;
   if ((!save || snapshot.pending) && (expected ?? snapshot.revision) !== snapshot.revision) throw changedDocument();
@@ -250,12 +270,8 @@ export async function exportChatDocument(ports: DocumentPorts, input: ExportInpu
   const context = editorContext(scope);
   const selected = resolveAddress(ports, context, input, 'Document');
   const { editors } = ports;
-  const { block, snapshot } = await editors.open(selected);
-  if (snapshot.pending) {
-    return { revision: snapshot.revision, files: [], pendingSuggestions: snapshot.pending,
-      suggestions: editors.pendingEdits(block.key, Math.min(snapshot.pending, 20)),
-      message: `“${snapshot.title}” has ${snapshot.pending} pending suggestions. Offer to accept them with doc.save and then retry doc.export, or ask the owner to review them in the editor.` };
-  }
+  const { snapshot } = await editors.open(selected);
+  if (snapshot.pending) throw new ToolInputError({ message: 'The owner must review pending suggestions before exporting.' });
   const revision = await exportRevision(ports, selected, snapshot, input.revision ?? snapshot.revision, scope, signal);
   const formats = 'format' in input ? [input.format] : [...new Set(input.formats)];
   const exports = await Promise.all(formats.map((format) =>

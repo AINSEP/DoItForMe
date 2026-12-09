@@ -29,7 +29,21 @@ export function isAgentPageDestination(page: string) {
   const params = [...new QueryParams(query)];
   if (!params.length) return false;
   if (route === 'calendar') return params.every(calendarQuery);
+  return queryAllowed(route, params);
+}
+
+function queryAllowed(route: string, params: [string, string][]) {
+  const special = recordQueryAllowed(route, params);
+  if (special !== undefined) return special;
   if (isFileRoute(route)) return params.every(fileQuery);
   const allowed = sectionsFor(readWorkspaceContext('#/' + route)?.page ?? 'chat');
   return params.every(([key, value]) => key === 'tab' ? allowed.includes(value) : ['id', 'view', 'task'].includes(key) && isUuid(value));
+}
+
+function recordQueryAllowed(route: string, params: [string, string][]) {
+  if (route === 'action-items') return params.some(([key]) => key === 'item')
+    && params.every(([key, value]) => key === 'item' ? isUuid(value) : key === 'view' && ['evidence', 'details'].includes(value));
+  if (route === 'schedules' && params.some(([key]) => key === 'run')) {
+    return params.length === 1 && params.every(([key, value]) => key === 'run' && /^[1-9]\d{0,15}$/u.test(value));
+  }
 }

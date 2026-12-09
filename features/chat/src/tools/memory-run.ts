@@ -3,7 +3,7 @@ import { commandToolIds, type ChatToolProfile } from '@difm/contracts';
 
 export const memoryToolIds = ['memory_search', 'memory_propose'] as const;
 
-export const memoryToolGuidance = 'Invoke memory.search when more accepted memory would help. Invoke memory.propose for a lasting fact, preference, or instruction supported by what the user said, especially if the user asks you to remember it. Proposals require the user to accept them in Memory. Keep suggestions brief and omit sensitive values.';
+export const memoryToolGuidance = 'When the user asks you to recall or apply a saved preference, call memory.search with the relevant words before answering, even in a new chat or when a memory summary is present. Propose preferences without navigating away from chat. Invoke memory.propose for a lasting fact, preference, or instruction supported by what the user said, especially if the user asks you to remember it. Proposals require the user to accept them in Memory. Keep suggestions brief and omit sensitive values.';
 
 export type DesktopToolProfile = ChatToolProfile;
 

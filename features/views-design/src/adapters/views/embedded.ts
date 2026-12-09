@@ -1,3 +1,4 @@
+import { ToolInputError } from '@jini-ai/core';
 import { StaleInverseError } from '@difm/commands';
 import type { LibraryItem, Note, OfficeItem, OfficeKind } from '@difm/contracts';
 import { bindEditorStore, type EditorStore } from './embedded-store.ts';
@@ -172,10 +173,10 @@ export function bindEmbeddedEditors(ports: Ports & { report?: ViewFailure }) {
   const open = openEditor(ports, engine, office, reveals);
   const execute = executeEdit(ports, engine, open, { select, reveals }, office);
   const download = downloads(ports);
-  const exportFile = async (input: Omit<EditorExport, 'type'>, acceptedOnly = false) => {
+  const exportFile = async (input: Omit<EditorExport, 'type'>) => {
     const { block, state } = await open(input);
     if (state.revision !== input.revision) throw staleEditor();
-    if (state.pending && !acceptedOnly) throw new Error('Accept or undo the suggestions before exporting.');
+    if (state.pending) throw new ToolInputError({ message: 'The owner must review pending suggestions before exporting.' });
     const content = engine.acceptedContent(block.key, state);
     const file = await download(block, content, input.format, input.sheet);
     const validateRevision = () => {

@@ -203,6 +203,9 @@ test('Move, recolor and promote one sticky while preserving the other note on th
     await invoke('stickies.move', { id: target.id, position: 2 });
     assert.deepEqual((await list()).items.map(({ id }) => id), [decoy.id, target.id]);
     const positioned = note(target.id);
+    const pin = await turn.call('describe_command', { command: 'stickies.pin' });
+    assert.match(JSON.stringify(pin), /desktopAvailable/u);
+
     await assert.rejects(invoke('stickies.pin', { id: target.id }), /\[DIFM_UNAVAILABLE\]/u);
     assert.deepEqual(note(target.id), positioned);
     // Model a persisted pin from Electron. The browser must be able to clear it.
