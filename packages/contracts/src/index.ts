@@ -136,3 +136,4 @@ export { allocateRecordSlug, recordSlugBase } from './record-slug.ts';
 export { hashFromWorkspaceLink, hasRouteAddress, translateRouteHash, type RouteAddress, type RouteLookup, type RouteTranslation } from './route-address.ts';
 
 export * from './task-recipes.ts';
+export * from './task-goals.ts';

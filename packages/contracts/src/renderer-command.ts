@@ -28,6 +28,7 @@ import type { GeminiToolStatus } from './gemini-tools.ts';
 import type { setupEngineQuery } from './chat-engines.ts';
 import type { SetupEngine } from './chat-ports.ts';
 import { openKeysToolId } from './api-keys.ts';
+import type { GoalView, goalClaimInput, goalGetInput, goalIdInput, goalListInput, goalMarkDoneInput, goalResumeInput, goalSetCommandInput } from './task-goals.ts';
 import type { LoginRedactResult, loginRedact, secretRedact } from './secrets.ts';
 
 export { editorExportInput };
@@ -161,6 +162,14 @@ type RendererCommands = {
   'view.samples.list': [Record<string, never>, { id: string; title: string; purpose: string }[]];
   'view.samples.load': [{ sample: string; save?: boolean }, { id: string; revision: number; title: string; saved: boolean; route: string }];
   'navigation.reload': [Record<string, never>, unknown];
+  'goal.get': [z.input<typeof goalGetInput>, GoalView];
+  'goal.list': [z.input<typeof goalListInput>, { goals: GoalView[] }];
+  'goal.set': [z.input<typeof goalSetCommandInput>, GoalView];
+  'goal.check': [z.input<typeof goalIdInput>, GoalView];
+  'goal.resume': [z.input<typeof goalResumeInput>, GoalView];
+  'goal.cancel': [z.input<typeof goalIdInput>, GoalView];
+  'goal.markDone': [z.input<typeof goalMarkDoneInput>, GoalView];
+  'goal.claimContinuation': [z.input<typeof goalClaimInput>, { won: false } | { won: true; prompt: string }];
   'secrets.set_redact_in_chat': [z.input<typeof secretRedact>, { id: string; redactInChat: boolean; revision?: number }];
   'logins.set_redact_in_chat': [z.input<typeof loginRedact>, LoginRedactResult];
   'work.setBrowserAccess': [{ kind: 'task' | 'schedule'; id: string; browserAccess: BrowserAccess }, { kind: 'task' | 'schedule'; id: string; browserAccess: BrowserAccess }];
@@ -293,6 +302,14 @@ export const rendererCommandId = z.enum({
   'view.samples.list': 'view.samples.list',
   'view.samples.load': 'view.samples.load',
   'navigation.reload': 'navigation.reload',
+  'goal.get': 'goal.get',
+  'goal.list': 'goal.list',
+  'goal.set': 'goal.set',
+  'goal.check': 'goal.check',
+  'goal.resume': 'goal.resume',
+  'goal.cancel': 'goal.cancel',
+  'goal.markDone': 'goal.markDone',
+  'goal.claimContinuation': 'goal.claimContinuation',
   'secrets.set_redact_in_chat': 'secrets.set_redact_in_chat',
   'logins.set_redact_in_chat': 'logins.set_redact_in_chat',
   'work.setBrowserAccess': 'work.setBrowserAccess',

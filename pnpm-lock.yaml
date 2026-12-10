@@ -930,6 +930,9 @@ importers:
       '@jini-ai/core':
         specifier: 0.7.12
         version: 0.7.12
+      '@jini-ai/db':
+        specifier: 0.7.12
+        version: 0.7.12(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@jini-ai/platform':
         specifier: 0.7.12
         version: 0.7.12(kysely@0.29.9)

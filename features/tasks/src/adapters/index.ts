@@ -14,3 +14,4 @@ export { bindScheduledEngine } from './schedule/engine.ts';
 export { bindChatRetention } from './schedule/chat-retention.ts';
 export { bindTrackerFile } from './tasks/tracker-file.ts';
 export { bindActionSources, mayReadActionSource } from './action-items/source.ts';
+export * from './goals/index.ts';
