@@ -146,4 +146,12 @@ export const filesEs = {
   'Edit details': 'Editar detalles',
   'A name is required.': 'El nombre es obligatorio.',
   'Moved {name} to Trash.': 'Se movió {name} a la papelera.',
+  'New folder “{name}”': 'Nueva carpeta «{name}»',
+  'New folder…': 'Nueva carpeta…',
+  'Type a name for the new folder.': 'Escribe un nombre para la nueva carpeta.',
+  'The folder could not be created.': 'No se pudo crear la carpeta.',
+  'New folder name': 'Nombre de la nueva carpeta',
+  'Search folders': 'Buscar carpetas',
+  'Press Enter to create it, or Esc to go back.': 'Pulsa Intro para crearla o Esc para volver.',
+  'No folders match.': 'Ninguna carpeta coincide.',
 } as const satisfies Record<string, string>;

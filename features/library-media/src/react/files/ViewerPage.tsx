@@ -14,6 +14,7 @@ import { LabelsEditor } from './LabelsEditor.js';
 import { InlineName } from './InlineName.js';
 import { fileTypeLabel } from './file-type-label.js';
 import { folderPath, kindIcon } from './files-model.js';
+import { FolderPicker } from './FolderPicker.js';
 import { useFilesSnapshot, type FilesPorts } from './use-files.js';
 import { useFilesView } from './use-files-page.js';
 import type { ViewerSession } from './viewer-session.js';
@@ -41,20 +42,20 @@ function MoveFile({ useTHook = useT, ports, entry, folders, action }: Pick<OpenF
   folders: NonNullable<ReturnType<typeof useFilesSnapshot>['snapshot']>['folders']; action: ReturnType<typeof useLibraryAction>;
 } & { useTHook?: typeof useT }) {
   const t = useTHook();
-  return <form onSubmit={(event) => {
+  const [destination, setDestination] = useState(entry.folderId ?? '');
+  return <form className="difm-file-viewer-move" onSubmit={(event) => {
     event.preventDefault();
-    const folderId = String(new FormData(event.currentTarget).get('folder') ?? '') || null;
+    const folderId = destination || null;
     if (folderId !== entry.folderId) void action.run({ work: async () => {
       if (folderId) await ports.files.run({ type: 'move', keys: [entry.key], folderId, fromFolderId: entry.folderId });
       else if (entry.folderId) await ports.files.run({ type: 'item-remove', keys: [entry.key], folderId: entry.folderId });
       return t('Moved 1 item.');
     } });
   }}>
-    <label>{t('Destination folder')}<select name="folder" defaultValue={entry.folderId ?? ''}>
-      <option value="">{t('No folder')}</option>
-      {folders.map(({ id }) => <option key={id} value={id}>{folderPath(folders, id).map(({ name }) => name).join(' / ')}</option>)}
-    </select></label>
-    <button className="difm-button" disabled={action.busy}>{t('Move')}</button>
+    <FolderPicker label={t('Destination folder')} t={t} folders={folders} value={destination} onChange={setDestination}
+      choices={[{ id: '', label: t('No folder') }]} disabled={action.busy}
+      create={(name) => ports.files.run({ type: 'folder-create', name })} />
+    <button className="difm-button" disabled={action.busy || destination === (entry.folderId ?? '')}>{t('Move')}</button>
   </form>;
 }
 

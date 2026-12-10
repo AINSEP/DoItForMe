@@ -8,6 +8,7 @@ import type { FilesActions } from './use-files.js';
 import { VirtualRows } from './FilesBrowser.js';
 import { folderPath, itemRow, kindIcon, type Row } from './files-model.js';
 import { LabelsEditor } from './LabelsEditor.js';
+import { FolderPicker } from './FolderPicker.js';
 
 type Run = (work: () => Promise<string | void>) => void;
 type PanelProps = { title: string; close: () => void; children: ReactNode };
@@ -101,8 +102,8 @@ function MoveReference({ useTHook = useT, ui, files, row, folders, busy, run, cl
   const t = useTHook();
   const [destination, setDestination] = useState('');
   const current = row.type === 'folder' ? row.folder.parentId : row.entry.folderId;
-  const eligible = useMemo(() => folders.filter((folder) => folder.id !== current &&
-    (row.type === 'item' || !folderPath(folders, folder.id).some(({ id }) => id === row.folder.id))), [current, folders, row]);
+  const eligible = useMemo(() => new Set(folders.filter((folder) => folder.id !== current &&
+    (row.type === 'item' || !folderPath(folders, folder.id).some(({ id }) => id === row.folder.id))).map(({ id }) => id)), [current, folders, row]);
   return <form onSubmit={(event) => {
     event.preventDefault();
     const folderId = destination === 'root' ? null : destination;
@@ -113,11 +114,9 @@ function MoveReference({ useTHook = useT, ui, files, row, folders, busy, run, cl
       return t('Moved 1 item.');
     });
   }}>
-    <label>{t('Destination folder')}<select value={destination} onChange={(event) => setDestination(event.target.value)}>
-      <option value="">{t('Choose a folder')}</option>
-      {row.type === 'folder' && current && <option value="root">{t('Folders')}</option>}
-      {eligible.map(({ id }) => <option key={id} value={id}>{folderPath(folders, id).map(({ name }) => name).join(' / ')}</option>)}
-    </select></label>
+    <FolderPicker label={t('Destination folder')} t={t} folders={folders} exclude={(folder) => !eligible.has(folder.id)} value={destination} onChange={setDestination}
+      placeholder={t('Choose a folder')} choices={row.type === 'folder' && current ? [{ id: 'root', label: t('Folders') }] : []}
+      disabled={busy} create={(name) => files.run({ type: 'folder-create', name })} />
     <button type="submit" className="difm-button" disabled={!destination || busy}>{t('Move')}</button>
   </form>;
 }

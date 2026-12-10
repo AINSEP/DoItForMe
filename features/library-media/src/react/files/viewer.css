@@ -60,3 +60,5 @@
 .difm-inline-name input[aria-invalid='true'] { border-color: var(--danger); }
 .difm-inline-name-extension { flex: none; color: var(--muted); }
 .difm-inline-name-error { flex-basis: 100%; color: var(--danger); font-size: var(--text-sm); }
+.difm-file-viewer-sheet-content form.difm-file-viewer-move { align-items: start; }
+.difm-file-viewer-move > button { margin-block-start: calc(var(--text-sm) * 1.5 + var(--space-1)); }
