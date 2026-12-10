@@ -66,13 +66,15 @@ function sectionGroup({ group, rail, preferences, t }: { group: NamedGroup; rail
   const label = t(group.label);
   const open = rail || preferences.sections[group.section] !== false;
   const controls = panelId(group.label);
+  // Owner 2026-12-09: Custom pages are unfinished. Grey them with a Soon badge, but keep them clickable for previews.
+  const soon = group.section === 'custom';
   return <SortableGroup key={group.section} id={group.section} label={label} collapsed={!open} className="cms-section"
     itemsProps={{ id: controls, className: 'cms-section-items' }}
     header={<SectionHeader label={label} open={open} rail={rail} controls={controls} onToggle={() => preferences.setSection(group.section, !open)} />}>
     {group.items.filter(({ id }) => preferences.items[id] !== false).map((item) => {
       const name = itemLabel(item, t);
       return <SortableItem key={item.id} id={item.id} label={name}>
-        <Sidebar.Nav groups={[{ items: [{ ...item, label: name }] }]} soonLabel={t('Soon')} useNavSectionsHook={useAlwaysOpen} />
+        <Sidebar.Nav groups={[{ items: [{ ...item, label: name, ...(soon ? { soon: true, soonPreviewable: true } : {}) }] }]} soonLabel={t('Soon')} useNavSectionsHook={useAlwaysOpen} />
       </SortableItem>;
     })}
   </SortableGroup>;
