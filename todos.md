@@ -158,6 +158,7 @@ Everything from waves 1–3 is on main: command registry, AG-UI chat, key icon +
 - [ ] A placed signing field ("Sign here") can't be deleted from the page. Remove is hidden behind the gear icon in the Fields list. Add an × on the selected field and make Delete/Backspace remove it (with undo).
 - [ ] PDF download: the save dialog gets only a file name (`apps/desktop/src/main/pdf/dialogs.ts:56`), so macOS picks the last folder used (it went to ~/Documents) and nothing shows where it went. Default to ~/Downloads, reveal the saved file in Finder afterwards, and show a toast with the path and an "Open folder" button. Apply this to every download in the app.
 - [ ] Chat download asked the owner to confirm twice. One request must need at most one approval. Find out why the turn asked twice (5 Whys from the owner's chat log).
+- [ ] The AI must fill EVERYTHING except the signature itself, on any form: dates (today by default), name, address, email, phone, checkboxes. On flat PDFs with no form fields (e.g. vendor set-up forms, NDAs) it must find the blanks, place the fields itself, and fill them in the same single approval. It must never tell the owner to type a date by hand. Covered by the fill-and-sign AI test set.
 - [ ] Viewer back arrow (next to the file title) always goes to Folders. It must go back to where the user came from, e.g. the PDFs list that shows all PDFs.
 
 ## PDF signing (owner, 2026-12-09, real use)
