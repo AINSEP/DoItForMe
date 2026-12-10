@@ -64,6 +64,11 @@ const deckEntry = ({ id, title }: DeckRow): Entry => ({
   key: `deck:${id}`, type: 'deck', id, name: title || 'Untitled deck', kind: 'Presentation', preview: 'deck',
   href: `#/slides/${id}`, app: '#/slides', can: can(true, false, false),
 });
+const pageEntry = ({ id, title }: PageRow): Entry => ({
+  key: `page:${id}`, type: 'page', id, name: title || 'Untitled page', kind: 'Page', preview: 'page',
+  href: `#/view-${id}`, app: '#/custom', can: can(false, false, true),
+});
+
 export function missingSourceTable(error: unknown) {
   return error instanceof Error && error.message.startsWith('no such table:');
 }
