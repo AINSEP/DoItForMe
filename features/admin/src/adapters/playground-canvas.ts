@@ -5,7 +5,7 @@ import type { createSavedCharts } from './saved-charts.ts';
 type Row = { id: string; spec: string; saved_id: string | null; x: number; y: number; w: number; h: number; removed_at: number | null };
 type Ports = { db: DatabaseSync; changed: () => void; newId: () => string; charts: ReturnType<typeof createSavedCharts> };
 /** A new card spans half of the 24-column board. */
-export const cardSize = { w: 12, h: 8 } as const;
+export const cardSize = { w: 12, h: 10 } as const;
 const boardColumns = 24;
 
 function card({ id, spec, saved_id, x, y, w, h }: Row): CanvasCard {

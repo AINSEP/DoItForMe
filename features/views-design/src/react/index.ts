@@ -13,7 +13,8 @@ export { useChartEditor } from './playground/NewChart.tsx';
 export { useChartActions } from './playground/SavedCharts.tsx';
 export { findSpreadsheets } from './playground/data.ts';
 export { chartHash } from './playground/routes.ts';
-export type { ChartLibrary } from './playground/ports.ts';
+export type { CanvasCommands, ChartLibrary } from './playground/ports.ts';
+export { canvasHash } from './playground/Canvas.tsx';
 
 export { ViewsPage, type ViewsUi } from './views/ViewsPage.tsx';
 

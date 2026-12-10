@@ -459,13 +459,15 @@ export const journeys = {
     });
   },
   playground: async ({ page, read, step }) => {
-    await step('Preview and save a chart using pasted data', async () => {
+    await step('Preview a chart from pasted data and add it to the canvas', async () => {
+      await tab(main(page), 'Manual').click();
       await input(main(page), 'Chart title').fill(title('shift chart'));
       await main(page).locator('textarea[name=paste]').fill('Shift,Count\nMorning,18\nAfternoon,26');
       await button(main(page), 'Preview chart').click();
       await show(main(page).locator('.difm-playground-preview svg text').filter({ hasText: /^0$/ }));
-      await button(main(page), /^(Save chart|Save to Playground|Save)$/).click();
-      const [item] = read("SELECT spec FROM saved_visualizations WHERE json_extract(spec,'$.chart.title')=?", [title('shift chart')]);
+      await button(main(page), 'Add to canvas').click();
+      await show(main(page).locator('.difm-canvas-card').filter({ hasText: title('shift chart') }).first());
+      const [item] = read("SELECT spec FROM playground_canvas WHERE json_extract(spec,'$.chart.title')=?", [title('shift chart')]);
       assert.deepEqual(JSON.parse(item.spec).chart.rows.map(({ value }) => value), [18, 26]);
     });
     await step('Open Saved and find the demo chart', async () => {

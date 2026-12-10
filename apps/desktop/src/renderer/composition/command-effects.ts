@@ -1,5 +1,4 @@
-import type { ChartSpec, DesignBridge, DesignRequest, ViewRequest, ViewsBridge } from '@difm/contracts';
-import type { AppDataBridge } from '../../contracts/app-data.ts';
+import type { DesignBridge, DesignRequest, ViewRequest, ViewsBridge } from '@difm/contracts';
 import type { EditorDownload } from '../../contracts/embedded-editors.ts';
 
 export const assistantPositionKey = 'difm.assistant.corner';
@@ -42,8 +41,4 @@ export function requestViewEffect<R extends ViewEffect>(bridge: ViewsBridge, req
 
 export function requestDesignEffect<R extends DesignEffect>(bridge: DesignBridge, request: R) {
   return bridge.request(request);
-}
-
-export function saveWorkspaceChart(bridge: AppDataBridge, spec: ChartSpec) {
-  return bridge.saveChart(spec);
 }

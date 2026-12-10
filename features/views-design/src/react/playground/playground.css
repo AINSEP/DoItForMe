@@ -39,3 +39,62 @@
 @container difm-content (max-width: 410px) {
   .difm-playground-fields { grid-template-columns: 1fr; }
 }
+
+/* Canvas: a free board of chart cards on a 24-column grid with 40px rows. Cards snap to whole cells. */
+.difm-playground-canvas { display: grid; gap: var(--space-4); min-width: 0; }
+.difm-canvas-board {
+  position: relative; min-width: 0; border: 1px dashed var(--border); border-radius: var(--r-lg);
+  background-color: var(--surface-2);
+  background-image: linear-gradient(to right, var(--border) 1px, transparent 1px), linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+  background-size: calc(100% / 24) 40px; transition: height .15s ease;
+}
+.difm-canvas-card {
+  position: absolute; z-index: 1; display: grid; grid-template-rows: auto minmax(0, 1fr); box-sizing: border-box; padding: var(--space-1);
+  transition: left .12s ease, top .12s ease, width .12s ease, height .12s ease;
+}
+.difm-canvas-card::before {
+  content: ''; position: absolute; inset: var(--space-1); z-index: -1; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-md); box-shadow: var(--shadow-sm);
+}
+.difm-canvas-card[data-dragging] { z-index: 2; transition: none; }
+.difm-canvas-card[data-dragging]::before { box-shadow: var(--shadow-md); border-color: var(--accent); }
+.difm-canvas-card:focus-within::before { border-color: var(--accent); }
+.difm-canvas-card-head { display: flex; align-items: center; gap: var(--space-1); min-width: 0; padding: var(--space-1) var(--space-2) 0; }
+.difm-canvas-card-head strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); }
+.difm-canvas-grip { display: inline-grid; place-items: center; padding: var(--space-0-5); border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); cursor: grab; touch-action: none; }
+.difm-canvas-grip:active { cursor: grabbing; }
+.difm-canvas-grip:hover, .difm-canvas-grip:focus-visible { background: var(--surface-2); color: var(--fg); }
+.difm-canvas-card-actions { display: flex; gap: var(--space-0-5); opacity: 0; transition: opacity .12s ease; }
+.difm-canvas-card:is(:hover, :focus-within) .difm-canvas-card-actions { opacity: 1; }
+.difm-canvas-card-body { min-height: 0; overflow: auto; padding: var(--space-1) var(--space-2) var(--space-2); }
+.difm-canvas-resize {
+  position: absolute; right: var(--space-1); bottom: var(--space-1); width: 14px; height: 14px; cursor: nwse-resize; touch-action: none;
+  border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); border-bottom-right-radius: var(--r-md); opacity: 0;
+}
+.difm-canvas-card:is(:hover, :focus-within) .difm-canvas-resize, .difm-canvas-card[data-dragging] .difm-canvas-resize { opacity: 1; }
+@media (hover: none) { .difm-canvas-card-actions, .difm-canvas-resize { opacity: 1; } }
+
+.difm-playground-toast {
+  position: fixed; bottom: var(--space-5); left: 50%; z-index: 20; transform: translateX(-50%);
+  display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  background: var(--surface); color: var(--fg); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-md);
+}
+
+/* Saved: a thin one-line list that scales to hundreds of charts. */
+.difm-saved-search { width: 100%; max-width: 480px; }
+.difm-saved-list { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
+.difm-saved-row { display: flex; align-items: center; gap: var(--space-3); min-width: 0; padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3); }
+.difm-saved-row + .difm-saved-row { border-top: 1px solid var(--border); }
+.difm-saved-row:hover { background: var(--surface-2); }
+.difm-saved-name { display: flex; align-items: baseline; gap: var(--space-2); flex: 1; min-width: 0; color: var(--fg); text-decoration: none; }
+.difm-saved-name :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.difm-saved-name strong { flex: 0 1 auto; }
+.difm-saved-name small { flex: 1 1 0; min-width: 0; color: var(--muted); }
+.difm-saved-row-actions { display: flex; gap: var(--space-0-5); }
+.difm-saved-detail-name { margin: 0 0 var(--space-1); font-size: var(--text-lg); }
+.difm-saved-notes { white-space: pre-wrap; color: var(--muted); }
+.difm-playground-notes { display: grid; gap: var(--space-3); margin: 0; padding: 0; border: 0; min-width: 0; }
+.difm-playground-notes label { display: grid; gap: var(--space-1); font-weight: var(--weight-medium); }
+.difm-playground-notes :is(input, textarea) { width: 100%; min-width: 0; font-weight: 400; }
+.difm-playground-notes small { color: var(--muted); }
+.difm-canvas-card-body figcaption { display: none; }

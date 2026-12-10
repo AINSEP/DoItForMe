@@ -587,14 +587,14 @@ test('Playground canvas places, moves, removes and restores a card, then saves, 
     const decoySpec = { chart: { style: 'line', title: 'Pier decoy', rows: [{ name: 'Mon', value: 1 }] } };
     const first = await invoke('playground.canvas.add', { spec });
     const decoy = await invoke('playground.canvas.add', { spec: decoySpec });
-    assert.deepEqual({ w: first.w, h: first.h }, { w: 12, h: 8 });
+    assert.deepEqual({ w: first.w, h: first.h }, { w: 12, h: 10 });
     const apart = decoy.x >= first.x + first.w || decoy.y >= first.y + first.h;
     assert(apart, 'an unplaced card lands in a free slot instead of on top of the last card');
-    assert.deepEqual(await invoke('playground.canvas.move', { id: first.id, x: 2, y: 9, w: 10 }), { id: first.id, x: 2, y: 9, w: 10, h: 8 });
-    assert.deepEqual({ ...row('SELECT x, y, w, h FROM playground_canvas WHERE id = ?', first.id) }, { x: 2, y: 9, w: 10, h: 8 });
+    assert.deepEqual(await invoke('playground.canvas.move', { id: first.id, x: 2, y: 9, w: 10 }), { id: first.id, x: 2, y: 9, w: 10, h: 10 });
+    assert.deepEqual({ ...row('SELECT x, y, w, h FROM playground_canvas WHERE id = ?', first.id) }, { x: 2, y: 9, w: 10, h: 10 });
     const board = await get('playground.canvas.list');
     assert.equal(board.columns, 24);
-    assert.deepEqual(board.cards.find((card) => card.id === first.id), { id: first.id, spec, x: 2, y: 9, w: 10, h: 8 });
+    assert.deepEqual(board.cards.find((card) => card.id === first.id), { id: first.id, spec, x: 2, y: 9, w: 10, h: 10 });
     await invoke('playground.canvas.remove', { id: decoy.id });
     assert.equal((await get('playground.canvas.list')).cards.some((card) => card.id === decoy.id), false);
     await invoke('playground.canvas.restore', { id: decoy.id });

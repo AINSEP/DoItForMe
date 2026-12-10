@@ -1,7 +1,7 @@
 import { describeError, viewFailureCopy } from '../../core/errors.ts';
 import { useState, type FormEvent } from 'react';
 import type { SheetsBridge } from '@difm/contracts';
-import type { ChartLibrary, ChartSources, ChartStore, PlaygroundUi } from './ports.ts';
+import type { ChartLibrary, ChartSources, PlaygroundUi } from './ports.ts';
 import { chartFromForm, type Chart, type DataSource } from './data.ts';
 
 const formats = [
@@ -91,16 +91,15 @@ function NewChartFields({ ui, bridge, source, select, locked, clear, preview }: 
 function ChatSource({ ui }: { ui: PlaygroundUi }) {
   const { t, Glyph } = ui;
   return <>
-    <p>{t('Ask the assistant to chart your data. Use Open in Playground on the chart to save it here.')}</p>
+    <p>{t('Ask the assistant to chart your data. It can put the chart on the canvas for you, or use Add to canvas under the chart.')}</p>
     <a className="difm-button is-primary" href="#/chat"><Glyph name="chat-3-line" />{t('Go to chat')}</a>
   </>;
 }
 
-export function useChartEditor(bridge: ChartSources, store: ChartStore, onSaved: (id: string) => void) {
+export function useChartEditor(bridge: ChartSources, add: (chart: Chart) => Promise<unknown>, onAdded: () => void) {
   const [source, select] = useState<DataSource | 'chat'>('paste');
   const [chart, setChart] = useState<Chart>();
   const [error, setError] = useState('');
-  const [saveFailure, setSaveFailure] = useState<{ error: unknown }>();
   const [busy, setBusy] = useState(false);
   async function preview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -108,34 +107,34 @@ export function useChartEditor(bridge: ChartSources, store: ChartStore, onSaved:
     const data = new FormData(event.currentTarget);
     setBusy(true);
     setError('');
-    setSaveFailure(undefined);
     try { setChart(await chartFromForm(source, data, bridge)); }
     catch (error) { setError(describeError(error, viewFailureCopy.chartPreview)); }
     finally { setBusy(false); }
   }
-  async function save() {
+  async function addChart() {
     if (!chart || busy) return;
     setBusy(true);
     setError('');
-    setSaveFailure(undefined);
-    try { onSaved((await store.saveChart({ chart })).id); }
-    catch (error) { setSaveFailure({ error }); }
+    try { await add(chart); setChart(undefined); onAdded(); }
+    catch { setError(viewFailureCopy.chartSave); }
     finally { setBusy(false); }
   }
-  return { source, select, chart, error: saveFailure ? viewFailureCopy.chartSave : error, busy, preview, save,
-    clear: () => { setChart(undefined); setError(''); setSaveFailure(undefined); } };
+  return { source, select, chart, error, busy, preview, add: addChart,
+    clear: () => { setChart(undefined); setError(''); } };
 }
 
-export function NewChart({ ui, bridge, store, onSaved }: { ui: PlaygroundUi; bridge: ChartSources; store: ChartStore; onSaved: (id: string) => void }) {
+export function NewChart({ ui, bridge, add, onAdded }: {
+  ui: PlaygroundUi; bridge: ChartSources; add: (chart: Chart) => Promise<unknown>; onAdded: () => void;
+}) {
   const { t, NumericChart, Glyph } = ui;
-  const { chart, error, busy, save, ...fields } = ui.useChartEditor(bridge, store, onSaved);
+  const { chart, error, busy, add: addChart, ...fields } = ui.useChartEditor(bridge, add, onAdded);
   return <div className="difm-playground-new">
     <NewChartFields ui={ui} {...fields} bridge={bridge} locked={busy} />
     {error && <p className="difm-playground-error" role="alert">{t(error)}</p>}
     {chart && <section className="difm-card difm-playground-preview">
       <NumericChart {...chart} />
-      <button className="difm-button is-primary" type="button" disabled={busy} onClick={() => void save()}>
-        <Glyph name="save-line" />{t('Save chart')}
+      <button className="difm-button is-primary" type="button" disabled={busy} onClick={() => void addChart()}>
+        <Glyph name="add-box-line" />{t('Add to canvas')}
       </button>
     </section>}
   </div>;
