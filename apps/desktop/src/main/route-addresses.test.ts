@@ -32,7 +32,7 @@ const slug = 'q3-launch';
 const routeCases = [
   ['#/slides/:key/present/full/:key', 'deck slide'], ['#/office-docs?id=:key', 'doc'],
   ['#/notes/:key', 'note'], ['#/office-sheets?id=:key', 'sheet'], ['#/sheets/:key', 'library'],
-  ['#/pdfs/:key/sign', 'pdf'], ['#/design/:key', 'board'], ['#/view-:key', 'view'],
+  ['#/pdfs/:key/sign', 'pdf'], ['#/view-:key', 'view'],
   ['#/views?view=:key', 'view'], ['#/tasks?task=:key', 'task'], ['#/tasks-sales?task=:key', 'task'],
   ['#/work-inbox?task=:key', 'task'], ['#/tasks?panel=stickies&sticky=:key', 'sticky'],
   ['#/folders?folder=:key&item=library%3A:key&tab=viewer', 'folder library'],

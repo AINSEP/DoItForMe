@@ -37,13 +37,13 @@ function LinkedFileDocument({ id, notes, useTHook = useT, useRead = useNotesRead
 export default function FilesWorkspace({ bridge, files, ...props }: Pick<ComponentProps<typeof FoldersWorkspace>, 'tree' | 'session' | 'editors'> & {
   bridge: DifmBridge; files: NonNullable<DifmBridge['files']>;
 }) {
-  const { library, pdf, views, decks, design, notes, tasks, chat } = bridge;
+  const { library, pdf, views, decks, notes, tasks, chat } = bridge;
   const ui = useMemo((): FilesUi => ({
     ...uiPorts,
     LinkedDocument: notes && (({ id }) => <LinkedFileDocument id={id} notes={notes} />),
   }), [notes]);
   const libraryActions = useMemo(() => libraryViewActions(library), [library]);
   return <FoldersWorkspace {...props} ui={ui} ports={{
-    files: bindFilesActions(files), library, libraryActions, pdf, views, decks, design, notes,
+    files: bindFilesActions(files), library, libraryActions, pdf, views, decks, notes,
   }} tasks={tasks} conversations={chat.history} />;
 }

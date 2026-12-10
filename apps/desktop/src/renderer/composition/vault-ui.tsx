@@ -7,7 +7,7 @@ import {
   ApiKeysDialog as KeyDialog, ApiKeysLauncher as KeyLauncher, LoginApprovalPrompt as ApprovalPrompt, Passwords, SecretsPage,
   VaultSecretInput, useKeyInventory, type ApiKeysDialogProps, type ApiKeysLauncherProps, type ApiKeyUi, type VaultDialogUi,
 } from '@difm/secrets-vault/react';
-import { readBridge, vaultKeyActions, vaultLoginActions, vaultSecretActions } from '../bridge.ts';
+import { invoke, readBridge, vaultKeyActions, vaultLoginActions, vaultSecretActions } from '../bridge.ts';
 import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
 import { usePageTab } from '../hooks/use-page-tab.ts';
 import { useFormats } from '../i18n/index.ts';
@@ -23,7 +23,8 @@ const keyUi: ApiKeyUi = {
 };
 
 function useLoginActions(logins?: LoginsBridge) {
-  return useMemo(() => logins && vaultLoginActions(logins), [logins]);
+  return useMemo(() => logins && { ...vaultLoginActions(logins),
+    runSetRedact: async (input: { id: string; on: boolean }) => { await invoke('logins.set_redact_in_chat', input); } }, [logins]);
 }
 
 function usePasswords() {

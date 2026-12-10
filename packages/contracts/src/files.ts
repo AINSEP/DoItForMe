@@ -9,15 +9,15 @@ export const FILES_PANEL_ID = 'folders';
 
 /** First item of the Files group, directly under the Tasks section. */
 export const filesPanel = {
-  id: FILES_PANEL_ID, description: 'Folders for all your files, docs, sheets, slides and designs.',
+  id: FILES_PANEL_ID, description: 'Folders for all your files, docs, sheets, slides and pages.',
   render: { title: 'Folders', summary: '' },
   nav: { label: 'Folders', group: 'Files' as const, order: 5, icon: '<path d="M2 5.5A1.5 1.5 0 0 1 3.5 4H7l1.5 1.5h6A1.5 1.5 0 0 1 16 7v6.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 2 13.5z"/>' },
 };
 
-export const fileItemTypes = ['library', 'office', 'deck', 'board', 'page'] as const;
+export const fileItemTypes = ['library', 'office', 'deck', 'page'] as const;
 export type FileItemType = typeof fileItemTypes[number];
 /** `<type>:<record id>`, for example `library:<uuid>`. */
-export const fileItemKey = z.string().regex(/^(library|office|deck|board|page):[0-9a-f-]{36}$/u).meta({ examples: ['library:00000000-0000-4000-8000-000000000001'] });
+export const fileItemKey = z.string().regex(/^(library|office|deck|page):[0-9a-f-]{36}$/u).meta({ examples: ['library:00000000-0000-4000-8000-000000000001'] });
 export const folderColors = ['gray', 'red', 'orange', 'yellow', 'green', 'blue', 'purple'] as const;
 export const folderName = z.string().trim().min(1).max(120).refine((value) => !/[/\\]/u.test(value), 'Folder names cannot contain slashes.');
 const folderId = z.uuid();
@@ -50,9 +50,9 @@ export const backInput = z.strictObject({ folderId: parentId.optional(), key: fi
   fallback: z.literal('pdfs').optional().describe('Use the PDFs list if no preceding workspace page is available.'),
 });
 
-export type FilePreviewKind = 'pdf' | 'image' | 'video' | 'audio' | 'text' | 'document' | 'sheet' | 'deck' | 'board' | 'page' | 'none';
+export type FilePreviewKind = 'pdf' | 'image' | 'video' | 'audio' | 'text' | 'document' | 'sheet' | 'deck' | 'page' | 'none';
 /** English kind labels; the renderer translates them. */
-export type FileKindLabel = 'PDF' | 'Image' | 'Video' | 'Audio' | 'Text' | 'Document' | 'Spreadsheet' | 'Presentation' | 'Design board' | 'Page' | 'File';
+export type FileKindLabel = 'PDF' | 'Image' | 'Video' | 'Audio' | 'Text' | 'Document' | 'Spreadsheet' | 'Presentation' | 'Page' | 'File';
 
 export type FileEntry = {
   key: string; type: FileItemType; id: string; name: string; kind: FileKindLabel; preview: FilePreviewKind;
@@ -153,7 +153,7 @@ export function libraryFileHref(id: string) {
 }
 
 const libraryRoutes = new Set(['folders', 'files', 'pdfs', 'library', 'library-media', 'library-documents', 'sheets']);
-const workspaceFiles: Readonly<Record<string, FileItemType>> = { slides: 'deck', design: 'board' };
+const workspaceFiles: Readonly<Record<string, FileItemType>> = { slides: 'deck' };
 
 type ViewerRoute = { key: string; id: string; home: string; type: FileItemType; sign?: boolean };
 

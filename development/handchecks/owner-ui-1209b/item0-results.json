@@ -1,0 +1,27 @@
+[
+  {
+    "step": "AI turned secret redaction on",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "step": "approval card title",
+    "ok": false,
+    "detail": "Stop hiding a credential in chat?"
+  },
+  {
+    "step": "AI turn-off asked for approval",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "step": "AI turned secret redaction off",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "step": "AI turned password redaction on",
+    "ok": true,
+    "detail": ""
+  }
+]

@@ -123,7 +123,6 @@ export function registerWorkspaceSurfaces(ports: Parameters<typeof registerWorks
   const { registry, commands, ipcMain, assertSender, library, tasks, dialog, protocol, window, runtimeEnv, schedules, packages, mcp, pluginsChanged, scoped } = ports;
   registerWorkspaceIpc(ports);
   slices.bindDocuments(ports);
-  slices.viewsDesign.mountDesign({ ...ports, library });
   const libraryIpc = slices.bindLibraryMedia({ ...library, registry, trash: ports.trash, ipcMain, assertSender, tasks, dialog, protocol, getWindow: window, downloads: ports.downloads, env: runtimeEnv, platform: ports.platform });
   registerScheduleIpc({ commands: ports.commands, ipcMain, schedules, assertSender });
   slices.bindExtensions({ registry, ipcMain, packages, mcp, assertSender, changed: pluginsChanged, scoped, setup: ports.pluginSetup });

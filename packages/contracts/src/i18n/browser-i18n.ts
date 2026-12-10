@@ -1,4 +1,5 @@
 export const browserEs = {
+  'Browser access': 'Acceso al navegador',
   'Notification': 'Notificación',
   'Open Do It For Me for details.': 'Abre Do It For Me para ver los detalles.',
   'Select OK to {v1}.': 'Selecciona Aceptar para {v1}.',

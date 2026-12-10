@@ -39,9 +39,9 @@
       ]
     },
     {
-      "id": "wrong-page-memory-from-design",
-      "title": "Asked to remember something from the Design page",
-      "route": "design",
+      "id": "wrong-page-memory-from-playground",
+      "title": "Asked to remember something from Playground",
+      "route": "playground",
       "turns": [
         { "say": "Remember that my favourite colour is teal." },
         { "acceptMemories": true }

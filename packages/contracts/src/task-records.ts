@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { TaskExecution } from './task-execution.ts';
 import { pluginId } from './plugin-id.ts';
+import { browserAccessInput } from './browser-access.js';
 import { taskStatus, todoTypeId } from './tasks.ts';
 
 export const stepState = z.enum(['todo', 'doing', 'waiting-on-you', 'done', 'failed']);
@@ -29,7 +30,7 @@ export const referenceWriteInput = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('fact'), key: label, value: text, source: label }),
 ]);
 
-export const taskRecord = taskValues.extend({ id: z.uuid(), typeId: pluginId, createdAt: z.string(), updatedAt: z.string() });
+export const taskRecord = taskValues.extend({ browserAccess: browserAccessInput.optional(), id: z.uuid(), typeId: pluginId, createdAt: z.string(), updatedAt: z.string() });
 export type Task = z.infer<typeof taskRecord>;
 export type TaskStep = { key: string; state: z.infer<typeof stepState>; attempt: number; notes: string | null };
 export type TaskArtifact = { id: string; kind: string; state: 'draft' | 'approved'; content: string; fileRef: string | null; createdAt: string };

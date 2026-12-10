@@ -3,17 +3,22 @@ import { AnnotationCanvas, type AnnotationCanvasPort, type AnnotationSubmitDetai
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { defaultDeckStyle, deckStyle, maxChromeHtml, slideSize, type DeckEditRequest, type DecksBridge, type DeckStyle, type SlideDeck } from '@difm/contracts';
 import { HtmlSlideFrame } from './HtmlSlide.js';
+import { SlideModal } from './SlideModal.js';
 import { slideError } from './live-decks.js';
+import './slide-dialogs.css';
+import { ColorFields, DialogActions, ShapeFields, useSave } from './style-fields.js';
 
 type Write = (request: DeckEditRequest) => Promise<SlideDeck>;
 
 /** Edits the deck style guide and the header/footer HTML; saving restyles every HTML slide. */
-function DeckStyleDialog({ ui, deck, write, onClose }: { deck: SlideDeck; write: Write; onClose: () => void } & { ui: DocumentsUi }) {
-  const { useT, useSave, DesignModal, ColorFields, ShapeFields, DialogActions } = ui;
+function DeckStyleDialog({ ui, useSaveHook = useSave, deck, write, onClose }: {
+  deck: SlideDeck; write: Write; onClose: () => void; ui: DocumentsUi; useSaveHook?: typeof useSave;
+}) {
+  const { useT } = ui;
   const t = useT();
   const [draft, setDraft] = useState<DeckStyle>(deck.style ?? defaultDeckStyle);
   const [revision] = useState(deck.revision);
-  const save = useSave(onClose);
+  const save = useSaveHook(onClose);
   const update = (patch: Partial<DeckStyle>) => setDraft((previous) => ({ ...previous, ...patch }));
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -21,11 +26,11 @@ function DeckStyleDialog({ ui, deck, write, onClose }: { deck: SlideDeck; write:
     if (!parsed.success) { save.setError('Check the style guide values.'); return; }
     void save.run(() => write({ type: 'set_style', id: deck.id, revision, style: parsed.data }), 'Could not save the style guide.');
   };
-  return <DesignModal title={t('Deck style guide')} onClose={onClose} className="is-wide">
+  return <SlideModal ui={ui} title={t('Deck style guide')} onClose={onClose} className="difm-slide-tool-dialog is-wide">
     <form onSubmit={submit}>
       <h2>{t('Deck style guide')}</h2>
-      <ColorFields value={draft.colors} onChange={(colors) => update({ colors })} />
-      <ShapeFields draft={draft} update={update} />
+      <ColorFields t={t} value={draft.colors} onChange={(colors) => update({ colors })} />
+      <ShapeFields t={t} draft={draft} update={update} />
       <label>{t('Voice and tone')}<textarea rows={2} maxLength={600} value={draft.tone} onChange={(event) => update({ tone: event.currentTarget.value })} /></label>
       <label>{t('Header HTML')}<textarea className="difm-slide-code" rows={4} maxLength={maxChromeHtml} spellCheck={false} value={draft.header}
         onChange={(event) => update({ header: event.currentTarget.value })} /></label>
@@ -33,9 +38,9 @@ function DeckStyleDialog({ ui, deck, write, onClose }: { deck: SlideDeck; write:
         onChange={(event) => update({ footer: event.currentTarget.value })} /></label>
       <p className="difm-slide-hint">{t('Header and footer placeholders include page, total, deck, title, section and source. Set data-section on a navigation item to highlight the active section.')}</p>
       {save.error && <p role="alert">{t(save.error)}</p>}
-      <DialogActions busy={save.busy} label={save.busy ? t('Restyling slides…') : t('Save and restyle')} onClose={onClose} />
+      <DialogActions t={t} busy={save.busy} label={save.busy ? t('Restyling slides…') : t('Save and restyle')} onClose={onClose} />
     </form>
-  </DesignModal>;
+  </SlideModal>;
 }
 
 const readDataUrl = (file: File) => new Promise<string>((resolve, reject) => {
@@ -72,26 +77,26 @@ function useMarkupPort(ui: DocumentsUi, { deck, slideId, stage, onDone }: {
 
 /** The owner marks up one slide; the image and note go to the assistant for a revision. */
 function SlideMarkupDialog({ ui, useMarkupPortHook = useMarkupPort, bridge, deck, slideId, onClose }: { bridge: DecksBridge; deck: SlideDeck; slideId: string; onClose: () => void } & { ui: DocumentsUi; useMarkupPortHook?: typeof useMarkupPort }) {
-  const { useT, DesignModal } = ui;
+  const { useT } = ui;
   const t = useT();
   const stage = useRef<HTMLDivElement>(null);
   const [dock, setDock] = useState<HTMLDivElement | null>(null);
   const [snapshot] = useState(deck);
   const port = useMarkupPortHook(ui, { deck: snapshot, slideId, stage, onDone: onClose });
   const index = snapshot.slides.findIndex(({ id }) => id === slideId);
-  return <DesignModal title={t('Mark up slide {position}', { position: index + 1 })} onClose={onClose} className="is-markup">
-    <div className="difm-design-markup-head">
+  return <SlideModal ui={ui} title={t('Mark up slide {position}', { position: index + 1 })} onClose={onClose} className="difm-slide-tool-dialog is-markup">
+    <div className="difm-slide-markup-head">
       <h2>{t('Mark up slide {position}', { position: index + 1 })}</h2>
       <p>{t('Draw, box or type on the slide, add a note, then send it to the assistant.')}</p>
     </div>
-    <div className="difm-design-markup-stage" ref={stage} style={{ width: 'min(760px, calc(100vw - 100px))', aspectRatio: `${slideSize.width} / ${slideSize.height}` }}>
+    <div className="difm-slide-markup-stage" ref={stage} style={{ width: 'min(760px, calc(100vw - 100px))', aspectRatio: `${slideSize.width} / ${slideSize.height}` }}>
       <AnnotationCanvas active port={port} toolbarHost={dock} onActiveChange={(active) => { if (!active) onClose(); }}>
         <HtmlSlideFrame ui={ui} bridge={bridge} deck={snapshot} index={index} />
       </AnnotationCanvas>
     </div>
-    <div className="difm-design-markup-dock" ref={setDock} />
-    <div className="difm-design-actions"><button type="button" className="difm-button" onClick={onClose}>{t('Close')}</button></div>
-  </DesignModal>;
+    <div className="difm-slide-markup-dock" ref={setDock} />
+    <div className="difm-slide-actions"><button type="button" className="difm-button" onClick={onClose}>{t('Close')}</button></div>
+  </SlideModal>;
 }
 
 export function HtmlDeckTools({ ui, deck, bridge, write, disabled, slideId }: {

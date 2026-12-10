@@ -1,6 +1,6 @@
+import type { BrowserAccess } from './browser-access.js';
 import type { StickiesPage, StickyNote, stickiesListInput, stickyCreateInput, stickyId, stickyMoveInput, stickyPatch, stickyWindowBounds } from './stickies.ts';
 import type { MemorySnapshot } from './diagnostics-memory.ts';
-import type { DesignReply, DesignRequest } from './design.ts';
 import type { ViewReply, ViewRequest } from './views.ts';
 import type { taskRunInput, taskRunRefreshInput, taskRunReviewInput } from './task-run-input.ts';
 import type { MessagingSettings } from './messaging.ts';
@@ -28,6 +28,7 @@ import type { GeminiToolStatus } from './gemini-tools.ts';
 import type { setupEngineQuery } from './chat-engines.ts';
 import type { SetupEngine } from './chat-ports.ts';
 import { openKeysToolId } from './api-keys.ts';
+import type { LoginRedactResult, loginRedact, secretRedact } from './secrets.ts';
 
 export { editorExportInput };
 export const assistantMove = z.strictObject({ corner: assistantCorner });
@@ -41,9 +42,6 @@ type DeckEditOperations = {
 type ViewOperation<Type extends ViewRequest['type'], Discriminated extends boolean = false> =
   [Discriminated extends true ? Extract<ViewRequest, { type: Type }> : Omit<Extract<ViewRequest, { type: Type }>, 'type'>,
     ViewReply<Extract<ViewRequest, { type: Type }>>];
-type DesignOperation<Type extends DesignRequest['type']> =
-  [Omit<Extract<DesignRequest, { type: Type }>, 'type'>, DesignReply<Extract<DesignRequest, { type: Type }>>];
-
 type CanvasPlacement = { id: string; x: number; y: number; w: number; h: number };
 
 type RendererCommands = {
@@ -91,7 +89,7 @@ type RendererCommands = {
   'pdf.signingEdit': Operation<PdfSigningBridge['update']>;
   'pdf.signingAdopt': Operation<PdfSigningBridge['adopt']>;
   'pdf.signingRespond': [import('./documents-pdf.js').PdfSignatureResponse, { saved: boolean }];
-  'commands.answer': [{ id: string; approved: boolean }, void];
+  'commands.answer': [{ id: string; approved: boolean; browserAccess?: BrowserAccess }, void];
   'files.open_download_folder': [{ id?: string }, boolean];
   'files.back': [z.input<typeof import('./files.ts').backInput>, unknown];
   'pdf.undo_remove_field': [{ id: string; fieldId: string }, unknown];
@@ -148,10 +146,6 @@ type RendererCommands = {
   'deck.image': [{ reference: string }, Uint8Array];
   'deck.create': [z.input<typeof deckCreate>, SlideDeck];
   'deck.export': [{ id: string; revision: number; format: DeckExportFormat; slideId?: string }, SlideDeck | DeckDownload];
-  'design.board.create': DesignOperation<'board-create'>;
-  'design.board.addSamples': DesignOperation<'board-add-samples'>;
-  'design.board.rename': DesignOperation<'board-rename'>;
-  'design.board.delete': DesignOperation<'board-delete'>;
   'view.create': ViewOperation<'create', true>;
   'view.edit': ViewOperation<'edit', true>;
   'view.save': ViewOperation<'save', true>;
@@ -166,6 +160,8 @@ type RendererCommands = {
   'view.templateUpgrade': ViewOperation<'templateUpgrade'>;
   'view.samples.list': [Record<string, never>, { id: string; title: string; purpose: string }[]];
   'view.samples.load': [{ sample: string; save?: boolean }, { id: string; revision: number; title: string; saved: boolean; route: string }];
+  'secrets.set_redact_in_chat': [z.input<typeof secretRedact>, { id: string; redactInChat: boolean; revision?: number }];
+  'logins.set_redact_in_chat': [z.input<typeof loginRedact>, LoginRedactResult];
 } & DeckEditOperations;
 
 export const rendererCommandId = z.enum({
@@ -280,10 +276,6 @@ export const rendererCommandId = z.enum({
   'deck.duplicate_slide': 'deck.duplicate_slide',
   'deck.set_style': 'deck.set_style',
   'deck.undo': 'deck.undo',
-  'design.board.create': 'design.board.create',
-  'design.board.addSamples': 'design.board.addSamples',
-  'design.board.rename': 'design.board.rename',
-  'design.board.delete': 'design.board.delete',
   'view.create': 'view.create',
   'view.edit': 'view.edit',
   'view.save': 'view.save',
@@ -298,6 +290,8 @@ export const rendererCommandId = z.enum({
   'view.templateUpgrade': 'view.templateUpgrade',
   'view.samples.list': 'view.samples.list',
   'view.samples.load': 'view.samples.load',
+  'secrets.set_redact_in_chat': 'secrets.set_redact_in_chat',
+  'logins.set_redact_in_chat': 'logins.set_redact_in_chat',
 } satisfies { [Id in keyof RendererCommands]: Id });
 
 export const rendererCommandCall = z.strictObject({ id: rendererCommandId, input: z.unknown() });

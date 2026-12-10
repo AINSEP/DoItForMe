@@ -424,14 +424,6 @@ export const journeys = {
       assert.equal(read("SELECT id FROM library_items WHERE name='Journey pickup checklist.txt'").length, 1);
     });
   },
-  design: async ({ page, read, step }) => {
-    await step('Close the new board dialog by X and Escape', () => closeBoth(page, () => button(main(page), 'New board').click()));
-    await step('Create a board and verify it in the design store', async () => {
-      await createNamed(page, { open: 'New board', field: 'Board title', name: title('design board'), submit: 'Create board' });
-      await show(main(page).getByText(title('design board')).first());
-      assert.ok(read('SELECT id FROM design_boards WHERE title=?', [title('design board')])[0]?.id);
-    });
-  },
   views: async ({ page, read, step }) => {
     await step('Copy a sample into New and save it', async () => {
       await tab(main(page), 'Samples').click();
@@ -614,26 +606,26 @@ export const journeys = {
   },
   activity: async ({ page, step }) => {
     await step('Filter attempts and switch to the tool-gap inventory', async () => {
-      await show(text(main(page), 'design.board.list'));
+      await show(text(main(page), 'view.list'));
       await text(main(page), 'Filters').click();
-      await input(main(page), 'Tool').fill('design.board.list');
+      await input(main(page), 'Tool').fill('view.list');
       await button(main(page), 'Apply filters').click();
       await button(main(page), 'Clear filters').click();
       await tab(main(page), 'Tool gaps').click();
       await show(text(main(page), 'No matching tool gaps.'));
       await tab(main(page), 'Attempts').click();
-      await show(text(main(page), 'design.board.list'));
+      await show(text(main(page), 'view.list'));
     });
   },
   trash: async ({ page, read, step }) => {
-    await step('Restore a seeded Design board and verify it left Trash', async () => {
-      const item = main(page).getByRole('row', { name: /Retired Moonpool Kiosk/ });
+    await step('Restore a seeded folder and verify it left Trash', async () => {
+      const item = main(page).getByRole('row', { name: /Retired Moonpool Checklists/ });
       await item.getByRole('checkbox').check();
       await button(main(page), 'Restore').click();
       if (await dialog(page).count()) await button(dialog(page), /^(Restore|Confirm)$/).click();
       await hide(item);
-      assert.equal(read("SELECT id FROM trash_items WHERE title='Retired Moonpool Kiosk'").length, 0);
-      assert.equal(read("SELECT id FROM design_boards WHERE title='Retired Moonpool Kiosk'").length, 1);
+      assert.equal(read("SELECT id FROM trash_items WHERE title='Retired Moonpool Checklists'").length, 0);
+      assert.equal(read("SELECT id FROM file_folders WHERE name='Retired Moonpool Checklists'").length, 1);
     });
   },
 };

@@ -35,7 +35,7 @@ The seed always refuses the standard, legacy and configured app profiles, includ
 | Calendar | A 3 PM gate handoff and 9 AM desk opening on the seed date, an upcoming pickup, an all-day maintenance hold, and two weekly meeting series. The fake provider presents 13 dated occurrences per series. |
 | Action Items and Inbox | Four pending source-cited proposals. The Phone runs tab has four historical requests from **Moonpool Demo Desk**, with attachment links and completed or failed outcomes. **Lantern crate count from the desk** includes the scanned receiving log. |
 | Schedules | Four paused desktop reminders across daily, weekday, weekly and one-time timing. |
-| Studio and Trash | **Moonpool Check-in Board** has a tablet mockup. **Desk Check-ins by Shift** is a saved Playground chart. **Retired Moonpool Kiosk** is recoverable from Trash. Activity has a completed Design read. |
+| Playground, Trash and Activity | **Desk Check-ins by Shift** is a saved chart. The **Retired Moonpool Checklists** folder is recoverable from Trash. Activity has a completed saved-view read. |
 | Dashboard | The same seeded tasks, approvals, Calendar events, PDF fields, Inbox runs and schedule fault appear as links to their source records. |
 | Memory and pages | Four saved memories, including one pinned entry, and two candidates. **Moonpool Desk Queue** is a pinned live task view. **East Ramp Readiness** is an unpinned checklist. |
 

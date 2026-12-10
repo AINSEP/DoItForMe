@@ -15,6 +15,19 @@ export const apiKeysVaultScope = {
   workspaceId: 'desktop', kind: 'vendor', ownerKey: 'desktop-api-keys', principalId: null, binding: null,
 } as const;
 
+const defaultParsers = createVaultMetaParsers({});
+
+/** Vendor rows also carry the owner's per-secret "Redact in chat" switch; every other field keeps Jini's checks. */
+export const vaultMetaParsers = createVaultMetaParsers({}, { parsers: {
+  vendor: ({ meta, provider }) => {
+    if (meta === null || typeof meta !== 'object' || Array.isArray(meta)) return defaultParsers.vendor({ meta, provider });
+    const { redactInChat, ...rest } = meta as Record<string, unknown>;
+    if (redactInChat !== undefined && typeof redactInChat !== 'boolean') throw new Error('Invalid redaction setting.');
+    const parsed = defaultParsers.vendor({ meta: rest, provider });
+    return redactInChat === undefined ? parsed : { ...parsed, redactInChat };
+  },
+} });
+
 export function createDesktopVaultStore({ db, file, userData, authorize, sqliteClient }: Ports) {
   migrateDesktopVault({ db });
   const initialized = db.prepare(`SELECT 1 FROM secrets_vault WHERE workspace_id = ?
@@ -29,7 +42,7 @@ export function createDesktopVaultStore({ db, file, userData, authorize, sqliteC
   const repo = new SqlSecretsVaultRepo({ kernel });
   const vault = new SecretsVaultService({
     repo, keyring, sealer: new AesGcmSecretSealer({ keyring }), authorize,
-    metaParsers: createVaultMetaParsers({}), now: () => new Date().toISOString(), newId: randomUUID,
+    metaParsers: vaultMetaParsers, now: () => new Date().toISOString(), newId: randomUUID,
   });
   return { vault, kernel, repo };
 }

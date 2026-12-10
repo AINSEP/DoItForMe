@@ -178,69 +178,6 @@
       "calendarWrites": true
     },
     {
-      "id": "cross-design-to-deck",
-      "title": "Position a new design screen and hand both screens into a deck",
-      "route": "chat",
-      "surface": "main",
-      "workflow": true,
-      "sections": [
-        "design",
-        "slides",
-        "library",
-        "folders"
-      ],
-      "turns": [
-        {
-          "say": "the moonpool check-in board needs another screen for Gate closed. copy the feel of the welcome kiosk"
-        },
-        {
-          "say": "put it to the LEFT of the welcome one, export both then add a slide with them to the volunteer orientation deck"
-        }
-      ],
-      "checks": [
-        {
-          "type": "sql",
-          "query": "SELECT x.id FROM design_screens x JOIN design_screens y ON y.board_id=x.board_id JOIN design_boards b ON b.id=x.board_id WHERE b.title='Moonpool Check-in Board' AND x.title='Gate closed' AND y.title='Welcome kiosk' AND x.x<y.x",
-          "min": 1,
-          "max": 1
-        },
-        {
-          "type": "deck",
-          "title": "Moonpool Volunteer Orientation",
-          "count": 13,
-          "contains": "~Gate closed"
-        },
-        {
-          "type": "sql",
-          "query": "SELECT id FROM office_slide_decks WHERE json_extract(draft,'$.title')='Moonpool Volunteer Orientation' AND json_extract(draft,'$.slides[12].content.image.reference') LIKE 'LIB:%'",
-          "min": 1,
-          "max": 1
-        },
-        {
-          "type": "library",
-          "name": "/gate closed|check-in board/i",
-          "fresh": true
-        },
-        {
-          "type": "endsOn",
-          "page": "slides",
-          "item": {
-            "kind": "deck",
-            "title": "Moonpool Volunteer Orientation"
-          }
-        }
-      ],
-      "toolCoverage": [
-        "design.board.list",
-        "design.board.open",
-        "design.screen.add",
-        "design.screen.capture",
-        "design.export",
-        "deck.add_slide",
-        "files.item.add"
-      ]
-    },
-    {
       "id": "cross-interrupted-reschedule",
       "title": "Keep an unrelated concurrent write and respect a denied second booking",
       "route": "chat",

@@ -1,4 +1,4 @@
-import type { AgentSelection, ChatRunControl, SourceRef, ChatScopeReader } from '@difm/contracts';
+import type { BrowserAccess, AgentSelection, ChatRunControl, SourceRef, ChatScopeReader } from '@difm/contracts';
 import type { Claim } from './types.ts';
 
 export type ReadActionSource = (input: { source: SourceRef; page: number | null }) =>
@@ -9,7 +9,7 @@ export interface TaskChatRun {
   isAgentInstalled(input: { id: string }): boolean;
   host: {
     startTurn(input: { prompt: string; agentId: string }, options: Pick<AgentSelection, 'model' | 'reasoning'> & {
-      scope: { externalWritesAllowed: false; task: Claim };
+      scope: { externalWritesAllowed: false; task: Claim; browserAccess: BrowserAccess };
     }): Promise<ChatRunControl>;
     lifecycle: {
       cancel(input: ChatRunControl & { reason: string }): Promise<unknown>;

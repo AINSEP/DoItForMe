@@ -144,7 +144,7 @@ function registerItemCommands<C extends Caller>({ registry, command, service, pr
   registry.register(command({ output: jsonOutput, id: 'files.item.remove', risk: 'local-reversible', input: itemPlacementInput,
     description: 'Remove existing item references from this folder. The originals stay in their source apps.',
     apply: ({ keys, folderId }) => service.move(keys, null, folderId) }));
-  registry.register(command({ output: jsonOutput, id: 'files.rename', risk: 'local-reversible', description: 'Rename a file, doc, sheet, deck or design board by its item key. A file keeps its extension: "Invoice March" on invoice.pdf becomes "Invoice March.pdf".',
+  registry.register(command({ output: jsonOutput, id: 'files.rename', risk: 'local-reversible', description: 'Rename a file, doc, sheet or deck by its item key. A file keeps its extension: "Invoice March" on invoice.pdf becomes "Invoice March.pdf".',
     input: z.strictObject({ key: fileItemKey, name: z.string().trim().min(1).max(200) }), apply: ({ key, name }) => service.rename(key, name) }));
   registry.register(command({ output: jsonOutput, id: 'files.duplicate', risk: 'local-reversible', description: 'Duplicate a Library file, doc or sheet into the same folder.',
     input: z.strictObject({ key: fileItemKey }), apply: async ({ key }, caller) => {
@@ -169,7 +169,7 @@ type TurnDestinations = WeakMap<FilesTurnScope, { key?: string; folderId: string
 
 function registerFinding<C extends Caller>({ registry, command, service, read, turnScope }: FilesCommandPorts<C>, openedThisTurn: TurnDestinations) {
   registry.register(command({ output: jsonOutput, id: 'files.locate', risk: 'read',
-    description: 'Find any of the user\'s files by name, label or content across Library, Media, Docs, Sheets, Slides, Design and pages, including loose items. Then call files.open to show it.',
+    description: 'Find any of the user\'s files by name, label or content across Library, Media, Docs, Sheets, Slides and pages, including loose items. Then call files.open to show it.',
     input: z.strictObject({ query: z.string().trim().min(1).max(240), limit: z.number().int().min(1).max(20).optional() }),
     apply: async ({ query, limit = 8 }) => {
       const { folders, items } = service.snapshot();

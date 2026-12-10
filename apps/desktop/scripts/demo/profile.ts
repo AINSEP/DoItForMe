@@ -15,7 +15,7 @@ import {
   todoDefinition, createTaskService,
 } from '../../src/main/composition/bridges/tasks-persistence.ts';
 import { createAppValues } from '../../src/main/app-values.ts';
-import { createDesignStore, createViewStore } from '../../src/main/composition/bridges/views-storage.ts';
+import { createViewStore } from '../../src/main/composition/bridges/views-storage.ts';
 import { registerSavedCharts } from '../../src/main/saved-charts.ts';
 import { createToolActivity, createTrashService, liveRecord } from '../../src/main/composition/bridges/admin-storage.ts';
 import { userCall, type CommandCaller } from '../../src/main/commands/service.ts';
@@ -82,7 +82,6 @@ async function services(userData: string, db: DatabaseSync, file: string) {
   const views = createViewStore({ db, trash, changed });
   return {
     tasks, folders, views, pdf, library,
-    design: createDesignStore({ db, changed, trash }),
     store: bindEmbeddedEditors({ db, store: views, library, files, notes, officeDocuments: bindOfficeDocuments(sheets), changed }),
     saveFile: (name: string, bytes: Uint8Array, tags: string[] = ['demo']) => library.save({
       name, source: 'import', tags, shared: true, stage: (input) => files.stageBytes({ ...input, bytes }),
@@ -309,14 +308,9 @@ function seedViews({ memory, views }: Services) {
   return { 'Moonpool Desk Queue': live.id, 'East Ramp Readiness': checklist.id };
 }
 
-async function seedStudioAndActivity(db: DatabaseSync, { design, views }: Services) {
-  const title = 'Moonpool Check-in Board';
-  const { id } = design.create({ title });
-  design.screens.add({ boardId: id, title: 'Welcome kiosk', frame: 'tablet', x: 0, y: 0,
-    html: '<main><h1>Welcome to Moonpool</h1><p>Check in at the East Ramp before collecting equipment.</p></main>',
-    css: 'body{font:1.25rem system-ui;background:#f6f3ec;color:#1f2a24}main{max-width:45rem;margin:3rem auto;padding:2rem}' });
-  const removed = design.create({ title: 'Retired Moonpool Kiosk' });
-  design.remove(removed.id, { actor: 'system', turn: 'demo-seed' });
+async function seedStudioAndActivity(db: DatabaseSync, { folders, views }: Services) {
+  const retired = folders.create({ name: 'Retired Moonpool Checklists' });
+  folders.remove([retired.id], { actor: 'system', turn: 'demo-seed' });
   const registry = new CommandRegistry<CommandCaller>({ newId: randomUUID, now: Date.now, log: changed, approve: async () => false });
   registerSavedCharts({ db, views, changed, newId: randomUUID }, registry);
   await registry.invoke('visualization.save', { chart: { title: 'Desk Check-ins by Shift', style: 'bar',
@@ -324,9 +318,8 @@ async function seedStudioAndActivity(db: DatabaseSync, { design, views }: Servic
 
   const activity = createToolActivity(db);
   const attempt = activity.begin({ runId: 'demo-review', principal: 'desktop-operator', agent: 'codex',
-    tool: 'design.board.list', source: 'command', input: {}, descriptor: { id: 'design.board.list', readOnly: true } });
+    tool: 'view.list', source: 'command', input: {}, descriptor: { id: 'view.list', readOnly: true } });
   activity.finish(attempt, 'completed', 24);
-  return { [title]: id };
 }
 
 export async function populateDemoProfile(userData: string, now: Date) {
@@ -346,9 +339,9 @@ export async function populateDemoProfile(userData: string, now: Date) {
     finally { chats.close(); }
     await seedSchedules(db, now);
     const views = seedViews(app);
-    const boards = await seedStudioAndActivity(db, app);
+    await seedStudioAndActivity(db, app);
     createAppValues({ db }).set({ key: 'workspace-setup-complete', value: true });
     const media = Object.fromEntries(images.map(({ item }) => [item.name, item.id]));
-    return { docs, sheets, pdfs, decks, views, boards, media, archiveFiles };
+    return { docs, sheets, pdfs, decks, views, media, archiveFiles };
   } finally { db.close(); }
 }

@@ -1,24 +1,43 @@
 import { CommandRefusal } from '@difm/commands';
 import { z } from 'zod';
-import { secretAnswer, secretCreate, secretRotate, secretVersion } from '@difm/contracts';
+import { secretAnswer, secretCreate, secretRedact, secretRotate, secretVersion } from '@difm/contracts';
 import { defineCommand, jsonOutput, type Caller, type CommandRegistry } from '@difm/commands';
 import type { SecretCards } from '../adapters/secret-cards.ts';
-import { publicSecret, type DesktopSecrets } from '../adapters/secrets.ts';
+import { publicSecret, tooShortMessage, type DesktopSecrets } from '../adapters/secrets.ts';
 
 type Reference = { id: string };
-export type SecretCommandPorts = { secrets: Pick<DesktopSecrets, 'list' | 'create' | 'rotate' | 'delete'>; cards: Pick<SecretCards, 'answer'>;
+export type SecretCommandPorts = { secrets: Pick<DesktopSecrets, 'list' | 'inventory' | 'create' | 'rotate' | 'delete' | 'setRedactInChat'>; cards: Pick<SecretCards, 'answer'>;
   usedBy(reference: Reference): string[];
   rotated(reference: Reference): void;
   prepareDelete(reference: Reference): () => void;
 };
+
+/** secrets.set_redact_in_chat: turning it on needs no review; the agent turning it off needs owner approval. */
+function setRedactCommand<C extends Caller>(secrets: SecretCommandPorts['secrets']) {
+  return defineCommand<C>()({ output: jsonOutput,
+    id: 'secrets.set_redact_in_chat', input: secretRedact,
+    description: 'Turn "Redact in chat" on or off for one saved credential. When on, its exact value is hidden as [REDACTED] in chat, logs and tool results. Find id and revision (pass it as expectedRevision) with secrets.list; values under 8 characters, or under 12 letters only, cannot be turned on. Turning it off needs owner approval.',
+    risk: 'local-reversible', riskFor: ({ on }, { actor }) => actor === 'agent' && !on ? 'destructive' : 'local-reversible',
+    approvalCopy: { title: 'Stop hiding a credential in chat', summary: 'Its exact value will no longer be replaced by [REDACTED] in chat, logs and tool results.', actionVerb: 'Turn off' },
+    approvalDetails: (input) => input,
+    apply: async (input) => {
+      const current = (await secrets.inventory()).find(({ id }) => id === input.id);
+      if (!current) throw new CommandRefusal('INPUT', 'No saved credential has that id. List credentials with secrets.list.');
+      if (input.on && current.redactable === false) throw new CommandRefusal('INPUT', tooShortMessage);
+      await secrets.setRedactInChat(input);
+      const row = (await secrets.list()).find(({ id }) => id === input.id);
+      return { id: input.id, redactInChat: input.on, revision: row?.revision };
+    },
+  });
+}
 
 export function bindSecretCommands<C extends Caller>(registry: Pick<CommandRegistry<C>, 'register'>, { secrets, cards, usedBy, rotated, prepareDelete }: SecretCommandPorts) {
   const command = defineCommand<C>();
   const register = <S extends z.ZodType>(id: string, input: S, description: string, apply: (data: z.output<S>) => unknown) =>
     registry.register(command({ output: jsonOutput, id, input, description, apply, risk: 'secret', uiOnly: true }));
   registry.register(command({ output: jsonOutput,
-    id: 'secrets.list', description: 'List saved API keys and other credential labels, references, revision and where each is used. Never returns secret values.', input: z.strictObject({}), risk: 'read',
-    apply: async (_, { actor }) => (await secrets.list()).map((row) => {
+    id: 'secrets.list', description: 'List saved API keys and other credential labels, references, revision and where each is used, plus redactInChat (value hidden as [REDACTED] in chat) and redactable (long enough to hide). Never returns secret values.', input: z.strictObject({}), risk: 'read',
+    apply: async (_, { actor }) => (await secrets.inventory()).map((row) => {
       const { last4, ...summary } = publicSecret({ row, usedBy: usedBy(row) });
       return actor === 'user' ? { ...summary, last4 } : summary;
     }),
@@ -29,6 +48,7 @@ export function bindSecretCommands<C extends Caller>(registry: Pick<CommandRegis
     rotated(input);
   });
   register('secrets.answer', secretAnswer, 'Submit a user credential card.', cards.answer);
+  registry.register(setRedactCommand<C>(secrets));
   registry.register(command({ output: jsonOutput,
     id: 'secrets.delete', description: 'Move one saved credential to Trash after chat approval. Find its exact label, id, usedBy and revision with secrets.list. Pass label exactly and revision as expectedRevision.', input: secretVersion.extend({ label: z.string().min(1).max(200).optional() }),
     risk: 'destructive', riskFor: ({ label }, { actor }) => {

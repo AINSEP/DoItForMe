@@ -1,3 +1,4 @@
+import { browserAccessInput, browserAccessOptions, type BrowserAccess } from '@difm/contracts';
 import { MeetingApproval, isMeetingApproval } from '../composition/meeting.tsx';
 import { useT } from '@jini-ai/ui';
 import { LoginApprovalPrompt } from '../composition/vault-ui.tsx';
@@ -62,24 +63,25 @@ function CommandApproval({ proposal, invokeCommand = invoke }: { proposal: Comma
   const t = useT();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [browserAccess, setBrowserAccess] = useState(proposal.preview?.browserAccess);
   const answer = async (approved: boolean) => {
     if (busy) return;
     setBusy(true);
     setError('');
-    try { await invokeCommand('commands.answer', { id: proposal.id, approved }); }
+    try { await invokeCommand('commands.answer', { id: proposal.id, approved, ...(approved && browserAccess ? { browserAccess } : {}) }); }
     catch { setError(t('This proposal is no longer available.')); }
     finally { setBusy(false); }
   };
   return isMeetingApproval(proposal.command)
     ? <MeetingApproval proposal={proposal} error={error} pending={busy} answer={answer} />
-    : <DefaultApproval proposal={proposal} error={error} pending={busy} answer={answer} />;
+    : <DefaultApproval proposal={proposal} error={error} pending={busy} answer={answer} browserAccess={browserAccess} setBrowserAccess={setBrowserAccess} />;
 }
 
 type ApprovalProps = {
   proposal: CommandUiState['approvals'][number]; error: string; pending: boolean; answer: (approved: boolean) => Promise<void>;
 };
 
-function DefaultApproval({ proposal, error, pending, answer }: ApprovalProps) {
+function DefaultApproval({ proposal, error, pending, answer, browserAccess, setBrowserAccess }: ApprovalProps & { browserAccess?: BrowserAccess; setBrowserAccess(value: BrowserAccess): void }) {
   const t = useT();
   const preview = proposal.preview;
   const title = t(preview?.title ?? 'Approve command');
@@ -89,6 +91,12 @@ function DefaultApproval({ proposal, error, pending, answer }: ApprovalProps) {
     <p>{t(proposal.description)}</p>
     {!preview && <p>{proposal.command}</p>}
     <ApprovalDetails proposal={proposal} />
+    {browserAccess && <label>{t('Browser access')}
+      <select value={browserAccess} disabled={pending} onChange={(event) => setBrowserAccess(browserAccessInput.parse(event.currentTarget.value))}>
+        {browserAccessOptions.map(({ value, label }) => <option key={value} value={value}>{t(label)}</option>)}
+      </select>
+      <small>{t(browserAccessOptions.find(({ value }) => value === browserAccess)!.detail)}</small>
+    </label>}
     {error && <p role="alert">{error}</p>}
   </>;
   return <WorkspaceConfirmation title={title} pending={pending} cancelLabel={decline} confirmLabel={confirm}

@@ -1,7 +1,7 @@
 import { CommandRefusal } from '@difm/commands';
 import type { ToolDescriptor, ToolExecutionContext, ToolExecutionOptions } from '@jini-ai/core';
 import { z } from 'zod';
-import { loginFill, loginLookup, loginManage, loginSave, websiteOrigin,
+import { loginFill, loginLookup, loginManage, loginRedact, loginSave, tooShortToRedact, websiteOrigin, type LoginRedactResult,
   type BrowserControl, type LoginDraft, type LoginFill, type LoginRequest, type VaultLoginDestination } from '@difm/contracts';
 import { defineCommand, jsonOutput, type Caller, type CommandRegistry } from '@difm/commands';
 import { exportLogins, planLoginImport } from './login-csv.ts';
@@ -177,6 +177,22 @@ function bindLoginManagement({ vault, changed, publicLoginText }: Pick<Ports, 'v
   };
 }
 
+/** Finds the one login a redaction toggle names, by id or by site plus optional username. */
+async function redactTarget(input: z.infer<typeof loginRedact>, vault: Vault) {
+  const rows = (await vault.entries()).map(({ summary }) => summary);
+  if ('id' in input) {
+    const row = rows.find(({ id }) => id === input.id);
+    if (!row) throw new CommandRefusal('INPUT', 'No saved website login has that id.');
+    return row;
+  }
+  const site = websiteOrigin(input.site);
+  if (!site) throw new CommandRefusal('INPUT', 'Pass the website as an https origin, for example https://example.com.');
+  const matches = rows.filter((row) => loginSites(row).includes(site) && (input.username === undefined || row.username === input.username));
+  if (!matches.length) throw new CommandRefusal('INPUT', 'No saved website login matches that site and username.');
+  if (matches.length > 1) throw new CommandRefusal('INPUT', 'Several saved logins match that site. Pass the exact username too.');
+  return matches[0]!;
+}
+
 export function bindLoginCommands<C extends LoginCommandCaller>(registry: Pick<CommandRegistry<C>, 'register'>, ports: Ports) {
   const { vault, cards, changed, publicLoginText } = ports;
   const command = defineCommand<C>();
@@ -184,6 +200,18 @@ export function bindLoginCommands<C extends LoginCommandCaller>(registry: Pick<C
   const apply = bindLoginManagement(ports, approvals);
   registry.register(command({ output: jsonOutput, id: 'logins.manage', input: loginManage, risk: 'secret', uiOnly: true,
     description: 'Manage website credentials from the Passwords tab.', apply }));
+  registry.register(command({ output: jsonOutput, id: 'logins.set_redact_in_chat', input: loginRedact,
+    description: 'Turn "Redact in chat" on or off for one saved website password. Off by default. When on, the exact password is hidden as [REDACTED] in chat, logs and tool results. Name the login by site origin plus username, or by id. Passwords under 8 characters, or under 12 letters only, cannot be turned on. Turning it off needs owner approval.',
+    risk: 'local-reversible', riskFor: ({ on }, { actor }) => actor === 'agent' && !on ? 'destructive' : 'local-reversible',
+    approvalCopy: { title: 'Stop hiding a website password in chat', summary: 'The exact password will no longer be replaced by [REDACTED] in chat, logs and tool results.', actionVerb: 'Turn off' },
+    approvalDetails: ({ on, ...login }) => ({ ...login, redactInChat: on }),
+    apply: async (input): Promise<LoginRedactResult> => {
+      const row = await redactTarget(input, vault);
+      if (input.on && row.redactable === false) throw new CommandRefusal('INPUT', tooShortToRedact);
+      await vault.setRedactInChat({ id: row.id, on: input.on });
+      changed();
+      return { id: row.id, site: publicLoginText(new URL(row.url).origin), username: publicLoginText(row.username), redactInChat: input.on };
+    } }));
   registry.register(command({ output: jsonOutput, id: 'logins.list', input: loginLookup, risk: 'read',
     description: 'List saved login IDs, site and usernames for one exact origin. Never returns passwords.',
     apply: async ({ site }, caller) => {

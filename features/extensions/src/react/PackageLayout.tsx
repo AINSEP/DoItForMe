@@ -4,6 +4,7 @@ import { UploadIcon } from '@jini-ai/admin/screens/plugins/agent-plugins-visuals
 import type { PluginFamily } from '@difm/contracts';
 import { PackageInstall } from './PackageInstall.tsx';
 import { PackageList } from './PackageList.tsx';
+import { PluginCatalog } from './PluginCatalog.tsx';
 import './packages.css';
 
 export const packageTabs = [
@@ -21,6 +22,7 @@ export function PackagePanel({ ui, family, tab }: { family: PluginFamily; tab: s
   if (tab === 'marketplace') return <div className="difm-card"><ui.EmptyState title={t('Marketplace is coming soon')} /></div>;
   if (!bridge) return <div className="difm-card"><ui.EmptyState title={t('Open Do It For Me in Electron to manage plugins')} /></div>;
   if (tab === 'add') return <PackageInstall ui={ui} bridge={bridge} family={family} />;
+  if (tab === 'downloaded' && family === 'agent' && bridge.searchCatalog) return <PluginCatalog ui={ui} bridge={bridge} family={family} />;
   return <PackageList ui={ui} bridge={bridge} family={family} downloaded={tab === 'downloaded'}
     includeAgentPlugins={family === 'regular' && tab === 'installed'} />;
 }

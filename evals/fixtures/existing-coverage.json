@@ -55,9 +55,6 @@
   "library": [
     "library-rename-tag"
   ],
-  "design": [
-    "design-landing-screen"
-  ],
   "views": [
     "demo-saved-view-pin"
   ],

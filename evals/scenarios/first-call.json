@@ -529,52 +529,6 @@
       ]
     },
     {
-      "id": "first-call-design-title-only",
-      "title": "Rename a screen without replacing its HTML",
-      "route": "design",
-      "surface": "dock",
-      "turns": [
-        {
-          "say": "On the Café Ordering board, rename the Menu screen to Browse Menu. Keep its design and position."
-        }
-      ],
-      "budget": {
-        "claude": 90,
-        "codex": 240
-      },
-      "maxFailedTools": 0,
-      "checks": [
-        {
-          "type": "sql",
-          "query": "SELECT 1 FROM command_operations WHERE command = 'design.screen.update' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms",
-          "min": 1
-        },
-        {
-          "type": "reply",
-          "matches": "/browse menu/i"
-        }
-      ],
-      "fixture": [
-        {
-          "call": "design.request",
-          "input": {
-            "type": "board-create",
-            "title": "Café Ordering"
-          },
-          "as": "board"
-        },
-        {
-          "call": "design.request",
-          "input": {
-            "type": "screen-add",
-            "boardId": "$board.id",
-            "title": "Menu",
-            "html": "<main><h1>Menu</h1></main>"
-          }
-        }
-      ]
-    },
-    {
       "id": "first-call-page-context-task",
       "title": "Resolve a task selected in the workspace",
       "route": "tasks-to-do",

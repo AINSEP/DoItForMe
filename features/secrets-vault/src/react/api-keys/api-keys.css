@@ -67,6 +67,9 @@
 .difm-key-custom summary { width: fit-content; font-size: var(--text-sm); cursor: pointer; }
 .difm-key-targets { display: flex; flex-wrap: wrap; gap: var(--space-1-5) var(--space-3-5); margin-top: var(--space-2); }
 .difm-key-targets label { display: flex; gap: var(--space-1); font-size: var(--text-sm); }
+.difm-key-targets label[hidden] { display: none; }
+.difm-key-target-search { width: 100%; margin-top: var(--space-2); }
+.difm-key-row .difm-key-problem { flex: 1 0 100%; margin: 0; color: var(--difm-danger); font-size: var(--text-sm); }
 .difm-key-body .difm-key-error { margin: var(--space-2-5) 0; color: var(--difm-danger); }
 .difm-key-feedback { flex: 1 0 100%; margin: 0; color: var(--muted); font-size: var(--text-sm); }
 

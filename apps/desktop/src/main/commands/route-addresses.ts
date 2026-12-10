@@ -19,7 +19,6 @@ const rules: Readonly<Record<string, Rule>> = {
   'pdf.start_signing': id('pdf'), 'pdf.context': id('pdf'),
   'sheet.openLocal': id('library'), 'sheet.listLocal': id('library', { items: 'library' }),
   'page.list': id('view', { pages: 'view' }), 'view.get': id('view', { view: 'view' }), 'view.inspect': id('view'), 'view.list': id('view'),
-  'design.board.open': id('board'), 'design.board.get': id('board'), 'design.board.list': id('board'),
   'library.get': { family: 'library-reference', fields: { reference: 'library-reference' } },
   'library.search': { family: 'library-reference', containers: { items: 'library-reference', stickies: 'library-reference' } },
   'library.getLocal': id('library'), 'library.listLocal': id('library', { items: 'library' }),
