@@ -97,6 +97,8 @@ type RendererCommands = {
   'pdf.export': Operation<PdfBridge['save']>;
   'pdf.fill': [import('./documents-pdf.js').PdfFillDraftInput, import('./documents-pdf.js').PdfFillDraftResult];
   'pdf.set_view': Operation<PdfBridge['view']>;
+  'pdf.rotate_pages': [{ id: string; pages: number[]; degrees: 90 | 180 | 270 }, unknown];
+  'pdf.reorder_pages': [{ id: string; order: number[] }, unknown];
   'pdf.observe_page': [import('./documents-pdf.js').PdfPageObservation, Awaited<ReturnType<PdfBridge['viewState']>>];
   'pdf.start_signing': Operation<PdfBridge['startSigning']>;
   'office.export': [z.input<typeof editorExportInput>, EditorDownload];
@@ -219,6 +221,8 @@ export const rendererCommandId = z.enum({
   'pdf.export': 'pdf.export',
   'pdf.fill': 'pdf.fill',
   'pdf.set_view': 'pdf.set_view',
+  'pdf.rotate_pages': 'pdf.rotate_pages',
+  'pdf.reorder_pages': 'pdf.reorder_pages',
   'pdf.observe_page': 'pdf.observe_page',
   'pdf.start_signing': 'pdf.start_signing',
   'office.export': 'office.export',

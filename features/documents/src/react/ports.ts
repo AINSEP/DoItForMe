@@ -14,6 +14,8 @@ type RenderActions = {
   'files.back': [z.input<typeof import('@difm/contracts/files').backInput>, unknown];
   'pdf.undo_remove_field': [{ id: string; fieldId: string }, unknown];
   'pdf.set_view': [{ id: string } & PdfViewChanges, PdfViewState];
+  'pdf.rotate_pages': [{ id: string; pages: number[]; degrees: 90 | 180 | 270 }, unknown];
+  'pdf.reorder_pages': [{ id: string; order: number[] }, unknown];
   'pdf.observe_page': [PdfPageObservation, PdfViewState];
   'pdf.start_signing': [{ id: string }, PdfViewState];
   'pdf.signingEdit': [Parameters<PdfSigningBridge['update']>[0], Awaited<ReturnType<PdfSigningBridge['update']>>];

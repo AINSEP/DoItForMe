@@ -16,8 +16,12 @@ import type { DocumentFailure, VisibleDocument } from '../../core/library-ports.
 import { allowChatPdf } from './access.js';
 import { registerSigningCommands } from './signing-commands.js';
 import { registerPdfViewCommands } from './view-commands.js';
+import { registerPdfArrangeCommands } from './arrange-commands.js';
+import type { PdfPageReader } from '../../core/pdf-page-reader.js';
 
 export interface PdfCommandPorts {
+  /** Renders pages and reads scans with OCR; omit to leave out page images and OCR search. */
+  pageReader?: PdfPageReader;
   registry: DesktopRegistry;
   library: PdfLibrary;
   api: PdfApi;
@@ -83,6 +87,7 @@ export function registerPdfCommands(ports: PdfCommandPorts) {
   registerPdfPageCommands({ ...commandPorts, catalog });
   registerSigningCommands(commandPorts);
   registerPdfViewCommands(commandPorts);
+  registerPdfArrangeCommands(commandPorts);
   registry.register(command({ output: jsonOutput, id: 'pdf.share', description: 'Change whether a local PDF is shared with chat.',
     input: pdfFileInput.extend({ shared: z.boolean() }), risk: 'local-reversible', uiOnly: true, apply: methods.share }));
   bindSigningCommands(ports);

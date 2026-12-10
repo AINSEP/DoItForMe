@@ -71,13 +71,14 @@ function useFind({ bridge, id, setPage }: { bridge: PdfBridge; id: string; setPa
       const found = await bridge.find({ id, query, includeLines: false });
       if (request !== generation.current) return;
       const pages = new Map<number, PdfFindMatch[]>();
-      for (const item of found) {
+      const skipped = found.filter((item) => item.source === 'ocr-skipped').length;
+      for (const item of found.filter((entry) => entry.source !== 'ocr-skipped')) {
         const items = pages.get(item.page) ?? [];
         items.push(item);
         pages.set(item.page, items);
       }
       const matches = Array.from(pages, ([page, items]) => ({ page, items }));
-      setStatus(matches.length ? '' : 'No matches.');
+      setStatus(skipped ? 'Some scanned pages were not searched. Search again to read more.' : matches.length ? '' : 'No matches.');
       setResult({ matches, current: 0 });
       if (matches[0]) setPage(matches[0].page);
     } catch (error) {
@@ -151,6 +152,11 @@ function PdfToolbar({ ui, page, pageCount, view, searchable, findButton, signing
         <IconButton icon="fullscreen-line" label={t('Fit to width')} disabled={zoom === 100} onClick={() => view.change({ zoom: 100 })} />
         <IconButton icon="zoom-in-line" label={t('Zoom in')} disabled={zoom >= 250} onClick={() => view.change({ zoom: Math.min(250, zoom + 25) })} />
         {zoom !== 100 && <span className="difm-pdf-zoom" aria-live="polite">{number(zoom)}%</span>}
+      </div>
+      <div className="difm-pdf-controls" role="group" aria-label={t('Arrange pages')}>
+        <IconButton icon="clockwise-line" label={t('Rotate this page clockwise (saves a copy)')} onClick={() => view.rotate(page)} />
+        <IconButton icon="arrow-left-double-line" label={t('Move this page earlier (saves a copy)')} disabled={page <= 1} onClick={() => view.move({ count: pageCount, page, delta: -1 })} />
+        <IconButton icon="arrow-right-double-line" label={t('Move this page later (saves a copy)')} disabled={page >= pageCount} onClick={() => view.move({ count: pageCount, page, delta: 1 })} />
       </div>
       <IconButton ref={findButton} icon="search-line" label={t(searchable ? 'Find text in PDF' : 'No searchable text layer was found.')}
         disabled={!searchable} aria-expanded={searchable && findOpen} aria-controls={searchable && findOpen ? 'pdf-find' : undefined}
