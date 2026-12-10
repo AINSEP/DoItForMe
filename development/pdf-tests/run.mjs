@@ -42,7 +42,7 @@ const T0 = Date.now();
 
 // ---------- browser (shared harness: bundled Chromium, auto-approve, watchdog) ----------
 const result = { pdf: stem, runId, case: args.case || 'fill', status: 'UNKNOWN', approvals: [], expiredBeforeClick: [], problems: [], marks: [], pages: [], turns: [] };
-const h = await startCheck({ port: new URL(base).port, outDir: path.join(outDir, `${tag}-harness`), maxMinutes: Math.ceil(maxSecs / 60) + 6, headless: !!args.headless, baseUrl: base, log: say });
+const h = await startCheck({ dataDir: dataDir || undefined, port: new URL(base).port, outDir: path.join(outDir, `${tag}-harness`), maxMinutes: Math.ceil(maxSecs / 60) + 6, headless: !!args.headless, baseUrl: base, log: say });
 const page = h.page;
 const ctx = page.context();
 const finish = async (code) => {

@@ -42,9 +42,10 @@ export async function launchBrowser({ headless = true, executable, log = () => {
   const browser = await chromium.connect(server.wsEndpoint());
   // browser.close() alone leaves the launchServer Chromium running and node never exits; close() ends both.
   const close = async () => {
-    try { await browser.close(); } catch {}
-    try { await server.close(); } catch {}
-    try { server.process().kill('SIGKILL'); } catch {}
+    // Already-closed browsers throw here; that is the expected end state, so record it and keep shutting down.
+    try { await browser.close(); } catch (err) { log(`browser close skipped: ${err.message.split('\n')[0]}`); }
+    try { await server.close(); } catch (err) { log(`server close skipped: ${err.message.split('\n')[0]}`); }
+    try { server.process().kill('SIGKILL'); } catch (err) { log(`server kill skipped (already gone?): ${err.message.split('\n')[0]}`); }
   };
   return { browser, server, pid, close };
 }
