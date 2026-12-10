@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
+import { fileURLToPath } from 'node:url';
 
 const optionalLocales = new URL('../src/renderer/composition/optional-plugin-locales.ts', import.meta.url).href;
 
@@ -15,6 +17,13 @@ registerHooks({
     if (url.startsWith('file:') && new URL(url).pathname.endsWith('.css')) {
       return { format: 'module', source: '', shortCircuit: true };
     }
-    return nextLoad(url, context);
+    try {
+      return nextLoad(url, context);
+    } catch (error) {
+      // Node 24.2's default sync load step hands CommonJS packages (js-tokens)
+      // back with no source and then rejects its own result. Read the file instead.
+      if (error?.code !== 'ERR_INVALID_RETURN_PROPERTY_VALUE' || !url.startsWith('file:')) throw error;
+      return { format: 'commonjs', source: readFileSync(fileURLToPath(url)), shortCircuit: true };
+    }
   },
 });
