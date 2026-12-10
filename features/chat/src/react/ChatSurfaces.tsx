@@ -13,6 +13,7 @@ import { a2uiSurfaceIdOf } from '@jini-ai/protocol/a2ui';
 import { buildA2uiCatalogFromRegistry } from '@jini-ai/ui/a2ui';
 import type { z } from 'zod/v3';
 import { secretCardSlot } from './ChatSecretCard.js';
+import { recordFailureCopy } from './failures.js';
 import { pieChartComponentId, pieChartProps } from '@difm/contracts';
 
 type SurfaceEntry = ReturnType<NonNullable<ChatSurfaces['interactiveUi']>['defaultRegistry']['list']>[number];
@@ -75,10 +76,10 @@ function ApprovalQuestion({ form, mode, active, redeem, t }: ApprovalForm & {
     setError('');
     try {
       await redeem({ name: approvalTool, arguments: { [SURFACE_EXCHANGE_ID_PARAM]: form.id, ...answer } });
-    } catch {
+    } catch (error) {
       busy.current = false;
       setSending(false);
-      setError(t('This approval is no longer available.'));
+      setError(t(recordFailureCopy(error, 'This approval is no longer available.')));
     }
   };
   if (!active) return <div role="status">{form.title} {t('This approval is no longer available.')}</div>;

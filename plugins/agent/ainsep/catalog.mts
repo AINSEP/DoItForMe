@@ -26,7 +26,7 @@ export async function prepareBrowserCatalog({ session, runId, isEnabled, maySend
   const policy = browserAccessPolicy(access);
   const tools = (await session.listTools()).filter(({ name }) => policy.visible(name)).slice(0, limits.maxTools);
   if (!access) {
-    const status = await session.callTool({ name: 'list_connected_browsers', arguments: {} }, { signal: AbortSignal.timeout(3_000) }).catch(() => undefined);
+    const status = await session.callTool({ name: 'list_connected_browsers', arguments: {} }, { signal: AbortSignal.timeout(3_000) }).catch((error: unknown) => ({ isError: true as const, error }));
     if (status && !status.isError) policy.succeeded('list_connected_browsers', {}, status.structuredContent);
   }
   const names = tools.map(({ name }) => name);
