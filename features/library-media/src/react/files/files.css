@@ -50,7 +50,7 @@
 .difm-folders-scroll { flex: 1; min-height: 0; min-width: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .difm-folders-virtual-row { position: absolute; top: 0; left: 0; width: 100%; }
 .difm-folders-columns, .difm-folders-row {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(3.25rem, 5.5rem) minmax(4rem, 20%) minmax(5.5rem, 7rem) 32px;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(3.25rem, 5.5rem) minmax(4rem, 20%) minmax(5.5rem, 7rem) calc(32px * 3 + 4px);
   align-items: center; gap: var(--space-2); padding-inline: 0 var(--space-2); min-width: 0;
   border-block-end: 1px solid var(--border); font-size: var(--text-sm);
 }
@@ -139,3 +139,4 @@
   .difm-folders-layout[data-panel='true'] { grid-template-columns: minmax(0, 1fr); }
   .difm-folders-panel { position: absolute; inset: 0 0 0 auto; width: min(100%, 18rem); box-shadow: var(--shadow-md); }
 }
+.difm-folders-actions { display: inline-flex; align-items: center; justify-content: end; gap: 2px; }

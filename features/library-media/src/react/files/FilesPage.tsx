@@ -4,6 +4,7 @@ import { useMemo, useRef, useState, type DragEvent } from 'react';
 import { RemixIcon as Glyph } from '@jini-ai/ui';
 import type { FileFolder, FilesSnapshot, FilesView } from '@difm/contracts/files';
 import { FilesBrowser } from './FilesBrowser.js';
+import { CardDialog, cardFileActions, type CardRequest } from './CardActions.js';
 import { ItemPicker, ManageRow, NewFolder } from './FolderPanels.js';
 import { acceptFolderDrop, dropIntoFolder, uploadToFolder } from './folder-drag.js';
 import { directRows, folderPath, folderRow, itemRow, sortRows, type Row } from './files-model.js';
@@ -140,19 +141,27 @@ function EmptyFolder({ useTHook = useT, ui, searching, inside }: { searching: bo
 function FolderResults({ useTHook = useT, ui, state, title, inside, reveal }: { state: Workspace; title: string; inside: boolean; reveal?: string } & { useTHook?: typeof useT; ui: FilesUi }) {
   const t = useTHook();
   const { filtering: { rows, globalSearch, searching, loading }, view: { preferences, update }, run, files, open, drop, edit } = state;
+  const [card, setCard] = useState<CardRequest>();
+  const cardActions = useMemo(() => cardFileActions(files.run), [files]);
   const error = state.error || state.filtering.error;
   if (error) return <p role="alert" className="difm-folders-message">{t(error)}</p>;
   if (loading) return <p className="difm-folders-message" role="status">{t(searching ? 'Searching…' : 'Loading folders…')}</p>;
   if (!rows.length) return <EmptyFolder ui={ui} searching={searching} inside={inside} />;
   const where = globalSearch ? (row: Row) => folderPath(state.snapshot?.folders ?? [], row.type === 'folder' ? row.folder.parentId : row.entry.folderId)
     .map(({ name }) => name).join(' / ') : undefined;
-  return <FilesBrowser ui={ui} rows={rows} label={title} preferences={preferences} folderOnly={!inside && !searching}
+  return <>
+    <FilesBrowser ui={ui} rows={rows} label={title} preferences={preferences} folderOnly={!inside && !searching}
     sort={(sort) => run(() => update({ sort, direction: preferences.sort === sort && preferences.direction === 'asc' ? 'desc' : 'asc' }))}
     reveal={reveal} where={where} open={(row) => {
       if (row.type === 'folder') open(row.folder.id);
       else run(async () => { await files.run({ type: 'open', key: row.entry.key, folderId: row.entry.folderId }); });
     }}
-    manage={(row) => edit(row, document.activeElement as HTMLElement)} drop={drop} />;
+    manage={(row) => edit(row, document.activeElement as HTMLElement)} request={setCard} drop={drop} />
+    <CardDialog request={card} Dialog={ui.Dialog} t={t} close={() => setCard(undefined)} actions={{
+      rename: cardActions.rename,
+      trash: async (file) => { await cardActions.trash(file); run(async () => t('Moved {name} to Trash.', { name: file.name })); },
+    }} />
+  </>;
 }
 
 function FolderStatus({ ui, action, count }: { action: Workspace['action']; count: number } & { ui: FilesUi }) {

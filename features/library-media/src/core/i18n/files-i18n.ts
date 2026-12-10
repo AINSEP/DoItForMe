@@ -138,4 +138,12 @@ export const filesEs = {
   'File name': 'Nombre del archivo',
   'The extension stays the same': 'La extensión no cambia',
   'Renamed to {name}.': 'Nombre cambiado a {name}.',
+  'Edit {name}': 'Editar {name}',
+  'Move {name} to Trash': 'Mover {name} a la papelera',
+  'Move to Trash?': '¿Mover a la papelera?',
+  'Are you sure you want to delete {name}?': '¿Seguro que quieres eliminar {name}?',
+  'You can restore it from Trash.': 'Puedes restaurarlo desde la papelera.',
+  'Edit details': 'Editar detalles',
+  'A name is required.': 'El nombre es obligatorio.',
+  'Moved {name} to Trash.': 'Se movió {name} a la papelera.',
 } as const satisfies Record<string, string>;

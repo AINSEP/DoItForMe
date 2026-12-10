@@ -1,0 +1,15 @@
+/* Edit and Trash on file cards and rows: hidden until hover or keyboard focus; always shown on touch screens. */
+.difm-card-actions { display: inline-flex; align-items: center; gap: 2px; }
+.difm-card-actions .difm-icon-button { opacity: 0; transition: opacity 120ms ease; }
+:is(.difm-library-card, .difm-library-table tr, .difm-folders-row):is(:hover, :focus-within) .difm-card-actions .difm-icon-button,
+.difm-card-actions .difm-icon-button:focus-visible { opacity: 1; }
+@media (hover: none) { .difm-card-actions .difm-icon-button { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .difm-card-actions .difm-icon-button { transition: none; } }
+
+.difm-card-details { display: grid; gap: var(--space-2); }
+.difm-card-details-field { display: grid; gap: var(--space-1); font-size: var(--text-sm); font-weight: var(--weight-medium); }
+.difm-card-details-name { display: flex; align-items: center; gap: var(--space-1); }
+.difm-card-details-name input { flex: 1; min-width: 0; min-height: 32px; }
+.difm-card-details-name input[aria-invalid='true'] { border-color: var(--danger); }
+.difm-card-details-extension { color: var(--muted); font-weight: normal; }
+.difm-card-details-error { margin: 0; color: var(--danger); font-size: var(--text-sm); }
