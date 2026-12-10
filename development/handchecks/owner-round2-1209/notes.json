@@ -1,0 +1,73 @@
+[
+  {
+    "nav": "Do It For Me 0.0.1 Dashboard Chat TASKS All Tasks To-dos Stickies WORK Action Items Calendar Scheduled Jobs Memory OFFICE PDFs Docs Sheets Slides FILES Folders Media Library STUDIO Design Views Playground ADD-ONS Plugins Agent Plugins Skills Integrations ADMINISTRATION Settings Secrets Activity Trash CUSTOM Manage pages Soon Job Applications Soon Meeting Decisions Soon Sidebar links"
+  },
+  {
+    "afterTabClick": "#/tasks?view=needs-you"
+  },
+  {
+    "legacyWorkInbox": "#/work-inbox",
+    "selected": "true"
+  },
+  {
+    "prompt": "Give me the top 3 stories on yahoo.com at noon tomorrow",
+    "hash": "#/chat",
+    "status": "DONE",
+    "approvals": [],
+    "tools": [
+      "Difm Command Dispatch schedule.context { \"token\": \"[REDACTED:credential]\", \"toolId\": \"schedule.context\", \"input\": {} } Returned templates, deliveryTargets, skil",
+      "Schedule Create { \"input\": { \"name\": \"Yahoo homepage top 3 stories\", \"timing\": { \"kind\": \"once\", \"at\": 1796932800000 }, \"timezone\": \"America/Los_Angeles\", \"enab",
+      "Difm Command Dispatch schedule.create { \"token\": \"[REDACTED:credential]\", \"toolId\": \"schedule.create\", \"input\": { \"input\": { \"name\": \"Yahoo homepage top 3 stori"
+    ],
+    "reply": "I’ll look up how to schedule a one-time check of Yahoo’s homepage for noon tomorrow.\n\nThe scheduler only supports one-time reminders, so I couldn’t schedule an automatic Yahoo roundup for noon tomorrow. Send me a message at noon Pacific tomorrow and I’ll check Yahoo’s homepage for its top three stories."
+  },
+  {
+    "prompt": "Show me what needs me",
+    "hash": "#/tasks?view=needs-you",
+    "status": "DONE",
+    "approvals": [],
+    "tools": [],
+    "reply": "I’ll open the Needs you tab and summarize what’s waiting for you.\n\nI opened [Needs you](#/tasks?view=needs-you). It’s empty. No tasks or phone runs are waiting for you."
+  },
+  {
+    "prompt": "Remember I prefer short emails signed 'Sam'",
+    "hash": "#/tasks?view=needs-you",
+    "status": "DONE",
+    "approvals": [],
+    "tools": [
+      "Difm Command Dispatch task.open { \"token\": \"[REDACTED:credential]\", \"toolId\": \"task.open\", \"input\": { \"inbox\": true } } Returned href. Search tools list read ta",
+      "Difm Command Dispatch memory.search { \"token\": \"[REDACTED:credential]\", \"toolId\": \"memory.search\", \"input\": { \"query\": \"short emails signed Sam\" } } Found no re",
+      "Difm Command Dispatch memory.propose { \"token\": \"[REDACTED:credential]\", \"toolId\": \"memory.propose\", \"input\": { \"text\": \"Keep email drafts short and sign them “"
+    ],
+    "reply": "I’ll check for an existing email preference, then propose this one for Memory.\n\nI proposed keeping your email drafts short and signing them “Sam.” Accept the preference in Memory to apply it across chats."
+  },
+  {
+    "memoryAccept": "locator.click: Timeout 8000ms exceeded."
+  },
+  {
+    "prompt": "draft a short email to my landlord",
+    "hash": "#/chat",
+    "status": "DONE",
+    "approvals": [],
+    "tools": [
+      "Difm Command Dispatch schedule.context { \"token\": \"[REDACTED:credential]\", \"toolId\": \"schedule.context\", \"input\": {} } Returned templates, deliveryTargets, skil",
+      "Schedule Create { \"input\": { \"name\": \"Yahoo homepage top 3 stories\", \"timing\": { \"kind\": \"once\", \"at\": 1796932800000 }, \"timezone\": \"America/Los_Angeles\", \"enab",
+      "Difm Command Dispatch schedule.create { \"token\": \"[REDACTED:credential]\", \"toolId\": \"schedule.create\", \"input\": { \"input\": { \"name\": \"Yahoo homepage top 3 stori"
+    ],
+    "reply": "I’ll check Memory for your email preferences and any landlord context.\n\nWhat should the email to your landlord be about? I’ll keep it short and sign it “Sam.”"
+  },
+  {
+    "prompt": "open Action Items",
+    "hash": "#/action-items",
+    "status": "DONE",
+    "approvals": [],
+    "tools": [
+      "Difm Command Dispatch task.open { \"token\": \"[REDACTED:credential]\", \"toolId\": \"task.open\", \"input\": { \"inbox\": true } } Returned href. Search tools list read ta",
+      "Difm Command Dispatch memory.search { \"token\": \"[REDACTED:credential]\", \"toolId\": \"memory.search\", \"input\": { \"query\": \"short emails signed Sam\" } } Found no re",
+      "Difm Command Dispatch memory.propose { \"token\": \"[REDACTED:credential]\", \"toolId\": \"memory.propose\", \"input\": { \"text\": \"Keep email drafts short and sign them “",
+      "Difm Command Dispatch navigation.list { \"token\": \"[REDACTED:credential]\", \"toolId\": \"navigation.list\", \"input\": {} } Found 30 results: dashboard, chat, tasks, s",
+      "Difm Command Dispatch navigation.open { \"token\": \"[REDACTED:credential]\", \"toolId\": \"navigation.open\", \"input\": { \"page\": \"action-items\" } } Returned ok, page, "
+    ],
+    "reply": "I’ll find and open the Action Items page.\n\nYou’re now on [Work → Action Items](#/action-items)."
+  }
+]

@@ -1,0 +1,76 @@
+{
+  "blocked": false,
+  "turns": [
+    {
+      "prompt": "Give me the top 3 stories on yahoo.com at noon tomorrow",
+      "ms": 23313,
+      "approvals": [],
+      "toolCalls": [
+        "Difm Command Dispatch schedule.context { \"token\": \"[REDACTED:credential]\", \"toolId\": \"schedule.context\", \"input\": {} } Returned templates, deliveryTargets, skills, engines, readers, timeZone. Describe tool schedule.create { \"id\": \"schedule.create\" } Returned schedule.create.",
+        "Schedule Create { \"input\": { \"name\": \"Yahoo homepage top 3 stories\", \"timing\": { \"kind\": \"once\", \"at\": 1796932800000 }, \"timezone\": \"America/Los_Angeles\", \"enabled\": true, \"catchUp\": false, \"job\": { \"kind\": \"agent\", \"handler\": \"run-prompt\", \"input\": \"{…}\" }, \"delivery\": { \"kind\": \"desktop\" }, \"limits\": { \"timeMs\": 300000, … Error: [DIFM_INPUT] Cannot run operation schedule.create. input: Reminders need a delivery route. Only reminders can run once, and chat retention only writes to the run log. Error: [DIFM_INPUT] Cannot run operation schedule.create. input: Reminders need a delivery route. Only reminders can run once, and chat retention only writes to the run log.",
+        "Difm Command Dispatch schedule.create { \"token\": \"[REDACTED:credential]\", \"toolId\": \"schedule.create\", \"input\": { \"input\": { \"name\": \"Yahoo homepage top 3 stories\", \"timing\": { \"kind\": \"once\", \"at\": 1796932800000 }, \"timezone\": \"America/Los_Angeles\", \"enabled\": true, \"catchUp\": false, \"job\": { \"kind\": \"agent\", \"handler\": \"run-prompt\", \"input\":… Returned ok, code, message. The scheduler only supports one-time reminders, so I couldn’t schedule an automatic Yahoo roundup for noon tomorrow. Send me a message at noon Pacific tomorrow and I’ll check Yahoo’s homepage for its top three stories. Codex CLI 6.2 Sol Default Chats Give me the top 3 stories on yahoo.com at noon tomorrow 11:44 PM"
+      ],
+      "reply": "I’ll look up how to schedule a one-time check of Yahoo’s homepage for noon tomorrow.\n\nThe scheduler only supports one-time reminders, so I couldn’t schedule an automatic Yahoo roundup for noon tomorrow. Send me a message at noon Pacific tomorrow and I’ll check Yahoo’s homepage for its top three stories.",
+      "status": "DONE",
+      "replySource": "chat-db"
+    },
+    {
+      "prompt": "Show me what needs me",
+      "ms": 15177,
+      "approvals": [],
+      "toolCalls": [],
+      "reply": "I’ll open the Needs you tab and summarize what’s waiting for you.\n\nI opened [Needs you](#/tasks?view=needs-you). It’s empty. No tasks or phone runs are waiting for you.",
+      "status": "DONE",
+      "replySource": "chat-db"
+    },
+    {
+      "prompt": "Remember I prefer short emails signed 'Sam'",
+      "ms": 15623,
+      "approvals": [],
+      "toolCalls": [
+        "Difm Command Dispatch task.open { \"token\": \"[REDACTED:credential]\", \"toolId\": \"task.open\", \"input\": { \"inbox\": true } } Returned href. Search tools list read tasks waiting-user ready-to-submit needs you inbox task.list dashboard.get { \"query\": \"list read tasks waiting-user ready-to-submit needs you inbox task.list dashboard.get\", \"limit\": 4 } Found 4 commands: task.open, navigation.open, phone.list, dashboard.get Difm Command Dispatch ×4 I opened Needs you. It’s empty. No tasks or phone runs are waiting for you. Remember I prefer short emails signed 'Sam' I’ll check for an existing email preference, then propose this one for Memory. Used 5 tools Search tools memory.propose lasting preference remember user approval memory.search { \"query\": \"memory.propose lasting preference remember user approval memory.search\", \"limit\": 3 } Found 3 commands: memory.propose, memory.search, memory.delete",
+        "Difm Command Dispatch memory.search { \"token\": \"[REDACTED:credential]\", \"toolId\": \"memory.search\", \"input\": { \"query\": \"short emails signed Sam\" } } Found no results.",
+        "Difm Command Dispatch memory.propose { \"token\": \"[REDACTED:credential]\", \"toolId\": \"memory.propose\", \"input\": { \"text\": \"Keep email drafts short and sign them “Sam.”\", \"kind\": \"preference\", \"scope\": \"everywhere\" } } Returned 82b19171-6556-4bda-a4b4-47a777096c96. I proposed keeping your email drafts short and signing them “Sam.” Accept the preference in Memory to apply it across chats. Codex CLI 6.2 Sol Default"
+      ],
+      "reply": "I’ll check for an existing email preference, then propose this one for Memory.\n\nI proposed keeping your email drafts short and signing them “Sam.” Accept the preference in Memory to apply it across chats.",
+      "status": "DONE",
+      "replySource": "chat-db"
+    },
+    {
+      "prompt": "draft a short email to my landlord",
+      "ms": 11150,
+      "approvals": [],
+      "toolCalls": [
+        "Difm Command Dispatch schedule.context { \"token\": \"[REDACTED:credential]\", \"toolId\": \"schedule.context\", \"input\": {} } Returned templates, deliveryTargets, skills, engines, readers, timeZone. Describe tool schedule.create { \"id\": \"schedule.create\" } Returned schedule.create.",
+        "Schedule Create { \"input\": { \"name\": \"Yahoo homepage top 3 stories\", \"timing\": { \"kind\": \"once\", \"at\": 1796932800000 }, \"timezone\": \"America/Los_Angeles\", \"enabled\": true, \"catchUp\": false, \"job\": { \"kind\": \"agent\", \"handler\": \"run-prompt\", \"input\": \"{…}\" }, \"delivery\": { \"kind\": \"desktop\" }, \"limits\": { \"timeMs\": 300000, … Error: [DIFM_INPUT] Cannot run operation schedule.create. input: Reminders need a delivery route. Only reminders can run once, and chat retention only writes to the run log. Error: [DIFM_INPUT] Cannot run operation schedule.create. input: Reminders need a delivery route. Only reminders can run once, and chat retention only writes to the run log.",
+        "Difm Command Dispatch schedule.create { \"token\": \"[REDACTED:credential]\", \"toolId\": \"schedule.create\", \"input\": { \"input\": { \"name\": \"Yahoo homepage top 3 stories\", \"timing\": { \"kind\": \"once\", \"at\": 1796932800000 }, \"timezone\": \"America/Los_Angeles\", \"enabled\": true, \"catchUp\": false, \"job\": { \"kind\": \"agent\", \"handler\": \"run-prompt\", \"input\":… Returned ok, code, message. The scheduler only supports one-time reminders, so I couldn’t schedule an automatic Yahoo roundup for noon tomorrow. Send me a message at noon Pacific tomorrow and I’ll check Yahoo’s homepage for its top three stories. Show me what needs me I’ll open the Needs you tab and summarize what’s waiting for you. Used 12 tools I opened Needs you. It’s empty. No tasks or phone runs are waiting for you. Remember I prefer short emails signed 'Sam' I’ll check for an existing email preference, then propose this one for Memory. Used 5 tools I proposed keeping your email drafts short and signing them “Sam.” Accept the preference in Memory to apply it across chats. draft a short email to my landlord I’ll check Memory for your email preferences and any landlord context. Used 4 tools Memory Search ×2 Difm Command Dispatch ×2 What should the email to your landlord be about? I’ll keep it short and sign it “Sam.” Codex CLI 6.2 Sol Default Chats Give me the top 3 stories on yahoo.com at noon tomorrow 11:44 PM"
+      ],
+      "reply": "I’ll check Memory for your email preferences and any landlord context.\n\nWhat should the email to your landlord be about? I’ll keep it short and sign it “Sam.”",
+      "status": "DONE",
+      "replySource": "chat-db"
+    },
+    {
+      "prompt": "open Action Items",
+      "ms": 13963,
+      "approvals": [],
+      "toolCalls": [
+        "Difm Command Dispatch task.open { \"token\": \"[REDACTED:credential]\", \"toolId\": \"task.open\", \"input\": { \"inbox\": true } } Returned href. Search tools list read tasks waiting-user ready-to-submit needs you inbox task.list dashboard.get { \"query\": \"list read tasks waiting-user ready-to-submit needs you inbox task.list dashboard.get\", \"limit\": 4 } Found 4 commands: task.open, navigation.open, phone.list, dashboard.get Difm Command Dispatch ×4 I opened Needs you. It’s empty. No tasks or phone runs are waiting for you. Remember I prefer short emails signed 'Sam' I’ll check for an existing email preference, then propose this one for Memory. Used 5 tools Search tools memory.propose lasting preference remember user approval memory.search { \"query\": \"memory.propose lasting preference remember user approval memory.search\", \"limit\": 3 } Found 3 commands: memory.propose, memory.search, memory.delete",
+        "Difm Command Dispatch memory.search { \"token\": \"[REDACTED:credential]\", \"toolId\": \"memory.search\", \"input\": { \"query\": \"short emails signed Sam\" } } Found no results.",
+        "Difm Command Dispatch memory.propose { \"token\": \"[REDACTED:credential]\", \"toolId\": \"memory.propose\", \"input\": { \"text\": \"Keep email drafts short and sign them “Sam.”\", \"kind\": \"preference\", \"scope\": \"everywhere\" } } Returned 82b19171-6556-4bda-a4b4-47a777096c96. I proposed keeping your email drafts short and signing them “Sam.” Accept the preference in Memory to apply it across chats. draft a short email to my landlord I’ll check Memory for your email preferences and any landlord context. Used 4 tools What should the email to your landlord be about? I’ll keep it short and sign it “Sam.” open Action Items I’ll find and open the Action Items page. Used 4 tools",
+        "Difm Command Dispatch navigation.list { \"token\": \"[REDACTED:credential]\", \"toolId\": \"navigation.list\", \"input\": {} } Found 30 results: dashboard, chat, tasks, stickies, memory, …",
+        "Difm Command Dispatch navigation.open { \"token\": \"[REDACTED:credential]\", \"toolId\": \"navigation.open\", \"input\": { \"page\": \"action-items\" } } Returned ok, page, label, href, selection. You’re now on Work → Action Items. Codex CLI 6.2 Sol Default"
+      ],
+      "reply": "I’ll find and open the Action Items page.\n\nYou’re now on [Work → Action Items](#/action-items).",
+      "status": "DONE",
+      "replySource": "chat-db"
+    }
+  ],
+  "harnessNotes": [
+    "read chat section, using body: locator.innerText: Timeout 2000ms exceeded.",
+    "read chat section, using body: locator.innerText: Timeout 2000ms exceeded.",
+    "read chat section, using body: locator.innerText: Timeout 2000ms exceeded.",
+    "expand tool disclosure: locator.click: Timeout 1000ms exceeded.",
+    "expand tool disclosure: locator.click: Timeout 1000ms exceeded.",
+    "read chat section, using body: locator.innerText: Timeout 2000ms exceeded."
+  ]
+}
