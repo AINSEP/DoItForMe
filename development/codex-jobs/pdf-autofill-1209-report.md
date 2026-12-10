@@ -85,3 +85,27 @@ Changed `PdfFields.tsx`, `PdfFile.tsx`, the PDF.js browser adapter, and the rend
 Ran only the five new or touched item-focused unit files directly with Node 24 and `tsx`: `ViewerSheet.test.tsx`, `scroll-pages.test.ts`, `PdfSigningPage.test.tsx`, `PdfFields.test.tsx`, and `signing-autofill.test.ts`. **22 passed.** Used the source-resolution hook recorded above and a temporary tsx config enabling automatic JSX for test files. No browser, evals, journeys, full test suite, build, lint, typecheck, or gates were run per the brief. This leaves full Electron layout and live-engine chat hand-checks unverified. No Jini edits, owner data, or port 5176 use.
 
 The job brief itself remains untracked. Staging uses explicitly named paths.
+
+## Review fixes
+
+- Both saved-mark commands now select unassigned signature and initials fields automatically only if no field names a different signer. In a mixed-signer draft, each command can target an unassigned mark only by explicit `fieldId`. A field assigned to another signer still cannot receive the owner's saved mark. `pdf.signing_state` distinguishes explicit and batch eligibility, and the command descriptions tell the assistant to ask when it cannot identify the owner's line.
+- Escape from inside PDF Find closes Find and returns focus to its toolbar button without collapsing the sheet. The next Escape can collapse the sheet.
+- The PDF and file viewers keep their ordinary padding without reserving the in-flow sheet's height a second time. `--viewer-sheet-bar` is derived from Jini spacing tokens, and a drag from closed starts at the sheet's measured height. The sheet-height observer and the duplicate pixel constants are gone.
+
+### Five Whys — signing another party's line
+
+References below are to the reviewed revision, `6022fc9b`.
+
+1. Why could an owner's mark land on someone else's line? When the planner selected an unassigned mark, it wrote the owner's artwork and replaced the blank signer with the saved name (`features/documents/src/adapters/pdf/signing-fields.ts:164–171`).
+2. Why could the other party's line be unassigned? The workspace adds placed and detected signing fields with the current signer trimmed, which can be empty for signatures and initials (`features/documents/src/react/pdf/PdfSigningWorkspace.tsx:78,252`). A blank assignment does not identify the signer.
+3. Why did the planner select it anyway? Automatic selection called the same field-local `canUseAppearance` check used for an explicit target. That check accepts a blank signer and the filter never checked the other fields in the draft (`features/documents/src/adapters/pdf/signing-fields.ts:45–50,136–137`).
+4. Why did neither command catch the ambiguity? Both passed automatic selection to the same planner, and the approval card then displayed the planner's selections. Approval reviewed the plan but did not independently establish which blanks belonged to the owner (`features/documents/src/tools/pdf/signing-batch-commands.ts:18–22,30–31`).
+5. Why did regression coverage not catch it? The existing batch test explicitly expected an unassigned initial to receive the owner's mark even while a field named `Sample Witness`. It tested per-field compatibility as if it were draft-wide permission to select (`features/documents/src/tools/pdf/signing-autofill.test.ts:124–137`).
+
+**Root + Layer — App.** The batch planner reused a single-field appearance compatibility check as an automatic ownership rule, so it treated unknown signer assignments as the owner's in drafts with another named signer.
+
+### Review verification
+
+Ran only `signing-autofill.test.ts`, `PdfViewer.test.tsx`, and `ViewerSheet.test.tsx` with Node 24's test runner, `tsx`, and the same source resolver and JSX config as above. These files use `node:test` and the repo does not configure Vitest. **18 passed.** The signing regressions check both command paths with an `Other Party` field, including a differently assigned non-mark field, and verify that explicit selection cannot mark a field assigned to someone else. Before the fix the combined-command regression reached approval instead of refusing the ambiguous mark.
+
+`git diff --check` passed. No gates, broader suites, browser runs, lint, typecheck, build, journeys, or evals were run. The job brief and review remain untracked.

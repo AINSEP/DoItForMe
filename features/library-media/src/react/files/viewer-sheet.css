@@ -1,20 +1,21 @@
 /* Jini variables and the admin/ui-kit controls already imported by desktop. */
 .difm-viewer-sheet-layout {
   display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden;
-  --viewer-sheet-height: 52px;
+  --viewer-sheet-bar: calc(var(--jini-space-8) + var(--jini-space-3));
 }
 .difm-viewer-sheet {
-  display: flex; flex-direction: column; flex: 0 0 52px; min-width: 0; min-height: 0;
+  display: flex; flex-direction: column; flex: 0 0 var(--viewer-sheet-bar); min-width: 0; min-height: 0;
   box-sizing: border-box; background: var(--surface); border-block-start: var(--border-width) solid var(--border);
 }
 .difm-viewer-sheet[data-open='true'] {
-  flex-basis: var(--viewer-sheet-size); min-height: 52px;
-  max-height: max(52px, calc(100% - 96px));
+  flex-basis: var(--viewer-sheet-size); min-height: var(--viewer-sheet-bar);
+  max-height: max(var(--viewer-sheet-bar), calc(100% - 3 * var(--jini-space-7)));
 }
 .difm-viewer-sheet-bar {
-  display: flex; flex: 0 0 50px; min-width: 0; align-items: center; gap: var(--space-2); padding-inline: var(--space-2);
+  display: flex; flex: 0 0 calc(var(--viewer-sheet-bar) - var(--border-width));
+  min-width: 0; align-items: center; gap: var(--space-2); padding-inline: var(--space-2);
 }
-.difm-viewer-sheet-handle { align-self: stretch; flex: none; min-width: 36px; cursor: ns-resize; touch-action: none; }
+.difm-viewer-sheet-handle { align-self: stretch; flex: none; min-width: calc(var(--jini-space-6) + var(--jini-space-3)); cursor: ns-resize; touch-action: none; }
 .difm-viewer-sheet-summary { display: flex; min-width: 0; flex: 1; align-items: center; gap: var(--space-2); white-space: nowrap; }
 .difm-viewer-sheet-summary > .difm-button { flex-shrink: 0; }
 .difm-viewer-sheet-summary > strong { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; }

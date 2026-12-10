@@ -50,7 +50,8 @@ export const editAgentField = updateFieldTarget.extend({
 export const setSigner = signingTarget.extend({ signer: signerName.nullable() });
 const fieldValues = z.array(z.strictObject({ fieldId, value: z.union([clean(300), z.boolean()]) })).max(maxSigningFields);
 export const fillSigningFields = signingTarget.extend({ values: fieldValues.min(1) });
-export const fillAndSign = signingTarget.extend({ values: fieldValues });
+const savedMarkField = fieldId.optional().describe('Apply the saved mark only to this field. Use an unassigned field ID in a multi-signer draft only after confirming it belongs to the owner. Omit to apply batch-eligible saved marks.');
+export const fillAndSign = signingTarget.extend({ values: fieldValues, fieldId: savedMarkField });
 export const applySavedSignature = signingTarget.extend({
-  fieldId: fieldId.optional().describe('Omit to apply every eligible saved mark. Use only for requests targeting a single field.'),
+  fieldId: savedMarkField,
 });

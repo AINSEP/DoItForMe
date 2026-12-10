@@ -122,7 +122,7 @@ test('fill_fields rejects a revision conflict while waiting and refuses a comple
 });
 
 test('saved marks are batched, limited to eligible fields, and bound to the approved appearance', async (t) => {
-  const s = await setup(t, [{ kind: 'signature' }, { kind: 'initials', signer: '' }, { kind: 'signature', signer: 'Sample Witness' }]);
+  const s = await setup(t, [{ kind: 'signature' }, { kind: 'initials', signer: '' }]);
   const apply = () => s.registry.invoke('pdf.apply_saved_signature', s.target, agent);
   await assert.rejects(apply(), /HUMAN_REQUIRED/u);
   s.signing.adopt({ appearance: saved });
@@ -134,8 +134,56 @@ test('saved marks are batched, limited to eligible fields, and bound to the appr
   await run;
   const { fields, revision } = s.state();
   assert.equal(revision, s.target.revision + 1);
-  assert.deepEqual(fields.map(({ signer, value }) => [signer, value?.kind]), [[signer, 'mark'], [signer, 'mark'], ['Sample Witness', undefined]]);
+  assert.deepEqual(fields.map(({ signer, value }) => [signer, value?.kind]), [[signer, 'mark'], [signer, 'mark']]);
   assert.equal(Object.keys(s.state().appearances).length, 1);
+});
+
+test('a batch does not mark unassigned lines when another party is named', async (t) => {
+  const s = await setup(t, [{ kind: 'signature', label: 'Owner signature' }, { kind: 'signature', signer: 'Other Party' },
+    { kind: 'signature', signer: '' }, { kind: 'initials', signer: '' }]);
+  s.signing.adopt({ appearance: saved });
+  const { fields } = await s.registry.invoke('pdf.signing_state', { id: s.target.id }, agent) as {
+    fields: { canApplySavedSignature: boolean; canApplySavedSignatureInBatch: boolean }[];
+  };
+  const run = s.registry.invoke('pdf.apply_saved_signature', s.target, agent);
+  const { preview } = await s.review.promise;
+  s.decision.resolve(true);
+  await run;
+  assert.deepEqual(preview?.rows?.map(({ label }) => label), ['Owner signature · Page 1 (1)']);
+  assert.deepEqual(s.state().fields.slice(1), s.draft.fields.slice(1));
+  assert.deepEqual(fields.map((field) => field.canApplySavedSignature), [true, false, true, true]);
+  assert.deepEqual(fields.map((field) => field.canApplySavedSignatureInBatch), [true, false, false, false]);
+  assert.deepEqual(s.state().fields.slice(1), s.draft.fields.slice(1));
+  const apply = (index: number) => s.registry.invoke('pdf.apply_saved_signature', {
+    ...s.target, revision: s.state().revision, fieldId: s.draft.fields[index]!.id,
+  }, agent);
+  await assert.rejects(apply(1), /assigned signer/u);
+  await apply(2);
+  assert.deepEqual(s.state().fields.map(({ signer, value }) => [signer, value?.kind]),
+    [[signer, 'mark'], ['Other Party', undefined], [signer, 'mark'], ['', undefined]]);
+});
+
+test('fill_and_sign needs a field ID for a required unassigned mark if even a non-mark field names another party', async (t) => {
+  const s = await setup(t, [{ kind: 'signature', signer: '', label: 'Confirm this signature line' },
+    { kind: 'initials', signer: '', required: false }, { kind: 'text', signer: 'Other Party', required: false }]);
+  s.signing.adopt({ appearance: saved });
+  let reviewed = false;
+  void s.review.promise.then(() => { reviewed = true; });
+  const invoke = (fieldId?: string) => s.registry.invoke('pdf.fill_and_sign', {
+    ...s.target, values: [], ...(fieldId ? { fieldId } : {}),
+  }, agent);
+  await assert.rejects(Promise.race([invoke(), s.review.promise]), /HUMAN_REQUIRED/u);
+  assert.equal(reviewed, false);
+  assert.deepEqual(s.state(), s.draft);
+  assert.equal(s.files.size, 1);
+  const run = invoke(s.draft.fields[0]!.id);
+  const { preview } = await s.review.promise;
+  assert.deepEqual(preview?.rows?.map(({ label }) => label), ['Confirm this signature line · Page 1 (1)']);
+  s.decision.resolve(true);
+  await run;
+  assert.ok(s.state().signedCopy?.signed);
+  assert.equal(s.state().fields[0]?.value?.kind, 'mark');
+  assert.deepEqual(s.state().fields.slice(1), s.draft.fields.slice(1));
 });
 
 test('replacing the saved signature during approval invalidates the entire batch', async (t) => {

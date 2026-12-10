@@ -5,7 +5,7 @@ import type { CommandCaller, DesktopRegistry } from '../command.js';
 import { selectedPdfSigner } from '@difm/contracts';
 import type { PdfLibrary } from '../../core/pdf-library.js';
 import { addAgentField, addSigningFields, editAgentField, finishSigning, setSigner, signingField, updateFieldTarget } from './signing-schemas.js';
-import { canUseAppearance, isMark, localSigningDate } from '../../adapters/pdf/signing-fields.js';
+import { canUseAppearance, eligibleSavedMarks, isMark, localSigningDate } from '../../adapters/pdf/signing-fields.js';
 import { pdfFileInput } from './schemas.js';
 import { signingFinishBlocker, type PdfSigningService } from '../../core/pdf-signing-service.js';
 import { publicDraft, registerSigningBatchCommands } from './signing-batch-commands.js';
@@ -71,7 +71,7 @@ export function registerSigningCommands(ports: PdfSigningCommands) {
 function registerSigningDetails({ registry, signing, library, requireAccess }: PdfSigningCommands) {
   registry.register(command({ output: jsonOutput,
     id: 'pdf.signing_state', input: pdfFileInput, risk: 'read',
-    description: 'Read signing field IDs, labels, positions, date formats, completion, this computer’s calendar date, and saved-mark eligibility. Includes named AcroForm fields and widget locations for pdf.fill or viewer focus. Use pdf.fill_fields for values, or pdf.fill_and_sign to fill, sign and save in one approval.',
+    description: 'Read signing field IDs, labels, positions, date formats, completion, this computer’s calendar date, and eligibility for saved marks by explicit fieldId (canApplySavedSignature) or in a batch (canApplySavedSignatureInBatch). Includes named AcroForm fields and widget locations for pdf.fill or viewer focus. Use pdf.fill_fields for values, or pdf.fill_and_sign to fill, sign and save in one approval.',
     apply: async ({ id }, caller) => {
       requireAccess(id, caller);
       const inspection = await signing.inspect(id).catch(() => undefined);
@@ -79,8 +79,10 @@ function registerSigningDetails({ registry, signing, library, requireAccess }: P
       requireAccess(id, caller);
       const { draft, saved } = signing.state({ id });
       const state = publicDraft(draft);
+      const batchIds = new Set(eligibleSavedMarks(draft.fields, saved).map(({ id }) => id));
       const fields = state.fields.map((field) => ({ ...field,
         canApplySavedSignature: !draft.signedCopy && !field.completed && isMark(field.kind) && canUseAppearance(field.signer, saved),
+        canApplySavedSignatureInBatch: !draft.signedCopy && batchIds.has(field.id),
       }));
       const today = caller.chatScope?.workspace?.timeZone
         ? new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone: caller.chatScope.workspace.timeZone }).format(new Date())

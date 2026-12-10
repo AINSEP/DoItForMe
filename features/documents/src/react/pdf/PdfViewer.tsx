@@ -1,5 +1,5 @@
 import type { DocumentsUi } from '../ports.js';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEventHandler, type ReactNode } from 'react';
 import type { PdfResult, PdfSigningRect, PdfViewDocument, PdfViewerPort } from '@difm/pdf';
 import type { PdfBridge, PdfFindMatch } from '@difm/contracts';
 import { signingError } from './signing-state.js';
@@ -98,12 +98,12 @@ function useFind({ bridge, id, setPage }: { bridge: PdfBridge; id: string; setPa
   } };
 }
 
-function PdfSearch({ ui, search }: { search: ReturnType<typeof useFind> } & { ui: DocumentsUi }) {
+function PdfSearch({ ui, search, onKeyDown }: { search: ReturnType<typeof useFind>; onKeyDown: KeyboardEventHandler<HTMLDivElement> } & { ui: DocumentsUi }) {
   const { useFormats, IconButton, diagnostic } = ui;
   const { t, number } = useFormats();
   const { find, query, status, result, move, setQuery } = search;
   const match = result?.matches[result.current];
-  return <div className="difm-pdf-search" id="pdf-find">
+  return <div className="difm-pdf-search" id="pdf-find" onKeyDown={onKeyDown}>
     <form className="difm-pdf-controls" onSubmit={(event) => { event.preventDefault(); void find(); }}>
       <input autoFocus type="search" aria-label={t('Find text in PDF')} placeholder={t('Find text…')} value={query} maxLength={240}
         onChange={(event) => setQuery(event.currentTarget.value)} />
@@ -240,16 +240,17 @@ function PdfPages({ ui, useFindHook = useFind, doc, view, searchable, overlay, b
   const { stage, pages, onScroll, window } = useContinuousPages(doc, view, formFocus ?? signingFocus ?? searchFocus);
   const page = Math.min(window.current, doc.pageCount);
   const [editingPage, setEditingPage] = useState<number>();
+  const onFindKeyDown: KeyboardEventHandler<HTMLDivElement> = (event) => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    event.preventDefault();
+    event.stopPropagation();
+    view.change({ findOpen: false });
+    findButton.current?.focus();
+  };
   return <div className="difm-pdf-viewer" {...pageEntity({ kind: 'pdf', id, page, revision: revision ?? null, reference: 'PDF:' + id }, true)}
-    {...pageTab(view.state.panel)} onKeyDown={(event) => {
-    if (event.key === 'Escape' && findOpen && !panelOpen) {
-      event.stopPropagation();
-      view.change({ findOpen: false });
-      findButton.current?.focus();
-    }
-  }}>
+    {...pageTab(view.state.panel)} onKeyDown={searchable && findOpen && !panelOpen ? onFindKeyDown : undefined}>
     <PdfToolbar ui={ui} page={page} pageCount={doc.pageCount} view={view} searchable={searchable} findButton={findButton} signingTools={signingTools} />
-    {searchable && findOpen && <PdfSearch ui={ui} search={search} />}
+    {searchable && findOpen && <PdfSearch ui={ui} search={search} onKeyDown={onFindKeyDown} />}
     <div ref={stage} className="difm-pdf-stage" onScroll={onScroll} style={{ '--pdf-scale': zoom / 100 } as CSSProperties}>
       {Array.from({ length: doc.pageCount }, (_, i) => {
         const number = i + 1;

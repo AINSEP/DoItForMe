@@ -1,6 +1,6 @@
 import { RemixIcon, useT } from '@jini-ai/ui';
 import { TabBar } from '@jini-ai/ui/tab-strip';
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { viewerSheetSizing } from '@difm/contracts';
 
 export type ViewerSheetProps = {
@@ -28,13 +28,6 @@ export function ViewerSheet({ open, height, active, tabs, onToggle, onResize, on
   const [live, setLive] = useState<number>();
   const expanded = live === undefined ? open : true;
   const toggleLabel = t(expanded ? 'Collapse viewer sheet' : 'Expand viewer sheet');
-  useLayoutEffect(() => {
-    const measure = () => layout.current?.style.setProperty('--viewer-sheet-height', (sheet.current?.offsetHeight ?? 0) + 'px');
-    const observer = new ResizeObserver(measure);
-    if (sheet.current) observer.observe(sheet.current);
-    measure();
-    return () => observer.disconnect();
-  }, []);
   const close = () => { onToggle(false); handle.current?.focus({ preventScroll: true }); };
   return <div ref={layout} className="difm-viewer-sheet-layout" onKeyDown={(event) => {
     if (event.key !== 'Escape' || event.defaultPrevented || !open) return;
@@ -57,8 +50,8 @@ export function ViewerSheet({ open, height, active, tabs, onToggle, onResize, on
           onPointerDown={(event) => {
             if (event.button !== 0) return;
             const total = layout.current?.clientHeight ?? 0;
-            if (!total) return;
-            drag.current = { y: event.clientY, start: open ? height : 52 / total * 100, total, moved: false };
+            if (!total || !sheet.current) return;
+            drag.current = { y: event.clientY, start: open ? height : sheet.current.offsetHeight / total * 100, total, moved: false };
             event.currentTarget.setPointerCapture(event.pointerId);
           }}
           onPointerMove={(event) => {

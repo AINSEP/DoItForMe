@@ -28,7 +28,8 @@ export function registerSigningBatchCommands(ports: PdfSigningCommands) {
   const { registry, signing, requireAccess } = ports;
   const fill = (input: ReturnType<typeof fillSigningFields.parse>, caller: CommandCaller) => readBatch(ports, input, caller, { values: input.values });
   const marks = (input: ReturnType<typeof applySavedSignature.parse>, caller: CommandCaller) => readBatch(ports, input, caller, { marks: { fieldId: input.fieldId } });
-  const combined = (input: ReturnType<typeof fillAndSign.parse>, caller: CommandCaller) => readBatch(ports, input, caller, { values: input.values, marks: {} }, true);
+  const combined = (input: ReturnType<typeof fillAndSign.parse>, caller: CommandCaller) =>
+    readBatch(ports, input, caller, { values: input.values, marks: { fieldId: input.fieldId } }, true);
   const apply = ({ input }: ReturnType<typeof readBatch>) => {
     const { draft, undo } = signing.applyBatch(input);
     return withCommandUndo(publicDraft(draft), undo);
@@ -45,7 +46,7 @@ export function registerSigningBatchCommands(ports: PdfSigningCommands) {
   }));
   registry.register(command({ output: jsonOutput,
     id: 'pdf.apply_saved_signature', input: applySavedSignature, risk: 'external', requiresRendererApproval: true,
-    description: 'Apply the owner’s saved signature and initials to every eligible pending field in one approval. Only pass fieldId when asked to apply a single field. Read pdf.signing_state first. If no saved mark exists, offer to create it once with pdf.create_signature. Never invent a mark.',
+    description: 'Apply the owner’s saved signature and initials to batch-eligible pending fields in one approval. Read pdf.signing_state first. If any field names another signer, unassigned marks need an explicit fieldId. Ask the user which line is theirs if it is unclear. If no saved mark exists, offer to create it once with pdf.create_signature. Never invent a mark.',
     revision: (input, caller) => marks(input, caller).revisionKey,
     approval: (input, caller) => {
       const { document, rows } = marks(input, caller);
@@ -55,7 +56,7 @@ export function registerSigningBatchCommands(ports: PdfSigningCommands) {
   }));
   registry.register(command({ output: jsonOutput,
     id: 'pdf.fill_and_sign', input: fillAndSign, risk: 'external', requiresRendererApproval: true,
-    description: 'Use for a request to fill and sign or sign and finish: in one approval review the new field values, apply every eligible saved owner mark and save a separate signed copy with a certificate. Keeps the original. Use pdf.signing_state first. Pass values: [] when no values need filling. Do not call fill_fields, apply_saved_signature or finish_signing separately for the same combined request.',
+    description: 'Use for a request to fill and sign or sign and finish: in one approval review the new values, apply batch-eligible saved owner marks and save a separate signed copy with a certificate. Keeps the original. Read pdf.signing_state first. If another signer is named, unassigned marks need an explicit fieldId. Ask which line is the owner’s if unclear. Pass values: [] when no values need filling. Do not split the combined request into separate calls.',
     revision: (input, caller) => combined(input, caller).revisionKey,
     approval: (input, caller) => {
       const { document, rows } = combined(input, caller);

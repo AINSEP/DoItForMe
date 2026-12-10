@@ -10,8 +10,7 @@ const tabs = ['Fields', 'Signers', 'Sign', 'Details', 'Labels', 'Actions'].map((
 test('the one sheet expands from the header or handle, changes tabs, resizes and collapses on Escape', async () => {
   const dom = new JSDOM('<main></main>');
   const container = dom.window.document.querySelector('main')!;
-  const globals = { window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true,
-    ResizeObserver: class { observe() {} disconnect() {} } };
+  const globals = { window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true };
   Object.assign(globalThis, globals);
   const root = createRoot(container);
   const Harness = () => {
@@ -54,6 +53,7 @@ test('the one sheet expands from the header or handle, changes tabs, resizes and
     assert.match(sheet.querySelector('[role=tabpanel]')?.textContent ?? '', /actions content/u);
     await key('Escape');
     Object.defineProperty(sheet.parentElement, 'clientHeight', { value: 500 });
+    Object.defineProperty(sheet, 'offsetHeight', { value: 60 });
     handle.setPointerCapture = () => {};
     const pointer = (type: string, clientY: number) => act(async () => {
       handle.dispatchEvent(new dom.window.MouseEvent(type, { bubbles: true, clientY }));
@@ -62,7 +62,7 @@ test('the one sheet expands from the header or handle, changes tabs, resizes and
     await pointer('pointermove', 300);
     assert.equal(sheet.dataset.open, 'true');
     await pointer('pointerup', 300);
-    assert.equal(sheet.style.getPropertyValue('--viewer-sheet-size'), '44%');
+    assert.equal(sheet.style.getPropertyValue('--viewer-sheet-size'), '46%');
     assert.equal(sheet.dataset.open, 'true');
   } finally {
     await act(async () => root.unmount());

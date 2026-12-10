@@ -134,7 +134,11 @@ function emptyTarget(fields: PdfSigningField[], id: string) {
 }
 
 export function eligibleSavedMarks(fields: PdfSigningField[], saved: PdfSignatureAppearance | null) {
-  return fields.filter((field) => !field.value && isMark(field.kind) && canUseAppearance(field.signer, saved));
+  if (!saved) return [];
+  // An empty assignment is not evidence of ownership on a draft with another named signer.
+  const hasOtherSigner = fields.some(({ signer }) => signer && !sameSigner(signer, saved.name));
+  return fields.filter((field) => !field.value && isMark(field.kind) &&
+    (field.signer ? sameSigner(field.signer, saved.name) : !hasOtherSigner));
 }
 
 export function signingReviewRows(draft: PdfSigningDraft, included?: ReadonlySet<string>) {
@@ -159,16 +163,17 @@ export function planSigningBatch(current: PdfSigningDraft, saved: PdfSignatureAp
     if (isMark(before.kind)) throw new Error('Use a saved signature or initials for this field.');
     updates.set(fieldId, { before, after: { ...before, value: fieldValue(before, value, at) } });
   }
+  const fieldId = batch.marks?.fieldId;
+  if (fieldId && !saved) throw new Error('Save a signature before applying it to a field.');
   if (batch.marks && saved) {
-    const { fieldId } = batch.marks;
     const markFields = fieldId ? [emptyTarget(current.fields, fieldId)] : eligibleSavedMarks(current.fields, saved);
     checkAppearance(saved);
     for (const before of markFields) {
       if (!isMark(before.kind)) throw new Error('Choose a signature or initials field.');
-      if (!canUseAppearance(before.signer, saved)) continue;
+      const value = markValue(before.signer, at, saved);
       const key = appearanceKey(saved);
       draft.appearances[key] = saved;
-      const after = { ...before, signer: before.signer || saved.name, value: markValue(before.signer, at, saved) };
+      const after = { ...before, signer: before.signer || saved.name, value };
       updates.set(before.id, { before, after });
     }
   }
