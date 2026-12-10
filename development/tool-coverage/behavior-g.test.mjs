@@ -312,6 +312,30 @@ test('Reload the current page view from the top bar command without leaving the 
     })), (state) => assert.deepEqual(state, { hash: '#/memory', view: true, stale: false, turning: true }));
   });
 
+test('Read page examples and show them under the Memory heading like the lightbulb button',
+  ['examples.list', 'examples.show'], async () => {
+    await fixture.page.evaluate(() => { location.hash = '/memory'; });
+    await route('#/memory');
+    const toggle = () => fixture.page.evaluate(() => document.querySelector('.difm-examples-toggle')?.getAttribute('aria-pressed') ?? 'missing');
+    await fixture.turn(async (turn) => {
+      const { invoke, get } = subject(turn);
+      const catalog = await get('examples.list');
+      assert.ok(catalog.pages.some(({ page, shown }) => page === 'action-items' && shown === false));
+      const actionItems = await get('examples.list', { page: 'action-items' });
+      assert.match(actionItems.caption, /waiting for your OK/u);
+      assert.match(actionItems.examplesNotUserData, /not the user's data/u);
+      assert.ok(actionItems.items.every(({ title, request }) => title && request));
+      assert.deepEqual(await invoke('examples.show', { page: 'memory', shown: true }), { page: 'memory', shown: true });
+      assert.equal((await get('examples.list', { page: 'memory' })).shown, true);
+    }, { workspace: { page: 'memory' } });
+    await eventually(toggle, (pressed) => assert.equal(pressed, 'true'));
+    await eventually(() => fixture.page.locator('.difm-examples[data-rank="heading"]').count(), (count) => assert.equal(count, 1));
+    await fixture.turn(async (turn) => {
+      assert.deepEqual(await subject(turn).invoke('examples.show', { page: 'memory', shown: false }), { page: 'memory', shown: false });
+    }, { workspace: { page: 'memory' } });
+    await eventually(toggle, (pressed) => assert.equal(pressed, 'false'));
+  });
+
 test('Stickies is discoverable and both agent navigation commands open the existing Tasks tab',
   ['navigation.list', 'navigation.open', 'task.open', 'page.context', 'get_page_context'], () => fixture.turn(async (turn) => {
     const { invoke, get } = subject(turn);

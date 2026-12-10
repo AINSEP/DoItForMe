@@ -11,17 +11,19 @@ import { command, userCall, type DesktopRegistry } from './commands/service.ts';
 import { emptyInput, jsonOutput } from './commands/actions.ts';
 import type { AppValues } from './app-values.ts';
 import { registerSidebarCommands } from './commands/sidebar.ts';
+import { registerExampleCommands } from './commands/examples.ts';
 import { versionedSidebarOrder } from '../contracts/sidebar.ts';
 
-function applyDisplayUpdates(values: AppValues, { sidebarSections, sidebarItems, ...updates }: DisplayUpdates) {
-  const entries: [string, unknown][] = Object.entries(updates).filter(([, value]) => value !== undefined);
-  if (sidebarItems) {
-    const previous = displaySettings.shape.sidebarItems.parse(values.read({ key: 'sidebarItems' }));
-    entries.push(['sidebarItems', { ...previous, ...sidebarItems }]);
-  }
-  if (sidebarSections) {
-    const previous = displaySettings.shape.sidebarSections.parse(values.read({ key: 'sidebarSections' }));
-    entries.push(['sidebarSections', { ...previous, ...sidebarSections }]);
+/** Per-key maps merge into the saved map, so one change never drops the others. */
+const mergedKeys = ['sidebarItems', 'sidebarSections', 'examplesShown'] as const;
+
+function applyDisplayUpdates(values: AppValues, updates: DisplayUpdates) {
+  const entries: [string, unknown][] = Object.entries(updates)
+    .filter(([key, value]) => value !== undefined && !(mergedKeys as readonly string[]).includes(key));
+  for (const key of mergedKeys) {
+    if (!updates[key]) continue;
+    const previous = displaySettings.shape[key].parse(values.read({ key }));
+    entries.push([key, { ...previous, ...updates[key] }]);
   }
   values.setAll({ entries });
 }
@@ -82,6 +84,7 @@ export function registerAppDataIpc({ db, ipcMain, assertSender, values, registry
   } });
   const changed = () => publishChange({ channel: APP_DATA_CHANNELS.changed });
   registerSettings({ registry, values, changed });
+  registerExampleCommands({ registry, values, changed });
   handle({ channel: APP_DATA_CHANNELS.changeSidebar, action: registerSidebarCommands({ registry, values, changed, groups: sidebarGroups }) });
   handle({ channel: APP_DATA_CHANNELS.saveDisplay, action: async (input) => { await registry.invoke('settings.set', input, userCall()); } });
   registerSavedCharts({ db, views, changed: () => publishChange({ channel: APP_DATA_CHANNELS.chartsChanged }), newId }, registry).forEach(handle);

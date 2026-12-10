@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 import { useT } from '@jini-ai/ui';
 import { Glyph } from '../shared/IconButton.tsx';
-import { pageExamples } from './examples-content.ts';
+import { pageExamples } from '../../contracts/page-examples.ts';
 import { claimExamples, examplesOwner, setExamplesShown, subscribeExamples, useExamplesShown } from './examples-state.ts';
 import './examples.css';
 

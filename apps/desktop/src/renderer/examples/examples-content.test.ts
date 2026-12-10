@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
-import { examplePageId, examplePages, pageExamples } from './examples-content.ts';
+import { examplePageId, examplePages, pageExamples } from '../../contracts/page-examples.ts';
 import { examplesEs } from './examples-i18n.ts';
 
 const es: Readonly<Record<string, string>> = examplesEs;

@@ -1,20 +1,13 @@
 import { useSyncExternalStore } from 'react';
-import { examplePageId, type ExamplePage } from './examples-content.ts';
+import { examplePageId, type ExamplePage } from '../../contracts/page-examples.ts';
 
 /**
- * Which pages the user turned "Show examples" on for. Kept per page in this window's storage.
- * The AI command and app settings plug in through setExamplesShown / loadExamplesShown.
+ * Which pages the user turned "Show examples" on for. Saved per page in app settings (examplesShown),
+ * the same setting the AI's examples.show changes. Without a saver it lasts for this window only.
  */
-const storageKey = 'difm:examples-shown';
 const listeners = new Set<() => void>();
-let shown: Readonly<Partial<Record<ExamplePage, boolean>>> = read();
-
-function read(): Partial<Record<ExamplePage, boolean>> {
-  try {
-    const value = JSON.parse(globalThis.localStorage?.getItem(storageKey) ?? '{}') as unknown;
-    return value && typeof value === 'object' && !Array.isArray(value) ? value as Partial<Record<ExamplePage, boolean>> : {};
-  } catch { return {}; }
-}
+let shown: Readonly<Partial<Record<ExamplePage, boolean>>> = {};
+let save: ((page: ExamplePage, value: boolean) => void) | undefined;
 
 function emit() { for (const listener of listeners) listener(); }
 
@@ -29,11 +22,17 @@ export function setExamplesShown(page: string, value: boolean) {
   const id = examplePageId(page);
   if (!id || Boolean(shown[id]) === value) return;
   shown = { ...shown, [id]: value };
-  try { globalThis.localStorage?.setItem(storageKey, JSON.stringify(shown)); } catch { /* private mode: keep it for this session */ }
+  save?.(id, value);
   emit();
 }
 
-/** Settings loaded from disk win over this window's copy. */
+/** Connects the saved setting; returns the disconnect for an effect cleanup. */
+export function connectExamplesShown(saver: (page: ExamplePage, value: boolean) => void) {
+  save = saver;
+  return () => { if (save === saver) save = undefined; };
+}
+
+/** Saved settings, loaded at start and after every change from any window or the AI, win over this window's copy. */
 export function loadExamplesShown(value: Partial<Record<string, boolean>>) {
   shown = Object.fromEntries(Object.entries(value).flatMap(([page, on]) => {
     const id = examplePageId(page);

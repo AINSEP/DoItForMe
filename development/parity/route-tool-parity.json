@@ -339,9 +339,10 @@
     },
     "ipc difm:app:save-display": {
       "tools": [
-        "settings.set"
+        "settings.set",
+        "examples.show"
       ],
-      "note": "Includes locale, theme, interface font, tab wrapping, chat history, and sidebar sections and links. Set sidebarCollapsed for the normal rail, sidebarFilesPinned to pin or collapse navigation on file pages, and folderTreeWidth for the saved splitter width."
+      "note": "Includes locale, theme, interface font, tab wrapping, chat history, and sidebar sections and links. Set sidebarCollapsed for the normal rail, sidebarFilesPinned to pin or collapse navigation on file pages, and folderTreeWidth for the saved splitter width. The page heading lightbulb saves examplesShown; examples.show does the same per page and examples.list reads the examples."
     },
     "ipc difm:audio:changed": {
       "reason": "transport",

@@ -9,6 +9,7 @@ import { applyFont, readLegacyFont } from '../appearance.ts';
 import { sidebarRequestFor } from '@difm/contracts';
 import { readLegacySidebar } from '../nav/sidebar-preferences.ts';
 import { folderTreeWidth } from '../../contracts/file-layout.ts';
+import { connectExamplesShown, loadExamplesShown } from '../examples/examples-state.ts';
 
 export type InterfacePreference = 'wrapTabs';
 
@@ -62,6 +63,7 @@ function useSavedDisplay({ bridge }: { bridge: AppDataBridge | undefined }) {
       ...old, ...updates,
       sidebarSections: { ...old.sidebarSections, ...updates.sidebarSections },
       sidebarItems: { ...old.sidebarItems, ...updates.sidebarItems },
+      examplesShown: { ...old.examplesShown, ...updates.examplesShown },
     }));
     void bridge?.saveDisplay(updates).catch(() => setSaveError('Could not save interface preferences.'));
   };
@@ -77,6 +79,14 @@ function useSavedDisplay({ bridge }: { bridge: AppDataBridge | undefined }) {
     }
   };
   return { display, save, saveError, changeSidebar };
+}
+
+/** "Show examples" per page lives in app settings, so the lightbulb and the AI's examples.show stay in step. */
+function useExamplesSetting(saved: DisplaySettings['examplesShown'], save: (updates: DisplayUpdates) => void) {
+  const latest = useRef(save);
+  useEffect(() => { latest.current = save; });
+  useEffect(() => connectExamplesShown((page, shown) => latest.current({ examplesShown: { [page]: shown } })), []);
+  useEffect(() => { loadExamplesShown(saved ?? {}); }, [saved]);
 }
 
 export function useInterfacePreferences({ bridge }: { bridge: AppDataBridge | undefined }) {
@@ -95,6 +105,7 @@ export function useInterfacePreferences({ bridge }: { bridge: AppDataBridge | un
     return () => window.removeEventListener('languagechange', sync);
   }, [display.locale, setLocale]);
   const orderPort = useMemo(() => bridge && sidebarOrderPort(bridge), [bridge]);
+  useExamplesSetting(display.examplesShown, save);
   const changePreference = ({ name, value }: { name: InterfacePreference; value: boolean }) => save({ [name]: value });
   return { preferences: display, changePreference, saveError: saveError && t(saveError),
     onLocaleChange: (locale: DisplaySettings['locale']) => save({ locale }),

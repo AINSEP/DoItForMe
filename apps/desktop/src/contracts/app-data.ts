@@ -21,6 +21,8 @@ export const displaySettings = z.object({
   sidebarSections: sidebarSections.optional(),
   sidebarItems: z.record(z.string().min(1).max(200), z.boolean()).optional(),
   sidebarOrder: sidebarOrder.optional(),
+  /** Pages where the user turned "Show examples" on, by page ID from examples.list. */
+  examplesShown: z.record(z.string().min(1).max(100), z.boolean()).optional(),
   /** Automatic Agent Plugin guidance in chat: load, ask first, or never. */
   agentPlugins: z.enum(['auto', 'ask', 'off']).optional(),
 });
