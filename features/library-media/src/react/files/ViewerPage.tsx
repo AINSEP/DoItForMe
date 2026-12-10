@@ -11,6 +11,7 @@ import { ViewerSheet } from './ViewerSheet.js';
 import { FilePreview, type ViewerEditors } from './FilePreview.js';
 import { ImageReview, ItemReferences, ScanControls } from './LibraryDetails.js';
 import { LabelsEditor } from './LabelsEditor.js';
+import { InlineName } from './InlineName.js';
 import { fileTypeLabel } from './file-type-label.js';
 import { folderPath, kindIcon } from './files-model.js';
 import { useFilesSnapshot, type FilesPorts } from './use-files.js';
@@ -147,6 +148,20 @@ function useSignedCopy(ports: FilesPorts, entry: FileEntry) {
 
 const detailLabels = { details: 'Details', tags: 'Labels', actions: 'Actions' } as const;
 
+function FileName({ file: { entry, ports }, action, as, t }: { file: OpenFile; action: ReturnType<typeof useLibraryAction>; as: 'h1' | 'strong'; t: ReturnType<typeof useT> }) {
+  const rename = async (name: string) => {
+    let done = false;
+    await action.run({ work: async () => {
+      await ports.files.run({ type: 'rename', key: entry.key, name });
+      done = true;
+      return t('Renamed to {name}.', { name });
+    } });
+    return done;
+  };
+  return <InlineName key={entry.name} name={entry.name} as={as} keepExtension={entry.type === 'library'} canRename={entry.can.rename}
+    busy={action.busy} rename={rename} />;
+}
+
 function FileSheetContent({ file, section, action, item, download, useTHook = useT, useFilesSnapshotHook = useFilesSnapshot }: {
   file: OpenFile; section: FileDetailsTab;
   action: ReturnType<typeof useLibraryAction>; item: ReturnType<typeof useViewerLibraryItem>; download: () => void;
@@ -199,7 +214,7 @@ function FileSheetSummary({ file, item, action, download, showActions, t }: {
 }) {
   const { entry, ports, ui: { IconButton } } = file;
   return <>
-    <strong title={entry.name}>{entry.name}</strong>
+    <FileName file={file} action={action} as="strong" t={t} />
     {item && <>
       <IconButton icon="download-2-line" label={t('Download file')} disabled={action.busy} onClick={download} />
       <IconButton icon="sparkling-line" label={t(item.shared ? 'Stop sharing' : 'Share with assistant')} aria-pressed={item.shared} disabled={action.busy}
@@ -219,7 +234,7 @@ function ViewerHeading({ file, session, back, action, copy, sheet, t }: {
   return <header className="difm-file-viewer-heading">
     <IconButton icon="arrow-left-line" label={t('Go back')} onClick={back} />
     <Glyph name={kindIcon(entry.kind)} size={20} />
-    <h1 title={entry.name}>{entry.name}</h1>
+    <FileName file={file} action={action} as="h1" t={t} />
     {copy && <button type="button" className="difm-button" onClick={() => void action.run({ work: async () => {
       await ports.files.run({ type: 'open', key: `library:${copy}`, folderId: session.folderId });
     } })}>{t('Open the signed copy')}</button>}

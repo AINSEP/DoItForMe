@@ -132,4 +132,10 @@ export const filesEs = {
   'Drag cancelled.': 'Arrastre cancelado.',
   'To move files with the keyboard, use Move to in the context menu.': 'Para mover archivos con el teclado, usa Mover a en el menú contextual.',
   'This item is unavailable.': 'Este elemento no está disponible.',
+  'A name is required. Press Esc to keep the old name.': 'El nombre es obligatorio. Pulsa Esc para conservar el nombre anterior.',
+  'Rename {name}': 'Cambiar el nombre de {name}',
+  'Click to rename': 'Haz clic para cambiar el nombre',
+  'File name': 'Nombre del archivo',
+  'The extension stays the same': 'La extensión no cambia',
+  'Renamed to {name}.': 'Nombre cambiado a {name}.',
 } as const satisfies Record<string, string>;
