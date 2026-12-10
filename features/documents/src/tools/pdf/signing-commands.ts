@@ -81,7 +81,7 @@ function registerSigningDetails({ registry, signing, library, requireAccess }: P
       const document = library.entry({ id });
       if (document?.signed) return { signedCopy: document, finalized: true,
         note: 'This is a signed copy. Use pdf.inspect to read it, or open the original to work on the signing draft.' };
-      // A PDF without readable AcroForm fields still has signing state.
+      // A PDF without readable AcroForm fields still has signing state; any non-Error failure is unexpected.
       const inspection = await signing.inspect(id).catch((error: unknown) => {
         if (error instanceof CommandRefusal && error.code === 'INPUT') return undefined;
         throw error;

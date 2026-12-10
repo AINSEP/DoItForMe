@@ -119,6 +119,11 @@ test('fill_fields rejects invalid dates before showing approval or changing any 
   }
   assert.equal(reviewed, false);
   assert.deepEqual(s.state(), s.draft);
+  const corrected = s.fill(['100 Example St', '12/09/2026']);
+  assert.equal((await s.review.promise).preview?.rows?.[1]?.value, formatPdfSigningDate('2026-12-09'));
+  s.decision.resolve(true);
+  await corrected;
+  assert.equal(s.state().fields[1]?.value?.kind, 'text');
 });
 
 test('fill_fields rejects a revision conflict while waiting and refuses a completed field', async (t) => {

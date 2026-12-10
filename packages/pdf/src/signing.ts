@@ -54,7 +54,7 @@ function localDisplayFormat(order: string): PdfSigningDateFormat {
   return order.startsWith('month') ? 'MM/DD/YYYY' : order.startsWith('day') ? 'DD/MM/YYYY' : 'YYYY-MM-DD';
 }
 
-/** Interpret ambiguous numeric input using the field or locale order. Store only valid calendar dates. */
+/** Accept ISO calendar dates, or a date already written in this field's format. */
 export function formatPdfSigningDate(input: string, format?: PdfSigningDateFormat, locale?: string) {
   const order = dateOrder(locale);
   const output = format ?? localDisplayFormat(order);
