@@ -159,6 +159,7 @@ Everything from waves 1–3 is on main: command registry, AG-UI chat, key icon +
 - [ ] The AI can't fill placed Text/Date signing fields: `pdf.fill` only handles AcroForm, and the AI told the owner to type the date and address themselves. Only drawing the signature is human-only. Add a command (for example `pdf.fill_field`) that fills Text/Date fields with an approval card, plus a parity entry and an eval case (IRON RULE).
 - [ ] The PDF Viewer shows one page at a time (next button only); it should scroll continuously through all pages. Queued as item 6 of codex/pdf-autofill.
 - [ ] PDF form fields show internal names (`topmostSubform[0]...`) and two side panels show at once. Queued as items 7–8 of codex/pdf-autofill.
+- [ ] Signing field handles overlap; resize snaps back, move is flaky. PDF form fields aren't live on the page (the viewer is a raster image; the file is NOT flattened). Queued as items 9–10 of codex/pdf-autofill.
 - [ ] Startup tool check: list every tool that Jini marks unusable (callAs none) in tool-gaps, warn visibly, and fail a gate on it. After Jini 0.7.12.
 - [ ] `pdf.open` rejects a just-saved signed copy ("invalid input"); the AI falls back to `files.open`. This is queued in the codex/jini-gaps brief, item 4.
 
