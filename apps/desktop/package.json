@@ -66,6 +66,7 @@
     "@difm/commands": "workspace:*",
     "@difm/contracts": "workspace:*",
     "@difm/editor": "workspace:*",
+    "@difm/learning": "workspace:*",
     "@difm/library-media": "workspace:*",
     "@difm/secrets-vault": "workspace:*",
     "@difm/mcp-oauth": "workspace:*",

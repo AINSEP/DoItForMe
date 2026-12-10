@@ -14,6 +14,7 @@ import { filesPanel } from '../files.ts';
 import { dashboardPage } from '../dashboard.ts';
 import { libraryPanels } from './library.ts';
 import { memoryPanel } from './memory.ts';
+import { learningPanel } from './learning.ts';
 import { notesPanels } from './notes.ts';
 import { officePanels } from './office.ts';
 import { pdfsPanel } from './pdfs.ts';
@@ -66,6 +67,7 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
     nav: { label: 'Stickies', group: GROUP_TASKS, order: 30, icon: '<path d="M11 15.5H4a1.5 1.5 0 0 1-1.5-1.5V4A1.5 1.5 0 0 1 4 2.5h10A1.5 1.5 0 0 1 15.5 4v7L11 15.5zM11 15.5v-3A1.5 1.5 0 0 1 12.5 11h3"/>' },
   },
   memoryPanel,
+  learningPanel,
   ...notesPanels.filter(({ id }) => id !== 'notes' && id !== 'library'),
   pdfsPanel,
   ...officePanels,

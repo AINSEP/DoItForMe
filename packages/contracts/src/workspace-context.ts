@@ -9,7 +9,7 @@ import { pluginId } from './plugin-id.ts';
 
 const pageNames = {
   chat: 'Chat', folders: 'Folders', library: 'Library', custom: 'Custom', 'office-docs': 'Docs', 'office-sheets': 'Sheets', pdfs: 'Office PDFs', plugin: 'Plugin page', notes: 'Notes', 'action-items': 'Action Items',
-  dashboard: 'Dashboard', calendar: 'Calendar', schedules: 'Scheduled Jobs', memory: 'Memory', tasks: 'All Tasks',
+  dashboard: 'Dashboard', calendar: 'Calendar', schedules: 'Scheduled Jobs', memory: 'Memory', learning: 'Learning', tasks: 'All Tasks',
   'task-type': 'Task list',
   playground: 'Playground', slides: 'Office Slides', views: 'Views', view: 'Pinned View', plugins: 'Plugins',
   'agent-plugins': 'Agent Plugins', skills: 'Skills', integrations: 'Integrations', settings: 'Settings', secrets: 'Secrets', activity: 'Activity', trash: 'Trash',
@@ -20,6 +20,7 @@ const pageSections: Partial<Record<keyof typeof pageNames, readonly string[]>> =
   library: ['all', 'media', 'images', 'videos', 'documents'],
   plugins: packageSections, 'agent-plugins': packageSections,
   skills: ['skills', 'add', 'import'],
+  learning: ['needs-review', 'feed'],
   playground: ['canvas', 'manual', 'saved'],
   views: ['new', 'saved', 'samples'],
   schedules: ['history', 'settings', 'watches'],

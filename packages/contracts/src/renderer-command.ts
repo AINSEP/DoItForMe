@@ -28,6 +28,7 @@ import type { GeminiToolStatus } from './gemini-tools.ts';
 import type { setupEngineQuery } from './chat-engines.ts';
 import type { SetupEngine } from './chat-ports.ts';
 import { openKeysToolId } from './api-keys.ts';
+import type { learningDecideInput, learningEditInput, learningEventId, learningFeedInput, learningSettingsUpdate, LearningEvent, LearningFeedPage, LearningSettingsState } from './learning.ts';
 import type { LoginRedactResult, loginRedact, secretRedact } from './secrets.ts';
 
 export { editorExportInput };
@@ -66,6 +67,13 @@ type RendererCommands = {
   'deck.capture': [z.input<typeof deckCapture>, SlideScreenshot];
   'deck.save_markup': [z.input<typeof deckMarkupSave>, { saved: true }];
   'dashboard.get': [z.input<typeof dashboardInput>, DashboardSummary];
+  'learning.feed': [z.input<typeof learningFeedInput>, LearningFeedPage];
+  'learning.get': [z.input<typeof learningEventId>, LearningEvent];
+  'learning.undo': [z.input<typeof learningEventId>, LearningEvent];
+  'learning.edit': [z.input<typeof learningEditInput>, LearningEvent];
+  'learning.decide': [z.input<typeof learningDecideInput>, LearningEvent];
+  'learning.settings.get': [Record<string, never>, LearningSettingsState];
+  'learning.settings.set': [z.input<typeof learningSettingsUpdate>, LearningSettingsState];
   'watch.create': [z.input<typeof createWatch>, { runError?: string }];
   'watch.list': [z.input<typeof listWatches>, WatchList];
   'watch.update': [z.input<typeof updateWatch>, unknown];
@@ -187,6 +195,13 @@ export const rendererCommandId = z.enum({
   'deck.capture': 'deck.capture',
   'deck.save_markup': 'deck.save_markup',
   'dashboard.get': 'dashboard.get',
+  'learning.feed': 'learning.feed',
+  'learning.get': 'learning.get',
+  'learning.undo': 'learning.undo',
+  'learning.edit': 'learning.edit',
+  'learning.decide': 'learning.decide',
+  'learning.settings.get': 'learning.settings.get',
+  'learning.settings.set': 'learning.settings.set',
   'doc.import_files': 'doc.import_files',
   'watch.create': 'watch.create',
   'watch.list': 'watch.list',

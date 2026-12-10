@@ -59,6 +59,8 @@ export * from './chat-files.js';
 export * from './chat-search.js';
 export * from './phone-runs.js';
 export * from './memory.js';
+export * from './learning.ts';
+export { LEARNING_PANEL_ID, learningPanel } from './nav/learning.ts';
 export * from './live-document.js';
 export * from './diagnostics.js';
 export * from './chat-ports.js';
