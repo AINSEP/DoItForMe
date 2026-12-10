@@ -3,17 +3,18 @@ import { describeField } from './pdf-lib-fields.js';
 import { pageGeometry, signingRect } from './signing-geometry.js';
 import type { PdfFormWidget } from '../index.js';
 
-const alternateName = PDFName.of('TU');
+function name(dict: PDFDict | undefined, key: string) {
+  const value = dict?.lookup(PDFName.of(key));
+  return value instanceof PDFString || value instanceof PDFHexString
+    ? value.decodeText().replace(/\s+/gu, ' ').trim() || undefined : undefined;
+}
 
 function tooltip(dict: PDFDict | undefined): string | undefined {
   const visited = new Set<PDFDict>();
   while (dict && !visited.has(dict)) {
     visited.add(dict);
-    const value = dict.lookup(alternateName);
-    if (value instanceof PDFString || value instanceof PDFHexString) {
-      const label = value.decodeText().replace(/\s+/gu, ' ').trim();
-      if (label) return label;
-    }
+    const label = name(dict, 'TU');
+    if (label) return label;
     const parent = dict.lookup(PDFName.of('Parent'));
     dict = parent instanceof PDFDict ? parent : undefined;
   }
@@ -49,7 +50,7 @@ export function inspectFormWidgets(doc: PDFDocument, form?: PDFForm) {
       const option = info.type === 'radio' ? (exports?.[index] ?? widget.getOnValue())?.decodeText() : undefined;
       return [{ ...rect, page: target.page, label: tooltip(widget.dict) ?? label, option }];
     });
-    return { ...info, label, widgets };
+    return { ...info, label, alternateName: name(field.acroField.dict, 'Alt'), widgets };
   }) ?? [];
   return { fields, pageSizes: pages.map(({ geometry: { width, height } }) => ({ width, height })) };
 }

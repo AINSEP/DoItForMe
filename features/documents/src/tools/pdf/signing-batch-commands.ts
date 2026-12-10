@@ -4,6 +4,7 @@ import { appearanceKey, signingReviewRows } from '../../adapters/pdf/signing-fie
 import { signingFinishBlocker, type SigningBatch, type SigningBatchPlan } from '../../core/pdf-signing-service.js';
 import { command, jsonOutput, type CommandCaller } from '../command.js';
 import type { PdfSigningCommands } from './command-ports.js';
+import { formReviewRows } from './form-review.js';
 import { resolveBlank } from './signing-placements.js';
 import { applySavedSignature, fillAndSign, fillSigningFields } from './signing-schemas.js';
 
@@ -40,7 +41,6 @@ type FinishOptions = Pick<ReturnType<typeof fillAndSign.parse>, 'includeCertific
 function batchRows(plan: SigningBatchPlan, finish?: FinishOptions) {
   const included = finish ? undefined : new Set([...plan.updates.keys(), ...plan.created.keys()]);
   const rows = signingReviewRows(plan.draft, included);
-  for (const [label, value] of Object.entries(finish?.formValues ?? {})) rows.push({ label, value: JSON.stringify(value) });
   return rows;
 }
 
@@ -99,10 +99,14 @@ export function registerSigningBatchCommands(ports: PdfSigningCommands) {
   }));
   registry.register(command({ output: jsonOutput,
     id: 'pdf.fill_and_sign', input: fillAndSign, risk: 'external', requiresRendererApproval: true,
-    description: 'Use for a request to fill and sign or sign and finish: in one approval review the new values, apply batch-eligible saved owner marks and save a separate signed copy. Include placements with blankId from pdf.find_text for flat forms, formValues for AcroForm fields, and includeCertificate only when requested. Keeps the original. Read pdf.signing_state first. If another signer is named, unassigned marks need an explicit fieldId. Ask which line is the owner’s if unclear. Pass values: [] when no values need filling. Do not split the combined request into separate calls.',
+    description: 'Use for a request to fill and sign or sign and finish: in one approval review the new values, apply batch-eligible saved owner marks and save a separate signed copy. Include placements with blankId from pdf.find_text for flat forms, formValues for AcroForm fields, optional formLabels when the PDF lacks a readable label, and includeCertificate only when requested. Keeps the original. Read pdf.signing_state first. If another signer is named, unassigned marks need an explicit fieldId. Ask which line is the owner’s if unclear. Pass values: [] when no values need filling. Do not split the combined request into separate calls.',
     revision: (input, caller) => combined(input, caller).revisionKey,
-    approval: (input, caller) => {
+    approval: async (input, caller) => {
       const { document, rows } = combined(input, caller);
+      if (input.formValues && Object.keys(input.formValues).length) {
+        const { fields } = await signing.inspect(input.id);
+        rows.push(...formReviewRows(fields, input.formValues, input.formLabels));
+      }
       return { title: 'Fill and sign PDF', confirmLabel: 'Save signed copy',
         detail: `Apply the listed changes and save a signed copy of ${document}. The original stays unchanged.${input.includeCertificate ? ' Include a signing certificate page.' : ''}`, rows };
     },

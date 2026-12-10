@@ -4,12 +4,6 @@ function cleaned(name: string) {
   return name.replace(/\[\d+\]/gu, '').replace(/([a-z])([A-Z])/gu, '$1 $2').replace(/[_.-]+/gu, ' ').trim();
 }
 
-function fieldName(name: string) {
-  const parts = name.split('.');
-  const readable = parts.map(cleaned).filter((part) => part && !/^(?:topmost subform|subform\s*\d*|page\s*\d+|[a-z]{1,3}\s*\d+(?:\s+\d+)*)$/iu.test(part));
-  return readable.at(-1) ?? (cleaned(parts.at(-1) ?? name) || 'Field');
-}
-
 function distance({ x, y, width, height }: PdfFormWidget, run: PdfLayoutText) {
   const right = run.x - x - width;
   const left = x - run.x - run.width;
@@ -50,8 +44,8 @@ function nearest(widget: PdfFormWidget, runs: readonly PdfLayoutText[], button: 
 
 function labelWidget(widget: PdfFormWidget, field: PdfField, runs: readonly PdfLayoutText[], fallback: string) {
   const button = field.type === 'checkbox' || field.type === 'radio';
-  const nearby = button || (!widget.label && !field.label) ? nearest(widget, runs, button) : undefined;
-  const label = widget.label ?? field.label ?? nearby ?? fallback;
+  const nearby = button || (!widget.label && !field.label && !field.alternateName) ? nearest(widget, runs, button) : undefined;
+  const label = field.label ?? widget.label ?? field.alternateName ?? nearby ?? fallback;
   const optionLabel = button ? optionName(widget, nearby, label) : undefined;
   return { ...widget, label, optionLabel };
 }
@@ -62,12 +56,13 @@ function optionName(widget: PdfFormWidget, nearby: string | undefined, label: st
 
 export function labelFormFields(fields: readonly PdfField[], pages: readonly PdfPageLayout[] = []): PdfField[] {
   const text = new Map(pages.map((page) => [page.page, page.text]));
-  return fields.map((field) => {
-    const fallback = fieldName(field.name);
+  return fields.map((field, index) => {
+    const fallback = `Field ${index + 1} · Page ${field.widgets?.[0]?.page ?? 1}`;
     const widgets = field.widgets?.map((widget) => labelWidget(widget, field, text.get(widget.page) ?? [], fallback));
     const optionLabels = field.type === 'radio'
       ? field.options.map((option) => widgets?.find((widget) => widget.option === option)?.optionLabel ?? cleaned(option))
       : field.optionLabels;
-    return { ...field, label: field.label ?? widgets?.[0]?.label ?? fallback, widgets, optionLabels };
+    const label = field.label ?? widgets?.[0]?.label ?? field.alternateName ?? fallback;
+    return { ...field, label, labelSource: label === fallback ? 'fallback' : 'document', widgets, optionLabels };
   });
 }

@@ -11,6 +11,9 @@ export interface PdfFormWidget extends PdfSigningRect {
 }
 
 export interface PdfField {
+  /** Canonical index used for a generic label when the PDF supplies none. */
+  readonly labelSource?: 'document' | 'fallback';
+  readonly alternateName?: string;
   readonly name: string;
   readonly label?: string;
   readonly widgets?: readonly PdfFormWidget[];

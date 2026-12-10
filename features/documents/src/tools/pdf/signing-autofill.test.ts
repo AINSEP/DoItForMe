@@ -7,7 +7,7 @@ import type { LibraryItem, PdfViewState } from '@difm/contracts';
 import { formatPdfSigningDate } from '@difm/pdf';
 import type { PdfApi, PdfSignatureAppearance, PdfSigningFieldInput } from '@difm/pdf';
 import { createNodePdf } from '@difm/pdf/node';
-import { PDFDocument, StandardFonts } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFString, StandardFonts } from 'pdf-lib';
 import { createPdfSigning } from '../../adapters/pdf/signing.js';
 import type { PdfLibrary, PdfLibraryFile } from '../../core/pdf-library.js';
 import type { CommandCaller } from '../command.js';
@@ -37,13 +37,13 @@ async function agreementFixture(pages: number) {
   return doc.save();
 }
 
-async function setup(t: TestContext, fieldList: Field[], wrapSignCopy?: (signCopy: PdfApi['signCopy']) => PdfApi['signCopy'], pages = 1) {
+async function setup(t: TestContext, fieldList: Field[], wrapSignCopy?: (signCopy: PdfApi['signCopy']) => PdfApi['signCopy'], pages = 1, supplied?: Uint8Array) {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
   const id = randomUUID();
   db.exec('CREATE TABLE library_items (id TEXT PRIMARY KEY) STRICT');
   db.prepare('INSERT INTO library_items VALUES (?)').run(id);
-  const original = await agreementFixture(pages);
+  const original = supplied ?? await agreementFixture(pages);
   const source = { id, name: 'Agreement.pdf', status: 'local', bytes: original } satisfies PdfLibraryFile;
   const files = new Map<string, PdfLibraryFile>([[id, source]]);
   const library = {
@@ -492,4 +492,66 @@ test('calendar input accepts clear formats, uses locale when unspecified, and re
   assert.equal(formatPdfSigningDate('9 December 2026', 'DD/MM/YYYY'), '09/12/2026');
   assert.equal(formatPdfSigningDate('2026-12-09', undefined, 'en-GB'), '09/12/2026');
   assert.throws(() => formatPdfSigningDate('02/29/2026', undefined, 'en-US'), /valid calendar date/u);
+});
+
+async function w9Fixture() {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([612,792]);
+  const form = doc.getForm();
+  const prefix = 'topmostSubform[0].Page1[0].';
+  const name = (suffix: string) => prefix + suffix + '[0]';
+  function text(suffix: string, y: number, label?: string, x = 45, width = 250) {
+    if (label) page.drawText(label, { x, y: y + 24, size: 10 });
+    const field = form.createTextField(name(suffix));
+    field.addToPage(page, { x, y, width, height: 18 });
+    return field;
+  }
+  text('f1_01', 705, 'Name (as shown on your income tax return)');
+  const address = text('f1_02', 640, 'Ignore this earlier label');
+  address.acroField.dict.set(PDFName.of('TU'), PDFString.of('Address (number, street)'));
+  address.acroField.dict.set(PDFName.of('Alt'), PDFString.of('Other address label'));
+  const city = text('f1_03', 575, 'Ignore this earlier label');
+  city.acroField.dict.set(PDFName.of('Alt'), PDFString.of('City, state, and ZIP code'));
+  const check = form.createCheckBox(name('c1_01'));
+  check.addToPage(page, { x: 45, y: 525, width: 11, height: 11 });
+  page.drawText('Individual', { x: 61, y: 526, size: 10 });
+  text('f1_11', 425, undefined, 45, 25);
+  text('f1_12', 425, undefined, 75, 21);
+  text('f1_13', 425, undefined, 101, 30);
+  text('f1_14', 325);
+  return { bytes: await doc.save(), name };
+}
+
+test('fill and sign shows readable native-field review rows on a generated W-9', async (t) => {
+  const { bytes, name } = await w9Fixture();
+  const s = await setup(t, [{ kind: 'signature' }], undefined, 1, bytes);
+  s.signing.adopt({ appearance: saved });
+  const values = {
+    [name('f1_01')]: signer, [name('f1_02')]: '100 Example St', [name('f1_03')]: 'Example, CA 90000',
+    [name('c1_01')]: true, [name('f1_11')]: '000', [name('f1_12')]: '00', [name('f1_13')]: '0000',
+    [name('f1_14')]: 'Optional note',
+  };
+  const state = await s.registry.invoke('pdf.signing_state', { id: s.target.id }, agent) as {
+    acroFormFields: { name: string; label: string }[];
+  };
+  assert.equal(state.acroFormFields.find((field) => field.name === name('f1_01'))?.label,
+    'Name (as shown on your income tax return)');
+  const rejected = assert.rejects(s.registry.invoke('pdf.fill_and_sign', {
+    ...s.target, values: [], formValues: values, formLabels: { [name('f1_14')]: 'Additional note' },
+  }, agent), /declined/u);
+  const card = await s.review.promise;
+  const visible = JSON.stringify(card.preview);
+  assert.doesNotMatch(visible, /topmostSubform/u);
+  assert.match(visible, /Checked/u);
+  assert.deepEqual(card.preview?.rows?.slice(-6), [
+    { label: 'Name (as shown on your income tax return)', value: signer },
+    { label: 'Address (number, street)', value: '100 Example St' },
+    { label: 'City, state, and ZIP code', value: 'Example, CA 90000' },
+    { label: 'Individual', value: 'Checked' },
+    { label: 'Social security number', value: '000-00-0000' },
+    { label: 'Additional note', value: 'Optional note' },
+  ]);
+  assert.match(JSON.stringify(card.payload), /topmostSubform/u, 'Raw payload is preserved for disclosure');
+  s.decision.resolve(false);
+  await rejected;
 });

@@ -47,6 +47,11 @@ function cardSpec(proposal: ApprovalProposal, locale: string, t: Text) {
     locale, danger: proposal.danger,
   });
   const disclosure = spec.detailDisclosure;
+  if (descriptor.id === 'pdf.fill_and_sign' && disclosure) {
+    return { ...spec, detailDisclosure: { label: t('View raw'), details: [
+      { label: t('Input'), value: JSON.stringify(input, null, 2), format: 'code' as const },
+    ] } };
+  }
   return { ...spec, detailDisclosure: disclosure && { ...disclosure, label: t(disclosure.label) } };
 }
 
