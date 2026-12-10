@@ -34,12 +34,12 @@ export function readExchange(messages: readonly Message[], turn: Pick<SettledTur
 export function engineModels(agents: readonly DesktopAgentSummary[], agentId: string, selection: AgentSelection | null): EngineModels | undefined {
   const agent = agents.find(({ id }) => id === agentId);
   if (!agent?.available) return undefined;
-  return { models: agent.models, reasoningOptions: agent.reasoningOptions ?? [], selectedModel: selection?.agentId === agentId ? selection.model ?? null : null, fastApiOnly: agentId === fastApiId };
+  return { models: agent.models, reasoningOptions: (agent.reasoningOptions ?? []).map(({ id }) => id), selectedModel: selection?.agentId === agentId ? selection.model ?? null : null, fastApiOnly: agentId === fastApiId };
 }
 
 export async function wireLearning({ db, file, memory, registry, loadMessages, changed, now = Date.now, newId = randomUUID }: {
   db: DatabaseSync; file: string; memory: LearningMemory; registry: DesktopRegistry; changed: () => void; now?: () => number; newId?: () => string;
-  loadMessages: (input: { conversationId: string }) => Promise<readonly Message[]>;
+  loadMessages: (input: { conversationId: string }) => Promise<readonly Message[]> | readonly Message[];
 }) {
   await migrateLearning({ kernel: sqliteKernel({ source: sqliteClient({ db, file }) }) });
   const service = createLearningService({ store: createLearningStore({ db }), memory, now, newId, changed });
@@ -61,7 +61,7 @@ export async function wireLearning({ db, file, memory, registry, loadMessages, c
     attachEngine: (next: LearningEngine) => {
       engine = next;
       reviewer = createReviewer({ service, report: (error) => { console.warn('[difm] Learning review failed.', error instanceof Error ? error.message : 'error'); },
-        exchange: async (turn) => readExchange(await loadMessages({ conversationId: turn.conversationId }), turn),
+        exchange: async (turn) => readExchange(await Promise.resolve(loadMessages({ conversationId: turn.conversationId })), turn),
         models: async (agentId) => engineModels(next.agents(), agentId, next.selection()), run: next.run });
     },
     onSettled: (turn: SettledTurn) => { reviewer?.onSettled(turn); },
