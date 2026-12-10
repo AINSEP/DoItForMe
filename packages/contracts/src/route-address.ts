@@ -14,7 +14,7 @@ const queries: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'work-inbox': { task: 'task', phoneRun: 'phone' },
   folders: { folder: 'folder', item: 'file' }, files: { folder: 'folder', item: 'file' },
   chat: { conversation: 'chat', message: 'message', approval: 'approval' },
-  schedules: { run: 'run', schedule: 'schedule' }, memory: { id: 'memory' }, learning: { id: 'learning' },
+  schedules: { run: 'run', schedule: 'schedule' }, memory: { id: 'memory' },
   dashboard: { notification: 'notification' }, calendar: { event: 'event' },
   'action-items': { item: 'action-item' }, playground: { chart: 'chart' },
 };
