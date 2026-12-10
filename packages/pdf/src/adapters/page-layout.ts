@@ -22,8 +22,11 @@ const maxLines = 120;
 
 type TextRun = PdfLayoutText & { fontFamily?: string };
 
+// pdf-lib's StandardFonts enum and @pdf-lib/standard-fonts' FontNames enum hold the same strings,
+// but TypeScript treats them as unrelated enums, so the conversion goes through unknown.
+type FontName = Parameters<typeof StandardFontEmbedder.for>[0];
 const standardFaces = [StandardFonts.Helvetica, StandardFonts.TimesRoman, StandardFonts.Courier]
-  .map((face) => StandardFontEmbedder.for(face as Parameters<typeof StandardFontEmbedder.for>[0]));
+  .map((face) => StandardFontEmbedder.for(face as unknown as FontName));
 
 function advanceByIndex(run: TextRun, index: number) {
   const fallback = () => run.width * index / Math.max(1, run.text.length);
