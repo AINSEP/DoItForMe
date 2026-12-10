@@ -1,6 +1,6 @@
 import { EncryptedPDFError, PDFBool, PDFDict, PDFDocument, PDFForm, PDFName, PDFSignature } from 'pdf-lib';
 import { unsupported, type PdfBytes, type PdfResult, type PdfStructure } from '../index.js';
-import { describeField } from './pdf-lib-fields.js';
+import { inspectFormWidgets } from './pdf-lib-widgets.js';
 
 const decoder = new TextDecoder();
 
@@ -105,7 +105,7 @@ export async function inspectStructure(input: PdfBytes): Promise<PdfResult<PdfSt
     const flags = protection({ doc });
     return { kind: 'ok', value: {
       pageCount: doc.getPageCount(), encrypted: false, ...flags,
-      fields: documentForm({ doc })?.getFields().map((field) => describeField({ field })) ?? [],
+      ...inspectFormWidgets(doc, documentForm({ doc })),
       metadata: {
         title: doc.getTitle(), author: doc.getAuthor(), subject: doc.getSubject(), keywords: doc.getKeywords(),
         creator: doc.getCreator(), producer: doc.getProducer(),

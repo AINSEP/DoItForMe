@@ -2,16 +2,15 @@ import type { DocumentsUi } from '../ports.js';
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type RefObject } from 'react';
 import { pdfSigningLabels, type PdfSignatureAppearance, type PdfSigningField, type PdfSigningKind, type PdfSigningRect, type PdfSigningSuggestion } from '@difm/pdf';
 import { pdfSigningKinds } from '@difm/pdf';
+import { clamp, fieldGeometry, geometryChanged, pdfPoint, type FieldGesture } from './field-geometry.js';
 import { SignaturePreview } from './SignatureDialog.js';
 
 export const signingDragType = 'application/x-difm-signing-field';
 
 const sizes: Record<PdfSigningKind, [number, number]> = {
   signature: [0.24, 0.057], initials: [0.12, 0.048], date: [0.18, 0.042],
-  name: [0.22, 0.042], text: [0.23, 0.042], checkbox: [0.085, 0.038],
+  name: [0.22, 0.042], text: [0.23, 0.042], checkbox: [0.085, 0.038], email: [0.30, 0.042],
 };
-
-const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(value, high));
 
 export function boundsFor(kind: PdfSigningKind, x: number, y: number) {
   const [width, height] = sizes[kind];
@@ -22,54 +21,75 @@ function position({ x, y, width, height }: PdfSigningRect): CSSProperties {
   return { left: x * 100 + '%', top: y * 100 + '%', width: width * 100 + '%', height: height * 100 + '%' };
 }
 
-type Gesture = { mode: 'move' | 'resize'; pointer: number; x: number; y: number; width: number; height: number };
+type UpdateGeometry = (rect: PdfSigningRect, revision: number) => Promise<unknown>;
+type Gesture = { mode: FieldGesture; pointer: number; x: number; y: number; revision: number; field: PdfSigningRect };
 
-function shift({ field, gesture, event }: { field: PdfSigningField; gesture: Gesture; event: PointerEvent }): PdfSigningRect {
-  const dx = (event.clientX - gesture.x) / gesture.width;
-  const dy = (event.clientY - gesture.y) / gesture.height;
-  const { x, y, width, height } = field;
-  if (gesture.mode === 'resize') return { x, y, width: clamp(width + dx, 0.01, 1 - x), height: clamp(height + dy, 0.01, 1 - y) };
-  return { x: clamp(x + dx, 0, 1 - width), y: clamp(y + dy, 0, 1 - height), width, height };
+function keyboardBounds(event: React.KeyboardEvent<HTMLButtonElement>, field: PdfSigningField, mode: FieldGesture) {
+  const offsets = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as const;
+  const offset = offsets[event.key as keyof typeof offsets];
+  if (!offset) return;
+  event.preventDefault();
+  const step = event.shiftKey ? 0.05 : 0.01;
+  return fieldGeometry(field, mode, offset[0] * step, offset[1] * step);
 }
 
-function useFieldGesture({ layer, field, update }: {
-  layer: RefObject<HTMLDivElement | null>; field: PdfSigningField; update: (rect: PdfSigningRect) => void;
+function useSaveFieldGeometry(update: UpdateGeometry, setPreview: (rect?: PdfSigningRect) => void) {
+  const saving = useRef(false);
+  const save = async (before: PdfSigningRect, rect: PdfSigningRect, revision: number) => {
+    if (!geometryChanged(before, rect)) { setPreview(undefined); return; }
+    saving.current = true;
+    setPreview(rect);
+    try { await update(rect, revision); }
+    finally {
+      saving.current = false;
+      setPreview(undefined);
+    }
+  };
+  return { save, saving };
+}
+
+function useFieldGesture({ layer, field, update, revision }: {
+  layer: RefObject<HTMLDivElement | null>; field: PdfSigningField; update: UpdateGeometry; revision: number;
 }) {
-  const gesture = useRef<Gesture>(null);
+  const gesture = useRef<Gesture | null>(null);
   const [preview, setPreview] = useState<PdfSigningRect>();
+  const { save, saving } = useSaveFieldGeometry(update, setPreview);
+  const point = (event: PointerEvent) => layer.current && pdfPoint(layer.current.getBoundingClientRect(), event.clientX, event.clientY);
+  const cancel = (event: PointerEvent<HTMLButtonElement>) => {
+    if (gesture.current?.pointer !== event.pointerId) return;
+    gesture.current = null;
+    setPreview(undefined);
+  };
   return {
     preview,
-    handle: (mode: Gesture['mode']) => ({
+    handle: (mode: FieldGesture) => ({
       onKeyDown: (event: React.KeyboardEvent<HTMLButtonElement>) => {
-        const offsets = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-        const offset = offsets[event.key as keyof typeof offsets];
-        if (!offset) return;
-        event.preventDefault();
-        const [dx, dy] = offset;
-        const { x, y, width, height } = field;
-        const step = event.shiftKey ? 0.05 : 0.01;
-        update(mode === 'move'
-          ? { x: clamp(x + dx! * step, 0, 1 - width), y: clamp(y + dy! * step, 0, 1 - height), width, height }
-          : { x, y, width: clamp(width + dx! * step, 0.01, 1 - x), height: clamp(height + dy! * step, 0.01, 1 - y) });
+        if (saving.current || gesture.current) return;
+        const rect = keyboardBounds(event, field, mode);
+        if (rect) void save(field, rect, revision);
       },
       onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
-        if (event.button !== 0 || !layer.current) return;
-        const { width, height } = layer.current.getBoundingClientRect();
-        if (!width || !height) return;
-        gesture.current = { mode, pointer: event.pointerId, x: event.clientX, y: event.clientY, width, height };
+        if (event.button !== 0 || saving.current || gesture.current) return;
+        const origin = point(event);
+        if (!origin) return;
+        gesture.current = { mode, pointer: event.pointerId, ...origin, revision, field };
         event.currentTarget.setPointerCapture(event.pointerId);
       },
       onPointerMove: (event: PointerEvent<HTMLButtonElement>) => {
-        if (gesture.current?.pointer === event.pointerId) setPreview(shift({ field, gesture: gesture.current, event }));
+        const drag = gesture.current;
+        const next = point(event);
+        if (drag?.pointer === event.pointerId && next) setPreview(fieldGeometry(drag.field, drag.mode, next.x - drag.x, next.y - drag.y));
       },
       onPointerUp: (event: PointerEvent<HTMLButtonElement>) => {
-        if (gesture.current?.pointer !== event.pointerId) return;
-        const rect = shift({ field, gesture: gesture.current, event });
+        const drag = gesture.current;
+        if (drag?.pointer !== event.pointerId) return;
+        const next = point(event);
         gesture.current = null;
-        setPreview(undefined);
-        if (Math.abs(rect.x - field.x) + Math.abs(rect.y - field.y) + Math.abs(rect.width - field.width) + Math.abs(rect.height - field.height) > 0.002) update(rect);
+        if (next) void save(drag.field, fieldGeometry(drag.field, drag.mode, next.x - drag.x, next.y - drag.y), drag.revision);
+        else setPreview(undefined);
       },
-      onLostPointerCapture: () => { gesture.current = null; setPreview(undefined); },
+      onPointerCancel: cancel,
+      onLostPointerCapture: cancel,
     }),
   };
 }
@@ -86,18 +106,17 @@ function AppliedValue({ ui, field, appearance }: { field: PdfSigningField; appea
 
 type FieldTabProps = {
   target: { id: string; revision: number }; field: PdfSigningField; appearance?: PdfSignatureAppearance; active: boolean; selected: boolean; busy: boolean;
-  layer: RefObject<HTMLDivElement | null>; open: () => void; edit: () => void; update: (rect: PdfSigningRect) => void;
+  layer: RefObject<HTMLDivElement | null>; open: () => void; edit: () => void; update: UpdateGeometry;
 };
 
 function FieldTab({ ui, useFieldGestureHook = useFieldGesture, target, field, appearance, active, selected, busy, layer, open, edit, update }: FieldTabProps & { ui: DocumentsUi; useFieldGestureHook?: typeof useFieldGesture }) {
   const { useT, pageEntity } = ui;
   const t = useT();
   const button = useRef<HTMLButtonElement>(null);
-  const { preview, handle } = useFieldGestureHook({ layer, field, update });
+  const { preview, handle } = useFieldGestureHook({ layer, field, update, revision: target.revision });
   useEffect(() => {
     if (!active || !button.current) return;
     button.current.focus({ preventScroll: true });
-    button.current.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [active]);
   const label = t(pdfSigningLabels[field.kind]);
   const editing = !field.value;
@@ -118,9 +137,9 @@ function FieldTab({ ui, useFieldGestureHook = useFieldGesture, target, field, ap
 
 type PageProps = {
   page: number; target: FieldTabProps['target']; fields: PdfSigningField[]; appearances: Record<string, PdfSignatureAppearance>; suggestions: PdfSigningSuggestion[];
-  placement?: PdfSigningKind; active?: string; selected?: string; busy: boolean; canPlace: boolean; signer: string;
+  placement?: PdfSigningKind; active?: string; selected?: string; busy: boolean; canPlace: boolean; dragging: boolean; signer: string;
   add: (kind: PdfSigningKind, rect: PdfSigningRect) => void; open: (field: PdfSigningField) => void; edit: (field: PdfSigningField) => void;
-  update: (field: PdfSigningField, rect: PdfSigningRect) => void;
+  update: (field: PdfSigningField, rect: PdfSigningRect, revision: number) => Promise<unknown>;
 };
 
 /** Centers the new field on the pointer, so a click or drop lands where the user aimed. */
@@ -130,12 +149,12 @@ function placementAt(element: HTMLDivElement, clientX: number, clientY: number, 
   return boundsFor(kind, (clientX - left) / width - fieldWidth / 2, (clientY - top) / height - fieldHeight / 2);
 }
 
-export function PdfSigningPage({ ui, page, target, fields, appearances, suggestions, placement, active, selected, busy, canPlace, signer, add, open, edit, update }: PageProps & { ui: DocumentsUi }) {
+export function PdfSigningPage({ ui, page, target, fields, appearances, suggestions, placement, active, selected, busy, canPlace, dragging, signer, add, open, edit, update }: PageProps & { ui: DocumentsUi }) {
   const { useT } = ui;
   const t = useT();
   const layer = useRef<HTMLDivElement>(null);
   const placing = canPlace && placement;
-  return <div ref={layer} className="difm-sign-layer" role="group" data-placement={Boolean(placement)} data-drop={canPlace}
+  return <div ref={layer} className="difm-sign-layer" role="group" data-placement={Boolean(placement)} data-drop={canPlace && dragging}
     aria-label={t('Signing fields on page {page}', { page })}
     onDragOver={(event) => {
       if (!canPlace || !event.dataTransfer.types.includes(signingDragType)) return;
@@ -160,6 +179,6 @@ export function PdfSigningPage({ ui, page, target, fields, appearances, suggesti
     {suggestions.map((suggestion, i) => <span key={i} className="difm-sign-suggestion" style={position(suggestion)} aria-hidden="true" />)}
     {fields.map((field) => <FieldTab ui={ui} key={field.id} target={target} layer={layer} field={field} active={active === field.id} selected={selected === field.id}
       appearance={field.value?.kind === 'mark' ? appearances[field.value.appearanceId] : undefined}
-      busy={busy} open={() => open(field)} edit={() => edit(field)} update={(rect) => update(field, rect)} />)}
+      busy={busy} open={() => open(field)} edit={() => edit(field)} update={(rect, revision) => update(field, rect, revision)} />)}
   </div>;
 }

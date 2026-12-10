@@ -1,26 +1,14 @@
 import type { PdfSigningField } from '@difm/pdf';
 import { CommandRefusal } from '@difm/commands';
 import { jsonOutput, command } from '../command.js';
-import type { CommandCaller, DesktopRegistry } from '../command.js';
-import { selectedPdfSigner, type PdfSigningDraft } from '@difm/contracts';
-import type { PdfLibrary } from '../../core/pdf-library.js';
+import type { CommandCaller } from '../command.js';
+import type { PdfSigningCommands } from './command-ports.js';
+import { selectedPdfSigner } from '@difm/contracts';
 import { addAgentField, addSigningFields, editAgentField, finishSigning, setSigner, signingField, updateFieldTarget } from './signing-schemas.js';
-import { appearanceKey, canUseAppearance, isMark } from '../../adapters/pdf/signing-fields.js';
+import { canUseAppearance, eligibleSavedMarks, isMark, localSigningDate } from '../../adapters/pdf/signing-fields.js';
 import { pdfFileInput } from './schemas.js';
-import { signingFinishBlocker, type PdfSigningService } from '../../core/pdf-signing-service.js';
-
-export type RequirePdf = (id: string, caller: CommandCaller) => void;
-
-function publicDraft({ revision, signer, fields, signedCopy }: PdfSigningDraft) {
-  return {
-    revision, signer, signedCopy,
-    fields: fields.map(({ value, ...field }) => ({ ...field, completed: Boolean(value) })),
-  };
-}
-
-export type PdfSigningCommands = {
-  registry: DesktopRegistry; signing: PdfSigningService; library: PdfLibrary; requireAccess: RequirePdf;
-};
+import { signingFinishBlocker } from '../../core/pdf-signing-service.js';
+import { publicDraft, registerSigningBatchCommands } from './signing-batch-commands.js';
 
 function editableField(fields: PdfSigningField[], fieldId: string) {
   const field = fields.find(({ id }) => id === fieldId);
@@ -52,7 +40,8 @@ function registerFieldCommands({ registry, signing, requireAccess }: PdfSigningC
     apply: async ({ id, revision, fieldId, changes }, caller) => {
       requireAccess(id, caller);
       const current = editableField(signing.state({ id }).draft.fields, fieldId);
-      const field = signingField.parse({ ...current, ...changes });
+      const properties = { ...current, ...changes };
+      const field = signingField.parse({ ...properties, dateFormat: properties.kind === 'date' ? properties.dateFormat : changes.dateFormat });
       return publicDraft(await signing.update({ id, revision, change: { action: 'edit', fieldId, field } }));
     },
   }));
@@ -66,26 +55,38 @@ function registerFieldCommands({ registry, signing, requireAccess }: PdfSigningC
     },
   }));
 }
-
 export function registerSigningCommands(ports: PdfSigningCommands) {
   registerFieldCommands(ports);
   registerSigningDetails(ports);
-  registerApplySavedSignature(ports);
+  registerSigningBatchCommands(ports);
   registerFinishSigning(ports);
 }
 
 function registerSigningDetails({ registry, signing, library, requireAccess }: PdfSigningCommands) {
   registry.register(command({ output: jsonOutput,
     id: 'pdf.signing_state', input: pdfFileInput, risk: 'read',
-    description: 'Read signing fields, revision and saved-signature eligibility. For an unsigned PDF whose required fields need the signer, call pdf.start_signing with the same id to open the human signing step.',
-    apply: ({ id }, caller) => {
+    description: 'Read signing field IDs, labels, positions, date formats, completion, this computer’s calendar date, and eligibility for saved marks by explicit fieldId (canApplySavedSignature) or in a batch (canApplySavedSignatureInBatch). Includes named AcroForm fields and widget locations for pdf.fill or viewer focus. Use pdf.fill_fields for values, or pdf.fill_and_sign to fill, sign and save in one approval.',
+    apply: async ({ id }, caller) => {
+      requireAccess(id, caller);
+      // A PDF without readable AcroForm fields still has signing state; any non-Error failure is unexpected.
+      const inspection = await signing.inspect(id).catch((error: unknown) => {
+        if (error instanceof Error) return undefined;
+        throw error;
+      });
+      const acroFormFields = (inspection?.fields ?? []).map(({ value: _value, ...field }) => field);
       requireAccess(id, caller);
       const { draft, saved } = signing.state({ id });
       const state = publicDraft(draft);
+      const batchIds = new Set(eligibleSavedMarks(draft.fields, saved).map(({ id }) => id));
       const fields = state.fields.map((field) => ({ ...field,
         canApplySavedSignature: !draft.signedCopy && !field.completed && isMark(field.kind) && canUseAppearance(field.signer, saved),
+        canApplySavedSignatureInBatch: !draft.signedCopy && batchIds.has(field.id),
       }));
-      return { ...state, fields, savedSigner: saved?.name, selectedSigner: selectedPdfSigner(draft), assignedSigners: [...new Set(draft.fields.map(({ signer }) => signer))] };
+      const today = caller.chatScope?.workspace?.timeZone
+        ? new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone: caller.chatScope.workspace.timeZone }).format(new Date())
+        : localSigningDate(new Date().toISOString());
+      return { ...state, fields, acroFormFields, today, savedSigner: saved?.name,
+        selectedSigner: selectedPdfSigner(draft), assignedSigners: [...new Set(draft.fields.map(({ signer }) => signer))] };
     },
   }));
   registry.register(command({ output: jsonOutput,
@@ -111,7 +112,7 @@ function registerSigningDetails({ registry, signing, library, requireAccess }: P
 function registerFinishSigning({ registry, signing, library, requireAccess }: PdfSigningCommands) {
   registry.register(command({ output: jsonOutput,
     id: 'pdf.finish_signing', input: finishSigning, risk: 'external',
-    description: 'Ask the user to approve saving a signed PDF and certificate after they apply their marks and complete all required fields.',
+    description: 'Ask for approval to save a signed copy of an already completed draft. To fill values or apply saved marks and save with one approval, use pdf.fill_and_sign instead.',
     riskFor: (_input, { actor }) => actor === 'user' ? 'local-reversible' : 'external',
     revision: ({ id, revision, values }, caller) => {
       requireAccess(id, caller);
@@ -126,37 +127,6 @@ function registerFinishSigning({ registry, signing, library, requireAccess }: Pd
     apply: async (input, caller) => {
       requireAccess(input.id, caller);
       return publicDraft(await signing.finish(input, caller.actor, caller.signal));
-    },
-  }));
-}
-
-function registerApplySavedSignature({ registry, signing, library, requireAccess }: PdfSigningCommands) {
-  const readTarget = ({ id, revision, fieldId }: ReturnType<typeof updateFieldTarget.parse>, caller: CommandCaller) => {
-    requireAccess(id, caller);
-    const { draft, saved } = signing.state({ id });
-    if (draft.revision !== revision || draft.signedCopy) throw new Error('The signing draft changed. Reload it and try again.');
-    const field = editableField(draft.fields, fieldId);
-    if (!isMark(field.kind)) throw new Error('Choose a signature or initials field.');
-    if (!saved || !canUseAppearance(field.signer, saved)) {
-      throw new CommandRefusal('HUMAN_REQUIRED');
-    }
-    return { saved, field, document: library.entry({ id })!.name };
-  };
-  registry.register(command({ output: jsonOutput,
-    id: 'pdf.apply_saved_signature', input: updateFieldTarget, risk: 'external',
-    description: 'Ask in chat before applying the owner’s saved mark to an eligible field. Use pdf.signing_state for the field ID, revision and canApplySavedSignature. If false, open pdf.start_signing for the human to complete their fields.',
-    revision: (input, caller) => {
-      const { saved, document } = readTarget(input, caller);
-      return JSON.stringify([input.revision, document, appearanceKey(saved)]);
-    },
-    approval: (input, caller) => {
-      const { saved, field, document } = readTarget(input, caller);
-      return { title: 'Apply saved signature', confirmLabel: 'Apply signature',
-        detail: `Apply the saved ${field.kind} for ${saved.name} on page ${field.page} of ${document}.` };
-    },
-    apply: async (input, caller) => {
-      const { saved } = readTarget(input, caller);
-      return publicDraft(await signing.update({ ...input, change: { action: 'apply', fieldId: input.fieldId, appearance: saved } }));
     },
   }));
 }

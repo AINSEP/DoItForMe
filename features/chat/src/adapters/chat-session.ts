@@ -14,7 +14,7 @@ import { readAgentSelection } from './desktop-agent-selection.js';
 import type { ChatDatabasePorts } from './chat-database.js';
 import type { ChatRunStore } from './chat-runs.js';
 import { ChatAgUiTurn } from './chat-ag-ui-turn.js';
-import type { ApprovalRelayRequest, AskChatApproval, ApprovalProposal } from '@difm/contracts';
+import type { ApprovalRelayRequest, AskChatApproval, ApprovalProposal, AskChatChoice, ChatChoice } from '@difm/contracts';
 import type { ChatAgUiApprovals } from './chat-ag-ui-approvals.js';
 import { createChatApprovalCards, type ChatApprovalCards } from './chat-approval-cards.js';
 
@@ -68,7 +68,7 @@ function readStart({ input, selection }: { input: RunAgentInput; selection: { re
 
 type ActiveRun<Turn> = { turn: Turn; cancel: AbortController };
 type Execute<Deck, Format extends string> = (input: {
-  input: ChatStart; turn: ChatAgUiTurn<Deck, Format>; signal: AbortSignal; ask?: AskChatApproval;
+  input: ChatStart; turn: ChatAgUiTurn<Deck, Format>; signal: AbortSignal; ask?: AskChatApproval; choose?: AskChatChoice;
 }) => Promise<Parameters<ChatAgUiTurn['finish']>[0]>;
 type SessionPorts<Deck, Format extends string> = {
   history: Pick<ChatDatabasePorts['conversations'], 'loadMessages'>;
@@ -110,7 +110,9 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
     const cancel = new AbortController();
     this.#active = { turn, cancel };
     ports.runs?.protect?.({ requestId: launch.requestId, id: scopedLaunch.conversationId });
-    turn.settled = ports.execute({ input: scopedLaunch, turn, signal: cancel.signal, ask: owner === 'app' ? (proposal) => this.#ask({ turn, proposal }) : undefined }).catch((error: unknown) => {
+    turn.settled = ports.execute({ input: scopedLaunch, turn, signal: cancel.signal, ...(owner === 'app' && {
+      ask: (proposal) => this.#ask({ turn, proposal }), choose: (proposal) => this.#choose(turn, proposal),
+    }) }).catch((error: unknown) => {
       if (!cancel.signal.aborted) ports.report?.({ operation: 'chat.execute', error });
       return { status: cancel.signal.aborted ? 'canceled' as const : 'failed' as const,
         ...(error instanceof Error ? { message: redactSecrets({ input: error.message }) } : {}) };
@@ -170,6 +172,15 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
     if (active?.turn !== turn || active.cancel.signal.aborted) return Promise.resolve(false);
     const signal = AbortSignal.any([proposal.signal, active.cancel.signal]);
     return this.#cards.ask({ turn, proposal: { ...proposal, signal }, record: (cardId, resource) => {
+      this.#ports.runs?.recordApproval({ conversationId: turn.threadId, messageId: turn.messageId!, cardId, resource });
+    } });
+  }
+
+  async #choose(turn: ChatAgUiTurn<Deck, Format>, proposal: ChatChoice) {
+    const active = this.#active;
+    if (active?.turn !== turn || active.cancel.signal.aborted) return;
+    const signal = AbortSignal.any([proposal.signal, active.cancel.signal]);
+    return this.#cards.choose({ turn, proposal: { ...proposal, signal }, record: (cardId, resource) => {
       this.#ports.runs?.recordApproval({ conversationId: turn.threadId, messageId: turn.messageId!, cardId, resource });
     } });
   }

@@ -1,10 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { StaleInverseError } from '@difm/commands';
 import type { DatabaseSync } from 'node:sqlite';
 import type { PdfApi, PdfInspection, PdfResult } from '@difm/pdf';
 import type { PdfSigningBridge, PdfSigningDraft } from '@difm/contracts';
 import type { PdfLibrary } from '../../core/pdf-library.js';
-import { checkAppearance, updatedDraft, validateNewPages } from './signing-fields.js';
-import { requireReadyToFinish, type PdfSigningService } from '../../core/pdf-signing-service.js';
+import { appearanceKey, checkAppearance, planSigningBatch, undoSigningBatch, updatedDraft, validateNewPages } from './signing-fields.js';
+import { requireReadyToFinish, type PdfSigningService, type SigningBatchTarget } from '../../core/pdf-signing-service.js';
 import { signingStore } from './signing-store.js';
 
 function value<T>(result: PdfResult<T>) {
@@ -46,11 +47,13 @@ function editablePageCount({ encrypted, signed, xfa, acroFormFallback, pageCount
   return pageCount;
 }
 
-function finishSigning({ store, library, api }: { store: ReturnType<typeof signingStore>; library: PdfLibrary; api: PdfApi }) {
-  return async ({ id, revision, values }: Parameters<PdfSigningBridge['finish']>[0], actor: 'user' | 'agent', signal?: AbortSignal) => {
-    const draft = store.read(id);
-    if (draft.signedCopy) return draft;
-    requireReadyToFinish(store.requireRevision({ id, revision }));
+function finishSigning({ store, library, api, changed }: { store: ReturnType<typeof signingStore>; library: PdfLibrary; api: PdfApi; changed: () => void }) {
+  return async ({ id, revision, values }: Parameters<PdfSigningBridge['finish']>[0], actor: 'user' | 'agent', signal?: AbortSignal,
+    batch?: { draft: PdfSigningDraft; recheck: () => void }) => {
+    const current = store.read(id);
+    if (!batch && current.signedCopy) return current;
+    const draft = batch?.draft ?? store.requireRevision({ id, revision });
+    requireReadyToFinish(draft);
     const file = await library.read({ id });
     if (!file || file.signed) throw new Error('The original PDF is unavailable.');
     const input = values && Object.keys(values).length ? value(await api.fillForm({ bytes: file.bytes, values })) : file.bytes;
@@ -60,16 +63,18 @@ function finishSigning({ store, library, api }: { store: ReturnType<typeof signi
     await library.addSigned({ id: certificate.id, file: { name, bytes }, onInsert: (item) => {
       signal?.throwIfAborted();
       sourcePdf(library, id);
-      store.commit({ id, revision, item, certificate, actor });
+      batch?.recheck();
+      store.commit({ id, revision, item, certificate, actor, prepared: batch?.draft });
     } });
+    changed();
     return store.read(id);
   };
 }
 
-export function createPdfSigning({ db, library, api, changed }: { db: DatabaseSync; library: PdfLibrary; api: PdfApi; changed: () => void }): PdfSigningService {
-  const store = signingStore(db);
-  const inspect = createInspectionLookup(api, library);
-  const update: PdfSigningBridge['update'] = async ({ id, revision, change }) => {
+function draftUpdater({ store, library, inspect, changed }: {
+  store: ReturnType<typeof signingStore>; library: PdfLibrary; inspect: ReturnType<typeof createInspectionLookup>; changed: () => void;
+}): PdfSigningBridge['update'] {
+  return async ({ id, revision, change }) => {
     sourcePdf(library, id);
     if (change.action === 'add' || change.action === 'edit') validateNewPages(change, editablePageCount(await inspect(id)));
     sourcePdf(library, id);
@@ -77,8 +82,40 @@ export function createPdfSigning({ db, library, api, changed }: { db: DatabaseSy
     changed();
     return result;
   };
-  const finish = finishSigning({ store, library, api });
+}
+
+function batchApplier({ store, library, plan, changed }: {
+  store: ReturnType<typeof signingStore>; library: PdfLibrary;
+  plan: (input: SigningBatchTarget) => ReturnType<typeof planSigningBatch>; changed: () => void;
+}): PdfSigningService['applyBatch'] {
+  return (input) => {
+    const { draft, updates } = plan(input);
+    store.write(input.id, draft);
+    changed();
+    return { draft, undo: () => {
+      const restored = undoSigningBatch(store.read(input.id), updates);
+      if (!restored || !library.entry({ id: input.id })) throw new StaleInverseError();
+      store.write(input.id, restored);
+      changed();
+    } };
+  };
+}
+
+export function createPdfSigning({ db, library, api, changed }: { db: DatabaseSync; library: PdfLibrary; api: PdfApi; changed: () => void }): PdfSigningService {
+  const store = signingStore(db);
+  const inspect = createInspectionLookup(api, library);
+  const finish = finishSigning({ store, library, api, changed });
+  const checkSaved = (expectedAppearance?: string) => {
+    const saved = store.saved();
+    if (expectedAppearance !== undefined && expectedAppearance !== appearanceKey(saved)) throw new Error('The saved signature changed. Review the draft again.');
+    return saved;
+  };
+  const plan = ({ id, revision, batch, expectedAppearance }: SigningBatchTarget) => {
+    sourcePdf(library, id);
+    return planSigningBatch(store.requireRevision({ id, revision }), checkSaved(expectedAppearance), batch, new Date().toISOString());
+  };
   return {
+    inspect,
     pageCount: async (id: string) => (await inspect(id)).pageCount,
     state: ({ id }: { id: string }) => { sourcePdf(library, id); return { draft: store.read(id), saved: store.saved() }; },
     /** Signing progress for the PDFs list. Never includes signature appearances or values. */
@@ -99,7 +136,10 @@ export function createPdfSigning({ db, library, api, changed }: { db: DatabaseSy
       if (!file) throw new Error('PDF library item is unavailable.');
       return value(await api.layout({ bytes: file.bytes, pages, includeRules }));
     },
-    update,
+    update: draftUpdater({ store, library, inspect, changed }),
+    applyBatch: batchApplier({ store, library, plan, changed }),
+    finishBatch: (input, actor, authorize, signal) => finish(input, actor, signal, { draft: plan(input).draft,
+      recheck: () => { authorize(); checkSaved(input.expectedAppearance); } }),
     adopt: ({ appearance }: Parameters<PdfSigningBridge['adopt']>[0]) => {
       checkAppearance(appearance);
       store.adopt(appearance);

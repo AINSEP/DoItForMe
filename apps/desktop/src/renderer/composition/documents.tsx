@@ -1,6 +1,6 @@
 import { lazy, type ComponentProps } from 'react';
 import { useT } from '@jini-ai/ui';
-import { formatSize, libraryError, useLibraryAction, useLibraryQuery } from '@difm/library-media/react';
+import { formatSize, libraryError, useLibraryAction, useLibraryQuery, ViewerSheet } from '@difm/library-media/react';
 import { loadPdfFile, loadPdfsPage, loadSlidesPage, type DocumentsUi } from '@difm/documents/react';
 import { pageContextMarks } from './page-context.ts';
 import { clearAssistantObject, selectAssistantObject } from '../assistant-context.ts';
@@ -23,7 +23,7 @@ import { slideAssets } from './documents-export.ts';
 import { RecordBacklinks } from './notes-task-links.tsx';
 
 export const documentsUi: DocumentsUi = {
-  bindPdfViewer: ({ bridge }) => ({
+  ViewerSheet, bindPdfViewer: ({ bridge }) => ({
     open: async (input) => {
       const { bindPdfViewer } = await import('../pages/pdf/adapter.ts');
       return bindPdfViewer({ bridge }).open(input);

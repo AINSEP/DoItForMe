@@ -19,11 +19,18 @@ import { mountPdfCommands } from '../transport/pdf.ts';
 import type { ServicePorts } from '../ports.ts';
 
 type IpcPorts = Pick<ServicePorts, 'ipcMain'> & { assertSender: AssertSender; registry: DesktopRegistry };
-type PdfServices = { api: ReturnType<typeof createNodePdf>; library: DesktopLibrary['pdf']; signing: PdfSigningService };
+type PdfServices = { api: ReturnType<typeof createNodePdf>; library: DesktopLibrary['pdf']; signing: PdfSigningService; sheetHeight: PdfCommandPorts['sheetHeight'] };
 
 export function wirePdf({ db, library, publishChange }: { db: DatabaseSync; library: DesktopLibrary['pdf']; publishChange: ServicePorts['publishChange'] }): PdfServices {
   const api = createNodePdf();
-  return { api, library, signing: createPdfSigning({ db, library, api, changed: () => publishChange({ channel: PDF_CHANNELS.changed }) }) };
+  const key = 'pdfViewerSheetHeight';
+  const read = db.prepare('SELECT value FROM app_settings WHERE key = ?');
+  const write = db.prepare('INSERT INTO app_settings VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
+  const sheetHeight = {
+    read: () => { const row = read.get(key); return row && Number(row.value); },
+    write: (height: number) => { write.run(key, String(height)); },
+  };
+  return { api, library, sheetHeight, signing: createPdfSigning({ db, library, api, changed: () => publishChange({ channel: PDF_CHANNELS.changed }) }) };
 }
 
 export function mountPdf({ ipcMain, assertSender, dialog, window, items, registry, ...ports }: Omit<PdfCommandPorts, 'registry' | 'importPdfs' | 'exportPdf' | 'loadAsset' | 'readPdf' | 'invokeAsUser' | 'visible'> &

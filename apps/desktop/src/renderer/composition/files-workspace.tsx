@@ -2,7 +2,7 @@ import { useT } from '@jini-ai/ui';
 import { useCallback, useMemo, type ComponentProps } from 'react';
 import { FoldersWorkspace, type FilesUi } from '@difm/library-media/react';
 import type { DifmBridge } from '../../contracts/bridge.ts';
-import { bindFilesActions, libraryViewActions } from '../bridge.ts';
+import { bindFilesActions, invoke, libraryViewActions } from '../bridge.ts';
 import { FileDropHint } from '../components/FileDrop.tsx';
 import { useFormats } from '../i18n/index.ts';
 import { clearAssistantObject, selectAssistantObject } from '../shared/assistant-selection.ts';
@@ -21,7 +21,7 @@ async function copyReference(id: string) {
 
 const uiPorts = {
   FileDropHint, EmptyState, IconButton, ScanDialog: WorkspaceDialog, useFormats, useTaskChoices: useTaskQuery,
-  pageContext: pageContextMarks, selectAssistantObject, clearAssistantObject, copyReference,
+  invoke, pageContext: pageContextMarks, selectAssistantObject, clearAssistantObject, copyReference,
 } satisfies FilesUi;
 
 function LinkedFileDocument({ id, notes, useTHook = useT, useRead = useNotesRead }: {

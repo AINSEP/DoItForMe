@@ -78,8 +78,9 @@ function signingFonts(doc: PDFDocument, loaders: Fonts) {
     return font;
   };
   return async (text: string, style?: PdfSignatureFont) => {
+    // Fontkit's subsets can omit shaped glyphs in script fonts such as Allura.
     const preferred = style && loaders.loadSignatureFont
-      ? await embed(style, async () => doc.embedFont(await loaders.loadSignatureFont!(style), { subset: true }))
+      ? await embed(style, async () => doc.embedFont(await loaders.loadSignatureFont!(style), { subset: false }))
       : await embed('standard', () => doc.embedFont(StandardFonts.Helvetica));
     if (!characters.has(preferred)) characters.set(preferred, new Set(preferred.getCharacterSet()));
     if ([...text].every((char) => characters.get(preferred)!.has(char.codePointAt(0)!))) return preferred;

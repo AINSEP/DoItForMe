@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { LibraryImport } from './library.ts';
+import { fileDetailsTabs, viewerSheetSizing } from './documents-pdf.ts';
 import { QueryParams } from './query-params.ts';
 
 /** The Folders workspace: folders over every kind of saved item (Library, Docs, Sheets, Slides, Design, pages). */
@@ -26,7 +27,9 @@ export const itemKeyInput = z.strictObject({ key: fileItemKey });
 const folderSortColumn = z.enum(['name', 'count', 'labels', 'kind', 'modified']);
 export const filesViewInput = z.strictObject({
   sort: folderSortColumn.optional(), direction: z.enum(['asc', 'desc']).optional(),
-  inspector: z.enum(['details', 'tags', 'actions', 'hidden']).optional(),
+  inspector: z.enum([...fileDetailsTabs, 'hidden']).optional().describe('Expand the non-PDF Viewer bottom sheet to Details, Labels (tags), or Actions, or collapse it with hidden.'),
+  sheetHeight: z.number().int().min(viewerSheetSizing.min).max(viewerSheetSizing.max).optional()
+    .describe('Remember the non-PDF Viewer sheet height as a percentage.'),
   panel: z.enum(['library', 'media', 'hidden']).optional(),
 });
 export type FilesView = Required<z.output<typeof filesViewInput>>;

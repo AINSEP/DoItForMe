@@ -31,6 +31,7 @@ export interface PdfCommandPorts {
   invokeAsUser: (id: string, input: unknown) => Promise<unknown>;
   navigate?: (page: string) => void;
   changed: () => void;
+  sheetHeight?: { read(): number | undefined; write(height: number): void };
 }
 
 function pdfMethods({ library, api, importPdfs, exportPdf, loadAsset }: PdfCommandPorts): Pick<PdfBridge, 'import' | 'read' | 'share' | 'preview' | 'save' | 'loadAsset'> {

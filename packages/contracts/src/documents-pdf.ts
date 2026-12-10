@@ -36,18 +36,35 @@ export interface PdfListEntry extends PdfLibraryEntry {
 }
 
 export type PdfEdits = { readonly id: string; readonly values?: Readonly<Record<string, PdfValue>> };
+export type PdfFillDraftInput = { fileId: string; values: Readonly<Record<string, PdfValue>> };
+export type PdfFillDraftResult = PdfResult<{ drafts: PdfLibraryEntry[] }>;
 
 export const pdfSigningPanels = ['fields', 'signers', 'sign'] as const;
 export type PdfSigningPanel = typeof pdfSigningPanels[number];
-export type PdfViewState = { page: number; zoom: number; panel: PdfSigningPanel; guided: boolean; findOpen: boolean; focusedFieldId: string | null };
-export const initialPdfView: PdfViewState = { page: 1, zoom: 100, panel: 'fields', guided: false, findOpen: false, focusedFieldId: null };
+export const fileDetailsTabs = ['details', 'tags', 'actions'] as const;
+export type FileDetailsTab = typeof fileDetailsTabs[number];
+export type ViewerFileSheet<Content> = {
+  tabs: Readonly<Record<FileDetailsTab, Content>>;
+  summary: Content;
+};
+export const pdfViewerTabs = [...pdfSigningPanels, ...fileDetailsTabs] as const;
+export type PdfViewerTab = typeof pdfViewerTabs[number];
+export const viewerSheetSizing = { initial: 40, min: 20, max: 75 } as const;
+export type PdfFormTarget = { name: string; widget: number };
+export type PdfPageObservation = { id: string; page: number; pageNavigation: number };
+export type PdfSignatureRequest = { requestId: string; signers: string[] };
+export type PdfSignatureResponse = { id: string; requestId: string; appearance: PdfSignatureAppearance | null };
+export type PdfViewState = { page: number; zoom: number; panel: PdfViewerTab; panelOpen: boolean; sheetHeight: number; pageNavigation: number; guided: boolean; findOpen: boolean;
+  focusedFieldId: string | null; focusedFormField: PdfFormTarget | null; signatureRequest?: PdfSignatureRequest };
+export type PdfViewChanges = Partial<Omit<PdfViewState, 'signatureRequest' | 'pageNavigation'>>;
+export const initialPdfView: PdfViewState = { page: 1, zoom: 100, panel: 'fields', panelOpen: false, sheetHeight: viewerSheetSizing.initial, pageNavigation: 0, guided: false, findOpen: false, focusedFieldId: null, focusedFormField: null };
 export type PdfFindInput = { id: string; query?: string; pages?: number[]; includeLines?: boolean };
 export type PdfFindMatch = { page: number; text: string; bounds: PdfSigningRect; source: 'text' | 'underscore' | 'rule'; near?: string };
 
 export interface PdfBridge {
   open(input: { id: string }): Promise<unknown>;
   find(input: PdfFindInput): Promise<PdfFindMatch[]>;
-  view(input: { id: string } & Partial<PdfViewState>): Promise<PdfViewState>;
+  view(input: { id: string } & PdfViewChanges): Promise<PdfViewState>;
   viewState(input: { id: string }): Promise<PdfViewState>;
   onViewChanged(input: { listener: () => void }): () => void;
   startSigning(input: { id: string }): Promise<PdfViewState>;
@@ -110,6 +127,7 @@ export type PdfSigningChange =
   | { action: 'apply'; fieldId: string; appearance?: PdfSignatureAppearance; text?: string; checked?: boolean };
 
 export type PdfSigningTarget = { id: string; revision: number };
+export type PdfSigningFillValue = { fieldId: string; value: string | boolean };
 
 export interface PdfSigningBridge {
   state(input: { id: string }): Promise<{ draft: PdfSigningDraft; saved: PdfSignatureAppearance | null }>;

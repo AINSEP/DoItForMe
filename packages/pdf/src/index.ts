@@ -1,5 +1,8 @@
 import type { PdfSignInput, PdfSigningSuggestion } from './signing.js';
+import { labelFormFields } from './form-labels.js';
+import type { PdfField, PdfPageLayout, PdfValue } from './form-types.js';
 export * from './signing.js';
+export type * from './form-types.js';
 
 export type PdfUnsupportedReason =
   | 'encrypted' | 'signed' | 'xfa' | 'no-text-layer' | 'malformed' | 'unsupported-field' | 'unsupported-glyph';
@@ -10,23 +13,9 @@ export type PdfFailure =
 
 export type PdfResult<T> = { readonly kind: 'ok'; readonly value: T } | PdfFailure;
 export type PdfBytes = { readonly bytes: Uint8Array };
-export type PdfValue = string | boolean | readonly string[] | null;
-
-export interface PdfField {
-  readonly name: string;
-  readonly type: 'text' | 'checkbox' | 'radio' | 'dropdown' | 'list' | 'button' | 'signature' | 'unknown';
-  readonly options: readonly string[];
-  readonly optionLabels?: readonly string[];
-  readonly value: PdfValue;
-  readonly required: boolean;
-  readonly readOnly: boolean;
-  readonly multiple?: boolean;
-  readonly maxLength?: number;
-  readonly editable?: boolean;
-}
-
 export interface PdfStructure {
   readonly pageCount: number | null;
+  readonly pageSizes?: readonly { width: number; height: number }[];
   readonly metadata: {
     readonly title?: string;
     readonly author?: string;
@@ -88,12 +77,6 @@ export interface PdfEditPort {
   deletePages(input: PdfPageInput): Promise<PdfResult<Uint8Array>>;
 }
 
-/** Positions are fractions of the rotated page from the top-left, like signing field bounds. */
-export interface PdfLayoutText { readonly text: string; readonly x: number; readonly y: number; readonly width: number; readonly height: number }
-/** A blank to write on: an underscore run in the text, or a thin painted rule. `y` is the line itself. */
-export interface PdfLayoutLine { readonly source: 'underscore' | 'rule'; readonly x: number; readonly y: number; readonly width: number; readonly near?: string; readonly blank?: string }
-export interface PdfPageLayout { readonly page: number; readonly text: readonly PdfLayoutText[]; readonly lines: readonly PdfLayoutLine[] }
-
 export interface PdfTextPort {
   layout?(input: PdfLayoutInput): Promise<PdfResult<PdfPageLayout[]>>;
   signatureLines?(input: PdfBytes): Promise<PdfResult<PdfSigningSuggestion[]>>;
@@ -112,7 +95,7 @@ export interface PdfApi extends Omit<PdfEditPort, 'inspectStructure' | 'signCopy
 export interface PdfViewDocument<Surface> {
   readonly pageCount: number;
   text(input: { page: number }): Promise<PdfResult<PdfPageText>>;
-  render(input: { page: number; surface: Surface; maxWidth: number; signal?: AbortSignal }): Promise<PdfResult<void>>;
+  render(input: { page: number; surface: Surface; maxWidth: number; signal?: AbortSignal; interactiveForms?: boolean }): Promise<PdfResult<void>>;
   close(): Promise<void>;
 }
 
@@ -127,12 +110,17 @@ export function createPdf({ edits, text }: { edits: PdfEditPort; text: PdfTextPo
     inspect: async (input) => {
       const structure = await edits.inspectStructure(input);
       if (structure.kind !== 'ok') return structure;
-      if (structure.value.encrypted || (structure.value.xfa && !structure.value.acroFormFallback)) {
-        return { kind: 'ok', value: { ...structure.value, scanned: null, hasTextLayer: null } };
+      const raw = structure.value;
+      if (raw.encrypted || (raw.xfa && !raw.acroFormFallback)) {
+        return { kind: 'ok', value: { ...raw, fields: labelFormFields(raw.fields), scanned: null, hasTextLayer: null } };
       }
-      const profile = await text.profile(input);
+      const pages = [...new Set(raw.fields.flatMap((field) =>
+        field.widgets?.filter((widget) => !widget.label && !field.label || field.type === 'checkbox' || field.type === 'radio')
+          .map(({ page }) => page) ?? []))];
+      const [profile, layout] = await Promise.all([text.profile(input),
+        pages.length && text.layout ? text.layout({ ...input, pages, includeRules: false }) : undefined]);
       if (profile.kind !== 'ok') return profile;
-      return { kind: 'ok', value: { ...structure.value, ...profile.value } };
+      return { kind: 'ok', value: { ...raw, ...profile.value, fields: labelFormFields(raw.fields, layout?.kind === 'ok' ? layout.value : []) } };
     },
     extractText: async (input) => {
       const structure = await edits.inspectStructure(input);

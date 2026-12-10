@@ -1,8 +1,8 @@
 import type { DocumentsUi } from '../ports.js';
 import type { Translate } from '../ports.js';
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { pdfSigningLabels, type PdfSignatureAppearance, type PdfSigningField, type PdfSigningKind, type PdfSigningRect, type PdfSigningSuggestion, type PdfValue } from '@difm/pdf';
-import { pdfSigningPanels, type PdfBridge, type PdfSigningPanel } from '@difm/contracts';
+import type { PdfBridge } from '@difm/contracts';
 import { pdfsHash } from '@difm/contracts';
 import type { PdfView } from './view-state.js';
 import { selectedPdfSigner, type PdfSigningChange } from '@difm/contracts';
@@ -10,9 +10,9 @@ import { PdfSigningPage, boundsFor } from './PdfSigningPage.js';
 import type { PdfViewerNavigation } from './PdfViewer.js';
 import { SignatureDialog } from './SignatureDialog.js';
 import { ApplySigningField, EditSigningField, fieldInput } from './SigningFieldDialogs.js';
-import { SigningPalette, SigningProgress, SigningReview } from './SigningControls.js';
+import { SigningPalette, SigningReview } from './SigningControls.js';
 import { SigningDialog } from './signing-dialog.js';
-import { pendingForSigner, useSigningState } from './signing-state.js';
+import { pendingForSigner, signingError, useSigningState } from './signing-state.js';
 
 type Popup = { kind: 'edit' | 'apply'; fieldId: string } | { kind: 'adopt'; fieldId?: string } | { kind: 'finish' | 'forget' };
 type ModalProps = { close: () => void; busy: boolean; error: string; confirm: () => void; includesFormEdits: boolean };
@@ -72,19 +72,20 @@ function usePlacement({ update, page, signer }: {
   update: ReturnType<typeof useSigningState>['update']; page: number; signer: string;
 }) {
   const [placement, setPlacement] = useState<PdfSigningKind>();
+  const [dragging, setDragging] = useState(false);
   const [required, setRequired] = useState(true);
   const add = async (kind: PdfSigningKind, rect: PdfSigningRect, targetPage = page) => {
     if (await update({ action: 'add', fields: [{ kind, ...rect, page: targetPage, signer: signer.trim(), required }] })) setPlacement(undefined);
   };
-  const move = (field: PdfSigningField, rect: PdfSigningRect) => update({
+  const move = (field: PdfSigningField, rect: PdfSigningRect, revision: number) => update({
     action: 'edit', fieldId: field.id, field: { ...fieldInput(field), ...rect },
-  });
-  return { placement, setPlacement, required, setRequired, add, move };
+  }, revision);
+  return { placement, setPlacement, dragging, setDragging, required, setRequired, add, move };
 }
 
 type WorkspaceProps = {
   bridge: PdfBridge; id: string; values: Readonly<Record<string, PdfValue>>; view: PdfView; form: ReactNode;
-  children: (navigation: PdfViewerNavigation) => ReactNode;
+  children: (navigation: PdfViewerNavigation, tools: SigningSheetContent) => ReactNode;
 };
 
 function useSigningWorkspace(ui: DocumentsUi, { bridge, id, values, view }: Omit<WorkspaceProps, 'children' | 'form'>) {
@@ -159,40 +160,25 @@ function selectedField({ popup, active }: Pick<Workspace, 'popup' | 'active'>) {
 }
 
 function previewPage(ui: DocumentsUi, workspace: Workspace, t: Translate): PdfViewerNavigation {
-  const { draft, fields, signer, guided, busy, placement, active, review } = workspace;
-  const { Glyph } = ui;
+  const { draft, fields, signer, guided, busy, placement, active, review, view } = workspace;
+  const { IconButton } = ui;
+  const signOpen = view.state.panelOpen && view.state.panel === 'sign';
   const canPlace = Boolean(draft && !draft.signedCopy && !guided && !busy);
-  const sign = () => {
-    if (placement.placement) return placement.setPlacement(undefined);
-    const field = fields.find((field) => !field.value && isSignatureField(field) && (!signer || !field.signer || field.signer === signer));
-    if (field) {
-      workspace.view.change({ page: field.page, focusedFieldId: field.id });
-      workspace.open({ kind: 'apply', fieldId: field.id });
-    } else {
-      workspace.view.change({ panel: 'fields', guided: false, focusedFieldId: null });
-      placement.setPlacement('signature');
-    }
-  };
   return {
     revision: draft?.revision,
-    signingTools: draft && !draft.signedCopy && <>
-      <button type="button" className="difm-button is-primary difm-sign-trigger" disabled={busy} onClick={sign}
-        aria-pressed={placement.placement === 'signature'}>
-        <Glyph name="quill-pen-line" size={16} />{t(placement.placement ? 'Cancel placement' : 'Sign')}
-      </button>
-      {workspace.canFinish && <button type="button" className="difm-button difm-sign-trigger difm-sign-finish-compact" disabled={busy}
-        onClick={() => workspace.open({ kind: 'finish' })}>
-        <Glyph name="check-line" size={16} />{t('Finish signing')}
-      </button>}
+    signingFocus: fields.find(({ id }) => id === active),
+    signingTools: draft && <>
+      <IconButton icon="quill-pen-line" className="difm-button difm-sign-trigger" label={t(signOpen ? 'Hide signing tools' : 'Show signing tools')}
+        aria-expanded={signOpen} onClick={() => view.change({ panel: 'sign', panelOpen: !signOpen })}>{t('Sign')}</IconButton>
       {placement.placement && <p className="difm-sign-place-help" role="status">{t('Click the page to place the field.')}</p>}
     </>,
     overlay: (number) => draft && !draft.signedCopy && <PdfSigningPage ui={ui} page={number} target={{ id: workspace.id, revision: draft.revision }}
       fields={fields.filter(({ page }) => page === number)} appearances={draft.appearances}
       suggestions={review.review?.items.filter(({ page }, i) => page === number && review.review!.selected.has(i)) ?? []}
-      active={active ?? undefined} selected={selectedField(workspace) ?? undefined} busy={busy} canPlace={canPlace} signer={signer} placement={placement.placement}
+      active={active ?? undefined} selected={selectedField(workspace) ?? undefined} busy={busy} canPlace={canPlace} dragging={placement.dragging} signer={signer} placement={placement.placement}
       add={(kind, rect) => void placement.add(kind, rect, number)} open={(field) => openField(workspace, field)}
       edit={(field) => workspace.open({ kind: 'edit', fieldId: field.id })}
-      update={(field, rect) => void placement.move(field, rect)} />,
+      update={placement.move} />,
   };
 }
 
@@ -285,9 +271,10 @@ function FieldsPanel({ ui, workspace, form }: { workspace: Workspace; form: Reac
   };
   const pageFields = fields.filter((field) => field.page === page);
   return <>
+    {form}
     {!guided && <>
       <SigningPalette ui={ui} signer={signer} disabled={busy} required={placement.required} setRequired={placement.setRequired}
-        placement={placement.placement} select={placement.setPlacement} detect={() => void detect()} detectingDisabled={busy} firstField={!fields.length}
+        placement={placement.placement} select={placement.setPlacement} setDragging={placement.setDragging} detect={() => void detect()} detectingDisabled={busy} firstField={!fields.length}
         place={() => { if (placement.placement) void placement.add(placement.placement, boundsFor(placement.placement, 0.38, 0.46)); }} />
       <ProposalReview ui={ui} workspace={workspace} />
     </>}
@@ -305,7 +292,6 @@ function FieldsPanel({ ui, workspace, form }: { workspace: Workspace; form: Reac
           onClick={() => workspace.open({ kind: 'edit', fieldId: field.id })} />}
       </li>)}
     </ul>}
-    {form}
   </>;
 }
 
@@ -349,14 +335,13 @@ function SignPanel({ ui, workspace, hasSaved }: { workspace: Workspace; hasSaved
   </>;
 }
 
-const panelLabels: Record<PdfSigningPanel, string> = { fields: 'Fields', signers: 'Signers', sign: 'Sign' };
-const signingTabs = pdfSigningPanels.map((id) => ({ id, label: panelLabels[id] }));
-
 function PanelContent({ ui, workspace, appearances, form }: Omit<DialogProps, 'includesFormEdits'> & { form: ReactNode } & { ui: DocumentsUi }) {
   const { useT, Glyph, IconButton } = ui;
   const t = useT();
   const { draft, signing, busy } = workspace;
-  if (!draft) return signing.error ? null : <p role="status">{t('Loading signing draft…')}</p>;
+  const panel = workspace.view.state.panel;
+  if (!draft) return <>{panel === 'fields' && form}{!signing.error && <p role="status">{t('Loading signing draft…')}</p>}</>;
+  if (draft.signedCopy && panel === 'fields') return form;
   if (draft.signedCopy) {
     const copy = draft.signedCopy;
     return <>
@@ -369,51 +354,65 @@ function PanelContent({ ui, workspace, appearances, form }: Omit<DialogProps, 'i
       </div>
     </>;
   }
-  switch (workspace.view.state.panel) {
+  switch (panel) {
     case 'fields': return <FieldsPanel ui={ui} workspace={workspace} form={form} />;
     case 'signers': return <SignersPanel ui={ui} key={workspace.signer} workspace={workspace} />;
     case 'sign': return <SignPanel ui={ui} workspace={workspace} hasSaved={Boolean(appearances.saved)} />;
+    default: return null;
   }
 }
 
-function PanelFooter({ ui, workspace }: { workspace: Workspace } & { ui: DocumentsUi }) {
-  const { useT, Glyph } = ui;
-  const t = useT();
-  const { fields, guided, pending, busy, canFinish, view, open, review, placement } = workspace;
-  const start = () => { review.close(); placement.setPlacement(undefined); workspace.setNotice(''); view.start(); };
-  const finishing = guided || canFinish;
-  return <footer className="difm-sign-footer">
-    <SigningProgress ui={ui} fields={fields} />
-    {(canFinish || pending.length > 1 || guided) && <button type="button" className="difm-button is-primary" data-finish={canFinish} onClick={canFinish ? () => open({ kind: 'finish' }) : start}
-      disabled={busy || (finishing ? !canFinish : !pending.length)}>
-      <Glyph name={finishing ? 'check-line' : 'quill-pen-line'} size={16} />
-      {t(finishing ? 'Finish signing' : 'Start signing')}
-    </button>}
-  </footer>;
+type SigningSheetContent = { summary?: ReactNode; content: ReactNode };
+
+function SigningSummary({ ui, workspace }: { ui: DocumentsUi; workspace: Workspace }) {
+  const { t, number } = ui.useFormats();
+  const { fields, pending, busy, canFinish, open } = workspace;
+  return <>
+    <button className="difm-button" type="button" disabled={busy || !pending.length} onClick={workspace.next}>{t('Next field')}</button>
+    <span className="difm-sign-badge" role="status">{t('{complete} of {total} done', {
+      complete: number(fields.filter(({ value }) => value).length), total: number(fields.length),
+    })}</span>
+    <button className="difm-button is-primary" type="button" data-finish={canFinish} disabled={busy || !canFinish}
+      onClick={() => open({ kind: 'finish' })}>{t('Finish')}</button>
+  </>;
 }
 
-function SigningPanel({ ui, workspace, appearances, includesFormEdits, form }: DialogProps & { form: ReactNode } & { ui: DocumentsUi }) {
-  const { useT, TabBar, TabPanel } = ui;
-  const t = useT();
-  const group = useId();
-  const { draft, signing, notice, popup, view } = workspace;
-  const panel = view.state.panel;
-  const signed = Boolean(draft?.signedCopy);
-  const content = <>
+function SigningPanelContent({ ui, workspace, appearances, form }: Omit<DialogProps, 'includesFormEdits'> & { form: ReactNode } & { ui: DocumentsUi }) {
+  const t = ui.useT();
+  const { signing, notice, popup, draft, guided, pending, busy, review, placement, view } = workspace;
+  const start = () => { review.close(); placement.setPlacement(undefined); workspace.setNotice(''); view.start(); };
+  return <div className="difm-sign-panel-content">
     <PanelContent ui={ui} workspace={workspace} appearances={appearances} form={form} />
+    {draft && !draft.signedCopy && !guided && pending.length > 0 && view.state.panel === 'sign' &&
+      <button type="button" className="difm-button" onClick={start} disabled={busy}>{t('Start signing')}</button>}
     {!popup && signing.error && <p className="difm-sign-message" role="alert">{t(signing.error)}</p>}
     {notice && <p className="difm-sign-message" role="status">{t(notice)}</p>}
-  </>;
-  return <aside className="difm-sign-panel" aria-label={t('Signing tools')} data-signed={signed}>
-    {!signed && <TabBar group={group} label={t("Signing tools")} tabs={signingTabs} active={panel}
-      select={(id) => {
-        const selected = pdfSigningPanels.find((tab) => tab === id);
-        if (selected) view.change({ panel: selected });
-      }} />}
-    {signed ? <div className="difm-tab-panel">{content}</div> : <TabPanel group={group} active={panel}>{content}</TabPanel>}
-    {draft && !draft.signedCopy && <PanelFooter ui={ui} workspace={workspace} />}
-    {popup && <WorkspaceDialogs ui={ui} key={popup.kind} workspace={workspace} appearances={appearances} includesFormEdits={includesFormEdits} />}
-  </aside>;
+  </div>;
+}
+
+function CreateRequestedSignature({ ui, id, request }: { ui: DocumentsUi; id: string; request: NonNullable<PdfView['state']['signatureRequest']> }) {
+  const { invoke, useT } = ui;
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const respond = async (appearance: PdfSignatureAppearance | null) => {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try { await invoke('pdf.signingRespond', { id, requestId: request.requestId, appearance }); }
+    catch (error) { setError(signingError(error)); }
+    finally { setBusy(false); }
+  };
+  return <SignatureDialog ui={ui} signer="" save={(appearance) => void respond(appearance)} close={() => void respond(null)}
+    busy={busy} error={error} createOnce hint={request.signers.length ? t('Enter the name used for your signing field: {signer}', { signer: request.signers.join(', ') }) : undefined} />;
+}
+
+function signingSummary(ui: DocumentsUi, workspace: Workspace) {
+  return workspace.fields.length > 0 && !workspace.draft?.signedCopy ? <SigningSummary ui={ui} workspace={workspace} /> : undefined;
+}
+
+function showSigningError({ view: { state: { panelOpen, panel } }, popup, signing }: Workspace) {
+  return (!panelOpen || !['fields', 'signers', 'sign'].includes(panel)) && !popup && Boolean(signing.error);
 }
 
 export function PdfSigningWorkspace({ ui, useSigningWorkspaceHook = useSigningWorkspace, useAppearancesHook = useAppearances, children, form, ...props }: WorkspaceProps & { ui: DocumentsUi; useSigningWorkspaceHook?: typeof useSigningWorkspace; useAppearancesHook?: typeof useAppearances }) {
@@ -421,12 +420,19 @@ export function PdfSigningWorkspace({ ui, useSigningWorkspaceHook = useSigningWo
   const t = useT();
   const workspace = useSigningWorkspaceHook(ui, props);
   const appearances = useAppearancesHook(workspace);
-  return <div className="difm-sign-workspace" onKeyDown={(event) => {
-    if (event.key !== 'Escape' || !workspace.placement.placement) return;
-    event.stopPropagation();
-    workspace.placement.setPlacement(undefined);
-  }}>
-    {children(previewPage(ui, workspace, t))}
-    <SigningPanel ui={ui} workspace={workspace} appearances={appearances} includesFormEdits={Object.keys(props.values).length > 0} form={form} />
+  const { panelOpen, signatureRequest } = workspace.view.state;
+  const { setPlacement, setDragging } = workspace.placement;
+  const placing = panelOpen && workspace.view.state.panel === 'fields';
+  useEffect(() => { if (!placing) { setPlacement(undefined); setDragging(false); } }, [placing, setPlacement, setDragging]);
+  const summary = signingSummary(ui, workspace);
+  const showError = showSigningError(workspace);
+  return <div className="difm-sign-workspace">
+    {children(previewPage(ui, workspace, t), {
+      summary, content: <SigningPanelContent ui={ui} workspace={workspace} appearances={appearances} form={form} />,
+    })}
+    {signatureRequest ? <CreateRequestedSignature ui={ui} id={props.id} key={signatureRequest.requestId} request={signatureRequest} />
+      : workspace.popup && <WorkspaceDialogs ui={ui} key={workspace.popup.kind} workspace={workspace} appearances={appearances}
+        includesFormEdits={Object.keys(props.values).length > 0} />}
+    {showError && <p className="difm-sign-message" role="alert">{t(workspace.signing.error)}</p>}
   </div>;
 }

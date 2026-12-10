@@ -38,10 +38,11 @@ export function signingStore(db: DatabaseSync) {
     writeDraft.run(id, draft.revision, JSON.stringify(draft));
     return draft;
   };
-  const commit = ({ id, revision, item, certificate, actor }: PdfSigningTarget & {
-    item: LibraryItem; certificate: PdfSigningCertificate; actor: 'user' | 'agent';
+  const commit = ({ id, revision, item, certificate, actor, prepared }: PdfSigningTarget & {
+    item: LibraryItem; certificate: PdfSigningCertificate; actor: 'user' | 'agent'; prepared?: PdfSigningDraft;
   }) => {
-    const draft = requireRevision({ id, revision });
+    const current = requireRevision({ id, revision });
+    const draft = prepared ?? current;
     const fields = draft.fields.map(({ id, page, kind, signer, required, value }) => ({ id, page, kind, signer, required, at: value?.at }));
     audit.run(certificate.id, id, item.id, certificate.sourceHash, item.sha256, certificate.finalizedAt, actor, JSON.stringify(fields));
     write(id, { ...draft, revision: revision + 1, appearances: {}, signedCopy: { id: item.id, name: item.name, status: 'local', signed: true } });

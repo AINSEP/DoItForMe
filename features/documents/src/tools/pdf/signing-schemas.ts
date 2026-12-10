@@ -1,4 +1,4 @@
-import { pdfSignatureFonts, pdfSigningKinds } from '@difm/pdf';
+import { pdfSignatureFonts, pdfSigningDateFormats, pdfSigningKinds } from '@difm/pdf';
 import { z } from 'zod';
 import { maxSignatureImageLength, maxSigningFields } from '@difm/contracts';
 import { pdfFileInput, pdfValues } from './schemas.js';
@@ -11,10 +11,12 @@ const kind = z.enum(pdfSigningKinds);
 const fraction = z.number().min(0).max(1);
 const fieldProperties = z.strictObject({
   page, kind, signer: z.union([signerName, z.literal('')]), required: z.boolean(),
+  label: clean(120).optional(), dateFormat: z.enum(pdfSigningDateFormats).optional(),
   x: fraction, y: fraction, width: fraction.refine((value) => value >= 0.01), height: fraction.refine((value) => value >= 0.01),
 });
 export const signingField = fieldProperties.refine(({ kind, signer }) => signer || kind === 'signature' || kind === 'initials',
-  'Set a signer for this field.').refine(({ x, y, width, height }) => x + width <= 1.000001 && y + height <= 1.000001, 'The signing field must fit on the page.');
+  'Set a signer for this field.').refine(({ x, y, width, height }) => x + width <= 1.000001 && y + height <= 1.000001, 'The signing field must fit on the page.')
+  .refine(({ kind, dateFormat }) => kind === 'date' || !dateFormat, 'Only Date fields have a date format.');
 
 const image = z.strictObject({
   kind: z.literal('image'),
@@ -46,3 +48,10 @@ export const editAgentField = updateFieldTarget.extend({
   changes: fieldProperties.partial().refine((changes) => Object.keys(changes).length > 0, 'Give at least one field property to update.'),
 });
 export const setSigner = signingTarget.extend({ signer: signerName.nullable() });
+const fieldValues = z.array(z.strictObject({ fieldId, value: z.union([clean(300), z.boolean()]) })).max(maxSigningFields);
+export const fillSigningFields = signingTarget.extend({ values: fieldValues.min(1) });
+const savedMarkField = fieldId.optional().describe('Apply the saved mark only to this field. Use an unassigned field ID in a multi-signer draft only after confirming it belongs to the owner. Omit to apply batch-eligible saved marks.');
+export const fillAndSign = signingTarget.extend({ values: fieldValues, fieldId: savedMarkField });
+export const applySavedSignature = signingTarget.extend({
+  fieldId: savedMarkField,
+});

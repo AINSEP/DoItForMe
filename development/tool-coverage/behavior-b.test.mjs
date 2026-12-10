@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before } from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
+import { PDFDocument } from 'pdf-lib';
 import { createFixture, waitForRecordHref, expectRecordHref } from './fixture.mjs';
 import { coverageTests } from './record.mjs';
 
@@ -91,6 +92,70 @@ const job = (title, role = 'Printmaker') => ({
   typeId: 'job-application', title, fields: { company: 'Coverage Studio', role },
 });
 const taskStatus = (id) => row('SELECT status FROM tasks WHERE id=?', id).status;
+
+async function answerSigningChoice(operation, expected, answer) {
+  const next = fixture.page.waitForFunction(() => window.coverageCards.length || window.coverageCardError, null, { timeout: 7000 });
+  const first = await Promise.race([operation.then((result) => ({ result })), next.then((handle) => handle.dispose()).then(() => ({}))]);
+  assert.ok(!('result' in first), 'The signing question did not open a choice card.');
+  const card = await fixture.page.evaluate(() => window.coverageCards.shift());
+  assert.ok(card && card.text.includes(expected));
+  const delivered = await fixture.page.evaluate(({ id, threadId, answer }) => window.difm.chat.approvals.recordDecision({
+    conversationId: threadId, answer: { __exchangeId: id, ...answer },
+  }), { ...card, answer });
+  assert.equal(delivered.delivered, true);
+}
+
+test('PDF autofill asks only for an unknown value, waits for the owner’s artwork, and reviews one final signing plan',
+  ['pdf.ask_field_value', 'pdf.create_signature', 'pdf.fill_fields', 'pdf.fill_and_sign'], async () => {
+    const pdf = await PDFDocument.create();
+    pdf.addPage().drawText('Autofill agreement');
+    const { ids: [id] } = await fixture.page.evaluate(async (bytes) => {
+      const result = await window.difm.library.drop({ files: [new File([new Uint8Array(bytes)], 'Autofill agreement.pdf', { type: 'application/pdf' })] });
+      await window.difm.pdf.share({ id: result.ids[0], shared: true });
+      return result;
+    }, [...await pdf.save()]);
+    const source = row('SELECT id, sha256 FROM library_items WHERE id=?', id);
+    const draft = () => JSON.parse(row('SELECT data FROM pdf_signing_drafts WHERE source_id=?', id).data);
+    const audit = () => row('SELECT source_sha256, signed_id FROM pdf_signing_audit WHERE source_id=?', id);
+    const fields = ['text', 'date', 'signature', 'initials'].map((kind, index) => ({ kind, page: 1, signer: 'Sam Rivera', required: true,
+      x: 0.2, y: 0.2 + index * 0.10, width: 0.4, height: 0.06, ...(index === 0 && { label: 'Address' }) }));
+    await fixture.page.evaluate(({ id, fields }) => window.difm.pdf.signing.update({ id, revision: 0, change: { action: 'add', fields } }), { id, fields });
+    await fixture.turn(async (turn) => {
+      const { get, invoke, approved } = mcp(turn);
+      const { revision, fields: [address, date] } = await get('pdf.signing_state', { id });
+      const question = invoke('pdf.ask_field_value', { id, revision, fieldId: address.id });
+      await answerSigningChoice(question, 'Address', { __typedAnswer: '100 Example St' });
+      const answered = await question;
+      assert.deepEqual(answered, { status: 'answered', fieldId: address.id, value: '100 Example St' });
+      assert.ok(draft().fields.every(({ value }) => !value));
+
+      const adopted = invoke('pdf.create_signature', { id, revision });
+      await answerSigningChoice(adopted, 'Create your signature once', { choice: 'create' });
+      await waitForRecordHref(fixture, '#/pdfs/' + id);
+      const dialog = fixture.page.getByRole('dialog', { name: 'Create your signature once' });
+      await dialog.getByLabel('Full name').fill('Sam Rivera');
+      await dialog.getByRole('button', { name: 'Save signature and continue' }).click();
+      assert.deepEqual(await adopted, { status: 'saved' });
+
+      const ready = await get('pdf.signing_state', { id });
+      assert.equal(ready.savedSigner, 'Sam Rivera');
+      const filled = await approved('pdf.fill_fields', { id, revision: ready.revision, values: [{ fieldId: address.id, value: answered.value }] },
+        ['Address', '100 Example St'], () => assert.ok(draft().fields.every(({ value }) => !value)));
+      assert.equal(draft().fields[0].value.text, '100 Example St');
+      const dateValue = '2026-12-09';
+      const signed = await approved('pdf.fill_and_sign', { id, revision: filled.revision, values: [{ fieldId: date.id, value: dateValue }] },
+        ['100 Example St', dateValue, 'Sam Rivera', 'SR'], () => {
+          assert.equal(audit(), undefined);
+          assert.ok(draft().fields.slice(1).every(({ value }) => !value));
+        });
+      assert.ok(signed.signedCopy.signed);
+      assert.deepEqual(draft().fields.map(({ value }) => value.kind), ['text', 'text', 'mark', 'mark']);
+      assert.equal(draft().fields[1].value.text, dateValue);
+      assert.deepEqual(audit(), { source_sha256: source.sha256, signed_id: signed.signedCopy.id });
+      assert.deepEqual(row('SELECT id, sha256 FROM library_items WHERE id=?', id), source);
+      assert.notEqual(row('SELECT sha256 FROM library_items WHERE id=?', signed.signedCopy.id).sha256, source.sha256);
+    });
+  });
 
 test('Find, open, edit, undo and trash a specific to-do without touching its neighbor',
   ['task.types', 'task.create', 'task.list', 'task.get', 'task.open', 'task.context', 'task.update', 'task.delete'], async () => {

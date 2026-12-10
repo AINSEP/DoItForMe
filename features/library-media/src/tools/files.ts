@@ -287,7 +287,7 @@ function registerFileDetails<C extends Caller>({ registry, command, service, dow
   // An empty input only reads, so it must not count as a write (a write bumps the registry revision and voids pending approvals).
   registry.register(command({ output: jsonOutput, id: 'files.view', risk: 'local-reversible', input: filesViewInput,
     riskFor: (input) => (Object.keys(input).length ? 'local-reversible' : 'read'),
-    description: 'Read or set the Folders sort, the Library/Media picker panel, or Viewer inspector section.', apply: view }));
+    description: 'Read or set the Folders sort or the Library/Media picker. For a non-PDF in Files Viewer, use inspector to expand the single bottom sheet to Details, Labels (tags), or Actions, or collapse it with hidden. Use sheetHeight to resize. For PDFs, use pdf.view_state and pdf.set_view.', apply: view }));
   registry.register(command({ output: jsonOutput, id: 'files.import', risk: 'destructive', riskFor: agentDestructive,
     example: { paths: ['/Documents/example.txt'] },
     description: 'Import user-requested local files by absolute path. The user approves the exact paths. Optionally file them in an existing folder.',

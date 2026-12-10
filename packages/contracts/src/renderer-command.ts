@@ -87,9 +87,12 @@ type RendererCommands = {
   'notification.open': [{ id: z.input<typeof notificationId> }, unknown];
   'pdf.signingEdit': Operation<PdfSigningBridge['update']>;
   'pdf.signingAdopt': Operation<PdfSigningBridge['adopt']>;
+  'pdf.signingRespond': [import('./documents-pdf.js').PdfSignatureResponse, { saved: boolean }];
   'pdf.finish_signing': [Parameters<PdfSigningBridge['finish']>[0], unknown];
   'pdf.export': Operation<PdfBridge['save']>;
+  'pdf.fill': [import('./documents-pdf.js').PdfFillDraftInput, import('./documents-pdf.js').PdfFillDraftResult];
   'pdf.set_view': Operation<PdfBridge['view']>;
+  'pdf.observe_page': [import('./documents-pdf.js').PdfPageObservation, Awaited<ReturnType<PdfBridge['viewState']>>];
   'pdf.start_signing': Operation<PdfBridge['startSigning']>;
   'office.export': [z.input<typeof editorExportInput>, EditorDownload];
   'phone.open': Operation<NonNullable<PhoneRunsBridge['open']>>;
@@ -192,9 +195,12 @@ export const rendererCommandId = z.enum({
   'notification.open': 'notification.open',
   'pdf.signingEdit': 'pdf.signingEdit',
   'pdf.signingAdopt': 'pdf.signingAdopt',
+  'pdf.signingRespond': 'pdf.signingRespond',
   'pdf.finish_signing': 'pdf.finish_signing',
   'pdf.export': 'pdf.export',
+  'pdf.fill': 'pdf.fill',
   'pdf.set_view': 'pdf.set_view',
+  'pdf.observe_page': 'pdf.observe_page',
   'pdf.start_signing': 'pdf.start_signing',
   'office.export': 'office.export',
   'phone.open': 'phone.open',

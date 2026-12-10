@@ -1,4 +1,4 @@
-import { getDocument, PDFWorker, type PDFDocumentProxy } from 'pdfjs-dist';
+import { AnnotationMode, getDocument, PDFWorker, type PDFDocumentProxy } from 'pdfjs-dist';
 import type { PdfBytes, PdfResult, PdfViewDocument, PdfViewerPort } from '../index.js';
 import { pdfJsFailure, readPageText } from './pdfjs-text.js';
 
@@ -14,7 +14,7 @@ type RenderInput = Parameters<PdfViewDocument<HTMLCanvasElement>['render']>[0];
 const workerUnavailable = { kind: 'error', message: 'The PDF viewer worker could not be initialized.' } as const;
 
 async function render({ doc, input }: { doc: PDFDocumentProxy; input: RenderInput }): Promise<PdfResult<void>> {
-  const { page, surface, maxWidth, signal } = input;
+  const { page, surface, maxWidth, signal, interactiveForms } = input;
   try {
     const proxy = await doc.getPage(page);
     if (signal?.aborted) return { kind: 'ok', value: undefined };
@@ -23,7 +23,7 @@ async function render({ doc, input }: { doc: PDFDocumentProxy; input: RenderInpu
     const viewport = proxy.getViewport({ scale });
     surface.width = Math.ceil(viewport.width);
     surface.height = Math.ceil(viewport.height);
-    const task = proxy.render({ canvas: surface, viewport });
+    const task = proxy.render({ canvas: surface, viewport, annotationMode: interactiveForms ? AnnotationMode.ENABLE_FORMS : AnnotationMode.ENABLE });
     const cancel = () => task.cancel();
     signal?.addEventListener('abort', cancel, { once: true });
     try { await task.promise; } finally { signal?.removeEventListener('abort', cancel); }

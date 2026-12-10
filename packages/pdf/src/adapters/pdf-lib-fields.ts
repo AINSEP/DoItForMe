@@ -31,7 +31,7 @@ function describeChoice({ field }: { field: Choice }) {
 
 export function describeField({ field }: { field: PDFField }): PdfField {
   const base = { name: field.getName(), required: field.isRequired(), readOnly: field.isReadOnly(), options: [] };
-  if (field instanceof PDFTextField) return { ...base, type: 'text', value: field.getText() ?? null, maxLength: field.getMaxLength() };
+  if (field instanceof PDFTextField) return { ...base, type: 'text', value: field.getText() ?? null, maxLength: field.getMaxLength(), multiline: field.isMultiline(), password: field.isPassword() };
   if (field instanceof PDFCheckBox) return { ...base, type: 'checkbox', value: field.isChecked() };
   if (field instanceof PDFRadioGroup) return { ...base, type: 'radio', options: field.getOptions(), value: field.getSelected() ?? null };
   if (field instanceof PDFDropdown || field instanceof PDFOptionList) return { ...base, ...describeChoice({ field }) };
