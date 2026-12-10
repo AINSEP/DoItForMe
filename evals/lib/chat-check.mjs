@@ -52,7 +52,7 @@ export async function startCheck({ port, outDir, maxMinutes = 15, headless = tru
   }, maxMinutes * 60_000);
   const context = await b.browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
   const page = await context.newPage();
-  if (baseUrl || port) await page.goto(baseUrl ?? `http://localhost:${port}/`, { waitUntil: 'domcontentloaded' });
+  if (baseUrl || port) await page.goto(baseUrl ?? `http://localhost:${port}/`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
   const seen = new Map();
   const box = () => page.getByPlaceholder(/Ask the assistant/).locator('visible=true').last();
   const chatText = () => page.locator('section.difm-chat:visible').last().innerText({ timeout: 2000 }).catch(() => page.locator('body').innerText());
@@ -90,9 +90,11 @@ export async function startCheck({ port, outDir, maxMinutes = 15, headless = tru
         if (Date.now() - t0 > turnTimeoutMs) { turn.status = 'BLOCKED-HARNESS (turn timeout)'; log(`turn timed out after ${turnTimeoutMs}ms`); break; }
       }
       turn.ms = Date.now() - t0;
+      await toolText(); // expands every "Used N tools" disclosure so the calls are in the chat text
       const full = await chatText();
       turn.reply = full.startsWith(before) ? full.slice(before.length).trim() : full;
-      turn.toolCalls = await toolText();
+      // Each expanded call starts with "Tool call ·", then the tool title, then its input and result/error.
+      turn.toolCalls = turn.reply.split(/Tool call ·\s*/).slice(1).map((b) => b.replace(/\s+/g, ' ').trim().slice(0, 1500));
       if (GONE.test(turn.reply) && !turn.approvals.length) turn.status = 'BLOCKED-HARNESS (card expired before click)';
       return { reply: turn.reply, toolCalls: turn.toolCalls, approvals: turn.approvals, ms: turn.ms, status: turn.status };
     },

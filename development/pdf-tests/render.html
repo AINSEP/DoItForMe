@@ -55,8 +55,10 @@ window.analyze = async () => {
       const W = sr.c.width, H = sr.c.height;
       const a = or.g.getImageData(0, 0, W, H).data, b = sr.g.getImageData(0, 0, W, H).data;
       // changed pixels -> grid cells -> clusters
-      const cell = 6, cw = Math.ceil(W / cell), ch = Math.ceil(H / cell); const grid = new Uint8Array(cw * ch);
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 90) grid[Math.floor(y / cell) * cw + Math.floor(x / cell)] = 1; }
+      const cell = 6, cw = Math.ceil(W / cell), ch = Math.ceil(H / cell); const grid = new Uint8Array(cw * ch); const cnt = new Uint16Array(cw * ch);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 90) cnt[Math.floor(y / cell) * cw + Math.floor(x / cell)]++; }
+      // a real mark is dense; sparse single-pixel differences are anti-aliasing noise from re-rendering printed text
+      for (let k = 0; k < grid.length; k++) if (cnt[k] >= 5) grid[k] = 1;
       const seen = new Uint8Array(cw * ch); const boxes = [];
       for (let gy = 0; gy < ch; gy++) for (let gx = 0; gx < cw; gx++) {
         if (!grid[gy * cw + gx] || seen[gy * cw + gx]) continue;
@@ -76,7 +78,19 @@ window.analyze = async () => {
           if (blank(it.str) || it.rotated) continue; // rotated margin text is skipped (pixel diff is too coarse for it)
           for (const i of it.segs.map((g) => ({ ...g, y0: it.y0, y1: it.y1 }))) {
             const ix = Math.min(bx.x1, i.x1) - Math.max(bx.x0, i.x0), iy = Math.min(bx.y1, i.y1) - Math.max(bx.y0, i.y0);
-            if (ix > 2 && iy > 2) { const smaller = Math.min((bx.x1 - bx.x0) * (bx.y1 - bx.y0), (i.x1 - i.x0) * (i.y1 - i.y0)); if (ix * iy > 0.12 * smaller) overlaps.push(i.str.slice(0, 40)); }
+            if (ix > 2 && iy > 2) { const smaller = Math.min((bx.x1 - bx.x0) * (bx.y1 - bx.y0), (i.x1 - i.x0) * (i.y1 - i.y0)); if (ix * iy > 0.12 * smaller) {
+              // confirm with pixels: new ink must touch the printed word's own ink inside the overlap (text extents are estimated)
+              const X0 = Math.max(bx.x0, i.x0) | 0, X1 = Math.min(bx.x1, i.x1) | 0, Y0 = Math.max(bx.y0, i.y0) | 0, Y1 = Math.min(bx.y1, i.y1) | 0;
+              let touch = 0;
+              for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) {
+                const k = (y * W + x) * 4;
+                if (a[k] > 140) continue; // original pixel not ink
+                let near = false;
+                for (let dy = -3; dy <= 3 && !near; dy++) for (let dx = -3; dx <= 3; dx++) { const q = ((y + dy) * W + (x + dx)) * 4; if (a[q] > 200 && b[q] < 110) { near = true; break; } }
+                if (near) touch++;
+              }
+              if (touch >= 12) overlaps.push(i.str.slice(0, 40));
+            } }
           }
         }
         const base = own.length ? Math.max(...own.map((i) => i.base)) : bx.y1;

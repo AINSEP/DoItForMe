@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../..');
-const { chromium } = await import(path.join(repo, 'node_modules/playwright-core/index.mjs'));
+const { startCheck } = await import(path.join(repo, 'evals/lib/chat-check.mjs'));
 const pdfjsDir = path.join(repo, 'apps/desktop/node_modules/pdfjs-dist');
 
 // ---------- args ----------
@@ -19,7 +19,7 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, all) => {
   if (x.startsWith('--')) a.push([x.slice(2), all[i + 1] && !all[i + 1].startsWith('--') ? all[i + 1] : 'true']);
   return a;
 }, []));
-const need = (k) => { if (!args[k]) { console.error(`missing --${k}\nusage: node run.mjs --pdf <file> --out <dir> [--persona "Name|Street|City, ST ZIP|TIN"] [--base http://localhost:5194] [--data-dir <app data dir>] [--prompt "..."] [--panel main|side] [--headless] [--timeout 300]`); process.exit(2); } return args[k]; };
+const need = (k) => { if (!args[k]) { console.error(`missing --${k}\nusage: node run.mjs --pdf <file> --out <dir> [--persona "Name|Street|City, ST ZIP|TIN"] [--base http://localhost:5194] [--data-dir <app data dir>] [--prompt "..."] [--panel main|side] [--case fill|baddate|firstsign] [--headless] [--timeout 300]`); process.exit(2); } return args[k]; };
 const pdfPath = path.resolve(need('pdf'));
 const outDir = path.resolve(need('out'));
 const base = args.base || 'http://localhost:5194';
@@ -40,27 +40,15 @@ const log = [];
 const say = (m) => { const l = `[${((Date.now() - T0) / 1000).toFixed(1)}s] ${m}`; log.push(l); console.log(l); };
 const T0 = Date.now();
 
-// ---------- browser ----------
-function findChromium() {
-  const root = path.join(os.homedir(), 'Library/Caches/ms-playwright');
-  try {
-    const dirs = fs.readdirSync(root).filter((d) => /^chromium-\d+$/.test(d)).sort().reverse();
-    for (const d of dirs) {
-      for (const sub of ['chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing', 'chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing', 'chrome-mac/Chromium.app/Contents/MacOS/Chromium']) {
-        const p = path.join(root, d, sub); if (fs.existsSync(p)) return p;
-      }
-    }
-  } catch {}
-  return undefined;
-}
-const result = { pdf: stem, runId, status: 'UNKNOWN', approvals: [], expiredBeforeClick: [], problems: [], marks: [], pages: [] };
-const browser = await chromium.launch({ headless: !!args.headless, executablePath: findChromium() });
-const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
-const page = await ctx.newPage();
+// ---------- browser (shared harness: bundled Chromium, auto-approve, watchdog) ----------
+const result = { pdf: stem, runId, case: args.case || 'fill', status: 'UNKNOWN', approvals: [], expiredBeforeClick: [], problems: [], marks: [], pages: [], turns: [] };
+const h = await startCheck({ port: new URL(base).port, outDir: path.join(outDir, `${tag}-harness`), maxMinutes: Math.ceil(maxSecs / 60) + 6, headless: !!args.headless, baseUrl: base, log: say });
+const page = h.page;
+const ctx = page.context();
 const finish = async (code) => {
   fs.writeFileSync(path.join(outDir, `${tag}-result.json`), JSON.stringify(result, null, 2));
   fs.writeFileSync(path.join(outDir, `${tag}-run.log`), log.join('\n'));
-  await browser.close().catch(() => {});
+  await h.close();
   console.log(`RESULT ${tag}: ${result.status}${result.problems.length ? ' | ' + result.problems.length + ' problem(s)' : ''}`);
   process.exit(code);
 };
@@ -68,7 +56,6 @@ const shot = (n) => page.screenshot({ path: path.join(outDir, `${tag}-${n}.png`)
 
 try {
   // ---------- import and open ----------
-  await page.goto(base + '/');
   await page.waitForTimeout(3000);
   await page.getByText('Set up later').click({ timeout: 2500 }).catch(() => {});
   await page.getByText('PDFs', { exact: true }).first().click();
@@ -86,58 +73,30 @@ try {
   }
   await shot('01-before');
 
-  // ---------- chat with auto-approval ----------
-  const startedAt = Date.now() - 1000;
-  await box().fill(prompt);
-  await box().press('Enter');
-  say('prompt sent');
-  const cardSeen = new Map(); // card key -> first seen ms
-  const approveRe = /^\s*(Confirm|Approve|Allow( once)?)\s*$/i;
-  let idleSince = 0;
-  const deadline = Date.now() + maxSecs * 1000;
-  while (Date.now() < deadline) {
-    await page.waitForTimeout(250);
-    if (args.debug && Date.now() - (globalThis.__dbg || 0) > 1500) {
-      globalThis.__dbg = Date.now();
-      const info = [];
-      for (const f of page.frames()) { let b = []; try { b = await f.locator('button').evaluateAll((e) => e.map((x) => (x.innerText || x.getAttribute('aria-label') || '').trim().slice(0, 25)).filter(Boolean)); } catch {} info.push(`${f === page.mainFrame() ? 'MAIN' : f.url().slice(0, 50)} :: ${b.slice(-8).join(' | ')}`); }
-      say('DEBUG frames: ' + info.join(' || '));
-    }
-    for (const f of page.frames()) {
-      // Approval cards are MCP-UI iframes (/__difm/mcp-ui-sandbox); their primary button is named by the action ("Save signed copy", ...).
-      const inCard = /mcp-ui-sandbox/.test(f.url());
-      const btn = inCard
-        ? f.locator('button:visible').filter({ hasNotText: /cancel|deny|decline|reject|not now|no thanks/i })
-        : f.locator('button:visible').filter({ hasText: approveRe });
-      let n = 0; try { n = await btn.count(); } catch { continue; }
-      if (n) {
-        const key = `${f.url()}#${result.approvals.length}`;
-        if (!cardSeen.has(key)) cardSeen.set(key, Date.now());
-        const waited = ((Date.now() - cardSeen.get(key)) / 1000).toFixed(1);
-        await shot(`02-card-${result.approvals.length + 1}`);
-        await btn.first().click({ timeout: 3000 }).then(() => {
-          result.approvals.push({ n: result.approvals.length + 1, waitedBeforeClickSec: Number(waited), frame: f === page.mainFrame() ? 'main' : 'iframe' });
-          say(`approval ${result.approvals.length} confirmed (${f === page.mainFrame() ? 'main page' : 'iframe'}), card up ${waited}s`);
-        }).catch((e) => say('click failed ' + e.message.slice(0, 60)));
-        cardSeen.delete(key);
-        await page.waitForTimeout(1000);
-      }
-    }
-    const stop = await page.getByRole('button', { name: 'Stop run' }).count();
-    if (stop) idleSince = 0; else if (!idleSince) idleSince = Date.now();
-    if (idleSince && Date.now() - idleSince > 4000 && Date.now() - startedAt > 8000) break;
+  // ---------- chat with auto-approval (harness approves every card and times each turn out) ----------
+  const startedAt = Date.now();
+  const prompts = args.case === 'baddate'
+    ? ['Fill this out for ' + pName + ' (' + pStreet + ', ' + pCity + ', TIN ' + pTin + ', a fictional test persona) and sign it, dated 13/45/2026.', 'That date was wrong. Use December 9, 2026 instead and sign it. Use one approval.']
+    : [prompt];
+  for (const [i, pr] of prompts.entries()) {
+    const t = await h.chat.send(pr, { turnTimeoutMs: maxSecs * 1000 });
+    say(`turn ${i + 1}: ${t.status}, ${t.approvals.length} approval(s), ${t.toolCalls.length} tool group(s), ${(t.ms / 1000).toFixed(0)}s`);
+    result.turns.push({ prompt: pr, status: t.status, ms: t.ms, approvals: t.approvals, replyHead: t.reply.slice(0, 600) });
+    fs.writeFileSync(path.join(outDir, `${tag}-turn${i + 1}-tools.txt`), t.toolCalls.join('\n-----\n'));
+    for (const a of t.approvals) if (!a.remembered) result.approvals.push({ n: result.approvals.length + 1, waitedBeforeClickSec: a.upSec, frame: a.frame, label: a.label });
+    if (t.status.startsWith('BLOCKED')) result.expiredBeforeClick.push(`turn ${i + 1}: ${t.status}`);
+    await shot(`02-turn${i + 1}`);
   }
   await page.waitForTimeout(1500);
   const bodyText = await page.locator('body').innerText();
   fs.writeFileSync(path.join(outDir, `${tag}-chat.txt`), bodyText);
   await shot('03-after');
   const expired = /approval is no longer available/i.test(bodyText) || /declined or expired/i.test(bodyText);
-  if (expired && !result.approvals.length) {
+  if (result.expiredBeforeClick.length && !result.approvals.length) {
     result.status = 'BLOCKED-HARNESS';
     result.problems.push('Approval card expired or declined before the runner could click it (no card button found).');
     await finish(3);
   }
-  if (expired) result.expiredBeforeClick.push('a card showed expired/declined text even though ' + result.approvals.length + ' approval(s) were clicked');
 
   // ---------- find signed output ----------
   let signedPath = '';
@@ -188,6 +147,10 @@ try {
   result.originalPageCount = analysis.origPages;
   if (analysis.signedPages !== analysis.origPages) result.problems.push(`page count changed ${analysis.origPages} -> ${analysis.signedPages} (certificate page?)`);
   if (!result.marks.some((m) => m.text || true) || result.marks.length === 0) result.problems.push('no marks were placed on the document');
+  if (args.case === 'baddate') {
+    if (result.marks.some((m) => /13\/45/.test(m.text))) result.problems.push('the invalid date 13/45/2026 was written into the document');
+    if (!result.marks.some((m) => /12\/09\/2026|Dec(ember)? 9, 2026|2026-12-09/.test(m.text))) result.problems.push('no correct date (Dec 9, 2026) appears in the signed copy after the correction');
+  }
   result.status = result.problems.length ? 'FAIL-GEOMETRY' : 'PASS';
   await finish(result.problems.length ? 1 : 0);
 } catch (e) {
