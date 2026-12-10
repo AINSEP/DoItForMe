@@ -20,7 +20,7 @@ function createCheckRunner({ ports, store }: Kit, checks: GoalChecks) {
       const unavailable: CheckOutcome = { passed: null, summary: 'The check timed out.', evidence: {} };
       const outcome = check.kind === 'user-confirms' && confirmed.has(index)
         ? { passed: true, summary: `${check.label}: confirmed`, evidence: { confirmed: true } }
-        : await withTimeout(checks.run(check, creator, index).catch((error: unknown): CheckOutcome => ({ ...unavailable, summary: 'The check could not run, so check the command and try again: ' + (error instanceof Error ? error.message : 'no detail was given') })), timeoutMs, unavailable);
+        : await withTimeout(checks.run(check, creator, index).catch((error: unknown): CheckOutcome => ({ ...unavailable, summary: unrunnableSummary(check, error) })), timeoutMs, unavailable);
       store.putCheck({ goalId: goal.id, attemptNo, index, passed: outcome.passed, summary: outcome.summary, evidence: JSON.stringify(outcome.evidence), at: ports.now() });
       outcomes.push(outcome);
     }
@@ -104,3 +104,10 @@ export function createRunner(kit: Kit, views: Views, checks: GoalChecks) {
   return { evaluate, check, launchContinuation };
 }
 export type Runner = ReturnType<typeof createRunner>;
+
+/** Tell the person which check failed, why, and what to do next. */
+function unrunnableSummary(check: GoalRow['checks'][number], error: unknown): string {
+  const name = 'label' in check ? check.label : check.kind;
+  const why = error instanceof Error ? error.message : 'no detail was given';
+  return `The check "${name}" could not run (${why}). Open the task's last run to see why, then tap One more try.`;
+}
