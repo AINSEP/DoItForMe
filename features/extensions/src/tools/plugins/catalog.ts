@@ -52,10 +52,10 @@ function registerPluginReads({ registry, packages, setup }: Pick<CatalogPorts, '
     input: packageId, risk: 'local-reversible', apply: async (id, caller) => {
       await packages.ready;
       const { update, token, files = [], ...preview } = await packages.previewBundled(id);
-      // The agent gets a staged package reference, not a credential. Preserve the renderer's upload contract.
       // The person reads file contents in the review modal; the agent gets the file names only.
-      return caller.actor === 'user' ? { ...preview, token, update, files }
-        : { ...preview, installRequestId: token, files: files.slice(0, 100).map(({ relativePath }) => relativePath), fileCount: files.length };
+      const forAgent = { installRequestId: token, files: files.slice(0, 100).map(({ relativePath }) => relativePath), fileCount: files.length };
+      // The agent gets a staged package reference, not a credential. Preserve the renderer's upload contract.
+      return caller.actor === 'user' ? { ...preview, token, update, files } : { ...preview, ...forAgent };
     } }));
 }
 

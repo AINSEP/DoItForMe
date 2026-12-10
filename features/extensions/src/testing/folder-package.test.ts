@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import yauzl from 'yauzl';
-import { packageFolderFiles, zipFolder } from './folder-package.ts';
+import { packageFolderFiles, zipFolder } from '../react/folder-package.ts';
 
 const blob = (text: string) => new Blob([text]);
 

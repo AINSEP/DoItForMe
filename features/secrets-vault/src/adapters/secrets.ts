@@ -197,9 +197,10 @@ export function createDesktopSecrets({ db, file, userData, env, trash, sqliteCli
   return { ...bindSecrets({ legacy, keys, db, trash, report, forget: redaction.forgetSecret }), logins: { ...logins, save: saveLogins } };
 }
 
-function bindSecrets({ legacy, keys, db, trash, report, forget }: {
-  legacy: SecretStore; keys: SecretStore; db: DatabaseSync; trash?: VaultTrash; report: VaultDiagnostics; forget: (id: string) => void;
-}) {
+type Stores = { legacy: SecretStore; keys: SecretStore };
+
+/** Finds which store (API keys or the older secrets scope) holds a live row; rows in Trash are invisible. */
+function secretLocator({ legacy, keys, db, trash }: Stores & { db: DatabaseSync; trash?: VaultTrash }) {
   const visible = db.prepare(`SELECT revision FROM secrets_vault WHERE id = ? AND ${trash?.live ?? '1'}`);
   const lookup = db.prepare(`SELECT owner_key AS owner FROM secrets_vault WHERE id = ? AND kind = 'vendor'
     AND principal_id IS NULL AND binding IS NULL AND ${trash?.live ?? '1'} AND ((workspace_id = ? AND owner_key = ?) OR (workspace_id = ? AND owner_key = ?))`);
@@ -208,6 +209,12 @@ function bindSecrets({ legacy, keys, db, trash, report, forget }: {
       { owner: string } | undefined;
     return row && (row.owner === apiKeysVaultScope.ownerKey ? keys : legacy);
   };
+  return { visible, locate };
+}
+
+type Locator = ReturnType<typeof secretLocator>;
+
+function redactionMethods({ legacy, keys, visible, locate, report }: Stores & Locator & { report: VaultDiagnostics }) {
   return {
     loadRedactionSecrets: async () => {
       try {
@@ -229,10 +236,20 @@ function bindSecrets({ legacy, keys, db, trash, report, forget }: {
     inventory: async () => {
       const rows = (await legacy.list()).concat(await keys.list()).filter(({ id }) => visible.get(id));
       return Promise.all(rows.map(async (row) => {
-        const token = (await locate(row)?.read(row).catch(() => undefined))?.payload?.['token'];
+        const opened = await locate(row)?.read(row).catch((error: unknown) => { report({ operation: 'vault.read-secret', error }); });
+        const token = opened?.payload?.['token'];
         return { ...row, redactable: exactRedactable(typeof token === 'string' ? token : undefined) };
       }));
     },
+  };
+}
+
+function bindSecrets({ legacy, keys, db, trash, report, forget }: Stores & {
+  db: DatabaseSync; trash?: VaultTrash; report: VaultDiagnostics; forget: (id: string) => void;
+}) {
+  const { visible, locate } = secretLocator({ legacy, keys, db, trash });
+  return {
+    ...redactionMethods({ legacy, keys, visible, locate, report }),
     create: ({ label, value, redactInChat, attach, replaces }: { label: string; value: string; redactInChat?: boolean; attach?: Attach; replaces?: Replacement }) =>
       legacy.write({ label, value, redactInChat, expectedRevision: null }, attach, replaces),
     saveKey: (input: Omit<Write, 'expectedRevision' | 'id'> & { attach?: Attach }) =>

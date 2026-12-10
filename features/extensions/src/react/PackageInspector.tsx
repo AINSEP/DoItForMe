@@ -1,6 +1,6 @@
 import type { PackageActions } from './ui-actions.ts';
 import type { ExtensionUi } from './ui.ts';
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { resolveTabBarKeyTarget } from '@jini-ai/ui/tab-strip';
 import { PackageFilesModal } from '@jini-ai/admin/screens/plugins/PackageFilesModal';
@@ -8,23 +8,8 @@ import type { InstalledPackage} from '@difm/contracts';
 import { PluginData, PluginImprovements, PluginNotes, usePluginLayers } from './PluginLayerViews.tsx';
 import { packageError } from './PackageInstall.tsx';
 import { PluginControlSettings } from './agent-plugins/PluginControlSettings.tsx';
+import { useInspectorFocus } from './inspector-focus.ts';
 import './package-inspector.css';
-
-export function useInspectorFocus() {
-  const wrapper = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const app = document.getElementById('root');
-    const opener = document.activeElement;
-    const previouslyInert = app?.inert ?? false;
-    if (app) app.inert = true;
-    wrapper.current?.querySelector<HTMLElement>('[data-preview-modal-close]')?.focus();
-    return () => {
-      if (app) app.inert = previouslyInert;
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
-    };
-  }, []);
-  return wrapper;
-}
 
 function usePackageFile({ bridge, id, files }: { bridge: PackageActions; id: string; files: readonly string[] }) {
   const [file, setFile] = useState(() => files.includes('plugin.json') ? 'plugin.json' : files[0]);

@@ -49,15 +49,27 @@ function bindFillPermissions(db: DatabaseSync): VaultLoginGrants {
 
 type Redaction = Pick<VaultRedaction, 'rememberSecret' | 'forgetSecret'>;
 
+type LoginReader = (id: string) => Promise<{ data: LoginDraft; row: VaultSummary } | undefined>;
+
+/** The row an edit replaces: refuses a stale revision, and reads the current login so a blank password keeps the old one. */
+async function editTarget({ version, read, revision }: { version: LoginWrite['version']; read: LoginReader; revision: (id: string) => unknown }) {
+  const id = version?.id ?? randomUUID();
+  const expectedRevision = version?.expectedRevision ?? null;
+  if (expectedRevision === null) return { id, expectedRevision };
+  if (revision(id) !== expectedRevision) throw new Error('The website login changed.');
+  return { id, expectedRevision, current: await read(id) };
+}
+
+function loginLabel(data: LoginDraft, id: string) {
+  return [new URL(data.url).host, data.username, id].filter(Boolean).join(' · ');
+}
+
 function bindLoginWrites({ vault, read, revision, redaction }: {
   redaction: Redaction;
-  vault: SecretsVaultService; read: (id: string) => Promise<{ data: LoginDraft; row: VaultSummary } | undefined>; revision: (id: string) => unknown;
+  vault: SecretsVaultService; read: LoginReader; revision: (id: string) => unknown;
 }) {
   return async ({ version, ...input }: LoginWrite) => {
-    const id = version?.id ?? randomUUID();
-    const expectedRevision = version?.expectedRevision ?? null;
-    if (expectedRevision !== null && revision(id) !== expectedRevision) throw new Error('The website login changed.');
-    const current = expectedRevision === null ? undefined : await read(id);
+    const { id, expectedRevision, current } = await editTarget({ version, read, revision });
     const password = input.password ?? current?.data.password;
     if (!password) throw new Error('Enter a website password.');
     const data = draftFor({ ...input, password });
@@ -65,7 +77,7 @@ function bindLoginWrites({ vault, read, revision, redaction }: {
     const redact = redactsPassword(current?.row.meta, data.password);
     rememberPassword({ id, password: data.password, redact }, redaction);
     const prepared = await vault.prepare({ ...websiteLoginScope, id, expectedRevision,
-      provider: null, label: [new URL(data.url).host, data.username, id].filter(Boolean).join(' · '), isDefault: false,
+      provider: null, label: loginLabel(data, id), isDefault: false,
       meta: { credentialType: 'custom', category: 'website-login', worksFor: [], ...(redact ? { redactInChat: true } : {}) }, payload: data });
     return { id, prepared, expectedRevision };
   };

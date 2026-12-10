@@ -273,7 +273,7 @@ export function bindApiKeys<P extends Plugin>({ packages, ...services }: Omit<Po
 
 async function applyKeyAction(ports: Ports, checks: ReturnType<typeof bindApiKeyChecks>, declaration: KeyDeclaration,
   row: VaultSummary | undefined, input: Exclude<ApiKeyRequest, { action: 'list' } | { action: 'custom' }>, actor: VaultActor) {
-  const { secrets, mcp } = ports;
+  const { secrets } = ports;
   if (input.action === 'remove') return removeKey(ports, declaration, input.current, row, actor);
   if (declaration.requiresEnabled && !declaration.plugin?.enabled) {
     throw new Error('Enable the plugin to manage this connection.');

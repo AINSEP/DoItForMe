@@ -37,25 +37,46 @@ function useSecrets({ bridge }: { bridge: SecretViewActions | undefined }) {
   return { rows, busy, error, run, clearError: () => setError('') };
 }
 
+type SecretInput = { label: string; value: string; redactInChat?: boolean };
+
+/** Reads the submitted form and clears the value field so the secret does not linger in the DOM. */
+function takeSecretInput(form: HTMLFormElement, { rotate, redact }: { rotate: boolean; redact: boolean }): SecretInput {
+  const data = new FormData(form);
+  const entered = String(data.get('value') ?? '');
+  const field = form.elements.namedItem('value');
+  if (field instanceof HTMLInputElement) field.value = '';
+  return { label: String(data.get('label') ?? ''), value: entered, ...(rotate ? {} : { redactInChat: redact && exactRedactable(entered) }) };
+}
+
+function SecretValueField({ row, busy, setValue, value, t, VaultSecretInput }: Pick<VaultPageUi, 'VaultSecretInput'> & {
+  row?: SecretSummary; busy: boolean; value: string; setValue: (value: string) => void; t: ReturnType<typeof useT>;
+}) {
+  const fieldId = useId();
+  const fieldLabel = t(row ? 'New secret value' : 'Secret value');
+  const loses = row?.redactInChat && value && !exactRedactable(value);
+  return <div className="difm-secret-field">
+    <label htmlFor={fieldId}>{fieldLabel}</label>
+    <VaultSecretInput id={fieldId} name="value" label={fieldLabel} autoComplete="off"
+      toggleLabels={{ show: t('Show secret value'), hide: t('Hide secret value') }}
+      data-jini-autofocus={row ? '' : undefined} maxLength={8192} required disabled={busy}
+      onChange={(event) => setValue(event.currentTarget.value)} />
+    <ShortWarning value={value} t={t} />
+    {loses ? <small className="difm-secret-warning">{t('Redact in chat turns off for this value.')}</small> : null}
+  </div>;
+}
+
 function SecretForm({ row, busy, error, save, cancel, ui: { WorkspaceDialog, DialogForm, VaultSecretInput }, useTranslate = useT }: {
   ui: VaultPageUi; useTranslate?: typeof useT;
-  row?: SecretSummary; busy: boolean; error: string; save: (input: { label: string; value: string; redactInChat?: boolean }) => void; cancel: () => void;
+  row?: SecretSummary; busy: boolean; error: string; save: (input: SecretInput) => void; cancel: () => void;
 }) {
   const t = useTranslate();
-  const fieldId = useId();
   const [value, setValue] = useState('');
   const [redact, setRedact] = useState(false);
-  const fieldLabel = t(row ? 'New secret value' : 'Secret value');
   const title = row ? t('Rotate {label}', { label: row.label }) : t('Add secret');
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy) return;
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    const entered = String(data.get('value') ?? '');
-    save({ label: String(data.get('label') ?? ''), value: entered, ...(row ? {} : { redactInChat: redact && exactRedactable(entered) }) });
-    const field = form.elements.namedItem('value');
-    if (field instanceof HTMLInputElement) field.value = '';
+    save(takeSecretInput(event.currentTarget, { rotate: Boolean(row), redact }));
     setValue('');
   };
   return <WorkspaceDialog title={title} size="small" pending={busy} onClose={cancel}>
@@ -65,16 +86,7 @@ function SecretForm({ row, busy, error, save, cancel, ui: { WorkspaceDialog, Dia
     </>}>
       <div className="difm-secret-form">
         {!row && <label>{t('Label')}<input name="label" maxLength={120} data-jini-autofocus required disabled={busy} /></label>}
-        <div className="difm-secret-field">
-          <label htmlFor={fieldId}>{fieldLabel}</label>
-          <VaultSecretInput id={fieldId} name="value" label={fieldLabel} autoComplete="off"
-            toggleLabels={{ show: t('Show secret value'), hide: t('Hide secret value') }}
-            data-jini-autofocus={row ? '' : undefined} maxLength={8192} required disabled={busy}
-            onChange={(event) => setValue(event.currentTarget.value)} />
-          <ShortWarning value={value} t={t} />
-          {row?.redactInChat && value && !exactRedactable(value)
-            ? <small className="difm-secret-warning">{t('Redact in chat turns off for this value.')}</small> : null}
-        </div>
+        <SecretValueField row={row} busy={busy} value={value} setValue={setValue} t={t} VaultSecretInput={VaultSecretInput} />
         {!row && <RedactToggle on={redact && exactRedactable(value)} allowed={exactRedactable(value)} busy={busy} change={setRedact} t={t} />}
         {error && <p role="alert">{t(error)}</p>}
       </div>

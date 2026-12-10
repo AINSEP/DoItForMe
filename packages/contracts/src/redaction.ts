@@ -5,6 +5,7 @@ const credentialField = /^(?:(?:.*[_-])?(?:password|passwd|secret|api[_-]?key|ac
 const marker = '[REDACTED:credential]';
 
 // Each app process owns a single profile. Exact values stay in memory and never cross IPC.
+
 // App-minted values (vault key, OAuth and session tokens) are always remembered. A user's saved
 // secret is remembered under its record id, so Trash or turning "Redact in chat" off forgets it.
 const appSecrets = new Set<string>();

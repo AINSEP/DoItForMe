@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { keyText } from '../../core/api-keys-i18n.ts';
-import { connectProblem, targetMatches } from './key-feedback.ts';
+import { keyText } from '../core/api-keys-i18n.ts';
+import { connectProblem, targetMatches } from '../react/api-keys/key-feedback.ts';
 
 test('the target filter keeps labels that contain every typed word', () => {
   const labels = ['OpenAI', 'Google Gemini', 'Gmail', 'Google Calendar', 'Deepgram Transcription'];

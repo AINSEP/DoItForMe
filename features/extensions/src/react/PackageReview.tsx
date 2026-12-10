@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { PackageFilesModal } from '@jini-ai/admin/screens/plugins/PackageFilesModal';
 import type { ReviewedPreview } from '../core/package-review.ts';
-import { useInspectorFocus } from './PackageInspector.tsx';
+import { useInspectorFocus } from './inspector-focus.ts';
 import './package-inspector.css';
 
 /**
