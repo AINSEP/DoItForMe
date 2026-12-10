@@ -12,7 +12,7 @@ describe('DIFM nav model', () => {
   it('derives the expected groups, headings and order from the panels data', () => {
     assert.deepEqual(shape(model.groups), [
       { label: undefined, items: ['Dashboard', 'Chat'] },
-      { label: 'Work', items: ['Inbox', 'Action Items', 'Calendar', 'Schedules', 'Memory'] },
+      { label: 'Work', items: ['Inbox', 'Action Items', 'Calendar', 'Scheduled jobs', 'Memory'] },
       { label: 'Office', items: ['PDFs', 'Docs', 'Sheets', 'Slides'] },
       { label: 'Tasks', items: ['All Tasks', 'Stickies'] },
       { label: 'Files', items: ['Folders', 'Media', 'Library'] },

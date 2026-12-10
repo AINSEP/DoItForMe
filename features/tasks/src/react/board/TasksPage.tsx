@@ -46,7 +46,7 @@ function TaskPageHeader({ ui, inbox, type, canCreate, stickies, onNew, onReferen
   const { IconButton, PageHeading, usePluginText, useT } = ui;
   const t = useT();
   const typeText = usePluginText(type?.i18n);
-  if (inbox) return <PageHeading title={t('Inbox')} description={t('Tasks that need your attention.')} />;
+  if (inbox) return <PageHeading title={t('Inbox')} description={t('Tasks the AI paused on: it needs your answer or OK.')} />;
   return <PageHeading title={type ? typeText(type.plural) : t('All Tasks')} actions={!stickies && <>
     <IconButton className="difm-button" icon="book-open-line" label={t('Reference data')} onClick={onReferences} />
     {canCreate && <IconButton className="difm-button is-primary" icon="add-line" label={t('New task')} onClick={onNew} />}

@@ -54,8 +54,8 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
   },
   {
     id: 'work-inbox',
-    description: 'Tasks that need your attention.',
-    render: { title: 'Inbox', summary: 'Tasks that need your attention.', taskView: { inbox: true } },
+    description: 'Tasks the AI paused on: it needs your answer or OK.',
+    render: { title: 'Inbox', summary: 'Tasks the AI paused on: it needs your answer or OK.', taskView: { inbox: true } },
     nav: { label: 'Inbox', group: GROUP_WORK, order: 10, icon: '<path d="M2 10l3-6h8l3 6v4H2zM2 10h4l1 2h4l1-2h4"/>' },
   },
   memoryPanel,
@@ -64,7 +64,7 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
   ...officePanels,
   { id: 'calendar', description: 'See task due dates, schedules, and synced calendar events.', render: { title: 'Calendar', summary: '' },
     nav: { label: 'Calendar', group: GROUP_WORK, order: 29, icon: '<rect x="2" y="4" width="14" height="12" rx="2"/><path d="M2 8h14M6 2v4m6-4v4M6 11h1m4 0h1M6 13h1"/>' } },
-  { id: SCHEDULES_PANEL_ID, description: 'Create schedules and review their runs.', render: { title: 'Schedules', summary: 'Schedules run while Do It For Me is open.' }, nav: { label: 'Schedules', group: GROUP_WORK, order: 30, icon: '<circle cx="9" cy="9" r="6"/><path d="M9 5v4l3 2"/>' } },
+  { id: SCHEDULES_PANEL_ID, description: 'Create schedules and review their runs.', render: { title: 'Scheduled jobs', summary: 'Schedules run while Do It For Me is open.' }, nav: { label: 'Scheduled jobs', group: GROUP_WORK, order: 30, icon: '<circle cx="9" cy="9" r="6"/><path d="M9 5v4l3 2"/>' } },
   {
     id: 'tasks',
     description: 'Browse tasks across all types.',

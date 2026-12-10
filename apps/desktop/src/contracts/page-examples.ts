@@ -17,7 +17,7 @@ export type PageExamples = { caption: string; items: readonly PageExample[] };
 
 const pages = {
   memory: {
-    caption: 'Facts the assistant remembers about you and uses in every chat.',
+    caption: 'What the AI remembers about you: facts, preferences and how-to instructions it uses in every chat.',
     items: [
       { title: 'Prefers US date format (MM/DD/YYYY)', note: 'Learned from a chat', prompt: 'Remember that I prefer US date format (MM/DD/YYYY).' },
       { title: 'Works as a product designer at a small studio', note: 'Added by you', prompt: 'Remember that I work as a product designer at a small studio.' },
@@ -25,17 +25,18 @@ const pages = {
     ],
   },
   'action-items': {
-    caption: 'To-dos the assistant found in your documents and messages, waiting for your OK.',
+    caption: 'To-dos the AI spotted in your documents. Approve to add them.',
     items: [
       { title: 'Reply to Sam about the consultant agreement by Friday', note: 'Found in an email', prompt: 'Add an action item: reply to Sam about the consultant agreement by Friday.' },
       { title: 'Pay the March electricity bill ($84.20)', note: 'Found in a PDF', prompt: 'Add an action item: pay the March electricity bill ($84.20).' },
+      { title: 'Send Priya the budget draft by Monday', note: 'Found in your meeting notes', prompt: 'Scan my meeting notes for to-dos.' },
     ],
   },
   'work-inbox': {
-    caption: 'Tasks the assistant is working on, or that need your input.',
+    caption: 'Tasks the AI paused on: it needs your answer or OK.',
     items: [
       { title: 'Renew the gdata.io domain before Jan 4', note: 'Needs your OK to pay', prompt: 'Add a task to my inbox: renew the gdata.io domain before Jan 4.' },
-      { title: 'Find three dentists near me with Saturday hours', note: 'In progress', prompt: 'Add a task to my inbox: find three dentists near me with Saturday hours.' },
+      { title: 'Draft a reply to my landlord, and ask me before sending', note: 'Paused: waiting for your OK', prompt: 'Draft a reply to my landlord and ask me before sending.' },
     ],
   },
   tasks: {
@@ -62,6 +63,7 @@ const pages = {
   schedules: {
     caption: 'Jobs the assistant runs for you on a timetable.',
     items: [
+      { title: 'Top 3 stories on yahoo.com, at noon tomorrow', note: 'Runs once', prompt: 'Give me the top 3 stories on yahoo.com at noon tomorrow.' },
       { title: 'Every Monday 9am: summarize unread email', note: 'Weekly', prompt: 'Create a schedule: every Monday at 9am, summarize my unread email.' },
       { title: '1st of each month: download bank statements', note: 'Monthly', prompt: 'Create a schedule: on the 1st of each month, download my bank statements.' },
     ],
