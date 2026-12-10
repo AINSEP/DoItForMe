@@ -1,0 +1,64 @@
+import { useState } from 'react';
+import type { LearningEvent } from '@difm/contracts/learning';
+import type { LearningUi } from './learning-ui.js';
+import type { LearningView } from './use-learning-view.js';
+import { shortDate } from './LearningRows.js';
+
+const triggerLabels = { 'thumbs-up': 'You liked a reply', correction: 'You corrected the assistant', remember: 'You asked it to remember', periodic: 'Routine review',
+  curator: 'Tidy-up', manual: 'You made this change', ai: 'The assistant suggested it' } as const;
+const reasonLabels: Record<string, string> = { 'outside-effect': 'Could send or change something outside the app', 'approval-change': 'Changes when the assistant asks you first',
+  credentials: 'Mentions logins or keys', money: 'Mentions money', 'contact-details': 'Contains contact details', 'sensitive-id': 'Mentions sensitive personal details', 'write-policy': 'Not allowed by the memory rules' };
+
+function Facts({ ui, event }: { ui: LearningUi; event: LearningEvent }) {
+  const { t, date } = ui.useFormats();
+  return <dl className="difm-learning-facts">
+    <dt>{t('Why')}</dt><dd>{t(triggerLabels[event.trigger])}</dd>
+    <dt>{t('When')}</dt><dd>{date(event.createdAt, shortDate)}</dd>
+    {event.riskReasons.length > 0 && <><dt>{t('Needs your OK because')}</dt><dd>{event.riskReasons.map((reason) => t(reasonLabels[reason] ?? reason)).join(', ')}</dd></>}
+    {event.beforeText && <><dt>{t('Before')}</dt><dd className="difm-learning-text-full">{event.beforeText}</dd></>}
+  </dl>;
+}
+
+function Editor({ ui, event, view, onDone }: { ui: LearningUi; event: LearningEvent; view: LearningView; onDone: () => void }) {
+  const t = ui.useT();
+  const { IconButton } = ui;
+  const [text, setText] = useState(event.afterText ?? '');
+  const save = () => { void view.edit({ id: event.id, text }).then((saved) => { if (saved) onDone(); }); };
+  return <div className="difm-learning-editor">
+    <label>{t('Text')}<textarea value={text} maxLength={500} rows={3} onChange={(change) => setText(change.target.value)} /></label>
+    <div className="difm-learning-actions">
+      <IconButton className="difm-button is-primary" icon="check-line" label={t('Save')} disabled={view.busy || !text.trim()} onClick={save}>{t('Save')}</IconButton>
+      <IconButton className="difm-button" icon="close-line" label={t('Cancel')} onClick={onDone}>{t('Cancel')}</IconButton>
+    </div>
+  </div>;
+}
+
+function Actions({ ui, event, view, onEdit }: { ui: LearningUi; event: LearningEvent; view: LearningView; onEdit: () => void }) {
+  const t = ui.useT();
+  const { IconButton } = ui;
+  const editable = event.kind === 'memory' && event.afterText !== null && (event.status === 'pending' || (event.status === 'applied' && event.action !== 'blocked'));
+  return <div className="difm-learning-actions">
+    {event.status === 'pending' && <>
+      <IconButton className="difm-button is-primary" icon="check-line" label={t('Accept')} disabled={view.busy} onClick={() => { void view.decide({ id: event.id, accept: true }); }}>{t('Accept')}</IconButton>
+      <IconButton className="difm-button" icon="close-line" label={t('Discard')} disabled={view.busy} onClick={() => { void view.decide({ id: event.id, accept: false }); }}>{t('Discard')}</IconButton>
+    </>}
+    {event.status === 'applied' && event.kind === 'memory' && <IconButton className="difm-button" icon="arrow-go-back-line" label={t('Undo')} disabled={view.busy}
+      onClick={() => { void view.undo(event.id); }}>{t('Undo')}</IconButton>}
+    {editable && <IconButton className="difm-button" icon="edit-line" label={t('Edit')} disabled={view.busy} onClick={onEdit}>{t('Edit')}</IconButton>}
+  </div>;
+}
+
+export function LearningDetail({ ui, event, view, onClose }: { ui: LearningUi; event: LearningEvent; view: LearningView; onClose: () => void }) {
+  const t = ui.useT();
+  const { IconButton } = ui;
+  const [editing, setEditing] = useState(false);
+  return <aside className="difm-card difm-learning-detail" aria-label={t('Learning details')}>
+    <header className="difm-learning-detail-head">
+      <h2>{t('Details')}</h2>
+      <IconButton icon="close-line" label={t('Close details')} onClick={onClose} />
+    </header>
+    <p className="difm-learning-text-full">{event.afterText ?? t('Blocked by the memory rules')}</p>
+    <Facts ui={ui} event={event} />
+    {editing ? <Editor ui={ui} event={event} view={view} onDone={() => setEditing(false)} /> : <Actions ui={ui} event={event} view={view} onEdit={() => setEditing(true)} />}
+  </aside>;
+}
