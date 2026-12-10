@@ -306,7 +306,7 @@ function assertEvalEngine(evalBrowser: EvalBrowser | undefined, agentId: string)
 export function bindDesktopTurnPolicy({ readPath, taskTurnPlan, toolIds = [renderUiToolId], isPdfShared, pluginGuidance = () => '', memoryDigest = () => '', allowExternalWrites = () => true, skillInstructions, agentPluginGuidance, evalBrowser, browserAvailability }: {
   readPath: () => string | undefined; taskTurnPlan: TaskTurnPlanner; toolIds?: readonly string[]; agentPluginGuidance?: AgentPluginGuidance;
   isPdfShared?: (input: { id: string }) => boolean;
-  pluginGuidance?: (scope: DesktopRunScope) => string; allowExternalWrites?: () => boolean;
+  pluginGuidance?: (scope: DesktopRunScope) => string; allowExternalWrites?: (scope: Pick<DesktopRunScope, 'task'>) => boolean;
   memoryDigest?: (input: { query: string; conversationId?: string }) => string;
   evalBrowser?: EvalBrowser;
   browserAvailability?: BrowserAvailability;
@@ -318,9 +318,9 @@ export function bindDesktopTurnPolicy({ readPath, taskTurnPlan, toolIds = [rende
   const phoneTools = [...phoneIds.map((id) => names.wireNameFor({ toolId: id }) ?? id), 'search_tools', 'describe_tool', 'execute_delegated_tool', 'execute_readonly_delegated_tool', 'read_tool_result']
     .map((id) => `mcp__jini__${id}`);
   return {
-    snapshotScope: ({ scope }) => scope?.task || isTextScope(scope) ? { ...scope, externalWritesAllowed: false, browserControl: 'none' } : ({
+    snapshotScope: ({ scope }) => scope?.task || isTextScope(scope) ? { ...scope, externalWritesAllowed: !isTextScope(scope) && allowExternalWrites({ task: scope?.task }), browserControl: 'none' } : ({
       ...scope,
-      externalWritesAllowed: allowExternalWrites(), browserControl: 'none',
+      externalWritesAllowed: allowExternalWrites({}), browserControl: 'none',
       ...sharedPdfIds({ scope, isPdfShared }),
     }),
     readSignals: () => null,

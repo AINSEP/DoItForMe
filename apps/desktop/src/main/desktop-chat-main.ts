@@ -54,8 +54,16 @@ function taskGuidance({ externalWritesAllowed }: DesktopRunScope) {
   return externalWritesAllowed ? basics : basics + ' General external integration tools are read-only. Never submit an application. Leave submission and confirmation to the user.';
 }
 
-export function allowExternalWrites({ tasks }: { tasks: TaskService }) {
-  return !tasks.types.list().some(({ enabled, readOnlyExternalTools }) => enabled && readOnlyExternalTools);
+/**
+ * Only a task run whose type sets readOnlyExternalTools (Apply to Jobs: never submit for the person) loses external writes.
+ * Plain chat keeps them; each write still asks for approval in chat.
+ */
+export function allowExternalWrites({ tasks }: { tasks: Pick<TaskService, 'detail' | 'types'> }) {
+  return ({ task }: Pick<DesktopRunScope, 'task'> = {}) => {
+    if (!task) return true;
+    const { typeId } = tasks.detail({ id: task.id }).task;
+    return !tasks.types.get({ id: typeId }).readOnlyExternalTools;
+  };
 }
 
 function runAllowsExternalWrites(scope: DesktopRunScope | null) {
@@ -84,7 +92,7 @@ export type CommandRunBinding = (ports: {
 type ToolPorts = {
   registry: DesktopRegistry; packages: PluginPackages; browser?: BrowserCompanion; autoPlugins?: DesktopAutoPlugins;
   featureGuidance?: FeatureGuidance; bindCommands: CommandRunBinding; stop: ReturnType<TaskRunPorts['bindStop']>; taskRuns: TaskRunPorts;
-  externalWritesAllowed: () => boolean;
+  externalWritesAllowed: (scope: Pick<DesktopRunScope, 'task'>) => boolean;
   evalBrowser?: EvalBrowser;
   observeToolCatalog?: ObserveToolCatalog;
 };
@@ -100,7 +108,10 @@ const allowAinsepEvalCommand = (id: string) =>
 function bindDesktopCommandMount(ports: ToolPorts & { audit: CommandActivitySink }, scopeOf: ScopeOf) {
   if (!ports.evalBrowser) registerBrowserStatus(ports.registry);
   const render = ports.bindCommands({ scopeOf, stop: ports.stop,
-    externalWritesAllowed: (input) => runAllowsExternalWrites(scopeOf(input)) && ports.externalWritesAllowed() });
+    externalWritesAllowed: (input) => {
+      const scope = scopeOf(input);
+      return runAllowsExternalWrites(scope) && ports.externalWritesAllowed({ task: scope?.task });
+    } });
   const guidance = ports.autoPlugins && bindCapabilityGuidance({ auto: ports.autoPlugins, scopeOf: (input) => pluginDiscoveryGrant(scopeOf(input)) }).forCommand;
   const keywords = () => catalogKeywords(ports);
   const surface = bindCommandSurface({ registry: ports.registry, scopeOf, guidance, keywords,
@@ -215,7 +226,7 @@ function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagn
   browser?: BrowserCompanion; fastApi?: FastApiKeys; skills?: SkillLearningStore; bindActivity: BindChatActivity; agentPluginGuidance?: AgentPluginGuidance; postWrite?: PostWrite;
   autoPlugins?: DesktopAutoPlugins; featureGuidance?: FeatureGuidance; startup: ChatStartup; ainsep: Ainsep; bindFastApiExecutor?: Awaited<ReturnType<typeof loadFastApiExecutor>>; evalBrowser?: EvalBrowser; observeToolCatalog?: ObserveToolCatalog;
 }) {
-  const externalWritesAllowed = () => allowExternalWrites({ tasks });
+  const externalWritesAllowed = allowExternalWrites({ tasks });
   let lifecycle: RunLifecycle | undefined;
   const { audit, activityLog, report, gapToolId } = bindActivity({ eventLog,
     observeStartup: startup.observe, forgetStartup: startup.forget,
