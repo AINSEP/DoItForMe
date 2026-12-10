@@ -56,12 +56,14 @@ function registerWrites({ registry, engine }: GoalCommandPorts) {
     apply: ({ goalId }) => guarded(() => engine.check(goalId)) }));
   registry.register(command({ id: 'goal.resume', output: jsonOutput, input: goalResumeInput, risk: 'local-reversible',
     riskFor: ({ addAttempts }) => addAttempts > 0 ? 'external' : 'local-reversible',
+    approvalCopy: { title: 'Give this goal more tries', summary: 'Each extra try runs the task again with its engine, which can act outside the app.', actionVerb: 'Add tries' },
     description: 'Continue a blocked or exhausted goal. addAttempts (0 to 5) raises the try budget and needs approval. Pass expectedRevision from goal.get.',
     apply: ({ goalId, ...rest }) => guarded(() => engine.resume(goalId, rest)) }));
   registry.register(command({ id: 'goal.cancel', output: jsonOutput, input: goalIdInput, risk: 'local-reversible',
     description: 'Cancel a goal. A try that is already running keeps going; no further try starts.', apply: ({ goalId }) => guarded(() => engine.cancel(goalId)) }));
   registry.register(command({ id: 'goal.markDone', output: jsonOutput, input: goalMarkDoneInput, risk: 'local-reversible', agentNeedsPerson: true,
-    description: 'Confirm a user-confirms check. You may ask for it; the person clicks Mark done.',
+    approvalCopy: { title: 'Mark this goal check done', summary: 'You confirm this check is satisfied. The goal is met once every check passes.', actionVerb: 'Mark done' },
+    description: 'Confirm a user-confirms check. You may ask for it; the person clicks Mark done on the card.',
     apply: ({ goalId, checkIndex }) => guarded(() => engine.markDone(goalId, checkIndex)) }));
   registry.register(command({ id: 'goal.claimContinuation', output: jsonOutput, input: goalClaimInput, risk: 'local-reversible', uiOnly: true,
     description: 'Renderer only: the window showing a chat claims the next goal try and receives the follow-up message to send.',

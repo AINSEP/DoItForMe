@@ -1,4 +1,4 @@
-import { useCallback, useState, type FormEvent } from 'react';
+import { useCallback, useState, type FormEvent, type MouseEvent } from 'react';
 import type { GoalView, TasksBridge } from '@difm/contracts';
 import type { TaskUi } from '../ui.ts';
 import './goals.css';
@@ -17,7 +17,7 @@ function GoalForm({ ui, taskId, onDone }: { ui: TaskUi; taskId: string; onDone: 
   const { busy, error, run } = ui.useTaskAction();
   const [objective, setObjective] = useState('');
   const [tries, setTries] = useState(3);
-  const submit = (event: FormEvent) => {
+  const submit = (event: FormEvent | MouseEvent) => {
     event.preventDefault();
     run({ work: async () => {
       await ui.invoke('goal.set', { subject: { kind: 'task', taskId }, objective: objective.trim(), checks: [{ kind: 'task.done', taskId }], maxAttempts: tries });
@@ -29,8 +29,8 @@ function GoalForm({ ui, taskId, onDone }: { ui: TaskUi; taskId: string; onDone: 
       <input value={objective} maxLength={500} required onChange={(event) => setObjective(event.target.value)} /></label>
     <label>{t('Tries, counting the first')}
       <input type="number" min={1} max={10} value={tries} onChange={(event) => setTries(Number(event.target.value) || 1)} /></label>
-    <ui.IconButton className="difm-button" type="submit" label={t('Set goal')} icon="flag-line" disabled={busy || !objective.trim()} />
-    <ui.IconButton className="difm-button" type="button" label={t('Cancel')} icon="close-line" onClick={onDone} />
+    <ui.IconButton className="difm-button" label={t('Set goal')} icon="flag-line" disabled={busy || !objective.trim()} onClick={submit} />
+    <ui.IconButton className="difm-button" label={t('Cancel')} icon="close-line" onClick={onDone} />
     {error && <p role="alert">{t(error)}</p>}
   </form>;
 }

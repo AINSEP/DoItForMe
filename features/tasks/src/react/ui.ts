@@ -19,7 +19,8 @@ export type ActionReviewBridge = NotesOperations & {
   decide: (input: { id: string; approve: boolean }) => Promise<{ taskId: string | null }>;
   onChanged: (input: { listener: () => void }) => () => void;
 };
-type IconButtonProps = ComponentPropsWithRef<'button'> & { label: string; icon: string };
+/** Matches the desktop IconButton: it is always type="button", so a form submits from an onClick, not type="submit". */
+type IconButtonProps = Omit<ComponentPropsWithRef<'button'>, 'type' | 'title' | 'aria-label'> & { label: string; icon: string };
 type Operation<F extends (input: never) => Promise<unknown>> = [Parameters<F>[0], Awaited<ReturnType<F>>];
 type TaskCommandMap = {
   'work.setBrowserAccess': [{ kind: 'schedule'; id: string; browserAccess: import('@difm/contracts').BrowserAccess }, unknown];
