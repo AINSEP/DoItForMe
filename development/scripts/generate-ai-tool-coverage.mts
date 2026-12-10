@@ -4,7 +4,7 @@ import path from 'node:path';
 import ts from 'typescript';
 import { DIFM_PANELS, workspacePanels, libraryRouteAliases } from '@difm/contracts';
 import { todoDefinition } from '../../apps/desktop/src/main/composition/bridges/tasks-persistence.ts';
-import { legacyAliases, names } from '../../apps/desktop/src/main/commands/aliases.ts';
+import { legacyAliases } from '../../apps/desktop/src/main/commands/aliases.ts';
 import { computerToolEntries, computerCommandId } from '../../apps/desktop/src/main/computer-use/tools.ts';
 import { analyzeContracts, walk } from './parity-inventory.ts';
 import { loadScenarios } from '../../evals/lib/scenarios.mjs';
@@ -20,7 +20,10 @@ const code = (value: string) => String.fromCharCode(96) + value + String.fromCha
 const list = (values: Iterable<string>) => [...new Set(values)].sort().map(code).join(', ') || '—';
 const desktop = files(app + '**/*.{ts,tsx,cts}');
 const main = desktop.filter((f) => /\/main\//u.test(f));
-const { visible, hidden } = analyzeContracts(root, desktop).toolVisibility(main);
+// Feature tool schemas (memory, views) live outside the desktop app since the
+// feature split, so they must be program roots for toolVisibility to find them.
+const featureTools = files('features/*/src/tools/**/*.ts');
+const { visible, hidden } = analyzeContracts(root, [...desktop, ...featureTools]).toolVisibility(main);
 const info = new Map<string, [string, string?]>();
 
 const literal = (node?: ts.Expression) => node && ts.isStringLiteralLike(node) ? node.text : undefined;
@@ -28,7 +31,8 @@ function remember(id: string, file: string, description?: string) {
   if (!hidden.has(id)) visible.add(id);
   info.set(id, [file, description]);
 }
-for (const [id] of Object.values(names)) visible.add(id);
+// The old names table became legacyAliases (old spelling -> command id) in b55d6428.
+for (const id of Object.values(legacyAliases)) visible.add(id);
 for (const id of ['assistant_render_ui', 'tool_gaps_list']) visible.add(id);
 for (const [operation, spec] of computerToolEntries) remember(computerCommandId(operation), app + 'main/computer-use/tools.ts', spec.description);
 const browser = 'plugins/agent/browser-tab/protocol.mjs';
