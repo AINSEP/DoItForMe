@@ -77,6 +77,11 @@
 }
 .difm-page-history, .difm-page-bar-actions { display: flex; align-items: center; gap: var(--space-0-5); }
 .difm-page-bar-actions { grid-column: 3; grid-row: 1; justify-self: end; }
+/* Browser-style history: round buttons, full arrows, and a reload that turns once per click. */
+.difm-page-history .difm-icon-button { border-radius: 50%; }
+.difm-page-reload .is-turning { display: inline-block; animation: difm-page-reload-turn var(--duration-slow, 400ms) var(--ease); }
+@keyframes difm-page-reload-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .difm-page-reload .is-turning { animation: none; } }
 .difm-page-bar > #difm-chat-approval-slot { grid-column: 2; grid-row: 1; justify-self: center; min-inline-size: 0; }
 .difm-page-bar :is(.difm-settings-menu, .difm-notification-bell) { position: static; }
 .difm-page-bar :is(.difm-settings-popover, .difm-notification-inbox) {

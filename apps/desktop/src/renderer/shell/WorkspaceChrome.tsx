@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import { Fragment, useSyncExternalStore, type ReactNode, type Ref } from 'react';
 import { useT } from '@jini-ai/ui';
 import { NotificationBell } from '../composition/messaging-notify.tsx';
 import { ActionModeBanners } from '../composition/extensions.tsx';
@@ -7,6 +7,7 @@ import { SettingsMenu } from '../components/SettingsMenu.tsx';
 import type { useInterfacePreferences } from '../hooks/use-interface-preferences.ts';
 import { AssistantLauncher, type useAssistantCorner } from '../components/AssistantLauncher.tsx';
 import { PageBar } from '../shared/ShellChrome.tsx';
+import { readPageReload, subscribePageReload } from '../page-reload.ts';
 import type { DifmBridge } from '../../contracts/bridge.ts';
 import type { ChatDockControls } from './WorkspaceChat.tsx';
 
@@ -20,6 +21,7 @@ export function WorkspacePageColumn({ bridge, presentation, chatPage, drawerOpen
   approvalSlot: Ref<HTMLDivElement>; keys: ReactNode; slots?: RendererSlots; children: ReactNode;
 }) {
   const { theme, font, locale } = presentation.preferences;
+  const reloadGeneration = useSyncExternalStore(subscribePageReload, readPageReload);
   return <div className="difm-page-frame" inert={drawerOpen}>
     <PageBar end={slots?.pageBarEnd} commandBridge={Boolean(bridge?.commands)} approvalSlot={drawerOpen ? undefined : approvalSlot} notifications={<PageNotifications bridge={bridge?.notifications} />}
       keys={keys}
@@ -28,7 +30,7 @@ export function WorkspacePageColumn({ bridge, presentation, chatPage, drawerOpen
       assistant={!chatPage && <AssistantLauncher button={dock.assistantButton} open={dock.dockOpen} toggle={dock.toggle} placement={placement} />} />
     {!drawerOpen && <ActionModeBanners bridge={bridge} />}
     {!chatPage && <div className="difm-page-body">
-      {children}
+      <Fragment key={reloadGeneration}>{children}</Fragment>
       {!dock.dockOpen && <AssistantLauncher floating button={dock.fabButton} open={false} toggle={dock.toggle} placement={placement} />}
     </div>}
   </div>;

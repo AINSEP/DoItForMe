@@ -3,6 +3,7 @@ import { useT } from '@jini-ai/ui';
 import type { PageHistoryDirection } from '../../contracts/commands.ts';
 import { invoke } from '../bridge.ts';
 import { readPageHistory, stepPageHistory, subscribePageHistory } from '../page-history.ts';
+import { readPageReload, reloadPage, subscribePageReload } from '../page-reload.ts';
 import { hasWorkspaceModal } from '../components/workspace-overlay-focus.ts';
 import { Glyph } from './IconButton.tsx';
 
@@ -49,12 +50,21 @@ function PageHistoryButtons({ commandBridge, useTranslate = useT }: { commandBri
   }, [step]);
   return <div className="difm-page-history" role="group" aria-label={t('Page history')}>
     {([
-      ['back', 'Go back', '[', 'arrow-left-s-line', canGoBack],
-      ['forward', 'Go forward', ']', 'arrow-right-s-line', canGoForward],
+      ['back', 'Go back', '[', 'arrow-left-line', canGoBack],
+      ['forward', 'Go forward', ']', 'arrow-right-line', canGoForward],
     ] as const).map(([direction, label, key, icon, available]) => <button key={direction} type="button" className="difm-icon-button"
       aria-label={t(label)} title={`${t(label)} (${isMac ? '⌘' : 'Ctrl+'}${key})`} aria-keyshortcuts={`${isMac ? 'Meta' : 'Control'}+${key}`}
       disabled={!available} onClick={() => step(direction)}><Glyph name={icon} size={16} /></button>)}
+    <ReloadButton />
   </div>;
+}
+
+function ReloadButton({ useTranslate = useT }: { useTranslate?: typeof useT }) {
+  const t = useTranslate();
+  // The generation doubles as a key so the icon replays its turn on every reload, from a click or from the AI.
+  const generation = useSyncExternalStore(subscribePageReload, readPageReload);
+  return <button type="button" className="difm-icon-button difm-page-reload" aria-label={t('Reload this page')} title={t('Reload this page')}
+    onClick={reloadPage}><Glyph key={generation} name="refresh-line" size={16} className={generation ? 'is-turning' : undefined} /></button>;
 }
 
 export function PageBar({ notifications, keys, assistant, settings, end, approvalSlot, commandBridge, useTranslate = useT }: {
