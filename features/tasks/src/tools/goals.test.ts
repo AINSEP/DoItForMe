@@ -30,6 +30,6 @@ test('goal commands parse authored inputs and use the intended approval risks', 
   registerGoalCommands({ registry, engine: {} as never, readCommands: () => [] });
   assert.deepEqual(Object.fromEntries(risks), {
     'goal.checkKinds': 'read', 'goal.get': 'read', 'goal.list': 'read', 'goal.set': 'local-reversible', 'goal.check': 'local-reversible',
-    'goal.resume': 'external', 'goal.cancel': 'local-reversible', 'goal.markDone': 'external', 'goal.claimContinuation': 'local-reversible',
+    'goal.resume': 'external', 'goal.cancel': 'local-reversible', 'goal.markDone': 'local-reversible', 'goal.claimContinuation': 'local-reversible',
   });
 });

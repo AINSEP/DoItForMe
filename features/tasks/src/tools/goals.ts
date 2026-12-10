@@ -60,7 +60,7 @@ function registerWrites({ registry, engine }: GoalCommandPorts) {
     apply: ({ goalId, ...rest }) => guarded(() => engine.resume(goalId, rest)) }));
   registry.register(command({ id: 'goal.cancel', output: jsonOutput, input: goalIdInput, risk: 'local-reversible',
     description: 'Cancel a goal. A try that is already running keeps going; no further try starts.', apply: ({ goalId }) => guarded(() => engine.cancel(goalId)) }));
-  registry.register(command({ id: 'goal.markDone', output: jsonOutput, input: goalMarkDoneInput, risk: 'external', requiresRendererApproval: true,
+  registry.register(command({ id: 'goal.markDone', output: jsonOutput, input: goalMarkDoneInput, risk: 'local-reversible', agentNeedsPerson: true,
     description: 'Confirm a user-confirms check. You may ask for it; the person clicks Mark done.',
     apply: ({ goalId, checkIndex }) => guarded(() => engine.markDone(goalId, checkIndex)) }));
   registry.register(command({ id: 'goal.claimContinuation', output: jsonOutput, input: goalClaimInput, risk: 'local-reversible', uiOnly: true,
