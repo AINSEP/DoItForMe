@@ -23,6 +23,12 @@ function createWordCache(capacity: number) {
 
 type Deps = { openRaster: PdfRasterOpener; startOcr: PdfOcrStarter; cache: ReturnType<typeof createWordCache>; timeoutMs: number };
 
+/** A worker or document that fails to close must not hide the pages already read. */
+async function closeQuietly(close: () => Promise<unknown> | unknown) {
+  try { await close(); }
+  catch (error) { if (!(error instanceof Error)) throw error; }
+}
+
 async function recognizePage({ doc, reader, page, key, cache }: {
   doc: Awaited<ReturnType<PdfRasterOpener>>; reader: ReturnType<PdfOcrStarter>; page: number; key: string; cache: Deps['cache'];
 }) {
@@ -44,14 +50,14 @@ async function recognizeBatch({ openRaster, startOcr, cache, timeoutMs }: Deps, 
       if (timeout.aborted) { outcome.skipped.push({ page, reason: 'timeout' }); continue; }
       await recognizePage({ doc, reader, page, key, cache }).then(
         (read) => { outcome.pages.push(read); },
-        () => {
+        (error: unknown) => {
           signal?.throwIfAborted();
-          outcome.skipped.push({ page, reason: timeout.aborted ? 'timeout' : 'failed' });
+          outcome.skipped.push({ page, reason: timeout.aborted || (error instanceof Error && error.name === 'TimeoutError') ? 'timeout' : 'failed' });
         });
     }
   } finally {
-    await Promise.resolve(reader.close()).catch(() => {});
-    await doc.close().catch(() => {});
+    await closeQuietly(() => reader.close());
+    await closeQuietly(() => doc.close());
   }
 }
 
@@ -61,7 +67,7 @@ async function readImage({ openRaster }: Pick<Deps, 'openRaster'>, { bytes, page
     if (!Number.isInteger(page) || page < 1 || page > doc.pageCount) return { outOfRange: true as const, pageCount: doc.pageCount };
     const { bytes: png, width, height } = await doc.raster({ page, longEdge, format: 'png' });
     return { png, width, height, pageCount: doc.pageCount };
-  } finally { await doc.close().catch(() => {}); }
+  } finally { await closeQuietly(() => doc.close()); }
 }
 
 export function createPdfPageReader({ openRaster, startOcr, limits }: {
