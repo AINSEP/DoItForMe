@@ -10,12 +10,14 @@ GitHub Actions runs **CI** on pull requests and on pushes to `main` and `codex/r
 
 For an **Uncovered tool**, add a deterministic behavior test that invokes the exact tool ID and checks the result, state change, or receipt. Do not add an exception. For **Remove stale exception**, delete that ID's key from `development/tool-coverage/allowlist.json` in the same change that covers or removes the tool. The list is shrink-only. Rerun the gates and tool coverage after the change. See the [coverage guide](tool-coverage/README.md) for details.
 
-## Quick pre-push lint
+## Quick pre-push check
 
-Run `pnpm run lint:quick` before every push. It checks changed TypeScript and JavaScript files against the branch's merge base with `origin/main`, including staged, unstaged and untracked files. It uses Oxlint for complexity, function length, nesting depth and empty blocks in the same paths as the generic ESLint rules. Those rules also apply to tests in those paths. ESLint's test and canvas exemptions apply only to custom rules.
+Before every push, run `pnpm run check:quick` (Oxlint + tsrs on changed files, about 300 MB, a few seconds). Never run full lint, typecheck or gates on the owner's Mac; CI runs them.
+
+Both checks compare against the branch's merge base with `origin/main` and include staged, unstaged and untracked files. Oxlint checks complexity, function length, nesting depth and empty blocks in the same paths as the generic ESLint rules. The type check selects projects from the changed `.ts` and `.tsx` files and checks each selected project once, in sequence.
 
 <!-- Oxlint omits sonarjs/cognitive-complexity and the custom difm/* ESLint rules. -->
-This is a local check. CI still uses ESLint as the source of truth and runs the full gates.
+This is a local check. CI still runs the full gates with ESLint and TypeScript 5.9.
 
 ## Enable branch protection
 

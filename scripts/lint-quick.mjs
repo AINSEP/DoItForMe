@@ -1,23 +1,7 @@
-import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, lstatSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const root = fileURLToPath(new URL('../', import.meta.url));
-const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' });
-
-function changedFiles() {
-  const base = git('merge-base', 'HEAD', 'origin/main').trim();
-  const diff = (...refs) => git('diff', '--name-only', '--diff-filter=ACMRT', '-z', ...refs, '--');
-  const names = [
-    diff(base, 'HEAD'),
-    diff('--cached', 'HEAD'),
-    diff(),
-    git('ls-files', '--others', '--exclude-standard', '-z'),
-  ].flatMap((list) => list.split('\0'));
-  return [...new Set(names)].filter((file) => /\.(?:ts|tsx|mjs|js)$/u.test(file)
-    && lstatSync(path.join(root, file), { throwIfNoEntry: false })?.isFile());
-}
+import { changedFiles, root } from './changed-files.mjs';
 
 function run(files) {
   if (!files.length) {
@@ -39,7 +23,7 @@ function run(files) {
 }
 
 try {
-  process.exitCode = run(changedFiles());
+  process.exitCode = run(changedFiles(/\.(?:ts|tsx|mjs|js)$/u));
 } catch (error) {
   console.error(`lint:quick: ${error.message}`);
   process.exitCode = 1;
