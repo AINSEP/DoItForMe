@@ -2,7 +2,7 @@ import { StaleInverseError } from '@difm/commands';
 import { isDeepStrictEqual } from 'node:util';
 import type { DatabaseSync } from 'node:sqlite';
 import type { z } from 'zod';
-import { inboxStatuses, todoTypeId, type Task, type TaskDetail, type TaskStep, type TaskType, type taskCreateInput,
+import { defaultBrowserAccess, inboxStatuses, todoTypeId, type BrowserAccess, type Task, type TaskDetail, type TaskStep, type TaskType, type taskCreateInput,
   type taskUpdateInput } from '@difm/contracts';
 import type { createTaskTypes } from './types.ts';
 import { validateFields } from './types.ts';
@@ -11,7 +11,7 @@ export type Actor = 'user' | 'agent';
 type Create = z.infer<typeof taskCreateInput>;
 type Update = z.infer<typeof taskUpdateInput>;
 type Row = Omit<Task, 'fields'> & { fields: string };
-const taskColumns = 'id, type_id AS typeId, title, status, fields, source_url AS sourceUrl, reason, evidence, created_at AS createdAt, updated_at AS updatedAt';
+const taskColumns = 'id, type_id AS typeId, title, status, fields, source_url AS sourceUrl, reason, evidence, created_at AS createdAt, updated_at AS updatedAt, browser_access AS browserAccess';
 
 function decode({ row }: { row: Row }): Task {
   return { ...row, fields: JSON.parse(row.fields) as Task['fields'] };
@@ -39,7 +39,8 @@ export function createTaskRecords({ db, liveTask }: { db: DatabaseSync; liveTask
       AND (? = 0 OR status IN (?, ?)) ORDER BY updated_at DESC, rowid DESC`);
   const insert = db.prepare(`INSERT INTO tasks (id, type_id, title, status, fields, source_url, reason, evidence, created_at, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
-  const update = db.prepare('UPDATE tasks SET title = ?, status = ?, fields = ?, source_url = ?, reason = ?, evidence = ?, updated_at = ? WHERE id = ?');
+  const update = db.prepare(`UPDATE tasks SET title = :title, status = :status, fields = :fields, source_url = :sourceUrl,
+    reason = :reason, evidence = :evidence, updated_at = :updatedAt, browser_access = :browserAccess WHERE id = :id`);
   const find = ({ id }: { id: string }) => {
     const row = select.get(id) as Row | undefined;
     return row && decode({ row });
@@ -58,8 +59,9 @@ export function createTaskRecords({ db, liveTask }: { db: DatabaseSync; liveTask
       insert.run(id, typeId, title, status, JSON.stringify(fields), sourceUrl, reason, evidence, createdAt, updatedAt);
     },
     update: ({ task }: { task: Task }) => {
-      const { id, title, status, fields, sourceUrl, reason, evidence, updatedAt } = task;
-      update.run(title, status, JSON.stringify(fields), sourceUrl, reason, evidence, updatedAt, id);
+      const { id, title, status, fields, sourceUrl, reason, evidence, updatedAt, browserAccess = defaultBrowserAccess } = task;
+      update.run({ ':title': title, ':status': status, ':fields': JSON.stringify(fields), ':sourceUrl': sourceUrl, ':reason': reason,
+        ':evidence': evidence, ':updatedAt': updatedAt, ':browserAccess': browserAccess, ':id': id });
     },
   };
 }
@@ -106,12 +108,21 @@ export function bindTaskWrites({ types, records, now, newId, readSteps, initiali
       const at = now();
       const { typeId, title, fields = {}, due, priority, status = 'new', sourceUrl = null, reason = null, evidence = null } = input;
       const task: Task = { id: newId(), typeId, title, fields: createFields(fields, due, priority),
-        status, sourceUrl, reason, evidence, createdAt: at, updatedAt: at };
+        status, sourceUrl, reason, evidence, browserAccess: defaultBrowserAccess, createdAt: at, updatedAt: at };
       validate({ task, type, actor });
       ensureReadiness({ task, type, actor, readSteps });
       records.insert({ task });
       initializeSteps({ task, type });
       log({ id: task.id, actor, message: `Task created (${status}).`, ...(evidence ? { evidence } : {}) });
+      return task;
+    },
+    setBrowserAccess: ({ id, browserAccess, actor }: { id: string; browserAccess: BrowserAccess; actor: Actor }) => {
+      const previous = records.get({ id });
+      if ((previous.browserAccess ?? defaultBrowserAccess) === browserAccess) return previous;
+      const updatedAt = new Date(Math.max(Date.parse(now()), Date.parse(previous.updatedAt) + 1)).toISOString();
+      const task = { ...previous, browserAccess, updatedAt };
+      records.update({ task });
+      log({ id, actor, message: 'Browser access changed to ' + browserAccess + '.' });
       return task;
     },
     restore: ({ previous, expected, actor }: { previous: Task; expected: Task; actor: Actor }) => {

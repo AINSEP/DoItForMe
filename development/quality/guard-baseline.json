@@ -1561,13 +1561,6 @@
     },
     {
       "rule": "lint/sonarjs/cognitive-complexity",
-      "file": "packages/pdf/src/index.ts",
-      "key": "detectSignFields:refactorFunction",
-      "related": [],
-      "value": 11
-    },
-    {
-      "rule": "lint/sonarjs/cognitive-complexity",
       "file": "packages/sheets/src/adapters/duckdb.ts",
       "key": "readRows:refactorFunction",
       "related": [],

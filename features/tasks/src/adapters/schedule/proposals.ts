@@ -1,4 +1,4 @@
-import type { DesktopScheduleInput, ScheduleProposal } from '@difm/contracts';
+import type { BrowserAccess, DesktopScheduleInput, ScheduleProposal } from '@difm/contracts';
 
 export function bindScheduleProposals({ now, newId, changed, validate, save }: {
   now: () => number; newId: () => string; changed: () => void;
@@ -23,10 +23,13 @@ export function bindScheduleProposals({ now, newId, changed, validate, save }: {
       changed();
       return { id, status: 'awaiting confirmation', message: 'Review the exact schedule in Work → Schedules to confirm creation.' };
     },
-    confirm: ({ id }: { id: string }) => {
+    confirm: ({ id, browserAccess }: { id: string; browserAccess?: BrowserAccess }) => {
       const proposal = list().find((item) => item.id === id);
       if (!proposal) throw new Error('This proposal expired or was already reviewed.');
-      const schedule = save({ input: proposal.input });
+      const { input } = proposal;
+      const job = input.job;
+      const schedule = save({ input: browserAccess && job.handler === 'run-prompt'
+        ? { ...input, job: { ...job, input: { ...job.input, browserAccess } } } : input });
       dismiss({ id });
       return schedule;
     },

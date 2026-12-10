@@ -170,6 +170,20 @@ function bindScheduleCreation(scheduler: ReturnType<typeof createScheduler>, sav
   return { create, equivalent };
 }
 
+function bindScheduleSave(scheduler: ReturnType<typeof createScheduler>, validate: (request: { input: DesktopScheduleInput }) => void) {
+  return (required: { id?: string; input: DesktopScheduleInput }) => {
+    validate(required);
+    const existing = required.id ? scheduler.list().find(({ id }) => id === required.id) as DesktopSchedule | undefined : undefined;
+    const requested = required.input.job;
+    const prior = existing?.job;
+    const job = requested.handler === 'run-prompt' && prior?.handler === 'run-prompt'
+      ? { ...requested, input: { ...requested.input, browserAccess: requested.input.browserAccess ?? prior.input.browserAccess } }
+      : requested;
+    const input = { ...required.input, job, severity: required.input.severity ?? existing?.severity };
+    return scheduler.save({ ...required, input });
+  };
+}
+
 export type DesktopSchedules = Omit<ReturnType<typeof createScheduler>, 'save' | 'pause' | 'history'> &
   ReturnType<typeof bindScheduleWorkspace> & ReturnType<typeof bindScheduleCreation> & {
     save(input: { id?: string; input: DesktopScheduleInput }): Schedule;
@@ -215,12 +229,7 @@ export function createDesktopSchedules(ports: Ports): DesktopSchedules {
       throw new Error('Choose a paired delivery channel.');
     }
   };
-  const save = (required: { id?: string; input: DesktopScheduleInput }) => {
-    validate(required);
-    const existing = required.id ? scheduler.list().find(({ id }) => id === required.id) as DesktopSchedule | undefined : undefined;
-    const input = { ...required.input, severity: required.input.severity ?? existing?.severity };
-    return scheduler.save({ ...required, input });
-  };
+  const save = bindScheduleSave(scheduler, validate);
   const creation = bindScheduleCreation(scheduler, save);
   const proposals = bindScheduleProposals({ now, newId: randomUUID, changed, validate, save: creation.create });
   const workspace = bindScheduleWorkspace({ ...ports, changed, readers: watch.readers });

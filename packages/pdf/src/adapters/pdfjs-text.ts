@@ -68,13 +68,14 @@ export function createPdfJsText({ load, imageOperators, pathOperators }: { load:
       const invalid = pageSelection({ pages, pageCount: doc.numPages });
       if (invalid) return invalid;
       const value = [];
-      for (const page of pages) value.push(await readPageLayout({ page: await doc.getPage(page), ops: input.includeRules === false ? undefined : pathOperators }));
+      for (const page of pages) value.push(await readPageLayout({ page: await doc.getPage(page), ops: input.includeRules === false ? undefined : pathOperators,
+        forSigning: input.forSigning }));
       return { kind: 'ok', value };
     } }),
     signatureLines: (input) => withText({ input, load, action: async ({ doc }) => {
       const suggestions: PdfSigningSuggestion[] = [];
       for (let page = 1; page <= doc.numPages && suggestions.length < 200; page++) {
-        suggestions.push(...await detectPageSignatures({ page: await doc.getPage(page), limit: 200 - suggestions.length }));
+        suggestions.push(...await detectPageSignatures({ page: await doc.getPage(page), limit: 200 - suggestions.length, ops: pathOperators }));
       }
       return { kind: 'ok', value: suggestions };
     } }),
