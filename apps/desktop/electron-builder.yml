@@ -21,6 +21,7 @@ files:
   - "!**/node_modules/@difm/notes-office/{src,src/**,tsconfig*.json,*.tsbuildinfo}"
   - "!**/node_modules/@difm/chat/{src,src/**,tsconfig*.json,*.tsbuildinfo}"
   - "!**/node_modules/@difm/messaging-notify/{src,src/**,tsconfig*.json,*.tsbuildinfo}"
+  - "!**/node_modules/@difm/learning/{src,src/**,tsconfig*.json,*.tsbuildinfo}"
   - "!**/node_modules/@difm/extensions/{src,src/**,tsconfig*.json,*.tsbuildinfo}"
   - "!**/node_modules/@difm/tasks/{src,src/**,tsconfig*.json,*.tsbuildinfo}"
   - "!**/node_modules/@difm/documents/{src,src/**,tsconfig*.json,*.tsbuildinfo}"

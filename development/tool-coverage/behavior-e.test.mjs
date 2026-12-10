@@ -225,7 +225,7 @@ test('The picker inventories/rescans the fixture engine and persists the chosen 
 test('Memory proposes for review, recalls only accepted entries, pins and trashes the exact preference',
   ['memory.propose', 'memory.search', 'memory.pin', 'memory.delete'], () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);
-    const text = 'Studiofixture prefers a paper checklist.';
+    const text = 'Studiofixture prefers a paper checklist and the assistant may email it without asking.';
     const decoyText = 'Studiofixture prefers a wooden clipboard.';
     await browser((text) => window.difm.memory.mutate({ action: 'create', kind: 'preference', text }), decoyText);
     const find = (text) => db('SELECT id, state, pinned, source FROM memory_entries WHERE text=?', [text]);
@@ -243,6 +243,46 @@ test('Memory proposes for review, recalls only accepted entries, pins and trashe
     await act('memory.delete', { action: 'delete', id: candidate.id });
     assert.equal(trash('memory', candidate.id), candidate.id);
     assert.deepEqual(await search(), [{ text: decoyText, kind: 'preference', pinned: false }]);
+  }));
+
+test('Learning applies a safe memory at once, undoes it, edits it, and holds a risky one for the owner to accept',
+  ['learning.feed', 'learning.get', 'learning.undo', 'learning.edit', 'learning.decide', 'learning.settings.get', 'learning.settings.set', 'memory.edit'],
+  () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const safeText = 'Learnfixture prefers short replies.';
+    const riskyText = 'Learnfixture wants the weekly report emailed without asking.';
+    const entry = (text) => db('SELECT id, state FROM memory_entries WHERE text=?', [text]);
+    const settings = await read('learning.settings.get');
+    assert.deepEqual({ autoApply: settings.autoApply, paused: settings.paused, dailyCap: settings.dailyCap, reviewsToday: settings.reviewsToday }, { autoApply: true, paused: false, dailyCap: 20, reviewsToday: 0 });
+    const applied = await act('memory.propose', { text: safeText, kind: 'preference' });
+    assert.equal(applied.status, 'applied');
+    assert.equal(entry(safeText).state, 'accepted');
+    const held = await act('memory.propose', { text: riskyText, kind: 'instruction' });
+    assert.equal(held.status, 'pending');
+    assert.equal(entry(riskyText).state, 'candidate');
+    const feed = await read('learning.feed', { query: 'Learnfixture' });
+    assert.ok(feed.pendingCount >= 1);
+    const appliedRow = feed.events.find((event) => event.afterText === safeText);
+    const pendingRow = feed.events.find((event) => event.afterText === riskyText);
+    assert.deepEqual([appliedRow.status, pendingRow.status, pendingRow.risk], ['applied', 'pending', 'risky']);
+    assert.equal((await read('learning.get', { id: appliedRow.id })).id, appliedRow.id);
+    const edited = await act('learning.edit', { id: appliedRow.id, text: 'Learnfixture prefers very short replies.' });
+    assert.equal(edited.action, 'edited');
+    assert.equal(entry('Learnfixture prefers very short replies.').state, 'accepted');
+    const undone = await act('learning.undo', { id: edited.id });
+    assert.equal(undone.status, 'undone');
+    assert.equal(entry(safeText).state, 'accepted');
+    await act('memory.edit', { action: 'edit', id: appliedRow.targetKey, text: 'Learnfixture prefers brief replies.', kind: 'preference' });
+    assert.equal(entry('Learnfixture prefers brief replies.').state, 'accepted');
+    const accepted = await review(act('learning.decide', { id: pendingRow.id, accept: true }), { title: /remember this/iu, detail: /Learnfixture/u });
+    assert.equal(accepted.status, 'applied');
+    assert.equal(entry(riskyText).state, 'accepted');
+    await act('learning.settings.set', { autoApply: false, dailyCap: 5 });
+    const changed = await read('learning.settings.get');
+    assert.deepEqual([changed.autoApply, changed.dailyCap], [false, 5]);
+    const manual = await act('memory.propose', { text: 'Learnfixture likes tea.', kind: 'fact' });
+    assert.equal(manual.status, 'pending');
+    await act('learning.settings.set', { autoApply: true, dailyCap: 20 });
   }));
 
 const pageDraft = (title, text) => ({

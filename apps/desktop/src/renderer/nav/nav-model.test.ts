@@ -13,7 +13,7 @@ describe('DIFM nav model', () => {
     assert.deepEqual(shape(model.groups), [
       { label: undefined, items: ['Dashboard', 'Chat'] },
       { label: 'Tasks', items: ['All Tasks', 'Stickies'] },
-      { label: 'Work', items: ['Action Items', 'Calendar', 'Scheduled Jobs', 'Memory'] },
+      { label: 'Work', items: ['Action Items', 'Calendar', 'Scheduled Jobs', 'Memory', 'Learning'] },
       { label: 'Office', items: ['PDFs', 'Docs', 'Sheets', 'Slides'] },
       { label: 'Files', items: ['Folders', 'Media', 'Library'] },
       { label: 'Studio', items: ['Playground'] },
@@ -25,7 +25,7 @@ describe('DIFM nav model', () => {
   it('gives every item a stable route path', () => {
     const hrefs = model.groups.flatMap((group) => group.items.map((item) => item.href));
     assert.deepEqual(hrefs, [
-      '/dashboard', '/chat', '/tasks', '/tasks?panel=stickies', '/action-items', '/calendar', '/schedules', '/memory',
+      '/dashboard', '/chat', '/tasks', '/tasks?panel=stickies', '/action-items', '/calendar', '/schedules', '/memory', '/learning',
       '/pdfs', '/office-docs', '/office-sheets', '/slides', '/folders', '/library-media', '/library',
       '/playground', '/plugins', '/agent-plugins', '/skills', '/integrations', '/settings', '/secrets', '/activity', '/trash',
     ]);

@@ -6,6 +6,8 @@ import * as documents from './slices/documents.ts';
 import { bindDocuments } from './slices/documents.ts';
 import * as extensions from './slices/extensions.ts';
 import { bindExtensions } from './slices/extensions.ts';
+import * as learning from './slices/learning.ts';
+import { bindLearning } from './slices/learning.ts';
 import * as libraryMedia from './slices/library-media.ts';
 import { bindLibraryMedia } from './slices/library-media.ts';
 import * as meeting from './slices/meeting.ts';
@@ -33,6 +35,8 @@ export const slices = {
   bindChat,
   documents,
   extensions,
+  learning,
+  bindLearning,
   libraryMedia,
   bindLibraryMedia,
   meeting,

@@ -1,0 +1,32 @@
+import type { LearningEvent } from '@difm/contracts/learning';
+import type { MemoryKindName } from '../core/policy.js';
+import type { LearningStore } from './store.js';
+
+export class LearningError extends Error {}
+
+export type Draft = { text: string; kind: MemoryKindName; conversationId?: string };
+/** The slice of the Memory service learning needs. Writes go through it so its write policy always applies. */
+export interface LearningMemory {
+  propose(input: { runId: string; draft: Draft }): { status: 'duplicate' } | { status: 'pending'; id: string };
+  decide(input: { id: string; accept: boolean }): void;
+  edit(input: Draft & { id: string }): void;
+  delete(input: { id: string }): void;
+}
+export type LearningContext = { store: LearningStore; memory: LearningMemory; now: () => number; newId: () => string; changed: () => void };
+
+export function eventOf({ store }: LearningContext, id: string) {
+  const event = store.get(id);
+  if (!event) throw new LearningError('That learning entry no longer exists.');
+  return event;
+}
+
+type NewEvent = Partial<LearningEvent> & Pick<LearningEvent, 'action' | 'targetKey' | 'status' | 'trigger'>;
+export function recordEvent({ store, now, newId }: LearningContext, input: NewEvent) {
+  const id = newId();
+  return store.insert({ id, groupId: id, kind: 'memory', beforeText: null, afterText: null, risk: 'safe', riskReasons: [], sourceRunId: null,
+    sourceConversationId: null, sourceMessageId: null, createdAt: now(), decidedAt: input.status === 'pending' ? null : now(), undoOf: null, ...input });
+}
+
+export function guarded(work: () => void) {
+  try { work(); } catch (error) { throw new LearningError(error instanceof Error ? error.message : 'The memory write failed.'); }
+}

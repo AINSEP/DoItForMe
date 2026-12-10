@@ -11,7 +11,8 @@ import type { NotesBridge } from '../../contracts/notes.ts';
 import { renderNoteWorkspace } from '../pages/notes/workspace-routes.tsx';
 import type { MemoryBridge } from '../../contracts/memory.ts';
 import { MemoryPage } from '../composition/chat.tsx';
-import { MEMORY_PANEL_ID, PDFS_PANEL_ID, LIBRARY_PANEL_ID, MEDIA_PANEL_ID, SCHEDULES_PANEL_ID, type DifmPanel } from '@difm/contracts';
+import { LearningPage } from '../composition/learning.tsx';
+import { LEARNING_PANEL_ID, MEMORY_PANEL_ID, PDFS_PANEL_ID, LIBRARY_PANEL_ID, MEDIA_PANEL_ID, SCHEDULES_PANEL_ID, type DifmPanel } from '@difm/contracts';
 import type { LibraryBridge } from '../../contracts/library.ts';
 import type { SchedulesBridge } from '../../contracts/schedules.ts';
 import type { ActivityBridge } from '../../contracts/activity.ts';
@@ -64,6 +65,7 @@ function renderWorkPage({ panel, notes, memory, schedules, calendar, tasks, chat
   if (panel.id === MEMORY_PANEL_ID) return <AdminPresentation>
     <Suspense fallback={<p role="status">{t('Loading memory…')}</p>}><MemoryPage bridge={memory} history={chat?.history} /></Suspense>
   </AdminPresentation>;
+  if (panel.id === LEARNING_PANEL_ID) return <AdminPresentation><Suspense fallback={<p role="status">{t('Loading…')}</p>}><LearningPage memory={memory} /></Suspense></AdminPresentation>;
   if (panel.id === SCHEDULES_PANEL_ID && schedules) return <AdminPresentation><Suspense fallback={<p role="status">{t('Loading schedules…')}</p>}><SchedulesPage bridge={schedules} /></Suspense></AdminPresentation>;
 }
 

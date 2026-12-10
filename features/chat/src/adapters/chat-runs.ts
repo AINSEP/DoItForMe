@@ -11,6 +11,7 @@ import { createChatRunProjection, type Reply } from './chat-run-projection.ts';
 type Status = NonNullable<RunEndPayload['status']>;
 export type RunLink = { runId: string; conversationId: string; messageId: string; agentId: string; pendingId?: string; sessionKey?: string };
 type Persist = (input: { conversationId: string; message: ChatMessage }) => unknown | Promise<unknown>;
+export type SettledRun = { runId: string; conversationId: string; messageId: string; agentId: string; status: string };
 type SetSession = AgentSessionStore['setSessionId'];
 
 export function sessionFromEvent({ event }: { event: RunProtocolEvent }) {
@@ -134,6 +135,7 @@ export function createChatRunStore({ db, saveMessage, ...sessionStore }: { db: D
   const selectLink = db.prepare('SELECT conversationId, messageId FROM desktop_chat_runs WHERE runId = ?');
   const writes = new Set<Promise<unknown>>();
   let preparing: { requestId: string; id?: string } | undefined;
+  let settled: ((input: SettledRun) => void) | undefined;
   const finish = async ({ link, reply, sessionId }: { link: RunLink; reply: Reply; sessionId?: string }) => {
     const { conversationId, agentId, runId, messageId } = link;
     const { content, status } = reply;
@@ -160,7 +162,12 @@ export function createChatRunStore({ db, saveMessage, ...sessionStore }: { db: D
     bind: ({ pendingId, runId }: { pendingId: string; runId: string }) => { bind.run(runId, pendingId); },
     resume: sessions.read,
     abandon: (link: RunLink) => sessions.settle(link),
-    finish: (input: Parameters<typeof finish>[0]) => track(finish(input)),
+    // Called after a live turn is saved. Recovery of an old run never notifies, so a restart cannot trigger a review.
+    onSettled: (listener: (input: SettledRun) => void) => { settled = listener; },
+    finish: (input: Parameters<typeof finish>[0]) => track(finish(input).then(() => {
+      const { runId, conversationId, messageId, agentId } = input.link;
+      try { settled?.({ runId, conversationId, messageId, agentId, status: input.reply.status }); } catch (listenerFailure) { return listenerFailure; /* A listener must never fail a saved reply. */ }
+    })),
     recover: bindRunRecovery({ db, finish, settle: sessions.settle }),
     drain: async () => { await Promise.allSettled(writes); },
   };

@@ -1,0 +1,53 @@
+import { parseReviewReply, pickReviewModel, reviewDue, reviewPrompt, type ReviewExchange } from '../core/index.js';
+import type { LearningService } from './service.js';
+
+export type SettledTurn = { runId: string; conversationId: string; messageId: string; agentId: string; status: string };
+export type EngineModels = { models: readonly { id: string }[]; reasoningOptions: readonly string[]; selectedModel: string | null; fastApiOnly: boolean };
+
+export type ReviewPorts = {
+  service: LearningService;
+  /** The redacted, bounded exchange for a saved turn. Undefined when it cannot be read. */
+  exchange: (turn: SettledTurn) => Promise<(ReviewExchange & { successfulTurns: number }) | undefined>;
+  /** Installed models for an engine. Undefined when the engine is unavailable. */
+  models: (agentId: string) => Promise<EngineModels | undefined>;
+  /** Runs one review turn on the same engine. Never a direct paid API call. */
+  run: (input: { agentId: string; model: string | null; reasoning: string | null; prompt: string }) => Promise<string>;
+  report: (error: unknown) => void;
+};
+
+export function createReviewer({ service, exchange, models, run, report }: ReviewPorts) {
+  let chain: Promise<unknown> = Promise.resolve();
+  let closed = false;
+
+  async function review(turn: SettledTurn) {
+    const settings = service.settings();
+    const seen = await exchange(turn);
+    if (!seen) return;
+    const engine = await models(turn.agentId);
+    if (!engine) return;
+    const gate = reviewDue({ facts: { status: turn.status, userText: seen.user, successfulTurnsInChat: seen.successfulTurns },
+      limits: { paused: settings.paused, reviewsToday: settings.reviewsToday, dailyCap: settings.dailyCap, selfReview: false, fastApiOnly: engine.fastApiOnly } });
+    if (!gate.due || service.alreadyLearned(turn.runId)) return;
+    service.countReview();
+    const choice = pickReviewModel({ agentId: turn.agentId, models: engine.models, reasoningOptions: engine.reasoningOptions,
+      overrideModel: settings.reviewModel, overrideReasoning: settings.reviewReasoning, selectedModel: engine.selectedModel });
+    const content = await run({ agentId: turn.agentId, model: choice.model, reasoning: choice.reasoning, prompt: reviewPrompt({ exchange: seen }) });
+    let applied = service.reviewApplied(turn.runId);
+    for (const draft of parseReviewReply({ content })) {
+      const result = service.applyProposal({ draft: { ...draft, conversationId: '' }, runId: turn.runId, trigger: gate.trigger, alreadyApplied: applied });
+      if (result.status === 'applied') applied += 1;
+    }
+    service.attachMessage({ runId: turn.runId, conversationId: turn.conversationId, messageId: turn.messageId });
+  }
+
+  return {
+    /** Fire and forget: a review never blocks or fails the chat. Reviews run one at a time. */
+    onSettled: (turn: SettledTurn) => {
+      if (closed) return;
+      service.attachMessage({ runId: turn.runId, conversationId: turn.conversationId, messageId: turn.messageId });
+      chain = chain.then(() => review(turn)).catch(report);
+    },
+    drain: async () => { closed = true; await chain; },
+  };
+}
+export type Reviewer = ReturnType<typeof createReviewer>;

@@ -1,0 +1,29 @@
+.difm-learning-page { gap: var(--space-3); }
+.difm-learning-page input[type='search'] { max-width: 420px; min-width: 0; }
+.difm-learning-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: var(--space-4); align-items: start; }
+.difm-learning-body:not(:has(.difm-learning-detail)) { grid-template-columns: minmax(0, 1fr); }
+.difm-learning-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.difm-learning-row {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); width: 100%; text-align: left;
+  padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); color: inherit; cursor: pointer;
+}
+.difm-learning-row[aria-pressed='true'] { background: var(--selected-bg); color: var(--selected-text); border-color: var(--border-strong); }
+.difm-learning-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.difm-learning-text-full { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.difm-learning-meta { margin: 0; color: var(--muted); font-size: var(--text-xs); white-space: nowrap; }
+.difm-learning-status { font-size: var(--text-xs); font-weight: var(--weight-medium); color: var(--muted); }
+.difm-learning-status.is-pending { color: var(--warning, var(--text)); }
+.difm-learning-count { margin-inline-start: var(--space-1-5); font-size: var(--text-xs); }
+.difm-learning-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1-5); }
+.difm-learning-actions [aria-pressed='true'] { background: var(--selected-bg); color: var(--selected-text); border-color: var(--border-strong); }
+.difm-learning-detail { display: grid; gap: var(--space-3); }
+.difm-learning-detail-head { display: flex; align-items: center; justify-content: space-between; }
+.difm-learning-detail-head h2 { margin: 0; font-size: var(--text-md); }
+.difm-learning-facts { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-3); margin: 0; font-size: var(--text-sm); }
+.difm-learning-facts dt { color: var(--muted); }
+.difm-learning-facts dd { margin: 0; }
+.difm-learning-editor { display: grid; gap: var(--space-2); }
+.difm-learning-editor label { display: grid; gap: var(--space-1); font-size: var(--text-sm); font-weight: var(--weight-medium); }
+.difm-learning-editor textarea { resize: vertical; min-width: 0; }
+.difm-learning-settings { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); font-size: var(--text-sm); }
+.difm-learning-settings label { display: flex; align-items: center; gap: var(--space-1-5); }
