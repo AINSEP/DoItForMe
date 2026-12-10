@@ -16,6 +16,6 @@ export type PdfPageImage = { png: Uint8Array; width: number; height: number; pag
 
 /** Renders PDF pages for the assistant to see and reads image-only pages with OCR. */
 export type PdfPageReader = {
-  image(input: { bytes: Uint8Array; page: number; longEdge?: number }): Promise<PdfPageImage>;
+  image(input: { bytes: Uint8Array; page: number; longEdge?: number }): Promise<PdfPageImage | { outOfRange: true; pageCount: number }>;
   ocr(input: { bytes: Uint8Array; pages: readonly number[]; signal?: AbortSignal }): Promise<PdfOcrOutcome>;
 };

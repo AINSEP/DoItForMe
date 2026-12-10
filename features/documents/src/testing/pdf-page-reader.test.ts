@@ -70,7 +70,8 @@ test('page images are PNG renders limited to 1600 px and reject pages out of ran
   const image = await reader.image({ bytes: new Uint8Array([1]), page: 2 });
   assert.deepEqual(requested, [{ page: 2, longEdge: 1600, format: 'png' }]);
   assert.equal(image.pageCount, 2);
-  await assert.rejects(reader.image({ bytes: new Uint8Array([1]), page: 3 }), /2 page/);
+  assert.ok('png' in image);
+  assert.deepEqual(await reader.image({ bytes: new Uint8Array([1]), page: 3 }), { outOfRange: true, pageCount: 2 });
 });
 
 test('moving a page builds a full page order and refuses moves off the ends', () => {

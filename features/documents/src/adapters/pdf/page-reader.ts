@@ -58,7 +58,7 @@ async function recognizeBatch({ openRaster, startOcr, cache, timeoutMs }: Deps, 
 async function readImage({ openRaster }: Pick<Deps, 'openRaster'>, { bytes, page, longEdge }: { bytes: Uint8Array; page: number; longEdge: number }) {
   const doc = await openRaster({ bytes });
   try {
-    if (!Number.isInteger(page) || page < 1 || page > doc.pageCount) throw new RangeError(`This PDF has ${doc.pageCount} page(s).`);
+    if (!Number.isInteger(page) || page < 1 || page > doc.pageCount) return { outOfRange: true as const, pageCount: doc.pageCount };
     const { bytes: png, width, height } = await doc.raster({ page, longEdge, format: 'png' });
     return { png, width, height, pageCount: doc.pageCount };
   } finally { await doc.close().catch(() => {}); }
