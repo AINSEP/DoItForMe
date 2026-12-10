@@ -22,7 +22,7 @@ function editableField(fields: PdfSigningField[], fieldId: string) {
 function fieldAdder({ signing, requireAccess }: PdfSigningCommands) {
   return async ({ id, revision, fields }: ReturnType<typeof addSigningFields.parse>, caller: CommandCaller) => {
     requireAccess(id, caller);
-    const direct = fields.filter((field) => !('blankId' in field));
+    const direct = fields.filter((field): field is ReturnType<typeof signingField.parse> => 'page' in field);
     const placed = caller.actor === 'agent' && direct.length ? await signing.placeFields(id, direct) : direct;
     const positions = placed.values();
     requireAccess(id, caller);

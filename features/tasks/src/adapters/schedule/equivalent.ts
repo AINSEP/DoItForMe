@@ -18,12 +18,6 @@ function jobIdentity(job: DesktopScheduleInput['job']) {
   return intent;
 }
 
-function jobIdentity(job: DesktopScheduleInput['job']) {
-  if (job.handler !== 'run-prompt') return job.input;
-  const { browserAccess: _access, ...input } = job.input;
-  return input;
-}
-
 function sameRequest(left: DesktopScheduleInput, right: DesktopScheduleInput) {
   const a = left.job;
   const b = right.job;

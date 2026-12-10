@@ -1,11 +1,10 @@
 import { CommandRefusal } from '@difm/commands';
 import { scheduleBrowserAccess } from './browser-access.ts';
-import { defaultBrowserAccess } from '@difm/contracts';
 import { z } from 'zod';
 import { command, jsonOutput, type TaskCommandSink as DesktopRegistry } from './shared.ts';
 import type { ApprovalPreview } from '@difm/commands';
 import { isFeedWatch, registerWatchCommands } from './watch.ts';
-import { defaultBrowserAccess, scheduleAction, scheduleInput, reminderInput, type DesktopSchedule } from '@difm/contracts';
+import { defaultBrowserAccess, scheduleAction, scheduleInput, reminderInput, type DesktopSchedule, type DesktopScheduleInput } from '@difm/contracts';
 import type { createDesktopSchedules } from '../adapters/schedule/service.ts';
 
 type Ports = { registry: DesktopRegistry; navigate: (input: { page: string }) => void; watchTrashPreview: (title: string) => ApprovalPreview };
