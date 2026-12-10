@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { z } from 'zod';
 import { deckCapture, deckMarkupSave, deckPreview, isHtmlDeck, slideSize } from '@difm/contracts';
 import { command, type DesktopRegistry } from '../command.js';
@@ -8,9 +9,9 @@ import type { DeckStore } from '../../core/deck-store.js';
 
 function targetSlide(store: DeckStore, input: { id: string; revision: number; slideId: string }) {
   const deck = store.get(input);
-  if (deck.revision !== input.revision) throw new Error('The deck changed. Use its latest saved revision and retry.');
+  if (deck.revision !== input.revision) throw new CommandRefusal('INPUT', 'The deck changed. Use its latest saved revision and retry.');
   const index = deck.slides.findIndex(({ id }) => id === input.slideId);
-  if (index < 0) throw new Error('This slide is unavailable.');
+  if (index < 0) throw new CommandRefusal('INPUT', 'This slide is unavailable.');
   return { deck, index };
 }
 
@@ -33,10 +34,10 @@ export function registerSlideReview({ registry, store, documents, markups, rende
       const { deck, index } = targetSlide(store, input);
       if (input.markup) {
         const markup = markups.get(input);
-        if (!markup) throw new Error('This slide has no saved markup yet.');
+        if (!markup) throw new CommandRefusal('INPUT', 'This slide has no saved markup yet.');
         return { content: [imageContent(markup.data, 'Slide markup'), { type: 'text' as const, text: `Markup on deck revision ${markup.revision}. Notes: ${markup.note.trim() || '(none)'}` }] };
       }
-      if (!isHtmlDeck(deck)) throw new Error('Capture is available for HTML decks. Use deck.export with format png for a structured deck.');
+      if (!isHtmlDeck(deck)) throw new CommandRefusal('INPUT', 'Capture is available for HTML decks. Use deck.export with format png for a structured deck.');
       const png = await renderer.capture(await documents(deck, index), caller.signal);
       const dataUrl = `data:image/png;base64,${png}`;
       if (caller.actor === 'user') return { dataUrl, ...slideSize };
@@ -55,6 +56,6 @@ export function registerSlideReview({ registry, store, documents, markups, rende
 
 function imageContent(dataUrl: string, title: string) {
   const match = /^data:(image\/[a-z]+);base64,(.*)$/su.exec(dataUrl);
-  if (!match) throw new Error('This image could not be read.');
+  if (!match) throw new CommandRefusal('INPUT', 'This image could not be read.');
   return { type: 'image' as const, mimeType: match[1]!, data: match[2]!, title };
 }

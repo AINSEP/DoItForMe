@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { ToolInputError } from '@jini-ai/core';
 import { editorExportInput } from '@difm/contracts';
 
@@ -19,7 +20,7 @@ export function officeExportAction<T>({
     apply: async (input: ExportInput, caller: ExportCaller) => {
       if (caller.actor === 'user') return (await read(input)).file;
       const chatId = caller.chatScope?.libraryChatId;
-      if (!chatId) throw new Error('Office export requires an active chat.');
+      if (!chatId) throw new CommandRefusal('INPUT', 'Office export requires an active chat.');
       const validate = () => {
         caller.signal?.throwIfAborted();
         check(input, chatId);

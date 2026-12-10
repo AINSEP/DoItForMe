@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import type { AdminNavGroup } from '@jini-ai/core/contracts/site/nav';
 import { sortableHandle } from '@difm/sortable-nav';
 import { defaultSidebarOrder, sidebarOrder, sidebarMove, sidebarRequest, versionedSidebarOrder, type SidebarOrder } from '../../contracts/sidebar.ts';
@@ -28,7 +29,7 @@ function registerSidebarReset({ registry, values, changed, read }: {
       const order = read();
       return (expected) => () => {
         if (values.read({ key: visibilityKey }) !== undefined || JSON.stringify(read()) !== JSON.stringify(expected)) {
-          throw new Error('The sidebar changed.');
+          throw new CommandRefusal('INPUT', 'The sidebar changed.');
         }
         values.restore({ entries: [[key, order], [visibilityKey, visibility]] });
         changed();
@@ -56,7 +57,7 @@ export function registerSidebarCommands({ registry, values, groups, changed }: {
   const inverse = () => {
     const previous = read();
     return (expected: SidebarOrder) => () => {
-      if (JSON.stringify(read()) !== JSON.stringify(expected)) throw new Error('The sidebar order changed.');
+      if (JSON.stringify(read()) !== JSON.stringify(expected)) throw new CommandRefusal('INPUT', 'The sidebar order changed.');
       values.restore({ entries: [[key, previous]] });
       changed();
     };

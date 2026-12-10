@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { z } from 'zod';
 import { command, jsonOutput, type TaskCommandSink as DesktopRegistry } from './shared.ts';
 import type { ApprovalPreview } from '@difm/commands';
@@ -34,7 +35,7 @@ function registerScheduleNavigation({ registry, navigate }: Pick<Ports, 'registr
     input: openRun.omit({ action: true }),
     risk: 'local-reversible', background: true, apply: ({ cursor }, caller) => {
       const [run] = schedules.history({ before: cursor + 1, limit: 1 });
-      if (run?.cursor !== cursor) throw new Error('This schedule run is unavailable.');
+      if (run?.cursor !== cursor) throw new CommandRefusal('INPUT', 'This schedule run is unavailable.');
       const page = 'schedules?run=' + cursor;
       if (caller.actor === 'agent') navigate({ page });
       return { path: '#/' + page, run };
@@ -91,7 +92,7 @@ function registerScheduleChanges(registry: DesktopRegistry, schedules: Schedules
     } }));
   registry.register(command({ output: jsonOutput, id: 'schedule.delete', description: 'Move a schedule and its run history to Trash.', input: remove.omit({ action: true }),
     risk: 'local-reversible', background: true, apply: ({ id }, caller) => {
-      if (!schedules.list().some((item) => item.id === id)) throw new Error('This schedule is unavailable.');
+      if (!schedules.list().some((item) => item.id === id)) throw new CommandRefusal('INPUT', 'This schedule is unavailable.');
       schedules.moveToTrash(id, caller);
     } }));
   registry.register(command({ output: jsonOutput, id: 'schedule.pin', description: 'Pin or unpin a chat from the schedule settings.', input: pin.omit({ action: true }),

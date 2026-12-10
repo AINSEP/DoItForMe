@@ -155,10 +155,6 @@ export const libraryEs = {
   'Loading scan tools…': 'Cargando herramientas de escaneo…',
 };
 
-export function catalogMediaCommandFailure(error: unknown) {
-  return error instanceof Error ? error.message : 'The Media command could not finish. Reopen the item and try again.';
-}
-
 export const catalogLibraryOperationFailure = () => 'The Library operation could not be completed. Check that the item is still available and try again.';
 
 export function catalogScanFormFailure(error: unknown) {

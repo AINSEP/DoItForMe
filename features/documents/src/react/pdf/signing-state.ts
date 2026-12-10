@@ -74,8 +74,12 @@ export function useSigningState(ui: DocumentsUi, bridge: PdfBridge, id: string, 
     state, busy, error, clearError: () => setError(''), refresh,
     detect: () => run(() => bridge.signing.detect({ id })),
     update: (change: PdfSigningChange, expected?: number) => revise((revision) => invoke('pdf.signingEdit', { id, revision, change }), expected),
-    finish: (values: Readonly<Record<string, PdfValue>>) => revise(async (revision) => {
-      await invoke('pdf.finish_signing', { id, revision, values });
+    restore: (fieldId: string) => revise(async () => {
+      await invoke('pdf.undo_remove_field', { id, fieldId });
+      return (await bridge.signing.state({ id })).draft;
+    }),
+    finish: (values: Readonly<Record<string, PdfValue>>, includeCertificate: boolean) => revise(async (revision) => {
+      await invoke('pdf.finish_signing', { id, revision, values, includeCertificate });
       return (await bridge.signing.state({ id })).draft;
     }),
     adopt: (appearance: PdfSignatureAppearance | null) => run(async () => {

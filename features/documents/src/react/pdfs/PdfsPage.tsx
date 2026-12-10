@@ -248,7 +248,7 @@ function PdfOpen({ ui, id, signRoute, entry, notices, ...tools }: { id: string; 
   const signedCopy = entry?.signing.signedCopyId;
   return <section className="difm-pdfs-open">
     <header className="difm-pdfs-open-head">
-      <IconButton label={t('Back to all PDFs')} icon="arrow-left-line" onClick={() => { location.hash = pdfsHash(); }} />
+      <IconButton label={t('Go back')} icon="arrow-left-line" onClick={() => void ui.invoke('files.back', { fromViewer: true, fallback: 'pdfs' })} />
       <div className="difm-pdfs-row-name">
         <h1>{entry?.name ?? t('PDF')}</h1>
         {entry && <EntryMeta ui={ui} entry={entry} />}

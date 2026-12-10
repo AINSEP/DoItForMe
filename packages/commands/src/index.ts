@@ -41,8 +41,21 @@ export type CommandInfo = {
 
 function parseInput<I extends z.ZodType>(schema: I, raw: unknown): z.output<I> {
   const checked = schema.safeParse(raw);
-  if (!checked.success) throw new CommandRefusal('INPUT');
+  if (!checked.success) throw new CommandRefusal('INPUT', formatInputIssues(checked.error));
   return checked.data;
+}
+
+export function formatInputIssues(error: z.ZodError) {
+  return error.issues.slice(0, 8).map((issue) =>
+    `${issue.path.map(String).join('.') || 'input'}: ${issue.message}`).join(' | ');
+}
+
+class InvalidCommandOutput extends Error {}
+
+function parseOutput<O extends z.ZodType>(schema: O, raw: unknown): z.output<O> {
+  const output = schema.safeParse(raw);
+  if (!output.success) throw new InvalidCommandOutput('The command returned an invalid result.', { cause: output.error });
+  return output.data;
 }
 
 function modelInputExample({ uiOnly, example }: { uiOnly?: boolean; example?: unknown }) {
@@ -63,7 +76,7 @@ export function defineCommand<C extends Caller>() {
     riskFor?: (input: z.output<I>, caller: C) => Risk;
     approvalDetails?: (input: z.output<I>, caller: C) => unknown;
     /** Explicit outbound consent for a renderer-initiated upload. */
-    requiresRendererApproval?: true;
+    requiresRendererApproval?: true; oncePerAgentTurn?: true;
     handlesApproval?: true; // Some commands discover the target asynchronously and enforce a persisted per-target approval.
   }): Command<C> => {
     const inputSchema = spec.inputSchema ?? z.toJSONSchema(spec.input, { io: 'input' });
@@ -79,7 +92,7 @@ export function defineCommand<C extends Caller>() {
         get example() { return spec.uiOnly ? undefined : spec.example ?? minimalExample(inputSchema, (raw) => !inputIssues(raw)); },
         outputSchema: spec.outputSchema ?? z.toJSONSchema(spec.output),
       },
-      inputIssues,
+      inputIssues, oncePerAgentTurn: spec.oncePerAgentTurn,
       prepare: (raw, caller) => {
         const input = parseInput(spec.input, raw);
         return {
@@ -92,7 +105,7 @@ export function defineCommand<C extends Caller>() {
           apply: async () => {
             const undo = spec.inverse?.(input, caller);
             const raw = await spec.apply(input, caller);
-            const output = spec.output.parse(raw);
+            const output = parseOutput(spec.output, raw);
             return { output, inverse: undo?.(output, raw) };
           },
         };
@@ -104,6 +117,7 @@ export function defineCommand<C extends Caller>() {
 export type Command<C extends Caller> = {
   info: CommandInfo;
   available?: () => boolean;
+  oncePerAgentTurn?: true;
   inputIssues?: (raw: unknown) => z.ZodError | undefined;
   prepare: (input: unknown, caller: C) => {
     risk: Risk;
@@ -128,6 +142,10 @@ export type Approval = {
   preview?: ApprovalPreview;
   risk?: Risk;
 };
+
+function requireAcceptedApproval(accepted: boolean, signal?: AbortSignal) {
+  if (!accepted || signal?.aborted) throw new CommandApprovalError(signal?.aborted ? 'cancelled' : 'declined');
+}
 
 type ResultObserver<C> = (input: { id: string; input: unknown; caller: C; output: unknown }) => unknown;
 
@@ -167,6 +185,7 @@ function canonical(value: unknown): string {
 
 export class CommandRegistry<C extends Caller> {
   readonly #commands = new Map<string, Command<C>>();
+  readonly #turnCalls = new Map<string, Promise<unknown>>();
   readonly #history: Applied[] = [];
   readonly #options: { newId: () => string; now: () => number; log: (entry: Operation) => void;
     approve: (proposal: Approval, caller: C) => Promise<boolean>; decorate?: (command: Command<C>) => Command<C>; run?: RunCommandOperation };
@@ -205,8 +224,17 @@ export class CommandRegistry<C extends Caller> {
 
   async invoke(id: string, raw: unknown, caller: C) {
     const work = () => this.#invoke(id, { raw, caller });
-    const operation = this.#commands.has(id) ? id : 'commands.invoke';
-    return this.#options.run ? this.#options.run(operation, work) : work();
+    const command = this.#commands.get(id);
+    const operation = command ? id : 'commands.invoke';
+    const run = () => this.#options.run ? this.#options.run(operation, work) : work();
+    if (!command?.oncePerAgentTurn || caller.actor !== 'agent' || raw === undefined) return run();
+    const key = JSON.stringify([id, caller.scope, caller.turn, canonical(raw)]);
+    const existing = this.#turnCalls.get(key);
+    if (existing) return existing;
+    const result = run();
+    if (this.#turnCalls.size >= 500) this.#turnCalls.delete(this.#turnCalls.keys().next().value!);
+    this.#turnCalls.set(key, result);
+    return result;
   }
 
   async #invoke(id: string, { raw, caller }: { raw: unknown; caller: C }) {
@@ -285,7 +313,7 @@ export class CommandRegistry<C extends Caller> {
       id: this.#options.newId(), command: info.id, description: quoted?.description ?? info.description,
       payload: JSON.parse(review), preview: approval?.(), risk,
     }, caller);
-    if (!accepted || caller.signal?.aborted) throw new CommandApprovalError(caller.signal?.aborted ? 'cancelled' : 'declined');
+    requireAcceptedApproval(accepted, caller.signal);
     return checkTarget;
   }
 

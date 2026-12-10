@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import type { LibraryItem, OfficeDocumentsPort } from '@difm/contracts';
 import { sheetFormat, sheetLimits, type createSheets, type SheetDocument, type SheetFormat, type Worksheet } from '@difm/sheets';
 import type { DocumentLibrary, DocumentSave } from './library-ports.js';
@@ -16,13 +17,13 @@ export interface DesktopSheets {
 export function createDesktopSheets({ library, api }: { library: Pick<DocumentLibrary, 'get' | 'list' | 'read' | 'save'>; api: ReturnType<typeof createSheets> }): DesktopSheets {
   const itemById = (id: string) => {
     const item = library.get({ id });
-    if (!item) throw new Error('File is unavailable.');
+    if (!item) throw new CommandRefusal('INPUT', 'File is unavailable.');
     return item;
   };
   const load = async ({ item }: { item: LibraryItem }) => {
     const format = sheetFormat(item);
-    if (!format) throw new Error('Choose a CSV or XLSX file from the Library.');
-    if (item.size > sheetLimits.bytes) throw new Error('Open a spreadsheet up to 12 MB.');
+    if (!format) throw new CommandRefusal('INPUT', 'Choose a CSV or XLSX file from the Library.');
+    if (item.size > sheetLimits.bytes) throw new CommandRefusal('INPUT', 'Open a spreadsheet up to 12 MB.');
     const bytes = await library.read({ sha256: item.sha256, limit: item.size });
     if (bytes.length !== item.size) throw new Error('The spreadsheet file is incomplete.');
     return { bytes, format };

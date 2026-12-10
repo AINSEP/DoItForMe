@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
-import { act, useState } from 'react';
+import { act, useState, type ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { JSDOM } from 'jsdom';
 import { PDFDocument, PDFHexString, PDFName, degrees } from 'pdf-lib';
@@ -16,6 +16,7 @@ import { registerPdfAgentCommands } from '../tools/pdf/tools.js';
 import { registerSigningCommands } from '../tools/pdf/signing-commands.js';
 import { registerPdfViewCommands } from '../tools/pdf/view-commands.js';
 import type { DocumentsUi } from '../react/ports.js';
+import { PdfSigningPage } from '../react/pdf/PdfSigningPage.js';
 import { PdfFields, PdfFormPage, formWidgets } from '../react/pdf/PdfFields.js';
 
 const identity = (message: string) => message;
@@ -127,6 +128,7 @@ test('AcroForm controls and the grouped field list prefer tooltips, page text an
 function createDraftLibrary(source: PdfLibraryFile) {
   const files = new Map<string, PdfLibraryFile>([[source.id, source]]);
   const library = {
+    entry: ({ id }: { id: string }) => files.get(id),
     read: async ({ id }: { id: string }) => files.get(id),
     add: async ({ files: newFiles, status }: Parameters<PdfLibrary['add']>[0]) => newFiles.map((file) => {
       const draft = { ...file, status, id: randomUUID() };
@@ -189,4 +191,46 @@ test('viewer edits and AI fill use the same draft command and reopen with all va
   }
   assert.deepEqual(files.get(source.id)?.bytes, original);
   assert.equal(files.size, 3);
+});
+
+test('inspect and split explain why an inaccessible PDF cannot be used without disclosing the file', async () => {
+  const { source, registry } = await draftFixture();
+  const caller = { ...agent, scope: 'no-access' };
+  await assert.rejects(registry.invoke('pdf.inspect', { fileId: source.id }, caller), /INPUT.*shared/u);
+  await assert.rejects(registry.invoke('pdf.split', { fileId: source.id, ranges: [{ start: 1, end: 2 }] }, caller), /INPUT.*shared/u);
+  const result = await registry.invoke('pdf.split', { fileId: source.id, ranges: [{ start: 1, end: 3 }] }, agent) as PdfResult<unknown>;
+  assert.equal(result.kind, 'invalid-input');
+  assert.match(result.message, /page range/u);
+});
+
+test('the selected signing field exposes a named remove button and responds to both Delete and Backspace', async () => {
+  const dom = new JSDOM('<main></main>');
+  const main = dom.window.document.querySelector('main')!;
+  const globals = { window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true };
+  Object.assign(globalThis, globals);
+  const { createRoot } = await import('react-dom/client');
+  const root = createRoot(main);
+  const testUi = { ...ui, pageEntity: () => ({}), IconButton: ({ label, icon: _icon, ...props }: ComponentProps<DocumentsUi['IconButton']>) =>
+    <button type="button" aria-label={label} {...props} /> } as DocumentsUi;
+  const id = randomUUID();
+  const field = { id, kind: 'signature' as const, signer: '', required: true, page: 1, x: 0.25, y: 0.25, width: 0.2, height: 0.08 };
+  const removed: string[] = [];
+  try {
+    await act(async () => root.render(<PdfSigningPage ui={testUi} page={1} target={{ id: randomUUID(), revision: 1 }}
+      fields={[field]} appearances={{}} suggestions={[]} selected={id} active={id} busy={false} signer="" canPlace={false} dragging={false}
+      add={() => {}} open={() => {}} edit={() => {}} update={async () => {}}
+      remove={(field) => { removed.push(field.id); }} />));
+    await act(async () => {
+      main.querySelector<HTMLButtonElement>('[aria-label="Remove field"]')!.click();
+      const target = main.querySelector('.difm-sign-tab-value')!;
+      for (const key of ['Delete', 'Backspace', 'ArrowLeft']) {
+        target.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      }
+    });
+    assert.deepEqual(removed, [id, id, id]);
+  } finally {
+    await act(async () => root.unmount());
+    dom.window.close();
+    for (const key of Object.keys(globals)) Reflect.deleteProperty(globalThis, key);
+  }
 });

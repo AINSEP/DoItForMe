@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { command, jsonOutput, type TaskCommandCaller as CommandCaller, type TaskCommandSink as DesktopRegistry } from './shared.ts';
 import { redactData, redactSecrets } from '@difm/contracts';
 import type { ActionReview } from '../adapters/action-items/review-store.ts';
@@ -5,9 +6,9 @@ import { actionItemHref, actionItemRoute, actionItemsDecision, actionItemsNeedsP
 
 export function registerActionItemCommands({ registry, review, enabled }: { registry: DesktopRegistry; review: ActionReview; enabled: () => boolean }) {
   const requirePending = ({ id }: { id: string }, caller: CommandCaller) => {
-    if (caller.actor === 'agent' && !enabled()) throw new Error('Enable Action Items before reviewing proposals.');
+    if (caller.actor === 'agent' && !enabled()) throw new CommandRefusal('INPUT', 'Enable Action Items before reviewing proposals.');
     const item = review.pendingItem(id);
-    if (!item) throw new Error('This proposal is no longer pending.');
+    if (!item) throw new CommandRefusal('INPUT', 'This proposal is no longer pending.');
     return item;
   };
   registry.register(command({ output: jsonOutput, id: 'actionItems.pending', description: 'List pending Action Items and their exact review links from desktop chat. Use before for the next page or id for one pending proposal.',

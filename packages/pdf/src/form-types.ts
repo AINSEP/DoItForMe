@@ -31,4 +31,4 @@ export interface PdfField {
 export interface PdfLayoutText { readonly text: string; readonly x: number; readonly y: number; readonly width: number; readonly height: number }
 /** A blank to write on: an underscore run in the text, or a thin painted rule. `y` is the line itself. */
 export interface PdfLayoutLine { readonly source: 'underscore' | 'rule'; readonly x: number; readonly y: number; readonly width: number; readonly near?: string; readonly blank?: string }
-export interface PdfPageLayout { readonly page: number; readonly text: readonly PdfLayoutText[]; readonly lines: readonly PdfLayoutLine[] }
+export interface PdfPageLayout { readonly page: number; readonly height?: number; readonly text: readonly PdfLayoutText[]; readonly lines: readonly PdfLayoutLine[] }

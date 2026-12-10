@@ -110,6 +110,8 @@ export const authoredCommandExamples: Readonly<Record<string, unknown>> = {
   "pdf.inspect": {"fileId":"00000000-0000-4000-8000-000000000001"},
   "pdf.merge": {"fileIds":["00000000-0000-4000-8000-000000000001"]},
   "pdf.open": {"id":"00000000-0000-4000-8000-000000000001"},
+  "files.open_download_folder": {},
+  "pdf.undo_remove_field": {"id":"00000000-0000-4000-8000-000000000001","fieldId":"00000000-0000-4000-8000-000000000002"},
   "pdf.remove_field": {"id":"00000000-0000-4000-8000-000000000001","revision":0,"fieldId":"00000000-0000-4000-8000-000000000001"},
   "pdf.rename": {"id":"00000000-0000-4000-8000-000000000001","name":"Example"},
   "pdf.set_signer": {"id":"00000000-0000-4000-8000-000000000001","revision":0,"signer":"Example"},

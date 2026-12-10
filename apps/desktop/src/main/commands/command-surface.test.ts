@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
-import { CommandRegistry, jsonResult } from '@difm/commands';
+import { CommandRefusal as RegistryRefusal, CommandRegistry, jsonResult } from '@difm/commands';
 import { z } from 'zod';
 import { registerActivityHistory } from '@difm/admin/tools';
 import { bindCommandSurface } from './mcp.ts';
+import { createDispatcher, priorFailure } from '../composition/diagnostics/dispatcher.ts';
+import { makeReporter } from '../composition/diagnostics/reporter.ts';
+import { buildWebTools } from '@difm/extensions/tools';
 import { command, type CommandCaller } from './service.ts';
 
 function harness() {
@@ -98,3 +101,47 @@ test('the shared command surface validates before dispatch and retains approval,
 // Remove after Jini 0.7.10: keep full, model-readable recovery with the failed call.
 
 // Remove after Jini 0.7.10 provides a host-bound run_command with input recovery.
+
+test('dispatch preserves the field and reason for refused input without exposing incidents', async () => {
+  const incidents: string[] = [];
+  const run = createDispatcher(makeReporter({ ports: {}, version: 'test', persist: (error) => incidents.push(error.operation) }));
+  const registry = new CommandRegistry<CommandCaller>({ newId: randomUUID, now: Date.now, log: () => {}, approve: async () => true, run });
+  registry.register(command({
+    id: 'fixture.fill', risk: 'read', description: 'Fill a fixture date.', output: z.string(),
+    input: z.strictObject({ values: z.array(z.strictObject({ date: z.string() })) }),
+    apply: ({ values }) => {
+      const date = values[0]?.date;
+      if (!date || date !== '12/09/2026') throw new RegistryRefusal('INPUT', 'values.0.date: enter a valid calendar date.');
+      return date;
+    },
+  }));
+  const caller: CommandCaller = { actor: 'agent', origin: 'ai-run', scope: 'test', turn: 'test' };
+  const invoke = (date: unknown) => registry.invoke('fixture.fill', { values: [{ date }] }, caller);
+  await assert.rejects(invoke(12), /DIFM_INPUT.*values\.0\.date.*expected string/ui);
+  await assert.rejects(invoke('02/30/2026'), /DIFM_INPUT.*values\.0\.date.*valid calendar date/u);
+  assert.equal(await invoke('12/09/2026'), '12/09/2026');
+  await assert.rejects(run('fixture.fill', async () => { throw new Error('private storage error'); }), (error: unknown) => {
+    assert.equal(priorFailure(error)?.kind, 'incident');
+    assert.doesNotMatch(String(error), /private storage error/u);
+    return true;
+  });
+  assert.deepEqual(incidents, ['fixture.fill']);
+});
+
+test('the workspace catalog discovers and executes web.fetch on the same read-only surface', async () => {
+  const { call, registry } = harness();
+  const calls: string[] = [];
+  for (const tool of buildWebTools({
+    read: async ({ url }) => {
+      calls.push(url);
+      return { url, finalUrl: url, canonicalUrl: url, observedAt: '2026-12-09T18:00:00Z', contentType: 'text/plain', text: 'Example public text' };
+    },
+    active: () => true, log: () => {},
+  })) registry.register(tool);
+  const listing = await call('search_tools', { query: 'web.fetch' });
+  assert.match(JSON.stringify(listing), /web\.fetch/u);
+  const reply = await call('execute_readonly_delegated_tool', { toolId: 'web.fetch', input: { url: 'https://example.com/' } });
+  assert.notEqual(reply.isError, true);
+  assert.match(JSON.stringify(reply), /Example public text/u);
+  assert.deepEqual(calls, ['https://example.com/']);
+});

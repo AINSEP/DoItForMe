@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import type { AssistantObject, DocumentContent, EditorAddress, EditorSelection, EmbeddedPatch, LiveDocumentOperation, LiveDocumentSnapshot } from '@difm/contracts';
 
 export type RequestLiveDocument = (
@@ -19,7 +20,7 @@ export function activeLiveDocument<Request>({ request, active, officeId, address
 
 export async function readLiveDocument(request: RequestLiveDocument, address: EditorAddress, signal: AbortSignal) {
   const snapshot = await request({ address, type: 'read' }, signal);
-  if (!snapshot) throw new Error('The live document is unavailable. Keep it open and retry the command.');
+  if (!snapshot) throw new CommandRefusal('INPUT', 'The live document is unavailable. Keep it open and retry the command.');
   return snapshot;
 }
 

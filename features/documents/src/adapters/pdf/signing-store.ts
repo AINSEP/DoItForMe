@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import type { DatabaseSync } from 'node:sqlite';
 import type { LibraryItem } from '@difm/contracts';
 import type { PdfSignatureAppearance, PdfSigningCertificate } from '@difm/pdf';
@@ -31,7 +32,7 @@ export function signingStore(db: DatabaseSync) {
   };
   const requireRevision = ({ id, revision }: PdfSigningTarget) => {
     const draft = read(id);
-    if (draft.revision !== revision) throw new Error('The signing draft changed. Reload it and try again.');
+    if (draft.revision !== revision) throw new CommandRefusal('INPUT', 'The signing draft changed. Reload it and try again.');
     return draft;
   };
   const write = (id: string, draft: PdfSigningDraft) => {

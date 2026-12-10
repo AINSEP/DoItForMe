@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { ToolInputError, type ToolExecutionContext, type ToolExecutionOptions } from '@jini-ai/core';
 import { buildFederatedMcpRegistrations, defaultFederationMessages, federatedToolId, type McpSessionPort, type RemoteToolResult } from '@jini-ai/mcp/federation';
 import { z } from 'zod';
@@ -217,7 +218,7 @@ function callCommand(ports: McpToolPorts & { router?: Pick<ActionRouter, 'perfor
     // These callers take per-action confirmation through the federated integration.
     const handlesApproval = phone || scheduled || channelMessage ? true as const : undefined;
     return { ...prepared, handlesApproval, apply: () => {
-      if (prepared.revision() !== expected) throw new Error('The external connection or grant changed.');
+      if (prepared.revision() !== expected) throw new CommandRefusal('INPUT', 'The external connection or grant changed.');
       return prepared.apply();
     } };
   } };

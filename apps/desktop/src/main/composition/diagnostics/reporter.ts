@@ -2,6 +2,9 @@ import { randomBytes } from 'node:crypto';
 import { createSystemClock } from '@jini-ai/platform/system';
 import { createNoopObservabilityPort, type ObservabilityPort, type ErrorReport } from '@jini-ai/core/contracts/observability';
 import { createErrorReporter, type ErrorReporter } from '@jini-ai/core/errors/reporter';
+import { ToolInputError } from '@jini-ai/core';
+import { CommandRefusal, formatInputIssues } from '@difm/commands';
+import { z } from 'zod';
 import { mintToolErrorId } from '@jini-ai/core/errors/error-id';
 import type { Logger } from '@jini-ai/core/primitives';
 import { incidentRecord, screenId, type IncidentRecord } from '../../../contracts/diagnostics.ts';
@@ -82,11 +85,19 @@ function correlatedReporter(local: ErrorReporter): ErrorReporter {
 function describeCatalogFailure(local: ErrorReporter, { input, options }: {
   input: Parameters<ErrorReporter['describe']>[0]; options: Parameters<ErrorReporter['describe']>[1];
 }) {
+  const operation = operationName(input.operation);
   const failure = local.describe(input, { ...options, attributes: {
-    ...approvedLabels(options?.attributes), operation: operationName(input.operation),
+    ...approvedLabels(options?.attributes), operation,
   } });
   if (failure.kind !== 'refusal') return failure;
   const sentence = catalog.sentence({ code: failure.error.code });
   if (!sentence) return failure;
-  return { ...failure, error: { ...failure.error, message: sentence.message + ' ' + sentence.action } };
+  const error = input.error;
+  const reason = error instanceof CommandRefusal ? error.reason
+    : error instanceof ToolInputError ? error.message
+    : error instanceof z.ZodError ? formatInputIssues(error) : undefined;
+  // An explicit INPUT reason may describe an access or state boundary, not a field error.
+  const message = reason && failure.error.code === 'DIFM_INPUT' ? `Cannot run operation ${operation}. ${reason}`
+    : (reason || sentence.message) + ' ' + sentence.action;
+  return { ...failure, error: { ...failure.error, message } };
 }

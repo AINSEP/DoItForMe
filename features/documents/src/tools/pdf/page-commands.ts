@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import path from 'node:path';
 import type { VisibleDocument } from '../../core/library-ports.js';
 import { z } from 'zod';
@@ -9,6 +10,8 @@ import type { PdfCatalog } from '../../core/pdf-catalog.js';
 import type { RequirePdf } from './command-ports.js';
 import type { PdfLibrary } from '../../core/pdf-library.js';
 import { pdfFileInput } from './schemas.js';
+
+class PdfImportIncomplete extends Error {}
 
 type Ports = {
   registry: DesktopRegistry; library: PdfLibrary; catalog: PdfCatalog; visible?: VisibleDocument;
@@ -69,11 +72,11 @@ function registerPdfImport({ registry, library, catalog, readPdf, requireAccess 
         requireAccess(id, caller);
         return { imported: await catalog.describe(library.entry({ id })!), note: 'This attachment is already listed on the PDFs page.' };
       }
-      if (!file || !path.isAbsolute(file) || !/\.pdf$/iu.test(file)) throw new Error('Give an absolute path to a .pdf file.');
+      if (!file || !path.isAbsolute(file) || !/\.pdf$/iu.test(file)) throw new CommandRefusal('INPUT', 'Give an absolute path to a .pdf file.');
       const chatId = caller.chatScope?.libraryChatId;
       const [entry] = await library.add({ files: [await readPdf({ filePath: file })], status: 'local',
         link: chatId ? { kind: 'chat', targetId: chatId } : undefined });
-      if (!entry) throw new Error('The PDF could not be imported.');
+      if (!entry) throw new PdfImportIncomplete('The PDF import did not create a Library item.');
       if (caller.actor !== 'user') await library.share({ id: entry.id, shared: true });
       return { imported: await catalog.describe(library.entry({ id: entry.id }) ?? entry) };
     },

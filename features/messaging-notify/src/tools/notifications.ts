@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { defineCommand, jsonOutput } from '@difm/commands';
 import { notificationRequest, testNotificationInput, type ChatRunCaller } from '@difm/contracts';
 import { z } from 'zod';
@@ -19,7 +20,7 @@ export function bindNotificationCommands(notifications: ReturnType<typeof create
     command({ output: jsonOutput, id: 'notification.open', description: 'Open the post, task, or schedule run linked to a notification by ID from dashboard.get or notification.inbox. For a particular watch post, supply its zero-based postIndex in watchPosts.',
     input: retry.omit({ action: true }).extend({ postIndex: z.number().int().min(0).max(1999).optional() }), risk: 'local-reversible', apply: ({ id, postIndex }) => {
       const entry = service.find({ channel, id });
-      if (!entry) throw new Error('Notification not found.');
+      if (!entry) throw new CommandRefusal('INPUT', 'Notification not found.');
       navigation.openTarget(entry, postIndex);
       const { target } = entry;
       if (target.kind !== 'inbox' && service.markRead({ channel, id })) changed();

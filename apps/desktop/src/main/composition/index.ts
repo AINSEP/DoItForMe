@@ -18,6 +18,7 @@ import { scheduleChangedChannel } from '../../contracts/schedules.ts';
 import { bindScheduledEngine } from './bridges/tasks-schedules.ts';
 import type { ServicePorts } from './ports.ts';
 import { bindWorkspaceCredentials } from './bridges/vault-extensions.ts';
+import { bindDownloadCommands } from '../commands/downloads.ts';
 import { wireAppData } from './bridges/admin-settings.ts';
 import { bindChatFiles } from './bridges/library-chat.ts';
 import { createDesktopIntegrations } from './integrations.ts';
@@ -53,7 +54,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const selection = createAgentSelectionStore({ userData, values });
   const library = await slices.libraryMedia.startDesktopLibrary({ db, file, userData, changed: libraryDocumentChanged({ publishChange }),
     report: diagnostics.record, readWord: bindHostWordReader(word), readExcerpt: bindHostFileReader(word, diagnostics.record), vision: bindScanVision({ current: selection.read, chat: () => ready, userData, report: diagnostics.record }) }).then(startupMilestone('libraryReady', startupPhase));
-  const { commands, registry } = bindCommands(integrations, diagnostics);
+  const { commands, registry } = bindCommands(integrations, diagnostics, ports.downloads);
   const navigate = (href: string) => commands.navigate({ page: href.slice(2) });
   const workspace = await prepareWorkspace({ ports, integrations, library, commands, registry, values, selection }).then(startupMilestone('workspaceReady', startupPhase));
   const { pluginTools, views, readyRuntime, inventory, chats, conversations, runs, historyReady, pdf, memory, notes,
@@ -72,7 +73,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const { references, recording } = await slices.meeting.wireRecording({ ...ports, registry, commands, assertSender, library, notes, chats, trash });
   const { ready, startChat } = stageChat({ ports, integrations, workspace, communication, library, credentialRequests, schedules, diagnostics });
   const chatFiles = bindChatFiles({ ...ports, library, conversations, references, registry });
-  wireAppData({ db, ipcMain, assertSender, values, registry, views, publishChange, commands, tasks, library, trash, calendar, report: diagnostics.record, dialogs: { dialog: integrations.dialog, getWindow: ports.window } });
+  wireAppData({ db, ipcMain, assertSender, values, registry, views, publishChange, commands, tasks, library, trash, calendar, report: diagnostics.record, dialogs: { dialog: integrations.dialog, getWindow: ports.window, downloads: ports.downloads } });
   const closeBackups = await slices.admin.wireWorkspaceManagement({ ...ports, dialog: integrations.dialog }, assertSender, registry, values, readyRuntime);
   const { tracker, drainTasks } = bindTasksChat({ ...ports, registry, assertSender, tasks, packages, mcp, ready, selection, inventory, library, notes, navigate, fastApi });
   const pluginsUpdated = () => { pluginsChanged(); views.refreshPageAccess(); publishChange({ channel: viewChannels.changed }); };
@@ -113,8 +114,9 @@ function bindStickyDesktop(store: CompositionServices['stickyDesktop']['store'],
     edit: (input: unknown) => registry.invoke('stickies.update', input, userCall()) };
 }
 
-function bindCommands(integrations: Awaited<ReturnType<typeof createDesktopIntegrations>>, diagnostics: ReturnType<typeof createDiagnostics>) {
+function bindCommands(integrations: Awaited<ReturnType<typeof createDesktopIntegrations>>, diagnostics: ReturnType<typeof createDiagnostics>, downloads: ServicePorts['downloads']) {
   const bound = slices.bindTasks(integrations);
+  bindDownloadCommands(bound.commands, downloads);
   bindDiagnosticsCommands({ registry: bound.registry, diagnostics });
   return bound;
 }

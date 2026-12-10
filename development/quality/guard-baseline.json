@@ -1225,13 +1225,6 @@
     },
     {
       "rule": "lint/complexity",
-      "file": "packages/commands/src/index.ts",
-      "key": "CommandRegistry/#requireApproval:complex",
-      "related": [],
-      "value": 12
-    },
-    {
-      "rule": "lint/complexity",
       "file": "packages/editor/src/images.tsx",
       "key": "ImageView:complex",
       "related": [],
@@ -1290,13 +1283,6 @@
       "rule": "lint/difm/renderer-effects",
       "file": "apps/desktop/src/renderer/audio/play-audio.ts",
       "key": "speakViaServer:bypass:Use the typed command port for this effect (bridge.synthesize).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/components/CommandPrompts.tsx",
-      "key": "CommandApproval/answer:bypass:Use the typed command port for this effect (bridge.answer).:17f29b073143d8cd97b5",
       "related": [],
       "value": 1
     },
@@ -1558,13 +1544,6 @@
       "key": "seedWork:refactorFunction",
       "related": [],
       "value": 14
-    },
-    {
-      "rule": "lint/sonarjs/cognitive-complexity",
-      "file": "packages/pdf/src/adapters/pdf-lib-signing.ts",
-      "key": "findSignatureWidgets:refactorFunction",
-      "related": [],
-      "value": 13
     },
     {
       "rule": "lint/sonarjs/cognitive-complexity",

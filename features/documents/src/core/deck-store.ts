@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import type { z } from 'zod';
 import {
   blankSlide, defaultDeckStyle, maxDeckSlides, slideContent, type deckCreate, type DeckDraft, type DeckEditRequest, type DeckSlide,
@@ -30,7 +31,7 @@ function newSlide(newId: () => string, sanitizeSlide: DeckSanitizer['sanitizeSli
 
 function indexOf(slides: DeckSlide[], id: string) {
   const index = slides.findIndex((slide) => slide.id === id);
-  if (index < 0) throw new Error('This slide is unavailable.');
+  if (index < 0) throw new CommandRefusal('INPUT', 'This slide is unavailable.');
   return index;
 }
 
@@ -38,20 +39,20 @@ function patchSlide(sanitizeSlide: DeckSanitizer['sanitizeSlide'], previous: Dec
   const base = patch.layout && patch.layout !== previous.layout
     ? blankSlide(patch.layout, previous.title, previous.notes) : previous;
   const parsed = slideContent.safeParse({ ...base, ...patch });
-  if (!parsed.success) throw new Error('Use fields supported by the selected slide layout.');
+  if (!parsed.success) throw new CommandRefusal('INPUT', 'Use fields supported by the selected slide layout.');
   return sanitizeSlide(parsed.data);
 }
 
 function moveSlide(slides: DeckSlide[], index: number, edit: Extract<DeckEdit, { type: 'move_slide' | 'move_to' }>) {
   const next = edit.type === 'move_to' ? edit.position - 1 : index + (edit.direction === 'up' ? -1 : 1);
-  if (next >= slides.length && edit.type === 'move_to') throw new Error('Choose a position within the deck.');
+  if (next >= slides.length && edit.type === 'move_to') throw new CommandRefusal('INPUT', 'Choose a position within the deck.');
   if (next < 0 || next >= slides.length) return;
   const [slide] = slides.splice(index, 1);
   slides.splice(next, 0, slide!);
 }
 
 function assertCanAdd(slides: DeckSlide[]) {
-  if (slides.length >= maxDeckSlides) throw new Error(`A deck can have up to ${maxDeckSlides} slides.`);
+  if (slides.length >= maxDeckSlides) throw new CommandRefusal('INPUT', `A deck can have up to ${maxDeckSlides} slides.`);
 }
 
 function editSlides(newId: () => string, sanitizeSlide: DeckSanitizer['sanitizeSlide'], slides: DeckSlide[], edit: Extract<DeckEdit, { slideId: string }>) {
@@ -60,7 +61,7 @@ function editSlides(newId: () => string, sanitizeSlide: DeckSanitizer['sanitizeS
   switch (edit.type) {
     case 'update_slide': slides[index] = { ...slide, content: patchSlide(sanitizeSlide, slide.content, edit.patch) }; break;
     case 'remove_slide':
-      if (slides.length === 1) throw new Error('A deck needs at least one slide.');
+      if (slides.length === 1) throw new CommandRefusal('INPUT', 'A deck needs at least one slide.');
       slides.splice(index, 1);
       break;
     case 'duplicate_slide':
@@ -77,8 +78,8 @@ function applyStyle(sanitizeStyle: DeckSanitizer['sanitizeStyle'], patch: z.infe
 
 function addSlide(newId: () => string, sanitizeSlide: DeckSanitizer['sanitizeSlide'], slides: DeckSlide[], { position, afterSlideId, slide }: Extract<DeckEdit, { type: 'add_slide' }>) {
   assertCanAdd(slides);
-  if (afterSlideId && position !== undefined) throw new Error('Use either position or afterSlideId.');
-  if (position !== undefined && position > slides.length + 1) throw new Error('Choose a position within the deck or immediately after its last slide.');
+  if (afterSlideId && position !== undefined) throw new CommandRefusal('INPUT', 'Use either position or afterSlideId.');
+  if (position !== undefined && position > slides.length + 1) throw new CommandRefusal('INPUT', 'Choose a position within the deck or immediately after its last slide.');
   const index = position !== undefined ? position - 1 : afterSlideId ? indexOf(slides, afterSlideId) + 1 : slides.length;
   slides.splice(index, 0, newSlide(newId, sanitizeSlide, slide));
 }
@@ -108,7 +109,7 @@ export function createDeckStore({ storage, changed, newId, sanitizer }: {
   const { newSlide, applyStyle, nextDraft } = deckDraftOperations(newId, sanitizer);
   const read = (target: { id: string }) => {
     const record = storage.read(target);
-    if (!record) throw new Error('This deck is unavailable.');
+    if (!record) throw new CommandRefusal('INPUT', 'This deck is unavailable.');
     return record;
   };
   const create = ({ title, theme = 'paper', style, slides = [blankSlide(style ? 'html' : 'title', title)] }: z.infer<typeof deckCreate>,
@@ -132,7 +133,7 @@ export function createDeckStore({ storage, changed, newId, sanitizer }: {
     if (revision !== change.revision) throw staleDeck();
     if (change.type === 'undo') {
       const previous = history.pop();
-      if (!previous) throw new Error('There are no deck changes to undo.');
+      if (!previous) throw new CommandRefusal('INPUT', 'There are no deck changes to undo.');
       return commit(change, previous, history);
     }
     const next = nextDraft(draft, change);

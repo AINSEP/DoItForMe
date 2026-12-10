@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { mcpCredentialInput, mcpGrantInput, mcpSourceId, mcpSourceInput, type VaultActor } from '@difm/contracts';
 import { emptyInput, jsonOutput, command, type DesktopRegistry } from './commands.ts';
 import type { ExternalMcp } from '../adapters/external-mcp.ts';
@@ -17,7 +18,7 @@ export function bindIntegrationCommands({ registry, mcp, trash }: { registry: De
     input: mcpSourceId, risk: 'local-reversible', riskFor: (input) => source(input)?.pluginManaged ? 'destructive' : 'local-reversible', revision,
     apply: (input, caller) => {
       const current = source(input);
-      if (!current) throw new Error('This integration is unavailable.');
+      if (!current) throw new CommandRefusal('INPUT', 'This integration is unavailable.');
       if (current.pluginManaged) { mcp.remove(input); return; }
       trash.move('integration', [input.id], caller);
       mcp.disconnectServer(input);

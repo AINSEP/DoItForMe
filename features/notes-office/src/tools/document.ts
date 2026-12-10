@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { defineCommand, jsonOutput, type Caller, type Command } from '@difm/commands';
 import { editorAddress, editorRevision, libraryFileReference, officeExportFile, officeTarget as target } from '@difm/contracts';
 import { z } from 'zod';
@@ -74,7 +75,7 @@ export function documentCatalog<C extends Caller>(ports: DocumentCommands<C>) {
     risk: 'local-reversible',
     apply: (input, caller) => {
       if (!('local' in input)) return ports.saveChat(input, caller);
-      if (caller.actor !== 'user') throw new Error('Save the document through its editor.');
+      if (caller.actor !== 'user') throw new CommandRefusal('INPUT', 'Save the document through its editor.');
       return ports.saveLocal(input.local);
     },
   }),
@@ -85,7 +86,7 @@ export function documentCatalog<C extends Caller>(ports: DocumentCommands<C>) {
     risk: 'local-reversible',
     apply: (input, caller) => {
       if (!('local' in input)) return ports.exportChat(input, caller);
-      if (caller.actor !== 'user') throw new Error('Download the document through its editor.');
+      if (caller.actor !== 'user') throw new CommandRefusal('INPUT', 'Download the document through its editor.');
       return ports.exportLocal(input.local);
     },
   }),

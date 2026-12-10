@@ -150,3 +150,15 @@
 .difm-sign-dialog .difm-pdf-controls:last-child { justify-content: flex-end; }
 .difm-sign-dialog .difm-sign-remove { margin-inline-end: auto; color: var(--danger); }
 .difm-sign-dialog .difm-button { display: inline-flex; align-items: center; gap: var(--space-1-5); }
+
+.difm-pdf-document .difm-sign-tab .difm-sign-delete {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  min-width: 24px;
+  min-height: 24px;
+  background: var(--jini-surface);
+  color: var(--jini-text);
+  opacity: 0;
+}
+.difm-sign-tab:is([data-active="true"], :hover, :focus-within) .difm-sign-delete { opacity: 1; }

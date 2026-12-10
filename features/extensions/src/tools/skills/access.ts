@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { describeFailure } from '../../adapters/failures.ts';
 import { execFile } from 'node:child_process';
 import { constants, lstatSync, realpathSync, renameSync, statSync, type Stats } from 'node:fs';
@@ -26,20 +27,22 @@ const terminalInput = z.strictObject({
 function requireAccess(packages: PluginPackages, caller: CommandCaller, capability: SkillCapability) {
   const record = caller.skill && enabledImportedSkill(packages, caller.skill);
   if (!record || !record.importedSkill?.grants.includes(capability)) {
-    throw new Error(`Select an enabled skill with ${capability} access using /skill SKILL-NAME at the start of your message.`);
+    throw new CommandRefusal('INPUT', `Select an enabled skill with ${capability} access using /skill SKILL-NAME at the start of your message.`);
   }
   const { importedSkill } = record;
   const status = checkSkill({ skill: { ...importedSkill, body: '' }, capabilities: importedSkill.capabilities, granted: true });
-  if (status.status !== 'works') throw new Error(status.reasons.join(' '));
+  if (status.status !== 'works') throw new CommandRefusal('INPUT', status.reasons.join(' '));
   return { revision: record.digest ?? record.root, importedSkill };
 }
 
 function cliTarget(packages: PluginPackages, caller: CommandCaller, command: string) {
   const { revision, importedSkill } = requireAccess(packages, caller, 'terminal');
   const { commands, env } = importedSkill.prerequisites;
-  if (!commands.includes(command)) throw new Error('This executable is outside the selected skill’s declared prerequisites.');
+  if (!commands.includes(command)) {
+    throw new CommandRefusal('INPUT', `The executable ${command} is outside the selected skill’s declared prerequisites. Use a declared executable.`);
+  }
   const executable = findSkillCommand(command);
-  if (!executable) throw new Error(`missing: ${command}. Install it and make it available on DIFM’s PATH.`);
+  if (!executable) throw new CommandRefusal('INPUT', `missing: ${command}. Install it and make it available on DIFM’s PATH.`);
   const keys = ['PATH', 'Path', 'PATHEXT', 'SystemRoot', 'HOME', 'USERPROFILE', 'TMPDIR', 'TMP', 'TEMP', 'LANG', ...env];
   const environment = Object.fromEntries(keys.flatMap((key) => process.env[key] === undefined ? [] : [[key, process.env[key]]]));
   if (process.env['DIFM_AGENT_PATH']) environment['PATH'] = process.env['DIFM_AGENT_PATH'];
@@ -52,7 +55,7 @@ function executableRevision(executable: string) {
     const info = statSync(resolved);
     if (info.isFile()) return [resolved, fileIdentity(info), info.ctimeMs];
   } catch (error) { throw describeFailure(error, 'The declared executable is no longer available.'); }
-  throw new Error('The declared executable is no longer available.');
+  throw new CommandRefusal('INPUT', 'The declared executable is no longer available.');
 }
 
 type FilePolicy = ReturnType<typeof bindSkillFilePolicy>;

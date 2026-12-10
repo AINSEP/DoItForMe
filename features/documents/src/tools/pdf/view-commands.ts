@@ -1,3 +1,5 @@
+import { blankId } from '../../adapters/pdf/signing-blanks.js';
+import { CommandRefusal } from '@difm/commands';
 import type { PdfField, PdfLayoutText, PdfSigningRect } from '@difm/pdf';
 import { z } from 'zod';
 import { selectedPdfSigner } from '@difm/contracts';
@@ -22,6 +24,7 @@ const viewInput = pdfFileInput.extend({
   sheetHeight: z.number().int().min(viewerSheetSizing.min).max(viewerSheetSizing.max).optional().describe('Remember the expanded sheet height as a percentage of the Viewer.'),
   guided: z.boolean().optional().describe('Enter or exit guided signing without applying any values.'),
   findOpen: z.boolean().optional(),
+  includeCertificate: z.boolean().optional().describe('Set whether the Sign tab includes a certificate page when finishing.'),
   focusedFieldId: z.uuid().nullable().optional().describe('Go to and focus a signing field by ID, or clear focus with null.'),
   focusedFormField: z.strictObject({ name: z.string().min(1), widget: z.number().int().nonnegative() }).nullable().optional()
     .describe('Scroll to and highlight an AcroForm widget, by exact field name and zero-based index in the widgets array from pdf.inspect or pdf.signing_state.'),
@@ -63,15 +66,16 @@ function matchingRuns(runs: readonly PdfLayoutText[], query: string) {
 function registerFind({ registry, signing, requireAccess }: PdfSigningCommands) {
   registry.register(command({ output: jsonOutput,
     id: 'pdf.find_text', input: findInput, risk: 'read',
-    description: 'Find text runs, underscore blanks and horizontal rules in a PDF. Query matches text case-insensitively; omit it for all text. Lines are returned independently of the query. Bounds are fractions of the rotated page from the top-left. To position a field on a line, use y = bounds.y minus field height.',
+    description: 'Find text runs, underscore blanks and horizontal rules in a PDF. Query matches text case-insensitively; omit it for all text. Lines are returned independently of the query. Bounds are fractions of the rotated page from the top-left. For a blank, use its blankId in pdf.add_field or in the placements array of pdf.fill_fields or pdf.fill_and_sign. The app aligns it to the line.',
     apply: async ({ id, query, pages, includeLines }, caller) => {
       requireAccess(id, caller);
       const layout = await signing.layout({ id, pages, includeRules: includeLines });
       requireAccess(id, caller);
       return layout.flatMap(({ page, text, lines }): PdfFindMatch[] => [
         ...matchingRuns(text, normalize(query ?? '')).map((match) => ({ page, ...match, source: 'text' as const })),
-        ...(includeLines === false ? [] : lines.map(({ source, near, blank, x, y, width }) => ({
-          page, text: blank ?? '', source, near, bounds: { x, y, width, height: 0 },
+        ...(includeLines === false ? [] : lines.map((line) => ({
+          page, text: line.blank ?? '', source: line.source, near: line.near, blankId: blankId(id, page, line),
+          bounds: { x: line.x, y: line.y, width: line.width, height: 0 },
         }))),
       ]);
     },
@@ -106,18 +110,18 @@ type ViewChanges = Omit<z.output<typeof viewInput>, 'id'>;
 
 function formFieldPage(fields: readonly PdfField[], { name, widget }: NonNullable<ViewChanges['focusedFormField']>) {
   const target = fields.find((field) => field.name === name)?.widgets?.[widget];
-  if (!target) throw new Error('The PDF form field is unavailable.');
+  if (!target) throw new CommandRefusal('INPUT', 'The PDF form field is unavailable.');
   return target.page;
 }
 
 function signingFieldPage(signing: ViewPorts['signing'], id: string, fieldId: string) {
   const field = signing.state({ id }).draft.fields.find((field) => field.id === fieldId);
-  if (!field) throw new Error('The signing field was removed.');
+  if (!field) throw new CommandRefusal('INPUT', 'The signing field was removed.');
   return field.page;
 }
 
 function validatePage(page: number, count: number | null) {
-  if (count && page > count) throw new Error('The PDF page is unavailable.');
+  if (count && page > count) throw new CommandRefusal('INPUT', 'The PDF page is unavailable.');
 }
 
 function viewPatch(changes: ViewChanges, current: PdfViewState): Partial<PdfViewState> {
@@ -131,12 +135,12 @@ function registerViewState(ports: ViewPorts, { read, update }: PdfViews) {
   const { registry, signing, requireAccess, show } = ports;
   registry.register(command({ output: jsonOutput,
     id: 'pdf.view_state', input: pdfFileInput, risk: 'read',
-    description: 'Read the current visible PDF page, zoom, bottom sheet tab, expansion and height, focused field, Find visibility and guided signing mode.',
+    description: 'Read the current visible PDF page, zoom, bottom sheet tab, expansion and height, focused field, certificate preference, Find visibility and guided signing mode.',
     apply: ({ id }, caller) => { requireAccess(id, caller); return read(id); },
   }));
   registry.register(command({ output: jsonOutput,
     id: 'pdf.set_view', input: viewInput, risk: 'local-reversible',
-    description: 'Scroll to a PDF page, set zoom, expand or collapse the single Viewer bottom sheet with panelOpen, select any sheet tab with panel, resize the sheet, highlight a field, or change Find or guided signing mode. Read pdf.view_state for the current view.',
+    description: 'Scroll to a PDF page, set zoom, expand or collapse the single Viewer bottom sheet with panelOpen, select any sheet tab with panel, resize the sheet, highlight a field, or change Find, guided signing or the certificate preference. Read pdf.view_state for the current view.',
     apply: async ({ id, ...changes }, caller) => {
       requireAccess(id, caller);
       if (changes.focusedFormField) {

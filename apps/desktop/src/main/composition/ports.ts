@@ -36,6 +36,7 @@ export type ServicePorts = {
   systemLocale?: () => string;
   window: () => BrowserWindow | undefined;
   shell: Pick<Shell, 'openExternal'>;
+  downloads?: import('../downloads.ts').Downloads;
   word: Parameters<typeof wireDesktopNotes>[0]['word'];
   browserWidgets?: boolean;
   protocol: Parameters<typeof registerDesktopLibrary>[0]['protocol'];

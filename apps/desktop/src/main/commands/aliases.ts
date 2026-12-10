@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 // Historical input spellings and search terms only. Definitions own risk and visibility.
 const historicNames = {
   save_task_draft: 'task.saveDraft',
@@ -100,7 +101,7 @@ export function normalizeCommandInput(id: string, input: Record<string, unknown>
   if (id === 'memory.propose' && 'content' in input) {
     const { content, ...args } = input;
     if (!('text' in args) || args.text === content) return { ...args, text: content };
-    throw new Error('Pass the memory text as text or content, or give both the same value.');
+    throw new CommandRefusal('INPUT', 'Pass the memory text as text or content, or give both the same value.');
   }
   if (id === 'office.export' && input.format === 'markdown') return { ...input, format: 'md' };
   return normalizeFirstGuess(id, input);

@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { pageList, templateUpgrade, viewPin, viewTarget, type ViewTarget } from '@difm/contracts';
 import { defineCommand, jsonOutput, type Caller, type CommandRegistry } from '@difm/commands';
 import type { ViewStore } from '../../adapters/views/store.ts';
@@ -15,7 +16,7 @@ export function registerSavedViewCommands({ registry, store, templates }: {
 }) {
   const revision = (target: ViewTarget, { actor }: Caller) => {
     const { view } = store.current(target);
-    if (actor === 'agent' && !view.saved) throw new Error('Save this view before changing it.');
+    if (actor === 'agent' && !view.saved) throw new CommandRefusal('INPUT', 'Save this view before changing it.');
     return String(view.revision);
   };
   registry.register(command({ output: jsonOutput, id: savedViewCommandIds.list, description: 'List saved views with their IDs, titles, revisions, pin state and sources.',

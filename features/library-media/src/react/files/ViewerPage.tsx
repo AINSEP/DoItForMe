@@ -217,7 +217,7 @@ function ViewerHeading({ file, session, back, action, copy, sheet, t }: {
 }) {
   const { entry, ports, ui: { IconButton } } = file;
   return <header className="difm-file-viewer-heading">
-    <IconButton icon="arrow-left-line" label={t('Back to folder')} onClick={back} />
+    <IconButton icon="arrow-left-line" label={t('Go back')} onClick={back} />
     <Glyph name={kindIcon(entry.kind)} size={20} />
     <h1 title={entry.name}>{entry.name}</h1>
     {copy && <button type="button" className="difm-button" onClick={() => void action.run({ work: async () => {
@@ -286,6 +286,6 @@ export function ViewerPage({ session, editors, back, useTHook = useT, ...props }
     {!session.route ? <p>{t('Open an item from a folder, Library, or Media.')}</p>
       : session.file?.error ? <p role="alert">{t(session.file.error)}</p>
         : <p role="status">{t('Opening file…')}</p>}
-    <button type="button" className="difm-button" onClick={back}>{t('Back to folder')}</button>
+    <button type="button" className="difm-button" onClick={back}>{t('Go back')}</button>
   </div>;
 }

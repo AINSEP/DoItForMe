@@ -47,7 +47,7 @@ export async function prepareWorkspace({ ports, integrations, library, commands,
   const { readyRuntime, inventory } = slices.chat.wireAgentRuntime({ ...ports, values, fastApi });
   registerGeminiToolCommands({ registry, tools: async () => (await readyRuntime).geminiTools, evaluation: Boolean(ports.evalBrowser) });
   const { chats, conversations, runs, historyReady } = slices.chat.openChatHistory({ userData, packages, report: ports.diagnostics?.record });
-  const pdf = slices.documents.wirePdf({ db, library: library.pdf, publishChange });
+  const pdf = slices.documents.wirePdf({ db, library: library.pdf, publishChange, systemLocale: ports.systemLocale });
   const memory = wireDesktopMemory({ db, trash, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: MEMORY_CHANNELS.changed }) });
   const notes = slices.bindNotesOffice({ db, file, trash, library, pdf, packages, tasks, dialog, word, window, stickyDesktop: ports.stickyDesktop, publishChange, report: ports.diagnostics?.record });
   const views = slices.viewsDesign.wireViews({ ...ports, db, tasks, packages, mcp, registry, pluginTools, trash,
@@ -112,7 +112,7 @@ function registerWorkspaceIpc({ registry, commands, ipcMain, assertSender, mcp, 
 }
 
 export function registerWorkspaceSurfaces(ports: Parameters<typeof registerWorkspaceIpc>[0] &
-  Pick<ServicePorts, 'dialog' | 'window' | 'protocol' | 'runtimeEnv' | 'platform'> & {
+  Pick<ServicePorts, 'dialog' | 'window' | 'protocol' | 'runtimeEnv' | 'platform' | 'downloads'> & {
     library: Awaited<ReturnType<typeof startDesktopLibrary>>;
     commands: ReturnType<typeof bindCommands>['commands'];
     schedules: ReturnType<typeof createDesktopSchedules>;
@@ -124,7 +124,7 @@ export function registerWorkspaceSurfaces(ports: Parameters<typeof registerWorks
   registerWorkspaceIpc(ports);
   slices.bindDocuments(ports);
   slices.viewsDesign.mountDesign({ ...ports, library });
-  const libraryIpc = slices.bindLibraryMedia({ ...library, registry, trash: ports.trash, ipcMain, assertSender, tasks, dialog, protocol, getWindow: window, env: runtimeEnv, platform: ports.platform });
+  const libraryIpc = slices.bindLibraryMedia({ ...library, registry, trash: ports.trash, ipcMain, assertSender, tasks, dialog, protocol, getWindow: window, downloads: ports.downloads, env: runtimeEnv, platform: ports.platform });
   registerScheduleIpc({ commands: ports.commands, ipcMain, schedules, assertSender });
   slices.bindExtensions({ registry, ipcMain, packages, mcp, assertSender, changed: pluginsChanged, scoped, setup: ports.pluginSetup });
   return libraryIpc;

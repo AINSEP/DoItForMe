@@ -8,6 +8,7 @@ export type FilesRegistry<C extends Caller> = { register: (command: Command<C>) 
 export type FilesReporter = ChatFailureReporter;
 export type FilesTurnScope = {
   workspace?: Pick<WorkspaceContext, 'viewer'>;
+  activeFileIds?: readonly string[];
   approvedFileIds?: readonly string[];
 };
 export type FileRenames = {

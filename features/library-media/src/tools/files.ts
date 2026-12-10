@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { jsonOutput, type Caller, type defineCommand } from '@difm/commands';
 import { ToolInputError } from '@jini-ai/core';
 import type { FilesRegistry, FilesReporter, FilesTurnScope } from '../adapters/files/ports.js';
@@ -21,9 +22,10 @@ const agentDestructive = (_: unknown, caller: Caller) => caller.actor === 'agent
 
 export type FilesCommandPorts<C extends Caller> = {
   registry: FilesRegistry<C>; command: ReturnType<typeof defineCommand<C>>; service: FilesService;
+  backInHistory?: (fallback: string, caller: C) => void;
   navigate: (href: string, caller: C) => void; turnScope: (caller: C) => FilesTurnScope | undefined;
   report?: FilesReporter;
-  download: (id: string) => Promise<boolean>;
+  download: (id: string, automatic: boolean) => Promise<boolean>;
   importPaths: (filePaths: string[]) => Promise<LibraryImport>;
   absolutePath: (path: string) => boolean; basename: (path: string) => string;
   view: (input: z.output<typeof filesViewInput>) => FilesView;
@@ -42,7 +44,7 @@ export function ensureFolderPath(service: FilesService, value: string, root: str
     created ||= !existing;
     parentId = folder.id;
   }
-  if (!parentId) throw new Error('Name a folder.');
+  if (!parentId) throw new CommandRefusal('INPUT', 'Name a folder.');
   return { id: parentId, created };
 }
 
@@ -68,7 +70,7 @@ function resolveFolder(service: FilesService, input: { folderId?: string | null;
   if (!input.path) return null;
   const folders = service.folders.list();
   const found = folders.find((folder) => folderPath(folders, folder.id).toLowerCase() === input.path!.replace(/^\/+|\/+$/gu, '').toLowerCase());
-  if (!found) throw new Error('This folder is unavailable.');
+  if (!found) throw new CommandRefusal('INPUT', 'This folder is unavailable.');
   return found.id;
 }
 
@@ -95,7 +97,7 @@ function registerFolderCommands<C extends Caller>({ registry, command, service }
   registry.register(command({ output: jsonOutput, id: 'files.folder.create', risk: 'local-reversible', description: 'Create a folder in Folders. Give a name (and optional parentId) or a path such as "Work/Receipts"; an existing folder with that name is reused.',
     input: z.strictObject({ name: folderName.optional(), path: path.optional(), parentId: parent.optional(), color: z.enum(folderColors).optional() }),
     apply: ({ name, path: value, parentId = null, color }, caller) => {
-      if (!name && !value) throw new Error('Name a folder.');
+      if (!name && !value) throw new CommandRefusal('INPUT', 'Name a folder.');
       if (caller.actor === 'user' && name) {
         const siblings = service.folders.list().filter((folder) => folder.parentId === parentId);
         return service.folders.create({ name: uniqueFolderName(siblings, name), parentId, color });
@@ -117,7 +119,11 @@ function registerFolderCommands<C extends Caller>({ registry, command, service }
     apply: ({ ids }, caller) => { service.folders.remove(ids, caller); return { trashed: ids.length }; } }));
 }
 
-function registerItemCommands<C extends Caller>({ registry, command, service, preview, report }: FilesCommandPorts<C>) {
+function canReadSource(source: FileEntry, scope?: FilesTurnScope) {
+  return source.shared || scope?.activeFileIds?.includes(source.id) || scope?.approvedFileIds?.includes(source.id);
+}
+
+function registerItemCommands<C extends Caller>({ registry, command, service, preview, report, turnScope }: FilesCommandPorts<C>) {
   registry.register(command({ ...nativeOutput, id: 'files.preview', risk: 'read', description: 'Render a large image preview for the file viewer.',
     input: z.strictObject({ key: fileItemKey }), apply: ({ key }) => preview(key) }));
   registry.register(command({ output: jsonOutput, id: 'files.snapshot', risk: 'read', uiOnly: true, description: 'Read all folders and source items for the Folders workspace.',
@@ -129,7 +135,7 @@ function registerItemCommands<C extends Caller>({ registry, command, service, pr
     description: 'Move item references between folders with fromFolderId and folderId. To retain other references, specify fromFolderId. To file loose items, pass fromFolderId null. If omitted, replace all existing placements.',
     input: z.strictObject({ keys, folderId: parent.optional(), fromFolderId: parent.optional(), path: path.optional() }),
     apply: ({ keys: items, folderId, fromFolderId, path: value }) => {
-      if (folderId === undefined && !value) throw new Error('Choose a folder, or pass folderId null to remove a reference.');
+      if (folderId === undefined && !value) throw new CommandRefusal('INPUT', 'Choose a folder, or pass folderId null to remove a reference.');
       return service.move(items, value ? ensureFolderPath(service, value).id : folderId ?? null, fromFolderId);
     } }));
   registry.register(command({ output: jsonOutput, id: 'files.item.add', risk: 'local-reversible', input: itemPlacementInput,
@@ -141,7 +147,16 @@ function registerItemCommands<C extends Caller>({ registry, command, service, pr
   registry.register(command({ output: jsonOutput, id: 'files.rename', risk: 'local-reversible', description: 'Rename a file, doc, sheet, deck or design board by its item key.',
     input: z.strictObject({ key: fileItemKey, name: z.string().trim().min(1).max(200) }), apply: ({ key, name }) => service.rename(key, name) }));
   registry.register(command({ output: jsonOutput, id: 'files.duplicate', risk: 'local-reversible', description: 'Duplicate a Library file, doc or sheet into the same folder.',
-    input: z.strictObject({ key: fileItemKey }), apply: ({ key }) => service.duplicate(key) }));
+    input: z.strictObject({ key: fileItemKey }), apply: async ({ key }, caller) => {
+      const source = service.find(key);
+      const scope = turnScope(caller);
+      const readable = canReadSource(source, scope);
+      const copy = await service.duplicate(key);
+      if (caller.actor === 'agent' && scope && readable && copy.libraryId) {
+        scope.approvedFileIds = [...(scope.approvedFileIds ?? []), copy.libraryId];
+      }
+      return copy;
+    } }));
   registry.register(command({ output: jsonOutput, id: 'files.delete', risk: 'local-reversible', riskFor: agentDestructive,
     description: 'Move files to Trash (Docs and Sheets go to Office Trash). Restore them from Trash.',
     input: z.strictObject({ keys: keys.max(200) }),
@@ -190,7 +205,7 @@ function returnDestination(scope: FilesTurnScope | undefined, opened: TurnDestin
   return { folderId: viewer?.folderId ?? null, key: viewer?.active?.key };
 }
 
-function registerNavigation<C extends Caller>({ registry, command, service, navigate, turnScope }: FilesCommandPorts<C>, opened: TurnDestinations) {
+function registerNavigation<C extends Caller>({ registry, command, service, navigate, turnScope, backInHistory }: FilesCommandPorts<C>, opened: TurnDestinations) {
   const go = (href: string, folderId: string | null, caller: C, key?: string) => {
     navigate(href, caller);
     const scope = turnScope(caller);
@@ -214,12 +229,16 @@ function registerNavigation<C extends Caller>({ registry, command, service, navi
       return { key: entry.key, id: entry.id, href: destination.href, name: entry.name, kind: entry.kind, folderId: folder };
     } }));
   registry.register(command({ output: jsonOutput, id: 'files.back', risk: 'local-reversible', input: backInput,
-    description: 'Return to the folder the Viewer was opened from. With no arguments, use the Viewer context.',
-    apply: ({ folderId, key }, caller) => {
+    description: 'Return to where the Viewer was opened from. With no arguments, use the previous workspace page. An explicit folderId switches to that folder unless fromViewer is true.',
+    apply: ({ folderId, key, fromViewer, fallback }, caller) => {
       const origin = returnDestination(turnScope(caller), opened);
       const current = folderId === undefined ? origin.folderId : folderId;
       const folder = current && service.folders.list().some(({ id }) => id === current) ? current : null;
-      const href = filesHash({ folder, item: key ?? origin.key });
+      const href = fallback === 'pdfs' ? '#/pdfs' : filesHash({ folder, item: key ?? origin.key });
+      if (backInHistory && (fromViewer || (folderId === undefined && key === undefined))) {
+        backInHistory(href, caller);
+        return { fallback: href, history: true };
+      }
       go(href, folder, caller);
       return { href, folderId: folder };
     } }));
@@ -258,7 +277,7 @@ function registerOrganize<C extends Caller>({ registry, command, service, report
 function registerFileDetails<C extends Caller>({ registry, command, service, download, importPaths, view, turnScope, absolutePath, basename }: FilesCommandPorts<C>) {
   const libraryId = (key: string) => {
     const id = service.find(key).libraryId;
-    if (!id) throw new Error('This action requires a Library file.');
+    if (!id) throw new CommandRefusal('INPUT', 'This action requires a Library file.');
     return id;
   };
   registry.register(command({ output: jsonOutput, id: 'files.get', risk: 'read', input: getFileInput, description: 'Get file metadata and its viewer link by item key.',
@@ -280,10 +299,11 @@ function registerFileDetails<C extends Caller>({ registry, command, service, dow
       confirmLabel: shared ? 'Share file' : 'Stop sharing', detail: service.find(key).name,
     }),
     apply: ({ key, shared }) => service.share({ id: libraryId(key), shared }) }));
-  registry.register(command({ output: jsonOutput, id: 'files.download', risk: 'external', input: itemKeyInput,
-    description: 'Open the save dialog to download an original Library file. The user chooses the destination.',
+  registry.register(command({ output: jsonOutput, id: 'files.download', risk: 'external', input: itemKeyInput, oncePerAgentTurn: true,
+    description: 'Download the original Library file to Downloads after one approval. Renderer downloads can choose a destination.',
+    revision: ({ key }) => libraryId(key),
     approval: ({ key }) => ({ title: 'Download file?', confirmLabel: 'Download', detail: service.find(key).name }),
-    apply: ({ key }) => download(libraryId(key)) }));
+    apply: ({ key }, caller) => download(libraryId(key), caller.actor === 'agent') }));
   // An empty input only reads, so it must not count as a write (a write bumps the registry revision and voids pending approvals).
   registry.register(command({ output: jsonOutput, id: 'files.view', risk: 'local-reversible', input: filesViewInput,
     riskFor: (input) => (Object.keys(input).length ? 'local-reversible' : 'read'),

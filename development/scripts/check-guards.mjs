@@ -9,6 +9,7 @@ import { scanHooks } from './lib/guard-hooks.mjs';
 import { legacyRendererCeiling, scanLint } from './lib/guard-lint.mjs';
 import { adoptionSource, baselineFile, compareDebt, exactRenames, resolvedBase, snapshot, trustedSnapshot, workingSnapshot } from './lib/guard-ratchet.mjs';
 import { code, git, sourceFiles } from './lib/guard-source.mjs';
+import { scanCommandInput } from './lib/guard-command-input.mjs';
 import { scanWhy } from './lib/guard-why.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -110,7 +111,7 @@ async function main(args) {
   } else {
     const scanned = await scan(root, files);
     actual = scanned.rows;
-    hard = [...scanned.hard, ...scanWhy(root, base)];
+    hard = [...scanned.hard, ...scanWhy(root, base), ...scanCommandInput(root, files)];
     sizeReport(sizesAt(root, files), trusted.sizes);
     console.log('DEFERRED blanket max-params, dynamic i18n keys/interpolation and owner-only runtime checks.');
   }

@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { z } from 'zod';
 import type { Library } from '../core/index.js';
 import { scopedRecordCommand } from './scoped.js';
@@ -12,10 +13,10 @@ export function mediaTools({ mediaEdits, library, scopeOf }: {
   const versioned = address.extend({ revision: z.string().regex(/^[a-f0-9]{64}$/u) });
   const target = (runId: string, id?: string) => {
     const scope = scopeOf({ runId });
-    if (!scope?.chatId) throw new Error('Media editing requires an active chat.');
+    if (!scope?.chatId) throw new CommandRefusal('INPUT', 'Media editing requires an active chat.');
     const { selected } = scope;
     const key = id ?? selected;
-    if (!key) throw new Error('Select an image in Media or Library Files.');
+    if (!key) throw new CommandRefusal('INPUT', 'Select an image in Media or Library Files.');
     if (key !== selected) visibleItem({ library, reference: 'LIB:' + key, chatId: scope.chatId, approved: scope.approved });
     return key;
   };

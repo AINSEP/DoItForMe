@@ -9,7 +9,7 @@ import { recoverWorkspaceRestore } from './composition/bridges/admin-storage.ts'
 /** Electron window and application lifecycle. */
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { app, BrowserWindow, dialog, ipcMain, Notification, powerMonitor, protocol, shell, utilityProcess, type Event } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Notification, powerMonitor, protocol, session, shell, utilityProcess, type Event } from 'electron';
 import { applyDockIcon } from '@jini-ai/desktop-host/electron/windows';
 import { CHAT_CHANNELS, type DesktopAgentSummary } from '../contracts/bridge.ts';
 import { openExternalSafe } from '../contracts/external-link.ts';
@@ -22,6 +22,8 @@ import { masterKeyEnv } from '@difm/contracts';
 import { claimProfile, ProfileInUse } from './profile-lease.ts';
 import { bindBackgroundResidency } from './background-residency.ts';
 import { nativeComputerControls } from './computer-use/native-controls.ts';
+import { bindDownloads } from './downloads.ts';
+import { COMMAND_CHANNELS } from '../contracts/commands.ts';
 import { bindWindowDrain, createMainWindow } from './window.ts';
 
 const distDir = path.resolve(import.meta.dirname, '..');
@@ -82,6 +84,19 @@ function focusExistingWindow(): void {
   }
   if (window.isMinimized()) window.restore();
   window.focus();
+}
+
+function startDesktopDownloads() {
+  const downloads = bindDownloads({ directory: app.getPath('downloads'), reveal: (file) => shell.showItemInFolder(file),
+    openFolder: (folder) => shell.openPath(folder), changed: () => publishChange({ channel: COMMAND_CHANNELS.changed }) });
+  session.defaultSession.on('will-download', (_event, item, source) => {
+    if (source !== mainWindow?.webContents) return;
+    item.setSaveDialogOptions({ defaultPath: downloads.defaultPath(item.getFilename()) });
+    item.once('done', (_event, state) => {
+      if (state === 'completed' && item.getSavePath()) downloads.completed(item.getSavePath());
+    });
+  });
+  return downloads;
 }
 
 function closeServicesOnQuit({ close, diagnostics }: { close: () => Promise<void>; diagnostics: Diagnostics }): void {
@@ -181,7 +196,7 @@ if (!app.requestSingleInstanceLock()) {
     await recoverWorkspaceRestore(userData, diagnostics.record);
     const env = { ...process.env };
     delete process.env[masterKeyEnv];
-    const services = await startServices({
+    const services = await startServices({ downloads: startDesktopDownloads(),
       memoryMetrics: () => app.getAppMetrics(),
       diagnostics, userData, appVersion: app.getVersion(), bundledDir: path.join(app.isPackaged ? process.resourcesPath : distDir, 'agent-plugins'),
       unshareableOrigin: target.kind === 'url' ? new URL(target.url).origin : undefined,
