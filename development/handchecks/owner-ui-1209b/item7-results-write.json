@@ -1,0 +1,38 @@
+[
+  {
+    "what": "old server moved to Trash",
+    "ok": true
+  },
+  {
+    "what": "offline card shows a reason",
+    "ok": false,
+    "detail": "no card"
+  },
+  {
+    "what": "server added",
+    "ok": true,
+    "detail": "Stdio · Ready after 33 s"
+  },
+  {
+    "what": "tools listed",
+    "ok": true,
+    "detail": "[{\"name\":\"echo\",\"read\":true},{\"name\":\"get-annotated-message\",\"read\":true},{\"name\":\"get-env\",\"read\":true},{\"name\":\"get-header-params\",\"read\":true},{\"name\":\"get-resource-links\",\"read\":true},{\"name\":\"get-resource-reference\",\"read\":true},{\"name\":\"get-structured-content\",\"read\":true},{\"name\":\"get-sum\",\"read\":true},{\"name\":\"get-tiny-image\",\"read\":true},{\"name\":\"gzip-file-as-resource\",\"read\":false},{\"name\":\"trigger-list-changed\",\"read\":true},{\"name\":\"trigger-log-messages\",\"read\":true},{\"name\":\"trigger-long-running-operation\",\"read\":true},{\"name\":\"trigger-resource-update\",\"read\":true},{\"name\":\"toggle-simulated-logging\",\"read\":false},{\"name\":\"toggle-subscriber-updates\",\"read\":false}]"
+  },
+  {
+    "what": "grant echo read",
+    "ok": true
+  },
+  {
+    "what": "grant get-sum write",
+    "ok": true
+  },
+  {
+    "what": "apply-to-jobs disabled for the write check",
+    "ok": true
+  },
+  {
+    "what": "write tool asked for approval",
+    "ok": true,
+    "detail": "Call an external integration? / Allow this action mode? | -sum tool and use it to add 2 and 3.\n\nUsed 6 tools\n\nEverything’s get-sum tool returned 5.\n\nCodex CLI\n6.2 Sol\nDefault\nChats\nUse the get-sum tool from my Everything MCP server to add 2\n11:48 PM\nMy MCP server called Broken shows Offline. Check why and tel\n11:34 PM\nUse the get-sum tool from my Everything MCP server to add 2\n11:34 PM\nUse the echo tool from my Everything MCP server with message\n11:31 PM"
+  }
+]

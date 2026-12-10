@@ -1,0 +1,25 @@
+[
+  {
+    "what": "offline card shows a reason",
+    "ok": true,
+    "detail": "The command was not found on this computer. Check that it is installed."
+  },
+  {
+    "what": "server added",
+    "ok": true,
+    "detail": "Stdio · Ready after 33 s"
+  },
+  {
+    "what": "tools listed",
+    "ok": true,
+    "detail": "[{\"name\":\"echo\",\"read\":true},{\"name\":\"get-annotated-message\",\"read\":true},{\"name\":\"get-env\",\"read\":true},{\"name\":\"get-header-params\",\"read\":true},{\"name\":\"get-resource-links\",\"read\":true},{\"name\":\"get-resource-reference\",\"read\":true},{\"name\":\"get-structured-content\",\"read\":true},{\"name\":\"get-sum\",\"read\":true},{\"name\":\"get-tiny-image\",\"read\":true},{\"name\":\"gzip-file-as-resource\",\"read\":false},{\"name\":\"trigger-list-changed\",\"read\":true},{\"name\":\"trigger-log-messages\",\"read\":true},{\"name\":\"trigger-long-running-operation\",\"read\":true},{\"name\":\"trigger-resource-update\",\"read\":true},{\"name\":\"toggle-simulated-logging\",\"read\":false},{\"name\":\"toggle-subscriber-updates\",\"read\":false}]"
+  },
+  {
+    "what": "grant echo read",
+    "ok": true
+  },
+  {
+    "what": "grant get-sum write",
+    "ok": true
+  }
+]

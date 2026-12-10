@@ -158,3 +158,52 @@ Not today. Each provider or plugin credential slot holds one key; Replace key sw
   - "Show me the screen where I manage my API keys." → `ui.open_keys` → the dialog opened. OK.
   - "Open the API keys window so I can paste my Deepgram key." → the AI called `secrets.requestCredential` (deepgram-transcription, api-key) instead. The secure card appeared, but about 40 s later the engine ended its turn and the card was cancelled ("Credential request closed."). It still offers Open API Keys.
   - 5 Whys for the closed card: the card closed → the bridge tool got "Tool execution cancelled" at the end of the run (event log cursor 46–47) → Codex ended the turn while the card was still waiting → a secret card is a surface the run does not wait on, unlike approval cards, which pause the run → Root: secret cards are tied to the engine turn, so the turn ending closes them. Layer: Jini/chat, not the API keys modal. Logged in Tovu's bug inbox.
+
+## Update (builder3, 2026-12-09 night)
+builder3 took over from builder2 in the same worktree and branch.
+
+### Commits
+- b420c7c4 PR 18 gates: the CI run listed 20 new findings, not 7, and all are fixed:
+  - Lint: complexity and function length. Helpers extracted, no baselines raised, no disables added.
+  - Lost rationale ×2: comment blocks restored.
+  - react-to-driver ×2: node:test files moved from `react/` to `src/testing/`.
+  - Runtime cycles ×7: `useInspectorFocus` moved to `react/inspector-focus.ts`.
+  - Hooks not injected ×2 in PluginCatalog: now defaulted hook props.
+  - New catch-uses-error in `secrets.ts` inventory: it now reports.
+  - The Spanish "Redact in chat" strings were already present. The only i18n findings left are the 5 in `packages/sortable-nav`, which were there before and are outside this branch.
+- ef4028d4 Gmail `keyHint` on the oauth-client-secret card. With Jini's published parser, the card set went from ok:false ("keyHint must be non-empty text") to ok:true with 2 cards.
+- 8c579e19 Contract changes:
+  - Optional `catalogPlugin.latestVersion`: set on an installed plugin when the shipped copy's version differs. `plugin.search` returns it.
+  - Optional `PackagePreview.files` (`PackageReviewFile`): `core/package-review.ts` keeps aliases.
+  - Unit test added. No UI badge yet.
+- 905cc2e2 External MCP: stdio launches get 60 s to connect; HTTP keeps 5 s. Root: stdio used the 5 s HTTP timeout, shorter than an npx cold start. Layer: app.
+- f176bcf0 External MCP Offline reason. `McpSourceView.failure` holds a fixed reason (timeout with seconds, not-found, stopped, http status, unreadable, unreachable, unknown), never raw server text. The card shows it in English and Spanish, and `integration.list` returns it to the AI. Root: the view had no failure field. Layer: app.
+
+### Checks
+On every changed file:
+- oxlint (repo config and default): 0.
+- tsrs (extensions, secrets-vault, contracts): only TS2882 CSS noise.
+- Error ratchet: 0 new.
+- scanWhy: 0.
+- Hooks: 0.
+- Boundaries: 0 react-to-driver, 0 cycles.
+- i18n: no new findings.
+
+Targeted tests all pass:
+- folder-package, key-feedback, external-mcp-connection, vault-redaction, review-and-listing (4)
+- bundled-stdio-oauth, secrets, command-surface, mcp-failure
+
+### Item 7 hand-check
+Port 5199, throwaway data dir, cold npx cache (`npx -y --cache <empty dir>`), bundled Chromium. Files are `development/handchecks/owner-ui-1209b/item7-*`.
+- A stdio server "Broken" (`difm-no-such-command`) shows "Stdio · Offline" and "The command was not found on this computer. Check that it is installed." (`item7-after-offline-reason.png`). OK.
+- Everything (`@modelcontextprotocol/server-everything`, cold) reached Ready in 33 s, which would have failed at the old 5 s. It listed 16 tools (`item7-after-added.png`, `item7-tools.json`). Granted echo read and get-sum write (`item7-after-grants.png`). OK.
+- Chat (Codex, GPT-6.2 Sol), read tool: the echo tool returned "Echo: hello difm". Before running it, the chat showed an "Allow this action mode? Plugin and app tools" card for the server (`item7-chat-write-card.png`, a misnamed shot of the read prompt). This is the existing per-target mode gate, not a tool approval.
+- Chat, "why is Broken offline?": the AI answered "Broken is offline because the app couldn't find the executable configured to start the MCP server." OK. My script's regex marked it FAIL, which was a script issue.
+- Chat, write tool: FAIL. The AI said it "can only use read access for external integrations" (`item7-chat-write.png`).
+  - 5 Whys: listTools hides write tools when `externalWritesAllowed` is false → snapshotScope takes it from `allowExternalWrites()` (`apps/desktop/src/main/desktop-chat-main.ts:56`) → that returns false if any enabled task type has `readOnlyExternalTools` → `plugins/agent/apply-to-jobs/plugin.json:141` sets it, and Apply to Jobs is enabled by default.
+  - Root: a per-task-type rule is applied to every chat run app-wide. Layer: app. Outside builder3's folders, so it is reported to team-lead and not fixed here.
+- Chat, write tool with Apply to Jobs turned off in the throwaway profile: OK.
+  - A "Call an external integration?" approval card appeared, then the action-mode card (`item7-chat-write2-card1.png`, `item7-chat-write2-card2.png`).
+  - After Allow, get-sum returned 5 (`item7-chat-write2.png`, `item7-results-write.json`).
+  - The write path works once the global read-only rule is out of the way.
+- Dev server stopped; port 5199 is free.
