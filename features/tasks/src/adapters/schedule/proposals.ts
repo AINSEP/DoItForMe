@@ -17,11 +17,11 @@ export function bindScheduleProposals({ now, newId, changed, validate, save }: {
     list, dismiss,
     propose: ({ input }: { input: DesktopScheduleInput }) => {
       validate({ input });
-      if (list().length >= 20) throw new Error('Review the pending proposals in Work → Schedules first.');
+      if (list().length >= 20) throw new Error('Review the pending proposals in Work → Scheduled Jobs first.');
       const id = newId();
       pending.set(id, { id, input, expiresAt: now() + 60 * 60_000 });
       changed();
-      return { id, status: 'awaiting confirmation', message: 'Review the exact schedule in Work → Schedules to confirm creation.' };
+      return { id, status: 'awaiting confirmation', message: 'Review the exact schedule in Work → Scheduled Jobs to confirm creation.' };
     },
     confirm: ({ id, browserAccess }: { id: string; browserAccess?: BrowserAccess }) => {
       const proposal = list().find((item) => item.id === id);

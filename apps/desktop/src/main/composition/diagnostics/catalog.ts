@@ -44,7 +44,7 @@ const codes = {
   DIFM_CALENDAR_TIME_AMBIGUOUS: sentence(400, calendarTimeRefusals.TIME_AMBIGUOUS),
   DIFM_CALENDAR_INVALID_SPAN: sentence(400, calendarTimeRefusals.INVALID_SPAN),
   DIFM_TASK_SOURCE_REQUIRED: sentence(403, { message: 'Action Items needs a source the owner selected for this chat.', action: 'Ask the owner to select a chat reference under Files or include the reference in a message.' }),
-  DIFM_TASK_DESKTOP_REQUIRED: sentence(409, { message: 'Background preferences are available in the desktop app.', action: 'Open Work → Schedules in the desktop app.' }),
+  DIFM_TASK_DESKTOP_REQUIRED: sentence(409, { message: 'Background preferences are available in the desktop app.', action: 'Open Work → Scheduled Jobs in the desktop app.' }),
   DIFM_TASK_LOGIN_UNAVAILABLE: sentence(409, { message: 'Start at login is available for installed desktop builds using the default profile.', action: 'Leave automatic startup off here.' }),
   DIFM_TOO_LARGE: sentence(413, { message: 'The request is larger than this action accepts.', action: 'Send less data or fewer files.' }),
 };

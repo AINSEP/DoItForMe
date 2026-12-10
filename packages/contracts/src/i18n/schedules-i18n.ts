@@ -229,7 +229,7 @@ export const schedulesEs = {
   'Run log only': 'Solo registro de ejecución',
   'Desktop notification': 'Notificación de escritorio',
   'Saved channel unavailable': 'Canal guardado no disponible',
-  'Remind me at (local time)': 'Recuérdame a las (hora local)',
+  'Run at (local time)': 'Ejecutar a las (hora local)',
   'Once · {date}': 'Una vez · {date}',
   'Moves the oldest unpinned, inactive chats to Trash when active chat content exceeds {size}.': 'Mueve los chats más antiguos que estén inactivos y sin fijar a la papelera cuando el contenido activo supera {size}.',
   'Retain only in the run log': 'Conservar solo en el registro de ejecución',
