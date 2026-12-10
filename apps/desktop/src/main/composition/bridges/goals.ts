@@ -10,20 +10,23 @@ type Notifications = { service: { enqueue: (input: { event: never; channels: str
 type ContinueRun = (input: { id: string; prompt: string }) => Promise<{ attemptId: string } | undefined>;
 
 const expireEveryMs = 5_000;
-const taskExists = (tasks: TaskService, id: string) => { try { return Boolean(tasks.detail({ id })); } catch { return false; } };
+type Report = (input: { operation: string; error: unknown }) => void;
+const taskExists = (tasks: TaskService, id: string, report?: Report) => {
+  try { return Boolean(tasks.detail({ id })); } catch (error) { report?.({ operation: 'goals.taskExists', error }); return false; }
+};
 
 type Deps = {
   db: DatabaseSync; registry: DesktopRegistry; tasks: TaskService; notifications: Notifications;
   publishChange: (input: { channel: string }) => void; report?: (input: { operation: string; error: unknown }) => void;
 };
 
-function buildChecks({ registry, tasks }: Pick<Deps, 'registry' | 'tasks'>) {
+function buildChecks({ registry, tasks, report }: Pick<Deps, 'registry' | 'tasks' | 'report'>) {
   return createGoalChecks({
     task: (taskId) => {
       try {
         const { task, steps, artifacts } = tasks.detail({ id: taskId });
         return { status: task.status, steps, drafts: artifacts };
-      } catch { return null; }
+      } catch (error) { report?.({ operation: 'goals.taskFacts', error }); return null; }
     },
     describe: (commandId) => registry.describe(commandId),
     invoke: (commandId, input, creator) => registry.invoke(commandId, input, {
@@ -48,7 +51,7 @@ function buildEngine(deps: Deps, launchTask: (input: { id: string; prompt: strin
   return createGoalEngine({
     store: createGoalStore({ db, now: Date.now }), checks: buildChecks(deps), now: Date.now, newId: randomUUID,
     changed: () => publishChange({ channel: TASK_CHANNELS.changed }), notify: notifyBlocked(deps),
-    subjectExists: (subject) => subject.kind === 'chat' || taskExists(tasks, subject.taskId),
+    subjectExists: (subject) => subject.kind === 'chat' || taskExists(tasks, subject.taskId, deps.report),
     pendingApproval: (subject) => subject.kind === 'task' && tasks.detail({ id: subject.taskId }).execution?.review ? 'approval' : null,
     runningTaskAttempt: (taskId) => {
       const attempt = tasks.runner.view({ id: taskId }).attempt;

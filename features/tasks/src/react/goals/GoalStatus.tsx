@@ -58,7 +58,7 @@ function GoalActions({ ui, goal, refresh }: { ui: TaskUi; goal: GoalView; refres
 export function GoalStatus({ ui, bridge, taskId }: { ui: TaskUi; bridge: TasksBridge; taskId: string }) {
   const t = ui.useT();
   const read = useCallback(async () => {
-    try { return await ui.invoke('goal.get', { subject: { kind: 'task', taskId } }); } catch { return null; }
+    try { return await ui.invoke('goal.get', { subject: { kind: 'task', taskId } }); } catch (error) { if (error instanceof Error && /no goal/iu.test(error.message)) return null; throw error; }
   }, [ui, taskId]);
   const { data: goal, refresh } = ui.useTaskQuery({ bridge, read });
   const [setting, setSetting] = useState(false);

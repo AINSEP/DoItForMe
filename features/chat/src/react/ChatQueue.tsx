@@ -24,7 +24,7 @@ function useGoalFollowUp({ goals, conversationId, pane, submitting, send }: { go
     const follow = async () => {
       const current = pane.current;
       if (!current || current.conversation.isStreaming || current.sendBlocker !== null || submitting.current) return;
-      const text = await goals.next({ conversationId }).catch(() => undefined);
+      const text = await goals.next({ conversationId }).catch((error: unknown) => { reportRendererFailure(error, 'goals.next'); return undefined; });
       if (text) await sendRef.current({ id: 'goal-follow-up', text });
     };
     void follow();
