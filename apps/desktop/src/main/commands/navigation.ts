@@ -271,6 +271,9 @@ export function registerNavigation(ports: Ports) {
     registry.register(command({ output: jsonOutput, id: 'navigation.' + direction, description: `Go ${direction} in the app page history. Use get_page_context to check whether that direction is available.`,
       input: emptyInput, risk: 'local-reversible', apply: () => commands.stepHistory(direction) }));
   }
+  registry.register(command({ output: jsonOutput, id: 'navigation.reload',
+    description: 'Reload the current page view so it shows fresh data, like the reload button in the top bar. It keeps the page, the chat and unsaved app settings; it does not restart the app.',
+    input: emptyInput, risk: 'local-reversible', apply: () => commands.reloadPage() }));
   for (const type of ['open', 'close', 'toggle'] as const) {
     registry.register(command({ output: jsonOutput, id: 'assistant.' + type, description: type + ' the docked assistant on the workspace page.',
       input: emptyInput, risk: 'local-reversible', apply: () => commands.setAssistant({ type }, { inCurrentTab: true }) }));

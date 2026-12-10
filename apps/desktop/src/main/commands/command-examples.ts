@@ -189,4 +189,5 @@ export const authoredCommandExamples: Readonly<Record<string, unknown>> = {
   "watch.run_now": {"id":"00000000-0000-4000-8000-000000000001"},
   "watch.update": {"id":"00000000-0000-4000-8000-000000000001"},
   "web.fetch": {"url":"https://example.com"},
+  "navigation.reload": {},
 };

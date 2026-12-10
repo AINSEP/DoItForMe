@@ -35,7 +35,7 @@ export const COMMAND_CHANNELS = {
 } as const;
 
 export type PageHistoryDirection = 'back' | 'forward';
-export type PageNavigation = { id: string } & ({ page: string } | { direction: PageHistoryDirection; fallbackPage?: string });
+export type PageNavigation = { id: string } & ({ page: string } | { direction: PageHistoryDirection; fallbackPage?: string } | { reload: true });
 
 export const TASK_CHANNELS = {
   delete: 'difm:tasks:delete',

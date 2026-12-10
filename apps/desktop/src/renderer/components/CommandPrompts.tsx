@@ -9,10 +9,12 @@ import type { CommandBridge, CommandUiState } from '../../contracts/commands.ts'
 import { invoke } from '../bridge.ts';
 import { DownloadNotice } from './DownloadNotice.tsx';
 import { stepPageHistory } from '../page-history.ts';
+import { reloadPage } from '../page-reload.ts';
 
 function applyNavigation(previous: string | null | undefined, navigation: CommandUiState['navigation']) {
   if (previous !== undefined && navigation && navigation.id !== previous) {
     if ('page' in navigation) location.hash = '/' + navigation.page;
+    else if ('reload' in navigation) reloadPage();
     else if (!stepPageHistory(navigation.direction) && navigation.fallbackPage) location.hash = '/' + navigation.fallbackPage;
   }
   return navigation?.id ?? null;

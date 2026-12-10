@@ -4325,6 +4325,12 @@
         "view.samples.load"
       ],
       "note": "Copies a built-in sample into Views > New as an unsaved draft owned by the calling chat; page.manage save or save: true keeps it."
+    },
+    "ipc difm:commands:invoke/navigation.reload": {
+      "tools": [
+        "navigation.reload"
+      ],
+      "note": "The top bar reload button remounts the current page view so it fetches fresh data."
     }
   }
 }

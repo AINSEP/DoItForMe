@@ -290,6 +290,28 @@ test('Read live page context and navigate Dashboard and workspace history',
     }, { workspace: { page: 'calendar' } });
   });
 
+test('Reload the current page view from the top bar command without leaving the page',
+  ['navigation.reload'], async () => {
+    await fixture.page.evaluate(() => { location.hash = '/memory'; });
+    await route('#/memory');
+    const mark = () => fixture.page.evaluate(() => {
+      const view = document.querySelector('.difm-page-body > :first-child');
+      if (view instanceof HTMLElement) view.dataset.coverageMark = 'before-reload';
+      return Boolean(view);
+    });
+    await eventually(mark, (marked) => assert.equal(marked, true));
+    await fixture.turn(async (turn) => {
+      const { invoke } = subject(turn);
+      await invoke('navigation.reload');
+    }, { workspace: { page: 'memory' } });
+    await eventually(() => fixture.page.evaluate(() => ({
+      hash: location.hash,
+      view: Boolean(document.querySelector('.difm-page-body > :first-child')),
+      stale: Boolean(document.querySelector('[data-coverage-mark="before-reload"]')),
+      turning: Boolean(document.querySelector('.difm-page-reload .is-turning')),
+    })), (state) => assert.deepEqual(state, { hash: '#/memory', view: true, stale: false, turning: true }));
+  });
+
 test('Stickies is discoverable and both agent navigation commands open the existing Tasks tab',
   ['navigation.list', 'navigation.open', 'task.open', 'page.context', 'get_page_context'], () => fixture.turn(async (turn) => {
     const { invoke, get } = subject(turn);

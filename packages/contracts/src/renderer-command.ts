@@ -166,6 +166,7 @@ type RendererCommands = {
   'view.templateUpgrade': ViewOperation<'templateUpgrade'>;
   'view.samples.list': [Record<string, never>, { id: string; title: string; purpose: string }[]];
   'view.samples.load': [{ sample: string; save?: boolean }, { id: string; revision: number; title: string; saved: boolean; route: string }];
+  'navigation.reload': [Record<string, never>, unknown];
 } & DeckEditOperations;
 
 export const rendererCommandId = z.enum({
@@ -298,6 +299,7 @@ export const rendererCommandId = z.enum({
   'view.templateUpgrade': 'view.templateUpgrade',
   'view.samples.list': 'view.samples.list',
   'view.samples.load': 'view.samples.load',
+  'navigation.reload': 'navigation.reload',
 } satisfies { [Id in keyof RendererCommands]: Id });
 
 export const rendererCommandCall = z.strictObject({ id: rendererCommandId, input: z.unknown() });
