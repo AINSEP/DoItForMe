@@ -75,6 +75,7 @@ export interface PdfSigningRect { x: number; y: number; width: number; height: n
 export interface PdfSigningPosition extends PdfSigningRect { page: number }
 export interface PdfSigningSuggestion extends PdfSigningPosition {
   source: 'widget' | 'text';
+  kind: 'signature' | 'date';
   label: string;
 }
 export type PdfSignatureImage = { kind: 'image'; png: string };

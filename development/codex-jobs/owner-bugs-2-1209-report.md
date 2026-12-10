@@ -62,3 +62,21 @@
 Interactive browser provider order is unchanged. Unattended runs use connected AINSEP, then isolated Playwright when available. Native Claude in Chrome and shared Codex tabs are deliberately excluded from unattended runs because the app cannot enforce the approved scope or the human-only boundary on their native transports. AINSEP Full access permits the mediated action set, not raw scripts, raw keyboard/mouse or unchecked batches. Playwright has one isolated tab, cleans it up at run end, and retains its existing download restriction. These provider limits mean the brief's native Claude fallback and literal “every browser action” are not fully implemented. No Jini packages or baselines were changed.
 
 The requested scope was sections 1–4. Section 5, added to the working brief during the job, was not changed or tested as a separate fix.
+
+## Section 5 follow-up · Signing-row placement
+
+### 5 Whys
+
+1. The owner saw a tiny signature and a date drawn on their labels. The main-checkout hand-check B records both overlaps. The generated W-9 regression also reproduced a detected field on the wrong label and manual AI coordinates staying on printed text.
+2. The flattening path accepts the saved rectangles as drawing bounds. Text and mark sizes are fitted to those rectangles, so the renderer cannot recover either the writing area or the intended row height (pre-fix `signing.ts:62–63`, `pdf-lib-signing.ts:110–130`).
+3. The original text detector estimated a box from the matched keyword rather than the full label and nearby text. The AI add and edit commands accepted the supplied coordinates unchanged (pre-fix `signing-text.ts:9–19`, `signing-commands.ts:22–47`).
+4. The draft update checked editable page count and revision but never checked the page's PDF.js text bounds. The blank resolver likewise used the line coordinates with no label collision check (pre-fix `signing.ts:76–85`, `signing-placements.ts:6–10`).
+5. There was no shared placement constraint between detection and AI writes, and the earlier signing tests verified the presence of a signed copy or a baseline on one ruled blank, not clearance from printed labels (pre-fix `signing-autofill.test.ts:257,443`; main-checkout hand-check B).
+
+**Root + Layer:** App PDF signing. Automatic placement treated an anchor or supplied rectangle as writable without checking the page's printed text or sizing the mark to the writing row.
+
+### Changes and verification
+
+- PDF detection and AI placement now share a PDF.js text-box geometry check. Detected signatures and dates use the space to the right of the full label, or immediately below if the row cannot fit them. Signature height follows nearby row borders when available and uses a label-based fallback on unruled rows. A named underscore blank still aligns to its own baseline without treating the guide itself as label text. Human drag and resize still honor the exact position selected.
+- The existing Detect signing fields review includes date suggestions. It uses the existing signer selection before adding a date, without adding a new control. No Jini packages changed.
+- **28 targeted Node tests passed** for the placement commit using generated PDFs and in-memory SQLite. The tests check every placed box against every printed text box, check a right-edge label's fallback, and check an inline underscore guide with text on both sides. The signed output is re-extracted to check that both marks clear all labels and the typed signature is at least 60% of the test row height. No owner PDF was used.

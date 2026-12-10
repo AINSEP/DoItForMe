@@ -5,7 +5,7 @@ import { test, type TestContext } from 'node:test';
 import { CommandRegistry, type Approval } from '@difm/commands';
 import type { LibraryItem, PdfViewState } from '@difm/contracts';
 import { formatPdfSigningDate } from '@difm/pdf';
-import type { PdfApi, PdfSignatureAppearance, PdfSigningFieldInput } from '@difm/pdf';
+import type { PdfApi, PdfSignatureAppearance, PdfSigningFieldInput, PdfSigningRect, PdfSigningSuggestion } from '@difm/pdf';
 import { createNodePdf } from '@difm/pdf/node';
 import { PDFDocument, PDFName, PDFString, StandardFonts } from 'pdf-lib';
 import { createPdfSigning } from '../../adapters/pdf/signing.js';
@@ -21,6 +21,8 @@ const agent: CommandCaller = { scope: 'test', turn: 'autofill', actor: 'agent', 
 const owner: CommandCaller = { scope: 'desktop', turn: 'owner', actor: 'user', origin: 'renderer' };
 const hash = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 type Field = Pick<PdfSigningFieldInput, 'kind'> & Partial<PdfSigningFieldInput>;
+const intersects = (a: PdfSigningRect, b: PdfSigningRect) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 async function agreementFixture(pages: number) {
   const doc = await PDFDocument.create();
@@ -554,4 +556,107 @@ test('fill and sign shows readable native-field review rows on a generated W-9',
   assert.match(JSON.stringify(card.payload), /topmostSubform/u, 'Raw payload is preserved for disclosure');
   s.decision.resolve(false);
   await rejected;
+});
+
+async function w9SigningRow(rowHeight = 30) {
+  const pdf = await PDFDocument.create();
+  const page = pdf.addPage([612, 792]);
+  page.drawText('Form W-9', { x: 72, y: 730, size: 18 });
+  page.drawText('Sign Here', { x: 45, y: 306, size: 10 });
+  page.drawText('Signature of U.S. person', { x: 100, y: 306, size: 10 });
+  page.drawText('Date', { x: 408, y: 306, size: 10 });
+  for (const y of [298 + rowHeight, 298]) page.drawLine({ start: { x: 45, y }, end: { x: 570, y } });
+  page.drawText('Privacy notice', { x: 72, y: 280, size: 12 });
+  return pdf.save();
+}
+
+test('a generated W-9 detects blank signature and date space on their printed row', async (t) => {
+  const s = await setup(t, [], undefined, 1, await w9SigningRow());
+  const { suggestions } = await s.registry.invoke('pdf.detect_sign_fields', { id: s.target.id }, agent) as { suggestions: PdfSigningSuggestion[] };
+  assert.deepEqual(suggestions.map(({ kind, label }) => [kind, label]), [['signature', 'Signature of U.S. person'], ['date', 'Date']]);
+  const original = await s.api.layout(s.source);
+  assert.equal(original.kind, 'ok');
+  for (const [index, field] of suggestions.entries()) {
+    const label = original.value[0]!.text.find(({ text }) => text === field.label)!;
+    assert.ok(field.x >= label.x + label.width, 'the field starts to the right of the full label');
+    assert.ok(field.y <= label.y + label.height && field.y + field.height >= label.y, 'the field is on the label row');
+    assert.ok(original.value[0]!.text.every((box) => !intersects(field, box)));
+    assert.ok(suggestions.slice(0, index).every((other) => !intersects(field, other)));
+  }
+  assert.ok(suggestions[0]!.height * 792 >= 30 * 0.6);
+});
+
+test('AI-placed W-9 signature and date avoid every text box and render clear of their labels', async (t) => {
+  const rowHeight = 48;
+  const s = await setup(t, [], undefined, 1, await w9SigningRow(rowHeight));
+  const original = await s.api.layout(s.source);
+  assert.equal(original.kind, 'ok');
+  const printed = original.value[0]!.text;
+  const [signature, date] = ['Signature of U.S. person', 'Date'].map((label, index) => {
+    const box = printed.find(({ text }) => text === label)!;
+    return { kind: index ? 'date' : 'signature', page: 1, x: box.x, y: box.y, width: index ? 0.17 : 0.28,
+      height: Math.max(0.01, box.height), label, signer, required: true };
+  });
+  const placed = await s.registry.invoke('pdf.add_fields', { ...s.target, fields: [signature, date] }, agent) as typeof s.draft;
+  for (const field of placed.fields) {
+    const label = printed.find(({ text }) => text === field.label)!;
+    assert.ok(field.x >= label.x + label.width);
+    assert.ok(field.y <= label.y + label.height && field.y + field.height >= label.y);
+    assert.ok(printed.every((box) => !intersects(field, box)), field.kind);
+  }
+  assert.ok(placed.fields[0]!.height * 792 >= rowHeight * 0.6);
+  assert.ok(!intersects(placed.fields[0]!, placed.fields[1]!));
+
+  s.signing.adopt({ appearance: saved });
+  const dateField = placed.fields[1]!;
+  const moved = await s.registry.invoke('pdf.update_field', { id: s.target.id, revision: placed.revision,
+    fieldId: dateField.id, changes: { x: date!.x + 0.005, y: date!.y } }, agent) as typeof s.draft;
+  const adjusted = moved.fields[1]!;
+  assert.ok(adjusted.x >= printed.find(({ text }) => text === 'Date')!.x);
+  assert.ok(printed.every((box) => !intersects(adjusted, box)));
+  const finished = s.registry.invoke('pdf.fill_and_sign', { id: s.target.id, revision: moved.revision,
+    values: [{ fieldId: placed.fields[1]!.id, value: '2026-12-09' }] }, agent);
+  await s.review.promise;
+  s.decision.resolve(true);
+  await finished;
+  const output = await s.api.layout({ bytes: s.files.get(s.state().signedCopy!.id)!.bytes });
+  assert.equal(output.kind, 'ok');
+  const marks = output.value[0]!.text.filter(({ text }) => text.includes(signer) || text.includes('12/09/2026'));
+  assert.equal(marks.length, 2);
+  assert.ok(marks.every((mark) => printed.every((box) => !intersects(mark, box))));
+  const mark = marks.find(({ text }) => text.includes(signer))!;
+  assert.ok(mark.height * 792 >= rowHeight * 0.6, JSON.stringify({ mark, fields: s.state().fields }));
+});
+
+test('a label at the right edge uses the space under it when the same row cannot fit a signature', async (t) => {
+  const pdf = await PDFDocument.create();
+  pdf.addPage([612, 792]).drawText('Signature of U.S. person', { x: 500, y: 470, size: 10 });
+  const s = await setup(t, [], undefined, 1, await pdf.save());
+  const { suggestions } = await s.registry.invoke('pdf.detect_sign_fields', { id: s.target.id }, agent) as { suggestions: PdfSigningSuggestion[] };
+  const original = await s.api.layout(s.source);
+  assert.equal(original.kind, 'ok');
+  const label = original.value[0]!.text[0]!;
+  assert.equal(suggestions.length, 1);
+  assert.ok(suggestions[0]!.y > label.y + label.height);
+  assert.ok(!intersects(suggestions[0]!, label));
+});
+
+test('a text run with an underscore guide leaves the adjacent printed words alone', async (t) => {
+  const pdf = await PDFDocument.create();
+  pdf.addPage([612, 792]).drawText('Date signed: __________________  For office only', { x: 72, y: 440, size: 11 });
+  const s = await setup(t, [], undefined, 1, await pdf.save());
+  const original = await s.api.layout({ ...s.source, forSigning: true });
+  assert.equal(original.kind, 'ok');
+  const boxes = original.value[0]!.placementText!;
+  assert.equal(boxes.length, 2);
+  const found = await s.registry.invoke('pdf.find_text', { id: s.target.id }, agent) as { blankId?: string }[];
+  const blankId = found.find((entry) => entry.blankId)?.blankId;
+  assert.ok(blankId);
+  const filled = s.registry.invoke('pdf.fill_fields', { ...s.target,
+    placements: [{ blankId, kind: 'date', value: '2026-12-09', signer }] }, agent);
+  await s.review.promise;
+  s.decision.resolve(true);
+  await filled;
+  assert.equal(s.state().fields.length, 1);
+  assert.ok(boxes.every((box) => !intersects(s.state().fields[0]!, box)));
 });
