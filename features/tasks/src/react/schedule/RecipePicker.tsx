@@ -108,7 +108,7 @@ export function RecipePicker({ ui, entries, busy, error, timeZone, close, previe
   return <WorkspaceDialog title={entry ? t(entry.recipe.title) : t('From a recipe')} pending={busy} iconClose onClose={close}>
     {entry && <IconButton label={t('Back to recipes')} icon="arrow-left-line" disabled={busy} onClick={() => select(undefined)} />}
     {entry?.enabled ? <RecipeForm key={entry.recipe.id} ui={ui} entry={entry} busy={busy} timeZone={timeZone} preview={preview} />
-      : <ul className="difm-schedule-plain">{entries.map((entry) => <RecipeChoice key={entry.recipe.id} ui={ui} entry={entry}
+      : <ul className="difm-schedule-plain difm-recipe-list">{entries.map((entry) => <RecipeChoice key={entry.recipe.id} ui={ui} entry={entry}
         choose={() => select(entry.recipe.id)} />)}</ul>}
     {error && <p role="alert">{t(error)}</p>}
   </WorkspaceDialog>;
