@@ -109,11 +109,14 @@
 .cms-section, .cms-section-items { display: flex; flex-direction: column; gap: var(--space-0-5); }
 .cms-section-items[hidden] { display: none; }
 .cms-group { font-size: var(--text-3xs); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--fg); padding: var(--space-3) var(--space-2) var(--space-1); }
-.cms-group-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; text-align: start; background: transparent; border: 0; border-radius: var(--r-nav); cursor: pointer; }
-.cms-group-toggle:hover { color: var(--fg-2); }
+/* Section heading: the name is blank space (a click toggles the whole nav); the chevron collapses the section. */
+.cms-group-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-1); cursor: default; }
+.cms-group-toggle { display: inline-grid; place-items: center; width: 24px; height: 20px; margin-block: -4px; padding: 0; color: inherit; background: transparent; border: 0; border-radius: var(--r-nav); cursor: pointer; }
+.cms-group-toggle:hover { background: var(--hover-bg); }
 .cms-group-chevron { width: 12px; height: 12px; opacity: 0; transition: transform var(--duration-base) var(--ease), opacity var(--duration-fast) var(--ease); }
-.cms-group-toggle:is(:hover, :focus-visible) .cms-group-chevron, .cms-group-toggle.is-closed .cms-group-chevron { opacity: .8; }
-.cms-group-toggle.is-closed .cms-group-chevron { transform: rotate(-90deg); }
+.cms-group-head:hover .cms-group-chevron, .cms-group-toggle:focus-visible .cms-group-chevron, .cms-group-head.is-closed .cms-group-chevron { opacity: .8; }
+.cms-group-head.is-closed .cms-group-chevron { transform: rotate(-90deg); }
+@media (hover: none) { .cms-group-chevron { opacity: .8; } }
 .cms-item { display: flex; align-items: center; gap: var(--space-2-5); padding: var(--space-1-5) var(--space-2-5); min-height: 32px; border-radius: var(--r-nav); font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--fg); cursor: pointer; position: relative; transition: background var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease); }
 .cms-item:hover { background: var(--hover-bg); color: var(--fg); }
 .cms-item svg { width: 16px; height: 16px; color: var(--fg); flex-shrink: 0; }
