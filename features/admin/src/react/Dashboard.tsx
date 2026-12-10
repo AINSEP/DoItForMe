@@ -1,6 +1,6 @@
 import type { AdminUi } from './ports.ts';
 import { useState, type MouseEvent, type ReactNode } from 'react';
-import { dashboardPage, type DashboardItem, type DashboardSummary } from '@difm/contracts';
+import { dashboardPage, readTaskLocation, type DashboardItem, type DashboardSummary } from '@difm/contracts';
 import { notificationSeverityLabels, statusLabels } from '@difm/contracts';
 import './dashboard.css';
 
@@ -25,7 +25,7 @@ function RowMeta({ ui, item, time, day }: { item: DashboardItem; time: Intl.Date
   const parts: ReactNode[] = [];
   if (item.kind === 'calendar-event') parts.push(calendarTime(item, time, t));
   if (item.kind === 'task' && item.date) parts.push(<time key="d" dateTime={item.date}>{day.format(new Date(item.date))}</time>);
-  if (item.href.startsWith('#/work-inbox') && item.status) parts.push(t(statusLabels[item.status]));
+  if (readTaskLocation(item.href)?.inbox && item.status) parts.push(t(statusLabels[item.status]));
   if (item.detail) parts.push(item.detail);
   return parts.length ? <span className="difm-dashboard-meta">{parts.filter(Boolean).map((part, index) => <span key={index}>{part}</span>)}</span> : null;
 }
@@ -93,7 +93,7 @@ function DashboardCards({ ui, markRead, summary, calendarExtra }: { markRead: Ma
     </DashboardCard>
     <DashboardCard ui={ui} markRead={markRead} heading={t('Schedule errors in the last 24 hours')} data={summary.schedules} empty={t('No schedule errors in the last 24 hours.')} timeZone={timeZone} />
     <DashboardCard ui={ui} markRead={markRead} heading={t('PDFs waiting for signing')} data={summary.signing} empty={t('No PDFs waiting for signing.')} timeZone={timeZone} />
-    <DashboardCard ui={ui} markRead={markRead} heading={t('Inbox waiting on you')} data={summary.inbox} empty={t('Nothing in the inbox is waiting on you.')} timeZone={timeZone} />
+    <DashboardCard ui={ui} markRead={markRead} heading={t('Needs you')} data={summary.inbox} empty={t('Nothing is waiting on you.')} timeZone={timeZone} />
   </div>;
 }
 

@@ -1,0 +1,58 @@
+{
+  "blocked": false,
+  "turns": [
+    {
+      "prompt": "Give me the top 3 stories on yahoo.com at noon tomorrow",
+      "ms": 32878,
+      "approvals": [
+        {
+          "label": "Save schedule",
+          "upSec": 0,
+          "frame": "iframe"
+        },
+        {
+          "remembered": true
+        }
+      ],
+      "toolCalls": [],
+      "reply": "I’ll check how to schedule a one-time Yahoo homepage roundup for noon tomorrow.\n\nScheduled a one-time roundup for Thursday, December 10 at noon Pacific. It’ll check Yahoo’s homepage for the top three featured stories and deliver the headlines, links, and brief summaries by desktop notification. Scheduled Jobs is open.",
+      "status": "DONE",
+      "replySource": "chat-db"
+    },
+    {
+      "prompt": "Remember I prefer short emails signed 'Sam'",
+      "ms": 17620,
+      "approvals": [],
+      "toolCalls": [
+        "Difm Command Dispatch schedule.context { \"token\": \"[REDACTED:credential]\", \"toolId\": \"schedule.context\", \"input\": {} } Returned templates, deliveryTargets, skills, engines, readers, timeZone.",
+        "Difm Command Dispatch schedule.create { \"token\": \"[REDACTED:credential]\", \"toolId\": \"schedule.create\", \"input\": { \"input\": { \"name\": \"Top 3 Yahoo homepage stories\", \"timing\": { \"kind\": \"once\", \"at\": 1796932800000 }, \"timezone\": \"America/Los_Angeles\", \"enabled\": true, \"catchUp\": false, \"job\": { \"kind\": \"agent\", \"handler\": \"run-prompt\", \"input\":… Returned 811d24fd-e7e8-4d6d-981b-5506ebf1dff0.",
+        "Difm Command Dispatch navigation.list { \"token\": \"[REDACTED:credential]\", \"toolId\": \"navigation.list\", \"input\": {} } Found 30 results: dashboard, chat, tasks, stickies, memory, …",
+        "Difm Command Dispatch navigation.open { \"token\": \"[REDACTED:credential]\", \"toolId\": \"navigation.open\", \"input\": { \"page\": \"schedules\", \"item\": \"811d24fd-e7e8-4d6d-981b-5506ebf1dff0\" } } Returned ok, code, validIds, message, error, field, ….",
+        "Difm Command Dispatch navigation.open { \"token\": \"[REDACTED:credential]\", \"toolId\": \"navigation.open\", \"input\": { \"page\": \"schedules\" } } Returned ok, page, label, href, selection. Scheduled a one-time roundup for Thursday, December 10 at noon Pacific. It’ll check Yahoo’s homepage for the top three featured stories and deliver the headlines, links, and brief summaries by desktop notification. Scheduled Jobs is open. Remember I prefer short emails signed 'Sam' I’ll check Memory for an existing email preference before adding this one. Used 6 tools Describe Tool ×2",
+        "Difm Command Dispatch memory.search { \"token\": \"[REDACTED:credential]\", \"toolId\": \"memory.search\", \"input\": { \"query\": \"short concise emails signed Sam sign-off\" } } Found no results.",
+        "Difm Command Dispatch memory.propose { \"token\": \"[REDACTED:credential]\", \"toolId\": \"memory.propose\", \"input\": { \"text\": \"The user prefers short emails signed “Sam.”\", \"kind\": \"preference\", \"scope\": \"everywhere\" } } Returned 772a66c3-1f43-461f-b46b-9627cb062508. I’ve proposed a Memory preference to keep your emails short and sign them “Sam.” Accept it in Memory to save it for future chats. Codex CLI 6.2 Sol Default Chats Give me the top 3 stories on yahoo.com at noon tomorrow 11:53 PM"
+      ],
+      "reply": "I’ll check Memory for an existing email preference before adding this one.\n\nI’ve proposed a Memory preference to keep your emails short and sign them “Sam.” Accept it in Memory to save it for future chats.",
+      "status": "DONE",
+      "replySource": "chat-db"
+    },
+    {
+      "prompt": "draft a short email to my landlord saying the kitchen faucet at 100 Example St is leaking",
+      "ms": 15193,
+      "approvals": [],
+      "toolCalls": [
+        "Difm Command Dispatch memory.search { \"token\": \"[REDACTED:credential]\", \"toolId\": \"memory.search\", \"input\": { \"query\": \"short email signed Sam\" } } Found 1 result. Subject: Leaking kitchen faucet at 100 Example St Hi, The kitchen faucet at 100 Example St is leaking. Could you please arrange a repair and let me know when someone can come by? Thanks, Sam Codex CLI 6.2 Sol Default Chats draft a short email to my landlord saying the kitchen faucet 11:54 PM Give me the top 3 stories on yahoo.com at noon tomorrow 11:53 PM"
+      ],
+      "reply": "I’ll check your saved email preferences before drafting it.\n\n**Subject: Leaking kitchen faucet at 100 Example St**\n\nHi,\n\nThe kitchen faucet at 100 Example St is leaking. Could you please arrange a repair and let me know when someone can come by?\n\nThanks,  \nSam",
+      "status": "DONE",
+      "replySource": "chat-db"
+    }
+  ],
+  "harnessNotes": [
+    "read chat section, using body: locator.innerText: Timeout 2000ms exceeded.",
+    "read chat section, using body: locator.innerText: Timeout 2000ms exceeded.",
+    "read chat section, using body: locator.innerText: Timeout 2000ms exceeded.",
+    "expand tool disclosure: locator.click: Timeout 1000ms exceeded.",
+    "read chat section, using body: locator.innerText: Timeout 2000ms exceeded."
+  ]
+}

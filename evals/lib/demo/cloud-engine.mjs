@@ -144,9 +144,9 @@ async function turn(prompt, { tool, invoke: cmd }) {
     return;
   }
   if (caseId.includes('-inbox-')) {
-    assert.ok(prompt.startsWith('Open my Work Inbox'));
+    assert.ok(prompt.startsWith('Open the Needs you tab'));
     const proposal = { id: id(25, 1) };
-    await cmd('navigation.open', { page: 'work-inbox' });
+    await cmd('task.open', { inbox: true });
     await cmd('actionItems.pending', proposal);
     await cmd('actionItems.inspect', { ...proposal, view: 'evidence' });
     await cmd('actionItems.readSource', { source: { kind: 'library', id: id(25, 3) } });

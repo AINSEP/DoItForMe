@@ -1,0 +1,60 @@
+[
+  {
+    "nav": "Do It For Me 0.0.1 Dashboard Chat TASKS All Tasks To-dos Stickies WORK Action Items Calendar Scheduled Jobs Memory OFFICE PDFs Docs Sheets Slides FILES Folders Media Library STUDIO Design Views Playground ADD-ONS Plugins Agent Plugins Skills Integrations ADMINISTRATION Settings Secrets Activity Trash CUSTOM Manage pages Soon Job Applications Soon Meeting Decisions Soon Sidebar links"
+  },
+  {
+    "tabClickError": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('tab', { name: 'Needs you' })\u001b[22m\n\u001b[2m    - locator resolved to <button role=\"tab\" type=\"button\" tabindex=\"-1\" id=\"_r_d_-needs-you\" aria-selected=\"false\" aria-controls=\"_r_d_-panel\">Needs you</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <dialog open=\"\" aria-labelledby=\"_r_2_\" class=\"difm-card difm-workspace-dialog\">…</dialog> intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <dialog open=\"\" aria-labelledby=\"_r_2_\" class=\"difm-card difm-workspace-dialog\">…</dialog> intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    55 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is visible, enabled and stable\u001b[22m\n\u001b[2m       - scrolling into view if needed\u001b[22m\n\u001b[2m       - done scrolling\u001b[22m\n\u001b[2m       - <dialog open=\"\" aria-labelledby=\"_r_2_\" class=\"difm-card difm-workspace-dialog\">…</dialog> intercepts pointer events\u001b[22m\n\u001b[2m     - retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n"
+  },
+  {
+    "afterTabClick": "#/tasks"
+  },
+  {
+    "legacyWorkInbox": "#/work-inbox",
+    "selected": "true"
+  },
+  {
+    "prompt": "Give me the top 3 stories on yahoo.com at noon tomorrow",
+    "hash": "#/",
+    "status": "DONE",
+    "approvals": [],
+    "tools": [],
+    "reply": ""
+  },
+  {
+    "prompt": "Show me what needs me",
+    "hash": "#/",
+    "status": "DONE",
+    "approvals": [],
+    "tools": [],
+    "reply": "I’ll check the workspace for pending decisions and anything else that needs your attention.\n\nNothing in the workspace needs your attention right now. There are no pending approvals or action items, no overdue or due-today to-dos, and no PDFs waiting for your signature."
+  },
+  {
+    "prompt": "Remember I prefer short emails signed 'Sam'",
+    "hash": "#/",
+    "status": "DONE",
+    "approvals": [],
+    "tools": [
+      "Difm Command Dispatch memory.search { \"token\": \"[REDACTED:credential]\", \"toolId\": \"memory.search\", \"input\": { \"query\": \"short emails concise email sign-off sign",
+      "Difm Command Dispatch memory.propose { \"token\": \"[REDACTED:credential]\", \"toolId\": \"memory.propose\", \"input\": { \"text\": \"Keep emails short and sign them “Sam.”\""
+    ],
+    "reply": "I’ll check Memory for an existing email preference, then propose the wording you gave me.\n\nI proposed keeping emails short and signing them “Sam”. Accept the preference in Memory to save it for future chats."
+  },
+  {
+    "prompt": "draft a short email to my landlord",
+    "hash": "#/",
+    "status": "DONE",
+    "approvals": [],
+    "tools": [
+      "Difm Command Dispatch memory.search { \"token\": \"[REDACTED:credential]\", \"toolId\": \"memory.search\", \"input\": { \"query\": \"short emails signature Sam landlord emai"
+    ],
+    "reply": "I’ll check Memory for your email preferences before drafting.\n\nWhat should the email to your landlord be about? I’ll keep it short and sign it “Sam”."
+  },
+  {
+    "prompt": "open Action Items",
+    "hash": "#/action-items",
+    "status": "DONE",
+    "approvals": [],
+    "tools": [],
+    "reply": "I’ll find the Action Items page and open it.\n\nYou’re now on [Work → Action Items](#/action-items)."
+  }
+]

@@ -9,7 +9,9 @@ export const tasksEs = {
   'Run task': 'Ejecutar tarea',
   'Start the next task step with the reviewed engine and model. The selection applies only to this run.':
     'Inicia el siguiente paso de la tarea con el motor y modelo revisados. La selección se aplica solo a esta ejecución.',
-  'Inbox queues': 'Colas de la bandeja de entrada',
+  'Needs you queues': 'Colas de Te necesita',
+  'Needs you': 'Te necesita',
+  'Tasks the AI paused on: it needs your answer or OK.': 'Tareas en las que la IA se detuvo: necesita tu respuesta o tu aprobación.',
   'No phone runs yet': 'Todavía no hay ejecuciones desde el teléfono',
   'Close review': 'Cerrar revisión',
 
@@ -129,7 +131,7 @@ export const tasksEs = {
   'You ·': 'Tú ·',
   'Tool activity': 'Actividad de herramientas',
   'Attachments': 'Archivos adjuntos',
-  'Back to Inbox': 'Volver a la bandeja de entrada',
+  'Back to Needs you': 'Volver a Te necesita',
   'Loading phone run…': 'Cargando ejecución desde el teléfono…',
   'Action reviews': 'Revisión de acciones',
 };

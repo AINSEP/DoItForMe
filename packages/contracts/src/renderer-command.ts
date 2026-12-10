@@ -160,6 +160,7 @@ type RendererCommands = {
   'view.templateUpgrade': ViewOperation<'templateUpgrade'>;
   'view.samples.list': [Record<string, never>, { id: string; title: string; purpose: string }[]];
   'view.samples.load': [{ sample: string; save?: boolean }, { id: string; revision: number; title: string; saved: boolean; route: string }];
+  'navigation.reload': [Record<string, never>, unknown];
   'secrets.set_redact_in_chat': [z.input<typeof secretRedact>, { id: string; redactInChat: boolean; revision?: number }];
   'logins.set_redact_in_chat': [z.input<typeof loginRedact>, LoginRedactResult];
 } & DeckEditOperations;
@@ -290,6 +291,7 @@ export const rendererCommandId = z.enum({
   'view.templateUpgrade': 'view.templateUpgrade',
   'view.samples.list': 'view.samples.list',
   'view.samples.load': 'view.samples.load',
+  'navigation.reload': 'navigation.reload',
   'secrets.set_redact_in_chat': 'secrets.set_redact_in_chat',
   'logins.set_redact_in_chat': 'logins.set_redact_in_chat',
 } satisfies { [Id in keyof RendererCommands]: Id });

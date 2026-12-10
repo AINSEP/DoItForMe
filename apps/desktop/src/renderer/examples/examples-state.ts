@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { examplePageId, type ExamplePage } from './examples-content.ts';
+import { examplePageId, type ExamplePage } from '../../contracts/page-examples.ts';
 
 /**
  * Which pages the user turned "Show examples" on for, kept in memory for this window.
@@ -7,6 +7,8 @@ import { examplePageId, type ExamplePage } from './examples-content.ts';
  */
 const listeners = new Set<() => void>();
 let shown: Readonly<Partial<Record<ExamplePage, boolean>>> = {};
+// Saved per page in app settings (examplesShown), the same setting the AI's examples.show changes.
+let save: ((page: ExamplePage, value: boolean) => void) | undefined;
 
 function emit() { for (const listener of listeners) listener(); }
 
@@ -21,9 +23,17 @@ export function setExamplesShown(page: string, value: boolean) {
   const id = examplePageId(page);
   if (!id || Boolean(shown[id]) === value) return;
   shown = { ...shown, [id]: value };
+  save?.(id, value);
   emit();
 }
 
+/** Connects the saved setting; returns the disconnect for an effect cleanup. */
+export function connectExamplesShown(saver: (page: ExamplePage, value: boolean) => void) {
+  save = saver;
+  return () => { if (save === saver) save = undefined; };
+}
+
+// Loaded at start and after every change from any window or the AI.
 /** Settings loaded from disk win over this window's copy. */
 export function loadExamplesShown(value: Partial<Record<string, boolean>>) {
   shown = Object.fromEntries(Object.entries(value).flatMap(([page, on]) => {

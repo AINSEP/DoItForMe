@@ -1,0 +1,39 @@
+[
+  {
+    "prompt": "Give me the top 3 stories on yahoo.com at noon tomorrow",
+    "hash": "#/schedules",
+    "approvals": [
+      "Save schedule",
+      null
+    ],
+    "tools": [],
+    "reply": "I’ll check how to schedule a one-time Yahoo homepage roundup for noon tomorrow.\n\nScheduled a one-time roundup for Thursday, December 10 at noon Pacific. It’ll check Yahoo’s homepage for the top three featured stories and deliver the headlines, links, and brief summaries by desktop notification. Scheduled Jobs is open."
+  },
+  {
+    "prompt": "Remember I prefer short emails signed 'Sam'",
+    "hash": "#/chat",
+    "approvals": [],
+    "tools": [
+      "Difm Command Dispatch schedule.context { \"token\": \"[REDACTED:credential]\", \"toolId\": \"schedule.context\", \"input\": {} } Returned templates, deliveryTargets, skills, engines, readers, timeZone.",
+      "Difm Command Dispatch schedule.create { \"token\": \"[REDACTED:credential]\", \"toolId\": \"schedule.create\", \"input\": { \"input\": { \"name\": \"Top 3 Yahoo homepage stories\", \"timing\": { \"kind\": \"once\", \"at\": 1",
+      "Difm Command Dispatch navigation.list { \"token\": \"[REDACTED:credential]\", \"toolId\": \"navigation.list\", \"input\": {} } Found 30 results: dashboard, chat, tasks, stickies, memory, …",
+      "Difm Command Dispatch navigation.open { \"token\": \"[REDACTED:credential]\", \"toolId\": \"navigation.open\", \"input\": { \"page\": \"schedules\", \"item\": \"811d24fd-e7e8-4d6d-981b-5506ebf1dff0\" } } Returned ok, c",
+      "Difm Command Dispatch navigation.open { \"token\": \"[REDACTED:credential]\", \"toolId\": \"navigation.open\", \"input\": { \"page\": \"schedules\" } } Returned ok, page, label, href, selection. Scheduled a one-tim",
+      "Difm Command Dispatch memory.search { \"token\": \"[REDACTED:credential]\", \"toolId\": \"memory.search\", \"input\": { \"query\": \"short concise emails signed Sam sign-off\" } } Found no results.",
+      "Difm Command Dispatch memory.propose { \"token\": \"[REDACTED:credential]\", \"toolId\": \"memory.propose\", \"input\": { \"text\": \"The user prefers short emails signed “Sam.”\", \"kind\": \"preference\", \"scope\": \"e"
+    ],
+    "reply": "I’ll check Memory for an existing email preference before adding this one.\n\nI’ve proposed a Memory preference to keep your emails short and sign them “Sam.” Accept it in Memory to save it for future chats."
+  },
+  {
+    "memoryAccept": "clicked"
+  },
+  {
+    "prompt": "draft a short email to my landlord saying the kitchen faucet at 100 Example St is leaking",
+    "hash": "#/chat",
+    "approvals": [],
+    "tools": [
+      "Difm Command Dispatch memory.search { \"token\": \"[REDACTED:credential]\", \"toolId\": \"memory.search\", \"input\": { \"query\": \"short email signed Sam\" } } Found 1 result. Subject: Leaking kitchen faucet at 1"
+    ],
+    "reply": "I’ll check your saved email preferences before drafting it.\n\n**Subject: Leaking kitchen faucet at 100 Example St**\n\nHi,\n\nThe kitchen faucet at 100 Example St is leaking. Could you please arrange a repair and let me know when someone can come by?\n\nThanks,  \nSam"
+  }
+]

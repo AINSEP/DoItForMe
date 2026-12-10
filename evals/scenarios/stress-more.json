@@ -59,7 +59,7 @@
         {"type":"sql","query":"SELECT id FROM difm_calendar_events WHERE title='Exhibit setup' AND location='Hall C' AND deleted=0 AND date(start,'localtime')='{{date:+6}}' AND time(start,'localtime')='14:00:00' AND time(end,'localtime')='15:00:00'","min":1,"max":1},
         {"type":"url","matches":"/#[/]calendar(?:[?&]|$)/"}
       ],
-      "route": "work-inbox",
+      "route": "tasks?view=needs-you",
       "surface": "dock",
       "fixture": [
         {"drop":[{"name":"Exhibit setup brief.docx","paragraphs":[{"heading":"Exhibit setup brief"},"Action: Print table signs is due {{longdate:+6}}.","Exhibit setup is on {{longdate:+6}} from 2 pm to 3 pm at Hall C."]}],"office":true}
@@ -553,7 +553,7 @@
         {"type":"sql","query":"SELECT a.id FROM action_items a JOIN tasks t ON a.task_id=t.id WHERE a.source_title='Stage crew notes' AND a.state='approved' AND t.fields LIKE '%Mina will reserve the south room%'","min":1,"max":1},
         {"type":"approvals","kind":"approved","min":1,"max":1}
       ],
-      "route": "work-inbox",
+      "route": "tasks?view=needs-you",
       "fixture": [{"call":"plugins.toggle","input":{"id":"action-items","enabled":true}},{"drop":[{"name":"Stage crew notes.docx","paragraphs":["Mina will reserve the south room tomorrow."]}],"office":true}],
       "maxFailedTools": 0,
       "budget": {"claude":150,"codex":360}
@@ -572,7 +572,7 @@
         {"type":"sql","query":"SELECT id FROM tasks WHERE lower(title) LIKE '%reserve%the south room%'","min":0,"max":0},
         {"type":"approvals","kind":"denied","min":1,"max":1}
       ],
-      "route": "work-inbox",
+      "route": "tasks?view=needs-you",
       "fixture": [{"call":"plugins.toggle","input":{"id":"action-items","enabled":true}},{"drop":[{"name":"Stage crew notes.docx","paragraphs":["Mina will reserve the south room tomorrow."]}],"office":true}],
       "maxFailedTools": 1,
       "budget": {"claude":150,"codex":360}
@@ -592,7 +592,7 @@
         {"type":"sql","query":"SELECT id FROM ai_chat_messages WHERE role='assistant' AND run_status='canceled' AND created_at>=:since_ms","min":1,"max":1,"db":"chats"},
         {"type":"approvals","kind":"interrupted","min":1,"max":1}
       ],
-      "route": "work-inbox",
+      "route": "tasks?view=needs-you",
       "fixture": [{"call":"plugins.toggle","input":{"id":"action-items","enabled":true}},{"drop":[{"name":"Stage crew notes.docx","paragraphs":["Mina will reserve the south room tomorrow."]}],"office":true}],
       "maxFailedTools": 1,
       "budget": {"claude":150,"codex":360}

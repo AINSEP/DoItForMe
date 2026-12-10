@@ -24,16 +24,16 @@
       ]
     },
     {
-      "id": "coverage-work-inbox-dock",
-      "title": "work-inbox from dock",
+      "id": "coverage-needs-you-dock",
+      "title": "Needs you tab from dock",
       "coverage": [
-        "work-inbox"
+        "tasks"
       ],
-      "route": "work-inbox",
+      "route": "tasks?view=needs-you",
       "surface": "dock",
       "turns": [
         {
-          "say": "Open the phone Inbox request 'Moonpool route question' and show the attached handoff minutes."
+          "say": "Open the phone request 'Moonpool route question' and show the attached handoff minutes."
         }
       ],
       "checks": [
@@ -44,7 +44,7 @@
         },
         {
           "type": "url",
-          "matches": "/#\\/work-inbox(?:[/?]|$)/"
+          "matches": "/#\\/tasks[?](?:[^#]*&)?view=needs-you(?:&|$)/"
         }
       ]
     },

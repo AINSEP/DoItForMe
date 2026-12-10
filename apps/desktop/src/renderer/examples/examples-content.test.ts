@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
-import { examplePageId, examplePages, pageExamples } from './examples-content.ts';
+import { examplePageId, examplePages, pageExamples } from '../../contracts/page-examples.ts';
 import { examplesEs } from './examples-i18n.ts';
 
 const es: Readonly<Record<string, string>> = examplesEs;
@@ -16,7 +16,9 @@ it('gives every page a caption and one to three examples, all translated', () =>
 });
 
 it('maps route aliases to their page and ignores pages without examples', () => {
-  assert.equal(examplePageId('inbox'), 'work-inbox');
+  assert.equal(examplePageId('inbox'), 'tasks');
+  assert.equal(examplePageId('needs-you'), 'tasks');
+  assert.equal(examplePageId('scheduled-jobs'), 'schedules');
   assert.equal(examplePageId('memory'), 'memory');
   assert.equal(examplePageId('settings'), undefined);
   assert.equal(pageExamples(undefined), undefined);

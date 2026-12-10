@@ -97,7 +97,7 @@ export function PhoneRunPage({ ui, bridge, id }: { bridge: PhoneRunsBridge; id: 
   } });
   return <section className="difm-card difm-task-section difm-phone-runs">
     <div className="difm-page-actions">
-      <a className="difm-button" href={phoneQueueHash}>{t('Back to Inbox')}</a>
+      <a className="difm-button" href={phoneQueueHash}>{t('Back to Needs you')}</a>
       {detail?.status === 'running' && <button type="button" className="difm-button" disabled={action.busy} onClick={() =>
         action.run({ work: async () => { if (!await ui.invoke('phone.stop', { id })) throw new Error('This run has already ended.'); } })}>{t('Stop run')}</button>}
     </div>

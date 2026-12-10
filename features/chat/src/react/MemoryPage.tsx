@@ -43,7 +43,7 @@ function MemoryWorkspace({ bridge, history, ui }: { bridge: MemoryBridge; histor
     }
   };
   return <div className="difm-page difm-memory-page">
-    <PageHeading title={t('Memory')} description={t('Accepted entries are available to assistant engines within their scope.')}
+    <PageHeading title={t('Memory')} description={t('Say "Remember …" in any chat. Once you accept it here, every chat uses it.')}
       actions={!editor && <IconButton className="difm-button is-primary" icon="add-line" label={t('Add memory')} disabled={view.busy}
         onClick={() => openEditor({})} />} />
     {view.error && <p role="alert">{t(view.error)}</p>}

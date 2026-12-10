@@ -181,6 +181,7 @@ export function createDesktopCommands({ db, changed, approve, navigationTarget, 
         preview: { title, detail, confirmLabel: 'Confirm this request' } }, { actor: 'agent', origin: 'ai-run', scope: 'desktop', turn: daemonRunId ?? '', signal }),
     navigate: ({ page }: { page: string }) => navigation.send({ id: randomUUID(), page: canonicalPage(page) }, true),
     stepHistory: (direction: PageHistoryDirection, fallbackPage?: string) => navigation.send({ id: randomUUID(), direction, fallbackPage }, true),
+    reloadPage: () => navigation.send({ id: randomUUID(), reload: true }, true),
     setAssistant: (action: AssistantAction, { inCurrentTab = false } = {}) => {
       assistant.send({ id: randomUUID(), action }, inCurrentTab);
       return action;

@@ -1,0 +1,65 @@
+{
+  "blocked": false,
+  "turns": [
+    {
+      "prompt": "Give me the top 3 stories on yahoo.com at noon tomorrow",
+      "ms": 8067,
+      "approvals": [],
+      "toolCalls": [],
+      "reply": "",
+      "status": "DONE",
+      "replySource": "page-diff"
+    },
+    {
+      "prompt": "Show me what needs me",
+      "ms": 16213,
+      "approvals": [],
+      "toolCalls": [],
+      "reply": "I’ll check the workspace for pending decisions and anything else that needs your attention.\n\nNothing in the workspace needs your attention right now. There are no pending approvals or action items, no overdue or due-today to-dos, and no PDFs waiting for your signature.",
+      "status": "DONE",
+      "replySource": "chat-db"
+    },
+    {
+      "prompt": "Remember I prefer short emails signed 'Sam'",
+      "ms": 15332,
+      "approvals": [],
+      "toolCalls": [
+        "Difm Command Dispatch memory.search { \"token\": \"[REDACTED:credential]\", \"toolId\": \"memory.search\", \"input\": { \"query\": \"short emails concise email sign-off signature Sam\" } } Found no results.",
+        "Difm Command Dispatch memory.propose { \"token\": \"[REDACTED:credential]\", \"toolId\": \"memory.propose\", \"input\": { \"text\": \"Keep emails short and sign them “Sam.”\", \"kind\": \"preference\", \"scope\": \"everywhere\" } } Returned fa61b89c-f9d7-4afa-8dec-ef416edfc292. I proposed keeping emails short and signing them “Sam”. Accept the preference in Memory to save it for future chats. Codex CLI 6.2 Sol Default Chats Show me what needs me 11:37 PM"
+      ],
+      "reply": "I’ll check Memory for an existing email preference, then propose the wording you gave me.\n\nI proposed keeping emails short and signing them “Sam”. Accept the preference in Memory to save it for future chats.",
+      "status": "DONE",
+      "replySource": "chat-db"
+    },
+    {
+      "prompt": "draft a short email to my landlord",
+      "ms": 11210,
+      "approvals": [],
+      "toolCalls": [
+        "Difm Command Dispatch memory.search { \"token\": \"[REDACTED:credential]\", \"toolId\": \"memory.search\", \"input\": { \"query\": \"short emails signature Sam landlord email topic\" } } Found no results. What should the email to your landlord be about? I’ll keep it short and sign it “Sam”. Codex CLI 6.2 Sol Default Chats Show me what needs me 11:37 PM"
+      ],
+      "reply": "I’ll check Memory for your email preferences before drafting.\n\nWhat should the email to your landlord be about? I’ll keep it short and sign it “Sam”.",
+      "status": "DONE",
+      "replySource": "chat-db"
+    },
+    {
+      "prompt": "open Action Items",
+      "ms": 14786,
+      "approvals": [],
+      "toolCalls": [],
+      "reply": "I’ll find the Action Items page and open it.\n\nYou’re now on [Work → Action Items](#/action-items).",
+      "status": "DONE",
+      "replySource": "chat-db"
+    }
+  ],
+  "harnessNotes": [
+    "read chat section, using body: locator.innerText: Timeout 2000ms exceeded.",
+    "read chat section, using body: locator.innerText: Timeout 2000ms exceeded.",
+    "read chat section, using body: locator.innerText: Timeout 2000ms exceeded.",
+    "expand tool disclosure: locator.click: Timeout 1000ms exceeded.",
+    "expand tool disclosure: locator.click: Timeout 1000ms exceeded.",
+    "expand tool disclosure: locator.click: Timeout 1000ms exceeded.",
+    "expand tool disclosure: locator.click: Timeout 1000ms exceeded.",
+    "read chat section, using body: locator.innerText: Timeout 2000ms exceeded."
+  ]
+}

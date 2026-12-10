@@ -18,6 +18,7 @@ const classifier: SourceClassifier = { classify: ({ id }) => {
 const commandIntents = {
   'open memory': 'navigation.open',
   'open task': 'task.open',
+  'needs you': 'task.open',
   'open file': 'files.open',
   'open pdf': 'pdf.open',
   'search memory': 'memory.search',

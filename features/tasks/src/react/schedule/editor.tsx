@@ -261,7 +261,7 @@ export function ScheduleEditor({ ui, initial, context, busy, error, onSave, onCl
   const changeHandler = (next: Handler) => {
     setHandler(next);
     if (next === 'reminder') changeMode('once');
-    else if (mode === 'once') changeMode('timed');
+    else if (mode === 'once' && next !== 'run-prompt') changeMode('timed');
   };
   const t = useT();
   return <WorkspaceDialog title={t(initial ? 'Edit schedule' : 'New schedule')} pending={busy} iconClose onClose={onClose}>
@@ -275,7 +275,7 @@ export function ScheduleEditor({ ui, initial, context, busy, error, onSave, onCl
       <fieldset className="difm-schedule-form" disabled={busy}>
         <label>{t('Name')}<input name="name" required maxLength={120} data-jini-autofocus defaultValue={initial?.name} /></label>
         <JobFields ui={ui} initial={initial} context={context} handler={handler} setHandler={changeHandler} />
-        <CadenceFields ui={ui} initial={initial} mode={mode} onModeChange={changeMode} allowsOnce={handler === 'reminder'}
+        <CadenceFields ui={ui} initial={initial} mode={mode} onModeChange={changeMode} allowsOnce={handler === 'reminder' || handler === 'run-prompt'}
           timed={timed} onTimedChange={setTimed} />
         <DeliveryField ui={ui} initial={initial} targets={context.deliveryTargets} handler={handler} />
         <SeverityField ui={ui} severity={initial?.severity} />

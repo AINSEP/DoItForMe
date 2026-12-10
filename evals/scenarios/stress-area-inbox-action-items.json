@@ -1,7 +1,7 @@
 {
-  "page": "work-inbox",
+  "page": "tasks",
   "tier": "stress",
-  "route": "work-inbox",
+  "route": "tasks?view=needs-you",
   "cases": [
     {
       "id": "area-inbox-action-items-proposal-evidence",

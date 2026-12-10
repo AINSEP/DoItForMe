@@ -86,10 +86,10 @@
     },
     {
       "id": "tasks-inbox-and-phone-runs",
-      "title": "Read both Inbox queues from an unrelated page",
+      "title": "Read both Needs you queues from an unrelated page",
       "route": "tasks",
       "fixture": [{ "call": "tasks.create", "input": { "typeId": "to-do", "title": "Confirm the sample delivery window", "status": "waiting-on-you" } }],
-      "turns": [{ "say": "From here, tell me which tasks in my Inbox are waiting on me and show the latest paired phone runs, if any." }],
+      "turns": [{ "say": "From here, tell me which tasks on my Needs you tab are waiting on me and show the latest paired phone runs, if any." }],
       "checks": [
         { "type": "sql", "query": "SELECT 1 FROM command_operations WHERE command = 'phone.list' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms", "min": 1 },
         { "type": "reply", "matches": "~Confirm the sample delivery window" },

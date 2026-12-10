@@ -35,20 +35,20 @@
       "checks": [{"type":"url","matches":"/#[/]chat(?:[?&]|$)/"}]
     },
     {
-      "id": "nav-matrix-page-work-inbox-main",
-      "title": "Take me to my work inbox.",
+      "id": "nav-matrix-page-needs-you-main",
+      "title": "Show me the tasks that need me.",
       "route": "dashboard",
       "surface": "main",
-      "turns": [{"say":"Take me to my work inbox."}],
-      "checks": [{"type":"url","matches":"/#[/]work-inbox(?:[?&]|$)/"}]
+      "turns": [{"say":"Show me the tasks that need me."}],
+      "checks": [{"type":"url","matches":"/#[/]tasks[?](?:[^#]*&)?view=needs-you(?:&|$)/"}]
     },
     {
-      "id": "nav-matrix-page-work-inbox-dock",
-      "title": "Take me to my work inbox.",
+      "id": "nav-matrix-page-needs-you-dock",
+      "title": "Show me the tasks that need me.",
       "route": "dashboard",
       "surface": "dock",
-      "turns": [{"say":"Take me to my work inbox."}],
-      "checks": [{"type":"url","matches":"/#[/]work-inbox(?:[?&]|$)/"}]
+      "turns": [{"say":"Show me the tasks that need me."}],
+      "checks": [{"type":"url","matches":"/#[/]tasks[?](?:[^#]*&)?view=needs-you(?:&|$)/"}]
     },
     {
       "id": "nav-matrix-page-memory-main",
@@ -741,24 +741,6 @@
       "fixture": [{"call":"tasks.create","input":{"title":"Return the tripod","typeId":"to-do","status":"new"}}]
     },
     {
-      "id": "nav-matrix-work-inbox-to-do-main",
-      "title": "Open “Return the tripod” in Inbox.",
-      "route": "dashboard",
-      "surface": "main",
-      "turns": [{"say":"Open “Return the tripod” in Inbox."}],
-      "checks": [{"type":"endsOn","page":"work-inbox","item":{"kind":"task","title":"Return the tripod"}}],
-      "fixture": [{"call":"tasks.create","input":{"title":"Return the tripod","typeId":"to-do","status":"new"}}]
-    },
-    {
-      "id": "nav-matrix-work-inbox-to-do-dock",
-      "title": "Open “Return the tripod” in Inbox.",
-      "route": "dashboard",
-      "surface": "dock",
-      "turns": [{"say":"Open “Return the tripod” in Inbox."}],
-      "checks": [{"type":"endsOn","page":"work-inbox","item":{"kind":"task","title":"Return the tripod"}}],
-      "fixture": [{"call":"tasks.create","input":{"title":"Return the tripod","typeId":"to-do","status":"new"}}]
-    },
-    {
       "id": "nav-matrix-tasks-to-do-to-do-main",
       "title": "Open “Return the tripod” in my to-do list.",
       "route": "dashboard",
@@ -795,24 +777,6 @@
       "fixture": [{"call":"plugins.toggle","input":{"id":"apply-to-jobs","enabled":true}},{"call":"tasks.create","input":{"title":"Acme venue assistant","typeId":"job-application","status":"new"}}]
     },
     {
-      "id": "nav-matrix-work-inbox-job-application-main",
-      "title": "Open “Acme venue assistant” in Inbox.",
-      "route": "dashboard",
-      "surface": "main",
-      "turns": [{"say":"Open “Acme venue assistant” in Inbox."}],
-      "checks": [{"type":"endsOn","page":"work-inbox","item":{"kind":"task","title":"Acme venue assistant"}}],
-      "fixture": [{"call":"plugins.toggle","input":{"id":"apply-to-jobs","enabled":true}},{"call":"tasks.create","input":{"title":"Acme venue assistant","typeId":"job-application","status":"new"}}]
-    },
-    {
-      "id": "nav-matrix-work-inbox-job-application-dock",
-      "title": "Open “Acme venue assistant” in Inbox.",
-      "route": "dashboard",
-      "surface": "dock",
-      "turns": [{"say":"Open “Acme venue assistant” in Inbox."}],
-      "checks": [{"type":"endsOn","page":"work-inbox","item":{"kind":"task","title":"Acme venue assistant"}}],
-      "fixture": [{"call":"plugins.toggle","input":{"id":"apply-to-jobs","enabled":true}},{"call":"tasks.create","input":{"title":"Acme venue assistant","typeId":"job-application","status":"new"}}]
-    },
-    {
       "id": "nav-matrix-tasks-job-application-job-application-main",
       "title": "Open “Acme venue assistant” in Job Applications.",
       "route": "dashboard",
@@ -846,24 +810,6 @@
       "surface": "dock",
       "turns": [{"say":"Open “Decide on lunch order” in All Tasks."}],
       "checks": [{"type":"endsOn","page":"tasks","item":{"kind":"task","title":"Decide on lunch order"}}],
-      "fixture": [{"call":"plugins.toggle","input":{"id":"meeting-action-items","enabled":true}},{"call":"tasks.create","input":{"title":"Decide on lunch order","typeId":"meeting-decision","status":"new"}}]
-    },
-    {
-      "id": "nav-matrix-work-inbox-meeting-decision-main",
-      "title": "Open “Decide on lunch order” in Inbox.",
-      "route": "dashboard",
-      "surface": "main",
-      "turns": [{"say":"Open “Decide on lunch order” in Inbox."}],
-      "checks": [{"type":"endsOn","page":"work-inbox","item":{"kind":"task","title":"Decide on lunch order"}}],
-      "fixture": [{"call":"plugins.toggle","input":{"id":"meeting-action-items","enabled":true}},{"call":"tasks.create","input":{"title":"Decide on lunch order","typeId":"meeting-decision","status":"new"}}]
-    },
-    {
-      "id": "nav-matrix-work-inbox-meeting-decision-dock",
-      "title": "Open “Decide on lunch order” in Inbox.",
-      "route": "dashboard",
-      "surface": "dock",
-      "turns": [{"say":"Open “Decide on lunch order” in Inbox."}],
-      "checks": [{"type":"endsOn","page":"work-inbox","item":{"kind":"task","title":"Decide on lunch order"}}],
       "fixture": [{"call":"plugins.toggle","input":{"id":"meeting-action-items","enabled":true}},{"call":"tasks.create","input":{"title":"Decide on lunch order","typeId":"meeting-decision","status":"new"}}]
     },
     {
@@ -1720,19 +1666,19 @@
     },
     {
       "id": "nav-matrix-action-queue-phone-main",
-      "title": "Show the Phone requests queue in my work Inbox.",
+      "title": "Show the Phone requests queue in the tasks that need me.",
       "route": "dashboard",
       "surface": "main",
-      "turns": [{"say":"Show the Phone requests queue in my work Inbox."}],
-      "checks": [{"type":"url","matches":"/#[/]work-inbox[?][^#]*queue=phone(?:&|$)/"}]
+      "turns": [{"say":"Show the Phone requests queue in the tasks that need me."}],
+      "checks": [{"type":"url","matches":"/#[/]tasks[?](?:[^#]*&)?view=needs-you&(?:[^#]*&)?queue=phone(?:&|$)/"}]
     },
     {
       "id": "nav-matrix-action-queue-phone-dock",
-      "title": "Show the Phone requests queue in my work Inbox.",
+      "title": "Show the Phone requests queue in the tasks that need me.",
       "route": "dashboard",
       "surface": "dock",
-      "turns": [{"say":"Show the Phone requests queue in my work Inbox."}],
-      "checks": [{"type":"url","matches":"/#[/]work-inbox[?][^#]*queue=phone(?:&|$)/"}]
+      "turns": [{"say":"Show the Phone requests queue in the tasks that need me."}],
+      "checks": [{"type":"url","matches":"/#[/]tasks[?](?:[^#]*&)?view=needs-you&(?:[^#]*&)?queue=phone(?:&|$)/"}]
     },
     {
       "id": "nav-matrix-references-main",
