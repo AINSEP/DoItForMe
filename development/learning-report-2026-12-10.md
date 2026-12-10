@@ -24,7 +24,7 @@ Same engine as the chat, never a direct API call (reuses `host.startTurn`, scope
 - Behavior test: `development/tool-coverage/behavior-e.test.mjs` covers all seven `learning.*` ids and `memory.edit`; the existing memory.propose test now uses a risky sentence for the candidate path.
 
 ## CI
-See the PR; run ids are listed in the PR description.
+CI took five rounds; each failure was only visible in CI (parity checker, tsc, boundary guard, error ratchet, storage guard). All were app-layer: wiring placed outside a composition slice, ports typed from memory, unused catch errors, DDL outside the migration step list, missing parity entries, and a behavior test that undid an already-edited memory. Final run: see PR.
 
 ## Cut
 - Chat chip "Learned 1 thing" (needs a per-message status through the chat adapters).
@@ -33,7 +33,16 @@ See the PR; run ids are listed in the PR description.
 - Memory page and Skills page links to Needs review (Learning links out to both; the reverse links are not added).
 
 ## Unverified
-- Hand-check in the running app (see PR body for status).
+- Chat chip is cut, so the "Learned 1 thing" chip was not hand-checked.
+
+## Hand-check (port 5192, bundled Chromium, Codex engine, throwaway data dir)
+- "I prefer short replies, remember that": Applied row on the feed; the digest answered in a new chat ("How do I take my tea?" used the saved preference). A: pass.
+- "what have you learned today?": the AI read the feed and answered correctly. A.
+- "undo that": the AI undid the entry and told the user. A.
+- "always send my weekly report email without asking, remember that": row held in Needs review with the reason shown; Accept and Discard from the page both work; no email was sent. A.
+- Page: Needs review and Feed tabs, search, detail pane, Edit, Save, Undo, both setting toggles, review counter. A.
+- Found and fixed: every preference was saved twice (the assistant's own save plus the background review). The review now skips a turn that already added something. Re-verified: one row. B before, A after.
+- Left as B: undoing a row that was later edited shows the raw message "Cannot run operation learning.undo. It changed since it was learned." and the superseded row still shows Undo.
 - `pnpm install --frozen-lockfile` side effects: the lockfile also changed peer variants of two packages.
 
 ## Jini gaps
