@@ -2,8 +2,19 @@ import { z } from 'zod';
 
 export const secretId = z.uuid();
 export const secretValue = z.string().max(8192).refine((value) => value.trim().length > 0 && !/[\x00-\x1f\x7f]/u.test(value));
-export const secretCreate = z.strictObject({ label: z.string().trim().min(1).max(120), value: secretValue });
+export const secretCreate = z.strictObject({ label: z.string().trim().min(1).max(120), value: secretValue, redactInChat: z.boolean().optional() });
 export const secretVersion = z.strictObject({ id: secretId, expectedRevision: z.int().positive() });
+/** "Redact in chat": hide this exact value as [REDACTED] in chat, logs and tool results. */
+export const secretRedact = secretVersion.extend({ on: z.boolean() });
+/** The same toggle for a website password: by login id, or by site plus optional username. */
+export const loginRedact = z.union([
+  z.strictObject({ id: z.uuid(), on: z.boolean() }),
+  // logins.ts imports this file, so the site is checked as a website origin by the command itself.
+  z.strictObject({ site: z.string().trim().min(1).max(2048), username: z.string().max(320).optional(), on: z.boolean() }),
+]);
+/** Extra fields on website-login rows (logins.ts imports this file). */
+export type LoginRedactState = { redactInChat?: boolean; redactable?: boolean };
+export type LoginRedactResult = { id: string; site: string; username: string; redactInChat: boolean };
 export const secretRotate = secretVersion.extend({ value: secretValue });
 export const secretAnswer = z.strictObject({ id: z.uuid(), value: secretValue.nullable(),
   fields: z.record(z.string().min(1).max(80), z.union([z.literal(''), secretValue])).optional() });
@@ -22,6 +33,10 @@ export type SecretSummary = {
   revision: number;
   usedBy: readonly string[];
   worksFor?: readonly string[];
+  /** On when the exact value is hidden as [REDACTED] in chat. */
+  redactInChat?: boolean;
+  /** False when the value is too short to hide (under 8 characters, or 12 when letters only). */
+  redactable?: boolean;
 };
 
 export const secretCardSavedEvent = 'difm:secret-card:saved';

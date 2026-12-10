@@ -17,7 +17,7 @@ export function sqliteVaultFixture(sqliteClient: VaultSqlite): VaultCredentialFi
   };
   try {
     const secrets = createDesktopSecrets({ db, file, userData, sqliteClient, env: {},
-      redaction: { rememberSecret: () => {}, redactSecrets: ({ input }) => input },
+      redaction: { rememberSecret: () => {}, forgetSecret: () => {}, redactSecrets: ({ input }) => input },
       report: () => {},
     });
     return { use: { resolve: secrets.resolve }, create: secrets.create, rotate: secrets.rotate, delete: secrets.delete,

@@ -4,6 +4,8 @@ import type { ApiKeyInventory, ApiKeyRow } from '@difm/contracts';
 import { keyText, type KeyText } from '../../core/api-keys-i18n.ts';
 import { describeFailure } from '../failure.ts';
 import { KeyInput, KeyRow, type KeyRun } from './KeyRow.tsx';
+import { exactRedactable } from '@difm/contracts';
+import { RedactToggle, ShortWarning } from '../RedactToggle.tsx';
 import type { ApiKeyActions, ApiKeyUi, KeyTranslate } from './ports.ts';
 import './api-keys.css';
 
@@ -51,22 +53,30 @@ function CustomKeyForm({ targets, busy, actions, run, t }: {
   targets: ApiKeyInventory['targets']; busy: boolean; actions: ApiKeyActions; run: KeyRun; t: KeyTranslate;
 }) {
   const id = useId();
+  const [value, setValue] = useState('');
+  const [redact, setRedact] = useState(false);
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
+    const entered = String(data.get('value') ?? '');
     const input = { action: 'custom' as const, label: String(data.get('label') ?? ''),
-      value: String(data.get('value') ?? ''), worksFor: data.getAll('targets').map(String) };
+      value: entered, worksFor: data.getAll('targets').map(String), redactInChat: redact && exactRedactable(entered) };
     form.reset();
+    setValue('');
+    setRedact(false);
     form.querySelector('details')?.removeAttribute('open');
     run(() => actions.update(input), keyText.saveError);
   };
-  return <form className="difm-key-custom" onSubmit={submit}>
+  return <form className="difm-key-custom" onSubmit={submit}
+    onInput={(event) => { const field = event.target; if (field instanceof HTMLInputElement && field.name === 'value') setValue(field.value); }}>
     <p>{t(keyText.customIntro)}</p>
     <label className="difm-key-field">{t(keyText.name)}
       <input name="label" maxLength={120} required disabled={busy} placeholder={t(keyText.nameHint)} />
     </label>
     <KeyInput id={id} t={t} label={t(keyText.value)} disabled={busy} />
+    <ShortWarning value={value} t={t} />
+    <RedactToggle on={redact && exactRedactable(value)} allowed={exactRedactable(value)} busy={busy} change={setRedact} t={t} />
     <details>
       <summary>{t(keyText.targets)}</summary>
       <div className="difm-key-targets">

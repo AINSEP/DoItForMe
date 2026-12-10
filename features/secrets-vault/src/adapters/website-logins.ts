@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { SecretsVaultService } from '@jini-ai/platform/secrets/credential-sets';
 import type { VaultContext, VaultSummary } from '@jini-ai/core/contracts/vault';
-import { loginDraft, websiteOrigin, type LoginDraft, type LoginSummary, type LoginWrite, type VaultLoginGrants } from '@difm/contracts';
+import { exactRedactable, loginDraft, tooShortToRedact, websiteOrigin, type LoginDraft, type LoginRedactState, type LoginSummary, type LoginWrite, type VaultLoginGrants } from '@difm/contracts';
 import type { VaultRedaction, VaultRuntime, VaultTrash } from './ports.ts';
 import { websiteLoginSchema } from './secrets-schema.ts';
 
@@ -10,9 +10,8 @@ export const websiteLoginScope = {
   workspaceId: 'difm', kind: 'vendor', ownerKey: 'desktop-website-logins', principalId: null, binding: null,
 } as const satisfies VaultContext;
 
-function draftFor(input: LoginDraft, rememberSecret: VaultRedaction['rememberSecret']) {
+function draftFor(input: LoginDraft) {
   const data = loginDraft.parse(input);
-  rememberPassword(data.password, rememberSecret);
   const { password, ...metadata } = data;
   for (const value of [metadata.name, metadata.note, metadata.username, metadata.url, ...metadata.extraOrigins]) {
     if (value && value.includes(password)) throw new Error('A website password cannot be saved in a public login field.');
@@ -20,12 +19,19 @@ function draftFor(input: LoginDraft, rememberSecret: VaultRedaction['rememberSec
   return { ...data, extraOrigins: [...new Set(data.extraOrigins)].filter((site) => site !== websiteOrigin(data.url)) };
 }
 
-function rememberPassword(password: string, rememberSecret: VaultRedaction['rememberSecret']) {
-  rememberSecret(password);
+/** A login's "Redact in chat" toggle. Default off: website passwords are often ordinary words. */
+const redactsPassword = (meta: Readonly<Record<string, unknown>> | undefined, password: string) =>
+  meta?.['redactInChat'] === true && exactRedactable(password);
+
+/** Toggled-on passwords stay remembered under their login id, so Trash forgets them and restore re-reads them. */
+function rememberPassword({ id, password, redact }: { id: string; password: string; redact: boolean }, { rememberSecret, forgetSecret }: Redaction) {
+  forgetSecret(id);
+  if (!redact) return;
+  rememberSecret(password, id);
   // Browser output can contain URL or JSON-escaped representations of the same value.
-  try { rememberSecret(encodeURIComponent(password)); }
+  try { rememberSecret(encodeURIComponent(password), id); }
   catch (error) { if (!(error instanceof URIError)) throw error; }
-  rememberSecret(JSON.stringify(password).slice(1, -1));
+  rememberSecret(JSON.stringify(password).slice(1, -1), id);
 }
 
 function bindFillPermissions(db: DatabaseSync): VaultLoginGrants {
@@ -41,42 +47,50 @@ function bindFillPermissions(db: DatabaseSync): VaultLoginGrants {
   };
 }
 
-function bindLoginWrites({ vault, read, revision, rememberSecret }: {
-  rememberSecret: VaultRedaction['rememberSecret'];
-  vault: SecretsVaultService; read: (id: string) => Promise<{ data: LoginDraft } | undefined>; revision: (id: string) => unknown;
+type Redaction = Pick<VaultRedaction, 'rememberSecret' | 'forgetSecret'>;
+
+function bindLoginWrites({ vault, read, revision, redaction }: {
+  redaction: Redaction;
+  vault: SecretsVaultService; read: (id: string) => Promise<{ data: LoginDraft; row: VaultSummary } | undefined>; revision: (id: string) => unknown;
 }) {
   return async ({ version, ...input }: LoginWrite) => {
     const id = version?.id ?? randomUUID();
     const expectedRevision = version?.expectedRevision ?? null;
     if (expectedRevision !== null && revision(id) !== expectedRevision) throw new Error('The website login changed.');
-    const password = input.password ?? (await read(id))?.data.password;
+    const current = expectedRevision === null ? undefined : await read(id);
+    const password = input.password ?? current?.data.password;
     if (!password) throw new Error('Enter a website password.');
-    const data = draftFor({ ...input, password }, rememberSecret);
+    const data = draftFor({ ...input, password });
+    // Editing keeps the toggle unless the new password is too short to hide.
+    const redact = redactsPassword(current?.row.meta, data.password);
+    rememberPassword({ id, password: data.password, redact }, redaction);
     const prepared = await vault.prepare({ ...websiteLoginScope, id, expectedRevision,
       provider: null, label: [new URL(data.url).host, data.username, id].filter(Boolean).join(' · '), isDefault: false,
-      meta: { credentialType: 'custom', category: 'website-login', worksFor: [] }, payload: data });
+      meta: { credentialType: 'custom', category: 'website-login', worksFor: [], ...(redact ? { redactInChat: true } : {}) }, payload: data });
     return { id, prepared, expectedRevision };
   };
 }
 
-export function bindWebsiteLogins({ db, vault, trash, redaction: { rememberSecret }, report }: VaultRuntime & { db: DatabaseSync; vault: SecretsVaultService; trash?: VaultTrash }) {
+export function bindWebsiteLogins({ db, vault, trash, redaction, report }: VaultRuntime & { db: DatabaseSync; vault: SecretsVaultService; trash?: VaultTrash }) {
   db.exec(websiteLoginSchema);
   const visible = db.prepare(`SELECT revision FROM secrets_vault WHERE id = ? AND owner_key = ? AND ${trash?.live ?? '1'}`);
   const stamp = db.prepare(`INSERT INTO website_login_usage VALUES (?, ?) ON CONFLICT(login_id) DO UPDATE SET last_used = excluded.last_used`);
   const usage = db.prepare('SELECT last_used FROM website_login_usage WHERE login_id = ?');
   const revision = (id: string) => visible.get(id, websiteLoginScope.ownerKey)?.revision;
-  const read = async (id: string, includeTrash = false) => {
-    if (!includeTrash && !revision(id)) return;
+  // Only live rows are remembered: a login in Trash must not keep redacting its password.
+  const read = async (id: string) => {
+    if (!revision(id)) return;
     const row = await vault.get({ ...websiteLoginScope, id });
-    if (!row?.payload || (!includeTrash && revision(id) !== row.summary.revision)) return;
+    if (!row?.payload || revision(id) !== row.summary.revision) return;
     const data = loginDraft.parse(row.payload);
-    rememberPassword(data.password, rememberSecret);
+    rememberPassword({ id, password: data.password, redact: redactsPassword(row.summary.meta, data.password) }, redaction);
     return { data, row: row.summary };
   };
-  const summary = (data: LoginDraft, { id, createdAt, revision }: VaultSummary): LoginSummary => {
-    const { password: _password, ...metadata } = data;
+  const summary = (data: LoginDraft, { id, createdAt, revision, meta }: VaultSummary): LoginSummary & LoginRedactState => {
+    const { password, ...metadata } = data;
     const lastUsed = usage.get(id)?.last_used as string | undefined;
-    return { ...metadata, id, createdAt, revision, lastUsed: lastUsed ?? null };
+    return { ...metadata, id, createdAt, revision, lastUsed: lastUsed ?? null,
+      redactInChat: redactsPassword(meta, password), redactable: exactRedactable(password) };
   };
   const entries = async () => {
     const rows = await vault.list(websiteLoginScope);
@@ -84,14 +98,22 @@ export function bindWebsiteLogins({ db, vault, trash, redaction: { rememberSecre
     return opened.flatMap((entry) => entry ? [{ summary: summary(entry.data, entry.row), password: entry.data.password }] : []);
   };
   return {
-    ...bindFillPermissions(db), entries, read, write: bindLoginWrites({ vault, read, revision, rememberSecret }), revision,
+    ...bindFillPermissions(db), entries, read, write: bindLoginWrites({ vault, read, revision, redaction }), revision,
     primeRedaction: async () => {
-      for (const { id } of await vault.list(websiteLoginScope)) await read(id, true).catch((error: unknown) => report({ operation: 'vault.prime-login', error }));
+      for (const { id } of await vault.list(websiteLoginScope)) await read(id).catch((error: unknown) => report({ operation: 'vault.prime-login', error }));
     },
     remove: async ({ id, expectedRevision }: NonNullable<LoginWrite['version']>) => {
       if (revision(id) !== expectedRevision) throw new Error('The website login changed.');
       if (trash) trash.move(id, { actor: 'user' });
       else await vault.delete({ ...websiteLoginScope, id, expectedRevision });
+      redaction.forgetSecret(id);
+    },
+    setRedactInChat: async ({ id, on }: { id: string; on: boolean }) => {
+      const entry = await read(id);
+      if (!entry) throw new Error('The website login was removed.');
+      if (on && !exactRedactable(entry.data.password)) throw new Error(tooShortToRedact);
+      await vault.patchMeta({ ...websiteLoginScope, id, expectedRevision: entry.row.revision, patch: { redactInChat: on } });
+      await read(id);
     },
     markUsed: (id: string) => { if (revision(id)) stamp.run(id, new Date().toISOString()); },
   };

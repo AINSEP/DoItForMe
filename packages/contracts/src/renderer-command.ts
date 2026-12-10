@@ -27,6 +27,7 @@ import type { GeminiToolStatus } from './gemini-tools.ts';
 import type { setupEngineQuery } from './chat-engines.ts';
 import type { SetupEngine } from './chat-ports.ts';
 import { openKeysToolId } from './api-keys.ts';
+import type { LoginRedactResult, loginRedact, secretRedact } from './secrets.ts';
 
 export { editorExportInput };
 export const assistantMove = z.strictObject({ corner: assistantCorner });
@@ -153,6 +154,8 @@ type RendererCommands = {
   'view.effectDecision': ViewOperation<'effectDecision', true>;
   'page.pluginAccess': ViewOperation<'pluginPageAccess'>;
   'view.templateUpgrade': ViewOperation<'templateUpgrade'>;
+  'secrets.set_redact_in_chat': [z.input<typeof secretRedact>, { id: string; redactInChat: boolean; revision?: number }];
+  'logins.set_redact_in_chat': [z.input<typeof loginRedact>, LoginRedactResult];
 } & DeckEditOperations;
 
 export const rendererCommandId = z.enum({
@@ -275,6 +278,8 @@ export const rendererCommandId = z.enum({
   'view.effectDecision': 'view.effectDecision',
   'page.pluginAccess': 'page.pluginAccess',
   'view.templateUpgrade': 'view.templateUpgrade',
+  'secrets.set_redact_in_chat': 'secrets.set_redact_in_chat',
+  'logins.set_redact_in_chat': 'logins.set_redact_in_chat',
 } satisfies { [Id in keyof RendererCommands]: Id });
 
 export const rendererCommandCall = z.strictObject({ id: rendererCommandId, input: z.unknown() });

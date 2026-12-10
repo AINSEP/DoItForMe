@@ -246,7 +246,7 @@ export function bindApiKeys<P extends Plugin>({ packages, ...services }: Omit<Po
     if (input.action === 'custom') {
       const allowed = new Set(targets.map(({ id }) => id));
       if (!input.worksFor.every((id) => allowed.has(id))) throw new Error('Invalid compatibility selection.');
-      await secrets.saveKey({ label: input.label, value: input.value, worksFor: input.worksFor, category: 'desktop-custom' });
+      await secrets.saveKey({ label: input.label, value: input.value, worksFor: input.worksFor, category: 'desktop-custom', redactInChat: input.redactInChat });
       return;
     }
     const customRow = custom.find(({ id }) => id === input.target);

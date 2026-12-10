@@ -3119,14 +3119,16 @@
       "tools": [
         "credential_save",
         "secrets.list",
-        "secrets.delete"
+        "secrets.delete",
+        "secrets.set_redact_in_chat"
       ]
     },
     "route /secrets?tab=passwords": {
       "tools": [
         "logins.list",
         "logins.save",
-        "logins.fill"
+        "logins.fill",
+        "logins.set_redact_in_chat"
       ]
     },
     "route /secrets?tab=saved": {
@@ -3134,7 +3136,8 @@
       "tools": [
         "credential_save",
         "secrets.list",
-        "secrets.delete"
+        "secrets.delete",
+        "secrets.set_redact_in_chat"
       ]
     },
     "route /settings": {
@@ -4238,6 +4241,16 @@
         "view.templateUpgrade"
       ],
       "note": "The read-only preview supplies the digest. Applying the upgrade needs approval."
+    },
+    "ipc difm:commands:invoke/secrets.set_redact_in_chat": {
+      "tools": [
+        "secrets.set_redact_in_chat"
+      ]
+    },
+    "ipc difm:commands:invoke/logins.set_redact_in_chat": {
+      "tools": [
+        "logins.set_redact_in_chat"
+      ]
     }
   }
 }

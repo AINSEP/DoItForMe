@@ -5,10 +5,36 @@ const credentialField = /^(?:(?:.*[_-])?(?:password|passwd|secret|api[_-]?key|ac
 const marker = '[REDACTED:credential]';
 
 // Each app process owns a single profile. Exact values stay in memory and never cross IPC.
-const knownSecrets = new Set<string>();
+// App-minted values (vault key, OAuth and session tokens) are always remembered. A user's saved
+// secret is remembered under its record id, so Trash or turning "Redact in chat" off forgets it.
+const appSecrets = new Set<string>();
+const userSecrets = new Map<string, ReadonlySet<string>>();
+let knownSecrets: readonly string[] = [];
 
-export function rememberSecret(value: string | undefined) {
-  if (value) knownSecrets.add(value);
+export const exactSecretMinimum = { length: 8, lettersOnly: 12 } as const;
+export const tooShortToRedact = 'Too short to hide in chat. Values need at least 8 characters, or 12 when they are only letters.';
+
+/** Short values and short plain words ("ad", "Jordan") would hide ordinary text; only patterns cover them. */
+export function exactRedactable(value: string | undefined | null): value is string {
+  if (!value || value.length < exactSecretMinimum.length) return false;
+  return !(value.length < exactSecretMinimum.lettersOnly && /^\p{L}+$/u.test(value));
+}
+
+function refresh() {
+  knownSecrets = [...new Set([...appSecrets, ...[...userSecrets.values()].flatMap((values) => [...values])])];
+}
+
+/** Remember an app-minted value, or one value of a user secret under `owner` (its vault record id). */
+export function rememberSecret(value: string | undefined, owner?: string) {
+  if (!exactRedactable(value)) return;
+  if (owner === undefined) appSecrets.add(value);
+  else userSecrets.set(owner, new Set([...userSecrets.get(owner) ?? [], value]));
+  refresh();
+}
+
+/** Stop redacting every value remembered for one user secret (Trash, delete or "Redact in chat" off). */
+export function forgetSecret(owner: string) {
+  if (userSecrets.delete(owner)) refresh();
 }
 
 function policy(options: Options): Options {

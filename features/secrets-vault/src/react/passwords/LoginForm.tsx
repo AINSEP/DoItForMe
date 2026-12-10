@@ -1,7 +1,7 @@
 import type { VaultDialogUi } from '../ports.ts';
 import type { useT } from '@jini-ai/ui';
 import { useId, useState, type FormEvent } from 'react';
-import { loginWrite, type LoginSummary, type LoginWrite } from '@difm/contracts';
+import { exactRedactable, loginWrite, type LoginSummary, type LoginWrite } from '@difm/contracts';
 
 const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 function generatePassword() {
@@ -52,6 +52,7 @@ export function LoginForm({ row, busy, error, save, close, ui: { WorkspaceDialog
             toggleLabels={{ show: t('Show password'), hide: t('Hide password') }} value={password}
             onChange={(event) => setPassword(event.currentTarget.value)} maxLength={8192} />
           {row && <small>{t('Leave the password blank to keep it.')}</small>}
+          {password && !exactRedactable(password) && <small className="difm-secret-warning" role="status">{t('Too short to hide in chat')}</small>}
           <button type="button" className="difm-button" onClick={() => setPassword(generatePassword())}>{t('Generate password')}</button>
         </div>
         <label>{t('Note (optional)')}<textarea name="note" rows={2} maxLength={8192} defaultValue={row?.note} /></label>

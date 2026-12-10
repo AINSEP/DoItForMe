@@ -1,13 +1,13 @@
 import { useT } from '@jini-ai/ui';
 import { useEffect, useId, useState, type FormEvent } from 'react';
-import { secretCardSavedEvent, type SecretSummary } from '@difm/contracts';
+import { exactRedactable, secretCardSavedEvent, type SecretSummary } from '@difm/contracts';
 import { Passwords } from './passwords/Passwords.tsx';
 import { describeFailure } from './failure.ts';
+import { RedactToggle, ShortWarning } from './RedactToggle.tsx';
 import type { VaultPageUi, KeyViewActions, LoginViewActions, SecretViewActions } from './ports.ts';
 import './secrets.css';
 
 type Run = (operation: () => Promise<void>) => void;
-
 function useSecrets({ bridge }: { bridge: SecretViewActions | undefined }) {
   const [rows, setRows] = useState<SecretSummary[]>();
   const [busy, setBusy] = useState(false);
@@ -39,10 +39,12 @@ function useSecrets({ bridge }: { bridge: SecretViewActions | undefined }) {
 
 function SecretForm({ row, busy, error, save, cancel, ui: { WorkspaceDialog, DialogForm, VaultSecretInput }, useTranslate = useT }: {
   ui: VaultPageUi; useTranslate?: typeof useT;
-  row?: SecretSummary; busy: boolean; error: string; save: (input: { label: string; value: string }) => void; cancel: () => void;
+  row?: SecretSummary; busy: boolean; error: string; save: (input: { label: string; value: string; redactInChat?: boolean }) => void; cancel: () => void;
 }) {
   const t = useTranslate();
   const fieldId = useId();
+  const [value, setValue] = useState('');
+  const [redact, setRedact] = useState(false);
   const fieldLabel = t(row ? 'New secret value' : 'Secret value');
   const title = row ? t('Rotate {label}', { label: row.label }) : t('Add secret');
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -50,9 +52,11 @@ function SecretForm({ row, busy, error, save, cancel, ui: { WorkspaceDialog, Dia
     if (busy) return;
     const form = event.currentTarget;
     const data = new FormData(form);
-    save({ label: String(data.get('label') ?? ''), value: String(data.get('value') ?? '') });
+    const entered = String(data.get('value') ?? '');
+    save({ label: String(data.get('label') ?? ''), value: entered, ...(row ? {} : { redactInChat: redact && exactRedactable(entered) }) });
     const field = form.elements.namedItem('value');
     if (field instanceof HTMLInputElement) field.value = '';
+    setValue('');
   };
   return <WorkspaceDialog title={title} size="small" pending={busy} onClose={cancel}>
     <DialogForm onSubmit={submit} actions={<>
@@ -65,8 +69,13 @@ function SecretForm({ row, busy, error, save, cancel, ui: { WorkspaceDialog, Dia
           <label htmlFor={fieldId}>{fieldLabel}</label>
           <VaultSecretInput id={fieldId} name="value" label={fieldLabel} autoComplete="off"
             toggleLabels={{ show: t('Show secret value'), hide: t('Hide secret value') }}
-            data-jini-autofocus={row ? '' : undefined} maxLength={8192} required disabled={busy} />
+            data-jini-autofocus={row ? '' : undefined} maxLength={8192} required disabled={busy}
+            onChange={(event) => setValue(event.currentTarget.value)} />
+          <ShortWarning value={value} t={t} />
+          {row?.redactInChat && value && !exactRedactable(value)
+            ? <small className="difm-secret-warning">{t('Redact in chat turns off for this value.')}</small> : null}
         </div>
+        {!row && <RedactToggle on={redact && exactRedactable(value)} allowed={exactRedactable(value)} busy={busy} change={setRedact} t={t} />}
         {error && <p role="alert">{t(error)}</p>}
       </div>
     </DialogForm>
@@ -87,6 +96,8 @@ function SecretRow({ row, bridge, busy, error, clearError, run, ui, useFormats }
     <code aria-label={row.last4 ? t('Masked secret ending in {v1}', { v1: row.last4 }) : t('Masked secret')}>••••••••{row.last4}</code>
     <p>{t('Used by')}{' '}{row.usedBy.length ? list(row.usedBy) : t('no connections')}</p>
     {row.worksFor?.length ? <p>{t('Works for')}{' '}{list(row.worksFor)}</p> : null}
+    {bridge.runSetRedact && <RedactToggle on={row.redactInChat === true} allowed={row.redactable !== false} busy={busy} t={t}
+      change={(on) => { clearError(); run(() => bridge.runSetRedact!({ ...version, on })); }} />}
     <div className="difm-mcp-actions">
       <button className="difm-button" type="button" onClick={() => choose('rotate')} disabled={busy}>{t('Rotate')}</button>
       <button className="difm-button" type="button" onClick={() => choose('delete')} disabled={busy}>{t('Move to Trash')}</button>
