@@ -154,6 +154,7 @@ export function createPluginPackages({ db, report, resolveUpstream, values, regi
     file: ({ id, file }: Id & { file: string }) => readPackageFile({ record: get({ id }), file }),
     get: (input: Id) => active(get(input)),
     find: registry.get,
+    enablementRevision: registry.enablementRevision,
     enabled: ({ id }: Id) => registry.get({ id })?.enabled === true,
   };
 }

@@ -26,7 +26,8 @@ export function createPluginRegistry({ db, trash }: { db: DatabaseSync; trash: T
   db.exec('CREATE TABLE IF NOT EXISTS trash_plugin_cleanup (id TEXT PRIMARY KEY, family TEXT NOT NULL) STRICT');
   const reserved = db.prepare(`SELECT 1 FROM plugin_installs WHERE id = ? AND NOT (${trash.live('plugin', 'plugin_installs.id')})
     UNION ALL SELECT 1 FROM trash_plugin_cleanup WHERE id = ?`);
-  const toggle = db.prepare('UPDATE plugin_installs SET enabled = ? WHERE id = ?');
+  const toggle = db.prepare('UPDATE plugin_installs SET enabled = ? WHERE id = ? AND enabled <> ?');
+  const enablement = new Map<string, number>();
   return {
     list: () => (list.all(retiredAgentPluginId) as Row[]).map((row) => decode({ row })),
     get: ({ id }: { id: string }) => {
@@ -37,7 +38,10 @@ export function createPluginRegistry({ db, trash }: { db: DatabaseSync; trash: T
     publish: (record: Omit<PluginRecord, 'enabled'>, { enabledOnInstall = false } = {}) => {
       insert.run(record.id, JSON.stringify(record), Number(enabledOnInstall));
     },
-    toggle: ({ id, enabled }: { id: string; enabled: boolean }) => { toggle.run(Number(enabled), id); },
+    enablementRevision: ({ id }: { id: string }) => enablement.get(id),
+    toggle: ({ id, enabled }: { id: string; enabled: boolean }) => {
+      if (toggle.run(Number(enabled), id, Number(enabled)).changes) enablement.set(id, (enablement.get(id) ?? 0) + 1);
+    },
   };
 }
 export type PluginRegistry = ReturnType<typeof createPluginRegistry>;

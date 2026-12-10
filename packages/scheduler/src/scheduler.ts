@@ -16,18 +16,28 @@ function validate({ input }: { input: ScheduleInput }) {
   if (!job.handler.trim()) throw new Error('Choose a registered job.');
 }
 
-function validateReminderDate({ input, previous, now, next }: { input: ScheduleInput; previous?: Schedule; now: number; next: number }) {
-  if (input.timing.kind !== 'once' || !input.enabled || next > now) return;
-  if (previous?.timing.kind === 'once' && previous.timing.at === input.timing.at) {
-    if (previous.enabled) return;
-    throw new Error('Choose a future time to re-enable this reminder.');
+function sameOnceSlot(input: ScheduleInput, previous: Schedule | undefined) {
+  return previous?.timing.kind === 'once' && input.timing.kind === 'once' && previous.timing.at === input.timing.at;
+}
+
+function rejectUsedSlot(input: ScheduleInput, previous: Schedule | undefined) {
+  if (previous?.enabled === false && previous.lastRunAt !== null && sameOnceSlot(input, previous)) {
+    throw new Error('Choose a new future time to re-enable this one-time schedule.');
   }
-  throw new Error('Choose a future time for this reminder.');
+}
+
+function validateOnceDate({ input, previous, now, next }: { input: ScheduleInput; previous?: Schedule; now: number; next: number }) {
+  if (input.timing.kind !== 'once' || !input.enabled) return;
+  rejectUsedSlot(input, previous);
+  if (next > now) return;
+  const label = input.job.handler === 'reminder' ? 'reminder' : 'one-time job';
+  if (!sameOnceSlot(input, previous)) throw new Error(`Choose a future time for this ${label}.`);
+  if (!previous?.enabled) throw new Error(`Choose a future time to re-enable this ${label}.`);
 }
 
 function nextFor({ input, previous, now }: { input: ScheduleInput; previous?: Schedule; now: number }) {
   const next = nextOccurrence({ ...input, after: now });
-  validateReminderDate({ input, previous, now, next });
+  validateOnceDate({ input, previous, now, next });
   if (!input.enabled) return null;
   if (!previous?.enabled || previous.timezone !== input.timezone) return next;
   return JSON.stringify(previous.timing) === JSON.stringify(input.timing) ? previous.nextRunAt : next;
@@ -120,6 +130,12 @@ function bindTimer({ after, reportError, canDispatch, tick }: Pick<RuntimePorts,
   return { arm, cancel };
 }
 
+function requireManualSlot(schedule: Schedule) {
+  if (schedule.timing.kind !== 'once') return;
+  if (schedule.job.handler !== 'run-prompt') throw new Error('One-time schedules run at their scheduled time.');
+  if (schedule.nextRunAt === null || !schedule.enabled) throw new Error('This one-time schedule cannot run now.');
+}
+
 export function createScheduler({ ports }: { ports: RuntimePorts }) {
   const { store, now, after, reportError } = ports;
   let resumedAt = now();
@@ -143,7 +159,7 @@ export function createScheduler({ ports }: { ports: RuntimePorts }) {
     const schedule = store.get({ id });
     if (closed || !schedule) throw new Error('This schedule is unavailable.');
     if (suspended) throw new Error('Schedules are paused while the device is asleep.');
-    if (schedule.timing.kind === 'once') throw new Error('One-time schedules run at their scheduled time.');
+    requireManualSlot(schedule);
     if (active.has(id)) throw new Error('This schedule is already running.');
     if (active.size >= concurrency) throw new Error('All schedule workers are busy. Try again when a run finishes.');
     return launch({ schedule, manual: true });

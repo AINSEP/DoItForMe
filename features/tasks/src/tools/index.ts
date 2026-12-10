@@ -17,3 +17,5 @@ export { bindTaskExecution } from './execution-wire.ts';
 export { bindTaskExternalReads, bindTaskRunStop, scopeDesktopTools, taskTurnPlan, visibleDesktopTools } from './run-host.ts';
 
 export { registerWorkBrowserAccess } from './browser-access.ts';
+
+export { registerRecipeCatalog } from './recipes.ts';

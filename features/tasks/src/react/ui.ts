@@ -21,6 +21,7 @@ export type ActionReviewBridge = NotesOperations & {
 type IconButtonProps = ComponentPropsWithRef<'button'> & { label: string; icon: string };
 type Operation<F extends (input: never) => Promise<unknown>> = [Parameters<F>[0], Awaited<ReturnType<F>>];
 type TaskCommandMap = {
+  'work.setBrowserAccess': [{ kind: 'schedule'; id: string; browserAccess: import('@difm/contracts').BrowserAccess }, unknown];
   'phone.detail': Operation<PhoneRunsBridge['detail']>;
   'phone.stop': Operation<PhoneRunsBridge['stop']>;
   'phone.decide': Operation<PhoneRunsBridge['decide']>;

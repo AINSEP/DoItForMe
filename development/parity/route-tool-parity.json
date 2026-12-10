@@ -1789,6 +1789,12 @@
         "schedule.pin"
       ]
     },
+    "ipc difm:schedules:request/recipes": {
+      "tools": ["schedule.recipes"]
+    },
+    "ipc difm:schedules:request/previewRecipe": {
+      "tools": ["schedule.previewRecipe"]
+    },
     "ipc difm:schedules:request/retry-delivery": {
       "tools": [
         "schedule.retryDelivery",
@@ -3014,7 +3020,10 @@
         "files.locate",
         "files.open",
         "schedule.run",
-        "skill.learned"
+        "skill.learned",
+        "schedule.recipes",
+        "schedule.previewRecipe",
+        "schedule.createFromRecipe"
       ]
     },
     "route /schedules?tab=history": {

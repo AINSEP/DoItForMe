@@ -1,3 +1,4 @@
+import { registerRecipeCatalog } from './recipes.ts';
 import { CommandRefusal } from '@difm/commands';
 import { scheduleBrowserAccess } from './browser-access.ts';
 import { z } from 'zod';
@@ -23,7 +24,10 @@ function registerScheduleReads(registry: DesktopRegistry, schedules: Schedules) 
     apply: async (_input, caller) => {
       const { chats, ...options } = await schedules.context();
       const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      return caller.actor === 'user' ? { ...options, chats, timeZone } : { ...options, timeZone };
+      if (caller.actor !== 'user') return { ...options, timeZone };
+      const recipeTitles = Object.fromEntries(schedules.recipes.list({ includeDisabled: true })
+        .map(({ source, recipe }) => [`${source}/${recipe.id}`, recipe.title]));
+      return { ...options, chats, timeZone, recipeTitles };
     } }));
   registry.register(command({ output: jsonOutput, id: 'schedule.history', description: 'Read the latest 31 runs and their cursors, newest first, from one or all schedules. Optional input: id (schedule id, from schedule.overview) and before (run cursor, for the next older page). There is no name or limit field.',
     input: history.omit({ action: true }), risk: 'read', background: true,
@@ -53,7 +57,10 @@ const scheduleCreate = z.union([z.strictObject({ input: z.strictObject({ ...sche
 
 function scheduleToSave(request: z.output<typeof scheduleCreate>, timeZone?: string) {
   const timezone = timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
-  if ('input' in request) return scheduleInput.parse({ ...request.input, timezone: request.input.timezone ?? timezone });
+  if ('input' in request) {
+    if (request.input.recipe) throw new CommandRefusal('INPUT', 'Use schedule.previewRecipe and schedule.createFromRecipe for recipes.');
+    return scheduleInput.parse({ ...request.input, timezone: request.input.timezone ?? timezone });
+  }
   return scheduleInput.parse({
     name: request.name ?? request.text.slice(0, 120), timezone, severity: request.severity,
     timing: { kind: 'once', at: typeof request.at === 'number' ? request.at : Date.parse(request.at) },
@@ -85,19 +92,38 @@ function registerScheduleCreate(registry: DesktopRegistry, schedules: Schedules)
     background: true, apply: (request, { timeZone }) => schedules.create({ input: scheduleToSave(request, timeZone) }) }));
 }
 
-function registerScheduleChanges(registry: DesktopRegistry, schedules: Schedules) {
-  const [, , pin, save, confirm, dismiss, pause, run, remove, retry] = scheduleAction.options;
-  const revision = ({ id }: { id?: string }) => JSON.stringify(schedules.list().find((item) => item.id === id) ?? null);
-  registry.register(command({ output: jsonOutput, id: 'schedule.update', description: 'Change an existing schedule. To detach a skill, remove only job.input.skill and preserve the prompt, timing, output and other settings. Pass severity in input to set notification severity. For prompt schedules use job.input.browserAccess to set read-only, full, or none with owner approval; omit it to keep the current access.',
+function registerScheduleUpdate(registry: DesktopRegistry, schedules: Schedules) {
+  const save = scheduleAction.options[3];
+  const currentSchedule = (id?: string) => schedules.list().find((item) => item.id === id) as DesktopSchedule | undefined;
+  const revision = ({ id }: { id?: string }) => JSON.stringify(currentSchedule(id) ?? null);
+  function recipeEdit(id: string, input: DesktopScheduleInput) {
+    const current = currentSchedule(id);
+    if (!current?.recipe) return { ...input, recipe: undefined };
+    if (current.job.handler !== 'run-prompt' || input.job.handler !== 'run-prompt') {
+      throw new CommandRefusal('INPUT', 'Recipe schedules must remain prompt jobs.');
+    }
+    const access = current.job.input.browserAccess ?? defaultBrowserAccess;
+    if (input.job.input.browserAccess && input.job.input.browserAccess !== access) {
+      throw new CommandRefusal('INPUT', 'Change browser access separately with work.setBrowserAccess.');
+    }
+    return scheduleBrowserAccess({ ...input, recipe: current.recipe }, access);
+  }
+  registry.register(command({ output: jsonOutput, id: 'schedule.update', description: 'Change an existing schedule. To detach a skill, remove only job.input.skill and preserve the prompt, timing, output and other settings. Pass severity in input to set notification severity. For non-recipe prompt schedules use job.input.browserAccess with owner approval. For recipe schedules change browser access separately with work.setBrowserAccess.',
     approvalCopy: { title: 'Change the schedule', summary: 'Save these changes to the existing schedule.', actionVerb: 'Save changes' }, risk: 'external', revision,
     input: save.omit({ action: true }).required({ id: true }), background: true,
-    selectBrowserAccess: (request, browserAccess) => ({ ...request, input: scheduleBrowserAccess(request.input, browserAccess) }),
+    selectBrowserAccess: (request, browserAccess) => currentSchedule(request.id)?.recipe ? request : ({ ...request, input: scheduleBrowserAccess(request.input, browserAccess) }),
     approval: ({ id, input }) => {
-      const current = schedules.list().find((item) => item.id === id) as DesktopSchedule | undefined;
+      const current = currentSchedule(id);
+      if (current?.recipe) return { title: 'Change the schedule', confirmLabel: 'Save changes', detail: JSON.stringify(recipeEdit(id, input), null, 2) };
       const access = current?.job.handler === 'run-prompt' ? current.job.input.browserAccess : undefined;
       const reviewed = input.job.handler === 'run-prompt' ? scheduleBrowserAccess(input, input.job.input.browserAccess ?? access ?? defaultBrowserAccess) : input;
       return scheduleApproval(reviewed, 'Change the schedule', 'Save changes');
-    }, apply: schedules.save }));
+    }, apply: ({ id, input }) => schedules.save({ id, input: recipeEdit(id, input) }) }));
+}
+
+function registerScheduleChanges(registry: DesktopRegistry, schedules: Schedules) {
+  const [, , pin, , confirm, dismiss, pause, run, remove, retry] = scheduleAction.options;
+  const revision = ({ id }: { id?: string }) => JSON.stringify(schedules.list().find((item) => item.id === id) ?? null);
   registry.register(command({ output: jsonOutput, id: 'schedule.setPaused', description: 'Pause or resume a schedule.',
     approvalCopy: { title: 'Resume the schedule', summary: 'Allow this schedule to run again.', actionVerb: 'Resume schedule' },
     input: pause.omit({ action: true }), risk: 'external', riskFor: ({ paused }) => paused ? 'local-reversible' : 'external',
@@ -119,7 +145,7 @@ function registerScheduleChanges(registry: DesktopRegistry, schedules: Schedules
     risk: 'local-reversible', background: true, apply: schedules.pin }));
   registry.register(command({ output: jsonOutput, id: 'schedule.confirm', description: 'Confirm a previously reviewed schedule proposal.',
     input: confirm.extend({ input: scheduleInput }), risk: 'local-reversible', uiOnly: true,
-    apply: (request) => schedules.proposals.confirm(request) }));
+    apply: (request) => request.input.recipe ? schedules.recipes.confirm({ previewId: request.id }) : schedules.proposals.confirm(request) }));
   registry.register(command({ output: jsonOutput, id: 'schedule.retryDelivery', description: 'Retry only the failed or denied delivery of a saved run, using the run id (not the schedule id or cursor) from schedule.history. This does not run the schedule again.',
     approvalCopy: { title: 'Retry delivery', summary: 'Retry the original delivery without running the schedule again.', actionVerb: 'Retry delivery' },
     input: retry.omit({ action: true }), risk: 'external', apply: schedules.retryDelivery }));
@@ -132,5 +158,7 @@ export function registerScheduleCatalog(schedules: Schedules, ports: Ports) {
   registerScheduleReads(ports.registry, schedules);
   registerScheduleNavigation(ports, schedules);
   registerScheduleCreate(ports.registry, schedules);
+  registerScheduleUpdate(ports.registry, schedules);
   registerScheduleChanges(ports.registry, schedules);
+  registerRecipeCatalog(ports.registry, schedules);
 }

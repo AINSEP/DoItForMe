@@ -1,4 +1,5 @@
 import { browserAccessInput, type BrowserAccess } from '@difm/contracts';
+import { browserAccessLabel, RecipeTag } from './RecipePicker.tsx';
 import { BrowserAccessField } from './BrowserAccessField.tsx';
 import type { TaskUi } from '../ui.ts';
 import { type Translate } from '../ui.ts';
@@ -44,9 +45,11 @@ export function Proposals({ ui, proposals, context, busy, act, review }: {
   if (!proposals.length) return null;
   return <section className="difm-schedule-section"><h2>{t('Assistant proposals')}</h2>
     <ul className="difm-schedule-rows difm-schedule-list">
-      {proposals.map(({ id, input }) => <li className="difm-schedule-proposal-row" key={id}>
-        <strong className="difm-schedule-ellipsis" title={input.name}>{input.name}</strong>
-        <span className="difm-schedule-ellipsis">{repeat(locale, t, input)}</span>
+      {proposals.map(({ id, input, recipeTitle }) => <li className="difm-schedule-proposal-row" key={id}>
+        <div className="difm-schedule-ellipsis"><strong title={input.name}>{input.name}</strong>
+          {input.recipe && <RecipeTag t={t} title={recipeTitle ?? input.name} />}</div>
+        <span className="difm-schedule-ellipsis">{repeat(locale, t, input)}
+          {input.recipe && input.job.handler === 'run-prompt' && <> · {t(browserAccessLabel(input.job.input.browserAccess))}</>}</span>
         <IconButton label={t('Review schedule proposal')} icon="eye-line" disabled={busy} onClick={() => review(id, setSelected)} />
         <IconButton label={t('Dismiss')} icon="close-line" disabled={busy} onClick={() => act({ id, action: 'dismiss' })} />
       </li>)}
@@ -60,10 +63,11 @@ export function Proposals({ ui, proposals, context, busy, act, review }: {
       }} actions={<button className="difm-button is-primary" type="submit" disabled={busy}>{t('Confirm and create')}</button>}>
         <div className="difm-schedule-section">
           <h3>{proposal.input.name}</h3>
+          {proposal.input.recipe && <RecipeTag t={t} title={proposal.recipeTitle ?? proposal.input.name} />}
           <p>{repeat(locale, t, proposal.input)} · {proposal.input.timezone}</p>
           <p>{t(proposal.input.enabled ? 'Enabled' : 'Paused')} · {t(proposal.input.catchUp ? 'Catch up once after wake or relaunch' : 'Skip missed runs')}</p>
           <JobProposal ui={ui} job={proposal.input.job} context={context} />
-          {proposal.input.job.handler === 'run-prompt' && <BrowserAccessField ui={ui} initial={proposal.input.job.input.browserAccess} />}
+          <ProposalBrowserAccess ui={ui} input={proposal.input} />
           {proposal.input.delivery && <p>{t('Delivery ·')} {t(deliveryLabel(proposal.input.delivery, context.deliveryTargets))}</p>}
           {proposal.input.severity && <p>{t('Notification severity')} · {t(notificationSeverityLabels[proposal.input.severity])}</p>}
           <p>{t('Time limit: {duration}', { duration: number(proposal.input.limits.timeMs / 1000, { style: 'unit', unit: 'second' }) })}
@@ -72,6 +76,13 @@ export function Proposals({ ui, proposals, context, busy, act, review }: {
       </DialogForm>
     </WorkspaceDialog>}
   </section>;
+}
+
+function ProposalBrowserAccess({ ui, input }: { ui: TaskUi; input: DesktopScheduleInput }) {
+  const t = ui.useT();
+  if (input.job.handler !== 'run-prompt') return null;
+  const access = input.job.input.browserAccess;
+  return input.recipe ? <p>{t(browserAccessLabel(access))}</p> : <BrowserAccessField ui={ui} initial={access} />;
 }
 
 function WatchProposal({ ui, input, conditional }: { input: { url: string; reader?: string; format?: 'feed' }; conditional?: boolean } & { ui: TaskUi }) {

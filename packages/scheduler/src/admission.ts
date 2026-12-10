@@ -8,7 +8,9 @@ function newRun({ id, scheduleId, trigger, slotAt, startedAt }: {
 }
 
 function dueSlot({ schedule, manual, startedAt }: { schedule: Schedule; manual: boolean; startedAt: number }) {
-  if (manual) return schedule.timing.kind === 'once' ? undefined : null;
+  if (manual) return schedule.timing.kind === 'once'
+    ? schedule.enabled && schedule.job.handler === 'run-prompt' ? schedule.nextRunAt ?? undefined : undefined
+    : null;
   const slotAt = schedule.nextRunAt;
   return slotAt !== null && slotAt <= startedAt ? slotAt : undefined;
 }
@@ -23,7 +25,7 @@ export function admit({ ports, schedule, manual, resumedAt, overlap }: {
     const startedAt = now();
     const slotAt = dueSlot({ schedule: current, manual, startedAt });
     if (slotAt === undefined) return;
-    const trigger = triggerFor({ slotAt, resumedAt });
+    const trigger = manual ? 'manual' : triggerFor({ slotAt, resumedAt });
     const skip = skipReason({ overlap, trigger, catchUp: current.catchUp });
     if (!skip && store.running(current)) return;
     if (slotAt !== null) {

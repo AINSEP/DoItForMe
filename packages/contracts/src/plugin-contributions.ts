@@ -1,3 +1,4 @@
+import { scheduleRecipe } from './task-recipes.ts';
 import { z } from 'zod';
 import { pluginUi } from './plugin-ui.js';
 import { audioVoice } from './audio-voice.js';
@@ -79,6 +80,7 @@ export const pluginContributions = z.object({
   scopedControls: scopedControls.optional(),
   channel: pluginChannel.optional(),
   audio: pluginAudio.optional(),
+  scheduleRecipes: z.array(scheduleRecipe).max(10).optional(),
   feedFallbacks: z.array(feedFallback).max(12).optional(),
   feeds: z.record(name, z.object({ server: name, tool: name, label: text, origin: httpsOrigin })).optional(),
   surfaceUpgrades: z.array(z.object({ blockType: name, rows: name, unitField: name.optional(), unitPrefix: z.string().max(5).optional(),
