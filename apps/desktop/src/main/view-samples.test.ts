@@ -68,7 +68,7 @@ test('the load example passes its own schema', () => {
 
 test('navigation can open an unsaved sample copy, but an agent only sees its own chat drafts', async () => {
   const saved = randomUUID(); const mine = randomUUID(); const other = randomUUID(); const trashed = randomUUID();
-  const drafts = new Map([[mine, 'chat-1'], [other, 'chat-2']]);
+  const drafts = new Map<string, string>([[mine, 'chat-1'], [other, 'chat-2']]);
   const store = {
     list: () => [{ id: saved }],
     get: ({ id, conversationId }: { id: string; conversationId?: string }) => {
