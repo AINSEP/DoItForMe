@@ -51,7 +51,7 @@ function cardSpec(proposal: ApprovalProposal, locale: string, t: Text) {
 function confirmationResource({ exchangeId, expiresAtMs, spec, uri, lang, t, remember }: {
   exchangeId: string; expiresAtMs: number; spec: HumanConfirmSpec; uri: UIResourceUri; lang: string; t: Text; remember?: string;
 }) {
-  const action = (decision: ApprovalAnswer['answer']['decision'], label: string) => ({
+  const action = (decision: Extract<ApprovalAnswer['answer'], { decision: unknown }>['decision'], label: string) => ({
     label, toolName: approvalTool, params: { [SURFACE_EXCHANGE_ID_PARAM]: exchangeId, decision },
   });
   return buildConfirmationSurface({

@@ -13,7 +13,7 @@ export type FilesPorts = {
   files: FilesActions;
   library: LibraryBridge;
   libraryActions: LibraryViewActions;
-  pdf: Pick<PdfBridge, 'list' | 'onChanged'>;
+  pdf: Pick<PdfBridge, 'list' | 'onChanged' | 'view'>;
   views?: Pick<ViewsBridge, 'onChanged'>;
   decks?: Pick<DecksBridge, 'onChanged'>;
   design?: Pick<DesignBridge, 'onChanged'>;
