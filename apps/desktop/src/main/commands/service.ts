@@ -34,7 +34,7 @@ function commandCard(proposal: Approval, signal: AbortSignal, info: ReturnType<D
       summary: metadata.summary ?? 'Review the details before allowing this action.',
       actionVerb: metadata.actionVerb ?? confirmLabel ?? 'Approve',
     } },
-    details: detail ? [{ label: 'Review', value: detail }] : [],
+    details: [...(detail ? [{ label: 'Review', value: detail }] : []), ...(proposal.preview?.rows ?? [])],
   };
 }
 
@@ -51,7 +51,8 @@ function relayApproval(relay: ApprovalRelay | undefined, proposal: Approval, cal
 function legacyReview(proposal: Approval) {
   return {
     title: proposal.preview?.title ?? 'Approve command',
-    detail: proposal.preview?.detail ?? JSON.stringify(redactData(proposal.payload), null, 2),
+    detail: proposal.preview ? [proposal.preview.detail, ...(proposal.preview.rows ?? []).map(({ label, value }) => `${label} — ${value}`)].join('\n')
+      : JSON.stringify(redactData(proposal.payload), null, 2),
     message: redactSecrets({ input: proposal.description }),
   };
 }

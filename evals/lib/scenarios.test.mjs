@@ -51,3 +51,16 @@ test('load and select the new scenarios from the on-disk suite', async () => {
   }
   assert.equal(selectRuns({ cases, suite: 'demo', engine: 'codex', repeat: 1 }).length, 30);
 });
+
+test('PDF autofill cases run on both chat surfaces outside the demo suite', async () => {
+  const cases = await loadScenarios({ dir: path.resolve(import.meta.dirname, '../scenarios') });
+  const jobs = selectRuns({ cases, engine: 'codex', repeat: 1,
+    only: ['demo-script-signing-autofill-main', 'demo-script-signing-autofill-dock'] });
+  assert.deepEqual(jobs.map(({ c }) => c.surface).sort(), ['dock', 'main']);
+  for (const { c } of jobs) {
+    assert.equal(c.suite, undefined);
+    assert.equal(c.turns.length, 1);
+    assert.ok(c.turns[0].beforeApprovalChecks.length);
+    assert.ok(c.checks.some(({ type }) => type === 'unchanged'));
+  }
+});

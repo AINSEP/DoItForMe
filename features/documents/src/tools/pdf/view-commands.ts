@@ -1,11 +1,12 @@
 import type { PdfLayoutText, PdfSigningRect } from '@difm/pdf';
 import { z } from 'zod';
 import { selectedPdfSigner } from '@difm/contracts';
-import { initialPdfView, pdfSigningPanels, type PdfFindMatch, type PdfViewState } from '@difm/contracts';
+import { initialPdfView, pdfViewerTabs, viewerSheetSizing, type PdfFindMatch, type PdfViewState } from '@difm/contracts';
 import { jsonOutput, command } from '../command.js';
 import type { CommandCaller } from '../command.js';
 import { pdfFileInput } from './schemas.js';
 import type { PdfSigningCommands } from './signing-commands.js';
+import { registerSigningQuestions } from './signing-questions.js';
 
 const page = z.number().int().positive();
 const findInput = pdfFileInput.extend({
@@ -14,12 +15,16 @@ const findInput = pdfFileInput.extend({
   includeLines: z.boolean().optional().describe('Include underscore blanks and horizontal rules. Defaults to true.'),
 });
 const viewInput = pdfFileInput.extend({
-  page: page.optional(),
+  page: page.optional().describe('Scroll to this one-based page in the continuous viewer.'),
   zoom: z.number().int().min(50).max(250).optional().describe('Zoom percentage relative to fit-to-width.'),
-  panel: z.enum(pdfSigningPanels).optional(),
+  panel: z.enum(pdfViewerTabs).optional().describe('Switch the single bottom sheet to this tab and expand it unless panelOpen is false.'),
+  panelOpen: z.boolean().optional().describe('Expand (true) or collapse (false) the single Viewer bottom sheet.'),
+  sheetHeight: z.number().int().min(viewerSheetSizing.min).max(viewerSheetSizing.max).optional().describe('Remember the expanded sheet height as a percentage of the Viewer.'),
   guided: z.boolean().optional().describe('Enter or exit guided signing without applying any values.'),
   findOpen: z.boolean().optional(),
   focusedFieldId: z.uuid().nullable().optional().describe('Go to and focus a signing field by ID, or clear focus with null.'),
+  focusedFormField: z.strictObject({ name: z.string().min(1), widget: z.number().int().nonnegative() }).nullable().optional()
+    .describe('Scroll to and highlight an AcroForm widget, by exact field name and zero-based index in the widgets array from pdf.inspect or pdf.signing_state.'),
 });
 
 const normalize = (text: string) => text.normalize('NFC').replace(/\s+/gu, ' ').toLowerCase();
@@ -73,39 +78,58 @@ function registerFind({ registry, signing, requireAccess }: PdfSigningCommands) 
   }));
 }
 
-function createViews(changed: () => void) {
-  const views = new Map<string, PdfViewState>();
-  const read = (id: string) => views.get(id) ?? initialPdfView;
+type SheetHeight = { read(): number | undefined; write(height: number): void };
+const sheetHeight = viewInput.shape.sheetHeight;
+
+export function createViews(changed: () => void, preference?: SheetHeight) {
+  const views = new Map<string, Omit<PdfViewState, 'sheetHeight'>>();
+  let height = sheetHeight.safeParse(preference?.read()).data ?? initialPdfView.sheetHeight;
+  const read = (id: string): PdfViewState => ({ ...(views.get(id) ?? initialPdfView), sheetHeight: height });
   const update = (id: string, changes: Partial<PdfViewState>) => {
-    const view = { ...read(id), ...changes };
-    if (!views.has(id) && views.size >= 64) views.delete(views.keys().next().value!);
+    const { sheetHeight: next, ...view } = { ...read(id), ...changes };
+    if (next !== height) { preference?.write(next); height = next; }
+    if (!views.has(id) && views.size >= 64) {
+      const unused = [...views].find(([, state]) => !state.signatureRequest);
+      if (unused) views.delete(unused[0]);
+    }
     views.set(id, view);
     changed();
-    return view;
+    return { ...view, sheetHeight: height };
   };
   return { read, update };
 }
 
 export function registerPdfViewCommands(ports: PdfSigningCommands & {
-  show: (caller: CommandCaller, page: string) => void; changed: () => void;
+  show: (caller: CommandCaller, page: string) => void; changed: () => void; sheetHeight?: SheetHeight;
 }) {
   const { registry, signing, requireAccess, show, changed } = ports;
-  const { read, update } = createViews(changed);
+  const views = createViews(changed, ports.sheetHeight);
+  const { read, update } = views;
   registerFind(ports);
+  registerSigningQuestions({ ...ports, views });
   registry.register(command({ output: jsonOutput,
     id: 'pdf.view_state', input: pdfFileInput, risk: 'read',
-    description: 'Read the current PDF page, zoom, signing tab, Find visibility and guided signing mode.',
+    description: 'Read the current visible PDF page, zoom, bottom sheet tab, expansion and height, focused field, Find visibility and guided signing mode.',
     apply: ({ id }, caller) => { requireAccess(id, caller); return read(id); },
   }));
   registry.register(command({ output: jsonOutput,
     id: 'pdf.set_view', input: viewInput, risk: 'local-reversible',
-    description: 'Change the page, zoom, signing tab, Find visibility or guided signing mode in an open PDF viewer. Use pdf.find_text to find matching pages.',
+    description: 'Scroll to a PDF page, set zoom, expand or collapse the single Viewer bottom sheet with panelOpen, select any sheet tab with panel, resize the sheet, highlight a field, or change Find or guided signing mode. Read pdf.view_state for the current view.',
     apply: async ({ id, ...changes }, caller) => {
       requireAccess(id, caller);
-      if (changes.focusedFieldId) {
+      if (changes.focusedFormField) {
+        const { name, widget } = changes.focusedFormField;
+        const { fields } = await signing.inspect(id);
+        requireAccess(id, caller);
+        const target = fields.find((field) => field.name === name)?.widgets?.[widget];
+        if (!target) throw new Error('The PDF form field is unavailable.');
+        changes.page = target.page;
+        changes.focusedFieldId = null;
+      } else if (changes.focusedFieldId) {
         const field = signing.state({ id }).draft.fields.find(({ id }) => id === changes.focusedFieldId);
         if (!field) throw new Error('The signing field was removed.');
         changes.page = field.page;
+        changes.focusedFormField = null;
       }
       if (changes.page !== undefined) {
         const count = await signing.pageCount(id);
@@ -113,20 +137,35 @@ export function registerPdfViewCommands(ports: PdfSigningCommands & {
         if (count && changes.page > count) throw new Error('The PDF page is unavailable.');
       }
       const leaving = changes.guided === false && read(id).guided;
-      const view = update(id, changes);
+      const view = update(id, { ...(changes.panel && changes.panelOpen === undefined && { panelOpen: true }),
+        ...(changes.page !== undefined && { pageNavigation: read(id).pageNavigation + 1 }),
+        ...(changes.page !== undefined && changes.focusedFieldId === undefined && { focusedFieldId: null }),
+        ...(changes.page !== undefined && changes.focusedFormField === undefined && { focusedFormField: null }), ...changes });
       if (leaving) show(caller, `pdfs/${id}`);
       return view;
     },
   }));
   registry.register(command({ output: jsonOutput,
+    id: 'pdf.observe_page', input: pdfFileInput.extend({ page, pageNavigation: z.number().int().nonnegative() }), risk: 'read', uiOnly: true,
+    description: 'Synchronize the PDF view with the visible page during manual scrolling, without changing document revisions.',
+    apply: async ({ id, page, pageNavigation }, caller) => {
+      requireAccess(id, caller);
+      const count = await signing.pageCount(id);
+      requireAccess(id, caller);
+      const current = read(id);
+      if (current.pageNavigation !== pageNavigation || current.page === page || (count && page > count)) return current;
+      return update(id, { page, focusedFieldId: null, focusedFormField: null });
+    },
+  }));
+  registry.register(command({ output: jsonOutput,
     id: 'pdf.start_signing', input: pdfFileInput, risk: 'local-reversible',
-    description: 'Open a PDF on its signing route with the Sign tab and guided signing ready for the user.',
+    description: 'Open guided manual signing when the user asks to sign themselves. For requests to fill or sign for the user, read pdf.signing_state and use the signing draft batch commands.',
     apply: ({ id }, caller) => {
       requireAccess(id, caller);
       const { draft } = signing.state({ id });
       const signer = selectedPdfSigner(draft);
       const guided = !draft.signedCopy && draft.fields.some((field) => !field.value && field.signer === signer);
-      const view = update(id, { panel: 'sign', guided, focusedFieldId: null });
+      const view = update(id, { panel: 'sign', panelOpen: true, guided, focusedFieldId: null });
       show(caller, `pdfs/${id}/sign`);
       return view;
     },

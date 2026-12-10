@@ -1,6 +1,7 @@
 import type { Caller } from '@difm/commands';
 import type { FilesDatabase } from './ports.js';
 import { z } from 'zod';
+import { viewerSheetSizing } from '@difm/contracts';
 import { filesViewInput, type FilesView } from '@difm/contracts/files';
 import { registerFilesCommands, type FilesCommandPorts } from '../../tools/files.js';
 import { bindContentReader, type ReadText } from './search.js';
@@ -35,6 +36,7 @@ function createFilesView(db: FilesDatabase, changed: () => void) {
     const current: FilesView = {
       sort: filesViewInput.shape.sort.safeParse(saved.sort).data ?? 'name',
       direction: filesViewInput.shape.direction.safeParse(saved.direction).data ?? 'asc',
+      sheetHeight: filesViewInput.shape.sheetHeight.safeParse(saved.sheetHeight).data ?? viewerSheetSizing.initial,
       inspector: filesViewInput.shape.inspector.safeParse(saved.inspector).data ?? 'hidden',
       panel: filesViewInput.shape.panel.safeParse(saved.panel).data ?? 'hidden',
     };

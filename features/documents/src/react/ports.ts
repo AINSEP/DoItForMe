@@ -1,7 +1,7 @@
 import type { ComponentPropsWithRef, ComponentType, DragEvent, ReactNode } from 'react';
 import type { I18nContextValue, RemixIcon } from '@jini-ai/ui';
 import type { AssistantObject, ContextEntity, LibraryImport, LibraryPort, SlideDeck, StyleGuide } from '@difm/contracts';
-import type { PdfBridge, PdfEdits, PdfSigningBridge, PdfViewState, SheetsBridge, deckCapture, deckMarkupSave, deckPresent } from '@difm/contracts';
+import type { PdfBridge, PdfEdits, PdfFillDraftInput, PdfFillDraftResult, PdfSignatureResponse, PdfSigningBridge, PdfViewChanges, PdfViewState, PdfPageObservation, SheetsBridge, deckCapture, deckMarkupSave, deckPresent } from '@difm/contracts';
 import type { ChartData, ChartSource, DeckEditRequest, DecksBridge, PdfLibraryEntry } from '@difm/contracts';
 import type { PdfViewerPort } from '@difm/pdf';
 import type { z } from 'zod';
@@ -11,12 +11,15 @@ export type LibraryBridge = LibraryPort<File>;
 export type WorkbookPickerPorts = { library: LibraryBridge; sheets?: SheetsBridge };
 
 type RenderActions = {
-  'pdf.set_view': [{ id: string } & Partial<PdfViewState>, PdfViewState];
+  'pdf.set_view': [{ id: string } & PdfViewChanges, PdfViewState];
+  'pdf.observe_page': [PdfPageObservation, PdfViewState];
   'pdf.start_signing': [{ id: string }, PdfViewState];
   'pdf.signingEdit': [Parameters<PdfSigningBridge['update']>[0], Awaited<ReturnType<PdfSigningBridge['update']>>];
   'pdf.finish_signing': [Parameters<PdfSigningBridge['finish']>[0], unknown];
   'pdf.signingAdopt': [Parameters<PdfSigningBridge['adopt']>[0], unknown];
+  'pdf.signingRespond': [PdfSignatureResponse, { saved: boolean }];
   'pdf.export': [PdfEdits, Awaited<ReturnType<PdfBridge['save']>>];
+  'pdf.fill': [PdfFillDraftInput, PdfFillDraftResult];
   'deck.open': [{ id: string }, SlideDeck];
   'deck.present': [z.input<typeof deckPresent>, { route: string }];
   'deck.capture': [z.input<typeof deckCapture>, { dataUrl: string; width: number; height: number }];
@@ -34,6 +37,11 @@ export interface SlideExportControls {
 }
 
 export interface DocumentsUi extends SlideExportControls {
+  ViewerSheet: ComponentType<{
+    open: boolean; height: number; active: string; tabs: readonly { id: string; label: string }[];
+    onToggle(open: boolean): void; onResize(height: number): void; onSelect(id: string): void;
+    summary?: ReactNode; content?: ReactNode; children: ReactNode;
+  }>;
   bindPdfViewer(input: { bridge: PdfBridge }): PdfViewerPort<HTMLCanvasElement>;
   readPdfView(id: string): Promise<PdfViewState>;
   pickPdfs(bridge: PdfBridge): Promise<PdfLibraryEntry[]>;

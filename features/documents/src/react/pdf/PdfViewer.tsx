@@ -1,8 +1,9 @@
 import type { DocumentsUi } from '../ports.js';
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import type { PdfResult, PdfViewDocument, PdfViewerPort } from '@difm/pdf';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import type { PdfResult, PdfSigningRect, PdfViewDocument, PdfViewerPort } from '@difm/pdf';
 import type { PdfBridge, PdfFindMatch } from '@difm/contracts';
 import { signingError } from './signing-state.js';
+import { pdfScrollWindow } from './scroll-pages.js';
 import type { PdfView } from './view-state.js';
 
 type Document = PdfViewDocument<HTMLCanvasElement>;
@@ -32,32 +33,27 @@ function usePdfDocument({ viewer, bytes }: { viewer: PdfViewerPort<HTMLCanvasEle
   return loaded?.bytes === bytes ? loaded.result : undefined;
 }
 
-function PdfCanvas({ ui, doc, page, zoom, children }: { doc: Document; page: number; zoom: number; children?: ReactNode } & { ui: DocumentsUi }) {
-  const { useFormats, diagnostic } = ui;
-  const { t, number } = useFormats();
+function PdfCanvas({ ui, doc, page, interactiveForms, children }: {
+  ui: DocumentsUi; doc: Document; page: number; interactiveForms: boolean; children?: ReactNode;
+}) {
+  const { t, number } = ui.useFormats();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [error, setError] = useState('');
-  const [ready, setReady] = useState(false);
   useEffect(() => {
     const surface = canvas.current;
     if (!surface) return;
     const controller = new AbortController();
     setError('');
-    setReady(false);
-    void doc.render({ page, surface, maxWidth: 1080, signal: controller.signal }).then((result) => {
-      if (controller.signal.aborted) return;
-      if (result.kind === 'ok') setReady(true);
-      else setError(result.message);
+    void doc.render({ page, surface, maxWidth: 1080, signal: controller.signal, interactiveForms }).then((result) => {
+      if (!controller.signal.aborted && result.kind !== 'ok') setError(result.message);
     });
     return () => controller.abort();
-  }, [doc, page]);
-  return <div className="difm-pdf-paper" style={{ '--pdf-scale': zoom / 100 } as CSSProperties}>
-    {error && <p role="alert">{diagnostic(error, t)}</p>}
-    <div className="difm-pdf-canvas-frame">
-      <canvas ref={canvas} hidden={Boolean(error)} aria-label={t('PDF page {v1}', { v1: number(page) })} />
-      {ready && children}
-    </div>
-  </div>;
+  }, [doc, page, interactiveForms]);
+  return <>
+    {error && <p className="difm-pdf-render-error" role="alert">{ui.diagnostic(error, t)}</p>}
+    <canvas ref={canvas} hidden={Boolean(error)} aria-label={t('PDF page {v1}', { v1: number(page) })} />
+    {!error && children}
+  </>;
 }
 
 function useFind({ bridge, id, setPage }: { bridge: PdfBridge; id: string; setPage: (page: number) => void }) {
@@ -125,17 +121,17 @@ function PdfSearch({ ui, search }: { search: ReturnType<typeof useFind> } & { ui
 }
 
 function FindHighlights({ items }: { items: PdfFindMatch[] }) {
-  const first = useRef<HTMLSpanElement>(null);
-  useEffect(() => { first.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [items]);
   return <div className="difm-pdf-highlights" aria-hidden="true">
-    {items.map(({ bounds: { x, y, width, height } }, index) => <span key={index} ref={index === 0 ? first : undefined}
+    {items.map(({ bounds: { x, y, width, height } }, index) => <span key={index}
       style={{ left: x * 100 + '%', top: y * 100 + '%', width: width * 100 + '%', height: height * 100 + '%' }} />)}
   </div>;
 }
 
-export type PdfViewerNavigation = { revision?: number; overlay?: (page: number) => ReactNode; signingTools?: ReactNode };
+export type PdfViewerNavigation = { revision?: number; overlay?: (page: number) => ReactNode; signingTools?: ReactNode; signingFocus?: PdfSigningRect };
 
-type PdfPagesProps = PdfViewerNavigation & { doc: Document; searchable: boolean; bridge: PdfBridge; id: string; view: PdfView };
+type PdfPagesProps = PdfViewerNavigation & { doc: Document; searchable: boolean; bridge: PdfBridge; id: string; view: PdfView;
+  pageSizes?: readonly { width: number; height: number }[]; formFocus?: PdfSigningRect; interactiveForms?: boolean; formOverlay?: (page: number) => ReactNode;
+};
 
 function PdfToolbar({ ui, page, pageCount, view, searchable, findButton, signingTools }: {
   page: number; pageCount: number; view: PdfView; searchable: boolean; findButton: React.RefObject<HTMLButtonElement | null>; signingTools?: ReactNode;
@@ -163,17 +159,90 @@ function PdfToolbar({ ui, page, pageCount, view, searchable, findButton, signing
     </div>;
 }
 
-function PdfPages({ ui, useFindHook = useFind, doc, view, searchable, overlay, bridge, id, revision, signingTools }: PdfPagesProps & { ui: DocumentsUi; useFindHook?: typeof useFind }) {
+function useContinuousPages(doc: Document, view: PdfView, focus?: PdfSigningRect) {
+  const count = doc.pageCount;
+  const { page, pageNavigation, zoom } = view.state;
+  const stage = useRef<HTMLDivElement>(null);
+  const pages = useRef<(HTMLDivElement | null)[]>([]);
+  const frame = useRef(0);
+  const ignoreScroll = useRef<number | null>(null);
+  const reported = useRef<{ page: number; navigation: number } | undefined>(undefined);
+  const applied = useRef<{ doc: Document; navigation: number; zoom: number } | undefined>(undefined);
+  const [window, setWindow] = useState({ current: page, start: page, end: page });
+  const update = useCallback((report = false) => {
+    const element = stage.current;
+    if (!element) return;
+    const next = pdfScrollWindow({
+      count, top: element.scrollTop, height: element.clientHeight, total: element.scrollHeight,
+      span: (n) => ({ top: pages.current[n]?.offsetTop ?? 0, height: pages.current[n]?.offsetHeight ?? 0 }),
+    });
+    setWindow((prev) => {
+      const current = report ? next.current : prev.current;
+      return prev.start === next.start && prev.end === next.end && prev.current === current
+        ? prev : { ...next, current };
+    });
+    const lastPage = reported.current?.navigation === pageNavigation ? reported.current.page : page;
+    if (report && next.current !== lastPage) {
+      reported.current = { page: next.current, navigation: pageNavigation };
+      view.observePage(next.current, pageNavigation);
+    }
+  }, [count, page, pageNavigation, view.observePage]);
+
+  useLayoutEffect(() => {
+    const element = stage.current;
+    const number = Math.min(count, page);
+    const target = pages.current[number];
+    const previous = applied.current;
+    if (!element || !target || (previous?.doc === doc && previous.navigation === pageNavigation && previous.zoom === zoom)) return;
+    applied.current = { doc, navigation: pageNavigation, zoom };
+    cancelAnimationFrame(frame.current);
+    if (focus) {
+      element.scrollTop = target.offsetTop + (focus.y + focus.height / 2) * target.offsetHeight - element.clientHeight / 2;
+      const center = target.offsetLeft + (focus.x + focus.width / 2) * target.offsetWidth;
+      if (center < element.scrollLeft + 16 || center > element.scrollLeft + element.clientWidth - 16) {
+        element.scrollLeft = center - element.clientWidth / 2;
+      }
+    } else {
+      element.scrollTop = target.offsetTop - 8;
+    }
+    ignoreScroll.current = element.scrollTop;
+    setWindow((prev) => ({ ...prev, current: number }));
+    update();
+  }, [doc, count, page, pageNavigation, zoom, focus, update]);
+
+  useEffect(() => {
+    const element = stage.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => update());
+    observer.observe(element);
+    return () => { observer.disconnect(); cancelAnimationFrame(frame.current); };
+  }, [update]);
+
+  const onScroll = () => {
+    const element = stage.current;
+    if (!element || ignoreScroll.current === element.scrollTop) return;
+    ignoreScroll.current = null;
+    cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(() => update(true));
+  };
+  return { stage, pages, onScroll, window };
+}
+
+function PdfPages({ ui, useFindHook = useFind, doc, view, searchable, overlay, bridge, id, revision, signingTools,
+  pageSizes, signingFocus, formFocus, interactiveForms = false, formOverlay }: PdfPagesProps & { ui: DocumentsUi; useFindHook?: typeof useFind }) {
   const { pageEntity, pageTab } = ui;
-  const { zoom, findOpen } = view.state;
-  const page = Math.min(view.state.page, doc.pageCount);
+  const { zoom, findOpen, panelOpen } = view.state;
   const setPage = (next: number) => view.change({ page: next });
   const search = useFindHook({ bridge, id, setPage });
   const findButton = useRef<HTMLButtonElement>(null);
-  const matches = findOpen ? search.result?.matches.find((match) => match.page === page)?.items : undefined;
+  const match = findOpen ? search.result?.matches[search.result.current] : undefined;
+  const searchFocus = match?.page === view.state.page ? match?.items[0]?.bounds : undefined;
+  const { stage, pages, onScroll, window } = useContinuousPages(doc, view, formFocus ?? signingFocus ?? searchFocus);
+  const page = Math.min(window.current, doc.pageCount);
+  const [editingPage, setEditingPage] = useState<number>();
   return <div className="difm-pdf-viewer" {...pageEntity({ kind: 'pdf', id, page, revision: revision ?? null, reference: 'PDF:' + id }, true)}
     {...pageTab(view.state.panel)} onKeyDown={(event) => {
-    if (event.key === 'Escape' && findOpen) {
+    if (event.key === 'Escape' && findOpen && !panelOpen) {
       event.stopPropagation();
       view.change({ findOpen: false });
       findButton.current?.focus();
@@ -181,10 +250,25 @@ function PdfPages({ ui, useFindHook = useFind, doc, view, searchable, overlay, b
   }}>
     <PdfToolbar ui={ui} page={page} pageCount={doc.pageCount} view={view} searchable={searchable} findButton={findButton} signingTools={signingTools} />
     {searchable && findOpen && <PdfSearch ui={ui} search={search} />}
-    <PdfCanvas ui={ui} key={page} doc={doc} page={page} zoom={zoom}>
-      {matches && <FindHighlights items={matches} />}
-      {overlay?.(page)}
-    </PdfCanvas>
+    <div ref={stage} className="difm-pdf-stage" onScroll={onScroll} style={{ '--pdf-scale': zoom / 100 } as CSSProperties}>
+      {Array.from({ length: doc.pageCount }, (_, i) => {
+        const number = i + 1;
+        const size = pageSizes?.[i];
+        const render = number >= window.start && number <= window.end || number === editingPage;
+        const highlights = findOpen ? search.result?.matches.find(({ page }) => page === number)?.items : undefined;
+        return <div key={number} className="difm-pdf-paper" ref={(element) => { pages.current[number] = element; }}
+          style={size && { aspectRatio: size.width + ' / ' + size.height }}
+          onFocusCapture={() => setEditingPage(number)} onBlurCapture={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setEditingPage((editing) => editing === number ? undefined : editing);
+          }}>
+          {render && <PdfCanvas ui={ui} doc={doc} page={number} interactiveForms={interactiveForms}>
+            {highlights && <FindHighlights items={highlights} />}
+            {formOverlay?.(number)}
+            {overlay?.(number)}
+          </PdfCanvas>}
+        </div>;
+      })}
+    </div>
   </div>;
 }
 
@@ -196,5 +280,5 @@ export function PdfViewer({ ui, usePdfDocumentHook = usePdfDocument, bytes, view
   const loaded = usePdfDocumentHook({ bytes, viewer });
   if (!loaded) return <p role="status">{t('Opening PDF…')}</p>;
   if (loaded.kind !== 'ok') return <p role="alert">{diagnostic(loaded.message, t)}</p>;
-  return <PdfPages ui={ui} {...props} doc={loaded.value} {...navigation} />;
+  return <PdfPages key={props.id} ui={ui} {...props} doc={loaded.value} {...navigation} />;
 }

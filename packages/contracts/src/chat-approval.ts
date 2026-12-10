@@ -1,4 +1,4 @@
-import { SURFACE_EXCHANGE_ID_PARAM } from '@jini-ai/core';
+import { SURFACE_DISMISSED_PARAM, SURFACE_EXCHANGE_ID_PARAM, SURFACE_TYPED_ANSWER_PARAM } from '@jini-ai/core';
 import { z } from 'zod';
 
 export const approvalTool = 'chat.answerApproval';
@@ -9,10 +9,12 @@ export const approvalChannels = {
   changed: 'difm:chat:approval-changed',
 } as const;
 
-export const approvalDecision = z.strictObject({
-  [SURFACE_EXCHANGE_ID_PARAM]: z.uuid(),
+const exchange = z.strictObject({ [SURFACE_EXCHANGE_ID_PARAM]: z.uuid() });
+export const approvalDecision = z.union([exchange.extend({
   decision: z.enum(['confirm', 'cancel', 'remember']),
-});
+}), exchange.extend({ choice: z.string().min(1).max(120) }),
+exchange.extend({ [SURFACE_TYPED_ANSWER_PARAM]: z.string().trim().min(1).max(300) }),
+exchange.extend({ [SURFACE_DISMISSED_PARAM]: z.literal(true) })]);
 export const approvalAnswer = z.strictObject({ conversationId: z.string().min(1).max(80), answer: approvalDecision });
 export type ApprovalAnswer = z.infer<typeof approvalAnswer>;
 export type ApprovalNotice = { conversationId: string; messageId: string; cardId: string };

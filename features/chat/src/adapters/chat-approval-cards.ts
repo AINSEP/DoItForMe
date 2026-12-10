@@ -1,14 +1,15 @@
 import { randomUUID } from 'node:crypto';
-import { SURFACE_EXCHANGE_ID_PARAM } from '@jini-ai/core';
+import { SURFACE_DISMISSED_PARAM, SURFACE_EXCHANGE_ID_PARAM, SURFACE_TYPED_ANSWER_PARAM } from '@jini-ai/core';
 import type { HumanConfirmSpec } from '@jini-ai/core/contracts/site/human-confirm';
 import { createTimeoutScheduler } from '@jini-ai/daemon/scheduler';
 import { createSurfaceExchangeStore } from '@jini-ai/daemon/surface-exchanges';
 import { requireHumanConfirm } from '@jini-ai/daemon/surface-exchanges/human-confirm';
 import { createSystemClock } from '@jini-ai/platform/system';
 import type { UIResource, UIResourceUri } from '@jini-ai/protocol/mcp-ui';
-import { buildConfirmationSurface, buildOutcomeSurface, toolApprovalConfirmation } from '@jini-ai/ui/mcp-ui/surfaces';
+import { askChoice } from '@jini-ai/mcp/tools/ask-choice';
+import { buildConfirmationSurface, buildFormSurface, buildOutcomeSurface, toolApprovalConfirmation } from '@jini-ai/ui/mcp-ui/surfaces';
 import { approvalTool, approvalUriPrefix, type ApprovalAnswer, type ApprovalNotice, type ApprovalProposal } from '@difm/contracts';
-import { redactData } from '@difm/contracts';
+import { redactData, type ChatChoice } from '@difm/contracts';
 import type { ChatAgUiTurn as Turn } from './chat-ag-ui-turn.ts';
 type ChatAgUiTurn = Pick<Turn, 'approvalOpened' | 'messageId' | 'approvalClosed' | 'terminal' | 'lifetime' | 'owner' | 'threadId' | 'runId'>;
 
@@ -18,10 +19,11 @@ const app = { appName: 'DoItForMe', appVersion: '1' };
 type RecordOutcome = (cardId: string, resource: UIResource) => void;
 
 type Text = (key: string, vars?: Record<string, string>) => string;
-type Pending = ApprovalNotice & { signal: AbortSignal; canRemember: boolean; title: string };
+type Pending = ApprovalNotice & { signal: AbortSignal; canRemember: boolean; title: string; choice?: true };
 type Store = ReturnType<typeof createSurfaceExchangeStore>;
 type Ports = { changed: () => void; locale: () => string; t: Text; surfaceExchanges: Store; pending: Map<string, Pending> };
 type Ask = { turn: ChatAgUiTurn; proposal: ApprovalProposal; record: RecordOutcome };
+type Choose = { turn: ChatAgUiTurn; proposal: ChatChoice; record: RecordOutcome };
 
 function reviewData<T>(value: T): T {
   const safe = JSON.stringify(redactData(value));
@@ -118,11 +120,60 @@ function deliverDecision({ conversationId, answer }: ApprovalAnswer, { pending, 
   const exchangeId = answer[SURFACE_EXCHANGE_ID_PARAM];
   const entry = pending.get(exchangeId);
   if (entry?.conversationId !== conversationId || entry.signal.aborted) throw new Error(t(unavailable));
-  if (answer.decision === 'remember' && !entry.canRemember) throw new Error(t(unavailable));
-  const params = answer.decision === 'remember' ? { decision: 'confirm', choice: 'remember' } : { decision: answer.decision };
+  if (Boolean(entry.choice) === ('decision' in answer)) throw new Error(t(unavailable));
+  if ('decision' in answer && answer.decision === 'remember' && !entry.canRemember) throw new Error(t(unavailable));
+  const params = 'decision' in answer && answer.decision === 'remember' ? { decision: 'confirm', choice: 'remember' } : answer;
   const delivered = surfaceExchanges.deliver({ exchangeId, principalId: conversationId, params }, { toolId: approvalTool, channel: 'mcp-ui' });
   if (!delivered.ok) throw new Error(t(unavailable));
   return { delivered: true };
+}
+
+async function choose({ turn, proposal, record }: Choose, { t, locale, changed, surfaceExchanges, pending }: Ports) {
+  const signal = AbortSignal.any([proposal.signal, turn.lifetime, AbortSignal.timeout(90_000)]);
+  if (signal.aborted || turn.terminal || turn.owner !== 'app' || !turn.messageId || pending.size) return;
+  const notice = { conversationId: turn.threadId, messageId: turn.messageId, cardId: randomUUID() };
+  const uri: UIResourceUri = `${approvalUriPrefix}${notice.cardId}`;
+  const title = t(proposal.title);
+  const lang = locale();
+  const outcome = (submitted: boolean) => buildOutcomeSurface({ uri, title, app, lang,
+    state: submitted ? 'success' : 'partial', message: t(submitted ? 'Response received.' : 'No answer was submitted.') });
+  const options = proposal.options?.map(({ label, value }) => ({ label: t(label), value }));
+  const binding = { toolId: approvalTool, principalId: turn.threadId };
+  const exchange = surfaceExchanges.open({ binding, emit: async ({ payload }) => {
+    signal.throwIfAborted();
+    if (pending.size) throw new Error(t('Another approval is waiting in chat.'));
+    record(notice.cardId, outcome(false));
+    pending.set(exchange.id, { ...notice, signal, canRemember: false, choice: true, title });
+    turn.approvalOpened(payload['resource']);
+    changed();
+  } });
+  let submitted = false;
+  try {
+    const answered = await askChoice({ exchange, ...binding, signal,
+      question: { title, ...(options && { singleSelect: { label: title, options } }) },
+      messages: { submitted: '', typed: '', cancelled: '', abandoned: '', expired: '', forgedAnswer: '', noAnswer: '', pending: '' },
+      presentation: { render: ({ baseParams }) => buildFormSurface({
+        uri, title, description: proposal.prompt, app, lang, preferredFrameSize: ['100%', '290px'],
+        toolName: approvalTool, baseParams, submitLabel: t('Continue'),
+        fields: options ? [{ kind: 'enum', name: 'choice', label: t('Choose an option'), presentation: 'radio', required: true, options }]
+          : [{ kind: 'string', name: SURFACE_TYPED_ANSWER_PARAM, label: t('Value'), required: true }],
+        cancel: { label: t('Cancel'), toolName: approvalTool, params: { ...baseParams, [SURFACE_DISMISSED_PARAM]: true } },
+      }) },
+    });
+    if (signal.aborted || answered.submitted !== true) return;
+    const answer = options ? (typeof answered.choice === 'string' ? { choice: answered.choice } : undefined)
+      : (typeof answered.freeText === 'string' ? { text: answered.freeText } : undefined);
+    submitted = Boolean(answer);
+    return answer;
+  } finally {
+    if (pending.delete(exchange.id)) {
+      try {
+        const resource = outcome(submitted);
+        record(notice.cardId, resource);
+        turn.approvalClosed(resource);
+      } finally { changed(); }
+    }
+  }
 }
 
 export function createChatApprovalCards({ changed = () => {}, locale = () => 'en', t = (key) => key }: {
@@ -140,6 +191,7 @@ export function createChatApprovalCards({ changed = () => {}, locale = () => 'en
   };
   return {
     ask: (input: Ask) => askApproval(input, ports),
+    choose: (input: Choose) => choose(input, ports),
     pending: (): ApprovalNotice | undefined => {
       const notice = pendingNotice();
       if (notice) return { conversationId: notice.conversationId, messageId: notice.messageId, cardId: notice.cardId };

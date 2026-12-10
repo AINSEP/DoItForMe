@@ -1,6 +1,6 @@
 import type { DocumentsUi } from '../ports.js';
 import { useCallback, useEffect, useState } from 'react';
-import { initialPdfView, type PdfBridge, type PdfViewState } from '@difm/contracts';
+import { initialPdfView, type PdfBridge, type PdfViewChanges, type PdfViewState } from '@difm/contracts';
 import { signingError } from './signing-state.js';
 
 export function usePdfView(ui: DocumentsUi, bridge: PdfBridge, id: string, signRoute: boolean) {
@@ -27,8 +27,10 @@ export function usePdfView(ui: DocumentsUi, bridge: PdfBridge, id: string, signR
     setError('');
     void work().catch((reason: unknown) => setError(signingError(reason)));
   }, []);
-  const change = useCallback((changes: Partial<PdfViewState>) => run(() => invoke('pdf.set_view', { id, ...changes })), [id, invoke, run]);
-  return { state, error, change,
+  const change = useCallback((changes: PdfViewChanges) => run(() => invoke('pdf.set_view', { id, ...changes })), [id, invoke, run]);
+  const observePage = useCallback((page: number, pageNavigation: number) =>
+    run(() => invoke('pdf.observe_page', { id, page, pageNavigation })), [id, invoke, run]);
+  return { state, error, change, observePage,
     start: () => run(() => invoke('pdf.start_signing', { id })) };
 }
 

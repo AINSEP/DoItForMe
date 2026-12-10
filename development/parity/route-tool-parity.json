@@ -746,6 +746,10 @@
         "pdf.open"
       ]
     },
+    "ipc difm:commands:invoke/pdf.fill": {
+      "tools": ["pdf.fill"],
+      "note": "The native form layer and assistant save through the same command to a separate review draft."
+    },
     "ipc difm:commands:invoke/pdf.finish_signing": {
       "tools": [
         "pdf.finish_signing"
@@ -754,6 +758,19 @@
     "ipc difm:commands:invoke/pdf.set_view": {
       "tools": [
         "pdf.set_view"
+      ],
+      "note": "Read pdf.view_state. Use panelOpen to expand or collapse the single sheet, panel for any of its six tabs, sheetHeight to resize, page to scroll, or focusedFormField to highlight an AcroForm widget."
+    },
+    "ipc difm:commands:invoke/pdf.observe_page": {
+      "reason": "transport",
+      "note": "The renderer reports the observed page without moving the viewer or bumping a document revision.",
+      "assistedBy": ["pdf.view_state", "pdf.set_view"]
+    },
+    "ipc difm:commands:invoke/pdf.signingRespond": {
+      "reason": "human-signature",
+      "note": "Only the owner can supply the artwork for the active signature creation request.",
+      "assistedBy": [
+        "pdf.create_signature"
       ]
     },
     "ipc difm:commands:invoke/pdf.signingAdopt": {
@@ -767,7 +784,8 @@
       "reason": "transport",
       "note": "Dispatch draft editing and owner signing actions through the PDF signing workspace.",
       "assistedBy": [
-        "pdf.start_signing"
+        "pdf.start_signing",
+        "pdf.update_field"
       ]
     },
     "ipc difm:commands:invoke/pdf.start_signing": {
@@ -1526,9 +1544,11 @@
     },
     "ipc difm:pdf:sign-update/apply": {
       "tools": [
-        "pdf.apply_saved_signature"
+        "pdf.fill_fields",
+        "pdf.apply_saved_signature",
+        "pdf.fill_and_sign"
       ],
-      "note": "Chat applies a saved mark after inline approval. The owner creates or uploads a new mark in the viewer."
+      "note": "Chat applies ordinary field values or eligible saved marks in batches after approval. The owner supplies any new artwork."
     },
     "ipc difm:pdf:sign-update/clear": {
       "reason": "human-signature",
@@ -2686,7 +2706,17 @@
         "files.label.add",
         "files.label.remove",
         "files.item.remove",
-        "files.view"
+        "files.view",
+        "pdf.fill_fields",
+        "pdf.fill_and_sign",
+        "pdf.ask_field_value",
+        "pdf.create_signature",
+        "pdf.apply_saved_signature",
+        "pdf.signing_state",
+        "pdf.view_state",
+        "pdf.set_view",
+        "pdf.update_field",
+        "pdf.add_field"
       ],
       "note": "Legacy link into the single Viewer."
     },
@@ -2928,9 +2958,13 @@
         "files.open",
         "files.get",
         "files.share",
-        "pdf.apply_saved_signature"
+        "pdf.apply_saved_signature",
+        "pdf.fill_fields",
+        "pdf.fill_and_sign",
+        "pdf.ask_field_value",
+        "pdf.create_signature"
       ],
-      "note": "Place and adjust fields in the viewer. Saved marks and finalization require owner approval when initiated from chat."
+      "note": "Place and adjust fields in the viewer. Chat can fill draft values, batch saved marks, or fill and sign in one owner-approved operation."
     },
     "route /pdfs/:id/sign": {
       "tools": [
@@ -2942,7 +2976,12 @@
         "files.open",
         "files.get",
         "files.share",
-        "pdf.apply_saved_signature"
+        "pdf.apply_saved_signature",
+        "pdf.fill_fields",
+        "pdf.fill_and_sign",
+        "pdf.ask_field_value",
+        "pdf.create_signature",
+        "pdf.view_state"
       ]
     },
     "route /playground": {
@@ -3648,7 +3687,8 @@
     "ipc difm:files:request/view": {
       "tools": [
         "files.view"
-      ]
+      ],
+      "note": "For non-PDF files, inspector selects and expands Details, Labels (tags) or Actions, or collapses with hidden. sheetHeight resizes the same bottom sheet."
     },
     "ipc difm:files:request/back": {
       "tools": [
@@ -3744,8 +3784,21 @@
         "files.label.remove",
         "files.item.remove",
         "files.view",
-        "navigation.open"
-      ]
+        "navigation.open",
+        "pdf.fill",
+        "pdf.fill_fields",
+        "pdf.fill_and_sign",
+        "pdf.ask_field_value",
+        "pdf.create_signature",
+        "pdf.apply_saved_signature",
+        "pdf.inspect",
+        "pdf.signing_state",
+        "pdf.view_state",
+        "pdf.set_view",
+        "pdf.update_field",
+        "pdf.add_field"
+      ],
+      "note": "The header and file or PDF tabs share one bottom sheet. PDFs use pdf.set_view and pdf.view_state for scroll position, sheet controls and field focus. Other files use files.view."
     },
     "route /folders?tab=viewer": {
       "tools": [
@@ -3774,7 +3827,17 @@
         "files.label.remove",
         "files.item.remove",
         "files.view",
-        "navigation.open"
+        "navigation.open",
+        "pdf.fill_fields",
+        "pdf.fill_and_sign",
+        "pdf.ask_field_value",
+        "pdf.create_signature",
+        "pdf.apply_saved_signature",
+        "pdf.signing_state",
+        "pdf.view_state",
+        "pdf.set_view",
+        "pdf.update_field",
+        "pdf.add_field"
       ]
     },
     "route /folders?folder=:id&tab=viewer": {

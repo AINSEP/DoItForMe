@@ -3,7 +3,7 @@ import { Markdown } from '@jini-ai/chat/react';
 import { useT } from '@jini-ai/ui';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { LibraryItem } from '@difm/contracts';
-import type { PdfViewState } from '@difm/contracts';
+import type { PdfViewState, ViewerFileSheet } from '@difm/contracts';
 import { legacyDocumentSource } from '@difm/contracts';
 import { RemixIcon as Glyph } from '@jini-ai/ui';
 import { useBlobUrl } from '../MediaPreview.js';
@@ -14,7 +14,7 @@ import { errorText, type FilesPorts } from './use-files.js';
 
 type PreviewProps = { ui: FilesUi; entry: FileEntry; ports: FilesPorts; item?: LibraryItem; download: () => void };
 export type ViewerEditors = {
-  pdf: (file: { id: string; title?: string; signRoute: boolean; onView: (view: PdfViewState) => void }) => ReactNode;
+  pdf: (file: { id: string; title?: string; signRoute: boolean; onView: (view: PdfViewState) => void; fileSheet?: ViewerFileSheet<ReactNode> }) => ReactNode;
   deck: (id: string) => ReactNode;
   board: (id: string) => ReactNode;
   page: (id: string) => ReactNode;
@@ -85,18 +85,18 @@ function MediaPreview({ useTHook = useT, entry, ports }: PreviewProps & { useTHo
     : <video aria-label={t('Video player')} controls preload="metadata" src={src} onError={failed} />;
 }
 
-export function FilePreview({ editors, onView, onOffice, signRoute, ...props }: PreviewProps & {
-  editors: ViewerEditors; onView: (view: PdfViewState) => void; onOffice: (id: string) => void; signRoute: boolean;
+export function FilePreview({ editors, onView, onOffice, signRoute, fileSheet, ...props }: PreviewProps & {
+  editors: ViewerEditors; onView: (view: PdfViewState) => void; onOffice: (id: string) => void; signRoute: boolean; fileSheet?: ViewerFileSheet<ReactNode>;
 }) {
   const { entry } = props;
   if (entry.preview === 'deck' || entry.preview === 'board' || entry.preview === 'page') return editors[entry.preview](entry.id);
-  return renderPreview({ editors, onView, onOffice, signRoute, ...props });
+  return renderPreview({ editors, onView, onOffice, signRoute, fileSheet, ...props });
 }
 
-function renderPreview({ editors, onView, onOffice, signRoute, ...props }: Parameters<typeof FilePreview>[0]) {
+function renderPreview({ editors, onView, onOffice, signRoute, fileSheet, ...props }: Parameters<typeof FilePreview>[0]) {
   const { entry } = props;
   switch (entry.preview) {
-    case 'pdf': return editors.pdf({ id: entry.id, title: entry.name, signRoute, onView });
+    case 'pdf': return editors.pdf({ id: entry.id, title: entry.name, signRoute, onView, fileSheet });
     case 'document':
     case 'sheet': return editors.office({ id: entry.id, libraryId: entry.libraryId, onOpen: onOffice });
     case 'image': return <ImagePreview useTHook={useT} useBlobUrlHook={useBlobUrl} {...props} />;

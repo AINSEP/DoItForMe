@@ -14,7 +14,7 @@ import { requireGeminiTools } from './commands/gemini-tools.ts';
 import { randomUUID } from 'node:crypto';
 import type { RunProtocolEvent } from '@jini-ai/protocol';
 import { translateRunAgentPayload } from '@jini-ai/chat/core/run-events';
-import type { AskChatApproval, ChatFailureReporter } from '@difm/contracts';
+import type { AskChatApproval, AskChatChoice, ChatFailureReporter } from '@difm/contracts';
 import { previousMessages, sessionKey, existingSurfaceContext, recentAttachmentRefs, turnPrompt, canRetryResume, runWithResume } from '@difm/chat';
 import type { AgentSelection } from '../contracts/bridge.ts';
 import { documentReferences } from '../contracts/notes.ts';
@@ -88,8 +88,8 @@ function chatCanShareTab(turn: ChatAgUiTurn, agentId: string): true | undefined 
   if (turn.owner === 'app' && usesDesktopBrowser({ id: agentId })) return true;
 }
 
-function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttachments, approved, turn, agentPlugins, ask, resumeSessionId, reportCommand, canonicalPage }: {
-  input: ChatStart; turn: ChatAgUiTurn; agentPlugins?: AutoPluginTurn; ask?: AskChatApproval;
+function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttachments, approved, turn, agentPlugins, ask, choose, resumeSessionId, reportCommand, canonicalPage }: {
+  input: ChatStart; turn: ChatAgUiTurn; agentPlugins?: AutoPluginTurn; ask?: AskChatApproval; choose?: AskChatChoice;
   canonicalPage?: ChatPorts['canonicalPage'];
   resumeSessionId?: string; reportCommand: (id: string) => void;
 } & PreparedTurn) {
@@ -103,7 +103,7 @@ function chatTurnOptions({ input, conversationId, prepared, surfaces, priorAttac
   const browserChat = chatCanShareTab(turn, input.agentId);
   const selectWorkspaceSection = (section: string) => turn.selectSection(section);
   return { conversationId, ...(model === undefined ? {} : { model }), ...(reasoning === undefined ? {} : { reasoning }),
-    attachments: prepared?.attachments, scope: { externalWritesAllowed: false, browserChat, approveInChat: ask, assistantContext: input.assistantContext, activeOfficeId: input.activeOfficeId, workspace: input.workspace, selectWorkspaceSection, openPage: (page: string) => turn.openPage(canonicalPage?.(page) ?? page), reportCommand, resumeSessionId, ...(turn.owner === 'app' && { liveDocument: turn.liveDocument.request, saveLiveDocument: turn.liveDocument.save, renderDeck: turn.liveDocument.renderDeck, pageControl: turn.liveDocument.pageControl, reloadPage: () => turn.reloadPage() }), ...(input.activeViewId ? { activeViewId: input.activeViewId } : {}), libraryChatId: conversationId, pdfFileIds, attachedFileIds, approvedFileIds, activeFileIds: activeFiles.library, surfaces, documentRefs: [...approved.documentRefs, ...documentReferences({ prompt: input.prompt }),
+    attachments: prepared?.attachments, scope: { externalWritesAllowed: false, browserChat, approveInChat: ask, chooseInChat: choose, assistantContext: input.assistantContext, activeOfficeId: input.activeOfficeId, workspace: input.workspace, selectWorkspaceSection, openPage: (page: string) => turn.openPage(canonicalPage?.(page) ?? page), reportCommand, resumeSessionId, ...(turn.owner === 'app' && { liveDocument: turn.liveDocument.request, saveLiveDocument: turn.liveDocument.save, renderDeck: turn.liveDocument.renderDeck, pageControl: turn.liveDocument.pageControl, reloadPage: () => turn.reloadPage() }), ...(input.activeViewId ? { activeViewId: input.activeViewId } : {}), libraryChatId: conversationId, pdfFileIds, attachedFileIds, approvedFileIds, activeFileIds: activeFiles.library, surfaces, documentRefs: [...approved.documentRefs, ...documentReferences({ prompt: input.prompt }),
       ...libraryReferences({ prompt: input.prompt }), ...selected.map(({ reference }) => reference), ...approved.files], memoryQuery: input.prompt, toolProfile: desktopToolProfile({ id: input.agentId }), ...(agentPlugins ? { agentPlugins } : {}) } };
 }
 
@@ -130,7 +130,7 @@ function deliverAgentEvent({ event, turn }: { event: RunProtocolEvent; turn: Cha
 
 type ChatAttempt = {
   chat: DesktopChat; input: ChatStart; ports: ChatPorts; turn: ChatAgUiTurn; signal: AbortSignal;
-  agentPlugins?: ReturnType<typeof chatAgentPluginTurn>; ask?: AskChatApproval; prepared: PreparedTurn; key?: string; resumeSessionId?: string;
+  agentPlugins?: ReturnType<typeof chatAgentPluginTurn>; ask?: AskChatApproval; choose?: AskChatChoice; prepared: PreparedTurn; key?: string; resumeSessionId?: string;
 };
 
 async function prepareGeminiTurn({ chat, input, ports, turn, ask, signal }: ChatAttempt) {
@@ -279,7 +279,7 @@ async function resumeFor({ input, chat, ports, prepared }: Omit<ChatAttempt, 'tu
   return { key, resumeSessionId };
 }
 
-async function executeChat({ ports, input, turn, signal, ask }: { ports: ChatPorts; input: ChatStart; turn: ChatAgUiTurn; signal: AbortSignal; ask?: AskChatApproval }) {
+async function executeChat({ ports, input, turn, signal, ask, choose }: { ports: ChatPorts; input: ChatStart; turn: ChatAgUiTurn; signal: AbortSignal; ask?: AskChatApproval; choose?: AskChatChoice }) {
   const receivedAt = performance.now();
   const handled = await executeCredentialTurn({ ports, input, turn, signal });
   if (handled) return handled;
@@ -293,7 +293,7 @@ async function executeChat({ ports, input, turn, signal, ask }: { ports: ChatPor
   let prepared: PreparedTurn | undefined;
   try {
     prepared = await prepareConversationTurn({ input, ...ports });
-    const attempt = { chat, input, ports, turn, signal, agentPlugins, ask, prepared };
+    const attempt = { chat, input, ports, turn, signal, agentPlugins, ask, choose, prepared };
     const binding = await resumeFor(attempt);
     const outcome = await runChatAttempt({ ...attempt, ...binding }, receivedAt);
     if (!('retry' in outcome)) return outcome;

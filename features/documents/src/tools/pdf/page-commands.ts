@@ -38,7 +38,7 @@ export function registerPdfPageCommands({ registry, library, catalog, visible, r
   }));
   registry.register(command({ output: jsonOutput,
     id: 'pdf.open', input: pdfFileInput, risk: 'local-reversible',
-    description: 'Open a shared or chat-approved PDF in the PDFs page viewer. Use the exact id from pdf.list, not a file name or Folders key. For signing, continue with pdf.start_signing for the same id.',
+    description: 'Open a shared or chat-approved PDF in the PDFs page viewer. Use the exact id from pdf.list, not a file name or Folders key. Read pdf.signing_state before modifying a signing draft.',
     apply: async ({ id }, caller) => {
       requireAccess(id, caller);
       show(caller, pdfPageRoute(id));

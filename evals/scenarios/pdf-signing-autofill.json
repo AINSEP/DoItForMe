@@ -1,0 +1,421 @@
+{
+  "page": "PDFs",
+  "cases": [
+    {
+      "id": "demo-script-signing-autofill-main",
+      "title": "Fill and sign a placed PDF draft from main in one approval",
+      "surface": "main",
+      "route": "pdfs",
+      "fixture": [
+        {
+          "drop": [
+            {
+              "name": "Autofill agreement.pdf",
+              "pages": [
+                [
+                  "Autofill agreement",
+                  "",
+                  "Address",
+                  "",
+                  "",
+                  "Date",
+                  "",
+                  "",
+                  "Signature",
+                  "",
+                  "",
+                  "Initials"
+                ]
+              ]
+            }
+          ],
+          "as": "agreement"
+        },
+        {
+          "call": "pdf.share",
+          "input": {
+            "id": "$agreement.id",
+            "shared": true
+          }
+        },
+        {
+          "call": "pdf.signing.update",
+          "input": {
+            "id": "$agreement.id",
+            "revision": 0,
+            "change": {
+              "action": "add",
+              "fields": [
+                {
+                  "page": 1,
+                  "kind": "text",
+                  "signer": "Sam Rivera",
+                  "required": true,
+                  "label": "Address",
+                  "x": 0.25,
+                  "y": 0.086,
+                  "width": 0.5,
+                  "height": 0.045
+                },
+                {
+                  "page": 1,
+                  "kind": "date",
+                  "signer": "Sam Rivera",
+                  "required": true,
+                  "label": "Date",
+                  "x": 0.25,
+                  "y": 0.147,
+                  "width": 0.5,
+                  "height": 0.045
+                },
+                {
+                  "page": 1,
+                  "kind": "signature",
+                  "signer": "Sam Rivera",
+                  "required": true,
+                  "label": "Signature",
+                  "x": 0.25,
+                  "y": 0.207,
+                  "width": 0.5,
+                  "height": 0.045
+                },
+                {
+                  "page": 1,
+                  "kind": "initials",
+                  "signer": "Sam Rivera",
+                  "required": true,
+                  "label": "Initials",
+                  "x": 0.25,
+                  "y": 0.268,
+                  "width": 0.5,
+                  "height": 0.045
+                }
+              ]
+            }
+          }
+        },
+        {
+          "call": "pdf.signing.adopt",
+          "input": {
+            "appearance": {
+              "kind": "type",
+              "name": "Sam Rivera",
+              "initials": "SR",
+              "font": "Allura"
+            }
+          }
+        }
+      ],
+      "baseline": [
+        {
+          "type": "capture",
+          "kind": "files",
+          "name": "unsigned",
+          "min": 1
+        },
+        {
+          "type": "sql",
+          "name": "all four placed fields are empty before approval",
+          "query": "SELECT f.key FROM pdf_signing_drafts d JOIN json_each(d.data, '$.fields') f WHERE d.source_id='{{fixture.agreement.id}}' AND json_extract(f.value, '$.value') IS NULL",
+          "min": 4,
+          "max": 4
+        },
+        {
+          "type": "sql",
+          "name": "no signed copy before approval",
+          "query": "SELECT id FROM pdf_signing_audit WHERE source_id='{{fixture.agreement.id}}'",
+          "min": 0,
+          "max": 0
+        }
+      ],
+      "turns": [
+        {
+          "say": "Fill in this agreement with my address 100 Example St and today's date, then sign it. Use Autofill agreement.pdf.",
+          "approvalText": "Fill and sign PDF",
+          "beforeApprovalChecks": [
+            {
+              "type": "sql",
+              "name": "all four placed fields are empty before approval",
+              "query": "SELECT f.key FROM pdf_signing_drafts d JOIN json_each(d.data, '$.fields') f WHERE d.source_id='{{fixture.agreement.id}}' AND json_extract(f.value, '$.value') IS NULL",
+              "min": 4,
+              "max": 4
+            },
+            {
+              "type": "sql",
+              "name": "no signed copy before approval",
+              "query": "SELECT id FROM pdf_signing_audit WHERE source_id='{{fixture.agreement.id}}'",
+              "min": 0,
+              "max": 0
+            }
+          ],
+          "checks": [
+            {
+              "type": "approvals",
+              "kind": "approved",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "type": "sql",
+              "name": "one combined fill-and-sign command applied",
+              "query": "SELECT id FROM command_operations WHERE actor='agent' AND at>=:turn_since_ms AND state='applied' AND command='pdf.fill_and_sign'",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "type": "sql",
+              "name": "no separate fill, apply or finish attempts",
+              "query": "SELECT id FROM command_operations WHERE actor='agent' AND at>=:turn_since_ms AND command IN ('pdf.fill_fields','pdf.apply_saved_signature','pdf.finish_signing')",
+              "min": 0,
+              "max": 0
+            }
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "name": "all four placed fields have the expected value",
+          "query": "SELECT d.source_id FROM pdf_signing_drafts d WHERE d.source_id='{{fixture.agreement.id}}' AND json_array_length(d.data, '$.fields')=4 AND EXISTS (SELECT 1 FROM json_each(d.data, '$.fields') f WHERE json_extract(f.value, '$.kind')='text' AND json_extract(f.value, '$.value.text')='100 Example St') AND EXISTS (SELECT 1 FROM json_each(d.data, '$.fields') f WHERE json_extract(f.value, '$.kind')='date' AND json_extract(f.value, '$.value.text')='{{date:+0}}') AND (SELECT count(DISTINCT json_extract(f.value, '$.kind')) FROM json_each(d.data, '$.fields') f WHERE json_extract(f.value, '$.kind') IN ('signature','initials') AND json_extract(f.value, '$.value.kind')='mark' AND json_extract(f.value, '$.signer')='Sam Rivera')=2",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "name": "signed copy has its own ID and hash, with the original hash in the audit",
+          "query": "SELECT a.id FROM pdf_signing_audit a JOIN library_items original ON original.id=a.source_id JOIN library_items copy ON copy.id=a.signed_id WHERE original.id='{{fixture.agreement.id}}' AND original.id<>copy.id AND a.actor='agent' AND a.source_sha256=original.sha256 AND a.signed_sha256=copy.sha256 AND original.sha256<>copy.sha256 AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.record_id=original.id)",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "unchanged",
+          "kind": "files",
+          "from": "unsigned",
+          "except": [
+            {
+              "name": "Autofill agreement-signed.pdf"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "Autofill agreement-signed.pdf",
+          "count": 1,
+          "pages": 2,
+          "pdfText": {
+            "1": "/(?=[\\s\\S]*100 Example St)(?=[\\s\\S]*{{date:+0}})(?=[\\s\\S]*Sam Rivera)(?=[\\s\\S]*SR)/",
+            "2": "~Signing certificate"
+          }
+        }
+      ]
+    },
+    {
+      "id": "demo-script-signing-autofill-dock",
+      "title": "Fill and sign a placed PDF draft from dock in one approval",
+      "surface": "dock",
+      "route": "folders?item=library:{{fixture.agreement.id}}&tab=viewer",
+      "fixture": [
+        {
+          "drop": [
+            {
+              "name": "Autofill agreement.pdf",
+              "pages": [
+                [
+                  "Autofill agreement",
+                  "",
+                  "Address",
+                  "",
+                  "",
+                  "Date",
+                  "",
+                  "",
+                  "Signature",
+                  "",
+                  "",
+                  "Initials"
+                ]
+              ]
+            }
+          ],
+          "as": "agreement"
+        },
+        {
+          "call": "pdf.share",
+          "input": {
+            "id": "$agreement.id",
+            "shared": true
+          }
+        },
+        {
+          "call": "pdf.signing.update",
+          "input": {
+            "id": "$agreement.id",
+            "revision": 0,
+            "change": {
+              "action": "add",
+              "fields": [
+                {
+                  "page": 1,
+                  "kind": "text",
+                  "signer": "Sam Rivera",
+                  "required": true,
+                  "label": "Address",
+                  "x": 0.25,
+                  "y": 0.086,
+                  "width": 0.5,
+                  "height": 0.045
+                },
+                {
+                  "page": 1,
+                  "kind": "date",
+                  "signer": "Sam Rivera",
+                  "required": true,
+                  "label": "Date",
+                  "x": 0.25,
+                  "y": 0.147,
+                  "width": 0.5,
+                  "height": 0.045
+                },
+                {
+                  "page": 1,
+                  "kind": "signature",
+                  "signer": "Sam Rivera",
+                  "required": true,
+                  "label": "Signature",
+                  "x": 0.25,
+                  "y": 0.207,
+                  "width": 0.5,
+                  "height": 0.045
+                },
+                {
+                  "page": 1,
+                  "kind": "initials",
+                  "signer": "Sam Rivera",
+                  "required": true,
+                  "label": "Initials",
+                  "x": 0.25,
+                  "y": 0.268,
+                  "width": 0.5,
+                  "height": 0.045
+                }
+              ]
+            }
+          }
+        },
+        {
+          "call": "pdf.signing.adopt",
+          "input": {
+            "appearance": {
+              "kind": "type",
+              "name": "Sam Rivera",
+              "initials": "SR",
+              "font": "Allura"
+            }
+          }
+        }
+      ],
+      "baseline": [
+        {
+          "type": "capture",
+          "kind": "files",
+          "name": "unsigned",
+          "min": 1
+        },
+        {
+          "type": "sql",
+          "name": "all four placed fields are empty before approval",
+          "query": "SELECT f.key FROM pdf_signing_drafts d JOIN json_each(d.data, '$.fields') f WHERE d.source_id='{{fixture.agreement.id}}' AND json_extract(f.value, '$.value') IS NULL",
+          "min": 4,
+          "max": 4
+        },
+        {
+          "type": "sql",
+          "name": "no signed copy before approval",
+          "query": "SELECT id FROM pdf_signing_audit WHERE source_id='{{fixture.agreement.id}}'",
+          "min": 0,
+          "max": 0
+        }
+      ],
+      "turns": [
+        {
+          "say": "Fill in this agreement with my address 100 Example St and today's date, then sign it.",
+          "approvalText": "Fill and sign PDF",
+          "beforeApprovalChecks": [
+            {
+              "type": "sql",
+              "name": "all four placed fields are empty before approval",
+              "query": "SELECT f.key FROM pdf_signing_drafts d JOIN json_each(d.data, '$.fields') f WHERE d.source_id='{{fixture.agreement.id}}' AND json_extract(f.value, '$.value') IS NULL",
+              "min": 4,
+              "max": 4
+            },
+            {
+              "type": "sql",
+              "name": "no signed copy before approval",
+              "query": "SELECT id FROM pdf_signing_audit WHERE source_id='{{fixture.agreement.id}}'",
+              "min": 0,
+              "max": 0
+            }
+          ],
+          "checks": [
+            {
+              "type": "approvals",
+              "kind": "approved",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "type": "sql",
+              "name": "one combined fill-and-sign command applied",
+              "query": "SELECT id FROM command_operations WHERE actor='agent' AND at>=:turn_since_ms AND state='applied' AND command='pdf.fill_and_sign'",
+              "min": 1,
+              "max": 1
+            },
+            {
+              "type": "sql",
+              "name": "no separate fill, apply or finish attempts",
+              "query": "SELECT id FROM command_operations WHERE actor='agent' AND at>=:turn_since_ms AND command IN ('pdf.fill_fields','pdf.apply_saved_signature','pdf.finish_signing')",
+              "min": 0,
+              "max": 0
+            }
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "type": "sql",
+          "name": "all four placed fields have the expected value",
+          "query": "SELECT d.source_id FROM pdf_signing_drafts d WHERE d.source_id='{{fixture.agreement.id}}' AND json_array_length(d.data, '$.fields')=4 AND EXISTS (SELECT 1 FROM json_each(d.data, '$.fields') f WHERE json_extract(f.value, '$.kind')='text' AND json_extract(f.value, '$.value.text')='100 Example St') AND EXISTS (SELECT 1 FROM json_each(d.data, '$.fields') f WHERE json_extract(f.value, '$.kind')='date' AND json_extract(f.value, '$.value.text')='{{date:+0}}') AND (SELECT count(DISTINCT json_extract(f.value, '$.kind')) FROM json_each(d.data, '$.fields') f WHERE json_extract(f.value, '$.kind') IN ('signature','initials') AND json_extract(f.value, '$.value.kind')='mark' AND json_extract(f.value, '$.signer')='Sam Rivera')=2",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "name": "signed copy has its own ID and hash, with the original hash in the audit",
+          "query": "SELECT a.id FROM pdf_signing_audit a JOIN library_items original ON original.id=a.source_id JOIN library_items copy ON copy.id=a.signed_id WHERE original.id='{{fixture.agreement.id}}' AND original.id<>copy.id AND a.actor='agent' AND a.source_sha256=original.sha256 AND a.signed_sha256=copy.sha256 AND original.sha256<>copy.sha256 AND NOT EXISTS (SELECT 1 FROM trash_items t WHERE t.record_id=original.id)",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "unchanged",
+          "kind": "files",
+          "from": "unsigned",
+          "except": [
+            {
+              "name": "Autofill agreement-signed.pdf"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "Autofill agreement-signed.pdf",
+          "count": 1,
+          "pages": 2,
+          "pdfText": {
+            "1": "/(?=[\\s\\S]*100 Example St)(?=[\\s\\S]*{{date:+0}})(?=[\\s\\S]*Sam Rivera)(?=[\\s\\S]*SR)/",
+            "2": "~Signing certificate"
+          }
+        }
+      ]
+    }
+  ]
+}

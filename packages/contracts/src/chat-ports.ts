@@ -66,6 +66,8 @@ export type ChatRunCaller = Caller & { tool?: { context: ToolExecutionContext; o
 
 /** Extension tools receive the caller's context, not a global desktop service or raw credential store. */
 export type ChatScopeReader<Scope> = (input: ChatRunControl) => Scope | null;
+export type ChatChoice = { title: string; prompt: string; options?: readonly { label: string; value: string }[]; signal: AbortSignal };
+export type AskChatChoice = (input: ChatChoice) => Promise<{ choice: string } | { text: string } | undefined>;
 export interface ChatContextSlot {
   workspace?: WorkspaceContext;
   assistantContext?: AssistantContext;
@@ -74,6 +76,7 @@ export interface ChatContextSlot {
   libraryChatId?: string;
   selectWorkspaceSection?: (section: string) => void;
   openPage?: (page: string) => void;
+  chooseInChat?: AskChatChoice;
 }
 
 /** Documents provides deck types; only the initiating renderer can claim the live request. */

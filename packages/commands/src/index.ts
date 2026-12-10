@@ -122,7 +122,7 @@ export type Operation = {
   id: string; command: string; actor: Caller['actor']; scope: string; turn: string;
   risk: Risk; at: number; state: 'started' | 'applied' | 'failed' | 'undone';
 };
-export type ApprovalPreview = { title: string; detail: string; confirmLabel: string };
+export type ApprovalPreview = { title: string; detail: string; confirmLabel: string; rows?: { label: string; value: string }[] };
 export type Approval = {
   id: string; command: string; description: string; payload: unknown;
   preview?: ApprovalPreview;

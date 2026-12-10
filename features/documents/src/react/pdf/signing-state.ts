@@ -31,6 +31,7 @@ function useSigningOperation() {
 export function useSigningState(ui: DocumentsUi, bridge: PdfBridge, id: string, enabled: boolean) {
   const { invoke } = ui;
   const [state, setState] = useState<SigningState>();
+  const latest = useRef<SigningState | undefined>(undefined);
   const { busy, error, setError, run } = useSigningOperation();
   const generation = useRef(0);
   const refresh = useCallback(async () => {
@@ -38,7 +39,9 @@ export function useSigningState(ui: DocumentsUi, bridge: PdfBridge, id: string, 
     try {
       const incoming = await bridge.signing.state({ id });
       if (generation.current !== request) return;
-      setState((current) => current && current.draft.revision > incoming.draft.revision ? current : incoming);
+      if (latest.current && latest.current.draft.revision > incoming.draft.revision) return;
+      latest.current = incoming;
+      setState(incoming);
     } catch (error) {
       if (generation.current === request) setError(signingError(error));
     }
@@ -49,18 +52,23 @@ export function useSigningState(ui: DocumentsUi, bridge: PdfBridge, id: string, 
     const unsubscribe = bridge.onChanged({ listener: () => void refresh() });
     return () => { generation.current++; unsubscribe(); };
   }, [bridge, enabled, refresh]);
-  const revise = async (operation: (revision: number) => Promise<PdfSigningDraft>) => run(async () => {
-    if (!state) throw new Error('The signing draft is still loading.');
+  const revise = async (operation: (revision: number) => Promise<PdfSigningDraft>, expected?: number) => run(async () => {
+    const previous = latest.current;
+    if (!previous) throw new Error('The signing draft is still loading.');
     try {
-      const draft = await operation(state.draft.revision);
-      setState((current) => current && current.draft.revision <= draft.revision ? { ...current, draft } : current);
+      const draft = await operation(expected ?? previous.draft.revision);
+      const current = latest.current;
+      if (current && current.draft.revision <= draft.revision) {
+        latest.current = { ...current, draft };
+        setState(latest.current);
+      }
       return draft;
     } catch (error) { void refresh(); throw error; }
   });
   return {
     state, busy, error, clearError: () => setError(''), refresh,
     detect: () => run(() => bridge.signing.detect({ id })),
-    update: (change: PdfSigningChange) => revise((revision) => invoke('pdf.signingEdit', { id, revision, change })),
+    update: (change: PdfSigningChange, expected?: number) => revise((revision) => invoke('pdf.signingEdit', { id, revision, change }), expected),
     finish: (values: Readonly<Record<string, PdfValue>>) => revise(async (revision) => {
       await invoke('pdf.finish_signing', { id, revision, values });
       return (await bridge.signing.state({ id })).draft;

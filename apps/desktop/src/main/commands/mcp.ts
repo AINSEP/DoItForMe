@@ -162,14 +162,19 @@ const desktopKeywords = { get_page_context: 'current workspace route tab visible
   'pdf.add_field': 'add place signature initials date text field PDF signing page last page',
   'pdf.add_fields': 'add place several recurring signature initials date fields on every page',
   'pdf.find_text': 'PDF layout bounds position coordinates find text underscore blank signature rule line anchors',
-  'pdf.signing_state': 'read PDF signing draft fields IDs revision signer names completion',
-  'pdf.view_state': 'read current PDF viewer page zoom find signing tab',
-  'pdf.set_view': 'go to PDF page next previous navigate zoom fit show find signing tab',
+  'pdf.signing_state': 'read PDF signing draft field IDs AcroForm labels widgets options revision signer names completion',
+  'pdf.view_state': 'read visible PDF page zoom Find bottom sheet tab height expansion',
+  'pdf.set_view': 'scroll go to PDF page next previous zoom find expand collapse resize bottom sheet fields signers sign details labels actions highlight form field',
   'pdf.set_signer': 'set signer name choose assigned signer for PDF signing',
   'pdf.update_field': 'move resize edit assign change signer or required signing field',
   'pdf.remove_field': 'remove delete empty PDF signing field',
   'pdf.start_signing': 'start open prepare signer guided signing PDF',
   'pdf.finish_signing': 'finish finalize save signed PDF certificate approval',
+  'pdf.fill_fields': 'fill type write address date name email checkbox signing draft PDF values',
+  'pdf.fill_and_sign': 'fill and sign PDF agreement contract address date saved signature certificate one approval',
+  'pdf.apply_saved_signature': 'apply all saved signatures initials owner marks to signing fields',
+  'pdf.ask_field_value': 'ask choice card unknown signing field answer',
+  'pdf.create_signature': 'create type draw adopt reusable signature initials once',
   'skill.create': 'create new make save add skill from this chat reusable procedure workflow SKILL.md learn weekly review' };
 
 export function commandKeywords(registry: DesktopRegistry, installedKeywords: () => Record<string, string>[], keywords?: Record<string, string>) {

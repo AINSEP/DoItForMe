@@ -1,13 +1,13 @@
 import type { FilesUi } from './ui.js';
 import { useT } from '@jini-ai/ui';
-import { TabBar } from '@jini-ai/ui/tab-strip';
 import { useCallback, useEffect, useState } from 'react';
-import { libraryReference } from '@difm/contracts';
+import { fileDetailsTabs, libraryReference, type FileDetailsTab, type PdfViewState } from '@difm/contracts';
 import type { ConversationBridge } from '@difm/contracts';
 import type { TasksBridge } from '@difm/contracts';
 import { RemixIcon as Glyph } from '@jini-ai/ui';
 import { formatSize, useLibraryAction, useLibraryQuery } from '../library-state.js';
 import type { FileEntry, FilesView } from '@difm/contracts/files';
+import { ViewerSheet } from './ViewerSheet.js';
 import { FilePreview, type ViewerEditors } from './FilePreview.js';
 import { ImageReview, ItemReferences, ScanControls } from './LibraryDetails.js';
 import { LabelsEditor } from './LabelsEditor.js';
@@ -145,52 +145,79 @@ function useSignedCopy(ports: FilesPorts, entry: FileEntry) {
   return copy;
 }
 
-function Inspector({ useTHook, useFilesSnapshotHook, file, section, choose, action, item, download }: {
-  file: OpenFile; section: Exclude<FilesView['inspector'], 'hidden'>; choose: (section: FilesView['inspector']) => void;
+const detailLabels = { details: 'Details', tags: 'Labels', actions: 'Actions' } as const;
+
+function FileSheetContent({ file, section, action, item, download }: {
+  file: OpenFile; section: FileDetailsTab;
   action: ReturnType<typeof useLibraryAction>; item: ReturnType<typeof useViewerLibraryItem>; download: () => void;
-} & { useTHook: typeof useT; useFilesSnapshotHook: typeof useFilesSnapshot }) {
-  const t = useTHook();
+}) {
+  const t = useT();
   const { entry, ports, tasks, conversations, ui } = file;
-  const { IconButton } = ui;
-  const { snapshot } = useFilesSnapshotHook(ports);
+  const { snapshot } = useFilesSnapshot(ports);
   const folders = snapshot?.folders ?? [];
   const folder = folderPath(folders, entry.folderId).map(({ name }) => name).join(' / ') || t('No folder');
-  return <aside className="difm-file-viewer-inspector" aria-label={t('File details')}>
-    <div className="difm-file-viewer-inspector-head">
-      <TabBar tabs={[{ id: 'details', label: t('Details') }, { id: 'tags', label: t('Labels') }, { id: 'actions', label: t('Actions') }]}
-        activeId={section} ariaLabel={t('File details')} onChange={(id) => choose(id as FilesView['inspector'])} />
-      <IconButton icon="close-line" label={t('Close details panel')} className="difm-icon-button difm-file-viewer-inspector-close" onClick={() => choose('hidden')} />
-    </div>
-    <div className="difm-file-viewer-inspector-body" role="tabpanel" aria-label={t(section === 'details' ? 'Details' : section === 'tags' ? 'Labels' : 'Actions')}>
-      {section === 'details' && <>
-        <Metadata ui={ui} entry={entry} folder={folder} />
-        {item && <ItemReferences ui={ui} item={item} library={ports.library} actions={ports.libraryActions} action={action} tasks={tasks} conversations={conversations} />}
-      </>}
-      {section === 'tags' && <LabelsEditor ui={ui} tags={entry.tags} target={{ key: entry.key }} files={ports.files} busy={action.busy} run={(work) => void action.run({ work })} />}
-      {section === 'actions' && <FileActions {...file} folders={folders} action={action} item={item} download={download} />}
-    </div>
-  </aside>;
+  return <div className="difm-file-viewer-sheet-content">
+    {section === 'details' && <>
+      <Metadata ui={ui} entry={entry} folder={folder} />
+      {item && <ItemReferences ui={ui} item={item} library={ports.library} actions={ports.libraryActions} action={action} tasks={tasks} conversations={conversations} />}
+    </>}
+    {section === 'tags' && <LabelsEditor ui={ui} tags={entry.tags} target={{ key: entry.key }} files={ports.files} busy={action.busy} run={(work) => void action.run({ work })} />}
+    {section === 'actions' && <FileActions {...file} folders={folders} action={action} item={item} download={download} />}
+  </div>;
 }
-
 function OpenViewer({ useTHook, useLibraryActionHook, useViewerLibraryItemHook, useFilesViewHook, useSignedCopyHook, useFileSelectionHook, file, session, editors, back }: { file: OpenFile; session: ViewerSession; editors: ViewerEditors; back: () => void } & { useTHook: typeof useT; useLibraryActionHook: typeof useLibraryAction; useViewerLibraryItemHook: typeof useViewerLibraryItem; useFilesViewHook: typeof useFilesView; useSignedCopyHook: typeof useSignedCopy; useFileSelectionHook: typeof useFileSelection }) {
   const t = useTHook();
   const { entry, ports, ui } = file;
   const { IconButton } = ui;
   const action = useLibraryActionHook();
   const item = useViewerLibraryItemHook(file);
-  const { preferences: { inspector }, update } = useFilesViewHook(ports.files);
+  const { preferences: { inspector, sheetHeight }, update } = useFilesViewHook(ports.files);
+  const pdf = entry.preview === 'pdf';
+  const [pdfOpen, setPdfOpen] = useState(false);
+  const { setPdfView } = session;
+  const onPdfView = useCallback((view: PdfViewState) => {
+    setPdfView(view);
+    setPdfOpen(view.panelOpen);
+  }, [setPdfView]);
+  const open = pdf ? pdfOpen : inspector !== 'hidden';
   const copy = useSignedCopyHook(ports, entry);
   useFileSelectionHook(entry, ui);
   const choose = (section: FilesView['inspector']) => void action.run({ work: () => update({ inspector: section }) });
   const download = () => void action.run({ work: async () => {
     if (await ports.files.run({ type: 'download', key: entry.key })) return 'Copy saved.';
   } });
+  const toggle = (next: boolean) => {
+    if (pdf) void action.run({ work: async () => { await ports.pdf.view({ id: entry.id, panelOpen: next }); } });
+    else choose(next ? 'details' : 'hidden');
+  };
+  const summary = <>
+    <strong title={entry.name}>{entry.name}</strong>
+    {item && <>
+      <IconButton icon="download-2-line" label={t('Download file')} disabled={action.busy} onClick={download} />
+      <IconButton icon="sparkling-line" label={t(item.shared ? 'Stop sharing' : 'Share with assistant')} aria-pressed={item.shared} disabled={action.busy}
+        onClick={() => void action.run({ work: async () => {
+          await ports.files.run({ type: 'share', key: entry.key, shared: !item.shared });
+          return item.shared ? 'Sharing stopped.' : 'Available to the assistant.';
+        } })} />
+    </>}
+    <IconButton icon="more-line" label={t('Actions')} onClick={() => {
+      if (pdf) void action.run({ work: async () => { await ports.pdf.view({ id: entry.id, panel: 'actions' }); } });
+      else choose('actions');
+    }} />
+  </>;
+  const content = (section: FileDetailsTab) => <FileSheetContent file={file} section={section} action={action} item={item} download={download} />;
+  const preview = <div className="difm-file-viewer-content" data-type={entry.preview} aria-label={entry.name}>
+    <FilePreview ui={ui} entry={entry} ports={ports} editors={editors} item={item} download={download} signRoute={Boolean(session.route?.sign)}
+      onView={onPdfView} onOffice={session.setOfficeId} fileSheet={pdf ? { summary, content } : undefined} />
+    {item?.kind === 'image' && <ImageReview item={item} library={ports.library} actions={ports.libraryActions} />}
+  </div>;
   return <section className="difm-file-viewer" {...(entry.type === 'library' && ui.pageContext.entity({
     kind: 'library', id: entry.id, revision: null, reference: libraryReference(entry),
   }, true))} onKeyDown={(event) => {
-    if (event.key !== 'Escape' || event.defaultPrevented || inspector === 'hidden') return;
+    if (event.key !== 'Escape' || event.defaultPrevented || !open ||
+      (event.target instanceof Element && event.target.closest('dialog[open]'))) return;
     event.stopPropagation();
-    choose('hidden');
+    toggle(false);
   }}>
     <header className="difm-file-viewer-heading">
       <IconButton icon="arrow-left-line" label={t('Back to folder')} onClick={back} />
@@ -199,19 +226,16 @@ function OpenViewer({ useTHook, useLibraryActionHook, useViewerLibraryItemHook, 
       {copy && <button type="button" className="difm-button" onClick={() => void action.run({ work: async () => {
         await ports.files.run({ type: 'open', key: `library:${copy}`, folderId: session.folderId });
       } })}>{t('Open the signed copy')}</button>}
-      <IconButton icon="side-bar-line" label={t(inspector === 'hidden' ? 'Show file details' : 'Hide file details')} aria-pressed={inspector !== 'hidden'}
-        onClick={() => choose(inspector === 'hidden' ? 'details' : 'hidden')} />
+      <IconButton icon="layout-bottom-line" label={t(open ? 'Collapse viewer sheet' : 'Expand viewer sheet')}
+        aria-expanded={open} onClick={() => toggle(!open)} />
     </header>
     {action.error && <p role="alert" className="difm-file-viewer-notice">{t(action.error)}</p>}
     {action.status && <p role="status" className="difm-file-viewer-notice">{t(action.status)}</p>}
-    <div className="difm-file-viewer-layout" data-inspector={inspector !== 'hidden'}>
-      <div className="difm-file-viewer-content" data-type={entry.preview} aria-label={entry.name}>
-        <FilePreview ui={ui} entry={entry} ports={ports} editors={editors} item={item} download={download} signRoute={Boolean(session.route?.sign)}
-          onView={session.setPdfView} onOffice={session.setOfficeId} />
-        {item?.kind === 'image' && <ImageReview item={item} library={ports.library} actions={ports.libraryActions} />}
-      </div>
-      {inspector !== 'hidden' && <Inspector useTHook={useT} useFilesSnapshotHook={useFilesSnapshot} file={file} section={inspector} choose={choose} action={action} item={item} download={download} />}
-    </div>
+    {pdf ? preview : <ViewerSheet open={open} height={sheetHeight} active={inspector === 'hidden' ? 'details' : inspector}
+      tabs={fileDetailsTabs.map((id) => ({ id, label: t(detailLabels[id]) }))} onToggle={toggle}
+      onResize={(height) => void action.run({ work: () => update({ sheetHeight: height, inspector: inspector === 'hidden' ? 'details' : inspector }) })}
+      onSelect={(tab) => choose(tab as FileDetailsTab)} summary={summary}
+      content={inspector !== 'hidden' ? content(inspector) : undefined}>{preview}</ViewerSheet>}
   </section>;
 }
 

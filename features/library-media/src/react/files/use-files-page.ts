@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
+import { viewerSheetSizing } from '@difm/contracts';
 import type { FilesSnapshot, FilesView } from '@difm/contracts/files';
 import type { FilesActions } from './use-files.js';
 import { errorText } from './use-files.js';
 
-const defaults: FilesView = { sort: 'name', direction: 'asc', inspector: 'hidden', panel: 'hidden' };
+const defaults: FilesView = { sort: 'name', direction: 'asc', inspector: 'hidden', sheetHeight: viewerSheetSizing.initial, panel: 'hidden' };
 
 export function useFilesView(files: FilesActions) {
   const [preferences, setPreferences] = useState(defaults);

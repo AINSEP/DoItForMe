@@ -1,0 +1,96 @@
+import { RemixIcon, useT } from '@jini-ai/ui';
+import { TabBar } from '@jini-ai/ui/tab-strip';
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { viewerSheetSizing } from '@difm/contracts';
+
+export type ViewerSheetProps = {
+  open: boolean;
+  height: number;
+  active: string;
+  tabs: readonly { id: string; label: string }[];
+  onToggle(open: boolean): void;
+  onResize(height: number): void;
+  onSelect(id: string): void;
+  summary?: ReactNode;
+  content?: ReactNode;
+  children: ReactNode;
+};
+
+const clamp = (percent: number) => Math.max(viewerSheetSizing.min, Math.min(viewerSheetSizing.max, Math.round(percent)));
+
+export function ViewerSheet({ open, height, active, tabs, onToggle, onResize, onSelect, summary, content, children }: ViewerSheetProps) {
+  const t = useT();
+  const body = useId();
+  const layout = useRef<HTMLDivElement>(null);
+  const sheet = useRef<HTMLElement>(null);
+  const handle = useRef<HTMLButtonElement>(null);
+  const drag = useRef<{ y: number; start: number; total: number; moved: boolean } | null>(null);
+  const [live, setLive] = useState<number>();
+  const expanded = live === undefined ? open : true;
+  const toggleLabel = t(expanded ? 'Collapse viewer sheet' : 'Expand viewer sheet');
+  useLayoutEffect(() => {
+    const measure = () => layout.current?.style.setProperty('--viewer-sheet-height', (sheet.current?.offsetHeight ?? 0) + 'px');
+    const observer = new ResizeObserver(measure);
+    if (sheet.current) observer.observe(sheet.current);
+    measure();
+    return () => observer.disconnect();
+  }, []);
+  const close = () => { onToggle(false); handle.current?.focus({ preventScroll: true }); };
+  return <div ref={layout} className="difm-viewer-sheet-layout" onKeyDown={(event) => {
+    if (event.key !== 'Escape' || event.defaultPrevented || !open) return;
+    event.stopPropagation();
+    close();
+  }}>
+    {children}
+    <section ref={sheet} className="difm-viewer-sheet" aria-label={t('Viewer tools')} data-open={expanded}
+      style={{ '--viewer-sheet-size': (live ?? height) + '%' } as CSSProperties}>
+      <div className="difm-viewer-sheet-bar">
+        <button type="button" ref={handle} className="difm-icon-button difm-viewer-sheet-handle"
+          title={toggleLabel} aria-label={toggleLabel} aria-expanded={expanded} aria-controls={body}
+          onClick={(event) => { if (event.detail === 0) (open ? close() : onToggle(true)); }}
+          onKeyDown={(event) => {
+            if (!['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+            event.preventDefault();
+            if (!open) { if (event.key === 'ArrowUp') onToggle(true); return; }
+            onResize(clamp(height + (event.key === 'ArrowUp' ? 5 : -5)));
+          }}
+          onPointerDown={(event) => {
+            if (event.button !== 0) return;
+            const total = layout.current?.clientHeight ?? 0;
+            if (!total) return;
+            drag.current = { y: event.clientY, start: open ? height : 52 / total * 100, total, moved: false };
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onPointerMove={(event) => {
+            const state = drag.current;
+            if (!state) return;
+            const delta = state.y - event.clientY;
+            if (!state.moved && Math.abs(delta) < 5) return;
+            state.moved = true;
+            setLive(clamp(state.start + delta / state.total * 100));
+          }}
+          onPointerUp={(event) => {
+            const state = drag.current;
+            drag.current = null;
+            setLive(undefined);
+            if (!state) return;
+            if (!state.moved) { if (open) close(); else onToggle(true); return; }
+            const size = state.start + (state.y - event.clientY) / state.total * 100;
+            if (size < viewerSheetSizing.min - 5) close();
+            else onResize(clamp(size));
+          }}
+          onPointerCancel={() => { drag.current = null; setLive(undefined); }}
+          onLostPointerCapture={() => { drag.current = null; setLive(undefined); }}>
+          <RemixIcon name={expanded ? 'arrow-down-s-line' : 'arrow-up-s-line'} size={18} />
+        </button>
+        <div className="difm-viewer-sheet-summary">{summary}</div>
+      </div>
+      <div id={body} className="difm-viewer-sheet-body" hidden={!expanded}>
+        {expanded && <>
+          <TabBar tabs={[...tabs]} activeId={active} ariaLabel={t('Viewer tools')} onChange={onSelect} />
+          <div className="difm-viewer-sheet-tab" role="tabpanel" aria-label={tabs.find(({ id }) => id === active)?.label}>{content}</div>
+        </>}
+      </div>
+    </section>
+  </div>;
+}
