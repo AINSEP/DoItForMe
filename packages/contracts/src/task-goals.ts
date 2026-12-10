@@ -65,4 +65,3 @@ const goalSubjectInput = z.discriminatedUnion('kind', [
 ]);
 export const goalSetCommandInput = goalSetInput.extend({ subject: goalSubjectInput });
 export const goalCheckKindsInput = z.strictObject({ search: z.string().max(60).optional() });
-export const goalChangedChannel = 'difm:goals:changed';
