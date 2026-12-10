@@ -129,7 +129,7 @@ function PdfDocumentViewer({ ui, file, edits, viewer, bridge, id, view, info, fi
   const interactiveForms = canEditPdf(info, file.electronicSigned);
   const form = { values: edits.values, onChange: interactiveForms ? edits.change : undefined, focused };
   const fieldList = pages.size ? <PdfFields ui={ui} form={form} pages={pages} focus={(focusedFormField) => view.change({ focusedFormField })} /> : undefined;
-  const source = { bytes: edits.preview ?? file.bytes, viewer, searchable: info.hasTextLayer !== false, bridge, id, view,
+  const source = { bytes: edits.preview ?? file.bytes, viewer, searchable: info.hasTextLayer !== false || info.scanned === true, bridge, id, view,
     pageSizes: info.pageSizes, formFocus: focused ? info.fields.find(({ name }) => name === focused.name)?.widgets?.[focused.widget] : undefined,
     interactiveForms, formOverlay: (page: number) => {
       const entries = pages.get(page);

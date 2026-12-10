@@ -1,10 +1,11 @@
 import { CommandRefusal } from '@difm/commands';
-import type { PdfApi, PdfPageText, PdfResult } from '@difm/pdf';
+import type { PdfApi, PdfPageText } from '@difm/pdf';
 import { command, type DesktopRegistry, type CommandCaller } from '../command.js';
 import { jsonResult } from '../command.js';
 import { z } from 'zod';
 import type { PdfLibrary } from '../../core/pdf-library.js';
 import { pdfFileId, pdfValues } from './schemas.js';
+import { filenameStem, saveDrafts } from './drafts.js';
 
 const source = z.strictObject({ fileId: pdfFileId });
 const page = z.number().int().positive();
@@ -52,16 +53,6 @@ function clippedText({ pages }: { pages: PdfPageText[] }) {
     output.push({ page, text: excerpt });
   }
   return { pages: output, truncated };
-}
-
-function filenameStem({ name }: { name: string }) {
-  return name.replace(/\.pdf$/iu, '');
-}
-
-async function saveDrafts({ library, result, names, chatId }: { library: PdfLibrary; chatId?: string; result: PdfResult<Uint8Array[]>; names: readonly string[] }) {
-  if (result.kind !== 'ok') return result;
-  const files = result.value.map((bytes, index) => ({ name: names[index]!, bytes }));
-  return { kind: 'ok', value: { drafts: await library.add({ status: 'draft', files, link: chatId ? { kind: 'chat', targetId: chatId } : undefined }) } };
 }
 
 export function registerPdfAgentCommands({ registry, api, library, allowed }: { registry: DesktopRegistry; api: PdfApi; library: PdfLibrary; allowed: Allow }) {

@@ -8,6 +8,8 @@ import { jsonOutput, command } from '../command.js';
 import type { CommandCaller } from '../command.js';
 import { pdfFileInput } from './schemas.js';
 import type { PdfSigningCommands, PdfViews } from './command-ports.js';
+import type { PdfPageReader } from '../../core/pdf-page-reader.js';
+import type { OcrWord } from '@difm/contracts';
 import { registerSigningQuestions } from './signing-questions.js';
 
 const page = z.number().int().positive();
@@ -39,7 +41,9 @@ function surroundingBounds(runs: PdfSigningRect[]): PdfSigningRect {
     height: Math.max(...runs.map((run) => run.y + run.height)) - y };
 }
 
-function indexRuns(runs: readonly PdfLayoutText[]) {
+type Run = PdfLayoutText & { confidence?: number };
+
+function indexRuns(runs: readonly Run[]) {
   let text = '';
   const positions = runs.map((run) => {
     const start = text.length + 1;
@@ -49,8 +53,13 @@ function indexRuns(runs: readonly PdfLayoutText[]) {
   return { positions, text };
 }
 
-function matchingRuns(runs: readonly PdfLayoutText[], query: string) {
-  if (!query) return runs.map(({ text, ...bounds }) => ({ text, bounds }));
+function meanConfidence(runs: readonly Run[]) {
+  const values = runs.flatMap(({ confidence }) => confidence === undefined ? [] : [confidence]);
+  return values.length ? { confidence: Math.round(values.reduce((sum, value) => sum + value, 0) / values.length * 100) / 100 } : {};
+}
+
+function matchingRuns(runs: readonly Run[], query: string) {
+  if (!query) return runs.map(({ text, confidence: _confidence, ...bounds }) => ({ text, bounds }));
   const { text, positions } = indexRuns(runs);
   const matches = [];
   let cursor = 0;
@@ -58,26 +67,51 @@ function matchingRuns(runs: readonly PdfLayoutText[], query: string) {
     while (positions[cursor]!.end <= start) cursor++;
     const selected = [];
     for (let index = cursor; positions[index] && positions[index]!.start < start + query.length; index++) selected.push(positions[index]!.run);
-    matches.push({ text: selected.map((run) => run.text).join(' '), bounds: surroundingBounds(selected) });
+    matches.push({ text: selected.map((run) => run.text).join(' '), bounds: surroundingBounds(selected), ...meanConfidence(selected) });
   }
   return matches;
 }
 
-function registerFind({ registry, signing, requireAccess }: PdfSigningCommands) {
+const ocrRuns = (words: readonly OcrWord[]): Run[] => words.map(({ text, left, top, right, bottom, confidence }) =>
+  ({ text, x: left, y: top, width: right - left, height: bottom - top, ...(confidence !== undefined && { confidence }) }));
+
+const noBounds = { x: 0, y: 0, width: 0, height: 0 };
+
+/** Image-only pages have no text layer, so read them with OCR and search the recognized words. */
+async function ocrMatches({ reader, bytes, pages, query, signal }: {
+  reader: PdfPageReader; bytes: Uint8Array; pages: number[]; query: string; signal?: AbortSignal;
+}): Promise<PdfFindMatch[]> {
+  const { pages: read, skipped } = await reader.ocr({ bytes, pages, signal });
+  return [
+    ...read.flatMap(({ page, words }) => matchingRuns(ocrRuns(words), query).map((match) => ({ page, ...match, source: 'ocr' as const }))),
+    ...skipped.map(({ page, reason }): PdfFindMatch => ({ page, text: '', bounds: noBounds, source: 'ocr-skipped', reason })),
+  ];
+}
+
+function registerFind({ registry, signing, library, requireAccess, pageReader }: PdfSigningCommands & { pageReader?: PdfPageReader }) {
   registry.register(command({ output: jsonOutput,
     id: 'pdf.find_text', input: findInput, risk: 'read',
-    description: 'Find text runs, underscore blanks and horizontal rules in a PDF. Query matches text case-insensitively; omit it for all text. Lines are returned independently of the query. Bounds are fractions of the rotated page from the top-left. For a blank, use its blankId in pdf.add_field or in the placements array of pdf.fill_fields or pdf.fill_and_sign. The app aligns it to the line.',
+    description: 'Find text runs, underscore blanks and horizontal rules in a PDF. Query matches text case-insensitively; omit it for all text. Lines are returned independently of the query. Bounds are fractions of the rotated page from the top-left. For a blank, use its blankId in pdf.add_field or in the placements array of pdf.fill_fields or pdf.fill_and_sign. The app aligns it to the line. ' +
+      'Pages with no text layer (scans) are read with local OCR when a query is given: those matches have source "ocr" and a 0 to 1 confidence, and an item with source "ocr-skipped" and a reason lists each page OCR did not read (limit of 8 new pages per call, timeout or failure); search those pages again with the pages option.',
     apply: async ({ id, query, pages, includeLines }, caller) => {
       requireAccess(id, caller);
       const layout = await signing.layout({ id, pages, includeRules: includeLines });
       requireAccess(id, caller);
-      return layout.flatMap(({ page, text, lines }): PdfFindMatch[] => [
-        ...matchingRuns(text, normalize(query ?? '')).map((match) => ({ page, ...match, source: 'text' as const })),
+      const needle = normalize(query ?? '');
+      const found = layout.flatMap(({ page, text, lines }): PdfFindMatch[] => [
+        ...matchingRuns(text, needle).map((match) => ({ page, ...match, source: 'text' as const })),
         ...(includeLines === false ? [] : lines.map((line) => ({
           page, text: line.blank ?? '', source: line.source, near: line.near, blankId: blankId(id, page, line),
           bounds: { x: line.x, y: line.y, width: line.width, height: 0 },
         }))),
       ]);
+      const blankPages = layout.filter(({ text }) => !text.length).map(({ page }) => page);
+      if (!needle || !pageReader || !blankPages.length) return found;
+      const file = await library.read({ id });
+      if (!file) return found;
+      const ocr = await ocrMatches({ reader: pageReader, bytes: file.bytes, pages: blankPages, query: needle, signal: caller.signal });
+      requireAccess(id, caller);
+      return [...found, ...ocr].sort((a, b) => a.page - b.page);
     },
   }));
 }
@@ -104,6 +138,7 @@ export function createViews(changed: () => void, preference?: SheetHeight): PdfV
 }
 
 type ViewPorts = PdfSigningCommands & {
+  pageReader?: PdfPageReader;
   show: (caller: CommandCaller, page: string) => void; changed: () => void; sheetHeight?: SheetHeight;
 };
 type ViewChanges = Omit<z.output<typeof viewInput>, 'id'>;
