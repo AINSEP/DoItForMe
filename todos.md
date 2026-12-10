@@ -155,6 +155,7 @@ Everything from waves 1–3 is on main: command registry, AG-UI chat, key icon +
 - [ ] OpenCode reply slow ("Still working… 32 s") — investigate.
 
 ## Owner bug log (2026-12-09, real use) — log only, fix all in one batch
+- [ ] A placed signing field ("Sign here") can't be deleted from the page. Remove is hidden behind the gear icon in the Fields list. Add an × on the selected field and make Delete/Backspace remove it (with undo).
 - [ ] Viewer back arrow (next to the file title) always goes to Folders. It must go back to where the user came from, e.g. the PDFs list that shows all PDFs.
 
 ## PDF signing (owner, 2026-12-09, real use)
