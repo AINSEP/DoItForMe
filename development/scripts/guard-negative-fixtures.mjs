@@ -268,5 +268,13 @@ function storage() {
     db.exec('CREATE TRIGGER update_legacy AFTER INSERT ON legacy BEGIN UPDATE legacy SET id = 1; END');
   `);
   assert.deepEqual(managed.map(({ key }) => key), ['legacy']);
+  const split = scanStorageSource(file, `
+    import { migrate } from '@jini-ai/db/migrate';
+    function early() { return [{ up: () => db.exec('CREATE TABLE first (id INTEGER)') }]; }
+    function later() { return [{ up: () => db.exec('CREATE TABLE second (id INTEGER)') }]; }
+    function stray() { db.exec('CREATE TABLE stray (id INTEGER)'); return []; }
+    await migrate({ kernel, ledgerTable, steps: [...early(), ...later(), { up: stray }] });
+  `);
+  assert.deepEqual(split.map(({ key }) => key), ['stray']);
   console.log('Storage negative fixtures confirmed unledgered DDL, raw transactions, stale debt, and raised debt.');
 }
