@@ -210,3 +210,8 @@ Everything from waves 1–3 is on main: command registry, AG-UI chat, key icon +
 - [ ] FFmpeg split (owner, 2026-12-06): video editing and image touch-up move to Sanaa Studio, so remove the "FFmpeg Transcode" agent plugin from DIFM. Keep the Library video thumbnails (`packages/library/src/adapters/ffmpeg.ts`). Do it on codex/refactor after Wave 2. Brief: `development/codex-jobs/refactor-ffmpeg-out.md` (on codex/refactor).
 - [ ] Jini 0.7.8 is on npm (Tovu, night of Dec 6→7). Upgrading needs the owner's OK, and it unblocks Wave 4. Notes: if DIFM builds its own MCP tool set, pass the runManagement/agentList options to keep start_run, get_run, cancel_run, list_agents; canvas, file-processor, theming, theme-*, voice are not published yet. Known 0.7.8 install issues, fixed in 0.7.9: http-kit needs `express`; integrations `./saved-requests` needs `@cfworker/json-schema`; admin's email-editor CSS is missing from dist; `@jini-ai/ui` conflicts with `@excalidraw/excalidraw`'s Radix version (ERESOLVE). Send Jini bugs to **tovu-04** (it owns Jini now; tovu-93 is shut down).
 - [ ] Morning Dec 7 (owner asked for this): an Opus subagent sweeps Codex's refactor changes for bugs (diff bc7baabc..codex/refactor, slice by slice).
+
+## Tool search data (from Tovu, Jini 0.7.12 catalog test; for the D1 pilot)
+- [ ] Add keywords to navigation.open, task.open, stickies.create, stickies.to_todo, note.append.
+- [ ] Replace the 214 placeholder "Illustrative only…" usageNotes with real per-tool notes.
+- [ ] "move the Receipts folder into Taxes" ranks files.folder.move 3rd: sharpen its description/keywords vs files.item.add and files.move.
