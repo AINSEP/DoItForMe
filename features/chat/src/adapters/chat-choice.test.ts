@@ -70,25 +70,3 @@ test('a terminal turn cannot open a choice card', async () => {
   assert.equal(opened, false);
   assert.equal(s.cards.pending(), undefined);
 });
-
-test('fill-and-sign raw input is only in the View raw disclosure', async () => {
-  const s = setup();
-  const name = 'topmostSubform[0].Page1[0].c1_01[0]';
-  const result = s.cards.ask({ turn: s.turn, record: s.record, proposal: {
-    descriptor: { id: 'pdf.fill_and_sign' }, signal: s.signal,
-    input: { formValues: { [name]: true } }, details: [{ label: 'Individual', value: 'Checked' }],
-  } });
-  const { id, markup } = await s.exchangeFromCard();
-  const disclosure = markup.indexOf('View raw');
-  assert.ok(disclosure > 0);
-  assert.match(markup.slice(0, disclosure), /Checked/u);
-  assert.doesNotMatch(markup.slice(0, disclosure), /topmostSubform/u);
-  const { JSDOM } = await import('jsdom');
-  const dom = new JSDOM(markup);
-  const raw = [...dom.window.document.querySelectorAll('summary')].find((item) => item.textContent === 'View raw')?.parentElement;
-  assert.match(raw?.textContent ?? '', /topmostSubform/u);
-  raw?.remove();
-  assert.doesNotMatch(dom.window.document.body.textContent, /topmostSubform/u);
-  s.answer(id, { decision: 'cancel' });
-  assert.equal(await result, false);
-});

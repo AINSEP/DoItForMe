@@ -139,12 +139,8 @@ function bindScopedCatalog(ports: ToolPorts, toolsInScope: (scope: DesktopRunSco
   };
 }
 
-function bindDesktopTools(ports: ToolPorts & { audit: CommandActivitySink; gapToolId: string; ainsep: Ainsep; reporter: ErrorReporter }) {
-  let lookupScope: ScopeOf = () => null;
-  const { surface, registrations: items } = bindDesktopCommandMount(ports, (input) => lookupScope(input));
-  const registrations = ports.audit.wrap(items);
-  const toolIds = [...registrations.map(({ descriptor }) => descriptor.id), ...surface.surface.tools.map(({ name }) => name), ports.gapToolId];
-  const toolsInScope = (scope: DesktopRunScope | null) => {
+function bindToolsInScope(ports: Pick<ToolPorts, 'taskRuns' | 'browser'>, toolIds: readonly string[]) {
+  return (scope: DesktopRunScope | null) => {
     if (scope?.skillLearning) return [];
     const base = ports.taskRuns.visibleTools({ scope, toolIds });
     const visible = scope?.task && scope.browserAccess && scope.browserControl === 'playwright'
@@ -153,6 +149,14 @@ function bindDesktopTools(ports: ToolPorts & { audit: CommandActivitySink; gapTo
     const scoped = scope?.task ? available : desktopToolsForRun({ profile: exposedToolProfile(scope), toolIds: available });
     return scope ? [...new Set([...scoped, commandDispatchId])] : scoped;
   };
+}
+
+function bindDesktopTools(ports: ToolPorts & { audit: CommandActivitySink; gapToolId: string; ainsep: Ainsep; reporter: ErrorReporter }) {
+  let lookupScope: ScopeOf = () => null;
+  const { surface, registrations: items } = bindDesktopCommandMount(ports, (input) => lookupScope(input));
+  const registrations = ports.audit.wrap(items);
+  const toolIds = [...registrations.map(({ descriptor }) => descriptor.id), ...surface.surface.tools.map(({ name }) => name), ports.gapToolId];
+  const toolsInScope = bindToolsInScope(ports, toolIds);
   const toolsForRun = ({ runId }: { runId: string }) => toolsInScope(lookupScope({ runId }));
   // Browser commands are discoverable through the command bridge when needed.
   const startupToolIds = (input: { runId: string }) => desktopStartupToolIds(toolsForRun(input));

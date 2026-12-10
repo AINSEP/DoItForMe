@@ -71,19 +71,23 @@ function turnCanUseCommands(scope: ScopedCommandContext | null): scope is Scoped
   return !!scope && !scope.skillLearning && !scope.ocrVision;
 }
 
-function allowed(scope: ScopedCommandContext | null, id: string, info: CommandInfo) {
-  if (!turnCanUseCommands(scope) || info.uiOnly) return false;
-  if ((scope.task || scope.scheduled) && scope.browserAccess && id.startsWith('tab.')) {
-    return !scope.channelMessage && !scope.phone && scope.browserAccess !== 'none' && scope.browserControl === 'playwright';
-  }
-  const restricted = restrictedRun(scope, id, info);
-  if (restricted !== undefined) return restricted;
+function foregroundCommand(scope: ScopedCommandContext, id: string) {
   const browser = browserCommand(scope, id);
   if (browser !== undefined) return browser;
   if (restrictedToOtherRuns(id)) return false;
   if (scope.toolProfile === 'skills') return id === 'skill.read' || id === 'plugin.readFile';
   if (scope.toolProfile === 'memory') return /^(memory|library|pdf|sheet|web|weather)\./u.test(id);
   return scope.toolProfile === 'full' && desktopContextAvailable(scope, id);
+}
+
+function backgroundTabCommand(scope: ScopedCommandContext, id: string) {
+  if (!(scope.task || scope.scheduled) || !scope.browserAccess || !id.startsWith('tab.')) return undefined;
+  return !scope.channelMessage && !scope.phone && scope.browserAccess !== 'none' && scope.browserControl === 'playwright';
+}
+
+function allowed(scope: ScopedCommandContext | null, id: string, info: CommandInfo) {
+  if (!turnCanUseCommands(scope) || info.uiOnly) return false;
+  return backgroundTabCommand(scope, id) ?? restrictedRun(scope, id, info) ?? foregroundCommand(scope, id);
 }
 
 const commandAvailable = (scope: ScopedCommandContext | null, info: CommandInfo, allowCommand?: (id: string) => boolean) =>

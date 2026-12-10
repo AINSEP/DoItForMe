@@ -317,6 +317,20 @@ function withUnattendedBrowser(plan: TurnPlan, scope: DesktopRunScope | null): T
   } };
 }
 
+async function prepareBackgroundBrowser({ scope, agentId, evalBrowser, browserAvailability }: {
+  scope: DesktopRunScope | null; agentId: string; evalBrowser?: EvalBrowser; browserAvailability?: BrowserAvailability;
+}) {
+  const access = backgroundBrowserAccess(scope);
+  if (!scope || !access) return '';
+  if (access !== 'none' && !evalBrowser && scopedToolsAvailable({ id: agentId })) {
+    // Background runs need a mediated transport that enforces the approved scope before dispatch.
+    const mediated = browserAvailability && { ...browserAvailability,
+      claudeInChromeAvailable: async () => false, codexBrowserAvailable: () => false };
+    scope.browserControl = await selectBrowserControl(agentId, scope.libraryChatId, mediated);
+  }
+  return browserRunGuidance(scope, evalBrowser);
+}
+
 function assertEvalEngine(evalBrowser: EvalBrowser | undefined, agentId: string) {
   if (evalBrowser && !usesScopedChatMcp({ id: agentId })) throw new Error('This eval host supports only Claude Code, Codex, and Gemini (Antigravity).');
   if (evalBrowser?.ainsep && agentId === 'antigravity') throw new Error('AINSEP fixture runs require Claude Code or Codex. Gemini cannot enforce per-run browser isolation.');
@@ -349,15 +363,7 @@ export function bindDesktopTurnPolicy({ readPath, taskTurnPlan, toolIds = [rende
     plan: async ({ input, workDir, scope }) => {
       assertEvalEngine(evalBrowser, input.agentId);
       const path = readPath();
-      const browserAccess = backgroundBrowserAccess(scope);
-      if (scope && browserAccess && browserAccess !== 'none' && !evalBrowser && scopedToolsAvailable({ id: input.agentId })) {
-        // Native Chrome is not mediated by this host. Background modes use a transport
-        // that can enforce the approved scope and the human-only boundary before dispatch.
-        const mediated = browserAvailability && { ...browserAvailability,
-          claudeInChromeAvailable: async () => false, codexBrowserAvailable: () => false };
-        scope.browserControl = await selectBrowserControl(input.agentId, scope.libraryChatId, mediated);
-      }
-      const browserGuidance = browserAccess ? browserRunGuidance(scope, evalBrowser) : '';
+      const browserGuidance = await prepareBackgroundBrowser({ scope, agentId: input.agentId, evalBrowser, browserAvailability });
       if (isTextScope(scope)) {
         const text = withTextEngine(textTurn({ prompt: input.prompt, workDir, path, scope, phoneTools: scope.phone ? phoneTools : undefined }), input.agentId, scope);
         const plan = withBrowserGuidance(text, browserGuidance);

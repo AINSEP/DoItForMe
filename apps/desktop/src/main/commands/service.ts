@@ -31,6 +31,11 @@ function reviewDetails(preview: Approval['preview']) {
   return [...(detail ? [{ label: 'Review', value: detail }] : []), ...(preview?.rows ?? [])];
 }
 
+function browserAccessChoice({ preview, chooseBrowserAccess }: Approval): Pick<ApprovalProposal, 'browserAccessChoice'> {
+  if (!preview?.browserAccess || !chooseBrowserAccess) return {};
+  return { browserAccessChoice: { value: preview.browserAccess, accepted: chooseBrowserAccess } };
+}
+
 function commandCard(proposal: Approval, signal: AbortSignal, info: ReturnType<DesktopRegistry['describe']>): ApprovalProposal {
   const metadata: Partial<ApprovalCopy> = info?.approvalCopy ?? {};
   const { title, confirmLabel } = proposal.preview ?? {};
@@ -42,9 +47,7 @@ function commandCard(proposal: Approval, signal: AbortSignal, info: ReturnType<D
       actionVerb: metadata.actionVerb ?? confirmLabel ?? 'Approve',
     } },
     details: reviewDetails(proposal.preview),
-    ...(proposal.preview?.browserAccess && proposal.chooseBrowserAccess && {
-      browserAccessChoice: { value: proposal.preview.browserAccess, accepted: proposal.chooseBrowserAccess },
-    }),
+    ...browserAccessChoice(proposal),
   };
 }
 

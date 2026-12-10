@@ -39,7 +39,8 @@ export function createTaskRecords({ db, liveTask }: { db: DatabaseSync; liveTask
       AND (? = 0 OR status IN (?, ?)) ORDER BY updated_at DESC, rowid DESC`);
   const insert = db.prepare(`INSERT INTO tasks (id, type_id, title, status, fields, source_url, reason, evidence, created_at, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
-  const update = db.prepare('UPDATE tasks SET title = ?, status = ?, fields = ?, source_url = ?, reason = ?, evidence = ?, updated_at = ? WHERE id = ?');
+  const update = db.prepare(`UPDATE tasks SET title = :title, status = :status, fields = :fields, source_url = :sourceUrl,
+    reason = :reason, evidence = :evidence, updated_at = :updatedAt, browser_access = :browserAccess WHERE id = :id`);
   const find = ({ id }: { id: string }) => {
     const row = select.get(id) as Row | undefined;
     return row && decode({ row });
@@ -59,7 +60,8 @@ export function createTaskRecords({ db, liveTask }: { db: DatabaseSync; liveTask
     },
     update: ({ task }: { task: Task }) => {
       const { id, title, status, fields, sourceUrl, reason, evidence, updatedAt, browserAccess = defaultBrowserAccess } = task;
-      update.run(title, status, JSON.stringify(fields), sourceUrl, reason, evidence, updatedAt, browserAccess, id);
+      update.run({ ':title': title, ':status': status, ':fields': JSON.stringify(fields), ':sourceUrl': sourceUrl, ':reason': reason,
+        ':evidence': evidence, ':updatedAt': updatedAt, ':browserAccess': browserAccess, ':id': id });
     },
   };
 }

@@ -574,7 +574,7 @@ test('Review one plan and authorize only the exact task status selected in its c
     const { invoke, get } = mcp(turn);
     const a = await invoke('task.create', job('Batch first target'));
     const b = await invoke('task.create', job('Batch optional target'));
-    const target = (task) => ({ id: task.id, status: 'waiting-on-you' });
+    const target = (task) => ({ id: task.id, status: 'follow-up' });
     const actions = [
       { tool: 'task.confirmStatus', target: target(a), label: 'Review Batch first target', recommended: true },
       { tool: 'task.confirmStatus', target: target(b), label: 'Review Batch optional target', recommended: false, reason: 'Optional follow-up.' },
@@ -583,8 +583,9 @@ test('Review one plan and authorize only the exact task status selected in its c
     await answerSigningChoice(review, 'Optional follow-up.', { selected: ['action-0'] });
     assert.deepEqual((await review).approved, [0]);
     const changed = await invoke('task.confirmStatus', target(a));
-    assert.equal(changed.status, 'waiting-on-you');
-    await assert.rejects(() => invoke('task.confirmStatus', target(b)));
+    assert.equal(changed.status, 'follow-up');
+    assert.equal((await get('task.get', { id: a.id })).task.status, 'follow-up');
+    await assert.rejects(() => invoke('task.confirmStatus', target(b)), /\[DIFM_APPROVAL\]/u);
     assert.equal((await get('task.get', { id: b.id })).task.status, 'new');
     assert.equal(await fixture.page.evaluate(() => window.coverageCards.length), 0);
   }));

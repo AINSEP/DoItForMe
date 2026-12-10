@@ -57,26 +57,39 @@ async function liveBrowsers(connect: ReturnType<typeof bindCompanionConnection>,
 const maySend = (input: unknown) => JSON.stringify(input) === JSON.stringify(redactData(input));
 const refused = { confirmed: false as const, result: { cancelled: true } };
 
+type BrowserConfirmation = Parameters<Confirm>[0];
+
+function browserApprovalCard({ context, request }: BrowserConfirmation, browser: string | undefined): Parameters<AskChatApproval>[0] {
+  const canRemember = !['browser_evaluate', 'browser_batch', 'browser_keyboard', 'browser_mouse', 'browser_shortcuts', 'browser_dialog'].includes(request.remoteName);
+  return { ...(canRemember && browser ? { rememberKey: browser } : {}), ...(canRemember ? {} : { batchable: false as const }),
+    signal: context.signal, input: request.arguments, danger: request.destructive,
+    descriptor: { id: request.toolId, inputSchema: request.inputSchema, metadata: {
+      title: 'Allow this AINSEP browser action?', summary: 'Review the browser operation and its arguments.',
+      actionVerb: 'Allow action',
+    } }, details: [{ label: 'Operation', value: request.remoteName }] };
+}
+
+async function askBrowserApproval(call: BrowserConfirmation, ask: AskChatApproval, rememberKey: () => string | undefined) {
+  const { context } = call;
+  context.onApprovalStateChange?.({ pending: true });
+  let confirmed = false;
+  try {
+    const browser = rememberKey();
+    confirmed = await ask(browserApprovalCard(call, browser)) && !context.signal.aborted && rememberKey() === browser;
+    return confirmed ? { confirmed: true as const } : refused;
+  } finally {
+    context.onApprovalStateChange?.({ pending: false, decision: confirmed ? 'approved' : 'declined' });
+  }
+}
+
 function confirmThroughChat(ask: AskChatApproval | undefined, rememberKey: () => string | undefined, permits: (name: string, args: unknown) => boolean, access?: BrowserAccess): Confirm {
-  return async ({ context, request }) => {
+  return async (call) => {
+    const { context, request } = call;
     if (context.signal.aborted || !maySend(request.arguments) || !permits(request.remoteName, request.arguments)) return refused;
     // The catalog's dispatch guard still enforces operation and tab ownership.
     if (access === 'full' || access === 'read-only') return { confirmed: true };
     if (!ask || access === 'none') return refused;
-    context.onApprovalStateChange?.({ pending: true });
-    let confirmed = false;
-    try {
-      const browser = rememberKey();
-      const canRemember = !['browser_evaluate', 'browser_batch', 'browser_keyboard', 'browser_mouse', 'browser_shortcuts', 'browser_dialog'].includes(request.remoteName);
-      confirmed = await ask({ ...(canRemember && browser ? { rememberKey: browser } : {}), ...(canRemember ? {} : { batchable: false as const }), signal: context.signal, input: request.arguments, danger: request.destructive,
-        descriptor: { id: request.toolId, inputSchema: request.inputSchema, metadata: {
-          title: 'Allow this AINSEP browser action?', summary: 'Review the browser operation and its arguments.',
-          actionVerb: 'Allow action',
-        } }, details: [{ label: 'Operation', value: request.remoteName }] }) && !context.signal.aborted && rememberKey() === browser;
-      return confirmed ? { confirmed: true } : refused;
-    } finally {
-      context.onApprovalStateChange?.({ pending: false, decision: confirmed ? 'approved' : 'declined' });
-    }
+    return askBrowserApproval(call, ask, rememberKey);
   };
 }
 
