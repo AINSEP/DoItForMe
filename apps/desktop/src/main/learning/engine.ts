@@ -18,7 +18,7 @@ async function reviewTurn({ host, agentId, model, reasoning, prompt }: { host: D
     if (result.status !== 'succeeded') throw new Error('The learning review turn failed.');
     return result.content;
   } catch (error) {
-    await host.lifecycle.cancel({ runId, reason: 'Learning review stopped.' }).catch(() => undefined);
+    await host.lifecycle.cancel({ runId, reason: error instanceof Error ? error.message : String(error) }).catch((cancelFailure: unknown) => cancelFailure);
     throw error;
   }
 }

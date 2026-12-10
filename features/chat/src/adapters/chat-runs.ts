@@ -166,7 +166,7 @@ export function createChatRunStore({ db, saveMessage, ...sessionStore }: { db: D
     onSettled: (listener: (input: SettledRun) => void) => { settled = listener; },
     finish: (input: Parameters<typeof finish>[0]) => track(finish(input).then(() => {
       const { runId, conversationId, messageId, agentId } = input.link;
-      try { settled?.({ runId, conversationId, messageId, agentId, status: input.reply.status }); } catch { /* A listener must never fail a saved reply. */ }
+      try { settled?.({ runId, conversationId, messageId, agentId, status: input.reply.status }); } catch (listenerFailure) { return listenerFailure; /* A listener must never fail a saved reply. */ }
     })),
     recover: bindRunRecovery({ db, finish, settle: sessions.settle }),
     drain: async () => { await Promise.allSettled(writes); },

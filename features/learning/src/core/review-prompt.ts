@@ -21,5 +21,5 @@ export function parseReviewReply({ content }: { content: string }) {
   try {
     const parsed = reply.safeParse(JSON.parse(content.slice(start, end + 1)));
     return parsed.success ? parsed.data.memories.slice(0, 3) : [];
-  } catch { return []; }
+  } catch (error) { if (error instanceof SyntaxError) return []; throw error; }
 }

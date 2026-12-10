@@ -5,7 +5,7 @@ import { recordEvent, type Draft, type LearningContext, type LearningMemory } fr
 export type ProposalResult = { status: 'applied' | 'pending' | 'duplicate' | 'blocked'; id?: string; learningId?: string; reason?: string };
 
 function accepted(memory: LearningMemory, id: string) {
-  try { memory.decide({ id, accept: true }); return true; } catch { return false; }
+  try { memory.decide({ id, accept: true }); return true; } catch (error) { if (error instanceof Error) return false; throw error; }
 }
 
 function blocked(ctx: LearningContext, { error, runId, trigger }: { error: unknown; runId: string; trigger: LearningTrigger }): ProposalResult {
