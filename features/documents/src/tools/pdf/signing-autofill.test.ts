@@ -163,6 +163,21 @@ test('a batch does not mark unassigned lines when another party is named', async
     [[signer, 'mark'], ['Other Party', undefined], [signer, 'mark'], ['', undefined]]);
 });
 
+test('an explicitly targeted mark without a saved signature requires the operator', async (t) => {
+  const s = await setup(t, [{ kind: 'signature', signer: '' }]);
+  const input = { ...s.target, fieldId: s.draft.fields[0]!.id };
+  for (const [id, args] of [
+    ['pdf.apply_saved_signature', input],
+    ['pdf.fill_and_sign', { ...input, values: [] }],
+  ] as const) {
+    const run = s.registry.invoke(id, args, agent);
+    await assert.rejects(Promise.race([run, s.review.promise]), { code: 'HUMAN_REQUIRED' });
+  }
+  assert.deepEqual(s.state(), s.draft);
+  assert.equal(s.files.size, 1);
+  assert.deepEqual(s.applied, []);
+});
+
 test('fill_and_sign needs a field ID for a required unassigned mark if even a non-mark field names another party', async (t) => {
   const s = await setup(t, [{ kind: 'signature', signer: '', label: 'Confirm this signature line' },
     { kind: 'initials', signer: '', required: false }, { kind: 'text', signer: 'Other Party', required: false }]);

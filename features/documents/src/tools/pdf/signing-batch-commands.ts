@@ -15,6 +15,7 @@ function readBatch({ signing, library, requireAccess }: PdfSigningCommands, targ
   requireAccess(id, caller);
   const { draft, saved } = signing.state({ id });
   if (draft.revision !== revision || draft.signedCopy) throw new Error('The signing draft changed. Reload it and try again.');
+  if (batch.marks?.fieldId && !saved) throw new CommandRefusal('HUMAN_REQUIRED');
   const plan = planSigningBatch(draft, saved, batch, new Date().toISOString());
   if (finish ? signingFinishBlocker(plan.draft) : !plan.updates.size) throw new CommandRefusal('HUMAN_REQUIRED');
   const document = library.entry({ id })!.name;
