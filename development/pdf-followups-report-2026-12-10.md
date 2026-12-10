@@ -11,4 +11,20 @@ Branch `opus/pdf-followups`.
 - `OcrWord` gained an optional `confidence`; `openPdfRaster().raster` accepts `longEdge` and `format`.
 
 ## Tests
-See the PR description for run counts and CI.
+- Local: `features/documents/src/testing/pdf-page-reader.test.ts` 6 pass (cache, page limit, failed page, timeout skip, page image, page move order). oxlint on changed files clean. Why-guard `[]`.
+- CI: first run failed gates twice (typed-refusal guard, then error ratchet); both fixed with 5 Whys commits. CI run 48609115687 on 05a8dee9: gates, test, tool-coverage all success. `behavior-pdf-pages.test.mjs` (real tesseract on a canvas-made image-only PDF, page image PNG at 1600 px, rotate, reorder, original untouched) passed in tool-coverage.
+
+## Hand-check (port 5193, CDP 9353, bundled Chromium, real Codex chat)
+- Imported a generated 3-page image-only PDF ("Sam Rivera, 100 Example St"). Find button is enabled for it.
+- "find 'Example St' in this PDF": found once on page 1 via OCR. A (but see unverified).
+- "show me page 1": answered correctly; I did not confirm it used `pdf.page_image`. B.
+- "rotate page 2": draft `Scanned-letter-rotated.pdf` opened on page 2. A.
+- "move page 3 to the front": reordered draft opened on page 1. A.
+- Toolbar rotate button: created a new rotated draft and opened it. A. Move earlier/later buttons not clicked. Tooltips present.
+- Wart (B): repeated edits chain draft names (`...-rotated-reordered-rotated.pdf`), and no approval card appeared (local-reversible runs without one).
+
+## Unverified
+- Move earlier/later toolbar buttons, Spanish strings in the UI, `pdf.page_image` through chat.
+
+## Jini gaps
+None found.
