@@ -10,3 +10,4 @@ export * from './tool-activity.ts';
 export * from './tool-row-summary.ts';
 export * from './trash/maintenance.ts';
 export * from './saved-charts.ts';
+export * from './playground-canvas.ts';

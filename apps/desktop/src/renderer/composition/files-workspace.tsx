@@ -20,7 +20,7 @@ async function copyReference(id: string) {
 }
 
 const uiPorts = {
-  FileDropHint, EmptyState, IconButton, ScanDialog: WorkspaceDialog, useFormats, useTaskChoices: useTaskQuery,
+  FileDropHint, EmptyState, IconButton, ScanDialog: WorkspaceDialog, Dialog: WorkspaceDialog, useFormats, useTaskChoices: useTaskQuery,
   invoke, pageContext: pageContextMarks, selectAssistantObject, clearAssistantObject, copyReference,
 } satisfies FilesUi;
 

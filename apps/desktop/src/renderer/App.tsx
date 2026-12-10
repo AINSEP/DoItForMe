@@ -46,6 +46,7 @@ export interface AppProps {
   readonly bridge: DifmBridge | undefined;
   readonly slots?: RendererSlots;
   readonly recovery?: RecoveryPort;
+  readonly useDraftHook?: typeof useExampleDraft;
 }
 
 function useTaskTypes(bridge: TasksBridge | undefined) {
@@ -87,7 +88,7 @@ function useWorkspaceSetup({ bridge, presentation }: { bridge?: DifmBridge; pres
     ? <SetupWizard ports={{ setup: bridge.setup, plugins: bridge.plugins, apiKeys: bridge.apiKeys, openLink: bridge.chat.openPublicLink }}
         language={{ locale: presentation.preferences.locale, changeLocale: presentation.onLocaleChange }} close={setup.close} openSample={openSample} />
     : null;
-  return { setupModal, sample, openSetup: bridge?.setup ? setup.launch : undefined };
+  return { setupModal, sample, setSample, openSetup: bridge?.setup ? setup.launch : undefined };
 }
 
 function showChat(bridge: DifmBridge['commands']) {
@@ -103,7 +104,7 @@ function useSectionLabel({ groups, activeId }: { groups: readonly { label?: stri
   return label ? t(label) : undefined;
 }
 
-export function App({ model: baseModel, bridge, slots, recovery = rendererRecovery }: AppProps) {
+export function App({ model: baseModel, bridge, slots, recovery = rendererRecovery, useDraftHook = useExampleDraft }: AppProps) {
   useWorkspaceModalFocus();
   const { model, types, error: taskNavError, saved } = useWorkspaceNav({ model: baseModel, bridge });
   useLegacyOfficeRoute();
@@ -119,7 +120,7 @@ export function App({ model: baseModel, bridge, slots, recovery = rendererRecove
   const version = useAppVersion({ bridge });
   const inventory = useAgentInventory({ bridge: chat });
   const audioState = useAudioSettings({ audio, plugins });
-  const { setupModal, openSetup, sample } = useWorkspaceSetup({ bridge, presentation });
+  const { setupModal, openSetup, sample, setSample } = useWorkspaceSetup({ bridge, presentation });
   const chatPage = activeId === HOME_PANEL_ID;
   const dock = useChatDock(chatPage, fileViewer, commands);
   const placement = useAssistantCorner();
@@ -128,6 +129,7 @@ export function App({ model: baseModel, bridge, slots, recovery = rendererRecove
   const [approvalSlot, setApprovalSlot] = useState<HTMLDivElement | null>(null);
   const [secretsVersion, refreshSecrets] = useState(0);
   const meeting = useMeetingControls(recording, chatPage, dock.setDockOpen);
+  const draftExample = useDraftHook(chatPage, dock.setDockOpen, setSample);
   return (
     <div className="difm-shell" data-wrap-tabs={presentation.preferences.wrapTabs}>
       <CommandPrompts bridge={commands} logins={logins} showAssistant={showAssistant} />
@@ -137,7 +139,7 @@ export function App({ model: baseModel, bridge, slots, recovery = rendererRecove
         <main className="difm-main" data-chat-page={chatPage} data-dock-side={placement.side} id="main-content" tabIndex={-1}>
           <WorkspacePageColumn {...{ bridge, presentation, chatPage, drawerOpen, dock, placement }} approvalSlot={setApprovalSlot} slots={slots}
             keys={<PageBarKeys bridge={bridge} managed={() => { if (activeId === 'secrets') refreshSecrets((current) => current + 1); }} />}>
-            <WorkspaceContent {...{ activeId, panel, pageSection, recovery, secretsVersion, viewer, hasFilePage, bridge, saved }}
+            <WorkspaceContent {...{ activeId, panel, pageSection, recovery, secretsVersion, viewer, hasFilePage, bridge, saved }} draftExample={chat ? draftExample : undefined}
               tasks={{ types, error: taskNavError }} settings={{ ...presentation, inventory, version, audioState, openSetup, slots }} />
           </WorkspacePageColumn>
           <WorkspaceChat shellBridge={bridge} bridge={chat} chatPage={chatPage} dock={dock} drawerOpen={drawerOpen} recovery={recovery}
@@ -150,6 +152,11 @@ export function App({ model: baseModel, bridge, slots, recovery = rendererRecove
       {meeting.dialogs}{setupModal}
     </div>
   );
+}
+
+/** "Use this" on a labeled example: a new chat with the request drafted, beside the page. Nothing is sent or saved yet. */
+function useExampleDraft(chatPage: boolean, setOpen: ReturnType<typeof useChatDock>['setDockOpen'], setSample: ReturnType<typeof useWorkspaceSetup>['setSample']) {
+  return useCallback((prompt: string) => { setSample({ prompt }); if (!chatPage) setOpen(true); }, [chatPage, setOpen, setSample]);
 }
 
 function useAssistantAction(chatPage: boolean, move: ReturnType<typeof useAssistantCorner>['apply'], setOpen: ReturnType<typeof useChatDock>['setDockOpen']) {

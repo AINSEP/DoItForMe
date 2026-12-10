@@ -1,15 +1,14 @@
 import { useT } from '@jini-ai/ui';
 import type { ChartSpec } from '@difm/contracts';
 import { OpenChartButton as Action } from '@difm/views-design/react';
-import { readBridge } from '../bridge.ts';
-import { saveWorkspaceChart } from './command-effects.ts';
+import { invoke, readBridge } from '../bridge.ts';
 
 function reportChartSave(error: unknown) {
-  console.warn('Could not save this chart.', error instanceof Error ? error.name : typeof error);
+  console.warn('Could not add this chart to the canvas.', error instanceof Error ? error.name : typeof error);
 }
 
 export function OpenChartButton({ spec }: { spec: ChartSpec }) {
-  const appData = readBridge({ win: window })?.appData;
-  return <Action spec={spec} t={useT()} save={appData ? (input) => saveWorkspaceChart(appData, input) : undefined}
+  const commands = readBridge({ win: window })?.commands;
+  return <Action spec={spec} t={useT()} add={commands ? (input) => invoke('playground.canvas.add', { spec: input }) : undefined}
     reportFailure={reportChartSave} navigate={(hash) => { location.hash = hash; }} />;
 }

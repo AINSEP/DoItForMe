@@ -270,6 +270,11 @@
         "visualization.change"
       ]
     },
+    "ipc difm:app:change-chart/edit": {
+      "tools": [
+        "visualization.change"
+      ]
+    },
     "ipc difm:app:change-chart/pin": {
       "tools": [
         "visualization.change"
@@ -716,6 +721,30 @@
     },
     "ipc difm:commands:invoke/stickies.delete": {
       "tools": ["stickies.delete"]
+    },
+    "ipc difm:commands:invoke/playground.canvas.add": {
+      "tools": ["playground.canvas.add"]
+    },
+    "ipc difm:commands:invoke/playground.canvas.list": {
+      "tools": ["playground.canvas.list"]
+    },
+    "ipc difm:commands:invoke/playground.canvas.move": {
+      "tools": ["playground.canvas.move"]
+    },
+    "ipc difm:commands:invoke/playground.canvas.remove": {
+      "tools": ["playground.canvas.remove"]
+    },
+    "ipc difm:commands:invoke/playground.canvas.restore": {
+      "tools": ["playground.canvas.restore"]
+    },
+    "ipc difm:commands:invoke/visualization.open": {
+      "tools": ["visualization.open"]
+    },
+    "ipc difm:commands:invoke/visualization.saveCard": {
+      "tools": ["visualization.saveCard"]
+    },
+    "ipc difm:commands:invoke/visualization.search": {
+      "tools": ["visualization.search"]
     },
     "ipc difm:commands:invoke/stickies.list": {
       "tools": ["stickies.list"]
@@ -2906,16 +2935,33 @@
         "assistant_render_ui"
       ]
     },
-    "route /playground?tab=new": {
-      "note": "Switches tabs on the workspace page already open for this chat turn.",
+    "route /playground?tab=canvas": {
+      "note": "Chart cards on a snap grid. Chat lists, adds, moves, resizes, removes and saves cards.",
       "tools": [
-        "workspace_select_section"
+        "workspace_select_section",
+        "playground.canvas.list",
+        "playground.canvas.add",
+        "playground.canvas.move",
+        "playground.canvas.remove",
+        "playground.canvas.restore",
+        "visualization.saveCard"
+      ]
+    },
+    "route /playground?tab=manual": {
+      "note": "The manual chart form. Chat adds the same chart to the canvas directly.",
+      "tools": [
+        "workspace_select_section",
+        "playground.canvas.add"
       ]
     },
     "route /playground?tab=saved": {
-      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "note": "Saved charts with names, descriptions and notes. Chat searches, opens on the canvas, edits, duplicates, pins and trashes them.",
       "tools": [
-        "workspace_select_section"
+        "workspace_select_section",
+        "visualization.search",
+        "visualization.list",
+        "visualization.open",
+        "visualization.change"
       ]
     },
     "route /plugins": {
@@ -3376,6 +3422,36 @@
         "view.get",
         "view.inspect",
         "view.update"
+      ]
+    },
+    "route /views?tab=new": {
+      "note": "New tab: the assistant creates and edits an active view.",
+      "tools": [
+        "get_page_context",
+        "view.list",
+        "view.place",
+        "view.get",
+        "view.inspect",
+        "view.update",
+        "navigation.open"
+      ]
+    },
+    "route /views?tab=saved": {
+      "note": "Saved tab: the assistant lists and opens saved views.",
+      "tools": [
+        "get_page_context",
+        "view.list",
+        "view.get",
+        "navigation.open"
+      ]
+    },
+    "route /views?tab=samples": {
+      "note": "Samples tab: the assistant lists sample views and loads one as an unsaved copy.",
+      "tools": [
+        "get_page_context",
+        "view.samples.list",
+        "view.samples.load",
+        "navigation.open"
       ]
     },
     "route /views?view=:id": {
@@ -4118,6 +4194,17 @@
         "view.templateUpgrade"
       ],
       "note": "The read-only preview supplies the digest. Applying the upgrade needs approval."
+    },
+    "ipc difm:commands:invoke/view.samples.list": {
+      "tools": [
+        "view.samples.list"
+      ]
+    },
+    "ipc difm:commands:invoke/view.samples.load": {
+      "tools": [
+        "view.samples.load"
+      ],
+      "note": "Copies a built-in sample into Views > New as an unsaved draft owned by the calling chat; page.manage save or save: true keeps it."
     },
     "ipc difm:commands:invoke/secrets.set_redact_in_chat": {
       "tools": [

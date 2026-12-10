@@ -30,6 +30,32 @@ function jiniSteps(ast) {
   };
 }
 
+/**
+ * Step lists passed to Jini migrate, plus the bodies of same-file functions spread into them
+ * (`steps: [...earlySteps(client), ...laterSteps(client)]`), so a long step list can be split
+ * without its DDL reading as unledgered. Only direct spreads are followed, one level deep.
+ */
+function ledgeredRoots(ast, steps) {
+  const functions = new Map(ast.statements.filter((node) => ts.isFunctionDeclaration(node) && node.name && node.body)
+    .map((node) => [node.name.text, node.body]));
+  const roots = new Set();
+  const walk = (node) => {
+    const managed = ts.isCallExpression(node) ? steps(node) : undefined;
+    if (managed) {
+      roots.add(managed);
+      for (const element of ts.isArrayLiteralExpression(managed) ? managed.elements : []) {
+        const call = ts.isSpreadElement(element) ? element.expression : undefined;
+        if (call && ts.isCallExpression(call) && ts.isIdentifier(call.expression) && functions.has(call.expression.text)) {
+          roots.add(functions.get(call.expression.text));
+        }
+      }
+    }
+    ts.forEachChild(node, walk);
+  };
+  walk(ast);
+  return roots;
+}
+
 function sqlCall(node) {
   const parent = node.parent;
   return ts.isCallExpression(parent) && ts.isPropertyAccessExpression(parent.expression) &&
@@ -56,12 +82,8 @@ export function scanStorageSource(file, source) {
   else {
     const ast = parseSource(file, source);
     const steps = jiniSteps(ast);
-    const ledgeredSteps = new Set();
+    const ledgeredSteps = ledgeredRoots(ast, steps);
     function visit(node, ledgered = ledgeredSteps.has(node)) {
-      if (ts.isCallExpression(node)) {
-        const managed = steps(node);
-        if (managed) ledgeredSteps.add(managed);
-      }
       if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) {
         const expression = ts.isTemplateHead(node) ? node.parent
           : ts.isTemplateMiddle(node) || ts.isTemplateTail(node) ? node.parent.parent : node;

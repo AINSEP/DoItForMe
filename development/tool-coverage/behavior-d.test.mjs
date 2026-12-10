@@ -423,6 +423,68 @@ test('Playground saves, reads, renames, duplicates and pins one chart without mu
     assert.deepEqual(after.find((chart) => chart.id === decoy), { id: decoy, spec: backup, slug: 'harbor-usage-backup' });
   }));
 
+test('Views samples list the built-in samples and load fresh editable copies, saving one only when asked',
+  ['view.samples.list', 'view.samples.load'], () => fixture.turn(async (turn) => {
+    const { invoke, get } = tools(turn);
+    const samples = await get('view.samples.list');
+    const week = samples.find(({ id }) => id === 'tasks-this-week');
+    assert.deepEqual(week, { id: 'tasks-this-week', title: 'Tasks due this week', purpose: 'Every open task due this week, soonest first.' });
+    assert.equal(new Set(samples.map(({ id }) => id)).size, samples.length);
+    const draft = await invoke('view.samples.load', { sample: 'tasks-this-week' });
+    const again = await invoke('view.samples.load', { sample: 'tasks-this-week' });
+    assert.notEqual(again.id, draft.id, 'each load makes a new copy');
+    assert.deepEqual({ title: draft.title, saved: draft.saved, route: draft.route }, { title: 'Tasks due this week', saved: false, route: `#/views?tab=new&view=${draft.id}` });
+    assert.equal(row('SELECT saved FROM editable_views WHERE id = ?', draft.id).saved, 0);
+    assert.equal(JSON.parse(row('SELECT draft FROM editable_views WHERE id = ?', draft.id).draft).spec.title, 'Tasks due this week');
+    const kept = await invoke('view.samples.load', { sample: 'tasks-this-week', save: true });
+    assert.equal(kept.saved, true);
+    assert.equal(row('SELECT saved FROM editable_views WHERE id = ?', kept.id).saved, 1);
+    const saved = (await get('view.list')).map(({ id }) => id);
+    assert(saved.includes(kept.id), 'a copy loaded with save: true is listed as saved');
+    assert(!saved.includes(draft.id), 'an unsaved copy stays out of the saved list');
+    assert.deepEqual(await get('view.samples.list'), samples, 'loading copies never changes the samples');
+  }));
+
+test('Playground canvas places, moves, removes and restores a card, then saves, finds, edits and reopens it by notes',
+  ['playground.canvas.list', 'playground.canvas.add', 'playground.canvas.move', 'playground.canvas.remove', 'playground.canvas.restore',
+    'visualization.saveCard', 'visualization.search', 'visualization.open'], () => fixture.turn(async (turn) => {
+    const { invoke, get } = tools(turn);
+    const spec = { chart: { style: 'bar', title: 'Pier tickets', rows: [{ name: 'Mon', value: 4 }, { name: 'Tue', value: 9 }] } };
+    const decoySpec = { chart: { style: 'line', title: 'Pier decoy', rows: [{ name: 'Mon', value: 1 }] } };
+    const first = await invoke('playground.canvas.add', { spec });
+    const decoy = await invoke('playground.canvas.add', { spec: decoySpec });
+    assert.deepEqual({ w: first.w, h: first.h }, { w: 12, h: 10 });
+    const apart = decoy.x >= first.x + first.w || decoy.y >= first.y + first.h;
+    assert(apart, 'an unplaced card lands in a free slot instead of on top of the last card');
+    assert.deepEqual(await invoke('playground.canvas.move', { id: first.id, x: 2, y: 9, w: 10 }), { id: first.id, x: 2, y: 9, w: 10, h: 10 });
+    assert.deepEqual({ ...row('SELECT x, y, w, h FROM playground_canvas WHERE id = ?', first.id) }, { x: 2, y: 9, w: 10, h: 10 });
+    const board = await get('playground.canvas.list');
+    assert.equal(board.columns, 24);
+    assert.deepEqual(board.cards.find((card) => card.id === first.id), { id: first.id, spec, x: 2, y: 9, w: 10, h: 10 });
+    await invoke('playground.canvas.remove', { id: decoy.id });
+    assert.equal((await get('playground.canvas.list')).cards.some((card) => card.id === decoy.id), false);
+    await invoke('playground.canvas.restore', { id: decoy.id });
+    assert.deepEqual((await get('playground.canvas.list')).cards.find((card) => card.id === decoy.id)?.spec, decoySpec);
+
+    const saved = await invoke('visualization.saveCard', { cardId: first.id, name: 'Ticket count', description: 'Weekday pier sales', notes: 'Counted at the kiosk' });
+    assert.equal(saved.cardId, first.id);
+    assert.equal(row('SELECT saved_id FROM playground_canvas WHERE id = ?', first.id).saved_id, saved.id);
+    assert.deepEqual({ ...row('SELECT name, description, notes FROM saved_visualizations WHERE id = ?', saved.id) },
+      { name: 'Ticket count', description: 'Weekday pier sales', notes: 'Counted at the kiosk' });
+    const found = await get('visualization.search', { query: 'kiosk weekday' });
+    assert.deepEqual(found.map(({ id }) => id), [saved.id]);
+    assert.equal(found[0].name, 'Ticket count');
+    assert.deepEqual(await get('visualization.search', { query: 'kiosk decoy' }), []);
+    await invoke('visualization.change', { action: 'edit', id: saved.id, name: 'Pier tickets by day', notes: 'Recounted' });
+    assert.deepEqual((await get('visualization.search', { query: 'recounted' })).map(({ id, name }) => ({ id, name })), [{ id: saved.id, name: 'Pier tickets by day' }]);
+    const resaved = await invoke('visualization.saveCard', { cardId: first.id, name: 'Pier tickets final' });
+    assert.equal(resaved.id, saved.id, 'saving a linked card again updates the same saved chart');
+    const opened = await invoke('visualization.open', { id: saved.id, x: 0, y: 20 });
+    assert.equal(opened.savedId, saved.id);
+    assert.deepEqual({ ...row('SELECT spec, saved_id, x, y FROM playground_canvas WHERE id = ?', opened.id) },
+      { spec: JSON.stringify(spec), saved_id: saved.id, x: 0, y: 20 });
+  }));
+
 test('Media generation reaches the credential boundary without creating files for either provider-backed action',
   ['image.generate', 'video.generate'], () => fixture.turn(async (turn) => {
     const { call } = turn;

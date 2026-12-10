@@ -14,7 +14,6 @@ import './sidebar-order.css';
 import type { DisplaySettings } from '../../contracts/app-data.ts';
 import { customPanelId, viewsPanelId } from '../views/routes.ts';
 import type { CalendarBridge } from '@difm/contracts/calendar';
-import { IconButton } from '../shared/IconButton.tsx';
 import { SidebarBrand } from '../shared/ShellChrome.tsx';
 
 const builtInIds = new Set([...DIFM_PANELS.map(({ id }) => id), viewsPanelId, customPanelId]);
@@ -51,14 +50,21 @@ function FixedGroup({ group }: { group: AdminNavGroup }) {
   return <Sidebar.Nav groups={[{ label, items }]} soonLabel={t('Soon')} useNavSectionsHook={useAlwaysOpen} />;
 }
 
-function SectionHeader({ label, open, rail, controls, onToggle }: { label: string; open: boolean; rail: boolean; controls: string; onToggle: () => void }) {
+/**
+ * The section name is plain text, so a click on it counts as blank sidebar space and toggles the nav
+ * (owner, 2026-12-09). The chevron is the section's own collapse button, for mouse, keyboard and touch.
+ */
+function SectionHeader({ label, open, rail, controls, onToggle, t }: { label: string; open: boolean; rail: boolean; controls: string; onToggle: () => void; t: Translate }) {
   if (rail) return <div className="cms-group">{label}</div>;
-  return <button type="button" className={`cms-group cms-group-toggle${open ? '' : ' is-closed'}`} aria-expanded={open} aria-controls={controls} onClick={onToggle}>
+  const name = t(open ? 'Collapse the {section} section' : 'Expand the {section} section', { section: label });
+  return <div className={`cms-group cms-group-head${open ? '' : ' is-closed'}`}>
     <span>{label}</span>
-    <svg className="cms-group-chevron" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-      <path d="M5 7l4 4 4-4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  </button>;
+    <button type="button" className="cms-group-toggle" aria-expanded={open} aria-controls={controls} aria-label={name} title={name} onClick={onToggle}>
+      <svg className="cms-group-chevron" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+        <path d="M5 7l4 4 4-4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </button>
+  </div>;
 }
 
 /** A section as a sortable group: DIFM's own heading, and one Jini `Sidebar.Nav` row per page so icons, active state and rail tooltips stay Jini's. */
@@ -70,7 +76,7 @@ function sectionGroup({ group, rail, preferences, t }: { group: NamedGroup; rail
   const soon = group.section === 'custom';
   return <SortableGroup key={group.section} id={group.section} label={label} collapsed={!open} className="cms-section"
     itemsProps={{ id: controls, className: 'cms-section-items' }}
-    header={<SectionHeader label={label} open={open} rail={rail} controls={controls} onToggle={() => preferences.setSection(group.section, !open)} />}>
+    header={<SectionHeader label={label} open={open} rail={rail} controls={controls} t={t} onToggle={() => preferences.setSection(group.section, !open)} />}>
     {group.items.filter(({ id }) => preferences.items[id] !== false).map((item) => {
       const name = itemLabel(item, t);
       return <SortableItem key={item.id} id={item.id} label={name}>
@@ -108,12 +114,25 @@ function SortableSections({ groups, preferences, root }: { groups: readonly Admi
   </>;
 }
 
-/** In the collapsed rail, a click on blank space (not an icon) expands the sidebar; expanded, blank clicks do nothing. */
-function ExpandRailOnEmptyClick() {
-  const { collapsed, toggleRail } = useSidebar();
-  const expand = useCallback(() => { if (collapsed) toggleRail(); }, [collapsed, toggleRail]);
-  useSidebarEmptyClickToggle({ toggleRail: expand }, { navId: 'difm-sidebar' });
+/**
+ * A click on blank sidebar space (section names, gaps between rows, never a link or button) collapses
+ * or expands the nav (owner, 2026-12-09). On file pages it flips the "pin navigation open" choice instead,
+ * since that is what decides the rail there. The AI does the same through settings.set.
+ */
+function ToggleOnEmptyClick({ toggle, useEmptyClickToggle = useSidebarEmptyClickToggle }: {
+  toggle: () => void; useEmptyClickToggle?: typeof useSidebarEmptyClickToggle;
+}) {
+  useEmptyClickToggle({ toggleRail: toggle }, { navId: 'difm-sidebar' });
   return null;
+}
+
+// Historical rationale for the earlier expand-only behavior, replaced by the two-way toggle above:
+
+/** In the collapsed rail, a click on blank space (not an icon) expands the sidebar; expanded, blank clicks do nothing. */
+
+function RailToggleOnEmptyClick({ useSidebarState = useSidebar }: { useSidebarState?: typeof useSidebar }) {
+  const { toggleRail } = useSidebarState();
+  return <ToggleOnEmptyClick toggle={toggleRail} />;
 }
 
 function openCalendar(event: MouseEvent<HTMLDivElement>, calendar?: CalendarBridge) {
@@ -139,6 +158,14 @@ function SidebarItems({ groups, preferences }: { groups: readonly AdminNavGroup[
   </details>;
 }
 
+/**
+ * On file pages the rail follows the "keep navigation open on file pages" choice, so the same
+ * expand/collapse toggle every page shows flips that choice instead of the general one.
+ */
+const filesRail = (pinned: boolean, toggle: () => void): typeof useSidebar => function useFilesRail() {
+  return { ...useSidebar(), collapsed: !pinned, toggleRail: toggle };
+};
+
 export function AppSidebar({ groups, activeId, preferences, calendar, viewingFile, version }: {
   groups: readonly AdminNavGroup[]; activeId: string; preferences: SidebarPreferences; calendar?: CalendarBridge;
   viewingFile: boolean; version: string | null;
@@ -149,10 +176,13 @@ export function AppSidebar({ groups, activeId, preferences, calendar, viewingFil
   const fixed = useMemo(() => sidebarGroups(groups).fixed, [groups]);
   const filesPage = viewingFile || filePageIds.has(activeId);
   const collapsed = filesPage ? !preferences.filesPinned : narrow || preferences.collapsed;
+  const { filesPinned, setFilesPinned } = preferences;
+  const togglePin = useCallback(() => setFilesPinned(!filesPinned), [filesPinned, setFilesPinned]);
+  const useFilesRail = useMemo(() => filesRail(filesPinned, togglePin), [filesPinned, togglePin]);
   return (
     <Sidebar activeId={activeId} base="#" label={t('Main navigation')} id="difm-sidebar" railStorageKey="difm.sidebar.rail"
       railOverride={collapsed} onRailCollapsedChange={(value) => { if (!narrow && !filesPage) preferences.setCollapsed(value); }}>
-      {!filesPage && <ExpandRailOnEmptyClick />}
+      {filesPage ? <ToggleOnEmptyClick toggle={togglePin} /> : <RailToggleOnEmptyClick />}
       <SidebarBrand version={version} />
       <div ref={scroll} className="difm-sidebar-scroll" {...pageNavigation({
         collapsed, narrow, filesPage, normalCollapsed: preferences.collapsed, filesPinned: preferences.filesPinned,
@@ -162,10 +192,7 @@ export function AppSidebar({ groups, activeId, preferences, calendar, viewingFil
       </div>
       <Sidebar.Footer className="difm-sidebar-footer">
         <SidebarItems groups={groups} preferences={preferences} />
-        {filesPage ? <IconButton className="cms-rail-toggle difm-sidebar-pin" icon={preferences.filesPinned ? 'pushpin-fill' : 'pushpin-line'}
-          label={t(preferences.filesPinned ? 'Unpin navigation on file pages' : 'Pin navigation open on file pages')}
-          aria-pressed={preferences.filesPinned} onClick={() => preferences.setFilesPinned(!preferences.filesPinned)} />
-          : <Sidebar.RailToggle expandLabel={t('Expand sidebar')} collapseLabel={t('Collapse sidebar')} />}
+        <Sidebar.RailToggle expandLabel={t('Expand sidebar')} collapseLabel={t('Collapse sidebar')} useSidebarHook={filesPage ? useFilesRail : undefined} />
       </Sidebar.Footer>
     </Sidebar>
   );

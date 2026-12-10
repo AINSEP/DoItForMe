@@ -40,3 +40,25 @@
 .difm-file-viewer-text pre { white-space: pre-wrap; font-family: var(--font-mono); margin: 0; }
 .difm-file-viewer-unavailable { display: grid; place-content: center; justify-items: center; min-height: 16rem; color: var(--muted); }
 .difm-file-viewer-content .difm-media-review { margin-block-start: var(--space-3); }
+/* Inline rename: the name reads as text until clicked or focused. */
+.difm-inline-name-text { margin: 0; min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.difm-inline-name-button {
+  max-width: 100%; border: 0; padding: 0 var(--space-1); margin-inline-start: calc(-1 * var(--space-1));
+  background: transparent; color: inherit; font: inherit; text-align: start; cursor: text; border-radius: var(--r-sm);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.difm-inline-name-button:hover:not(:disabled) { background: var(--hover-bg); }
+.difm-inline-name-button:focus-visible, .difm-inline-name input:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 1px;
+}
+.difm-inline-name { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-1); }
+.difm-inline-name input {
+  flex: 1; min-width: 8rem; height: 32px; padding: 0 var(--space-2); border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+  background: var(--surface); color: var(--fg); font: inherit; font-weight: var(--weight-medium);
+}
+.difm-inline-name[data-size='h1'] input { font-size: var(--text-lg); }
+.difm-inline-name input[aria-invalid='true'] { border-color: var(--danger); }
+.difm-inline-name-extension { flex: none; color: var(--muted); }
+.difm-inline-name-error { flex-basis: 100%; color: var(--danger); font-size: var(--text-sm); }
+.difm-file-viewer-sheet-content form.difm-file-viewer-move { align-items: start; }
+.difm-file-viewer-move > button { margin-block-start: calc(var(--text-sm) * 1.5 + var(--space-1)); }

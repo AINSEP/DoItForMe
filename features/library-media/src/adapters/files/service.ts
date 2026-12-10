@@ -7,6 +7,7 @@ import type { OfficeCommand, OfficeItem } from '@difm/contracts';
 import type { LibraryFileStore } from '../../core/index.js';
 import { createFileCatalog, libraryEntry, type CatalogVisibility, type FileCatalog } from './catalog.js';
 import { createFileFolders, type FileFolderTrash, type FileFolders } from './folders.js';
+import { keepExtension } from '../../core/file-name.js';
 
 export type OfficePort = {
   request: (command: OfficeCommand) => Promise<unknown>;
@@ -36,7 +37,7 @@ function bindItemWrites({ library, files, trash, renames, office }: FilesPorts, 
   const rename = async (key: string, name: string) => {
     const entry = find(key);
     if (!entry.can.rename) throw new CommandRefusal('INPUT', 'Rename this item in its own app.');
-    if (entry.type === 'library') return library.rename({ id: entry.id, name });
+    if (entry.type === 'library') return library.rename({ id: entry.id, name: keepExtension(entry.name, name) });
     if (entry.type === 'office') {
       const { revision } = office.item(entry.id);
       return office.request({ type: 'rename', id: entry.id, revision, title: name.slice(0, 120) });

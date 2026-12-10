@@ -10,6 +10,8 @@ import { skillsEs, pluginsEs, integrationsEs, agentPluginsEs } from '@difm/exten
 import { audioEs } from '@difm/chat';
 import { SETTINGS_DIALOG_DICTIONARIES } from '@jini-ai/ui';
 import { dialogEs } from './dialog-i18n.ts';
+import { shellChromeEs } from './shell-chrome-i18n.ts';
+import { examplesEs } from '../examples/examples-i18n.ts';
 import { apiKeysEs } from '@difm/secrets-vault';
 import { publishedChatEs } from '@difm/chat';
 import { secretsEs } from '@difm/secrets-vault';
@@ -36,6 +38,7 @@ export const dictionaries = {
     SETTINGS_DIALOG_DICTIONARIES.es,
     recoveryEs,
     filesEs,
+    examplesEs,
     shellEs,
     settingsEs,
     apiKeysEs,
@@ -68,6 +71,7 @@ export const dictionaries = {
     slidesEs,
     browserEs,
     dialogEs,
+    shellChromeEs,
     playgroundEs,
     workspaceEs,
     actionModesEs,

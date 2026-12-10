@@ -425,9 +425,21 @@ export const journeys = {
     });
   },
   views: async ({ page, read, step }) => {
-    await step('Close the view dialog by X and Escape', () => closeBoth(page, () => button(main(page), 'New view').click()));
+    await step('Copy a sample into New and save it', async () => {
+      await tab(main(page), 'Samples').click();
+      const sample = main(page).getByRole('listitem').filter({ hasText: 'Weekly review checklist' });
+      await button(sample, 'Use this sample').click();
+      await show(main(page).getByText('This is an unsaved copy.', { exact: false }));
+      await button(main(page), 'Save to Views').click();
+      await hide(button(main(page), 'Save to Views'));
+      assert.ok(read("SELECT id FROM editable_views WHERE saved=1 AND json_extract(draft,'$.spec.title')='Weekly review'").length >= 1);
+    });
+    await step('Close the view dialog by X and Escape', () => closeBoth(page, async () => {
+      await tab(main(page), 'New').click();
+      await button(main(page), 'Start a blank view').click();
+    }));
     await step('Create a view from JSON and verify its rendered content', async () => {
-      await button(main(page), 'New view').click();
+      await button(main(page), 'Start a blank view').click();
       const draft = { spec: { title: title('live view'), root: 'root', nodes: [{ id: 'root', component: 'Markdown', props: { text: 'Journey view content' } }] }, bindings: [], params: {} };
       await input(dialog(page), 'View JSON').fill(JSON.stringify(draft));
       await button(dialog(page), 'Create view').click();
@@ -451,13 +463,15 @@ export const journeys = {
     });
   },
   playground: async ({ page, read, step }) => {
-    await step('Preview and save a chart using pasted data', async () => {
+    await step('Preview a chart from pasted data and add it to the canvas', async () => {
+      await tab(main(page), 'Manual').click();
       await input(main(page), 'Chart title').fill(title('shift chart'));
       await main(page).locator('textarea[name=paste]').fill('Shift,Count\nMorning,18\nAfternoon,26');
       await button(main(page), 'Preview chart').click();
       await show(main(page).locator('.difm-playground-preview svg text').filter({ hasText: /^0$/ }));
-      await button(main(page), /^(Save chart|Save to Playground|Save)$/).click();
-      const [item] = read("SELECT spec FROM saved_visualizations WHERE json_extract(spec,'$.chart.title')=?", [title('shift chart')]);
+      await button(main(page), 'Add to canvas').click();
+      await show(main(page).locator('.difm-canvas-card').filter({ hasText: title('shift chart') }).first());
+      const [item] = read("SELECT spec FROM playground_canvas WHERE json_extract(spec,'$.chart.title')=?", [title('shift chart')]);
       assert.deepEqual(JSON.parse(item.spec).chart.rows.map(({ value }) => value), [18, 26]);
     });
     await step('Open Saved and find the demo chart', async () => {

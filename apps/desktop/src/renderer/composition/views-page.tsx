@@ -1,8 +1,9 @@
 import { useT } from '@jini-ai/ui';
-import { viewIdFromHash, type ViewSummary, type ViewsBridge } from '@difm/contracts';
+import { type ViewSummary, type ViewsBridge } from '@difm/contracts';
 import { ViewsPage as Page, type ViewsUi } from '@difm/views-design/react';
 import { usePageHash } from '../shared/page-hash.ts';
-import { IconButton } from '../shared/IconButton.tsx';
+import { Glyph, IconButton } from '../shared/IconButton.tsx';
+import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
 import { EmptyState, PageHeading } from '../shared/PageLayout.tsx';
 import { CanvasEditor } from '../views/CanvasEditor.tsx';
 import { ViewCanvas } from '../views/ViewCanvas.tsx';
@@ -20,6 +21,8 @@ const commands: ViewsUi['commands'] = {
   pin: (input) => invoke('view.pin', input),
   download: downloadSavedPage,
   upgrade: (input) => invoke('view.templateUpgrade', input),
+  trash: (input) => invoke('view.trash', { type: 'trash', ...input, trashed: true }),
+  loadSample: (sample) => invoke('view.samples.load', { sample }),
 };
 
 export function ViewsPage({ bridge, saved, pinnedId }: {
@@ -27,6 +30,6 @@ export function ViewsPage({ bridge, saved, pinnedId }: {
 }) {
   const t = useT();
   const hash = usePageHash();
-  const id = pinnedId ?? viewIdFromHash(hash);
-  return <Page bridge={bridge} saved={saved} id={id} ui={{ t, commands, IconButton, EmptyState, PageHeading, CanvasEditor, ViewCanvas, ViewEditor, useView }} />;
+  return <Page bridge={bridge} saved={saved} pinnedId={pinnedId} hash={hash}
+    ui={{ t, commands, IconButton, Glyph, TabBar, TabPanel, EmptyState, PageHeading, CanvasEditor, ViewCanvas, ViewEditor, useView }} />;
 }

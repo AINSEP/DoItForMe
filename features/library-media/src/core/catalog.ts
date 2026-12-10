@@ -157,6 +157,11 @@ export const libraryEs = {
 
 export const catalogLibraryOperationFailure = () => 'The Library operation could not be completed. Check that the item is still available and try again.';
 
+/** Failure copy for a caught file action: the error's own message when it has one, otherwise the catalog line. */
+export function catalogFileActionFailure(error: unknown, fallback: string) {
+  return error instanceof Error && error.message ? error.message : fallback;
+}
+
 export function catalogScanFormFailure(error: unknown) {
   return error instanceof Error ? error.message : 'Check the scan settings and try again.';
 }
