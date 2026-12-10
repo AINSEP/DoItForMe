@@ -174,6 +174,7 @@ Everything from waves 1–3 is on main: command registry, AG-UI chat, key icon +
 - [ ] The PDF Viewer shows one page at a time (next button only); it should scroll continuously through all pages. Queued as item 6 of codex/pdf-autofill.
 - [ ] PDF form fields show internal names (`topmostSubform[0]...`) and two side panels show at once. Queued as items 7–8 of codex/pdf-autofill.
 - [ ] Signing field handles overlap; resize snaps back, move is flaky. PDF form fields aren't live on the page (the viewer is a raster image; the file is NOT flattened). Queued as items 9–10 of codex/pdf-autofill.
+- [ ] After the Jini 0.7.12 upgrade: delete the AINSEP stopgap `apps/desktop/src/main/ainsep/schema-examples.ts`, its test and its use in `ainsep/service.ts`.
 - [ ] Startup tool check: list every tool that Jini marks unusable (callAs none) in tool-gaps, warn visibly, and fail a gate on it. After Jini 0.7.12: call `surface.listUnavailableTools()` on the `createCommandSurface` result (type `UnavailableTool` {id, source, reason} from `@jini-ai/mcp`).
 - [ ] `pdf.open` rejects a just-saved signed copy ("invalid input"); the AI falls back to `files.open`. This is queued in the codex/jini-gaps brief, item 4.
 
