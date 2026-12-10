@@ -1,4 +1,5 @@
 export const officeEs = {
+  'Could not read the image.': 'No se pudo leer la imagen.',
   'Drop DOCX, Markdown, text, PDF or image files': 'Suelta archivos DOCX, Markdown, de texto, PDF o imágenes',
   'Drop XLSX or CSV files': 'Suelta archivos XLSX o CSV',
   'Save or review your changes before dropping files here.': 'Guarda o revisa tus cambios antes de soltar archivos aquí.',

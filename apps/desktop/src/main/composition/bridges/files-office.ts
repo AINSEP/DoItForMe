@@ -43,10 +43,9 @@ export function wireFilesPage({ commands, views, library, trash, fileActions, re
     absolutePath: isAbsolute, basename,
     download: (id, automatic) => fileActions.export({ id, automatic }), importPaths: (filePaths) => fileActions.drop({ filePaths }),
     readText: (item) => readLibraryText({ item, files: library.files, readWord: library.readWord, readExcerpt: library.readExcerpt, maxChars: 20_000 }),
-    visibility: { boards: liveRecord('designBoard', 'b.id'), pages: liveRecord('view', 'editable_views.id') },
+    visibility: { pages: liveRecord('view', 'editable_views.id') },
     trash: desktopFolderTrash(db, trash),
     renames: {
-      renameBoard: (input) => ports.registry.invoke('design.board.rename', input, userCall()),
       readDeck: async (id) => await ports.registry.invoke('deck.get', { id }, userCall()) as { revision: number },
       renameDeck: (input) => ports.registry.invoke('deck.rename', input, userCall()),
     },

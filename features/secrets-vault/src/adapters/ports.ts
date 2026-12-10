@@ -4,7 +4,9 @@ import type { VaultActor, VaultDiagnostics } from '@difm/contracts';
 
 export type VaultSqlite = (input: { db: DatabaseSync; file: string }) => SqliteClient;
 export type VaultRedaction = {
-  rememberSecret(value: string | undefined): void;
+  /** `owner` is a user secret's record id; omit it only for app-minted values that always redact. */
+  rememberSecret(value: string | undefined, owner?: string): void;
+  forgetSecret(owner: string): void;
   redactSecrets(input: { input: string }, options?: { exactSecrets?: readonly string[]; policy?: 'exact-only' }): string;
 };
 export type VaultTrash = {

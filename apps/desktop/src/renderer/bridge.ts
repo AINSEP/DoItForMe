@@ -36,7 +36,8 @@ export function libraryViewActions(library: LibraryBridge) {
 }
 
 export function vaultSecretActions(bridge: NonNullable<DifmBridge['secrets']>) {
-  return { list: bridge.list, runCreate: bridge.create, runRotate: bridge.rotate, runDelete: bridge.delete };
+  return { list: bridge.list, runCreate: bridge.create, runRotate: bridge.rotate, runDelete: bridge.delete,
+    runSetRedact: async (input: { id: string; expectedRevision: number; on: boolean }) => { await invoke('secrets.set_redact_in_chat', input); } };
 }
 
 export function vaultKeyActions(bridge: DifmBridge | undefined) {

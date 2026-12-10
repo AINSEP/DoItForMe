@@ -1,6 +1,6 @@
 import type { ComponentPropsWithRef, ComponentType, DragEvent, ReactNode } from 'react';
 import type { I18nContextValue, RemixIcon } from '@jini-ai/ui';
-import type { AssistantObject, ContextEntity, LibraryImport, LibraryPort, SlideDeck, StyleGuide } from '@difm/contracts';
+import type { AssistantObject, ContextEntity, LibraryImport, LibraryPort, SlideDeck } from '@difm/contracts';
 import type { PdfBridge, PdfEdits, PdfFillDraftInput, PdfFillDraftResult, PdfSignatureResponse, PdfSigningBridge, PdfViewChanges, PdfViewState, PdfPageObservation, SheetsBridge, deckCapture, deckMarkupSave, deckPresent } from '@difm/contracts';
 import type { ChartData, ChartSource, DeckEditRequest, DecksBridge, PdfLibraryEntry } from '@difm/contracts';
 import type { PdfViewerPort } from '@difm/pdf';
@@ -62,7 +62,6 @@ export interface DocumentsUi extends SlideExportControls {
   useLibraryQuery<T>(input: { bridge: LibraryBridge; read: () => Promise<T> }): { data?: T; error?: string } | undefined;
   useFileDrop(receive: (files: File[]) => void, disabled?: boolean): { over: boolean; handlers: {
     'data-file-drag'?: boolean; onDragOverCapture(event: DragEvent): void; onDragLeaveCapture(event: DragEvent): void; onDropCapture(event: DragEvent): void } };
-  useSave(onClose: () => void): { busy: boolean; error: string; setError(error: string): void; run(work: () => Promise<unknown>, fallback: string): Promise<void> };
   diagnostic(message: string, t: Translate, number?: (value: number) => string): string;
   pageEntity(entity: ContextEntity, selected?: boolean): Record<string, string | undefined>;
   pageTab(tab: string): Record<string, string>;
@@ -86,8 +85,4 @@ export interface DocumentsUi extends SlideExportControls {
   PageDialog: ComponentType<{ title: string; close: () => void; children: ReactNode }>;
   TabBar: ComponentType<{ tabs: readonly Tabs[]; active: string; select(id: string): void; group: string; label: string }>;
   TabPanel: ComponentType<{ group: string; active: string; children: ReactNode }>;
-  DesignModal: ComponentType<Close & { title: string; children: ReactNode; className?: string }>;
-  DialogActions: ComponentType<Close & { busy: boolean; label: string; disabled?: boolean }>;
-  ShapeFields: ComponentType<{ draft: StyleGuide; update(patch: Partial<StyleGuide>): void }>;
-  ColorFields: ComponentType<{ value: StyleGuide['colors']; onChange(colors: StyleGuide['colors']): void }>;
 }

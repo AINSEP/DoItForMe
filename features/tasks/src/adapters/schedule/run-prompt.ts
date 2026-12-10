@@ -1,13 +1,13 @@
 import type { ScheduleSkills } from './ports.ts';
 import type { JobContext, JobResult } from '@difm/scheduler';
-import { redactSecrets } from '@difm/contracts';
+import { defaultBrowserAccess, redactSecrets, type BrowserAccess } from '@difm/contracts';
 import type { z } from 'zod';
 import type { scheduledPromptInput } from '@difm/contracts';
 import type { TaskService } from '../tasks/service.ts';
 import type { bindScheduleWatch } from './watch.ts';
 
 type Input = z.output<typeof scheduledPromptInput>;
-export type ScheduledEngine = (input: { engine: string; model?: string; prompt: string; context: JobContext }) => Promise<string>;
+export type ScheduledEngine = (input: { engine: string; model?: string; prompt: string; context: JobContext; browserAccess: BrowserAccess }) => Promise<string>;
 
 export function templateFor({ tasks, templateId, artifactKind }: { tasks: TaskService } & Pick<Input, 'templateId' | 'artifactKind'>) {
   if (!templateId) return;
@@ -93,7 +93,7 @@ export function bindScheduledPrompt(ports: PromptPorts) {
     if (source && !source.items.length) return { summary: source.baseline ? 'Watch baseline saved.' : 'No new entries or changes.', commit: source.commit };
     context.check();
     const { prompt, selected } = preparePrompt({ input, template, records: source?.items ?? [], skills: ports.skills });
-    const result = await ports.runEngine({ engine, model, prompt, context });
+    const result = await ports.runEngine({ engine, model, prompt, context, browserAccess: input.browserAccess ?? defaultBrowserAccess });
     context.check();
     const text = draftText({ result, source });
     if (!text) throw new Error('The engine returned no draft.');

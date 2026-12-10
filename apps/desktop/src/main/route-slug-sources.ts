@@ -6,7 +6,6 @@ export const appSlugSources: readonly SlugSource[] = [
   { family: 'sheet', table: 'office_items', title: 'row.title', when: "row.kind = 'Spreadsheet' AND row.trashed = 0" },
   { family: 'note', table: 'notes', title: 'row.title' },
   { family: 'sticky', table: 'notes', title: 'row.title', when: 'row.sticky IS NOT NULL' },
-  { family: 'board', table: 'design_boards', title: 'row.title' },
   { family: 'view', table: 'editable_views', title: "json_extract(row.draft,'$.spec.title')" },
   { family: 'task', table: 'tasks', title: 'row.title' },
   { family: 'folder', table: 'file_folders', title: 'row.name' },

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { filesRoute, viewerRoute, type FileEntry, type ViewerContext } from '@difm/contracts/files';
 import type { FilesPorts } from './use-files.js';
 
-type ViewerSources = Partial<Pick<FilesPorts, 'files' | 'library' | 'views' | 'decks' | 'design' | 'notes'>>;
+type ViewerSources = Partial<Pick<FilesPorts, 'files' | 'library' | 'views' | 'decks' | 'notes'>>;
 import type { PdfViewState } from '@difm/contracts';
 import { errorText } from './use-files.js';
 
@@ -20,7 +20,7 @@ export function readViewerContext(hash: string, readSelection: () => string | un
 }
 
 function useActiveFile(key: string | undefined, folderId: string | null | undefined, bridge?: ViewerSources) {
-  const { files, library, views, decks, design, notes } = bridge ?? {};
+  const { files, library, views, decks, notes } = bridge ?? {};
   const [state, setState] = useState<{ key: string; entry?: FileEntry; error?: string }>();
   useEffect(() => {
     if (!key || !files) return;
@@ -34,9 +34,9 @@ function useActiveFile(key: string | undefined, folderId: string | null | undefi
     };
     refresh();
     const stops = [files.onChanged({ listener: refresh }), library?.onChanged({ listener: refresh }), views?.onChanged({ listener: refresh }),
-      decks?.onChanged({ listener: refresh }), design?.onChanged({ listener: refresh }), notes?.onChanged({ listener: refresh })];
+      decks?.onChanged({ listener: refresh }), notes?.onChanged({ listener: refresh })];
     return () => { live = false; stops.forEach((stop) => stop?.()); };
-  }, [files, key, folderId, library, views, decks, design, notes]);
+  }, [files, key, folderId, library, views, decks, notes]);
   return state?.key === key ? state : undefined;
 }
 

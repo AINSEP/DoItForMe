@@ -12,7 +12,6 @@ export type FilesTurnScope = {
   approvedFileIds?: readonly string[];
 };
 export type FileRenames = {
-  renameBoard: (input: { id: string; title: string }) => Promise<unknown>;
   readDeck: (id: string) => Promise<{ revision: number }>;
   renameDeck: (input: { id: string; revision: number; title: string }) => Promise<unknown>;
 };

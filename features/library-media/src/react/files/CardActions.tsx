@@ -1,6 +1,7 @@
 import { useId, useState, type ComponentPropsWithRef, type ComponentType, type ReactNode } from 'react';
 import type { FileEntry } from '@difm/contracts/files';
 import { splitFileName } from '../../core/file-name.js';
+import { catalogFileActionFailure } from '../../core/catalog.js';
 import type { FilesActions } from './use-files.js';
 import './card-actions.css';
 
@@ -56,7 +57,7 @@ function useDialogWork({ close, t }: { close: () => void; t: Translate }) {
     setPending(true);
     setError('');
     try { await work(); close(); }
-    catch (cause) { setError(cause instanceof Error && cause.message ? cause.message : t('The action could not be completed.')); }
+    catch (cause) { setError(catalogFileActionFailure(cause, t('The action could not be completed.'))); }
     finally { setPending(false); }
   };
   return { pending, error, run };

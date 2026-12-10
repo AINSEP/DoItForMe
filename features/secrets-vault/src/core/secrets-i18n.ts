@@ -80,4 +80,8 @@ export const secretsEs = {
   'Deny': 'Denegar',
   'Always for this site': 'Siempre para este sitio',
   'Allow once': 'Permitir una vez',
+  'Redact in chat': 'Ocultar en el chat',
+  'About Redact in chat': 'Acerca de Ocultar en el chat',
+  'Too short to hide in chat': 'Demasiado corto para ocultarlo en el chat',
+  'Redact in chat turns off for this value.': 'Ocultar en el chat se desactiva para este valor.',
 };

@@ -4,9 +4,7 @@ export { PluginPageAccess } from './views/PluginPageAccess.tsx';
 export { ImportPage } from './views/PageTransfer.tsx';
 export { TemplateUpgrade } from './views/TemplateUpgrade.tsx';
 export { ViewForm } from './views/ViewForm.tsx';
-export { ColorFields, DialogActions, ShapeFields, StyleDialog, TitleDialog, useSave } from './design/DesignDialogs.tsx';
 
-export const loadDesignPage = () => import('./design/DesignPage.js').then(({ DesignPage }) => ({ default: DesignPage }));
 
 export { PlaygroundPage } from './playground/Playground.tsx';
 export { useChartEditor } from './playground/NewChart.tsx';
@@ -18,7 +16,6 @@ export { canvasHash } from './playground/Canvas.tsx';
 
 export { ViewsPage, type ViewsUi } from './views/ViewsPage.tsx';
 
-export { useBoard, useBoardList } from './design/live-design.ts';
 export { useSheetFiles, useWorksheetNames } from './playground/chart-queries.ts';
 export { useSavedCharts } from './playground/saved-chart-query.ts';
 export { OpenChartButton } from './playground/OpenChartButton.tsx';
@@ -37,8 +34,6 @@ export { ChatView, useVisible } from './views/ChatView.tsx';
 export { CustomPage, type CustomPageUi } from './views/CustomPage.tsx';
 export { PluginFullPage, usePluginMount } from './views/PluginFullPage.tsx';
 export { PluginWidget, useWidgetMount } from './views/PluginWidget.tsx';
-export { BoardView, useAssistantSelection, useBoardAction } from './design/BoardView.tsx';
-export { MarkupDialog, useMarkupPort } from './design/MarkupDialog.tsx';
 export const loadEmbeddedEditor = () => import('./views/EmbeddedEditor.js');
 export const loadEmbeddedWorkbook = () => import('./views/EmbeddedSheet.js');
 export type { EditorUi, WorkbookProps } from './views/editor-ports.ts';

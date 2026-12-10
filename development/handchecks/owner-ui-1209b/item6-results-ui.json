@@ -1,0 +1,50 @@
+[
+  {
+    "what": "Connect Deepgram Transcription: Add key opens its form",
+    "ok": true
+  },
+  {
+    "what": "Discord: Add key opens its form",
+    "ok": true
+  },
+  {
+    "what": "Email: Add key opens its form",
+    "ok": true
+  },
+  {
+    "what": "Deepgram key saves",
+    "ok": true,
+    "detail": "Key saved"
+  },
+  {
+    "what": "Deepgram key removes",
+    "ok": true
+  },
+  {
+    "what": "Connect Gmail: Connect explains in its row",
+    "ok": true,
+    "detail": "Save the Gmail OAuth client ID and client secret in Add your API keys > Plugins first, then select Sign in with browser again. Complete it in the app."
+  },
+  {
+    "what": "Connect Google Calendar: Connect explains in its row",
+    "ok": true,
+    "detail": "Save the Google Calendar client ID and client secret in Add your API keys > Plugins first, then select Sign in with browser again. Complete it in the app."
+  },
+  {
+    "what": "Filter sits above the checkboxes",
+    "ok": true
+  },
+  {
+    "what": "Typing narrows the checkboxes",
+    "ok": true,
+    "detail": "[\"Google Gemini\",\"Google Calendar\",\"Google Workspace\"]"
+  },
+  {
+    "what": "No match says so",
+    "ok": true
+  },
+  {
+    "what": "Clearing shows every checkbox and keeps the pick",
+    "ok": true
+  }
+]

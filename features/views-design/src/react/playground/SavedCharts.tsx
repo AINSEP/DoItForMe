@@ -6,6 +6,7 @@ import { chartHash } from './routes.ts';
 import { canvasHash } from './Canvas.tsx';
 import { useChartSearch } from './canvas-hooks.ts';
 import { ChartNotesDialog } from './ChartNotesDialog.tsx';
+import { catalogViewFailure, viewFailureCopy } from '../../core/errors.ts';
 
 type Change = (input: ChartChange) => Promise<boolean>;
 type RowActions = { change: Change; open: (id: string) => void; edit: (saved: SavedChart) => void; busy: boolean };
@@ -111,10 +112,11 @@ function SavedList({ ui, canvas, charts, actions, useChartSearchHook = useChartS
 }
 
 function useOpenOnCanvas(canvas: CanvasCommands) {
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState('');
   const open = (id: string) => {
-    setFailed(false);
-    void canvas.open({ id }).then(() => { location.hash = canvasHash; }).catch(() => setFailed(true));
+    setFailed('');
+    void canvas.open({ id }).then(() => { location.hash = canvasHash; })
+      .catch((error: unknown) => setFailed(catalogViewFailure(error, viewFailureCopy.chartOpen)));
   };
   return { open, failed };
 }
@@ -141,7 +143,8 @@ export function SavedCharts({ ui, bridge, canvas, active, useOpenOnCanvasHook = 
       <span>{t('Could not load saved visualizations.')}</span>
       <button type="button" className="difm-button" onClick={refresh}>{t('Retry')}</button>
     </div>}
-    {(error || opener.failed) && <p role="alert">{t('Could not update this chart.')}</p>}
+    {error && <p role="alert">{t('Could not update this chart.')}</p>}
+    {opener.failed && <p role="alert">{t(opener.failed)}</p>}
     {trashed && <div className="difm-playground-toast" role="status">{t('Chart moved to trash.')}
       <button type="button" className="difm-button" disabled={busy}
         onClick={() => void change({ action: 'restore', id: trashed })}>{t('Undo')}</button>

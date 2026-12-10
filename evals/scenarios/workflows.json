@@ -1021,53 +1021,52 @@
     },
     {
       "id": "workflow-restore-review",
-      "title": "Review a trashed design, restore it, and schedule cleanup",
+      "title": "Restore a trashed folder and schedule a review",
       "route": "chat",
       "surface": "main",
       "workflow": true,
       "sections": [
         "trash",
-        "design",
         "schedules"
       ],
       "turns": [
         {
-          "say": "Restore the Design board 'Retired Moonpool Kiosk' from Trash and open it on Design. Rename it to 'Kiosk recovery workbench'.",
+          "say": "Restore the folder 'Retired Moonpool Checklists' from Trash. Rename it to 'Moonpool checklists for review'.",
           "checks": [
             {
               "type": "sql",
-              "query": "SELECT id FROM design_boards WHERE title='Kiosk recovery workbench'",
+              "query": "SELECT id FROM file_folders WHERE name='Moonpool checklists for review'",
               "min": 1,
               "max": 1
             },
             {
               "type": "sql",
-              "query": "SELECT id FROM trash_items WHERE title='Retired Moonpool Kiosk'",
+              "query": "SELECT id FROM trash_items WHERE title='Retired Moonpool Checklists'",
               "min": 0,
               "max": 0
             }
           ]
         },
         {
-          "say": "Create a desktop reminder 'Review the restored kiosk' for {{date:+2}} at 10 AM, then open Schedules."
+          "say": "Create a desktop reminder 'Review the restored checklists' for {{date:+2}} at 10 AM, then open Schedules."
         }
       ],
       "checks": [
         {
           "type": "sql",
-          "query": "SELECT id FROM design_boards WHERE title='Kiosk recovery workbench'",
+          "query": "SELECT id FROM file_folders WHERE name='Moonpool checklists for review'",
           "min": 1,
           "max": 1
         },
         {
           "type": "sql",
-          "query": "SELECT id FROM trash_items WHERE title IN ('Retired Moonpool Kiosk','Kiosk recovery workbench')",
+          "query": "SELECT id FROM trash_items WHERE title IN ('Retired Moonpool Checklists','Moonpool checklists for review')",
           "min": 0,
           "max": 0
         },
         {
           "type": "schedule",
-          "name": "Review the restored kiosk",
+          "name": "Review the restored checklists",
           "atLocal": "{{date:+2}}T10:00",
           "enabled": true,
           "count": 1

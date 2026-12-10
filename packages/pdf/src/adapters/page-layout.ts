@@ -1,6 +1,6 @@
 import { StandardFontEmbedder, StandardFonts } from 'pdf-lib';
 import type { PDFPageProxy } from 'pdfjs-dist';
-import type { PdfLayoutLine, PdfLayoutText, PdfPageLayout } from '../index.js';
+import type { PdfLayoutLine, PdfLayoutText, PdfPageLayout, PdfSigningRect } from '../index.js';
 
 /** Operator codes needed to follow the transform stack and find painted paths. */
 export interface PdfPathOperators {
@@ -40,13 +40,32 @@ function advanceByIndex(run: TextRun, index: number) {
   }
 }
 
+function printedBoxes(run: TextRun): PdfSigningRect[] {
+  // A run can contain both the label and its writing line. Only the underscores
+  // are a guide, not the text immediately before or after them.
+  const segments = [...run.text.matchAll(/_{3,}/gu)];
+  if (!segments.length || run.width < run.height / 2) return [run];
+  const boxes = [];
+  let start = 0;
+  for (const segment of [...segments, { index: run.text.length, 0: '' }]) {
+    const content = run.text.slice(start, segment.index);
+    if (content.trim()) {
+      const left = advanceByIndex(run, start + content.search(/\S/u));
+      const right = advanceByIndex(run, start + content.trimEnd().length);
+      boxes.push({ x: run.x + left, y: run.y, width: right - left, height: run.height });
+    }
+    start = segment.index + segment[0].length;
+  }
+  return boxes;
+}
+
 /** Text runs on one page, in reading order, as fractions of the rotated page from the top-left. */
-async function pageText(page: PDFPageProxy): Promise<TextRun[]> {
+async function pageText(page: PDFPageProxy, limit: number): Promise<TextRun[]> {
   const viewport = page.getViewport({ scale: 1 });
   const { items, styles } = await page.getTextContent();
   const runs: TextRun[] = [];
   for (const item of items) {
-    if (!('str' in item) || !item.str.trim() || runs.length >= maxText) continue;
+    if (!('str' in item) || !item.str.trim() || runs.length >= limit) continue;
     const [a, b, , , tx, ty] = item.transform as Matrix;
     const scale = Math.hypot(a, b);
     if (!scale) continue;
@@ -113,8 +132,11 @@ async function ruleLines({ page, ops }: { page: PDFPageProxy; ops: PdfPathOperat
   return lines;
 }
 
-export async function readPageLayout({ page, ops }: { page: PDFPageProxy; ops?: PdfPathOperators }): Promise<PdfPageLayout> {
-  const text = await pageText(page);
+export async function readPageLayout({ page, ops, forSigning }: { page: PDFPageProxy; ops?: PdfPathOperators; forSigning?: boolean }): Promise<PdfPageLayout> {
+  const runs = await pageText(page, forSigning ? Infinity : maxText);
+  const text = runs.slice(0, maxText);
   const rules = ops ? await ruleLines({ page, ops }) : [];
-  return { page: page.pageNumber, height: page.getViewport({ scale: 1 }).height, text: text.map(({ fontFamily: _family, ...run }) => run), lines: [...underscoreLines(text), ...rules].sort((a, b) => a.y - b.y || a.x - b.x) };
+  return { page: page.pageNumber, height: page.getViewport({ scale: 1 }).height, text: text.map(({ fontFamily: _family, ...run }) => run),
+    lines: [...underscoreLines(text), ...rules].sort((a, b) => a.y - b.y || a.x - b.x),
+    ...(forSigning && { placementText: runs.flatMap(printedBoxes) }) };
 }

@@ -1,0 +1,58 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { CommandRefusal } from '@difm/commands';
+import { bindBundledStdioOAuth } from './bundled-stdio-oauth.ts';
+
+const source = {
+  id: 'gmail-src', pluginId: 'gmail', config: { transport: 'stdio' as const, command: 'node', args: ['server.js'] },
+  managedStdio: { oauth: {
+    authorizationEndpoint: 'https://accounts.example.test/o/oauth2/v2/auth', tokenEndpoint: 'https://oauth2.example.test/token',
+    scopes: ['https://www.googleapis.com/auth/gmail.readonly'], clientSecretLabel: 'Gmail OAuth client',
+  } },
+};
+
+function ports(fields: Record<string, string | undefined>, opened: string[]) {
+  return {
+    vault: { read: async () => undefined, save: async () => {}, clear: () => {} },
+    secrets: { list: async () => [], resolve: async () => undefined },
+    fetch: (async () => { throw new Error('no network in tests'); }) as unknown as typeof fetch,
+    openBrowser: async ({ url }: { url: string }) => { opened.push(url); },
+    resolveClientField: async ({ target }: { target: string }) => fields[target],
+  } as unknown as Parameters<typeof bindBundledStdioOAuth>[0];
+}
+
+test('Sign in with browser explains the missing OAuth client instead of a generic incident', async () => {
+  const opened: string[] = [];
+  const oauth = bindBundledStdioOAuth(ports({}, opened));
+  await assert.rejects(oauth.authorize(source as never), (error: unknown) => {
+    assert.ok(error instanceof CommandRefusal);
+    assert.equal(error.code, 'HUMAN_REQUIRED');
+    assert.match(error.message, /Save the Gmail OAuth client ID and client secret in Add your API keys > Plugins/);
+    return true;
+  });
+  assert.deepEqual(opened, []);
+  await oauth.close();
+});
+
+test('a client ID without its secret is refused with the same guidance', async () => {
+  const opened: string[] = [];
+  const oauth = bindBundledStdioOAuth(ports({ 'oauth-client-id': 'id-123.apps.example.test' }, opened));
+  await assert.rejects(oauth.authorize(source as never), (error: unknown) => error instanceof CommandRefusal && error.code === 'HUMAN_REQUIRED');
+  assert.deepEqual(opened, []);
+  await oauth.close();
+});
+
+test('with a saved client, Sign in with browser opens the provider sign-in page in the system browser', async () => {
+  const opened: string[] = [];
+  const oauth = bindBundledStdioOAuth(ports({ 'oauth-client-id': 'id-123.apps.example.test', 'oauth-client-secret': 'secret-xyz' }, opened));
+  const signIn = oauth.authorize(source as never).catch((error: unknown) => error);
+  for (let i = 0; i < 100 && !opened.length; i += 1) await new Promise((resolve) => setTimeout(resolve, 20));
+  oauth.cancel({ pluginId: 'gmail' });
+  await signIn;
+  await oauth.close();
+  assert.equal(opened.length, 1);
+  const url = new URL(opened[0]!);
+  assert.equal(`${url.origin}${url.pathname}`, source.managedStdio.oauth.authorizationEndpoint);
+  assert.equal(url.searchParams.get('client_id'), 'id-123.apps.example.test');
+  assert.match(url.searchParams.get('redirect_uri') ?? '', /^http:\/\/127\.0\.0\.1:\d+\//);
+});

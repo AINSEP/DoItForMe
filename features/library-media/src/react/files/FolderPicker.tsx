@@ -2,6 +2,7 @@ import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { RemixIcon as Glyph } from '@jini-ai/ui';
 import type { FileFolder } from '@difm/contracts/files';
 import { fold, folderLabel, matchFolders } from './folder-match.js';
+import { catalogFileActionFailure } from '../../core/catalog.js';
 import './folder-picker.css';
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
@@ -60,7 +61,7 @@ function useFolderCreate({ create, onChange, t }: Pick<PickerProps, 'create' | '
       setMade(folder);
       onChange(folder.id);
       done();
-    } catch (cause) { setError(cause instanceof Error && cause.message ? cause.message : t('The folder could not be created.')); }
+    } catch (cause) { setError(catalogFileActionFailure(cause, t('The folder could not be created.'))); }
     finally { setPending(false); }
   };
   return { pending, error, setError, made, makeFolder };

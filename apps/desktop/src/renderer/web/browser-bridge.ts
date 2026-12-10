@@ -33,7 +33,6 @@ import { SHEETS_CHANNEL } from '../../contracts/sheets.ts';
 import { taskExecutionChannel } from '../../contracts/task-execution.ts';
 import { TASK_CHANNELS } from '../../contracts/tasks.ts';
 import { deckChannels } from '../../contracts/slides.ts';
-import { designChannels } from '../../contracts/design.ts';
 import { FILES_CHANNELS } from '@difm/contracts/files';
 import { viewChannels } from '../../contracts/views.ts';
 import { webBridge } from '../../contracts/web-transport.ts';
@@ -245,10 +244,6 @@ function buildActionModesBridge({ call, subscribe }: BrowserTransport): NonNulla
   };
 }
 
-function designBridge({ call, subscribe }: BrowserTransport): DifmBridge['design'] {
-  return { request: (input) => call({ channel: designChannels.request, input }), onChanged: ({ listener }) => subscribe({ channel: designChannels.changed, listener }) };
-}
-
 function filesBridge({ call, subscribe }: BrowserTransport): DifmBridge['files'] {
   return {
     drop: ({ files, folderId }) => call({ channel: FILES_CHANNELS.drop, input: { folderId }, files }),
@@ -304,7 +299,6 @@ function buildBrowserBridge(transport: BrowserTransport & { token: string; onDis
     recording: buildRecordingBridge(transport),
     messaging: { list: () => call({ channel: messagingChannel, input: { action: 'list' } }), request: (input) => call({ channel: messagingChannel, input }) },
     decks: { request: (input) => call({ channel: deckChannels.request, input }), onChanged: ({ listener }) => subscribe({ channel: deckChannels.changed, listener }) },
-    design: designBridge({ call, subscribe }),
     files: filesBridge(transport),
     views: { request: (input) => call({ channel: viewChannels.request, input }), onChanged: ({ listener }) => subscribe({ channel: viewChannels.changed, listener }) },
     trash: buildTrashBridge(transport),

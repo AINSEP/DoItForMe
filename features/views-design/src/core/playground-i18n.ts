@@ -34,6 +34,7 @@ export const playgroundEs = {
   'Preview chart': 'Vista previa',
   'Go to chat': 'Ir al chat',
   'Could not save this chart.': 'No se pudo guardar este gráfico.',
+  'Could not open this chart on the canvas.': 'No se pudo abrir este gráfico en el lienzo.',
   'Could not preview the chart.': 'No se pudo mostrar una vista previa del gráfico.',
   'Could not load saved visualizations.': 'No se pudieron cargar los gráficos guardados.',
   'Could not update this chart.': 'No se pudo actualizar este gráfico.',

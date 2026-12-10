@@ -48,6 +48,6 @@ const rowCount = (row: Row) => row.type === 'folder' ? row.folder.count ?? 0 : 0
 
 const kindIcons: Record<string, string> = {
   Folder: 'folder-3-line', PDF: 'file-pdf-line', Image: 'image-line', Video: 'film-line', Audio: 'music-2-line', Text: 'file-text-line',
-  Document: 'file-word-line', Spreadsheet: 'file-excel-line', Presentation: 'slideshow-line', 'Design board': 'artboard-line', Page: 'pages-line',
+  Document: 'file-word-line', Spreadsheet: 'file-excel-line', Presentation: 'slideshow-line', Page: 'pages-line',
 };
 export const kindIcon = (kind: string) => kindIcons[kind] ?? 'file-line';

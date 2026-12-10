@@ -3,7 +3,7 @@ import { catalogTaskCopy } from '../core/failure-copy.ts';
 import type { TaskChatRun, TaskPlugins } from '../core/ports.ts';
 import { buildTaskPrompt } from '../adapters/task-runner-context.ts';
 import { command, jsonOutput, type TaskCommandCaller as CommandCaller, type TaskCommandSink as DesktopRegistry } from './shared.ts';
-import { redactSecrets } from '@difm/contracts';
+import { defaultBrowserAccess, redactSecrets, type BrowserAccess } from '@difm/contracts';
 import type { Claim } from '@difm/contracts';
 import type { AgentSelection } from '@difm/contracts';
 import { type ChatFailureReporter } from '@difm/contracts';
@@ -18,8 +18,8 @@ type RunInput = z.output<typeof taskRunInput>;
 
 type Ports = { tasks: TaskService; packages: TaskPlugins; ready: Promise<TaskChatRun>; selected: () => AgentSelection | null; available: () => readonly { id: string; available: boolean }[]; validateSelection: (input: unknown) => AgentSelection | null; report?: ChatFailureReporter };
 
-async function startAgent({ claim, tasks, packages, chat, selection, shutdown, report }: Pick<Ports, 'tasks' | 'packages' | 'report'> & {
-  claim: Claim; chat: TaskChatRun; selection: AgentSelection; shutdown: AbortSignal;
+async function startAgent({ claim, tasks, packages, chat, selection, shutdown, report, browserAccess }: Pick<Ports, 'tasks' | 'packages' | 'report'> & {
+  claim: Claim; chat: TaskChatRun; selection: AgentSelection; shutdown: AbortSignal; browserAccess: BrowserAccess;
 }) {
   const { runner } = tasks;
   const { host } = chat;
@@ -27,7 +27,7 @@ async function startAgent({ claim, tasks, packages, chat, selection, shutdown, r
   const prompt = await buildTaskPrompt({ id: claim.id, tasks, packages });
   shutdown.throwIfAborted();
   runner.active(claim);
-  const { runId } = await host.startTurn({ prompt, agentId }, { model, reasoning, scope: { externalWritesAllowed: false, task: claim } });
+  const { runId } = await host.startTurn({ prompt, agentId }, { model, reasoning, scope: { externalWritesAllowed: false, task: claim, browserAccess } });
   const signal = AbortSignal.any([shutdown, AbortSignal.timeout(10 * 60_000)]);
   try {
     runner.link({ ...claim, runId });
@@ -47,11 +47,13 @@ async function startAgent({ claim, tasks, packages, chat, selection, shutdown, r
 function bindStart({ tasks, packages, report }: Pick<Ports, 'tasks' | 'packages' | 'report'>) {
   const shutdown = new AbortController();
   const pending = new Set<Promise<void>>();
-  const launch = (input: RunInput, chat: TaskChatRun, selection: AgentSelection) => {
+  const launch = (input: RunInput, chat: TaskChatRun, selection: AgentSelection, actor: CommandCaller['actor']) => {
     shutdown.signal.throwIfAborted();
+    const browserAccess = input.browserAccess ?? tasks.detail(input).task.browserAccess ?? defaultBrowserAccess;
+    if (input.browserAccess) tasks.setBrowserAccess({ id: input.id, browserAccess, actor });
     const claim = tasks.runner.start({ id: input.id, engine: selection.agentId });
     if (claim.state === 'running') {
-      const running: Promise<void> = startAgent({ claim, tasks, packages, chat, selection, shutdown: shutdown.signal, report }).catch((error: unknown) => {
+      const running: Promise<void> = startAgent({ claim, tasks, packages, chat, selection, shutdown: shutdown.signal, report, browserAccess }).catch((error: unknown) => {
         report?.({ operation: 'taskRun.start', error });
         tasks.runner.finish({ ...claim, interrupted: shutdown.signal.aborted, notes: 'The task run could not start or settle. Check the selected agent and plugin.' });
       }).catch((error: unknown) => { report?.({ operation: 'taskRun.settle', error }); }).finally(() => { pending.delete(running); });
@@ -88,12 +90,13 @@ function readCurrent(tasks: TaskService, { id }: { id: string }, { actor }: Comm
 
 function registerStart(registry: DesktopRegistry, { tasks, ready }: Ports, launch: ReturnType<typeof bindStart>['launch'], select: ReturnType<typeof bindSelection>) {
   const revision = (input: RunInput, caller: CommandCaller) => JSON.stringify([readCurrent(tasks, input, caller), select(input)]);
-  registry.register(command({ output: jsonOutput, id: 'task.run', description: 'Start the next task step with the reviewed engine and model. The selection applies only to this run.',
-    input: taskRunInput, risk: 'external', revision,
+  registry.register(command({ output: jsonOutput, id: 'task.run', description: 'Start the next task step with the reviewed engine and model. The engine and model apply only to this run. Set browserAccess (read-only, full, none) to change the saved task setting with approval. Read task.get for the current setting.',
+    input: taskRunInput, risk: 'external', revision, requiresRendererApproval: true,
+    selectBrowserAccess: (input, browserAccess) => ({ ...input, browserAccess }),
     approval: (input, caller) => {
       const { agentId, model } = select(input);
       const { task } = readCurrent(tasks, input, caller);
-      return { title: 'Run task', detail: redactSecrets({ input: [task.title, agentId, model ?? 'Engine default'].join('\n') }), confirmLabel: 'Run task' };
+      return { title: 'Run task', detail: redactSecrets({ input: [task.title, agentId, model ?? 'Engine default'].join('\n') }), confirmLabel: 'Run task', browserAccess: input.browserAccess ?? task.browserAccess ?? defaultBrowserAccess };
     },
     apply: async (input, caller) => {
       const expected = revision(input, caller);
@@ -102,7 +105,7 @@ function registerStart(registry: DesktopRegistry, { tasks, ready }: Ports, launc
       if (expected !== revision(input, caller)) throw new CommandRefusal('INPUT', 'The task or engine changed before the run could start.');
       const selection = select(input);
       if (!chat.isAgentInstalled({ id: selection.agentId })) throw new CommandRefusal('INPUT', 'The selected engine is no longer available.');
-      return launch(input, chat, selection);
+      return launch(input, chat, selection, caller.actor);
     } }));
 }
 
@@ -145,7 +148,7 @@ function registerReviews(registry: DesktopRegistry, { tasks, ready }: Ports, lau
       const selection = select(input);
       if (!chat.isAgentInstalled({ id: selection.agentId })) throw new CommandRefusal('INPUT', 'The selected engine is no longer available.');
       runner.decide({ ...input, requireCurrent });
-      return launch(input, chat, selection);
+      return launch(input, chat, selection, caller.actor);
     } }));
 }
 

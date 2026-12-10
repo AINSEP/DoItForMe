@@ -17,7 +17,7 @@ const program = ts.createProgram([...main, ...featureTools, ...preload, ...brows
 const checker = program.getTypeChecker();
 const source = (file: string) => program.getSourceFile(path.join(root, file))!;
 const wire = /^difm:[a-z0-9-]+:[a-z0-9-]+$/u;
-const migrated = /^difm:(?:(?:chat|pdf|notes|action-items|phone-runs):|(?:decks|sheets|design|views):request$|library:(?:request|drop|changed|delete-document|get-document|image|import|list|preview)$)/u;
+const migrated = /^difm:(?:(?:chat|pdf|notes|action-items|phone-runs):|(?:decks|sheets|views):request$|library:(?:request|drop|changed|delete-document|get-document|image|import|list|preview)$)/u;
 
 function strings(type: ts.Type): string[] {
   if (type.isUnion()) return type.types.flatMap(strings);
@@ -128,13 +128,13 @@ if (phoneChannel.length !== 1 || !phoneCommands.length || new Set(phoneCommands)
 const documentsFile = `${app}/main/composition/slices/documents.ts`;
 const documentChannels = [...calls([documentsFile], /^ipc$/u, /^handlePort$/u)];
 same('Checked Documents compatibility wires', documentChannels, ['difm:decks:request', 'difm:sheets:request']);
-const viewsDesignFile = `${app}/main/composition/slices/views-design.ts`;
-const viewsDesignChannels = [...calls([viewsDesignFile], /^ipc$/u, /^handlePort$/u)];
-same('Checked Views and Design compatibility wires', viewsDesignChannels, ['difm:views:request', 'difm:design:request']);
+const viewsFile = `${app}/main/composition/slices/views-design.ts`;
+const viewChannels = [...calls([viewsFile], /^ipc$/u, /^handlePort$/u)];
+same('Checked Views compatibility wire', viewChannels, ['difm:views:request']);
 const routes = [...chat, ...pdf, finish as [string, string], ...notes];
 const streams = [...tuple(declaration('chat', 'electronChatDelivery')).flatMap(strings), 'difm:chat:live-document'];
-const mounted = new Set([...routes.map(([channel]) => channel), ...streams, ...library, ...noteMutationChannel, ...phoneChannel, ...documentChannels, ...viewsDesignChannels]);
-if (mounted.size !== routes.length + streams.length + library.length + noteMutationChannel.length + phoneChannel.length + documentChannels.length + viewsDesignChannels.length) throw new Error('Duplicate migrated transport channel.');
+const mounted = new Set([...routes.map(([channel]) => channel), ...streams, ...library, ...noteMutationChannel, ...phoneChannel, ...documentChannels, ...viewChannels]);
+if (mounted.size !== routes.length + streams.length + library.length + noteMutationChannel.length + phoneChannel.length + documentChannels.length + viewChannels.length) throw new Error('Duplicate migrated transport channel.');
 const ids = commandIds();
 for (const [channel, id] of routes) if (!ids.has(id)) throw new Error(`${channel} maps to missing command ${id}.`);
 for (const id of libraryCommands) if (!ids.has(id)) throw new Error(`Missing Library command ${id}.`);

@@ -1,0 +1,12 @@
+[
+  {
+    "what": "Sign in with browser buttons on Installed",
+    "ok": true,
+    "detail": 5
+  },
+  {
+    "what": "Sign-in explains the missing client",
+    "ok": true,
+    "detail": "Save the Gmail OAuth client ID and client secret under Settings > API Keys first, then select Sign in with browser again. Complete it in the app."
+  }
+]

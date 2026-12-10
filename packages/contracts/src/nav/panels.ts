@@ -10,7 +10,6 @@
  * `stroke="currentColor"`), the convention `@jini-ai/admin`'s Sidebar renders.
  */
 
-import { designPanel } from './design.ts';
 import { filesPanel } from '../files.ts';
 import { dashboardPage } from '../dashboard.ts';
 import { libraryPanels } from './library.ts';
@@ -76,7 +75,6 @@ export const DIFM_PANELS: readonly DifmPanel[] = [
   filesPanel,
   ...libraryPanels,
   slidesPanel,
-  designPanel,
   {
     id: 'playground',
     description: 'Open a visualization from Chat or start a new one.',

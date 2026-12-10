@@ -18,10 +18,10 @@ export function usePageCaption() {
 }
 
 /** "Show examples" on the page heading: an icon button with a translated tooltip, remembered per page. */
-export function ExamplesToggle() {
-  const t = useT();
+export function ExamplesToggle({ useTranslate = useT, useShown = useExamplesShown }: { useTranslate?: typeof useT; useShown?: typeof useExamplesShown }) {
+  const t = useTranslate();
   const page = useContext(ExamplePageContext);
-  const shown = useExamplesShown(page);
+  const shown = useShown(page);
   if (!pageExamples(page)) return null;
   const label = t(shown ? 'Hide examples' : 'Show examples');
   return <button type="button" className="difm-icon-button difm-examples-toggle" aria-pressed={shown} aria-label={label} title={label}
@@ -29,8 +29,8 @@ export function ExamplesToggle() {
 }
 
 /** Shows the page's examples under the heading (when turned on) or inside an empty list. */
-export function ExamplesBlock({ rank }: { rank: 'heading' | 'empty' }) {
-  const t = useT();
+export function ExamplesBlock({ rank, useTranslate = useT }: { rank: 'heading' | 'empty'; useTranslate?: typeof useT }) {
+  const t = useTranslate();
   const page = useContext(ExamplePageContext);
   const draft = useContext(ExampleDraftContext);
   const examples = pageExamples(page);

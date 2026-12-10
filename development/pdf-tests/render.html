@@ -1,0 +1,114 @@
+<!doctype html><meta charset="utf-8"><body><script type="module">
+import * as pdfjs from '/pdfjs/pdf.min.mjs';
+pdfjs.GlobalWorkerOptions.workerSrc = '/pdfjs/pdf.worker.min.mjs';
+const S = 2;
+const load = (u) => pdfjs.getDocument({ url: u }).promise;
+async function renderPage(pg) {
+  const vp = pg.getViewport({ scale: S });
+  const c = document.createElement('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  await pg.render({ canvasContext: g, viewport: vp }).promise;
+  const tc = await pg.getTextContent();
+  const items = tc.items.filter((i) => i.str && i.str.trim()).map((i) => {
+    const t = pdfjs.Util.transform(vp.transform, i.transform);
+    const h = Math.abs(i.height) * S, w = i.width * S;
+    // split on blank runs (underscores) so a mark sitting on a blank does not count as overlapping the label
+    const segs = []; const n = i.str.length || 1; const re = /[^_]+/g; let m;
+    while ((m = re.exec(i.str))) { if (m[0].trim()) segs.push({ str: m[0].trim(), x0: t[4] + (w * m.index) / n, x1: t[4] + (w * (m.index + m[0].length)) / n }); }
+    return { str: i.str, x0: t[4], x1: t[4] + w, y0: t[5] - h * 0.8, y1: t[5] + h * 0.2, base: t[5], segs, rotated: Math.abs(t[1]) > 0.1 * Math.abs(t[0]) || Math.abs(t[2]) > 0.1 * Math.abs(t[3]) };
+  });
+  return { c, g, vp, items };
+}
+const dark = (d, i) => (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) < 120;
+function findLines(r) {
+  const { width: W, height: H } = r.c; const d = r.g.getImageData(0, 0, W, H).data; const lines = [];
+  for (let y = 0; y < H; y++) {
+    let run = 0, start = 0;
+    for (let x = 0; x <= W; x++) {
+      const on = x < W && dark(d, (y * W + x) * 4);
+      if (on) { if (!run) start = x; run++; } else { if (run >= 36) lines.push({ y, x0: start, x1: start + run }); run = 0; }
+    }
+  }
+  return lines;
+}
+function findVLines(r) {
+  const { width: W, height: H } = r.c; const d = r.g.getImageData(0, 0, W, H).data; const lines = [];
+  for (let x = 0; x < W; x++) {
+    let run = 0, start = 0;
+    for (let y = 0; y <= H; y++) {
+      const on = y < H && dark(d, (y * W + x) * 4);
+      if (on) { if (!run) start = y; run++; } else { if (run >= 36) lines.push({ x, y0: start, y1: start + run }); run = 0; }
+    }
+  }
+  return lines;
+}
+window.analyze = async () => {
+  const o = await load('/orig.pdf'), s = await load('/signed.pdf');
+  const pages = [];
+  for (let n = 1; n <= s.numPages; n++) {
+    const sr = await renderPage(await s.getPage(n));
+    const png = sr.c.toDataURL('image/png');
+    const marks = [];
+    if (n <= o.numPages) {
+      const or = await renderPage(await o.getPage(n));
+      const W = sr.c.width, H = sr.c.height;
+      const a = or.g.getImageData(0, 0, W, H).data, b = sr.g.getImageData(0, 0, W, H).data;
+      // changed pixels -> grid cells -> clusters
+      const cell = 6, cw = Math.ceil(W / cell), ch = Math.ceil(H / cell); const grid = new Uint8Array(cw * ch); const cnt = new Uint16Array(cw * ch);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 90) cnt[Math.floor(y / cell) * cw + Math.floor(x / cell)]++; }
+      // a real mark is dense; sparse single-pixel differences are anti-aliasing noise from re-rendering printed text
+      for (let k = 0; k < grid.length; k++) if (cnt[k] >= 5) grid[k] = 1;
+      const seen = new Uint8Array(cw * ch); const boxes = [];
+      for (let gy = 0; gy < ch; gy++) for (let gx = 0; gx < cw; gx++) {
+        if (!grid[gy * cw + gx] || seen[gy * cw + gx]) continue;
+        let x0 = gx, x1 = gx, y0 = gy, y1 = gy; const st = [[gx, gy]]; seen[gy * cw + gx] = 1;
+        while (st.length) { const [cx, cy] = st.pop(); x0 = Math.min(x0, cx); x1 = Math.max(x1, cx); y0 = Math.min(y0, cy); y1 = Math.max(y1, cy);
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -3; dx <= 3; dx++) { const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= cw || ny >= ch) continue; if (grid[ny * cw + nx] && !seen[ny * cw + nx]) { seen[ny * cw + nx] = 1; st.push([nx, ny]); } } }
+        boxes.push({ x0: x0 * cell, x1: (x1 + 1) * cell, y0: y0 * cell, y1: (y1 + 1) * cell });
+      }
+      const lines = findLines(or); const vlines = findVLines(or);
+      const blank = (t) => /^[\s_.\-–—]+$/.test(t);
+      for (const bx of boxes) {
+        if ((bx.x1 - bx.x0) < 8 || (bx.y1 - bx.y0) < 8) continue;
+        const own = sr.items.filter((i) => i.x1 > bx.x0 && i.x0 < bx.x1 && i.y1 > bx.y0 && i.y0 < bx.y1);
+        const text = own.map((i) => i.str).join(' ').trim();
+        const overlaps = [];
+        for (const it of or.items) {
+          if (blank(it.str) || it.rotated) continue; // rotated margin text is skipped (pixel diff is too coarse for it)
+          for (const i of it.segs.map((g) => ({ ...g, y0: it.y0, y1: it.y1 }))) {
+            const ix = Math.min(bx.x1, i.x1) - Math.max(bx.x0, i.x0), iy = Math.min(bx.y1, i.y1) - Math.max(bx.y0, i.y0);
+            if (ix > 2 && iy > 2) { const smaller = Math.min((bx.x1 - bx.x0) * (bx.y1 - bx.y0), (i.x1 - i.x0) * (i.y1 - i.y0)); if (ix * iy > 0.12 * smaller) {
+              // confirm with pixels: new ink must touch the printed word's own ink inside the overlap (text extents are estimated)
+              const X0 = Math.max(bx.x0, i.x0) | 0, X1 = Math.min(bx.x1, i.x1) | 0, Y0 = Math.max(bx.y0, i.y0) | 0, Y1 = Math.min(bx.y1, i.y1) | 0;
+              let touch = 0;
+              for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) {
+                const k = (y * W + x) * 4;
+                if (a[k] > 140) continue; // original pixel not ink
+                let near = false;
+                for (let dy = -3; dy <= 3 && !near; dy++) for (let dx = -3; dx <= 3; dx++) { const q = ((y + dy) * W + (x + dx)) * 4; if (a[q] > 200 && b[q] < 110) { near = true; break; } }
+                if (near) touch++;
+              }
+              if (touch >= 12) overlaps.push(i.str.slice(0, 40));
+            } }
+          }
+        }
+        const base = own.length ? Math.max(...own.map((i) => i.base)) : bx.y1;
+        let gapPt = null;
+        const cand = lines.filter((l) => l.y >= base - 2 * S && l.y <= base + 25 * S && Math.min(l.x1, bx.x1) - Math.max(l.x0, bx.x0) > 0.3 * (bx.x1 - bx.x0)).sort((p, q) => p.y - q.y)[0];
+        if (cand) gapPt = Math.round(((cand.y - base) / S) * 10) / 10;
+        const notes = [];
+        const mh = bx.y1 - bx.y0;
+        // flush against a vertical rule (table cell edge)
+        if (vlines.some((v) => v.x >= bx.x0 - 3 * S && v.x <= bx.x0 + 1 * S && Math.min(v.y1, bx.y1) - Math.max(v.y0, bx.y0) > 0.5 * mh)) notes.push('starts flush against a vertical rule (cell edge), no padding');
+        // butting against printed text on its left on the same line (no space)
+        for (const it of or.items) { if (it.rotated) continue; for (const g of it.segs) { if (g.x1 > bx.x0 - 1.2 * S && g.x1 < bx.x0 + 3 * S && Math.min(it.y1, bx.y1) - Math.max(it.y0, bx.y0) > 0.5 * mh && g.x0 < bx.x0) notes.push('touches the printed word "' + g.str.slice(-12) + '" on its left (no space)'); } }
+        marks.push({ text, overlaps: [...new Set(overlaps)], gapPt, notes: [...new Set(notes)] });
+      }
+    }
+    pages.push({ page: n, png, marks });
+  }
+  return { pages, signedPages: s.numPages, origPages: o.numPages };
+};
+window.__ready = true;
+</script>

@@ -1,6 +1,0 @@
-{
-  "id": "design",
-  "title": "Design / Diseño",
-  "en": "Locate a board ID with design.board.list and resolve its screen IDs with design.board.get. Open or create the board, add or update the intended screen, then use design.screen.capture or design.export when requested. Verify the board and its screen after an edit.",
-  "es": "Busca el ID del tablero con design.board.list y los ID de pantallas con design.board.get. Abre o crea el tablero, edita la pantalla y usa design.screen.capture o design.export si se solicita. Verifica tablero y pantalla tras editar."
-}

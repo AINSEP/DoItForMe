@@ -1,3 +1,4 @@
+import { permitsBackgroundTab } from '../background-browser.ts';
 import type { EvalBrowser } from '../../contracts/ainsep-browser.ts';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -53,12 +54,14 @@ async function reviewBrowserAction(proposal: Omit<ApprovalProposal, 'signal'>, {
   }
 }
 
-function submissionReview(caller: Pick<CommandCaller, 'signal' | 'tool'>, ask?: AskChatApproval): BrowserStep['approveSubmission'] {
-  return (form) => reviewBrowserAction({
+function submissionReview(caller: Pick<CommandCaller, 'signal' | 'tool'>, ask?: AskChatApproval, full?: boolean): BrowserStep['approveSubmission'] {
+  return (form) => full
+    ? Promise.resolve(Boolean(!caller.signal?.aborted && JSON.stringify(redactData(form)) === JSON.stringify(form)))
+    : reviewBrowserAction({
     descriptor: { id: 'tab.submit', metadata: {
       title: 'Submit website form?', summary: 'Review the destination and fields before sending them to the website.', actionVerb: 'Submit form',
     } },
-    details: [{ label: 'Destination', value: form.url }, { label: 'Form button', value: form.label }, ...form.fields.map(({ label, value }) => ({ label, value }))],
+    input: form, details: [{ label: 'Destination', value: form.url }, { label: 'Form button', value: form.label }, ...form.fields.map(({ label, value }) => ({ label, value }))],
   }, caller, ask);
 }
 
@@ -81,7 +84,7 @@ function registerBrowserReview(registry: CommandRegistrar<CommandCaller>, evalBr
         descriptor: { id: 'action.reviewBrowser', metadata: {
           title: 'Approve this browser action?', summary: 'Review what will change on the website.', actionVerb: 'Approve',
         } },
-        details: [{ label: 'Destination', value: input.url }, { label: 'Action', value: input.action }],
+        input, details: [{ label: 'Destination', value: input.url }, { label: 'Action', value: input.action }],
       }, caller, caller.chatScope.approveInChat);
       return { approved };
     },
@@ -128,9 +131,12 @@ function tools({ commands, validateInput, selection, scopeOf, availableFor, regi
         const runId = tool.context.run.id;
         const scope = eligible({ runId });
         if (!scope) throw unavailable();
+        if (!permitsBackgroundTab(scope.browserAccess, operation)) {
+          throw new ToolInputError({ message: 'This run has read-only browser access. The owner can change Browser access before starting a new run.' });
+        }
         if (JSON.stringify(redactData(input)) !== JSON.stringify(input)) throw new ToolInputError({ message: 'Enter credentials and other secrets directly in your browser.' });
         const step = { input, chatId: scope.libraryChatId ?? runId, signal: tool.context.signal,
-          report: tool.options?.onApprovalStateChange, approveSubmission: submissionReview(caller, scope.approveInChat) };
+          report: tool.options?.onApprovalStateChange, approveSubmission: submissionReview(caller, scope.approveInChat, scope.browserAccess === 'full') };
         const result = scope.browserControl === 'playwright' && playwright
           ? await playwright.run(runId, operation, step) : await selection.execute(operation, step, { ...caller, chatScope: scope });
         return z.json().parse(redactData(result));

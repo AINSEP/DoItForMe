@@ -71,16 +71,23 @@ function turnCanUseCommands(scope: ScopedCommandContext | null): scope is Scoped
   return !!scope && !scope.skillLearning && !scope.ocrVision;
 }
 
-function allowed(scope: ScopedCommandContext | null, id: string, info: CommandInfo) {
-  if (!turnCanUseCommands(scope) || info.uiOnly) return false;
-  const restricted = restrictedRun(scope, id, info);
-  if (restricted !== undefined) return restricted;
+function foregroundCommand(scope: ScopedCommandContext, id: string) {
   const browser = browserCommand(scope, id);
   if (browser !== undefined) return browser;
   if (restrictedToOtherRuns(id)) return false;
   if (scope.toolProfile === 'skills') return id === 'skill.read' || id === 'plugin.readFile';
   if (scope.toolProfile === 'memory') return /^(memory|library|pdf|sheet|web|weather)\./u.test(id);
   return scope.toolProfile === 'full' && desktopContextAvailable(scope, id);
+}
+
+function backgroundTabCommand(scope: ScopedCommandContext, id: string) {
+  if (!(scope.task || scope.scheduled) || !scope.browserAccess || !id.startsWith('tab.')) return undefined;
+  return !scope.channelMessage && !scope.phone && scope.browserAccess !== 'none' && scope.browserControl === 'playwright';
+}
+
+function allowed(scope: ScopedCommandContext | null, id: string, info: CommandInfo) {
+  if (!turnCanUseCommands(scope) || info.uiOnly) return false;
+  return backgroundTabCommand(scope, id) ?? restrictedRun(scope, id, info) ?? foregroundCommand(scope, id);
 }
 
 const commandAvailable = (scope: ScopedCommandContext | null, info: CommandInfo, allowCommand?: (id: string) => boolean) =>
@@ -180,6 +187,7 @@ const desktopKeywords = { get_page_context: 'current workspace route tab visible
   'pdf.update_field': 'move resize edit assign change signer or required signing field',
   'pdf.remove_field': 'remove delete empty PDF signing field',
   'pdf.start_signing': 'start open prepare signer guided signing PDF',
+  'pdf.new_signing_draft': 'start new fresh reset draft sign again already signed PDF keep original signed copy',
   'pdf.finish_signing': 'finish finalize save signed PDF certificate approval',
   'pdf.fill_fields': 'fill type write address date name email checkbox signing draft PDF values',
   'pdf.fill_and_sign': 'fill and sign PDF agreement contract address date saved signature certificate one approval',

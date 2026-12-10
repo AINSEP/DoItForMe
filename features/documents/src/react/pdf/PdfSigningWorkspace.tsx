@@ -46,7 +46,7 @@ function ForgetAppearance({ ui, close, busy, error, confirm }: Omit<ModalProps, 
 }
 
 function overlaps(suggestion: PdfSigningSuggestion, field: PdfSigningField) {
-  if (field.kind !== 'signature' || suggestion.page !== field.page) return false;
+  if (field.kind !== suggestion.kind || suggestion.page !== field.page) return false;
   return field.x < suggestion.x + suggestion.width && suggestion.x < field.x + field.width
     && field.y < suggestion.y + suggestion.height && suggestion.y < field.y + field.height;
 }
@@ -55,7 +55,9 @@ function useReview() {
   const [review, setReview] = useState<{ items: PdfSigningSuggestion[]; selected: Set<number> }>();
   return {
     review,
-    open: (items: PdfSigningSuggestion[]) => setReview({ items, selected: new Set(items.map((_, i) => i)) }),
+    open: (items: PdfSigningSuggestion[], hasSigner: boolean) => setReview({
+      items, selected: new Set(items.flatMap(({ kind }, i) => kind !== 'date' || hasSigner ? [i] : [])),
+    }),
     close: () => setReview(undefined),
     toggle: (index: number) => setReview((current) => {
       if (!current) return;
@@ -257,15 +259,15 @@ function ProposalReview({ ui, workspace }: { workspace: Workspace } & { ui: Docu
   const { review, signing, busy, signer, placement, setPage } = workspace;
   const items = review.review;
   if (!items) return null;
+  const selected = new Set([...items.selected].filter((i) => items.items[i]?.kind !== 'date' || signer.trim()));
   const accept = async () => {
-    const fields = items.items.filter((_, i) => items.selected.has(i)).map(({ page, x, y, width, height }) => ({
-      page, x: Math.min(x, 0.99), y: Math.min(y, 0.99), width: Math.max(0.01, width), height: Math.max(0.01, height),
-      kind: 'signature' as const, signer: signer.trim(), required: placement.required,
+    const fields = items.items.filter((_, i) => selected.has(i)).map(({ page, x, y, width, height, kind, label, source }) => ({
+      page, x, y, width, height, kind, label: source === 'text' ? label : undefined, signer: signer.trim(), required: placement.required,
     }));
     if (await signing.update({ action: 'add', fields })) review.close();
   };
-  return <SigningReview ui={ui} suggestions={items.items} selected={items.selected} toggle={review.toggle} busy={busy}
-    canAccept accept={() => void accept()} close={review.close} go={setPage} />;
+  return <SigningReview ui={ui} suggestions={items.items} selected={selected} toggle={review.toggle} busy={busy}
+    canAddDate={Boolean(signer.trim())} accept={() => void accept()} close={review.close} go={setPage} />;
 }
 
 function FieldsPanel({ ui, workspace, form }: { workspace: Workspace; form: ReactNode } & { ui: DocumentsUi }) {
@@ -276,8 +278,8 @@ function FieldsPanel({ ui, workspace, form }: { workspace: Workspace; form: Reac
     const suggestions = await signing.detect();
     if (!suggestions) return;
     const fresh = suggestions.filter((candidate) => !fields.some((field) => overlaps(candidate, field)));
-    setNotice(fresh.length ? '' : 'No new signature fields were detected.');
-    if (fresh.length) review.open(fresh);
+    setNotice(fresh.length ? '' : 'No new signing fields were detected.');
+    if (fresh.length) review.open(fresh, Boolean(signer.trim()));
     else review.close();
   };
   const pageFields = fields.filter((field) => field.page === page);

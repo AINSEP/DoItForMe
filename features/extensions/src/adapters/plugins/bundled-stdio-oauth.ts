@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { describeFailure, type ExtensionReporter } from '../failures.ts';
 import { randomBytes } from 'node:crypto';
 import type { McpOAuthVault } from '@difm/mcp-oauth';
@@ -26,17 +27,26 @@ async function resolveClient({ secrets, label }: Pick<Ports, 'secrets'> & { labe
   return { ...client, authMethod: client.clientSecret ? 'client_secret_post' : 'none' };
 }
 
+/** Sign-in cannot start without the person's own OAuth client. Say which entries to save instead of a generic incident. */
+function missingClient(source: ManagedSource) {
+  const label = source.managedStdio.oauth.clientSecretLabel;
+  return new CommandRefusal('HUMAN_REQUIRED', `Save the ${label} ID and client secret in Add your API keys > Plugins first, then select Sign in with browser again.`);
+}
+
 async function resolveSourceClient({ ports, source }: { ports: Ports; source: ManagedSource }) {
   const { pluginId } = source;
   if (pluginId && ports.resolveClientField) {
     const [clientId, clientSecret] = await Promise.all(['oauth-client-id', 'oauth-client-secret'].map((target) =>
       ports.resolveClientField!({ pluginId, target })));
     if (clientId || clientSecret) {
-      const client = clientSetup.required().parse({ clientId, clientSecret });
-      return { ...client, authMethod: 'client_secret_post' as const };
+      const client = clientSetup.required().safeParse({ clientId, clientSecret });
+      if (!client.success) throw missingClient(source);
+      return { ...client.data, authMethod: 'client_secret_post' as const };
     }
   }
-  return resolveClient({ secrets: ports.secrets, label: source.managedStdio.oauth.clientSecretLabel });
+  const label = source.managedStdio.oauth.clientSecretLabel;
+  if ((await ports.secrets.list()).every((secret) => secret.label !== label)) throw missingClient(source);
+  return resolveClient({ secrets: ports.secrets, label });
 }
 
 function createConnection({ source, client, vault, fetch, openBrowser }: Omit<Ports, 'secrets'> & {
@@ -66,7 +76,10 @@ export function bindBundledStdioOAuth(ports: Ports) {
   return {
     authorize: async (source: ManagedSource) => {
       try { await get(source).authorize(); }
-      catch (error) { throw describeFailure(error, `Sign-in did not complete. Check the ${source.managedStdio.oauth.clientSecretLabel} entry in Secrets and try again.`); }
+      catch (error) {
+        if (error instanceof CommandRefusal) throw error;
+        throw describeFailure(error, `Sign-in did not complete. Check the ${source.managedStdio.oauth.clientSecretLabel} entry in Secrets and try again.`);
+      }
     },
     bearer: (source: ManagedSource) => get(source).bearer().catch((error: unknown) => { ports.report?.({ operation: 'extensions.stdio.refresh', error }); return undefined; }),
     forget: (source: ManagedSource) => { get(source).forget(); connections.delete(source.id); },

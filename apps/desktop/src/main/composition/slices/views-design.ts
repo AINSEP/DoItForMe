@@ -1,15 +1,12 @@
 import { mountOfficeEditor } from './notes-office.ts';
 import { bindViewEditors } from '../bridges/views-documents.ts';
-import type { DesktopCommands } from '../../commands/service.ts';
-import { designChannels, designCommandId, designRequest, viewChannels, viewRequest } from '@difm/contracts';
-import { bindContributionCatalog, bindPageBundles, bindPageEffects, bindPageGrants, bindPluginPageRuntime, bindSimulatedProvider, bindTemplates, bindViewResolution, bindWidgets, createCaptureWaits, supportedPageCommands, validateWidgets } from '@difm/views-design/adapters';
-import { invokeViewRequest, registerDesignCommands, registerViewCommands } from '@difm/views-design/tools';
-import { createDesignStore, createViewStore } from '../bridges/views-storage.ts';
-import { bindDesignAssets } from '../bridges/views-design-assets.ts';
+import { viewChannels, viewRequest } from '@difm/contracts';
+import { bindContributionCatalog, bindPageBundles, bindPageEffects, bindPageGrants, bindPluginPageRuntime, bindSimulatedProvider, bindTemplates, bindViewResolution, bindWidgets, supportedPageCommands, validateWidgets } from '@difm/views-design/adapters';
+import { invokeViewRequest, registerViewCommands } from '@difm/views-design/tools';
+import { createViewStore } from '../bridges/views-storage.ts';
 import { grantedRead, readViewConnector } from '../bridges/views-connectors.ts';
 import { bindDesktopWidgetFrames } from '../bridges/views-frames.ts';
-import { createCheckedIpc, type AssertSender } from '../transport/handle-ipc.ts';
-import type { DesktopLibrary } from '../bridges/library-resources.ts';
+import { createCheckedIpc } from '../transport/handle-ipc.ts';
 import { type EmbeddedSources } from '../../views/embedded.ts';
 import { bindViewRecords } from '../bridges/views-records.ts';
 import { userCall, type DesktopRegistry } from '../../commands/service.ts';
@@ -59,18 +56,6 @@ export function bindViewsDesign({ db, publishChange, ipcMain, sender, shell, mcp
   const ipc = createCheckedIpc({ ipcMain, assertSender: ({ event }) => assertChatSender({ event, ports: sender }) });
   ipc.handlePort(viewChannels.request, viewRequest, (request) => invokeViewRequest(request, (id, input) => registry.invoke(id, input, userCall())));
   return { store, records, catalog, templates, editors, officeSession, widgetFrame, report: diagnostics?.record, refreshPageAccess: pages.revokeUnavailable };
-}
-
-export function mountDesign({ commands, library, diagnostics, db, trash, publishChange, registry, ipcMain, assertSender }:
-  Pick<ServicePorts, 'ipcMain' | 'publishChange' | 'diagnostics'> &
-  Pick<Parameters<typeof bindViewsDesign>[0], 'db' | 'trash' | 'registry'> & {
-    commands: DesktopCommands; library: DesktopLibrary; assertSender: AssertSender;
-  }) {
-  const store = createDesignStore({ db, trash, changed: () => publishChange({ channel: designChannels.changed }) });
-  registerDesignCommands({ registry, store, waits: createCaptureWaits(), ...bindDesignAssets({ library, commands, diagnostics }) });
-  const ipc = createCheckedIpc({ ipcMain, assertSender });
-  ipc.handlePort(designChannels.request, designRequest, ({ type, ...input }) =>
-    registry.invoke(designCommandId(type), input, userCall()));
 }
 
 export { buildViewTools as viewCommands } from '@difm/views-design/tools';

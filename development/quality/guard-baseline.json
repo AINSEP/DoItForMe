@@ -139,13 +139,6 @@
       "value": 1
     },
     {
-      "rule": "boundary/unresolved-import",
-      "file": "apps/desktop/src/renderer/pages/design/BoardCanvas.tsx",
-      "key": "module:@excalidraw/excalidraw/index.css",
-      "related": [],
-      "value": 1
-    },
-    {
       "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/components/AppSidebar.tsx",
       "key": "[\"AppSidebar\",\"useNarrowWindow\",\"e9fa7875c57f4171ba45\"]",
@@ -317,41 +310,6 @@
       "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/pages/InlinePageTabs.tsx",
       "key": "[\"InlinePageTabs\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/design/BoardCanvas.tsx",
-      "key": "[\"BoardCanvas\",\"useAutoCapture\",\"572b10a18520bf3ffade\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/design/BoardCanvas.tsx",
-      "key": "[\"BoardCanvas\",\"useCanvasGuards\",\"a2d68368296922e2ab58\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/design/BoardCanvas.tsx",
-      "key": "[\"BoardCanvas\",\"useFitOnGrowth\",\"ba3edf3311c280c35149\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/design/BoardCanvas.tsx",
-      "key": "[\"BoardCanvas\",\"useLayoutSaver\",\"36d019b9613f8b1edac0\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/design/BoardCanvas.tsx",
-      "key": "[\"BoardCanvas\",\"useSceneSync\",\"ac9c9024ccde16202bf7\"]",
       "related": [],
       "value": 1
     },
@@ -1302,20 +1260,6 @@
     },
     {
       "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/design/board-sync.ts",
-      "key": "useAutoCapture/useEffect:b1f7303dc5ce75f2b496/ParenthesizedExpression:7b1c1e0c1b5b6a464e50:bypass:Use the typed command port for this effect (bridge.request/thumbnail-save).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
-      "file": "apps/desktop/src/renderer/pages/design/board-sync.ts",
-      "key": "useLayoutSaver/useCallback:7b1c1e0c1b5b6a464e50:bypass:Use the typed command port for this effect (bridge.request/layout-save).:17f29b073143d8cd97b5",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/renderer-effects",
       "file": "apps/desktop/src/renderer/views/ViewCanvas.tsx",
       "key": "bindNode/act:bypass:Use the typed command port for this effect (bridge.request/action).:17f29b073143d8cd97b5",
       "related": [],
@@ -1544,13 +1488,6 @@
       "key": "createTextPdf:refactorFunction",
       "related": [],
       "value": 19
-    },
-    {
-      "rule": "lint/sonarjs/cognitive-complexity",
-      "file": "packages/pdf/src/index.ts",
-      "key": "detectSignFields:refactorFunction",
-      "related": [],
-      "value": 11
     },
     {
       "rule": "lint/sonarjs/cognitive-complexity",

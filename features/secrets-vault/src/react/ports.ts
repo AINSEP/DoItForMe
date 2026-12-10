@@ -24,12 +24,16 @@ export type LoginViewActions = {
   onChanged(listener: () => void): () => void;
   copyText(value: string): Promise<void>;
   saveCsv(): Promise<void>;
+  /** Turns "Redact in chat" on or off for one website password through logins.set_redact_in_chat. */
+  runSetRedact?(input: { id: string; on: boolean }): Promise<void>;
 };
 export type SecretViewActions = {
   list(): Promise<SecretSummary[]>;
   runCreate(input: Parameters<SecretsBridge['create']>[0]): Promise<void>;
   runRotate(input: Parameters<SecretsBridge['rotate']>[0]): Promise<void>;
   runDelete(input: Parameters<SecretsBridge['delete']>[0]): Promise<void>;
+  /** Turns "Redact in chat" on or off through the secrets.set_redact_in_chat command. */
+  runSetRedact?(input: Parameters<SecretsBridge['delete']>[0] & { on: boolean }): Promise<void>;
 };
 export type KeyViewActions = {
   apiKeys?: ApiKeysBridge;

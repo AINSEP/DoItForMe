@@ -126,3 +126,4 @@
 .difm-plugin-layer > .difm-button { justify-self: start; }
 .difm-overlay-conflict { display: grid; gap: var(--space-2); background: var(--surface-2); padding: var(--space-3); border-radius: var(--r-sm); }
 .difm-overlay-conflict pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.difm-package-review-actions { display: inline-flex; align-items: center; gap: var(--space-2); }

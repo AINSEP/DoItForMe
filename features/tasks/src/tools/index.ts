@@ -15,3 +15,5 @@ export { scheduleBackgroundCommand, type SchedulePower } from './schedule-settin
 export { TaskCommandRefusal } from './shared.ts';
 export { bindTaskExecution } from './execution-wire.ts';
 export { bindTaskExternalReads, bindTaskRunStop, scopeDesktopTools, taskTurnPlan, visibleDesktopTools } from './run-host.ts';
+
+export { registerWorkBrowserAccess } from './browser-access.ts';

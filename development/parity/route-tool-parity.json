@@ -6,6 +6,7 @@
     },
     "ipc difm:chat:pending-approval": {
       "tools": [
+        "chat.reviewActions",
         "chat.pendingApproval",
         "chat.openPendingApproval"
       ]
@@ -991,112 +992,6 @@
         "deck.get"
       ]
     },
-    "ipc difm:design:changed": {
-      "reason": "transport",
-      "note": "Design board change notification."
-    },
-    "ipc difm:design:request/annotate": {
-      "tools": [
-        "design.annotate"
-      ]
-    },
-    "ipc difm:design:request/board-add-samples": {
-      "tools": [
-        "design.board.addSamples"
-      ]
-    },
-    "ipc difm:design:request/board-create": {
-      "tools": [
-        "design.board.create"
-      ]
-    },
-    "ipc difm:design:request/board-delete": {
-      "tools": [
-        "design.board.delete"
-      ]
-    },
-    "ipc difm:design:request/board-get": {
-      "tools": [
-        "design.board.open"
-      ]
-    },
-    "ipc difm:design:request/board-list": {
-      "tools": [
-        "design.board.list"
-      ]
-    },
-    "ipc difm:design:request/board-open": {
-      "tools": [
-        "design.board.open"
-      ]
-    },
-    "ipc difm:design:request/board-rename": {
-      "tools": [
-        "design.board.rename"
-      ]
-    },
-    "ipc difm:design:request/export": {
-      "tools": [
-        "design.export"
-      ]
-    },
-    "ipc difm:design:request/image-place": {
-      "tools": [
-        "design.image.place"
-      ]
-    },
-    "ipc difm:design:request/layout-save": {
-      "reason": "gap",
-      "issue": "DIFM-AI-DESIGN-REQUEST-LAYOUT-SAVE",
-      "note": "The canvas saves board positions and sketch changes."
-    },
-    "ipc difm:design:request/markup-save": {
-      "reason": "gap",
-      "issue": "DIFM-AI-DESIGN-REQUEST-MARKUP-SAVE",
-      "note": "The canvas saves a marked-up screen image and its notes."
-    },
-    "ipc difm:design:request/screen-add": {
-      "tools": [
-        "design.screen.add"
-      ]
-    },
-    "ipc difm:design:request/screen-capture": {
-      "tools": [
-        "design.screen.capture"
-      ]
-    },
-    "ipc difm:design:request/screen-duplicate": {
-      "tools": [
-        "design.screen.duplicate"
-      ]
-    },
-    "ipc difm:design:request/screen-remove": {
-      "tools": [
-        "design.screen.remove"
-      ]
-    },
-    "ipc difm:design:request/screen-update": {
-      "tools": [
-        "design.screen.update"
-      ]
-    },
-    "ipc difm:design:request/sketch-add": {
-      "tools": [
-        "design.sketch.add"
-      ]
-    },
-    "ipc difm:design:request/style-set": {
-      "tools": [
-        "design.style.set"
-      ]
-    },
-    "ipc difm:design:request/thumbnail-save": {
-      "reason": "transport",
-      "note": "The renderer persists a generated screen thumbnail.",
-      "assistedBy": [
-        "design.board.open"
-      ]
-    },
     "ipc difm:library:changed": {
       "reason": "transport",
       "note": "Library change notification."
@@ -1910,6 +1805,7 @@
     "ipc difm:schedules:request/save": {
       "note": "Creation and edits require owner approval. Chat can also propose a schedule for later review.",
       "tools": [
+        "work.setBrowserAccess",
         "schedule.create",
         "schedule.update",
         "schedule_create"
@@ -2660,6 +2556,7 @@
     },
     "route /chat": {
       "tools": [
+        "chat.reviewActions",
         "get_page_context",
         "assistant.open",
         "assistant.close",
@@ -2710,15 +2607,6 @@
         "page.pluginAccess"
       ],
       "note": "Custom includes saved pages and enabled plugin task pages. Task pages keep their existing tasks-:type routes."
-    },
-    "route /design": {
-      "note": "Chat builds boards with typed design commands.",
-      "tools": [
-        "design.board.list",
-        "design.board.create",
-        "design.board.addSamples",
-        "design.board.open"
-      ]
     },
     "route /files": {
       "tools": [
@@ -2999,6 +2887,7 @@
         "pdf.detect_sign_fields",
         "pdf.find_text",
         "pdf.signing_state",
+        "pdf.new_signing_draft",
         "pdf.view_state",
         "pdf.set_view",
         "pdf.add_field",
@@ -3028,6 +2917,7 @@
         "get_page_context",
         "pdf.start_signing",
         "pdf.signing_state",
+        "pdf.new_signing_draft",
         "pdf.set_view",
         "pdf.finish_signing",
         "files.open",
@@ -3113,6 +3003,7 @@
     "route /schedules": {
       "note": "Creation, edits, and resuming require owner approval.",
       "tools": [
+        "work.setBrowserAccess",
         "schedule_list",
         "schedule.overview",
         "schedule.context",
@@ -3167,14 +3058,16 @@
       "tools": [
         "credential_save",
         "secrets.list",
-        "secrets.delete"
+        "secrets.delete",
+        "secrets.set_redact_in_chat"
       ]
     },
     "route /secrets?tab=passwords": {
       "tools": [
         "logins.list",
         "logins.save",
-        "logins.fill"
+        "logins.fill",
+        "logins.set_redact_in_chat"
       ]
     },
     "route /secrets?tab=saved": {
@@ -3182,7 +3075,8 @@
       "tools": [
         "credential_save",
         "secrets.list",
-        "secrets.delete"
+        "secrets.delete",
+        "secrets.set_redact_in_chat"
       ]
     },
     "route /settings": {
@@ -3465,6 +3359,7 @@
     },
     "route /tasks-:type?task=:id": {
       "tools": [
+        "work.setBrowserAccess",
         "task.open",
         "task.get",
         "task.context",
@@ -3479,6 +3374,7 @@
     },
     "route /tasks/:id": {
       "tools": [
+        "work.setBrowserAccess",
         "task.open",
         "task.get",
         "task.context",
@@ -3489,6 +3385,7 @@
     },
     "route /tasks?task=:id": {
       "tools": [
+        "work.setBrowserAccess",
         "task.open",
         "task.get",
         "task.context",
@@ -3901,6 +3798,7 @@
         "pdf.apply_saved_signature",
         "pdf.inspect",
         "pdf.signing_state",
+        "pdf.new_signing_draft",
         "pdf.view_state",
         "pdf.set_view",
         "pdf.update_field",
@@ -3945,6 +3843,7 @@
         "pdf.create_signature",
         "pdf.apply_saved_signature",
         "pdf.signing_state",
+        "pdf.new_signing_draft",
         "pdf.view_state",
         "pdf.set_view",
         "pdf.update_field",
@@ -4118,6 +4017,7 @@
     },
     "ipc difm:commands:invoke/task.run": {
       "tools": [
+        "work.setBrowserAccess",
         "task.run"
       ]
     },
@@ -4232,26 +4132,6 @@
       "tools": ["diagnostics.memory.get"],
       "note": "Settings-wheel memory summary and process breakdown. The assistant reads the same local process tree."
     },
-    "ipc difm:commands:invoke/design.board.addSamples": {
-      "tools": [
-        "design.board.addSamples"
-      ]
-    },
-    "ipc difm:commands:invoke/design.board.create": {
-      "tools": [
-        "design.board.create"
-      ]
-    },
-    "ipc difm:commands:invoke/design.board.rename": {
-      "tools": [
-        "design.board.rename"
-      ]
-    },
-    "ipc difm:commands:invoke/design.board.delete": {
-      "tools": [
-        "design.board.delete"
-      ]
-    },
     "ipc difm:commands:invoke/view.create": {
       "tools": [
         "view.place"
@@ -4334,6 +4214,16 @@
         "navigation.reload"
       ],
       "note": "The top bar reload button remounts the current page view so it fetches fresh data."
+    },
+    "ipc difm:commands:invoke/secrets.set_redact_in_chat": {
+      "tools": [
+        "secrets.set_redact_in_chat"
+      ]
+    },
+    "ipc difm:commands:invoke/logins.set_redact_in_chat": {
+      "tools": [
+        "logins.set_redact_in_chat"
+      ]
     }
   }
 }

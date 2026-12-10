@@ -42,7 +42,7 @@ export function findSignatureWidgets(doc: PDFDocument): PdfSigningSuggestion[] {
   for (const field of signatureWidgets(doc)) {
     for (const widget of field.acroField.getWidgets()) {
       const rect = widgetPosition(widget, index);
-      if (rect) found.push({ ...rect, label: field.getName().slice(0, 120), source: 'widget' });
+      if (rect) found.push({ ...rect, kind: 'signature', label: field.getName().slice(0, 120), source: 'widget' });
       if (found.length === 200) return found;
     }
   }

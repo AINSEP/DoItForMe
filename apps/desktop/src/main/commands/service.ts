@@ -1,7 +1,8 @@
 import { CommandRefusal } from '@difm/commands';
 import { addressableCommand } from './route-addresses.ts';
 import type { RouteAddresses } from '../route-addresses.ts';
-import type { ApprovalProposal, ApprovalRelay, ApprovalRelayRequest, CommandCaller } from '@difm/contracts';
+import { browserAccessInput } from '@difm/contracts';
+import type { BrowserAccess, ApprovalProposal, ApprovalRelay, ApprovalRelayRequest, CommandCaller } from '@difm/contracts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { CommandRegistry, defineCommand, type Approval, type ApprovalCopy, type Operation, type RunCommandOperation } from '@difm/commands';
@@ -30,6 +31,11 @@ function reviewDetails(preview: Approval['preview']) {
   return [...(detail ? [{ label: 'Review', value: detail }] : []), ...(preview?.rows ?? [])];
 }
 
+function browserAccessChoice({ preview, chooseBrowserAccess }: Approval): Pick<ApprovalProposal, 'browserAccessChoice'> {
+  if (!preview?.browserAccess || !chooseBrowserAccess) return {};
+  return { browserAccessChoice: { value: preview.browserAccess, accepted: chooseBrowserAccess } };
+}
+
 function commandCard(proposal: Approval, signal: AbortSignal, info: ReturnType<DesktopRegistry['describe']>): ApprovalProposal {
   const metadata: Partial<ApprovalCopy> = info?.approvalCopy ?? {};
   const { title, confirmLabel } = proposal.preview ?? {};
@@ -41,6 +47,7 @@ function commandCard(proposal: Approval, signal: AbortSignal, info: ReturnType<D
       actionVerb: metadata.actionVerb ?? confirmLabel ?? 'Approve',
     } },
     details: reviewDetails(proposal.preview),
+    ...browserAccessChoice(proposal),
   };
 }
 
@@ -94,10 +101,14 @@ function approvalQueue(changed: () => void) {
   });
   return {
     queue,
-    list: () => [...pending.values()].map(({ proposal }) => redactData(proposal)),
-    answer: ({ id, approved }: { id: string; approved: boolean }) => {
+    list: () => [...pending.values()].map(({ proposal: { chooseBrowserAccess: _chooseBrowserAccess, ...proposal } }) => redactData(proposal)),
+    answer: ({ id, approved, browserAccess }: { id: string; approved: boolean; browserAccess?: BrowserAccess }) => {
       const request = pending.get(id);
       if (!request) throw new CommandRefusal('INPUT', 'This command proposal has expired.');
+      if (approved && browserAccess) {
+        if (!request.proposal.chooseBrowserAccess) throw new CommandRefusal('INPUT', 'This approval does not set browser access.');
+        request.proposal.chooseBrowserAccess(browserAccess);
+      }
       request.finish(approved);
     },
     close: () => { for (const { finish } of pending.values()) finish(false); },
@@ -153,7 +164,7 @@ export function createDesktopCommands({ db, changed, approve, navigationTarget, 
   });
   registry.register(command({
     id: 'commands.answer', description: 'Record the owner’s explicit approval or refusal of a command.', uiOnly: true,
-    input: z.strictObject({ id: z.uuid(), approved: z.boolean() }), output: z.void(), outputSchema: {}, risk: 'local-reversible',
+    input: z.strictObject({ id: z.uuid(), approved: z.boolean(), browserAccess: browserAccessInput.optional() }), output: z.void(), outputSchema: {}, risk: 'local-reversible',
     apply: approvals.answer,
   }));
   const navigation = rendererRelay<PageNavigation>({ changed, navigationTarget });
