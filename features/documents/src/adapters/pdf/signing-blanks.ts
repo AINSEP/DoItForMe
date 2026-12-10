@@ -6,6 +6,7 @@ export function blankId(id: string, page: number, { x, y, width }: PdfLayoutLine
 }
 
 type Position = Pick<PdfSigningFieldInput, 'page' | 'x' | 'y' | 'width' | 'height' | 'blank'>;
+type LocatedBlank = { position: Position; page: PdfPageLayout };
 
 function lineSize({ text, height = 792 }: PdfPageLayout, line: PdfLayoutLine) {
   const gap = (run: PdfPageLayout['text'][number]) => Math.abs(run.y + run.height - line.y) +
@@ -26,15 +27,15 @@ function onLine(id: string, page: PdfPageLayout, line: PdfLayoutLine): Position 
 }
 
 export function createBlankCache() {
-  const files = new Map<string, Map<string, Position>>();
+  const files = new Map<string, Map<string, LocatedBlank>>();
   return {
-    read: (id: string) => files.get(id) ?? new Map<string, Position>(),
+    read: (id: string, blankId: string) => files.get(id)?.get(blankId),
     remember: (id: string, layout: PdfPageLayout[]) => {
-      const found = files.get(id) ?? new Map<string, Position>();
+      const found = files.get(id) ?? new Map<string, LocatedBlank>();
       if (!files.has(id) && files.size >= 24) files.delete(files.keys().next().value!);
       for (const page of layout) for (const line of page.lines) {
         const position = onLine(id, page, line);
-        if (position && found.size < 12_000) found.set(position.blank!.id, position);
+        if (position && found.size < 12_000) found.set(position.blank!.id, { position, page });
       }
       files.set(id, found);
       return layout;

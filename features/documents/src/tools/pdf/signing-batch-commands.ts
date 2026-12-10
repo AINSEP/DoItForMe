@@ -4,6 +4,7 @@ import { appearanceKey, signingReviewRows } from '../../adapters/pdf/signing-fie
 import { signingFinishBlocker, type SigningBatch, type SigningBatchPlan } from '../../core/pdf-signing-service.js';
 import { command, jsonOutput, type CommandCaller } from '../command.js';
 import type { PdfSigningCommands } from './command-ports.js';
+import { formReviewRows } from './form-review.js';
 import { resolveBlank } from './signing-placements.js';
 import { applySavedSignature, fillAndSign, fillSigningFields } from './signing-schemas.js';
 
@@ -12,13 +13,13 @@ export function publicDraft({ revision, signer, fields, signedCopy }: PdfSigning
 }
 
 function readBatchDraft({ signing, requireAccess }: Pick<PdfSigningCommands, 'signing' | 'requireAccess'>,
-  target: PdfSigningTarget, caller: CommandCaller, batch: SigningBatch) {
+  target: PdfSigningTarget, caller: CommandCaller) {
   const { id, revision } = target;
   requireAccess(id, caller);
   const { draft, saved } = signing.state({ id });
-  if (draft.revision !== revision || draft.signedCopy) throw new CommandRefusal('INPUT', 'The signing draft changed. Reload it and try again.');
-  if (batch.marks && !saved && (batch.marks.fieldId || !batch.values)) throw new CommandRefusal('HUMAN_REQUIRED');
-  return { draft, saved };
+  if (draft.revision !== revision) throw new CommandRefusal('INPUT', 'The signing draft changed. Reload it and try again.');
+  if (draft.signedCopy) throw new CommandRefusal('INPUT', 'This PDF is already signed. Open the signed copy, or start a new draft to sign again.');
+  return saved;
 }
 
 function assertBatchReady({ plan, finish, saved }: { plan: SigningBatchPlan; finish: boolean; saved: boolean }) {
@@ -40,13 +41,14 @@ type FinishOptions = Pick<ReturnType<typeof fillAndSign.parse>, 'includeCertific
 function batchRows(plan: SigningBatchPlan, finish?: FinishOptions) {
   const included = finish ? undefined : new Set([...plan.updates.keys(), ...plan.created.keys()]);
   const rows = signingReviewRows(plan.draft, included);
-  for (const [label, value] of Object.entries(finish?.formValues ?? {})) rows.push({ label, value: JSON.stringify(value) });
   return rows;
 }
 
-function readBatch({ signing, library, requireAccess }: PdfSigningCommands, target: PdfSigningTarget, caller: CommandCaller, batch: SigningBatch, finish?: FinishOptions) {
+function readBatch({ signing, library, requireAccess }: PdfSigningCommands, target: PdfSigningTarget, caller: CommandCaller, resolveBatch: () => SigningBatch, finish?: FinishOptions) {
   const { id, revision } = target;
-  const { saved } = readBatchDraft({ signing, requireAccess }, target, caller, batch);
+  const saved = readBatchDraft({ signing, requireAccess }, target, caller);
+  const batch = resolveBatch();
+  if (batch.marks && !saved && (batch.marks.fieldId || !batch.values)) throw new CommandRefusal('HUMAN_REQUIRED');
   const plan = signing.planBatch({ id, revision, batch });
   assertBatchReady({ plan, finish: Boolean(finish), saved: Boolean(saved) });
   const document = library.entry({ id })!.name;
@@ -62,15 +64,11 @@ function batchValues(signing: PdfSigningCommands['signing'], input: ReturnType<t
 
 export function registerSigningBatchCommands(ports: PdfSigningCommands) {
   const { registry, signing, requireAccess } = ports;
-  const fill = (input: ReturnType<typeof fillSigningFields.parse>, caller: CommandCaller) => {
-    requireAccess(input.id, caller);
-    return readBatch(ports, input, caller, batchValues(signing, input));
-  };
-  const marks = (input: ReturnType<typeof applySavedSignature.parse>, caller: CommandCaller) => readBatch(ports, input, caller, { marks: { fieldId: input.fieldId } });
-  const combined = (input: ReturnType<typeof fillAndSign.parse>, caller: CommandCaller) => {
-    requireAccess(input.id, caller);
-    return readBatch(ports, input, caller, { ...batchValues(signing, input), marks: { fieldId: input.fieldId } }, input);
-  };
+  const fill = (input: ReturnType<typeof fillSigningFields.parse>, caller: CommandCaller) => readBatch(ports, input, caller, () => batchValues(signing, input));
+  const marks = (input: ReturnType<typeof applySavedSignature.parse>, caller: CommandCaller) =>
+    readBatch(ports, input, caller, () => ({ marks: { fieldId: input.fieldId } }));
+  const combined = (input: ReturnType<typeof fillAndSign.parse>, caller: CommandCaller) =>
+    readBatch(ports, input, caller, () => ({ ...batchValues(signing, input), marks: { fieldId: input.fieldId } }), input);
   const apply = ({ input }: ReturnType<typeof readBatch>) => {
     const { draft, undo } = signing.applyBatch(input);
     return withCommandUndo(publicDraft(draft), undo);
@@ -99,10 +97,14 @@ export function registerSigningBatchCommands(ports: PdfSigningCommands) {
   }));
   registry.register(command({ output: jsonOutput,
     id: 'pdf.fill_and_sign', input: fillAndSign, risk: 'external', requiresRendererApproval: true,
-    description: 'Use for a request to fill and sign or sign and finish: in one approval review the new values, apply batch-eligible saved owner marks and save a separate signed copy. Include placements with blankId from pdf.find_text for flat forms, formValues for AcroForm fields, and includeCertificate only when requested. Keeps the original. Read pdf.signing_state first. If another signer is named, unassigned marks need an explicit fieldId. Ask which line is the owner’s if unclear. Pass values: [] when no values need filling. Do not split the combined request into separate calls.',
+    description: 'Use for a request to fill and sign or sign and finish: in one approval review the new values, apply batch-eligible saved owner marks and save a separate signed copy. Include placements with blankId from pdf.find_text for flat forms, formValues for AcroForm fields, optional formLabels when the PDF lacks a readable label, and includeCertificate only when requested. Keeps the original. Read pdf.signing_state first. If another signer is named, unassigned marks need an explicit fieldId. Ask which line is the owner’s if unclear. Pass values: [] when no values need filling. Do not split the combined request into separate calls.',
     revision: (input, caller) => combined(input, caller).revisionKey,
-    approval: (input, caller) => {
+    approval: async (input, caller) => {
       const { document, rows } = combined(input, caller);
+      if (input.formValues && Object.keys(input.formValues).length) {
+        const { fields } = await signing.inspect(input.id);
+        rows.push(...formReviewRows(fields, input.formValues, input.formLabels));
+      }
       return { title: 'Fill and sign PDF', confirmLabel: 'Save signed copy',
         detail: `Apply the listed changes and save a signed copy of ${document}. The original stays unchanged.${input.includeCertificate ? ' Include a signing certificate page.' : ''}`, rows };
     },

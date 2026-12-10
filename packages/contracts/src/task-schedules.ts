@@ -1,5 +1,6 @@
 import type { DeliveryStatus } from '@difm/notifications';
 import type { Run, Schedule, ScheduleInput } from '@difm/scheduler';
+import { browserAccessInput } from './browser-access.js';
 import { z } from 'zod';
 import { feedWatchJobInput } from './task-watches.ts';
 import { notificationSeverity } from './notification-route.ts';
@@ -35,6 +36,7 @@ export const scheduledPromptInput = z.strictObject({
   prompt: z.string().trim().min(1).max(3000), templateId: id.optional(),
   artifactKind: z.string().trim().min(1).max(80).optional(), watch: watchInput.optional(),
   skill: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u).max(80).optional(),
+  browserAccess: browserAccessInput.optional().describe('Browser access for this job. Defaults to read-only. Full requires owner approval.'),
   documentTitle: z.string().trim().min(1).max(120).optional(),
 }).refine(({ artifactKind, templateId }) => !artifactKind || templateId, 'Choose a task template for this draft kind.');
 
@@ -67,7 +69,7 @@ export const scheduleAction = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('context') }),
   z.strictObject({ action: z.literal('pin'), id: z.string().min(1).max(120), pinned: z.boolean() }),
   z.strictObject({ action: z.literal('save'), id: id.optional(), input: scheduleInput }),
-  z.strictObject({ action: z.literal('confirm'), id }),
+  z.strictObject({ action: z.literal('confirm'), id, browserAccess: browserAccessInput.optional() }),
   z.strictObject({ action: z.literal('dismiss'), id }),
   z.strictObject({ action: z.literal('pause'), id, paused: z.boolean() }),
   z.strictObject({ action: z.literal('run'), id }),

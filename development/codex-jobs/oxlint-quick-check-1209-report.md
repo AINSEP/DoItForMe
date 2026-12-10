@@ -1,0 +1,7 @@
+# Oxlint quick check
+
+- Pinned the root dev dependency to [Oxlint 1.97.0](https://www.npmjs.com/package/oxlint?activeTab=versions). Added `pnpm run lint:quick`, the four generic rules at the desktop ESLint thresholds, and pre-push instructions. CI is unchanged.
+- The registry was unreachable from the shell and escalation approval failed. The workspace's offline metadata also lacked unrelated dependencies. Generated the Oxlint entries with pnpm 10.33.2 in a temporary workspace from cached npm metadata and merged only those entries into the workspace lockfile. The root `pnpm install --lockfile-only --frozen-lockfile --offline` check passed. No `node_modules` was installed.
+- `node scripts/lint-quick.mjs` and `pnpm run lint:quick` passed here using the cached Oxlint 1.97.0 binary on PATH after offline `npx` package resolution failed. A temporary Git fixture confirmed the clean exit, all four diagnostics and the nonzero exit for committed, staged, unstaged and untracked changes. It also verified that deleted files, unsupported extensions and out-of-scope paths are not reported, and that generic rules still apply to in-scope test files.
+- Skipped the optional guards. Their CLI does not take a file list. The error scanner would need file-scoped baseline handling to avoid flagging existing debt, and the i18n scanner assembles the full dictionary, including a published Jini UI dependency.
+- No full lint, typecheck, gates or test suite ran.

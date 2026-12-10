@@ -1,5 +1,7 @@
 import type { ToolDescriptor } from '@jini-ai/core';
 import type { SurfaceDetail } from '@jini-ai/core/contracts/cards';
+import type { BrowserAccess } from './browser-access.js';
+import type { ApprovalPlan } from './chat-approval.js';
 import type { BrowserControl } from './browser-control.js';
 import type { ChatContextSlot, ChatDocumentSlot, ChatRunCaller, ChatToolProfile, PhoneScope } from './chat-ports.js';
 import type { DeckExportFormat, SlideDeck } from './slides.js';
@@ -12,6 +14,11 @@ export type ApprovalProposal = {
   details?: readonly (SurfaceDetail & { translateValue?: boolean })[];
   danger?: boolean;
   timeoutMs?: number;
+  batch?: ApprovalPlan & { accepted: (indices: number[]) => void };
+  browserAccessChoice?: { value: BrowserAccess; accepted: (value: BrowserAccess) => void };
+  /** Trusted provider identity for a chat-wide grant. Never supplied by the model. */
+  rememberKey?: string;
+  batchable?: false;
   remember?: { label: string; accepted: () => void };
   signal: AbortSignal;
 };
@@ -40,6 +47,7 @@ export type CommandRunContext = RunWorkspaceState & ChatContextSlot & ChatDocume
   browserChat?: true;
   browserFixture?: true;
   browserControl?: BrowserControl;
+  browserAccess?: BrowserAccess;
   scheduled?: true;
   channelMessage?: true;
   phone?: PhoneScope;
@@ -65,7 +73,7 @@ export type TaskInvocationScope = {
 export type TaskRunCancel = (input: { runId: string; reason: string }) => Promise<unknown> | undefined;
 
 /** Browser receives only the selected provider, conversation and current approval callback. */
-export type BrowserTurnGrant = Pick<CommandRunContext, 'browserControl' | 'libraryChatId' | 'approveInChat'>;
+export type BrowserTurnGrant = Pick<CommandRunContext, 'browserControl' | 'browserAccess' | 'libraryChatId' | 'approveInChat'>;
 
 /** Paid plugin actions receive a fresh projection of authorization and media access. */
 export type PluginTurnGrant = FileGrantScope & Pick<CommandRunContext,

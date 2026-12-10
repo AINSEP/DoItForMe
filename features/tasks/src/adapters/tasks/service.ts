@@ -64,6 +64,10 @@ function bindReviewedWrites({ writes, write, activity, guard }: Pick<Parameters<
       guard.write({ id: input.input.id, actor: input.actor, status: input.reviewedStatus ? undefined : input.input.status });
       return writes.update(input);
     } }),
+    setBrowserAccess: (input: Parameters<typeof writes.setBrowserAccess>[0]) => write({ work: () => {
+      guard.write({ id: input.id, actor: input.actor });
+      return writes.setBrowserAccess(input);
+    } }),
     restore: (input: Parameters<typeof writes.restore>[0]) => write({ work: () => {
       guard.write({ id: input.previous.id, actor: input.actor, status: input.previous.status });
       writes.restore(input);

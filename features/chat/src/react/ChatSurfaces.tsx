@@ -1,16 +1,19 @@
-import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { McpUiHost } from '@jini-ai/ui/mcp-ui';
 import { parseUIResource, readActionPlan, type McpUiToolCallHandler } from '@jini-ai/protocol/mcp-ui';
-import { approvalDecision, approvalTool, approvalUriPrefix } from '@difm/contracts';
+import { SURFACE_EXCHANGE_ID_PARAM } from '@jini-ai/core';
+import type { QuestionForm as Form } from '@jini-ai/chat/core';
+import { approvalFormMeta, approvalDecision, approvalTool, approvalUriPrefix } from '@difm/contracts';
 import type { ApprovalAnswer } from '@difm/contracts';
 import type { ComponentType } from 'react';
 import { useI18n, useT } from '@jini-ai/ui';
 import type { ChatTransport } from '@jini-ai/chat';
-import { A2uiSurfaceCard, ChatSurfacesProvider, createExtEventRendererRegistry, JiniChatProvider, McpUiSurfaceCard, mcpUiSurfaceSlotKey, type ExtEventRenderProps, type ChatSurfaces } from '@jini-ai/chat/react';
+import { A2uiSurfaceCard, ChatSurfacesProvider, createExtEventRendererRegistry, JiniChatProvider, McpUiSurfaceCard, QuestionForm, mcpUiSurfaceSlotKey, type ExtEventRenderProps, type ChatSurfaces } from '@jini-ai/chat/react';
 import { a2uiSurfaceIdOf } from '@jini-ai/protocol/a2ui';
 import { buildA2uiCatalogFromRegistry } from '@jini-ai/ui/a2ui';
 import type { z } from 'zod/v3';
 import { secretCardSlot } from './ChatSecretCard.js';
+import { recordFailureCopy } from './failures.js';
 import { pieChartComponentId, pieChartProps } from '@difm/contracts';
 
 type SurfaceEntry = ReturnType<NonNullable<ChatSurfaces['interactiveUi']>['defaultRegistry']['list']>[number];
@@ -58,6 +61,52 @@ function useApprovalCardFocus(cardId: string | undefined, hash: string) {
   return card;
 }
 
+type ApprovalForm = { form: Form; mode: 'batch' | 'browser' };
+
+function ApprovalQuestion({ form, mode, active, redeem, t }: ApprovalForm & {
+  active: boolean; redeem?: McpUiToolCallHandler; t: ReturnType<typeof useT>;
+}) {
+  const [error, setError] = useState('');
+  const [sending, setSending] = useState(false);
+  const busy = useRef(false);
+  const submit = async (answer: Record<string, unknown>) => {
+    if (!active || !redeem || busy.current) return;
+    busy.current = true;
+    setSending(true);
+    setError('');
+    try {
+      await redeem({ name: approvalTool, arguments: { [SURFACE_EXCHANGE_ID_PARAM]: form.id, ...answer } });
+    } catch (error) {
+      busy.current = false;
+      setSending(false);
+      setError(t(recordFailureCopy(error, 'This approval is no longer available.')));
+    }
+  };
+  if (!active) return <div role="status">{form.title} {t('This approval is no longer available.')}</div>;
+  return <>
+    <QuestionForm form={form} interactive={!sending} onSubmit={(_, answers) => {
+      void submit(mode === 'batch' ? { selected: answers.selected ?? [] } : { browserAccess: answers.browserAccess });
+    }} />
+    <button type="button" className="difm-button" disabled={sending} onClick={() => { void submit({ decision: 'cancel' }); }}>
+      {t(mode === 'batch' ? 'Deny all' : 'Decline')}
+    </button>
+    {error && <div role="alert">{error}</div>}
+  </>;
+}
+
+function renderApprovalCard({ resource, active, redeem, t }: {
+  resource: NonNullable<ReturnType<typeof parseUIResource>>;
+  active: boolean; redeem?: McpUiToolCallHandler; t: ReturnType<typeof useT>;
+}) {
+  // Stopping detaches the live stream before the saved outcome can reach this transcript.
+  const pending = !active && readActionPlan({ resource });
+  const form = resource.resource._meta?.[approvalFormMeta] as ApprovalForm | undefined;
+  if (form) return <ApprovalQuestion key={form.form.id} {...form} active={active} redeem={redeem} t={t} />;
+  if (pending) return <div className="mcpui-surface-card mcpui-surface-card-closed" role="status">
+    {pending.title} {' '}{t('This approval is no longer available.')}
+  </div>;
+}
+
 function McpCard({ ui, useFocus, ...props }: ExtEventRenderProps & { ui: ChatSurfaceUi; useFocus: typeof useApprovalCardFocus }) {
   const t = ui.useT();
   const redeem = useContext(CardReply);
@@ -68,13 +117,10 @@ function McpCard({ ui, useFocus, ...props }: ExtEventRenderProps & { ui: ChatSur
   const cardId = uri?.startsWith(approvalUriPrefix) ? uri.slice(approvalUriPrefix.length) : undefined;
   const card = useFocus(cardId, hash);
   if (!resource) return <ui.ChatSecretCard {...props} />;
-  // Stopping detaches the live stream before the saved outcome can reach this transcript.
-  const pending = cardId && !props.runStreaming && readActionPlan({ resource });
+  const approval = cardId ? renderApprovalCard({ resource, active: props.runStreaming === true, redeem, t }) : undefined;
   const approvalProps = cardId ? { onToolCall: redeem, maxHeight: Number.POSITIVE_INFINITY } : undefined;
   return <div ref={card} tabIndex={cardId ? -1 : undefined} data-approval-card={cardId}>
-    {pending ? <div className="mcpui-surface-card mcpui-surface-card-closed" role="status">
-      {pending.title} {' '}{t('This approval is no longer available.')}
-    </div> : <McpUiSurfaceCard {...props} {...approvalProps} sandboxProxyUrl={sandboxProxyUrl} onOpenLink={ui.openCardLink} />}
+    {approval ?? <McpUiSurfaceCard {...props} {...approvalProps} sandboxProxyUrl={sandboxProxyUrl} onOpenLink={ui.openCardLink} />}
   </div>;
 }
 

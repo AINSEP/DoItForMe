@@ -4,7 +4,7 @@ import { jsonOutput, command } from '../command.js';
 import type { CommandCaller } from '../command.js';
 import type { PdfSigningCommands } from './command-ports.js';
 import { selectedPdfSigner } from '@difm/contracts';
-import { addAgentField, addSigningFields, editAgentField, finishSigning, setSigner, signingField, updateFieldTarget, restoreFieldTarget } from './signing-schemas.js';
+import { addAgentField, addSigningFields, editAgentField, finishSigning, setSigner, signingField, signingTarget, updateFieldTarget, restoreFieldTarget } from './signing-schemas.js';
 import { canUseAppearance, eligibleSavedMarks, isMark, localSigningDate } from '../../adapters/pdf/signing-fields.js';
 import { pdfFileInput } from './schemas.js';
 import { requireReadyToFinish } from '../../core/pdf-signing-service.js';
@@ -19,12 +19,22 @@ function editableField(fields: PdfSigningField[], fieldId: string) {
   return properties;
 }
 
-function registerFieldCommands({ registry, signing, requireAccess }: PdfSigningCommands) {
-  const add = ({ id, revision, fields }: ReturnType<typeof addSigningFields.parse>, caller: CommandCaller) => {
+function fieldAdder({ signing, requireAccess }: PdfSigningCommands) {
+  return async ({ id, revision, fields }: ReturnType<typeof addSigningFields.parse>, caller: CommandCaller) => {
     requireAccess(id, caller);
-    return signing.update({ id, revision, change: { action: 'add', fields: fields.map((field) => 'blankId' in field ? resolveBlank(signing, id, field) : field) } }).then(publicDraft);
+    const direct = fields.filter((field): field is ReturnType<typeof signingField.parse> => 'page' in field);
+    const placed = caller.actor === 'agent' && direct.length ? await signing.placeFields(id, direct) : direct;
+    const positions = placed.values();
+    requireAccess(id, caller);
+    return publicDraft(await signing.update({ id, revision, change: { action: 'add',
+      fields: fields.map((field) => 'blankId' in field ? resolveBlank(signing, id, field) : positions.next().value!) } }));
   };
-  const bounds = 'Prefer blankId from pdf.find_text for an existing blank. For a custom field with no blank, page is one-based and bounds are fractions of the rotated page from the top-left.';
+}
+
+function registerFieldCommands(ports: PdfSigningCommands) {
+  const { registry, signing, requireAccess } = ports;
+  const add = fieldAdder(ports);
+  const bounds = 'Prefer blankId from pdf.find_text for an existing blank. For a row without a line, use pdf.detect_sign_fields. Custom bounds are fractions of the rotated page from the top-left, with a one-based page. Agent placements are adjusted to avoid printed text.';
   registry.register(command({ output: jsonOutput,
     id: 'pdf.add_field', input: addAgentField, risk: 'local-reversible',
     description: 'Add an empty signing field to a draft for review. For a signature or initials the signer may be an empty string to let the owner sign it. ' + bounds,
@@ -44,7 +54,13 @@ function registerFieldCommands({ registry, signing, requireAccess }: PdfSigningC
       const { blank, ...existing } = current;
       const properties = { ...existing, ...changes };
       const field = signingField.parse({ ...properties, dateFormat: properties.kind === 'date' ? properties.dateFormat ?? undefined : changes.dateFormat ?? undefined });
-      return publicDraft(await signing.update({ id, revision, change: { action: 'edit', fieldId, field: { ...field, blank: blank && ['page', 'x', 'y', 'width', 'height'].every((key) => Reflect.get(existing, key) === Reflect.get(field, key)) ? blank : undefined } } }));
+      const sameBounds = (['page', 'x', 'y', 'width', 'height'] as const).every((key) => existing[key] === field[key]);
+      const [position] = caller.actor === 'agent' && (!sameBounds || existing.kind !== field.kind)
+        ? await signing.placeFields(id, [{ ...field, blank: sameBounds ? blank : undefined }]) : [field];
+      requireAccess(id, caller);
+      return publicDraft(await signing.update({ id, revision, change: { action: 'edit', fieldId, field: {
+        ...position!, blank: sameBounds && existing.kind === field.kind ? blank : undefined,
+      } } }));
     },
   }));
   registry.register(command({ output: jsonOutput,
@@ -69,6 +85,7 @@ export function registerSigningCommands(ports: PdfSigningCommands) {
   registerFieldCommands(ports);
   registerSigningDetails(ports);
   registerSigningBatchCommands(ports);
+  registerNewSigningDraft(ports);
   registerFinishSigning(ports);
 }
 
@@ -104,7 +121,7 @@ function registerSigningDetails({ registry, signing, library, requireAccess }: P
   }));
   registry.register(command({ output: jsonOutput,
     id: 'pdf.detect_sign_fields', input: pdfFileInput, risk: 'read',
-    description: 'Propose signature fields from text labels and AcroForm widgets. Also lists current fields, IDs, and draft revision.',
+    description: 'Propose clear writing space for signature and signing-date fields from text labels and AcroForm widgets, including rows without ruled lines. Each suggestion includes its kind and bounds for pdf.add_fields. Also lists current fields, IDs, and draft revision.',
     apply: async ({ id }, caller) => {
       requireAccess(id, caller);
       const suggestions = await signing.detect({ id });
@@ -119,6 +136,19 @@ function registerSigningDetails({ registry, signing, library, requireAccess }: P
       requireAccess(id, caller);
       return publicDraft(await signing.update({ id, revision, change: { action: 'signer', signer } }));
     },
+  }));
+}
+
+function registerNewSigningDraft({ registry, signing, requireAccess }: PdfSigningCommands) {
+  registry.register(command({ output: jsonOutput,
+    id: 'pdf.new_signing_draft', input: signingTarget, risk: 'local-reversible',
+    example: { id: '00000000-0000-4000-8000-000000000001', revision: 4 },
+    description: 'Start a fresh, empty signing draft on the original PDF after a signed copy was saved. Use the original ID and current revision from pdf.signing_state. Use only when the user wants to sign again. Keeps the original, signed copy, and saved signature. Does not sign or apply any marks.',
+    apply: (input, caller) => {
+      requireAccess(input.id, caller);
+      const { draft, undo } = signing.newDraft(input);
+      return withCommandUndo(publicDraft(draft), undo);
+    }, inverse: recordedInverse,
   }));
 }
 

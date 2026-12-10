@@ -1,3 +1,4 @@
+import type { BrowserAccess } from './browser-access.js';
 import type { StickiesPage, StickyNote, stickiesListInput, stickyCreateInput, stickyId, stickyMoveInput, stickyPatch, stickyWindowBounds } from './stickies.ts';
 import type { MemorySnapshot } from './diagnostics-memory.ts';
 import type { ViewReply, ViewRequest } from './views.ts';
@@ -84,7 +85,7 @@ type RendererCommands = {
   'pdf.signingEdit': Operation<PdfSigningBridge['update']>;
   'pdf.signingAdopt': Operation<PdfSigningBridge['adopt']>;
   'pdf.signingRespond': [import('./documents-pdf.js').PdfSignatureResponse, { saved: boolean }];
-  'commands.answer': [{ id: string; approved: boolean }, void];
+  'commands.answer': [{ id: string; approved: boolean; browserAccess?: BrowserAccess }, void];
   'files.open_download_folder': [{ id?: string }, boolean];
   'files.back': [z.input<typeof import('./files.ts').backInput>, unknown];
   'pdf.undo_remove_field': [{ id: string; fieldId: string }, unknown];

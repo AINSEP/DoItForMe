@@ -1,5 +1,6 @@
 import type { TaskUi } from '../ui.ts';
-import { fastApiId } from '@difm/contracts';
+import { BrowserAccessField } from './BrowserAccessField.tsx';
+import { browserAccessInput, fastApiId } from '@difm/contracts';
 import { useState } from 'react';
 import type { DesktopScheduleInput, ScheduleContext, ScheduleDelivery } from '@difm/contracts';
 import { notificationSeverity } from '@difm/contracts';
@@ -27,7 +28,7 @@ function readJob({ form, handler }: { form: FormData; handler: Handler }): Deskt
 }
 
 function readPrompt({ read, watch }: { read: (key: string) => string; watch?: WatchInput }): PromptInput {
-  return { engine: read('engine') || undefined, model: read('model') || undefined, templateId: read('template') || undefined,
+  return { browserAccess: browserAccessInput.parse(read('browserAccess')), engine: read('engine') || undefined, model: read('model') || undefined, templateId: read('template') || undefined,
     artifactKind: read('artifactKind') || undefined, skill: read('skill') || undefined, documentTitle: read('documentTitle') || undefined, prompt: read('prompt'), watch };
 }
 
@@ -122,6 +123,7 @@ function PromptFields({ ui, input, context, tokens }: { input?: PromptInput; con
   const t = useT();
   return <>
     <EngineFields ui={ui} input={input} context={context} />
+    <BrowserAccessField ui={ui} initial={input?.browserAccess} />
     <label className="difm-schedule-wide">{t('Prompt')}<textarea name="prompt" required maxLength={3000} rows={4} defaultValue={input?.prompt} /></label>
     <TemplateFields ui={ui} input={input} templates={context.templates} />
     <OutputFields ui={ui} input={input} skills={context.skills} />

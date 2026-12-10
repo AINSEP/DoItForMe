@@ -1,7 +1,9 @@
 import type { PdfSignInput, PdfSigningSuggestion } from './signing.js';
+import { avoidPrintedText } from './signing-placement.js';
 import { labelFormFields } from './form-labels.js';
 import type { PdfField, PdfPageLayout, PdfValue } from './form-types.js';
 export * from './signing.js';
+export { avoidPrintedText } from './signing-placement.js';
 export type * from './form-types.js';
 
 export type PdfUnsupportedReason =
@@ -44,7 +46,7 @@ export interface PdfInspection extends PdfStructure {
 export interface PdfRange { readonly start: number; readonly end: number }
 export interface PdfPageText { readonly page: number; readonly text: string }
 export interface PdfTextInput extends PdfBytes { readonly pages?: readonly number[] }
-export interface PdfLayoutInput extends PdfTextInput { readonly includeRules?: boolean }
+export interface PdfLayoutInput extends PdfTextInput { readonly includeRules?: boolean; readonly forSigning?: boolean }
 export interface PdfFillInput extends PdfBytes {
   readonly values: Readonly<Record<string, PdfValue>>;
   readonly flatten?: boolean;
@@ -149,13 +151,30 @@ async function detectSignFields({ input, edits, text }: { input: PdfBytes; edits
   const widgets = edits.signatureWidgets ? await edits.signatureWidgets(input) : { kind: 'ok' as const, value: [] };
   if (widgets.kind !== 'ok') return widgets;
   const lines = text.signatureLines ? await text.signatureLines(input) : { kind: 'ok' as const, value: [] };
-  if (lines.kind !== 'ok') return widgets.value.length ? widgets : lines;
-  const found = [...widgets.value];
-  for (const line of lines.value) {
-    if (found.length === 200) break;
+  if (lines.kind !== 'ok') return lines;
+  const found = await positionSignatureWidgets({ input, text, widgets: widgets.value });
+  addSignatureLines(found, lines.value);
+  return { kind: 'ok' as const, value: found.sort((a, b) => a.page - b.page || a.y - b.y || a.x - b.x) };
+}
+
+function addSignatureLines(found: PdfSigningSuggestion[], lines: readonly PdfSigningSuggestion[]) {
+  for (const line of lines) {
+    if (found.length >= 200) break;
     if (!found.some((field) => overlaps({ field, line }))) found.push(line);
   }
-  return { kind: 'ok' as const, value: found.sort((a, b) => a.page - b.page || a.y - b.y || a.x - b.x) };
+}
+
+async function positionSignatureWidgets({ input, text, widgets }: { input: PdfBytes; text: PdfTextPort; widgets: PdfSigningSuggestion[] }) {
+  if (!widgets.length || !text.layout) return [];
+  const pages = [...new Set(widgets.map(({ page }) => page))];
+  const layout = await text.layout({ ...input, pages, forSigning: true });
+  if (layout.kind !== 'ok') return [];
+  const byPage = new Map(layout.value.map((page) => [page.page, page]));
+  return widgets.flatMap((widget) => {
+    const page = byPage.get(widget.page);
+    const rect = page && avoidPrintedText({ rect: widget, kind: 'signature', page });
+    return rect && rect.width >= 0.01 && rect.height >= 0.01 ? [{ ...widget, ...rect }] : [];
+  });
 }
 
 function overlaps({ field, line }: { field: PdfSigningSuggestion; line: PdfSigningSuggestion }) {

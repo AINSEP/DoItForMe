@@ -6,6 +6,7 @@
     },
     "ipc difm:chat:pending-approval": {
       "tools": [
+        "chat.reviewActions",
         "chat.pendingApproval",
         "chat.openPendingApproval"
       ]
@@ -1773,6 +1774,7 @@
     "ipc difm:schedules:request/save": {
       "note": "Creation and edits require owner approval. Chat can also propose a schedule for later review.",
       "tools": [
+        "work.setBrowserAccess",
         "schedule.create",
         "schedule.update",
         "schedule_create"
@@ -2523,6 +2525,7 @@
     },
     "route /chat": {
       "tools": [
+        "chat.reviewActions",
         "get_page_context",
         "assistant.open",
         "assistant.close",
@@ -2853,6 +2856,7 @@
         "pdf.detect_sign_fields",
         "pdf.find_text",
         "pdf.signing_state",
+        "pdf.new_signing_draft",
         "pdf.view_state",
         "pdf.set_view",
         "pdf.add_field",
@@ -2882,6 +2886,7 @@
         "get_page_context",
         "pdf.start_signing",
         "pdf.signing_state",
+        "pdf.new_signing_draft",
         "pdf.set_view",
         "pdf.finish_signing",
         "files.open",
@@ -2950,6 +2955,7 @@
     "route /schedules": {
       "note": "Creation, edits, and resuming require owner approval.",
       "tools": [
+        "work.setBrowserAccess",
         "schedule_list",
         "schedule.overview",
         "schedule.context",
@@ -3302,6 +3308,7 @@
     },
     "route /tasks-:type?task=:id": {
       "tools": [
+        "work.setBrowserAccess",
         "task.open",
         "task.get",
         "task.context",
@@ -3316,6 +3323,7 @@
     },
     "route /tasks/:id": {
       "tools": [
+        "work.setBrowserAccess",
         "task.open",
         "task.get",
         "task.context",
@@ -3326,6 +3334,7 @@
     },
     "route /tasks?task=:id": {
       "tools": [
+        "work.setBrowserAccess",
         "task.open",
         "task.get",
         "task.context",
@@ -3707,6 +3716,7 @@
         "pdf.apply_saved_signature",
         "pdf.inspect",
         "pdf.signing_state",
+        "pdf.new_signing_draft",
         "pdf.view_state",
         "pdf.set_view",
         "pdf.update_field",
@@ -3751,6 +3761,7 @@
         "pdf.create_signature",
         "pdf.apply_saved_signature",
         "pdf.signing_state",
+        "pdf.new_signing_draft",
         "pdf.view_state",
         "pdf.set_view",
         "pdf.update_field",
@@ -3924,6 +3935,7 @@
     },
     "ipc difm:commands:invoke/task.run": {
       "tools": [
+        "work.setBrowserAccess",
         "task.run"
       ]
     },
