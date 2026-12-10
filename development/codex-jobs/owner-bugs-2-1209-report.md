@@ -80,3 +80,23 @@ The requested scope was sections 1–4. Section 5, added to the working brief du
 - PDF detection and AI placement now share a PDF.js text-box geometry check. Detected signatures and dates use the space to the right of the full label, or immediately below if the row cannot fit them. Signature height follows nearby row borders when available and uses a label-based fallback on unruled rows. A named underscore blank still aligns to its own baseline without treating the guide itself as label text. Human drag and resize still honor the exact position selected.
 - The existing Detect signing fields review includes date suggestions. It uses the existing signer selection before adding a date, without adding a new control. No Jini packages changed.
 - **28 targeted Node tests passed** for the placement commit using generated PDFs and in-memory SQLite. The tests check every placed box against every printed text box, check a right-edge label's fallback, and check an inline underscore guide with text on both sides. The signed output is re-extracted to check that both marks clear all labels and the typed signature is at least 60% of the test row height. No owner PDF was used.
+
+## Signed-draft refusal and restart follow-up
+
+### 5 Whys
+
+1. Both the bad-date and good-date requests in hand-check D stopped before date validation. The shared guard in `signing-batch-commands.ts:19–22` originally refused the request before generating the batch plan.
+2. Even a current revision hit that guard because the fixture's original already pointed to a signed copy (hand-check D and the generated regression).
+3. The same condition handled stale revision and signed state, so the user saw a reload instruction for a draft that reload could not reopen (pre-fix `signing-batch-commands.ts:20`).
+4. The store keys one current draft per original and marks the draft finished by writing `signedCopy` into that same record (`signing-store.ts:22–24,42–49`).
+5. The registry could read and finish that record but had no explicit transition to a fresh revision after completion (pre-fix `signing-commands.ts`). The AI had no recovery operation for an already-signed original.
+
+**Root + Layer:** App PDF signing. The draft lifecycle conflated a recoverable revision conflict and a finished draft, and exposed no explicit restart transition.
+
+### Changes and verification
+
+- A stale revision still returns “The signing draft changed. Reload it and try again.” A current, already-signed draft returns “This PDF is already signed. Open the signed copy, or start a new draft to sign again.” Both checks run before resolving any requested blanks or validating values.
+- The AI can invoke `pdf.new_signing_draft` with the original PDF ID and its current revision from `pdf.signing_state`. The command starts an empty, newer revision and leaves the original, signed copy, signing audit and reusable signature intact. It is undoable until the fresh draft changes. It has a typed registry example, PDF viewer route parity, search keywords, and synthetic engine behavior coverage.
+- **29 targeted Node tests passed** for the final state, including all three batch refusal paths, restart undo, and signing a second copy without changing the first audit. The command registration test validates the authored example against its input schema. The source-only test run used `node --import /tmp/difm-owner-bugs-source.mjs --conditions=@difm/source --import tsx --test features/documents/src/tools/pdf/signing-autofill.test.ts` to resolve unbuilt workspace exports.
+- `git diff --check`, parity JSON parsing, and `node --check development/tool-coverage/behavior-b.test.mjs` passed. The touched desktop files retained their existing lint findings, and the PDF placement code gained none. The CI-only synthetic engine behavior case was added but not run locally. No build, typecheck, full gates, app/browser suite, journey, eval, owner PDF or owner data was used. No tests or allowances were weakened.
+- Both follow-up 5 Whys are saved above. Approval for the external Tovu bug-inbox write failed, so that file was not updated.

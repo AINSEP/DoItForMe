@@ -105,8 +105,8 @@ async function answerSigningChoice(operation, expected, answer) {
   assert.equal(delivered.delivered, true);
 }
 
-test('PDF autofill asks only for an unknown value, waits for the owner’s artwork, and reviews one final signing plan',
-  ['pdf.ask_field_value', 'pdf.create_signature', 'pdf.fill_fields', 'pdf.fill_and_sign'], async () => {
+test('PDF autofill asks for unknown values and artwork, then can start a fresh draft after signing',
+  ['pdf.ask_field_value', 'pdf.create_signature', 'pdf.fill_fields', 'pdf.fill_and_sign', 'pdf.new_signing_draft'], async () => {
     const pdf = await PDFDocument.create();
     pdf.addPage().drawText('Autofill agreement');
     const { ids: [id] } = await fixture.page.evaluate(async (bytes) => {
@@ -154,6 +154,20 @@ test('PDF autofill asks only for an unknown value, waits for the owner’s artwo
       assert.deepEqual(audit(), { source_sha256: source.sha256, signed_id: signed.signedCopy.id });
       assert.deepEqual(row('SELECT id, sha256 FROM library_items WHERE id=?', id), source);
       assert.notEqual(row('SELECT sha256 FROM library_items WHERE id=?', signed.signedCopy.id).sha256, source.sha256);
+      const copy = row('SELECT id, sha256 FROM library_items WHERE id=?', signed.signedCopy.id);
+      await assert.rejects(invoke('pdf.fill_fields', { id, revision: filled.revision, values: [{ fieldId: date.id, value: formattedDate }] }),
+        /The signing draft changed\. Reload it and try again\./u);
+      await assert.rejects(invoke('pdf.fill_fields', { id, revision: signed.revision, values: [{ fieldId: date.id, value: formattedDate }] }),
+        /This PDF is already signed\. Open the signed copy, or start a new draft to sign again\./u);
+      const fresh = await invoke('pdf.new_signing_draft', { id, revision: signed.revision });
+      assert.deepEqual(fresh, { revision: signed.revision + 1, fields: [] });
+      assert.deepEqual(draft(), { revision: fresh.revision, fields: [], appearances: {} });
+      assert.deepEqual(await get('pdf.signing_state', { id }).then(({ revision, fields, signedCopy, savedSigner }) => ({
+        revision, fields, signedCopy, savedSigner,
+      })), { revision: fresh.revision, fields: [], signedCopy: undefined, savedSigner: 'Sam Rivera' });
+      assert.deepEqual(row('SELECT id, sha256 FROM library_items WHERE id=?', id), source);
+      assert.deepEqual(row('SELECT id, sha256 FROM library_items WHERE id=?', copy.id), copy);
+      assert.deepEqual(audit(), { source_sha256: source.sha256, signed_id: copy.id });
     });
   });
 

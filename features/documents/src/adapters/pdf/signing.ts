@@ -149,7 +149,28 @@ function removableFields(store: ReturnType<typeof signingStore>, library: PdfLib
       throw error;
     }
   };
-  return { removeField, restoreField };
+  const forgetRemoved = (id: string) => {
+    for (const key of receipts.keys()) if (key.startsWith(id + ':')) receipts.delete(key);
+  };
+  return { removeField, restoreField, forgetRemoved };
+}
+
+function draftRestarter(store: ReturnType<typeof signingStore>, library: PdfLibrary, changed: () => void,
+  forgetRemoved: (id: string) => void): PdfSigningService['newDraft'] {
+  return (target) => {
+    const { id, revision } = target;
+    sourcePdf(library, id);
+    const before = store.requireRevision(target);
+    if (!before.signedCopy) throw new CommandRefusal('INPUT', 'This PDF is not signed. Keep working on the current draft.');
+    const draft = store.write(id, { revision: revision + 1, fields: [], appearances: {} });
+    forgetRemoved(id);
+    changed();
+    return { draft, undo: () => {
+      if (!library.entry({ id }) || store.read(id).revision !== draft.revision) throw new StaleInverseError();
+      store.write(id, { ...before, revision: draft.revision + 1 });
+      changed();
+    } };
+  };
 }
 
 function signingLayout(api: PdfApi, library: PdfLibrary, blanks: ReturnType<typeof createBlankCache>): PdfSigningService['layout'] {
@@ -165,7 +186,7 @@ export function createPdfSigning({ db, library, api, changed, dateLocale }: { db
   const inspect = createInspectionLookup(api, library);
   const blanks = createBlankCache();
   const finish = finishSigning({ store, library, api, changed });
-  const removal = removableFields(store, library, changed);
+  const { forgetRemoved, ...removal } = removableFields(store, library, changed);
   const checkSaved = (expectedAppearance?: string) => {
     const saved = store.saved();
     if (expectedAppearance !== undefined && expectedAppearance !== appearanceKey(saved)) throw new CommandRefusal('INPUT', 'The saved signature changed. Review the draft again.');
@@ -194,6 +215,7 @@ export function createPdfSigning({ db, library, api, changed, dateLocale }: { db
     /** Text runs and blank lines (underscores and rules) with page-fraction bounds, to anchor fields. */
     layout: signingLayout(api, library, blanks),
     blank: blanks.read, placeFields: fieldPlacer(api, library), ...removal,
+    newDraft: draftRestarter(store, library, changed, forgetRemoved),
     planBatch: plan,
     update: draftUpdater({ store, library, inspect, changed, dateLocale }),
     applyBatch: batchApplier({ store, library, plan, changed }),

@@ -13,13 +13,13 @@ export function publicDraft({ revision, signer, fields, signedCopy }: PdfSigning
 }
 
 function readBatchDraft({ signing, requireAccess }: Pick<PdfSigningCommands, 'signing' | 'requireAccess'>,
-  target: PdfSigningTarget, caller: CommandCaller, batch: SigningBatch) {
+  target: PdfSigningTarget, caller: CommandCaller) {
   const { id, revision } = target;
   requireAccess(id, caller);
   const { draft, saved } = signing.state({ id });
-  if (draft.revision !== revision || draft.signedCopy) throw new CommandRefusal('INPUT', 'The signing draft changed. Reload it and try again.');
-  if (batch.marks && !saved && (batch.marks.fieldId || !batch.values)) throw new CommandRefusal('HUMAN_REQUIRED');
-  return { draft, saved };
+  if (draft.revision !== revision) throw new CommandRefusal('INPUT', 'The signing draft changed. Reload it and try again.');
+  if (draft.signedCopy) throw new CommandRefusal('INPUT', 'This PDF is already signed. Open the signed copy, or start a new draft to sign again.');
+  return saved;
 }
 
 function assertBatchReady({ plan, finish, saved }: { plan: SigningBatchPlan; finish: boolean; saved: boolean }) {
@@ -44,9 +44,11 @@ function batchRows(plan: SigningBatchPlan, finish?: FinishOptions) {
   return rows;
 }
 
-function readBatch({ signing, library, requireAccess }: PdfSigningCommands, target: PdfSigningTarget, caller: CommandCaller, batch: SigningBatch, finish?: FinishOptions) {
+function readBatch({ signing, library, requireAccess }: PdfSigningCommands, target: PdfSigningTarget, caller: CommandCaller, resolveBatch: () => SigningBatch, finish?: FinishOptions) {
   const { id, revision } = target;
-  const { saved } = readBatchDraft({ signing, requireAccess }, target, caller, batch);
+  const saved = readBatchDraft({ signing, requireAccess }, target, caller);
+  const batch = resolveBatch();
+  if (batch.marks && !saved && (batch.marks.fieldId || !batch.values)) throw new CommandRefusal('HUMAN_REQUIRED');
   const plan = signing.planBatch({ id, revision, batch });
   assertBatchReady({ plan, finish: Boolean(finish), saved: Boolean(saved) });
   const document = library.entry({ id })!.name;
@@ -62,15 +64,11 @@ function batchValues(signing: PdfSigningCommands['signing'], input: ReturnType<t
 
 export function registerSigningBatchCommands(ports: PdfSigningCommands) {
   const { registry, signing, requireAccess } = ports;
-  const fill = (input: ReturnType<typeof fillSigningFields.parse>, caller: CommandCaller) => {
-    requireAccess(input.id, caller);
-    return readBatch(ports, input, caller, batchValues(signing, input));
-  };
-  const marks = (input: ReturnType<typeof applySavedSignature.parse>, caller: CommandCaller) => readBatch(ports, input, caller, { marks: { fieldId: input.fieldId } });
-  const combined = (input: ReturnType<typeof fillAndSign.parse>, caller: CommandCaller) => {
-    requireAccess(input.id, caller);
-    return readBatch(ports, input, caller, { ...batchValues(signing, input), marks: { fieldId: input.fieldId } }, input);
-  };
+  const fill = (input: ReturnType<typeof fillSigningFields.parse>, caller: CommandCaller) => readBatch(ports, input, caller, () => batchValues(signing, input));
+  const marks = (input: ReturnType<typeof applySavedSignature.parse>, caller: CommandCaller) =>
+    readBatch(ports, input, caller, () => ({ marks: { fieldId: input.fieldId } }));
+  const combined = (input: ReturnType<typeof fillAndSign.parse>, caller: CommandCaller) =>
+    readBatch(ports, input, caller, () => ({ ...batchValues(signing, input), marks: { fieldId: input.fieldId } }), input);
   const apply = ({ input }: ReturnType<typeof readBatch>) => {
     const { draft, undo } = signing.applyBatch(input);
     return withCommandUndo(publicDraft(draft), undo);

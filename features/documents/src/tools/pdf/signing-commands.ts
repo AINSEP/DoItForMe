@@ -4,7 +4,7 @@ import { jsonOutput, command } from '../command.js';
 import type { CommandCaller } from '../command.js';
 import type { PdfSigningCommands } from './command-ports.js';
 import { selectedPdfSigner } from '@difm/contracts';
-import { addAgentField, addSigningFields, editAgentField, finishSigning, setSigner, signingField, updateFieldTarget, restoreFieldTarget } from './signing-schemas.js';
+import { addAgentField, addSigningFields, editAgentField, finishSigning, setSigner, signingField, signingTarget, updateFieldTarget, restoreFieldTarget } from './signing-schemas.js';
 import { canUseAppearance, eligibleSavedMarks, isMark, localSigningDate } from '../../adapters/pdf/signing-fields.js';
 import { pdfFileInput } from './schemas.js';
 import { requireReadyToFinish } from '../../core/pdf-signing-service.js';
@@ -85,6 +85,7 @@ export function registerSigningCommands(ports: PdfSigningCommands) {
   registerFieldCommands(ports);
   registerSigningDetails(ports);
   registerSigningBatchCommands(ports);
+  registerNewSigningDraft(ports);
   registerFinishSigning(ports);
 }
 
@@ -135,6 +136,19 @@ function registerSigningDetails({ registry, signing, library, requireAccess }: P
       requireAccess(id, caller);
       return publicDraft(await signing.update({ id, revision, change: { action: 'signer', signer } }));
     },
+  }));
+}
+
+function registerNewSigningDraft({ registry, signing, requireAccess }: PdfSigningCommands) {
+  registry.register(command({ output: jsonOutput,
+    id: 'pdf.new_signing_draft', input: signingTarget, risk: 'local-reversible',
+    example: { id: '00000000-0000-4000-8000-000000000001', revision: 4 },
+    description: 'Start a fresh, empty signing draft on the original PDF after a signed copy was saved. Use the original ID and current revision from pdf.signing_state. Use only when the user wants to sign again. Keeps the original, signed copy, and saved signature. Does not sign or apply any marks.',
+    apply: (input, caller) => {
+      requireAccess(input.id, caller);
+      const { draft, undo } = signing.newDraft(input);
+      return withCommandUndo(publicDraft(draft), undo);
+    }, inverse: recordedInverse,
   }));
 }
 

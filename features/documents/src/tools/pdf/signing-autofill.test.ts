@@ -660,3 +660,51 @@ test('a text run with an underscore guide leaves the adjacent printed words alon
   assert.equal(s.state().fields.length, 1);
   assert.ok(boxes.every((box) => !intersects(s.state().fields[0]!, box)));
 });
+
+test('batch refusal distinguishes stale and signed revisions and the AI can start a fresh draft', async (t) => {
+  const s = await setup(t, [{ kind: 'signature' }, { kind: 'date' }]);
+  const values = [{ fieldId: s.draft.fields[1]!.id, value: '2026-12-09' }];
+  const batch = (revision: number) => s.registry.invoke('pdf.fill_and_sign', { ...s.target, revision, values }, agent);
+  const stale = { code: 'INPUT', message: '[INPUT] The signing draft changed. Reload it and try again.' };
+  await assert.rejects(batch(s.target.revision - 1), stale);
+  await assert.rejects(s.registry.invoke('pdf.new_signing_draft', s.target, agent), /not signed/u);
+  s.signing.adopt({ appearance: saved });
+  const first = batch(s.target.revision);
+  await s.review.promise;
+  s.decision.resolve(true);
+  await first;
+  const signed = s.state();
+  const copyId = signed.signedCopy!.id;
+  const originalAudit = s.db.prepare('SELECT * FROM pdf_signing_audit WHERE id=?').get(copyId);
+  const alreadySigned = { code: 'INPUT', message: '[INPUT] This PDF is already signed. Open the signed copy, or start a new draft to sign again.' };
+  await assert.rejects(batch(s.target.revision), stale);
+  await assert.rejects(batch(signed.revision), alreadySigned);
+  await assert.rejects(s.registry.invoke('pdf.apply_saved_signature', { ...s.target, revision: signed.revision }, agent), alreadySigned);
+  await assert.rejects(s.registry.invoke('pdf.fill_fields', { ...s.target, revision: signed.revision, values: [],
+    placements: [{ kind: 'date', blankId: 'blank-1234567890abcdef1234' }] }, agent), alreadySigned);
+  await assert.rejects(s.registry.invoke('pdf.new_signing_draft', s.target, agent), stale);
+  await assert.rejects(s.registry.invoke('pdf.new_signing_draft', { id: copyId, revision: signed.revision }, owner), /Open the original PDF/u);
+  assert.deepEqual(s.state(), signed);
+
+  const example = s.registry.describe('pdf.new_signing_draft')?.inputExample;
+  assert.ok(example);
+  assert.equal(s.registry.inputIssues('pdf.new_signing_draft', example), undefined);
+  const clean = await s.registry.invoke('pdf.new_signing_draft', { ...s.target, revision: signed.revision }, agent);
+  assert.deepEqual(clean, { revision: signed.revision + 1, fields: [] });
+  assert.deepEqual(s.state(), { revision: signed.revision + 1, fields: [], appearances: {} });
+  assert.equal(s.files.size, 2);
+  assert.equal(hash(s.source.bytes), s.originalHash);
+  assert.deepEqual(s.db.prepare('SELECT * FROM pdf_signing_audit WHERE id=?').get(copyId), originalAudit);
+  assert.equal(s.signing.state({ id: s.target.id }).saved?.name, signer);
+  assert.deepEqual(s.applied, ['pdf.fill_and_sign', 'pdf.new_signing_draft']);
+  assert.deepEqual((await s.registry.undo({ ...agent, turn: 'undo-new-draft' })).undone, ['pdf.new_signing_draft']);
+  assert.deepEqual(s.state(), { ...signed, revision: signed.revision + 2 });
+  await s.registry.invoke('pdf.new_signing_draft', { ...s.target, revision: s.state().revision }, agent);
+  const next = await s.registry.invoke('pdf.add_field', { id: s.target.id, revision: s.state().revision,
+    field: { kind: 'signature', page: 1, x: 0.2, y: 0.20, width: 0.3, height: 0.06, signer, required: true } }, agent) as typeof s.draft;
+  const second = await s.registry.invoke('pdf.fill_and_sign', { id: s.target.id, revision: next.revision, values: [] }, agent) as typeof s.draft;
+  assert.ok(second.signedCopy?.signed);
+  assert.notEqual(second.signedCopy.id, copyId);
+  assert.equal(s.files.size, 3);
+  assert.deepEqual(s.db.prepare('SELECT * FROM pdf_signing_audit WHERE id=?').get(copyId), originalAudit);
+});

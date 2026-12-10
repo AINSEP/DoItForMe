@@ -173,6 +173,7 @@ const desktopKeywords = { get_page_context: 'current workspace route tab visible
   'pdf.update_field': 'move resize edit assign change signer or required signing field',
   'pdf.remove_field': 'remove delete empty PDF signing field',
   'pdf.start_signing': 'start open prepare signer guided signing PDF',
+  'pdf.new_signing_draft': 'start new fresh reset draft sign again already signed PDF keep original signed copy',
   'pdf.finish_signing': 'finish finalize save signed PDF certificate approval',
   'pdf.fill_fields': 'fill type write address date name email checkbox signing draft PDF values',
   'pdf.fill_and_sign': 'fill and sign PDF agreement contract address date saved signature certificate one approval',
