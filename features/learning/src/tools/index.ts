@@ -1,11 +1,11 @@
 import { CommandRefusal, defineCommand, jsonOutput, type Command } from '@difm/commands';
-import type { ChatRunCaller } from '@difm/contracts';
+import type { CommandCaller } from '@difm/contracts';
 import { learningDecideInput, learningEditInput, learningEventId, learningFeedInput, learningSettingsUpdate, type LearningEvent } from '@difm/contracts/learning';
 import { z } from 'zod';
 import type { LearningService } from '../adapters/service.js';
 import { LearningError } from '../adapters/service.js';
 
-type Caller = ChatRunCaller & { chatScope?: unknown };
+type Caller = CommandCaller;
 const command = defineCommand<Caller>();
 const nothing = z.strictObject({});
 const sampleId = '00000000-0000-4000-8000-000000000001';

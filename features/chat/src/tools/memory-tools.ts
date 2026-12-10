@@ -27,8 +27,20 @@ function memoryTool<S extends z.ZodType>({ id, description, input, risk, example
   });
 }
 
-export function buildMemoryTools({ memory, changed, conversationForRun }: {
-  memory: Memory; changed: () => void; conversationForRun?: (id: string) => string | undefined;
+/** Lets the learning ledger decide whether a proposal applies now or waits for review. Bound after the tools are built. */
+export type MemoryProposalPolicy = (input: { draft: { text: string; kind: 'fact' | 'preference' | 'instruction'; conversationId: string }; runId: string }) =>
+  { status: 'applied' | 'pending' | 'duplicate' | 'blocked'; id?: string; reason?: string };
+
+// A preference the user asks to remember must reach new chats, so only an explicit this-chat proposal is scoped.
+function proposalConversation({ scope, runId, conversationForRun }: { scope: string; runId: string; conversationForRun?: (id: string) => string | undefined }) {
+  if (scope !== 'this-chat') return '';
+  const conversationId = conversationForRun?.(runId);
+  if (!conversationId) throw new ToolInputError({ message: 'This-chat scope requires an active conversation.' });
+  return conversationId;
+}
+
+export function buildMemoryTools({ memory, changed, conversationForRun, policy }: {
+  memory: Memory; changed: () => void; conversationForRun?: (id: string) => string | undefined; policy?: () => MemoryProposalPolicy | undefined;
 }): Command<ChatRunCaller>[] {
   return [
     memoryTool({
@@ -39,11 +51,11 @@ export function buildMemoryTools({ memory, changed, conversationForRun }: {
     memoryTool({
       id: 'memory.propose', input: memoryProposalInput, risk: 'local-reversible',
       example: { text: 'The user prefers vegetarian dinners.', kind: 'preference' },
-      description: 'Suggest one lasting fact, preference, or instruction for user review in Memory. Use concise, self-contained text. It applies to every chat; set scope to this-chat only when it concerns this conversation alone.',
+      description: 'Save one lasting fact, preference, or instruction. Plain facts and preferences are saved right away and shown in Learning with an Undo; anything about sending, approvals, money, or logins waits for the user in Needs review. Use concise, self-contained text. It applies to every chat; set scope to this-chat only when it concerns this conversation alone.',
       run: ({ data: { scope = 'everywhere', ...draft }, runId }) => {
-        // A preference the user asks to remember must reach new chats, so only an explicit this-chat proposal is scoped.
-        const conversationId = scope === 'this-chat' ? conversationForRun?.(runId) : '';
-        if (scope === 'this-chat' && !conversationId) throw new ToolInputError({ message: 'This-chat scope requires an active conversation.' });
+        const conversationId = proposalConversation({ scope, runId, conversationForRun });
+        const learned = policy?.()?.({ draft: { ...draft, conversationId }, runId });
+        if (learned) return learned.status === 'blocked' ? { status: 'blocked', reason: learned.reason, scope } : { ...learned, scope };
         const result = memory.propose({ draft: { ...draft, conversationId }, runId });
         if (result.status === 'pending') changed();
         return { ...result, scope };

@@ -22,7 +22,6 @@
   "ipc difm:mcp:add/stdio": "DIFM-AI-MCP-ADD-STDIO",
   "ipc difm:mcp:check": "DIFM-AI-MCP-CHECK",
   "ipc difm:mcp:remove": "DIFM-AI-MCP-REMOVE",
-  "ipc difm:memory:mutate/edit": "DIFM-AI-MEMORY-MUTATE-EDIT",
   "ipc difm:messaging:request/disconnect": "DIFM-AI-MESSAGING-REQUEST-DISCONNECT",
   "ipc difm:messaging:request/list": "DIFM-AI-MESSAGING-REQUEST-LIST",
   "ipc difm:messaging:request/pair": "DIFM-AI-MESSAGING-REQUEST-PAIR",

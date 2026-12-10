@@ -1,4 +1,3 @@
-import { bindSkillLearning } from '../plugins/skill-learning.ts';
 import { redactError } from '../../contracts/redaction.ts';
 import { wireAudio } from '../audio.ts';
 import { startDesktopMessaging, createDesktopNotifications } from './bridges/messaging-resources.ts';
@@ -22,7 +21,7 @@ export function bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, pa
   packages: ReturnType<typeof createPluginPackages>; libraryIpc: ReturnType<typeof registerDesktopLibrary>;
   drainTasks: () => Promise<void>; schedules: ReturnType<typeof createDesktopSchedules>;
   notifications: ReturnType<typeof createDesktopNotifications>; messaging: ReturnType<typeof startDesktopMessaging>; stopTracker: () => void; logger: ServicePorts['logger'];
-  incoming: ReturnType<typeof bindIncomingChat>; phone: ReturnType<typeof wirePhoneRuns>['phone']; browser: BrowserCompanion; learning: ReturnType<typeof bindSkillLearning>;
+  incoming: ReturnType<typeof bindIncomingChat>; phone: ReturnType<typeof wirePhoneRuns>['phone']; browser: BrowserCompanion; learning: { drain: () => Promise<unknown> };
   audio: ReturnType<typeof wireAudio>; closeBackups: () => Promise<void>;
 }) {
   return async () => {

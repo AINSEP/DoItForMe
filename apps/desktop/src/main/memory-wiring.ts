@@ -6,16 +6,21 @@ import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { openChatMemory } from './composition/bridges/chat-adapters.ts';
 import { sqliteTransaction } from './sqlite-client.ts';
 import { registerMemoryIpc } from './memory/ipc.ts';
-import { buildMemoryTools } from '@difm/chat/tools';
+import { buildMemoryTools, type MemoryProposalPolicy } from '@difm/chat/tools';
 
 export function wireDesktopMemory({ db, now, newId, changed, trash }: {
   db: DatabaseSync; trash: TrashService; now: () => number; newId: () => string; changed: () => void;
 }) {
   const memory = openChatMemory({ db, now, newId, sqliteTransaction });
   bindMemoryTrash({ db, trash, changed });
+  let policy: MemoryProposalPolicy | undefined;
   return {
     digest: memory.digest,
-    tools: (conversationForRun?: (id: string) => string | undefined) => buildMemoryTools({ memory, changed, conversationForRun }),
+    /** The raw memory the learning ledger writes through. */
+    raw: memory,
+    /** Learning sets this so memory.propose applies safe items and records them in the ledger. */
+    setProposalPolicy: (next: MemoryProposalPolicy) => { policy = next; },
+    tools: (conversationForRun?: (id: string) => string | undefined) => buildMemoryTools({ memory, changed, conversationForRun, policy: () => policy }),
     registerIpc: (ports: { registry: DesktopRegistry; ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void }) =>
       registerMemoryIpc({ ...ports, memory, changed, trash }),
   };

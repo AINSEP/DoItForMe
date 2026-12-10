@@ -19,7 +19,7 @@ export function registerMemoryActions({ registry, memory, changed, moveToTrash }
     const action = input.shape.action.value;
     registry.register(command({ output: jsonOutput, id: 'memory.' + action, input,
       description: 'Manage records in Memory (' + action + ').', risk: 'local-reversible',
-      uiOnly: action !== 'delete' && action !== 'pin', apply: (data, caller) => {
+      uiOnly: action !== 'delete' && action !== 'pin' && action !== 'edit', apply: (data, caller) => {
         if (data.action === 'delete' || (data.action === 'decide' && !data.accept)) {
           moveToTrash(data.id, caller);
           return;

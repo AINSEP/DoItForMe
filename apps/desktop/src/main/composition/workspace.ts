@@ -13,6 +13,7 @@ import { startDesktopMessaging } from './bridges/messaging-resources.ts';
 import { wireDesktopNotes } from './bridges/notes-office.ts';
 import { MEMORY_CHANNELS } from '../../contracts/memory.ts';
 import { wireDesktopMemory } from '../memory-wiring.ts';
+import { startLearning } from '../learning/wiring.ts';
 import type { bindTrackerImport } from '@difm/tasks/adapters';
 import { registerTaskIpc } from '../tasks/ipc.ts';
 import { registerSkillAccess } from '@difm/extensions/tools';
@@ -49,6 +50,7 @@ export async function prepareWorkspace({ ports, integrations, library, commands,
   const { chats, conversations, runs, historyReady } = slices.chat.openChatHistory({ userData, packages, report: ports.diagnostics?.record });
   const pdf = slices.documents.wirePdf({ db, library: library.pdf, publishChange, systemLocale: ports.systemLocale });
   const memory = wireDesktopMemory({ db, trash, now: Date.now, newId: randomUUID, changed: () => publishChange({ channel: MEMORY_CHANNELS.changed }) });
+  const learning = await startLearning({ db, file, memory, runs, registry, loadMessages: conversations.loadMessages, changed: () => publishChange({ channel: MEMORY_CHANNELS.changed }) });
   const notes = slices.bindNotesOffice({ db, file, trash, library, pdf, packages, tasks, dialog, word, window, stickyDesktop: ports.stickyDesktop, publishChange, report: ports.diagnostics?.record });
   const views = slices.viewsDesign.wireViews({ ...ports, db, tasks, packages, mcp, registry, pluginTools, trash,
     ...viewDocumentSources(library, notes.service) });
@@ -79,7 +81,7 @@ export async function prepareWorkspace({ ports, integrations, library, commands,
     if (mode === 'browser-tab') browser.stop();
   }, computer: computer.granted });
   wireActionModeIpc({ registry, modes, ipcMain, assertSender, runLink: runs.link });
-  return { pluginTools, postWrite, views, readyRuntime, inventory, chats, conversations, runs, historyReady, pdf, memory, notes,
+  return { pluginTools, postWrite, views, readyRuntime, inventory, chats, conversations, runs, historyReady, pdf, memory, learning, notes,
     assertSender, activity, browser, cleanup, computer, closeLogins };
 }
 

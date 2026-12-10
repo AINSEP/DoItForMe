@@ -17,7 +17,7 @@ function toEvent(row: Row): LearningEvent {
 
 export type MemoryRow = { id: string; text: string; kind: 'fact' | 'preference' | 'instruction'; state: 'accepted' | 'candidate'; source: 'user' | 'assistant'; conversationId: string; sourceRunId: string | null };
 
-export function createLearningStore({ db }: { db: DatabaseSync }) {
+function createEventStore({ db }: { db: DatabaseSync }) {
   const insertEvent = db.prepare(`INSERT INTO learning_events (id, group_id, kind, action, target_key, before_text, after_text, risk, risk_reasons, status, cause,
     source_run_id, source_conversation_id, source_message_id, created_at, decided_at, undo_of) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   const selectEvent = db.prepare('SELECT * FROM learning_events WHERE id = ?');
@@ -56,6 +56,11 @@ export function createLearningStore({ db }: { db: DatabaseSync }) {
     unledgeredCandidates: (): MemoryRow[] => db.prepare(`SELECT id, text, kind, state, source, conversation_id, source_run_id FROM memory_entries WHERE state = 'candidate'
       AND id NOT IN (SELECT target_key FROM learning_events WHERE status = 'pending' AND kind = 'memory')`).all().map((row) => ({ id: String(row['id']), text: String(row['text']),
       kind: row['kind'] as MemoryRow['kind'], state: 'candidate' as const, source: row['source'] as MemoryRow['source'], conversationId: String(row['conversation_id']), sourceRunId: (row['source_run_id'] as string | null) ?? null })),
+  };
+}
+
+function createSettingsStore({ db }: { db: DatabaseSync }) {
+  return {
     settings: (): LearningSettings => {
       const row = db.prepare('SELECT value FROM learning_settings WHERE id = 1').get();
       if (!row) return defaultLearningSettings;
@@ -71,5 +76,9 @@ export function createLearningStore({ db }: { db: DatabaseSync }) {
       db.prepare('DELETE FROM learning_review_days WHERE day < ?').run(new Date(Date.parse(day) - 14 * 86_400_000).toISOString().slice(0, 10));
     },
   };
+}
+
+export function createLearningStore({ db }: { db: DatabaseSync }) {
+  return { ...createEventStore({ db }), ...createSettingsStore({ db }) };
 }
 export type LearningStore = ReturnType<typeof createLearningStore>;
