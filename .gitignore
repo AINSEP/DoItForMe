@@ -11,6 +11,13 @@ node_modules/
 /.difm-dev-data/
 /.difm-integration/
 /development/handcheck-2026-12-01/
+
+# Real-work test library downloads and scratch files stay out of Git.
+DIFM-test-library/
+/development/test-library/*
+!/development/test-library/README.md
+!/development/test-library/manifest.json
+
 /packages/pdf/fixtures/real/
 /packages/tasks/dist/
 /packages/messaging/dist/
