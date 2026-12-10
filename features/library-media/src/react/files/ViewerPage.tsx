@@ -182,7 +182,7 @@ function FileSheetContent({ file, section, action, item, download, useTHook = us
     {section === 'actions' && <FileActions {...file} folders={folders} action={action} item={item} download={download} />}
   </div>;
 }
-type OpenViewerProps = { file: OpenFile; session: ViewerSession; editors: ViewerEditors; back: () => void } & { useTHook: typeof useT; useLibraryActionHook: typeof useLibraryAction; useViewerLibraryItemHook: typeof useViewerLibraryItem; useFilesViewHook: typeof useFilesView; useSignedCopyHook: typeof useSignedCopy; useFileSelectionHook: typeof useFileSelection };
+type OpenViewerProps = { file: OpenFile; session: ViewerSession; editors: ViewerEditors } & { useTHook: typeof useT; useLibraryActionHook: typeof useLibraryAction; useViewerLibraryItemHook: typeof useViewerLibraryItem; useFilesViewHook: typeof useFilesView; useSignedCopyHook: typeof useSignedCopy; useFileSelectionHook: typeof useFileSelection };
 
 function useViewerSheetState(file: OpenFile, session: ViewerSession, action: ReturnType<typeof useLibraryAction>, useFilesViewHook: typeof useFilesView) {
   const { entry, ports, ui } = file;
@@ -228,12 +228,12 @@ function FileSheetSummary({ file, item, action, download, showActions, t }: {
   </>;
 }
 
-function ViewerHeading({ file, session, back, action, copy, sheet, t }: {
-  file: OpenFile; session: ViewerSession; back: () => void; action: ViewerAction; copy?: string; sheet: SheetState; t: ReturnType<typeof useT>;
+/** No back arrow: the Folders tab is the way back (owner, 2026-12-09). */
+function ViewerHeading({ file, session, action, copy, sheet, t }: {
+  file: OpenFile; session: ViewerSession; action: ViewerAction; copy?: string; sheet: SheetState; t: ReturnType<typeof useT>;
 }) {
   const { entry, ports, ui: { IconButton } } = file;
   return <header className="difm-file-viewer-heading">
-    <IconButton icon="arrow-left-line" label={t('Go back')} onClick={back} />
     <Glyph name={kindIcon(entry.kind)} size={20} />
     <FileName file={file} action={action} as="h1" t={t} />
     {copy && <button type="button" className="difm-button" onClick={() => void action.run({ work: async () => {
@@ -271,7 +271,7 @@ function ViewedFile({ file, session, editors, sheet, action, item, t }: ViewedFi
 }
 
 function OpenViewer({ useTHook, useLibraryActionHook, useViewerLibraryItemHook, useFilesViewHook, useSignedCopyHook, useFileSelectionHook,
-  useViewerSheetStateHook = useViewerSheetState, file, session, editors, back }: OpenViewerProps & { useViewerSheetStateHook?: typeof useViewerSheetState }) {
+  useViewerSheetStateHook = useViewerSheetState, file, session, editors }: OpenViewerProps & { useViewerSheetStateHook?: typeof useViewerSheetState }) {
   const t = useTHook();
   const { entry, ports, ui } = file;
   const action = useLibraryActionHook();
@@ -287,7 +287,7 @@ function OpenViewer({ useTHook, useLibraryActionHook, useViewerLibraryItemHook, 
     event.stopPropagation();
     sheet.toggle(false);
   }}>
-    <ViewerHeading {...{ file, session, back, action, copy, sheet, t }} />
+    <ViewerHeading {...{ file, session, action, copy, sheet, t }} />
     {action.error && <p role="alert" className="difm-file-viewer-notice">{t(action.error)}</p>}
     {action.status && <p role="status" className="difm-file-viewer-notice">{t(action.status)}</p>}
     <ViewedFile {...{ file, session, editors, sheet, action, item, t }} />
@@ -297,7 +297,7 @@ function OpenViewer({ useTHook, useLibraryActionHook, useViewerLibraryItemHook, 
 export function ViewerPage({ session, editors, back, useTHook = useT, ...props }: Props & { useTHook?: typeof useT }) {
   const t = useTHook();
   const entry = session.file?.entry;
-  if (entry) return <OpenViewer useTHook={useT} useLibraryActionHook={useLibraryAction} useViewerLibraryItemHook={useViewerLibraryItem} useFilesViewHook={useFilesView} useSignedCopyHook={useSignedCopy} useFileSelectionHook={useFileSelection} file={{ ...props, entry }} session={session} editors={editors} back={back} key={entry.key} />;
+  if (entry) return <OpenViewer useTHook={useT} useLibraryActionHook={useLibraryAction} useViewerLibraryItemHook={useViewerLibraryItem} useFilesViewHook={useFilesView} useSignedCopyHook={useSignedCopy} useFileSelectionHook={useFileSelection} file={{ ...props, entry }} session={session} editors={editors} key={entry.key} />;
   return <div className="difm-file-viewer-notice">
     {!session.route ? <p>{t('Open an item from a folder, Library, or Media.')}</p>
       : session.file?.error ? <p role="alert">{t(session.file.error)}</p>
