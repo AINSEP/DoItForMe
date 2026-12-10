@@ -13,7 +13,7 @@ import { startDesktopMessaging } from './bridges/messaging-resources.ts';
 import { wireDesktopNotes } from './bridges/notes-office.ts';
 import { MEMORY_CHANNELS } from '../../contracts/memory.ts';
 import { wireDesktopMemory } from '../memory-wiring.ts';
-import { startLearning } from '../learning/wiring.ts';
+import { startLearning } from './slices/learning.ts';
 import type { bindTrackerImport } from '@difm/tasks/adapters';
 import { registerTaskIpc } from '../tasks/ipc.ts';
 import { registerSkillAccess } from '@difm/extensions/tools';

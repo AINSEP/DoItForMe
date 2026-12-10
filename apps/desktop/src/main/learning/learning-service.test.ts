@@ -1,9 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { createMemory, createSqliteMemoryStorage, migrateMemory } from '../../../../../packages/memory/src/index.ts';
-import { createLearningService, createLearningStore, createReviewer, LearningError } from '@difm/learning/adapters';
-import { learningDdl } from '../../../../../features/learning/src/adapters/migration.ts';
+import { createMemory, createSqliteMemoryStorage, migrateMemory } from '@difm/memory';
+import { learningDdl, createLearningService, createLearningStore, createReviewer, LearningError } from '@difm/learning/adapters';
 
 function setup() {
   const db = new DatabaseSync(':memory:');

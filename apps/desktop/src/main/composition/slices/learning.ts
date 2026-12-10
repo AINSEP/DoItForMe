@@ -5,8 +5,8 @@ import { pickReviewModel, type ReviewExchange } from '@difm/learning';
 import { createLearningService, createLearningStore, createReviewer, migrateLearning, type EngineModels, type LearningMemory, type Reviewer, type SettledTurn } from '@difm/learning/adapters';
 import { buildLearningCommands } from '@difm/learning/tools';
 import { sqliteKernel } from '@jini-ai/db/kernel/sqlite';
-import { sqliteClient } from '../sqlite-client.ts';
-import type { DesktopRegistry } from '../commands/service.ts';
+import { sqliteClient } from '../../sqlite-client.ts';
+import type { DesktopRegistry } from '../../commands/service.ts';
 import type { MemoryProposalPolicy } from '@difm/chat/tools';
 
 type Message = { id: string; role: string; content: string; runId?: string; runStatus?: string };
@@ -37,7 +37,7 @@ export function engineModels(agents: readonly DesktopAgentSummary[], agentId: st
   return { models: agent.models, reasoningOptions: (agent.reasoningOptions ?? []).map(({ id }) => id), selectedModel: selection?.agentId === agentId ? selection.model ?? null : null, fastApiOnly: agentId === fastApiId };
 }
 
-export async function wireLearning({ db, file, memory, registry, loadMessages, changed, now = Date.now, newId = randomUUID }: {
+export async function bindLearning({ db, file, memory, registry, loadMessages, changed, now = Date.now, newId = randomUUID }: {
   db: DatabaseSync; file: string; memory: LearningMemory; registry: DesktopRegistry; changed: () => void; now?: () => number; newId?: () => string;
   loadMessages: (input: { conversationId: string }) => Promise<readonly Message[]> | readonly Message[];
 }) {
@@ -68,14 +68,14 @@ export async function wireLearning({ db, file, memory, registry, loadMessages, c
     drain: async () => { await reviewer?.drain(); },
   };
 }
-export type DesktopLearning = Awaited<ReturnType<typeof wireLearning>>;
+export type DesktopLearning = Awaited<ReturnType<typeof bindLearning>>;
 
 /** Opens the ledger and connects it to memory writes and to every saved chat turn. */
-export async function startLearning({ memory, runs, ...ports }: Omit<Parameters<typeof wireLearning>[0], 'memory'> & {
+export async function startLearning({ memory, runs, ...ports }: Omit<Parameters<typeof bindLearning>[0], 'memory'> & {
   memory: { raw: LearningMemory; setProposalPolicy: (policy: MemoryProposalPolicy) => void };
   runs: { onSettled: (listener: (turn: SettledTurn) => void) => void };
 }) {
-  const learning = await wireLearning({ ...ports, memory: memory.raw });
+  const learning = await bindLearning({ ...ports, memory: memory.raw });
   memory.setProposalPolicy(learning.policy);
   runs.onSettled(learning.onSettled);
   return learning;

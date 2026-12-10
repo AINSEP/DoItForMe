@@ -1,7 +1,7 @@
 import type { AgentSelection, DesktopAgentSummary } from '@difm/contracts';
 import type { DesktopChat } from '../desktop-chat-main.ts';
 import { type Reply, streamChatRun } from '../composition/bridges/chat-adapters.ts';
-import type { DesktopLearning } from './wiring.ts';
+import type { DesktopLearning } from '../composition/slices/learning.ts';
 
 type Ports = { chat: () => Promise<DesktopChat>; available: () => readonly DesktopAgentSummary[]; selection: () => AgentSelection | null };
 

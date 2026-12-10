@@ -269,10 +269,11 @@ test('Learning applies a safe memory at once, undoes it, edits it, and holds a r
     const edited = await act('learning.edit', { id: appliedRow.id, text: 'Learnfixture prefers very short replies.' });
     assert.equal(edited.action, 'edited');
     assert.equal(entry('Learnfixture prefers very short replies.').state, 'accepted');
-    await act('memory.edit', { action: 'edit', id: appliedRow.targetKey, text: 'Learnfixture prefers brief replies.', kind: 'preference' });
-    assert.equal(entry('Learnfixture prefers brief replies.').state, 'accepted');
     const undone = await act('learning.undo', { id: edited.id });
     assert.equal(undone.status, 'undone');
+    assert.equal(entry(safeText).state, 'accepted');
+    await act('memory.edit', { action: 'edit', id: appliedRow.targetKey, text: 'Learnfixture prefers brief replies.', kind: 'preference' });
+    assert.equal(entry('Learnfixture prefers brief replies.').state, 'accepted');
     const accepted = await review(act('learning.decide', { id: pendingRow.id, accept: true }), { title: /remember this/iu, detail: /Learnfixture/u });
     assert.equal(accepted.status, 'applied');
     assert.equal(entry(riskyText).state, 'accepted');
