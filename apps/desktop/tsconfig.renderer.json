@@ -9,9 +9,6 @@
     "types": ["vite/client"],
     "noEmit": true,
     "allowImportingTsExtensions": true,
-    "paths": {
-      "@jini-ai/ui/sketch-editor": ["./src/renderer/pages/design/sketch-editor-compat.ts"]
-    },
     "customConditions": ["@difm/source"]
   },
   "include": ["../../plugins/agent/*/src/react/**/*.tsx", "src/renderer/**/*.ts", "src/renderer/**/*.tsx", "src/contracts/**/*.ts", "src/features/*/renderer/**/*.ts", "src/features/*/renderer/**/*.tsx", "src/features/*/contracts/**/*.ts"],

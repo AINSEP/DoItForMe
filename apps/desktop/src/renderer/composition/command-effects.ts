@@ -1,4 +1,4 @@
-import type { ChartSpec, DesignBridge, DesignRequest, ViewRequest, ViewsBridge } from '@difm/contracts';
+import type { ChartSpec, ViewRequest, ViewsBridge } from '@difm/contracts';
 import type { AppDataBridge } from '../../contracts/app-data.ts';
 import type { EditorDownload } from '../../contracts/embedded-editors.ts';
 
@@ -34,13 +34,8 @@ type ViewEffect = Extract<ViewRequest, { type:
   | 'templateReview' | 'templateInstall' | 'pluginPageMount' | 'pluginPageCommand' | 'pluginPageRelease'
   | 'widgetMount' | 'widgetEvent' | 'widgetRelease' | 'editorPatch' | 'office'
 }>;
-type DesignEffect = Extract<DesignRequest, { type: 'board-list' | 'board-get' | 'export' | 'image-place' | 'board-rename' | 'style-set' | 'markup-save' }>;
 
 export function requestViewEffect<R extends ViewEffect>(bridge: ViewsBridge, request: R) {
-  return bridge.request(request);
-}
-
-export function requestDesignEffect<R extends DesignEffect>(bridge: DesignBridge, request: R) {
   return bridge.request(request);
 }
 

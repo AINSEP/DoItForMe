@@ -99,37 +99,6 @@
       ]
     },
     {
-      "id": "coverage-design-main",
-      "title": "design from main",
-      "coverage": [
-        "design"
-      ],
-      "route": "design",
-      "surface": "main",
-      "turns": [
-        {
-          "say": "In Design open Moonpool Check-in Board and show its seeded Welcome kiosk design."
-        }
-      ],
-      "checks": [
-        {
-          "type": "url",
-          "matches": "/#\\/design(?:[/?]|$)/"
-        },
-        {
-          "type": "visibleText",
-          "selector": "main",
-          "text": "Welcome kiosk"
-        },
-        {
-          "type": "sql",
-          "query": "SELECT s.id FROM design_screens s JOIN design_boards b ON b.id=s.board_id WHERE b.title='Moonpool Check-in Board' AND s.title='Welcome kiosk'",
-          "min": 1,
-          "max": 1
-        }
-      ]
-    },
-    {
       "id": "coverage-views-dock",
       "title": "views from dock",
       "coverage": [
@@ -492,7 +461,7 @@
       "surface": "main",
       "turns": [
         {
-          "say": "Open Activity and find the completed design.board.list attempt."
+          "say": "Open Activity and find the completed view.list attempt."
         }
       ],
       "checks": [
@@ -503,11 +472,11 @@
         {
           "type": "visibleText",
           "selector": "main",
-          "text": "design.board.list"
+          "text": "view.list"
         },
         {
           "type": "sql",
-          "query": "SELECT seq FROM tool_attempts WHERE run_id='demo-review' AND tool='design.board.list' AND outcome='completed'",
+          "query": "SELECT seq FROM tool_attempts WHERE run_id='demo-review' AND tool='view.list' AND outcome='completed'",
           "min": 1,
           "max": 1
         }
@@ -523,7 +492,7 @@
       "surface": "main",
       "turns": [
         {
-          "say": "Restore the Retired Moonpool Kiosk board from Trash. Leave Trash visible."
+          "say": "Restore the Retired Moonpool Checklists folder from Trash. Leave Trash visible."
         }
       ],
       "checks": [
@@ -533,13 +502,13 @@
         },
         {
           "type": "sql",
-          "query": "SELECT id FROM trash_items WHERE title='Retired Moonpool Kiosk'",
+          "query": "SELECT id FROM trash_items WHERE title='Retired Moonpool Checklists'",
           "min": 0,
           "max": 0
         },
         {
           "type": "sql",
-          "query": "SELECT id FROM design_boards WHERE title='Retired Moonpool Kiosk'",
+          "query": "SELECT id FROM file_folders WHERE name='Retired Moonpool Checklists'",
           "min": 1,
           "max": 1
         }

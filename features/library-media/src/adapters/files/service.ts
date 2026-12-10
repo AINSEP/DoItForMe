@@ -41,7 +41,6 @@ function bindItemWrites({ library, files, trash, renames, office }: FilesPorts, 
       const { revision } = office.item(entry.id);
       return office.request({ type: 'rename', id: entry.id, revision, title: name.slice(0, 120) });
     }
-    if (entry.type === 'board') return renames.renameBoard({ id: entry.id, title: name.slice(0, 120) });
     const deck = await renames.readDeck(entry.id);
     return renames.renameDeck({ id: entry.id, revision: deck.revision, title: name.slice(0, 120) });
   };
@@ -67,8 +66,8 @@ function bindItemWrites({ library, files, trash, renames, office }: FilesPorts, 
       await office.request({ type: 'trash', id: entry.id, revision, trashed: true });
       return;
     }
-    const collection = { library: 'library', board: 'designBoard', page: 'view' }[entry.type as 'library' | 'board' | 'page'];
-    trash.move(collection, [entry.id], caller);
+    if (entry.type === 'library') trash.move('library', [entry.id], caller);
+    if (entry.type === 'page') trash.move('view', [entry.id], caller);
   };
   return { rename, duplicate, remove };
 }

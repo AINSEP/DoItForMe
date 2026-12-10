@@ -123,7 +123,7 @@ function useViewerLibraryItem({ ports: { library }, entry }: Pick<OpenFile, 'ent
 
 function useFileSelection(entry: FileEntry, { selectAssistantObject, clearAssistantObject }: FilesUi) {
   useEffect(() => {
-    if (['pdf', 'document', 'sheet', 'deck', 'board', 'page'].includes(entry.preview)) return;
+    if (['pdf', 'document', 'sheet', 'deck', 'page'].includes(entry.preview)) return;
     const model = { id: entry.id, title: entry.name, kind: entry.preview === 'image' ? 'media' as const : 'file' as const };
     selectAssistantObject(model);
     return () => clearAssistantObject(model.id, model.kind);

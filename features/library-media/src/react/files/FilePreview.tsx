@@ -16,7 +16,6 @@ type PreviewProps = { ui: FilesUi; entry: FileEntry; ports: FilesPorts; item?: L
 export type ViewerEditors = {
   pdf: (file: { id: string; title?: string; signRoute: boolean; onView: (view: PdfViewState) => void; fileSheet?: ViewerFileSheet<ReactNode> }) => ReactNode;
   deck: (id: string) => ReactNode;
-  board: (id: string) => ReactNode;
   page: (id: string) => ReactNode;
   office: (file: { id: string; libraryId?: string; onOpen: (id: string) => void }) => ReactNode;
 };
@@ -89,7 +88,7 @@ export function FilePreview({ editors, onView, onOffice, signRoute, fileSheet, .
   editors: ViewerEditors; onView: (view: PdfViewState) => void; onOffice: (id: string) => void; signRoute: boolean; fileSheet?: ViewerFileSheet<ReactNode>;
 }) {
   const { entry } = props;
-  if (entry.preview === 'deck' || entry.preview === 'board' || entry.preview === 'page') return editors[entry.preview](entry.id);
+  if (entry.preview === 'deck' || entry.preview === 'page') return editors[entry.preview](entry.id);
   return renderPreview({ editors, onView, onOffice, signRoute, fileSheet, ...props });
 }
 

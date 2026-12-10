@@ -24,7 +24,6 @@ The main Chat page has its own composer. Its dock case starts from another page 
 | Files | Folders | `folders` | demo-move-five-files | demo-label-lease-pdfs | `--section folders` |
 | Files | Media | `library-media` | media-png-tag-rename | demo-media-locate-label | `--section library-media` |
 | Files | Library | `library` | library-rename-tag | coverage-library-main | `--section library` |
-| Studio | Design | `design` | design-landing-screen | coverage-design-main | `--section design` |
 | Studio | Views | `views` | coverage-views-dock | demo-saved-view-pin | `--section views` |
 | Studio | Playground | `playground` | play-donut-save | coverage-playground-main | `--section playground` |
 | Add-ons | Plugins | `plugins` | coverage-plugins-dock | coverage-plugins-main | `--section plugins` |

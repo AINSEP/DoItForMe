@@ -6,7 +6,6 @@ import { chatEngineOptions, scopedToolsAvailable, usesScopedChatMcp } from '@dif
 export { desktopToolProfile, backgroundToolProfile, usesScopedChatMcp } from '@difm/chat';
 import { activeWorkspaceFiles, workspaceFileGrants } from './workspace-files.ts';
 import type { AssistantContext } from '../contracts/assistant-context.ts';
-import { designCraft } from '@difm/views-design';
 import { selectedSkillName } from './composition/bridges/extensions-adapters.ts';
 import { createToolNameMap } from '@jini-ai/core';
 import { NAVIGATION_TURN_GUIDANCE } from '@jini-ai/agentic/core';
@@ -116,7 +115,7 @@ function workspaceGuidance(scope: Pick<DesktopRunScope, 'workspace'> | null, too
   ].filter(Boolean).join(' ');
 }
 
-const activeEditorKinds = new Map<string, 'doc' | 'sheet' | 'deck' | 'design'>([['doc', 'doc'], ['sheet', 'sheet'], ['deck', 'deck'], ['design', 'design']]);
+const activeEditorKinds = new Map<string, 'doc' | 'sheet' | 'deck'>([['doc', 'doc'], ['sheet', 'sheet'], ['deck', 'deck']]);
 
 function editorTarget(scope: DesktopRunScope | null) {
   if (!scope) return;
@@ -126,7 +125,6 @@ function editorTarget(scope: DesktopRunScope | null) {
 function editorFromRoute({ workspace, activeOfficeId, activeViewId }: DesktopRunScope) {
   const page = workspace?.page;
   if (page === 'slides' && workspace?.recordId) return 'deck';
-  if (page === 'design') return 'design';
   if (activeOfficeId) return officeEditorKind(workspace);
   if (activeViewId) return 'page';
 }
@@ -145,7 +143,6 @@ const activeEditorCommands = {
   doc: 'First call execute_delegated_tool with toolId doc.read and input {}. Then call execute_delegated_tool with toolId doc.insert and input {revision, markdown} to append the draft and preserve existing edits. For long drafts, write the first useful section promptly, then continue with doc.insert and the revision returned by the last successful write. If the revision changed, call doc.read again before continuing. For an explicit save, execute_delegated_tool using doc.save with input {} and confirm its saved revision. For both formats, execute_delegated_tool using doc.export with input {formats: ["pdf", "docx"]} after saving any draft.',
   sheet: 'First call execute_delegated_tool with toolId sheet.read_range and input {}. Then use execute_delegated_tool with toolId sheet.set_range or sheet.add_rows and the returned revision to write into that workbook. For a named tab and range pass both explicitly, then call sheet.read_range on that same tab and range to verify the saved value.',
   deck: 'Use deck.get with the open record ID. Use deck.add_slide with the returned revision to draft additional slides, or deck.update_slide if the user asks to change an existing slide. For an explicit save, call deck.save with input {} to confirm the persisted revision.',
-  design: 'The open board ID is the open record ID; selected screens are listed in the assistant context. With no open board, create one with design.board.create. ' + designCraft,
   page: 'Use view.get with empty input. Then use page.update with its returned ID and revision to write into that page.',
 };
 

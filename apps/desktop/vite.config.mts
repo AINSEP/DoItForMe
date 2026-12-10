@@ -67,7 +67,6 @@ export default defineConfig(({ command }) => ({
   base: './',
   // Keep a single React and parser instance across the app and its linked workspaces.
   resolve: {
-    alias: [{ find: /^@jini-ai\/ui\/sketch-editor$/u, replacement: path.join(here, 'src/renderer/pages/design/sketch-editor-compat.ts') }],
     conditions: command === 'serve' ? ['@difm/source', ...defaultClientConditions] : [...defaultClientConditions],
     dedupe: ['react', 'react-dom', 'parse5'],
     preserveSymlinks: false,

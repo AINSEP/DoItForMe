@@ -1,6 +1,3 @@
-export * from './design/store.ts';
-export * from './design/tailwind.ts';
-export * from './design/capture.ts';
 export * from './views/store.ts';
 export * from './views/effects.ts';
 export * from './views/fake-provider.ts';

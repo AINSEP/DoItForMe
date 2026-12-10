@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { DecksBridge, DesignBridge, NotesOperations, PdfBridge, ViewsBridge } from '@difm/contracts';
+import type { DecksBridge, NotesOperations, PdfBridge, ViewsBridge } from '@difm/contracts';
 import type { FilesBridge, FilesSnapshot } from '@difm/contracts/files';
 import type { LibraryBridge, LibraryViewActions } from '../library-state.js';
 
@@ -16,7 +16,6 @@ export type FilesPorts = {
   pdf: Pick<PdfBridge, 'list' | 'onChanged' | 'view'>;
   views?: Pick<ViewsBridge, 'onChanged'>;
   decks?: Pick<DecksBridge, 'onChanged'>;
-  design?: Pick<DesignBridge, 'onChanged'>;
   notes?: Pick<NotesOperations, 'onChanged'>;
 };
 
@@ -25,7 +24,7 @@ export function errorText(error: unknown) {
 }
 
 /** The whole snapshot, reloaded whenever Files or any item source reports a change. */
-export function useFilesSnapshot({ files, library, views, decks, design }: FilesPorts) {
+export function useFilesSnapshot({ files, library, views, decks }: FilesPorts) {
   const [snapshot, setSnapshot] = useState<FilesSnapshot>();
   const [error, setError] = useState('');
   const pending = useRef(0);
@@ -43,9 +42,9 @@ export function useFilesSnapshot({ files, library, views, decks, design }: Files
     let timer: ReturnType<typeof setTimeout> | undefined;
     const listener = () => { clearTimeout(timer); timer = setTimeout(() => void refresh(), 120); };
     const stops = [files.onChanged({ listener }), library.onChanged({ listener }),
-      views?.onChanged({ listener }), decks?.onChanged({ listener }), design?.onChanged({ listener })];
+      views?.onChanged({ listener }), decks?.onChanged({ listener })];
     return () => { clearTimeout(timer); for (const stop of stops) stop?.(); };
-  }, [files, library, views, decks, design, refresh]);
+  }, [files, library, views, decks, refresh]);
   return { snapshot, error, refresh };
 }
 

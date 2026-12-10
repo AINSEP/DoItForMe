@@ -245,22 +245,6 @@
       "checks": [{"type":"url","matches":"/#[/]slides(?:[?&]|$)/"}]
     },
     {
-      "id": "nav-matrix-page-design-main",
-      "title": "Take me to the Design canvas.",
-      "route": "dashboard",
-      "surface": "main",
-      "turns": [{"say":"Take me to the Design canvas."}],
-      "checks": [{"type":"url","matches":"/#[/]design(?:[?&]|$)/"}]
-    },
-    {
-      "id": "nav-matrix-page-design-dock",
-      "title": "Take me to the Design canvas.",
-      "route": "dashboard",
-      "surface": "dock",
-      "turns": [{"say":"Take me to the Design canvas."}],
-      "checks": [{"type":"url","matches":"/#[/]design(?:[?&]|$)/"}]
-    },
-    {
       "id": "nav-matrix-page-playground-main",
       "title": "Take me to the Playground.",
       "route": "dashboard",
@@ -917,24 +901,6 @@
       "turns": [{"say":"Open my sticky note about the loading dock on the Stickies board."}],
       "checks": [{"type":"url","matches":"/#[/]tasks[?](?=[^#]*panel=stickies(?:&|$))(?=[^#]*sticky={{fixture.sticky.id}}(?:&|$))/"}],
       "fixture": [{"call":"commands.invoke","input":{"id":"stickies.create","input":{"text":"Call the loading dock"}},"as":"sticky"}]
-    },
-    {
-      "id": "nav-matrix-design-board-main",
-      "title": "Open my Matcha Cafe App design board.",
-      "route": "dashboard",
-      "surface": "main",
-      "turns": [{"say":"Open my Matcha Cafe App design board."}],
-      "checks": [{"type":"url","matches":"/#[/]design[/]{{fixture.board.id}}(?:[?&]|$)/"}],
-      "fixture": [{"call":"design.request","input":{"type":"board-create","title":"Matcha Cafe App"},"as":"board"}]
-    },
-    {
-      "id": "nav-matrix-design-board-dock",
-      "title": "Open my Matcha Cafe App design board.",
-      "route": "dashboard",
-      "surface": "dock",
-      "turns": [{"say":"Open my Matcha Cafe App design board."}],
-      "checks": [{"type":"url","matches":"/#[/]design[/]{{fixture.board.id}}(?:[?&]|$)/"}],
-      "fixture": [{"call":"design.request","input":{"type":"board-create","title":"Matcha Cafe App"},"as":"board"}]
     },
     {
       "id": "nav-matrix-history-main",

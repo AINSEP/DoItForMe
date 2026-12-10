@@ -16,8 +16,6 @@ const jsTs = '*.{js,jsx,cjs,mjs,ts,tsx,cts,mts}';
 const pluginRenderer = 'plugins/agent/*/src/react';
 const css = [...renderer, pluginRenderer, 'packages/*/src', 'features/*/src'].map((dir) => `${dir}/**/*.css`);
 export const frozenCanvasFiles = [
-  ...['BoardCanvas.tsx', 'scene.ts', 'reconcile.ts', 'grow.ts', 'board-sync.ts', 'canvas-guards.ts', 'screen-store.ts', 'engine.tsx', 'capture.ts']
-    .map((file) => `pages/design/${file}`),
   ...['ViewCanvas.tsx', 'CanvasEditor.tsx', 'canvas-draft.ts', 'rebase-canvas.ts'].map((file) => `views/${file}`),
 ].map((file) => `${desktop}/src/renderer/${file}`);
 export const paletteFiles = ['themes.css', 'difm-theme.css'].map((file) => `${desktop}/src/renderer/styles/${file}`);

@@ -1,14 +1,13 @@
 import { createNodePdf, readPdfViewerAsset } from '@difm/pdf/node';
 import { deckChannels, deckRequest, PDF_CHANNELS, SHEETS_CHANNEL } from '@difm/contracts';
 import { type DesktopSheets, type DocumentFailure, type PdfSigningService } from '@difm/documents';
-import { createPdfSigning, createSlideDocuments, createSlideRenderer, openSlideDecks, openSlideMarkups } from '@difm/documents/adapters';
+import { compileSlideCss, createPdfSigning, createSlideDocuments, createSlideRenderer, openSlideDecks, openSlideMarkups } from '@difm/documents/adapters';
 import { allowChatPdf, buildSheetTools, registerDeckCommands, registerLocalSheetCommands, registerPdfAgentCommands,
   registerPdfCommands, registerSlideReview, sheetRequest, type PdfCommandPorts } from '@difm/documents/tools';
 import type { DatabaseSync } from 'node:sqlite';
 import { userCall, type DesktopRegistry, type DesktopCommands } from '../../commands/service.ts';
 import { bindSlideAssets } from '../../slides/assets.ts';
 import { openSlideCapture } from '../../slides/render.ts';
-import { compileScreenCss } from '../bridges/views-design-assets.ts';
 import { updateRunWorkspace } from '../../desktop-agent-turn-policy.ts';
 import { bindPdfDialogs, readPickedPdf } from '../../pdf/dialogs.ts';
 import type { DesktopLibrary } from '../bridges/library-resources.ts';
@@ -59,7 +58,7 @@ export function mountDocumentSurfaces({ db, publishChange, ipcMain, assertSender
   const report: DocumentFailure | undefined = diagnostics?.record;
   const store = openSlideDecks({ db, changed: () => publishChange({ channel: deckChannels.changed }) });
   const assets = bindSlideAssets(library);
-  const documents = createSlideDocuments({ assets, compileCss: compileScreenCss });
+  const documents = createSlideDocuments({ assets, compileCss: (sources, style) => compileSlideCss(sources, style, report) });
   const renderer = createSlideRenderer({ open: openSlideCapture, report });
   registerDeckCommands({ store, assets, documents, registry, renderer, report,
     navigate: (page) => { commands.navigate({ page }); },
