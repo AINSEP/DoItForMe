@@ -517,6 +517,47 @@ test('Stage, save, reschedule, run, open and trash one reminder, and pin only th
     });
   });
 
+test('List recipes, preview a Daily task digest, and save only that preview through its approval card',
+  ['schedule.recipes', 'schedule.previewRecipe', 'schedule.createFromRecipe'], async () => {
+    await fixture.turn(async (turn) => {
+      const { get, invoke, approved } = mcp(turn);
+      const ready = await get('schedule.recipes', {});
+      const digest = ready.find(({ recipe }) => recipe.id === 'daily-task-digest');
+      assert.equal(digest?.source, 'builtin');
+      assert.equal(digest.enabled, true);
+      assert(ready.every(({ enabled }) => enabled));
+      const tasks = (await get('schedule.recipes', { category: 'tasks' })).map(({ recipe }) => recipe.id);
+      assert(tasks.includes('daily-task-digest') && tasks.includes('weekly-review') && !tasks.includes('top-stories'));
+      const all = await get('schedule.recipes', { includeDisabled: true });
+      assert(all.length >= ready.length);
+      for (const entry of all) if (!entry.enabled) assert.ok(entry.disabled?.reason, entry.recipe.id + ' has no disabled reason');
+
+      const preview = await invoke('schedule.previewRecipe', { recipeId: 'daily-task-digest', values: { time: '07:45' } });
+      assert.equal(preview.input.name, 'Daily task digest');
+      assert.deepEqual(preview.input.timing, { kind: 'daily', time: '07:45' });
+      assert.equal(preview.input.job.handler, 'run-prompt');
+      assert.equal(preview.input.job.input.browserAccess, 'none');
+      assert.deepEqual([preview.recipe.id, preview.recipe.source], ['daily-task-digest', 'builtin']);
+      const decoy = await invoke('schedule.previewRecipe', { recipeId: 'weekly-review', values: { weekday: 'fri', time: '16:00' } });
+      const overview = () => get('schedule.overview');
+      const staged = await overview();
+      assert(staged.proposals.some(({ id }) => id === preview.previewId));
+      assert(staged.proposals.some(({ id }) => id === decoy.previewId));
+      assert(!staged.schedules.some(({ name }) => name === 'Daily task digest' || name === 'Weekly review'));
+
+      const saved = await approved('schedule.createFromRecipe', { previewId: preview.previewId }, ['Daily task digest', '07:45']);
+      const stored = JSON.parse(scheduleRow(saved.id).input);
+      assert.deepEqual(stored.timing, { kind: 'daily', time: '07:45' });
+      assert.equal(stored.recipe.id, 'daily-task-digest');
+      assert.equal(stored.job.input.browserAccess, 'none');
+      const settled = await overview();
+      assert(!settled.proposals.some(({ id }) => id === preview.previewId));
+      assert(settled.proposals.some(({ id }) => id === decoy.previewId));
+      assert(!settled.schedules.some(({ name }) => name === 'Weekly review'));
+      await assert.rejects(invoke('schedule.createFromRecipe', { previewId: preview.previewId }), /expired|already reviewed/iu);
+    });
+  });
+
 test('A browser-only host refuses to change native desktop background behavior',
   ['schedule.background'], () => fixture.turn(async (turn) => {
     const { get, invoke } = mcp(turn);

@@ -163,6 +163,7 @@ type RendererCommands = {
   'navigation.reload': [Record<string, never>, unknown];
   'secrets.set_redact_in_chat': [z.input<typeof secretRedact>, { id: string; redactInChat: boolean; revision?: number }];
   'logins.set_redact_in_chat': [z.input<typeof loginRedact>, LoginRedactResult];
+  'work.setBrowserAccess': [{ kind: 'task' | 'schedule'; id: string; browserAccess: BrowserAccess }, { kind: 'task' | 'schedule'; id: string; browserAccess: BrowserAccess }];
 } & DeckEditOperations;
 
 export const rendererCommandId = z.enum({
@@ -294,6 +295,7 @@ export const rendererCommandId = z.enum({
   'navigation.reload': 'navigation.reload',
   'secrets.set_redact_in_chat': 'secrets.set_redact_in_chat',
   'logins.set_redact_in_chat': 'logins.set_redact_in_chat',
+  'work.setBrowserAccess': 'work.setBrowserAccess',
 } satisfies { [Id in keyof RendererCommands]: Id });
 
 export const rendererCommandCall = z.strictObject({ id: rendererCommandId, input: z.unknown() });

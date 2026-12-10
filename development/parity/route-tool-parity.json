@@ -4233,6 +4233,12 @@
       "tools": [
         "logins.set_redact_in_chat"
       ]
+    },
+    "ipc difm:commands:invoke/work.setBrowserAccess": {
+      "tools": [
+        "work.setBrowserAccess"
+      ],
+      "note": "Scheduled Jobs saves a recipe schedule's browser access through the same approval as the AI."
     }
   }
 }
