@@ -7,6 +7,7 @@ import type { Approval } from '@difm/commands';
 export type CommandUiState = {
   approvals: Approval[];
   navigation: PageNavigation | null;
+  download?: { id: string; path: string };
   assistant?: { id: string; action: AssistantAction };
 };
 

@@ -1,3 +1,4 @@
+import { pdfDraftSource, pdfSignedSource } from '../../core/pdf-library.js';
 import type { DocumentChatScope } from '../command.js';
 import type { VisibleDocument } from '../../core/library-ports.js';
 import { ToolInputError } from '@jini-ai/core';
@@ -26,7 +27,7 @@ function allowLinkedPdf(scope: DocumentChatScope, id: string, visible?: VisibleD
   try {
     const item = visible({ chatId, reference: `LIB:${id}` });
     // Office exports are also chat-created documents. Library visibility checks the link for this chat.
-    return item.source === 'pdf-draft' || item.source === 'office-export' || Boolean(scope.attachedFileIds?.includes(id));
+    return item.source === pdfDraftSource || item.source === pdfSignedSource || item.source === 'office-export' || Boolean(scope.attachedFileIds?.includes(id));
   } catch (error) {
     if (error instanceof ToolInputError) return false;
     throw error;

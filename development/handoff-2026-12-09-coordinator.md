@@ -9,8 +9,8 @@ From the outgoing coordinator session. Read `todos.md` "## Owner bug log" first:
 - Certificate page stripped from the owner's 3 signed PDFs in ~/Documents (backups in the old session's scratchpad).
 
 ## Running Codex jobs (check logs, then review → PR → green CI → merge)
-- **owner-bugs-1**: worktree `/Users/la/Programming/DoItForMe-bugs1`, branch `codex/owner-bugs-1`, brief `development/codex-jobs/owner-bugs-1-1209.md`, report `development/codex-jobs/owner-bugs-1-1209-report.md`. Log: `/Users/la/.claude/harness-tmp/claude-501/s/109675922004/scratchpad/owner-bugs-1.log`.
-- **test-library**: worktree `/Users/la/Programming/DoItForMe-testlib`, branch `codex/test-library`, brief `development/codex-jobs/test-library-1209.md`, files go to `~/DIFM-test-library`. Log: `/Users/la/.claude/harness-tmp/claude-501/s/109675922004/scratchpad/testlib.log`. Its sandbox may block network.
+- **owner-bugs-1**: worktree `/Users/la/Programming/DoItForMe-bugs1`, branch `codex/owner-bugs-1`, brief `development/codex-jobs/owner-bugs-1-1209.md`, report `development/codex-jobs/owner-bugs-1-1209-report.md`. Log: `development/codex-jobs/owner-bugs-1-1209.log` (untracked).
+- **test-library**: worktree `/Users/la/Programming/DoItForMe-testlib`, branch `codex/test-library`, brief `development/codex-jobs/test-library-1209.md`, files go to `~/DIFM-test-library`. Log: `development/codex-jobs/test-library-1209.log` (untracked). Its sandbox may block network.
 
 ## Owner decisions today, not yet built (all in todos.md Owner bug log)
 1. Scheduled jobs: per-job "Browser access" = Read-only (default) / Full access / None, chosen once on the job's approval card. Owner's paused job "Hourly X check" waits on this.

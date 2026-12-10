@@ -3,6 +3,7 @@ export const filesEs = {
   'Folders workspace': 'Espacio de carpetas',
   'Viewer': 'Visor',
   'Back to folder': 'Volver a la carpeta',
+  'Go back': 'Volver',
   'Open an item from a folder, Library, or Media.': 'Abre un elemento de una carpeta, la Biblioteca o Multimedia.',
   'Folder tree': 'Árbol de carpetas',
   'Resize folder tree': 'Cambiar el ancho del árbol de carpetas',

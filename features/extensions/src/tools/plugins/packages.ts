@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { z } from 'zod';
 import { maxPackageBytes, packageFile, packageId, packageServer, pluginFamily, pluginImprovement, pluginNotes,
   pluginControlRequest } from '@difm/contracts';
@@ -47,7 +48,7 @@ function registerPackageWrites({ registry, packages, mcp, changed, scoped }: Por
     description: 'Connect a plugin server selected by the user.', apply: (input) => {
       const { id, server } = input;
       const { config, managedStdio } = packages.get(input).mcpServers.find(({ name }) => name === server) ?? {};
-      if (!config) throw new Error('This server configuration is unavailable in Do It For Me.');
+      if (!config) throw new CommandRefusal('INPUT', 'This server configuration is unavailable in Do It For Me.');
       return mcp.connectPlugin({ pluginId: id, server, config, managedStdio });
     } }));
   registry.register(command({ output: jsonOutput, id: 'plugin.remove', input: packageId, risk: 'local-reversible', revision,
@@ -62,15 +63,15 @@ function registerPackageWrites({ registry, packages, mcp, changed, scoped }: Por
     description: 'Move a plugin’s local task data and saved answers to Trash.', apply: async (input, caller) => { await packages.trashData(input, caller); changed(); } }));
   registry.register(command({ output: jsonOutput, id: 'plugin.saveNotes', input: pluginNotes, risk: 'local-reversible',
     description: 'Replace a plugin’s local notes. Read its notes first.', apply: (input, caller) => {
-      if (caller.actor === 'agent' && !packages.enabled(input)) throw new Error('This plugin is unavailable or disabled.');
+      if (caller.actor === 'agent' && !packages.enabled(input)) throw new CommandRefusal('INPUT', 'This plugin is unavailable or disabled.');
       packages.saveNotes(input, caller);
     } }));
   registry.register(command({ output: jsonOutput, id: 'plugin.saveImprovement', input: pluginImprovement, risk: 'local-reversible',
     description: 'Save a replacement for a plugin skill or prompt as a local override.', apply: (input, { actor }) => {
       const agent = actor === 'agent';
-      if (agent && !packages.enabled(input)) throw new Error('This plugin is unavailable or disabled.');
+      if (agent && !packages.enabled(input)) throw new CommandRefusal('INPUT', 'This plugin is unavailable or disabled.');
       if (agent && (packages.get(input).skills.some(({ file }) => file === input.file) || /(?:^skills\/|\/SKILL\.md$)/iu.test(input.file))) {
-        throw new Error('Skill changes require owner review in Skills.');
+        throw new CommandRefusal('INPUT', 'Skill changes require owner review in Skills.');
       }
       return packages.saveImprovement({ ...input, agent });
     } }));

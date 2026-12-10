@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import type { Library } from '../core/index.js';
 import { z } from 'zod';
 import { fieldsSchema, pageNumber, pageRange, reviewSubmission, scanColumn, scanEngine, tableSchema, type ExtractReview } from '@difm/contracts';
@@ -51,7 +52,7 @@ export function scanCommands<C extends Caller>({ library, scan, access }: {
     caller.signal?.throwIfAborted();
     if (caller.actor === 'user' && 'id' in input) return input.id;
     const { chatId, approved } = access(caller);
-    if (!chatId || !('reference' in input)) throw new Error('Supply a Library reference shared with this chat.');
+    if (!chatId || !('reference' in input)) throw new CommandRefusal('INPUT', 'Supply a Library reference shared with this chat.');
     return visibleItem({ library, chatId, reference: input.reference, approved }).id;
   };
   return [command({ id: scanCommandIds.ocr,

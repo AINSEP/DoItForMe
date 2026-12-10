@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { ToolInputError } from '@jini-ai/core';
 import { jsonOutput, command, nativeOutput } from '../command.js';
 import { type CommandCaller, type DesktopRegistry } from '../command.js';
@@ -37,7 +38,7 @@ export interface PdfCommandPorts {
 function pdfMethods({ library, api, importPdfs, exportPdf, loadAsset }: PdfCommandPorts): Pick<PdfBridge, 'import' | 'read' | 'share' | 'preview' | 'save' | 'loadAsset'> {
   const file = async ({ id }: { id: string }) => {
     const entry = await library.read({ id });
-    if (!entry) throw new Error('PDF library item is unavailable.');
+    if (!entry) throw new CommandRefusal('INPUT', 'PDF library item is unavailable.');
     return entry;
   };
   const preview: PdfBridge['preview'] = async ({ id, values }) => {
@@ -106,7 +107,7 @@ function bindSigningCommands({ signing, registry, invokeAsUser }: PdfCommandPort
           await invokeAsUser('pdf.add_fields', { ...target, fields: change.fields });
           break;
         case 'edit':
-          await invokeAsUser('pdf.update_field', { ...target, fieldId: change.fieldId, changes: change.field });
+          await invokeAsUser('pdf.update_field', { ...target, fieldId: change.fieldId, changes: { ...change.field, dateFormat: change.field.dateFormat ?? null } });
           break;
         case 'remove':
           await invokeAsUser('pdf.remove_field', { ...target, fieldId: change.fieldId });

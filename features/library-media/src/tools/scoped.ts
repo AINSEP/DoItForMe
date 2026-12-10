@@ -1,6 +1,6 @@
-import { catalogMediaCommandFailure } from '../core/catalog.js';
+import { CommandRefusal } from '@difm/commands';
 import { defineCommand, jsonOutput, type Caller, type recordedInverse } from '@difm/commands';
-import { ToolInputError, type ToolExecutionContext, type ToolExecutionOptions } from '@jini-ai/core';
+import { type ToolExecutionContext, type ToolExecutionOptions } from '@jini-ai/core';
 
 import { z } from 'zod';
 
@@ -15,7 +15,7 @@ export const command = defineCommand<ToolCaller>();
 
 export function chatRun(caller: ToolCaller) {
   const tool = caller.tool;
-  if (!tool) throw new Error('This command requires a chat run.');
+  if (!tool) throw new CommandRefusal('INPUT', 'This command requires a chat run.');
   const { context } = tool;
   if (context.principal.id !== 'desktop-operator') throw new Error('Command access denied.');
   context.signal.throwIfAborted();
@@ -32,8 +32,7 @@ export function scopedRecordCommand<S extends z.ZodType>({ id, description, inpu
   return command({ id, description, input, inputSchema, example, risk, inverse, output: jsonOutput,
     apply: async (data, caller) => {
       const { runId, signal } = chatRun(caller);
-      try { return await run({ data, runId, signal }); }
-      catch (error) { throw new ToolInputError({ message: catalogMediaCommandFailure(error) }); }
+      return run({ data, runId, signal });
     },
   });
 }

@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { defineCommand, type Caller, type CommandRegistry } from '@difm/commands';
 import { z } from 'zod';
 import type { ActivityBridge, ActivityQuery, ActivityRow } from '@difm/contracts';
@@ -41,7 +42,7 @@ export function registerActivityHistory<C extends HistoryCaller>({ registry, lis
     apply: async ({ period, changesOnly, ...query }, caller) => {
       const filters = { since: sinceFor(period, caller.timeZone), changesOnly };
       if (caller.actor === 'user') return list(query, filters);
-      if (!caller.historyAccess) throw new Error('Activity is available in an interactive chat.');
+      if (!caller.historyAccess) throw new CommandRefusal('INPUT', 'Activity is available in an interactive chat.');
       const page = await listForChat(query, filters);
       return { ...page, rows: page.rows.map(({ tool, ...row }) => ({ ...row, tool: redactTool(tool) })) };
     },
@@ -50,7 +51,7 @@ export function registerActivityHistory<C extends HistoryCaller>({ registry, lis
     id: 'undo.target', risk: 'read', input: undoTargetInput, output: z.json(),
     description: 'Preview the latest mutating turn in this chat that undo would target. Reports which commands have an inverse, lack one, are skipped, or previously failed a stale-state check. Use undo.apply to apply available inverses when asked.',
     apply: (_, caller) => {
-      if (!caller.historyAccess) throw new Error('Undo is available in an interactive chat.');
+      if (!caller.historyAccess) throw new CommandRefusal('INPUT', 'Undo is available in an interactive chat.');
       return registry.undoTarget(caller, caller.historyAccess);
     },
   }));
@@ -58,7 +59,7 @@ export function registerActivityHistory<C extends HistoryCaller>({ registry, lis
     id: 'undo.apply', risk: 'local-reversible', input: z.strictObject({}), example: {}, output: z.json(),
     description: 'Apply available inverses from the latest mutating turn in this chat. Preview with undo.target.',
     apply: (_, caller) => {
-      if (!caller.historyAccess) throw new Error('Undo is available in an interactive chat.');
+      if (!caller.historyAccess) throw new CommandRefusal('INPUT', 'Undo is available in an interactive chat.');
       return registry.undo(caller, caller.historyAccess);
     },
   }));

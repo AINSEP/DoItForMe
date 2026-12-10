@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { command, jsonOutput, type TaskCommandSink as DesktopRegistry } from './shared.ts';
 import { z } from 'zod';
 import { taskIdInput, taskRecord, taskStatus, taskUpdateInput } from '@difm/contracts';
@@ -17,8 +18,8 @@ export function registerTaskEdit({ registry, tasks }: { registry: DesktopRegistr
   const target = (input: z.output<typeof statusInput>, { actor }: { actor: 'agent' | 'user' }) => {
     const type = tasks.typeFor({ ...input, actor });
     const task = tasks.detail(input).task;
-    if (!type.humanStatuses.includes(input.status)) throw new Error('Use task.update for a status that does not require owner review.');
-    if (task.status === 'submitted' || type.humanStatuses.includes(task.status)) throw new Error('Only the owner can change an already confirmed task in the app.');
+    if (!type.humanStatuses.includes(input.status)) throw new CommandRefusal('INPUT', 'Use task.update for a status that does not require owner review.');
+    if (task.status === 'submitted' || type.humanStatuses.includes(task.status)) throw new CommandRefusal('INPUT', 'Only the owner can change an already confirmed task in the app.');
     return { task, before: type.statuses[task.status] ?? task.status, after: type.statuses[input.status] ?? input.status };
   };
   registry.register(command({

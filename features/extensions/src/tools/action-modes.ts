@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { z } from 'zod';
 import { actionMode, actionModeRequest, actionRoute, type ActionChoice, type ActionMode, type ActionModeState, type RuntimeId, type RuntimeStatus } from '@difm/contracts';
 import { defineCommand, type Command } from '@difm/commands';
@@ -59,10 +60,10 @@ function canManageFromChat(input: z.infer<typeof actionModeRequest>, caller: Com
 
 function authorizeSettings(input: z.infer<typeof actionModeRequest>, caller: CommandCaller) {
   if (input.action === 'permission' && input.mode === 'browser-tab' && input.allowed) {
-    throw new Error('Share and approve the tab from the Chrome extension.');
+    throw new CommandRefusal('INPUT', 'Share and approve the tab from the Chrome extension.');
   }
   if (caller.actor === 'agent' && !canManageFromChat(input, caller)) {
-    throw new Error('Manage action mode settings in the app. Use browser.ainsep_status to check browser access.');
+    throw new CommandRefusal('INPUT', 'Manage action mode settings in the app. Use browser.ainsep_status to check browser access.');
   }
 }
 

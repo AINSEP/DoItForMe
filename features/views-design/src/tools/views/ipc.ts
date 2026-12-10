@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import type { embeddedCommand } from '@difm/contracts';
 import { z } from 'zod';
 import { recordValues } from '@difm/contracts';
@@ -33,7 +34,7 @@ type RecordWrite = Extract<ViewRequest, { type: 'recordWrite' }>;
 function writeRecord({ store, records }: Ports, input: RecordWrite) {
   const { view } = store.current(input);
   const node = view.spec.nodes.find(({ id }) => id === input.node);
-  if (node?.component !== 'Collection') throw new Error('This component cannot edit a collection.');
+  if (node?.component !== 'Collection') throw new CommandRefusal('INPUT', 'This component cannot edit a collection.');
   records.write(z.uuid().parse(node.props['collection']), input.mutation);
   return completed;
 }

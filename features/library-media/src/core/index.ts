@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 export { createLibrary, librarySearchKey, type Library } from './library.js';
 export { libraryKinds, libraryLinkKinds, maxLibraryFileBytes } from './ports.js';
 export type {
@@ -8,7 +9,7 @@ export type {
 export type { LibraryFileStore, ReadWord, ScanRaster, ScanSource, ScanVision } from './ports.js';
 export function libraryItem({ library, id }: { library: import('./library.js').Library; id: string }) {
   const item = library.get({ id });
-  if (!item) throw new Error('Library item is unavailable.');
+  if (!item) throw new CommandRefusal('INPUT', 'Library item is unavailable.');
   return item;
 }
 export { boundedWord } from './scan/words.js';

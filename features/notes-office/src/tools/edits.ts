@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { stickyTrashPreview } from './stickies.js';
 import { defineCommand, StaleInverseError, type ApprovalPreview, type Caller, type Command } from '@difm/commands';
 import { noteDraft, noteUpdate } from '@difm/contracts';
@@ -63,7 +64,7 @@ function noteRemoval<C extends Caller>({ service, reviewTrash, isSticky }: Ports
   const command = defineCommand<C>();
   const currentNote = (input: z.output<typeof noteVersion>) => {
     const note = service.notes.get(input);
-    if (note.revision !== input.revision) throw new Error('This note changed. Read it again before requesting approval.');
+    if (note.revision !== input.revision) throw new CommandRefusal('INPUT', 'This note changed. Read it again before requesting approval.');
     return note;
   };
   return command({

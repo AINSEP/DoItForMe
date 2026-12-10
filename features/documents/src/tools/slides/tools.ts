@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { workspaceFileGrants } from '../pdf/access.js';
 import { randomUUID } from 'node:crypto';
 import { validatedA2uiMessage } from '@jini-ai/agentic/render-surface';
@@ -42,7 +43,7 @@ function linkedAsset(slide: SlideContent) {
 function authorizeRefs(assets: SlideAssets, caller: CommandCaller, refs: Iterable<string>, kind: 'image' | 'chart', before?: Set<string>) {
   if (caller.actor === 'user') return;
   const chatId = caller.chatScope?.libraryChatId;
-  if (!chatId) throw new Error('Deck commands require an active chat.');
+  if (!chatId) throw new CommandRefusal('INPUT', 'Deck commands require an active chat.');
   for (const reference of refs) {
     if (!before?.has(reference)) assets.authorize(chatId, reference, kind, workspaceFileGrants(caller.chatScope));
   }
@@ -98,10 +99,10 @@ const editResult = (deck: SlideDeck, caller: CommandCaller) => caller.actor === 
 function savedDeck(store: DeckStore, input: z.infer<typeof deckSaved>, caller: CommandCaller) {
   const workspace = caller.chatScope?.workspace;
   const id = input.id ?? (workspace?.page === 'slides' ? workspace.recordId ?? workspace.recordSlug : undefined);
-  if (!id) throw new Error('Open a deck or find its ID with deck.list.');
+  if (!id) throw new CommandRefusal('INPUT', 'Open a deck or find its ID with deck.list.');
   const deck = store.get({ id });
   if (input.revision !== undefined && input.revision !== deck.revision) {
-    throw new Error('The deck changed. Use its latest saved revision and retry.');
+    throw new CommandRefusal('INPUT', 'The deck changed. Use its latest saved revision and retry.');
   }
   return deck;
 }
@@ -132,7 +133,7 @@ function registerDeckNavigation({ registry, store, navigate, setWorkspace }: Por
     input: deckPresent, output: z.strictObject({ route: z.string() }), risk: 'read', apply: (input, caller) => {
       const deck = savedDeck(store, input, caller);
       const slide = input.slideId ? deck.slides.find(({ id }) => id === input.slideId) : deck.slides[0];
-      if (!slide) throw new Error('This slide is unavailable.');
+      if (!slide) throw new CommandRefusal('INPUT', 'This slide is unavailable.');
       const page = `slides/${deck.slug ?? deck.id}/present/${input.mode ?? 'presenter'}/${slide.id}`;
       if (caller.actor !== 'user') open(page, deck.id, caller);
       return { route: `#/${page}` };
@@ -168,15 +169,15 @@ function registerDeckExport({ registry, store, exportFile, documents, renderer }
 }
 
 function exportIndex(deck: SlideDeck, { format, slideId }: z.infer<typeof deckExport>) {
-  if (slideId && format !== 'png') throw new Error('Use slideId only when exporting a PNG.');
+  if (slideId && format !== 'png') throw new CommandRefusal('INPUT', 'Use slideId only when exporting a PNG.');
   const index = slideId ? deck.slides.findIndex((slide) => slide.id === slideId) : 0;
-  if (index < 0 || !deck.slides[index]) throw new Error('This slide is unavailable.');
+  if (index < 0 || !deck.slides[index]) throw new CommandRefusal('INPUT', 'This slide is unavailable.');
   return index;
 }
 
 function renderStructuredDeck(deck: SlideDeck, format: z.infer<typeof deckExport>['format'], slideId: string | undefined, caller: CommandCaller) {
   const render = caller.chatScope?.renderDeck;
-  if (!render || !caller.signal) throw new Error('Structured slide export requires an open Do It For Me chat.');
+  if (!render || !caller.signal) throw new CommandRefusal('INPUT', 'Structured slide export requires an open Do It For Me chat.');
   return render({ type: 'exportDeck', deck, format, slideId }, caller.signal);
 }
 
@@ -200,7 +201,7 @@ function registerDeckReads({ registry, store, assets }: Ports & { registry: Desk
       if (caller.actor === 'user') return deck;
       if (!slideId) return { ...outline(deck), style: deck.style };
       const slide = deck.slides.find((item) => item.id === slideId);
-      if (!slide) throw new Error('This slide is unavailable.');
+      if (!slide) throw new CommandRefusal('INPUT', 'This slide is unavailable.');
       return { id: deck.id, ...(deck.slug && { slug: deck.slug }), revision: deck.revision, slide };
     } }));
   registry.register(command({ id: 'deck.chart', description: 'Read a chart range from a Library spreadsheet.',

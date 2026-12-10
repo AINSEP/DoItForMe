@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import type { PdfApi, PdfPageText, PdfResult } from '@difm/pdf';
 import { command, type DesktopRegistry, type CommandCaller } from '../command.js';
 import { jsonResult } from '../command.js';
@@ -30,8 +31,8 @@ function pdfTool<S extends z.ZodType>({ id, description, input, risk, run, allow
     output: z.json(), apply: async (data, caller: CommandCaller) => {
       if (!allowLocalUser || caller.actor !== 'user') {
         const context = caller.tool?.context;
-        if (!context) throw new Error('This command requires a chat run.');
-        if (context.principal.id !== 'desktop-operator') throw new Error('Command access denied.');
+        if (!context) throw new CommandRefusal('INPUT', 'This command requires a chat run.');
+        if (context.principal.id !== 'desktop-operator') throw new CommandRefusal('UNAVAILABLE');
         context.signal.throwIfAborted();
       }
       return jsonResult(await run({ data, caller }));
@@ -67,7 +68,7 @@ export function registerPdfAgentCommands({ registry, api, library, allowed }: { 
   const read = async ({ caller, id }: { caller: CommandCaller; id: string }) => {
     const file = caller.actor === 'user' || allowed(id, caller) ? await library.read({ id }) : undefined;
     if (file) return file;
-    throw new Error('Use a PDF the user shared with the assistant on the PDFs page, attached to this chat, or that you created in it.');
+    throw new CommandRefusal('INPUT', 'Use a PDF the user shared with the assistant on the PDFs page, attached to this chat, or that you created in it.');
   };
   const catalog = [
     pdfTool({ id: 'pdf.inspect', risk: 'read', description: 'Inspect a shared PDF by library UUID for metadata, pages, and form fields with human labels, widget locations and option text. Use exact names and export values as keys and values in pdf.fill.',

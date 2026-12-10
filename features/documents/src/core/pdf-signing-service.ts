@@ -1,8 +1,12 @@
-import type { PdfInspection, PdfPageLayout, PdfSigningSuggestion } from '@difm/pdf';
+import { CommandRefusal } from '@difm/commands';
+import type { PdfInspection, PdfPageLayout, PdfSigningSuggestion, PdfSigningFieldInput, PdfSigningField } from '@difm/pdf';
 import type { PdfSigningBridge, PdfSigningDraft, PdfSigningFillValue, PdfSigningTarget } from '@difm/contracts';
 
-export type SigningBatch = { values?: PdfSigningFillValue[]; marks?: { fieldId?: string } };
-export type SigningBatchTarget = PdfSigningTarget & { batch: SigningBatch; expectedAppearance?: string };
+export type SigningBatch = { values?: PdfSigningFillValue[]; placements?: (PdfSigningFieldInput & { initialValue?: string | boolean })[]; marks?: { fieldId?: string } };
+export type SigningBatchTarget = PdfSigningTarget & { batch: SigningBatch; expectedAppearance?: string } & Pick<Parameters<PdfSigningBridge['finish']>[0], 'values' | 'includeCertificate'> & { chatId?: string };
+
+export type SigningFieldUpdates = Map<string, { before: PdfSigningField; after: PdfSigningField }>;
+export type SigningBatchPlan = { draft: PdfSigningDraft; updates: SigningFieldUpdates; created: Map<string, PdfSigningField> };
 
 export type PdfSigningService = Pick<PdfSigningBridge, 'update'> & {
   state(input: { id: string }): Awaited<ReturnType<PdfSigningBridge['state']>>;
@@ -12,7 +16,11 @@ export type PdfSigningService = Pick<PdfSigningBridge, 'update'> & {
   summary(input: { id: string }): { fields: number; pending: number; signedCopyId?: string };
   detect(input: { id: string }): Promise<PdfSigningSuggestion[]>;
   layout(input: { id: string; pages?: number[]; includeRules?: boolean }): Promise<PdfPageLayout[]>;
-  finish(input: Parameters<PdfSigningBridge['finish']>[0], actor: 'user' | 'agent', signal?: AbortSignal): Promise<PdfSigningDraft>;
+  finish(input: Parameters<PdfSigningBridge['finish']>[0] & { chatId?: string }, actor: 'user' | 'agent', signal?: AbortSignal): Promise<PdfSigningDraft>;
+  blanks(id: string): ReadonlyMap<string, Pick<PdfSigningFieldInput, 'page' | 'x' | 'y' | 'width' | 'height' | 'blank'>>;
+  restoreField(input: { id: string; fieldId: string }): PdfSigningDraft;
+  removeField(input: PdfSigningTarget & { fieldId: string }): { draft: PdfSigningDraft; undo: () => void };
+  planBatch(input: SigningBatchTarget): SigningBatchPlan;
   applyBatch(input: SigningBatchTarget): { draft: PdfSigningDraft; undo: () => void };
   finishBatch(input: SigningBatchTarget, actor: 'user' | 'agent', authorize: () => void, signal?: AbortSignal): Promise<PdfSigningDraft>;
 };
@@ -22,7 +30,12 @@ export function signingFinishBlocker(draft: PdfSigningDraft) {
   if (!draft.fields.some(({ value }) => value?.kind === 'mark')) return 'Apply a signature or initials before finishing.';
 }
 
-export function requireReadyToFinish(draft: PdfSigningDraft) {
+export function requireReadyToFinish(draft: PdfSigningDraft, actor: 'user' | 'agent') {
+  // Missing signer action is not editable input. Report it before ordinary field validation.
+  if (actor === 'agent' && (
+    !draft.fields.some(({ value }) => value?.kind === 'mark') ||
+    draft.fields.some(({ required, value, kind }) => required && !value && (kind === 'signature' || kind === 'initials'))
+  )) throw new CommandRefusal('HUMAN_REQUIRED');
   const blocker = signingFinishBlocker(draft);
-  if (blocker) throw new Error(blocker);
+  if (blocker) throw new CommandRefusal('INPUT', blocker);
 }

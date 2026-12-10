@@ -1,19 +1,20 @@
 import type { PdfSigningField } from '@difm/pdf';
-import { CommandRefusal } from '@difm/commands';
+import { CommandRefusal, recordedInverse, withCommandUndo } from '@difm/commands';
 import { jsonOutput, command } from '../command.js';
 import type { CommandCaller } from '../command.js';
 import type { PdfSigningCommands } from './command-ports.js';
 import { selectedPdfSigner } from '@difm/contracts';
-import { addAgentField, addSigningFields, editAgentField, finishSigning, setSigner, signingField, updateFieldTarget } from './signing-schemas.js';
+import { addAgentField, addSigningFields, editAgentField, finishSigning, setSigner, signingField, updateFieldTarget, restoreFieldTarget } from './signing-schemas.js';
 import { canUseAppearance, eligibleSavedMarks, isMark, localSigningDate } from '../../adapters/pdf/signing-fields.js';
 import { pdfFileInput } from './schemas.js';
-import { signingFinishBlocker } from '../../core/pdf-signing-service.js';
+import { requireReadyToFinish } from '../../core/pdf-signing-service.js';
+import { resolveBlank } from './signing-placements.js';
 import { publicDraft, registerSigningBatchCommands } from './signing-batch-commands.js';
 
 function editableField(fields: PdfSigningField[], fieldId: string) {
   const field = fields.find(({ id }) => id === fieldId);
-  if (!field) throw new Error('The signing field was removed.');
-  if (field.value) throw new Error('Only the user can clear an applied value before editing the field.');
+  if (!field) throw new CommandRefusal('INPUT', 'The signing field was removed.');
+  if (field.value) throw new CommandRefusal('INPUT', 'Only the user can clear an applied value before editing the field.');
   const { id: _id, value: _value, ...properties } = field;
   return properties;
 }
@@ -21,9 +22,9 @@ function editableField(fields: PdfSigningField[], fieldId: string) {
 function registerFieldCommands({ registry, signing, requireAccess }: PdfSigningCommands) {
   const add = ({ id, revision, fields }: ReturnType<typeof addSigningFields.parse>, caller: CommandCaller) => {
     requireAccess(id, caller);
-    return signing.update({ id, revision, change: { action: 'add', fields } }).then(publicDraft);
+    return signing.update({ id, revision, change: { action: 'add', fields: fields.map((field) => 'blankId' in field ? resolveBlank(signing, id, field) : field) } }).then(publicDraft);
   };
-  const bounds = 'Page is one-based. Bounds are fractions of the rotated page from the top-left.';
+  const bounds = 'Prefer blankId from pdf.find_text for an existing blank. For a custom field with no blank, page is one-based and bounds are fractions of the rotated page from the top-left.';
   registry.register(command({ output: jsonOutput,
     id: 'pdf.add_field', input: addAgentField, risk: 'local-reversible',
     description: 'Add an empty signing field to a draft for review. For a signature or initials the signer may be an empty string to let the owner sign it. ' + bounds,
@@ -36,22 +37,31 @@ function registerFieldCommands({ registry, signing, requireAccess }: PdfSigningC
   }));
   registry.register(command({ output: jsonOutput,
     id: 'pdf.update_field', input: editAgentField, risk: 'local-reversible',
-    description: 'Move, resize, change the kind or required status, or assign a signer to an empty signing field. Get field IDs and revision from pdf.signing_state. ' + bounds,
+    description: 'Move, resize, change the kind or required status, or assign a signer to an empty signing field. Get field IDs and revision from pdf.signing_state. Pass dateFormat null to use the local format. ' + bounds,
     apply: async ({ id, revision, fieldId, changes }, caller) => {
       requireAccess(id, caller);
       const current = editableField(signing.state({ id }).draft.fields, fieldId);
-      const properties = { ...current, ...changes };
-      const field = signingField.parse({ ...properties, dateFormat: properties.kind === 'date' ? properties.dateFormat : changes.dateFormat });
-      return publicDraft(await signing.update({ id, revision, change: { action: 'edit', fieldId, field } }));
+      const { blank, ...existing } = current;
+      const properties = { ...existing, ...changes };
+      const field = signingField.parse({ ...properties, dateFormat: properties.kind === 'date' ? properties.dateFormat ?? undefined : changes.dateFormat ?? undefined });
+      return publicDraft(await signing.update({ id, revision, change: { action: 'edit', fieldId, field: { ...field, blank: blank && ['page', 'x', 'y', 'width', 'height'].every((key) => Reflect.get(existing, key) === Reflect.get(field, key)) ? blank : undefined } } }));
     },
   }));
   registry.register(command({ output: jsonOutput,
     id: 'pdf.remove_field', input: updateFieldTarget, risk: 'local-reversible',
-    description: 'Remove an empty signing field by ID. Read pdf.signing_state for the current draft revision.',
-    apply: async ({ id, revision, fieldId }, caller) => {
-      requireAccess(id, caller);
-      editableField(signing.state({ id }).draft.fields, fieldId);
-      return publicDraft(await signing.update({ id, revision, change: { action: 'remove', fieldId } }));
+    description: 'Remove a placed signing field by ID with undo. Read pdf.signing_state for the current draft revision.',
+    apply: (input, caller) => {
+      requireAccess(input.id, caller);
+      const { draft, undo } = signing.removeField(input);
+      return withCommandUndo(publicDraft(draft), undo);
+    }, inverse: recordedInverse,
+  }));
+  registry.register(command({ output: jsonOutput,
+    id: 'pdf.undo_remove_field', input: restoreFieldTarget, risk: 'local-reversible',
+    description: 'Undo the removal of a signing field by its previous fieldId. Only available while the same draft is unchanged.',
+    apply: (input, caller) => {
+      requireAccess(input.id, caller);
+      return publicDraft(signing.restoreField(input));
     },
   }));
 }
@@ -68,9 +78,12 @@ function registerSigningDetails({ registry, signing, library, requireAccess }: P
     description: 'Read signing field IDs, labels, positions, date formats, completion, this computer’s calendar date, and eligibility for saved marks by explicit fieldId (canApplySavedSignature) or in a batch (canApplySavedSignatureInBatch). Includes named AcroForm fields and widget locations for pdf.fill or viewer focus. Use pdf.fill_fields for values, or pdf.fill_and_sign to fill, sign and save in one approval.',
     apply: async ({ id }, caller) => {
       requireAccess(id, caller);
+      const document = library.entry({ id });
+      if (document?.signed) return { signedCopy: document, finalized: true,
+        note: 'This is a signed copy. Use pdf.inspect to read it, or open the original to work on the signing draft.' };
       // A PDF without readable AcroForm fields still has signing state; any non-Error failure is unexpected.
       const inspection = await signing.inspect(id).catch((error: unknown) => {
-        if (error instanceof Error) return undefined;
+        if (error instanceof CommandRefusal && error.code === 'INPUT') return undefined;
         throw error;
       });
       const acroFormFields = (inspection?.fields ?? []).map(({ value: _value, ...field }) => field);
@@ -112,21 +125,21 @@ function registerSigningDetails({ registry, signing, library, requireAccess }: P
 function registerFinishSigning({ registry, signing, library, requireAccess }: PdfSigningCommands) {
   registry.register(command({ output: jsonOutput,
     id: 'pdf.finish_signing', input: finishSigning, risk: 'external',
-    description: 'Ask for approval to save a signed copy of an already completed draft. To fill values or apply saved marks and save with one approval, use pdf.fill_and_sign instead.',
+    description: 'Ask for approval to save a signed copy of an already completed draft. The certificate page defaults off. To fill values or apply saved marks and save with one approval, use pdf.fill_and_sign instead.',
     riskFor: (_input, { actor }) => actor === 'user' ? 'local-reversible' : 'external',
     revision: ({ id, revision, values }, caller) => {
       requireAccess(id, caller);
-      if (values) throw new Error('The user must finish from the viewer to include local form edits.');
       const { draft } = signing.state({ id });
-      if (draft.revision !== revision) throw new Error('The signing draft changed. Reload it and try again.');
-      if (signingFinishBlocker(draft)) throw new CommandRefusal('HUMAN_REQUIRED');
+      if (draft.revision !== revision) throw new CommandRefusal('INPUT', 'The signing draft changed. Reload it and try again.');
+      requireReadyToFinish(draft, caller.actor);
+      if (values) throw new CommandRefusal('INPUT', 'The user must finish from the viewer to include local form edits.');
       return JSON.stringify([draft.revision, library.entry({ id })!.name]);
     },
-    approval: ({ id }) => ({ title: 'Finish signing', confirmLabel: 'Save signed copy',
-      detail: `Save a signed copy of ${library.entry({ id })!.name} with a signing certificate in Office › PDFs.` }),
+    approval: ({ id, includeCertificate }) => ({ title: 'Finish signing', confirmLabel: 'Save signed copy',
+      detail: `Save a signed copy of ${library.entry({ id })!.name} in Office › PDFs.${includeCertificate ? ' Include a signing certificate page.' : ''}` }),
     apply: async (input, caller) => {
       requireAccess(input.id, caller);
-      return publicDraft(await signing.finish(input, caller.actor, caller.signal));
+      return publicDraft(await signing.finish({ ...input, chatId: caller.chatScope?.libraryChatId }, caller.actor, caller.signal));
     },
   }));
 }

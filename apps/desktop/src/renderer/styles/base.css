@@ -121,3 +121,22 @@ a { color: var(--link); text-decoration: none; }
 }
 
 strong, b, th { font-weight: var(--weight-semibold); }
+
+.difm-download-notice {
+  position: fixed;
+  z-index: 40;
+  inset-inline-end: var(--jini-space-4, 1rem);
+  inset-block-end: var(--jini-space-4, 1rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--jini-space-3, 0.75rem);
+  max-width: min(32rem, calc(100vw - 2rem));
+  padding: var(--jini-space-4, 1rem);
+  border: 1px solid var(--jini-border);
+  border-radius: var(--jini-radius-md);
+  box-shadow: var(--jini-shadow-md);
+  background: var(--jini-surface);
+  color: var(--jini-text);
+}
+.difm-download-path { overflow-wrap: anywhere; }

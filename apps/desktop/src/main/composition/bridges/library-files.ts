@@ -5,9 +5,12 @@ import type { Library } from '@difm/library-media';
 import { libraryItem, type LibraryFileStore } from '@difm/library-media';
 import type { BrowserWindow, dialog as electronDialog } from 'electron';
 import type { LibraryImport } from '../../../contracts/library.ts';
+import { CommandRefusal } from '@difm/commands';
+import { downloadFailure, type Downloads } from '../../downloads.ts';
 import type { TaskService } from './tasks-persistence.ts';
 
 export type LibraryDialogs = {
+  downloads?: Downloads;
   getWindow: () => BrowserWindow | undefined;
   dialog: Pick<typeof electronDialog, 'showOpenDialog' | 'showMessageBox' | 'showSaveDialog'>;
 };
@@ -38,7 +41,7 @@ async function importPaths({ library, files, filePaths, taskId, tasks }: {
   return result;
 }
 
-export function bindLibraryFileActions({ library, files, tasks, dialog, getWindow }: LibraryDialogs & {
+export function bindLibraryFileActions({ library, files, tasks, dialog, getWindow, downloads }: LibraryDialogs & {
   library: Library; files: LibraryFileStore; tasks: TaskService;
 }) {
   const drop = (input: { filePaths: string[]; taskId?: string }) => importPaths({ ...input, library, files, tasks });
@@ -51,20 +54,22 @@ export function bindLibraryFileActions({ library, files, tasks, dialog, getWindo
       if (filePaths.length > 20) throw new Error('Import up to 20 files at a time.');
       return drop({ filePaths, taskId });
     },
-    export: async ({ id }: { id: string }) => {
+    export: async ({ id, automatic }: { id: string; automatic?: boolean }) => {
       const item = libraryItem({ library, id });
+      const write = (file: string) => copyFile(files.blobPath(item), file, constants.COPYFILE_EXCL);
+      if (automatic) {
+        if (!downloads) throw new CommandRefusal('INPUT', 'Open the desktop app to download this file directly from chat.');
+        await downloads.save({ name: item.name, write });
+        return true;
+      }
       const window = getWindow();
       if (!window) return false;
-      const { canceled, filePath } = await dialog.showSaveDialog(window, { title: 'Save a copy', defaultPath: item.name });
+      const { canceled, filePath } = await dialog.showSaveDialog(window, { title: 'Save a copy', defaultPath: downloads?.defaultPath(item.name) ?? item.name });
       if (canceled || !filePath) return false;
-      try { await copyFile(files.blobPath(item), filePath, constants.COPYFILE_EXCL); }
-      catch (error) { throw new Error(catalogLibrarySaveFailure(error)); }
+      try { await write(filePath); }
+      catch (error) { throw downloadFailure(error); }
+      downloads?.completed(filePath);
       return true;
     },
   };
-}
-
-function catalogLibrarySaveFailure(error: unknown) {
-  return (error as NodeJS.ErrnoException | null)?.code === 'EEXIST'
-    ? 'Choose a new filename. That file already exists.' : 'Could not save the Library file.';
 }

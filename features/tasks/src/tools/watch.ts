@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { catalogTaskCopy } from '../core/failure-copy.ts';
 import { command, jsonOutput, type TaskCommandSink as DesktopRegistry } from './shared.ts';
 import type { ApprovalPreview } from '@difm/commands';
@@ -116,13 +117,13 @@ export function registerWatchCommands(registry: DesktopRegistry, schedules: Sche
   const all = () => (schedules.list() as DesktopSchedule[]).filter(isFeedWatch);
   const get = (id: string) => {
     const found = all().find((watch) => watch.id === id);
-    if (!found) throw new Error('This watch is unavailable.');
+    if (!found) throw new CommandRefusal('INPUT', 'This watch is unavailable.');
     return found;
   };
   const revision = ({ id }: { id: string }) => JSON.stringify(get(id));
   const runNow = async ({ id, wait }: { id: string; wait: boolean }) => {
     const started = schedules.runNow({ id });
-    if (!started) throw new Error('The watch could not start. Try again from Watches.');
+    if (!started) throw new CommandRefusal('INPUT', 'The watch could not start. Try again from Watches.');
     if (!wait) return started;
     await schedules.waitForRun({ id });
     return schedules.history({ id, limit: 1 }).find((run) => run.id === started.id) ?? started;

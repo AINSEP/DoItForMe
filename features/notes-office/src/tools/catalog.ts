@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { defineCommand, jsonOutput, type ApprovalPreview, type Caller } from '@difm/commands';
 import { z } from 'zod';
 import { documentSourceRef, noteId, noteLink, noteQuery, type NoteLink } from '@difm/contracts';
@@ -30,7 +31,7 @@ function noteReads<C extends Caller>({ service, canReadLink, isSticky }: Ports<C
     background: true, apply: (input, caller) => service.links(input).filter((link) => canReadLink(link, caller)) }),
     command({ output: jsonOutput, id: 'note.backlinks', description: 'List notes linking to a provided target.', input: noteLink, risk: 'read',
     background: true, apply: (input, caller) => {
-      if (!canReadLink(input, caller)) throw new Error('This link target is unavailable.');
+      if (!canReadLink(input, caller)) throw new CommandRefusal('INPUT', 'This link target is unavailable.');
       return notes.backlinks(input);
     } }),
     command({ output: jsonOutput, id: 'document.list', description: 'Search the linked documents workspace.', input: noteQuery, risk: 'read',
@@ -41,7 +42,7 @@ function noteReads<C extends Caller>({ service, canReadLink, isSticky }: Ports<C
     command({ output: jsonOutput, id: 'document.get', description: 'Read linked document metadata for the workspace.', input: id, risk: 'read',
     uiOnly: true, apply: (input) => {
       const entry = documents.get(input);
-      if (!entry) throw new Error('This Library item is unavailable.');
+      if (!entry) throw new CommandRefusal('INPUT', 'This Library item is unavailable.');
       return entry;
     } }),
   ];

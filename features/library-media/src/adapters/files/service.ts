@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import type { TrashActor } from '@difm/contracts';
 import type { FileRenames, FilesDatabase, FilesReporter, FilesTransaction } from './ports.js';
 import type { Library } from '../../core/index.js';
@@ -34,7 +35,7 @@ function copyName(name: string) {
 function bindItemWrites({ library, files, trash, renames, office }: FilesPorts, find: (key: string) => Omit<FileEntry, 'folderId'>) {
   const rename = async (key: string, name: string) => {
     const entry = find(key);
-    if (!entry.can.rename) throw new Error('Rename this item in its own app.');
+    if (!entry.can.rename) throw new CommandRefusal('INPUT', 'Rename this item in its own app.');
     if (entry.type === 'library') return library.rename({ id: entry.id, name });
     if (entry.type === 'office') {
       const { revision } = office.item(entry.id);
@@ -48,19 +49,19 @@ function bindItemWrites({ library, files, trash, renames, office }: FilesPorts, 
     const entry = find(key);
     if (entry.type === 'library') {
       const item = library.get({ id: entry.id });
-      if (!item) throw new Error('This item is unavailable.');
+      if (!item) throw new CommandRefusal('INPUT', 'This item is unavailable.');
       const copy = await library.save({ name: copyName(item.name), tags: item.tags, source: 'import',
         stage: ({ name }) => files.stageFile({ name, filePath: files.blobPath(item) }) });
       return `library:${copy.id}`;
     }
-    if (entry.type !== 'office') throw new Error('Duplicate this item in its own app.');
+    if (entry.type !== 'office') throw new CommandRefusal('INPUT', 'Duplicate this item in its own app.');
     const { revision } = office.item(entry.id);
     const copy = await office.request({ type: 'duplicate', id: entry.id, revision }) as OfficeItem;
     return `office:${copy.id}`;
   };
   const remove = async (key: string, caller: TrashActor) => {
     const entry = find(key);
-    if (!entry.can.delete) throw new Error('Delete this item in its own app.');
+    if (!entry.can.delete) throw new CommandRefusal('INPUT', 'Delete this item in its own app.');
     if (entry.type === 'office') {
       const { revision } = office.item(entry.id);
       await office.request({ type: 'trash', id: entry.id, revision, trashed: true });
@@ -149,7 +150,7 @@ function bindLabels(folders: FileFolders, find: (key: string) => FileEntry, tags
       const current = entry.tags ?? [];
       const remaining = current.filter((tag) => tag.normalize('NFC').toLowerCase() !== value.normalize('NFC').toLowerCase());
       if (remaining.length !== current.length ? add : !add) return current;
-      if (add && current.length >= 20) throw new Error('Use up to 20 labels.');
+      if (add && current.length >= 20) throw new CommandRefusal('INPUT', 'Use up to 20 labels.');
       const next = add ? [...current, value] : remaining;
       await tags.save(entry, next);
       return next;

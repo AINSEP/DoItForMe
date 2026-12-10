@@ -375,7 +375,7 @@ test('PDFs inspects a form, fills a draft, and merges and splits the exact sourc
 
 test('Signing detects a candidate, edits exact fields, and refuses to sign or finalize without the signer',
   ['pdf.detect_sign_fields', 'pdf.add_fields', 'pdf.set_signer', 'pdf.update_field', 'pdf.remove_field',
-    'pdf.apply_saved_signature', 'pdf.finish_signing'],
+    'pdf.undo_remove_field', 'pdf.apply_saved_signature', 'pdf.finish_signing'],
   async () => {
     const id = await drop('Fixture release.pdf', 'application/pdf', await samplePdf('Fixture release', [
       [['Fixture release', 64, 700]],
@@ -408,7 +408,14 @@ test('Signing detects a candidate, edits exact fields, and refuses to sign or fi
       const updated = await invoke('pdf.update_field', { id, revision: named.revision, fieldId: sign.id, changes });
       const expected = { ...signature, ...changes, id: sign.id };
       assert.deepEqual(persisted().fields, [expected, { ...initials, id: initial.id }]);
-      const trimmed = await invoke('pdf.remove_field', { id, revision: updated.revision, fieldId: initial.id });
+      const removed = await invoke('pdf.remove_field', { id, revision: updated.revision, fieldId: initial.id });
+      assert.deepEqual(persisted().fields, [expected]);
+      // Undo brings back exactly the removed field; the other field is untouched.
+      const restored = await invoke('pdf.undo_remove_field', { id, fieldId: initial.id });
+      assert.ok(restored.revision > removed.revision);
+      const byId = (fields) => [...fields].sort((a, b) => a.id.localeCompare(b.id));
+      assert.deepEqual(byId(persisted().fields), byId([expected, { ...initials, id: initial.id }]));
+      const trimmed = await invoke('pdf.remove_field', { id, revision: restored.revision, fieldId: initial.id });
       assert.deepEqual(persisted().fields, [expected]);
       const signing = await get('pdf.signing_state', { id });
       assert.equal(signing.fields[0].canApplySavedSignature, false);

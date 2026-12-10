@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { scopedRecordCommand, TaskCommandRefusal } from './shared.ts';
 import { actionItemHref, actionItemRoute, actionItemsNeedsPlugin } from '@difm/contracts';
 import { z } from 'zod';
@@ -26,7 +27,7 @@ async function verifyItems({ data, read }: { data: Proposal; read: ReadActionSou
   const reviewed: ActionItem[] = [];
   for (const item of items) {
     const { page, quote } = item;
-    if (source.kind === 'pdf' && page === null) throw new Error('Include the PDF page number for each proposal.');
+    if (source.kind === 'pdf' && page === null) throw new CommandRefusal('INPUT', 'Include the PDF page number for each proposal.');
     const current = texts.get(page) ?? await read({ source, page });
     texts.set(page, current);
     reviewed.push({ ...item, ...quoteLocation({ text: current.text, quote, page, timed: current.timed }) });
@@ -64,7 +65,7 @@ export function buildActionTools({ read, review, allowed, enabled, weekly, scope
     scopedRecordCommand({ id: 'actionItems.weeklyTasks', input: weeklyInput, risk: 'read',
       description: 'Read tasks completed in an inclusive UTC date range, tasks waiting on the user, and pending Action Items with source and review links. Null owners and due dates are unresolved. Omit both dates for the last seven UTC dates.',
       run: ({ data, runId }) => {
-        if (!enabled() || !scopeOf({ runId })?.libraryChatId) throw new Error('Weekly review needs the Action Items plugin turned on and a regular chat. '
+        if (!enabled() || !scopeOf({ runId })?.libraryChatId) throw new CommandRefusal('INPUT', 'Weekly review needs the Action Items plugin turned on and a regular chat. '
           + 'Ask the owner, or turn it on with invoke {"command": "plugin.enable", "input": {"id": "action-items", "enabled": true}}, which they approve.');
         return weekly(data);
       } }),

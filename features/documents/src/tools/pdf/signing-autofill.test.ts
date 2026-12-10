@@ -4,9 +4,10 @@ import { DatabaseSync } from 'node:sqlite';
 import { test, type TestContext } from 'node:test';
 import { CommandRegistry, type Approval } from '@difm/commands';
 import type { LibraryItem, PdfViewState } from '@difm/contracts';
+import { formatPdfSigningDate } from '@difm/pdf';
 import type { PdfApi, PdfSignatureAppearance, PdfSigningFieldInput } from '@difm/pdf';
 import { createNodePdf } from '@difm/pdf/node';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { createPdfSigning } from '../../adapters/pdf/signing.js';
 import type { PdfLibrary, PdfLibraryFile } from '../../core/pdf-library.js';
 import type { CommandCaller } from '../command.js';
@@ -21,16 +22,28 @@ const owner: CommandCaller = { scope: 'desktop', turn: 'owner', actor: 'user', o
 const hash = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 type Field = Pick<PdfSigningFieldInput, 'kind'> & Partial<PdfSigningFieldInput>;
 
+async function agreementFixture(pages: number) {
+  const doc = await PDFDocument.create();
+  const agreement = doc.addPage([612, 792]);
+  agreement.drawText('Autofill agreement', { x: 72, y: 735, size: 11 });
+  agreement.drawText('Wide W words ______ and more', { x: 72, y: 440, size: 11 });
+  const labels = ['Signed this', 'of', 'Address', 'Email', 'Phone', 'Accept terms'];
+  for (const [index, label] of labels.entries()) {
+    const y = 650 - index * 30;
+    agreement.drawText(label, { x: 72, y, size: 11 });
+    agreement.drawLine({ start: { x: 150, y }, end: { x: 345, y }, thickness: 0.6 });
+  }
+  for (let i = 1; i < pages; i++) doc.addPage();
+  return doc.save();
+}
+
 async function setup(t: TestContext, fieldList: Field[], wrapSignCopy?: (signCopy: PdfApi['signCopy']) => PdfApi['signCopy'], pages = 1) {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
   const id = randomUUID();
   db.exec('CREATE TABLE library_items (id TEXT PRIMARY KEY) STRICT');
   db.prepare('INSERT INTO library_items VALUES (?)').run(id);
-  const doc = await PDFDocument.create();
-  doc.addPage().drawText('Autofill agreement');
-  for (let i = 1; i < pages; i++) doc.addPage();
-  const original = await doc.save();
+  const original = await agreementFixture(pages);
   const source = { id, name: 'Agreement.pdf', status: 'local', bytes: original } satisfies PdfLibraryFile;
   const files = new Map<string, PdfLibraryFile>([[id, source]]);
   const library = {
@@ -45,7 +58,7 @@ async function setup(t: TestContext, fieldList: Field[], wrapSignCopy?: (signCop
   } as PdfLibrary;
   const api = createNodePdf();
   if (wrapSignCopy) api.signCopy = wrapSignCopy(api.signCopy);
-  const signing = createPdfSigning({ db, library, api, changed: () => {} });
+  const signing = createPdfSigning({ db, library, api, changed: () => {}, dateLocale: () => 'en-US' });
   const draft = await signing.update({ id, revision: 0, change: { action: 'add', fields: fieldList.map((field, i) => ({
     page: 1, x: 0.2, y: 0.2 + i * 0.10, width: 0.5, height: 0.06, required: true, signer, ...field,
   })) } });
@@ -73,17 +86,17 @@ async function setup(t: TestContext, fieldList: Field[], wrapSignCopy?: (signCop
 
 test('fill_fields reviews normalized values once, writes nothing before approval, and undoes the whole draft revision', async (t) => {
   const s = await setup(t, [{ kind: 'text', label: 'Address' }, { kind: 'date', dateFormat: 'DD/MM/YYYY' }, { kind: 'name' },
-    { kind: 'email' }, { kind: 'checkbox', required: false }]);
-  const run = s.fill(['100 Example St', '2024-02-29', signer, 'sam@example.com', false]);
+    { kind: 'email' }, { kind: 'checkbox', required: false }, { kind: 'date' }]);
+  const run = s.fill(['100 Example St', '2024-02-29', signer, 'sam@example.com', false, '2026-12-09']);
   const { preview } = await s.review.promise;
-  assert.deepEqual(preview?.rows?.map(({ value }) => value), ['100 Example St', '29/02/2024', signer, 'sam@example.com', 'Unchecked']);
+  assert.deepEqual(preview?.rows?.map(({ value }) => value), ['100 Example St', '29/02/2024', signer, 'sam@example.com', 'Unchecked', '12/09/2026']);
   assert.match(preview?.rows?.[0]?.label ?? '', /Address.*Page 1/u);
   assert.deepEqual(s.state(), s.draft);
   s.decision.resolve(true);
   await run;
   assert.equal(s.state().revision, s.draft.revision + 1);
   assert.deepEqual(s.state().fields.map(({ value }) => value?.kind === 'text' ? value.text : value?.kind === 'checkbox' && value.checked),
-    ['100 Example St', '29/02/2024', signer, 'sam@example.com', false]);
+    ['100 Example St', '29/02/2024', signer, 'sam@example.com', false, '12/09/2026']);
   assert.deepEqual((await s.registry.undo({ ...agent, turn: 'undo' })).undone, ['pdf.fill_fields']);
   assert.deepEqual(s.state().fields, s.draft.fields);
 });
@@ -106,6 +119,11 @@ test('fill_fields rejects invalid dates before showing approval or changing any 
   }
   assert.equal(reviewed, false);
   assert.deepEqual(s.state(), s.draft);
+  const corrected = s.fill(['100 Example St', '12/09/2026']);
+  assert.equal((await s.review.promise).preview?.rows?.[1]?.value, formatPdfSigningDate('2026-12-09'));
+  s.decision.resolve(true);
+  await corrected;
+  assert.equal(s.state().fields[1]?.value?.kind, 'text');
 });
 
 test('fill_fields rejects a revision conflict while waiting and refuses a completed field', async (t) => {
@@ -171,9 +189,33 @@ test('an explicitly targeted mark without a saved signature requires the operato
     ['pdf.fill_and_sign', { ...input, values: [] }],
   ] as const) {
     const run = s.registry.invoke(id, args, agent);
-    await assert.rejects(Promise.race([run, s.review.promise]), { code: 'HUMAN_REQUIRED' });
+    await assert.rejects(Promise.race([run, s.review.promise]), { code: 'HUMAN_REQUIRED', message: 'HUMAN_REQUIRED' });
   }
   assert.deepEqual(s.state(), s.draft);
+  assert.equal(s.files.size, 1);
+  assert.deepEqual(s.applied, []);
+});
+
+test('finish_signing checks access and revision first, then requires the actual signer before validating other input', async (t) => {
+  const other = { ...saved, name: 'Other Party', initials: 'OP' };
+  const s = await setup(t, [{ kind: 'text' }, { kind: 'signature' }, { kind: 'initials', signer: other.name }]);
+  const finish = (input: unknown, caller = agent) => Promise.race([s.registry.invoke('pdf.finish_signing', input, caller), s.review.promise]);
+  await assert.rejects(finish(s.target, { ...agent, chatScope: undefined }), /Use a PDF the user shared/u);
+  await assert.rejects(finish({ ...s.target, revision: s.target.revision + 1 }), /The signing draft changed/u);
+  const needsOperator = { code: 'HUMAN_REQUIRED', message: 'HUMAN_REQUIRED' };
+  await assert.rejects(finish({ ...s.target, values: { Name: signer } }), needsOperator);
+
+  s.signing.adopt({ appearance: saved });
+  const partial = await s.signing.update({ ...s.target, change: { action: 'apply', fieldId: s.draft.fields[1]!.id } });
+  await assert.rejects(finish({ ...s.target, revision: partial.revision }), needsOperator);
+  assert.deepEqual(s.state(), partial);
+
+  const marked = await s.signing.update({ ...s.target, revision: partial.revision,
+    change: { action: 'apply', fieldId: s.draft.fields[2]!.id, appearance: other } });
+  await assert.rejects(finish({ ...s.target, revision: marked.revision }), {
+    code: 'INPUT', message: '[INPUT] Complete the required fields before finishing.',
+  });
+  assert.deepEqual(s.state(), marked);
   assert.equal(s.files.size, 1);
   assert.deepEqual(s.applied, []);
 });
@@ -213,7 +255,7 @@ test('replacing the saved signature during approval invalidates the entire batch
 });
 
 test('fill_and_sign approves one plan, saves a real signed copy, and leaves original bytes intact', async (t) => {
-  const s = await setup(t, [{ kind: 'text', label: 'Address' }, { kind: 'date' }, { kind: 'signature' }, { kind: 'initials' }]);
+  const s = await setup(t, [{ kind: 'text', label: 'Address' }, { kind: 'date', dateFormat: 'MM/DD/YYYY' }, { kind: 'signature' }, { kind: 'initials' }]);
   s.signing.adopt({ appearance: saved });
   const run = s.fill(['100 Example St', '2026-12-09'], 'pdf.fill_and_sign');
   const { command, preview } = await s.review.promise;
@@ -225,15 +267,17 @@ test('fill_and_sign approves one plan, saves a real signed copy, and leaves orig
   await run;
   const { signedCopy, fields } = s.state();
   assert.ok(signedCopy?.signed);
+  const readState = await s.registry.invoke('pdf.signing_state', { id: signedCopy.id }, owner) as { finalized?: boolean };
+  assert.equal(readState.finalized, true);
   assert.ok(fields.every(({ value }) => value));
   assert.equal(hash(s.source.bytes), s.originalHash);
   const bytes = s.files.get(signedCopy.id)!.bytes;
   assert.notEqual(hash(bytes), s.originalHash);
-  assert.equal((await PDFDocument.load(bytes)).getPageCount(), 2);
+  assert.equal((await PDFDocument.load(bytes)).getPageCount(), 1);
   const text = await s.api.extractText({ bytes });
   assert.equal(text.kind, 'ok');
   assert.match(text.value[0]!.text, /100 Example St/u);
-  assert.match(text.value[0]!.text, /2026-12-09/u);
+  assert.match(text.value[0]!.text, /12\/09\/2026/u);
   assert.match(text.value[0]!.text, /Sam Rivera/u);
   assert.match(text.value[0]!.text, /\bSR\b/u);
   const audit = s.db.prepare('SELECT * FROM pdf_signing_audit').get();
@@ -364,4 +408,88 @@ test('the sheet remembers its resized height without carrying an open tab to a n
   assert.equal(views.read('one').sheetHeight, 62);
   assert.equal(views.read('two').panelOpen, false);
   assert.equal(createViews(() => {}, preference).read('two').sheetHeight, 62);
+});
+
+test('flat agreement places and fills the known blanks in one approval without applying the signature', async (t) => {
+  const s = await setup(t, [{ kind: 'signature' }]);
+  s.signing.adopt({ appearance: saved });
+  const find = await s.registry.invoke('pdf.find_text', { id: s.target.id }, agent) as { blankId?: string; bounds: { y: number } }[];
+  const blanks = find.filter((row) => row.blankId);
+  assert.equal(blanks.length, 7);
+  const values = [
+    { kind: 'date', label: 'Signed this', value: 'Dec 9, 2026', dateFormat: 'MM/DD/YYYY' },
+    { kind: 'name', label: 'Name', value: signer },
+    { kind: 'text', label: 'Address', value: '100 Example St' },
+    { kind: 'email', label: 'Email', value: 'sam@example.com' },
+    { kind: 'text', label: 'Phone', value: '555-0100' },
+    { kind: 'checkbox', label: 'Accept terms', value: true },
+  ];
+  const placements = values.map((value, index) => ({ ...value, blankId: blanks[index]!.blankId, signer }));
+  const run = s.registry.invoke('pdf.fill_fields', { ...s.target, placements }, agent);
+  const review = await s.review.promise;
+  assert.equal(review.preview?.rows?.length, 6);
+  assert.equal(s.state().fields.length, 1);
+  s.decision.resolve(true);
+  await run;
+  const { fields } = s.state();
+  assert.equal(fields[0]?.value, undefined);
+  assert.equal(fields.length, 7);
+  assert.equal(s.state().revision, s.target.revision + 1);
+  assert.equal(fields[3]?.value?.kind === 'text' && fields[3].value.text, '100 Example St');
+  assert.deepEqual((await s.registry.undo(agent)).undone, ['pdf.fill_fields']);
+  assert.deepEqual(s.state().fields, s.draft.fields);
+});
+
+test('placed agreement text starts at the blank and sits 1–2 points above it, with an opt-in certificate', async (t) => {
+  const s = await setup(t, [{ kind: 'signature' }]);
+  s.signing.adopt({ appearance: saved });
+  const find = await s.registry.invoke('pdf.find_text', { id: s.target.id, query: 'Address' }, agent) as { blankId?: string; source: string; bounds: { x: number } }[];
+  const underscore = find.find(({ source }) => source === 'underscore');
+  const font = await (await PDFDocument.create()).embedFont(StandardFonts.Helvetica);
+  assert.ok(underscore);
+  assert.ok(Math.abs(underscore.bounds.x * 612 - 72 - font.widthOfTextAtSize('Wide W words ', 11)) < 1);
+  const blankId = find.filter((row) => row.blankId)[2]?.blankId;
+  assert.ok(blankId);
+  const run = s.registry.invoke('pdf.fill_and_sign', { ...s.target, includeCertificate: true,
+    placements: [{ blankId, kind: 'text', label: 'Address', value: '100 Example St', signer }] }, agent);
+  assert.match((await s.review.promise).preview?.detail ?? '', /certificate/u);
+  s.decision.resolve(true);
+  await run;
+  const { bytes } = s.files.get(s.state().signedCopy!.id)!;
+  assert.equal((await PDFDocument.load(bytes)).getPageCount(), 2);
+  const layout = await s.api.layout({ bytes, pages: [1] });
+  assert.equal(layout.kind, 'ok');
+  const address = layout.value[0]!.text.find(({ text }) => text === '100 Example St');
+  assert.ok(address);
+  assert.ok(Math.abs(address.x * 612 - 150) < 0.5);
+  // The PDF.js text extent ends at the actual rendered baseline.
+  const separation = 792 - (address.y + address.height) * 792 - 590;
+  assert.ok(separation >= 1 && separation <= 2, `separation ${separation}pt`);
+  assert.ok(Math.abs(address.height * 792 - 11) < 0.5);
+  assert.equal(s.db.prepare('SELECT COUNT(*) AS count FROM pdf_signing_audit').get()?.count, 1);
+});
+
+test('remove field and undo restores the exact placed field without overwriting newer changes', async (t) => {
+  const s = await setup(t, [{ kind: 'signature' }]);
+  const field = s.draft.fields[0]!;
+  await s.registry.invoke('pdf.remove_field', { ...s.target, fieldId: field.id }, owner);
+  assert.deepEqual(s.state().fields, []);
+  await s.registry.invoke('pdf.undo_remove_field', { id: s.target.id, fieldId: field.id }, owner);
+  assert.deepEqual(s.state().fields, [field]);
+  await s.registry.invoke('pdf.remove_field', { id: s.target.id, revision: s.state().revision, fieldId: field.id }, agent);
+  assert.deepEqual((await s.registry.undo(agent)).undone, ['pdf.remove_field']);
+  assert.deepEqual(s.state().fields, [field]);
+  await s.registry.invoke('pdf.remove_field', { id: s.target.id, revision: s.state().revision, fieldId: field.id }, owner);
+  await s.signing.update({ id: s.target.id, revision: s.state().revision, change: { action: 'add', fields: [{ ...field, x: 0.3 }] } });
+  await assert.rejects(s.registry.invoke('pdf.undo_remove_field', { id: s.target.id, fieldId: field.id }, owner), /draft changed/u);
+  assert.equal(s.state().fields[0]?.x, 0.3);
+});
+
+test('calendar input accepts clear formats, uses locale when unspecified, and rejects impossible dates', () => {
+  for (const display of ['12/09/2026', 'Dec 9, 2026', 'December 9, 2026', '2026-12-09']) {
+    assert.equal(formatPdfSigningDate(display, undefined, 'en-US'), '12/09/2026');
+  }
+  assert.equal(formatPdfSigningDate('9 December 2026', 'DD/MM/YYYY'), '09/12/2026');
+  assert.equal(formatPdfSigningDate('2026-12-09', undefined, 'en-GB'), '09/12/2026');
+  assert.throws(() => formatPdfSigningDate('02/29/2026', undefined, 'en-US'), /valid calendar date/u);
 });

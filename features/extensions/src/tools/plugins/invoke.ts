@@ -36,9 +36,9 @@ async function resolveCredential({ plugin, tool, args, ...credentials }: PluginT
 export async function requirePluginCredential({ pluginId, target, pluginRefs, secrets }: PluginToolCredentials & { pluginId: string; target: string }) {
   const scope = { pluginId, target };
   const id = pluginRefs.get(scope);
-  if (!id) throw new Error('Connect the plugin API key before using this option.');
+  if (!id) throw new CommandRefusal('INPUT', 'Connect the plugin API key before using this option.');
   const value = await secrets.resolve({ id }).catch((error: unknown) => { throw describeFailure(error, 'Could not unlock the plugin API key.'); });
-  if (!value || pluginRefs.get(scope) !== id) throw new Error('Could not unlock the plugin API key.');
+  if (!value || pluginRefs.get(scope) !== id) throw new CommandRefusal('INPUT', 'Could not unlock the plugin API key.');
   return value;
 }
 
@@ -120,7 +120,7 @@ export function registerPluginInvocationCommands(ports: PluginToolPorts & {
     description: 'Invoke a read-only tool declared by an enabled bundled plugin. Read its skill for arguments.',
     input, output: z.json(), risk: 'read', background: true, ...reviewMeteredReads(ports), apply: async (raw, caller) => {
       const request = resolveCall(ports.packages, raw);
-      if (!caller.tool || !caller.chatScope?.libraryChatId) throw new Error('This action requires an active chat.');
+      if (!caller.tool || !caller.chatScope?.libraryChatId) throw new CommandRefusal('INPUT', 'This action requires an active chat.');
       const { context, options } = caller.tool;
       const result = await performPlugin(ports.router, 'plugin.callRead', request, caller, async () => {
         if (!backgroundRun(caller.chatScope!)) await ensureCredential(ports, request, caller.tool!, ports.requestCredential);
@@ -133,7 +133,7 @@ export function registerPluginInvocationCommands(ports: PluginToolPorts & {
     description: 'Apply a declared plugin control with a current grant. Background controls require owner approval every time. Check live state if the outcome is unknown.',
     apply: async (raw, caller) => {
       const request = resolveCall(ports.packages, raw);
-      if (!caller.tool || !caller.chatScope?.libraryChatId) throw new Error('This action requires an active chat.');
+      if (!caller.tool || !caller.chatScope?.libraryChatId) throw new CommandRefusal('INPUT', 'This action requires an active chat.');
       const { context, options } = caller.tool;
       const { run, signal } = context;
       const result = await performPlugin(ports.router, 'plugin.control', request, caller, () =>

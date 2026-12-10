@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { defineCommand } from '@difm/commands';
 import { jsonOutput, type TaskCommandCaller, type TaskCommandSink } from './shared.ts';
 import { z } from 'zod';
@@ -57,7 +58,7 @@ function registerReferences<C extends TaskCommandCaller>({ registry, tasks }: Pi
         tasks.types.get({ id: input.typeId });
       }
       if (caller.actor === 'agent' && JSON.stringify(redactData(input)) !== JSON.stringify(input)) {
-        throw new Error('Task references cannot store credentials from chat.');
+        throw new CommandRefusal('INPUT', 'Task references cannot store credentials from chat.');
       }
       tasks.references.save(input);
     } }));

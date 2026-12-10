@@ -91,6 +91,10 @@ type RendererCommands = {
   'pdf.signingEdit': Operation<PdfSigningBridge['update']>;
   'pdf.signingAdopt': Operation<PdfSigningBridge['adopt']>;
   'pdf.signingRespond': [import('./documents-pdf.js').PdfSignatureResponse, { saved: boolean }];
+  'commands.answer': [{ id: string; approved: boolean }, void];
+  'files.open_download_folder': [{ id?: string }, boolean];
+  'files.back': [z.input<typeof import('./files.ts').backInput>, unknown];
+  'pdf.undo_remove_field': [{ id: string; fieldId: string }, unknown];
   'pdf.finish_signing': [Parameters<PdfSigningBridge['finish']>[0], unknown];
   'pdf.export': Operation<PdfBridge['save']>;
   'pdf.fill': [import('./documents-pdf.js').PdfFillDraftInput, import('./documents-pdf.js').PdfFillDraftResult];
@@ -209,6 +213,10 @@ export const rendererCommandId = z.enum({
   'pdf.signingEdit': 'pdf.signingEdit',
   'pdf.signingAdopt': 'pdf.signingAdopt',
   'pdf.signingRespond': 'pdf.signingRespond',
+  'commands.answer': 'commands.answer',
+  'files.open_download_folder': 'files.open_download_folder',
+  'files.back': 'files.back',
+  'pdf.undo_remove_field': 'pdf.undo_remove_field',
   'pdf.finish_signing': 'pdf.finish_signing',
   'pdf.export': 'pdf.export',
   'pdf.fill': 'pdf.fill',

@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { catalogTaskCopy } from '../core/failure-copy.ts';
 import type { TaskChatRun, TaskPlugins } from '../core/ports.ts';
 import { buildTaskPrompt } from '../adapters/task-runner-context.ts';
@@ -72,10 +73,10 @@ function bindSelection({ selected, available, validateSelection }: Pick<Ports, '
   return (input: RunInput) => {
     const current = selected();
     const agentId = input.agentId ?? (current && installed(current.agentId) ? current.agentId : taskEngines.find(installed));
-    if (!agentId || !installed(agentId)) throw new Error('Choose an installed Codex or Claude engine from chat.agents to run a task.');
+    if (!agentId || !installed(agentId)) throw new CommandRefusal('INPUT', 'Choose an installed Codex or Claude engine from chat.agents to run a task.');
     const inherited = current?.agentId === agentId && input.model === undefined ? current : { agentId };
     const selection = validateSelection({ ...inherited, ...modelOverride(input.model) });
-    if (!selection) throw new Error('Choose a supported engine and model.');
+    if (!selection) throw new CommandRefusal('INPUT', 'Choose a supported engine and model.');
     return selection;
   };
 }
@@ -98,9 +99,9 @@ function registerStart(registry: DesktopRegistry, { tasks, ready }: Ports, launc
       const expected = revision(input, caller);
       const chat = await ready;
       caller.signal?.throwIfAborted();
-      if (expected !== revision(input, caller)) throw new Error('The task or engine changed before the run could start.');
+      if (expected !== revision(input, caller)) throw new CommandRefusal('INPUT', 'The task or engine changed before the run could start.');
       const selection = select(input);
-      if (!chat.isAgentInstalled({ id: selection.agentId })) throw new Error('The selected engine is no longer available.');
+      if (!chat.isAgentInstalled({ id: selection.agentId })) throw new CommandRefusal('INPUT', 'The selected engine is no longer available.');
       return launch(input, chat, selection);
     } }));
 }
@@ -109,7 +110,7 @@ function registerReviews(registry: DesktopRegistry, { tasks, ready }: Ports, lau
   const { runner } = tasks;
   const review = ({ id, approvalId }: { id: string; approvalId: string }, caller: CommandCaller) => {
     const detail = readCurrent(tasks, { id }, caller);
-    if (detail.execution.review?.approvalId !== approvalId) throw new Error('This review has changed. Use task.get for the current approval ID, then call taskRun.refresh.');
+    if (detail.execution.review?.approvalId !== approvalId) throw new CommandRefusal('INPUT', 'This review has changed. Use task.get for the current approval ID, then call taskRun.refresh.');
     return detail;
   };
   registry.register(command({ output: jsonOutput, id: 'taskRun.refresh', description: 'Refresh an existing task review and return its current approval ID and expiration.',
@@ -140,9 +141,9 @@ function registerReviews(registry: DesktopRegistry, { tasks, ready }: Ports, lau
       const expected = revision(input, caller);
       const chat = await ready;
       caller.signal?.throwIfAborted();
-      if (expected !== revision(input, caller)) throw new Error('The review or engine changed before the run could continue.');
+      if (expected !== revision(input, caller)) throw new CommandRefusal('INPUT', 'The review or engine changed before the run could continue.');
       const selection = select(input);
-      if (!chat.isAgentInstalled({ id: selection.agentId })) throw new Error('The selected engine is no longer available.');
+      if (!chat.isAgentInstalled({ id: selection.agentId })) throw new CommandRefusal('INPUT', 'The selected engine is no longer available.');
       runner.decide({ ...input, requireCurrent });
       return launch(input, chat, selection);
     } }));

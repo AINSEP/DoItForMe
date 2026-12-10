@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { loadSampleBoard } from '../../adapters/design/samples.ts';
 import { defineCommand, type Caller, type CommandRegistry, type Risk } from '@difm/commands';
 import { z } from 'zod';
@@ -59,7 +60,7 @@ function registerBoardReads<C extends Caller>({ registry, store, navigate }: Des
       const board = store.get(id);
       if (show !== false) showBoard(caller, navigate, id);
       const screen = screenId ? board.screens.find((item) => item.id === screenId) : undefined;
-      if (screenId && !screen) throw new Error('This screen is not on the board.');
+      if (screenId && !screen) throw new CommandRefusal('INPUT', 'This screen is not on the board.');
       return { ...outline(board), guidance: designCraft, ...(screen ? { screen: { id: screen.id, title: screen.title, frame: screen.frame, html: screen.html, annotations: screen.marks } } : {}) };
     } });
   register(registry, { id: 'design.board.get', description: 'Read a full design board for the canvas.', input: designInputs.boardGet, risk: 'read', uiOnly: true,

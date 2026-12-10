@@ -6,12 +6,14 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { AssistantAction } from '../../contracts/assistant-context.ts';
 import type { LoginsBridge } from '../../contracts/logins.ts';
 import type { CommandBridge, CommandUiState } from '../../contracts/commands.ts';
+import { invoke } from '../bridge.ts';
+import { DownloadNotice } from './DownloadNotice.tsx';
 import { stepPageHistory } from '../page-history.ts';
 
 function applyNavigation(previous: string | null | undefined, navigation: CommandUiState['navigation']) {
   if (previous !== undefined && navigation && navigation.id !== previous) {
     if ('page' in navigation) location.hash = '/' + navigation.page;
-    else stepPageHistory(navigation.direction);
+    else if (!stepPageHistory(navigation.direction) && navigation.fallbackPage) location.hash = '/' + navigation.fallbackPage;
   }
   return navigation?.id ?? null;
 }
@@ -46,16 +48,17 @@ function useCommandState(bridge: CommandBridge | undefined, showAssistant: (acti
 export function CommandPrompts({ bridge, logins, showAssistant }: {
   bridge: CommandBridge | undefined; logins?: LoginsBridge; showAssistant: (action: AssistantAction) => void;
 }) {
-  const { approvals } = useCommandState(bridge, showAssistant);
+  const { approvals, download } = useCommandState(bridge, showAssistant);
   const proposal = approvals[0];
   return <>
     {/* The queue serves page actions and runs without an inline chat. */}
-    {bridge && proposal && <CommandApproval key={proposal.id} bridge={bridge} proposal={proposal} />}
+    {bridge && proposal && <CommandApproval key={proposal.id} proposal={proposal} />}
     <LoginApprovalPrompt bridge={logins} />
+    {bridge && download && <DownloadNotice key={download.id} download={download} />}
   </>;
 }
 
-function CommandApproval({ bridge, proposal }: { bridge: CommandBridge; proposal: CommandUiState['approvals'][number] }) {
+function CommandApproval({ proposal, invokeCommand = invoke }: { proposal: CommandUiState['approvals'][number]; invokeCommand?: typeof invoke }) {
   const t = useT();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -63,7 +66,7 @@ function CommandApproval({ bridge, proposal }: { bridge: CommandBridge; proposal
     if (busy) return;
     setBusy(true);
     setError('');
-    try { await bridge.answer({ id: proposal.id, approved }); }
+    try { await invokeCommand('commands.answer', { id: proposal.id, approved }); }
     catch { setError(t('This proposal is no longer available.')); }
     finally { setBusy(false); }
   };

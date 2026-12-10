@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import type { LibraryItem, LibraryLink } from '@difm/contracts';
 import type { PdfLibraryEntry } from '@difm/contracts';
 import type { DocumentLibrary } from './library-ports.js';
@@ -6,7 +7,7 @@ export type PdfLibraryFile = PdfLibraryEntry & { bytes: Uint8Array };
 export const maxPdfFileBytes = 64 * 1024 * 1024;
 export const pdfMime = 'application/pdf';
 export const pdfDraftSource = 'pdf-draft';
-const pdfSignedSource = 'pdf-signed';
+export const pdfSignedSource = 'pdf-signed';
 type NewFile = Pick<PdfLibraryFile, 'name' | 'bytes'>;
 
 function pdfEntry({ id, name, shared, source, created, size }: LibraryItem): PdfLibraryEntry {
@@ -39,7 +40,7 @@ export function createPdfLibrary({ library }: { library: DocumentLibrary }) {
   const inputFile = ({ name, bytes }: NewFile) => ({
     name, bytes, limit: maxPdfFileBytes,
     validate: ({ item }: { item: LibraryItem }) => {
-      if (item.mime !== pdfMime) throw new Error('Choose a valid PDF document.');
+      if (item.mime !== pdfMime) throw new CommandRefusal('INPUT', 'Choose a valid PDF document.');
     },
   });
   return {
@@ -47,26 +48,26 @@ export function createPdfLibrary({ library }: { library: DocumentLibrary }) {
       const item = get(input);
       return item && pdfEntry(item);
     },
-    addSigned: async ({ id, file, onInsert }: { id: string; file: NewFile; onInsert: (item: LibraryItem) => void }) =>
-      pdfEntry(await library.save({ ...inputFile(file), id, source: pdfSignedSource }, onInsert)),
+    addSigned: async ({ id, file, onInsert, link }: { id: string; file: NewFile; link?: LibraryLink; onInsert: (item: LibraryItem) => void }) =>
+      pdfEntry(await library.save({ ...inputFile(file), id, source: pdfSignedSource, link }, onInsert)),
     list: () => listPdfs({ library }),
     read: async (input: { id: string }): Promise<PdfLibraryFile | undefined> => {
       const item = get(input);
       if (!item) return;
-      if (item.size > maxPdfFileBytes) throw new Error('The PDF viewer supports files up to 64 MB.');
+      if (item.size > maxPdfFileBytes) throw new CommandRefusal('INPUT', 'The PDF viewer supports files up to 64 MB.');
       const bytes = await library.read({ sha256: item.sha256, limit: item.size });
       if (bytes.length !== item.size) throw new Error('The stored PDF is unavailable.');
       return { ...pdfEntry(item), bytes };
     },
     share: (input: { id: string; shared: boolean }) => {
-      if (!get(input)) throw new Error('PDF library item is unavailable.');
+      if (!get(input)) throw new CommandRefusal('INPUT', 'PDF library item is unavailable.');
       return library.share(input);
     },
     isShared: (input: { id: string }) => get(input)?.shared === true,
     rename: async ({ id, name, authorize }: { id: string; name: string; authorize?: () => void }) => pdfEntry(await library.rename({
       id, name: pdfFileName({ name }),
       authorize: (item) => {
-        if (item.mime !== pdfMime) throw new Error('PDF library item is unavailable.');
+        if (item.mime !== pdfMime) throw new CommandRefusal('INPUT', 'PDF library item is unavailable.');
         authorize?.();
       },
     })),

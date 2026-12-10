@@ -145,6 +145,11 @@ test('Folder paths, labels and placements follow the chosen file, including the 
     assert.deepEqual(search.items.map(({ key }) => key), [item.key]);
     const located = await get('files.locate', { query: 'zircon convoy 359' });
     assert.deepEqual(located.matches.map(({ key }) => key), [item.key]);
+    // Enter from a different folder so a jump to the file's folder cannot pass as Back.
+    const origin = await invoke('files.open', { folderId: standby.id });
+    const originHref = '#/folders?' + new URLSearchParams({ folder: standby.id });
+    expectRecordHref(fixture, origin.href, originHref);
+    await waitForRecordHref(fixture, originHref);
     const opened = await invoke('files.open', { key: item.key, target: 'viewer' });
     const exact = '#/folders?' + new URLSearchParams({ folder: folder.id, item: item.key, tab: 'viewer' });
     expectRecordHref(fixture, opened.href, exact);
@@ -154,9 +159,11 @@ test('Folder paths, labels and placements follow the chosen file, including the 
     assert.equal(read.text, content);
     await assert.rejects(get('files.read', { key: decoy.key }), /\[DIFM_INPUT\]/u);
     const back = await invoke('files.back');
-    await waitForRecordHref(fixture, '#/folders?' + new URLSearchParams({ folder: folder.id, item: item.key }));
-    assert.equal(back.folderId, folder.id);
-    assert.equal(new URLSearchParams(back.href.split('?')[1]).has('tab'), false);
+    await waitForRecordHref(fixture, originHref);
+    assert.deepEqual(back, {
+      history: true,
+      fallback: '#/folders?' + new URLSearchParams({ folder: folder.id, item: item.key }),
+    });
 
     const view = await invoke('files.view');
     await invoke('files.view', { sort: 'modified', direction: 'desc' });
@@ -334,10 +341,11 @@ test('Files imports and organizes approved local data, changes sharing, and resp
       assert.equal(libraryRow(id).shared, 1);
       assert.equal((await get('library.get', { reference: 'LIB:' + id })).text, text);
 
-      // The browser host has no native save dialog in an agent turn.
-      const downloaded = await reviewed(invoke, { command: 'files.download', input: { key }, title: 'Download file?',
-        target: fileName, decoy: decoyName });
-      assert.equal(downloaded, false);
+      // The browser host cannot perform the automatic desktop save, even after approval.
+      await assert.rejects(reviewed(invoke, { command: 'files.download', input: { key }, title: 'Download file?',
+        target: fileName, decoy: decoyName }), {
+        message: JSON.stringify([{ type: 'text', text: '[DIFM_INPUT] Cannot run operation files.download. Open the desktop app to download this file directly from chat.' }]),
+      });
       assert.deepEqual(libraryRow(id), { ...row, shared: 1 });
       assert.deepEqual(libraryRow(decoy.id), decoyBefore);
       assert.deepEqual(placements(decoy.key), []);

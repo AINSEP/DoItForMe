@@ -768,6 +768,22 @@
         "task.open"
       ]
     },
+    "ipc difm:commands:invoke/pdf.undo_remove_field": {
+      "tools": ["pdf.undo_remove_field"],
+      "note": "Restore the exact placed signing field after an on-page removal."
+    },
+    "ipc difm:commands:invoke/files.back": {
+      "tools": ["files.back"],
+      "note": "Return from the Viewer to the preceding workspace page, with a list fallback for a direct link."
+    },
+    "ipc difm:commands:invoke/commands.answer": {
+      "reason": "human-decision",
+      "note": "The owner alone may answer a workspace approval from the trusted renderer."
+    },
+    "ipc difm:commands:invoke/files.open_download_folder": {
+      "tools": ["files.open_download_folder"],
+      "note": "Open the folder containing a completed download from its toast."
+    },
     "ipc difm:commands:invoke/pdf.export": {
       "reason": "human-decision",
       "note": "The owner chooses the download destination.",
@@ -788,7 +804,7 @@
       "tools": [
         "pdf.set_view"
       ],
-      "note": "Read pdf.view_state. Use panelOpen to expand or collapse the single sheet, panel for any of its six tabs, sheetHeight to resize, page to scroll, or focusedFormField to highlight an AcroForm widget."
+      "note": "Read pdf.view_state. Use panelOpen to expand or collapse the single sheet, panel for any of its six tabs, sheetHeight to resize, page to scroll, focusedFormField to highlight an AcroForm widget, or includeCertificate to set the signing certificate option."
     },
     "ipc difm:commands:invoke/pdf.observe_page": {
       "reason": "transport",
@@ -2961,15 +2977,21 @@
     },
     "route /pdfs": {
       "tools": [
+        "files.download",
+        "files.open_download_folder",
         "pdf.list",
         "pdf.open",
         "pdf.import",
         "pdf.rename"
       ],
-      "note": "Office › PDFs. Chat lists, opens, imports and renames PDFs the user shared with it. Sharing, Trash and download stay with the user."
+      "note": "Office › PDFs. Chat lists, opens, imports and renames PDFs the user shared with it. Chat downloads approved files to Downloads and can open the saved file’s folder."
     },
     "route /pdfs/:id": {
       "tools": [
+        "pdf.undo_remove_field",
+        "files.back",
+        "files.download",
+        "files.open_download_folder",
         "get_page_context",
         "pdf.open",
         "pdf.detect_sign_fields",
@@ -2997,6 +3019,10 @@
     },
     "route /pdfs/:id/sign": {
       "tools": [
+        "pdf.remove_field",
+        "pdf.undo_remove_field",
+        "files.back",
+        "files.open_download_folder",
         "get_page_context",
         "pdf.start_signing",
         "pdf.signing_state",
@@ -3813,6 +3839,9 @@
     },
     "route /folders?folder=:id&item=:key&tab=viewer": {
       "tools": [
+        "pdf.remove_field",
+        "pdf.undo_remove_field",
+        "files.open_download_folder",
         "get_page_context",
         "settings.set",
         "files.open",
@@ -3856,6 +3885,9 @@
     },
     "route /folders?item=:key&tab=viewer": {
       "tools": [
+        "pdf.remove_field",
+        "pdf.undo_remove_field",
+        "files.open_download_folder",
         "get_page_context",
         "settings.set",
         "files.open",

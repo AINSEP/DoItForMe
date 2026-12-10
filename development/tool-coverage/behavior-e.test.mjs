@@ -178,7 +178,11 @@ test('The live chat returns its user message, search link and only its granted r
     expectRecordHref(fixture, hits[0].href, '#/chat?' + new URLSearchParams({ conversation: conversationId, message: user.id }));
     assert.match(hits[0].snippet, /tool-coverage fixture/u);
     const other = await act('chat.create');
-    await assert.rejects(read('chat.history', { conversationId: other.id }), /operation.*chat\.history/u);
+    await assert.rejects(read('chat.history', { conversationId: other.id }), (error) => {
+      assert.match(error.message, /DIFM_INPUT.*operation.*chat\.history.*Only the current chat is available.*Use the current conversation ID/u);
+      assert.doesNotMatch(error.message, /Check the fields and try again/u);
+      return true;
+    });
     assert.deepEqual(await read('chat.references'), [{ reference, name: 'Fixture handoff reference', kind: 'note' }]);
     assert.notEqual(decoy.id, note.id);
   }));
@@ -311,7 +315,8 @@ test('Catalog separates a template review from a plugin page, whose grant is app
     assert.deepEqual(reviewInput.blockers, []);
     assert.ok(reviewInput.components.includes('workspace-starter/board'));
     assert.equal(count(), views);
-    await assert.rejects(act('template.install', { contribution: simulator.qualifiedId }), /DIFM_INPUT/u);
+    await assert.rejects(act('template.install', { contribution: simulator.qualifiedId }),
+      /DIFM_INPUT.*operation.*template\.install.*plugin page, not an installable template.*navigation\.open.*page\.pluginAccess/u);
     assert.equal(await read('chat.pendingApproval'), null);
     assert.equal(await act('chat.openPendingApproval', { id: randomUUID() }), false);
     const granted = (qualifiedId) => db('SELECT * FROM plugin_page_grants WHERE contribution=?', [qualifiedId]);
@@ -622,7 +627,11 @@ printf 'fixture gh 1.0\n'
           detail: /--version/u, beforeDecision: () => assert.rejects(readFile(executed), { code: 'ENOENT' }),
         });
         assert.deepEqual(result, { code: 0, stdout: 'fixture gh 1.0\n', stderr: '' });
-        await assert.rejects(act('skill.terminal', { command: 'claude', arguments: ['--version'] }), /operation.*skill\.terminal/u);
+        await assert.rejects(act('skill.terminal', { command: 'claude', arguments: ['--version'] }), (error) => {
+          assert.match(error.message, /DIFM_INPUT.*operation.*skill\.terminal.*executable claude.*declared prerequisites/u);
+          assert.doesNotMatch(error.message, /Check the fields and try again/u);
+          return true;
+        });
         assert.equal(await readFile(executed, 'utf8'), 'fixture gh 1.0\n');
       });
     } finally {

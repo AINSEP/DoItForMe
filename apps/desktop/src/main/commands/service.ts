@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { addressableCommand } from './route-addresses.ts';
 import type { RouteAddresses } from '../route-addresses.ts';
 import type { ApprovalProposal, ApprovalRelay, ApprovalRelayRequest, CommandCaller } from '@difm/contracts';
@@ -96,7 +97,7 @@ function approvalQueue(changed: () => void) {
     list: () => [...pending.values()].map(({ proposal }) => redactData(proposal)),
     answer: ({ id, approved }: { id: string; approved: boolean }) => {
       const request = pending.get(id);
-      if (!request) throw new Error('This command proposal has expired.');
+      if (!request) throw new CommandRefusal('INPUT', 'This command proposal has expired.');
       request.finish(approved);
     },
     close: () => { for (const { finish } of pending.values()) finish(false); },
@@ -150,23 +151,30 @@ export function createDesktopCommands({ db, changed, approve, navigationTarget, 
     approve: (proposal, caller) => phoneApproval(proposal, caller) ??
       relayApproval(approve, proposal, caller, registry.describe(proposal.command)) ?? approvals.queue(proposal, caller),
   });
+  registry.register(command({
+    id: 'commands.answer', description: 'Record the owner’s explicit approval or refusal of a command.', uiOnly: true,
+    input: z.strictObject({ id: z.uuid(), approved: z.boolean() }), output: z.void(), outputSchema: {}, risk: 'local-reversible',
+    apply: approvals.answer,
+  }));
   const navigation = rendererRelay<PageNavigation>({ changed, navigationTarget });
+  let readDownload: (() => CommandUiState['download']) | undefined;
   const assistant = rendererRelay<NonNullable<CommandUiState['assistant']>>({ changed, navigationTarget });
   const canonicalPage = (page: string) => addresses?.translate('#/' + page).canonical.slice(2) ?? page;
   return {
     registry, canonicalPage,
+    setDownloadReader: (read: typeof readDownload) => { readDownload = read; },
     setRouteAddresses: (value: RouteAddresses) => { addresses = value; },
     routeAddresses: () => addresses,
     confirm: ({ title, message, detail, signal, daemonRunId }: ApprovalRelayRequest) =>
       approvals.queue({ id: randomUUID(), command: title, description: message, payload: {},
         preview: { title, detail, confirmLabel: 'Confirm this request' } }, { actor: 'agent', origin: 'ai-run', scope: 'desktop', turn: daemonRunId ?? '', signal }),
     navigate: ({ page }: { page: string }) => navigation.send({ id: randomUUID(), page: canonicalPage(page) }, true),
-    stepHistory: (direction: PageHistoryDirection) => navigation.send({ id: randomUUID(), direction }, true),
+    stepHistory: (direction: PageHistoryDirection, fallbackPage?: string) => navigation.send({ id: randomUUID(), direction, fallbackPage }, true),
     setAssistant: (action: AssistantAction, { inCurrentTab = false } = {}) => {
       assistant.send({ id: randomUUID(), action }, inCurrentTab);
       return action;
     },
-    state: (): CommandUiState => ({ approvals: approvals.list(), navigation: navigation.read() ?? null, assistant: assistant.read() }),
+    state: (): CommandUiState => ({ approvals: approvals.list(), navigation: navigation.read() ?? null, assistant: assistant.read(), download: readDownload?.() }),
     answer: approvals.answer,
     close: approvals.close,
   };

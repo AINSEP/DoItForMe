@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { defineCommand, recordedInverse, withCommandUndo, type Caller, type Command } from '@difm/commands';
 import { editorRevision, officeCommand, officeHref, officePanel, officeTarget as target, officeTitle, parseOfficeTarget,
   type OfficeCommand, type OfficeItem, type OfficeKind, type OfficeSession } from '@difm/contracts';
@@ -28,7 +29,7 @@ function officeTools<C extends Caller>(ports: RunPorts<C>, kind: OfficeKind) {
   const reply = (value: OfficeItem) =>
     ({ ...value, officeId: value.id, route: officeHref(value), reference: `OFFICE:${value.id}` });
   const check = (runId: string) => {
-    if (!ports.chatForRun(runId)) throw new Error('Office commands require an active chat.');
+    if (!ports.chatForRun(runId)) throw new CommandRefusal('INPUT', 'Office commands require an active chat.');
   };
   return [
     scopedRecordCommand({ id: `${prefix}.list`, risk: 'read', example: { query: 'Budget' },
@@ -58,7 +59,7 @@ function officeTools<C extends Caller>(ports: RunPorts<C>, kind: OfficeKind) {
       run: async ({ data, runId, signal }) => { check(runId);
         const id = officeIdFor(ports, runId, data);
         const active = ports.editors.officeItem(id);
-        if (active.kind !== kind || active.trashed) throw new Error(`Choose an active Office ${kind}.`);
+        if (active.kind !== kind || active.trashed) throw new CommandRefusal('INPUT', `Choose an active Office ${kind}.`);
         const item = reply(await ports.editors.officeRequest({ type: 'open', id }) as OfficeItem);
         const scope = ports.editorScope(runId);
         await ports.officeSession.open({
@@ -76,7 +77,7 @@ function officeTools<C extends Caller>(ports: RunPorts<C>, kind: OfficeKind) {
 const officeOnly = target.omit({ node: true });
 function officeIdFor(ports: Pick<RunPorts<Caller>, 'editorScope'>, runId: string, input: z.output<typeof officeOnly>) {
   const id = parseOfficeTarget(input).id ?? ports.editorScope(runId)?.activeOfficeId;
-  if (!id) throw new Error('Give the Office file ID from doc.list or sheet.list.');
+  if (!id) throw new CommandRefusal('INPUT', 'Give the Office file ID from doc.list or sheet.list.');
   return id;
 }
 
@@ -84,10 +85,10 @@ function officeChanges<C extends Caller>(ports: RunPorts<C>, kind: OfficeKind, p
   const scopedRecordCommand = scopedOfficeCommand(ports.chatRun);
   const target = officeOnly.extend({ revision: editorRevision });
   function current(runId: string, input: z.output<typeof officeOnly>) {
-    if (!ports.chatForRun(runId)) throw new Error('Office commands require an active chat.');
+    if (!ports.chatForRun(runId)) throw new CommandRefusal('INPUT', 'Office commands require an active chat.');
     const id = officeIdFor(ports, runId, input);
     const item = ports.editors.officeItem(id);
-    if (item.kind !== kind) throw new Error('Choose an Office item of the same kind.');
+    if (item.kind !== kind) throw new CommandRefusal('INPUT', 'Choose an Office item of the same kind.');
     return item;
   }
   return [
