@@ -4252,6 +4252,17 @@
         "view.templateUpgrade"
       ],
       "note": "The read-only preview supplies the digest. Applying the upgrade needs approval."
+    },
+    "ipc difm:commands:invoke/view.samples.list": {
+      "tools": [
+        "view.samples.list"
+      ]
+    },
+    "ipc difm:commands:invoke/view.samples.load": {
+      "tools": [
+        "view.samples.load"
+      ],
+      "note": "Copies a built-in sample into Views > New as an unsaved draft owned by the calling chat; page.manage save or save: true keeps it."
     }
   }
 }

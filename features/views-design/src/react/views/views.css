@@ -85,3 +85,26 @@
 .difm-effect-details { display: grid; grid-template-columns: minmax(100px, auto) 1fr; gap: var(--space-2) var(--space-3); }
 .difm-effect-details dd { margin: 0; overflow-wrap: anywhere; }
 .difm-view-dialog pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Views home: New | Saved | Samples. */
+.difm-views-home { display: grid; gap: var(--section-gap); align-content: start; min-width: 0; }
+.difm-views-home .difm-tab-panel { display: grid; gap: var(--space-3-5); align-content: start; min-width: 0; }
+.difm-views-home .difm-views-page > a, .difm-views-hint, .difm-views-start > p, .difm-views-samples > p { margin: 0; color: var(--muted); }
+.difm-views-start, .difm-views-samples, .difm-views-saved, .difm-views-empty { display: grid; gap: var(--space-3-5); align-content: start; }
+.difm-views-start-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.difm-views-empty > .difm-button { justify-self: start; }
+.difm-views-saved .difm-view-list { gap: 0; margin: 0; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
+.difm-views-saved .difm-view-list li { align-items: center; min-height: 2.5rem; padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3-5); }
+.difm-views-saved .difm-view-list li + li { border-top: 1px solid var(--border); }
+.difm-views-saved .difm-view-list a { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg); text-decoration: none; }
+.difm-views-saved .difm-view-list a:hover { text-decoration: underline; }
+.difm-views-saved .difm-view-badge { font-size: var(--text-sm); color: var(--muted); }
+.difm-view-sample-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.difm-view-sample { display: grid; gap: var(--space-3); align-content: space-between; padding: var(--space-3-5) var(--card-inset); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); }
+.difm-view-sample p { margin: var(--space-1) 0 0; color: var(--muted); }
+.difm-view-sample .difm-button { justify-self: start; }
+.difm-views-toast {
+  position: fixed; bottom: var(--space-5); left: 50%; z-index: 20; transform: translateX(-50%);
+  display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  background: var(--surface); color: var(--fg); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-md);
+}

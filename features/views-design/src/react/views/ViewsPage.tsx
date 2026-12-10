@@ -1,7 +1,8 @@
-import { useState, type ComponentType, type Dispatch, type ReactNode, type SetStateAction } from 'react';
-import { viewHash, type PersistedView, type ViewDraft, type ViewSummary, type ViewTarget, type ViewsBridge } from '@difm/contracts';
+import { useId, useState, type ComponentType, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { viewHash, viewIdFromHash, type PersistedView, type ViewDraft, type ViewSummary, type ViewTarget, type ViewsBridge } from '@difm/contracts';
 import { describeError } from '../../core/errors.ts';
 import { TemplateUpgrade } from './TemplateUpgrade.tsx';
+import { viewSamples } from '../../core/views/samples.ts';
 import type { Translate } from '../types.ts';
 
 export type ViewsUi = {
@@ -15,8 +16,13 @@ export type ViewsUi = {
     pin: (input: ViewTarget & { pinned: boolean }) => Promise<PersistedView>;
     download: (target: ViewTarget) => Promise<void>;
     upgrade: React.ComponentProps<typeof TemplateUpgrade>['upgrade'];
+    trash: (target: ViewTarget) => Promise<PersistedView>;
+    loadSample: (sample: string) => Promise<{ id: string }>;
   };
-  PageHeading: ComponentType<{ title: string; actions?: ReactNode }>;
+  PageHeading: ComponentType<{ title: string; kicker?: string; description?: string; actions?: ReactNode }>;
+  Glyph: ComponentType<{ name: string }>;
+  TabBar: ComponentType<{ tabs: { id: string; label: string; icon: ReactNode }[]; active: string; group: string; label: string; select: (id: string) => void }>;
+  TabPanel: ComponentType<{ group: string; active: string; children: ReactNode }>;
   EmptyState: ComponentType<{ title: string; hint: string }>;
   IconButton: ComponentType<{ className: string; icon: string; label: string; disabled: boolean; onClick: () => void }>;
   ViewEditor: ComponentType<{ onClose: () => void; onSave: (draft: ViewDraft) => Promise<void> }>;
@@ -27,7 +33,7 @@ export type ViewsUi = {
   };
 };
 
-function ViewWorkspace({ bridge, id, ui }: { bridge: ViewsBridge; id: string; ui: ViewsUi }) {
+function ViewWorkspace({ bridge, id, ui, back }: { bridge: ViewsBridge; id: string; ui: ViewsUi; back?: Section }) {
   const { t, PageHeading, CanvasEditor, ViewCanvas, commands } = ui;
   const { view, error, setView } = ui.useView(bridge, id, true);
   const [editing, edit] = useState(() => new URLSearchParams(location.hash.split('?')[1]).has('edit'));
@@ -52,8 +58,9 @@ function ViewWorkspace({ bridge, id, ui }: { bridge: ViewsBridge; id: string; ui
   if (view.trashed) return <TrashedPage ui={ui} view={view} status={status} working={working}
     restore={() => void change(() => commands.restore(target))} />;
   return <section className="difm-views-page">
-    <a href="#/custom">{t('All saved pages')}</a>
-    <PageHeading title={view.spec.title} actions={<WorkspaceControls t={t} view={view} disabled={disabled} edit={() => edit(true)}
+    {back === 'saved' && <a href={sectionHash.saved}>{t('Back to saved views')}</a>}
+    {!back && <a href="#/custom">{t('All saved pages')}</a>}
+    <PageHeading title={view.spec.title} kicker={back ? '' : undefined} actions={<WorkspaceControls t={t} view={view} disabled={disabled} edit={() => edit(true)}
       undo={() => void change(() => commands.undo(target))}
       pin={() => void change(() => pin(view))}
       save={() => void change(() => commands.save(target))}
@@ -62,6 +69,7 @@ function ViewWorkspace({ bridge, id, ui }: { bridge: ViewsBridge; id: string; ui
         void commands.download(target).catch((problem) => report(describeError(problem, 'Could not export the page.')));
       }} />} />
     {status && <p role="alert">{t(status)}</p>}
+    {!view.saved && <p className="difm-views-hint" role="note">{t('This is an unsaved copy. Change it with Edit canvas, then Save to Views to keep it.')}</p>}
     {view.template && !editing && <TemplateUpgrade t={t} upgrade={commands.upgrade} view={view} onUpdate={setView} />}
     {editing ? <CanvasEditor bridge={bridge} view={view} close={() => edit(false)} save={async (draft, revision) => {
       setView(await commands.edit({ id, revision, draft }));
@@ -92,26 +100,114 @@ function WorkspaceControls({ t, view, disabled, edit, undo, pin, save, download 
   </div>;
 }
 
-function ViewList({ views, error, ui }: { views: ViewSummary[]; error: string; ui: ViewsUi }) {
-  const { t, PageHeading, IconButton, EmptyState, ViewEditor, commands } = ui;
+type Section = 'new' | 'saved' | 'samples';
+const sectionHash: Record<Section, string> = { new: '#/views?tab=new', saved: '#/views?tab=saved', samples: '#/views?tab=samples' };
+const draftHash = (id: string) => `#/views?tab=new&view=${encodeURIComponent(id)}`;
+
+/** A view link without a tab opens in Saved; a loaded sample or a new draft opens in New. */
+function activeSection(query: URLSearchParams): Section {
+  const tab = query.get('tab');
+  return tab === 'new' || tab === 'samples' ? tab : 'saved';
+}
+
+function NewView({ ui }: { ui: ViewsUi }) {
+  const { t, ViewEditor, Glyph, commands } = ui;
   const [creating, setCreating] = useState(false);
-  return <section className="difm-views-page">
-    <PageHeading title={t('Views')} actions={<IconButton className="difm-button is-primary" icon="add-line" label={t('New view')} disabled={creating} onClick={() => setCreating(true)} />} />
-    {error && <p role="alert">{t(error)}</p>}
+  return <div className="difm-views-start">
+    <p>{t('Start from a blank view, or copy a sample and change it.')}</p>
+    <div className="difm-views-start-actions">
+      <button type="button" className="difm-button is-primary" disabled={creating} onClick={() => setCreating(true)}>
+        <Glyph name="add-line" />{t('Start a blank view')}</button>
+      <a className="difm-button" href={sectionHash.samples}><Glyph name="layout-grid-line" />{t('Browse samples')}</a>
+    </div>
     {creating && <ViewEditor onClose={() => setCreating(false)} onSave={async (draft) => {
       const { id } = await commands.create(draft);
       setCreating(false);
-      location.hash = viewHash(id);
+      location.hash = draftHash(id);
     }} />}
-    {views.length ? <ul className="difm-view-list">{views.map(({ id, title, pinned }) => <li key={id}>
-      <a href={viewHash(id, pinned)}>{title}</a>{pinned && <span>{t('Pinned')}</span>}
-    </li>)}</ul> : !creating && !error && <EmptyState title={t('No views yet')} hint={t('Save a view from chat or create one here.')} />}
+  </div>;
+}
+
+function SavedViews({ views, error, ui }: { views: ViewSummary[]; error: string; ui: ViewsUi }) {
+  const { t, IconButton, EmptyState, Glyph, commands } = ui;
+  const [trashed, setTrashed] = useState<PersistedView>();
+  const [status, report] = useState('');
+  const [busy, setBusy] = useState(false);
+  const run = async (perform: () => Promise<PersistedView | undefined>) => {
+    setBusy(true);
+    report('');
+    try { setTrashed(await perform()); }
+    catch (problem) { report(describeError(problem, 'Could not update the view.')); }
+    finally { setBusy(false); }
+  };
+  return <div className="difm-views-saved">
+    {(error || status) && <p role="alert">{t(error || status)}</p>}
+    {views.length ? <ul className="difm-view-list">{views.map(({ id, title, pinned, revision }) => <li key={id}>
+      <a href={viewHash(id, pinned)}>{title}</a>{pinned && <span className="difm-view-badge">{t('Pinned')}</span>}
+      <IconButton className="difm-button is-ghost" icon="delete-bin-line" label={t('Move to Trash')} disabled={busy}
+        onClick={() => void run(() => commands.trash({ id, revision }))} />
+    </li>)}</ul> : !error && <div className="difm-views-empty">
+      <EmptyState title={t('No saved views yet')} hint={t('Copy a sample, build one in New, or ask the assistant to make one.')} />
+      <a className="difm-button" href={sectionHash.samples}><Glyph name="layout-grid-line" />{t('Browse samples')}</a>
+    </div>}
+    {trashed && <div className="difm-views-toast" role="status">{t('View moved to Trash.')}
+      <button type="button" className="difm-button" disabled={busy}
+        onClick={() => void run(async () => { await commands.restore({ id: trashed.id, revision: trashed.revision }); return undefined; })}>{t('Undo')}</button>
+    </div>}
+  </div>;
+}
+
+function ViewSamples({ ui }: { ui: ViewsUi }) {
+  const { t, Glyph, commands } = ui;
+  const [loading, setLoading] = useState('');
+  const [status, report] = useState('');
+  const load = async (sample: string) => {
+    setLoading(sample);
+    report('');
+    try { location.hash = draftHash((await commands.loadSample(sample)).id); }
+    catch (problem) { report(describeError(problem, 'Could not copy this sample.')); }
+    finally { setLoading(''); }
+  };
+  return <div className="difm-views-samples">
+    <p>{t('Ready-made examples. Using one makes your own copy in New; the sample stays as it is.')}</p>
+    {status && <p role="alert">{t(status)}</p>}
+    <ul className="difm-view-sample-list">{viewSamples.map(({ id, title, purpose }) => <li key={id} className="difm-view-sample">
+      <div><strong>{t(title)}</strong><p>{t(purpose)}</p></div>
+      <button type="button" className="difm-button" disabled={Boolean(loading)} onClick={() => void load(id)}>
+        <Glyph name="file-copy-line" />{t('Use this sample')}</button>
+    </li>)}</ul>
+  </div>;
+}
+
+function ViewsHome({ bridge, saved, ui, hash }: { bridge: ViewsBridge; saved: { views: ViewSummary[]; error: string }; ui: ViewsUi; hash: string }) {
+  const { t, PageHeading, TabBar, TabPanel, Glyph } = ui;
+  const group = useId();
+  const query = new URLSearchParams(hash.split('?')[1]);
+  const active = activeSection(query);
+  const open = viewIdFromHash(hash) ?? '';
+  const sections = [
+    { id: 'new', label: t('New'), icon: <Glyph name="add-line" /> },
+    { id: 'saved', label: t('Saved'), icon: <Glyph name="bookmark-line" /> },
+    { id: 'samples', label: t('Samples'), icon: <Glyph name="layout-grid-line" /> },
+  ];
+  return <section className="difm-page difm-views-home">
+    <PageHeading title={t('Views')} kicker={t('Studio')}
+      description={t('A view is a page built from your live app data, like open tasks or today’s calendar, that you can save and pin to the sidebar.')} />
+    <TabBar tabs={sections} active={active} group={group} label={t('Views sections')}
+      select={(id) => { if (id !== active || open) location.hash = sectionHash[id as Section]; }} />
+    <TabPanel group={group} active={active}>
+      {open && active !== 'samples' ? <ViewWorkspace ui={ui} key={open} bridge={bridge} id={open} back={active} />
+        : active === 'new' ? <NewView ui={ui} />
+        : active === 'saved' ? <SavedViews ui={ui} {...saved} /> : <ViewSamples ui={ui} />}
+    </TabPanel>
   </section>;
 }
 
-export function ViewsPage({ bridge, saved, id, ui }: {
-  bridge?: ViewsBridge; saved: { views: ViewSummary[]; error: string }; id?: string; ui: ViewsUi;
+/** Pinned pages render bare; the Views page itself has New | Saved | Samples tabs. */
+export function ViewsPage({ bridge, saved, pinnedId, hash, ui }: {
+  bridge?: ViewsBridge; saved: { views: ViewSummary[]; error: string }; pinnedId?: string; hash: string; ui: ViewsUi;
 }) {
   if (!bridge) return <p role="status">{ui.t('Views are unavailable.')}</p>;
-  return id ? <ViewWorkspace ui={ui} key={id} bridge={bridge} id={id} /> : <ViewList ui={ui} {...saved} />;
+  return pinnedId ? <ViewWorkspace ui={ui} key={pinnedId} bridge={bridge} id={pinnedId} />
+    : <ViewsHome ui={ui} bridge={bridge} saved={saved} hash={hash} />;
 }

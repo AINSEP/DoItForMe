@@ -8,3 +8,4 @@ export { designCraft, designGuidance } from './design/guidance.ts';
 export { resolveNodeDisplay } from './node-display.ts';
 export { screenDocument, withAssets } from './design/screen-document.ts';
 export { boardRows, clampPlace, dragPlace, freePlace, keyPlace, type Place } from './canvas-grid.ts';
+export { viewSample, viewSamples, type ViewSample } from './views/samples.ts';

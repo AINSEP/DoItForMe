@@ -153,6 +153,8 @@ const desktopKeywords = { get_page_context: 'current workspace route tab visible
   'visualization.search': 'find search look up saved chart graph playground name description notes',
   'visualization.saveCard': 'save keep bookmark name describe canvas chart graph playground notes',
   'visualization.open': 'open show put saved chart graph back on playground canvas board',
+  'view.samples.list': 'list view samples examples templates ready-made Views Samples tab',
+  'view.samples.load': 'use load copy view sample example template into Views New tab draft',
   'playground.canvas.list': 'list read charts cards on playground canvas board positions layout grid',
   'playground.canvas.add': 'add put create new chart graph card on playground canvas board',
   'playground.canvas.move': 'move drag resize arrange snap chart card playground canvas board grid position',

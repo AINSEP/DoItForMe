@@ -433,9 +433,21 @@ export const journeys = {
     });
   },
   views: async ({ page, read, step }) => {
-    await step('Close the view dialog by X and Escape', () => closeBoth(page, () => button(main(page), 'New view').click()));
+    await step('Copy a sample into New and save it', async () => {
+      await tab(main(page), 'Samples').click();
+      const sample = main(page).getByRole('listitem').filter({ hasText: 'Weekly review checklist' });
+      await button(sample, 'Use this sample').click();
+      await show(main(page).getByText('This is an unsaved copy.', { exact: false }));
+      await button(main(page), 'Save to Views').click();
+      await hide(button(main(page), 'Save to Views'));
+      assert.ok(read("SELECT id FROM editable_views WHERE saved=1 AND json_extract(draft,'$.spec.title')='Weekly review'").length >= 1);
+    });
+    await step('Close the view dialog by X and Escape', () => closeBoth(page, async () => {
+      await tab(main(page), 'New').click();
+      await button(main(page), 'Start a blank view').click();
+    }));
     await step('Create a view from JSON and verify its rendered content', async () => {
-      await button(main(page), 'New view').click();
+      await button(main(page), 'Start a blank view').click();
       const draft = { spec: { title: title('live view'), root: 'root', nodes: [{ id: 'root', component: 'Markdown', props: { text: 'Journey view content' } }] }, bindings: [], params: {} };
       await input(dialog(page), 'View JSON').fill(JSON.stringify(draft));
       await button(dialog(page), 'Create view').click();

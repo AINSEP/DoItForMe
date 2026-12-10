@@ -160,6 +160,8 @@ type RendererCommands = {
   'view.effectDecision': ViewOperation<'effectDecision', true>;
   'page.pluginAccess': ViewOperation<'pluginPageAccess'>;
   'view.templateUpgrade': ViewOperation<'templateUpgrade'>;
+  'view.samples.list': [Record<string, never>, { id: string; title: string; purpose: string }[]];
+  'view.samples.load': [{ sample: string; save?: boolean }, { id: string; revision: number; title: string; saved: boolean; route: string }];
 } & DeckEditOperations;
 
 export const rendererCommandId = z.enum({
@@ -286,6 +288,8 @@ export const rendererCommandId = z.enum({
   'view.effectDecision': 'view.effectDecision',
   'page.pluginAccess': 'page.pluginAccess',
   'view.templateUpgrade': 'view.templateUpgrade',
+  'view.samples.list': 'view.samples.list',
+  'view.samples.load': 'view.samples.load',
 } satisfies { [Id in keyof RendererCommands]: Id });
 
 export const rendererCommandCall = z.strictObject({ id: rendererCommandId, input: z.unknown() });

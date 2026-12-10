@@ -12,7 +12,7 @@ type Ports = {
   addresses?: () => RouteAddresses | undefined;
   taskType: (input: { id: string; actor: CommandCaller['actor'] }) => { id: string };
   calendar?: Pick<CalendarBinding, 'findEvent'>;
-  views: { editors: { findOfficeItem: (id: string) => OfficeItem | undefined }; store: { list: () => readonly { id: string }[] } };
+  views: { editors: { findOfficeItem: (id: string) => OfficeItem | undefined }; store: { list: () => readonly { id: string }[]; get: (input: { id: string; conversationId?: string }) => unknown } };
 };
 
 function eventDay(start: string, timeZone?: string) {
@@ -40,6 +40,17 @@ async function existingRecord(check: () => Promise<boolean>, missing: string) {
   }
 }
 
+/** Unsaved drafts (like a loaded view sample) are not listed; the agent may open only its own chat's drafts. */
+function draftExists(store: Ports['views']['store'], id: string, caller: CommandCaller) {
+  try {
+    store.get({ id, conversationId: caller.actor === 'agent' ? caller.scope : undefined });
+    return true;
+  } catch (error) {
+    if (error instanceof Error && ['This page is unavailable.', 'This page is in Trash.'].includes(error.message)) return false;
+    throw error;
+  }
+}
+
 function officeExists(item: OfficeItem | undefined, type: string) {
   if (!item || item.trashed || item.kind !== (type === 'sheet' ? 'Spreadsheet' : 'Document')) return false;
   return type !== 'note' || item.quickNote;
@@ -54,7 +65,7 @@ async function recordExists({ views, taskType }: Ports, { page, type, id }: Para
     case 'doc':
     case 'sheet':
     case 'note': return officeExists(views.editors.findOfficeItem(id), type);
-    case 'view': return views.store.list().some((view) => view.id === id);
+    case 'view': return views.store.list().some((view) => view.id === id) || draftExists(views.store, id, caller);
     default: return false;
   }
 }
