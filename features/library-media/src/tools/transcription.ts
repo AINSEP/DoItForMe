@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { defineCommand, type Caller } from '@difm/commands';
 import { libraryReference, pluginId, transcriptSource, type LibraryItem } from '@difm/contracts';
 import { z } from 'zod';
@@ -38,7 +39,7 @@ function toVtt(value: unknown, maxDocumentText: number) {
     return `${timestamp(startMs)} --> ${timestamp(endMs)}\n${payload.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')}`;
   });
   const vtt = `WEBVTT\n\n${cues.join('\n\n')}\n`;
-  if (vtt.length > maxDocumentText) throw new Error('The transcript is too long. Use a shorter recording.');
+  if (vtt.length > maxDocumentText) throw new CommandRefusal('INPUT', 'The transcript is too long. Use a shorter recording.');
   return vtt;
 }
 
@@ -79,11 +80,11 @@ function bindTranscription<C extends Caller>(ports: Ports<C>) {
     const signal = caller.signal ?? new AbortController().signal;
     const { item, chatId, revision } = ports.request(data, caller);
     const key = JSON.stringify([chatId, data.reference]);
-    if (inFlight.has(key)) throw new Error('A request for this recording is already in progress in this chat.');
+    if (inFlight.has(key)) throw new CommandRefusal('INPUT', 'A request for this recording is already in progress in this chat.');
     const validate = () => {
       signal.throwIfAborted();
       if (ports.request(data, caller).revision !== revision) {
-        throw new Error('The recording, provider or its credential changed. Start a new request.');
+        throw new CommandRefusal('INPUT', 'The recording, provider or its credential changed. Start a new request.');
       }
     };
     inFlight.add(key);

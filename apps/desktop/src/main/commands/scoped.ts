@@ -1,5 +1,5 @@
 import { defineCommand, type Caller, jsonOutput, type recordedInverse } from '@difm/commands';
-import { ToolInputError, type ToolExecutionContext, type ToolExecutionOptions } from '@jini-ai/core';
+import { type ToolExecutionContext, type ToolExecutionOptions } from '@jini-ai/core';
 
 import { z } from 'zod';
 
@@ -25,8 +25,7 @@ export function scopedRecordCommand<S extends z.ZodType>({ id, description, inpu
   return command({ id, description, input, inputSchema, example, risk, inverse, output: jsonOutput,
     apply: async (data, caller) => {
       const { runId, signal } = chatRun(caller);
-      try { return await run({ data, runId, signal }); }
-      catch (error) { throw new ToolInputError({ message: error instanceof Error ? error.message : 'The operation failed.' }); }
+      return run({ data, runId, signal });
     },
   });
 }

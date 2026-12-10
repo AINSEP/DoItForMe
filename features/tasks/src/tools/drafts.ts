@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { command, jsonOutput, type TaskCommandCaller as CommandCaller, type TaskCommandSink as DesktopRegistry } from './shared.ts';
 import { editTaskDraftInput } from '@difm/contracts';
 import { redactSecrets } from '@difm/contracts';
@@ -7,7 +8,7 @@ import type { TaskService } from '../adapters/tasks/service.ts';
 export function registerTaskDraftCommands({ registry, tasks }: { registry: DesktopRegistry; tasks: TaskService }) {
   const draft = ({ id }: { id: string }, { actor }: CommandCaller) => {
     const entry = tasks.readDraft({ id, actor });
-    if (entry.state !== 'draft') throw new Error('This draft is unavailable or already approved.');
+    if (entry.state !== 'draft') throw new CommandRefusal('INPUT', 'This draft is unavailable or already approved.');
     return entry;
   };
   registry.register(command({ output: jsonOutput, id: 'task.editDraft', description: 'Edit an exact saved text draft. Read task.get for the artifact ID and its current content, then use that content as expected.',

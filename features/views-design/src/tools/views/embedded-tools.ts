@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { ToolInputError } from '@jini-ai/core';
 import { recordedInverse, withCommandUndo, type Caller, type Command } from '@difm/commands';
 import { editorAddress, editorRevision, embeddedPatch, officeHref, officeTarget as target, parseOfficeTarget, rangeInput,
@@ -60,15 +61,15 @@ function resolveOfficeId(ports: EditorPorts, context: EditorContext, target: Ret
 }
 
 function pageTarget(ports: EditorPorts, { id, node, chat, kind }: { id?: string; node?: string; chat: string; kind: Kind }) {
-  if (!id) throw new Error(`No ${kind === 'Document' ? 'doc' : 'sheet'} is open. Pass officeId from ${kind === 'Document' ? 'doc' : 'sheet'}.list, or a page ID from page.list.`);
+  if (!id) throw new CommandRefusal('INPUT', `No ${kind === 'Document' ? 'doc' : 'sheet'} is open. Pass officeId from ${kind === 'Document' ? 'doc' : 'sheet'}.list, or a page ID from page.list.`);
   const record = ports.store.get({ id });
-  if (!record.view.saved && record.conversationId !== chat) throw new Error('This page is unavailable in this chat.');
+  if (!record.view.saved && record.conversationId !== chat) throw new CommandRefusal('INPUT', 'This page is unavailable in this chat.');
   return { id, node: selectNode(record.view.spec.nodes, kind, node) };
 }
 
 function resolveAddress(ports: EditorPorts, context: EditorContext, input: Target, kind: Kind) {
   const { chat, active } = context;
-  if (!chat) throw new Error('Embedded editors require an active chat.');
+  if (!chat) throw new CommandRefusal('INPUT', 'Embedded editors require an active chat.');
   const selected = active?.kind === (kind === 'Document' ? 'doc' : 'sheet') ? active : undefined;
   const parsed = parseOfficeTarget(input);
   const officeId = resolveOfficeId(ports, context, parsed, selected);
@@ -89,7 +90,7 @@ function contextualNode(active: AssistantObject | undefined, id: string | undefi
 
 function officeAddress(ports: EditorPorts, id: string, kind: Kind) {
   const item = ports.editors.officeItem(id);
-  if (item.kind !== kind || item.trashed) throw new Error(`Choose an active Office ${kind}.`);
+  if (item.kind !== kind || item.trashed) throw new CommandRefusal('INPUT', `Choose an active Office ${kind}.`);
   return { id, node: undefined };
 }
 
@@ -97,7 +98,7 @@ function selectNode(items: { id: string; component: string }[], kind: Kind, sele
   const nodes = items.filter(({ component }) => component === kind);
   const node = selected ?? (nodes.length === 1 ? nodes[0]?.id : undefined);
   if (!node || !nodes.some(({ id: candidate }) => candidate === node)) {
-    throw new Error(nodes.length ? `Choose a ${kind} node: ${nodes.map(({ id }) => id).join(', ')}.` : `This page has no ${kind} component.`);
+    throw new CommandRefusal('INPUT', nodes.length ? `Choose a ${kind} node: ${nodes.map(({ id }) => id).join(', ')}.` : `This page has no ${kind} component.`);
   }
   return node;
 }
@@ -151,7 +152,7 @@ async function open<EditorKind extends Kind>(ports: Ports, input: z.output<typeo
   const selected = address(ports, runId, input, kind);
   const { snapshot } = await ports.editors.open(selected);
   address(ports, runId, selected.node ? selected : { officeId: selected.id }, kind);
-  if (snapshot.kind !== kind) throw new Error('The editor changed.');
+  if (snapshot.kind !== kind) throw new CommandRefusal('INPUT', 'The editor changed.');
   return { selected, snapshot: snapshot as Extract<EditorSnapshot, { kind: EditorKind }> };
 }
 
@@ -293,7 +294,7 @@ async function exportRevision(ports: DocumentPorts, address: z.output<typeof edi
   if (draft.storedRevision !== snapshot.revision) throw changedDocument();
   if (!draft.dirty) return revision;
   if (!scope.saveLiveDocument || !ports.officeSession.ownsDraft(scope, address, draft)) {
-    throw new Error('This document has unsaved changes. Ask the owner to save them before exporting.');
+    throw new CommandRefusal('INPUT', 'This document has unsaved changes. Ask the owner to save them before exporting.');
   }
   if (revision !== snapshot.revision && revision !== draft.revision) throw changedDocument();
   const saved = await scope.saveLiveDocument({ type: 'save', address, storedRevision: draft.storedRevision, revision: draft.revision }, signal);
@@ -311,7 +312,7 @@ export async function importOfficeFiles(ports: EditorPorts, input: ImportInput, 
   const address = actor === 'user' ? editorAddress.parse({ id: input.target.id, node: input.target.node })
     : resolveAddress(ports, editorContext(scope), input.target, 'Document');
   const saved = await ports.editors.importDocuments(items, { address, revision: input.target.revision });
-  if (Array.isArray(saved)) throw new Error('The document changed. Read the current revision and retry saving.');
+  if (Array.isArray(saved)) throw new CommandRefusal('INPUT', 'The document changed. Read the current revision and retry saving.');
   return { id: address.id, revision: saved.revision, title: saved.title, imported: items.length };
 }
 

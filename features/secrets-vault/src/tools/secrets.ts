@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { z } from 'zod';
 import { secretAnswer, secretCreate, secretRotate, secretVersion } from '@difm/contracts';
 import { defineCommand, jsonOutput, type Caller, type CommandRegistry } from '@difm/commands';
@@ -32,7 +33,7 @@ export function bindSecretCommands<C extends Caller>(registry: Pick<CommandRegis
     id: 'secrets.delete', description: 'Move one saved credential to Trash after chat approval. Find its exact label, id, usedBy and revision with secrets.list. Pass label exactly and revision as expectedRevision.', input: secretVersion.extend({ label: z.string().min(1).max(200).optional() }),
     risk: 'destructive', riskFor: ({ label }, { actor }) => {
       if (actor === 'user') return 'local-reversible';
-      if (!label) throw new Error('Pass the exact credential label returned by secrets.list.');
+      if (!label) throw new CommandRefusal('INPUT', 'Pass the exact credential label returned by secrets.list.');
       return 'destructive';
     },
     approvalCopy: { title: 'Move credential to Trash', summary: 'Review the selected credential before removing it.', actionVerb: 'Move to Trash' },
@@ -40,7 +41,7 @@ export function bindSecretCommands<C extends Caller>(registry: Pick<CommandRegis
     apply: async ({ label, ...change }, caller) => {
       if (caller.actor === 'agent' && !(await secrets.list()).some((row) =>
         row.id === change.id && row.label === label && row.revision === change.expectedRevision)) {
-        throw new Error('The credential no longer matches the reviewed label and revision. List credentials and review again.');
+        throw new CommandRefusal('INPUT', 'The credential no longer matches the reviewed label and revision. List credentials and review again.');
       }
       const complete = prepareDelete(change);
       if (await secrets.delete(change, caller)) complete();

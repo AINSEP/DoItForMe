@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import type { ToolDescriptor, ToolExecutionContext, ToolExecutionOptions } from '@jini-ai/core';
 import { z } from 'zod';
 import { loginFill, loginLookup, loginManage, loginSave, websiteOrigin,
@@ -33,7 +34,7 @@ type Ports = {
 function interactive(caller: LoginCommandCaller) {
   if (caller.actor !== 'agent' || !caller.chatScope?.browserChat || caller.chatScope.task ||
       caller.tool?.context.principal.id !== credentialPrincipalId || !caller.chatScope.libraryChatId || !caller.signal) {
-    throw new Error('Website logins are available in an interactive browser-capable assistant chat.');
+    throw new CommandRefusal('INPUT', 'Website logins are available in an interactive browser-capable assistant chat.');
   }
   return { chatId: caller.chatScope.libraryChatId, signal: caller.signal, tool: caller.tool };
 }
@@ -51,7 +52,7 @@ function askToSave({ site, username }: z.infer<typeof loginSave>, tool: {
     save: async ({ value, fields, signal }) => {
       signal.throwIfAborted();
       const url = fields.site || site;
-      if (websiteOrigin(url) !== site) throw new Error('Use the website shown in the credential request.');
+      if (websiteOrigin(url) !== site) throw new CommandRefusal('INPUT', 'Use the website shown in the credential request.');
       const [id] = await vault.save([{ name: '', url, username: fields.username || username || '', password: value, note: '', extraOrigins: [] }]);
       changed();
       return id!;
@@ -145,7 +146,7 @@ function bindLoginManagement({ vault, changed, publicLoginText }: Pick<Ports, 'v
     decide: approvals.decide,
     reveal: async ({ version }: Extract<LoginRequest, { action: 'reveal' }>) => {
       const entry = await vault.read(version.id);
-      if (!entry || version.expectedRevision !== entry.row.revision) throw new Error('The website login changed.');
+      if (!entry || version.expectedRevision !== entry.row.revision) throw new CommandRefusal('INPUT', 'The website login changed.');
       return { password: entry.data.password };
     },
     write: async ({ data }: Extract<LoginRequest, { action: 'write' }>) => {

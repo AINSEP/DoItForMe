@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { fastApiId, defaultAgentSelection, agentSelectionInput, type AgentSelection, type DesktopAgentSummary } from '@difm/contracts';
 import { emptyInput, jsonOutput, command, type ChatCommandRegistrar } from './command.js';
 
@@ -33,11 +34,11 @@ export function registerAgentPickerCommands({ registry, listAgents, read, readCl
   registry.register(command({ output: jsonOutput, id: 'chat.setSelection', description: 'Set the assistant picker for future chats. Use chat.agents for engine and model IDs. Omit model for the engine default.',
     input: agentSelectionInput, risk: 'local-reversible', apply: async (input, caller) => {
       const selection = validate(input);
-      if (!selection) throw new Error('Choose a supported agent and model.');
-      if (selection.agentId === fastApiId && !fastModelAvailable(selection.model)) throw new Error('Choose a preset with a saved API key.');
+      if (!selection) throw new CommandRefusal('INPUT', 'Choose a supported agent and model.');
+      if (selection.agentId === fastApiId && !fastModelAvailable(selection.model)) throw new CommandRefusal('INPUT', 'Choose a preset with a saved API key.');
       if (caller.actor === 'agent') {
         const engine = (await listAgents({ rescan: false })).find(({ id }) => id === selection.agentId);
-        if (!engine?.available) throw new Error('Choose an installed agent from chat.agents.');
+        if (!engine?.available) throw new CommandRefusal('INPUT', 'Choose an installed agent from chat.agents.');
         caller.signal?.throwIfAborted();
       }
       save({ selection });

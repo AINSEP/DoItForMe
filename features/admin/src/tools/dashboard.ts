@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { z } from 'zod';
 import { defineCommand, type CommandRegistry } from '@difm/commands';
 import { dashboardInput, dashboardPage, dashboardSummary } from '@difm/contracts';
@@ -26,7 +27,7 @@ export function registerDashboard<C extends AdminCaller>({ registry, navigate, .
     id: 'dashboard.openSigning', input: z.strictObject({ id: z.uuid() }), output: z.null(), risk: 'local-reversible',
     description: 'Open the signing workspace for an unfinished PDF draft listed by dashboard.get. Use the active PDF signing commands after opening it.',
     apply: ({ id }, caller) => {
-      if (!records.canOpenSigning(id)) throw new Error('This signing draft is unavailable.');
+      if (!records.canOpenSigning(id)) throw new CommandRefusal('INPUT', 'This signing draft is unavailable.');
       navigate(`pdfs/${id}/sign`, caller);
       return null;
     },

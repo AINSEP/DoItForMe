@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { defineCommand, jsonOutput, type ApprovalPreview, type Caller } from '@difm/commands';
 import { z } from 'zod';
 import { fieldsSchema, pageNumber, pageRange, reviewSubmission, scanEngine, tableSchema, type LibraryImport, type LibraryPreview } from '@difm/contracts';
@@ -71,7 +72,7 @@ function libraryLinks<C extends Caller>({ library, validateTask, access }: Ports
   };
   return [command({ output: jsonOutput, id: 'library.linkTask', description: 'Link a Library item to an available task.',
     input: linkInput, risk: 'local-reversible', background: true, apply: (input, caller) => {
-      if (input.link.kind !== 'task') throw new Error('Choose a task to attach this item to.');
+      if (input.link.kind !== 'task') throw new CommandRefusal('INPUT', 'Choose a task to attach this item to.');
       return library.link({ ...input, authorize: () => {
         allowed({ library, ...input, caller, access });
         validateTask({ id: input.link.targetId, actor: caller.actor });
@@ -85,7 +86,7 @@ function libraryLinks<C extends Caller>({ library, validateTask, access }: Ports
       if (caller.actor === 'user') return library.unlink(input);
       const expected = JSON.stringify(itemLinks(input, caller));
       return library.unlink({ ...input, authorize: () => {
-        if (JSON.stringify(itemLinks(input, caller)) !== expected) throw new Error('The Library links changed. Review the current links.');
+        if (JSON.stringify(itemLinks(input, caller)) !== expected) throw new CommandRefusal('INPUT', 'The Library links changed. Review the current links.');
       } });
     } }),
   command({ output: jsonOutput, id: 'library.links', description: 'List the links of a Library item.',

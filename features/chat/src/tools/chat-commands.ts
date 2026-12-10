@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import type { ChatFilesBridge } from '@difm/contracts';
 import { chatFileReference, maxChatFiles, maxChatFilesBytes } from '@difm/contracts';
 
@@ -78,7 +79,7 @@ function registerHistory({ registry, chat, conversations, historyReady, trashCha
   registry.register(command({ output: jsonOutput, id: 'chat.history', input: z.strictObject({ conversationId: chatId }), risk: 'read',
     description: 'Read conversation messages. Chat can read its current conversation.',
     apply: async (input, { actor, scope }) => {
-      if (actor === 'agent' && input.conversationId !== scope) throw new Error('Only the current chat is available.');
+      if (actor === 'agent' && input.conversationId !== scope) throw new CommandRefusal('INPUT', 'Only the current chat is available.');
       await historyReady;
       return chat.load(input);
     } }));

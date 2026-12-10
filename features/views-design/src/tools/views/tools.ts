@@ -1,8 +1,9 @@
+import { CommandRefusal } from '@difm/commands';
 import { pageTarget, parsePageTarget } from '@difm/contracts';
 import { defineCommand, recordedInverse, withCommandUndo, jsonOutput } from '@difm/commands';
 import { chatRun, type ChatRunCaller } from '@difm/contracts';
 import { validatedA2uiMessage } from '@jini-ai/agentic/render-surface';
-import { ToolInputError, type SurfaceEmitter } from '@jini-ai/core';
+import { type SurfaceEmitter } from '@jini-ai/core';
 import { A2UI_DISPLAY_ONLY_PROPERTY, createLabCatalog, parseAgentToRendererMessage } from '@jini-ai/protocol/a2ui';
 import { z } from 'zod';
 import { viewRevisionPath } from '@difm/contracts';
@@ -13,7 +14,6 @@ import { checkViewDraft, editableViewComponentId, lookupBinding, viewDraft, view
 import { viewTaskQuery } from '@difm/contracts';
 import type { ContributionCatalog } from '../../adapters/views/contribution-catalog.ts';
 import type { TemplateService } from '../../adapters/views/templates.ts';
-import { describeError, viewFailureCopy } from '../../core/errors.ts';
 import type { ViewFailure, ViewRecords } from '../../core/ports.ts';
 import { activeWidget } from '../../adapters/views/contribution-catalog.ts';
 import { type ViewStore } from '../../adapters/views/store.ts';
@@ -34,8 +34,7 @@ function viewCommand<S extends z.ZodType>({ id, description, input, risk, invers
     // The old MCP projection did not forward capability metadata for these view tools.
     apply: async (data, caller) => {
       const { runId, options } = chatRun(caller);
-      try { return await run(data, runId, options?.emitSurface); }
-      catch (error) { throw new ToolInputError({ message: describeError(error, viewFailureCopy.chatOperation) }); }
+      return run(data, runId, options?.emitSurface);
     },
   });
 }
@@ -48,7 +47,7 @@ function assertAgentImage(ports: Ports, input: ReturnType<typeof imageInput>, ru
   const source = input.binding?.source;
   const reference = source?.kind === 'literal' ? source.value : input.fallback;
   if ((source && source.kind !== 'literal') || typeof reference !== 'string' || !ports.allowedImage(runId, reference)) {
-    throw new Error('Use an approved Library image reference from this chat.');
+    throw new CommandRefusal('INPUT', 'Use an approved Library image reference from this chat.');
   }
 }
 
@@ -71,7 +70,7 @@ function checkEditorSource(ports: Ports, node: ViewDraft['spec']['nodes'][number
   if (typeof reference !== 'string' || (reference.startsWith('NOTE:') || reference.startsWith('OFFICE:'))) return;
   const existing = previous?.spec.nodes.find(({ id, component }) => id === node.id && component === node.component);
   if (existing?.props['reference'] === reference) return;
-  if (!ports.allowedSource?.(runId, reference)) throw new Error('Use a shared Library file or a document attached to the current chat.');
+  if (!ports.allowedSource?.(runId, reference)) throw new CommandRefusal('INPUT', 'Use a shared Library file or a document attached to the current chat.');
 }
 
 async function emitPlacement(emit: SurfaceEmitter, { id, spec }: PersistedView, preview = false) {
@@ -89,7 +88,7 @@ async function emitPlacement(emit: SurfaceEmitter, { id, spec }: PersistedView, 
 
 function conversationFor(ports: Ports, runId: string) {
   const chat = ports.chatForRun(runId);
-  if (!chat) throw new Error('Editable views require an active chat.');
+  if (!chat) throw new CommandRefusal('INPUT', 'Editable views require an active chat.');
   return chat;
 }
 
@@ -100,17 +99,17 @@ function resolvePage(ports: Ports, runId: string, raw: z.output<typeof pageTarge
   const chat = conversationFor(ports, runId);
   const target = parsePageTarget(raw);
   const id = target.id ?? ports.activeViewForRun(runId);
-  if (!id) throw new Error('Open a saved page or use its ID or route from page.list.');
+  if (!id) throw new CommandRefusal('INPUT', 'Open a saved page or use its ID or route from page.list.');
   const { view, conversationId } = ports.store.get({ id, includeTrash });
-  if (!view.saved && conversationId !== chat) throw new Error('This page is unavailable in this chat.');
-  if (target.revision !== undefined && target.revision !== view.revision) throw new Error('The page changed. Read its current revision with view.get.');
+  if (!view.saved && conversationId !== chat) throw new CommandRefusal('INPUT', 'This page is unavailable in this chat.');
+  if (target.revision !== undefined && target.revision !== view.revision) throw new CommandRefusal('INPUT', 'The page changed. Read its current revision with view.get.');
   return view;
 }
 
 export function bindViewPlacement(ports: Ports) {
   return async ({ input, runId, emit }: { input: unknown; runId: string; emit?: SurfaceEmitter }) => {
     const conversationId = conversationFor(ports, runId);
-    if (!emit) throw new Error('This run has no A2UI surface channel.');
+    if (!emit) throw new CommandRefusal('INPUT', 'This run has no A2UI surface channel.');
     const draft = checkViewDraft(input);
     checkAgentSources(ports, draft, runId);
     const view = ports.store.create({ draft, conversationId, saved: false });
@@ -195,7 +194,7 @@ function pageTools(ports: Ports) {
     viewCommand({ id: 'page.preview', risk: 'local-reversible', description: 'Show a revision of a page as a live preview in the current chat. Actions in this preview are simulated.',
       input: pageTarget, example: {}, run: async (target, runId, emit) => {
         const view = resolvePage(ports, runId, target);
-        if (!emit) throw new Error('This run has no A2UI preview channel.');
+        if (!emit) throw new CommandRefusal('INPUT', 'This run has no A2UI preview channel.');
         return { ...pageResult(view), surfaceId: await emitPlacement(emit, view, true) };
       } }),
     viewCommand({ id: 'page.pin', risk: 'local-reversible', description: 'Save and pin the current revision to Custom, or unpin a page, when the user requests it. Pass the ID or route from page.create, page.list or view.get, or use the active page. Revision is optional.',
@@ -240,7 +239,7 @@ function manageSavedPage(ports: Ports) {
 }
 
 function openSavedPage(ports: Ports, view: PersistedView, runId: string) {
-  if (view.trashed || !view.saved) throw new Error('Choose a saved page outside Trash.');
+  if (view.trashed || !view.saved) throw new CommandRefusal('INPUT', 'Choose a saved page outside Trash.');
   const result = pageResult(view);
   ports.openPage?.(result.route, runId);
   return result;

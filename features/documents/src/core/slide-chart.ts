@@ -1,9 +1,10 @@
+import { CommandRefusal } from '@difm/commands';
 import type { SheetValue, Worksheet } from '@difm/sheets';
 import type { ChartData, ChartSource } from '@difm/contracts';
 
 function coordinate(value: string) {
   const match = /^([A-Z]+)(\d+)$/u.exec(value);
-  if (!match) throw new Error('Enter a range such as A1:B8.');
+  if (!match) throw new CommandRefusal('INPUT', 'Enter a range such as A1:B8.');
   const column = [...match[1]!].reduce((total, letter) => total * 26 + letter.charCodeAt(0) - 64, 0);
   return { row: Number(match[2]) - 1, column: column - 1 };
 }
@@ -17,9 +18,9 @@ function sheetRange(sheet: Worksheet, range: string): Range {
   const start = coordinate(first);
   const end = coordinate(last);
   if (end.column !== start.column + 1 || end.row < start.row || end.row - start.row + 1 > 24) {
-    throw new Error('Choose two adjacent columns and up to 24 rows in ascending order.');
+    throw new CommandRefusal('INPUT', 'Choose two adjacent columns and up to 24 rows in ascending order.');
   }
-  if (end.column >= sheet.columns || end.row >= sheet.rows) throw new Error('The range extends outside the worksheet.');
+  if (end.column >= sheet.columns || end.row >= sheet.rows) throw new CommandRefusal('INPUT', 'The range extends outside the worksheet.');
   return { start, end };
 }
 
@@ -37,7 +38,7 @@ function readPairs(sheet: Worksheet, { start, end }: Range) {
 function chartPoint([label, raw]: Pair, row: number) {
   if (raw === null || raw === '') return;
   const value = typeof raw === 'string' && raw.trim() ? Number(raw) : raw;
-  if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error(`The value on row ${row + 1} must be a number.`);
+  if (typeof value !== 'number' || !Number.isFinite(value)) throw new CommandRefusal('INPUT', `The value on row ${row + 1} must be a number.`);
   return { label: String(label ?? '').trim().slice(0, 80) || `Row ${row + 1}`, value };
 }
 
@@ -51,7 +52,7 @@ export function pointsFrom(sheet: Worksheet, source: ChartSource): ChartData {
     const point = pair && chartPoint(pair, row);
     if (point) points.push(point);
   }
-  if (!points.length) throw new Error('The range contains no numeric values.');
+  if (!points.length) throw new CommandRefusal('INPUT', 'The range contains no numeric values.');
   const header = source.headers ? rows.get(start.row)?.[1] : null;
   return { series: String(header ?? '').trim().slice(0, 80) || 'Value', points };
 }

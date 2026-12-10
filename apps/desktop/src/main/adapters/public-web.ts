@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import type { LookupAddress } from 'node:dns';
 import { lookup } from 'node:dns/promises';
 import { request as httpRequest, type IncomingMessage } from 'node:http';
@@ -28,10 +29,10 @@ function isPublicAddress({ address }: { address: string }) {
 function publicUrl({ value }: { value: string }): URL {
   const url = new URL(value);
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.href.length > 2048) {
-    throw new Error('Use a public HTTP or HTTPS URL without credentials.');
+    throw new CommandRefusal('INPUT', 'Use a public HTTP or HTTPS URL without credentials.');
   }
   if (/(^|\.)(localhost|local|internal|home\.arpa)\.?$/iu.test(url.hostname)) {
-    throw new Error('Local network addresses are unavailable.');
+    throw new CommandRefusal('INPUT', 'Local network addresses are unavailable.');
   }
   return url;
 }
@@ -45,7 +46,7 @@ async function publicAddresses({ url, resolve, signal }: { url: URL; resolve: ty
     void resolve(host, { all: true }).then(done, fail).finally(() => signal.removeEventListener('abort', abort));
   });
   signal.throwIfAborted();
-  if (!answers.length || answers.some((answer) => !isPublicAddress(answer))) throw new Error('The host does not resolve exclusively to public IP addresses.');
+  if (!answers.length || answers.some((answer) => !isPublicAddress(answer))) throw new CommandRefusal('INPUT', 'The host does not resolve exclusively to public IP addresses.');
   return answers;
 }
 
@@ -70,13 +71,13 @@ async function readText({ response, maxBytes }: { response: IncomingMessage; max
   const contentType = response.headers['content-type']?.split(';', 1)[0]?.trim() ?? '';
   if (!/^(?:text\/[\w.+-]+|application\/(?:json|xml|[\w.+-]+\+(?:json|xml)))$/iu.test(contentType)) {
     response.destroy();
-    throw new Error('This URL did not return a text document.');
+    throw new CommandRefusal('INPUT', 'This URL did not return a text document.');
   }
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of response as AsyncIterable<Buffer>) {
     size += chunk.length;
-    if (size > maxBytes) throw new Error('The response exceeded the download limit.');
+    if (size > maxBytes) throw new CommandRefusal('INPUT', 'The response exceeded the download limit.');
     chunks.push(chunk);
   }
   return { contentType, text: Buffer.concat(chunks, size).toString('utf8') };
@@ -103,12 +104,12 @@ export function bindPublicWeb({ resolve = lookup, http = httpRequest, https = ht
       }
       if (status < 200 || status >= 300) {
         response.destroy();
-        throw new Error(`The remote server returned HTTP ${status}.`);
+        throw new CommandRefusal('INPUT', `The remote server returned HTTP ${status}.`);
       }
       const body = await readText({ response, maxBytes });
       return { ...webSource({ responseUrl: url, ...body }), ...body };
     }
-    throw new Error('The web request exceeded the redirect limit.');
+    throw new CommandRefusal('INPUT', 'The web request exceeded the redirect limit.');
   };
 }
 
@@ -119,7 +120,7 @@ export async function probePublicHttps({ url: input, headers, signal }: {
   url: string; headers: Record<string, string>; signal: AbortSignal;
 }) {
   const url = publicUrl({ value: input });
-  if (url.protocol !== 'https:') throw new Error('Credential checks require HTTPS.');
+  if (url.protocol !== 'https:') throw new CommandRefusal('INPUT', 'Credential checks require HTTPS.');
   const addresses = await publicAddresses({ url, resolve: lookup, signal });
   const response = await openResponse({ url, addresses, signal, request: httpsRequest, headers });
   response.destroy();
