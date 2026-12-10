@@ -14,7 +14,6 @@ import './sidebar-order.css';
 import type { DisplaySettings } from '../../contracts/app-data.ts';
 import { customPanelId, viewsPanelId } from '../views/routes.ts';
 import type { CalendarBridge } from '@difm/contracts/calendar';
-import { IconButton } from '../shared/IconButton.tsx';
 import { SidebarBrand } from '../shared/ShellChrome.tsx';
 
 const builtInIds = new Set([...DIFM_PANELS.map(({ id }) => id), viewsPanelId, customPanelId]);
@@ -159,6 +158,14 @@ function SidebarItems({ groups, preferences }: { groups: readonly AdminNavGroup[
   </details>;
 }
 
+/**
+ * On file pages the rail follows the "keep navigation open on file pages" choice, so the same
+ * expand/collapse toggle every page shows flips that choice instead of the general one.
+ */
+const filesRail = (pinned: boolean, toggle: () => void): typeof useSidebar => function useFilesRail() {
+  return { ...useSidebar(), collapsed: !pinned, toggleRail: toggle };
+};
+
 export function AppSidebar({ groups, activeId, preferences, calendar, viewingFile, version }: {
   groups: readonly AdminNavGroup[]; activeId: string; preferences: SidebarPreferences; calendar?: CalendarBridge;
   viewingFile: boolean; version: string | null;
@@ -171,6 +178,7 @@ export function AppSidebar({ groups, activeId, preferences, calendar, viewingFil
   const collapsed = filesPage ? !preferences.filesPinned : narrow || preferences.collapsed;
   const { filesPinned, setFilesPinned } = preferences;
   const togglePin = useCallback(() => setFilesPinned(!filesPinned), [filesPinned, setFilesPinned]);
+  const useFilesRail = useMemo(() => filesRail(filesPinned, togglePin), [filesPinned, togglePin]);
   return (
     <Sidebar activeId={activeId} base="#" label={t('Main navigation')} id="difm-sidebar" railStorageKey="difm.sidebar.rail"
       railOverride={collapsed} onRailCollapsedChange={(value) => { if (!narrow && !filesPage) preferences.setCollapsed(value); }}>
@@ -184,10 +192,7 @@ export function AppSidebar({ groups, activeId, preferences, calendar, viewingFil
       </div>
       <Sidebar.Footer className="difm-sidebar-footer">
         <SidebarItems groups={groups} preferences={preferences} />
-        {filesPage ? <IconButton className="cms-rail-toggle difm-sidebar-pin" icon={preferences.filesPinned ? 'pushpin-fill' : 'pushpin-line'}
-          label={t(preferences.filesPinned ? 'Unpin navigation on file pages' : 'Pin navigation open on file pages')}
-          aria-pressed={preferences.filesPinned} onClick={() => preferences.setFilesPinned(!preferences.filesPinned)} />
-          : <Sidebar.RailToggle expandLabel={t('Expand sidebar')} collapseLabel={t('Collapse sidebar')} />}
+        <Sidebar.RailToggle expandLabel={t('Expand sidebar')} collapseLabel={t('Collapse sidebar')} useSidebarHook={filesPage ? useFilesRail : undefined} />
       </Sidebar.Footer>
     </Sidebar>
   );
