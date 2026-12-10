@@ -17,7 +17,7 @@ type CatalogPorts = {
 function registerPluginReads({ registry, packages, setup }: Pick<CatalogPorts, 'registry' | 'packages' | 'setup'>) {
   const catalogEntries = () => packages.catalog.search({ query: '', limit: Number.MAX_SAFE_INTEGER });
   registry.register(command({ id: 'plugin.search', description: 'Search installed and available plugins by capability, name, skills, or a question. '
-    + 'Returns full entries, at most 30. To see every plugin and whether it is installed or enabled, use plugin.list.',
+    + 'Returns full entries, at most 30. latestVersion on an installed entry means a newer copy ships with the app. To see every plugin and whether it is installed or enabled, use plugin.list.',
     input: pluginCatalogQuery.extend({ name: pluginTarget.shape.name }), example: { name: 'Action Items' }, output: z.array(catalogPlugin), risk: 'read',
     apply: async ({ name, ...query }) => {
       await packages.ready;

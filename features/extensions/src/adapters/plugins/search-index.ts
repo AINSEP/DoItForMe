@@ -50,6 +50,15 @@ function packageStatus(record: ReturnType<PluginRegistry['get']>) {
   return record ? record.enabled ? 'enabled' : 'installed' : 'available';
 }
 
+/** The shipped copy's version when it differs from the installed one; nothing for plugins that are not installed. */
+export function latestVersion({ record, source, version }: {
+  record?: Pick<NonNullable<ReturnType<PluginRegistry['get']>>, 'root'>; source?: { root: string }; version: string;
+}) {
+  if (!record || !source || source.root === record.root) return {};
+  const shipped = searchMetadata(manifest(source.root)).version;
+  return shipped && shipped !== version ? { latestVersion: shipped } : {};
+}
+
 function catalogRow(id: string, record: ReturnType<PluginRegistry['get']>, source: ReturnType<ReturnType<typeof catalogSources>['get']>): CatalogPlugin {
   const installed = { root: source?.root ?? '', name: '', version: '', description: '', family: 'agent' as const, skills: undefined, ...record };
   const raw = manifest(installed.root);
@@ -57,8 +66,9 @@ function catalogRow(id: string, record: ReturnType<PluginRegistry['get']>, sourc
   const name = installed.name || metadata.name || id;
   const description = metadata.description || installed.description;
   const skills = catalogSkills(installed.root, installed.skills);
+  const version = installed.version || metadata.version;
   return {
-    id, name, description, skills, version: installed.version || metadata.version, i18n: record?.i18n ?? readPluginCatalogs(raw),
+    id, name, description, skills, version, ...latestVersion({ record, source, version }), i18n: record?.i18n ?? readPluginCatalogs(raw),
     status: packageStatus(record), family: installed.family, available: Boolean(source), toolKeywords: metadata.tools,
     keywords: metadata.keywords, questions: exampleQuestions({ ...metadata, name, description, skills }),
   };
