@@ -3,6 +3,7 @@ import type { SqliteClient } from '@jini-ai/core/contracts/storage';
 import { sqliteHasColumn, sqliteKernel } from '@jini-ai/db/kernel/sqlite';
 import { executeDdl, migrate, sourceChecksum } from '@jini-ai/db/migrate';
 import { migrateNotifications } from '@difm/notifications/sqlite';
+import { migrateGoals } from './composition/bridges/goals-storage.ts';
 import { prepareDesktopFilesStorage } from './composition/bridges/library-files-storage.ts';
 import { sqliteClient } from './sqlite-client.ts';
 import { migrateSlideSlugs } from './slide-slug-migration.ts';
@@ -115,6 +116,12 @@ export async function initializeAppStorage({ db, file, report }: {
   try { await prepareDesktopFilesStorage({ db, file }); }
   catch (error) {
     report?.({ operation: 'storage.files.migrate', error });
+    db.close();
+    throw error;
+  }
+  try { await migrateGoals({ kernel: sqliteKernel({ source: sqliteClient({ db, file }) }) }); }
+  catch (error) {
+    report?.({ operation: 'storage.goals.migrate', error });
     db.close();
     throw error;
   }

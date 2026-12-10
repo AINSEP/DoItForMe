@@ -5,6 +5,7 @@ import { stepState, type ListedTaskType, type Task, type TaskDetail, type TaskSt
 import { TaskRunControls } from './TaskRunControls.tsx';
 import { displayStatus } from './TaskBoard.tsx';
 import { TaskEditor } from './TaskEditor.tsx';
+import { GoalStatus } from '../goals/GoalStatus.tsx';
 
 import type { TaskLibrary } from '../ui.ts';
 
@@ -126,6 +127,7 @@ export function TaskDetails({ ui, id, bridge, types, onClose, library, chat }: {
     <TaskMetadata ui={ui} task={detail.task} type={type} />
     <RecordBacklinks kind="task" id={detail.task.id} />
     {library && <TaskFiles library={library} taskId={id} />}
+    <GoalStatus ui={ui} bridge={bridge} taskId={id} />
     <TaskRunControls ui={ui} detail={detail} type={type} chat={chat} />
     <TaskActivity ui={ui} detail={detail} type={type} bridge={bridge} />
     {editing && <TaskEditor ui={ui} bridge={bridge} task={detail.task} types={[type]} onClose={() => setEditing(false)} onSave={() => setEditing(false)} />}

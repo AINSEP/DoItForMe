@@ -1,0 +1,7 @@
+.difm-goal-row, .difm-goal-form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
+.difm-goal-text { flex: 1 1 8rem; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.difm-goal-state, .difm-goal-tries { color: var(--muted); }
+.difm-goal-row[data-state='met'] .difm-goal-state { color: var(--success, var(--muted)); }
+.difm-goal-row[data-state='blocked'] .difm-goal-state, .difm-goal-row[data-state='exhausted'] .difm-goal-state { color: var(--warning, var(--muted)); }
+.difm-goal-actions { display: inline-flex; gap: var(--space-1); }
+.difm-goal-form label { display: flex; flex-direction: column; gap: var(--space-1); }

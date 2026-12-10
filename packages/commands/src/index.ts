@@ -77,6 +77,8 @@ type CommandSpec<C extends Caller, I extends z.ZodType, O extends z.ZodType> = {
   approvalDetails?: (input: z.output<I>, caller: C) => unknown;
   /** Explicit outbound consent for a renderer-initiated upload. */
   requiresRendererApproval?: true; oncePerAgentTurn?: true;
+  /** A person must confirm when the AI calls this, whatever its risk. The person's own click needs no card. */
+  agentNeedsPerson?: true;
   handlesApproval?: true; // Some commands discover the target asynchronously and enforce a persisted per-target approval.
 };
 
@@ -89,6 +91,7 @@ function prepareCommand<C extends Caller, I extends z.ZodType, O extends z.ZodTy
     selectBrowserAccess: spec.selectBrowserAccess ? (value) => { input = parseInput(spec.input, spec.selectBrowserAccess!(input, value, caller)); } : undefined,
     handlesApproval: spec.handlesApproval,
     requiresRendererApproval: spec.requiresRendererApproval,
+    agentNeedsPerson: spec.agentNeedsPerson,
     ...(spec.approval ? { approval: () => spec.approval!(input, caller) } : {}),
     apply: async () => {
       const undo = spec.inverse?.(input, caller);
@@ -133,6 +136,7 @@ export type Command<C extends Caller> = {
     selectBrowserAccess?: (value: BrowserAccess) => void;
     handlesApproval?: true;
     requiresRendererApproval?: true;
+    agentNeedsPerson?: true;
     approval?: () => ApprovalPreview | Promise<ApprovalPreview>;
     /** Resolves the reviewed description and payload asynchronously, for example a priced quote. */
     quote?: () => Promise<{ description: string; payload: unknown }>;
@@ -300,7 +304,9 @@ export class CommandRegistry<C extends Caller> {
 
   async #verifyApproval({ command, input, prepared, caller }: { command: Command<C>; input: unknown;
     prepared: ReturnType<Command<C>['prepare']>; caller: C }) {
-    if (prepared.handlesApproval || (prepared.risk !== 'external' && prepared.risk !== 'destructive')) return;
+    if (prepared.handlesApproval) return;
+    const personConfirms = prepared.agentNeedsPerson && caller.origin === 'ai-run';
+    if (!personConfirms && prepared.risk !== 'external' && prepared.risk !== 'destructive') return;
     if (caller.origin !== 'ai-run' && !prepared.requiresRendererApproval) return;
     const checkTarget = await this.#requireApproval(command.info, input, prepared, caller);
     if (command.available?.() === false) throw new CommandRefusal('UNAVAILABLE');

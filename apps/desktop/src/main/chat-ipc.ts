@@ -45,6 +45,8 @@ export interface ChatPorts {
   historyReady?: Promise<unknown>;
   selection: ReturnType<typeof createAgentSelectionStore>;
   fastModelAvailable?: (model?: string) => boolean;
+  /** Called after a chat turn finishes (not when stopped), so a chat goal can check its outcome. */
+  turnSettled?: (input: { conversationId: string }) => void;
 }
 
 async function prepareChatAttachments({ input, conversationId, files, approved }: {
@@ -279,6 +281,11 @@ async function resumeFor({ input, chat, ports, prepared }: Omit<ChatAttempt, 'tu
   return { key, resumeSessionId };
 }
 
+function announceSettled({ ports, conversationId, signal }: { ports: ChatPorts; conversationId?: string; signal: AbortSignal }) {
+  if (!conversationId || signal.aborted) return;
+  try { ports.turnSettled?.({ conversationId }); } catch (error) { ports.report?.({ operation: 'goals.turnSettled', error }); }
+}
+
 async function executeChat({ ports, input, turn, signal, ask, choose }: { ports: ChatPorts; input: ChatStart; turn: ChatAgUiTurn; signal: AbortSignal; ask?: AskChatApproval; choose?: AskChatChoice }) {
   const receivedAt = performance.now();
   const handled = await executeCredentialTurn({ ports, input, turn, signal });
@@ -304,6 +311,7 @@ async function executeChat({ ports, input, turn, signal, ask, choose }: { ports:
   } finally {
     forgetPlugins();
     await prepared?.prepared?.dispose().catch(logChatWriteError(ports));
+    announceSettled({ ports, conversationId: prepared?.conversationId ?? input.conversationId, signal });
   }
 }
 

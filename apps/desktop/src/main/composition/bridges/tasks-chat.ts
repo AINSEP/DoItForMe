@@ -8,6 +8,7 @@ import { registerTaskReferences, supportsTaskRuns } from '@difm/tasks/tools';
 import { bindTrackerFile, bindTrackerImport } from '@difm/tasks/adapters';
 import { visibleItem } from '@difm/library-media/tools';
 import { registerTaskRunnerIpc } from './tasks-ipc.ts';
+import { bindGoals } from './goals.ts';
 import { createPluginPackages } from './extensions-adapters.ts';
 import { bindDesktopMcp } from '../../desktop-mcp-wiring.ts';
 import { createAgentSelectionStore, readAgentSelection } from '../../desktop-agent-selection.ts';
@@ -18,20 +19,21 @@ import { registerAgentPickerCommands } from '@difm/chat/tools';
 import type { ServicePorts } from '../ports.ts';
 import { workspaceFileGrants } from '../../workspace-files.ts';
 
-export function bindTasksChat({ registry, ipcMain, publishChange, diagnostics, assertSender, tasks, packages, mcp, ready, selection, inventory, library, notes, navigate, fastApi }:
-  { tasks: TaskService; packages: ReturnType<typeof createPluginPackages>; mcp: ReturnType<typeof bindDesktopMcp>; fastApi: FastApiKeys } &
+export function bindTasksChat({ registry, ipcMain, publishChange, diagnostics, assertSender, tasks, packages, mcp, ready, selection, inventory, library, notes, navigate, fastApi, db, notifications }:
+  { db: Parameters<typeof bindGoals>[0]['db']; notifications: Parameters<typeof bindGoals>[0]['notifications']; tasks: TaskService; packages: ReturnType<typeof createPluginPackages>; mcp: ReturnType<typeof bindDesktopMcp>; fastApi: FastApiKeys } &
   Pick<ServicePorts, 'ipcMain' | 'publishChange' | 'diagnostics'> & {
     registry: DesktopRegistry; assertSender: (input: { event: IpcMainInvokeEvent }) => void; ready: Parameters<typeof registerTaskRunnerIpc>[0]['ready'];
     selection: ReturnType<typeof createAgentSelectionStore>; inventory: ReturnType<typeof startDesktopInventory>;
     library: Awaited<ReturnType<typeof startDesktopLibrary>>; notes: ReturnType<typeof wireDesktopNotes>; navigate: (href: string) => void;
   }) {
   mountTasks({ ipcMain, assertSender, registry, tasks, navigate, notes });
-  const drainTasks = registerTaskRunnerIpc({ registry, ipcMain, tasks, packages, ready, report: diagnostics?.record, available: inventory.available, selected: selection.readCli, validateSelection: (input) => readAgentSelection({ input }), assertSender });
+  const goals = bindGoals({ db, registry, tasks, publishChange, notifications, report: diagnostics?.record });
+  const drainTasks = registerTaskRunnerIpc({ registry, ipcMain, tasks, packages, ready, report: diagnostics?.record, available: inventory.available, selected: selection.readCli, validateSelection: (input) => readAgentSelection({ input }), assertSender, afterRun: goals.afterRun, exposeContinue: goals.exposeContinue });
   const tracker = bindTrackerImport({ tasks, packages, call: mcp.callPlugin });
   const readTracker = bindTrackerFile<LibraryItem>({ read: library.files.read, find: (input) => visibleItem({ ...input, library: library.library }) });
   registerTaskReferences({ registry, tasks, tracker, readTracker: (reference, { chatScope }) =>
     readTracker(reference, { chatId: chatScope?.libraryChatId, approved: workspaceFileGrants(chatScope) }) });
   registerAgentPickerCommands({ registry, supportsTaskRuns, listAgents: inventory.listAgents, ...selection, validate: (input) => readAgentSelection({ input }),
     fastModelAvailable: fastApi.supports, changed: () => publishChange({ channel: agentSelectionChanged }) });
-  return { tracker, drainTasks };
+  return { tracker, drainTasks, goals };
 }

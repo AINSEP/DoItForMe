@@ -16,15 +16,20 @@ const taskEngines = ['codex', 'claude'] as const;
 export const supportsTaskRuns = (id: string) => taskEngines.some((engine) => engine === id);
 type RunInput = z.output<typeof taskRunInput>;
 
-type Ports = { tasks: TaskService; packages: TaskPlugins; ready: Promise<TaskChatRun>; selected: () => AgentSelection | null; available: () => readonly { id: string; available: boolean }[]; validateSelection: (input: unknown) => AgentSelection | null; report?: ChatFailureReporter };
+type Ports = { tasks: TaskService; packages: TaskPlugins; ready: Promise<TaskChatRun>; selected: () => AgentSelection | null; available: () => readonly { id: string; available: boolean }[]; validateSelection: (input: unknown) => AgentSelection | null; report?: ChatFailureReporter;
+  /** Called after a run settles (not on shutdown), so a goal can check the outcome. */
+  afterRun?: (claim: Claim) => void;
+  /** Hands the owner a way to start a follow-up run with extra instructions; used by goals. */
+  exposeContinue?: (continueRun: (input: { id: string; prompt: string }) => Promise<{ attemptId: string } | undefined>) => void };
 
-async function startAgent({ claim, tasks, packages, chat, selection, shutdown, report, browserAccess }: Pick<Ports, 'tasks' | 'packages' | 'report'> & {
-  claim: Claim; chat: TaskChatRun; selection: AgentSelection; shutdown: AbortSignal; browserAccess: BrowserAccess;
+async function startAgent({ claim, tasks, packages, chat, selection, shutdown, report, browserAccess, extra }: Pick<Ports, 'tasks' | 'packages' | 'report'> & {
+  extra?: string; claim: Claim; chat: TaskChatRun; selection: AgentSelection; shutdown: AbortSignal; browserAccess: BrowserAccess;
 }) {
   const { runner } = tasks;
   const { host } = chat;
   const { agentId, model, reasoning } = selection;
-  const prompt = await buildTaskPrompt({ id: claim.id, tasks, packages });
+  const base = await buildTaskPrompt({ id: claim.id, tasks, packages });
+  const prompt = extra ? `${base}\n\n${extra}` : base;
   shutdown.throwIfAborted();
   runner.active(claim);
   const { runId } = await host.startTurn({ prompt, agentId }, { model, reasoning, scope: { externalWritesAllowed: false, task: claim, browserAccess } });
@@ -44,19 +49,22 @@ async function startAgent({ claim, tasks, packages, chat, selection, shutdown, r
   }
 }
 
-function bindStart({ tasks, packages, report }: Pick<Ports, 'tasks' | 'packages' | 'report'>) {
+function bindStart({ tasks, packages, report, afterRun }: Pick<Ports, 'tasks' | 'packages' | 'report' | 'afterRun'>) {
   const shutdown = new AbortController();
   const pending = new Set<Promise<void>>();
-  const launch = (input: RunInput, chat: TaskChatRun, selection: AgentSelection, actor: CommandCaller['actor']) => {
+  const launch = (input: RunInput, chat: TaskChatRun, selection: AgentSelection, actor: CommandCaller['actor'], extra?: string) => {
     shutdown.signal.throwIfAborted();
     const browserAccess = input.browserAccess ?? tasks.detail(input).task.browserAccess ?? defaultBrowserAccess;
     if (input.browserAccess) tasks.setBrowserAccess({ id: input.id, browserAccess, actor });
     const claim = tasks.runner.start({ id: input.id, engine: selection.agentId });
     if (claim.state === 'running') {
-      const running: Promise<void> = startAgent({ claim, tasks, packages, chat, selection, shutdown: shutdown.signal, report, browserAccess }).catch((error: unknown) => {
+      const running: Promise<void> = startAgent({ claim, tasks, packages, chat, selection, shutdown: shutdown.signal, report, browserAccess, extra }).catch((error: unknown) => {
         report?.({ operation: 'taskRun.start', error });
         tasks.runner.finish({ ...claim, interrupted: shutdown.signal.aborted, notes: 'The task run could not start or settle. Check the selected agent and plugin.' });
-      }).catch((error: unknown) => { report?.({ operation: 'taskRun.settle', error }); }).finally(() => { pending.delete(running); });
+      }).catch((error: unknown) => { report?.({ operation: 'taskRun.settle', error }); }).finally(() => {
+        pending.delete(running);
+        if (!shutdown.signal.aborted) try { afterRun?.(claim); } catch (error) { report?.({ operation: 'taskRun.afterRun', error }); }
+      });
       pending.add(running);
     }
     return { id: claim.id, attemptId: claim.attemptId, state: claim.state, agentId: selection.agentId, model: selection.model ?? null };
@@ -152,9 +160,20 @@ function registerReviews(registry: DesktopRegistry, { tasks, ready }: Ports, lau
     } }));
 }
 
+function bindContinue(ports: Ports, launch: ReturnType<typeof bindStart>['launch'], select: ReturnType<typeof bindSelection>) {
+  ports.exposeContinue?.(async ({ id, prompt }) => {
+    const chat = await ports.ready;
+    const selection = select({ id });
+    if (!chat.isAgentInstalled({ id: selection.agentId })) return undefined;
+    const { attemptId } = launch({ id }, chat, selection, 'agent', prompt);
+    return { attemptId };
+  });
+}
+
 export function registerTaskRunner({ registry, ...ports }: Ports & { registry: DesktopRegistry }) {
   const { launch, drain } = bindStart(ports);
   const select = bindSelection(ports);
+  bindContinue(ports, launch, select);
   registerStart(registry, ports, launch, select);
   registerReviews(registry, ports, launch, select);
   return drain;

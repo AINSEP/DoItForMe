@@ -11,9 +11,28 @@ import { MAX_CHAT_PROMPT_LENGTH } from '@difm/contracts';
 export type HeldMessage = { id: string; text: string };
 type QueueUi = Pick<HistoryUi, 'useT' | 'useI18n'>;
 export type ReadChatContext = () => NonNullable<Parameters<UseChatPaneResult['conversation']['sendMessage']>[1]>['context'];
+/** The app answers with a goal follow-up for this chat, or nothing. Asking claims the try, so ask only when ready to send. */
+export type GoalFollowUp = { next: (input: { conversationId: string }) => Promise<string | undefined>; onChanged: (listener: () => void) => () => void };
 type Update = (change: (messages: readonly HeldMessage[]) => readonly HeldMessage[]) => void;
 
-function useQueueControls({ messages, update, redact, readContext }: { readContext: ReadChatContext; messages: readonly HeldMessage[]; update: Update; redact?: RedactDraft }) {
+function useGoalFollowUp({ goals, conversationId, pane, submitting, send }: { goals?: GoalFollowUp; conversationId?: string;
+  pane: { current: UseChatPaneResult | null }; submitting: { current: boolean }; send: (message: HeldMessage) => Promise<void> }) {
+  const sendRef = useRef(send);
+  sendRef.current = send;
+  useEffect(() => {
+    if (!goals || !conversationId) return undefined;
+    const follow = async () => {
+      const current = pane.current;
+      if (!current || current.conversation.isStreaming || current.sendBlocker !== null || submitting.current) return;
+      const text = await goals.next({ conversationId }).catch((error: unknown) => { reportRendererFailure(error, 'goals.next'); return undefined; });
+      if (text) await sendRef.current({ id: 'goal-follow-up', text });
+    };
+    void follow();
+    return goals.onChanged(() => void follow());
+  }, [goals, conversationId, pane, submitting]);
+}
+
+function useQueueControls({ messages, update, redact, readContext, goals, conversationId }: { goals?: GoalFollowUp; conversationId?: string; readContext: ReadChatContext; messages: readonly HeldMessage[]; update: Update; redact?: RedactDraft }) {
   const pane = useRef<UseChatPaneResult | null>(null);
   const submitting = useRef(false);
   const [sending, setSending] = useState(false);
@@ -52,13 +71,14 @@ function useQueueControls({ messages, update, redact, readContext }: { readConte
       setSending(false);
     }
   }
+  useGoalFollowUp({ goals, conversationId, pane, submitting, send });
   return { pane, messages, update, discard, send, sending, redact, retry, failed, setFailed, draftSize, setDraftSize };
 }
 
 const QueueContext = createContext<ReturnType<typeof useQueueControls> | null>(null);
 
-export function ChatQueueBoundary({ messages, update, children, redact, readContext, useQueue = useQueueControls }: { readContext: ReadChatContext; useQueue?: typeof useQueueControls; messages: readonly HeldMessage[]; update: Update; children: ReactNode; redact?: RedactDraft }) {
-  const controls = useQueue({ messages, update, redact, readContext });
+export function ChatQueueBoundary({ messages, update, children, redact, readContext, goals, conversationId, useQueue = useQueueControls }: { goals?: GoalFollowUp; conversationId?: string; readContext: ReadChatContext; useQueue?: typeof useQueueControls; messages: readonly HeldMessage[]; update: Update; children: ReactNode; redact?: RedactDraft }) {
+  const controls = useQueue({ messages, update, redact, readContext, goals, conversationId });
   return <QueueContext.Provider value={controls}>{children}</QueueContext.Provider>;
 }
 

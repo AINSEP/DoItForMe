@@ -278,7 +278,7 @@ function AssistantChat<B extends ChatBridge, R>({ ui, useHistory, useLink, useSa
     <ui.ChatApprovalNotice approvals={bridge.approvals} visibleConversation={visibleConversation(audio.hidden, chatId)} slot={approvalSlot} />
     <div className="difm-chat-conversation" ref={transcript}>
       {picker.selection && chatId
-        ? <ui.ChatQueueBoundary key={chatId + '/' + session.transcriptRevision} redact={bridge.redact} messages={held.get(chatId) ?? []} update={(apply) => setHeld((current) => {
+        ? <ui.ChatQueueBoundary key={chatId + '/' + session.transcriptRevision} conversationId={chatId} redact={bridge.redact} messages={held.get(chatId) ?? []} update={(apply) => setHeld((current) => {
           const next = new Map(current);
           const messages = apply(current.get(chatId) ?? []);
           if (messages.length) next.set(chatId, messages);

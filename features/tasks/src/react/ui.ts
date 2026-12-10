@@ -3,6 +3,7 @@ import type { ComponentPropsWithRef, ComponentType, FormEventHandler, ReactNode 
 import type { ActionReviewPage, ActionReviewQuery, ActionReviewView, ContextEntity, DesktopAgentSummary, LibraryPort, NotesOperations, PluginCatalogs,
   SourceRef, TaskArtifact, TaskLocation, TasksBridge, PhoneRunsBridge, taskRunInput, taskRunRefreshInput, taskRunReviewInput, createWatch, listWatches, pauseWatch, updateWatch, watchId } from '@difm/contracts';
 import type { WatchList } from '@difm/contracts';
+import type { GoalView, goalIdInput, goalMarkDoneInput, goalResumeInput, goalSetCommandInput } from '@difm/contracts';
 import type { z } from 'zod';
 
 export type Translate = I18nContextValue['t'];
@@ -18,7 +19,8 @@ export type ActionReviewBridge = NotesOperations & {
   decide: (input: { id: string; approve: boolean }) => Promise<{ taskId: string | null }>;
   onChanged: (input: { listener: () => void }) => () => void;
 };
-type IconButtonProps = ComponentPropsWithRef<'button'> & { label: string; icon: string };
+/** Matches the desktop IconButton: it is always type="button", so a form submits from an onClick, not type="submit". */
+type IconButtonProps = Omit<ComponentPropsWithRef<'button'>, 'type' | 'title' | 'aria-label'> & { label: string; icon: string };
 type Operation<F extends (input: never) => Promise<unknown>> = [Parameters<F>[0], Awaited<ReturnType<F>>];
 type TaskCommandMap = {
   'work.setBrowserAccess': [{ kind: 'schedule'; id: string; browserAccess: import('@difm/contracts').BrowserAccess }, unknown];
@@ -33,6 +35,12 @@ type TaskCommandMap = {
   'task.update': Operation<TasksBridge['update']>;
   'task.saveReference': Operation<TasksBridge['saveReference']>;
   'task.confirmTracker': Operation<TasksBridge['confirmTracker']>;
+  'goal.get': [{ subject: { kind: 'task'; taskId: string } }, GoalView];
+  'goal.set': [z.input<typeof goalSetCommandInput>, GoalView];
+  'goal.check': [z.input<typeof goalIdInput>, GoalView];
+  'goal.resume': [z.input<typeof goalResumeInput>, GoalView];
+  'goal.cancel': [z.input<typeof goalIdInput>, GoalView];
+  'goal.markDone': [z.input<typeof goalMarkDoneInput>, GoalView];
   'task.run': [z.input<typeof taskRunInput>, unknown];
   'taskRun.refresh': [z.input<typeof taskRunRefreshInput>, unknown];
   'taskRun.review': [z.input<typeof taskRunReviewInput>, unknown];

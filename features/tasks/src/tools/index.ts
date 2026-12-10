@@ -19,3 +19,4 @@ export { bindTaskExternalReads, bindTaskRunStop, scopeDesktopTools, taskTurnPlan
 export { registerWorkBrowserAccess } from './browser-access.ts';
 
 export { registerRecipeCatalog } from './recipes.ts';
+export { registerGoalCommands, type GoalCommandPorts } from './goals.ts';

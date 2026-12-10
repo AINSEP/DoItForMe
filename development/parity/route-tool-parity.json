@@ -766,6 +766,31 @@
     "ipc difm:commands:invoke/stickies.update": {
       "tools": ["stickies.update"]
     },
+    "ipc difm:commands:invoke/goal.get": {
+      "tools": ["goal.get"]
+    },
+    "ipc difm:commands:invoke/goal.list": {
+      "tools": ["goal.list"]
+    },
+    "ipc difm:commands:invoke/goal.set": {
+      "tools": ["goal.set"]
+    },
+    "ipc difm:commands:invoke/goal.check": {
+      "tools": ["goal.check"]
+    },
+    "ipc difm:commands:invoke/goal.resume": {
+      "tools": ["goal.resume"]
+    },
+    "ipc difm:commands:invoke/goal.cancel": {
+      "tools": ["goal.cancel"]
+    },
+    "ipc difm:commands:invoke/goal.markDone": {
+      "tools": ["goal.markDone"]
+    },
+    "ipc difm:commands:invoke/goal.claimContinuation": {
+      "reason": "transport",
+      "note": "Only the window that shows a chat claims the next goal try and sends its follow-up message. The AI asks about or resumes the goal with goal.get and goal.resume."
+    },
     "ipc difm:commands:invoke/task.open": {
       "tools": [
         "task.open"
@@ -2598,13 +2623,29 @@
         "diagnostics.errors.list",
         "diagnostics.errors.get",
         "diagnostics.errors.sendTest",
-        "diagnostics.page.reload"
+        "diagnostics.page.reload",
+        "goal.checkKinds",
+        "goal.set",
+        "goal.get",
+        "goal.list",
+        "goal.check",
+        "goal.resume",
+        "goal.cancel",
+        "goal.markDone"
       ],
       "note": "Create and rename chats, find conversations, open or close the assistant dock, and expand to Chat through navigation. Browser commands still require an eligible local chat and target approval."
     },
     "route /chat?conversation=:id": {
       "tools": [
-        "get_page_context"
+        "get_page_context",
+        "goal.checkKinds",
+        "goal.set",
+        "goal.get",
+        "goal.list",
+        "goal.check",
+        "goal.resume",
+        "goal.cancel",
+        "goal.markDone"
       ],
       "note": "Chat can report the previous workspace when the window has tracked one."
     },
@@ -3368,7 +3409,8 @@
         "task.list",
         "task.references",
         "get_page_context",
-        "list_tasks"
+        "list_tasks",
+        "goal.list"
       ]
     },
     "route /tasks?panel=stickies": {
@@ -3461,7 +3503,15 @@
         "task.context",
         "task.run",
         "get_page_context",
-        "read_task"
+        "read_task",
+        "goal.checkKinds",
+        "goal.set",
+        "goal.get",
+        "goal.list",
+        "goal.check",
+        "goal.resume",
+        "goal.cancel",
+        "goal.markDone"
       ]
     },
     "route /tasks?task=:id": {
@@ -3476,7 +3526,15 @@
         "navigation.open",
         "page.find_elements",
         "page.fill",
-        "page.click"
+        "page.click",
+        "goal.checkKinds",
+        "goal.set",
+        "goal.get",
+        "goal.list",
+        "goal.check",
+        "goal.resume",
+        "goal.cancel",
+        "goal.markDone"
       ]
     },
     "route /trash": {
