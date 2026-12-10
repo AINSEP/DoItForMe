@@ -1,4 +1,5 @@
-/** Spanish for the labeled page examples (contracts/page-examples.ts) and their controls. */
+/** Spanish for the labeled page examples (examples-content.ts) and their controls. */
+// The examples now live in contracts/page-examples.ts.
 export const examplesEs = {
   Example: 'Ejemplo',
   'Show examples': 'Mostrar ejemplos',

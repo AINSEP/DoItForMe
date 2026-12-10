@@ -1,8 +1,7 @@
 /**
  * Labeled examples that teach what each page holds. They are static, translated UI content:
  * never saved, never returned from the AI's read or search commands as user data.
- * Only examples.list returns them, labeled as examples. Main and the renderer share this file.
- * Strings are English catalog keys; Spanish lives in renderer/examples/examples-i18n.ts.
+ * Strings are English catalog keys; Spanish lives in examples-i18n.ts.
  */
 export type PageExample = {
   /** What the example item says, as the user would see a real one. */
@@ -153,6 +152,7 @@ export function examplePageId(page: string | undefined): ExamplePage | undefined
   return aliases[page];
 }
 
+/** Only examples.list returns these, labeled as examples. Main and the renderer share this file. */
 export function pageExamples(page: string | undefined): PageExamples | undefined {
   const id = examplePageId(page);
   return id ? pages[id] : undefined;

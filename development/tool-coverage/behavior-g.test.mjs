@@ -322,7 +322,7 @@ test('Read page examples and show them under the Memory heading like the lightbu
       const catalog = await get('examples.list');
       assert.ok(catalog.pages.some(({ page, shown }) => page === 'action-items' && shown === false));
       const actionItems = await get('examples.list', { page: 'action-items' });
-      assert.match(actionItems.caption, /waiting for your OK/u);
+      assert.match(actionItems.caption, /Approve to add them/u);
       assert.match(actionItems.examplesNotUserData, /not the user's data/u);
       assert.ok(actionItems.items.every(({ title, request }) => title && request));
       assert.deepEqual(await invoke('examples.show', { page: 'memory', shown: true }), { page: 'memory', shown: true });
