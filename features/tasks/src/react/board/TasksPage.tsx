@@ -6,7 +6,7 @@ import type { TaskLibrary } from '../ui.ts';
 import { useCallback, useEffect, useId, useState } from 'react';
 import type { ListedTaskType, TasksBridge } from '@difm/contracts';
 import { TaskControls, TaskResults } from './TaskBoard.tsx';
-import { phoneQueueHash, type PhoneRunsBridge } from '@difm/contracts';
+import type { PhoneRunsBridge } from '@difm/contracts';
 import { taskHash } from '@difm/contracts';
 import { PhoneRunList, PhoneRunPage } from './PhoneRuns.tsx';
 import { TaskDetails } from './TaskDetails.tsx';
@@ -100,11 +100,11 @@ function InboxQueues({ ui, phones, view, children }: { phones: PhoneRunsBridge; 
   const hash = usePageHash();
   const phone = new URLSearchParams(hash.split('?', 2)[1]).get('queue') === 'phone';
   const tasksHref = taskHash(view.location);
-  const phoneHref = tasksHref.includes('?') ? tasksHref + '&queue=phone' : phoneQueueHash;
   return <>
     <nav className="difm-inbox-queues" aria-label={t('Inbox queues')}>
       <a href={tasksHref} aria-current={!phone ? 'page' : undefined}>{t('Tasks')}</a>
-      <a href={phoneHref} aria-current={phone ? 'page' : undefined}>{t('Phone runs')}</a>
+      {/* Phone runs have no phone client yet (owner 2026-12-09): shown greyed out with a Soon tag, not a link. */}
+      <span className="difm-inbox-queue-soon" aria-disabled="true">{t('Phone runs')}<small>{t('Soon')}</small></span>
     </nav>
     {phone ? <PhoneRunList ui={ui} bridge={phones} openRun={(input) => invoke('phone.open', input)} /> : children}
   </>;

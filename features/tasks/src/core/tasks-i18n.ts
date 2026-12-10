@@ -119,6 +119,7 @@ export const tasksEs = {
   'Draft approved.': 'Borrador aprobado.',
   'Step {name}: {state}.': 'Paso {name}: {state}.',
   'Phone runs': 'Ejecuciones desde el teléfono',
+  'Soon': 'Próximamente',
   'Newer runs': 'Ejecuciones más recientes',
   'Older runs': 'Ejecuciones más antiguas',
   '· Expires': '· Vence',
