@@ -49,7 +49,7 @@ export function usePackageInstall({ bridge, family }: { bridge: PackageActions; 
 
 export function packageError({ error }: { error: unknown }) {
   if (!(error instanceof Error)) return 'The package operation could not finish.';
-  return error.message.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/, '');
+  return error.message.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/, '').replace(/^Cannot run operation [\w.]+\. /, '');
 }
 
 export function PackageInstall({ ui, usePackageInstallHook = usePackageInstall, bridge, family }: { bridge: PackageActions; family: PluginFamily } & { ui: ExtensionUi; usePackageInstallHook?: typeof usePackageInstall }) {

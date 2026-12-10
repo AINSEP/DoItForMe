@@ -39,7 +39,7 @@ function bindOAuthSessions({ vault, fetch, openBrowser, resolveClientField }: Po
           const clientId = (await resolveClientField({ pluginId, target: clientIdTarget }))?.trim();
           const clientSecret = clientSecretTarget && (await resolveClientField({ pluginId, target: clientSecretTarget }))?.trim();
           if (!clientId || (clientSecretTarget && !clientSecret)) {
-            throw new CommandRefusal('HUMAN_REQUIRED', `Save the ${label} client ID${clientSecretTarget ? ' and client secret' : ''} under Settings > API Keys first, then select Sign in with browser again.`);
+            throw new CommandRefusal('HUMAN_REQUIRED', `Save the ${label} client ID${clientSecretTarget ? ' and client secret' : ''} in Add your API keys > Plugins first, then select Sign in with browser again.`);
           }
           return { clientId, clientSecret, authMethod };
         },

@@ -5,6 +5,7 @@ import type { ApiKeyProvider } from '../../core/api-key-providers.ts';
 import { keyText, type KeyText } from '../../core/api-keys-i18n.ts';
 import { VaultSecretInput } from '../VaultSecretInput.tsx';
 import { describeFailure } from '../failure.ts';
+import { connectProblem } from './key-feedback.ts';
 import type { ApiKeyActions, ApiKeyUi, KeyTranslate } from './ports.ts';
 
 export type KeyRun = (work: () => Promise<unknown>, error: KeyText) => void;
@@ -140,6 +141,7 @@ export function KeyRow({ row, actions, busy, error, run, openLink, ui }: { row: 
   const [editing, setEditing] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [checked, setChecked] = useState<string>();
+  const [problem, setProblem] = useState<string>();
   const { id: target, credential, mode } = row;
   const current = credential ? { id: credential.id, expectedRevision: credential.expectedRevision } : null;
   const save = (value: string, fields: Record<string, string>) => run(async () => {
@@ -159,10 +161,16 @@ export function KeyRow({ row, actions, busy, error, run, openLink, ui }: { row: 
       setChecked(result === 'connected' ? keyText.testPassed : result === 'invalid' ? keyText.testRejected : keyText.testError);
     }, keyText.testError);
   };
+  // Sign-in failures show beside the button that started them, with the app's reason (e.g. the client ID to save first).
+  const connect = () => run(async () => {
+    setProblem(undefined);
+    await actions.update({ action: 'connect', target }).catch((error: unknown) => setProblem(connectProblem(error)));
+  }, keyText.connectError);
   return <article className="difm-key-row">
     <RowDetails row={row} ui={ui} openLink={openLink} />
     {!editing && <KeyActions row={row} t={t} busy={busy} edit={() => setEditing(true)}
-      remove={() => setConfirm(true)} test={test} connect={() => run(() => actions.update({ action: 'connect', target }), keyText.connectError)} />}
+      remove={() => setConfirm(true)} test={test} connect={connect} />}
+    {problem && <p className="difm-key-problem" role="alert">{t(problem)}</p>}
     {editing && <KeyForm row={row} ui={ui} disabled={busy} save={save} cancel={() => setEditing(false)} />}
     {confirm && <RemoveKeyConfirmation busy={busy} t={t} WorkspaceConfirmation={ui.WorkspaceConfirmation} error={error} onCancel={() => setConfirm(false)} onConfirm={remove} />}
     {checked && <p className="difm-key-feedback" role="status">{t(checked)}</p>}

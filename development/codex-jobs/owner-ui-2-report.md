@@ -124,3 +124,37 @@ Screenshots and `item0-results.json` are in `development/handchecks/owner-ui-120
   - Zip review → Cancel leaves it uninstalled.
   - Installed: 5 Sign in with browser buttons; Gmail without a client shows the API Keys message, no error ID.
   - Real chat (Codex, GPT-6.2 Sol): "Install the Formspree agent plugin from my downloaded plugins. Leave it switched off." → "Plugin install?" approval card → Confirm → installed, `enabled:false`.
+
+## Item 6: API keys modal
+
+### What changed
+- **Filter:** a search box above "Choose providers and plugins" narrows the checkboxes as you type (all words must match; boxes that are checked but hidden still count). "No providers or plugins match." when empty. View-only, so no new command: the AI already passes targets to `secrets.save`.
+- **Connect (Gmail, Google Calendar):** a failed Connect now shows the reason inside that row ("Save the Google Calendar client ID and client secret in Add your API keys > Plugins first, then select Sign in with browser again.") instead of a generic "Sign-in did not complete" line at the top of the list, often scrolled out of view. A cancelled sign-in shows nothing.
+- The sign-in refusal text pointed to "Settings > API Keys", a page that does not exist; it now names the real place.
+- Add plugin: a refused package no longer starts with "Cannot run operation plugins.install.".
+
+### 5 Whys: "Connect does nothing"
+1. Clicking Connect showed no visible change → the failure line rendered at the top of the dialog body (`useKeyInventory.run` fallback), out of view when the row is lower down (`item6-before-click-Gmail.png`).
+2. Why the fallback and not the reason → `KeyRow` passed every connect error to the fixed `keyText.connectError`, dropping the host's `CommandRefusal` text.
+3. Why does Connect fail at all → OAuth plugins need a client ID/secret first; the refusal said to save them "under Settings > API Keys", a page that does not exist.
+4. Why can Gmail never connect → `plugins/agent/gmail/plugin.json`'s oauth-client-secret card has no `keyHint`, so Jini's `parsePluginCredentialCards` rejects the card set and the Gmail client ID/secret rows never appear in the modal. Google Calendar has its rows.
+- Root: connect failures were reported as one generic line away from the row, with a wrong path, and Gmail's client cards are invalid. Layer: app.
+- Fixed here: the in-row reason and the path. **Not fixed (needs permission, outside my folders):** add `keyHint` to the Gmail oauth-client-secret card in `plugins/agent/gmail/plugin.json`.
+
+### "Add key does nothing" (Deepgram, Discord, Email)
+Not reproduced. In browser mode, from both the top-bar key button and the setup wizard's Plugins step, Add key opens the inline form for all three, and a Deepgram key saves and removes (`item6-before-click-*`, `item6-before-wizard-click-*`, `item6-after-plugins-add-key-discord.png`). In the owner's data all three plugins are enabled, and diagnostics show no key or connect incidents. Waiting on team-lead for where the owner opened it, or a screenshot.
+
+### Several keys per integration (question only, not built)
+Not today. Each provider or plugin credential slot holds one key; Replace key swaps it. Custom keys can be saved many times with "works for" labels, but the label is a note only. Nothing picks between accounts.
+
+### Checks run (item 6)
+- Unit: `key-feedback.test.ts` and `bundled-stdio-oauth.test.ts`: 6/6 pass. i18n guard: exit 0, no new findings.
+- Hand-check (port 5195, throwaway data dir, bundled Chromium; `development/handchecks/owner-ui-1209b/item6-*`), UI all OK:
+  - Deepgram, Discord and Email Add key open their forms.
+  - A Deepgram key saves, then removes.
+  - Gmail and Calendar Connect show the reason in the row.
+  - Filter: "goo" leaves the three Google rows; "zzzz" shows the no-match line; clearing restores all and keeps the checked box.
+- Real chat (Codex, GPT-6.2 Sol):
+  - "Show me the screen where I manage my API keys." → `ui.open_keys` → the dialog opened. OK.
+  - "Open the API keys window so I can paste my Deepgram key." → the AI called `secrets.requestCredential` (deepgram-transcription, api-key) instead. The secure card appeared, but about 40 s later the engine ended its turn and the card was cancelled ("Credential request closed."). It still offers Open API Keys.
+  - 5 Whys for the closed card: the card closed → the bridge tool got "Tool execution cancelled" at the end of the run (event log cursor 46–47) → Codex ended the turn while the card was still waiting → a secret card is a surface the run does not wait on, unlike approval cards, which pause the run → Root: secret cards are tied to the engine turn, so the turn ending closes them. Layer: Jini/chat, not the API keys modal. Logged in Tovu's bug inbox.

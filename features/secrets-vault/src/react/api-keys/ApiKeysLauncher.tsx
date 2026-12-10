@@ -4,6 +4,7 @@ import type { ApiKeyInventory, ApiKeyRow } from '@difm/contracts';
 import { keyText, type KeyText } from '../../core/api-keys-i18n.ts';
 import { describeFailure } from '../failure.ts';
 import { KeyInput, KeyRow, type KeyRun } from './KeyRow.tsx';
+import { targetMatches } from './key-feedback.ts';
 import { exactRedactable } from '@difm/contracts';
 import { RedactToggle, ShortWarning } from '../RedactToggle.tsx';
 import type { ApiKeyActions, ApiKeyUi, KeyTranslate } from './ports.ts';
@@ -79,12 +80,26 @@ function CustomKeyForm({ targets, busy, actions, run, t }: {
     <RedactToggle on={redact && exactRedactable(value)} allowed={exactRedactable(value)} busy={busy} change={setRedact} t={t} />
     <details>
       <summary>{t(keyText.targets)}</summary>
-      <div className="difm-key-targets">
-        {targets.map(({ id, label }) => <label key={id}><input name="targets" type="checkbox" value={id} disabled={busy} />{label}</label>)}
-      </div>
+      <TargetChoices targets={targets} busy={busy} t={t} />
     </details>
     <div><button type="submit" className="difm-button is-primary" disabled={busy}>{t(keyText.save)}</button></div>
   </form>;
+}
+
+/** Narrows the checkboxes as you type; hidden boxes stay in the form so earlier picks are kept. */
+function TargetChoices({ targets, busy, t }: { targets: ApiKeyInventory['targets']; busy: boolean; t: KeyTranslate }) {
+  const [query, setQuery] = useState('');
+  const shown = (label: string) => targetMatches({ label, query });
+  const matches = targets.filter(({ label }) => shown(label)).length;
+  return <>
+    <input type="search" className="difm-key-target-search" maxLength={120} aria-label={t(keyText.filterTargets)}
+      placeholder={t(keyText.filterTargets)} value={query} disabled={busy}
+      onChange={(event) => setQuery(event.currentTarget.value)} onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault(); }} />
+    <div className="difm-key-targets">
+      {targets.map(({ id, label }) => <label key={id} hidden={!shown(label)}><input name="targets" type="checkbox" value={id} disabled={busy} />{label}</label>)}
+    </div>
+    {!matches && <small role="status">{t(keyText.noTargets)}</small>}
+  </>;
 }
 
 type OpenLink = (input: { url: string }) => Promise<void>;

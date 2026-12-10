@@ -27,7 +27,7 @@ test('Sign in with browser explains the missing OAuth client instead of a generi
   await assert.rejects(oauth.authorize(source as never), (error: unknown) => {
     assert.ok(error instanceof CommandRefusal);
     assert.equal(error.code, 'HUMAN_REQUIRED');
-    assert.match(error.message, /Save the Gmail OAuth client ID and client secret under Settings > API Keys/);
+    assert.match(error.message, /Save the Gmail OAuth client ID and client secret in Add your API keys > Plugins/);
     return true;
   });
   assert.deepEqual(opened, []);

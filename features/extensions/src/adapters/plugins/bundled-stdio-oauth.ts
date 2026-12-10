@@ -30,7 +30,7 @@ async function resolveClient({ secrets, label }: Pick<Ports, 'secrets'> & { labe
 /** Sign-in cannot start without the person's own OAuth client. Say which entries to save instead of a generic incident. */
 function missingClient(source: ManagedSource) {
   const label = source.managedStdio.oauth.clientSecretLabel;
-  return new CommandRefusal('HUMAN_REQUIRED', `Save the ${label} ID and client secret under Settings > API Keys first, then select Sign in with browser again.`);
+  return new CommandRefusal('HUMAN_REQUIRED', `Save the ${label} ID and client secret in Add your API keys > Plugins first, then select Sign in with browser again.`);
 }
 
 async function resolveSourceClient({ ports, source }: { ports: Ports; source: ManagedSource }) {
