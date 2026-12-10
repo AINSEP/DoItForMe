@@ -1,0 +1,67 @@
+import { deepStrictEqual, equal, throws } from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { test } from 'node:test';
+import { createPlaygroundCanvas, createSavedCharts, nextSlot, searchCharts } from '@difm/admin/adapters';
+import { migrateAppStorage } from './app-storage-migrations.ts';
+
+const spec = { chart: { style: 'bar' as const, title: 'Dock visits', rows: [{ name: 'Mon', value: 3 }] } };
+
+async function open() {
+  const folder = mkdtempSync(path.join(tmpdir(), 'difm-canvas-test-'));
+  const file = path.join(folder, 'app.db');
+  const db = new DatabaseSync(file);
+  await migrateAppStorage({ db, file });
+  let changes = 0;
+  const ports = { db, newId: randomUUID, changed: () => { changes += 1; } };
+  const charts = createSavedCharts({ ...ports, views: { pinExisting: () => {}, createPinned: () => ({ id: 'view' }) } });
+  const close = () => { db.close(); rmSync(folder, { recursive: true, force: true }); };
+  return { close, charts, canvas: createPlaygroundCanvas({ ...ports, charts }), changes: () => changes };
+}
+
+test('free slots fill the row beside the last card, then start a new row below everything', () => {
+  deepStrictEqual(nextSlot([], { w: 12, h: 8 }), { x: 0, y: 0 });
+  deepStrictEqual(nextSlot([{ x: 0, y: 0, w: 12, h: 8 }], { w: 12, h: 8 }), { x: 12, y: 0 });
+  deepStrictEqual(nextSlot([{ x: 0, y: 0, w: 12, h: 8 }, { x: 12, y: 0, w: 12, h: 8 }], { w: 12, h: 8 }), { x: 0, y: 8 });
+  deepStrictEqual(nextSlot([{ x: 12, y: 0, w: 6, h: 20 }, { x: 0, y: 0, w: 12, h: 4 }], { w: 12, h: 8 }), { x: 0, y: 20 });
+});
+
+test('canvas cards move, leave, come back, and save into searchable named charts', async () => {
+  const { close, charts, canvas, changes } = await open();
+  try {
+    const card = canvas.add({ spec });
+    deepStrictEqual(canvas.list().cards, [{ id: card.id, spec, x: 0, y: 0, w: 12, h: 8 }]);
+    canvas.move({ id: card.id, x: 4, y: 2, h: 6 });
+    deepStrictEqual(canvas.list().cards.map(({ x, y, w, h }) => ({ x, y, w, h })), [{ x: 4, y: 2, w: 12, h: 6 }]);
+    canvas.remove({ id: card.id });
+    deepStrictEqual(canvas.list().cards, []);
+    throws(() => canvas.move({ id: card.id, x: 0, y: 0 }), /not on the canvas/u);
+    throws(() => canvas.remove({ id: card.id }), /not on the canvas/u);
+    canvas.restore({ id: card.id });
+    const saved = canvas.save({ cardId: card.id, name: 'Visits', description: 'Weekly dock count', notes: 'From the harbor log' });
+    equal(canvas.list().cards[0]?.savedId, saved.id);
+    deepStrictEqual(charts.list(), [{ id: saved.id, spec, name: 'Visits', description: 'Weekly dock count', notes: 'From the harbor log' }]);
+    equal(canvas.save({ cardId: card.id, name: 'Visits again' }).id, saved.id);
+    deepStrictEqual(charts.search({ query: 'visits again' }).map(({ id }) => id), [saved.id]);
+    deepStrictEqual(charts.search({ query: 'harbor' }), [], 'saving again replaces the notes');
+    charts.change({ action: 'edit', id: saved.id, name: 'Dock visits', notes: 'Checked twice' });
+    deepStrictEqual(charts.search({ query: 'twice dock' }).map(({ name }) => name), ['Dock visits']);
+    const reopened = canvas.open({ id: saved.id });
+    deepStrictEqual({ savedId: reopened.savedId, x: reopened.x, y: reopened.y }, { savedId: saved.id, x: 0, y: 8 });
+    charts.change({ action: 'trash', id: saved.id });
+    throws(() => canvas.open({ id: saved.id }), /unavailable/u);
+    equal(changes() > 8, true);
+  } finally { close(); }
+});
+
+test('search matches every word across name, description, notes and chart title', () => {
+  const chart = (id: string, title: string, notes?: { name?: string; notes?: string }) => ({ id, spec: { chart: { ...spec.chart, title } }, ...notes });
+  const all = [chart('a', 'Ferry fares', { name: 'Fares', notes: 'Summer' }), chart('b', 'Ferry riders'), chart('c', 'Bus fares')];
+  deepStrictEqual(searchCharts(all, { query: 'ferry' }).map(({ id }) => id), ['a', 'b']);
+  deepStrictEqual(searchCharts(all, { query: 'FARES summer' }).map(({ id }) => id), ['a']);
+  deepStrictEqual(searchCharts(all, {}).map(({ id }) => id), ['a', 'b', 'c']);
+  deepStrictEqual(searchCharts(all, { query: 'fares', limit: 1 }).map(({ id }) => id), ['a']);
+});

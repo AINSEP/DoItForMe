@@ -269,6 +269,11 @@
         "visualization.change"
       ]
     },
+    "ipc difm:app:change-chart/edit": {
+      "tools": [
+        "visualization.change"
+      ]
+    },
     "ipc difm:app:change-chart/pin": {
       "tools": [
         "visualization.change"
@@ -715,6 +720,30 @@
     },
     "ipc difm:commands:invoke/stickies.delete": {
       "tools": ["stickies.delete"]
+    },
+    "ipc difm:commands:invoke/playground.canvas.add": {
+      "tools": ["playground.canvas.add"]
+    },
+    "ipc difm:commands:invoke/playground.canvas.list": {
+      "tools": ["playground.canvas.list"]
+    },
+    "ipc difm:commands:invoke/playground.canvas.move": {
+      "tools": ["playground.canvas.move"]
+    },
+    "ipc difm:commands:invoke/playground.canvas.remove": {
+      "tools": ["playground.canvas.remove"]
+    },
+    "ipc difm:commands:invoke/playground.canvas.restore": {
+      "tools": ["playground.canvas.restore"]
+    },
+    "ipc difm:commands:invoke/visualization.open": {
+      "tools": ["visualization.open"]
+    },
+    "ipc difm:commands:invoke/visualization.saveCard": {
+      "tools": ["visualization.saveCard"]
+    },
+    "ipc difm:commands:invoke/visualization.search": {
+      "tools": ["visualization.search"]
     },
     "ipc difm:commands:invoke/stickies.list": {
       "tools": ["stickies.list"]
@@ -2990,16 +3019,33 @@
         "assistant_render_ui"
       ]
     },
-    "route /playground?tab=new": {
-      "note": "Switches tabs on the workspace page already open for this chat turn.",
+    "route /playground?tab=canvas": {
+      "note": "Chart cards on a snap grid. Chat lists, adds, moves, resizes, removes and saves cards.",
       "tools": [
-        "workspace_select_section"
+        "workspace_select_section",
+        "playground.canvas.list",
+        "playground.canvas.add",
+        "playground.canvas.move",
+        "playground.canvas.remove",
+        "playground.canvas.restore",
+        "visualization.saveCard"
+      ]
+    },
+    "route /playground?tab=manual": {
+      "note": "The manual chart form. Chat adds the same chart to the canvas directly.",
+      "tools": [
+        "workspace_select_section",
+        "playground.canvas.add"
       ]
     },
     "route /playground?tab=saved": {
-      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "note": "Saved charts with names, descriptions and notes. Chat searches, opens on the canvas, edits, duplicates, pins and trashes them.",
       "tools": [
-        "workspace_select_section"
+        "workspace_select_section",
+        "visualization.search",
+        "visualization.list",
+        "visualization.open",
+        "visualization.change"
       ]
     },
     "route /plugins": {

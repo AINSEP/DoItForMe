@@ -18,6 +18,7 @@ import type { deckCapture, deckGet, deckMarkupSave, deckPresent, SlideDeck, Slid
 import type { EditorDownload } from './embedded-editors.ts';
 import { editorExportInput } from './embedded-editors.ts';
 import { assistantCorner } from './assistant-context.ts';
+import type { CanvasCard, SavedChart, canvasAdd, canvasCardId, canvasMove, chartOpenInput, chartSaveInput, chartSearchInput } from './saved-charts.ts';
 import type { PhoneRunsBridge } from './phone-runs.ts';
 import type { ainsepStatusInput, AinsepStatus } from './ainsep-browser.ts';
 import type { TasksBridge } from './task-bridge.ts';
@@ -42,6 +43,8 @@ type ViewOperation<Type extends ViewRequest['type'], Discriminated extends boole
     ViewReply<Extract<ViewRequest, { type: Type }>>];
 type DesignOperation<Type extends DesignRequest['type']> =
   [Omit<Extract<DesignRequest, { type: Type }>, 'type'>, DesignReply<Extract<DesignRequest, { type: Type }>>];
+
+type CanvasPlacement = { id: string; x: number; y: number; w: number; h: number };
 
 type RendererCommands = {
   'diagnostics.page.reload': [Record<string, never>, { requested: true }];
@@ -105,6 +108,14 @@ type RendererCommands = {
   'stickies.unpin': [z.input<typeof stickyId>, StickyNote];
   'stickies.delete': [z.input<typeof stickyId>, null];
   'stickies.to_todo': [z.input<typeof stickyId>, { id: string; noteId: string }];
+  'playground.canvas.list': [Record<string, never>, { columns: number; cards: CanvasCard[] }];
+  'playground.canvas.add': [z.input<typeof canvasAdd>, CanvasPlacement];
+  'playground.canvas.move': [z.input<typeof canvasMove>, CanvasPlacement];
+  'playground.canvas.remove': [z.input<typeof canvasCardId>, { id: string }];
+  'playground.canvas.restore': [z.input<typeof canvasCardId>, { id: string }];
+  'visualization.saveCard': [z.input<typeof chartSaveInput>, { id: string; cardId: string }];
+  'visualization.search': [z.input<typeof chartSearchInput>, SavedChart[]];
+  'visualization.open': [z.input<typeof chartOpenInput>, CanvasPlacement & { savedId: string }];
   'note.create': [NoteDraft, Note];
   'note.update': [z.input<typeof noteUpdate>, Note];
   'note.remove': [{ id: string; revision: number }, null];
@@ -213,6 +224,14 @@ export const rendererCommandId = z.enum({
   'stickies.unpin': 'stickies.unpin',
   'stickies.delete': 'stickies.delete',
   'stickies.to_todo': 'stickies.to_todo',
+  'playground.canvas.list': 'playground.canvas.list',
+  'playground.canvas.add': 'playground.canvas.add',
+  'playground.canvas.move': 'playground.canvas.move',
+  'playground.canvas.remove': 'playground.canvas.remove',
+  'playground.canvas.restore': 'playground.canvas.restore',
+  'visualization.saveCard': 'visualization.saveCard',
+  'visualization.search': 'visualization.search',
+  'visualization.open': 'visualization.open',
   'note.create': 'note.create',
   'note.update': 'note.update',
   'note.remove': 'note.remove',

@@ -70,6 +70,20 @@ export function migrateAppStorage({ db, file }: { db: DatabaseSync; file: string
         binding TEXT PRIMARY KEY, envelope TEXT NOT NULL, revision INTEGER NOT NULL CHECK (revision > 0)
       ) STRICT;`,
     }),
+    schemaStep(client, {
+      id: '0005_playground_canvas',
+      checksum: '69ec68efb87f197d62eaf4b665731017e7a34ce4f688f49e8bdf06ca20aab19d',
+      ddl: `CREATE TABLE IF NOT EXISTS playground_canvas (
+        id TEXT PRIMARY KEY, spec TEXT NOT NULL, saved_id TEXT,
+        x INTEGER NOT NULL, y INTEGER NOT NULL, w INTEGER NOT NULL, h INTEGER NOT NULL,
+        created_at INTEGER NOT NULL DEFAULT (unixepoch()), removed_at INTEGER
+      ) STRICT;`,
+      missingColumns: [
+        { table: 'saved_visualizations', column: 'name', ddl: 'ALTER TABLE saved_visualizations ADD COLUMN name TEXT' },
+        { table: 'saved_visualizations', column: 'description', ddl: 'ALTER TABLE saved_visualizations ADD COLUMN description TEXT' },
+        { table: 'saved_visualizations', column: 'notes', ddl: 'ALTER TABLE saved_visualizations ADD COLUMN notes TEXT' },
+      ],
+    }),
   ] }, { appName: 'Do It For Me', atomicity: 'batch', historyCheck: 'ordered-prefix' });
 }
 

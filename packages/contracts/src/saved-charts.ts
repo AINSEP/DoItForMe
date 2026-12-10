@@ -31,13 +31,20 @@ export const chartSpec = z.union([legacyChart, z.strictObject({ chart: viewChart
   }, 'Pie and donut charts need nonnegative values and a finite, positive total.');
 
 export type ChartSpec = z.infer<typeof legacyChart> | { chart: z.infer<typeof viewChart> };
-export type SavedChart = { id: string; spec: ChartSpec; viewId?: string };
+export type ChartNotes = { name?: string; description?: string; notes?: string };
+export type SavedChart = { id: string; spec: ChartSpec; viewId?: string } & ChartNotes;
+const chartName = z.string().trim().min(1).max(120);
+const chartDetails = {
+  description: z.string().trim().max(500).optional(),
+  notes: z.string().trim().max(4000).optional(),
+};
 export const chartChanges = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('rename'), id: z.uuid(), title: viewLabel }),
   z.strictObject({ action: z.literal('duplicate'), id: z.uuid(), title: viewLabel }),
   z.strictObject({ action: z.literal('pin'), id: z.uuid(), title: viewLabel }),
   z.strictObject({ action: z.literal('trash'), id: z.uuid() }),
   z.strictObject({ action: z.literal('restore'), id: z.uuid() }),
+  z.strictObject({ action: z.literal('edit'), id: z.uuid(), name: chartName, ...chartDetails }),
 ]);
 export type ChartChange = z.infer<typeof chartChanges>;
 
@@ -46,3 +53,21 @@ export function chartData(spec: ChartSpec): z.infer<typeof viewChart> {
   const { title, data } = spec.components[0];
   return { style: 'pie', title, rows: data };
 }
+
+/** Canvas cells. One cell is a fixed square on the board grid. */
+const cell = z.int().min(0).max(500);
+const width = z.int().min(4).max(24);
+const height = z.int().min(3).max(16);
+export const canvasPlace = { x: cell.optional(), y: cell.optional(), w: width.optional(), h: height.optional() };
+export const canvasAdd = z.strictObject({ spec: chartSpec, ...canvasPlace });
+export const canvasMove = z.strictObject({ id: z.uuid(), x: cell, y: cell, w: width.optional(), h: height.optional() });
+export const canvasCardId = z.strictObject({ id: z.uuid() });
+export const chartSaveInput = z.strictObject({ cardId: z.uuid(), name: chartName, ...chartDetails });
+export const chartSearchInput = z.strictObject({ query: z.string().trim().max(200).optional(), limit: z.int().min(1).max(100).optional() });
+export const chartOpenInput = z.strictObject({ id: z.uuid(), x: cell.optional(), y: cell.optional() });
+export type CanvasAdd = z.infer<typeof canvasAdd>;
+export type CanvasMove = z.infer<typeof canvasMove>;
+export type ChartSave = z.infer<typeof chartSaveInput>;
+export type ChartSearch = z.infer<typeof chartSearchInput>;
+export type ChartOpen = z.infer<typeof chartOpenInput>;
+export type CanvasCard = { id: string; spec: ChartSpec; x: number; y: number; w: number; h: number; savedId?: string };
