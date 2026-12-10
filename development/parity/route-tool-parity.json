@@ -1278,9 +1278,9 @@
       ]
     },
     "ipc difm:memory:mutate/edit": {
-      "reason": "gap",
-      "issue": "DIFM-AI-MEMORY-MUTATE-EDIT",
-      "note": "Owner edits stored memory."
+      "tools": [
+        "memory.edit"
+      ]
     },
     "ipc difm:memory:mutate/pin": {
       "tools": [
@@ -2716,6 +2716,65 @@
       ]
     },
     "route /integrations?tab=webhooks": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "ipc difm:commands:invoke/learning.feed": {
+      "tools": [
+        "learning.feed"
+      ]
+    },
+    "ipc difm:commands:invoke/learning.get": {
+      "tools": [
+        "learning.get"
+      ]
+    },
+    "ipc difm:commands:invoke/learning.undo": {
+      "tools": [
+        "learning.undo"
+      ]
+    },
+    "ipc difm:commands:invoke/learning.edit": {
+      "tools": [
+        "learning.edit"
+      ]
+    },
+    "ipc difm:commands:invoke/learning.decide": {
+      "tools": [
+        "learning.decide"
+      ]
+    },
+    "ipc difm:commands:invoke/learning.settings.get": {
+      "tools": [
+        "learning.settings.get"
+      ]
+    },
+    "ipc difm:commands:invoke/learning.settings.set": {
+      "tools": [
+        "learning.settings.set"
+      ]
+    },
+    "route /learning": {
+      "note": "Chat reads the feed, undoes or edits entries and decides Needs review items.",
+      "tools": [
+        "learning.feed",
+        "learning.get",
+        "learning.undo",
+        "learning.edit",
+        "learning.decide",
+        "learning.settings.get",
+        "learning.settings.set"
+      ]
+    },
+    "route /learning?tab=feed": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /learning?tab=needs-review": {
       "note": "Switches tabs on the workspace page already open for this chat turn.",
       "tools": [
         "workspace_select_section"

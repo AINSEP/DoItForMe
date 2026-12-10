@@ -16,6 +16,7 @@ import { apiKeysEs } from '@difm/secrets-vault';
 import { publishedChatEs } from '@difm/chat';
 import { secretsEs } from '@difm/secrets-vault';
 import { memoryEs } from '@difm/chat';
+import { learningEs } from '@difm/learning';
 import { messagingEs } from '@difm/messaging-notify';
 import { taskRunnerEs, tasksEs } from '@difm/tasks';
 import { stickiesEs } from '../pages/stickies/stickies-i18n.ts';
@@ -50,6 +51,7 @@ export const dictionaries = {
     secretsEs,
     libraryEs,
     memoryEs,
+    learningEs,
     messagingEs,
     notesEs,
     notificationsEs,

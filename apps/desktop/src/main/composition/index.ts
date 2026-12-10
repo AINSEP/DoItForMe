@@ -25,6 +25,7 @@ import { createDesktopIntegrations } from './integrations.ts';
 import { prepareWorkspace, registerWorkspaceSurfaces } from './workspace.ts';
 import { dispatchIpc } from './transport/dispatch-ipc.ts';
 import { createDiagnostics } from './diagnostics/index.ts';
+import { startSelfLearning } from '../learning/engine.ts';
 import { bindDiagnosticsCommands } from './diagnostics/commands.ts';
 import type { WebContents } from 'electron';
 
@@ -57,7 +58,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const { commands, registry } = bindCommands(integrations, diagnostics, ports.downloads);
   const navigate = (href: string) => commands.navigate({ page: href.slice(2) });
   const workspace = await prepareWorkspace({ ports, integrations, library, commands, registry, values, selection }).then(startupMilestone('workspaceReady', startupPhase));
-  const { pluginTools, views, readyRuntime, inventory, chats, conversations, runs, historyReady, pdf, memory, notes,
+  const { pluginTools, views, readyRuntime, inventory, chats, conversations, runs, historyReady, pdf, memory, learning: selfLearning, notes,
     assertSender, browser, cleanup, computer, closeLogins } = workspace;
   const communication = slices.messagingNotify.wireChannelRuns({ ports, integrations, values, conversations, db: chats.db,
     library, history: historyReady, selection, chat: () => ready, assertSender, registry, navigate });
@@ -88,7 +89,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   }, integrations);
   slices.admin.mountDashboard({ commands, db, chatDb: chats.db, tasks, notifications, calendar, actionItems: notes.actionItems, pendingChat: () => chat.pendingApprovalSummary(), report: diagnostics.record });
   const close = bindShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications,
-    messaging, incoming, phone, learning, browser, audio, stopTracker: tracker.stop, logger, closeBackups },
+    messaging, incoming, phone, learning: startSelfLearning({ chat: () => ready, available: inventory.available, selection: selection.read, learning: selfLearning, skills: learning }), browser, audio, stopTracker: tracker.stop, logger, closeBackups },
   { registry, ipcMain, assertSender, trash, values, changed: trashChanged, cleanup, logger, historyReady, report: diagnostics.record },
   [audio.stop, detachReaders, () => recording?.close(), commands.close, closeLogins, () => computer.close(), () => integrations.modes.close()]);
   await startWorkspaceChat(startChat, { db, file, chatDb: chats.db, chatFile: path.join(userData, 'chats.db'), commands, ipcMain, assertSender, pendingApproval: () => chat.pendingApproval() });

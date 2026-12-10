@@ -117,13 +117,13 @@ export function analyzeContracts(root: string, files: string[]) {
         const flag = fields.get('uiOnly');
         for (const id of values(fields.get('id'))) {
           const isHidden = native || flag?.kind === ts.SyntaxKind.TrueKeyword ||
-            (flag && flag.kind !== ts.SyntaxKind.FalseKeyword && id !== 'memory.delete' && id !== 'memory.pin');
+            (flag && flag.kind !== ts.SyntaxKind.FalseKeyword && id !== 'memory.delete' && id !== 'memory.pin' && id !== 'memory.edit');
           (isHidden ? hidden : visible).add(id);
         }
       });
     }
     const memory = schemaActions(multiplexers['memory:mutate']);
-    for (const action of memory) (action === 'delete' || action === 'pin' ? visible : hidden).add(`memory.${action}`);
+    for (const action of memory) (action === 'delete' || action === 'pin' || action === 'edit' ? visible : hidden).add(`memory.${action}`);
     // Native view commands are registered from the same schema that drives the IPC dispatcher.
     const savedIds = new Set<string>();
     walk(source('features/views-design/src/tools/views/commands.ts'), (node) => {

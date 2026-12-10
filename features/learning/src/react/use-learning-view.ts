@@ -1,0 +1,65 @@
+import { useEffect, useState } from 'react';
+import type { LearningEvent, LearningFeedPage, LearningSettingsState } from '@difm/contracts/learning';
+
+export type LearningTab = 'needs-review' | 'feed';
+
+/** The commands the page uses. The desktop renderer binds these to the same registry commands the assistant calls. */
+export type LearningCommands = {
+  feed: (input: { status?: LearningEvent['status']; query?: string; offset?: number }) => Promise<LearningFeedPage>;
+  undo: (input: { id: string }) => Promise<LearningEvent>;
+  edit: (input: { id: string; text: string }) => Promise<LearningEvent>;
+  decide: (input: { id: string; accept: boolean }) => Promise<LearningEvent>;
+  settings: () => Promise<LearningSettingsState>;
+  saveSettings: (input: Partial<Pick<LearningSettingsState, 'autoApply' | 'paused' | 'dailyCap'>>) => Promise<LearningSettingsState>;
+  onChanged: (listener: () => void) => () => void;
+};
+
+const message = (error: unknown) => error instanceof Error ? error.message.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/u, '') : 'That did not work.';
+
+function useFeed({ commands, tab, query, offset, revision }: { commands: LearningCommands; tab: LearningTab; query: string; offset: number; revision: number }) {
+  const [page, setPage] = useState<LearningFeedPage>();
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let active = true;
+    commands.feed({ status: tab === 'needs-review' ? 'pending' : undefined, query: query || undefined, offset }).then((next) => {
+      if (active) { setPage(next); setError(''); }
+    }, (failure: unknown) => { if (active) setError(message(failure)); });
+    return () => { active = false; };
+  }, [commands, tab, query, offset, revision]);
+  return { page, error, setError };
+}
+
+export function useLearningView({ commands }: { commands: LearningCommands }) {
+  const [tab, setTab] = useState<LearningTab>('needs-review');
+  const [query, setQuery] = useState('');
+  const [offset, setOffset] = useState(0);
+  const [selectedId, setSelectedId] = useState<string>();
+  const [revision, setRevision] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [settings, setSettings] = useState<LearningSettingsState>();
+  const refresh = () => setRevision((value) => value + 1);
+  useEffect(() => commands.onChanged(refresh), [commands]);
+  useEffect(() => {
+    let active = true;
+    void commands.settings().then((value) => { if (active) setSettings(value); }, () => undefined);
+    return () => { active = false; };
+  }, [commands, revision]);
+  const { page, error, setError } = useFeed({ commands, tab, query, offset, revision });
+  const run = async <T,>(work: () => Promise<T>) => {
+    setBusy(true); setError('');
+    try { const value = await work(); refresh(); return value; } catch (failure) { setError(message(failure)); return undefined; } finally { setBusy(false); }
+  };
+  return {
+    tab, query, offset, page, error, busy, settings, selectedId,
+    selected: page?.events.find(({ id }) => id === selectedId),
+    select: setSelectedId,
+    setTab: (next: LearningTab) => { setTab(next); setOffset(0); setSelectedId(undefined); },
+    setQuery: (next: string) => { setQuery(next); setOffset(0); },
+    setOffset,
+    undo: (id: string) => run(() => commands.undo({ id })),
+    edit: (input: { id: string; text: string }) => run(() => commands.edit(input)),
+    decide: (input: { id: string; accept: boolean }) => run(() => commands.decide(input)),
+    saveSettings: (input: Parameters<LearningCommands['saveSettings']>[0]) => run(async () => { setSettings(await commands.saveSettings(input)); }),
+  };
+}
+export type LearningView = ReturnType<typeof useLearningView>;
