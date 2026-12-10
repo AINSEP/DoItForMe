@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { goalChangedChannel, type GoalStopReason } from '@difm/contracts';
+import { goalChangedChannel, TASK_CHANNELS, type GoalStopReason } from '@difm/contracts';
 import { createGoalChecks, createGoalEngine, createGoalStore, type GoalRow } from '@difm/tasks/adapters';
 import { registerGoalCommands } from '@difm/tasks/tools';
 import type { DesktopRegistry } from '../../commands/service.ts';
@@ -47,7 +47,7 @@ function buildEngine(deps: Deps, launchTask: (input: { id: string; prompt: strin
   const { db, tasks, publishChange } = deps;
   return createGoalEngine({
     store: createGoalStore({ db, now: Date.now }), checks: buildChecks(deps), now: Date.now, newId: randomUUID,
-    changed: () => publishChange({ channel: goalChangedChannel }), notify: notifyBlocked(deps),
+    changed: () => { publishChange({ channel: goalChangedChannel }); publishChange({ channel: TASK_CHANNELS.changed }); }, notify: notifyBlocked(deps),
     subjectExists: (subject) => subject.kind === 'chat' || taskExists(tasks, subject.taskId),
     pendingApproval: (subject) => subject.kind === 'task' && tasks.detail({ id: subject.taskId }).execution?.review ? 'approval' : null,
     runningTaskAttempt: (taskId) => {
