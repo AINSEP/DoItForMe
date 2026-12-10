@@ -38,7 +38,9 @@ function requireAccess(packages: PluginPackages, caller: CommandCaller, capabili
 function cliTarget(packages: PluginPackages, caller: CommandCaller, command: string) {
   const { revision, importedSkill } = requireAccess(packages, caller, 'terminal');
   const { commands, env } = importedSkill.prerequisites;
-  if (!commands.includes(command)) throw new CommandRefusal('INPUT', 'This executable is outside the selected skill’s declared prerequisites.');
+  if (!commands.includes(command)) {
+    throw new CommandRefusal('INPUT', `The executable ${command} is outside the selected skill’s declared prerequisites. Use a declared executable.`);
+  }
   const executable = findSkillCommand(command);
   if (!executable) throw new CommandRefusal('INPUT', `missing: ${command}. Install it and make it available on DIFM’s PATH.`);
   const keys = ['PATH', 'Path', 'PATHEXT', 'SystemRoot', 'HOME', 'USERPROFILE', 'TMPDIR', 'TMP', 'TEMP', 'LANG', ...env];

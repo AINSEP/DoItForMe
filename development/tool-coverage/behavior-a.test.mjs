@@ -344,7 +344,7 @@ test('Files imports and organizes approved local data, changes sharing, and resp
       // The browser host cannot perform the automatic desktop save, even after approval.
       await assert.rejects(reviewed(invoke, { command: 'files.download', input: { key }, title: 'Download file?',
         target: fileName, decoy: decoyName }), {
-        message: JSON.stringify([{ type: 'text', text: '[DIFM_INPUT] Open the desktop app to download this file directly from chat. Check the fields and try again.' }]),
+        message: JSON.stringify([{ type: 'text', text: '[DIFM_INPUT] Cannot run operation files.download. Open the desktop app to download this file directly from chat.' }]),
       });
       assert.deepEqual(libraryRow(id), { ...row, shared: 1 });
       assert.deepEqual(libraryRow(decoy.id), decoyBefore);

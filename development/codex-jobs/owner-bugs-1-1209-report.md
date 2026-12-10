@@ -184,3 +184,39 @@ Scope: `codex/owner-bugs-1` from `54d4b1f6`. The private trace and local inciden
 - Attempted `behavior-a.test.mjs`, `behavior-b.test.mjs`, and `behavior-c.test.mjs` individually using the CI runner's `DIFM_COVERAGE_EVIDENCE=<temp dir> node --disable-warning=ExperimentalWarning --test <absolute file>` command. All three stopped at module loading because `@difm/contracts/dist/index.js` is absent. The browser host also requires `apps/desktop/dist/web/web-host/index.js`, which is absent. No behavior assertions ran and no build was run.
 - Ran the targeted `apps/desktop/src/main/downloads.test.ts` and `features/documents/src/tools/pdf/signing-autofill.test.ts` with Node's test runner and the existing temporary source-resolution hook. **26 passed, 0 failed.** `git diff --check` also passed. No gates, typecheck, build, or full suite ran.
 - The source CI log also contains three failures in `behavior-e.test.mjs`. That file was outside the requested scope and was not changed or run.
+
+### 5. Chat history scope refusal
+
+1. CI expected `operation … chat.history` and received only an input code, the scope reason, and field advice (`pr14-toolcov.log` lines 243–252).
+2. The request names a real second conversation, not a malformed ID. The behavior fixture creates it and `registerHistory` refuses it because it is outside the active chat scope (`behavior-e.test.mjs`, live-chat case, and `features/chat/src/tools/chat-commands.ts`, `registerHistory`).
+3. `ad288f25` converted that gate from a plain exception to a typed `INPUT` refusal, so it no longer followed the incident fallback that included the operation (`git show ad288f25 -- features/chat/src/tools/chat-commands.ts` and `diagnostics/dispatcher.ts`).
+4. The reporter rendered the reason with the catalog's `DIFM_INPUT` field advice and omitted the operation from the refusal text (`diagnostics/reporter.ts`, `describeCatalogFailure`, before this fix).
+5. The app used one presentation rule for schema errors and explicit access/state refusals, even though only the latter can supply context-specific recovery and the dispatcher knows the operation in either case.
+
+**Root + Layer — App diagnostics.** Reason-bearing input refusals now name the operation and keep the specific reason without adding generic field advice. `chat.history` tells the caller to use the current conversation ID without revealing the other chat. The existing scope assertion is stronger, and the browser download test continues to require exact copy with the appropriate desktop-only recovery.
+
+### 6. Plugin page sent to `template.install`
+
+1. CI received an `INCIDENT` and retry advice, not `DIFM_INPUT` (`pr14-toolcov.log` lines 274–305).
+2. The fixture passed a catalog entry explicitly returned as `kind: 'page'`, while `template.install` prepares reviews only for templates (`behavior-e.test.mjs`, catalog case, and `features/views-design/src/tools/views/tools.ts`, `discoveryTools`).
+3. The picker already recognized that selection and had a recovery message, but `readTemplate` threw a plain `Error` before reading the template resource (`features/views-design/src/adapters/views/templates.ts`).
+4. `ad288f25` removed the view tools' catch-all `ToolInputError` wrapper. The plain error then reached the dispatcher's incident fallback (`git show ad288f25 -- features/views-design/src/tools/views/tools.ts` and `diagnostics/dispatcher.ts`).
+5. Template selection classified a known caller mistake with the same exception type as unexpected failures and depended on an outer wrapper to conceal that distinction.
+
+**Root + Layer — App template adapter.** `readTemplate` now types a wrong-kind or missing catalog selection where it can give precise recovery. The plugin-page refusal directs callers to `navigation.open` or `page.pluginAccess`. Unexpected template failures still propagate, and the test still checks review and grant isolation.
+
+### 7. Undeclared terminal executable
+
+1. CI expected `operation … skill.terminal` and received a reason for an unnamed executable plus generic field advice (`pr14-toolcov.log` lines 307–330).
+2. The fixture sent a syntactically valid `claude` executable name after approving the declared `gh` command. `cliTarget` correctly blocked the undeclared executable before lookup or execution (`behavior-e.test.mjs`, selected terminal skill case, and `features/extensions/src/tools/skills/access.ts`).
+3. `ad288f25` changed that gate to typed `INPUT`, keeping a reason that said only “This executable” (`git show ad288f25 -- features/extensions/src/tools/skills/access.ts`).
+4. Converting to a refusal bypassed the operation-bearing incident fallback. The app reporter then rendered the generic field suffix instead of conveying the operation (`diagnostics/dispatcher.ts` and `diagnostics/reporter.ts`, before this fix).
+5. The access gate treated declaration membership as ordinary invalid input in its recovery copy, and the shared diagnostic formatting could not distinguish that policy check from schema validation.
+
+**Root + Layer — App skill access and diagnostics.** The same shared formatter restores `skill.terminal`. The refusal names the schema-validated executable and tells the caller to use a declared one. Approval, executable lookup and execution rules are unchanged. The test still checks that only the approved command ran.
+
+### Continuation verification
+
+- `pnpm --filter difm-desktop run build:web` passed. It generated the browser host and its imported workspace artifacts. No full build, gates, standalone typecheck, or full suite ran.
+- Ran the CI runner's per-file `DIFM_COVERAGE_EVIDENCE=<temp dir> node --disable-warning=ExperimentalWarning --test <absolute file>` command for `behavior-e`, `behavior-a`, `behavior-b`, and `behavior-c`. All 43 cases stopped during fixture setup at `listen EPERM 127.0.0.1` (18, 7, 10, and 8 respectively). The escalation request failed, so no browser behavior assertions ran. The fixture was configured to use cached Playwright Chromium because the pinned revision is unsupported on this Mac.
+- A socket-free smoke run used the built reporter, registry and production handlers. It passed the current-chat versus decoy check, wrong-kind and missing template recovery, exact executable denial before approval, and approved execution of a harmless declared command. It also verified that schema errors retain the field name, expected refusals record no incident, and unexpected error details remain private. `git diff --check` passed.

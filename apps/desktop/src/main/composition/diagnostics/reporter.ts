@@ -85,8 +85,9 @@ function correlatedReporter(local: ErrorReporter): ErrorReporter {
 function describeCatalogFailure(local: ErrorReporter, { input, options }: {
   input: Parameters<ErrorReporter['describe']>[0]; options: Parameters<ErrorReporter['describe']>[1];
 }) {
+  const operation = operationName(input.operation);
   const failure = local.describe(input, { ...options, attributes: {
-    ...approvedLabels(options?.attributes), operation: operationName(input.operation),
+    ...approvedLabels(options?.attributes), operation,
   } });
   if (failure.kind !== 'refusal') return failure;
   const sentence = catalog.sentence({ code: failure.error.code });
@@ -95,5 +96,8 @@ function describeCatalogFailure(local: ErrorReporter, { input, options }: {
   const reason = error instanceof CommandRefusal ? error.reason
     : error instanceof ToolInputError ? error.message
     : error instanceof z.ZodError ? formatInputIssues(error) : undefined;
-  return { ...failure, error: { ...failure.error, message: (reason || sentence.message) + ' ' + sentence.action } };
+  // An explicit INPUT reason may describe an access or state boundary, not a field error.
+  const message = reason && failure.error.code === 'DIFM_INPUT' ? `Cannot run operation ${operation}. ${reason}`
+    : (reason || sentence.message) + ' ' + sentence.action;
+  return { ...failure, error: { ...failure.error, message } };
 }

@@ -79,7 +79,9 @@ function registerHistory({ registry, chat, conversations, historyReady, trashCha
   registry.register(command({ output: jsonOutput, id: 'chat.history', input: z.strictObject({ conversationId: chatId }), risk: 'read',
     description: 'Read conversation messages. Chat can read its current conversation.',
     apply: async (input, { actor, scope }) => {
-      if (actor === 'agent' && input.conversationId !== scope) throw new CommandRefusal('INPUT', 'Only the current chat is available.');
+      if (actor === 'agent' && input.conversationId !== scope) {
+        throw new CommandRefusal('INPUT', 'Only the current chat is available. Use the current conversation ID.');
+      }
       await historyReady;
       return chat.load(input);
     } }));
