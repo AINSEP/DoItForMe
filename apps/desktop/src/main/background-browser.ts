@@ -1,5 +1,5 @@
 import { defaultBrowserAccess, type BrowserAccess, type BrowserOperation } from '@difm/contracts';
-import type { DesktopRunScope } from './desktop-agent-turn-policy.ts';
+import type { DesktopRunScope } from './desktop-run-scope.ts';
 
 export function backgroundBrowserAccess(scope: DesktopRunScope | null): BrowserAccess | undefined {
   if (!scope || scope.channelMessage || scope.skillLearning || scope.ocrVision || scope.phone) return;

@@ -63,24 +63,45 @@ function modelInputExample({ uiOnly, example }: { uiOnly?: boolean; example?: un
   return !uiOnly && example !== undefined ? { inputExample: example } : {};
 }
 
+type CommandSpec<C extends Caller, I extends z.ZodType, O extends z.ZodType> = {
+  id: string; description: string; risk: Risk;
+  input: I; output: O;
+  inputSchema?: Schema; outputSchema?: Schema; usageNotes?: string; uiOnly?: boolean; humanStep?: HumanStep; example?: z.input<I>; background?: boolean; guidanceCapabilities?: readonly string[];
+  apply: (input: z.output<I>, caller: C) => z.input<O> | Promise<z.input<O>>;
+  inverse?: (input: z.output<I>, caller: C) => (output: z.output<O>, raw: z.input<O>) => Inverse | undefined;
+  revision?: (input: z.output<I>, caller: C) => string;
+  approvalCopy?: ApprovalCopy;
+  approval?: (input: z.output<I>, caller: C) => ApprovalPreview | Promise<ApprovalPreview>;
+  selectBrowserAccess?: (input: z.output<I>, access: BrowserAccess, caller: C) => z.output<I>;
+  riskFor?: (input: z.output<I>, caller: C) => Risk;
+  approvalDetails?: (input: z.output<I>, caller: C) => unknown;
+  /** Explicit outbound consent for a renderer-initiated upload. */
+  requiresRendererApproval?: true; oncePerAgentTurn?: true;
+  handlesApproval?: true; // Some commands discover the target asynchronously and enforce a persisted per-target approval.
+};
+
+function prepareCommand<C extends Caller, I extends z.ZodType, O extends z.ZodType>(spec: CommandSpec<C, I, O>, raw: unknown, caller: C): ReturnType<Command<C>['prepare']> {
+  let input = parseInput(spec.input, raw);
+  return {
+    risk: spec.riskFor?.(input, caller) ?? spec.risk,
+    revision: () => spec.revision?.(input, caller) ?? '',
+    approvalDetails: spec.approvalDetails ? () => spec.approvalDetails!(input, caller) : undefined,
+    selectBrowserAccess: spec.selectBrowserAccess ? (value) => { input = parseInput(spec.input, spec.selectBrowserAccess!(input, value, caller)); } : undefined,
+    handlesApproval: spec.handlesApproval,
+    requiresRendererApproval: spec.requiresRendererApproval,
+    ...(spec.approval ? { approval: () => spec.approval!(input, caller) } : {}),
+    apply: async () => {
+      const undo = spec.inverse?.(input, caller);
+      const raw = await spec.apply(input, caller);
+      const output = parseOutput(spec.output, raw);
+      return { output, inverse: undo?.(output, raw) };
+    },
+  };
+}
+
 /** The typed input, result and inverse stay together when commands enter the heterogeneous registry. */
 export function defineCommand<C extends Caller>() {
-  return <I extends z.ZodType, O extends z.ZodType>(spec: {
-    id: string; description: string; risk: Risk;
-    input: I; output: O;
-    inputSchema?: Schema; outputSchema?: Schema; usageNotes?: string; uiOnly?: boolean; humanStep?: HumanStep; example?: z.input<I>; background?: boolean; guidanceCapabilities?: readonly string[];
-    apply: (input: z.output<I>, caller: C) => z.input<O> | Promise<z.input<O>>;
-    inverse?: (input: z.output<I>, caller: C) => (output: z.output<O>, raw: z.input<O>) => Inverse | undefined;
-    revision?: (input: z.output<I>, caller: C) => string;
-    approvalCopy?: ApprovalCopy;
-    approval?: (input: z.output<I>, caller: C) => ApprovalPreview | Promise<ApprovalPreview>;
-    selectBrowserAccess?: (input: z.output<I>, access: BrowserAccess, caller: C) => z.output<I>;
-    riskFor?: (input: z.output<I>, caller: C) => Risk;
-    approvalDetails?: (input: z.output<I>, caller: C) => unknown;
-    /** Explicit outbound consent for a renderer-initiated upload. */
-    requiresRendererApproval?: true; oncePerAgentTurn?: true;
-    handlesApproval?: true; // Some commands discover the target asynchronously and enforce a persisted per-target approval.
-  }): Command<C> => {
+  return <I extends z.ZodType, O extends z.ZodType>(spec: CommandSpec<C, I, O>): Command<C> => {
     const inputSchema = spec.inputSchema ?? z.toJSONSchema(spec.input, { io: 'input' });
     const inputIssues = (raw: unknown) => spec.input.safeParse(raw).error;
     if (spec.example !== undefined && inputIssues(spec.example)) throw new Error(`Invalid example for ${spec.id}.`);
@@ -95,24 +116,7 @@ export function defineCommand<C extends Caller>() {
         outputSchema: spec.outputSchema ?? z.toJSONSchema(spec.output),
       },
       inputIssues, oncePerAgentTurn: spec.oncePerAgentTurn,
-      prepare: (raw, caller) => {
-        let input = parseInput(spec.input, raw);
-        return {
-          risk: spec.riskFor?.(input, caller) ?? spec.risk,
-          revision: () => spec.revision?.(input, caller) ?? '',
-          approvalDetails: spec.approvalDetails ? () => spec.approvalDetails!(input, caller) : undefined,
-          selectBrowserAccess: spec.selectBrowserAccess ? (value) => { input = parseInput(spec.input, spec.selectBrowserAccess!(input, value, caller)); } : undefined,
-          handlesApproval: spec.handlesApproval,
-          requiresRendererApproval: spec.requiresRendererApproval,
-          ...(spec.approval ? { approval: () => spec.approval!(input, caller) } : {}),
-          apply: async () => {
-            const undo = spec.inverse?.(input, caller);
-            const raw = await spec.apply(input, caller);
-            const output = parseOutput(spec.output, raw);
-            return { output, inverse: undo?.(output, raw) };
-          },
-        };
-      },
+      prepare: (raw, caller) => prepareCommand(spec, raw, caller),
     };
   };
 }

@@ -153,11 +153,15 @@ async function detectSignFields({ input, edits, text }: { input: PdfBytes; edits
   const lines = text.signatureLines ? await text.signatureLines(input) : { kind: 'ok' as const, value: [] };
   if (lines.kind !== 'ok') return lines;
   const found = await positionSignatureWidgets({ input, text, widgets: widgets.value });
-  for (const line of lines.value) {
+  addSignatureLines(found, lines.value);
+  return { kind: 'ok' as const, value: found.sort((a, b) => a.page - b.page || a.y - b.y || a.x - b.x) };
+}
+
+function addSignatureLines(found: PdfSigningSuggestion[], lines: readonly PdfSigningSuggestion[]) {
+  for (const line of lines) {
     if (found.length >= 200) break;
     if (!found.some((field) => overlaps({ field, line }))) found.push(line);
   }
-  return { kind: 'ok' as const, value: found.sort((a, b) => a.page - b.page || a.y - b.y || a.x - b.x) };
 }
 
 async function positionSignatureWidgets({ input, text, widgets }: { input: PdfBytes; text: PdfTextPort; widgets: PdfSigningSuggestion[] }) {

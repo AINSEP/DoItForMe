@@ -93,6 +93,19 @@ function ApprovalQuestion({ form, mode, active, redeem, t }: ApprovalForm & {
   </>;
 }
 
+function renderApprovalCard({ resource, active, redeem, t }: {
+  resource: NonNullable<ReturnType<typeof parseUIResource>>;
+  active: boolean; redeem?: McpUiToolCallHandler; t: ReturnType<typeof useT>;
+}) {
+  // Stopping detaches the live stream before the saved outcome can reach this transcript.
+  const pending = !active && readActionPlan({ resource });
+  const form = resource.resource._meta?.[approvalFormMeta] as ApprovalForm | undefined;
+  if (form) return <ApprovalQuestion key={form.form.id} {...form} active={active} redeem={redeem} t={t} />;
+  if (pending) return <div className="mcpui-surface-card mcpui-surface-card-closed" role="status">
+    {pending.title} {' '}{t('This approval is no longer available.')}
+  </div>;
+}
+
 function McpCard({ ui, useFocus, ...props }: ExtEventRenderProps & { ui: ChatSurfaceUi; useFocus: typeof useApprovalCardFocus }) {
   const t = ui.useT();
   const redeem = useContext(CardReply);
@@ -103,14 +116,10 @@ function McpCard({ ui, useFocus, ...props }: ExtEventRenderProps & { ui: ChatSur
   const cardId = uri?.startsWith(approvalUriPrefix) ? uri.slice(approvalUriPrefix.length) : undefined;
   const card = useFocus(cardId, hash);
   if (!resource) return <ui.ChatSecretCard {...props} />;
-  // Stopping detaches the live stream before the saved outcome can reach this transcript.
-  const pending = cardId && !props.runStreaming && readActionPlan({ resource });
+  const approval = cardId ? renderApprovalCard({ resource, active: props.runStreaming === true, redeem, t }) : undefined;
   const approvalProps = cardId ? { onToolCall: redeem, maxHeight: Number.POSITIVE_INFINITY } : undefined;
-  const form = cardId ? resource.resource._meta?.[approvalFormMeta] as ApprovalForm | undefined : undefined;
   return <div ref={card} tabIndex={cardId ? -1 : undefined} data-approval-card={cardId}>
-    {form ? <ApprovalQuestion key={form.form.id} {...form} active={props.runStreaming === true} redeem={redeem} t={t} /> : pending ? <div className="mcpui-surface-card mcpui-surface-card-closed" role="status">
-      {pending.title} {' '}{t('This approval is no longer available.')}
-    </div> : <McpUiSurfaceCard {...props} {...approvalProps} sandboxProxyUrl={sandboxProxyUrl} onOpenLink={ui.openCardLink} />}
+    {approval ?? <McpUiSurfaceCard {...props} {...approvalProps} sandboxProxyUrl={sandboxProxyUrl} onOpenLink={ui.openCardLink} />}
   </div>;
 }
 

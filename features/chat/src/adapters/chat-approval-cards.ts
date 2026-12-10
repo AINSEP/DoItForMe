@@ -123,13 +123,23 @@ function recordDecision(answer: Awaited<ReturnType<typeof requireHumanConfirm>>,
   return 'Approval granted.';
 }
 
-async function askApproval({ turn, proposal, record }: Ask, { t, locale, changed, surfaceExchanges, pending, grants }: Ports) {
-  const { timeoutMs = 90_000 } = proposal;
-  const remember = proposal.rememberKey ? { label: 'Allow for this chat', accepted: () => {
+function approvalRemember(proposal: ApprovalProposal, turn: ChatAgUiTurn, grants: Ports['grants']) {
+  if (!proposal.rememberKey) return proposal.remember;
+  return { label: 'Allow for this chat', accepted: () => {
     grants.record(turn.threadId, [['browser:' + proposal.rememberKey, true]]);
-  } } : proposal.remember;
+  } };
+}
+
+function hasDuplicateTargets(proposal: ApprovalProposal) {
   const targets = proposal.batch?.actions.map(({ tool, target }) => approvalKey(tool, target));
-  if (targets && new Set(targets).size !== targets.length) return false;
+  return targets !== undefined && new Set(targets).size !== targets.length;
+}
+
+async function askApproval({ turn, proposal, record }: Ask, ports: Ports) {
+  const { grants, pending } = ports;
+  const { timeoutMs = 90_000 } = proposal;
+  const remember = approvalRemember(proposal, turn, grants);
+  if (hasDuplicateTargets(proposal)) return false;
   const selection = selectionHandler(proposal, turn.threadId, grants);
   const signal = AbortSignal.any([proposal.signal, turn.lifetime, AbortSignal.timeout(timeoutMs)]);
   if (signal.aborted || turn.terminal || turn.owner !== 'app' || !turn.messageId) return false;
@@ -137,6 +147,12 @@ async function askApproval({ turn, proposal, record }: Ask, { t, locale, changed
   if (known !== undefined) return known;
   if (pending.size) return false;
   const notice = { conversationId: turn.threadId, messageId: turn.messageId, cardId: randomUUID() };
+  return confirmApproval({ turn, proposal, record, notice, signal, selection, remember, timeoutMs }, ports);
+}
+
+async function confirmApproval({ turn, proposal, record, notice, signal, selection, remember, timeoutMs }: Ask & {
+  notice: ApprovalNotice; signal: AbortSignal; selection: Pending['selection']; remember: ApprovalProposal['remember']; timeoutMs: number;
+}, { t, locale, changed, surfaceExchanges, pending }: Ports) {
   const uri: UIResourceUri = `${approvalUriPrefix}${notice.cardId}`;
   const lang = locale();
   const spec = cardSpec(proposal, lang, t);
@@ -186,15 +202,30 @@ function deliverDecision({ conversationId, answer }: ApprovalAnswer, { pending, 
   if (entry?.conversationId !== conversationId || entry.signal.aborted) throw new Error(t(unavailable));
   const cancel = 'decision' in answer && answer.decision === 'cancel';
   const selected = entry.selection?.(answer);
-  if (entry.selection ? !selected && !cancel : Boolean(entry.choice) === ('decision' in answer) || 'selected' in answer || 'browserAccess' in answer) {
+  if (!matchesDecisionKind({ answer, entry, cancel, selected })) {
     throw new Error(t(unavailable));
   }
-  const emptyBatch = 'selected' in answer && answer.selected.length === 0;
-  const params = cancel || emptyBatch ? { decision: 'cancel' } : selected ? { decision: 'confirm' } : decisionParams(answer, entry, t);
+  const params = deliveryParams({ answer, entry, t, cancel, selected });
   const delivered = surfaceExchanges.deliver({ exchangeId, principalId: conversationId, params }, { toolId: approvalTool, channel: 'mcp-ui' });
   if (!delivered.ok) throw new Error(t(unavailable));
   selected?.();
   return { delivered: true };
+}
+
+function matchesDecisionKind({ answer, entry, cancel, selected }: {
+  answer: ApprovalAnswer['answer']; entry: Pending; cancel: boolean; selected?: () => void;
+}) {
+  if (entry.selection) return Boolean(selected) || cancel;
+  return Boolean(entry.choice) !== ('decision' in answer) && !('selected' in answer) && !('browserAccess' in answer);
+}
+
+function deliveryParams({ answer, entry, t, cancel, selected }: {
+  answer: ApprovalAnswer['answer']; entry: Pending; t: Text; cancel: boolean; selected?: () => void;
+}) {
+  const emptyBatch = 'selected' in answer && answer.selected.length === 0;
+  if (cancel || emptyBatch) return { decision: 'cancel' };
+  if (selected) return { decision: 'confirm' };
+  return decisionParams(answer, entry, t);
 }
 
 function decisionParams(answer: ApprovalAnswer['answer'], entry: Pending, t: Text) {

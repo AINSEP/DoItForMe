@@ -68,9 +68,7 @@ function scheduleApproval(input: DesktopScheduleInput, title: string, confirmLab
     browserAccess: input.job.input.browserAccess ?? defaultBrowserAccess };
 }
 
-function registerScheduleChanges(registry: DesktopRegistry, schedules: Schedules) {
-  const [, , pin, save, confirm, dismiss, pause, run, remove, retry] = scheduleAction.options;
-  const revision = ({ id }: { id?: string }) => JSON.stringify(schedules.list().find((item) => item.id === id) ?? null);
+function registerScheduleCreate(registry: DesktopRegistry, schedules: Schedules) {
   registry.register(command({ output: jsonOutput, id: 'schedule.create', description: 'Save a new schedule or update a matching one with owner approval. For a new one-time desktop reminder with a known message and time, pass text and at directly (ISO date-time with offset or epoch milliseconds). The card asks for consent, so do not ask for separate confirmation. Look up existing schedules with schedule.overview when asked to change one and use schedule.update with its ID. For recurring prompts use input with timing, job and limits from schedule.context. Use job.input.skill for a user-approved skill from skill.learned and job.input.documentTitle to save the output as an Office Doc. Prompt jobs need a total token budget, including input context and engine overhead. If the user gives no budget, allow 80000 tokens for Codex prompt runs. Time zone defaults to the workspace. Optionally set notification severity to critical, high, normal or low. For a prompt schedule set job.input.browserAccess to read-only (default), full, or none. The owner can change it on the approval card.',
     approvalCopy: { title: 'Save a schedule', summary: 'Save this schedule with the timing, job and delivery shown below.', actionVerb: 'Save schedule' },
     input: scheduleCreate, example: { text: 'Water the herbs', at: '2030-05-12T09:00:00-07:00' },
@@ -85,6 +83,11 @@ function registerScheduleChanges(registry: DesktopRegistry, schedules: Schedules
       return existing ? { id: existing.id, input } : { input };
     },
     background: true, apply: (request, { timeZone }) => schedules.create({ input: scheduleToSave(request, timeZone) }) }));
+}
+
+function registerScheduleChanges(registry: DesktopRegistry, schedules: Schedules) {
+  const [, , pin, save, confirm, dismiss, pause, run, remove, retry] = scheduleAction.options;
+  const revision = ({ id }: { id?: string }) => JSON.stringify(schedules.list().find((item) => item.id === id) ?? null);
   registry.register(command({ output: jsonOutput, id: 'schedule.update', description: 'Change an existing schedule. To detach a skill, remove only job.input.skill and preserve the prompt, timing, output and other settings. Pass severity in input to set notification severity. For prompt schedules use job.input.browserAccess to set read-only, full, or none with owner approval; omit it to keep the current access.',
     approvalCopy: { title: 'Change the schedule', summary: 'Save these changes to the existing schedule.', actionVerb: 'Save changes' }, risk: 'external', revision,
     input: save.omit({ action: true }).required({ id: true }), background: true,
@@ -128,5 +131,6 @@ export function registerScheduleCatalog(schedules: Schedules, ports: Ports) {
   registerWatchCommands(ports.registry, schedules, ports.watchTrashPreview);
   registerScheduleReads(ports.registry, schedules);
   registerScheduleNavigation(ports, schedules);
+  registerScheduleCreate(ports.registry, schedules);
   registerScheduleChanges(ports.registry, schedules);
 }

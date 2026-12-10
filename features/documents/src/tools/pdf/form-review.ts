@@ -20,6 +20,18 @@ function plainValue(value: PdfValue) {
   return value?.join(', ') ?? 'Cleared';
 }
 
+function readableSuggestion(suggested: string | undefined, name: string) {
+  if (suggested && !suggested.includes(name) && !/topmostSubform|\[\d+\]/iu.test(suggested)) return suggested;
+}
+
+function reviewField({ field, suggested, name, value, index }: {
+  field?: PdfField; suggested?: string; name: string; value: PdfValue; index: number;
+}) {
+  const documentLabel = field?.labelSource === 'document' ? field.label : undefined;
+  const label = documentLabel ?? readableSuggestion(suggested, name) ?? field?.label ?? `Field ${index + 1} · Page 1`;
+  return { label, value: field?.type === 'checkbox' && value === null ? 'Unchecked' : plainValue(value) };
+}
+
 export function formReviewRows(fields: readonly PdfField[], values: Readonly<Record<string, PdfValue>>, labels?: Readonly<Record<string, string>>) {
   const byName = new Map(fields.map((field) => [field.name, field]));
   const shown = new Set<string>();
@@ -30,11 +42,6 @@ export function formReviewRows(fields: readonly PdfField[], values: Readonly<Rec
       for (const key of ssn.names) shown.add(key);
       return [{ label: 'Social security number', value: ssn.value }];
     }
-    const field = byName.get(name);
-    const suggested = labels?.[name];
-    const label = (field?.labelSource === 'document' ? field.label : undefined)
-      ?? (suggested && !suggested.includes(name) && !/topmostSubform|\[\d+\]/iu.test(suggested) ? suggested : undefined)
-      ?? field?.label ?? `Field ${index + 1} · Page 1`;
-    return [{ label, value: field?.type === 'checkbox' && value === null ? 'Unchecked' : plainValue(value) }];
+    return [reviewField({ field: byName.get(name), suggested: labels?.[name], name, value, index })];
   });
 }
