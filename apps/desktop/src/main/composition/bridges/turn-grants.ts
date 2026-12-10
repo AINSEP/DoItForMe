@@ -2,8 +2,8 @@ import type { BrowserTurnGrant, PluginDiscoveryGrant, PluginTurnGrant, TaskInvoc
 
 export function browserTurnGrant(scope: BrowserTurnGrant | null): BrowserTurnGrant | null {
   if (!scope) return null;
-  const { browserControl, libraryChatId, approveInChat } = scope;
-  return { browserControl, libraryChatId, approveInChat };
+  const { browserControl, browserAccess, libraryChatId, approveInChat } = scope;
+  return { browserControl, browserAccess, libraryChatId, approveInChat };
 }
 
 export function pluginTurnGrant(scope: (Omit<PluginTurnGrant, 'task'> & Pick<TaskInvocationScope, 'task'>) | null): PluginTurnGrant | null {

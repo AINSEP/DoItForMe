@@ -218,7 +218,12 @@ export function createDesktopSchedules(ports: Ports): DesktopSchedules {
   const save = (required: { id?: string; input: DesktopScheduleInput }) => {
     validate(required);
     const existing = required.id ? scheduler.list().find(({ id }) => id === required.id) as DesktopSchedule | undefined : undefined;
-    const input = { ...required.input, severity: required.input.severity ?? existing?.severity };
+    const requested = required.input.job;
+    const prior = existing?.job;
+    const job = requested.handler === 'run-prompt' && prior?.handler === 'run-prompt'
+      ? { ...requested, input: { ...requested.input, browserAccess: requested.input.browserAccess ?? prior.input.browserAccess } }
+      : requested;
+    const input = { ...required.input, job, severity: required.input.severity ?? existing?.severity };
     return scheduler.save({ ...required, input });
   };
   const creation = bindScheduleCreation(scheduler, save);

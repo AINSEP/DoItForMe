@@ -73,6 +73,9 @@ function turnCanUseCommands(scope: ScopedCommandContext | null): scope is Scoped
 
 function allowed(scope: ScopedCommandContext | null, id: string, info: CommandInfo) {
   if (!turnCanUseCommands(scope) || info.uiOnly) return false;
+  if ((scope.task || scope.scheduled) && scope.browserAccess && id.startsWith('tab.')) {
+    return !scope.channelMessage && !scope.phone && scope.browserAccess !== 'none' && scope.browserControl === 'playwright';
+  }
   const restricted = restrictedRun(scope, id, info);
   if (restricted !== undefined) return restricted;
   const browser = browserCommand(scope, id);

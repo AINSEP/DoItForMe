@@ -12,6 +12,18 @@ function sameReminder(left: DesktopScheduleInput, right: DesktopScheduleInput) {
     && a.handler === 'reminder' && b.handler === 'reminder' && normalize(a.input.text) === normalize(b.input.text);
 }
 
+function jobIdentity(job: DesktopScheduleInput['job']) {
+  if (job.handler !== 'run-prompt') return job.input;
+  const { browserAccess: _browserAccess, ...intent } = job.input;
+  return intent;
+}
+
+function jobIdentity(job: DesktopScheduleInput['job']) {
+  if (job.handler !== 'run-prompt') return job.input;
+  const { browserAccess: _access, ...input } = job.input;
+  return input;
+}
+
 function sameRequest(left: DesktopScheduleInput, right: DesktopScheduleInput) {
   const a = left.job;
   const b = right.job;
@@ -22,7 +34,7 @@ function sameRequest(left: DesktopScheduleInput, right: DesktopScheduleInput) {
   if (a.handler !== b.handler) return false;
   return normalize(left.name) === normalize(right.name)
     || (delivery && left.timezone === right.timezone && JSON.stringify(left.timing) === JSON.stringify(right.timing)
-      && JSON.stringify(a.input) === JSON.stringify(b.input));
+      && JSON.stringify(jobIdentity(a)) === JSON.stringify(jobIdentity(b)));
 }
 
 export function equivalentSchedule(schedules: readonly Schedule[], requested: DesktopScheduleInput) {

@@ -1,4 +1,4 @@
-import { fastApiId, type ChatFailureReporter, type ChatReplyEvent, type ChatRunStreamPort, type ChatToolProfile } from '@difm/contracts';
+import { fastApiId, type BrowserAccess, type ChatFailureReporter, type ChatReplyEvent, type ChatRunStreamPort, type ChatToolProfile } from '@difm/contracts';
 import type { JobContext } from '@difm/scheduler';
 import type { ScheduledEngine } from './run-prompt.ts';
 
@@ -14,7 +14,7 @@ type ScheduledChat = {
   host: {
     startTurn(input: { prompt: string; agentId: string }, options: {
       model?: string;
-      scope: { externalWritesAllowed: false; scheduled: true; libraryChatId: string; reportProgress: (text: string) => void; toolProfile: ChatToolProfile };
+      scope: { externalWritesAllowed: false; scheduled: true; browserAccess: BrowserAccess; libraryChatId: string; reportProgress: (text: string) => void; toolProfile: ChatToolProfile };
     }): Promise<{ runId: string }>;
     lifecycle: Lifecycle;
   };
@@ -49,13 +49,13 @@ function monitorUsage({ context, cancel, report }: { context: JobContext; cancel
 }
 
 export function bindScheduledEngine({ chat, toolProfile, streamChatRun, report }: Ports): ScheduledEngine {
-  return async ({ engine, model, prompt, context }) => {
+  return async ({ engine, model, prompt, context, browserAccess }) => {
     const { host, isAgentInstalled, supportsFastModel } = await chat();
     if (engine === fastApiId && !supportsFastModel?.(model)) throw new Error('Save an API key for the scheduled preset in Secrets → API keys.');
     if (!isAgentInstalled({ id: engine })) throw new Error('The selected engine is unavailable. Check its installation and sign-in.');
     context.check();
     const { runId } = await host.startTurn({ prompt, agentId: engine }, {
-      model, scope: { externalWritesAllowed: false, scheduled: true, libraryChatId: context.scheduleId, reportProgress: (text) => context.record({ text }), toolProfile: toolProfile({ id: engine }) },
+      model, scope: { externalWritesAllowed: false, scheduled: true, browserAccess, libraryChatId: context.scheduleId, reportProgress: (text) => context.record({ text }), toolProfile: toolProfile({ id: engine }) },
     });
     const cancel = () => {
       void host.lifecycle.cancel({ runId, reason: 'The schedule stopped.' }).catch((error: unknown) =>

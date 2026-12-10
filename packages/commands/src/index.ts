@@ -11,6 +11,7 @@ export type Caller = (
 ) & { scope: string; turn: string; operationId?: string; signal?: AbortSignal };
 import type { Inverse } from './output.js';
 export type { Inverse } from './output.js';
+type BrowserAccess = 'read-only' | 'full' | 'none';
 type Schema = Record<string, unknown>;
 
 export const humanStepReasons = ['transport', 'human-signature', 'human-secret', 'os-permission', 'human-decision'] as const;
@@ -72,7 +73,8 @@ export function defineCommand<C extends Caller>() {
     inverse?: (input: z.output<I>, caller: C) => (output: z.output<O>, raw: z.input<O>) => Inverse | undefined;
     revision?: (input: z.output<I>, caller: C) => string;
     approvalCopy?: ApprovalCopy;
-    approval?: (input: z.output<I>, caller: C) => ApprovalPreview;
+    approval?: (input: z.output<I>, caller: C) => ApprovalPreview | Promise<ApprovalPreview>;
+    selectBrowserAccess?: (input: z.output<I>, access: BrowserAccess, caller: C) => z.output<I>;
     riskFor?: (input: z.output<I>, caller: C) => Risk;
     approvalDetails?: (input: z.output<I>, caller: C) => unknown;
     /** Explicit outbound consent for a renderer-initiated upload. */
@@ -94,11 +96,12 @@ export function defineCommand<C extends Caller>() {
       },
       inputIssues, oncePerAgentTurn: spec.oncePerAgentTurn,
       prepare: (raw, caller) => {
-        const input = parseInput(spec.input, raw);
+        let input = parseInput(spec.input, raw);
         return {
           risk: spec.riskFor?.(input, caller) ?? spec.risk,
           revision: () => spec.revision?.(input, caller) ?? '',
           approvalDetails: spec.approvalDetails ? () => spec.approvalDetails!(input, caller) : undefined,
+          selectBrowserAccess: spec.selectBrowserAccess ? (value) => { input = parseInput(spec.input, spec.selectBrowserAccess!(input, value, caller)); } : undefined,
           handlesApproval: spec.handlesApproval,
           requiresRendererApproval: spec.requiresRendererApproval,
           ...(spec.approval ? { approval: () => spec.approval!(input, caller) } : {}),
@@ -123,9 +126,10 @@ export type Command<C extends Caller> = {
     risk: Risk;
     revision: () => string;
     approvalDetails?: () => unknown;
+    selectBrowserAccess?: (value: BrowserAccess) => void;
     handlesApproval?: true;
     requiresRendererApproval?: true;
-    approval?: () => ApprovalPreview;
+    approval?: () => ApprovalPreview | Promise<ApprovalPreview>;
     /** Resolves the reviewed description and payload asynchronously, for example a priced quote. */
     quote?: () => Promise<{ description: string; payload: unknown }>;
     apply: () => Promise<{ output: unknown; inverse?: Inverse }>;
@@ -136,11 +140,12 @@ export type Operation = {
   id: string; command: string; actor: Caller['actor']; scope: string; turn: string;
   risk: Risk; at: number; state: 'started' | 'applied' | 'failed' | 'undone';
 };
-export type ApprovalPreview = { title: string; detail: string; confirmLabel: string; rows?: { label: string; value: string }[] };
+export type ApprovalPreview = { title: string; detail: string; confirmLabel: string; rows?: { label: string; value: string }[]; browserAccess?: BrowserAccess };
 export type Approval = {
   id: string; command: string; description: string; payload: unknown;
   preview?: ApprovalPreview;
   risk?: Risk;
+  chooseBrowserAccess?: (value: BrowserAccess) => void;
 };
 
 function requireAcceptedApproval(accepted: boolean, signal?: AbortSignal) {
@@ -298,7 +303,7 @@ export class CommandRegistry<C extends Caller> {
     checkTarget();
   }
 
-  async #requireApproval(info: CommandInfo, input: unknown, { revision: revisionOf, approval, approvalDetails: details, quote, risk }: ReturnType<Command<C>['prepare']>, caller: C) {
+  async #requireApproval(info: CommandInfo, input: unknown, { revision: revisionOf, approval, approvalDetails: details, selectBrowserAccess, quote, risk }: ReturnType<Command<C>['prepare']>, caller: C) {
     const payload = canonical(input);
     const quoted = await quote?.();
     // A quote can discover dependencies such as the credential or source record.
@@ -309,12 +314,18 @@ export class CommandRegistry<C extends Caller> {
         throw new CommandRefusal('CHANGED');
       }
     };
+    const preview = await approval?.();
+    let browserAccess: BrowserAccess | undefined;
     const accepted = await this.#options.approve({
       id: this.#options.newId(), command: info.id, description: quoted?.description ?? info.description,
-      payload: JSON.parse(review), preview: approval?.(), risk,
+      payload: JSON.parse(review), preview, risk,
+      ...(selectBrowserAccess && preview?.browserAccess && { chooseBrowserAccess: (value: BrowserAccess) => { browserAccess = value; } }),
     }, caller);
     requireAcceptedApproval(accepted, caller.signal);
-    return checkTarget;
+    return () => {
+      checkTarget();
+      if (browserAccess !== undefined) selectBrowserAccess?.(browserAccess);
+    };
   }
 
   async #apply(prepared: ReturnType<Command<C>['prepare']>) {

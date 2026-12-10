@@ -554,3 +554,48 @@ test('A watch saves even when its source is unavailable, reports the failed chec
     assert.equal(row('SELECT record_id FROM trash_items WHERE record_id=?', chosen.id).record_id, chosen.id);
     assert.deepEqual(scheduleRow(spare.id), unchanged);
   }));
+
+test('Review one plan and authorize only the exact task status selected in its card',
+  ['chat.reviewActions'], () => fixture.turn(async (turn) => {
+    const { invoke, get } = mcp(turn);
+    const a = await invoke('task.create', job('Batch first target'));
+    const b = await invoke('task.create', job('Batch optional target'));
+    const target = (task) => ({ id: task.id, status: 'waiting-on-you' });
+    const actions = [
+      { tool: 'task.confirmStatus', target: target(a), label: 'Review Batch first target', recommended: true },
+      { tool: 'task.confirmStatus', target: target(b), label: 'Review Batch optional target', recommended: false, reason: 'Optional follow-up.' },
+    ];
+    const review = invoke('chat.reviewActions', { actions });
+    await answerSigningChoice(review, 'Optional follow-up.', { selected: ['action-0'] });
+    assert.deepEqual((await review).approved, [0]);
+    const changed = await invoke('task.confirmStatus', target(a));
+    assert.equal(changed.status, 'waiting-on-you');
+    await assert.rejects(() => invoke('task.confirmStatus', target(b)));
+    assert.equal((await get('task.get', { id: b.id })).task.status, 'new');
+    assert.equal(await fixture.page.evaluate(() => window.coverageCards.length), 0);
+  }));
+
+test('Set the exact saved task and scheduled-job browser access through their approval cards',
+  ['work.setBrowserAccess'], () => fixture.turn(async (turn) => {
+    const { invoke, get } = mcp(turn);
+    const chosen = await invoke('task.create', job('Browser setting target'));
+    const spare = await invoke('task.create', job('Browser setting untouched'));
+    const set = async (kind, id, requested, selected) => {
+      const operation = invoke('work.setBrowserAccess', { kind, id, browserAccess: requested });
+      await answerSigningChoice(operation, 'Browser access', { browserAccess: selected });
+      assert.deepEqual(await operation, { kind, id, browserAccess: selected });
+    };
+    await set('task', chosen.id, 'full', 'none');
+    assert.equal((await get('task.get', { id: chosen.id })).task.browserAccess, 'none');
+    assert.equal((await get('task.get', { id: spare.id })).task.browserAccess ?? 'read-only', 'read-only');
+    const create = invoke('schedule.create', { input: {
+      name: 'Browser setting schedule', timezone: 'UTC', timing: { kind: 'hourly', minute: 15 }, enabled: false, catchUp: false,
+      job: { kind: 'agent', handler: 'run-prompt', input: { engine: 'claude', prompt: 'Read the public status page.' } },
+      limits: { timeMs: 30_000, tokens: 2000, costMicros: 0 },
+    } });
+    await answerSigningChoice(create, 'Browser access', { browserAccess: 'read-only' });
+    const schedule = await create;
+    assert.equal(schedule.job.input.browserAccess, 'read-only');
+    await set('schedule', schedule.id, 'full', 'full');
+    assert.equal((await get('schedule.overview')).schedules.find(({ id }) => id === schedule.id).job.input.browserAccess, 'full');
+  }));

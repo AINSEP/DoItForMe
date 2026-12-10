@@ -1,6 +1,7 @@
 import type { createToolRegistry, createToolRegistrationScope, ToolInputError } from '@jini-ai/core';
 import type { createToolExecutor } from '@jini-ai/daemon';
 import type { buildFederatedMcpRegistrations, defaultFederationMessages, FederationDeps, McpSessionPort } from '@jini-ai/mcp/federation';
+import { browserAccessPolicy } from './browser-access.mjs';
 import { serverName } from './companion.mjs';
 
 const reads = new Set([
@@ -15,22 +16,31 @@ type Ports = {
   jini: { createToolRegistry: typeof createToolRegistry; createToolRegistrationScope: typeof createToolRegistrationScope;
     createToolExecutor: typeof createToolExecutor; buildFederatedMcpRegistrations: typeof buildFederatedMcpRegistrations;
     defaultFederationMessages: typeof defaultFederationMessages; ToolInputError: typeof ToolInputError };
-  confirmCall: NonNullable<FederationDeps['confirmCall']>;
+  access?: Parameters<typeof browserAccessPolicy>[0];
+  confirmCall: (profile: () => string | undefined, allows: (name: string, args: unknown) => boolean) => NonNullable<FederationDeps['confirmCall']>;
   limits: { connectTimeoutMs: number; callTimeoutMs: number; maxTools: number; maxResultBytes: number };
 };
 
-export async function prepareBrowserCatalog({ session, runId, isEnabled, maySend, confirmCall, limits, jini }: Ports) {
+export async function prepareBrowserCatalog({ session, runId, isEnabled, maySend, confirmCall, limits, jini, access }: Ports) {
   const { buildFederatedMcpRegistrations, defaultFederationMessages, createToolRegistry, createToolRegistrationScope, createToolExecutor, ToolInputError } = jini;
-  const tools = (await session.listTools()).slice(0, limits.maxTools);
+  const policy = browserAccessPolicy(access);
+  const tools = (await session.listTools()).filter(({ name }) => policy.visible(name)).slice(0, limits.maxTools);
+  if (!access) {
+    const status = await session.callTool({ name: 'list_connected_browsers', arguments: {} }, { signal: AbortSignal.timeout(3_000) }).catch(() => undefined);
+    if (status && !status.isError) policy.succeeded('list_connected_browsers', {}, status.structuredContent);
+  }
   const names = tools.map(({ name }) => name);
   const assertEnabled = () => {
     if (!isEnabled()) throw new ToolInputError({ message: 'AINSEP access was turned off.' });
   };
   const { registrations } = buildFederatedMcpRegistrations({
-    session: { ...session, callTool: (input, options) => {
+    session: { ...session, callTool: async (input, options) => {
       assertEnabled();
       if (!maySend(input.arguments)) throw new ToolInputError({ message: 'Enter credentials and other secrets directly in the browser.' });
-      return session.callTool(input, options);
+      if (!policy.allows(input.name, input.arguments)) throw new ToolInputError({ message: 'This action is outside the browser access approved for this run.' });
+      const result = await session.callTool(input, options);
+      if (!result.isError) policy.succeeded(input.name, input.arguments, result.structuredContent);
+      return result;
     } },
     tools, nativeToolIds: new Set(),
     config: { ...limits, connectionId: serverName, label: 'AINSEP', provisionedByPluginId: 'ainsep',
@@ -43,7 +53,7 @@ export async function prepareBrowserCatalog({ session, runId, isEnabled, maySend
       },
       // A remote schema or a predicted harmless click is not permission to submit a change.
       hostConfirmation: ({ remoteName }) => reads.has(remoteName) || sessionTools.has(remoteName) ? 'none' : 'confirm',
-      confirmCall,
+      confirmCall: confirmCall(policy.profile, policy.allows),
     },
   });
   const registry = createToolRegistry({});

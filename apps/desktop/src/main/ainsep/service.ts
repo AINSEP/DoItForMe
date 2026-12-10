@@ -4,7 +4,7 @@ import { createToolRegistry, createToolRegistrationScope, ToolInputError } from 
 import { createToolExecutor } from '@jini-ai/daemon';
 import { buildFederatedMcpRegistrations, defaultFederationMessages, type FederationDeps, type McpSessionPort } from '@jini-ai/mcp/federation';
 import type { PrepareRunTools } from '@jini-ai/daemon/host';
-import type { AskChatApproval, BrowserTurnGrant, CommandCaller, CommandRegistrar } from '@difm/contracts';
+import type { AskChatApproval, BrowserAccess, BrowserTurnGrant, CommandCaller, CommandRegistrar } from '@difm/contracts';
 import { redactData } from '../../contracts/redaction.ts';
 import { defineCommand } from '@difm/commands';
 import { type PluginPackages, bindMcpConnection, mcpLimits } from '../composition/bridges/extensions-adapters.ts';
@@ -25,8 +25,8 @@ type Companion = {
 type Prepare = PrepareRunTools<BrowserTurnGrant>;
 type Confirm = NonNullable<FederationDeps['confirmCall']>;
 const jini = { ToolInputError, createToolRegistry, createToolRegistrationScope, createToolExecutor, buildFederatedMcpRegistrations, defaultFederationMessages };
-type Catalog = { prepareBrowserCatalog: (input: { session: McpSessionPort; runId: string; isEnabled: () => boolean;
-  limits: typeof mcpLimits; maySend: (input: unknown) => boolean; confirmCall: Confirm; jini: typeof jini }) => Promise<NonNullable<Awaited<ReturnType<Prepare>>>> };
+type Catalog = { prepareBrowserCatalog: (input: { session: McpSessionPort; runId: string; access?: BrowserAccess; isEnabled: () => boolean;
+  limits: typeof mcpLimits; maySend: (input: unknown) => boolean; confirmCall: (rememberKey: () => string | undefined, permits: (name: string, args: unknown) => boolean) => Confirm; jini: typeof jini }) => Promise<NonNullable<Awaited<ReturnType<Prepare>>>> };
 const command = defineCommand<CommandCaller>();
 const id = 'ainsep';
 
@@ -57,17 +57,22 @@ async function liveBrowsers(connect: ReturnType<typeof bindCompanionConnection>,
 const maySend = (input: unknown) => JSON.stringify(input) === JSON.stringify(redactData(input));
 const refused = { confirmed: false as const, result: { cancelled: true } };
 
-function confirmThroughChat(ask: AskChatApproval | undefined): Confirm {
+function confirmThroughChat(ask: AskChatApproval | undefined, rememberKey: () => string | undefined, permits: (name: string, args: unknown) => boolean, access?: BrowserAccess): Confirm {
   return async ({ context, request }) => {
-    if (!ask || context.signal.aborted || !maySend(request.arguments)) return refused;
+    if (context.signal.aborted || !maySend(request.arguments) || !permits(request.remoteName, request.arguments)) return refused;
+    // The catalog's dispatch guard still enforces operation and tab ownership.
+    if (access === 'full' || access === 'read-only') return { confirmed: true };
+    if (!ask || access === 'none') return refused;
     context.onApprovalStateChange?.({ pending: true });
     let confirmed = false;
     try {
-      confirmed = await ask({ signal: context.signal, input: request.arguments, danger: request.destructive,
+      const browser = rememberKey();
+      const canRemember = !['browser_evaluate', 'browser_batch', 'browser_keyboard', 'browser_mouse', 'browser_shortcuts', 'browser_dialog'].includes(request.remoteName);
+      confirmed = await ask({ ...(canRemember && browser ? { rememberKey: browser } : {}), ...(canRemember ? {} : { batchable: false as const }), signal: context.signal, input: request.arguments, danger: request.destructive,
         descriptor: { id: request.toolId, inputSchema: request.inputSchema, metadata: {
           title: 'Allow this AINSEP browser action?', summary: 'Review the browser operation and its arguments.',
           actionVerb: 'Allow action',
-        } }, details: [{ label: 'Operation', value: request.remoteName }] }) && !context.signal.aborted;
+        } }, details: [{ label: 'Operation', value: request.remoteName }] }) && !context.signal.aborted && rememberKey() === browser;
       return confirmed ? { confirmed: true } : refused;
     } finally {
       context.onApprovalStateChange?.({ pending: false, decision: confirmed ? 'approved' : 'declined' });
@@ -88,7 +93,8 @@ function bindPrepareRun({ companion, catalog, enabled, connect }: {
       const connection = session = await connect(launch);
       const { prepareBrowserCatalog } = await catalog();
       const prepared = await prepareBrowserCatalog({ session: connection, runId, isEnabled: enabled, limits: mcpLimits,
-        maySend, jini, confirmCall: confirmThroughChat(scope.approveInChat) });
+        maySend, jini, access: scope.browserAccess,
+        confirmCall: (rememberKey, permits) => confirmThroughChat(scope.approveInChat, rememberKey, permits, scope.browserAccess) });
       return { ...prepared, release: () => connection.close({}) };
     } catch {
       // Browser unavailability does not prevent a workspace-only chat.

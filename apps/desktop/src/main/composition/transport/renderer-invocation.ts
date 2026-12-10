@@ -1,3 +1,4 @@
+import { browserAccessInput } from '@difm/contracts';
 import type { IpcMain } from 'electron';
 import { z } from 'zod';
 import { rendererCommandCall } from '@difm/contracts/renderer-command';
@@ -5,7 +6,7 @@ import { COMMAND_CHANNELS, type CommandUiState } from '../../../contracts/comman
 import type { AssertSender } from './handle-ipc.ts';
 
 type Invoke = (id: string, input: unknown) => Promise<unknown>;
-const answerInput = z.strictObject({ id: z.uuid(), approved: z.boolean() });
+const answerInput = z.strictObject({ id: z.uuid(), approved: z.boolean(), browserAccess: browserAccessInput.optional() });
 
 export function registerCommandIpc({ ipcMain, assertSender, invoke, state, answer, navigate }: {
   ipcMain: Pick<IpcMain, 'handle'>; assertSender: AssertSender; invoke: Invoke;

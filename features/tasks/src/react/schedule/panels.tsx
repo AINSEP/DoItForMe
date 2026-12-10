@@ -1,3 +1,5 @@
+import { browserAccessInput, type BrowserAccess } from '@difm/contracts';
+import { BrowserAccessField } from './BrowserAccessField.tsx';
 import type { TaskUi } from '../ui.ts';
 import { type Translate } from '../ui.ts';
 import { useState } from 'react';
@@ -33,7 +35,7 @@ export function deliveryLabel(delivery: ScheduleDelivery, targets: ScheduleConte
 
 export function Proposals({ ui, proposals, context, busy, act, review }: {
   proposals: ScheduleProposal[]; context: ScheduleContext; busy: boolean;
-  act: (input: { id: string; action: 'confirm' | 'dismiss' }) => void;
+  act: (input: { id: string; action: 'confirm' | 'dismiss'; browserAccess?: BrowserAccess }) => void;
   review: (id: string, show: (proposal: ScheduleProposal) => void) => void;
 } & { ui: TaskUi }) {
   const { DialogForm, IconButton, WorkspaceDialog, useFormats } = ui;
@@ -53,13 +55,15 @@ export function Proposals({ ui, proposals, context, busy, act, review }: {
       <DialogForm onSubmit={(event) => {
         event.preventDefault();
         setSelected(undefined);
-        act({ id: proposal.id, action: 'confirm' });
+        const browserAccess = browserAccessInput.safeParse(new FormData(event.currentTarget).get('browserAccess'));
+        act({ id: proposal.id, action: 'confirm', ...(browserAccess.success && { browserAccess: browserAccess.data }) });
       }} actions={<button className="difm-button is-primary" type="submit" disabled={busy}>{t('Confirm and create')}</button>}>
         <div className="difm-schedule-section">
           <h3>{proposal.input.name}</h3>
           <p>{repeat(locale, t, proposal.input)} · {proposal.input.timezone}</p>
           <p>{t(proposal.input.enabled ? 'Enabled' : 'Paused')} · {t(proposal.input.catchUp ? 'Catch up once after wake or relaunch' : 'Skip missed runs')}</p>
           <JobProposal ui={ui} job={proposal.input.job} context={context} />
+          {proposal.input.job.handler === 'run-prompt' && <BrowserAccessField ui={ui} initial={proposal.input.job.input.browserAccess} />}
           {proposal.input.delivery && <p>{t('Delivery ·')} {t(deliveryLabel(proposal.input.delivery, context.deliveryTargets))}</p>}
           {proposal.input.severity && <p>{t('Notification severity')} · {t(notificationSeverityLabels[proposal.input.severity])}</p>}
           <p>{t('Time limit: {duration}', { duration: number(proposal.input.limits.timeMs / 1000, { style: 'unit', unit: 'second' }) })}

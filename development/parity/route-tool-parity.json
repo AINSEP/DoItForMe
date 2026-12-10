@@ -6,6 +6,7 @@
     },
     "ipc difm:chat:pending-approval": {
       "tools": [
+        "chat.reviewActions",
         "chat.pendingApproval",
         "chat.openPendingApproval"
       ]
@@ -1879,6 +1880,7 @@
     "ipc difm:schedules:request/save": {
       "note": "Creation and edits require owner approval. Chat can also propose a schedule for later review.",
       "tools": [
+        "work.setBrowserAccess",
         "schedule.create",
         "schedule.update",
         "schedule_create"
@@ -2629,6 +2631,7 @@
     },
     "route /chat": {
       "tools": [
+        "chat.reviewActions",
         "get_page_context",
         "assistant.open",
         "assistant.close",
@@ -3065,6 +3068,7 @@
     "route /schedules": {
       "note": "Creation, edits, and resuming require owner approval.",
       "tools": [
+        "work.setBrowserAccess",
         "schedule_list",
         "schedule.overview",
         "schedule.context",
@@ -3417,6 +3421,7 @@
     },
     "route /tasks-:type?task=:id": {
       "tools": [
+        "work.setBrowserAccess",
         "task.open",
         "task.get",
         "task.context",
@@ -3431,6 +3436,7 @@
     },
     "route /tasks/:id": {
       "tools": [
+        "work.setBrowserAccess",
         "task.open",
         "task.get",
         "task.context",
@@ -3441,6 +3447,7 @@
     },
     "route /tasks?task=:id": {
       "tools": [
+        "work.setBrowserAccess",
         "task.open",
         "task.get",
         "task.context",
@@ -4039,6 +4046,7 @@
     },
     "ipc difm:commands:invoke/task.run": {
       "tools": [
+        "work.setBrowserAccess",
         "task.run"
       ]
     },

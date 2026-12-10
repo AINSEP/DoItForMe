@@ -57,7 +57,10 @@ function registerApprovals({ registry, chat, openApproval }: Ports) {
     return actor === 'user' || request?.conversationId === scope ? request ?? null : null;
   };
   registry.register(command({ output: jsonOutput, id: approvalTool, input: approvalAnswer, risk: 'local-reversible', uiOnly: true,
-    description: 'Record the operator’s decision on a pending chat approval.', apply: (input) => chat.answerApproval(input) }));
+    description: 'Record the operator’s decision on a pending chat approval.', apply: (input, { actor, origin }) => {
+      if (actor !== 'user' || origin !== 'renderer') throw new CommandRefusal('HUMAN_REQUIRED');
+      return chat.answerApproval(input);
+    } }));
   registry.register(command({ output: jsonOutput, id: 'chat.pendingApproval', input: emptyInput,
     risk: 'read', description: 'Find the card awaiting the operator’s approval in the current chat.', apply: (_, caller) => readPending(caller) }));
   registry.register(command({ output: jsonOutput, id: 'chat.openPendingApproval', input: z.strictObject({ id: z.uuid().optional() }),
