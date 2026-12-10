@@ -25,7 +25,7 @@ function registerScheduleReads(registry: DesktopRegistry, schedules: Schedules) 
       const { chats, ...options } = await schedules.context();
       const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
       if (caller.actor !== 'user') return { ...options, timeZone };
-      const recipeTitles = Object.fromEntries(schedules.recipes.list({ includeDisabled: true })
+      const recipeTitles = Object.fromEntries((schedules.recipes?.list({ includeDisabled: true }) ?? [])
         .map(({ source, recipe }) => [`${source}/${recipe.id}`, recipe.title]));
       return { ...options, chats, timeZone, recipeTitles };
     } }));
