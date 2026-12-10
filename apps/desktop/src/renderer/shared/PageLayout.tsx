@@ -4,14 +4,15 @@ import { usePageSection } from '../components/page-section.ts';
 import { ExamplePageContext, ExamplesBlock, ExamplesToggle, usePageCaption } from '../examples/ExamplesBlock.tsx';
 import { useExamplesShown } from '../examples/examples-state.ts';
 
-export function PageHeading({ kicker, title, description, actions, useSection = usePageSection }: {
+export function PageHeading({ kicker, title, description, actions, useSection = usePageSection, useCaption = usePageCaption, useShown = useExamplesShown }: {
   kicker?: string; title: string; description?: string; actions?: ReactNode; useSection?: typeof usePageSection;
+  useCaption?: typeof usePageCaption; useShown?: typeof useExamplesShown;
 }) {
   const section = useSection();
   const eyebrow = kicker ?? section;
   // A plain one-line caption saying what the page holds comes first; the page's own description follows.
-  const caption = usePageCaption();
-  const showExamples = useExamplesShown(useContext(ExamplePageContext));
+  const caption = useCaption();
+  const showExamples = useShown(useContext(ExamplePageContext));
   return (<>
     <header className="difm-page-heading">
       <div>

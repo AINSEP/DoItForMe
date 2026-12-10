@@ -2,19 +2,11 @@ import { useSyncExternalStore } from 'react';
 import { examplePageId, type ExamplePage } from './examples-content.ts';
 
 /**
- * Which pages the user turned "Show examples" on for. Kept per page in this window's storage.
- * The AI command and app settings plug in through setExamplesShown / loadExamplesShown.
+ * Which pages the user turned "Show examples" on for, kept in memory for this window.
+ * Saving it in app settings, and the AI command for it, plug in through setExamplesShown / loadExamplesShown.
  */
-const storageKey = 'difm:examples-shown';
 const listeners = new Set<() => void>();
-let shown: Readonly<Partial<Record<ExamplePage, boolean>>> = read();
-
-function read(): Partial<Record<ExamplePage, boolean>> {
-  try {
-    const value = JSON.parse(globalThis.localStorage?.getItem(storageKey) ?? '{}') as unknown;
-    return value && typeof value === 'object' && !Array.isArray(value) ? value as Partial<Record<ExamplePage, boolean>> : {};
-  } catch { return {}; }
-}
+let shown: Readonly<Partial<Record<ExamplePage, boolean>>> = {};
 
 function emit() { for (const listener of listeners) listener(); }
 
@@ -29,7 +21,6 @@ export function setExamplesShown(page: string, value: boolean) {
   const id = examplePageId(page);
   if (!id || Boolean(shown[id]) === value) return;
   shown = { ...shown, [id]: value };
-  try { globalThis.localStorage?.setItem(storageKey, JSON.stringify(shown)); } catch { /* private mode: keep it for this session */ }
   emit();
 }
 
