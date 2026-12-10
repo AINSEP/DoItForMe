@@ -828,6 +828,16 @@
         "pdf.finish_signing"
       ]
     },
+    "ipc difm:commands:invoke/pdf.rotate_pages": {
+      "tools": [
+        "pdf.rotate_pages"
+      ]
+    },
+    "ipc difm:commands:invoke/pdf.reorder_pages": {
+      "tools": [
+        "pdf.reorder_pages"
+      ]
+    },
     "ipc difm:commands:invoke/pdf.set_view": {
       "tools": [
         "pdf.set_view"
@@ -2951,7 +2961,10 @@
         "pdf.fill_fields",
         "pdf.fill_and_sign",
         "pdf.ask_field_value",
-        "pdf.create_signature"
+        "pdf.create_signature",
+        "pdf.page_image",
+        "pdf.rotate_pages",
+        "pdf.reorder_pages"
       ],
       "note": "Place and adjust fields in the viewer. Chat can fill draft values, batch saved marks, or fill and sign in one owner-approved operation."
     },

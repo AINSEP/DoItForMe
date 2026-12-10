@@ -1,7 +1,8 @@
-import { createNodePdf, readPdfViewerAsset } from '@difm/pdf/node';
+import { createNodePdf, openPdfRaster, readPdfViewerAsset } from '@difm/pdf/node';
+import { startLocalOcr } from '@difm/library-media/adapters';
 import { deckChannels, deckRequest, PDF_CHANNELS, SHEETS_CHANNEL } from '@difm/contracts';
-import { type DesktopSheets, type DocumentFailure, type PdfSigningService } from '@difm/documents';
-import { compileSlideCss, createPdfSigning, createSlideDocuments, createSlideRenderer, openSlideDecks, openSlideMarkups } from '@difm/documents/adapters';
+import { type DesktopSheets, type DocumentFailure, type PdfPageReader, type PdfSigningService } from '@difm/documents';
+import { compileSlideCss, createPdfSigning, createPdfPageReader, createSlideDocuments, createSlideRenderer, openSlideDecks, openSlideMarkups } from '@difm/documents/adapters';
 import { allowChatPdf, buildSheetTools, registerDeckCommands, registerLocalSheetCommands, registerPdfAgentCommands,
   registerPdfCommands, registerSlideReview, sheetRequest, type PdfCommandPorts } from '@difm/documents/tools';
 import type { DatabaseSync } from 'node:sqlite';
@@ -18,7 +19,7 @@ import { mountPdfCommands } from '../transport/pdf.ts';
 import type { ServicePorts } from '../ports.ts';
 
 type IpcPorts = Pick<ServicePorts, 'ipcMain'> & { assertSender: AssertSender; registry: DesktopRegistry };
-type PdfServices = { api: ReturnType<typeof createNodePdf>; library: DesktopLibrary['pdf']; signing: PdfSigningService; sheetHeight: PdfCommandPorts['sheetHeight'] };
+type PdfServices = { api: ReturnType<typeof createNodePdf>; library: DesktopLibrary['pdf']; signing: PdfSigningService; pageReader: PdfPageReader; sheetHeight: PdfCommandPorts['sheetHeight'] };
 
 export function wirePdf({ db, library, publishChange, systemLocale }: { db: DatabaseSync; library: DesktopLibrary['pdf'] } & Pick<ServicePorts, 'publishChange' | 'systemLocale'>): PdfServices {
   const api = createNodePdf();
@@ -29,7 +30,8 @@ export function wirePdf({ db, library, publishChange, systemLocale }: { db: Data
     read: () => { const row = read.get(key); return row && Number(row.value); },
     write: (height: number) => { write.run(key, String(height)); },
   };
-  return { api, library, sheetHeight, signing: createPdfSigning({ db, library, api, dateLocale: systemLocale, changed: () => publishChange({ channel: PDF_CHANNELS.changed }) }) };
+  const pageReader = createPdfPageReader({ openRaster: openPdfRaster, startOcr: startLocalOcr });
+  return { api, library, sheetHeight, pageReader, signing: createPdfSigning({ db, library, api, dateLocale: systemLocale, changed: () => publishChange({ channel: PDF_CHANNELS.changed }) }) };
 }
 
 export function mountPdf({ ipcMain, assertSender, dialog, window, downloads, items, registry, ...ports }: Omit<PdfCommandPorts, 'registry' | 'importPdfs' | 'exportPdf' | 'loadAsset' | 'readPdf' | 'invokeAsUser' | 'visible'> &

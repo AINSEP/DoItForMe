@@ -4,3 +4,4 @@ export { createSlideDocuments } from './slides/html.js';
 export { openSlideMarkups } from './slides/markups.js';
 export { createSlideRenderer } from './slides/render.js';
 export { compileSlideCss } from './slides/tailwind.ts';
+export { createPdfPageReader } from './pdf/page-reader.js';
