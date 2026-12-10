@@ -20,7 +20,7 @@ function createCheckRunner({ ports, store }: Kit, checks: GoalChecks) {
       const unavailable: CheckOutcome = { passed: null, summary: 'The check timed out.', evidence: {} };
       const outcome = check.kind === 'user-confirms' && confirmed.has(index)
         ? { passed: true, summary: `${check.label}: confirmed`, evidence: { confirmed: true } }
-        : await withTimeout(checks.run(check, creator, index).catch((error: unknown): CheckOutcome => ({ ...unavailable, summary: 'The check could not run, so check the command and try again: ' + (error instanceof Error ? error.message : 'unknown error') })), timeoutMs, unavailable);
+        : await withTimeout(checks.run(check, creator, index).catch((error: unknown): CheckOutcome => ({ ...unavailable, summary: 'The check could not run, so check the command and try again: ' + (error instanceof Error ? error.message : 'no detail was given') })), timeoutMs, unavailable);
       store.putCheck({ goalId: goal.id, attemptNo, index, passed: outcome.passed, summary: outcome.summary, evidence: JSON.stringify(outcome.evidence), at: ports.now() });
       outcomes.push(outcome);
     }
