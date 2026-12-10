@@ -193,7 +193,7 @@ function previewPage(ui: DocumentsUi, workspace: Workspace, t: Translate): PdfVi
   };
 }
 
-type DialogProps = { workspace: Workspace; appearances: ReturnType<typeof useAppearances>; includesFormEdits: boolean; includeCertificate: boolean };
+type DialogProps = { workspace: Workspace; appearances: ReturnType<typeof useAppearances>; includesFormEdits: boolean };
 
 function dialogBase(workspace: Workspace) {
   return { error: workspace.signing.error, busy: workspace.busy, close: () => workspace.open() };
