@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { createGoalChecks, type CheckPorts } from './checks.ts';
 import { createGoalEngine, GoalRefusal, type EnginePorts } from './engine.ts';
-import { goalsDdl } from './migration.ts';
+import { goalsDdl } from './testing/goals-ddl.ts';
 import { createGoalStore } from './store.ts';
 
 const taskId = '00000000-0000-4000-8000-000000000001';

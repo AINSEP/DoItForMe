@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { goalsDdl } from './migration.ts';
+import { goalsDdl } from './testing/goals-ddl.ts';
 import { createGoalStore } from './store.ts';
 
 const subject = { kind: 'chat' as const, conversationId: 'c1' };
