@@ -96,5 +96,3 @@ export type RecipeProvenance = z.output<typeof recipeProvenance>;
 export type RecipeValues = z.output<typeof recipeValues>;
 export type RecipeCatalogEntry = { recipe: ScheduleRecipe; source: RecipeProvenance['source']; sourceLabel: string; enabled: boolean;
   i18n?: PluginCatalogs; disabled?: { reason: 'plugin' | 'tools'; plugin: string }; };
-export type RecipePreview = { previewId: string; recipe: RecipeProvenance; values: RecipeValues;
-  input: import('./task-schedules.ts').DesktopScheduleInput; summary: string; warnings: string[] };

@@ -22,11 +22,10 @@ export function registerScheduleIpc({ ipcMain, schedules, assertSender, commands
       return registry.invoke('schedule.confirm', { ...request, input: scheduleProposalInput(schedules, request.id) }, caller);
     }
     const { action, ...input } = request;
-    if (action === 'recipes') return registry.invoke('schedule.recipes', input, caller);
-    if (action === 'previewRecipe') return registry.invoke('schedule.previewRecipe', input, caller);
     if (action === 'list') return registry.invoke('schedule.overview', input, caller);
     if (action === 'dismiss') return registry.invoke('schedule.dismiss', request, caller);
     if (action === 'save') return registry.invoke(request.id ? 'schedule.update' : 'schedule.create', request.id ? input : { input: request.input }, caller);
+    // recipes and previewRecipe already match their command names.
     const changes = { 'retry-delivery': 'retryDelivery', 'open-run': 'openRun', pause: 'setPaused' } as const;
     return registry.invoke('schedule.' + (action in changes ? changes[action as keyof typeof changes] : action), input, caller);
   });

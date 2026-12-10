@@ -1,7 +1,7 @@
 import type { DeliveryStatus } from '@difm/notifications';
 import type { Run, Schedule, ScheduleInput } from '@difm/scheduler';
 import { browserAccessInput } from './browser-access.js';
-import { recipeListInput, recipePreviewInput, recipeProvenance } from './task-recipes.ts';
+import { recipeListInput, recipePreviewInput, recipeProvenance, type RecipeProvenance, type RecipeValues } from './task-recipes.ts';
 import { z } from 'zod';
 import { feedWatchJobInput } from './task-watches.ts';
 import { notificationSeverity } from './notification-route.ts';
@@ -90,6 +90,9 @@ export type DesktopScheduleInput = z.output<typeof scheduleInput>;
 export type DesktopSchedule = Omit<Schedule, keyof ScheduleInput> & DesktopScheduleInput;
 export type FeedWatchSchedule = DesktopSchedule & { job: Extract<DesktopScheduleInput['job'], { handler: 'watch-feed' }> };
 export type WatchList = { watches: FeedWatchSchedule[]; total: number };
+// Lives here, not in task-recipes.ts, so the two contract files don't import each other.
+export type RecipePreview = { previewId: string; recipe: RecipeProvenance; values: RecipeValues;
+  input: DesktopScheduleInput; summary: string; warnings: string[] };
 export type ScheduleProposal = { id: string; input: DesktopScheduleInput; recipeTitle?: string };
 export type ScheduleDelivery = z.output<typeof delivery>;
 export type ScheduleHistory = Run & { cursor: number; scheduleName: string;

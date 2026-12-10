@@ -265,13 +265,15 @@ function ScheduleWorkspaceError({ ui, error, visible }: { ui: TaskUi; error: str
   return visible && error ? <p role="alert">{t(error)}</p> : null;
 }
 
-function SchedulesWorkspace({ ui, useScheduleWorkspaceHook = useScheduleWorkspace, bridge }: { bridge: SchedulesBridge } & { ui: TaskUi; useScheduleWorkspaceHook?: typeof useScheduleWorkspace }) {
+function SchedulesWorkspace({ ui, useScheduleWorkspaceHook = useScheduleWorkspace, useRecipePickerHook = useRecipePicker, bridge }: { bridge: SchedulesBridge } & {
+  ui: TaskUi; useScheduleWorkspaceHook?: typeof useScheduleWorkspace; useRecipePickerHook?: typeof useRecipePicker;
+}) {
   const { IconButton, PageHeading, useFormats } = ui;
   const { t, locale } = useFormats();
   const [editor, setEditor] = useState<DesktopSchedule | 'new'>();
   const workspace = useScheduleWorkspaceHook({ ui, bridge });
   const { overview, context, error, busy, run, offset, setOffset, setFilter, onTabChange } = workspace;
-  const picker = useRecipePicker(run);
+  const picker = useRecipePickerHook(run);
   const initial = editor === 'new' ? undefined : editor;
   const close = () => setEditor(undefined);
   const act = (request: Request) => run({ request });
