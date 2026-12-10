@@ -18,9 +18,14 @@ async function reviewTurn({ host, agentId, model, reasoning, prompt }: { host: D
     if (result.status !== 'succeeded') throw new Error('The learning review turn failed.');
     return result.content;
   } catch (error) {
-    await host.lifecycle.cancel({ runId, reason: error instanceof Error ? error.message : String(error) }).catch((cancelFailure: unknown) => cancelFailure);
+    await stopReview(host, runId, error);
     throw error;
   }
+}
+
+function stopReview(host: DesktopChat['host'], runId: string, cause: unknown) {
+  const reason = cause instanceof Error ? cause.message : String(cause);
+  return host.lifecycle.cancel({ runId, reason }).catch((cancelFailure: unknown) => cancelFailure);
 }
 
 /** Attaches the review engine once chat is ready, and returns one drain for shutdown. */
