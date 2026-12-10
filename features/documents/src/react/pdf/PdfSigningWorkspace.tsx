@@ -12,7 +12,7 @@ import { SignatureDialog } from './SignatureDialog.js';
 import { ApplySigningField, EditSigningField, fieldInput } from './SigningFieldDialogs.js';
 import { SigningPalette, SigningReview } from './SigningControls.js';
 import { SigningDialog } from './signing-dialog.js';
-import { pendingForSigner, useSigningState } from './signing-state.js';
+import { pendingForSigner, signingError, useSigningState } from './signing-state.js';
 
 type Popup = { kind: 'edit' | 'apply'; fieldId: string } | { kind: 'adopt'; fieldId?: string } | { kind: 'finish' | 'forget' };
 type ModalProps = { close: () => void; busy: boolean; error: string; confirm: () => void; includesFormEdits: boolean };
@@ -400,7 +400,7 @@ function CreateRequestedSignature({ ui, id, request }: { ui: DocumentsUi; id: st
     setBusy(true);
     setError('');
     try { await invoke('pdf.signingRespond', { id, requestId: request.requestId, appearance }); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : 'The PDF signing operation failed.'); }
+    catch (error) { setError(signingError(error)); }
     finally { setBusy(false); }
   };
   return <SignatureDialog ui={ui} signer="" save={(appearance) => void respond(appearance)} close={() => void respond(null)}

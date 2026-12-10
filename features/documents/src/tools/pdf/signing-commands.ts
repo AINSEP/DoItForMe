@@ -68,7 +68,11 @@ function registerSigningDetails({ registry, signing, library, requireAccess }: P
     description: 'Read signing field IDs, labels, positions, date formats, completion, this computer’s calendar date, and eligibility for saved marks by explicit fieldId (canApplySavedSignature) or in a batch (canApplySavedSignatureInBatch). Includes named AcroForm fields and widget locations for pdf.fill or viewer focus. Use pdf.fill_fields for values, or pdf.fill_and_sign to fill, sign and save in one approval.',
     apply: async ({ id }, caller) => {
       requireAccess(id, caller);
-      const inspection = await signing.inspect(id).catch(() => undefined);
+      // A PDF without readable AcroForm fields still has signing state; any non-Error failure is unexpected.
+      const inspection = await signing.inspect(id).catch((error: unknown) => {
+        if (error instanceof Error) return undefined;
+        throw error;
+      });
       const acroFormFields = (inspection?.fields ?? []).map(({ value: _value, ...field }) => field);
       requireAccess(id, caller);
       const { draft, saved } = signing.state({ id });

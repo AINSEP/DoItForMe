@@ -85,7 +85,7 @@ function waitForSignature({ ports: { signing, views, show }, input, caller, curr
   const { id } = input;
   const lifetime = AbortSignal.any([signal, AbortSignal.timeout(120_000)]);
   const requestId = randomUUID();
-  return new Promise<boolean>((resolve) => {
+  return new Promise<boolean>((resolve, reject) => {
     const stop = () => finish(false);
     const finish = (saved: boolean) => {
       lifetime.removeEventListener('abort', stop);
@@ -107,7 +107,12 @@ function waitForSignature({ ports: { signing, views, show }, input, caller, curr
     try {
       views.update(id, { signatureRequest: { requestId, signers } });
       if (!openPdf(caller, id)) show(caller, `pdfs/${id}`);
-    } catch { finish(false); }
+    } catch (error) {
+      // The request could not be shown: clear it and fail the turn instead of reporting a silent "not saved".
+      lifetime.removeEventListener('abort', stop);
+      pending.delete(id);
+      reject(error);
+    }
   });
 }
 
