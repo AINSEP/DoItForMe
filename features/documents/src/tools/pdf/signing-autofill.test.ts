@@ -307,6 +307,17 @@ test('pdf.set_view shows and hides the panel independently of the current tab an
   assert.equal(view.zoom, 200);
 });
 
+test('the renderer can open file actions and collapse the PDF sheet through the same view command', async (t) => {
+  const s = await setup(t, [{ kind: 'signature' }]);
+  const target = { id: s.target.id };
+  const opened = await s.registry.invoke('pdf.set_view', { ...target, panel: 'actions' }, owner) as PdfViewState;
+  assert.equal(opened.panelOpen, true);
+  assert.equal(opened.panel, 'actions');
+  await s.registry.invoke('pdf.set_view', { ...target, panelOpen: false }, owner);
+  const closed = await s.registry.invoke('pdf.view_state', target, agent) as PdfViewState;
+  assert.deepEqual(closed, { ...opened, panelOpen: false });
+});
+
 test('the viewer persists moves and resizes through pdf.update_field and adopts the returned revision', async (t) => {
   const s = await setup(t, [{ kind: 'signature' }]);
   const field = s.draft.fields[0]!;

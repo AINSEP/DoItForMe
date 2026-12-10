@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fieldGeometry, geometryChanged, pdfPoint } from './field-geometry.js';
-import { pdfScrollWindow } from './scroll-pages.js';
+import { fieldGeometry, geometryChanged, pdfPoint } from '../react/pdf/field-geometry.js';
+import { pdfScrollWindow } from '../react/pdf/scroll-pages.js';
 
 test('continuous scrolling tracks mixed page heights and loads only the nearby pages', () => {
   const tops = [8, 1008, 1810, 2502, 3200, 4200, 4900];

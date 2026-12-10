@@ -1,4 +1,5 @@
 import type { I18nContextValue } from '@jini-ai/ui';
+import type { Invoke } from '@difm/contracts/renderer-command';
 import type { AssistantObject, ContextEntity, TasksBridge } from '@difm/contracts';
 import type { ComponentProps, ComponentPropsWithRef, ComponentType } from 'react';
 import type { LibraryPagePorts } from '../LibraryPage.js';
@@ -10,6 +11,7 @@ type IconButtonProps = Omit<ComponentPropsWithRef<'button'>, 'type' | 'title' | 
 type TaskChoice = { id: string; title: string };
 
 export type FilesUi = Pick<LibraryPagePorts, 'FileDropHint' | 'EmptyState'> & {
+  invoke: Invoke;
   IconButton: ComponentType<IconButtonProps>;
   ScanDialog: ComponentProps<typeof ScanDialog>['Dialog'];
   LinkedDocument?: ComponentType<{ id: string }>;

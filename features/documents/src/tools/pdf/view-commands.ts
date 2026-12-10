@@ -1,11 +1,11 @@
-import type { PdfLayoutText, PdfSigningRect } from '@difm/pdf';
+import type { PdfField, PdfLayoutText, PdfSigningRect } from '@difm/pdf';
 import { z } from 'zod';
 import { selectedPdfSigner } from '@difm/contracts';
 import { initialPdfView, pdfViewerTabs, viewerSheetSizing, type PdfFindMatch, type PdfViewState } from '@difm/contracts';
 import { jsonOutput, command } from '../command.js';
 import type { CommandCaller } from '../command.js';
 import { pdfFileInput } from './schemas.js';
-import type { PdfSigningCommands } from './signing-commands.js';
+import type { PdfSigningCommands, PdfViews } from './command-ports.js';
 import { registerSigningQuestions } from './signing-questions.js';
 
 const page = z.number().int().positive();
@@ -81,7 +81,7 @@ function registerFind({ registry, signing, requireAccess }: PdfSigningCommands) 
 type SheetHeight = { read(): number | undefined; write(height: number): void };
 const sheetHeight = viewInput.shape.sheetHeight;
 
-export function createViews(changed: () => void, preference?: SheetHeight) {
+export function createViews(changed: () => void, preference?: SheetHeight): PdfViews {
   const views = new Map<string, Omit<PdfViewState, 'sheetHeight'>>();
   let height = sheetHeight.safeParse(preference?.read()).data ?? initialPdfView.sheetHeight;
   const read = (id: string): PdfViewState => ({ ...(views.get(id) ?? initialPdfView), sheetHeight: height });
@@ -99,14 +99,36 @@ export function createViews(changed: () => void, preference?: SheetHeight) {
   return { read, update };
 }
 
-export function registerPdfViewCommands(ports: PdfSigningCommands & {
+type ViewPorts = PdfSigningCommands & {
   show: (caller: CommandCaller, page: string) => void; changed: () => void; sheetHeight?: SheetHeight;
-}) {
-  const { registry, signing, requireAccess, show, changed } = ports;
-  const views = createViews(changed, ports.sheetHeight);
-  const { read, update } = views;
-  registerFind(ports);
-  registerSigningQuestions({ ...ports, views });
+};
+type ViewChanges = Omit<z.output<typeof viewInput>, 'id'>;
+
+function formFieldPage(fields: readonly PdfField[], { name, widget }: NonNullable<ViewChanges['focusedFormField']>) {
+  const target = fields.find((field) => field.name === name)?.widgets?.[widget];
+  if (!target) throw new Error('The PDF form field is unavailable.');
+  return target.page;
+}
+
+function signingFieldPage(signing: ViewPorts['signing'], id: string, fieldId: string) {
+  const field = signing.state({ id }).draft.fields.find((field) => field.id === fieldId);
+  if (!field) throw new Error('The signing field was removed.');
+  return field.page;
+}
+
+function validatePage(page: number, count: number | null) {
+  if (count && page > count) throw new Error('The PDF page is unavailable.');
+}
+
+function viewPatch(changes: ViewChanges, current: PdfViewState): Partial<PdfViewState> {
+  return { ...(changes.panel && changes.panelOpen === undefined && { panelOpen: true }),
+    ...(changes.page !== undefined && { pageNavigation: current.pageNavigation + 1 }),
+    ...(changes.page !== undefined && changes.focusedFieldId === undefined && { focusedFieldId: null }),
+    ...(changes.page !== undefined && changes.focusedFormField === undefined && { focusedFormField: null }), ...changes };
+}
+
+function registerViewState(ports: ViewPorts, { read, update }: PdfViews) {
+  const { registry, signing, requireAccess, show } = ports;
   registry.register(command({ output: jsonOutput,
     id: 'pdf.view_state', input: pdfFileInput, risk: 'read',
     description: 'Read the current visible PDF page, zoom, bottom sheet tab, expansion and height, focused field, Find visibility and guided signing mode.',
@@ -118,33 +140,29 @@ export function registerPdfViewCommands(ports: PdfSigningCommands & {
     apply: async ({ id, ...changes }, caller) => {
       requireAccess(id, caller);
       if (changes.focusedFormField) {
-        const { name, widget } = changes.focusedFormField;
         const { fields } = await signing.inspect(id);
         requireAccess(id, caller);
-        const target = fields.find((field) => field.name === name)?.widgets?.[widget];
-        if (!target) throw new Error('The PDF form field is unavailable.');
-        changes.page = target.page;
+        changes.page = formFieldPage(fields, changes.focusedFormField);
         changes.focusedFieldId = null;
       } else if (changes.focusedFieldId) {
-        const field = signing.state({ id }).draft.fields.find(({ id }) => id === changes.focusedFieldId);
-        if (!field) throw new Error('The signing field was removed.');
-        changes.page = field.page;
+        changes.page = signingFieldPage(signing, id, changes.focusedFieldId);
         changes.focusedFormField = null;
       }
       if (changes.page !== undefined) {
         const count = await signing.pageCount(id);
         requireAccess(id, caller);
-        if (count && changes.page > count) throw new Error('The PDF page is unavailable.');
+        validatePage(changes.page, count);
       }
-      const leaving = changes.guided === false && read(id).guided;
-      const view = update(id, { ...(changes.panel && changes.panelOpen === undefined && { panelOpen: true }),
-        ...(changes.page !== undefined && { pageNavigation: read(id).pageNavigation + 1 }),
-        ...(changes.page !== undefined && changes.focusedFieldId === undefined && { focusedFieldId: null }),
-        ...(changes.page !== undefined && changes.focusedFormField === undefined && { focusedFormField: null }), ...changes });
+      const current = read(id);
+      const leaving = changes.guided === false && current.guided;
+      const view = update(id, viewPatch(changes, current));
       if (leaving) show(caller, `pdfs/${id}`);
       return view;
     },
   }));
+}
+
+function registerViewNavigation({ registry, signing, requireAccess, show }: ViewPorts, { read, update }: PdfViews) {
   registry.register(command({ output: jsonOutput,
     id: 'pdf.observe_page', input: pdfFileInput.extend({ page, pageNavigation: z.number().int().nonnegative() }), risk: 'read', uiOnly: true,
     description: 'Synchronize the PDF view with the visible page during manual scrolling, without changing document revisions.',
@@ -170,4 +188,12 @@ export function registerPdfViewCommands(ports: PdfSigningCommands & {
       return view;
     },
   }));
+}
+
+export function registerPdfViewCommands(ports: ViewPorts) {
+  const views = createViews(ports.changed, ports.sheetHeight);
+  registerFind(ports);
+  registerSigningQuestions({ ...ports, views });
+  registerViewState(ports, views);
+  registerViewNavigation(ports, views);
 }

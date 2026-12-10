@@ -141,42 +141,60 @@ export function eligibleSavedMarks(fields: PdfSigningField[], saved: PdfSignatur
     (field.signer ? sameSigner(field.signer, saved.name) : !hasOtherSigner));
 }
 
+function reviewValue({ kind, signer, value }: PdfSigningField, appearances: PdfSigningDraft['appearances']) {
+  if (!value) return;
+  if (value.kind === 'text') return value.text;
+  if (value.kind === 'checkbox') return value.checked ? 'Checked' : 'Unchecked';
+  const mark = appearances[value.appearanceId];
+  if (mark?.kind === 'type' && kind === 'initials') return `${mark.initials} (${mark.name})`;
+  return `${mark?.name ?? signer} (${pdfSigningLabels[kind]})`;
+}
+
 export function signingReviewRows(draft: PdfSigningDraft, included?: ReadonlySet<string>) {
   return draft.fields.flatMap((field, index) => {
-    const { id, kind, signer, page, label, value } = field;
-    if (!value || (included && !included.has(id))) return [];
-    const mark = value.kind === 'mark' ? draft.appearances[value.appearanceId] : undefined;
-    const display = value.kind === 'text' ? value.text : value.kind === 'checkbox' ? (value.checked ? 'Checked' : 'Unchecked')
-      : mark?.kind === 'type' && kind === 'initials' ? `${mark.initials} (${mark.name})` : `${mark?.name ?? signer} (${pdfSigningLabels[kind]})`;
-    return [{ label: `${label ?? pdfSigningLabels[kind]} · Page ${page} (${index + 1})`, value: display }];
+    const { id, kind, page, label } = field;
+    if (included && !included.has(id)) return [];
+    const value = reviewValue(field, draft.appearances);
+    if (value === undefined) return [];
+    return [{ label: `${label ?? pdfSigningLabels[kind]} · Page ${page} (${index + 1})`, value }];
   });
+}
+
+type FieldUpdates = Map<string, { before: PdfSigningField; after: PdfSigningField }>;
+
+function planValues(fields: PdfSigningField[], values: SigningBatch['values'], at: string): FieldUpdates {
+  const updates: FieldUpdates = new Map();
+  for (const { fieldId, value } of values ?? []) {
+    if (updates.has(fieldId)) throw new Error('Give only one value per signing field.');
+    const before = emptyTarget(fields, fieldId);
+    if (isMark(before.kind)) throw new Error('Use a saved signature or initials for this field.');
+    updates.set(fieldId, { before, after: { ...before, value: fieldValue(before, value, at) } });
+  }
+  return updates;
+}
+
+function planMarks({ draft, saved, marks, at, updates }: {
+  draft: PdfSigningDraft; saved: PdfSignatureAppearance | null; marks: SigningBatch['marks']; at: string; updates: FieldUpdates;
+}) {
+  const fieldId = marks?.fieldId;
+  if (fieldId && !saved) throw new Error('Save a signature before applying it to a field.');
+  if (!marks || !saved) return;
+  const markFields = fieldId ? [emptyTarget(draft.fields, fieldId)] : eligibleSavedMarks(draft.fields, saved);
+  checkAppearance(saved);
+  for (const before of markFields) {
+    if (!isMark(before.kind)) throw new Error('Choose a signature or initials field.');
+    const value = markValue(before.signer, at, saved);
+    draft.appearances[appearanceKey(saved)] = saved;
+    updates.set(before.id, { before, after: { ...before, signer: before.signer || saved.name, value } });
+  }
 }
 
 /** Build a single draft revision, without persisting a partial batch if any field fails validation. */
 export function planSigningBatch(current: PdfSigningDraft, saved: PdfSignatureAppearance | null, batch: SigningBatch, at: string) {
   if (current.signedCopy) throw new Error('This signing draft has been finished.');
   const draft = { ...current, revision: current.revision + 1, appearances: { ...current.appearances } };
-  const updates = new Map<string, { before: PdfSigningField; after: PdfSigningField }>();
-  for (const { fieldId, value } of batch.values ?? []) {
-    if (updates.has(fieldId)) throw new Error('Give only one value per signing field.');
-    const before = emptyTarget(current.fields, fieldId);
-    if (isMark(before.kind)) throw new Error('Use a saved signature or initials for this field.');
-    updates.set(fieldId, { before, after: { ...before, value: fieldValue(before, value, at) } });
-  }
-  const fieldId = batch.marks?.fieldId;
-  if (fieldId && !saved) throw new Error('Save a signature before applying it to a field.');
-  if (batch.marks && saved) {
-    const markFields = fieldId ? [emptyTarget(current.fields, fieldId)] : eligibleSavedMarks(current.fields, saved);
-    checkAppearance(saved);
-    for (const before of markFields) {
-      if (!isMark(before.kind)) throw new Error('Choose a signature or initials field.');
-      const value = markValue(before.signer, at, saved);
-      const key = appearanceKey(saved);
-      draft.appearances[key] = saved;
-      const after = { ...before, signer: before.signer || saved.name, value };
-      updates.set(before.id, { before, after });
-    }
-  }
+  const updates = planValues(current.fields, batch.values, at);
+  planMarks({ draft, saved, marks: batch.marks, at, updates });
   draft.fields = current.fields.map((field) => updates.get(field.id)?.after ?? field);
   return { draft: withUsedAppearances(draft), updates };
 }

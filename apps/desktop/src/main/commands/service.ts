@@ -24,9 +24,14 @@ function phoneApproval(proposal: Approval, caller: CommandCaller) {
   return trackApproval(approval, caller);
 }
 
+function reviewDetails(preview: Approval['preview']) {
+  const detail = preview?.detail;
+  return [...(detail ? [{ label: 'Review', value: detail }] : []), ...(preview?.rows ?? [])];
+}
+
 function commandCard(proposal: Approval, signal: AbortSignal, info: ReturnType<DesktopRegistry['describe']>): ApprovalProposal {
   const metadata: Partial<ApprovalCopy> = info?.approvalCopy ?? {};
-  const { title, confirmLabel, detail } = proposal.preview ?? { title: undefined, confirmLabel: undefined, detail: undefined };
+  const { title, confirmLabel } = proposal.preview ?? {};
   return {
     signal, input: proposal.payload, danger: proposal.risk === 'destructive',
     descriptor: { id: proposal.command, inputSchema: info?.inputSchema, metadata: {
@@ -34,7 +39,7 @@ function commandCard(proposal: Approval, signal: AbortSignal, info: ReturnType<D
       summary: metadata.summary ?? 'Review the details before allowing this action.',
       actionVerb: metadata.actionVerb ?? confirmLabel ?? 'Approve',
     } },
-    details: [...(detail ? [{ label: 'Review', value: detail }] : []), ...(proposal.preview?.rows ?? [])],
+    details: reviewDetails(proposal.preview),
   };
 }
 

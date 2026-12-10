@@ -4,8 +4,8 @@ import { initialPdfView, type PdfBridge } from '@difm/contracts';
 import type { PdfViewerPort } from '@difm/pdf';
 import { JSDOM } from 'jsdom';
 import { act, useState } from 'react';
-import type { DocumentsUi } from '../ports.js';
-import { PdfViewer } from './PdfViewer.js';
+import type { DocumentsUi } from '../react/ports.js';
+import { PdfViewer } from '../react/pdf/PdfViewer.js';
 
 test('Escape in Find closes it and returns focus before Escape collapses the viewer sheet', async () => {
   const dom = new JSDOM('<main></main>', { pretendToBeVisual: true });

@@ -31,16 +31,23 @@ export function EditSigningField({ ui, field, close, busy, error, change }: Base
       <label className="difm-sign-check"><input type="checkbox" checked={required} onChange={(event) => setRequired(event.currentTarget.checked)} disabled={completed || busy} /> {t('Required')}</label>
       {completed && <p>{t('Clear the applied value to edit or remove this field.')}</p>}
       {error && <p role="alert">{t(error)}</p>}
-      <div className="difm-pdf-controls">
-        {!completed && <IconButton className="difm-icon-button is-danger difm-sign-remove" icon="delete-bin-line" label={t('Remove field')}
-          disabled={busy} onClick={() => change({ action: 'remove', fieldId: field.id })} />}
-        <button type="button" className="difm-button" disabled={busy} onClick={close}>{t('Cancel')}</button>
-        {completed
-          ? <button type="button" className="difm-button is-primary" disabled={busy} onClick={() => change({ action: 'clear', fieldId: field.id })}>{t('Clear value')}</button>
-          : <button className="difm-button is-primary" disabled={busy || (requiredSigner && !signer.trim())}>{t('Save field')}</button>}
-      </div>
+      <EditFieldActions {...{ t, field, busy, close, change, completed, IconButton }} signerRequired={requiredSigner} signer={signer} />
     </form>
   </SigningDialog>;
+}
+
+function EditFieldActions({ t, IconButton, field, busy, close, change, completed, signerRequired, signer }: Omit<BaseProps, 'error'> & {
+  t: ReturnType<DocumentsUi['useT']>; IconButton: DocumentsUi['IconButton']; change: (change: PdfSigningChange) => void;
+  completed: boolean; signerRequired: boolean; signer: string;
+}) {
+  return <div className="difm-pdf-controls">
+    {!completed && <IconButton className="difm-icon-button is-danger difm-sign-remove" icon="delete-bin-line" label={t('Remove field')}
+      disabled={busy} onClick={() => change({ action: 'remove', fieldId: field.id })} />}
+    <button type="button" className="difm-button" disabled={busy} onClick={close}>{t('Cancel')}</button>
+    {completed
+      ? <button type="button" className="difm-button is-primary" disabled={busy} onClick={() => change({ action: 'clear', fieldId: field.id })}>{t('Clear value')}</button>
+      : <button className="difm-button is-primary" disabled={busy || (signerRequired && !signer.trim())}>{t('Save field')}</button>}
+  </div>;
 }
 
 type ApplyProps = BaseProps & { appearance?: PdfSignatureAppearance; apply: (change: PdfSigningChange) => void; adopt: () => void };
@@ -73,10 +80,14 @@ function makeApply(field: PdfSigningField, appearance: PdfSignatureAppearance | 
     ...(appearance ? { appearance } : {}), ...(['text', 'email'].includes(field.kind) ? { text } : {}), ...(field.kind === 'checkbox' ? { checked } : {}) };
 }
 
+function markAction(kind: 'signature' | 'initials') {
+  return kind === 'signature' ? 'Apply signature' : 'Apply initials';
+}
+
 function applyButton({ field, appearance, text, checked, busy }: Pick<ApplyProps, 'field' | 'appearance' | 'busy'> & { text: string; checked: boolean }) {
   switch (field.kind) {
-    case 'signature': return { disabled: busy || !appearance, label: 'Apply signature' };
-    case 'initials': return { disabled: busy || !appearance, label: 'Apply initials' };
+    case 'signature':
+    case 'initials': return { disabled: busy || !appearance, label: markAction(field.kind) };
     case 'text':
     case 'email': return { disabled: busy || !text.trim(), label: 'Apply value' };
     case 'checkbox': return { disabled: busy || (field.required && !checked), label: 'Apply value' };

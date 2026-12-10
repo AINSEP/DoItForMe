@@ -3,11 +3,11 @@ import { test } from 'node:test';
 import { act, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { JSDOM } from 'jsdom';
-import { ViewerSheet } from './ViewerSheet.js';
+import { ViewerSheet } from '../react/files/ViewerSheet.js';
 
 const tabs = ['Fields', 'Signers', 'Sign', 'Details', 'Labels', 'Actions'].map((label) => ({ id: label.toLowerCase(), label }));
 
-test('the one sheet expands from the header or handle, changes tabs, resizes and collapses on Escape', async () => {
+function viewerSheetHarness() {
   const dom = new JSDOM('<main></main>');
   const container = dom.window.document.querySelector('main')!;
   const globals = { window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true };
@@ -19,7 +19,7 @@ test('the one sheet expands from the header or handle, changes tabs, resizes and
     const [active, setActive] = useState('fields');
     return <>
       <button type="button" id="header-toggle" onClick={() => setOpen(!open)}>Toggle</button>
-      <ViewerSheet open={open} height={height} active={active} tabs={tabs} onToggle={setOpen}
+      <ViewerSheet open={open} height={height} active={active} tabs={tabs} onClose={() => setOpen(false)} onOpen={() => setOpen(true)}
         onResize={(value) => { setHeight(value); setOpen(true); }} onSelect={setActive}
         summary={<p>Next field · 3 of 7 done · Finish</p>} content={<p>{active} content</p>}>
         <div id="zoom">Zoom toolbar</div>
@@ -27,6 +27,11 @@ test('the one sheet expands from the header or handle, changes tabs, resizes and
     </>;
   };
   const click = (element: HTMLElement) => act(async () => element.click());
+  return { dom, container, globals, root, Harness, click };
+}
+
+test('the one sheet expands from the header or handle, changes tabs, resizes and collapses on Escape', async () => {
+  const { dom, container, globals, root, Harness, click } = viewerSheetHarness();
   try {
     await act(async () => root.render(<Harness />));
     const sheet = container.querySelector<HTMLElement>('.difm-viewer-sheet')!;
@@ -52,21 +57,26 @@ test('the one sheet expands from the header or handle, changes tabs, resizes and
     assert.equal(sheet.style.getPropertyValue('--viewer-sheet-size'), '45%');
     assert.match(sheet.querySelector('[role=tabpanel]')?.textContent ?? '', /actions content/u);
     await key('Escape');
-    Object.defineProperty(sheet.parentElement, 'clientHeight', { value: 500 });
-    Object.defineProperty(sheet, 'offsetHeight', { value: 60 });
-    handle.setPointerCapture = () => {};
-    const pointer = (type: string, clientY: number) => act(async () => {
-      handle.dispatchEvent(new dom.window.MouseEvent(type, { bubbles: true, clientY }));
-    });
-    await pointer('pointerdown', 470);
-    await pointer('pointermove', 300);
-    assert.equal(sheet.dataset.open, 'true');
-    await pointer('pointerup', 300);
-    assert.equal(sheet.style.getPropertyValue('--viewer-sheet-size'), '46%');
-    assert.equal(sheet.dataset.open, 'true');
+    assert.equal(dom.window.document.activeElement, handle);
+    await dragSheet({ dom, sheet, handle });
   } finally {
     await act(async () => root.unmount());
     dom.window.close();
     for (const key of Object.keys(globals)) Reflect.deleteProperty(globalThis, key);
   }
 });
+
+async function dragSheet({ dom, sheet, handle }: { dom: JSDOM; sheet: HTMLElement; handle: HTMLButtonElement }) {
+  Object.defineProperty(sheet.parentElement, 'clientHeight', { value: 500 });
+  Object.defineProperty(sheet, 'offsetHeight', { value: 60 });
+  handle.setPointerCapture = () => {};
+  const pointer = (type: string, clientY: number) => act(async () => {
+    handle.dispatchEvent(new dom.window.MouseEvent(type, { bubbles: true, clientY }));
+  });
+  await pointer('pointerdown', 470);
+  await pointer('pointermove', 300);
+  assert.equal(sheet.dataset.open, 'true');
+  await pointer('pointerup', 300);
+  assert.equal(sheet.style.getPropertyValue('--viewer-sheet-size'), '46%');
+  assert.equal(sheet.dataset.open, 'true');
+}

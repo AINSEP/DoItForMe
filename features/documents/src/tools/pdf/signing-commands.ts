@@ -1,20 +1,14 @@
 import type { PdfSigningField } from '@difm/pdf';
 import { CommandRefusal } from '@difm/commands';
 import { jsonOutput, command } from '../command.js';
-import type { CommandCaller, DesktopRegistry } from '../command.js';
+import type { CommandCaller } from '../command.js';
+import type { PdfSigningCommands } from './command-ports.js';
 import { selectedPdfSigner } from '@difm/contracts';
-import type { PdfLibrary } from '../../core/pdf-library.js';
 import { addAgentField, addSigningFields, editAgentField, finishSigning, setSigner, signingField, updateFieldTarget } from './signing-schemas.js';
 import { canUseAppearance, eligibleSavedMarks, isMark, localSigningDate } from '../../adapters/pdf/signing-fields.js';
 import { pdfFileInput } from './schemas.js';
-import { signingFinishBlocker, type PdfSigningService } from '../../core/pdf-signing-service.js';
+import { signingFinishBlocker } from '../../core/pdf-signing-service.js';
 import { publicDraft, registerSigningBatchCommands } from './signing-batch-commands.js';
-
-export type RequirePdf = (id: string, caller: CommandCaller) => void;
-
-export type PdfSigningCommands = {
-  registry: DesktopRegistry; signing: PdfSigningService; library: PdfLibrary; requireAccess: RequirePdf;
-};
 
 function editableField(fields: PdfSigningField[], fieldId: string) {
   const field = fields.find(({ id }) => id === fieldId);

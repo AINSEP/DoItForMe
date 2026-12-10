@@ -37,27 +37,30 @@ function isFocused(focused: PdfFormTarget | null, { field, index }: Entry) {
   return focused?.name === field.name && focused.widget === index;
 }
 
-function FieldControl({ ui, field, widget, value, disabled, change, group }: {
+type FieldControlProps = {
   ui: DocumentsUi; field: PdfField; widget?: PdfFormWidget; value: PdfValue; disabled: boolean; change: (value: PdfValue) => void; group: string;
-}) {
-  const t = ui.useT();
-  const optionsId = useId();
+};
+
+function inputAttributes({ field, widget, disabled }: Pick<FieldControlProps, 'field' | 'widget' | 'disabled'>) {
   const label = displayLabel(field, widget);
-  const common = { disabled, 'aria-label': label, title: label, 'aria-required': field.required };
-  if (field.type === 'checkbox') return <input {...common} type="checkbox" checked={value === true}
-    onChange={(event) => change(event.currentTarget.checked)} />;
-  if (field.type === 'radio' && widget?.option !== undefined) return <input {...common} type="radio" name={group}
-    checked={value === widget.option} onChange={() => change(widget.option!)} />;
-  if (field.type === 'text' || field.editable) {
-    const text = { ...common, value: typeof value === 'string' ? value : '', maxLength: field.maxLength,
-      onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => change(event.currentTarget.value) };
-    if (field.multiline) return <textarea {...text} />;
-    return <><input {...text} list={field.editable ? optionsId : undefined} type={field.password ? 'password' : 'text'} />
-      {field.editable && <datalist id={optionsId}>
-        {field.options.map((option, index) => <option key={index} value={option}>{field.optionLabels?.[index]}</option>)}
-      </datalist>}
-    </>;
-  }
+  return { disabled, 'aria-label': label, title: label, 'aria-required': field.required };
+}
+
+type ControlInput = Pick<FieldControlProps, 'field' | 'value' | 'change'> & { common: ReturnType<typeof inputAttributes> };
+
+function TextInput({ field, value, change, common }: ControlInput) {
+  const optionsId = useId();
+  const text = { ...common, value: typeof value === 'string' ? value : '', maxLength: field.maxLength,
+    onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => change(event.currentTarget.value) };
+  if (field.multiline) return <textarea {...text} />;
+  return <><input {...text} list={field.editable ? optionsId : undefined} type={field.password ? 'password' : 'text'} />
+    {field.editable && <datalist id={optionsId}>
+      {field.options.map((option, index) => <option key={index} value={option}>{field.optionLabels?.[index]}</option>)}
+    </datalist>}
+  </>;
+}
+
+function SelectInput({ field, value, change, common, t }: ControlInput & { t: ReturnType<DocumentsUi['useT']> }) {
   const selected = typeof value === 'string' ? [value] : Array.isArray(value) ? value : [];
   const indices = field.options.flatMap((option, index) => selected.includes(option) ? [String(index)] : []);
   return <select {...common} multiple={field.multiple} value={field.multiple ? indices : indices[0] ?? ''}
@@ -69,6 +72,17 @@ function FieldControl({ ui, field, widget, value, disabled, change, group }: {
     {!field.multiple && <option value="">{t('Choose…')}</option>}
     {field.options.map((option, index) => <option key={index} value={index}>{field.optionLabels?.[index] ?? option}</option>)}
   </select>;
+}
+
+function FieldControl({ ui, field, widget, value, disabled, change, group }: FieldControlProps) {
+  const t = ui.useT();
+  const common = inputAttributes({ field, widget, disabled });
+  if (field.type === 'checkbox') return <input {...common} type="checkbox" checked={value === true}
+    onChange={(event) => change(event.currentTarget.checked)} />;
+  if (field.type === 'radio' && widget?.option !== undefined) return <input {...common} type="radio" name={group}
+    checked={value === widget.option} onChange={() => change(widget.option!)} />;
+  if (field.type === 'text' || field.editable) return <TextInput {...{ field, value, change, common }} />;
+  return <SelectInput {...{ field, value, change, common, t }} />;
 }
 
 function controlProps(form: Form, { field, widget }: Entry) {

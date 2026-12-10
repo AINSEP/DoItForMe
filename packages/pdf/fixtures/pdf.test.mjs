@@ -211,6 +211,27 @@ test('invalid inputs and an unavailable glyph return typed outcomes', async () =
   assert.deepEqual(bytes, original);
 });
 
+function measureInk(canvas) {
+  const { width, height } = canvas;
+  const { data } = canvas.getContext('2d').getImageData(0, 0, width, height);
+  let left = width, right = -1, pixels = 0;
+  for (let i = 0; i < width * height; i++) {
+    if (data[i * 4] >= 128) continue;
+    const x = i % width;
+    left = Math.min(left, x);
+    right = Math.max(right, x);
+    pixels++;
+  }
+  assert.ok(pixels > 0, 'The rendered mark must not be blank');
+  return { width: right - left + 1, pixels };
+}
+
+const signatureFontFiles = {
+  'Great Vibes': new URL('../assets/signature-fonts/GreatVibes-Regular.ttf', import.meta.url),
+  Allura: new URL('../assets/signature-fonts/Allura-Regular.ttf', import.meta.url),
+  Sacramento: new URL('../assets/signature-fonts/Sacramento-Regular.ttf', import.meta.url),
+};
+
 async function signatureInk(bytes) {
   const { load } = await loadNodePdf();
   const task = load({ bytes });
@@ -220,18 +241,7 @@ async function signatureInk(bytes) {
     const canvas = createCanvas(viewport.width, viewport.height);
     try {
       await page.render({ canvas, viewport, background: '#ffffff' }).promise;
-      const { width, height } = canvas;
-      const { data } = canvas.getContext('2d').getImageData(0, 0, width, height);
-      let left = width, right = -1, pixels = 0;
-      for (let i = 0; i < width * height; i++) {
-        if (data[i * 4] >= 128) continue;
-        const x = i % width;
-        left = Math.min(left, x);
-        right = Math.max(right, x);
-        pixels++;
-      }
-      assert.ok(pixels > 0, 'The rendered mark must not be blank');
-      return { width: right - left + 1, pixels };
+      return measureInk(canvas);
     } finally {
       canvas.width = canvas.height = 1;
       page.cleanup();
@@ -249,7 +259,7 @@ test('signed copies render all letters of typed marks in every signature font', 
   const bytes = await source.save();
   const at = '2026-01-01T00:00:00.000Z';
   for (const style of pdfSignatureFonts) {
-    const fontBytes = await readFile(new URL(`../assets/signature-fonts/${style.replaceAll(' ', '')}-Regular.ttf`, import.meta.url));
+    const fontBytes = await readFile(signatureFontFiles[style]);
     for (const [sample, name] of [
       ['reported name', 'Leon Aburime'],
       ['full alphabet', 'abcdefghijklmnopqrstuvwxyz ABCDEFGHIJKLMNOPQRSTUVWXYZ'],

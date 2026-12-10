@@ -407,6 +407,14 @@ function CreateRequestedSignature({ ui, id, request }: { ui: DocumentsUi; id: st
     busy={busy} error={error} createOnce hint={request.signers.length ? t('Enter the name used for your signing field: {signer}', { signer: request.signers.join(', ') }) : undefined} />;
 }
 
+function signingSummary(ui: DocumentsUi, workspace: Workspace) {
+  return workspace.fields.length > 0 && !workspace.draft?.signedCopy ? <SigningSummary ui={ui} workspace={workspace} /> : undefined;
+}
+
+function showSigningError({ view: { state: { panelOpen, panel } }, popup, signing }: Workspace) {
+  return (!panelOpen || !['fields', 'signers', 'sign'].includes(panel)) && !popup && Boolean(signing.error);
+}
+
 export function PdfSigningWorkspace({ ui, useSigningWorkspaceHook = useSigningWorkspace, useAppearancesHook = useAppearances, children, form, ...props }: WorkspaceProps & { ui: DocumentsUi; useSigningWorkspaceHook?: typeof useSigningWorkspace; useAppearancesHook?: typeof useAppearances }) {
   const { useT } = ui;
   const t = useT();
@@ -416,7 +424,8 @@ export function PdfSigningWorkspace({ ui, useSigningWorkspaceHook = useSigningWo
   const { setPlacement, setDragging } = workspace.placement;
   const placing = panelOpen && workspace.view.state.panel === 'fields';
   useEffect(() => { if (!placing) { setPlacement(undefined); setDragging(false); } }, [placing, setPlacement, setDragging]);
-  const summary = workspace.fields.length > 0 && !workspace.draft?.signedCopy ? <SigningSummary ui={ui} workspace={workspace} /> : undefined;
+  const summary = signingSummary(ui, workspace);
+  const showError = showSigningError(workspace);
   return <div className="difm-sign-workspace">
     {children(previewPage(ui, workspace, t), {
       summary, content: <SigningPanelContent ui={ui} workspace={workspace} appearances={appearances} form={form} />,
@@ -424,7 +433,6 @@ export function PdfSigningWorkspace({ ui, useSigningWorkspaceHook = useSigningWo
     {signatureRequest ? <CreateRequestedSignature ui={ui} id={props.id} key={signatureRequest.requestId} request={signatureRequest} />
       : workspace.popup && <WorkspaceDialogs ui={ui} key={workspace.popup.kind} workspace={workspace} appearances={appearances}
         includesFormEdits={Object.keys(props.values).length > 0} />}
-    {(!panelOpen || !['fields', 'signers', 'sign'].includes(workspace.view.state.panel)) && !workspace.popup && workspace.signing.error &&
-      <p className="difm-sign-message" role="alert">{t(workspace.signing.error)}</p>}
+    {showError && <p className="difm-sign-message" role="alert">{t(workspace.signing.error)}</p>}
   </div>;
 }

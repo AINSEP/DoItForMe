@@ -9,14 +9,14 @@ import { CommandRegistry } from '@difm/commands';
 import type { PdfFillDraftResult, PdfViewState } from '@difm/contracts';
 import { createNodePdf } from '@difm/pdf/node';
 import type { PdfInspection, PdfResult, PdfValue } from '@difm/pdf';
-import type { PdfLibrary, PdfLibraryFile } from '../../core/pdf-library.js';
-import type { PdfSigningService } from '../../core/pdf-signing-service.js';
-import type { CommandCaller } from '../../tools/command.js';
-import { registerPdfAgentCommands } from '../../tools/pdf/tools.js';
-import { registerSigningCommands } from '../../tools/pdf/signing-commands.js';
-import { registerPdfViewCommands } from '../../tools/pdf/view-commands.js';
-import type { DocumentsUi } from '../ports.js';
-import { PdfFields, PdfFormPage, formWidgets } from './PdfFields.js';
+import type { PdfLibrary, PdfLibraryFile } from '../core/pdf-library.js';
+import type { PdfSigningService } from '../core/pdf-signing-service.js';
+import type { CommandCaller } from '../tools/command.js';
+import { registerPdfAgentCommands } from '../tools/pdf/tools.js';
+import { registerSigningCommands } from '../tools/pdf/signing-commands.js';
+import { registerPdfViewCommands } from '../tools/pdf/view-commands.js';
+import type { DocumentsUi } from '../react/ports.js';
+import { PdfFields, PdfFormPage, formWidgets } from '../react/pdf/PdfFields.js';
 
 const identity = (message: string) => message;
 const ui = { useT: () => identity, useFormats: () => ({ t: identity, number: String }) } as unknown as DocumentsUi;
@@ -124,10 +124,7 @@ test('AcroForm controls and the grouped field list prefer tooltips, page text an
   assert.doesNotMatch(list, /topmostSubform/u);
 });
 
-test('viewer edits and AI fill use the same draft command and reopen with all values on their pages', async () => {
-  const bytes = await fixture();
-  const original = bytes.slice();
-  const source = { id: randomUUID(), name: 'Fixture.pdf', bytes, status: 'local' } satisfies PdfLibraryFile;
+function createDraftLibrary(source: PdfLibraryFile) {
   const files = new Map<string, PdfLibraryFile>([[source.id, source]]);
   const library = {
     read: async ({ id }: { id: string }) => files.get(id),
@@ -138,10 +135,23 @@ test('viewer edits and AI fill use the same draft command and reopen with all va
       return entry;
     }),
   } as PdfLibrary;
+  return { files, library };
+}
+
+async function draftFixture() {
+  const bytes = await fixture();
+  const original = bytes.slice();
+  const source = { id: randomUUID(), name: 'Fixture.pdf', bytes, status: 'local' } satisfies PdfLibraryFile;
+  const { files, library } = createDraftLibrary(source);
   const registry = new CommandRegistry<CommandCaller>({ newId: randomUUID, now: Date.now, log: () => {}, approve: async () => true });
   const api = createNodePdf();
   registerPdfAgentCommands({ registry, library, api, allowed: (id, caller) => id === source.id && caller.scope === agent.scope });
   const inspection = inspectOk(await api.inspect({ bytes }));
+  return { source, files, library, registry, api, original, inspection };
+}
+
+test('viewer edits and AI fill use the same draft command and reopen with all values on their pages', async () => {
+  const { source, files, library, registry, api, original, inspection } = await draftFixture();
   const form = inspectOk(await registry.invoke('pdf.inspect', { fileId: source.id }, agent) as PdfResult<PdfInspection>);
   assert.deepEqual(form.fields, JSON.parse(JSON.stringify(inspection.fields)));
   const signing = {

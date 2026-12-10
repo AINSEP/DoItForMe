@@ -1,6 +1,8 @@
-import type { PdfSignInput, PdfSigningRect, PdfSigningSuggestion } from './signing.js';
+import type { PdfSignInput, PdfSigningSuggestion } from './signing.js';
 import { labelFormFields } from './form-labels.js';
+import type { PdfField, PdfPageLayout, PdfValue } from './form-types.js';
 export * from './signing.js';
+export type * from './form-types.js';
 
 export type PdfUnsupportedReason =
   | 'encrypted' | 'signed' | 'xfa' | 'no-text-layer' | 'malformed' | 'unsupported-field' | 'unsupported-glyph';
@@ -11,33 +13,6 @@ export type PdfFailure =
 
 export type PdfResult<T> = { readonly kind: 'ok'; readonly value: T } | PdfFailure;
 export type PdfBytes = { readonly bytes: Uint8Array };
-export type PdfValue = string | boolean | readonly string[] | null;
-
-export interface PdfFormWidget extends PdfSigningRect {
-  readonly page: number;
-  readonly label?: string;
-  /** Exact export value for a radio widget, not its display label. */
-  readonly option?: string;
-  readonly optionLabel?: string;
-}
-
-export interface PdfField {
-  readonly name: string;
-  readonly label?: string;
-  readonly widgets?: readonly PdfFormWidget[];
-  readonly type: 'text' | 'checkbox' | 'radio' | 'dropdown' | 'list' | 'button' | 'signature' | 'unknown';
-  readonly options: readonly string[];
-  readonly optionLabels?: readonly string[];
-  readonly value: PdfValue;
-  readonly required: boolean;
-  readonly readOnly: boolean;
-  readonly multiple?: boolean;
-  readonly maxLength?: number;
-  readonly multiline?: boolean;
-  readonly password?: boolean;
-  readonly editable?: boolean;
-}
-
 export interface PdfStructure {
   readonly pageCount: number | null;
   readonly pageSizes?: readonly { width: number; height: number }[];
@@ -101,12 +76,6 @@ export interface PdfEditPort {
   reorder(input: PdfPageInput): Promise<PdfResult<Uint8Array>>;
   deletePages(input: PdfPageInput): Promise<PdfResult<Uint8Array>>;
 }
-
-/** Positions are fractions of the rotated page from the top-left, like signing field bounds. */
-export interface PdfLayoutText { readonly text: string; readonly x: number; readonly y: number; readonly width: number; readonly height: number }
-/** A blank to write on: an underscore run in the text, or a thin painted rule. `y` is the line itself. */
-export interface PdfLayoutLine { readonly source: 'underscore' | 'rule'; readonly x: number; readonly y: number; readonly width: number; readonly near?: string; readonly blank?: string }
-export interface PdfPageLayout { readonly page: number; readonly text: readonly PdfLayoutText[]; readonly lines: readonly PdfLayoutLine[] }
 
 export interface PdfTextPort {
   layout?(input: PdfLayoutInput): Promise<PdfResult<PdfPageLayout[]>>;

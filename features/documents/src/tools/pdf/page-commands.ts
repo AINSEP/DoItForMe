@@ -6,7 +6,7 @@ import type { CommandCaller, DesktopRegistry } from '../command.js';
 import { pdfFileIdPattern } from '@difm/contracts';
 import { allowChatPdf } from './access.js';
 import type { PdfCatalog } from '../../core/pdf-catalog.js';
-import type { RequirePdf } from './signing-commands.js';
+import type { RequirePdf } from './command-ports.js';
 import type { PdfLibrary } from '../../core/pdf-library.js';
 import { pdfFileInput } from './schemas.js';
 

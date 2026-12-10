@@ -78,27 +78,43 @@ function canEditPdf(info: PdfInspection, electronicSigned?: boolean) {
 }
 
 type Sheet = { fileSheet?: ViewerFileSheet<ReactNode>; title?: string };
-type DocumentProps = Sheet & { file: PdfSource; edits: Edits; viewer: Viewer; bridge: PdfBridge; id: string; view: PdfView };
+type ClosableSheet = Sheet & { onClose: () => void };
+type DocumentProps = ClosableSheet & { file: PdfSource; edits: Edits; viewer: Viewer; bridge: PdfBridge; id: string; view: PdfView };
 
 const tabLabels: Record<PdfViewerTab, string> = {
   fields: 'Fields', signers: 'Signers', sign: 'Sign', details: 'Details', tags: 'Labels', actions: 'Actions',
 };
 const isFileTab = (tab: PdfViewerTab): tab is FileDetailsTab => fileDetailsTabs.some((id) => id === tab);
 
-function PdfSheet({ ui, view, fileSheet, title, children, signing, form, tools }: Sheet & {
-  ui: DocumentsUi; view: PdfView; children: ReactNode; signing?: boolean; form?: ReactNode;
-  tools?: { summary?: ReactNode; content: ReactNode };
+type SheetTools = { summary?: ReactNode; content: ReactNode };
+type PdfSheetProps = ClosableSheet & {
+  ui: DocumentsUi; view: PdfView; children: ReactNode; signing?: boolean; form?: ReactNode; tools?: SheetTools;
+};
+
+function pdfSheetTabs({ fileSheet, signing, form }: Pick<PdfSheetProps, 'fileSheet' | 'signing' | 'form'>): readonly PdfViewerTab[] {
+  if (fileSheet) return pdfViewerTabs;
+  if (signing) return pdfSigningPanels;
+  return form ? ['fields'] : [];
+}
+
+function pdfSheetTab({ active, t, fileSheet, tools, form }: Pick<PdfSheetProps, 'fileSheet' | 'tools' | 'form'> & {
+  active: PdfViewerTab; t: ReturnType<DocumentsUi['useT']>;
 }) {
+  if (isFileTab(active)) return fileSheet?.tabs[active];
+  return tools?.content ?? (active === 'fields' ? form ?? <p>{t('No form fields are available.')}</p>
+    : <p>{t('Signing is unavailable for this PDF.')}</p>);
+}
+
+function PdfSheet({ ui, view, fileSheet, title, children, signing, form, tools, onClose }: PdfSheetProps) {
   const t = ui.useT();
   const { panel, panelOpen, sheetHeight } = view.state;
-  const available = fileSheet ? pdfViewerTabs : signing ? pdfSigningPanels : form ? ['fields'] as const : [];
+  const available = pdfSheetTabs({ fileSheet, signing, form });
   if (!available.length) return children;
   const active = available.find((id) => id === panel) ?? available[0]!;
-  const content = isFileTab(active) ? fileSheet?.content(active) : tools?.content ??
-    (active === 'fields' ? form ?? <p>{t('No form fields are available.')}</p> : <p>{t('Signing is unavailable for this PDF.')}</p>);
+  const content = pdfSheetTab({ active, t, fileSheet, tools, form });
   return <ui.ViewerSheet open={panelOpen} height={sheetHeight} active={active}
     tabs={available.map((id) => ({ id, label: t(tabLabels[id]) }))}
-    onToggle={(panelOpen) => view.change({ panelOpen })} onResize={(sheetHeight) => view.change({ sheetHeight, panelOpen: true })}
+    onClose={onClose} onOpen={() => view.change({ panelOpen: true })} onResize={(sheetHeight) => view.change({ sheetHeight, panelOpen: true })}
     onSelect={(id) => {
       const panel = pdfViewerTabs.find((tab) => tab === id);
       if (panel) view.change({ panel });
@@ -106,7 +122,7 @@ function PdfSheet({ ui, view, fileSheet, title, children, signing, form, tools }
     summary={tools?.summary ?? fileSheet?.summary ?? <strong>{title}</strong>} content={content}>{children}</ui.ViewerSheet>;
 }
 
-function PdfDocumentViewer({ ui, file, edits, viewer, bridge, id, view, info, fileSheet, title }: DocumentProps & { info: PdfInspection; ui: DocumentsUi }) {
+function PdfDocumentViewer({ ui, file, edits, viewer, bridge, id, view, info, fileSheet, title, onClose }: DocumentProps & { info: PdfInspection; ui: DocumentsUi }) {
   const group = useId();
   const pages = useMemo(() => formWidgets(info.fields), [info.fields]);
   const focused = view.state.focusedFormField;
@@ -121,9 +137,9 @@ function PdfDocumentViewer({ ui, file, edits, viewer, bridge, id, view, info, fi
     },
   };
   const sheet = { ui, fileSheet, title, view, form: fieldList };
-  if (!interactiveForms) return <PdfSheet {...sheet}><PdfViewer ui={ui} {...source} /></PdfSheet>;
+  if (!interactiveForms) return <PdfSheet {...sheet} onClose={onClose}><PdfViewer ui={ui} {...source} /></PdfSheet>;
   return <PdfSigningWorkspace ui={ui} bridge={bridge} id={id} values={edits.values} view={view} form={fieldList}>
-    {(navigation, tools) => <PdfSheet {...sheet} signing tools={tools}><PdfViewer ui={ui} {...source} navigation={navigation} /></PdfSheet>}
+    {(navigation, tools) => <PdfSheet {...sheet} onClose={onClose} signing tools={tools}><PdfViewer ui={ui} {...source} navigation={navigation} /></PdfSheet>}
   </PdfSigningWorkspace>;
 }
 
@@ -138,9 +154,25 @@ function PdfDocumentContent(props: DocumentProps & { ui: DocumentsUi }) {
     {edits.status && <p className="difm-pdf-notice" role="status">{diagnostic(edits.status, t)}</p>}
     <div className="difm-pdf-workspace">
       {inspection.kind === 'ok' ? <PdfDocumentViewer {...props} info={inspection.value} />
-        : <PdfSheet ui={props.ui} view={props.view} title={props.title} fileSheet={props.fileSheet}><div className="difm-pdf-viewer" /></PdfSheet>}
+        : <PdfSheet ui={props.ui} view={props.view} onClose={props.onClose} title={props.title} fileSheet={props.fileSheet}><div className="difm-pdf-viewer" /></PdfSheet>}
     </div>
   </>;
+}
+
+function includePdfBacklinks(fileSheet: Sheet['fileSheet'], RecordBacklinks: DocumentsUi['RecordBacklinks'], id: string) {
+  if (!fileSheet) return;
+  const { tabs, summary } = fileSheet;
+  const render = (tab: FileDetailsTab) => <>{tabs[tab]}{tab === 'details' && <RecordBacklinks kind="pdf" id={id} />}</>;
+  return { summary, tabs: { details: render('details'), tags: render('tags'), actions: render('actions') } };
+}
+
+function FormEditActions({ edits, t }: { edits: Edits; t: ReturnType<DocumentsUi['useT']> }) {
+  if (!Object.keys(edits.values).length) return null;
+  return <div className="difm-pdf-controls">
+    <button disabled={edits.busy} onClick={() => void edits.run({ action: 'preview' })}>{t('Preview changes')}</button>
+    <button disabled={edits.busy} onClick={() => void edits.run({ action: 'save' })}>{t('Save edited copy')}</button>
+    {edits.savedId && <a className="difm-button" href={pdfsHash(edits.savedId)}>{t('Open edited copy')}</a>}
+  </div>;
 }
 
 export default function PdfFile({ ui, usePdfViewHook = usePdfView, usePdfFileHook = usePdfFile, useFormEditsHook = useFormEdits, id, title, bridge, signRoute, onView, fileSheet }: Sheet & { id: string; bridge: PdfBridge; signRoute: boolean; onView?: (view: PdfViewState) => void } & { ui: DocumentsUi; usePdfViewHook?: typeof usePdfView; usePdfFileHook?: typeof usePdfFile; useFormEditsHook?: typeof useFormEdits }) {
@@ -149,10 +181,8 @@ export default function PdfFile({ ui, usePdfViewHook = usePdfView, usePdfFileHoo
   const view = usePdfViewHook(ui, bridge, id, signRoute);
   useEffect(() => { onView?.(view.state); }, [onView, view.state]);
   const { file, error } = usePdfFileHook({ bridge, id });
-  const linkedSheet = fileSheet && {
-    ...fileSheet,
-    content: (tab: FileDetailsTab) => <>{fileSheet.content(tab)}{tab === 'details' && <RecordBacklinks kind="pdf" id={id} />}</>,
-  };
+  const linkedSheet = includePdfBacklinks(fileSheet, RecordBacklinks, id);
+  const closeSheet = () => view.change({ panelOpen: false });
   const { page, focusedFieldId } = view.state;
   useEffect(() => {
     if (!title) return;
@@ -162,19 +192,14 @@ export default function PdfFile({ ui, usePdfViewHook = usePdfView, usePdfFileHoo
   const edits = useFormEditsHook({ bridge, id, invoke: ui.invoke });
   const viewer = useMemo(() => ui.bindPdfViewer({ bridge }), [bridge, ui]);
   if (!file) return <div className="difm-pdf-document">
-    <PdfSheet ui={ui} view={view} title={title} fileSheet={linkedSheet}>
+    <PdfSheet ui={ui} view={view} onClose={closeSheet} title={title} fileSheet={linkedSheet}>
       <div className="difm-pdf-viewer">{error ? <p role="alert">{diagnostic(error, t)}</p> : <p role="status">{t('Reading PDF…')}</p>}</div>
     </PdfSheet>
   </div>;
-  const changed = Object.keys(edits.values).length > 0;
   return <section className="difm-pdf-document">
-    {changed && <div className="difm-pdf-controls">
-      <button disabled={edits.busy} onClick={() => void edits.run({ action: 'preview' })}>{t('Preview changes')}</button>
-      <button disabled={edits.busy} onClick={() => void edits.run({ action: 'save' })}>{t('Save edited copy')}</button>
-      {edits.savedId && <a className="difm-button" href={pdfsHash(edits.savedId)}>{t('Open edited copy')}</a>}
-    </div>}
+    <FormEditActions edits={edits} t={t} />
     {view.error && <p className="difm-pdf-notice" role="alert">{diagnostic(view.error, t)}</p>}
-    <PdfDocumentContent ui={ui} key={id} file={file} edits={edits} viewer={viewer} id={id} bridge={bridge} view={view} title={title} fileSheet={linkedSheet} />
+    <PdfDocumentContent ui={ui} key={id} file={file} edits={edits} viewer={viewer} id={id} bridge={bridge} view={view} title={title} fileSheet={linkedSheet} onClose={closeSheet} />
     {!fileSheet && <RecordBacklinks kind="pdf" id={id} />}
   </section>;
 }

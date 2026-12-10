@@ -28,11 +28,9 @@ function useSigningOperation() {
   return { busy, error, setError, run };
 }
 
-export function useSigningState(ui: DocumentsUi, bridge: PdfBridge, id: string, enabled: boolean) {
-  const { invoke } = ui;
+function useSigningSnapshot(bridge: PdfBridge, id: string, enabled: boolean, setError: (message: string) => void) {
   const [state, setState] = useState<SigningState>();
   const latest = useRef<SigningState | undefined>(undefined);
-  const { busy, error, setError, run } = useSigningOperation();
   const generation = useRef(0);
   const refresh = useCallback(async () => {
     const request = ++generation.current;
@@ -52,6 +50,13 @@ export function useSigningState(ui: DocumentsUi, bridge: PdfBridge, id: string, 
     const unsubscribe = bridge.onChanged({ listener: () => void refresh() });
     return () => { generation.current++; unsubscribe(); };
   }, [bridge, enabled, refresh]);
+  return { state, latest, refresh, setState };
+}
+
+export function useSigningState(ui: DocumentsUi, bridge: PdfBridge, id: string, enabled: boolean) {
+  const { invoke } = ui;
+  const { busy, error, setError, run } = useSigningOperation();
+  const { state, latest, refresh, setState } = useSigningSnapshot(bridge, id, enabled, setError);
   const revise = async (operation: (revision: number) => Promise<PdfSigningDraft>, expected?: number) => run(async () => {
     const previous = latest.current;
     if (!previous) throw new Error('The signing draft is still loading.');

@@ -121,17 +121,33 @@ function deliverDecision({ conversationId, answer }: ApprovalAnswer, { pending, 
   const entry = pending.get(exchangeId);
   if (entry?.conversationId !== conversationId || entry.signal.aborted) throw new Error(t(unavailable));
   if (Boolean(entry.choice) === ('decision' in answer)) throw new Error(t(unavailable));
-  if ('decision' in answer && answer.decision === 'remember' && !entry.canRemember) throw new Error(t(unavailable));
-  const params = 'decision' in answer && answer.decision === 'remember' ? { decision: 'confirm', choice: 'remember' } : answer;
+  const params = decisionParams(answer, entry, t);
   const delivered = surfaceExchanges.deliver({ exchangeId, principalId: conversationId, params }, { toolId: approvalTool, channel: 'mcp-ui' });
   if (!delivered.ok) throw new Error(t(unavailable));
   return { delivered: true };
 }
 
+function decisionParams(answer: ApprovalAnswer['answer'], entry: Pending, t: Text) {
+  if (!('decision' in answer) || answer.decision !== 'remember') return answer;
+  if (!entry.canRemember) throw new Error(t(unavailable));
+  return { decision: 'confirm', choice: 'remember' };
+}
+
+function choiceNotice(turn: ChatAgUiTurn, signal: AbortSignal, pending: Ports['pending']) {
+  if (signal.aborted || turn.terminal || turn.owner !== 'app' || !turn.messageId || pending.size) return;
+  return { conversationId: turn.threadId, messageId: turn.messageId, cardId: randomUUID() };
+}
+
+function submittedChoice(answer: Awaited<ReturnType<typeof askChoice>>, options: boolean, signal: AbortSignal) {
+  if (signal.aborted || answer.submitted !== true) return;
+  if (options) return typeof answer.choice === 'string' ? { choice: answer.choice } : undefined;
+  return typeof answer.freeText === 'string' ? { text: answer.freeText } : undefined;
+}
+
 async function choose({ turn, proposal, record }: Choose, { t, locale, changed, surfaceExchanges, pending }: Ports) {
   const signal = AbortSignal.any([proposal.signal, turn.lifetime, AbortSignal.timeout(90_000)]);
-  if (signal.aborted || turn.terminal || turn.owner !== 'app' || !turn.messageId || pending.size) return;
-  const notice = { conversationId: turn.threadId, messageId: turn.messageId, cardId: randomUUID() };
+  const notice = choiceNotice(turn, signal, pending);
+  if (!notice) return;
   const uri: UIResourceUri = `${approvalUriPrefix}${notice.cardId}`;
   const title = t(proposal.title);
   const lang = locale();
@@ -160,9 +176,7 @@ async function choose({ turn, proposal, record }: Choose, { t, locale, changed, 
         cancel: { label: t('Cancel'), toolName: approvalTool, params: { ...baseParams, [SURFACE_DISMISSED_PARAM]: true } },
       }) },
     });
-    if (signal.aborted || answered.submitted !== true) return;
-    const answer = options ? (typeof answered.choice === 'string' ? { choice: answered.choice } : undefined)
-      : (typeof answered.freeText === 'string' ? { text: answered.freeText } : undefined);
+    const answer = submittedChoice(answered, Boolean(options), signal);
     submitted = Boolean(answer);
     return answer;
   } finally {

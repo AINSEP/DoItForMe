@@ -106,6 +106,17 @@ function canApplyAppearance(appearance?: PdfSignatureAppearance): appearance is 
   return Boolean(appearance?.name && (appearance.kind !== 'type' || appearance.initials));
 }
 
+function signatureTitle(createOnce?: boolean, fieldKind?: PdfSigningKind) {
+  return createOnce ? 'Create your signature once' : fieldKind === 'signature' ? 'Create signature' : 'Adopt signature and initials';
+}
+
+function signatureAction(createOnce?: boolean, fieldKind?: PdfSigningKind) {
+  if (createOnce) return 'Save signature and continue';
+  if (fieldKind === 'signature') return 'Apply signature';
+  if (fieldKind === 'initials') return 'Apply initials';
+  return 'Adopt';
+}
+
 export function SignatureDialog({ ui, useAdoptionHook = useAdoption, signer, current, save, close, busy, error, fieldKind, createOnce, hint }: {
   signer: string; current?: PdfSignatureAppearance; save: (appearance: PdfSignatureAppearance, remember: boolean) => void;
   close: () => void; busy: boolean; error: string; fieldKind?: PdfSigningKind; createOnce?: boolean; hint?: string;
@@ -116,7 +127,7 @@ export function SignatureDialog({ ui, useAdoptionHook = useAdoption, signer, cur
   const [remember, setRemember] = useState(true);
   const { appearance, name, method, loading } = adoption;
   const enabled = canApplyAppearance(appearance) && !busy && !loading;
-  return <SigningDialog ui={ui} title={t(createOnce ? 'Create your signature once' : fieldKind === 'signature' ? 'Create signature' : 'Adopt signature and initials')} close={close} busy={busy}>
+  return <SigningDialog ui={ui} title={t(signatureTitle(createOnce, fieldKind))} close={close} busy={busy}>
     <form className="difm-sign-form" onSubmit={(event) => {
       event.preventDefault();
       if (enabled) save(appearance, createOnce || remember);
@@ -136,7 +147,7 @@ export function SignatureDialog({ ui, useAdoptionHook = useAdoption, signer, cur
       {error && <p role="alert">{t(error)}</p>}
       <div className="difm-pdf-controls">
         <button type="button" className="difm-button" disabled={busy} onClick={close}>{t('Cancel')}</button>
-        <button className="difm-button is-primary" disabled={!enabled}>{t(createOnce ? 'Save signature and continue' : fieldKind === 'signature' ? 'Apply signature' : fieldKind === 'initials' ? 'Apply initials' : 'Adopt')}</button>
+        <button className="difm-button is-primary" disabled={!enabled}>{t(signatureAction(createOnce, fieldKind))}</button>
       </div>
     </form>
   </SigningDialog>;

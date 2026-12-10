@@ -1,6 +1,6 @@
 import { RemixIcon, useT } from '@jini-ai/ui';
 import { TabBar } from '@jini-ai/ui/tab-strip';
-import { useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import { viewerSheetSizing } from '@difm/contracts';
 
 export type ViewerSheetProps = {
@@ -8,7 +8,8 @@ export type ViewerSheetProps = {
   height: number;
   active: string;
   tabs: readonly { id: string; label: string }[];
-  onToggle(open: boolean): void;
+  onClose(): void;
+  onOpen(): void;
   onResize(height: number): void;
   onSelect(id: string): void;
   summary?: ReactNode;
@@ -18,17 +19,61 @@ export type ViewerSheetProps = {
 
 const clamp = (percent: number) => Math.max(viewerSheetSizing.min, Math.min(viewerSheetSizing.max, Math.round(percent)));
 
-export function ViewerSheet({ open, height, active, tabs, onToggle, onResize, onSelect, summary, content, children }: ViewerSheetProps) {
-  const t = useT();
+function useSheetHandle({ open, height, layout, sheet, onOpen, close, onResize }: Pick<ViewerSheetProps, 'open' | 'height' | 'onOpen' | 'onResize'> & {
+  layout: RefObject<HTMLDivElement | null>; sheet: RefObject<HTMLElement | null>; close: () => void;
+}) {
+  const drag = useRef<{ y: number; start: number; total: number; moved: boolean } | null>(null);
+  const [live, setLive] = useState<number>();
+  const toggle = open ? close : onOpen;
+  const reset = () => { drag.current = null; setLive(undefined); };
+  const handle = {
+    onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => {
+      if (!['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+      event.preventDefault();
+      if (!open) { if (event.key === 'ArrowUp') onOpen(); return; }
+      onResize(clamp(height + (event.key === 'ArrowUp' ? 5 : -5)));
+    },
+    onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
+      if (event.button !== 0) return;
+      const total = layout.current?.clientHeight ?? 0;
+      if (!total || !sheet.current) return;
+      drag.current = { y: event.clientY, start: open ? height : sheet.current.offsetHeight / total * 100, total, moved: false };
+      event.currentTarget.setPointerCapture(event.pointerId);
+    },
+    onPointerMove: (event: PointerEvent<HTMLButtonElement>) => {
+      const state = drag.current;
+      if (!state) return;
+      const delta = state.y - event.clientY;
+      if (!state.moved && Math.abs(delta) < 5) return;
+      state.moved = true;
+      setLive(clamp(state.start + delta / state.total * 100));
+    },
+    onPointerUp: (event: PointerEvent<HTMLButtonElement>) => {
+      const state = drag.current;
+      reset();
+      if (!state) return;
+      if (!state.moved) { toggle(); return; }
+      const size = state.start + (state.y - event.clientY) / state.total * 100;
+      if (size < viewerSheetSizing.min - 5) close();
+      else onResize(clamp(size));
+    },
+    onPointerCancel: reset,
+    onLostPointerCapture: reset,
+  };
+  return { handle, live, toggle };
+}
+
+export function ViewerSheet({ open, height, active, tabs, onClose, onOpen, onResize, onSelect, summary, content, children,
+  useTHook = useT, useSheetHandleHook = useSheetHandle }: ViewerSheetProps & { useTHook?: typeof useT; useSheetHandleHook?: typeof useSheetHandle }) {
+  const t = useTHook();
   const body = useId();
   const layout = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLElement>(null);
   const handle = useRef<HTMLButtonElement>(null);
-  const drag = useRef<{ y: number; start: number; total: number; moved: boolean } | null>(null);
-  const [live, setLive] = useState<number>();
+  const close = () => { onClose(); handle.current?.focus({ preventScroll: true }); };
+  const { handle: gestures, live, toggle } = useSheetHandleHook({ open, height, layout, sheet, onOpen, close, onResize });
   const expanded = live === undefined ? open : true;
   const toggleLabel = t(expanded ? 'Collapse viewer sheet' : 'Expand viewer sheet');
-  const close = () => { onToggle(false); handle.current?.focus({ preventScroll: true }); };
   return <div ref={layout} className="difm-viewer-sheet-layout" onKeyDown={(event) => {
     if (event.key !== 'Escape' || event.defaultPrevented || !open) return;
     event.stopPropagation();
@@ -40,40 +85,8 @@ export function ViewerSheet({ open, height, active, tabs, onToggle, onResize, on
       <div className="difm-viewer-sheet-bar">
         <button type="button" ref={handle} className="difm-icon-button difm-viewer-sheet-handle"
           title={toggleLabel} aria-label={toggleLabel} aria-expanded={expanded} aria-controls={body}
-          onClick={(event) => { if (event.detail === 0) (open ? close() : onToggle(true)); }}
-          onKeyDown={(event) => {
-            if (!['ArrowUp', 'ArrowDown'].includes(event.key)) return;
-            event.preventDefault();
-            if (!open) { if (event.key === 'ArrowUp') onToggle(true); return; }
-            onResize(clamp(height + (event.key === 'ArrowUp' ? 5 : -5)));
-          }}
-          onPointerDown={(event) => {
-            if (event.button !== 0) return;
-            const total = layout.current?.clientHeight ?? 0;
-            if (!total || !sheet.current) return;
-            drag.current = { y: event.clientY, start: open ? height : sheet.current.offsetHeight / total * 100, total, moved: false };
-            event.currentTarget.setPointerCapture(event.pointerId);
-          }}
-          onPointerMove={(event) => {
-            const state = drag.current;
-            if (!state) return;
-            const delta = state.y - event.clientY;
-            if (!state.moved && Math.abs(delta) < 5) return;
-            state.moved = true;
-            setLive(clamp(state.start + delta / state.total * 100));
-          }}
-          onPointerUp={(event) => {
-            const state = drag.current;
-            drag.current = null;
-            setLive(undefined);
-            if (!state) return;
-            if (!state.moved) { if (open) close(); else onToggle(true); return; }
-            const size = state.start + (state.y - event.clientY) / state.total * 100;
-            if (size < viewerSheetSizing.min - 5) close();
-            else onResize(clamp(size));
-          }}
-          onPointerCancel={() => { drag.current = null; setLive(undefined); }}
-          onLostPointerCapture={() => { drag.current = null; setLive(undefined); }}>
+          onClick={(event) => { if (event.detail === 0) toggle(); }}
+          {...gestures}>
           <RemixIcon name={expanded ? 'arrow-down-s-line' : 'arrow-up-s-line'} size={18} />
         </button>
         <div className="difm-viewer-sheet-summary">{summary}</div>

@@ -57,3 +57,16 @@ test('dismissing a choice card returns no answer', async () => {
   assert.equal(await result, undefined);
   assert.equal(s.cards.pending(), undefined);
 });
+
+test('a terminal turn cannot open a choice card', async () => {
+  const s = setup();
+  let opened = false;
+  const result = await s.cards.choose({
+    turn: { ...s.turn, terminal: true, approvalOpened: () => { opened = true; } },
+    record: s.record,
+    proposal: { title: 'Signing field value', prompt: 'Address', signal: s.signal },
+  });
+  assert.equal(result, undefined);
+  assert.equal(opened, false);
+  assert.equal(s.cards.pending(), undefined);
+});

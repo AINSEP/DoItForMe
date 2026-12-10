@@ -44,7 +44,7 @@ export type PdfSigningPanel = typeof pdfSigningPanels[number];
 export const fileDetailsTabs = ['details', 'tags', 'actions'] as const;
 export type FileDetailsTab = typeof fileDetailsTabs[number];
 export type ViewerFileSheet<Content> = {
-  content(tab: FileDetailsTab): Content;
+  tabs: Readonly<Record<FileDetailsTab, Content>>;
   summary: Content;
 };
 export const pdfViewerTabs = [...pdfSigningPanels, ...fileDetailsTabs] as const;

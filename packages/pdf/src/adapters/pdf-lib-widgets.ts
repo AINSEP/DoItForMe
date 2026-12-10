@@ -1,4 +1,4 @@
-import { PDFDict, PDFHexString, PDFName, PDFRadioGroup, PDFString, type PDFDocument, type PDFForm } from 'pdf-lib';
+import { PDFDict, PDFHexString, PDFName, PDFRadioGroup, PDFString, type PDFDocument, type PDFForm, type PDFWidgetAnnotation } from 'pdf-lib';
 import { describeField } from './pdf-lib-fields.js';
 import { pageGeometry, signingRect } from './signing-geometry.js';
 import type { PdfFormWidget } from '../index.js';
@@ -29,6 +29,10 @@ export function inspectFormWidgets(doc: PDFDocument, form?: PDFForm) {
       if (object instanceof PDFDict) byAnnotation.set(object, page);
     }
   }
+  const targetPage = (widget: PDFWidgetAnnotation) => {
+    const ref = widget.P();
+    return (ref && byRef.get(ref)) ?? byAnnotation.get(widget.dict);
+  };
   const fields = form?.getFields().map((field) => {
     const info = describeField({ field });
     const label = tooltip(field.acroField.dict);
@@ -36,8 +40,7 @@ export function inspectFormWidgets(doc: PDFDocument, form?: PDFForm) {
     const widgets = field.acroField.getWidgets().flatMap((widget, index): PdfFormWidget[] => {
       // Invisible, hidden, and NoView annotations aren't interactive on screen.
       if (widget.getFlags() & (1 | 2 | 32)) return [];
-      const ref = widget.P();
-      const target = (ref && byRef.get(ref)) ?? byAnnotation.get(widget.dict);
+      const target = targetPage(widget);
       if (!target) return [];
       const { x, y, width, height } = widget.getRectangle();
       const { toScreen } = target.geometry;

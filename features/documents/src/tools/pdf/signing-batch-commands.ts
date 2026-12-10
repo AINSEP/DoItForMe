@@ -3,19 +3,26 @@ import type { PdfSigningDraft, PdfSigningTarget } from '@difm/contracts';
 import { appearanceKey, planSigningBatch, signingReviewRows } from '../../adapters/pdf/signing-fields.js';
 import { signingFinishBlocker, type SigningBatch } from '../../core/pdf-signing-service.js';
 import { command, jsonOutput, type CommandCaller } from '../command.js';
-import type { PdfSigningCommands } from './signing-commands.js';
+import type { PdfSigningCommands } from './command-ports.js';
 import { applySavedSignature, fillAndSign, fillSigningFields } from './signing-schemas.js';
 
 export function publicDraft({ revision, signer, fields, signedCopy }: PdfSigningDraft) {
   return { revision, signer, signedCopy, fields: fields.map(({ value, ...field }) => ({ ...field, completed: Boolean(value) })) };
 }
 
-function readBatch({ signing, library, requireAccess }: PdfSigningCommands, target: PdfSigningTarget, caller: CommandCaller, batch: SigningBatch, finish = false) {
+function readBatchDraft({ signing, requireAccess }: Pick<PdfSigningCommands, 'signing' | 'requireAccess'>,
+  target: PdfSigningTarget, caller: CommandCaller, batch: SigningBatch) {
   const { id, revision } = target;
   requireAccess(id, caller);
   const { draft, saved } = signing.state({ id });
   if (draft.revision !== revision || draft.signedCopy) throw new Error('The signing draft changed. Reload it and try again.');
   if (batch.marks?.fieldId && !saved) throw new CommandRefusal('HUMAN_REQUIRED');
+  return { draft, saved };
+}
+
+function readBatch({ signing, library, requireAccess }: PdfSigningCommands, target: PdfSigningTarget, caller: CommandCaller, batch: SigningBatch, finish = false) {
+  const { id, revision } = target;
+  const { draft, saved } = readBatchDraft({ signing, requireAccess }, target, caller, batch);
   const plan = planSigningBatch(draft, saved, batch, new Date().toISOString());
   if (finish ? signingFinishBlocker(plan.draft) : !plan.updates.size) throw new CommandRefusal('HUMAN_REQUIRED');
   const document = library.entry({ id })!.name;

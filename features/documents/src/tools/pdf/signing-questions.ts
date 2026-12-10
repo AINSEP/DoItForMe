@@ -5,12 +5,11 @@ import { pdfSigningLabels } from '@difm/pdf';
 import { z } from 'zod';
 import { isMark, sameSigner } from '../../adapters/pdf/signing-fields.js';
 import { command, jsonOutput, nativeOutput, type CommandCaller } from '../command.js';
-import type { PdfSigningCommands } from './signing-commands.js';
+import type { PdfSigningCommands, PdfViews } from './command-ports.js';
 import { appearance, signingTarget, updateFieldTarget } from './signing-schemas.js';
 import { pdfFileInput } from './schemas.js';
-import type { createViews } from './view-commands.js';
 
-type Ports = PdfSigningCommands & { views: ReturnType<typeof createViews>; show: (caller: CommandCaller, page: string) => void };
+type Ports = PdfSigningCommands & { views: PdfViews; show: (caller: CommandCaller, page: string) => void };
 
 function choiceContext(caller: CommandCaller) {
   const choose = caller.chatScope?.chooseInChat;
@@ -24,14 +23,20 @@ function openPdf(caller: CommandCaller, id: string) {
     || (workspace?.viewer?.active?.preview === 'pdf' && workspace.viewer.active.id === id);
 }
 
-export function registerSigningQuestions({ registry, signing, library, requireAccess, views, show }: Ports) {
-  const pending = new Map<string, { requestId: string; save: (answer: PdfSignatureResponse) => { saved: boolean } }>();
-  const current = ({ id, revision }: { id: string; revision: number }, caller: CommandCaller) => {
+type Target = { id: string; revision: number };
+type SignatureRequest = { requestId: string; save: (answer: PdfSignatureResponse) => { saved: boolean } };
+type PendingRequests = Map<string, SignatureRequest>;
+
+function readDraft({ signing, requireAccess }: Pick<Ports, 'signing' | 'requireAccess'>) {
+  return ({ id, revision }: Target, caller: CommandCaller) => {
     requireAccess(id, caller);
     const state = signing.state({ id });
     if (state.draft.revision !== revision || state.draft.signedCopy) throw new Error('The signing draft changed. Reload it and try again.');
     return state;
   };
+}
+
+function registerFieldQuestion({ registry, library }: Ports, current: ReturnType<typeof readDraft>) {
   registry.register(command({ output: jsonOutput, id: 'pdf.ask_field_value', input: updateFieldTarget, risk: 'read',
     description: 'Ask in an inline choice card for an unknown signing field value, including free text or a checkbox choice. Use only when the chat, PDF, memory and today cannot supply the value. This does not edit the draft.',
     apply: async (input, caller) => {
@@ -47,6 +52,10 @@ export function registerSigningQuestions({ registry, signing, library, requireAc
       return value === undefined ? { status: 'cancelled' } : { status: 'answered', fieldId: field.id, value };
     },
   }));
+}
+
+function registerSignatureChoice(ports: Ports, current: ReturnType<typeof readDraft>, pending: PendingRequests) {
+  const { registry, library } = ports;
   registry.register(command({ output: jsonOutput, id: 'pdf.create_signature', input: signingTarget, risk: 'local-reversible',
     description: 'When the owner asked you to sign but has no saved mark, offer to create their signature once. Wait for the owner to type or draw and save it in the PDF viewer. If saved, immediately reread pdf.signing_state and continue the original request without asking them to repeat it. Do not proceed on cancellation.',
     apply: async (input, caller) => {
@@ -59,36 +68,55 @@ export function registerSigningQuestions({ registry, signing, library, requireAc
         signal, options: [{ label: 'Create your signature once', value: 'create' }, { label: 'Stop signing', value: 'stop' }] });
       if (!answer || !('choice' in answer) || answer.choice !== 'create') return { status: 'cancelled' };
       if (current(input, caller).saved || pending.has(id)) throw new Error('The saved signature changed. Review the draft again.');
-      const lifetime = AbortSignal.any([signal, AbortSignal.timeout(120_000)]);
-      const requestId = randomUUID();
-      const signers = marks.some(({ signer }) => !signer) ? [] : [...new Set(marks.map(({ signer }) => signer))];
-      const saved = await new Promise<boolean>((resolve) => {
-        const stop = () => finish(false);
-        const finish = (saved: boolean) => {
-          lifetime.removeEventListener('abort', stop);
-          pending.delete(id);
-          views.update(id, { signatureRequest: undefined });
-          resolve(saved);
-        };
-        if (lifetime.aborted) { resolve(false); return; }
-        lifetime.addEventListener('abort', stop, { once: true });
-        pending.set(id, { requestId, save: ({ appearance }) => {
-          lifetime.throwIfAborted();
-          if (!appearance) { finish(false); return { saved: false }; }
-          if (current(input, caller).saved) throw new Error('The saved signature changed. Review the draft again.');
-          if (signers.length && !signers.some((signer) => sameSigner(signer, appearance.name))) throw new Error('Enter the name assigned to your signing field.');
-          signing.adopt({ appearance });
-          finish(true);
-          return { saved: true };
-        } });
-        try {
-          views.update(id, { signatureRequest: { requestId, signers } });
-          if (!openPdf(caller, id)) show(caller, `pdfs/${id}`);
-        } catch { finish(false); }
-      });
+      const signers = assignedSigners(marks);
+      const saved = await waitForSignature({ ports, input, caller, current, pending, signers, signal });
       return { status: saved ? 'saved' : 'cancelled' };
     },
   }));
+}
+
+function assignedSigners(marks: readonly { signer: string }[]) {
+  return marks.some(({ signer }) => !signer) ? [] : [...new Set(marks.map(({ signer }) => signer))];
+}
+
+function waitForSignature({ ports: { signing, views, show }, input, caller, current, pending, signers, signal }: {
+  ports: Ports; input: Target; caller: CommandCaller; current: ReturnType<typeof readDraft>; pending: PendingRequests; signers: string[]; signal: AbortSignal;
+}) {
+  const { id } = input;
+  const lifetime = AbortSignal.any([signal, AbortSignal.timeout(120_000)]);
+  const requestId = randomUUID();
+  return new Promise<boolean>((resolve) => {
+    const stop = () => finish(false);
+    const finish = (saved: boolean) => {
+      lifetime.removeEventListener('abort', stop);
+      pending.delete(id);
+      views.update(id, { signatureRequest: undefined });
+      resolve(saved);
+    };
+    if (lifetime.aborted) { resolve(false); return; }
+    lifetime.addEventListener('abort', stop, { once: true });
+    pending.set(id, { requestId, save: ({ appearance }) => {
+      lifetime.throwIfAborted();
+      if (!appearance) { finish(false); return { saved: false }; }
+      if (current(input, caller).saved) throw new Error('The saved signature changed. Review the draft again.');
+      if (signers.length && !signers.some((signer) => sameSigner(signer, appearance.name))) throw new Error('Enter the name assigned to your signing field.');
+      signing.adopt({ appearance });
+      finish(true);
+      return { saved: true };
+    } });
+    try {
+      views.update(id, { signatureRequest: { requestId, signers } });
+      if (!openPdf(caller, id)) show(caller, `pdfs/${id}`);
+    } catch { finish(false); }
+  });
+}
+
+export function registerSigningQuestions(ports: Ports) {
+  const { registry } = ports;
+  const pending: PendingRequests = new Map();
+  const current = readDraft(ports);
+  registerFieldQuestion(ports, current);
+  registerSignatureChoice(ports, current, pending);
   registry.register(command({ ...nativeOutput, id: 'pdf.signingRespond', risk: 'local-reversible',
     humanStep: { reason: 'human-signature', hint: 'Type or draw your own reusable signature in the PDF viewer.', assistedBy: 'pdf.create_signature' },
     description: 'Complete or cancel the owner-only creation of reusable signature artwork.',

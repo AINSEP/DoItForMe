@@ -24,13 +24,17 @@ function position({ x, y, width, height }: PdfSigningRect): CSSProperties {
 type UpdateGeometry = (rect: PdfSigningRect, revision: number) => Promise<unknown>;
 type Gesture = { mode: FieldGesture; pointer: number; x: number; y: number; revision: number; field: PdfSigningRect };
 
-function useFieldGesture({ layer, field, update, revision }: {
-  layer: RefObject<HTMLDivElement | null>; field: PdfSigningField; update: UpdateGeometry; revision: number;
-}) {
-  const gesture = useRef<Gesture | null>(null);
+function keyboardBounds(event: React.KeyboardEvent<HTMLButtonElement>, field: PdfSigningField, mode: FieldGesture) {
+  const offsets = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as const;
+  const offset = offsets[event.key as keyof typeof offsets];
+  if (!offset) return;
+  event.preventDefault();
+  const step = event.shiftKey ? 0.05 : 0.01;
+  return fieldGeometry(field, mode, offset[0] * step, offset[1] * step);
+}
+
+function useSaveFieldGeometry(update: UpdateGeometry, setPreview: (rect?: PdfSigningRect) => void) {
   const saving = useRef(false);
-  const [preview, setPreview] = useState<PdfSigningRect>();
-  const point = (event: PointerEvent) => layer.current && pdfPoint(layer.current.getBoundingClientRect(), event.clientX, event.clientY);
   const save = async (before: PdfSigningRect, rect: PdfSigningRect, revision: number) => {
     if (!geometryChanged(before, rect)) { setPreview(undefined); return; }
     saving.current = true;
@@ -41,6 +45,16 @@ function useFieldGesture({ layer, field, update, revision }: {
       setPreview(undefined);
     }
   };
+  return { save, saving };
+}
+
+function useFieldGesture({ layer, field, update, revision }: {
+  layer: RefObject<HTMLDivElement | null>; field: PdfSigningField; update: UpdateGeometry; revision: number;
+}) {
+  const gesture = useRef<Gesture | null>(null);
+  const [preview, setPreview] = useState<PdfSigningRect>();
+  const { save, saving } = useSaveFieldGeometry(update, setPreview);
+  const point = (event: PointerEvent) => layer.current && pdfPoint(layer.current.getBoundingClientRect(), event.clientX, event.clientY);
   const cancel = (event: PointerEvent<HTMLButtonElement>) => {
     if (gesture.current?.pointer !== event.pointerId) return;
     gesture.current = null;
@@ -50,12 +64,9 @@ function useFieldGesture({ layer, field, update, revision }: {
     preview,
     handle: (mode: FieldGesture) => ({
       onKeyDown: (event: React.KeyboardEvent<HTMLButtonElement>) => {
-        const offsets = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as const;
-        const offset = offsets[event.key as keyof typeof offsets];
-        if (!offset || saving.current || gesture.current) return;
-        event.preventDefault();
-        const step = event.shiftKey ? 0.05 : 0.01;
-        void save(field, fieldGeometry(field, mode, offset[0] * step, offset[1] * step), revision);
+        if (saving.current || gesture.current) return;
+        const rect = keyboardBounds(event, field, mode);
+        if (rect) void save(field, rect, revision);
       },
       onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
         if (event.button !== 0 || saving.current || gesture.current) return;
