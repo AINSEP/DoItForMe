@@ -22,9 +22,4 @@ function run(files) {
   return result.status ?? 1;
 }
 
-try {
-  process.exitCode = run(changedFiles(/\.(?:ts|tsx|mjs|js)$/u));
-} catch (error) {
-  console.error(`lint:quick: ${error.message}`);
-  process.exitCode = 1;
-}
+process.exitCode = run(changedFiles(/\.(?:ts|tsx|mjs|js)$/u));

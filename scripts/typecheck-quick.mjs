@@ -55,9 +55,4 @@ function run(files) {
   return failed ? 1 : 0;
 }
 
-try {
-  process.exitCode = run(changedFiles(/\.(?:ts|tsx)$/u));
-} catch (error) {
-  console.error(`typecheck:quick: ${error.message}`);
-  process.exitCode = 1;
-}
+process.exitCode = run(changedFiles(/\.(?:ts|tsx)$/u));

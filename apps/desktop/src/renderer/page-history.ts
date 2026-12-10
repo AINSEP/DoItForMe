@@ -3,7 +3,7 @@ import type { PageHistoryDirection } from '../contracts/commands.ts';
 type AppNavigation = EventTarget & {
   currentEntry: NavigationHistoryEntry | null;
   entries: () => NavigationHistoryEntry[];
-  traverseTo: (key: string) => { committed?: Promise<unknown>; finished?: Promise<unknown> };
+  traverseTo: (key: string) => { committed: Promise<unknown>; finished: Promise<unknown> };
 };
 
 function appNavigation() {
@@ -68,8 +68,8 @@ export function stepPageHistory(direction: PageHistoryDirection) {
     const entry = appEntry(navigation, direction);
     if (!entry) return false;
     const result = navigation.traverseTo(entry.key);
-    void result.committed?.catch(() => {});
-    void result.finished?.catch(() => {});
+    void result.committed.catch(() => {});
+    void result.finished.catch(() => {});
     return true;
   }
   if (!canStep(direction)) return false;
