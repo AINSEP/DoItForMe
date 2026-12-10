@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import type { ChartNotes } from '@difm/contracts';
 import type { PlaygroundUi } from './ports.ts';
+import { catalogViewFailure, viewFailureCopy } from '../../core/errors.ts';
 
 const text = (data: FormData, name: string) => String(data.get(name) ?? '').trim();
 
@@ -11,17 +12,17 @@ export function ChartNotesDialog({ ui, title, initial, submitLabel, submit, clos
 }) {
   const { t, WorkspaceDialog, DialogForm } = ui;
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState('');
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
     const data = new FormData(event.currentTarget);
     setBusy(true);
-    setFailed(false);
+    setFailed('');
     try {
       await submit({ name: text(data, 'name'), description: text(data, 'description') || undefined, notes: text(data, 'notes') || undefined });
       close();
-    } catch { setFailed(true); setBusy(false); }
+    } catch (error) { setFailed(catalogViewFailure(error, viewFailureCopy.chartSave)); setBusy(false); }
   }
   return <WorkspaceDialog title={title} size="small" onClose={close}>
     <DialogForm onSubmit={(event) => void save(event)} actions={<>
@@ -34,7 +35,7 @@ export function ChartNotesDialog({ ui, title, initial, submitLabel, submit, clos
         <label>{t('Notes')}<textarea name="notes" defaultValue={initial.notes} maxLength={4000} rows={5} /></label>
         <small>{t('Search looks through the name, description and notes.')}</small>
       </fieldset>
-      {failed && <p className="difm-playground-error" role="alert">{t('Could not save this chart.')}</p>}
+      {failed && <p className="difm-playground-error" role="alert">{t(failed)}</p>}
     </DialogForm>
   </WorkspaceDialog>;
 }
