@@ -11,6 +11,7 @@ pnpm workspaces are declared in `pnpm-workspace.yaml`. Use Node 24 or newer and 
 - Never run `pnpm run evals`, demo-script cases, journeys, or anything that needs a real engine login or the owner's accounts in CI.
 
 ## Codex Cloud
+- Before every push, run `pnpm run lint:quick` (Oxlint on changed files, about 50 MB). Never run full lint, typecheck or gates on the owner's Mac; CI runs them.
 - Setup script: `bash scripts/codex-cloud-setup.sh` (apt libs for headless Electron, `corepack enable`, `pnpm install --frozen-lockfile`, `pnpm run build`).
 - Gates: `pnpm run gates` (lint + typecheck + build).
 - Do NOT run automated test suites (`pnpm test`, vitest, Playwright test runner, e2e). Verify with gates plus a browser-mode hand-check.
@@ -21,6 +22,7 @@ pnpm workspaces are declared in `pnpm-workspace.yaml`. Use Node 24 or newer and 
 - Can't be tested in the cloud: macOS/Windows packaging and signing, the Chrome native host, real engine logins (Claude Code, Codex, agy), and anything that needs the owner's accounts.
 
 ## Rules
+- Before every push, run `pnpm run lint:quick` (Oxlint on changed files, about 50 MB). Never run full lint, typecheck or gates on the owner's Mac; CI runs them.
 - 5 Whys (owner rule, 2026-12-08): before fixing any AI test failure, repeat bug, or bug seen in more than one app, keep asking "why?" until you reach a structural cause, backing each why with evidence (log, tool call, file:line). "The model made a mistake" is never the root. Name the layer: app, Jini or template. Fix Jini or shared causes once, there.
 - Put the 5 Whys and its `Root + Layer` in each Tovu bug-inbox entry, and one `Root: …` line in the fix commit message. The full rule is `/Users/la/Programming/Tovu/docs/ai-app-template.md` §12b.
 - IRON RULE: anything a user can do, or might struggle with, the in-app AI must be able to figure out and do for them. Every user-facing control needs a registry command for the same outcome, plus the read/context tools the AI needs to use it (positions, IDs, current page or selection). "Chatless" is only for truly human-only acts (signing itself, typing passwords, OS permission grants). Hand-checks must ask the AI to do each new control's job through chat.
