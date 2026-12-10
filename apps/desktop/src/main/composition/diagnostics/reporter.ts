@@ -62,7 +62,7 @@ export function makeReporter({ ports, version, persist }: {
   };
   const build = ports.reporter ?? createErrorReporter;
   const local = build({
-    catalog, versions: { app: version, jini: '0.7.11' }, ids: { newId: diagnosticId }, clock: createSystemClock(),
+    catalog, versions: { app: version, jini: '0.7.12' }, ids: { newId: diagnosticId }, clock: createSystemClock(),
     logger: { warn: write, error: write },
     observability: ports.observability ? { reportError: (report) => sendReport(report, observability) } : defaultObservability,
   }, { occurrence: {} });

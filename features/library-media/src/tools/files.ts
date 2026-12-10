@@ -107,7 +107,7 @@ function registerFolderCommands<C extends Caller>({ registry, command, service }
     } }));
   registry.register(command({ output: jsonOutput, id: 'files.folder.rename', risk: 'local-reversible', description: 'Rename a folder.',
     input: z.strictObject({ id, name: folderName }), apply: (input) => service.folders.rename(input) }));
-  registry.register(command({ output: jsonOutput, id: 'files.folder.move', risk: 'local-reversible', description: 'Move a folder into another folder, or to the top level with parentId null.',
+  registry.register(command({ output: jsonOutput, id: 'files.folder.move', risk: 'local-reversible', description: 'Move a whole folder (with its subfolders and items) into another folder, for example "move the Receipts folder into Taxes", or to the top level with parentId null. To move files rather than a folder, use files.move.',
     input: z.strictObject({ id, parentId: parent }), apply: (input) => service.folders.move(input) }));
   registry.register(command({ output: jsonOutput, id: 'files.folder.color', risk: 'local-reversible', description: 'Set or clear a folder color.',
     input: z.strictObject({ id, color: z.enum(folderColors).nullable() }), apply: (input) => service.folders.color(input) }));

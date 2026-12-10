@@ -1,30 +1,10 @@
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
-import type { SqliteDb } from '@jini-ai/core/contracts/storage';
+import { DatabaseSync } from 'node:sqlite';
 import { createSqliteCatalogStoreFactory } from '@jini-ai/registry/tool-catalog-builder/sqlite';
 import type { CatalogStoreFactory } from '@jini-ai/registry/tool-catalog-builder';
-import { sqliteClient, sqliteTransaction } from '../sqlite-client.ts';
 
+// Since Jini 0.7.12 the catalog runs on Node's built-in driver and manages its own transactions.
 function openStore() {
-  const file = ':memory:';
-  const db = new DatabaseSync(file);
-  const client = sqliteClient({ db, file });
-  return createSqliteCatalogStoreFactory({ db: {
-    ...client,
-    get inTransaction() { return db.isTransaction; },
-    get open() { return db.isOpen; },
-    prepare: ((source: string) => {
-      const statement = db.prepare(source);
-      return { ...client.prepare(source), get: (...params: SQLInputValue[]) => statement.get(...params) };
-    }) as SqliteDb['prepare'],
-    transaction: <Args extends unknown[], Result>(body: (...args: Args) => Result) => {
-      const run = (...args: Args) => {
-        let result!: Result;
-        sqliteTransaction({ db, work: () => { result = body(...args); } });
-        return result;
-      };
-      return Object.assign(run, { deferred: run, immediate: run, exclusive: run });
-    },
-  } satisfies SqliteDb });
+  return createSqliteCatalogStoreFactory({ db: new DatabaseSync(':memory:') });
 }
 
 // One in-memory FTS index per process. A scoped catalog only ranks, and can never
