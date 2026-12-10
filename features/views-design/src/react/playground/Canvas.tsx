@@ -9,11 +9,12 @@ export const canvasHash = '#/playground?tab=canvas';
 
 type CardActions = { commit: (card: CanvasCard, next: Place) => void; save: (card: CanvasCard) => void; trash: (card: CanvasCard) => void };
 
-function CanvasTile({ ui, card, columns, board, actions }: {
+function CanvasTile({ ui, card, columns, board, actions, useCardDragHook = useCardDrag }: {
   ui: PlaygroundUi; card: CanvasCard; columns: number; board: RefObject<HTMLDivElement | null>; actions: CardActions;
+  useCardDragHook?: typeof useCardDrag;
 }) {
   const { t, NumericChart, IconButton, Glyph } = ui;
-  const drag = useCardDrag({ place: card, columns, board, commit: (next) => actions.commit(card, next) });
+  const drag = useCardDragHook({ place: card, columns, board, commit: (next) => actions.commit(card, next) });
   const { x, y, w, h } = drag.shown;
   const chart = chartData(card.spec);
   const title = chart.title ?? t('Chart');
@@ -80,10 +81,13 @@ function savedNotes(card: CanvasCard, charts?: SavedChart[]): ChartNotes {
     : { name: chartData(card.spec).title };
 }
 
-export function CanvasBoard({ ui, canvas, children }: { ui: PlaygroundUi; canvas: CanvasCommands; children?: ReactNode }) {
+export function CanvasBoard({ ui, canvas, children, useCanvasCardsHook = useCanvasCards, useCardActionsHook = useCardActions }: {
+  ui: PlaygroundUi; canvas: CanvasCommands; children?: ReactNode;
+  useCanvasCardsHook?: typeof useCanvasCards; useCardActionsHook?: typeof useCardActions;
+}) {
   const { t, EmptyState } = ui;
-  const { board, failed, place } = useCanvasCards(canvas);
-  const { actions, toasts, saving, saveNotes, closeSave } = useCardActions(ui, canvas, board?.cards ?? [], place);
+  const { board, failed, place } = useCanvasCardsHook(canvas);
+  const { actions, toasts, saving, saveNotes, closeSave } = useCardActionsHook(ui, canvas, board?.cards ?? [], place);
   const { charts } = ui.useSavedCharts();
   const ref = useRef<HTMLDivElement>(null);
   if (!board) return failed ? <p role="alert">{t('Could not load the canvas.')}</p> : <p role="status">{t('Loading the canvas…')}</p>;

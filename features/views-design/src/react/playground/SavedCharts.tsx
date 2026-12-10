@@ -85,13 +85,14 @@ function SavedResults({ ui, charts, failed, actions }: { ui: PlaygroundUi; chart
   return <ul className="difm-saved-list">{charts.map((saved) => <SavedRow ui={ui} key={saved.id} saved={saved} actions={actions} />)}</ul>;
 }
 
-function SavedList({ ui, canvas, charts, actions }: {
+function SavedList({ ui, canvas, charts, actions, useChartSearchHook = useChartSearch }: {
   ui: PlaygroundUi; canvas: CanvasCommands; charts: SavedChart[]; actions: Omit<RowActions, 'edit'>;
+  useChartSearchHook?: typeof useChartSearch;
 }) {
   const { t, EmptyState } = ui;
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<SavedChart>();
-  const found = useChartSearch(canvas, query, charts);
+  const found = useChartSearchHook(canvas, query, charts);
   const saveNotes = async (notes: ChartNotes) => {
     if (!editing) return;
     const edit = { action: 'edit', id: editing.id, name: notes.name ?? '', description: notes.description, notes: notes.notes } as const;
@@ -128,11 +129,13 @@ function SavedBody({ ui, charts, active, canvas, actions }: {
     action={<a className="difm-button" href={chartHash()}>{t('Back to saved charts')}</a>} />;
 }
 
-export function SavedCharts({ ui, bridge, canvas, active }: { ui: PlaygroundUi; bridge: ChartStore; canvas: CanvasCommands; active: string }) {
+export function SavedCharts({ ui, bridge, canvas, active, useOpenOnCanvasHook = useOpenOnCanvas }: {
+  ui: PlaygroundUi; bridge: ChartStore; canvas: CanvasCommands; active: string; useOpenOnCanvasHook?: typeof useOpenOnCanvas;
+}) {
   const { t } = ui;
   const { charts, notice, refresh } = ui.useSavedCharts();
   const { change, error, busy, trashed } = ui.useChartActions(bridge, refresh);
-  const opener = useOpenOnCanvas(canvas);
+  const opener = useOpenOnCanvasHook(canvas);
   return <div className="difm-playground-saved">
     {notice && <div role="alert" className="difm-playground-status">
       <span>{t('Could not load saved visualizations.')}</span>

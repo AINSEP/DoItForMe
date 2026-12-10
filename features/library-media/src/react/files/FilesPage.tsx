@@ -206,6 +206,11 @@ function FolderPage({ useTHook, useFolderWorkspaceHook, ui, ports, folderId, rev
   const current = trail.at(-1);
   const title = current?.name ?? t('Folders');
   // Breadcrumbs and Back reach every level, so the page keeps one list and no tree pane.
+  // Historical rationale from the removed tree pane, which still holds for the one list:
+
+  // At the root and in all-folder search, the list is the single folder index.
+
+  // The list owns the open folder's immediate children.
   return <div className="difm-folders-layout" data-panel={Boolean(state.picker || state.editing)}>
     <section className="difm-folders-main" aria-label={title} onDragOver={(event) => {
       if (acceptFolderDrop(event) && event.dataTransfer.types.includes('Files')) setOver(true);

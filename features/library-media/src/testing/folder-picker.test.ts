@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { FileFolder } from '@difm/contracts/files';
-import { matchFolders } from './folder-match.js';
+import { matchFolders } from '../react/files/folder-match.js';
 
 const folder = (id: string, name: string, parentId: string | null = null) => ({ id, name, parentId, created: 0, updated: 0 }) as unknown as FileFolder;
 const folders = [folder('temp', 'Temp'), folder('receipts', 'Receipts', 'temp'), folder('tax', 'Taxes 2026'), folder('rec', 'Recipes')];

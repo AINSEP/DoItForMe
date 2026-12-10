@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { keepExtension, splitFileName } from './file-name.js';
+import { keepExtension, splitFileName } from '../core/file-name.js';
 
 test('splitFileName separates a short trailing extension', () => {
   assert.deepEqual(splitFileName('Screenshot 2026-12-04 at 11.59.51 AM.png'), { base: 'Screenshot 2026-12-04 at 11.59.51 AM', extension: '.png' });

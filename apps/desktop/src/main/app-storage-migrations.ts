@@ -26,10 +26,9 @@ function schemaStep(client: SqliteClient, { id, checksum, ddl, missingColumns = 
   };
 }
 
-export function migrateAppStorage({ db, file }: { db: DatabaseSync; file: string }) {
-  const client = sqliteClient({ db, file });
-  // Borrow the host connection. No caller can use these stores until the migration resolves.
-  return migrate({ kernel: sqliteKernel({ source: client }), ledgerTable: 'difm_app_storage_migrations', steps: [
+/** Steps 0001–0003: settings, saved charts and tool activity. Append new steps to the last list only. */
+function earlySteps(client: SqliteClient) {
+  return [
     schemaStep(client, {
       id: '0001_app_values',
       checksum: '8cb2d9607efd93246a618e82702702a6484cbf4f50cea186ee9645b07556240f',
@@ -63,6 +62,12 @@ export function migrateAppStorage({ db, file }: { db: DatabaseSync; file: string
         { table: 'tool_attempts', column: 'login_username', ddl: 'ALTER TABLE tool_attempts ADD COLUMN login_username TEXT' },
       ],
     }),
+  ];
+}
+
+/** Steps 0004 onward, in ledger order. */
+function laterSteps(client: SqliteClient) {
+  return [
     schemaStep(client, {
       id: '0004_mcp_oauth_vault',
       checksum: 'a654e003884c103d0c446e47a8a30bd6833e4ccb336963a0238335c436cbf7b9',
@@ -84,7 +89,14 @@ export function migrateAppStorage({ db, file }: { db: DatabaseSync; file: string
         { table: 'saved_visualizations', column: 'notes', ddl: 'ALTER TABLE saved_visualizations ADD COLUMN notes TEXT' },
       ],
     }),
-  ] }, { appName: 'Do It For Me', atomicity: 'batch', historyCheck: 'ordered-prefix' });
+  ];
+}
+
+export function migrateAppStorage({ db, file }: { db: DatabaseSync; file: string }) {
+  const client = sqliteClient({ db, file });
+  // Borrow the host connection. No caller can use these stores until the migration resolves.
+  return migrate({ kernel: sqliteKernel({ source: client }), ledgerTable: 'difm_app_storage_migrations',
+    steps: [...earlySteps(client), ...laterSteps(client)] }, { appName: 'Do It For Me', atomicity: 'batch', historyCheck: 'ordered-prefix' });
 }
 
 /** Startup owns the connection until the migrations succeed. */

@@ -84,6 +84,7 @@ export const playgroundEs = {
   'Drag to move': 'Arrastra para mover',
   'Drag to resize': 'Arrastra para cambiar el tamaño',
   'Update saved chart': 'Actualizar gráfico guardado',
+  'Save chart': 'Guardar gráfico',
   'Remove from canvas': 'Quitar del lienzo',
   'Could not move this chart.': 'No se pudo mover este gráfico.',
   'Chart removed from the canvas.': 'Gráfico quitado del lienzo.',

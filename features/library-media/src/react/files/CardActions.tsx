@@ -62,11 +62,14 @@ function useDialogWork({ close, t }: { close: () => void; t: Translate }) {
   return { pending, error, run };
 }
 
-function TrashDialog({ file, actions, Dialog, close, t }: {
+type DialogProps = {
   file: CardFile; actions: CardFileActions; Dialog: FileDialogPort; close: () => void; t: Translate;
-}) {
+  useDialogWorkHook?: typeof useDialogWork;
+};
+
+function TrashDialog({ file, actions, Dialog, close, t, useDialogWorkHook = useDialogWork }: DialogProps) {
   const description = useId();
-  const work = useDialogWork({ close, t });
+  const work = useDialogWorkHook({ close, t });
   return <Dialog title={t('Move to Trash?')} size="small" alert descriptionId={description} pending={work.pending} onClose={close}>
     <form className="difm-dialog-layout" onSubmit={(event) => { event.preventDefault(); void work.run(() => actions.trash(file)); }}>
       <div className="difm-dialog-body">
@@ -84,14 +87,12 @@ function TrashDialog({ file, actions, Dialog, close, t }: {
   </Dialog>;
 }
 
-function EditDialog({ file, actions, Dialog, close, t }: {
-  file: CardFile; actions: CardFileActions; Dialog: FileDialogPort; close: () => void; t: Translate;
-}) {
+function EditDialog({ file, actions, Dialog, close, t, useDialogWorkHook = useDialogWork }: DialogProps) {
   const parts = file.keepExtension ? splitFileName(file.name) : { base: file.name, extension: '' };
   const [name, setName] = useState(parts.base);
   const [invalid, setInvalid] = useState(false);
   const hint = useId();
-  const work = useDialogWork({ close, t });
+  const work = useDialogWorkHook({ close, t });
   const save = () => {
     const next = name.trim();
     if (!next) { setInvalid(true); return; }
@@ -122,11 +123,11 @@ function EditDialog({ file, actions, Dialog, close, t }: {
 }
 
 /** The open Edit or Trash dialog for a card; lives above virtual rows so scrolling never closes it. */
-export function CardDialog({ request, ...props }: {
+export function CardDialog({ request, close, ...props }: {
   request: CardRequest | undefined; actions: CardFileActions; Dialog: FileDialogPort; close: () => void; t: Translate;
 }) {
   if (!request) return null;
   return request.mode === 'trash'
-    ? <TrashDialog key={request.file.key} file={request.file} {...props} />
-    : <EditDialog key={request.file.key} file={request.file} {...props} />;
+    ? <TrashDialog key={request.file.key} file={request.file} close={close} {...props} />
+    : <EditDialog key={request.file.key} file={request.file} close={close} {...props} />;
 }

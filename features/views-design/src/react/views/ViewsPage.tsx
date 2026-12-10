@@ -33,6 +33,14 @@ export type ViewsUi = {
   };
 };
 
+/** Opened from Views it returns to the saved list; opened from the sidebar it returns to all saved pages. */
+function BackLink({ back, t }: { back?: Section; t: Translate }) {
+  if (back === 'saved') return <a href={sectionHash.saved}>{t('Back to saved views')}</a>;
+  return back ? null : <a href="#/custom">{t('All saved pages')}</a>;
+}
+
+const backKicker = (back?: Section) => back ? '' : undefined;
+
 function ViewWorkspace({ bridge, id, ui, back }: { bridge: ViewsBridge; id: string; ui: ViewsUi; back?: Section }) {
   const { t, PageHeading, CanvasEditor, ViewCanvas, commands } = ui;
   const { view, error, setView } = ui.useView(bridge, id, true);
@@ -58,9 +66,8 @@ function ViewWorkspace({ bridge, id, ui, back }: { bridge: ViewsBridge; id: stri
   if (view.trashed) return <TrashedPage ui={ui} view={view} status={status} working={working}
     restore={() => void change(() => commands.restore(target))} />;
   return <section className="difm-views-page">
-    {back === 'saved' && <a href={sectionHash.saved}>{t('Back to saved views')}</a>}
-    {!back && <a href="#/custom">{t('All saved pages')}</a>}
-    <PageHeading title={view.spec.title} kicker={back ? '' : undefined} actions={<WorkspaceControls t={t} view={view} disabled={disabled} edit={() => edit(true)}
+    <BackLink back={back} t={t} />
+    <PageHeading title={view.spec.title} kicker={backKicker(back)} actions={<WorkspaceControls t={t} view={view} disabled={disabled} edit={() => edit(true)}
       undo={() => void change(() => commands.undo(target))}
       pin={() => void change(() => pin(view))}
       save={() => void change(() => commands.save(target))}

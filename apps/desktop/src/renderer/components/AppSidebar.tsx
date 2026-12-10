@@ -120,13 +120,19 @@ function SortableSections({ groups, preferences, root }: { groups: readonly Admi
  * or expands the nav (owner, 2026-12-09). On file pages it flips the "pin navigation open" choice instead,
  * since that is what decides the rail there. The AI does the same through settings.set.
  */
-function ToggleOnEmptyClick({ toggle }: { toggle: () => void }) {
-  useSidebarEmptyClickToggle({ toggleRail: toggle }, { navId: 'difm-sidebar' });
+function ToggleOnEmptyClick({ toggle, useEmptyClickToggle = useSidebarEmptyClickToggle }: {
+  toggle: () => void; useEmptyClickToggle?: typeof useSidebarEmptyClickToggle;
+}) {
+  useEmptyClickToggle({ toggleRail: toggle }, { navId: 'difm-sidebar' });
   return null;
 }
 
-function RailToggleOnEmptyClick() {
-  const { toggleRail } = useSidebar();
+// Historical rationale for the earlier expand-only behavior, replaced by the two-way toggle above:
+
+/** In the collapsed rail, a click on blank space (not an icon) expands the sidebar; expanded, blank clicks do nothing. */
+
+function RailToggleOnEmptyClick({ useSidebarState = useSidebar }: { useSidebarState?: typeof useSidebar }) {
+  const { toggleRail } = useSidebarState();
   return <ToggleOnEmptyClick toggle={toggleRail} />;
 }
 

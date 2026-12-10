@@ -156,23 +156,30 @@ function StickyMatches({ Search, query, tag, tab, children }: { Search: LibraryP
   return <Search query={query}>{children}</Search>;
 }
 
-export function LibraryPage({ library, actions, usePageHash, useFileDrop, navigate, openFile, pageEntity, pageLibraryFilters,
-  importMessage, PageHeading, EmptyState, FileDropHint, StickySearch, TabBar, TabPanel, cards, useI18nHook = useI18n, useFiltersHook = useFilters, useLibraryActionHook = useLibraryAction }: LibraryPagePorts & { library: LibraryBridge; actions: LibraryViewActions } & { useI18nHook?: typeof useI18n; useFiltersHook?: typeof useFilters; useLibraryActionHook?: typeof useLibraryAction }) {
-  const { t, locale } = useI18nHook();
-  const route = libraryRoute({ hash: usePageHash(), navigate });
-  const libraryEntity = (id: string) => pageEntity({ kind: 'library', id, revision: null, reference: 'LIB:' + id });
-  const state = useFiltersHook({ library, tab: route.tab });
-  const action = useLibraryActionHook();
-  const id = useId();
+/** Edit and Trash on Library cards: the open dialog, plus a status line once a file moves to Trash. */
+function useLibraryCards(cards: LibraryPagePorts['cards'], action: ReturnType<typeof useLibraryAction>, t: ReturnType<typeof useI18n>['t']) {
   const [request, setRequest] = useState<CardRequest>();
-  const card = cards && { IconButton: cards.IconButton, request: setRequest };
-  const cardActions: CardFileActions | undefined = cards && {
+  if (!cards) return { card: undefined, dialog: null };
+  const cardActions: CardFileActions = {
     rename: async (file, name) => { await cards.actions.rename(file, name); },
     trash: async (file) => {
       await cards.actions.trash(file);
       void action.run({ work: async () => t('Moved {name} to Trash.', { name: file.name }) });
     },
   };
+  const dialog = <CardDialog request={request} actions={cardActions} Dialog={cards.Dialog} t={t} close={() => setRequest(undefined)} />;
+  return { card: { IconButton: cards.IconButton, request: setRequest }, dialog };
+}
+
+export function LibraryPage({ library, actions, usePageHash, useFileDrop, navigate, openFile, pageEntity, pageLibraryFilters,
+  importMessage, PageHeading, EmptyState, FileDropHint, StickySearch, TabBar, TabPanel, cards, useI18nHook = useI18n, useFiltersHook = useFilters, useLibraryActionHook = useLibraryAction, useCardsHook = useLibraryCards }: LibraryPagePorts & { library: LibraryBridge; actions: LibraryViewActions } & { useI18nHook?: typeof useI18n; useFiltersHook?: typeof useFilters; useLibraryActionHook?: typeof useLibraryAction; useCardsHook?: typeof useLibraryCards }) {
+  const { t, locale } = useI18nHook();
+  const route = libraryRoute({ hash: usePageHash(), navigate });
+  const libraryEntity = (id: string) => pageEntity({ kind: 'library', id, revision: null, reference: 'LIB:' + id });
+  const state = useFiltersHook({ library, tab: route.tab });
+  const action = useLibraryActionHook();
+  const id = useId();
+  const { card, dialog } = useCardsHook(cards, action, t);
   const drop = useFileDrop((files) => {
     state.resetPage();
     void action.run({ work: async () => importMessage(await actions.upload(files), t, locale) });
@@ -200,7 +207,6 @@ export function LibraryPage({ library, actions, usePageHash, useFileDrop, naviga
           libraryEntity={libraryEntity} card={card} EmptyState={EmptyState} showEmpty={showEmpty} />}
       </StickyMatches>
     </TabPanel>
-    {cards && cardActions && <CardDialog request={request} actions={cardActions} Dialog={cards.Dialog} t={t}
-      close={() => setRequest(undefined)} />}
+    {dialog}
   </div>;
 }

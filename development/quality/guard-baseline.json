@@ -162,20 +162,6 @@
     {
       "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/components/AppSidebar.tsx",
-      "key": "[\"ExpandRailOnEmptyClick\",\"useSidebarEmptyClickToggle\",\"84bbf4d73ac6106f2ca1\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/AppSidebar.tsx",
-      "key": "[\"ExpandRailOnEmptyClick\",\"useSidebar\",\"b7b01f96fd42581217e1\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/AppSidebar.tsx",
       "key": "[\"FixedGroup\",\"useT\",\"8194346b15aa4dd78726\"]",
       "related": [],
       "value": 1
