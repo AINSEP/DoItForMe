@@ -16,7 +16,9 @@ it('gives every page a caption and one to three examples, all translated', () =>
 });
 
 it('maps route aliases to their page and ignores pages without examples', () => {
-  assert.equal(examplePageId('inbox'), 'work-inbox');
+  assert.equal(examplePageId('inbox'), 'tasks');
+  assert.equal(examplePageId('needs-you'), 'tasks');
+  assert.equal(examplePageId('scheduled-jobs'), 'schedules');
   assert.equal(examplePageId('memory'), 'memory');
   assert.equal(examplePageId('settings'), undefined);
   assert.equal(pageExamples(undefined), undefined);

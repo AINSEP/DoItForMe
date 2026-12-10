@@ -102,20 +102,6 @@ export const journeys = {
       await hide(page.getByRole('menu'));
     });
   },
-  'work-inbox': async ({ page, step }) => {
-    await step('Filter the task queue to waiting To-dos', async () => {
-      await main(page).getByRole('combobox', { name: 'Type' }).selectOption({ label: 'To-dos' });
-      await main(page).getByRole('combobox', { name: 'Status' }).selectOption({ label: 'Waiting on you' });
-      await show(button(main(page), 'Reconcile damaged crates for Moonpool pilot'));
-      assert.equal(await main(page).getByRole('row').filter({ hasText: 'Ready for you to submit' }).count(), 0);
-    });
-    await step('Open a completed phone run and read the scan attachment', async () => {
-      await main(page).getByRole('link', { name: 'Phone runs', exact: true }).click();
-      await main(page).getByRole('link', { name: 'Lantern crate count from the desk' }).click();
-      await show(text(main(page), 'Moonpool Receiving Scan.pdf'));
-      assert.match(page.url(), /phoneRun=/);
-    });
-  },
   'action-items': async ({ page, read, step }) => {
     await step('Read source evidence and approve exactly one proposed To-do', async () => {
       const panel = page.getByRole('complementary', { name: 'Selected proposal' });
@@ -337,6 +323,20 @@ export const journeys = {
       await show(button(section, 'Record the access plan for Moonpool pilot'));
       await button(section, 'List').click();
       await show(section.getByRole('columnheader', { name: 'Task' }));
+    });
+    await step('Open the Needs you tab and filter it to waiting To-dos', async () => {
+      await main(page).getByRole('tab', { name: 'Needs you' }).click();
+      assert.match(page.url(), /view=needs-you/);
+      await main(page).getByRole('combobox', { name: 'Type' }).selectOption({ label: 'To-dos' });
+      await main(page).getByRole('combobox', { name: 'Status' }).selectOption({ label: 'Waiting on you' });
+      await show(button(main(page), 'Reconcile damaged crates for Moonpool pilot'));
+      assert.equal(await main(page).getByRole('row').filter({ hasText: 'Ready for you to submit' }).count(), 0);
+    });
+    await step('Open a completed phone run and read the scan attachment', async () => {
+      await main(page).getByRole('link', { name: 'Phone runs', exact: true }).click();
+      await main(page).getByRole('link', { name: 'Lantern crate count from the desk' }).click();
+      await show(text(main(page), 'Moonpool Receiving Scan.pdf'));
+      assert.match(page.url(), /phoneRun=/);
     });
   },
   'tasks-to-do': async ({ page, read, step }) => {

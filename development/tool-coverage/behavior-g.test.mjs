@@ -353,6 +353,21 @@ test('Stickies is discoverable and both agent navigation commands open the exist
     await route(href);
   }));
 
+test('Open the Needs you tab on All Tasks, where the old Inbox tasks now live',
+  ['task.open', 'navigation.open', 'task.list', 'get_page_context'], () => fixture.turn(async (turn) => {
+    const { invoke, get } = subject(turn);
+    const href = '#/tasks?view=needs-you';
+    assert.equal((await invoke('task.open', { inbox: true })).href, href);
+    await route(href);
+    // navigation.open also reaches the tab by its name or the old Inbox name, through task.open.
+    for (const page of ['needs-you', 'inbox']) assert.deepEqual(await invoke('navigation.open', { page }), { href });
+    assert.equal((await get('get_page_context')).workspace.taskView, 'needs-you');
+    const tab = () => fixture.page.getByRole('tab', { name: 'Needs you' }).getAttribute('aria-selected');
+    await eventually(tab, (selected) => assert.equal(selected, 'true'));
+    const { rows } = await get('task.list', { inbox: true });
+    assert.ok(rows.every(({ status }) => status === 'waiting-on-you' || status === 'ready-to-submit'));
+  }));
+
 test('Select a real workspace section and request reload of the exact live page',
   ['navigation.selectSection', 'diagnostics.page.reload'], async () => {
     await fixture.page.evaluate(() => { location.hash = '/settings'; });

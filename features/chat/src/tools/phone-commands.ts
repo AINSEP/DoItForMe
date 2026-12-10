@@ -13,7 +13,7 @@ export function registerPhoneRunCommands({ registry, store, incoming, navigate }
   navigate: (href: string) => void;
 }) {
   const [list, detail, stop, decide, open] = phoneRunRequest.options;
-  registry.register(command({ output: jsonOutput, id: 'phone.list', description: 'List recent paired phone runs in the desktop Inbox. Pass next as before for older runs.',
+  registry.register(command({ output: jsonOutput, id: 'phone.list', description: 'List recent paired phone runs shown on the Needs you tab of All Tasks. Pass next as before for older runs.',
     input: list.omit({ action: true }), risk: 'read', apply: ({ before }, caller) => {
       const page = store.list(before);
       if (caller.actor === 'user') return page;

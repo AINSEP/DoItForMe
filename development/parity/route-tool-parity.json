@@ -340,7 +340,8 @@
     "ipc difm:app:save-display": {
       "tools": [
         "settings.set",
-        "examples.show"
+        "examples.show",
+        "examples.list"
       ],
       "note": "Includes locale, theme, interface font, tab wrapping, chat history, and sidebar sections and links. Set sidebarCollapsed for the normal rail, sidebarFilesPinned to pin or collapse navigation on file pages, and folderTreeWidth for the saved splitter width. The page heading lightbulb saves examplesShown; examples.show does the same per page and examples.list reads the examples."
     },
@@ -3567,7 +3568,7 @@
         "navigation.open"
       ]
     },
-    "route /work-inbox?offset=:offset": {
+    "route /tasks?view=needs-you&offset=:offset": {
       "tools": [
         "task.open",
         "task.context",
@@ -3576,9 +3577,10 @@
       ],
       "note": "Tasks list pagination uses the same typed navigation as chat."
     },
-    "route /work-inbox": {
+    "route /tasks?view=needs-you": {
       "tools": [
         "task.open",
+        "navigation.open",
         "task.list",
         "task.context",
         "phone.list",
@@ -3586,7 +3588,7 @@
         "list_tasks"
       ]
     },
-    "route /work-inbox?phoneRun=:id": {
+    "route /tasks?view=needs-you&phoneRun=:id": {
       "tools": [
         "phone.open",
         "phone.detail",
@@ -3594,7 +3596,7 @@
         "phone.decide"
       ]
     },
-    "route /work-inbox?task=:id": {
+    "route /tasks?view=needs-you&task=:id": {
       "tools": [
         "task.open",
         "task.get",
@@ -3605,7 +3607,7 @@
         "navigation.open"
       ]
     },
-    "route /work-inbox?queue=phone": {
+    "route /tasks?view=needs-you&queue=phone": {
       "tools": [
         "phone.open",
         "phone.list"
@@ -3683,14 +3685,14 @@
         "task.saveReference"
       ]
     },
-    "route /work-inbox?status=:status": {
+    "route /tasks?view=needs-you&status=:status": {
       "tools": [
         "task.open",
         "task.context",
         "task.list"
       ]
     },
-    "route /work-inbox?type=:type": {
+    "route /tasks?view=needs-you&type=:type": {
       "tools": [
         "task.open",
         "task.context",

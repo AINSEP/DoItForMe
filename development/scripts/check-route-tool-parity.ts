@@ -47,10 +47,10 @@ function rendererRoutes() {
     '/library/:id', '/library-media/:id', '/pdfs/:id', '/pdfs/:id/sign', '/notes/:id', '/office-docs?id=:id', '/office-sheets?id=:id', '/slides/:id',
     '/slides/:id/present/:mode/:slideId',
     '/action-items?item=:id', '/tasks/:id', '/tasks?task=:id', '/tasks?type=:type', '/tasks?status=:status',
-    '/tasks?offset=:offset', '/tasks-:type?offset=:offset', '/work-inbox?offset=:offset', '/tasks?layout=board', '/tasks?panel=references', '/tasks?panel=stickies', '/tasks?panel=stickies&sticky=:id', '/tasks-:type?task=:id', '/tasks-:type?status=:status',
-    '/tasks-:type?layout=board', '/tasks-:type?panel=references', '/work-inbox?task=:id',
-    '/work-inbox?type=:type', '/work-inbox?status=:status', '/work-inbox?queue=phone',
-    '/work-inbox?phoneRun=:id', '/views?view=:id',
+    '/tasks?offset=:offset', '/tasks-:type?offset=:offset', '/tasks?view=needs-you', '/tasks?view=needs-you&offset=:offset', '/tasks?layout=board', '/tasks?panel=references', '/tasks?panel=stickies', '/tasks?panel=stickies&sticky=:id', '/tasks-:type?task=:id', '/tasks-:type?status=:status',
+    '/tasks-:type?layout=board', '/tasks-:type?panel=references', '/tasks?view=needs-you&task=:id',
+    '/tasks?view=needs-you&type=:type', '/tasks?view=needs-you&status=:status', '/tasks?view=needs-you&queue=phone',
+    '/tasks?view=needs-you&phoneRun=:id', '/views?view=:id',
   ]) {
     routes.add(`route ${route}`);
   }

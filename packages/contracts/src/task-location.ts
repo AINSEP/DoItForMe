@@ -23,12 +23,15 @@ function taskPanel({ panel, inbox, id, typePage }: TaskLocation) {
   return panel;
 }
 
+/** The "Needs you" tab on All Tasks: tasks waiting on you or ready to submit (inboxStatuses). */
+export const needsYouView = 'needs-you';
+
 export function taskHash({ id, typeId, status, inbox, layout, typePage, panel, offset, stickyId }: TaskLocation) {
   const scopedType = typePage && !inbox ? typeId : undefined;
-  const route = inbox ? 'work-inbox' : scopedType ? 'tasks-' + scopedType : 'tasks';
+  const route = scopedType ? 'tasks-' + scopedType : 'tasks';
   const board = boardLayout(inbox, layout);
   const visiblePanel = taskPanel({ panel, inbox, id, typePage: Boolean(scopedType) });
-  const values = { task: id, type: scopedType ? undefined : typeId, status,
+  const values = { view: inbox ? needsYouView : undefined, task: id, type: scopedType ? undefined : typeId, status,
     layout: board, panel: visiblePanel, sticky: visiblePanel === 'stickies' ? stickyId : undefined, offset: offsetParam(offset, board) };
   const query = new QueryParams(Object.entries(values).filter((entry): entry is [string, string] => Boolean(entry[1]))).toString();
   return '#/' + route + (query ? '?' + query : '');
@@ -46,10 +49,11 @@ function taskLocationFromQuery(params: QueryParams, inbox: boolean, typePage: bo
 export function readTaskLocation(hash: string): TaskLocation | undefined {
   const [path = '', query] = hash.replace(/^#\/?/u, '').split('?', 2);
   const [route = '', record] = path.split('/', 2);
-  const inbox = route === 'work-inbox';
+  const params = new QueryParams(query);
+  // `work-inbox` is the old Inbox page's route: links saved before it became the Needs you tab still open there.
+  const inbox = route === 'work-inbox' || (route === 'tasks' && params.get('view') === needsYouView);
   const typePage = route.startsWith('tasks-');
   if (!inbox && !typePage && route !== 'tasks') return;
-  const params = new QueryParams(query);
   return {
     id: z.uuid().safeParse(params.get('task') ?? record).data,
     typeId: pluginId.safeParse(typePage ? route.slice(6) : params.get('type')).data,

@@ -127,3 +127,4 @@
 .difm-reference-layout .difm-task-form { display: flex; flex-direction: column; }
 .difm-reference-layout .difm-task-form > fieldset { display: grid; gap: var(--space-3); margin: 0; }
 .difm-reference-layout .difm-task-form > button { align-self: flex-end; }
+.difm-task-tab-note { margin: 0; color: var(--muted); font-size: var(--text-sm); }

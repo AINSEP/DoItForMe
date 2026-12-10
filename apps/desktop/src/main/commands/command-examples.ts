@@ -192,4 +192,5 @@ export const authoredCommandExamples: Readonly<Record<string, unknown>> = {
   "navigation.reload": {},
   "examples.list": {"page":"action-items"},
   "examples.show": {"page":"memory","shown":true},
+  "task.open": {"inbox":true},
 };

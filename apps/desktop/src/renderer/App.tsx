@@ -166,7 +166,8 @@ function useAssistantAction(chatPage: boolean, move: ReturnType<typeof useAssist
   }, [chatPage, move, setOpen]);
 }
 
-const workspaceRouteAliases = new Map([...libraryRouteAliases, ['files', FILES_PANEL_ID]]);
+// work-inbox: the old Inbox page; saved links open the Needs you tab on All Tasks.
+const workspaceRouteAliases = new Map([...libraryRouteAliases, ['files', FILES_PANEL_ID], ['work-inbox', 'tasks']]);
 
 function fileWorkspaceState({ viewer, bridge }: { viewer: ReturnType<typeof useViewerSession>; bridge?: DifmBridge }) {
   return { fileViewer: viewer.viewing && Boolean(bridge?.files), hasFilePage: Boolean(bridge?.files && (viewer.place || viewer.route)) };

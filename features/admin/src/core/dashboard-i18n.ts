@@ -24,6 +24,6 @@ export const dashboardEs = {
   'No schedule errors in the last 24 hours.': 'No hay errores de programación en las últimas 24 horas.',
   'PDFs waiting for signing': 'PDF pendientes de firma',
   'No PDFs waiting for signing.': 'No hay PDF pendientes de firma.',
-  'Inbox waiting on you': 'Bandeja de entrada pendiente',
-  'Nothing in the inbox is waiting on you.': 'No hay elementos en la bandeja de entrada que requieran tu atención.',
+  'Needs you': 'Te necesita',
+  'Nothing is waiting on you.': 'No hay nada que espere tu respuesta.',
 };

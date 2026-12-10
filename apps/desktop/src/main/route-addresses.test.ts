@@ -34,7 +34,7 @@ const routeCases = [
   ['#/notes/:key', 'note'], ['#/office-sheets?id=:key', 'sheet'], ['#/sheets/:key', 'library'],
   ['#/pdfs/:key/sign', 'pdf'], ['#/design/:key', 'board'], ['#/view-:key', 'view'],
   ['#/views?view=:key', 'view'], ['#/tasks?task=:key', 'task'], ['#/tasks-sales?task=:key', 'task'],
-  ['#/work-inbox?task=:key', 'task'], ['#/tasks?panel=stickies&sticky=:key', 'sticky'],
+  ['#/work-inbox?task=:key', 'task'], ['#/tasks?view=needs-you&task=:key', 'task'], ['#/tasks?view=needs-you&phoneRun=:key', 'phone'], ['#/tasks?panel=stickies&sticky=:key', 'sticky'],
   ['#/folders?folder=:key&item=library%3A:key&tab=viewer', 'folder library'],
   ['#/folders/:key', 'library'], ['#/files/:key', 'library'], ['#/files?item=office%3A:key', 'office'], ['#/library/:key', 'library'], ['#/library-media/:key', 'library'],
   ['#/memory?id=:key', 'memory'], ['#/schedules?run=:key', 'run'],

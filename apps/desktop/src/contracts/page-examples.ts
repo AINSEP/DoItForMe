@@ -20,8 +20,8 @@ const pages = {
     caption: 'What the AI remembers about you: facts, preferences and how-to instructions it uses in every chat.',
     items: [
       { title: 'Prefers US date format (MM/DD/YYYY)', note: 'Learned from a chat', prompt: 'Remember that I prefer US date format (MM/DD/YYYY).' },
-      { title: 'Works as a product designer at a small studio', note: 'Added by you', prompt: 'Remember that I work as a product designer at a small studio.' },
-      { title: 'Wants short replies, with the details in a file', note: 'Learned from a chat', prompt: 'Remember that I want short replies, with the details in a file.' },
+      { title: "Prefers short emails signed 'Sam'", note: 'Added by you', prompt: "Remember that I prefer short emails signed 'Sam'." },
+      { title: 'Thank-you email to my plumber: short, signed Sam', note: 'A later chat uses your saved preference', prompt: 'Draft a thank-you email to my plumber.' },
     ],
   },
   'action-items': {
@@ -32,17 +32,11 @@ const pages = {
       { title: 'Send Priya the budget draft by Monday', note: 'Found in your meeting notes', prompt: 'Scan my meeting notes for to-dos.' },
     ],
   },
-  'work-inbox': {
-    caption: 'Tasks the AI paused on: it needs your answer or OK.',
-    items: [
-      { title: 'Renew the gdata.io domain before Jan 4', note: 'Needs your OK to pay', prompt: 'Add a task to my inbox: renew the gdata.io domain before Jan 4.' },
-      { title: 'Draft a reply to my landlord, and ask me before sending', note: 'Paused: waiting for your OK', prompt: 'Draft a reply to my landlord and ask me before sending.' },
-    ],
-  },
   tasks: {
-    caption: 'Every task, from the inbox, your to-dos and your schedules.',
+    caption: 'Every task in one list. The Needs you tab shows the ones the AI paused on.',
     items: [
-      { title: 'Renew the gdata.io domain before Jan 4', note: 'Inbox', prompt: 'Add a task: renew the gdata.io domain before Jan 4.' },
+      { title: 'Draft a reply to my landlord, and ask me before sending', note: 'Needs you: waiting for your OK', prompt: 'Draft a reply to my landlord and ask me before sending.' },
+      { title: 'Renew the gdata.io domain before Jan 4', note: 'Needs your OK to pay', prompt: 'Add a task: renew the gdata.io domain before Jan 4.' },
       { title: 'Buy printer paper', note: 'To-do', prompt: 'Add a to-do: buy printer paper.' },
     ],
   },
@@ -149,7 +143,7 @@ const pages = {
 export type ExamplePage = keyof typeof pages;
 
 /** Other route IDs that open the same page. */
-const aliases: Readonly<Record<string, ExamplePage>> = { inbox: 'work-inbox', 'to-do': 'tasks-to-do', todos: 'tasks-to-do', media: 'library-media' };
+const aliases: Readonly<Record<string, ExamplePage>> = { inbox: 'tasks', 'needs-you': 'tasks', 'work-inbox': 'tasks', 'scheduled-jobs': 'schedules', 'to-do': 'tasks-to-do', todos: 'tasks-to-do', media: 'library-media' };
 
 export const examplePages = Object.keys(pages) as ExamplePage[];
 

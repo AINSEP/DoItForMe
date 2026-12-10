@@ -28,7 +28,7 @@ it('lists pages with captions and one page with labeled examples that are not us
   assert.ok(all.pages.some(({ page, shown }) => page === 'memory' && shown));
   assert.ok(all.pages.some(({ page, shown }) => page === 'action-items' && !shown));
   const items = await call('examples.list', { page: 'inbox' }) as { page: string; caption: string; examplesNotUserData: string; items: { request: string }[] };
-  assert.equal(items.page, 'work-inbox');
+  assert.equal(items.page, 'tasks');
   assert.ok(items.caption && items.items.length > 0 && items.items.every(({ request }) => request));
   assert.match(items.examplesNotUserData, /not the user's data/u);
 });

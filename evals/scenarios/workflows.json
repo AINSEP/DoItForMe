@@ -320,14 +320,14 @@
       "surface": "main",
       "workflow": true,
       "sections": [
-        "work-inbox",
+        "tasks",
         "pdfs",
         "office-sheets",
         "slides"
       ],
       "turns": [
         {
-          "say": "Find 'Lantern crate count from the desk' in the Inbox phone runs. Open the receiving scan attachment and OCR the page. In East Ramp Supply Inventory, set the on-hand reusable-crate count to the received count less damaged crates. Add a bar chart called Receiving stock check using the Item and On hand columns.",
+          "say": "Find 'Lantern crate count from the desk' in the Needs you phone runs. Open the receiving scan attachment and OCR the page. In East Ramp Supply Inventory, set the on-hand reusable-crate count to the received count less damaged crates. Add a bar chart called Receiving stock check using the Item and On hand columns.",
           "checks": [
             {
               "type": "sql",

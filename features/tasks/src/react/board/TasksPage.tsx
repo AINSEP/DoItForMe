@@ -17,12 +17,14 @@ import './tasks.css';
 
 type Props = { chat?: InventoryBridge; phoneRuns?: PhoneRunsBridge; bridge: TasksBridge; library?: TaskLibrary; types: readonly ListedTaskType[]; inbox: boolean; typeId: string | undefined; };
 
-function useTasksView({ ui, bridge, inbox, typeId }: Props & { ui: TaskUi }) {
+function useTasksView({ ui, bridge, inbox: inboxPage, typeId }: Props & { ui: TaskUi }) {
   const { invoke, replacePageHash, useTaskAction, useTaskQuery } = ui;
   const { location, open } = useTaskRoute({ ui, openTask: (input) => invoke('task.open', input) });
+  // All Tasks shows the Needs you tab when its route says so (#/tasks?view=needs-you).
+  const inbox = inboxPage || Boolean(location.inbox);
   const navigation = useTaskAction();
   const change = (patch: Parameters<typeof open>[0]) => navigation.run({ work: async () => {
-    const reset = 'typeId' in patch || 'status' in patch || 'layout' in patch;
+    const reset = 'typeId' in patch || 'status' in patch || 'layout' in patch || 'inbox' in patch;
     await open({ inbox, ...(reset && { offset: undefined }), ...patch });
   } });
   const [creating, setCreating] = useState(false);
@@ -37,16 +39,15 @@ function useTasksView({ ui, bridge, inbox, typeId }: Props & { ui: TaskUi }) {
   useEffect(() => {
     if (list.data?.length === 0 && offset > 0) replacePageHash(taskHash({ ...location, offset: undefined }));
   }, [list.data, offset, location]);
-  return { navigation, change, creating, setCreating, selected, selectedType, status, layout, panel, list, offset, location };
+  return { navigation, change, creating, setCreating, selected, selectedType, status, layout, panel, list, offset, location, inbox };
 }
 
-function TaskPageHeader({ ui, inbox, type, canCreate, stickies, onNew, onReferences }: {
-  inbox: boolean; type: ListedTaskType | undefined; canCreate: boolean; stickies: boolean; onNew: () => void; onReferences: () => void;
+function TaskPageHeader({ ui, type, canCreate, stickies, onNew, onReferences }: {
+  type: ListedTaskType | undefined; canCreate: boolean; stickies: boolean; onNew: () => void; onReferences: () => void;
 } & { ui: TaskUi }) {
   const { IconButton, PageHeading, usePluginText, useT } = ui;
   const t = useT();
   const typeText = usePluginText(type?.i18n);
-  if (inbox) return <PageHeading title={t('Inbox')} description={t('Tasks the AI paused on: it needs your answer or OK.')} />;
   return <PageHeading title={type ? typeText(type.plural) : t('All Tasks')} actions={!stickies && <>
     <IconButton className="difm-button" icon="book-open-line" label={t('Reference data')} onClick={onReferences} />
     {canCreate && <IconButton className="difm-button is-primary" icon="add-line" label={t('New task')} onClick={onNew} />}
@@ -62,8 +63,8 @@ function TaskTypeNotice({ ui, types, type, inbox }: { types: readonly ListedTask
     {' '}<a href="#/agent-plugins">{t('Agent Plugins')}</a></p>;
 }
 
-function TaskView({ ui, useTasksViewHook = useTasksView, bridge, types, inbox, typeId, library, phoneRuns, chat }: Props & { ui: TaskUi; useTasksViewHook?: typeof useTasksView }) {
-  const view = useTasksViewHook({ ui, bridge, types, inbox, typeId });
+function TaskView({ ui, useTasksViewHook = useTasksView, bridge, types, inbox: inboxPage, typeId, library, phoneRuns, chat }: Props & { ui: TaskUi; useTasksViewHook?: typeof useTasksView }) {
+  const view = useTasksViewHook({ ui, bridge, types, inbox: inboxPage, typeId });
   const type = types.find(({ id }) => id === typeId);
   const filterType = types.find(({ id }) => id === view.selectedType);
   const available = types.filter(({ id, enabled }) => enabled && (!typeId || id === typeId));
@@ -73,7 +74,7 @@ function TaskView({ ui, useTasksViewHook = useTasksView, bridge, types, inbox, t
     bridge={bridge} chat={chat} onClose={close} />;
   if (view.panel === 'references') return <TaskReferences ui={ui} bridge={bridge} typeId={filterType?.id} onClose={close} />;
   return <>
-    <TaskWorkspace ui={ui} phoneRuns={phoneRuns} bridge={bridge} types={types} inbox={inbox} type={type} filterType={filterType} view={view}
+    <TaskWorkspace ui={ui} phoneRuns={phoneRuns} bridge={bridge} types={types} type={type} filterType={filterType} view={view}
       canCreate={Boolean(createTypes.length)} />
     {view.creating && <TaskEditor ui={ui} bridge={bridge} types={createTypes} onClose={() => view.setCreating(false)} onSave={(id) => {
       view.setCreating(false);
@@ -94,14 +95,25 @@ type WorkspaceProps = Omit<Props, 'typeId'> & {
   view: ReturnType<typeof useTasksView>; canCreate: boolean;
 };
 
-function InboxQueues({ ui, phones, view, children }: { phones: PhoneRunsBridge; view: WorkspaceProps['view']; children: React.ReactNode } & { ui: TaskUi }) {
+/** The Needs you tab: what it lists, how runs ask before acting, and its task and phone queues. */
+function NeedsYou({ ui, phones, view, children }: { phones: PhoneRunsBridge | undefined; view: WorkspaceProps['view']; children: React.ReactNode } & { ui: TaskUi }) {
+  const { ActionRunModes, useT } = ui;
+  const t = useT();
+  return <>
+    <p className="difm-task-tab-note">{t('Tasks the AI paused on: it needs your answer or OK.')}</p>
+    <ActionRunModes />
+    {phones ? <NeedsYouQueues ui={ui} phones={phones} view={view}>{children}</NeedsYouQueues> : children}
+  </>;
+}
+
+function NeedsYouQueues({ ui, phones, view, children }: { phones: PhoneRunsBridge; view: WorkspaceProps['view']; children: React.ReactNode } & { ui: TaskUi }) {
   const { invoke, usePageHash, useT } = ui;
   const t = useT();
   const hash = usePageHash();
   const phone = new URLSearchParams(hash.split('?', 2)[1]).get('queue') === 'phone';
   const tasksHref = taskHash(view.location);
   return <>
-    <nav className="difm-inbox-queues" aria-label={t('Inbox queues')}>
+    <nav className="difm-inbox-queues" aria-label={t('Needs you queues')}>
       <a href={tasksHref} aria-current={!phone ? 'page' : undefined}>{t('Tasks')}</a>
       {/* Phone runs have no phone client yet (owner 2026-12-09): shown greyed out with a Soon tag, not a link. */}
       <span className="difm-inbox-queue-soon" aria-disabled="true">{t('Phone runs')}<small>{t('Soon')}</small></span>
@@ -110,29 +122,29 @@ function InboxQueues({ ui, phones, view, children }: { phones: PhoneRunsBridge; 
   </>;
 }
 
-function TaskWorkspace({ ui, phoneRuns, bridge, types, inbox, type, filterType, view, canCreate }: WorkspaceProps & { ui: TaskUi }) {
-  const tabs = !inbox && !view.location.typePage;
-  const stickies = tabs && view.panel === 'stickies';
+function activeTab({ panel, inbox }: WorkspaceProps['view']) {
+  if (panel === 'stickies') return 'stickies';
+  return inbox ? needsYouTab : 'tasks';
+}
+
+function TaskWorkspace({ ui, phoneRuns, bridge, types, type, filterType, view, canCreate }: Omit<WorkspaceProps, 'inbox'> & { ui: TaskUi }) {
+  const { inbox } = view;
+  const tabs = !view.location.typePage;
+  const active = tabs ? activeTab(view) : 'tasks';
+  const stickies = active === 'stickies';
   const results = <TaskListContent ui={ui} {...{ types, inbox, type, filterType, view }} />;
+  const body = inbox ? <NeedsYou ui={ui} phones={phoneRuns} view={view}>{results}</NeedsYou> : results;
   return <div className="difm-page difm-task-page">
-    <TaskPageHeader ui={ui} inbox={inbox} type={type} canCreate={canCreate} stickies={stickies} onNew={() => view.setCreating(true)} onReferences={() => view.change({ panel: 'references' })} />
+    <TaskPageHeader ui={ui} type={type} canCreate={canCreate} stickies={stickies} onNew={() => view.setCreating(true)} onReferences={() => view.change({ panel: 'references' })} />
     {!stickies && <TaskTypeNotice ui={ui} types={types} type={type} inbox={inbox} />}
-    <TaskWorkspaceExtras ui={ui} {...{ type, bridge, inbox }} />
-    {tabs ? <TaskWorkspaceTabs ui={ui} active={stickies ? 'stickies' : 'tasks'} view={view}>{results}</TaskWorkspaceTabs>
-      : inbox && phoneRuns ? <InboxQueues ui={ui} phones={phoneRuns} view={view}>{results}</InboxQueues> : results}
+    {type?.trackerImport && type.enabled && <TrackerImport ui={ui} bridge={bridge} type={type} />}
+    {tabs ? <TaskWorkspaceTabs ui={ui} active={active} view={view}>{body}</TaskWorkspaceTabs> : body}
   </div>;
 }
 
 const taskTabsLabel = 'Task views';
-const taskTabs = [{ id: 'tasks', label: 'Tasks' }, { id: 'stickies', label: 'Stickies' }];
-
-function TaskWorkspaceExtras({ ui, type, bridge, inbox }: Pick<WorkspaceProps, 'type' | 'bridge' | 'inbox'> & { ui: TaskUi }) {
-  const { ActionRunModes } = ui;
-  return <>
-    {type?.trackerImport && type.enabled && <TrackerImport ui={ui} bridge={bridge} type={type} />}
-    {inbox && <ActionRunModes />}
-  </>;
-}
+const needsYouTab = 'needs-you';
+const taskTabs = [{ id: 'tasks', label: 'Tasks' }, { id: needsYouTab, label: 'Needs you' }, { id: 'stickies', label: 'Stickies' }];
 
 function TaskWorkspaceTabs({ ui, active, view, children }: {
   ui: TaskUi; active: string; view: WorkspaceProps['view']; children: React.ReactNode;
@@ -142,7 +154,7 @@ function TaskWorkspaceTabs({ ui, active, view, children }: {
   const stickies = active === 'stickies';
   return <>
     <TabBar tabs={taskTabs} active={active} group={group} label={taskTabsLabel} select={(id) => {
-      if (id !== active) view.change({ panel: id === 'stickies' ? 'stickies' : undefined, stickyId: undefined });
+      if (id !== active) view.change({ inbox: id === needsYouTab, panel: id === 'stickies' ? 'stickies' : undefined, stickyId: undefined });
     }} />
     {stickies && view.navigation.error && <TaskListStatus ui={ui} error={view.navigation.error} loading={false} />}
     <TabPanel group={group} active={active}>{stickies ? <StickiesBoard focusId={view.location.stickyId} /> : children}</TabPanel>
@@ -178,7 +190,7 @@ export function TasksPage({ ui, bridge, ...props }: Omit<Props, 'bridge'> & { br
   const { EmptyState, useNotificationParameter, useT } = ui;
   const t = useT();
   const phoneRun = useNotificationParameter({ key: 'phoneRun' });
-  if (props.inbox && props.phoneRuns && phoneRun) return <PhoneRunPage ui={ui} key={phoneRun} bridge={props.phoneRuns} id={phoneRun} />;
+  if (props.phoneRuns && phoneRun && !props.typeId) return <PhoneRunPage ui={ui} key={phoneRun} bridge={props.phoneRuns} id={phoneRun} />;
   if (!bridge) return <div className="difm-card"><EmptyState title={t('Open Do It For Me in Electron to manage tasks')} /></div>;
   return <TaskView ui={ui} bridge={bridge} {...props} />;
 }

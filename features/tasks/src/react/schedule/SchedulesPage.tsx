@@ -241,7 +241,7 @@ function SchedulesWorkspace({ ui, useScheduleWorkspaceHook = useScheduleWorkspac
   const save = (input: DesktopScheduleInput) => run({ request: { action: 'save', id: initial?.id, input }, done: close });
 
   return <div className="difm-schedules" lang={locale}>
-    <PageHeading title={t('Scheduled jobs')} description={t('Schedules pause when DIFM quits.')}
+    <PageHeading title={t('Scheduled Jobs')} description={t('Schedules pause when DIFM quits.')}
       actions={<IconButton label={t('New schedule')} icon="add-line" className="difm-button is-primary"
         disabled={busy} onClick={() => setEditor('new')} />} />
     {error && !editor && <p role="alert">{t(error)}</p>}

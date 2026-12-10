@@ -81,7 +81,7 @@ function recordPromptOutput({ ports, context, template, text, commit, documentTi
 
 function draftSummary(documentTitle: string | undefined, template: ReturnType<typeof templateFor>) {
   if (documentTitle) return 'Draft saved in Office Docs.';
-  return template ? 'Draft saved for review in Work → Inbox.' : 'Prompt output saved in the run log.';
+  return template ? 'Draft saved for review in Tasks → Needs you.' : 'Prompt output saved in the run log.';
 }
 
 export function bindScheduledPrompt(ports: PromptPorts) {

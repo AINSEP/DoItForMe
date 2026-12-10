@@ -37,5 +37,5 @@ export const memoryEs = {
   'Forget': 'Olvidar',
   ' · Pinned': ' · Fijada',
   'Scope ·': 'Ámbito ·',
-  'Accepted entries are available to assistant engines within their scope.': 'Las entradas aceptadas están disponibles para los motores del asistente dentro de su ámbito.',
+  'Say "Remember …" in any chat. Once you accept it here, every chat uses it.': 'Di «Recuerda…» en cualquier chat. Cuando lo aceptes aquí, todos los chats lo usarán.',
 };

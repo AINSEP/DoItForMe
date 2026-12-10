@@ -25,7 +25,7 @@ const [listCapability, openCapability, contextCapability] = NAVIGATION_CAPABILIT
 type Target = { type: string; routeTemplate: string; queryKey?: string };
 type Screen = Omit<AgentNavigationScreen, 'entityTargets'> & { section: string; entityTargets: readonly Target[] };
 function targetFor(page: string): Target | undefined {
-  if (page === 'tasks' || page === 'work-inbox' || page.startsWith('tasks-')) return { type: 'task', routeTemplate: '/' + page, queryKey: 'task' };
+  if (page === 'tasks' || page.startsWith('tasks-')) return { type: 'task', routeTemplate: '/' + page, queryKey: 'task' };
   switch (page) {
     case 'calendar': return { type: 'calendar-event', routeTemplate: '/calendar', queryKey: 'event' };
     case 'slides': return { type: 'deck', routeTemplate: '/slides/:id' };
@@ -146,6 +146,8 @@ function entityDiagnostic(screen: Screen, entity?: OpenInput['entity']): Navigat
   return { field, example, validEntityTypes };
 }
 
+const needsYouLabels = new Set(['needs you', 'inbox', 'work inbox']);
+
 function normalizedLabel(text: string) {
   return text.trim().toLowerCase().replace(/[\s_-]+/gu, ' ');
 }
@@ -189,14 +191,20 @@ function unpackPageShorthand(input: OpenInput) {
   return shorthand ? { ...input, page: 'slides', item: shorthand[1] } : input;
 }
 
+/** Stickies and Needs you are views of All Tasks, so they open through task.open. */
+function taskViewFor(label: string, item: string | undefined) {
+  if (label === 'stickies') return { panel: 'stickies' as const, stickyId: item };
+  // The old Inbox page is now the Needs you tab on All Tasks (owner 2026-12-09).
+  return needsYouLabels.has(label) ? { inbox: true } : undefined;
+}
+
 async function openNavigation(ports: Ports, caller: CommandCaller, raw: OpenInput) {
   const input = unpackPageShorthand(raw);
   const { entity, item, tab } = unpackNavigation(input);
   const bound = bindNavigation(ports, caller, entity);
   const screens = bound.catalog();
-  if (normalizedLabel(input.page ?? '') === 'stickies' && screens.has('tasks')) {
-    return ports.commands.registry.invoke('task.open', { panel: 'stickies', stickyId: item }, caller);
-  }
+  const taskView = screens.has('tasks') ? taskViewFor(normalizedLabel(input.page ?? ''), item) : undefined;
+  if (taskView) return ports.commands.registry.invoke('task.open', taskView, caller);
   const page = input.page ? pageAlias(screens, input.page) : await inferredDestination(screens, ports.lookupEntity(caller), entity, item);
   if (!page || !screens.has(page)) return missingDestination(screens);
   return bound.open({ page, item: item ?? entity?.id, tab });
@@ -263,7 +271,7 @@ export function registerNavigation(ports: Ports) {
     apply: (_, caller) => bindNavigation(ports, caller).execute(contextCapability.id),
   }));
   registry.register(command({ output: jsonOutput,
-    id: 'navigation.open', description: 'Open a workspace destination with {page, item?, tab?}. Use a page ID, a saved record ID or readable slug and a published tab ID. Example: {"page":"memory"}. Open the Stickies board with {"page":"stickies"}; use task.open for a specific sticky, files.open for a file, pdf.open for a PDF and assistant.open for the dock.',
+    id: 'navigation.open', description: 'Open a workspace destination with {page, item?, tab?}. Use a page ID, a saved record ID or readable slug and a published tab ID. Example: {"page":"memory"}. Open the Stickies board with {"page":"stickies"} and the Needs you tab on All Tasks (tasks waiting on the user or ready to submit) with {"page":"needs-you"}; use task.open for a specific sticky, files.open for a file, pdf.open for a PDF and assistant.open for the dock.',
     input: navigationInput, inputSchema: z.toJSONSchema(canonicalNavigationInput), example: { page: 'memory' }, risk: 'local-reversible',
     apply: (input, caller) => openNavigation(ports, caller, input),
   }));

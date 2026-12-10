@@ -199,7 +199,7 @@
         },
         {
           "type": "endsOn",
-          "page": "/^(tasks|tasks-to-do|work-inbox|tasks-meeting-decisions)$/i",
+          "page": "/^(tasks|tasks-to-do|tasks-meeting-decisions)$/i",
           "item": {
             "kind": "task",
             "title": "Ask Rae for the meeting note"
@@ -447,7 +447,7 @@
         },
         {
           "type": "endsOn",
-          "page": "/^(tasks|tasks-to-do|work-inbox|tasks-meeting-decisions)$/i",
+          "page": "/^(tasks|tasks-to-do|tasks-meeting-decisions)$/i",
           "item": {
             "kind": "task",
             "title": "Review desk lamp request"

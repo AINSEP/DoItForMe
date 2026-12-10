@@ -217,8 +217,8 @@ test('Phone inbox lists and opens the selected transcript and refuses a stale re
       assert.deepEqual(original.reviews.map(({ id, state }) => ({ id, state })), [{ id: review, state: 'pending' }]);
       const backup = await get('phone.detail', { id: decoy });
       const { href } = await invoke('phone.open', { id: selected });
-      expectRecordHref(fixture, href, `#/work-inbox?phoneRun=${selected}`);
-      await waitForRecordHref(fixture, `#/work-inbox?phoneRun=${selected}`);
+      expectRecordHref(fixture, href, `#/tasks?view=needs-you&phoneRun=${selected}`);
+      await waitForRecordHref(fixture, `#/tasks?view=needs-you&phoneRun=${selected}`);
       await assert.rejects(invoke('phone.decide', { id: selected, approvalId: review, decision: 'approve' }), /DIFM_UNAVAILABLE/u);
       assert.equal(await invoke('phone.stop', { id: selected }), false);
       assert.deepEqual(await get('phone.detail', { id: selected }), original);

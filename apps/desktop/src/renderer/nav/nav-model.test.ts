@@ -12,9 +12,9 @@ describe('DIFM nav model', () => {
   it('derives the expected groups, headings and order from the panels data', () => {
     assert.deepEqual(shape(model.groups), [
       { label: undefined, items: ['Dashboard', 'Chat'] },
-      { label: 'Work', items: ['Inbox', 'Action Items', 'Calendar', 'Scheduled jobs', 'Memory'] },
-      { label: 'Office', items: ['PDFs', 'Docs', 'Sheets', 'Slides'] },
       { label: 'Tasks', items: ['All Tasks', 'Stickies'] },
+      { label: 'Work', items: ['Action Items', 'Calendar', 'Scheduled Jobs', 'Memory'] },
+      { label: 'Office', items: ['PDFs', 'Docs', 'Sheets', 'Slides'] },
       { label: 'Files', items: ['Folders', 'Media', 'Library'] },
       { label: 'Studio', items: ['Design', 'Playground'] },
       { label: 'Add-ons', items: ['Plugins', 'Agent Plugins', 'Skills', 'Integrations'] },
@@ -25,8 +25,8 @@ describe('DIFM nav model', () => {
   it('gives every item a stable route path', () => {
     const hrefs = model.groups.flatMap((group) => group.items.map((item) => item.href));
     assert.deepEqual(hrefs, [
-      '/dashboard', '/chat', '/work-inbox', '/action-items', '/calendar', '/schedules', '/memory',
-      '/pdfs', '/office-docs', '/office-sheets', '/slides', '/tasks', '/tasks?panel=stickies', '/folders', '/library-media', '/library',
+      '/dashboard', '/chat', '/tasks', '/tasks?panel=stickies', '/action-items', '/calendar', '/schedules', '/memory',
+      '/pdfs', '/office-docs', '/office-sheets', '/slides', '/folders', '/library-media', '/library',
       '/design', '/playground', '/plugins', '/agent-plugins', '/skills', '/integrations', '/settings', '/secrets', '/activity', '/trash',
     ]);
   });
