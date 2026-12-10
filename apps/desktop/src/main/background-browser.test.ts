@@ -11,7 +11,16 @@ const availability = {
   codexBrowserAvailable: () => { assert.fail('A shared interactive tab is not a background browser'); },
   playwrightAvailable: () => true,
 };
-const policy = bindDesktopTurnPolicy({ readPath: () => undefined, taskTurnPlan, browserAvailability: availability });
+const policy = bindDesktopTurnPolicy({
+  readPath: () => undefined,
+  taskTurnPlan: (input) => {
+    const plan = taskTurnPlan(input);
+    // The desktop policy must add guidance without modifying the task planner's options.
+    Object.freeze(plan.runOptions);
+    return Object.freeze(plan);
+  },
+  browserAvailability: availability,
+});
 const base = { externalWritesAllowed: false, toolProfile: 'full' } as const;
 
 async function planRun(raw: DesktopRunScope) {
@@ -32,6 +41,7 @@ for (const [kind, run] of [
       const { scope, plan } = await planRun({ ...base, ...run, browserAccess: access });
       assert.equal(scope.browserAccess, access ?? 'read-only');
       assert.equal(scope.browserControl, 'playwright');
+      assert.match(plan.runOptions?.systemPromptOverlay ?? '', expected ? /Full browser access/u : /Read-only browser access/u);
       assert.ok(plan.runOptions?.allowedTools?.includes('mcp__jini__search_tools'));
       const dispatched: string[] = [];
       const execute = (operation: 'navigate' | 'snapshot' | 'click') => {

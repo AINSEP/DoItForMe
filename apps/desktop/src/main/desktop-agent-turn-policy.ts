@@ -299,6 +299,12 @@ function addMemory({ plan, scope, prompt, memoryDigest }: { plan: TurnPlan; scop
     systemPromptOverlay: [plan.runOptions?.systemPromptOverlay, digest].filter(Boolean).join('\n\n') } };
 }
 
+function withBrowserGuidance(plan: TurnPlan, guidance: string): TurnPlan {
+  if (!guidance || !plan.runOptions) return plan;
+  return { ...plan, runOptions: { ...plan.runOptions,
+    systemPromptOverlay: [plan.runOptions.systemPromptOverlay, guidance].filter(Boolean).join('\n') } };
+}
+
 function withUnattendedBrowser(plan: TurnPlan, scope: DesktopRunScope | null): TurnPlan {
   const access = backgroundBrowserAccess(scope);
   if (!access || !scope) return plan;
@@ -354,12 +360,11 @@ export function bindDesktopTurnPolicy({ readPath, taskTurnPlan, toolIds = [rende
       const browserGuidance = browserAccess ? browserRunGuidance(scope, evalBrowser) : '';
       if (isTextScope(scope)) {
         const text = withTextEngine(textTurn({ prompt: input.prompt, workDir, path, scope, phoneTools: scope.phone ? phoneTools : undefined }), input.agentId, scope);
-        if (browserGuidance && text.runOptions) text.runOptions.systemPromptOverlay = [text.runOptions.systemPromptOverlay, browserGuidance].filter(Boolean).join('\n');
-        return addMemory({ plan: withUnattendedBrowser(withBackgroundTools({ plan: text, scope, toolIds, pluginGuidance }), scope), scope, prompt: input.prompt, memoryDigest });
+        const plan = withBrowserGuidance(text, browserGuidance);
+        return addMemory({ plan: withUnattendedBrowser(withBackgroundTools({ plan, scope, toolIds, pluginGuidance }), scope), scope, prompt: input.prompt, memoryDigest });
       }
       if (scope?.task) {
-        const plan = taskTurnPlan({ input, workDir, path });
-        if (browserGuidance && plan.runOptions) plan.runOptions.systemPromptOverlay = [plan.runOptions.systemPromptOverlay, browserGuidance].filter(Boolean).join('\n');
+        const plan = withBrowserGuidance(taskTurnPlan({ input, workDir, path }), browserGuidance);
         return addMemory({ plan: withUnattendedBrowser(plan, scope), scope, prompt: input.prompt, memoryDigest });
       }
       // Jini plans before it prepares the run's catalog. Both receive this same scope.
