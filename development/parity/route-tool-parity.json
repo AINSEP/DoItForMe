@@ -960,112 +960,6 @@
         "deck.get"
       ]
     },
-    "ipc difm:design:changed": {
-      "reason": "transport",
-      "note": "Design board change notification."
-    },
-    "ipc difm:design:request/annotate": {
-      "tools": [
-        "design.annotate"
-      ]
-    },
-    "ipc difm:design:request/board-add-samples": {
-      "tools": [
-        "design.board.addSamples"
-      ]
-    },
-    "ipc difm:design:request/board-create": {
-      "tools": [
-        "design.board.create"
-      ]
-    },
-    "ipc difm:design:request/board-delete": {
-      "tools": [
-        "design.board.delete"
-      ]
-    },
-    "ipc difm:design:request/board-get": {
-      "tools": [
-        "design.board.open"
-      ]
-    },
-    "ipc difm:design:request/board-list": {
-      "tools": [
-        "design.board.list"
-      ]
-    },
-    "ipc difm:design:request/board-open": {
-      "tools": [
-        "design.board.open"
-      ]
-    },
-    "ipc difm:design:request/board-rename": {
-      "tools": [
-        "design.board.rename"
-      ]
-    },
-    "ipc difm:design:request/export": {
-      "tools": [
-        "design.export"
-      ]
-    },
-    "ipc difm:design:request/image-place": {
-      "tools": [
-        "design.image.place"
-      ]
-    },
-    "ipc difm:design:request/layout-save": {
-      "reason": "gap",
-      "issue": "DIFM-AI-DESIGN-REQUEST-LAYOUT-SAVE",
-      "note": "The canvas saves board positions and sketch changes."
-    },
-    "ipc difm:design:request/markup-save": {
-      "reason": "gap",
-      "issue": "DIFM-AI-DESIGN-REQUEST-MARKUP-SAVE",
-      "note": "The canvas saves a marked-up screen image and its notes."
-    },
-    "ipc difm:design:request/screen-add": {
-      "tools": [
-        "design.screen.add"
-      ]
-    },
-    "ipc difm:design:request/screen-capture": {
-      "tools": [
-        "design.screen.capture"
-      ]
-    },
-    "ipc difm:design:request/screen-duplicate": {
-      "tools": [
-        "design.screen.duplicate"
-      ]
-    },
-    "ipc difm:design:request/screen-remove": {
-      "tools": [
-        "design.screen.remove"
-      ]
-    },
-    "ipc difm:design:request/screen-update": {
-      "tools": [
-        "design.screen.update"
-      ]
-    },
-    "ipc difm:design:request/sketch-add": {
-      "tools": [
-        "design.sketch.add"
-      ]
-    },
-    "ipc difm:design:request/style-set": {
-      "tools": [
-        "design.style.set"
-      ]
-    },
-    "ipc difm:design:request/thumbnail-save": {
-      "reason": "transport",
-      "note": "The renderer persists a generated screen thumbnail.",
-      "assistedBy": [
-        "design.board.open"
-      ]
-    },
     "ipc difm:library:changed": {
       "reason": "transport",
       "note": "Library change notification."
@@ -2680,15 +2574,6 @@
       ],
       "note": "Custom includes saved pages and enabled plugin task pages. Task pages keep their existing tasks-:type routes."
     },
-    "route /design": {
-      "note": "Chat builds boards with typed design commands.",
-      "tools": [
-        "design.board.list",
-        "design.board.create",
-        "design.board.addSamples",
-        "design.board.open"
-      ]
-    },
     "route /files": {
       "tools": [
         "files.open",
@@ -4152,26 +4037,6 @@
     "ipc difm:commands:invoke/diagnostics.memory.get": {
       "tools": ["diagnostics.memory.get"],
       "note": "Settings-wheel memory summary and process breakdown. The assistant reads the same local process tree."
-    },
-    "ipc difm:commands:invoke/design.board.addSamples": {
-      "tools": [
-        "design.board.addSamples"
-      ]
-    },
-    "ipc difm:commands:invoke/design.board.create": {
-      "tools": [
-        "design.board.create"
-      ]
-    },
-    "ipc difm:commands:invoke/design.board.rename": {
-      "tools": [
-        "design.board.rename"
-      ]
-    },
-    "ipc difm:commands:invoke/design.board.delete": {
-      "tools": [
-        "design.board.delete"
-      ]
     },
     "ipc difm:commands:invoke/view.create": {
       "tools": [

@@ -113,7 +113,7 @@ async function rendererUi() {
   const tsx = 'packages/kernel/src/ui-fixture.tsx';
   const css = 'plugins/agent/sample/src/react/ui-fixture.css';
   const plugin = 'plugins/agent/sample/src/react/ui-fixture.tsx';
-  const frozen = ['apps/desktop/src/renderer/views/CanvasEditor.tsx', 'apps/desktop/src/renderer/pages/design/BoardCanvas.tsx'];
+  const frozen = ['apps/desktop/src/renderer/views/CanvasEditor.tsx'];
   const themes = ['apps/desktop/src/renderer/styles/themes.css', 'apps/desktop/src/renderer/styles/difm-theme.css'];
   const files = [tsx, css, plugin, ...frozen, ...themes];
   const clean = `

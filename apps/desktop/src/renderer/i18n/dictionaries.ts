@@ -4,7 +4,7 @@ import { actionModesEn, actionModesEs, browserEs, chatEs, notificationsEs, sched
 import { filesEs, libraryEs } from '@difm/library-media';
 import { calendarEs, meetingEs } from '../composition/optional-plugin-locales.ts';
 import { slidesEs, pdfEs, pdfsEs, sheetsEs } from '@difm/documents/react';
-import { designEs, playgroundEs, viewsEs } from '@difm/views-design';
+import { playgroundEs, viewsEs } from '@difm/views-design';
 import { notesEs, officeEs } from '@difm/notes-office';
 import { skillsEs, pluginsEs, integrationsEs, agentPluginsEs } from '@difm/extensions';
 import { audioEs } from '@difm/chat';
@@ -66,7 +66,6 @@ export const dictionaries = {
     trashEs,
     officeEs,
     slidesEs,
-    designEs,
     browserEs,
     dialogEs,
     playgroundEs,

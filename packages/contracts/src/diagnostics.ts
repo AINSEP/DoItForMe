@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const issueId = z.string().regex(/^ERR-(?:[A-F0-9]{4}-){3}[A-F0-9]{4}$/u);
 export const screenId = z.enum([
   'shell', 'workspace', 'chat', 'assistant', 'dashboard', 'calendar', 'tasks', 'notes', 'files',
-  'library', 'media', 'pdfs', 'sheets', 'slides', 'design', 'views', 'settings', 'activity',
+  'library', 'media', 'pdfs', 'sheets', 'slides', 'views', 'settings', 'activity',
   'notifications', 'messaging', 'schedules', 'memory', 'secrets', 'plugins', 'skills', 'integrations',
 ]);
 export const renderCrash = z.strictObject({ id: issueId, screen: screenId, code: z.literal('RENDER_CRASH') });

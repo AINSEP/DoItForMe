@@ -18,8 +18,6 @@
   "ipc difm:decks:request/move_slide": "DIFM-AI-DECKS-REQUEST-MOVE-SLIDE",
   "ipc difm:decks:request/remove_slide": "DIFM-AI-DECKS-REQUEST-REMOVE-SLIDE",
   "ipc difm:decks:request/rename": "DIFM-AI-DECKS-REQUEST-RENAME",
-  "ipc difm:design:request/layout-save": "DIFM-AI-DESIGN-REQUEST-LAYOUT-SAVE",
-  "ipc difm:design:request/markup-save": "DIFM-AI-DESIGN-REQUEST-MARKUP-SAVE",
   "ipc difm:mcp:add/http": "DIFM-AI-MCP-ADD-HTTP",
   "ipc difm:mcp:add/stdio": "DIFM-AI-MCP-ADD-STDIO",
   "ipc difm:mcp:check": "DIFM-AI-MCP-CHECK",

@@ -24,7 +24,7 @@ async function fixtureNames() {
     'SELECT name FROM library_items',
     'SELECT title AS name FROM office_items UNION ALL SELECT title FROM tasks UNION ALL SELECT title FROM trash_items',
     "SELECT json_extract(draft,'$.title') AS name FROM office_slide_decks UNION ALL SELECT json_extract(draft,'$.spec.title') FROM editable_views",
-    "SELECT name FROM file_folders UNION ALL SELECT title FROM design_boards UNION ALL SELECT title FROM design_screens",
+    "SELECT name FROM file_folders",
     "SELECT json_extract(input,'$.name') AS name FROM scheduler_schedules UNION ALL SELECT json_extract(spec,'$.chart.title') FROM saved_visualizations",
     'SELECT title AS name FROM action_items',
   ]) names.push(...query({ dataDir, sql }).map(({ name }) => name));

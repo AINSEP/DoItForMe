@@ -1,6 +1,5 @@
 import type { StickiesPage, StickyNote, stickiesListInput, stickyCreateInput, stickyId, stickyMoveInput, stickyPatch, stickyWindowBounds } from './stickies.ts';
 import type { MemorySnapshot } from './diagnostics-memory.ts';
-import type { DesignReply, DesignRequest } from './design.ts';
 import type { ViewReply, ViewRequest } from './views.ts';
 import type { taskRunInput, taskRunRefreshInput, taskRunReviewInput } from './task-run-input.ts';
 import type { MessagingSettings } from './messaging.ts';
@@ -40,9 +39,6 @@ type DeckEditOperations = {
 type ViewOperation<Type extends ViewRequest['type'], Discriminated extends boolean = false> =
   [Discriminated extends true ? Extract<ViewRequest, { type: Type }> : Omit<Extract<ViewRequest, { type: Type }>, 'type'>,
     ViewReply<Extract<ViewRequest, { type: Type }>>];
-type DesignOperation<Type extends DesignRequest['type']> =
-  [Omit<Extract<DesignRequest, { type: Type }>, 'type'>, DesignReply<Extract<DesignRequest, { type: Type }>>];
-
 type RendererCommands = {
   'diagnostics.page.reload': [Record<string, never>, { requested: true }];
   'diagnostics.memory.get': [{ panelOpen?: boolean }, MemorySnapshot];
@@ -137,10 +133,6 @@ type RendererCommands = {
   'deck.image': [{ reference: string }, Uint8Array];
   'deck.create': [z.input<typeof deckCreate>, SlideDeck];
   'deck.export': [{ id: string; revision: number; format: DeckExportFormat; slideId?: string }, SlideDeck | DeckDownload];
-  'design.board.create': DesignOperation<'board-create'>;
-  'design.board.addSamples': DesignOperation<'board-add-samples'>;
-  'design.board.rename': DesignOperation<'board-rename'>;
-  'design.board.delete': DesignOperation<'board-delete'>;
   'view.create': ViewOperation<'create', true>;
   'view.edit': ViewOperation<'edit', true>;
   'view.save': ViewOperation<'save', true>;
@@ -259,10 +251,6 @@ export const rendererCommandId = z.enum({
   'deck.duplicate_slide': 'deck.duplicate_slide',
   'deck.set_style': 'deck.set_style',
   'deck.undo': 'deck.undo',
-  'design.board.create': 'design.board.create',
-  'design.board.addSamples': 'design.board.addSamples',
-  'design.board.rename': 'design.board.rename',
-  'design.board.delete': 'design.board.delete',
   'view.create': 'view.create',
   'view.edit': 'view.edit',
   'view.save': 'view.save',

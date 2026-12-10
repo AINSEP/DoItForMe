@@ -14,7 +14,6 @@ const multiplexers = {
   'commands:invoke': ['packages/contracts/src/renderer-command.ts', 'rendererCommandCall', 'id'],
   'computer-use:request': ['main/computer-use/wiring.ts', 'request', 'type'],
   'decks:request': ['packages/contracts/src/slides.ts', 'deckRequest', 'type'],
-  'design:request': ['contracts/design.ts', 'designRequest', 'type'],
   'files:request': ['packages/contracts/src/files.ts', 'filesRequest', 'type'],
   'library:request': ['features/library-media/src/tools/renderer.ts', 'requestInput', 'type'],
   'logins:request': ['packages/contracts/src/logins.ts', 'loginManage', 'action'],

@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { compile } from 'tailwindcss';
 import type { StyleGuide } from '@difm/contracts';
-import type { ViewFailure } from '../../core/ports.ts';
+import type { DocumentFailure } from '../../core/index.ts';
 
 const require = createRequire(import.meta.url);
 const stacks: Record<StyleGuide['fonts']['body'], string> = {
@@ -26,20 +26,20 @@ function tailwindSource() {
   return base;
 }
 
-function fontFace(name: StyleGuide['fonts']['body'], report?: ViewFailure) {
+function fontFace(name: StyleGuide['fonts']['body'], report?: DocumentFailure) {
   const file = fontFiles[name];
   if (!file) return Promise.resolve('');
   let face = fonts.get(name);
   if (!face) {
     face = Promise.resolve().then(file).then((path) => readFile(path)).then((bytes) => `@font-face{font-family:'${name}';font-style:normal;font-display:block;` +
-      `font-weight:100 900;src:url(data:font/woff2;base64,${bytes.toString('base64')}) format('woff2');}`).catch((error: unknown) => { report?.({ operation: 'design.font.read', error }); return ''; });
+      `font-weight:100 900;src:url(data:font/woff2;base64,${bytes.toString('base64')}) format('woff2');}`).catch((error: unknown) => { report?.({ operation: 'slides.font.read', error }); return ''; });
     fonts.set(name, face);
   }
   return face;
 }
 
 /** Style guide tokens become Tailwind utilities, for example bg-primary, text-ink, font-display and rounded-card. */
-export function themeCss(style: StyleGuide) {
+function themeCss(style: StyleGuide) {
   const { colors, radius, spacing } = style;
   return `@theme {
   --color-primary: ${colors.primary}; --color-accent: ${colors.accent}; --color-canvas: ${colors.background};
@@ -52,7 +52,7 @@ export function themeCss(style: StyleGuide) {
 }
 
 /** Collects class-like tokens from the markup; Tailwind ignores the tokens that are not utilities. */
-export function candidates(html: string) {
+function candidates(html: string) {
   const tokens = new Set<string>();
   for (const match of html.matchAll(/\bclass\s*=\s*(?:"([^"]*)"|'([^']*)')/giu)) {
     for (const token of (match[1] ?? match[2] ?? '').split(/\s+/u)) if (token) tokens.add(token);
@@ -60,7 +60,7 @@ export function candidates(html: string) {
   return [...tokens];
 }
 
-export async function compileScreenCss(html: string | readonly string[], style: StyleGuide, report?: ViewFailure) {
+export async function compileSlideCss(html: string | readonly string[], style: StyleGuide, report?: DocumentFailure) {
   const source = await tailwindSource();
   const compiler = await compile(`${source}\n${themeCss(style)}`, { base: '/' });
   const pages = typeof html === 'string' ? [html] : html;

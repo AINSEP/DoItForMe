@@ -1,9 +1,5 @@
 export const describeError = (error: unknown, fallback: string) => error instanceof Error ? error.message : fallback;
 
-export function designError(error: unknown, fallback: string) {
-  return error instanceof Error ? error.message.replace(/^Error invoking remote method '[^']+': (?:Error|ZodError): /u, '') : fallback;
-}
-
 export const viewFailureCopy = {
   connectorUnavailable: 'The MCP read is unavailable. Check the connection in Integrations.',
   receiptUnknown: 'There is already an Unknown outcome for this payload.',

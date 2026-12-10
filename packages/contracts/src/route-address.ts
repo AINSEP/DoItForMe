@@ -3,7 +3,7 @@ import { QueryParams } from './query-params.ts';
 /** The URL vocabulary is deliberately narrower than arbitrary query parameter values. */
 const pathFamilies = new Map([
   ['slides', 'deck'], ['notes', 'note'], ['sheets', 'library'], ['pdfs', 'pdf'],
-  ['design', 'board'], ['tasks', 'task'], ['folders', 'library'], ['files', 'library'],
+  ['tasks', 'task'], ['folders', 'library'], ['files', 'library'],
   ['library', 'library'], ['library-media', 'library'], ['library-documents', 'library'],
 ]);
 
@@ -19,7 +19,7 @@ const queries: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'action-items': { item: 'action-item' }, playground: { chart: 'chart' },
 };
 const fileFamilies = new Map([['library', 'library'], ['office', 'office'],
-  ['deck', 'deck'], ['board', 'board'], ['page', 'view']]);
+  ['deck', 'deck'], ['page', 'view']]);
 
 export type RouteAddress = { family: string; id: string; slug: string };
 export type RouteLookup = (family: string, address: string, parent?: string) => Omit<RouteAddress, 'family'> | undefined;

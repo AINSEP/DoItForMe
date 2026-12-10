@@ -102,7 +102,9 @@ function forCalendarDay(filter: TrashFilter, now: number) {
   return (at: number) => dateKey(at) === key;
 }
 
-function bindTrashReads({ repositories, now }: Pick<Storage, 'repositories'> & { now: () => number }) {
+function bindTrashReads({ repositories, collections, now }: Omit<Storage, 'changed'> & { now: () => number }) {
+  // Unregistered collections have no store to restore or purge. Keep their data in place.
+  const registered = (item: StoredItem) => collections.has(item.collection);
   const list = (filter: TrashFilter = {}) => {
     const at = now();
     const matchesDay = forCalendarDay(filter, at);
@@ -110,13 +112,14 @@ function bindTrashReads({ repositories, now }: Pick<Storage, 'repositories'> & {
     const after = filter.deletedAfter ? Date.parse(filter.deletedAfter) : -Infinity;
     const before = filter.deletedBefore ? Date.parse(filter.deletedBefore) : Infinity;
     return [...repositories.values()].flatMap((repo) => (repo.list.all() as StoredItem[]))
+      .filter(registered)
       .filter((item) => (!filter.kind || item.kind.toLowerCase() === filter.kind.toLowerCase())
         && matchesDay(item.deletedAt) && item.deletedAt >= after && item.deletedAt < before
         && (!query || [item.title, item.kind, item.slug, item.recordId].some((value) => value?.toLowerCase().includes(query))))
       .sort((a, b) => b.deletedAt - a.deletedAt || a.id.localeCompare(b.id))
       .map((item) => display(item, at));
   };
-  const due = () => [...repositories.values()].flatMap((repo) => (repo.due.all(now()) as StoredItem[]).map(({ id }) => id));
+  const due = () => [...repositories.values()].flatMap((repo) => (repo.due.all(now()) as StoredItem[]).filter(registered).map(({ id }) => id));
   const audit = (id: string): TrashAudit | null => {
     for (const repo of repositories.values()) {
       const row = repo.audit.get(id) as (Omit<TrashAudit, 'deletedBy'> & { deletedBy: string }) | undefined;
@@ -188,7 +191,7 @@ export function createTrashService({ db, retention, changed, now = Date.now }: {
     return row?.['id'] as string | undefined;
   };
   return { register, idFor, retention, move: bindMove({ repositories, collections, now, retention, changed }),
-    ...bindTrashReads({ repositories, now }), ...bindTrashChanges({ repositories, collections, changed }) };
+    ...bindTrashReads({ repositories, collections, now }), ...bindTrashChanges({ repositories, collections, changed }) };
 }
 
 export type TrashService = ReturnType<typeof createTrashService>;

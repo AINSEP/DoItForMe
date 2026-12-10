@@ -158,9 +158,6 @@ importers:
       '@excalidraw/excalidraw':
         specifier: 0.18.1
         version: 0.18.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(immer@11.2.14)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@fontsource-variable/dm-sans':
-        specifier: 5.3.0
-        version: 5.3.0
       '@fontsource-variable/geist':
         specifier: 5.3.0
         version: 5.3.0
@@ -168,9 +165,6 @@ importers:
         specifier: 5.3.0
         version: 5.3.0
       '@fontsource-variable/inter':
-        specifier: 5.3.0
-        version: 5.3.0
-      '@fontsource-variable/space-grotesk':
         specifier: 5.3.0
         version: 5.3.0
       '@fullcalendar/core':
@@ -200,9 +194,6 @@ importers:
       '@jini-ai/agentic':
         specifier: 0.7.11
         version: 0.7.11(@jini-ai/core@0.7.11)(react@19.3.1)
-      '@jini-ai/canvas':
-        specifier: 0.7.11
-        version: 0.7.11(@excalidraw/excalidraw@0.18.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(immer@11.2.14)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@jini-ai/ui@0.7.11(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@dnd-kit/sortable@10.0.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(@dnd-kit/utilities@3.2.2(react@19.3.1))(@mcp-ui/client@7.1.1(@cfworker/json-schema@4.1.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7))(html2canvas-pro@2.6.6)(kysely@0.29.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@jini-ai/chat':
         specifier: 0.7.11
         version: 0.7.11(26d2da9acfcee20c9d402e277f07841b)
@@ -314,9 +305,6 @@ importers:
       saxes:
         specifier: 6.0.0
         version: 6.0.0
-      tailwindcss:
-        specifier: 4.3.5
-        version: 4.3.5
       turndown:
         specifier: ^7.2.5
         version: 7.2.5
@@ -557,6 +545,12 @@ importers:
       '@difm/sheets':
         specifier: workspace:*
         version: link:../../packages/sheets
+      '@fontsource-variable/dm-sans':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource-variable/space-grotesk':
+        specifier: 5.3.0
+        version: 5.3.0
       '@jini-ai/agentic':
         specifier: 0.7.11
         version: 0.7.11(@jini-ai/core@0.7.11)(react@19.3.1)
@@ -584,6 +578,9 @@ importers:
       react:
         specifier: 19.3.1
         version: 19.3.1
+      tailwindcss:
+        specifier: 4.3.5
+        version: 4.3.5
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -973,18 +970,9 @@ importers:
       '@difm/storage':
         specifier: workspace:*
         version: link:../../packages/storage
-      '@fontsource-variable/dm-sans':
-        specifier: 5.3.0
-        version: 5.3.0
-      '@fontsource-variable/space-grotesk':
-        specifier: 5.3.0
-        version: 5.3.0
       '@jini-ai/agentic':
         specifier: 0.7.11
         version: 0.7.11(@jini-ai/core@0.7.11)(react@19.3.1)
-      '@jini-ai/canvas':
-        specifier: 0.7.11
-        version: 0.7.11(@excalidraw/excalidraw@0.18.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(immer@11.2.14)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@jini-ai/ui@0.7.11(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@dnd-kit/sortable@10.0.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(@dnd-kit/utilities@3.2.2(react@19.3.1))(@mcp-ui/client@7.1.1(@cfworker/json-schema@4.1.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7))(html2canvas-pro@2.6.6)(kysely@0.29.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@jini-ai/core':
         specifier: 0.7.11
         version: 0.7.11
@@ -994,9 +982,6 @@ importers:
       csv-parse:
         specifier: 7.0.3
         version: 7.0.3
-      fflate:
-        specifier: 0.8.2
-        version: 0.8.2
       html-to-docx:
         specifier: ^2.0.0
         version: 2.0.0
@@ -1012,9 +997,6 @@ importers:
       marked:
         specifier: ^17.0.6
         version: 17.0.6
-      parse5:
-        specifier: 8.0.1
-        version: 8.0.1
       pdfmake:
         specifier: ^0.2.20
         version: 0.2.23
@@ -1024,9 +1006,6 @@ importers:
       sanitize-html:
         specifier: ^2.18.2
         version: 2.18.2
-      tailwindcss:
-        specifier: 4.3.5
-        version: 4.3.5
       turndown:
         specifier: ^7.2.5
         version: 7.2.5

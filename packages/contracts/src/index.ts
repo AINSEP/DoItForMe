@@ -32,7 +32,6 @@ export { PDFS_PANEL_ID, pdfIdFromHash, pdfsHash, pdfsPanel } from './nav/pdfs.ts
 export { DOCUMENTS_PANEL_ID, LIBRARY_PANEL_ID, MEDIA_PANEL_ID, libraryPanel, libraryPanels, libraryRouteAliases } from './nav/library.ts';
 export { notesPanels } from './nav/notes.ts';
 export { deckIdFromHash, presentationFromHash, slidesHash, slidesPanel, slidesPanelId } from './nav/slides.ts';
-export { boardIdFromHash, designHash, designPanel, designPanelId } from './nav/design.ts';
 export { MEMORY_PANEL_ID, memoryPanel } from './nav/memory.ts';
 export * from './nav/office.ts';
 export * from './nav/views.ts';
@@ -116,8 +115,7 @@ export * from './workspace-setup.ts';
 export * from './saved-charts.ts';
 export * from './diagnostics-memory.ts';
 
-// Views, canvas and Design wire contracts.
-export * from './design.ts';
+// Views wire contracts.
 export * from './view-catalog.ts';
 export * from './view-arguments.ts';
 export * from './embedded-editors.ts';

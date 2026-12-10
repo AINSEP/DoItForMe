@@ -141,29 +141,6 @@
   "pages/agent-plugins/PluginControlSettings.tsx": {
     "bridge.controlSettings": 5
   },
-  "pages/design/BoardView.tsx": {
-    "bridge.request/board-rename": 1,
-    "bridge.request/export": 1,
-    "bridge.request/image-place": 1,
-    "bridge.request/style-set": 1
-  },
-  "pages/design/DesignPage.tsx": {
-    "bridge.request/board-create": 1,
-    "bridge.request/board-delete": 1,
-    "bridge.request/board-rename": 1
-  },
-  "pages/design/MarkupDialog.tsx": {
-    "bridge.request/markup-save": 1,
-    "event:difm:assistant-compose": 1
-  },
-  "pages/design/board-sync.ts": {
-    "bridge.request/layout-save": 1,
-    "bridge.request/thumbnail-save": 1
-  },
-  "pages/design/live-design.ts": {
-    "bridge.request/board-get": 1,
-    "bridge.request/board-list": 1
-  },
   "pages/library/DocumentPane.tsx": {
     "bridge.image": 1
   },
