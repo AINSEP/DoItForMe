@@ -12,13 +12,6 @@ const blockedLabels: Record<string, string> = {
   'blocked:uncertain-write': 'The last try may have half finished', 'blocked:plugin-disabled': 'A needed plugin is off', 'blocked:needs-person': 'Needs you',
 };
 
-function useGoal({ ui, bridge, taskId }: { ui: TaskUi; bridge: TasksBridge; taskId: string }) {
-  const read = useCallback(async () => {
-    try { return await ui.invoke('goal.get', { subject: { kind: 'task', taskId } }); } catch { return null; }
-  }, [ui, taskId]);
-  return ui.useTaskQuery({ bridge, read });
-}
-
 function GoalForm({ ui, taskId, onDone }: { ui: TaskUi; taskId: string; onDone: () => void }) {
   const t = ui.useT();
   const { busy, error, run } = ui.useTaskAction();
@@ -64,7 +57,10 @@ function GoalActions({ ui, goal, refresh }: { ui: TaskUi; goal: GoalView; refres
 
 export function GoalStatus({ ui, bridge, taskId }: { ui: TaskUi; bridge: TasksBridge; taskId: string }) {
   const t = ui.useT();
-  const { data: goal, refresh } = useGoal({ ui, bridge, taskId });
+  const read = useCallback(async () => {
+    try { return await ui.invoke('goal.get', { subject: { kind: 'task', taskId } }); } catch { return null; }
+  }, [ui, taskId]);
+  const { data: goal, refresh } = ui.useTaskQuery({ bridge, read });
   const [setting, setSetting] = useState(false);
   if (goal === undefined) return null;
   if (setting) return <GoalForm ui={ui} taskId={taskId} onDone={() => { setSetting(false); refresh(); }} />;
