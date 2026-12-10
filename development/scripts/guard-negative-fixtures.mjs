@@ -208,6 +208,22 @@ function rationale() {
   put('rationale/packages/kernel/src/new-home.ts', note + 'export const moved = true;\n');
   commit();
   assert.deepEqual(scanWhy(repo, base), []);
+  const body = Array.from({ length: 12 }, (_, i) => `export const value${i} = ${i};\n`).join('');
+  const gone = 'packages/kernel/src/retired.ts';
+  put(`rationale/${gone}`, '// Retired feature: explains code that is deleted along with it.\n' + body);
+  commit();
+  const beforeDelete = git(repo, ['rev-parse', 'HEAD']).trim();
+  rmSync(path.join(repo, gone));
+  commit();
+  assert.deepEqual(scanWhy(repo, beforeDelete), []);
+  const kept = 'packages/kernel/src/kept.ts';
+  put(`rationale/${kept}`, '// Renamed files keep their reasons with them.\n' + body.replaceAll('value', 'kept'));
+  commit();
+  const beforeRename = git(repo, ['rev-parse', 'HEAD']).trim();
+  rmSync(path.join(repo, kept));
+  put('rationale/packages/kernel/src/kept-renamed.ts', body.replaceAll('value', 'kept'));
+  commit();
+  assert.deepEqual(scanWhy(repo, beforeRename).map(({ rule, file }) => ({ rule, file })), [{ rule: 'why/lost-rationale', file: kept }]);
 }
 
 function errorCopy() {

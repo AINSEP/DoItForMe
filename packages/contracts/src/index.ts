@@ -115,7 +115,7 @@ export * from './workspace-setup.ts';
 export * from './saved-charts.ts';
 export * from './diagnostics-memory.ts';
 
-// Views wire contracts.
+// Views, canvas and Design wire contracts.
 export * from './view-catalog.ts';
 export * from './view-arguments.ts';
 export * from './embedded-editors.ts';

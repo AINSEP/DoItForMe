@@ -114,7 +114,7 @@ function ChatTurnStatus<B extends ChatBridge, R>({ transport, busy, ui }: { tran
   return <><ui.ChatProgressLine progress={transport.progress} busy={busy} /><ui.ChatRetry busy={busy} /></>;
 }
 
-/** Pages such as Slides prepare a request and drop it in the composer for the owner to review and send. */
+/** Pages such as Design prepare a request and drop it in the composer for the owner to review and send. */
 function useComposeRequests(composer: { current: ChatPaneComposerHandle | null }) {
   useEffect(() => {
     const insert = (event: Event) => {

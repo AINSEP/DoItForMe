@@ -3,7 +3,7 @@ import type { LibraryImport } from './library.ts';
 import { fileDetailsTabs, viewerSheetSizing } from './documents-pdf.ts';
 import { QueryParams } from './query-params.ts';
 
-/** The Folders workspace: folders over every kind of saved item (Library, Docs, Sheets, Slides and pages). */
+/** The Folders workspace: folders over every kind of saved item (Library, Docs, Sheets, Slides, Design, pages). */
 export const FILES_CHANNELS = { request: 'difm:files:request', drop: 'difm:files:drop', changed: 'difm:files:changed' } as const;
 export const FILES_PANEL_ID = 'folders';
 
