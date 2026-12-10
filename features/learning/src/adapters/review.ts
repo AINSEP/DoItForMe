@@ -27,7 +27,7 @@ export function createReviewer({ service, exchange, models, run, report }: Revie
     if (!engine) return;
     const gate = reviewDue({ facts: { status: turn.status, userText: seen.user, successfulTurnsInChat: seen.successfulTurns },
       limits: { paused: settings.paused, reviewsToday: settings.reviewsToday, dailyCap: settings.dailyCap, selfReview: false, fastApiOnly: engine.fastApiOnly } });
-    if (!gate.due) return;
+    if (!gate.due || service.alreadyLearned(turn.runId)) return;
     service.countReview();
     const choice = pickReviewModel({ agentId: turn.agentId, models: engine.models, reasoningOptions: engine.reasoningOptions,
       overrideModel: settings.reviewModel, overrideReasoning: settings.reviewReasoning, selectedModel: engine.selectedModel });

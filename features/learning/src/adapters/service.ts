@@ -23,6 +23,8 @@ export function createLearningService(ctx: LearningContext) {
     settings: () => ({ ...store.settings(), reviewsToday: store.reviewsOn(day()) }),
     saveSettings: (patch: Partial<LearningSettings>) => { store.saveSettings({ ...store.settings(), ...patch }); changed(); },
     reviewApplied: (runId: string) => store.appliedInRun(runId),
+    /** True when the assistant already saved or proposed something in this very turn. */
+    alreadyLearned: (runId: string) => store.addedInRun(runId) > 0,
     countReview: () => { store.countReview(day()); },
   };
 }

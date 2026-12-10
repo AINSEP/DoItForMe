@@ -36,6 +36,7 @@ function createEventStore({ db }: { db: DatabaseSync }) {
     attachMessage: ({ runId, conversationId, messageId }: { runId: string; conversationId: string; messageId: string }) => {
       db.prepare('UPDATE learning_events SET source_conversation_id = ?, source_message_id = ? WHERE source_run_id = ? AND source_message_id IS NULL').run(conversationId, messageId, runId);
     },
+    addedInRun: (runId: string) => Number((db.prepare("SELECT COUNT(*) AS n FROM learning_events WHERE source_run_id = ? AND action = 'added'").get(runId) as Row)['n']),
     appliedInRun: (runId: string) => Number((db.prepare("SELECT COUNT(*) AS n FROM learning_events WHERE source_run_id = ? AND status = 'applied' AND action = 'added'").get(runId) as Row)['n']),
     feed: ({ status, kind, query, messageId, offset = 0 }: { status?: string; kind?: string; query?: string; messageId?: string; offset?: number }) => {
       const where: string[] = []; const args: (string | number)[] = [];

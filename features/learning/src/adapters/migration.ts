@@ -2,7 +2,13 @@ import { executeDdl, migrate, sourceChecksum } from '@jini-ai/db/migrate';
 
 type Kernel = Parameters<typeof executeDdl>[0]['kernel'];
 
-const ddl = `CREATE TABLE IF NOT EXISTS learning_events (
+type Steps = Parameters<typeof migrate>[0]['steps'];
+
+const checksum = '32435a537e1375195d9d38144d1ffbb58bdc1f82cde82a35079e0662ffd58419';
+
+/** The ledgered steps. The DDL lives inside so the storage guard reads it as ledgered; `seen` hands it to tests. */
+function learningSteps(seen: (text: string) => void = () => undefined): Steps {
+  const ddl = `CREATE TABLE IF NOT EXISTS learning_events (
   id TEXT PRIMARY KEY, group_id TEXT NOT NULL, kind TEXT NOT NULL, action TEXT NOT NULL, target_key TEXT NOT NULL,
   before_text TEXT, after_text TEXT, risk TEXT NOT NULL, risk_reasons TEXT NOT NULL, status TEXT NOT NULL, cause TEXT NOT NULL,
   source_run_id TEXT, source_conversation_id TEXT, source_message_id TEXT, created_at INTEGER NOT NULL, decided_at INTEGER, undo_of TEXT
@@ -13,16 +19,22 @@ CREATE INDEX IF NOT EXISTS learning_events_target ON learning_events(target_key)
 CREATE INDEX IF NOT EXISTS learning_events_run ON learning_events(source_run_id);
 CREATE TABLE IF NOT EXISTS learning_settings (id INTEGER PRIMARY KEY CHECK(id = 1), value TEXT NOT NULL) STRICT;
 CREATE TABLE IF NOT EXISTS learning_review_days (day TEXT PRIMARY KEY, count INTEGER NOT NULL) STRICT;`;
-
-const checksum = '32435a537e1375195d9d38144d1ffbb58bdc1f82cde82a35079e0662ffd58419';
-
-export function learningDdl() { return ddl; }
-
-export function migrateLearning({ kernel }: { kernel: Kernel }) {
-  return migrate({ kernel, ledgerTable: 'difm_learning_migrations', steps: [
+  seen(ddl);
+  return [
     { id: '0001_learning_ledger', checksum, up: async (target) => {
       if (sourceChecksum({ text: ddl }) !== checksum) throw new Error('Learning migration checksum changed.');
       await executeDdl({ kernel: target, ddl });
     } },
-  ] }, { appName: 'Do It For Me', atomicity: 'batch', historyCheck: 'ordered-prefix' });
+  ];
+}
+
+export function learningDdl() {
+  let text = '';
+  learningSteps((seen) => { text = seen; });
+  return text;
+}
+
+export function migrateLearning({ kernel }: { kernel: Kernel }) {
+  return migrate({ kernel, ledgerTable: 'difm_learning_migrations', steps: [...learningSteps()] },
+    { appName: 'Do It For Me', atomicity: 'batch', historyCheck: 'ordered-prefix' });
 }

@@ -157,6 +157,14 @@ test('a due turn is reviewed on the cheap model, applies safe items and holds ri
   assert.equal(service.feed({ messageId: 'msg-r' }).events.length, 2);
 });
 
+test('a turn where the assistant already saved something is not reviewed again', async () => {
+  const { settle, prompts, service } = reviewer({ reply: memoriesReply, userText: 'I prefer short replies, remember that' });
+  service.applyProposal({ draft: preference('Prefers short replies.'), runId: 'run-r' });
+  await settle();
+  assert.equal(prompts.length, 0);
+  assert.equal(service.settings().reviewsToday, 0);
+});
+
 test('a turn that is not due, paused, over the cap or failed is never reviewed', async () => {
   for (const setupCase of [
     { userText: 'What time is it?', prep: () => {}, status: 'succeeded' },
