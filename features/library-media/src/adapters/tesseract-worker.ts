@@ -25,8 +25,8 @@ async function recognize({ worker, raster }: { worker: tesseract.Worker; raster:
   const { bytes, width, height } = raster;
   const { data } = await worker.recognize(Buffer.from(bytes), {}, { blocks: true });
   return (data.blocks ?? []).flatMap(({ paragraphs }) => paragraphs.flatMap(({ lines }) => lines.flatMap(({ text, words }) => {
-    const positioned = words.flatMap(({ text, bbox: { x0, y0, x1, y1 } }) => boundedWord({
-      text, left: x0 / width, right: x1 / width, top: y0 / height, bottom: y1 / height,
+    const positioned = words.flatMap(({ text, confidence, bbox: { x0, y0, x1, y1 } }) => boundedWord({
+      text, confidence: confidence / 100, left: x0 / width, right: x1 / width, top: y0 / height, bottom: y1 / height,
     }));
     return text.trim() ? [{ text: text.trim(), words: positioned }] : [];
   })));

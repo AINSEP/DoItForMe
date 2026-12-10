@@ -50,7 +50,8 @@ export type TableSchema = z.infer<typeof tableSchema>;
 export type CellDecision = z.infer<typeof cellDecision>;
 export type ReviewSubmission = z.infer<typeof reviewSubmission>;
 export type Region = { left: number; top: number; right: number; bottom: number };
-export type OcrWord = Region & { text: string };
+/** `confidence` is the engine's 0 to 1 certainty for this word when it reports one. */
+export type OcrWord = Region & { text: string; confidence?: number };
 export type OcrLine = { text: string; words: OcrWord[] };
 export type OcrPage = { page: number; engine: ScanEngine; lines: OcrLine[]; text: string };
 export type ExtractCell = { raw: string; truncated?: true; source?: Region & { page: number } };
