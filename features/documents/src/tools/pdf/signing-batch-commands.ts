@@ -77,6 +77,8 @@ export function registerSigningBatchCommands(ports: PdfSigningCommands) {
   };
   registry.register(command({ output: jsonOutput,
     id: 'pdf.fill_fields', input: fillSigningFields, risk: 'external', requiresRendererApproval: true,
+    example: { id: '00000000-0000-4000-8000-000000000001', revision: 1,
+      values: [{ fieldId: '00000000-0000-4000-8000-000000000002', value: 'Sam Rivera' }] },
     description: 'Fill all known non-signature values with one approval. Use pdf.signing_state for existing field IDs and revision. For flat PDFs, use pdf.find_text and supply placements with blankId, kind and value to place and fill atomically. Dates accept clear formats and use today when omitted from a date placement. Checkboxes take true or false. Undo is available before Finish. For fill and sign in one approval use pdf.fill_and_sign.',
     revision: (input, caller) => fill(input, caller).revisionKey,
     approval: (input, caller) => {
