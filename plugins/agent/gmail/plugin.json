@@ -48,6 +48,7 @@
           "label": "Gmail OAuth client secret",
           "category": "general",
           "intro": "Use the client secret for the same Google Cloud Desktop app OAuth client.",
+          "keyHint": "Enter the client secret in this card, keeping it out of chat and project files.",
           "saveKind": "api",
           "baseUrl": "https://oauth2.googleapis.com"
         }
