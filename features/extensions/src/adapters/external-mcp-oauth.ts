@@ -1,3 +1,4 @@
+import { CommandRefusal } from '@difm/commands';
 import { describeFailure, type ExtensionReporter } from './failures.ts';
 import { rememberSecret } from '@difm/contracts';
 import { randomBytes } from 'node:crypto';
@@ -19,7 +20,7 @@ type Ports = {
 
 function bindOAuthSessions({ vault, fetch, openBrowser, resolveClientField }: Ports) {
   const sessions = new Map<string, { pluginId: string; oauth: ReturnType<typeof createOAuthSession> }>();
-  const get = ({ endpoint, pluginId, origins, registration }: OAuthDeclaration) => {
+  const get = ({ endpoint, pluginId, origins, registration, label }: OAuthDeclaration) => {
     const key = JSON.stringify([endpoint, pluginId, origins, registration]);
     const existing = sessions.get(key);
     if (existing) return existing.oauth;
@@ -37,7 +38,9 @@ function bindOAuthSessions({ vault, fetch, openBrowser, resolveClientField }: Po
           const { clientIdTarget, clientSecretTarget, authMethod } = registration;
           const clientId = (await resolveClientField({ pluginId, target: clientIdTarget }))?.trim();
           const clientSecret = clientSecretTarget && (await resolveClientField({ pluginId, target: clientSecretTarget }))?.trim();
-          if (!clientId || (clientSecretTarget && !clientSecret)) throw new Error('Set up the OAuth client credentials first.');
+          if (!clientId || (clientSecretTarget && !clientSecret)) {
+            throw new CommandRefusal('HUMAN_REQUIRED', `Save the ${label} client ID${clientSecretTarget ? ' and client secret' : ''} in Add your API keys > Plugins first, then select Sign in with browser again.`);
+          }
           return { clientId, clientSecret, authMethod };
         },
       } }),
@@ -46,6 +49,21 @@ function bindOAuthSessions({ vault, fetch, openBrowser, resolveClientField }: Po
     return oauth;
   };
   return { get, sessions };
+}
+
+type BearerFor = NonNullable<McpConnectionAdapter['bearerFor']>;
+
+/** A token supplier for this server's own URL only; a failed refresh is reported and sends no token. */
+function bearerSupplier({ source, oauth, report }: {
+  source: McpSource; oauth?: { bearer: () => Promise<string | undefined> }; report?: Ports['report'];
+}): ReturnType<BearerFor> {
+  if (source.config.transport !== 'http' || !oauth) return undefined;
+  return async ({ url }, { signal } = {}) => {
+    if (source.config.transport !== 'http' || url !== source.config.url || signal?.aborted) return;
+    const token = await oauth.bearer().catch((error: unknown) => { report?.({ operation: 'extensions.oauth.refresh', error }); return undefined; });
+    rememberSecret(token);
+    return signal?.aborted ? undefined : token;
+  };
 }
 
 export function bindMcpOAuth(ports: Ports): McpConnectionAdapter {
@@ -65,17 +83,12 @@ export function bindMcpOAuth(ports: Ports): McpConnectionAdapter {
   return {
     authorize: async (source) => {
       try { await find(source)?.authorize(); }
-      catch (error) { throw describeFailure(error, 'Sign-in did not complete. Open the connect card to try again.'); }
+      catch (error) {
+        if (error instanceof CommandRefusal) throw error;
+        throw describeFailure(error, 'Sign-in did not complete. Open the connect card to try again.');
+      }
     },
-    bearerFor: (source) => {
-      const oauth = find(source);
-      return source.config.transport === 'http' && oauth ? async ({ url }, { signal } = {}) => {
-        if (source.config.transport !== 'http' || url !== source.config.url || signal?.aborted) return;
-        const token = await oauth.bearer().catch((error: unknown) => { ports.report?.({ operation: 'extensions.oauth.refresh', error }); return undefined; });
-        rememberSecret(token);
-        return signal?.aborted ? undefined : token;
-      } : undefined;
-    },
+    bearerFor: (source) => bearerSupplier({ source, oauth: find(source), report: ports.report }),
     configured: (source) => source.config.transport === 'http' && Boolean(find(source)) &&
       ports.vault.configured({ binding: source.config.url }),
     forget: (source) => { find(source)?.forget(); },

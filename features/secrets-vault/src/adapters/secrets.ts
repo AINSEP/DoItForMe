@@ -1,4 +1,4 @@
-import { secretValue, masterKeyEnv, vaultKeyFiles, type VaultActor, type VaultDiagnostics } from '@difm/contracts';
+import { exactRedactable, tooShortToRedact, secretValue, masterKeyEnv, vaultKeyFiles, type VaultActor, type VaultDiagnostics } from '@difm/contracts';
 import type { VaultRedaction, VaultRuntime, VaultSqlite, VaultTrash } from './ports.ts';
 import { randomUUID } from 'node:crypto';
 import { chmodSync, existsSync, lstatSync, readFileSync } from 'node:fs';
@@ -8,8 +8,8 @@ import type { SecretSealerPort, VaultContext, VaultSummary } from '@jini-ai/core
 import { sqliteKernel } from '@jini-ai/db/kernel/sqlite';
 import { SqlSecretsVaultRepo, type SecretsVaultDatabase } from '@jini-ai/db/secrets-vault';
 import { AesGcmSecretSealer, EnvOrFileKeyring, parseSiteKeyHex } from '@jini-ai/platform/secrets';
-import { createVaultMetaParsers, SecretsVaultService } from '@jini-ai/platform/secrets/credential-sets';
-import { apiKeysVaultScope, createDesktopVaultStore } from './desktop-vault.ts';
+import { SecretsVaultService } from '@jini-ai/platform/secrets/credential-sets';
+import { apiKeysVaultScope, createDesktopVaultStore, vaultMetaParsers } from './desktop-vault.ts';
 import { secretsSchema } from './secrets-schema.ts';
 import { bindWebsiteLogins, websiteLoginScope } from './website-logins.ts';
 // Persisted format constant. Changing this salt makes existing rows unreadable.
@@ -72,7 +72,7 @@ function checkedValue({ value, label }: { value: string; label: string }, redact
 }
 
 type Write = { label: string; value: string; id?: string; expectedRevision: number | null;
-  provider?: string | null; category?: string; worksFor?: readonly string[]; fields?: Record<string, string> };
+  provider?: string | null; category?: string; worksFor?: readonly string[]; fields?: Record<string, string>; redactInChat?: boolean };
 type Attach = (input: { id: string }) => void;
 type Replacement = { id: string; expectedRevision: number };
 type VaultWrite = Pick<ReturnType<typeof createDesktopVaultStore>, 'repo' | 'kernel'> & { vault: SecretsVaultService };
@@ -83,57 +83,83 @@ function validateCredentialFields(fields: Write['fields']) {
   }
 }
 
-function tokenInput({ id, expectedRevision, label, value, provider = null, category, worksFor = [], fields }: Write, context: VaultContext, redactSecrets: VaultRedaction['redactSecrets']) {
+function tokenInput({ id, expectedRevision, label, value, provider = null, category, worksFor = [], fields, redactInChat }: Write, context: VaultContext, redactSecrets: VaultRedaction['redactSecrets']) {
   const token = checkedValue({ value, label }, redactSecrets);
   validateCredentialFields(fields);
   return {
     ...context, ...(id === undefined ? {} : { id }), expectedRevision, label, provider,
-    isDefault: false, meta: { credentialType: provider ? 'vendor' : 'custom', worksFor: [...worksFor], ...(category ? { category } : {}) },
+    isDefault: false, meta: { credentialType: provider ? 'vendor' : 'custom', worksFor: [...worksFor], ...(category ? { category } : {}),
+      ...(redactInChat && exactRedactable(value) ? { redactInChat: true } : {}) },
     payload: { token, ...(fields ? { fields } : {}) }, hintToken: token,
   };
 }
 
-function rememberFields(fields: unknown, rememberSecret: VaultRedaction['rememberSecret']) {
+/** "Redact in chat" is off unless the owner turns it on for this secret (owner decision 2026-12-09). */
+export function redactsInChat({ meta }: Pick<VaultSummary, 'meta'>) {
+  return meta['redactInChat'] === true;
+}
+
+function syncRedaction({ id, redact, token, fields }: { id: string; redact: boolean; token: unknown; fields: unknown },
+  { rememberSecret, forgetSecret }: VaultRedaction) {
+  forgetSecret(id);
+  if (!redact) return;
+  if (typeof token === 'string') rememberSecret(token, id);
   if (!fields || typeof fields !== 'object') return;
   for (const [field, value] of Object.entries(fields)) {
-    if (typeof value === 'string' && /password|token|key|secret|credential/i.test(field)) rememberSecret(value);
+    if (typeof value === 'string' && /password|token|key|secret|credential/i.test(field)) rememberSecret(value, id);
   }
 }
 
-function bindStore({ vault, kernel, repo }: VaultWrite, context: VaultContext, { rememberSecret, redactSecrets }: VaultRedaction) {
+function bindStore({ vault, kernel, repo }: VaultWrite, context: VaultContext, redaction: VaultRedaction) {
+  const remember = (id: string, change: Write) =>
+    syncRedaction({ id, redact: Boolean(change.redactInChat), token: change.value, fields: change.fields }, redaction);
   const write = async (change: Write, attach?: Attach, replaces?: Replacement) => {
-    const input = tokenInput(change, context, redactSecrets);
-    rememberSecret(change.value);
-    rememberFields(change.fields, rememberSecret);
-    if (!attach && !replaces) return (await vault.put(input)).id;
+    const input = tokenInput(change, context, redaction.redactSecrets);
+    if (!attach && !replaces) {
+      const { id } = await vault.put(input);
+      remember(id, change);
+      return id;
+    }
     const record = await vault.prepare(input);
-    return kernel.transaction(async () => {
+    const id = await kernel.transaction(async () => {
       await repo.put({ record, expectedRevision: null });
       attach?.({ id: record.id });
       if (replaces && !await repo.delete({ workspaceId: context.workspaceId, ...replaces })) throw new Error('The previous secret changed.');
       return record.id;
     });
+    remember(id, change);
+    return id;
+  };
+  const read = async ({ id }: { id: string }) => {
+    const opened = await vault.get({ ...context, id });
+    if (opened) syncRedaction({ id, redact: redactsInChat(opened.summary), token: opened.payload?.['token'], fields: opened.payload?.['fields'] }, redaction);
+    return opened;
   };
   return {
-    write, list: () => vault.list(context),
-    delete: (input: { id: string; expectedRevision: number }) => vault.delete({ ...context, ...input }),
-    read: async ({ id }: { id: string }) => {
+    write, read, list: () => vault.list(context),
+    delete: async (input: { id: string; expectedRevision: number }) => {
+      const removed = await vault.delete({ ...context, ...input });
+      if (removed) redaction.forgetSecret(input.id);
+      return removed;
+    },
+    setRedactInChat: async ({ id, expectedRevision, on }: { id: string; expectedRevision: number; on: boolean }) => {
       const opened = await vault.get({ ...context, id });
-      const token = opened?.payload?.['token'];
-      if (typeof token === 'string') rememberSecret(token);
-      const fields = opened?.payload?.['fields'];
-      rememberFields(fields, rememberSecret);
-      return opened;
+      if (!opened || opened.summary.revision !== expectedRevision) throw new Error('The credential changed. Reopen the latest version.');
+      if (on && !exactRedactable(opened.payload?.['token'] as string | undefined)) throw new Error(tooShortMessage);
+      await vault.patchMeta({ ...context, id, expectedRevision, patch: { redactInChat: on } });
+      await read({ id });
     },
   };
 }
+
+export const tooShortMessage = tooShortToRedact;
 
 type SecretStore = ReturnType<typeof bindStore>;
 function rotateValue({ store, current, expectedRevision, value, fields }: {
   store: SecretStore; current: VaultSummary; expectedRevision: number; value: string; fields?: Record<string, string>;
 }) {
   return store.write({ id: current.id, expectedRevision, label: current.label, provider: current.provider,
-    value, fields, worksFor: credentialWorksFor(current),
+    value, fields, worksFor: credentialWorksFor(current), redactInChat: redactsInChat(current),
     category: typeof current.meta['category'] === 'string' ? current.meta['category'] : undefined });
 }
 
@@ -150,7 +176,7 @@ export function createDesktopSecrets({ db, file, userData, env, trash, sqliteCli
   const keyring = makeKeyring({ db, userData, env, rememberSecret: redaction.rememberSecret });
   const repo = new SqlSecretsVaultRepo({ kernel });
   const forScope = (expected: VaultContext) => new SecretsVaultService({
-    repo, keyring, sealer: verifiedSealer({ keyring }), metaParsers: createVaultMetaParsers({}),
+    repo, keyring, sealer: verifiedSealer({ keyring }), metaParsers: vaultMetaParsers,
     authorize: (input) => authorize({ ...input, expected }), now: () => new Date().toISOString(), newId: randomUUID,
   });
   const legacy = bindStore({ kernel, repo, vault: forScope(scope) }, scope, redaction);
@@ -168,10 +194,13 @@ export function createDesktopSecrets({ db, file, userData, env, trash, sqliteCli
   const keys = bindStore(createDesktopVaultStore({ db, file, userData, sqliteClient,
     authorize: (input) => authorize({ ...input, expected: apiKeysVaultScope }),
   }), apiKeysVaultScope, redaction);
-  return { ...bindSecrets({ legacy, keys, db, trash, report }), logins: { ...logins, save: saveLogins } };
+  return { ...bindSecrets({ legacy, keys, db, trash, report, forget: redaction.forgetSecret }), logins: { ...logins, save: saveLogins } };
 }
 
-function bindSecrets({ legacy, keys, db, trash, report }: { legacy: SecretStore; keys: SecretStore; db: DatabaseSync; trash?: VaultTrash; report: VaultDiagnostics }) {
+type Stores = { legacy: SecretStore; keys: SecretStore };
+
+/** Finds which store (API keys or the older secrets scope) holds a live row; rows in Trash are invisible. */
+function secretLocator({ legacy, keys, db, trash }: Stores & { db: DatabaseSync; trash?: VaultTrash }) {
   const visible = db.prepare(`SELECT revision FROM secrets_vault WHERE id = ? AND ${trash?.live ?? '1'}`);
   const lookup = db.prepare(`SELECT owner_key AS owner FROM secrets_vault WHERE id = ? AND kind = 'vendor'
     AND principal_id IS NULL AND binding IS NULL AND ${trash?.live ?? '1'} AND ((workspace_id = ? AND owner_key = ?) OR (workspace_id = ? AND owner_key = ?))`);
@@ -180,16 +209,49 @@ function bindSecrets({ legacy, keys, db, trash, report }: { legacy: SecretStore;
       { owner: string } | undefined;
     return row && (row.owner === apiKeysVaultScope.ownerKey ? keys : legacy);
   };
+  return { visible, locate };
+}
+
+type Locator = ReturnType<typeof secretLocator>;
+
+function redactionMethods({ legacy, keys, visible, locate, report }: Stores & Locator & { report: VaultDiagnostics }) {
   return {
     loadRedactionSecrets: async () => {
       try {
         for (const store of [legacy, keys]) {
-          for (const { id } of await store.list()) await store.read({ id }).catch((error: unknown) => report({ operation: 'vault.prime-secret', error }));
+          for (const { id } of (await store.list()).filter((row) => redactsInChat(row) && visible.get(row.id))) {
+            await store.read({ id }).catch((error: unknown) => report({ operation: 'vault.prime-secret', error }));
+          }
         }
       } catch (error) { report({ operation: 'vault.prime-secrets', error }); }
     },
-    create: ({ label, value, attach, replaces }: { label: string; value: string; attach?: Attach; replaces?: Replacement }) =>
-      legacy.write({ label, value, expectedRevision: null }, attach, replaces),
+    /** Re-remember one restored credential; its own toggle decides whether it redacts. */
+    primeRedaction: async ({ id }: { id: string }) => { await locate({ id })?.read({ id }); },
+    setRedactInChat: async (input: { id: string; expectedRevision: number; on: boolean }) => {
+      const store = locate(input);
+      if (!store) throw new Error('Secret was removed.');
+      await store.setRedactInChat(input);
+    },
+    /** Visible rows plus whether each value is long enough for exact redaction. Values never leave this adapter. */
+    inventory: async () => {
+      const rows = (await legacy.list()).concat(await keys.list()).filter(({ id }) => visible.get(id));
+      return Promise.all(rows.map(async (row) => {
+        const opened = await locate(row)?.read(row).catch((error: unknown) => { report({ operation: 'vault.read-secret', error }); });
+        const token = opened?.payload?.['token'];
+        return { ...row, redactable: exactRedactable(typeof token === 'string' ? token : undefined) };
+      }));
+    },
+  };
+}
+
+function bindSecrets({ legacy, keys, db, trash, report, forget }: Stores & {
+  db: DatabaseSync; trash?: VaultTrash; report: VaultDiagnostics; forget: (id: string) => void;
+}) {
+  const { visible, locate } = secretLocator({ legacy, keys, db, trash });
+  return {
+    ...redactionMethods({ legacy, keys, visible, locate, report }),
+    create: ({ label, value, redactInChat, attach, replaces }: { label: string; value: string; redactInChat?: boolean; attach?: Attach; replaces?: Replacement }) =>
+      legacy.write({ label, value, redactInChat, expectedRevision: null }, attach, replaces),
     saveKey: (input: Omit<Write, 'expectedRevision' | 'id'> & { attach?: Attach }) =>
       keys.write({ ...input, expectedRevision: null }, input.attach),
     list: async () => (await legacy.list()).concat(await keys.list()).filter(({ id }) => visible.get(id)),
@@ -206,6 +268,7 @@ function bindSecrets({ legacy, keys, db, trash, report }: { legacy: SecretStore;
       if (!trash) return store.delete(input);
       if (visible.get(input.id)?.revision !== input.expectedRevision) throw new Error('The credential changed. Reopen the latest version.');
       trash.move(input.id, actor);
+      forget(input.id);
       return true;
     },
     resolve: async (input: { id: string; expectedRevision?: number }): Promise<string | undefined> => {
@@ -221,10 +284,11 @@ async function readFields({ store, id }: { store: SecretStore; id: string }) {
   return (await store.read({ id }))?.payload?.['fields'] as Record<string, string> | undefined;
 }
 
-export function publicSecret({ row, usedBy }: { row: VaultSummary; usedBy: string[] }) {
+export function publicSecret({ row, usedBy }: { row: VaultSummary & { redactable?: boolean }; usedBy: string[] }) {
   const { id, label, last4, revision } = row;
   const worksFor = credentialWorksFor(row);
-  return { id, label, last4, revision, usedBy, ...(worksFor.length ? { worksFor } : {}) };
+  return { id, label, last4, revision, usedBy, ...(worksFor.length ? { worksFor } : {}),
+    redactInChat: redactsInChat(row), ...(row.redactable === undefined ? {} : { redactable: row.redactable }) };
 }
 
 export type DesktopSecrets = ReturnType<typeof createDesktopSecrets>;

@@ -2,7 +2,8 @@ import { describeFailure } from '../failure.ts';
 import type { LoginViewActions, VaultDialogUi } from '../ports.ts';
 import { useT } from '@jini-ai/ui';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { LoginSummary } from '@difm/contracts';
+import type { LoginRedactState, LoginSummary } from '@difm/contracts';
+import { RedactToggle } from '../RedactToggle.tsx';
 import { RemixIcon as Glyph } from '@jini-ai/ui';
 
 export const loginVersion = ({ id, revision }: LoginSummary) => ({ id, expectedRevision: revision });
@@ -44,10 +45,20 @@ function LoginRow({ useTranslate = useT, usePasswordHook = usePassword, ...props
   const { IconButton } = props.ui;
   const { row, choose } = props;
   const { value, toggle, copyPassword, copyUser } = usePasswordHook(props);
+  const [redactBusy, setRedactBusy] = useState(false);
+  const { redactInChat, redactable } = row as LoginSummary & LoginRedactState;
+  const setRedact = (on: boolean) => {
+    if (!props.bridge.runSetRedact || redactBusy) return;
+    setRedactBusy(true);
+    void props.bridge.runSetRedact({ id: row.id, on })
+      .catch((error: unknown) => props.status(describeFailure(error, 'Could not change Redact in chat for this password.')))
+      .finally(() => setRedactBusy(false));
+  };
   return <li className="difm-password-row">
     <div className="difm-password-identity"><strong>{row.username || t('No username')}</strong>
       {row.name && <span>{row.name}</span>}
       <code aria-label={value === undefined ? t('Masked password') : t('Password')}>{value ?? '••••••••'}</code>
+      {props.bridge.runSetRedact && <RedactToggle on={redactInChat === true} allowed={redactable !== false} busy={redactBusy} change={setRedact} t={t} />}
     </div>
     <div className="difm-mcp-actions">
       <IconButton label={t('Copy username')} icon="file-copy-line" onClick={copyUser} disabled={!row.username} />

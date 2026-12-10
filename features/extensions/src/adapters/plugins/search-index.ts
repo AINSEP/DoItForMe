@@ -25,8 +25,25 @@ export function catalogSources(bundledDir: string) {
 function catalogRows({ registry, bundledDir }: { registry: PluginRegistry; bundledDir: string }) {
   const sources = catalogSources(bundledDir);
   const installed = new Map(registry.list().map((record) => [record.id, record]));
-  return [...new Set([...installed.keys(), ...sources.keys()])].sort()
+  const rows = [...new Set([...installed.keys(), ...sources.keys()])].sort()
     .map((id) => catalogRow(id, installed.get(id), sources.get(id)));
+  return withoutDuplicateListings(rows);
+}
+
+const listingKey = (name: string) => name.normalize('NFKC').toLocaleLowerCase('en').replace(/\s+/gu, ' ').trim();
+
+/**
+ * Jini's published catalog and DIFM's bundled plugins can ship the same product under two ids
+ * (for example `ainsep-browser` and `ainsep`). List it once: an installed copy wins, otherwise the first id in sort order.
+ */
+export function withoutDuplicateListings<T extends Pick<CatalogPlugin, 'id' | 'name' | 'status'>>(rows: readonly T[]) {
+  const keep = new Map<string, T>();
+  for (const row of rows) {
+    const key = listingKey(row.name);
+    const current = keep.get(key);
+    if (!current || (current.status === 'available' && row.status !== 'available')) keep.set(key, row);
+  }
+  return rows.filter((row) => row.status !== 'available' || keep.get(listingKey(row.name)) === row);
 }
 
 function packageStatus(record: ReturnType<PluginRegistry['get']>) {
@@ -87,7 +104,9 @@ export function bindPluginSearch(ports: { db: DatabaseSync; registry: PluginRegi
     search: ({ query, limit = 15 }: { query: string; limit?: number }) => {
       const current = rows();
       const words = searchTerms(query);
-      if (!words.length) return query.trim() ? [] : [...current.values()].slice(0, limit);
+      // An empty query lists what can still be added first (the Downloaded tab), then installed plugins.
+      if (!words.length) return query.trim() ? [] : [...current.values()]
+        .sort((a, b) => Number(a.status !== 'available') - Number(b.status !== 'available')).slice(0, limit);
       const matches = fts.match.all(words.map((word) => `"${word}"*`).join(' OR '), limit) as { id: string; score: number }[];
       return matches.flatMap(({ id, score }) => {
         const row = current.get(id);

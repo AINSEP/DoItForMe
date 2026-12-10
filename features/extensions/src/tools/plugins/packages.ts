@@ -36,7 +36,11 @@ function registerPackageReads({ registry, packages, setup }: Ports & { setup: Pl
     description: 'Read data and local overlay details in the plugin inspector.', apply: packages.layers }));
   registry.register(command({ ...nativeOutput, id: 'plugin.previewUpload', input: upload, inputSchema: {
     type: 'object', required: ['family', 'bytes'], properties: { family: { enum: ['agent', 'regular'] }, bytes: { type: 'string', contentEncoding: 'binary' } },
-  }, risk: 'local-reversible', description: 'Preview a ZIP package selected by the user.', apply: packages.preview }));
+  }, risk: 'local-reversible', description: 'Preview a ZIP package selected by the user.', apply: async (input, caller) => {
+    const { files = [], ...preview } = await packages.preview(input);
+    // File contents are for the person's review modal; the agent gets the names only.
+    return caller.actor === 'user' ? { ...preview, files } : { ...preview, files: files.slice(0, 100).map(({ relativePath }) => relativePath), fileCount: files.length };
+  } }));
 }
 
 function registerPackageWrites({ registry, packages, mcp, changed, scoped }: Ports) {

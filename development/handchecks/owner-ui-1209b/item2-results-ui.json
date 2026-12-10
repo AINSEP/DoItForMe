@@ -1,0 +1,101 @@
+[
+  {
+    "what": "AINSEP listed once in the catalog",
+    "ok": true,
+    "detail": "[[\"ainsep\",\"enabled\"],[\"computer-and-browser\",\"enabled\"]]"
+  },
+  {
+    "what": "Downloaded lists not-installed plugins",
+    "ok": true,
+    "detail": 16
+  },
+  {
+    "what": "Downloaded has no AINSEP duplicate",
+    "ok": true
+  },
+  {
+    "what": "Downloaded eye: review modal opens",
+    "ok": true
+  },
+  {
+    "what": "Downloaded eye: plugin.json shown first",
+    "ok": true,
+    "detail": "Review Fly.io fly · 1.0.3 Cancel Install plugin New plugins start switched off. jini-credential-schemes.json jini-deploy-configs.json jini-deploy-ops.json mcp.json plugin.json deploy-configs deploy-"
+  },
+  {
+    "what": "Cancel closes the review without installing",
+    "ok": true
+  },
+  {
+    "what": "Downloaded eye again: review modal opens",
+    "ok": true
+  },
+  {
+    "what": "Downloaded eye again: plugin.json shown first",
+    "ok": true,
+    "detail": "Review Fly.io fly · 1.0.3 Cancel Install plugin New plugins start switched off. jini-credential-schemes.json jini-deploy-configs.json jini-deploy-ops.json mcp.json plugin.json deploy-configs deploy-"
+  },
+  {
+    "what": "Install from review adds the plugin, switched off",
+    "ok": true,
+    "detail": "[{\"id\":\"fly\",\"enabled\":false}]"
+  },
+  {
+    "what": "Installed plugin leaves Downloaded",
+    "ok": true,
+    "detail": "Fly.io"
+  },
+  {
+    "what": "Add tab has no catalog list",
+    "ok": true
+  },
+  {
+    "what": "Add tab offers Choose a folder",
+    "ok": true
+  },
+  {
+    "what": "Re-adding the installed folder explains why",
+    "ok": true,
+    "detail": "Cannot run operation plugin.previewUpload. This package revision is already installed."
+  },
+  {
+    "what": "Folder update: review modal opens",
+    "ok": true
+  },
+  {
+    "what": "Folder update: plugin.json shown first",
+    "ok": true,
+    "detail": "Review HC Folder Notes hc-folder-notes · 0.2.4918205 Cancel Update plugin Installing replaces the current version. Your notes and data stay. plugin.json skills plugin.json Wrap: on 1 { 2 \"$schema\""
+  },
+  {
+    "what": "Newer folder offers Update plugin",
+    "ok": true
+  },
+  {
+    "what": "Folder update installs",
+    "ok": true
+  },
+  {
+    "what": "Zip: review modal opens",
+    "ok": true
+  },
+  {
+    "what": "Zip: plugin.json shown first",
+    "ok": true,
+    "detail": "Review HC Zip Notes hc-zip-notes · 0.1.0 Cancel Install plugin New plugins start switched off. plugin.json skills plugin.json Wrap: on 1 { 2 \"$schema\": \"https://agent-plugins.org/schemas/1.0.0/plu"
+  },
+  {
+    "what": "Zip Cancel leaves it uninstalled",
+    "ok": true
+  },
+  {
+    "what": "Sign in with browser buttons on Installed",
+    "ok": true,
+    "detail": 5
+  },
+  {
+    "what": "Sign-in explains the missing client",
+    "ok": true,
+    "detail": "Save the Gmail OAuth client ID and client secret under Settings > API Keys first, then select Sign in with browser again. Complete it in the app."
+  }
+]

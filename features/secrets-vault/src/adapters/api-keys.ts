@@ -246,7 +246,7 @@ export function bindApiKeys<P extends Plugin>({ packages, ...services }: Omit<Po
     if (input.action === 'custom') {
       const allowed = new Set(targets.map(({ id }) => id));
       if (!input.worksFor.every((id) => allowed.has(id))) throw new Error('Invalid compatibility selection.');
-      await secrets.saveKey({ label: input.label, value: input.value, worksFor: input.worksFor, category: 'desktop-custom' });
+      await secrets.saveKey({ label: input.label, value: input.value, worksFor: input.worksFor, category: 'desktop-custom', redactInChat: input.redactInChat });
       return;
     }
     const customRow = custom.find(({ id }) => id === input.target);
@@ -273,7 +273,7 @@ export function bindApiKeys<P extends Plugin>({ packages, ...services }: Omit<Po
 
 async function applyKeyAction(ports: Ports, checks: ReturnType<typeof bindApiKeyChecks>, declaration: KeyDeclaration,
   row: VaultSummary | undefined, input: Exclude<ApiKeyRequest, { action: 'list' } | { action: 'custom' }>, actor: VaultActor) {
-  const { secrets, mcp } = ports;
+  const { secrets } = ports;
   if (input.action === 'remove') return removeKey(ports, declaration, input.current, row, actor);
   if (declaration.requiresEnabled && !declaration.plugin?.enabled) {
     throw new Error('Enable the plugin to manage this connection.');
