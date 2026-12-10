@@ -1,12 +1,14 @@
 import {
   PDFName, PDFSignature, PDFRef, StandardFonts, popGraphicsState, pushGraphicsState, rgb, rotateDegrees, translate,
-  type PDFDocument, type PDFFont, type PDFPage, type PDFObject,
+  type PDFDocument, type PDFFont, type PDFPage, type PDFObject, type PDFWidgetAnnotation,
 } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { pdfSigningLabels, type PdfSignatureAppearance, type PdfSignatureFont, type PdfSigningField, type PdfSigningSuggestion, type PdfSignInput } from '../signing.js';
 import { documentForm } from './pdf-lib-load.js';
 import { pageGeometry, signingRect } from './signing-geometry.js';
 import { invalid } from './pages.js';
+
+class SigningAppearanceInputError extends Error {}
 
 type Fonts = {
   loadFont?: () => Promise<Uint8Array>;
@@ -24,18 +26,23 @@ function annotationPages(doc: PDFDocument) {
   return { pages, annotations };
 }
 
+function widgetPosition(widget: PDFWidgetAnnotation, { pages, annotations }: ReturnType<typeof annotationPages>) {
+  const reference = widget.P();
+  const target = (reference && pages.get(reference)) ?? annotations.get(widget.dict);
+  if (!target) return;
+  const { x, y, width, height } = widget.getRectangle();
+  const { toScreen } = pageGeometry(target.page);
+  const rect = signingRect({ first: toScreen(x, y), second: toScreen(x + width, y + height) });
+  if (rect) return { ...rect, page: target.number };
+}
+
 export function findSignatureWidgets(doc: PDFDocument): PdfSigningSuggestion[] {
-  const { pages, annotations } = annotationPages(doc);
+  const index = annotationPages(doc);
   const found: PdfSigningSuggestion[] = [];
   for (const field of signatureWidgets(doc)) {
     for (const widget of field.acroField.getWidgets()) {
-      const reference = widget.P();
-      const target = (reference && pages.get(reference)) ?? annotations.get(widget.dict);
-      if (!target) continue;
-      const { x, y, width, height } = widget.getRectangle();
-      const { toScreen } = pageGeometry(target.page);
-      const rect = signingRect({ first: toScreen(x, y), second: toScreen(x + width, y + height) });
-      if (rect) found.push({ ...rect, page: target.number, label: field.getName().slice(0, 120), source: 'widget' });
+      const rect = widgetPosition(widget, index);
+      if (rect) found.push({ ...rect, label: field.getName().slice(0, 120), source: 'widget' });
       if (found.length === 200) return found;
     }
   }
@@ -88,7 +95,7 @@ function signingFonts(doc: PDFDocument, loaders: Fonts) {
     const fallback = await embed('unicode', async () => doc.embedFont(await loaders.loadFont!(), { subset: true }));
     if (!characters.has(fallback)) characters.set(fallback, new Set(fallback.getCharacterSet()));
     if ([...text].every((char) => characters.get(fallback)!.has(char.codePointAt(0)!))) return fallback;
-    throw new Error('The supplied text contains characters unavailable in the bundled fonts.');
+    throw new SigningAppearanceInputError('The text contains characters unavailable in the bundled PDF fonts. Use supported characters for that field.');
   };
 }
 
@@ -100,9 +107,14 @@ type Drawing = {
   imageFor: (png: string) => ReturnType<PDFDocument['embedPng']>;
 };
 
-async function drawText({ drawing, text, style }: { drawing: Drawing; text: string; style?: PdfSignatureFont }) {
+async function drawText({ drawing, text, style, blankSize }: { drawing: Drawing; text: string; style?: PdfSignatureFont; blankSize?: number }) {
   const { page, width, height } = drawing;
   const font = await drawing.fontFor(text, style);
+  if (blankSize !== undefined) {
+    const size = Math.min(blankSize, width / (font.widthOfTextAtSize(text, 1) || 1));
+    page.drawText(text, { x: 0, y: 1.5, size, font });
+    return;
+  }
   const inset = Math.min(3, width / 12, height / 12);
   const size = Math.min((height - inset * 2) / font.heightAtSize(1),
     (width - inset * 2) / (font.widthOfTextAtSize(text, 1) || 1), style ? 48 : 18);
@@ -127,10 +139,10 @@ async function drawField({ field, drawing, appearances }: { field: PdfSigningFie
   const { page, width, height } = drawing;
   if (value.kind === 'mark') {
     const appearance = appearances[value.appearanceId];
-    if (!appearance) throw new Error('A signing appearance is missing.');
+    if (!appearance) throw new SigningAppearanceInputError('A signing appearance is missing. Clear that mark and adopt a signature again.');
     return drawMark({ field, appearance, drawing });
   }
-  if (value.kind === 'text') return drawText({ drawing, text: value.text });
+  if (value.kind === 'text') return drawText({ drawing, text: value.text, blankSize: field.blank?.fontSize });
   if (!value.checked) return;
   const size = Math.min(width, height);
   const middle = { x: size * 0.42, y: height / 2 - size * 0.20 };
@@ -186,6 +198,11 @@ function insidePage(field: PdfSigningField, pageCount: number) {
     && Math.min(x, y) >= 0 && Math.min(width, height) > 0 && Math.max(x + width, y + height) <= 1.000001;
 }
 
+function signingRenderFailure(error: unknown) {
+  return invalid({ message: error instanceof SigningAppearanceInputError ? error.message
+    : 'Could not render the signing fields. Check the supplied text, font coverage, and images.' });
+}
+
 export async function renderSignedCopy({ doc, input, fonts }: { doc: PDFDocument; input: PdfSignInput; fonts: Fonts }) {
   if (!input.fields.some(({ value }) => value?.kind === 'mark')) return invalid({ message: 'Apply a signature or initials before finishing.' });
   if (input.fields.some(({ required, value }) => required && !value)) return invalid({ message: 'Complete all required signing fields.' });
@@ -207,9 +224,9 @@ export async function renderSignedCopy({ doc, input, fonts }: { doc: PDFDocument
         drawing: { page, fontFor, imageFor, width: field.width * geometry.width, height: field.height * geometry.height } });
       page.pushOperators(popGraphicsState());
     }
-    await appendCertificate(doc, input, fontFor);
+    if (input.includeCertificate) await appendCertificate(doc, input, fontFor);
     return { kind: 'ok' as const, value: await doc.save({ updateFieldAppearances: false }) };
-  } catch {
-    return invalid({ message: 'Could not render the signing fields. Check the supplied text, font coverage, and images.' });
+  } catch (error) {
+    return signingRenderFailure(error);
   }
 }

@@ -45,7 +45,10 @@ export const searchInput = z.strictObject({
 export const openFileInput = z.strictObject({ key: fileItemKey.optional(), folderId: parentId.optional(),
   target: z.enum(['files', 'editor', 'app', 'folder', 'viewer', 'all']).optional() });
 export const getFileInput = itemKeyInput.extend({ folderId: parentId.optional() });
-export const backInput = z.strictObject({ folderId: parentId.optional(), key: fileItemKey.optional() });
+export const backInput = z.strictObject({ folderId: parentId.optional(), key: fileItemKey.optional(),
+  fromViewer: z.boolean().optional().describe('Go back to the preceding workspace page, using the folder as the fallback.'),
+  fallback: z.literal('pdfs').optional().describe('Use the PDFs list if no preceding workspace page is available.'),
+});
 
 export type FilePreviewKind = 'pdf' | 'image' | 'video' | 'audio' | 'text' | 'document' | 'sheet' | 'deck' | 'board' | 'page' | 'none';
 /** English kind labels; the renderer translates them. */

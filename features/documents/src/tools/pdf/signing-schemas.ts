@@ -26,6 +26,11 @@ export const appearance = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('type'), name: signerName, initials: clean(20), font: z.enum(pdfSignatureFonts) }),
   z.strictObject({ kind: z.enum(['draw', 'upload']), name: signerName, signature: image, initials: image }),
 ]);
+const blankField = z.strictObject({ blankId: z.string().regex(/^blank-[a-f0-9]{20}$/u), kind, signer: z.union([signerName, z.literal('')]).default(''),
+  label: clean(120).optional(), required: z.boolean().default(true), dateFormat: z.enum(pdfSigningDateFormats).optional() });
+export const placedBlank = blankField.extend({ value: z.union([clean(300), z.boolean()]).optional() });
+const placements = z.array(placedBlank).min(1).max(maxSigningFields).optional();
+const certificate = z.boolean().optional().describe('Include a signing certificate page. Defaults off. The app records an audit either way.');
 const addFields = z.array(signingField).min(1).max(maxSigningFields);
 const revision = z.number().int().nonnegative();
 export const signingTarget = pdfFileInput.extend({ revision });
@@ -40,18 +45,20 @@ const change = z.discriminatedUnion('action', [
 
 export const updateSigning = signingTarget.extend({ change });
 export const adoptSignature = z.strictObject({ appearance: appearance.nullable() });
-export const finishSigning = signingTarget.extend({ values: pdfValues.optional() });
-export const addAgentField = signingTarget.extend({ field: signingField });
-export const addSigningFields = signingTarget.extend({ fields: addFields });
+export const finishSigning = signingTarget.extend({ values: pdfValues.optional(), includeCertificate: certificate });
+export const addAgentField = signingTarget.extend({ field: z.union([signingField, blankField]) });
+export const addSigningFields = signingTarget.extend({ fields: z.array(z.union([signingField, blankField])).min(1).max(maxSigningFields) });
 export const updateFieldTarget = signingTarget.extend({ fieldId });
+export const restoreFieldTarget = pdfFileInput.extend({ fieldId });
 export const editAgentField = updateFieldTarget.extend({
-  changes: fieldProperties.partial().refine((changes) => Object.keys(changes).length > 0, 'Give at least one field property to update.'),
+  changes: fieldProperties.partial().extend({ dateFormat: z.enum(pdfSigningDateFormats).nullable().optional() }).refine((changes) => Object.keys(changes).length > 0, 'Give at least one field property to update.'),
 });
 export const setSigner = signingTarget.extend({ signer: signerName.nullable() });
 const fieldValues = z.array(z.strictObject({ fieldId, value: z.union([clean(300), z.boolean()]) })).max(maxSigningFields);
-export const fillSigningFields = signingTarget.extend({ values: fieldValues.min(1) });
+export const fillSigningFields = signingTarget.extend({ values: fieldValues.default([]), placements }).refine(({ values, placements }) => values.length > 0 || placements?.length,
+  { path: ['values'], message: 'Supply at least one placed-field value or blank placement.' });
 const savedMarkField = fieldId.optional().describe('Apply the saved mark only to this field. Use an unassigned field ID in a multi-signer draft only after confirming it belongs to the owner. Omit to apply batch-eligible saved marks.');
-export const fillAndSign = signingTarget.extend({ values: fieldValues, fieldId: savedMarkField });
+export const fillAndSign = signingTarget.extend({ values: fieldValues.default([]), placements, fieldId: savedMarkField, formValues: pdfValues.optional(), includeCertificate: certificate });
 export const applySavedSignature = signingTarget.extend({
   fieldId: savedMarkField,
 });

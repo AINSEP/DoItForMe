@@ -21,7 +21,7 @@ import type { ServicePorts } from '../ports.ts';
 type IpcPorts = Pick<ServicePorts, 'ipcMain'> & { assertSender: AssertSender; registry: DesktopRegistry };
 type PdfServices = { api: ReturnType<typeof createNodePdf>; library: DesktopLibrary['pdf']; signing: PdfSigningService; sheetHeight: PdfCommandPorts['sheetHeight'] };
 
-export function wirePdf({ db, library, publishChange }: { db: DatabaseSync; library: DesktopLibrary['pdf']; publishChange: ServicePorts['publishChange'] }): PdfServices {
+export function wirePdf({ db, library, publishChange, systemLocale }: { db: DatabaseSync; library: DesktopLibrary['pdf'] } & Pick<ServicePorts, 'publishChange' | 'systemLocale'>): PdfServices {
   const api = createNodePdf();
   const key = 'pdfViewerSheetHeight';
   const read = db.prepare('SELECT value FROM app_settings WHERE key = ?');
@@ -30,13 +30,13 @@ export function wirePdf({ db, library, publishChange }: { db: DatabaseSync; libr
     read: () => { const row = read.get(key); return row && Number(row.value); },
     write: (height: number) => { write.run(key, String(height)); },
   };
-  return { api, library, sheetHeight, signing: createPdfSigning({ db, library, api, changed: () => publishChange({ channel: PDF_CHANNELS.changed }) }) };
+  return { api, library, sheetHeight, signing: createPdfSigning({ db, library, api, dateLocale: systemLocale, changed: () => publishChange({ channel: PDF_CHANNELS.changed }) }) };
 }
 
-export function mountPdf({ ipcMain, assertSender, dialog, window, items, registry, ...ports }: Omit<PdfCommandPorts, 'registry' | 'importPdfs' | 'exportPdf' | 'loadAsset' | 'readPdf' | 'invokeAsUser' | 'visible'> &
-  IpcPorts & Pick<ServicePorts, 'dialog' | 'window'> & { items: DesktopLibrary['library'] }) {
+export function mountPdf({ ipcMain, assertSender, dialog, window, downloads, items, registry, ...ports }: Omit<PdfCommandPorts, 'registry' | 'importPdfs' | 'exportPdf' | 'loadAsset' | 'readPdf' | 'invokeAsUser' | 'visible'> &
+  IpcPorts & Pick<ServicePorts, 'dialog' | 'window' | 'downloads'> & { items: DesktopLibrary['library'] }) {
   const visible = visibleDocument(items);
-  registerPdfCommands({ ...ports, visible, registry, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window }), readPdf: readPickedPdf,
+  registerPdfCommands({ ...ports, visible, registry, loadAsset: readPdfViewerAsset, ...bindPdfDialogs({ dialog, window, downloads }), readPdf: readPickedPdf,
     invokeAsUser: (id, input) => registry.invoke(id, input, userCall()) });
   registerPdfAgentCommands({ ...ports, registry, allowed: (id, caller) =>
     allowChatPdf({ id, scope: caller.chatScope, isShared: ports.library.isShared, visible }) });
@@ -78,11 +78,11 @@ export function sheetCommands({ library, ...ports }: SheetCommandPorts) {
 }
 
 export function bindDocuments(ports: Parameters<typeof mountDocumentSurfaces>[0] &
-  Pick<ServicePorts, 'dialog' | 'window'> & { pdf: PdfServices }) {
-  const { library, registry, ipcMain, assertSender, pdf, commands, dialog, window, publishChange, diagnostics } = ports;
+  Pick<ServicePorts, 'dialog' | 'window' | 'downloads'> & { pdf: PdfServices }) {
+  const { library, registry, ipcMain, assertSender, pdf, commands, dialog, window, downloads, publishChange, diagnostics } = ports;
   mountDocumentSurfaces(ports);
   mountSheets({ registry, ipcMain, assertSender, sheets: library.sheets, library: library.library });
-  mountPdf({ registry, ipcMain, assertSender, ...pdf, dialog, window, items: library.library, report: diagnostics?.record,
+  mountPdf({ registry, ipcMain, assertSender, ...pdf, dialog, window, downloads, items: library.library, report: diagnostics?.record,
     changed: () => publishChange({ channel: PDF_CHANNELS.viewChanged }), navigate: (page) => { commands.navigate({ page }); } });
 }
 

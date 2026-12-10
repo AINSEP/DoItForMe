@@ -18,8 +18,8 @@ export function FoldersWorkspace({ useTHook = useT, useFileActionHook = useFileA
   const t = useTHook();
   const action = useFileActionHook();
   const { files } = ports;
-  const back = () => void action.run(async () => {
-    await files.run({ type: 'back', folderId: session.folderId, key: session.file?.entry?.key });
+  const back = (fromViewer: boolean) => void action.run(async () => {
+    await files.run({ type: 'back', fromViewer, folderId: session.folderId, key: session.file?.entry?.key });
   });
   return <div className="difm-folders-workspace" {...ui.pageContext.tab(session.viewing ? 'viewer' : 'folders')} {...ui.pageContext.folderTree(tree.width)}>
     <div className="difm-folders-tabs">
@@ -27,7 +27,7 @@ export function FoldersWorkspace({ useTHook = useT, useFileActionHook = useFileA
         { id: 'folders', label: t('Folders'), icon: <Glyph name="folder-3-line" size={16} /> },
         { id: 'viewer', label: t('Viewer'), icon: <Glyph name="file-text-line" size={16} /> },
       ]} onChange={(id) => {
-        if (id === 'folders' && session.viewing) back();
+        if (id === 'folders' && session.viewing) back(false);
         if (id === 'viewer' && !session.viewing) void action.run(async () => {
           await files.run({ type: 'open', key: session.lastKey, folderId: session.folderId, target: 'viewer' });
         });
@@ -35,7 +35,7 @@ export function FoldersWorkspace({ useTHook = useT, useFileActionHook = useFileA
     </div>
     {action.error && <p className="difm-folders-notice" role="alert">{t(action.error)}</p>}
     <div className="difm-folders-tab-content" role="tabpanel" aria-label={t(session.viewing ? 'Viewer' : 'Folders')}>
-      {session.viewing ? <ViewerPage ui={ui} session={session} ports={ports} editors={editors} tasks={tasks} conversations={conversations} back={back} />
+      {session.viewing ? <ViewerPage ui={ui} session={session} ports={ports} editors={editors} tasks={tasks} conversations={conversations} back={() => back(true)} />
         : <FilesPage ui={ui} ports={ports} folderId={session.folderId} reveal={session.place?.item} tree={tree} />}
     </div>
   </div>;

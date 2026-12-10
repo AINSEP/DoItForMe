@@ -31,7 +31,7 @@ function readDraft({ signing, requireAccess }: Pick<Ports, 'signing' | 'requireA
   return ({ id, revision }: Target, caller: CommandCaller) => {
     requireAccess(id, caller);
     const state = signing.state({ id });
-    if (state.draft.revision !== revision || state.draft.signedCopy) throw new Error('The signing draft changed. Reload it and try again.');
+    if (state.draft.revision !== revision || state.draft.signedCopy) throw new CommandRefusal('INPUT', 'The signing draft changed. Reload it and try again.');
     return state;
   };
 }
@@ -42,7 +42,7 @@ function registerFieldQuestion({ registry, library }: Ports, current: ReturnType
     apply: async (input, caller) => {
       const { draft } = current(input, caller);
       const field = draft.fields.find(({ id }) => id === input.fieldId);
-      if (!field || field.value || isMark(field.kind)) throw new Error('Choose an empty non-signature field.');
+      if (!field || field.value || isMark(field.kind)) throw new CommandRefusal('INPUT', 'Choose an empty non-signature field.');
       const { choose, signal } = choiceContext(caller);
       const options = field.kind === 'checkbox' ? [{ label: 'Checked', value: 'yes' }, { label: 'Unchecked', value: 'no' }] : undefined;
       const answer = await choose({ title: 'Signing field value', signal, options,
@@ -62,12 +62,12 @@ function registerSignatureChoice(ports: Ports, current: ReturnType<typeof readDr
       const { id } = input;
       const before = current(input, caller);
       const marks = before.draft.fields.filter((field) => isMark(field.kind) && !field.value);
-      if (before.saved || !marks.length || pending.has(id)) throw new Error('No new reusable signature is needed for this draft.');
+      if (before.saved || !marks.length || pending.has(id)) throw new CommandRefusal('INPUT', 'No new reusable signature is needed for this draft.');
       const { choose, signal } = choiceContext(caller);
       const answer = await choose({ title: 'No saved signature', prompt: library.entry(input)!.name,
         signal, options: [{ label: 'Create your signature once', value: 'create' }, { label: 'Stop signing', value: 'stop' }] });
       if (!answer || !('choice' in answer) || answer.choice !== 'create') return { status: 'cancelled' };
-      if (current(input, caller).saved || pending.has(id)) throw new Error('The saved signature changed. Review the draft again.');
+      if (current(input, caller).saved || pending.has(id)) throw new CommandRefusal('INPUT', 'The saved signature changed. Review the draft again.');
       const signers = assignedSigners(marks);
       const saved = await waitForSignature({ ports, input, caller, current, pending, signers, signal });
       return { status: saved ? 'saved' : 'cancelled' };
@@ -98,8 +98,8 @@ function waitForSignature({ ports: { signing, views, show }, input, caller, curr
     pending.set(id, { requestId, save: ({ appearance }) => {
       lifetime.throwIfAborted();
       if (!appearance) { finish(false); return { saved: false }; }
-      if (current(input, caller).saved) throw new Error('The saved signature changed. Review the draft again.');
-      if (signers.length && !signers.some((signer) => sameSigner(signer, appearance.name))) throw new Error('Enter the name assigned to your signing field.');
+      if (current(input, caller).saved) throw new CommandRefusal('INPUT', 'The saved signature changed. Review the draft again.');
+      if (signers.length && !signers.some((signer) => sameSigner(signer, appearance.name))) throw new CommandRefusal('INPUT', 'Enter the name assigned to your signing field.');
       signing.adopt({ appearance });
       finish(true);
       return { saved: true };
@@ -128,7 +128,7 @@ export function registerSigningQuestions(ports: Ports) {
     input: pdfFileInput.extend({ requestId: z.uuid(), appearance: appearance.nullable() }),
     apply: (input) => {
       const waiting = pending.get(input.id);
-      if (!waiting || waiting.requestId !== input.requestId) throw new Error('This signature request is no longer available.');
+      if (!waiting || waiting.requestId !== input.requestId) throw new CommandRefusal('INPUT', 'This signature request is no longer available.');
       return waiting.save(input);
     },
   }));

@@ -66,11 +66,15 @@ export function stepPageHistory(direction: PageHistoryDirection) {
   const navigation = appNavigation();
   if (navigation) {
     const entry = appEntry(navigation, direction);
-    if (!entry) return;
+    if (!entry) return false;
     const result = navigation.traverseTo(entry.key);
     void result.committed.catch(() => {});
     void result.finished.catch(() => {});
-  } else if (canStep(direction)) history.go(direction === 'back' ? -1 : 1);
+    return true;
+  }
+  if (!canStep(direction)) return false;
+  history.go(direction === 'back' ? -1 : 1);
+  return true;
 }
 
 /** Keep redirects and page corrections in the current slot, including in the hash fallback. */

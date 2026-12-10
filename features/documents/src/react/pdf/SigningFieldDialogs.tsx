@@ -15,7 +15,7 @@ export function EditSigningField({ ui, field, close, busy, error, change }: Base
   const t = useT();
   const [signer, setSigner] = useState(field.signer);
   const [required, setRequired] = useState(field.required);
-  const [dateFormat, setDateFormat] = useState(field.dateFormat ?? pdfSigningDateFormats[0]);
+  const [dateFormat, setDateFormat] = useState(field.dateFormat);
   const completed = Boolean(field.value);
   const requiredSigner = field.kind !== 'signature' && field.kind !== 'initials';
   return <SigningDialog ui={ui} title={t('{label} · Page {page}', { label: t(pdfSigningLabels[field.kind]), page: field.page })} close={close} busy={busy}>
@@ -24,8 +24,9 @@ export function EditSigningField({ ui, field, close, busy, error, change }: Base
       change({ action: 'edit', fieldId: field.id, field: { ...fieldInput(field), signer, required, dateFormat: field.kind === 'date' ? dateFormat : undefined } });
     }}>
       <label>{t('Assigned signer')} <input value={signer} onChange={(event) => setSigner(event.currentTarget.value)} maxLength={120} required={requiredSigner} disabled={completed || busy} /></label>
-      {field.kind === 'date' && <label>{t('Date format')} <select value={dateFormat} disabled={completed || busy}
-        onChange={(event) => setDateFormat(pdfSigningDateFormats.find((format) => format === event.currentTarget.value) ?? pdfSigningDateFormats[0])}>
+      {field.kind === 'date' && <label>{t('Date format')} <select value={dateFormat ?? ''} disabled={completed || busy}
+        onChange={(event) => setDateFormat(pdfSigningDateFormats.find((format) => format === event.currentTarget.value))}>
+        <option value="">{t('Local date format')}</option>
         {pdfSigningDateFormats.map((format) => <option key={format}>{format}</option>)}
       </select></label>}
       <label className="difm-sign-check"><input type="checkbox" checked={required} onChange={(event) => setRequired(event.currentTarget.checked)} disabled={completed || busy} /> {t('Required')}</label>
@@ -69,7 +70,7 @@ function ApplyInput({ ui, field, appearance, adopt, text, checked, setText, setC
     case 'checkbox':
       return <label className="difm-sign-check"><input type="checkbox" checked={checked} onChange={(event) => setChecked(event.currentTarget.checked)} /> {t('Checked')}</label>;
     case 'date':
-      return <p>{formatPdfSigningDate(new Date().toLocaleDateString('sv-SE'), field.dateFormat)}</p>;
+      return <label>{t('Date signed')} <input required maxLength={100} value={text} onChange={(event) => setText(event.currentTarget.value)} /></label>;
     case 'name':
       return <p>{field.signer}</p>;
   }
@@ -77,7 +78,7 @@ function ApplyInput({ ui, field, appearance, adopt, text, checked, setText, setC
 
 function makeApply(field: PdfSigningField, appearance: PdfSignatureAppearance | undefined, text: string, checked: boolean): PdfSigningChange {
   return { action: 'apply', fieldId: field.id,
-    ...(appearance ? { appearance } : {}), ...(['text', 'email'].includes(field.kind) ? { text } : {}), ...(field.kind === 'checkbox' ? { checked } : {}) };
+    ...(appearance ? { appearance } : {}), ...(['text', 'email', 'date'].includes(field.kind) ? { text } : {}), ...(field.kind === 'checkbox' ? { checked } : {}) };
 }
 
 function markAction(kind: 'signature' | 'initials') {
@@ -85,14 +86,10 @@ function markAction(kind: 'signature' | 'initials') {
 }
 
 function applyButton({ field, appearance, text, checked, busy }: Pick<ApplyProps, 'field' | 'appearance' | 'busy'> & { text: string; checked: boolean }) {
-  switch (field.kind) {
-    case 'signature':
-    case 'initials': return { disabled: busy || !appearance, label: markAction(field.kind) };
-    case 'text':
-    case 'email': return { disabled: busy || !text.trim(), label: 'Apply value' };
-    case 'checkbox': return { disabled: busy || (field.required && !checked), label: 'Apply value' };
-    default: return { disabled: busy, label: 'Apply value' };
-  }
+  const { kind, required } = field;
+  if (kind === 'signature' || kind === 'initials') return { disabled: busy || !appearance, label: markAction(kind) };
+  const blocked = kind === 'checkbox' ? required && !checked : kind !== 'name' && !text.trim();
+  return { disabled: busy || blocked, label: 'Apply value' };
 }
 
 export function ApplySigningField(props: ApplyProps & { ui: DocumentsUi }) {
@@ -100,7 +97,7 @@ export function ApplySigningField(props: ApplyProps & { ui: DocumentsUi }) {
   const { useT } = ui;
   const t = useT();
   const { field, appearance, close, busy, error, apply } = props;
-  const [text, setText] = useState('');
+  const [text, setText] = useState(() => field.kind === 'date' ? formatPdfSigningDate(new Date().toLocaleDateString('sv-SE'), field.dateFormat) : '');
   const [checked, setChecked] = useState(false);
   const mark = field.kind === 'signature' || field.kind === 'initials';
   const { disabled, label } = applyButton({ field, appearance, text, checked, busy });

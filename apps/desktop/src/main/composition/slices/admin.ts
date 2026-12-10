@@ -16,12 +16,13 @@ import type { ServicePorts } from '../ports.ts';
 type Transport = { registry: DesktopRegistry; ipcMain: ServicePorts['ipcMain']; assertSender: AssertSender };
 const filters = [{ name: 'Do It For Me backup', extensions: ['difmbackup'] }];
 
-function bindBackupFiles({ window: getWindow, dialog }: Pick<ServicePorts, 'window' | 'dialog'>) {
+function bindBackupFiles({ window: getWindow, dialog, downloads }: Pick<ServicePorts, 'window' | 'dialog' | 'downloads'>) {
   return {
+    completed: downloads?.completed,
     saveFile: async (id: string) => {
       const window = getWindow();
       if (!window) return;
-      const selection = await dialog.showSaveDialog(window, { title: 'Save workspace backup', defaultPath: id, filters });
+      const selection = await dialog.showSaveDialog(window, { title: 'Save workspace backup', defaultPath: downloads?.defaultPath(id) ?? id, filters });
       return selection.canceled ? undefined : selection.filePath;
     },
     pickFile: async () => {

@@ -10,8 +10,9 @@ const backupIndex = z.strictObject({
   schedule: z.strictObject({ interval: backupInterval, nextAt: z.string().optional(), failed: z.literal(true).optional() }),
 });
 
-export function registerBackupCommands<C extends Caller>({ registry, backups, saveFile, pickFile }: {
+export function registerBackupCommands<C extends Caller>({ registry, backups, saveFile, pickFile, completed }: {
   registry: Pick<CommandRegistry<C>, 'register'>; backups: BackupPort;
+  completed?: (file: string) => void;
   saveFile: (id: string) => Promise<string | undefined>; pickFile: () => Promise<string | undefined>;
 }) {
   const command = defineCommand<C>();
@@ -33,6 +34,7 @@ export function registerBackupCommands<C extends Caller>({ registry, backups, sa
       const file = await saveFile(id);
       if (!file) return false;
       await backups.download(id, file);
+      completed?.(file);
       return true;
     } }));
   registry.register(command({ id: 'workspace.backup.restore', description: 'Verify an archive and stage its restore for the next launch.',

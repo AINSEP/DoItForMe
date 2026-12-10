@@ -52,6 +52,12 @@ export function formatInputIssues(error: z.ZodError) {
 
 class InvalidCommandOutput extends Error {}
 
+function parseOutput<O extends z.ZodType>(schema: O, raw: unknown): z.output<O> {
+  const output = schema.safeParse(raw);
+  if (!output.success) throw new InvalidCommandOutput('The command returned an invalid result.', { cause: output.error });
+  return output.data;
+}
+
 function modelInputExample({ uiOnly, example }: { uiOnly?: boolean; example?: unknown }) {
   return !uiOnly && example !== undefined ? { inputExample: example } : {};
 }
@@ -70,8 +76,7 @@ export function defineCommand<C extends Caller>() {
     riskFor?: (input: z.output<I>, caller: C) => Risk;
     approvalDetails?: (input: z.output<I>, caller: C) => unknown;
     /** Explicit outbound consent for a renderer-initiated upload. */
-    requiresRendererApproval?: true;
-    oncePerAgentTurn?: true;
+    requiresRendererApproval?: true; oncePerAgentTurn?: true;
     handlesApproval?: true; // Some commands discover the target asynchronously and enforce a persisted per-target approval.
   }): Command<C> => {
     const inputSchema = spec.inputSchema ?? z.toJSONSchema(spec.input, { io: 'input' });
@@ -87,8 +92,7 @@ export function defineCommand<C extends Caller>() {
         get example() { return spec.uiOnly ? undefined : spec.example ?? minimalExample(inputSchema, (raw) => !inputIssues(raw)); },
         outputSchema: spec.outputSchema ?? z.toJSONSchema(spec.output),
       },
-      inputIssues,
-      oncePerAgentTurn: spec.oncePerAgentTurn,
+      inputIssues, oncePerAgentTurn: spec.oncePerAgentTurn,
       prepare: (raw, caller) => {
         const input = parseInput(spec.input, raw);
         return {
@@ -101,9 +105,8 @@ export function defineCommand<C extends Caller>() {
           apply: async () => {
             const undo = spec.inverse?.(input, caller);
             const raw = await spec.apply(input, caller);
-            const output = spec.output.safeParse(raw);
-            if (!output.success) throw new InvalidCommandOutput('The command returned an invalid result.', { cause: output.error });
-            return { output: output.data, inverse: undo?.(output.data, raw) };
+            const output = parseOutput(spec.output, raw);
+            return { output, inverse: undo?.(output, raw) };
           },
         };
       },
@@ -139,6 +142,10 @@ export type Approval = {
   preview?: ApprovalPreview;
   risk?: Risk;
 };
+
+function requireAcceptedApproval(accepted: boolean, signal?: AbortSignal) {
+  if (!accepted || signal?.aborted) throw new CommandApprovalError(signal?.aborted ? 'cancelled' : 'declined');
+}
 
 type ResultObserver<C> = (input: { id: string; input: unknown; caller: C; output: unknown }) => unknown;
 
@@ -306,7 +313,7 @@ export class CommandRegistry<C extends Caller> {
       id: this.#options.newId(), command: info.id, description: quoted?.description ?? info.description,
       payload: JSON.parse(review), preview: approval?.(), risk,
     }, caller);
-    if (!accepted || caller.signal?.aborted) throw new CommandApprovalError(caller.signal?.aborted ? 'cancelled' : 'declined');
+    requireAcceptedApproval(accepted, caller.signal);
     return checkTarget;
   }
 

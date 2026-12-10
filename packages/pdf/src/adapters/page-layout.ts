@@ -1,3 +1,4 @@
+import { StandardFontEmbedder, StandardFonts } from 'pdf-lib';
 import type { PDFPageProxy } from 'pdfjs-dist';
 import type { PdfLayoutLine, PdfLayoutText, PdfPageLayout } from '../index.js';
 
@@ -19,11 +20,28 @@ const round = (value: number) => Math.round(value * 10_000) / 10_000;
 const maxText = 400;
 const maxLines = 120;
 
+type TextRun = PdfLayoutText & { fontFamily?: string };
+
+const standardFaces = [StandardFonts.Helvetica, StandardFonts.TimesRoman, StandardFonts.Courier]
+  .map((face) => StandardFontEmbedder.for(face as Parameters<typeof StandardFontEmbedder.for>[0]));
+
+function advanceByIndex(run: TextRun, index: number) {
+  const fallback = () => run.width * index / Math.max(1, run.text.length);
+  const face = run.fontFamily === 'monospace' ? standardFaces[2]! : run.fontFamily === 'serif' ? standardFaces[1]! : standardFaces[0]!;
+  try {
+    const total = face.widthOfTextAtSize(run.text, 1);
+    return total ? run.width * face.widthOfTextAtSize(run.text.slice(0, index), 1) / total : fallback();
+  } catch (error) {
+    if (error instanceof Error) return fallback();
+    throw error;
+  }
+}
+
 /** Text runs on one page, in reading order, as fractions of the rotated page from the top-left. */
-async function pageText(page: PDFPageProxy): Promise<PdfLayoutText[]> {
+async function pageText(page: PDFPageProxy): Promise<TextRun[]> {
   const viewport = page.getViewport({ scale: 1 });
-  const { items } = await page.getTextContent();
-  const runs: PdfLayoutText[] = [];
+  const { items, styles } = await page.getTextContent();
+  const runs: TextRun[] = [];
   for (const item of items) {
     if (!('str' in item) || !item.str.trim() || runs.length >= maxText) continue;
     const [a, b, , , tx, ty] = item.transform as Matrix;
@@ -36,20 +54,21 @@ async function pageText(page: PDFPageProxy): Promise<PdfLayoutText[]> {
     const box = Math.abs(endX - x) >= Math.abs(endY - y)
       ? { x: Math.min(x, endX), y: y - size, width: Math.abs(endX - x), height: size }
       : { x: x - size, y: Math.min(y, endY), width: size, height: Math.abs(endY - y) };
-    runs.push({ text: item.str.trim(), x: round(Math.max(0, box.x) / viewport.width), y: round(Math.max(0, box.y) / viewport.height),
+    runs.push({ text: item.str.trim(), fontFamily: styles[item.fontName]?.fontFamily, x: round(Math.max(0, box.x) / viewport.width), y: round(Math.max(0, box.y) / viewport.height),
       width: round(box.width / viewport.width), height: round(box.height / viewport.height) });
   }
   return runs;
 }
 
 /** Underscore blanks like "Signature: ________", located inside their text run. */
-function underscoreLines(runs: readonly PdfLayoutText[]): PdfLayoutLine[] {
+function underscoreLines(runs: readonly TextRun[]): PdfLayoutLine[] {
   const lines: PdfLayoutLine[] = [];
   for (const run of runs) {
-    const step = run.width / Math.max(1, run.text.length);
     for (const match of run.text.matchAll(/_{3,}/gu)) {
-      lines.push({ source: 'underscore', x: round(run.x + (match.index ?? 0) * step), y: round(run.y + run.height),
-        width: round(match[0].length * step), blank: match[0], near: run.text.slice(0, 80) });
+      const start = advanceByIndex(run, match.index ?? 0);
+      const end = advanceByIndex(run, (match.index ?? 0) + match[0].length);
+      lines.push({ source: 'underscore', x: round(run.x + start), y: round(run.y + run.height),
+        width: round(end - start), blank: match[0], near: run.text.slice(0, 80) });
     }
   }
   return lines;
@@ -94,5 +113,5 @@ async function ruleLines({ page, ops }: { page: PDFPageProxy; ops: PdfPathOperat
 export async function readPageLayout({ page, ops }: { page: PDFPageProxy; ops?: PdfPathOperators }): Promise<PdfPageLayout> {
   const text = await pageText(page);
   const rules = ops ? await ruleLines({ page, ops }) : [];
-  return { page: page.pageNumber, text, lines: [...underscoreLines(text), ...rules].sort((a, b) => a.y - b.y || a.x - b.x) };
+  return { page: page.pageNumber, height: page.getViewport({ scale: 1 }).height, text: text.map(({ fontFamily: _family, ...run }) => run), lines: [...underscoreLines(text), ...rules].sort((a, b) => a.y - b.y || a.x - b.x) };
 }

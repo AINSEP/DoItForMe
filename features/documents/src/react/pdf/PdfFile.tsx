@@ -148,7 +148,7 @@ function PdfDocumentContent(props: DocumentProps & { ui: DocumentsUi }) {
   const t = useT();
   const { file, edits } = props;
   const { inspection } = file;
-  const notice = file.electronicSigned ? 'Signed copy with flattened fields and a signing certificate.' : pdfNotice({ inspection });
+  const notice = file.electronicSigned ? 'Signed copy with flattened fields.' : pdfNotice({ inspection });
   return <>
     {notice && <p className="difm-pdf-notice" role="status">{t(notice)}</p>}
     {edits.status && <p className="difm-pdf-notice" role="status">{diagnostic(edits.status, t)}</p>}

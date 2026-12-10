@@ -154,3 +154,9 @@ export const libraryEs = {
   'Move “{name}” to Trash?': '¿Mover «{name}» a la papelera?',
   'Loading scan tools…': 'Cargando herramientas de escaneo…',
 };
+
+export const catalogLibraryOperationFailure = () => 'The Library operation could not be completed. Check that the item is still available and try again.';
+
+export function catalogScanFormFailure(error: unknown) {
+  return error instanceof Error ? error.message : 'Check the scan settings and try again.';
+}

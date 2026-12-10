@@ -1,4 +1,7 @@
 export const dialogEs = {
+  'Download saved': 'Descarga guardada',
+  'Open folder': 'Abrir carpeta',
+  'The download folder is unavailable.': 'La carpeta de descargas no está disponible.',
   'Close': 'Cerrar',
   'Cancel': 'Cancelar',
   'Confirm action': 'Confirmar acción',

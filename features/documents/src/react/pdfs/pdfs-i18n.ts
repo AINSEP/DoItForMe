@@ -7,6 +7,7 @@ export const pdfsEs = {
   'Assistant draft': 'Borrador del asistente',
   'Back to all PDFs': 'Volver a todos los PDF',
   'Choose PDFs to import': 'Elegir PDF para importar',
+  'Go back': 'Volver',
   'Download {name}': 'Descargar {name}',
   'Drop PDFs here': 'Suelta los PDF aquí',
   'Drop a PDF above to read, fill or sign it.': 'Suelta un PDF arriba para leerlo, rellenarlo o firmarlo.',

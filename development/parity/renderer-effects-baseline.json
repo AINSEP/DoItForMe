@@ -34,9 +34,6 @@
   "components/ChatSkillFeedback.tsx": {
     "bridge.request/mark": 1
   },
-  "components/CommandPrompts.tsx": {
-    "bridge.answer": 1
-  },
   "components/OpenChartButton.tsx": {
     "bridge.saveChart": 1
   },

@@ -11,6 +11,8 @@ export type LibraryBridge = LibraryPort<File>;
 export type WorkbookPickerPorts = { library: LibraryBridge; sheets?: SheetsBridge };
 
 type RenderActions = {
+  'files.back': [z.input<typeof import('@difm/contracts/files').backInput>, unknown];
+  'pdf.undo_remove_field': [{ id: string; fieldId: string }, unknown];
   'pdf.set_view': [{ id: string } & PdfViewChanges, PdfViewState];
   'pdf.observe_page': [PdfPageObservation, PdfViewState];
   'pdf.start_signing': [{ id: string }, PdfViewState];

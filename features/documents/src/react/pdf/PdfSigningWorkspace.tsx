@@ -15,13 +15,14 @@ import { SigningDialog } from './signing-dialog.js';
 import { pendingForSigner, signingError, useSigningState } from './signing-state.js';
 
 type Popup = { kind: 'edit' | 'apply'; fieldId: string } | { kind: 'adopt'; fieldId?: string } | { kind: 'finish' | 'forget' };
-type ModalProps = { close: () => void; busy: boolean; error: string; confirm: () => void; includesFormEdits: boolean };
+type ModalProps = { close: () => void; busy: boolean; error: string; confirm: () => void; includesFormEdits: boolean; includeCertificate: boolean };
 
-function FinishSigning({ ui, close, busy, error, confirm, includesFormEdits }: ModalProps & { ui: DocumentsUi }) {
+function FinishSigning({ ui, close, busy, error, confirm, includesFormEdits, includeCertificate }: ModalProps & { ui: DocumentsUi }) {
   const { useT } = ui;
   const t = useT();
   return <SigningDialog ui={ui} title={t('Finish signing')} close={close} busy={busy}>
-    <p>{t('A new PDF with flattened fields and a signing certificate will be saved to your Library. The original PDF will be kept.')}</p>
+    <p>{t('A new PDF with flattened fields will be saved to your Library. The original PDF will be kept.')}</p>
+    {includeCertificate && <p>{t('The signed copy will include a signing certificate page.')}</p>}
     {includesFormEdits && <p>{t('The signed copy will include your current AcroForm edits.')}</p>}
     {error && <p role="alert">{t(error)}</p>}
     <div className="difm-pdf-controls">
@@ -31,7 +32,7 @@ function FinishSigning({ ui, close, busy, error, confirm, includesFormEdits }: M
   </SigningDialog>;
 }
 
-function ForgetAppearance({ ui, close, busy, error, confirm }: Omit<ModalProps, 'includesFormEdits'> & { ui: DocumentsUi }) {
+function ForgetAppearance({ ui, close, busy, error, confirm }: Omit<ModalProps, 'includesFormEdits' | 'includeCertificate'> & { ui: DocumentsUi }) {
   const { useT } = ui;
   const t = useT();
   return <SigningDialog ui={ui} title={t('Forget saved signature')} close={close} busy={busy}>
@@ -91,6 +92,7 @@ type WorkspaceProps = {
 function useSigningWorkspace(ui: DocumentsUi, { bridge, id, values, view }: Omit<WorkspaceProps, 'children' | 'form'>) {
   const [popup, setPopup] = useState<Popup>();
   const [notice, setNotice] = useState('');
+  const [removedId, setRemovedId] = useState<string>();
   const signing = useSigningState(ui, bridge, id, true);
   const draft = signing.state?.draft;
   const fields = draft?.fields ?? [];
@@ -117,8 +119,17 @@ function useSigningWorkspace(ui: DocumentsUi, { bridge, id, values, view }: Omit
   return {
     page, setPage, signer, signers, setSigner, guided, popup, open, notice, setNotice, active,
     id, signing, draft, fields, placement, review, busy, next, canFinish, pending, view,
+    removedId,
+    remove: async (fieldId: string) => {
+      if (!await signing.update({ action: 'remove', fieldId })) return;
+      open();
+      setRemovedId(fieldId);
+    },
+    undoRemove: async () => {
+      if (removedId && await signing.restore(removedId)) setRemovedId(undefined);
+    },
     finish: async () => {
-      if (!await signing.finish(values)) return;
+      if (!await signing.finish(values, Boolean(view.state.includeCertificate))) return;
       open();
       view.change({ guided: false, panel: 'sign', focusedFieldId: null });
       review.close();
@@ -178,11 +189,11 @@ function previewPage(ui: DocumentsUi, workspace: Workspace, t: Translate): PdfVi
       active={active ?? undefined} selected={selectedField(workspace) ?? undefined} busy={busy} canPlace={canPlace} dragging={placement.dragging} signer={signer} placement={placement.placement}
       add={(kind, rect) => void placement.add(kind, rect, number)} open={(field) => openField(workspace, field)}
       edit={(field) => workspace.open({ kind: 'edit', fieldId: field.id })}
-      update={placement.move} />,
+      remove={(field) => void workspace.remove(field.id)} update={placement.move} />,
   };
 }
 
-type DialogProps = { workspace: Workspace; appearances: ReturnType<typeof useAppearances>; includesFormEdits: boolean };
+type DialogProps = { workspace: Workspace; appearances: ReturnType<typeof useAppearances>; includesFormEdits: boolean; includeCertificate: boolean };
 
 function dialogBase(workspace: Workspace) {
   return { error: workspace.signing.error, busy: workspace.busy, close: () => workspace.open() };
@@ -222,7 +233,7 @@ function WorkspaceDialogs({ ui, workspace, appearances, includesFormEdits }: Dia
   const { popup, open, fields, signing, finish } = workspace;
   if (!popup) return null;
   const base = dialogBase(workspace);
-  if (popup.kind === 'finish') return <FinishSigning ui={ui} {...base} includesFormEdits={includesFormEdits} confirm={() => void finish()} />;
+  if (popup.kind === 'finish') return <FinishSigning ui={ui} {...base} includesFormEdits={includesFormEdits} includeCertificate={Boolean(workspace.view.state.includeCertificate)} confirm={() => void finish()} />;
   if (popup.kind === 'forget') return <ForgetAppearance ui={ui} {...base} confirm={() => {
     void appearances.forget().then((done) => { if (done) open(); });
   }} />;
@@ -324,6 +335,8 @@ function SignPanel({ ui, workspace, hasSaved }: { workspace: Workspace; hasSaved
       <IconButton label={t('Adopt signature')} icon="quill-pen-line" disabled={busy} onClick={() => open({ kind: 'adopt' })} />
       {hasSaved && <IconButton label={t('Forget saved signature')} icon="delete-bin-line" disabled={busy} onClick={() => open({ kind: 'forget' })} />}
     </div>
+    <label className="difm-sign-check"><input type="checkbox" checked={Boolean(view.state.includeCertificate)}
+      disabled={busy} onChange={(event) => view.change({ includeCertificate: event.currentTarget.checked })} /> {t('Add signing certificate page')}</label>
     {guided && <div className="difm-sign-row">
       {pending.length > 0
         ? <button type="button" className="difm-button" disabled={busy} onClick={next}>
@@ -369,6 +382,7 @@ function SigningSummary({ ui, workspace }: { ui: DocumentsUi; workspace: Workspa
   const { fields, pending, busy, canFinish, open } = workspace;
   return <>
     <button className="difm-button" type="button" disabled={busy || !pending.length} onClick={workspace.next}>{t('Next field')}</button>
+    {workspace.removedId && <button className="difm-button" type="button" disabled={busy} onClick={() => void workspace.undoRemove()}>{t('Undo field removal')}</button>}
     <span className="difm-sign-badge" role="status">{t('{complete} of {total} done', {
       complete: number(fields.filter(({ value }) => value).length), total: number(fields.length),
     })}</span>

@@ -54,12 +54,12 @@ export type PdfFormTarget = { name: string; widget: number };
 export type PdfPageObservation = { id: string; page: number; pageNavigation: number };
 export type PdfSignatureRequest = { requestId: string; signers: string[] };
 export type PdfSignatureResponse = { id: string; requestId: string; appearance: PdfSignatureAppearance | null };
-export type PdfViewState = { page: number; zoom: number; panel: PdfViewerTab; panelOpen: boolean; sheetHeight: number; pageNavigation: number; guided: boolean; findOpen: boolean;
+export type PdfViewState = { page: number; zoom: number; panel: PdfViewerTab; panelOpen: boolean; sheetHeight: number; pageNavigation: number; guided: boolean; findOpen: boolean; includeCertificate?: boolean;
   focusedFieldId: string | null; focusedFormField: PdfFormTarget | null; signatureRequest?: PdfSignatureRequest };
 export type PdfViewChanges = Partial<Omit<PdfViewState, 'signatureRequest' | 'pageNavigation'>>;
 export const initialPdfView: PdfViewState = { page: 1, zoom: 100, panel: 'fields', panelOpen: false, sheetHeight: viewerSheetSizing.initial, pageNavigation: 0, guided: false, findOpen: false, focusedFieldId: null, focusedFormField: null };
 export type PdfFindInput = { id: string; query?: string; pages?: number[]; includeLines?: boolean };
-export type PdfFindMatch = { page: number; text: string; bounds: PdfSigningRect; source: 'text' | 'underscore' | 'rule'; near?: string };
+export type PdfFindMatch = { page: number; text: string; bounds: PdfSigningRect; source: 'text' | 'underscore' | 'rule'; near?: string; blankId?: string };
 
 export interface PdfBridge {
   open(input: { id: string }): Promise<unknown>;
@@ -134,5 +134,5 @@ export interface PdfSigningBridge {
   detect(input: { id: string }): Promise<PdfSigningSuggestion[]>;
   update(input: PdfSigningTarget & { change: PdfSigningChange }): Promise<PdfSigningDraft>;
   adopt(input: { appearance: PdfSignatureAppearance | null }): Promise<void>;
-  finish(input: PdfSigningTarget & { values?: Readonly<Record<string, PdfValue>> }): Promise<PdfSigningDraft>;
+  finish(input: PdfSigningTarget & { values?: Readonly<Record<string, PdfValue>>; includeCertificate?: boolean }): Promise<PdfSigningDraft>;
 }
