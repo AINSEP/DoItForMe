@@ -8,7 +8,6 @@ import type { AskChatApproval, BrowserAccess, BrowserTurnGrant, CommandCaller, C
 import { redactData } from '../../contracts/redaction.ts';
 import { defineCommand } from '@difm/commands';
 import { type PluginPackages, bindMcpConnection, mcpLimits } from '../composition/bridges/extensions-adapters.ts';
-import { withToolExamples } from './schema-examples.ts';
 import { ainsepStatusInput, ainsepStatusOutput, type AinsepStatus } from '../../contracts/ainsep-browser.ts';
 
 import type { ChatRunMcpSlot } from '../composition/bridges/chat-adapters.ts';
@@ -39,7 +38,7 @@ function browserNames(result: unknown): NonNullable<AinsepStatus['browsers']> | 
 
 function bindCompanionConnection(appVersion: string) {
   const connect = bindMcpConnection({ appVersion });
-  return async (launch: AinsepLaunch) => withToolExamples(await connect({ id: 'ainsep-browser', config: { transport: 'stdio', label: 'AINSEP', ...launch } }));
+  return (launch: AinsepLaunch) => connect({ id: 'ainsep-browser', config: { transport: 'stdio', label: 'AINSEP', ...launch } });
 }
 
 async function liveBrowsers(connect: ReturnType<typeof bindCompanionConnection>, launch: AinsepLaunch, signal?: AbortSignal) {
