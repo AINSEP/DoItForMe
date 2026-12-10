@@ -3527,6 +3527,36 @@
         "view.update"
       ]
     },
+    "route /views?tab=new": {
+      "note": "New tab: the assistant creates and edits an active view.",
+      "tools": [
+        "get_page_context",
+        "view.list",
+        "view.place",
+        "view.get",
+        "view.inspect",
+        "view.update",
+        "navigation.open"
+      ]
+    },
+    "route /views?tab=saved": {
+      "note": "Saved tab: the assistant lists and opens saved views.",
+      "tools": [
+        "get_page_context",
+        "view.list",
+        "view.get",
+        "navigation.open"
+      ]
+    },
+    "route /views?tab=samples": {
+      "note": "Samples tab: the assistant lists sample views and loads one as an unsaved copy.",
+      "tools": [
+        "get_page_context",
+        "view.samples.list",
+        "view.samples.load",
+        "navigation.open"
+      ]
+    },
     "route /views?view=:id": {
       "tools": [
         "get_page_context",
