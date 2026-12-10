@@ -51,9 +51,11 @@ function registerPluginReads({ registry, packages, setup }: Pick<CatalogPorts, '
   registry.register(command({ output: jsonOutput, id: 'plugin.prepareInstall', description: 'Stage an available plugin. Pass the returned package details to plugin.install for approval.',
     input: packageId, risk: 'local-reversible', apply: async (id, caller) => {
       await packages.ready;
-      const { update, token, ...preview } = await packages.previewBundled(id);
+      const { update, token, files = [], ...preview } = await packages.previewBundled(id);
       // The agent gets a staged package reference, not a credential. Preserve the renderer's upload contract.
-      return caller.actor === 'user' ? { ...preview, token, update } : { ...preview, installRequestId: token };
+      // The person reads file contents in the review modal; the agent gets the file names only.
+      return caller.actor === 'user' ? { ...preview, token, update, files }
+        : { ...preview, installRequestId: token, files: files.slice(0, 100).map(({ relativePath }) => relativePath), fileCount: files.length };
     } }));
 }
 

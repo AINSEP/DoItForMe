@@ -10,7 +10,7 @@ import { packageError } from './PackageInstall.tsx';
 import { PluginControlSettings } from './agent-plugins/PluginControlSettings.tsx';
 import './package-inspector.css';
 
-function useInspectorFocus() {
+export function useInspectorFocus() {
   const wrapper = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const app = document.getElementById('root');

@@ -1,0 +1,16 @@
+[
+  {
+    "what": "approval card shown",
+    "ok": true,
+    "detail": "Plugin install?"
+  },
+  {
+    "what": "AI install asked for approval",
+    "ok": true
+  },
+  {
+    "what": "AI installed the downloaded plugin, switched off",
+    "ok": true,
+    "detail": "{\"id\":\"formspree\",\"enabled\":false}"
+  }
+]
