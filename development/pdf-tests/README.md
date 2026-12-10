@@ -15,6 +15,10 @@ Start the app first, on its own port and data folder (never 5176, never the owne
 `DIFM_DEV_PORT=5194 DIFM_USER_DATA_DIR=$(mktemp -d) pnpm run dev` (run it detached; it must outlive your shell).
 The first run in a new data folder needs a saved signature: open any PDF, Sign tab, adopt "Sam Rivera" / "SR" once.
 
+## Cases
+`--case fill` (default), `--case baddate` (asks for 13/45/2026, then corrects it), `--case firstsign` (point `--base` at an app started with an EMPTY data folder, to test first-time signing; use a port nobody else is using).
+The run uses the shared harness `evals/lib/chat-check.mjs`; tool calls per turn go to `<tag>-turn<N>-tools.txt`.
+
 ## What it does
 1. Copies the input to `--out` under a unique name and imports that copy, so every run starts from an unsigned document.
 2. Sends the prompt in the side panel (or the main Chat page).
