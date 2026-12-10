@@ -2721,6 +2721,41 @@
         "workspace_select_section"
       ]
     },
+    "ipc difm:commands:invoke/learning.feed": {
+      "tools": [
+        "learning.feed"
+      ]
+    },
+    "ipc difm:commands:invoke/learning.get": {
+      "tools": [
+        "learning.get"
+      ]
+    },
+    "ipc difm:commands:invoke/learning.undo": {
+      "tools": [
+        "learning.undo"
+      ]
+    },
+    "ipc difm:commands:invoke/learning.edit": {
+      "tools": [
+        "learning.edit"
+      ]
+    },
+    "ipc difm:commands:invoke/learning.decide": {
+      "tools": [
+        "learning.decide"
+      ]
+    },
+    "ipc difm:commands:invoke/learning.settings.get": {
+      "tools": [
+        "learning.settings.get"
+      ]
+    },
+    "ipc difm:commands:invoke/learning.settings.set": {
+      "tools": [
+        "learning.settings.set"
+      ]
+    },
     "route /learning": {
       "note": "Chat reads the feed, undoes or edits entries and decides Needs review items.",
       "tools": [
