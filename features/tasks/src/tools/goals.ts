@@ -38,7 +38,7 @@ function subjectFor(input: z.output<typeof goalSetCommandInput>['subject'], call
 function registerReads({ registry, engine, readCommands }: GoalCommandPorts) {
   registry.register(command({ id: 'goal.checkKinds', output: jsonOutput, input: goalCheckKindsInput, risk: 'read',
     description: 'List the check kinds a goal can use, their input shapes, and the read commands usable as command checks. Read this before goal.set.',
-    apply: ({ search }) => ({ kinds: checkKinds, readCommands: readCommands(search) }) }));
+    apply: ({ search }) => ({ kinds: checkKinds, readCommands: readCommands(search).slice(0, 25) }) }));
   registry.register(command({ id: 'goal.get', output: jsonOutput, input: goalGetInput, risk: 'read',
     description: 'Read one goal: state, tries used and left, each check with its latest result, and why it stopped. Pass goalId or a subject.',
     apply: (input) => guarded(() => engine.find(input)) }));
@@ -60,7 +60,7 @@ function registerWrites({ registry, engine }: GoalCommandPorts) {
     apply: ({ goalId, ...rest }) => guarded(() => engine.resume(goalId, rest)) }));
   registry.register(command({ id: 'goal.cancel', output: jsonOutput, input: goalIdInput, risk: 'local-reversible',
     description: 'Cancel a goal. A try that is already running keeps going; no further try starts.', apply: ({ goalId }) => guarded(() => engine.cancel(goalId)) }));
-  registry.register(command({ id: 'goal.markDone', output: jsonOutput, input: goalMarkDoneInput, risk: 'local-reversible', requiresRendererApproval: true,
+  registry.register(command({ id: 'goal.markDone', output: jsonOutput, input: goalMarkDoneInput, risk: 'external', requiresRendererApproval: true,
     description: 'Confirm a user-confirms check. You may ask for it; the person clicks Mark done.',
     apply: ({ goalId, checkIndex }) => guarded(() => engine.markDone(goalId, checkIndex)) }));
   registry.register(command({ id: 'goal.claimContinuation', output: jsonOutput, input: goalClaimInput, risk: 'local-reversible', uiOnly: true,

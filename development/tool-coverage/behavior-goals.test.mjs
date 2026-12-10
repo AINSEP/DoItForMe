@@ -93,7 +93,7 @@ test('List goal check kinds, set a task goal, check it without spending a try, a
   ['goal.checkKinds', 'goal.set', 'goal.get', 'goal.list', 'goal.check'], async () => {
     await fixture.turn(async (turn) => {
       const { get, invoke } = mcp(turn);
-      const kinds = await get('goal.checkKinds', {});
+      const kinds = await get('goal.checkKinds', { search: 'task.get' });
       assert.deepEqual(kinds.kinds.map(({ kind }) => kind), ['task.done', 'task.steps_done', 'task.draft_approved', 'command', 'user-confirms']);
       assert(kinds.readCommands.every(({ id }) => typeof id === 'string'));
       const mine = await invoke('task.create', { title: 'Goal coverage invoice' });
