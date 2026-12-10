@@ -41,13 +41,19 @@ function phoneAllowed(id: string, info: CommandInfo) {
   return phoneCommands.has(id) || info.background === true || pluginReads.has(id);
 }
 
+function backgroundAllowed(scope: ScopedCommandContext, id: string, info: CommandInfo) {
+  if (scope.toolProfile !== 'full') return false;
+  if (scope.scheduled && id.startsWith('schedule.') && !scheduledScheduleCommands.has(id)) return false;
+  if (scope.scheduled && id === 'task.list') return info.risk === 'read';
+  return info.background === true || backgroundReads.has(id);
+}
+
 // Task, phone and background runs each have a closed allowlist.
 function restrictedRun(scope: ScopedCommandContext, id: string, info: CommandInfo) {
   if (historyCommands.has(id)) return isInteractiveChat(scope);
   if (scope.task) return taskTurnCommands.has(id);
   if (scope.phone) return phoneAllowed(id, info);
-  if (scope.scheduled && id.startsWith('schedule.') && !scheduledScheduleCommands.has(id)) return false;
-  return isBackground(scope) ? scope.toolProfile === 'full' && (info.background === true || backgroundReads.has(id)) : undefined;
+  return isBackground(scope) ? backgroundAllowed(scope, id, info) : undefined;
 }
 
 const restrictedToOtherRuns = (id: string) => id === 'phone.saveAttachment' || (id.startsWith('taskRun.') && taskTurnCommands.has(id));

@@ -14,3 +14,5 @@ For watches, new-post alerts and desktop banner permissions, load `references/wa
 Use typed commands and verify the resulting records before reporting success. A route change does not imply a write. Read the current revision again after a write or a correction. When a review or approval appears, the owner decides. Continue independent steps after a decline and say what remains pending. Use the requested visible page at the end and check its context.
 
 En el panel lateral, consulta primero `get_page_context`. Para ayuda en español, carga la referencia de la página con `plugin.load`. Comprueba los cambios y respeta las decisiones de aprobación del usuario.
+
+For a recurring digest, review, or “every day at…” request, check `schedule.recipes` first. Use `schedule.previewRecipe` with the matched recipe's slots, then `schedule.createFromRecipe` to open the normal approval card. For a one-time recipe, use the user's local date and time from schedule context. The user can also review or dismiss the proposal in Scheduled Jobs.

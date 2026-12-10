@@ -1,11 +1,12 @@
 import type { TaskUi } from '../ui.ts';
 import { WatchesWorkspace, ScheduleViewTabs } from './WatchesWorkspace.tsx';
 import { useEffect, useState } from 'react';
-import type { DesktopSchedule, DesktopScheduleInput, ScheduleContext, ScheduleOverview, ScheduleProposal, SchedulesBridge } from '@difm/contracts';
-import { sectionsFor } from '@difm/contracts';
+import type { DesktopSchedule, DesktopScheduleInput, RecipeCatalogEntry, RecipePreview, ScheduleContext, ScheduleOverview, ScheduleProposal, SchedulesBridge } from '@difm/contracts';
+import { defaultBrowserAccess, sectionsFor } from '@difm/contracts';
 import { schedulePageSize, type BackgroundPreferences } from '@difm/contracts';
 import { ScheduleNotificationRun } from './ScheduleNotificationRun.tsx';
 import { useScheduleHistory } from './history.ts';
+import { RecipePicker, RecipeTag, savedRecipeTitle } from './RecipePicker.tsx';
 import { ScheduleEditor } from './editor.tsx';
 import { ChatPins, Proposals, repeat, RunStatus, when } from './panels.tsx';
 import './schedules.css';
@@ -44,12 +45,12 @@ function useSchedulePage({ ui, bridge, offset }: { bridge: SchedulesBridge; offs
 }
 
 type RowActions = {
-  schedule: DesktopSchedule; busy: boolean; edit: () => void; showHistory: () => void; act: (request: Request) => void;
+  schedule: DesktopSchedule; recipeTitles?: ScheduleContext['recipeTitles']; busy: boolean; edit: () => void; showHistory: () => void; act: (request: Request) => void;
 };
 
 function actionAvailability({ timing, enabled, lastStatus, job }: DesktopSchedule, busy: boolean, finished: boolean) {
   const missingEngine = job.handler === 'run-prompt' && !job.input.engine;
-  return { canRunNow: timing.kind !== 'once', canPause: !finished, cannotRun: busy || lastStatus === 'running' || missingEngine,
+  return { canRunNow: timing.kind !== 'once' || (job.handler === 'run-prompt' && enabled && !finished), canPause: !finished, cannotRun: busy || lastStatus === 'running' || missingEngine,
     cannotToggle: busy || (!enabled && missingEngine) };
 }
 
@@ -64,6 +65,7 @@ function ScheduleActions({ ui, schedule, busy, edit, showHistory, act, finished 
   return <><div className="difm-schedule-actions">
       {canRunNow && <IconButton label={t('Run now')} icon="play-line" disabled={cannotRun} onClick={() => act({ action: 'run', id })} />}
       {canPause && <IconButton label={pauseLabel} icon={pauseIcon} disabled={cannotToggle} onClick={() => act({ action: 'pause', id, paused: enabled })} />}
+      {schedule.recipe && <RecipeBrowserAccess ui={ui} schedule={schedule} busy={busy} />}
       <IconButton label={t('Edit schedule')} icon="edit-line" disabled={busy} onClick={edit} />
       <IconButton label={t('Show schedule history')} icon="history-line" onClick={showHistory} />
       <IconButton label={t('Move to Trash')} icon="delete-bin-line" disabled={busy} onClick={() => setDeleting(true)} />
@@ -77,17 +79,28 @@ function ScheduleActions({ ui, schedule, busy, edit, showHistory, act, finished 
   </>;
 }
 
+function RecipeBrowserAccess({ ui, schedule, busy }: { ui: TaskUi; schedule: DesktopSchedule; busy: boolean }) {
+  const t = ui.useT();
+  const access = ui.useTaskAction();
+  if (schedule.job.handler !== 'run-prompt') return null;
+  const browserAccess = schedule.job.input.browserAccess ?? defaultBrowserAccess;
+  return <><ui.IconButton label={t('Change browser access')} icon="shield-line" disabled={busy || access.busy}
+    onClick={() => access.run({ work: async () => { await ui.invoke('work.setBrowserAccess', { kind: 'schedule', id: schedule.id, browserAccess }); } })} />
+    {access.error && <span role="alert">{t(access.error)}</span>}</>;
+}
+
 function ScheduleRow({ ui, ...props }: RowActions & { ui: TaskUi }) {
   const { useFormats } = ui;
   const { t, locale } = useFormats();
   const { name, timezone, enabled, lastRunAt, nextRunAt, lastStatus } = props.schedule;
-  const finished = props.schedule.timing.kind === 'once' && lastRunAt !== null && lastRunAt >= props.schedule.timing.at;
+  const finished = props.schedule.timing.kind === 'once' && lastRunAt !== null && nextRunAt === null;
   const timing = repeat(locale, t, props.schedule, true);
   const next = nextRunAt === null ? '—' : new Intl.DateTimeFormat(locale, {
     month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: timezone,
   }).format(nextRunAt);
   return <li className="difm-schedule-row">
-    <strong className="difm-schedule-ellipsis" title={name}>{name}</strong>
+    <div className="difm-schedule-ellipsis"><strong title={name}>{name}</strong>
+      {props.schedule.recipe && <RecipeTag t={t} title={savedRecipeTitle(props.schedule.recipe, props.recipeTitles)} />}</div>
     <span className="difm-schedule-ellipsis difm-schedule-timing" title={`${timing} · ${timezone}`}>{timing}</span>
     <span className="difm-schedule-ellipsis difm-schedule-next" title={when(locale, { at: nextRunAt, timezone })}>{next}</span>
     {lastStatus === 'interrupted' || lastStatus === 'running' ? <RunStatus ui={ui} status={lastStatus} />
@@ -107,7 +120,7 @@ function PageArrows({ ui, label, previous, next }: { label: string; previous?: (
 }
 
 function ScheduleList({ ui, overview, offset, setOffset, ...row }: {
-  overview: ScheduleOverview | undefined; offset: number; setOffset: (offset: number) => void; busy: boolean;
+  recipeTitles?: ScheduleContext['recipeTitles']; overview: ScheduleOverview | undefined; offset: number; setOffset: (offset: number) => void; busy: boolean;
   edit: (schedule: DesktopSchedule) => void; showHistory: (schedule: DesktopSchedule) => void; act: (request: Request) => void;
 } & { ui: TaskUi }) {
   const { EmptyState, useFormats } = ui;
@@ -229,12 +242,38 @@ function reviewScheduleProposal(run: ReturnType<typeof useSchedulePage>['run']) 
   });
 }
 
-function SchedulesWorkspace({ ui, useScheduleWorkspaceHook = useScheduleWorkspace, bridge }: { bridge: SchedulesBridge } & { ui: TaskUi; useScheduleWorkspaceHook?: typeof useScheduleWorkspace }) {
+function useRecipePicker(run: ReturnType<typeof useSchedulePage>['run']) {
+  const [entries, setEntries] = useState<RecipeCatalogEntry[]>();
+  const close = () => setEntries(undefined);
+  return { entries, close,
+    open: () => run<RecipeCatalogEntry[]>({ request: { action: 'recipes', includeDisabled: true }, done: setEntries }),
+    preview: (recipeId: string, values: import('@difm/contracts').RecipeValues) =>
+      run<RecipePreview>({ request: { action: 'previewRecipe', recipeId, values }, done: close }),
+  };
+}
+
+function WorkspaceRecipePicker({ ui, picker, context, error, busy }: {
+  ui: TaskUi; picker: ReturnType<typeof useRecipePicker>; context: ScheduleContext; error: string; busy: boolean;
+}) {
+  if (!picker.entries) return null;
+  return <RecipePicker ui={ui} entries={picker.entries} busy={busy} error={error}
+    timeZone={context.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone} close={picker.close} preview={picker.preview} />;
+}
+
+function ScheduleWorkspaceError({ ui, error, visible }: { ui: TaskUi; error: string; visible: boolean }) {
+  const t = ui.useT();
+  return visible && error ? <p role="alert">{t(error)}</p> : null;
+}
+
+function SchedulesWorkspace({ ui, useScheduleWorkspaceHook = useScheduleWorkspace, useRecipePickerHook = useRecipePicker, bridge }: { bridge: SchedulesBridge } & {
+  ui: TaskUi; useScheduleWorkspaceHook?: typeof useScheduleWorkspace; useRecipePickerHook?: typeof useRecipePicker;
+}) {
   const { IconButton, PageHeading, useFormats } = ui;
   const { t, locale } = useFormats();
   const [editor, setEditor] = useState<DesktopSchedule | 'new'>();
   const workspace = useScheduleWorkspaceHook({ ui, bridge });
   const { overview, context, error, busy, run, offset, setOffset, setFilter, onTabChange } = workspace;
+  const picker = useRecipePickerHook(run);
   const initial = editor === 'new' ? undefined : editor;
   const close = () => setEditor(undefined);
   const act = (request: Request) => run({ request });
@@ -242,15 +281,17 @@ function SchedulesWorkspace({ ui, useScheduleWorkspaceHook = useScheduleWorkspac
 
   return <div className="difm-schedules" lang={locale}>
     <PageHeading title={t('Scheduled Jobs')} description={t('Schedules pause when DIFM quits.')}
-      actions={<IconButton label={t('New schedule')} icon="add-line" className="difm-button is-primary"
-        disabled={busy} onClick={() => setEditor('new')} />} />
-    {error && !editor && <p role="alert">{t(error)}</p>}
+      actions={<><IconButton label={t('From a recipe')} icon="magic-line" disabled={busy} onClick={picker.open} />
+        <IconButton label={t('New schedule')} icon="add-line" className="difm-button is-primary"
+          disabled={busy} onClick={() => setEditor('new')} /></>} />
+    <WorkspaceRecipePicker ui={ui} picker={picker} context={context} error={error} busy={busy} />
+    <ScheduleWorkspaceError ui={ui} error={error} visible={!picker.entries && !editor} />
     {editor && <ScheduleEditor ui={ui} key={initial?.id ?? 'new'} initial={initial} context={context} busy={busy} error={error} onSave={save} onClose={close} />}
     <ScheduleViewTabs ui={ui} watches={false} />
     <div className="difm-schedules-layout">
       <div className="difm-schedule-section">
         <Proposals ui={ui} proposals={overview?.proposals ?? []} context={context} busy={busy} act={act} review={reviewScheduleProposal(run)} />
-        <ScheduleList ui={ui} overview={overview} offset={offset} setOffset={setOffset} busy={busy} act={act} edit={setEditor}
+        <ScheduleList ui={ui} recipeTitles={context.recipeTitles} overview={overview} offset={offset} setOffset={setOffset} busy={busy} act={act} edit={setEditor}
           showHistory={({ id, name }) => { setFilter({ id, name }); onTabChange('history'); }} />
       </div>
       <ScheduleSidebar ui={ui} bridge={bridge} workspace={workspace} act={act} />

@@ -4,6 +4,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { ChatDatabasePorts } from '../../chat-database.ts';
 import { bindPublicWeb } from '../../adapters/public-web.ts';
 import { chatOwner, streamChatRun } from './chat-adapters.ts';
+import type { ExternalMcp } from './extensions-adapters.ts';
 import type { DesktopChat } from '../../desktop-chat-main.ts';
 import { backgroundToolProfile } from '../../desktop-agent-turn-policy.ts';
 import { bindScheduleDelivery } from './tasks-notifications.ts';
@@ -42,4 +43,12 @@ export function bindDesktopChatRetention({ db, protectedChat, trash, runId }: {
 
 export function bindScheduledEngine({ chat, report }: { chat: () => Promise<DesktopChat>; report?: ChatFailureReporter }) {
   return bindEngine({ chat, toolProfile: backgroundToolProfile, streamChatRun, report });
+}
+
+export function bindRecipeToolAvailability(mcp: Pick<ExternalMcp, 'list' | 'catalog'>) {
+  return (plugin: string, name: string) => mcp.list().some(({ id }) => {
+    const connection = mcp.catalog({ id });
+    return connection?.source.pluginId === plugin
+      && connection.tools.some((tool) => tool.name === name && connection.grantFor(tool) === 'read');
+  });
 }

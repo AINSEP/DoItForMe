@@ -1,4 +1,4 @@
-import type { BrowserAccess, AgentSelection, ChatRunControl, SourceRef, ChatScopeReader } from '@difm/contracts';
+import type { PluginCatalogs, ScheduleRecipe, BrowserAccess, AgentSelection, ChatRunControl, SourceRef, ChatScopeReader } from '@difm/contracts';
 import type { Claim } from './types.ts';
 
 export type ReadActionSource = (input: { source: SourceRef; page: number | null }) =>
@@ -32,10 +32,11 @@ export type ScheduleUpgrade = {
   seen: { table: string; scheduleColumn: string; sourceColumn: string; keyColumn: string };
 };
 type TaskPlugin = {
-  id: string; name: string; bundled?: boolean; enabled: boolean;
+  id: string; name: string; version?: string; i18n?: PluginCatalogs; bundled?: boolean; enabled: boolean;
   contributions?: {
     tracker?: TrackerContribution;
     feeds?: Record<string, FeedContribution>;
+    scheduleRecipes?: readonly ScheduleRecipe[];
     feedFallbacks?: readonly FeedFallback[];
     scheduleUpgrade?: ScheduleUpgrade;
   };
@@ -43,6 +44,7 @@ type TaskPlugin = {
 export interface TaskPlugins {
   list(): readonly TaskPlugin[];
   get(input: { id: string }): TaskPlugin & { digest?: string; skills: readonly { name: string; file: string }[] };
+  enablementRevision?(input: { id: string }): number | undefined;
   enabled(input: { id: string }): boolean;
   effectiveFile(input: { id: string; file: string; runId?: string }): Promise<string>;
 }

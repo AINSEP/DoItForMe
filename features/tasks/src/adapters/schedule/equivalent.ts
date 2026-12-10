@@ -18,13 +18,19 @@ function jobIdentity(job: DesktopScheduleInput['job']) {
   return intent;
 }
 
+function sameRecipe(left: DesktopScheduleInput, right: DesktopScheduleInput) {
+  return left.recipe?.id === right.recipe?.id && left.recipe?.source === right.recipe?.source
+    && JSON.stringify(left.delivery) === JSON.stringify(right.delivery) && left.timezone === right.timezone
+    && JSON.stringify(left.timing) === JSON.stringify(right.timing)
+    && JSON.stringify(jobIdentity(left.job)) === JSON.stringify(jobIdentity(right.job));
+}
+
 function sameRequest(left: DesktopScheduleInput, right: DesktopScheduleInput) {
   const a = left.job;
   const b = right.job;
   const delivery = JSON.stringify(left.delivery) === JSON.stringify(right.delivery);
-  if (left.timing.kind === 'once' || right.timing.kind === 'once') {
-    return delivery && sameReminder(left, right);
-  }
+  if (left.recipe || right.recipe) return sameRecipe(left, right);
+  if ([left.timing, right.timing].some(({ kind }) => kind === 'once')) return delivery && sameReminder(left, right);
   if (a.handler !== b.handler) return false;
   return normalize(left.name) === normalize(right.name)
     || (delivery && left.timezone === right.timezone && JSON.stringify(left.timing) === JSON.stringify(right.timing)
@@ -36,7 +42,8 @@ export function equivalentSchedule(schedules: readonly Schedule[], requested: De
     const { id, name, timing, timezone, enabled, catchUp, job, limits } = schedule;
     const delivery = 'delivery' in schedule ? schedule.delivery : undefined;
     const severity = 'severity' in schedule ? schedule.severity : undefined;
-    const parsed = scheduleInput.safeParse({ name, timing, timezone, enabled, catchUp, job, limits, delivery, severity });
+    const recipe = 'recipe' in schedule ? schedule.recipe : undefined;
+    const parsed = scheduleInput.safeParse({ name, timing, timezone, enabled, catchUp, job, limits, delivery, severity, recipe });
     return parsed.success && sameRequest(parsed.data, requested) ? [{ id, schedule, input: parsed.data }] : [];
   });
   if (matches.length <= 1) return matches[0];

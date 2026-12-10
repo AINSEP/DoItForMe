@@ -1,3 +1,4 @@
+import { browserAccessLabel, RecipeTag, savedRecipeTitle } from './RecipePicker.tsx';
 import type { TaskUi } from '../ui.ts';
 import { BrowserAccessField } from './BrowserAccessField.tsx';
 import { browserAccessInput, fastApiId } from '@difm/contracts';
@@ -28,7 +29,7 @@ function readJob({ form, handler }: { form: FormData; handler: Handler }): Deskt
 }
 
 function readPrompt({ read, watch }: { read: (key: string) => string; watch?: WatchInput }): PromptInput {
-  return { browserAccess: browserAccessInput.parse(read('browserAccess')), engine: read('engine') || undefined, model: read('model') || undefined, templateId: read('template') || undefined,
+  return { browserAccess: read('browserAccess') ? browserAccessInput.parse(read('browserAccess')) : undefined, engine: read('engine') || undefined, model: read('model') || undefined, templateId: read('template') || undefined,
     artifactKind: read('artifactKind') || undefined, skill: read('skill') || undefined, documentTitle: read('documentTitle') || undefined, prompt: read('prompt'), watch };
 }
 
@@ -118,12 +119,12 @@ function OutputFields({ ui, input, skills }: { input?: PromptInput; skills: Sche
   </>;
 }
 
-function PromptFields({ ui, input, context, tokens }: { input?: PromptInput; context: ScheduleContext; tokens: number } & { ui: TaskUi }) {
+function PromptFields({ ui, input, context, tokens, recipe }: { input?: PromptInput; context: ScheduleContext; tokens: number; recipe?: boolean } & { ui: TaskUi }) {
   const { useT } = ui;
   const t = useT();
   return <>
     <EngineFields ui={ui} input={input} context={context} />
-    <BrowserAccessField ui={ui} initial={input?.browserAccess} />
+    {recipe ? <p>{t(browserAccessLabel(input?.browserAccess))}</p> : <BrowserAccessField ui={ui} initial={input?.browserAccess} />}
     <label className="difm-schedule-wide">{t('Prompt')}<textarea name="prompt" required maxLength={3000} rows={4} defaultValue={input?.prompt} /></label>
     <TemplateFields ui={ui} input={input} templates={context.templates} />
     <OutputFields ui={ui} input={input} skills={context.skills} />
@@ -140,18 +141,18 @@ function JobFields({ ui, initial, context, handler, setHandler }: {
   const t = useT();
   const job = initial?.job;
   return <>
-    <label>{t('Job')}<select value={handler} onChange={(event) => setHandler(event.currentTarget.value as Handler)}>
+    <label>{t('Job')}<select disabled={Boolean(initial?.recipe)} value={handler} onChange={(event) => setHandler(event.currentTarget.value as Handler)}>
       <option value="chat-retention">{t('Chat retention')}</option><option value="run-prompt">{t('Run a prompt')}</option>
       <option value="watch-url">{t('Watch a URL or feed')}</option><option value="reminder">{t('Reminder')}</option>
     </select></label>
-    <JobConfiguration ui={ui} key={handler} job={job} handler={handler} context={context} tokens={initial?.limits.tokens || 6144} />
+    <JobConfiguration ui={ui} key={handler} job={job} handler={handler} context={context} tokens={initial?.limits.tokens || 6144} recipe={Boolean(initial?.recipe)} />
   </>;
 }
 
-function JobConfiguration({ ui, job, handler, context, tokens }: {
-  job?: DesktopScheduleInput['job']; handler: Handler; context: ScheduleContext; tokens: number;
+function JobConfiguration({ ui, job, handler, context, tokens, recipe }: {
+  job?: DesktopScheduleInput['job']; handler: Handler; context: ScheduleContext; tokens: number; recipe?: boolean;
 } & { ui: TaskUi }) {
-  if (handler === 'run-prompt') return <PromptFields ui={ui} input={configuredJob(job, handler)?.input} context={context} tokens={tokens} />;
+  if (handler === 'run-prompt') return <PromptFields ui={ui} input={configuredJob(job, handler)?.input} context={context} tokens={tokens} recipe={recipe} />;
   if (handler === 'reminder') return <ReminderText ui={ui} text={configuredJob(job, handler)?.input.text} />;
   if (handler === 'watch-url') return <WatchFields ui={ui} input={configuredJob(job, handler)?.input} readers={context.readers} />;
   return <RetentionThreshold ui={ui} bytes={configuredJob(job, handler)?.input.thresholdBytes} />;
@@ -243,6 +244,11 @@ function initialHandler(input?: DesktopScheduleInput): Handler {
   return handler === 'watch-feed' ? 'watch-url' : handler ?? 'chat-retention';
 }
 
+function InitialRecipeTag({ initial, ui, titles }: { initial?: DesktopScheduleInput; ui: TaskUi; titles: ScheduleContext['recipeTitles'] }) {
+  const t = ui.useT();
+  return initial?.recipe ? <RecipeTag t={t} title={savedRecipeTitle(initial.recipe, titles)} /> : null;
+}
+
 export function ScheduleEditor({ ui, initial, context, busy, error, onSave, onClose }: {
   initial?: DesktopScheduleInput; context: ScheduleContext; busy: boolean; error: string;
   onSave: (input: DesktopScheduleInput) => void; onClose: () => void;
@@ -270,8 +276,9 @@ export function ScheduleEditor({ ui, initial, context, busy, error, onSave, onCl
       if (busy) return;
       const form = new FormData(event.currentTarget);
       const delivery = deliveryFrom({ form, handler, targets: context.deliveryTargets, saved: initial?.delivery });
-      onSave(readForm({ form, cadence: readCadence({ form, mode, timed }), handler, delivery }));
+      onSave({ ...readForm({ form, cadence: readCadence({ form, mode, timed }), handler, delivery }), recipe: initial?.recipe });
     }} actions={<button className="difm-button is-primary" type="submit" disabled={busy || (mode === 'timed' && !timed.time)}>{t(initial ? 'Save changes' : 'Create schedule')}</button>}>
+      <InitialRecipeTag initial={initial} ui={ui} titles={context.recipeTitles} />
       <fieldset className="difm-schedule-form" disabled={busy}>
         <label>{t('Name')}<input name="name" required maxLength={120} data-jini-autofocus defaultValue={initial?.name} /></label>
         <JobFields ui={ui} initial={initial} context={context} handler={handler} setHandler={changeHandler} />

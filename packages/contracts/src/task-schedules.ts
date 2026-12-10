@@ -1,6 +1,7 @@
 import type { DeliveryStatus } from '@difm/notifications';
 import type { Run, Schedule, ScheduleInput } from '@difm/scheduler';
 import { browserAccessInput } from './browser-access.js';
+import { recipeListInput, recipePreviewInput, recipeProvenance, type RecipeProvenance, type RecipeValues } from './task-recipes.ts';
 import { z } from 'zod';
 import { feedWatchJobInput } from './task-watches.ts';
 import { notificationSeverity } from './notification-route.ts';
@@ -9,6 +10,8 @@ import { backgroundInput, runCursor, schedulePageSize, type BackgroundPreference
 
 export const scheduleChannel = 'difm:schedules:request';
 export const scheduleChangedChannel = 'difm:schedules:changed';
+
+export const allowOncePromptJobs = true;
 
 const id = z.uuid();
 const timing = z.discriminatedUnion('kind', [
@@ -55,14 +58,14 @@ const job = z.discriminatedUnion('handler', [
 ]);
 export const scheduleInput = z.strictObject({
   name: z.string().trim().min(1).max(120), timing, timezone: z.string().trim().min(1).max(100), enabled: z.boolean(), catchUp: z.boolean(), job, delivery: delivery.optional(),
-  severity: notificationSeverity.optional(),
+  severity: notificationSeverity.optional(), recipe: recipeProvenance.optional(),
   limits: z.strictObject({ timeMs: z.number().int().min(1000).max(600_000), tokens: z.number().int().min(0).max(100_000), costMicros: z.literal(0) }),
 }).refine(({ job, limits }) => job.kind === 'model-free' ? limits.tokens === 0 : limits.tokens > 0,
   'Set a positive token budget for prompt runs and zero for other schedules.')
   .refine(({ job, timing, delivery }) => job.handler === 'reminder'
     ? Boolean(delivery)
     // A prompt run can also run once ("top 3 stories on yahoo.com at noon tomorrow", owner 2026-12-09); watches and retention repeat.
-    : (timing.kind !== 'once' || job.handler === 'run-prompt') && (job.handler !== 'chat-retention' || !delivery),
+    : (timing.kind !== 'once' || (allowOncePromptJobs && job.handler === 'run-prompt')) && (job.handler !== 'chat-retention' || !delivery),
   'Reminders need a delivery route. Only reminders and prompt runs can run once, and chat retention only writes to the run log.');
 
 export const scheduleAction = z.discriminatedUnion('action', [
@@ -79,19 +82,24 @@ export const scheduleAction = z.discriminatedUnion('action', [
   backgroundInput.extend({ action: z.literal('background') }),
   z.strictObject({ action: z.literal('history'), id: id.optional(), before: z.number().int().min(1).optional() }),
   z.strictObject({ action: z.literal('open-run'), cursor: runCursor }),
+  recipeListInput.extend({ action: z.literal('recipes') }),
+  recipePreviewInput.extend({ action: z.literal('previewRecipe') }),
 ]);
 
 export type DesktopScheduleInput = z.output<typeof scheduleInput>;
 export type DesktopSchedule = Omit<Schedule, keyof ScheduleInput> & DesktopScheduleInput;
 export type FeedWatchSchedule = DesktopSchedule & { job: Extract<DesktopScheduleInput['job'], { handler: 'watch-feed' }> };
 export type WatchList = { watches: FeedWatchSchedule[]; total: number };
-export type ScheduleProposal = { id: string; input: DesktopScheduleInput };
+// Lives here, not in task-recipes.ts, so the two contract files don't import each other.
+export type RecipePreview = { previewId: string; recipe: RecipeProvenance; values: RecipeValues;
+  input: DesktopScheduleInput; summary: string; warnings: string[] };
+export type ScheduleProposal = { id: string; input: DesktopScheduleInput; recipeTitle?: string };
 export type ScheduleDelivery = z.output<typeof delivery>;
 export type ScheduleHistory = Run & { cursor: number; scheduleName: string;
   delivery?: { label: string; status: DeliveryStatus; attempts: number } };
 export type ScheduleOverview = { schedules: DesktopSchedule[]; proposals: ScheduleProposal[]; total?: number };
 export type ScheduleEngine = { id: string; name: string; models?: readonly { id: string; label: string }[] };
-export type ScheduleContext = { templates: { id: string; title: string; type: string; artifacts: string[] }[];
+export type ScheduleContext = { timeZone?: string; recipeTitles?: Record<string, string>; templates: { id: string; title: string; type: string; artifacts: string[] }[];
   deliveryTargets: { id: string; pairingId: string; label: string }[]; background?: BackgroundPreferences;
   skills?: { name: string }[]; engines: ScheduleEngine[]; readers: { id: string; label: string }[]; chats: { id: string; title: string | null; pinned?: boolean }[] };
 

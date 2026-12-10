@@ -5,6 +5,7 @@ import { createScheduler, nextOccurrence, runChatRetention, type Job, type JobCo
 import { createSqliteSchedulerStore } from '@difm/scheduler/sqlite';
 import { createSystemClock } from '@jini-ai/platform/system';
 import type { TaskService } from '../tasks/service.ts';
+import { bindScheduleRecipes } from './recipes/service.ts';
 import { bindScheduleProposals } from './proposals.ts';
 import { bindScheduledPrompt, scheduledSkill, templateFor, type ScheduledEngine } from './run-prompt.ts';
 import { bindScheduleWatch, initializeWatchStorage } from './watch.ts';
@@ -19,6 +20,7 @@ import type { ScheduleChat, ScheduleDeliveryPort, ScheduleTrashPort, PublicWeb }
 import type { TaskPlugins, TaskPluginCall } from '../../core/ports.ts';
 type Ports = {
   db: DatabaseSync; trash: ScheduleTrashPort; chats: ScheduleChat; historyReady: Promise<unknown>; tasks: TaskService;
+  recipeToolAvailable?: (plugin: string, tool: string) => boolean;
   packages: TaskPlugins; call: TaskPluginCall; runEngine: ScheduledEngine;
   skills?: Parameters<typeof bindScheduledPrompt>[0]['skills'];
   createDocument?: Parameters<typeof bindScheduledPrompt>[0]['createDocument'];
@@ -189,6 +191,7 @@ export type DesktopSchedules = Omit<ReturnType<typeof createScheduler>, 'save' |
     save(input: { id?: string; input: DesktopScheduleInput }): Schedule;
     pause: ReturnType<typeof createScheduler>['pause'];
     history(input: Parameters<ReturnType<typeof createScheduler>['history']>[0]): import('@difm/contracts').ScheduleHistory[];
+    recipes: ReturnType<typeof bindScheduleRecipes>;
     proposals: ReturnType<typeof bindScheduleProposals>;
     moveToTrash: ScheduleTrashPort['move'];
     report?: ChatFailureReporter;
@@ -231,7 +234,10 @@ export function createDesktopSchedules(ports: Ports): DesktopSchedules {
   };
   const save = bindScheduleSave(scheduler, validate);
   const creation = bindScheduleCreation(scheduler, save);
-  const proposals = bindScheduleProposals({ now, newId: randomUUID, changed, validate, save: creation.create });
+  const proposals: ReturnType<typeof bindScheduleProposals> = bindScheduleProposals({ now, newId: randomUUID, changed, validate, save: creation.create,
+    validateConfirmation: (proposal) => recipes.validate(proposal) });
+  const recipes = bindScheduleRecipes({ packages: ports.packages, proposals, now, hasTool: ports.recipeToolAvailable,
+    defaultEngine: () => ports.engines().find(({ id }) => id !== fastApiId)?.id });
   const workspace = bindScheduleWorkspace({ ...ports, changed, readers: watch.readers });
   const pause = ({ id, paused }: { id: string; paused: boolean }) => {
     const schedule = scheduler.list().find((item) => item.id === id);
@@ -239,6 +245,6 @@ export function createDesktopSchedules(ports: Ports): DesktopSchedules {
     return scheduler.pause({ id, paused });
   };
   const history = (input: Parameters<typeof scheduler.history>[0]) => scheduler.history(input).map((run) => ({ ...run, delivery: delivery.status(run) }));
-  return { ...scheduler, ...workspace, ...creation, moveToTrash: trash.move, report: ports.report, save, proposals, pause, history, deliveryTargets: ports.deliveryTargets,
+  return { ...scheduler, ...workspace, ...creation, moveToTrash: trash.move, report: ports.report, save, proposals, recipes, pause, history, deliveryTargets: ports.deliveryTargets,
     retryDelivery: delivery.retry, readFeed: feedWatch.read, primeFeed: feedWatch.prime };
 }

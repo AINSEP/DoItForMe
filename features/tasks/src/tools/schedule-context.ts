@@ -17,7 +17,7 @@ function scheduleTool<S extends z.ZodType>({ id, description, input, risk, run }
 export function bindScheduleTools({ schedules }: { schedules: Pick<ReturnType<typeof createDesktopSchedules>, 'proposals' | 'list' | 'deliveryTargets'> }) {
   return [
     scheduleTool({ id: 'schedule.propose', description: 'Propose a typed schedule. The user confirms the exact configuration in Work → Scheduled Jobs. For reminders use job.kind model-free, job.handler reminder, zero tokens and a delivery route. Use a recurring timing or timing.kind once with an epoch timestamp in milliseconds. Set catchUp only when requested. Call schedule_list to find paired routes.',
-      input: scheduleInput, risk: 'local-reversible', run: (input) => schedules.proposals.propose({ input }) }),
+      input: scheduleInput, risk: 'local-reversible', run: ({ recipe: _recipe, ...input }) => schedules.proposals.propose({ input }) }),
     scheduleTool({ id: 'schedule.list', description: 'List schedules with their editable input, last result, next run and pause state. Continue with nextOffset when present. Schedules operate while the desktop app is running.',
       input: z.strictObject({ offset: z.number().int().nonnegative().optional(), limit: z.number().int().min(1).max(100).optional() }),
       risk: 'read', run: ({ offset = 0, limit = 50 }) => {
