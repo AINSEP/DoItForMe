@@ -17,7 +17,7 @@ function readBatchDraft({ signing, requireAccess }: Pick<PdfSigningCommands, 'si
   requireAccess(id, caller);
   const { draft, saved } = signing.state({ id });
   if (draft.revision !== revision || draft.signedCopy) throw new CommandRefusal('INPUT', 'The signing draft changed. Reload it and try again.');
-  if (batch.marks && !saved && (batch.marks.fieldId || !batch.values)) throw new CommandRefusal('HUMAN_REQUIRED', 'Save a signature before applying it to this field.');
+  if (batch.marks && !saved && (batch.marks.fieldId || !batch.values)) throw new CommandRefusal('HUMAN_REQUIRED');
   return { draft, saved };
 }
 

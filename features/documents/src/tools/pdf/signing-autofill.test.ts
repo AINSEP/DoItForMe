@@ -58,7 +58,7 @@ async function setup(t: TestContext, fieldList: Field[], wrapSignCopy?: (signCop
   } as PdfLibrary;
   const api = createNodePdf();
   if (wrapSignCopy) api.signCopy = wrapSignCopy(api.signCopy);
-  const signing = createPdfSigning({ db, library, api, changed: () => {} });
+  const signing = createPdfSigning({ db, library, api, changed: () => {}, dateLocale: () => 'en-US' });
   const draft = await signing.update({ id, revision: 0, change: { action: 'add', fields: fieldList.map((field, i) => ({
     page: 1, x: 0.2, y: 0.2 + i * 0.10, width: 0.5, height: 0.06, required: true, signer, ...field,
   })) } });
@@ -86,17 +86,17 @@ async function setup(t: TestContext, fieldList: Field[], wrapSignCopy?: (signCop
 
 test('fill_fields reviews normalized values once, writes nothing before approval, and undoes the whole draft revision', async (t) => {
   const s = await setup(t, [{ kind: 'text', label: 'Address' }, { kind: 'date', dateFormat: 'DD/MM/YYYY' }, { kind: 'name' },
-    { kind: 'email' }, { kind: 'checkbox', required: false }]);
-  const run = s.fill(['100 Example St', '2024-02-29', signer, 'sam@example.com', false]);
+    { kind: 'email' }, { kind: 'checkbox', required: false }, { kind: 'date' }]);
+  const run = s.fill(['100 Example St', '2024-02-29', signer, 'sam@example.com', false, '2026-12-09']);
   const { preview } = await s.review.promise;
-  assert.deepEqual(preview?.rows?.map(({ value }) => value), ['100 Example St', '29/02/2024', signer, 'sam@example.com', 'Unchecked']);
+  assert.deepEqual(preview?.rows?.map(({ value }) => value), ['100 Example St', '29/02/2024', signer, 'sam@example.com', 'Unchecked', '12/09/2026']);
   assert.match(preview?.rows?.[0]?.label ?? '', /Address.*Page 1/u);
   assert.deepEqual(s.state(), s.draft);
   s.decision.resolve(true);
   await run;
   assert.equal(s.state().revision, s.draft.revision + 1);
   assert.deepEqual(s.state().fields.map(({ value }) => value?.kind === 'text' ? value.text : value?.kind === 'checkbox' && value.checked),
-    ['100 Example St', '29/02/2024', signer, 'sam@example.com', false]);
+    ['100 Example St', '29/02/2024', signer, 'sam@example.com', false, '12/09/2026']);
   assert.deepEqual((await s.registry.undo({ ...agent, turn: 'undo' })).undone, ['pdf.fill_fields']);
   assert.deepEqual(s.state().fields, s.draft.fields);
 });
@@ -189,9 +189,33 @@ test('an explicitly targeted mark without a saved signature requires the operato
     ['pdf.fill_and_sign', { ...input, values: [] }],
   ] as const) {
     const run = s.registry.invoke(id, args, agent);
-    await assert.rejects(Promise.race([run, s.review.promise]), { code: 'HUMAN_REQUIRED' });
+    await assert.rejects(Promise.race([run, s.review.promise]), { code: 'HUMAN_REQUIRED', message: 'HUMAN_REQUIRED' });
   }
   assert.deepEqual(s.state(), s.draft);
+  assert.equal(s.files.size, 1);
+  assert.deepEqual(s.applied, []);
+});
+
+test('finish_signing checks access and revision first, then requires the actual signer before validating other input', async (t) => {
+  const other = { ...saved, name: 'Other Party', initials: 'OP' };
+  const s = await setup(t, [{ kind: 'text' }, { kind: 'signature' }, { kind: 'initials', signer: other.name }]);
+  const finish = (input: unknown, caller = agent) => Promise.race([s.registry.invoke('pdf.finish_signing', input, caller), s.review.promise]);
+  await assert.rejects(finish(s.target, { ...agent, chatScope: undefined }), /Use a PDF the user shared/u);
+  await assert.rejects(finish({ ...s.target, revision: s.target.revision + 1 }), /The signing draft changed/u);
+  const needsOperator = { code: 'HUMAN_REQUIRED', message: 'HUMAN_REQUIRED' };
+  await assert.rejects(finish({ ...s.target, values: { Name: signer } }), needsOperator);
+
+  s.signing.adopt({ appearance: saved });
+  const partial = await s.signing.update({ ...s.target, change: { action: 'apply', fieldId: s.draft.fields[1]!.id } });
+  await assert.rejects(finish({ ...s.target, revision: partial.revision }), needsOperator);
+  assert.deepEqual(s.state(), partial);
+
+  const marked = await s.signing.update({ ...s.target, revision: partial.revision,
+    change: { action: 'apply', fieldId: s.draft.fields[2]!.id, appearance: other } });
+  await assert.rejects(finish({ ...s.target, revision: marked.revision }), {
+    code: 'INPUT', message: '[INPUT] Complete the required fields before finishing.',
+  });
+  assert.deepEqual(s.state(), marked);
   assert.equal(s.files.size, 1);
   assert.deepEqual(s.applied, []);
 });

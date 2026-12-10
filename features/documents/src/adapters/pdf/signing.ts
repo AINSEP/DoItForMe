@@ -55,7 +55,7 @@ function finishSigning({ store, library, api, changed }: { store: ReturnType<typ
     const current = store.read(id);
     if (!batch && current.signedCopy) return current;
     const draft = batch?.draft ?? store.requireRevision({ id, revision });
-    requireReadyToFinish(draft);
+    requireReadyToFinish(draft, actor);
     const file = await library.read({ id });
     if (!file || file.signed) throw new CommandRefusal('INPUT', 'The original PDF is unavailable.');
     const input = values && Object.keys(values).length ? value(await api.fillForm({ bytes: file.bytes, values })) : file.bytes;

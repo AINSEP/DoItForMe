@@ -136,3 +136,51 @@ Scope: `codex/owner-bugs-1` from `54d4b1f6`. The private trace and local inciden
 - ESLint with the desktop configuration on all changed source files passed. The route/tool parity scan passed with **703 classifications and 0 errors**. The static turn-one command/tool budget check and the i18n guard also passed.
 - Ran `DIFM_GUARD_BASE=54d4b1f6 node development/scripts/check-guards.mjs` and `node development/scripts/check-feature-packages.mjs`. The full checks could not pass locally without the generated feature/app outputs prohibited by the brief. The full guard's remaining findings were missing build artifacts. A source-only feature package conformance check passed across **10 packages and 778 source files**. Verified the PDF refusal guard with a negative fixture and ran the error ratchet separately. Removed only obsolete guard entries, with no added allowances or lint exceptions.
 - Verified download and reveal behavior with an injected desktop host and overlay controls with a DOM test. A live Finder reveal, a running-app screenshot review, and a live-engine signing turn were not verified on this Mac. All fixtures used synthetic names and values.
+
+## PR #14 tool-coverage follow-up
+
+### 1. Viewer round trip — intended
+
+1. The wait after `files.back` timed out (`pr14-toolcov.log` lines 79–89).
+2. Chromium returned to the root, while the test was waiting for the file's folder and selection (`behavior-a.test.mjs`, original lines 156–159).
+3. The test had opened the Viewer directly from the initial page, with no folder visit before that open.
+4. The no-argument command now dispatches a history step and uses the file's folder only as a fallback (`features/library-media/src/tools/files.ts:230–241`).
+5. The test had treated storage placement as the prior route, but the brief explicitly makes the actual entry point the return route.
+
+**Root + Layer — App behavior fixture.** The expected destination was derived from file placement instead of navigation history. The test now enters from a different, exact folder, verifies the Viewer URL and return URL, and asserts the exact folder-and-selection fallback without a Viewer tab.
+
+### 2. Browser download refusal — intended
+
+1. The confirmed download rejected instead of returning `false` (`pr14-toolcov.log` lines 94–102).
+2. `files.download` now passes `automatic` for chat callers (`features/library-media/src/tools/files.ts:300–304`).
+3. That path needs the desktop Downloads port. The web host does not supply it (`apps/desktop/src/web-host/index.ts:67–74`).
+4. The Library bridge returns a typed refusal with the desktop recovery instruction before reading a blob or opening a dialog (`apps/desktop/src/main/composition/bridges/library-files.ts:57–65`).
+5. The brief replaces the agent's native save dialog with one approval and a direct desktop Downloads write, and calls for actionable refusals. The assertion still modeled a canceled native save dialog.
+
+**Root + Layer — App behavior fixture.** The test now requires the exact refusal code and message after the same exact-file approval. Immutable library rows and the unrelated file's placement remain checked.
+
+### 3. Unformatted PDF date — intended
+
+1. SQLite stored `12/09/2026` while the test expected `2026-12-09` (`pr14-toolcov.log` lines 127–145).
+2. The fixture creates a date field without a `dateFormat` (`behavior-b.test.mjs:120–122`).
+3. The signing planner formats both review values and the draft value using the date field's format (`features/documents/src/adapters/pdf/signing-fields.ts:60–63, 149–168`).
+4. When no format is defined, the PDF formatter uses the locale's date order (`packages/pdf/src/signing.ts:58–67`).
+5. The test had reused the submitted ISO string as the expected output, but the brief explicitly sets the unformatted US output to `MM/DD/YYYY`.
+
+**Root + Layer — App behavior fixture.** The test still submits ISO and now requires `12/09/2026` in both the approval and the saved draft. The unit test also verifies that a field with an explicit `DD/MM/YYYY` keeps that format.
+
+### 4. Signing operator refusal — regression
+
+1. The exact operator refusal assertion failed (`pr14-toolcov.log` lines 167–183), although nothing was applied or finalized.
+2. The missing-appearance guard had supplied its own reason, which the diagnostics reporter used in place of the stable operator sentence (`signing-batch-commands.ts` before this fix and `apps/desktop/src/main/composition/diagnostics/reporter.ts:86–96`).
+3. The same owner-batch commit also changed `pdf.finish_signing` from `HUMAN_REQUIRED` to `INPUT` for every readiness blocker, including a missing required signature (`git show 2d9512d7 -- features/documents/src/tools/pdf/signing-commands.ts`).
+4. The shared completion check reports missing required fields generically, so without a separate signer gate a pending signature looks like an ordinary field value (`features/documents/src/core/pdf-signing-service.ts:28–35`).
+5. The actionable-input pass did not distinguish AI-editable values from actions reserved for the actual signer. The brief did not authorize a change to that boundary.
+
+**Root + Layer — App signing commands.** Kept document access and revision validation first, restored the exact operator refusal for missing saved artwork, and made finalization check required marks before ordinary field validation or approval. A saved signature or a mark from a different signer does not satisfy an outstanding required mark. The signing behavior test is unchanged.
+
+### Follow-up verification
+
+- Attempted `behavior-a.test.mjs`, `behavior-b.test.mjs`, and `behavior-c.test.mjs` individually using the CI runner's `DIFM_COVERAGE_EVIDENCE=<temp dir> node --disable-warning=ExperimentalWarning --test <absolute file>` command. All three stopped at module loading because `@difm/contracts/dist/index.js` is absent. The browser host also requires `apps/desktop/dist/web/web-host/index.js`, which is absent. No behavior assertions ran and no build was run.
+- Ran the targeted `apps/desktop/src/main/downloads.test.ts` and `features/documents/src/tools/pdf/signing-autofill.test.ts` with Node's test runner and the existing temporary source-resolution hook. **26 passed, 0 failed.** `git diff --check` also passed. No gates, typecheck, build, or full suite ran.
+- The source CI log also contains three failures in `behavior-e.test.mjs`. That file was outside the requested scope and was not changed or run.

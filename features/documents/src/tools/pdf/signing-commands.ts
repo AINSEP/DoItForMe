@@ -7,7 +7,7 @@ import { selectedPdfSigner } from '@difm/contracts';
 import { addAgentField, addSigningFields, editAgentField, finishSigning, setSigner, signingField, updateFieldTarget, restoreFieldTarget } from './signing-schemas.js';
 import { canUseAppearance, eligibleSavedMarks, isMark, localSigningDate } from '../../adapters/pdf/signing-fields.js';
 import { pdfFileInput } from './schemas.js';
-import { signingFinishBlocker } from '../../core/pdf-signing-service.js';
+import { requireReadyToFinish } from '../../core/pdf-signing-service.js';
 import { resolveBlank } from './signing-placements.js';
 import { publicDraft, registerSigningBatchCommands } from './signing-batch-commands.js';
 
@@ -129,11 +129,10 @@ function registerFinishSigning({ registry, signing, library, requireAccess }: Pd
     riskFor: (_input, { actor }) => actor === 'user' ? 'local-reversible' : 'external',
     revision: ({ id, revision, values }, caller) => {
       requireAccess(id, caller);
-      if (values) throw new CommandRefusal('INPUT', 'The user must finish from the viewer to include local form edits.');
       const { draft } = signing.state({ id });
       if (draft.revision !== revision) throw new CommandRefusal('INPUT', 'The signing draft changed. Reload it and try again.');
-      const blocker = signingFinishBlocker(draft);
-      if (blocker) throw new CommandRefusal('INPUT', blocker);
+      requireReadyToFinish(draft, caller.actor);
+      if (values) throw new CommandRefusal('INPUT', 'The user must finish from the viewer to include local form edits.');
       return JSON.stringify([draft.revision, library.entry({ id })!.name]);
     },
     approval: ({ id, includeCertificate }) => ({ title: 'Finish signing', confirmLabel: 'Save signed copy',

@@ -142,15 +142,15 @@ test('PDF autofill asks only for an unknown value, waits for the owner’s artwo
       const filled = await approved('pdf.fill_fields', { id, revision: ready.revision, values: [{ fieldId: address.id, value: answered.value }] },
         ['Address', '100 Example St'], () => assert.ok(draft().fields.every(({ value }) => !value)));
       assert.equal(draft().fields[0].value.text, '100 Example St');
-      const dateValue = '2026-12-09';
-      const signed = await approved('pdf.fill_and_sign', { id, revision: filled.revision, values: [{ fieldId: date.id, value: dateValue }] },
-        ['100 Example St', dateValue, 'Sam Rivera', 'SR'], () => {
+      const formattedDate = '12/09/2026';
+      const signed = await approved('pdf.fill_and_sign', { id, revision: filled.revision, values: [{ fieldId: date.id, value: '2026-12-09' }] },
+        ['100 Example St', formattedDate, 'Sam Rivera', 'SR'], () => {
           assert.equal(audit(), undefined);
           assert.ok(draft().fields.slice(1).every(({ value }) => !value));
         });
       assert.ok(signed.signedCopy.signed);
       assert.deepEqual(draft().fields.map(({ value }) => value.kind), ['text', 'text', 'mark', 'mark']);
-      assert.equal(draft().fields[1].value.text, dateValue);
+      assert.equal(draft().fields[1].value.text, formattedDate);
       assert.deepEqual(audit(), { source_sha256: source.sha256, signed_id: signed.signedCopy.id });
       assert.deepEqual(row('SELECT id, sha256 FROM library_items WHERE id=?', id), source);
       assert.notEqual(row('SELECT sha256 FROM library_items WHERE id=?', signed.signedCopy.id).sha256, source.sha256);

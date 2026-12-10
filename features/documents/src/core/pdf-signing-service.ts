@@ -30,7 +30,12 @@ export function signingFinishBlocker(draft: PdfSigningDraft) {
   if (!draft.fields.some(({ value }) => value?.kind === 'mark')) return 'Apply a signature or initials before finishing.';
 }
 
-export function requireReadyToFinish(draft: PdfSigningDraft) {
+export function requireReadyToFinish(draft: PdfSigningDraft, actor: 'user' | 'agent') {
+  // Missing signer action is not editable input. Report it before ordinary field validation.
+  if (actor === 'agent' && (
+    !draft.fields.some(({ value }) => value?.kind === 'mark') ||
+    draft.fields.some(({ required, value, kind }) => required && !value && (kind === 'signature' || kind === 'initials'))
+  )) throw new CommandRefusal('HUMAN_REQUIRED');
   const blocker = signingFinishBlocker(draft);
   if (blocker) throw new CommandRefusal('INPUT', blocker);
 }
