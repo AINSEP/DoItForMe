@@ -17,7 +17,7 @@ export function registerDashboard<C extends AdminCaller>({ registry, navigate, .
   }));
   registry.register(command({
     id: 'dashboard.open', input: emptyInput, output: z.null(), risk: 'local-reversible',
-    description: 'Open the Dashboard with urgent notifications, approvals, due work and the inbox.',
+    description: 'Open the Dashboard with urgent notifications, approvals, due work and the tasks that need the user.',
     apply: (_, caller) => {
       navigate(dashboardPage, caller);
       return null;

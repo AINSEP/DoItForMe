@@ -1,6 +1,6 @@
 {
-  "page": "Inbox",
-  "route": "work-inbox",
+  "page": "Tasks / Needs you",
+  "route": "tasks?view=needs-you",
   "cases": [
     {
       "id": "inbox-track-application",

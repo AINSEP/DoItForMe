@@ -2,9 +2,6 @@
   "chat": [
     "chat-overview"
   ],
-  "work-inbox": [
-    "demo-phone-inbox-open"
-  ],
   "action-items": [
     "demo-accept-action-inbox",
     "demo-deny-action-inbox"
@@ -38,7 +35,8 @@
     "demo-deck-export-pptx"
   ],
   "tasks": [
-    "tasks-open-filtered-board"
+    "tasks-open-filtered-board",
+    "demo-phone-inbox-open"
   ],
   "tasks-to-do": [
     "demo-todo-multiple-edits",

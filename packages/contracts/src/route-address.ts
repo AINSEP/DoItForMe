@@ -10,7 +10,7 @@ const pathFamilies = new Map([
 const queries: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'office-docs': { id: 'doc' }, 'office-sheets': { id: 'sheet' },
   views: { view: 'view' }, custom: { view: 'view' },
-  tasks: { task: 'task', sticky: 'sticky' }, stickies: { sticky: 'sticky' },
+  tasks: { task: 'task', sticky: 'sticky', phoneRun: 'phone' }, stickies: { sticky: 'sticky' },
   'work-inbox': { task: 'task', phoneRun: 'phone' },
   folders: { folder: 'folder', item: 'file' }, files: { folder: 'folder', item: 'file' },
   chat: { conversation: 'chat', message: 'message', approval: 'approval' },

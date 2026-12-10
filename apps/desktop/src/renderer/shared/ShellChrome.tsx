@@ -55,16 +55,21 @@ function PageHistoryButtons({ commandBridge, useTranslate = useT }: { commandBri
     ] as const).map(([direction, label, key, icon, available]) => <button key={direction} type="button" className="difm-icon-button"
       aria-label={t(label)} title={`${t(label)} (${isMac ? '⌘' : 'Ctrl+'}${key})`} aria-keyshortcuts={`${isMac ? 'Meta' : 'Control'}+${key}`}
       disabled={!available} onClick={() => step(direction)}><Glyph name={icon} size={16} /></button>)}
-    <ReloadButton />
+    <ReloadButton commandBridge={commandBridge} />
   </div>;
 }
 
-function ReloadButton({ useTranslate = useT }: { useTranslate?: typeof useT }) {
+function ReloadButton({ commandBridge, useTranslate = useT }: { commandBridge: boolean; useTranslate?: typeof useT }) {
   const t = useTranslate();
+  // The click goes through navigation.reload, the same command the AI uses; without the bridge it reloads directly.
+  const reload = useCallback(() => {
+    if (commandBridge) void invoke('navigation.reload', {}).catch(reloadPage);
+    else reloadPage();
+  }, [commandBridge]);
   // The generation doubles as a key so the icon replays its turn on every reload, from a click or from the AI.
   const generation = useSyncExternalStore(subscribePageReload, readPageReload);
   return <button type="button" className="difm-icon-button difm-page-reload" aria-label={t('Reload this page')} title={t('Reload this page')}
-    onClick={reloadPage}><Glyph key={generation} name="refresh-line" size={16} className={generation ? 'is-turning' : undefined} /></button>;
+    onClick={reload}><Glyph key={generation} name="refresh-line" size={16} className={generation ? 'is-turning' : undefined} /></button>;
 }
 
 export function PageBar({ notifications, keys, assistant, settings, end, approvalSlot, commandBridge, useTranslate = useT }: {

@@ -61,8 +61,9 @@ export const scheduleInput = z.strictObject({
   'Set a positive token budget for prompt runs and zero for other schedules.')
   .refine(({ job, timing, delivery }) => job.handler === 'reminder'
     ? Boolean(delivery)
-    : timing.kind !== 'once' && (job.handler !== 'chat-retention' || !delivery),
-  'Reminders need a delivery route. Only reminders can run once, and chat retention only writes to the run log.');
+    // A prompt run can also run once ("top 3 stories on yahoo.com at noon tomorrow", owner 2026-12-09); watches and retention repeat.
+    : (timing.kind !== 'once' || job.handler === 'run-prompt') && (job.handler !== 'chat-retention' || !delivery),
+  'Reminders need a delivery route. Only reminders and prompt runs can run once, and chat retention only writes to the run log.');
 
 export const scheduleAction = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('list'), offset: z.number().int().nonnegative().optional(), limit: z.number().int().min(1).max(schedulePageSize).optional() }),

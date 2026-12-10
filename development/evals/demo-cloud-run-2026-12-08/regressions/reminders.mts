@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { bindScheduleDelivery } from '../../../../apps/desktop/src/main/composition/bridges/tasks-notifications.ts';
 import { CommandRegistry, type Caller, type Operation } from '../../../../packages/commands/src/index.ts';
 import { registerScheduleCatalog } from '../../../../features/tasks/src/tools/schedules.ts';
+import { scheduleInput } from '../../../../packages/contracts/src/task-schedules.ts';
 
 type Ports = Parameters<typeof registerScheduleCatalog>;
 const caller = { actor: 'agent', origin: 'ai-run', scope: randomUUID(), turn: randomUUID(), timeZone: 'America/Los_Angeles' } as const;
@@ -93,4 +94,13 @@ test('an assistant can request retry of a specific failed delivery without rerun
   assert.notEqual(command.uiOnly, true, 'the same scoped retry action must be available to chat, with owner approval');
   assert.deepEqual(command.inputSchema.required, ['id']);
   assert.equal(command.risk, 'external');
+});
+
+test('a prompt run can run once ("top 3 stories on yahoo.com at noon tomorrow"), but a watch cannot', () => {
+  const once = { name: 'Yahoo top 3', timezone: 'America/Los_Angeles', enabled: true, catchUp: false, timing: { kind: 'once', at: Date.parse('2026-12-10T12:00:00-08:00') } };
+  const prompt = { ...once, job: { kind: 'agent', handler: 'run-prompt', input: { prompt: 'Give me the top 3 stories on yahoo.com' } },
+    delivery: { kind: 'desktop' }, limits: { timeMs: 300_000, tokens: 80_000, costMicros: 0 } };
+  const watch = { ...once, job: { kind: 'model-free', handler: 'watch-url', input: { url: 'https://example.com' } }, limits: { timeMs: 30_000, tokens: 0, costMicros: 0 } };
+  assert.equal(scheduleInput.safeParse(prompt).success, true);
+  assert.equal(scheduleInput.safeParse(watch).success, false);
 });

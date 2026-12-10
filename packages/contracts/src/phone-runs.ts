@@ -31,14 +31,15 @@ export interface PhoneRunsBridge {
   onChanged(input: { listener: () => void }): () => void;
 }
 
-export const phoneQueueHash = '#/work-inbox?queue=phone';
+export const phoneQueueHash = '#/tasks?view=needs-you&queue=phone';
 
 export function phoneRunHash(id: string) {
-  return `#/work-inbox?phoneRun=${encodeURIComponent(id)}`;
+  return `#/tasks?view=needs-you&phoneRun=${encodeURIComponent(id)}`;
 }
 
 export function phoneRunFromLink(value: string) {
-  if (!/^difm:\/\/work-inbox\?phoneRun=[a-f\d-]+$/iu.test(value)) return;
+  // difm://work-inbox links went to phones before the Inbox page became the Needs you tab; they still open.
+  if (!/^difm:\/\/(?:tasks\?view=needs-you&|work-inbox\?)phoneRun=[a-f\d-]+$/iu.test(value)) return;
   const id = z.uuid().safeParse(new URL(value).searchParams.get('phoneRun'));
   if (id.success) return id.data;
 }

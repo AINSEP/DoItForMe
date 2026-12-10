@@ -143,7 +143,7 @@ export function createScheduler({ ports }: { ports: RuntimePorts }) {
     const schedule = store.get({ id });
     if (closed || !schedule) throw new Error('This schedule is unavailable.');
     if (suspended) throw new Error('Schedules are paused while the device is asleep.');
-    if (schedule.timing.kind === 'once') throw new Error('One-time reminders run at their scheduled time.');
+    if (schedule.timing.kind === 'once') throw new Error('One-time schedules run at their scheduled time.');
     if (active.has(id)) throw new Error('This schedule is already running.');
     if (active.size >= concurrency) throw new Error('All schedule workers are busy. Try again when a run finishes.');
     return launch({ schedule, manual: true });

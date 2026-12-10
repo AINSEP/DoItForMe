@@ -16,31 +16,26 @@ export type PageExamples = { caption: string; items: readonly PageExample[] };
 
 const pages = {
   memory: {
-    caption: 'Facts the assistant remembers about you and uses in every chat.',
+    caption: 'What the AI remembers about you: facts, preferences and how-to instructions it uses in every chat.',
     items: [
       { title: 'Prefers US date format (MM/DD/YYYY)', note: 'Learned from a chat', prompt: 'Remember that I prefer US date format (MM/DD/YYYY).' },
-      { title: 'Works as a product designer at a small studio', note: 'Added by you', prompt: 'Remember that I work as a product designer at a small studio.' },
-      { title: 'Wants short replies, with the details in a file', note: 'Learned from a chat', prompt: 'Remember that I want short replies, with the details in a file.' },
+      { title: "Prefers short emails signed 'Sam'", note: 'Added by you', prompt: "Remember that I prefer short emails signed 'Sam'." },
+      { title: 'Thank-you email to my plumber: short, signed Sam', note: 'A later chat uses your saved preference', prompt: 'Draft a thank-you email to my plumber.' },
     ],
   },
   'action-items': {
-    caption: 'To-dos the assistant found in your documents and messages, waiting for your OK.',
+    caption: 'To-dos the AI spotted in your documents. Approve to add them.',
     items: [
       { title: 'Reply to Sam about the consultant agreement by Friday', note: 'Found in an email', prompt: 'Add an action item: reply to Sam about the consultant agreement by Friday.' },
       { title: 'Pay the March electricity bill ($84.20)', note: 'Found in a PDF', prompt: 'Add an action item: pay the March electricity bill ($84.20).' },
-    ],
-  },
-  'work-inbox': {
-    caption: 'Tasks the assistant is working on, or that need your input.',
-    items: [
-      { title: 'Renew the gdata.io domain before Jan 4', note: 'Needs your OK to pay', prompt: 'Add a task to my inbox: renew the gdata.io domain before Jan 4.' },
-      { title: 'Find three dentists near me with Saturday hours', note: 'In progress', prompt: 'Add a task to my inbox: find three dentists near me with Saturday hours.' },
+      { title: 'Send Priya the budget draft by Monday', note: 'Found in your meeting notes', prompt: 'Scan my meeting notes for to-dos.' },
     ],
   },
   tasks: {
-    caption: 'Every task, from the inbox, your to-dos and your schedules.',
+    caption: 'Every task in one list. The Needs you tab shows the ones the AI paused on.',
     items: [
-      { title: 'Renew the gdata.io domain before Jan 4', note: 'Inbox', prompt: 'Add a task: renew the gdata.io domain before Jan 4.' },
+      { title: 'Draft a reply to my landlord, and ask me before sending', note: 'Needs you: waiting for your OK', prompt: 'Draft a reply to my landlord and ask me before sending.' },
+      { title: 'Renew the gdata.io domain before Jan 4', note: 'Needs your OK to pay', prompt: 'Add a task: renew the gdata.io domain before Jan 4.' },
       { title: 'Buy printer paper', note: 'To-do', prompt: 'Add a to-do: buy printer paper.' },
     ],
   },
@@ -61,6 +56,7 @@ const pages = {
   schedules: {
     caption: 'Jobs the assistant runs for you on a timetable.',
     items: [
+      { title: 'Top 3 stories on yahoo.com, at noon tomorrow', note: 'Runs once', prompt: 'Give me the top 3 stories on yahoo.com at noon tomorrow.' },
       { title: 'Every Monday 9am: summarize unread email', note: 'Weekly', prompt: 'Create a schedule: every Monday at 9am, summarize my unread email.' },
       { title: '1st of each month: download bank statements', note: 'Monthly', prompt: 'Create a schedule: on the 1st of each month, download my bank statements.' },
     ],
@@ -146,7 +142,7 @@ const pages = {
 export type ExamplePage = keyof typeof pages;
 
 /** Other route IDs that open the same page. */
-const aliases: Readonly<Record<string, ExamplePage>> = { inbox: 'work-inbox', 'to-do': 'tasks-to-do', todos: 'tasks-to-do', media: 'library-media' };
+const aliases: Readonly<Record<string, ExamplePage>> = { inbox: 'tasks', 'needs-you': 'tasks', 'work-inbox': 'tasks', 'scheduled-jobs': 'schedules', 'to-do': 'tasks-to-do', todos: 'tasks-to-do', media: 'library-media' };
 
 export const examplePages = Object.keys(pages) as ExamplePage[];
 
@@ -156,6 +152,7 @@ export function examplePageId(page: string | undefined): ExamplePage | undefined
   return aliases[page];
 }
 
+/** Only examples.list returns these, labeled as examples. Main and the renderer share this file. */
 export function pageExamples(page: string | undefined): PageExamples | undefined {
   const id = examplePageId(page);
   return id ? pages[id] : undefined;

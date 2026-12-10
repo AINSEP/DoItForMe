@@ -8,8 +8,8 @@ import { deckIdFromHash } from './nav/slides.ts';
 import { pluginId } from './plugin-id.ts';
 
 const pageNames = {
-  chat: 'Chat', 'work-inbox': 'Inbox', folders: 'Folders', library: 'Library', custom: 'Custom', 'office-docs': 'Docs', 'office-sheets': 'Sheets', pdfs: 'Office PDFs', plugin: 'Plugin page', notes: 'Notes', 'action-items': 'Action Items',
-  dashboard: 'Dashboard', calendar: 'Calendar', schedules: 'Schedules', memory: 'Memory', tasks: 'All Tasks',
+  chat: 'Chat', folders: 'Folders', library: 'Library', custom: 'Custom', 'office-docs': 'Docs', 'office-sheets': 'Sheets', pdfs: 'Office PDFs', plugin: 'Plugin page', notes: 'Notes', 'action-items': 'Action Items',
+  dashboard: 'Dashboard', calendar: 'Calendar', schedules: 'Scheduled Jobs', memory: 'Memory', tasks: 'All Tasks',
   'task-type': 'Task list',
   playground: 'Playground', slides: 'Office Slides', views: 'Views', view: 'Pinned View', plugins: 'Plugins',
   'agent-plugins': 'Agent Plugins', skills: 'Skills', integrations: 'Integrations', settings: 'Settings', secrets: 'Secrets', activity: 'Activity', trash: 'Trash',
@@ -29,13 +29,13 @@ const pageSections: Partial<Record<keyof typeof pageNames, readonly string[]>> =
 };
 
 const pageId = z.enum(Object.keys(pageNames) as [keyof typeof pageNames, ...(keyof typeof pageNames)[]]);
-const routes = new Map([['files', 'folders'], ['sheets', 'library'], ['library-media', 'library'], ['library-documents', 'library']]);
+const routes = new Map([['work-inbox', 'tasks'], ['files', 'folders'], ['sheets', 'library'], ['library-media', 'library'], ['library-documents', 'library']]);
 const uuid = z.uuid();
 
 export const workspaceContext = z.strictObject({
   page: pageId, section: z.string().max(24).optional(), recordId: uuid.optional(), recordSlug: z.string().max(180).optional(), timeZone: workspaceTimeZone.optional(), taskTypeId: pluginId.optional(), viewer: viewerContext.optional(),
   taskStatus: taskStatus.optional(), taskOffset: z.number().int().nonnegative().optional(), taskLayout: z.enum(['list', 'board']).optional(), taskPanel: z.enum(['references', 'stickies']).optional(), stickyId: uuid.optional(),
-  phoneRunId: uuid.optional(), inboxQueue: z.literal('phone').optional(),
+  phoneRunId: uuid.optional(), inboxQueue: z.literal('phone').optional(), taskView: z.literal('needs-you').optional(),
 }).refine(({ page, section }) => section === undefined || sectionsFor(page).includes(section));
 
 export type WorkspaceContext = z.infer<typeof workspaceContext>;
@@ -48,7 +48,8 @@ function taskContext(task: ReturnType<typeof readTaskLocation>, params: QueryPar
   if (!task) return {};
   const phoneRunId = task.inbox ? uuid.safeParse(params.get('phoneRun')).data : undefined;
   const inboxQueue = task.inbox && params.get('queue') === 'phone' ? 'phone' : undefined;
-  return { recordId: task.id, taskTypeId: task.typeId, taskStatus: task.status, taskOffset: task.offset, taskLayout: task.layout, taskPanel: task.panel, stickyId: task.stickyId, phoneRunId, inboxQueue };
+  const taskView = task.inbox ? 'needs-you' as const : undefined;
+  return { recordId: task.id, taskTypeId: task.typeId, taskStatus: task.status, taskOffset: task.offset, taskLayout: task.layout, taskPanel: task.panel, stickyId: task.stickyId, phoneRunId, inboxQueue, taskView };
 }
 
 export function readWorkspaceContext(hash: string, viewer?: ViewerContext): WorkspaceContext | undefined {
@@ -111,8 +112,8 @@ export function describeWorkspace({ page, section, recordId, recordSlug, taskTyp
   return `Workspace page at the time this turn started: ${location}.${taskTypeId ? ` Task type ID: ${taskTypeId}.` : ''}${record}${recordSlug ? ` Open record slug: ${recordSlug}.` : ''}${files}${describeViewer(viewer)}${describeTaskDetails(task)}`;
 }
 
-function describeTaskDetails({ phoneRunId, taskStatus, taskLayout, taskPanel, stickyId }: Pick<WorkspaceContext, 'phoneRunId' | 'taskStatus' | 'taskLayout' | 'taskPanel' | 'stickyId'>) {
-  return (phoneRunId ? ` Open phone run ID: ${phoneRunId}.` : '') +
+function describeTaskDetails({ phoneRunId, taskStatus, taskLayout, taskPanel, stickyId, taskView }: Pick<WorkspaceContext, 'phoneRunId' | 'taskStatus' | 'taskLayout' | 'taskPanel' | 'stickyId' | 'taskView'>) {
+  return (taskView ? ' Tab: Needs you (tasks waiting on the user or ready to submit; task.list with inbox true).' : '') + (phoneRunId ? ` Open phone run ID: ${phoneRunId}.` : '') +
     (taskStatus ? ` Task status filter: ${taskStatus}.` : '') + (taskLayout ? ` Task layout: ${taskLayout}.` : '') +
     (taskPanel ? ` Tasks panel: ${taskPanel}.` : '') + (stickyId ? ` Open sticky ID: ${stickyId}.` : '');
 }

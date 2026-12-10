@@ -23,7 +23,7 @@ export function phoneResultLink({ configured, browser }: { configured?: string; 
   const parsed = configured && configured.length <= 900 && URL.canParse(configured) ? new URL(configured) : undefined;
   const base = parsed?.protocol === 'https:' && !parsed.username && !parsed.password && !parsed.search
     ? parsed.href : browser;
-  return (id: string) => base ? new URL(phoneRunHash(id), base).href : `difm://work-inbox?phoneRun=${id}`;
+  return (id: string) => base ? new URL(phoneRunHash(id), base).href : `difm:/${phoneRunHash(id).slice(1)}`;
 }
 
 async function sendText(route: PhoneRoute, input: Parameters<PhoneRoute['send']>[0], report?: Ports['report']) {

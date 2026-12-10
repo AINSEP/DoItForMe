@@ -43,7 +43,7 @@ function SpecialCadenceFields({ ui, initial, mode, timezone, onTimezoneChange }:
 }) {
   const t = ui.useT();
   const timing = initial?.timing;
-  if (mode === 'once') return <label>{t('Remind me at (local time)')}
+  if (mode === 'once') return <label>{t('Run at (local time)')}
     <input name="once" type="datetime-local" required defaultValue={timing?.kind === 'once' ? localDateTime(timing.at) : ''} />
   </label>;
   return <>
