@@ -2,11 +2,9 @@ import type { FilesUi } from './ui.js';
 import { useI18n, useT } from '@jini-ai/ui';
 import { useMemo, useRef, useState, type DragEvent } from 'react';
 import { RemixIcon as Glyph } from '@jini-ai/ui';
-import type { FolderTreePreferences } from '@difm/contracts';
 import type { FileFolder, FilesSnapshot, FilesView } from '@difm/contracts/files';
 import { FilesBrowser } from './FilesBrowser.js';
-import { FolderTree } from './FolderTree.js';
-import { useFolderTreeResize } from './FolderTreeResize.js';
+import { CardDialog, cardFileActions, type CardRequest } from './CardActions.js';
 import { ItemPicker, ManageRow, NewFolder } from './FolderPanels.js';
 import { acceptFolderDrop, dropIntoFolder, uploadToFolder } from './folder-drag.js';
 import { directRows, folderPath, folderRow, itemRow, sortRows, type Row } from './files-model.js';
@@ -143,19 +141,27 @@ function EmptyFolder({ useTHook = useT, ui, searching, inside }: { searching: bo
 function FolderResults({ useTHook = useT, ui, state, title, inside, reveal }: { state: Workspace; title: string; inside: boolean; reveal?: string } & { useTHook?: typeof useT; ui: FilesUi }) {
   const t = useTHook();
   const { filtering: { rows, globalSearch, searching, loading }, view: { preferences, update }, run, files, open, drop, edit } = state;
+  const [card, setCard] = useState<CardRequest>();
+  const cardActions = useMemo(() => cardFileActions(files.run), [files]);
   const error = state.error || state.filtering.error;
   if (error) return <p role="alert" className="difm-folders-message">{t(error)}</p>;
   if (loading) return <p className="difm-folders-message" role="status">{t(searching ? 'Searching…' : 'Loading folders…')}</p>;
   if (!rows.length) return <EmptyFolder ui={ui} searching={searching} inside={inside} />;
   const where = globalSearch ? (row: Row) => folderPath(state.snapshot?.folders ?? [], row.type === 'folder' ? row.folder.parentId : row.entry.folderId)
     .map(({ name }) => name).join(' / ') : undefined;
-  return <FilesBrowser ui={ui} rows={rows} label={title} preferences={preferences} folderOnly={!inside && !searching}
+  return <>
+    <FilesBrowser ui={ui} rows={rows} label={title} preferences={preferences} folderOnly={!inside && !searching}
     sort={(sort) => run(() => update({ sort, direction: preferences.sort === sort && preferences.direction === 'asc' ? 'desc' : 'asc' }))}
     reveal={reveal} where={where} open={(row) => {
       if (row.type === 'folder') open(row.folder.id);
       else run(async () => { await files.run({ type: 'open', key: row.entry.key, folderId: row.entry.folderId }); });
     }}
-    manage={(row) => edit(row, document.activeElement as HTMLElement)} drop={drop} />;
+    manage={(row) => edit(row, document.activeElement as HTMLElement)} request={setCard} drop={drop} />
+    <CardDialog request={card} Dialog={ui.Dialog} t={t} close={() => setCard(undefined)} actions={{
+      rename: cardActions.rename,
+      trash: async (file) => { await cardActions.trash(file); run(async () => t('Moved {name} to Trash.', { name: file.name })); },
+    }} />
+  </>;
 }
 
 function FolderStatus({ ui, action, count }: { action: Workspace['action']; count: number } & { ui: FilesUi }) {
@@ -181,15 +187,15 @@ function WorkspacePanel({ ui, state, folderId }: { state: Workspace; folderId: s
 }
 
 type FilesPageProps = { ui: FilesUi;
-  ports: FilesPorts; folderId: string | null; reveal?: string; tree: FolderTreePreferences;
+  ports: FilesPorts; folderId: string | null; reveal?: string;
 };
 
 export default function FilesPage({ useSnapshot = useFilesSnapshot, ...props }: FilesPageProps & { useSnapshot?: typeof useFilesSnapshot }) {
   const data = useSnapshot(props.ports);
-  return <FolderPage useTHook={useT} useFolderWorkspaceHook={useFolderWorkspace} useFolderTreeResizeHook={useFolderTreeResize} key={props.folderId ?? 'root'} {...props} data={data} />;
+  return <FolderPage useTHook={useT} useFolderWorkspaceHook={useFolderWorkspace} key={props.folderId ?? 'root'} {...props} data={data} />;
 }
 
-function FolderPage({ useTHook, useFolderWorkspaceHook, useFolderTreeResizeHook, ui, ports, folderId, reveal, tree, data }: FilesPageProps & { data: FolderSnapshot } & { useTHook: typeof useT; useFolderWorkspaceHook: typeof useFolderWorkspace; useFolderTreeResizeHook: typeof useFolderTreeResize }) {
+function FolderPage({ useTHook, useFolderWorkspaceHook, ui, ports, folderId, reveal, data }: FilesPageProps & { data: FolderSnapshot } & { useTHook: typeof useT; useFolderWorkspaceHook: typeof useFolderWorkspace }) {
   const { FileDropHint } = ui;
   const t = useTHook();
   const state = useFolderWorkspaceHook(ports, folderId, data);
@@ -199,11 +205,13 @@ function FolderPage({ useTHook, useFolderWorkspaceHook, useFolderTreeResizeHook,
   const trail = folderPath(folders, folderId);
   const current = trail.at(-1);
   const title = current?.name ?? t('Folders');
-  const { handle, style } = useFolderTreeResizeHook(tree);
+  // Breadcrumbs and Back reach every level, so the page keeps one list and no tree pane.
+  // Historical rationale from the removed tree pane, which still holds for the one list:
+
   // At the root and in all-folder search, the list is the single folder index.
-  const showTree = Boolean(current) && !state.filtering.globalSearch;
-  return <div className="difm-folders-layout" data-tree={showTree} data-panel={Boolean(state.picker || state.editing)} style={style}>
-    {showTree && <><FolderTree folders={folders} current={folderId} open={state.open} drop={state.drop} />{handle}</>}
+
+  // The list owns the open folder's immediate children.
+  return <div className="difm-folders-layout" data-panel={Boolean(state.picker || state.editing)}>
     <section className="difm-folders-main" aria-label={title} onDragOver={(event) => {
       if (acceptFolderDrop(event) && event.dataTransfer.types.includes('Files')) setOver(true);
     }} onDragLeave={(event) => {

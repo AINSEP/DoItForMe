@@ -1,6 +1,6 @@
+import type { BrowserAccess } from './browser-access.js';
 import type { StickiesPage, StickyNote, stickiesListInput, stickyCreateInput, stickyId, stickyMoveInput, stickyPatch, stickyWindowBounds } from './stickies.ts';
 import type { MemorySnapshot } from './diagnostics-memory.ts';
-import type { DesignReply, DesignRequest } from './design.ts';
 import type { ViewReply, ViewRequest } from './views.ts';
 import type { taskRunInput, taskRunRefreshInput, taskRunReviewInput } from './task-run-input.ts';
 import type { MessagingSettings } from './messaging.ts';
@@ -18,6 +18,7 @@ import type { deckCapture, deckGet, deckMarkupSave, deckPresent, SlideDeck, Slid
 import type { EditorDownload } from './embedded-editors.ts';
 import { editorExportInput } from './embedded-editors.ts';
 import { assistantCorner } from './assistant-context.ts';
+import type { CanvasCard, SavedChart, canvasAdd, canvasCardId, canvasMove, chartOpenInput, chartSaveInput, chartSearchInput } from './saved-charts.ts';
 import type { PhoneRunsBridge } from './phone-runs.ts';
 import type { ainsepStatusInput, AinsepStatus } from './ainsep-browser.ts';
 import type { TasksBridge } from './task-bridge.ts';
@@ -41,8 +42,7 @@ type DeckEditOperations = {
 type ViewOperation<Type extends ViewRequest['type'], Discriminated extends boolean = false> =
   [Discriminated extends true ? Extract<ViewRequest, { type: Type }> : Omit<Extract<ViewRequest, { type: Type }>, 'type'>,
     ViewReply<Extract<ViewRequest, { type: Type }>>];
-type DesignOperation<Type extends DesignRequest['type']> =
-  [Omit<Extract<DesignRequest, { type: Type }>, 'type'>, DesignReply<Extract<DesignRequest, { type: Type }>>];
+type CanvasPlacement = { id: string; x: number; y: number; w: number; h: number };
 
 type RendererCommands = {
   'diagnostics.page.reload': [Record<string, never>, { requested: true }];
@@ -89,7 +89,7 @@ type RendererCommands = {
   'pdf.signingEdit': Operation<PdfSigningBridge['update']>;
   'pdf.signingAdopt': Operation<PdfSigningBridge['adopt']>;
   'pdf.signingRespond': [import('./documents-pdf.js').PdfSignatureResponse, { saved: boolean }];
-  'commands.answer': [{ id: string; approved: boolean }, void];
+  'commands.answer': [{ id: string; approved: boolean; browserAccess?: BrowserAccess }, void];
   'files.open_download_folder': [{ id?: string }, boolean];
   'files.back': [z.input<typeof import('./files.ts').backInput>, unknown];
   'pdf.undo_remove_field': [{ id: string; fieldId: string }, unknown];
@@ -110,6 +110,14 @@ type RendererCommands = {
   'stickies.unpin': [z.input<typeof stickyId>, StickyNote];
   'stickies.delete': [z.input<typeof stickyId>, null];
   'stickies.to_todo': [z.input<typeof stickyId>, { id: string; noteId: string }];
+  'playground.canvas.list': [Record<string, never>, { columns: number; cards: CanvasCard[] }];
+  'playground.canvas.add': [z.input<typeof canvasAdd>, CanvasPlacement];
+  'playground.canvas.move': [z.input<typeof canvasMove>, CanvasPlacement];
+  'playground.canvas.remove': [z.input<typeof canvasCardId>, { id: string }];
+  'playground.canvas.restore': [z.input<typeof canvasCardId>, { id: string }];
+  'visualization.saveCard': [z.input<typeof chartSaveInput>, { id: string; cardId: string }];
+  'visualization.search': [z.input<typeof chartSearchInput>, SavedChart[]];
+  'visualization.open': [z.input<typeof chartOpenInput>, CanvasPlacement & { savedId: string }];
   'note.create': [NoteDraft, Note];
   'note.update': [z.input<typeof noteUpdate>, Note];
   'note.remove': [{ id: string; revision: number }, null];
@@ -138,10 +146,6 @@ type RendererCommands = {
   'deck.image': [{ reference: string }, Uint8Array];
   'deck.create': [z.input<typeof deckCreate>, SlideDeck];
   'deck.export': [{ id: string; revision: number; format: DeckExportFormat; slideId?: string }, SlideDeck | DeckDownload];
-  'design.board.create': DesignOperation<'board-create'>;
-  'design.board.addSamples': DesignOperation<'board-add-samples'>;
-  'design.board.rename': DesignOperation<'board-rename'>;
-  'design.board.delete': DesignOperation<'board-delete'>;
   'view.create': ViewOperation<'create', true>;
   'view.edit': ViewOperation<'edit', true>;
   'view.save': ViewOperation<'save', true>;
@@ -154,6 +158,8 @@ type RendererCommands = {
   'view.effectDecision': ViewOperation<'effectDecision', true>;
   'page.pluginAccess': ViewOperation<'pluginPageAccess'>;
   'view.templateUpgrade': ViewOperation<'templateUpgrade'>;
+  'view.samples.list': [Record<string, never>, { id: string; title: string; purpose: string }[]];
+  'view.samples.load': [{ sample: string; save?: boolean }, { id: string; revision: number; title: string; saved: boolean; route: string }];
   'secrets.set_redact_in_chat': [z.input<typeof secretRedact>, { id: string; redactInChat: boolean; revision?: number }];
   'logins.set_redact_in_chat': [z.input<typeof loginRedact>, LoginRedactResult];
 } & DeckEditOperations;
@@ -224,6 +230,14 @@ export const rendererCommandId = z.enum({
   'stickies.unpin': 'stickies.unpin',
   'stickies.delete': 'stickies.delete',
   'stickies.to_todo': 'stickies.to_todo',
+  'playground.canvas.list': 'playground.canvas.list',
+  'playground.canvas.add': 'playground.canvas.add',
+  'playground.canvas.move': 'playground.canvas.move',
+  'playground.canvas.remove': 'playground.canvas.remove',
+  'playground.canvas.restore': 'playground.canvas.restore',
+  'visualization.saveCard': 'visualization.saveCard',
+  'visualization.search': 'visualization.search',
+  'visualization.open': 'visualization.open',
   'note.create': 'note.create',
   'note.update': 'note.update',
   'note.remove': 'note.remove',
@@ -262,10 +276,6 @@ export const rendererCommandId = z.enum({
   'deck.duplicate_slide': 'deck.duplicate_slide',
   'deck.set_style': 'deck.set_style',
   'deck.undo': 'deck.undo',
-  'design.board.create': 'design.board.create',
-  'design.board.addSamples': 'design.board.addSamples',
-  'design.board.rename': 'design.board.rename',
-  'design.board.delete': 'design.board.delete',
   'view.create': 'view.create',
   'view.edit': 'view.edit',
   'view.save': 'view.save',
@@ -278,6 +288,8 @@ export const rendererCommandId = z.enum({
   'view.effectDecision': 'view.effectDecision',
   'page.pluginAccess': 'page.pluginAccess',
   'view.templateUpgrade': 'view.templateUpgrade',
+  'view.samples.list': 'view.samples.list',
+  'view.samples.load': 'view.samples.load',
   'secrets.set_redact_in_chat': 'secrets.set_redact_in_chat',
   'logins.set_redact_in_chat': 'logins.set_redact_in_chat',
 } satisfies { [Id in keyof RendererCommands]: Id });

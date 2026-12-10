@@ -1,3 +1,4 @@
+import { approvalPlan, redactData } from '@difm/contracts';
 import { randomUUID } from 'node:crypto';
 import type { EvalBrowser } from '@difm/contracts';
 import { bindChatExecutor, desktopCredentials, hostRunPorts, hostMcpPorts } from './composition/bridges/chat-adapters.ts';
@@ -35,7 +36,6 @@ import type { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
 import { bindDesktopTurnPolicy, usesScopedChatMcp, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
 import { describeBrowserControl, exposesTabTool, supportsClaudeBrowser } from './desktop-browser-policy.ts';
 import type { DesktopMemory } from './memory-wiring.ts';
-import { designGuidance } from '@difm/views-design';
 import { inspectNativeWrites, type PostWrite } from './plugins/post-write.ts';
 import { desktopToolsForRun } from '@difm/chat/tools';
 import type { BrowserCompanion } from './browser-tab/wiring.ts';
@@ -55,8 +55,8 @@ function taskGuidance({ externalWritesAllowed }: DesktopRunScope) {
 }
 
 /**
- * Only a task run whose type sets readOnlyExternalTools (Apply to Jobs: never submit for the person) loses external writes.
- * Plain chat keeps them; each write still asks for approval in chat.
+ * A task run whose type sets readOnlyExternalTools (Apply to Jobs: never submit for the person) loses external writes.
+ * Plain chat keeps them; each write still asks for approval in chat. The turn policy keeps every task run read-only today.
  */
 export function allowExternalWrites({ tasks }: { tasks: Pick<TaskService, 'detail' | 'types'> }) {
   return ({ task }: Pick<DesktopRunScope, 'task'> = {}) => {
@@ -107,6 +107,7 @@ const allowAinsepEvalCommand = (id: string) =>
 
 function bindDesktopCommandMount(ports: ToolPorts & { audit: CommandActivitySink }, scopeOf: ScopeOf) {
   if (!ports.evalBrowser) registerBrowserStatus(ports.registry);
+  registerBatchReview(ports.registry);
   const render = ports.bindCommands({ scopeOf, stop: ports.stop,
     externalWritesAllowed: (input) => {
       const scope = scopeOf(input);
@@ -148,18 +149,24 @@ function bindScopedCatalog(ports: ToolPorts, toolsInScope: (scope: DesktopRunSco
   };
 }
 
+function bindToolsInScope(ports: Pick<ToolPorts, 'taskRuns' | 'browser'>, toolIds: readonly string[]) {
+  return (scope: DesktopRunScope | null) => {
+    if (scope?.skillLearning) return [];
+    const base = ports.taskRuns.visibleTools({ scope, toolIds });
+    const visible = scope?.task && scope.browserAccess && scope.browserControl === 'playwright'
+      ? [...base, ...toolIds.filter((id) => id.startsWith('tab.'))] : base;
+    const available = visible.filter((id) => exposesTabTool(scope, id, ports.browser?.availableFor));
+    const scoped = scope?.task ? available : desktopToolsForRun({ profile: exposedToolProfile(scope), toolIds: available });
+    return scope ? [...new Set([...scoped, commandDispatchId])] : scoped;
+  };
+}
+
 function bindDesktopTools(ports: ToolPorts & { audit: CommandActivitySink; gapToolId: string; ainsep: Ainsep; reporter: ErrorReporter }) {
   let lookupScope: ScopeOf = () => null;
   const { surface, registrations: items } = bindDesktopCommandMount(ports, (input) => lookupScope(input));
   const registrations = ports.audit.wrap(items);
   const toolIds = [...registrations.map(({ descriptor }) => descriptor.id), ...surface.surface.tools.map(({ name }) => name), ports.gapToolId];
-  const toolsInScope = (scope: DesktopRunScope | null) => {
-    if (scope?.skillLearning) return [];
-    const visible = ports.taskRuns.visibleTools({ scope, toolIds });
-    const available = visible.filter((id) => exposesTabTool(scope, id, ports.browser?.availableFor));
-    const scoped = scope?.task ? available : desktopToolsForRun({ profile: exposedToolProfile(scope), toolIds: available });
-    return scope ? [...new Set([...scoped, commandDispatchId])] : scoped;
-  };
+  const toolsInScope = bindToolsInScope(ports, toolIds);
   const toolsForRun = ({ runId }: { runId: string }) => toolsInScope(lookupScope({ runId }));
   // Browser commands are discoverable through the command bridge when needed.
   const startupToolIds = (input: { runId: string }) => desktopStartupToolIds(toolsForRun(input));
@@ -206,6 +213,29 @@ function desktopBrowserAvailability({ ainsep, browser, runtime }: { ainsep: Ains
     playwrightAvailable: () => browser?.playwrightAvailable() === true };
 }
 
+function registerBatchReview(registry: DesktopRegistry) {
+  registry.register(command({
+    id: 'chat.reviewActions', risk: 'local-reversible',
+    description: 'Show one checkbox approval card for several planned actions. For each action supply the actual tool ID and exact input object as target, including the destination and effect. Set recommended true only for actions you recommend and give a short reason for the others. Wait for the owner to submit. Execute only the returned zero-based approved indices with those exact targets; do not retry omitted items. This command does not execute the actions or grant permission by itself.',
+    input: approvalPlan, output: z.strictObject({ approved: z.array(z.number().int().nonnegative()) }),
+    example: { actions: [
+      { tool: 'files.download', label: 'Download the selected Library file', target: { id: '00000000-0000-4000-8000-000000000001' }, recommended: true },
+      { tool: 'mcp__ainsep-browser__browser_click', target: { tabId: 1, ref: 'e3' }, recommended: false, reason: 'Only needed if you want to continue.' },
+    ] },
+    apply: async ({ actions }, { actor, chatScope, signal }) => {
+      const ask = chatScope?.approveInChat;
+      if (actor !== 'agent' || !signal || !ask) return { approved: [] };
+      const serialized = JSON.stringify(actions);
+      if (serialized.length > 18_000 || serialized !== JSON.stringify(redactData(actions))) return { approved: [] };
+      let approved: number[] = [];
+      const accepted = await ask({ signal, descriptor: { id: 'chat.reviewActions', metadata: {
+        title: 'Review planned actions', summary: 'Only selected actions are authorized in this chat.', actionVerb: 'Approve selected',
+      } }, batch: { actions, accepted: (indices) => { approved = indices; } } });
+      return { approved: accepted && !signal.aborted ? approved : [] };
+    },
+  }));
+}
+
 function registerBrowserStatus(registry: DesktopRegistry) {
   registry.register(command({
     id: 'browser.control_status',
@@ -248,7 +278,7 @@ function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagn
       agentPluginGuidance,
       skillInstructions: (prompt, scopedTools) => selectedSkillInstructions(packages, prompt, scopedTools),
       isPdfShared, pluginGuidance: (scope) => pluginDiscoveryGuidance + describeLearnedSkills({ skills })
-        + (scope.scheduled || scope.channelMessage || scope.phone ? '' : taskGuidance(scope) + (scope.browserFixture && browser ? ' ' + browser.guidance() + ' ' : '') + embeddedGuidance + (libraryGuidance + sheetGuidance + scanGuidance) + ' ' + deckGuidance + ' ' + designGuidance + (featureGuidance?.prompt ?? '')) }),
+        + (scope.scheduled || scope.channelMessage || scope.phone ? '' : taskGuidance(scope) + (scope.browserFixture && browser ? ' ' + browser.guidance() + ' ' : '') + embeddedGuidance + (libraryGuidance + sheetGuidance + scanGuidance) + ' ' + deckGuidance + ' ' + (featureGuidance?.prompt ?? '')) }),
     diagnostics: {
       versions: { app: appVersion, jini: '0.7.11' },
       createReporter: () => diagnostics.reporter,

@@ -1,0 +1,30 @@
+/* Searchable folder combobox (FolderPicker). The list sits in the flow, not as a popup,
+   so it is never clipped inside side panels or the Viewer's bottom sheet. */
+.difm-folder-picker { position: relative; display: grid; gap: var(--space-1); min-width: min(18rem, 100%); }
+.difm-folder-picker > label { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--fg); }
+.difm-folder-picker-field {
+  display: flex; align-items: center; gap: var(--space-1); min-height: 32px; padding-inline: var(--space-2);
+  border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--surface); color: var(--muted);
+}
+.difm-folder-picker-field:focus-within { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 1px; }
+.difm-folder-picker-field:has(input[aria-invalid='true']) { border-color: var(--danger); }
+.difm-folder-picker .difm-folder-picker-field input[role='combobox']:is(:focus, :focus-visible) { outline: 0; box-shadow: none; }
+.difm-folder-picker .difm-folder-picker-field input[role='combobox'] { flex: 1; width: auto; border-radius: 0; box-shadow: none; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--fg); font: inherit; padding: 0; min-height: 30px; }
+.difm-folder-picker-field input:disabled { color: var(--muted); }
+.difm-folder-picker-list {
+  margin: 0; padding: var(--space-1);
+  list-style: none; max-height: 14rem; overflow: auto; background: var(--surface);
+  border: 1px solid var(--border-strong); border-radius: var(--r-sm); box-shadow: 0 8px 24px color-mix(in srgb, var(--fg) 14%, transparent);
+}
+.difm-folder-picker-list[hidden] { display: none; }
+.difm-folder-picker-list li {
+  display: flex; align-items: center; gap: var(--space-2); min-height: 32px; padding: 0 var(--space-2);
+  border-radius: var(--r-sm); color: var(--fg); cursor: pointer; font-size: var(--text-sm);
+}
+.difm-folder-picker-list li[aria-selected='true'] { background: var(--hover-bg); }
+.difm-folder-picker-list li[data-kind='create'] { color: var(--accent-text); font-weight: var(--weight-medium); border-block-start: 1px solid var(--border); border-radius: 0; }
+.difm-folder-picker-list li small { margin-inline-start: auto; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55%; }
+.difm-folder-picker-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.difm-folder-picker-list .difm-folder-picker-empty { color: var(--muted); cursor: default; }
+.difm-folder-picker-hint { margin: 0; color: var(--muted); font-size: var(--text-sm); }
+.difm-folder-picker-error { margin: 0; color: var(--danger); font-size: var(--text-sm); }

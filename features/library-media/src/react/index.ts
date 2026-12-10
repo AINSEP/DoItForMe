@@ -9,3 +9,6 @@ export type { LibraryViewActions } from './library-state.js';
 export { FoldersWorkspace, readViewerContext, useViewerSession, type FilesUi } from './files/index.js';
 
 export { ViewerSheet, type ViewerSheetProps } from './files/ViewerSheet.js';
+export { cardFileActions } from './files/CardActions.js';
+export { FolderPicker, type FolderChoice } from './files/FolderPicker.js';
+export { matchFolders } from './files/folder-match.js';

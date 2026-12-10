@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { createDesignStore as designStore, createViewStore as viewStore, type ViewTrash } from '@difm/views-design/adapters';
-import { initializeTrash, liveRecord, registerTrashTable, type TrashService } from './admin-storage.ts';
+import { createViewStore as viewStore, type ViewTrash } from '@difm/views-design/adapters';
+import { initializeTrash, liveRecord, type TrashService } from './admin-storage.ts';
 
 function trashPort(db: DatabaseSync, trash: TrashService): ViewTrash {
   return {
@@ -9,9 +9,6 @@ function trashPort(db: DatabaseSync, trash: TrashService): ViewTrash {
     move: trash.move,
     idFor: trash.idFor,
     restore: trash.restore,
-    registerBoards: ({ changed, beforePurge }) => registerTrashTable(trash, 'designBoard', db, 'design_boards', {
-      title: 'title', kind: "'Design board'", changed, beforePurge,
-    }),
   };
 }
 
@@ -19,8 +16,4 @@ export function createViewStore({ db, trash, ...ports }: Omit<Parameters<typeof 
   return viewStore({ db, trash: trashPort(db, trash), ...ports });
 }
 
-export function createDesignStore({ db, trash, changed }: { db: DatabaseSync; trash?: TrashService; changed: () => void }) {
-  return designStore({ db, trash: trash && trashPort(db, trash), changed });
-}
-
-export type { DesignStore, ViewStore } from '@difm/views-design/adapters';
+export type { ViewStore } from '@difm/views-design/adapters';

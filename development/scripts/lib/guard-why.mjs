@@ -91,8 +91,11 @@ function rationale(source) {
 
 export function scanWhy(root, base) {
   const files = new Set(sourceFiles(root, base).filter((file) => code.test(file) || /\.d\.[cm]?ts$/u.test(file)));
+  // A file deleted outright takes the code its comments explained with it, so its rationale is not lost.
+  // Rename detection stays on here: renaming a file and dropping its comments is still a finding.
+  const deleted = new Set(git(root, ['diff', '--name-only', '-z', '--diff-filter=D', '-M', base, 'HEAD', '--']).split('\0'));
   const changed = git(root, ['diff', '--name-only', '-z', '--no-renames', base, 'HEAD', '--'])
-    .split('\0').filter((file) => files.has(file));
+    .split('\0').filter((file) => files.has(file) && !deleted.has(file));
   const removed = [...committedCorpus(root, base, changed)].flatMap(([file, source]) =>
     rationale(source).map((row) => ({ ...row, file })));
   if (!removed.length) return [];

@@ -8,7 +8,7 @@ import { pluginPageRoute } from '../../contracts/plugin-pages.ts';
 import { PluginFullPage } from '../views/PluginFullPage.tsx';
 import { CustomPage } from '../views/CustomPage.tsx';
 import { ViewsPage, useSavedViews } from '../views/ViewsPage.tsx';
-import { slidesPanelId, designPanelId, type DifmPanel } from '@difm/contracts';
+import { slidesPanelId, type DifmPanel } from '@difm/contracts';
 import type { useViewerSession } from '../composition/files.ts';
 import { customPanelId, viewsPanelId } from '../views/routes.ts';
 import type { DifmBridge } from '../../contracts/bridge.ts';
@@ -39,20 +39,6 @@ function renderSlidesPage(id: string, bridge: DifmBridge | undefined) {
   </Suspense></AdminPresentation>;
 }
 
-const DesignPage = lazy(() => import('../pages/design/DesignPage.tsx'));
-
-function DesignLoading({ useTranslate = useT }: { useTranslate?: typeof useT }) {
-  const t = useTranslate();
-  return <p role="status">{t('Loading Design…')}</p>;
-}
-
-function renderDesignPage(id: string, bridge: DifmBridge | undefined) {
-  if (id !== designPanelId) return;
-  return <AdminPresentation><Suspense fallback={<DesignLoading />}>
-    <DesignPage bridge={bridge?.design} />
-  </Suspense></AdminPresentation>;
-}
-
 const FilesWorkspace = lazy(() => import('../composition/files-workspace.tsx'));
 const PdfFile = lazy(() => import('../composition/documents.tsx').then(({ PdfFile }) => ({ default: PdfFile })));
 
@@ -63,10 +49,9 @@ function ViewerLoading({ useTranslate = useT }: { useTranslate?: typeof useT }) 
 
 export function renderFileWorkspace(bridge: DifmBridge | undefined, session: ReturnType<typeof useViewerSession>, saved: ReturnType<typeof useSavedViews>, tree: FolderTreePreferences) {
   if ((!session.place && !session.route) || !bridge?.files) return;
-  const { files, library, pdf, views, decks, design, notes } = bridge;
+  const { files, library, pdf, views, decks, notes } = bridge;
   return <Suspense fallback={<ViewerLoading />}><FilesWorkspace session={session} tree={tree} bridge={bridge} files={files} editors={{
     deck: (itemId) => <Suspense fallback={<SlidesLoading />}><SlidesPage itemId={itemId} bridge={decks && { decks, library, sheets: bridge.sheets }} /></Suspense>,
-    board: (itemId) => <Suspense fallback={<DesignLoading />}><DesignPage itemId={itemId} bridge={design} /></Suspense>,
     page: (pinnedId) => views && <AdminPresentation><ViewsPage bridge={views} saved={saved} pinnedId={pinnedId} /></AdminPresentation>,
     pdf: (file) => <Suspense fallback={<ViewerLoading />}><PdfFile {...file} bridge={pdf} /></Suspense>,
     office: ({ onOpen, ...file }) => views && <Suspense fallback={<ViewerLoading />}><OfficeFileEditor {...file} onOpen={onOpen} notes={notes} editor={officeDocumentsSlot(views)} /></Suspense>,
@@ -87,6 +72,6 @@ function renderViewsPage({ panel, bridge, saved }: { panel: DifmPanel; bridge: D
 export function renderActivePage({ activeId, panel, bridge, views, saved, filePage }: Omit<Parameters<typeof renderViewsPage>[0], 'bridge'> & {
   activeId: string; bridge?: DifmBridge; views?: DifmBridge['views']; filePage?: ReturnType<typeof renderFileWorkspace>;
 }) {
-  return filePage ?? renderOffice(activeId, bridge) ?? renderSlidesPage(activeId, bridge) ?? renderDesignPage(activeId, bridge)
+  return filePage ?? renderOffice(activeId, bridge) ?? renderSlidesPage(activeId, bridge)
     ?? renderViewsPage({ panel, bridge: views, saved });
 }

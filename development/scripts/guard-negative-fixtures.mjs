@@ -113,7 +113,7 @@ async function rendererUi() {
   const tsx = 'packages/kernel/src/ui-fixture.tsx';
   const css = 'plugins/agent/sample/src/react/ui-fixture.css';
   const plugin = 'plugins/agent/sample/src/react/ui-fixture.tsx';
-  const frozen = ['apps/desktop/src/renderer/views/CanvasEditor.tsx', 'apps/desktop/src/renderer/pages/design/BoardCanvas.tsx'];
+  const frozen = ['apps/desktop/src/renderer/views/CanvasEditor.tsx'];
   const themes = ['apps/desktop/src/renderer/styles/themes.css', 'apps/desktop/src/renderer/styles/difm-theme.css'];
   const files = [tsx, css, plugin, ...frozen, ...themes];
   const clean = `
@@ -208,6 +208,22 @@ function rationale() {
   put('rationale/packages/kernel/src/new-home.ts', note + 'export const moved = true;\n');
   commit();
   assert.deepEqual(scanWhy(repo, base), []);
+  const body = Array.from({ length: 12 }, (_, i) => `export const value${i} = ${i};\n`).join('');
+  const gone = 'packages/kernel/src/retired.ts';
+  put(`rationale/${gone}`, '// Retired feature: explains code that is deleted along with it.\n' + body);
+  commit();
+  const beforeDelete = git(repo, ['rev-parse', 'HEAD']).trim();
+  rmSync(path.join(repo, gone));
+  commit();
+  assert.deepEqual(scanWhy(repo, beforeDelete), []);
+  const kept = 'packages/kernel/src/kept.ts';
+  put(`rationale/${kept}`, '// Renamed files keep their reasons with them.\n' + body.replaceAll('value', 'kept'));
+  commit();
+  const beforeRename = git(repo, ['rev-parse', 'HEAD']).trim();
+  rmSync(path.join(repo, kept));
+  put('rationale/packages/kernel/src/kept-renamed.ts', body.replaceAll('value', 'kept'));
+  commit();
+  assert.deepEqual(scanWhy(repo, beforeRename).map(({ rule, file }) => ({ rule, file })), [{ rule: 'why/lost-rationale', file: kept }]);
 }
 
 function errorCopy() {
@@ -268,5 +284,13 @@ function storage() {
     db.exec('CREATE TRIGGER update_legacy AFTER INSERT ON legacy BEGIN UPDATE legacy SET id = 1; END');
   `);
   assert.deepEqual(managed.map(({ key }) => key), ['legacy']);
+  const split = scanStorageSource(file, `
+    import { migrate } from '@jini-ai/db/migrate';
+    function early() { return [{ up: () => db.exec('CREATE TABLE first (id INTEGER)') }]; }
+    function later() { return [{ up: () => db.exec('CREATE TABLE second (id INTEGER)') }]; }
+    function stray() { db.exec('CREATE TABLE stray (id INTEGER)'); return []; }
+    await migrate({ kernel, ledgerTable, steps: [...early(), ...later(), { up: stray }] });
+  `);
+  assert.deepEqual(split.map(({ key }) => key), ['stray']);
   console.log('Storage negative fixtures confirmed unledgered DDL, raw transactions, stale debt, and raised debt.');
 }

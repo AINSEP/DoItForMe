@@ -7,7 +7,7 @@ type AppNavigation = EventTarget & {
 };
 
 function appNavigation() {
-  const navigation = (window as Window & { navigation?: AppNavigation }).navigation;
+  const navigation = (window as { navigation?: AppNavigation }).navigation;
   return navigation?.currentEntry ? navigation : undefined;
 }
 

@@ -12,11 +12,11 @@ const tasks = {
   types: { get: ({ id }: { id: string }) => types[id] ?? { readOnlyExternalTools: false } },
 } as unknown as Parameters<typeof allowExternalWrites>[0]['tasks'];
 
-test('only task runs of a read-only type lose external writes; plain chat keeps them', () => {
+test('plain chat keeps external writes even with a read-only task type enabled; task runs stay read-only', () => {
   const policy = bindDesktopTurnPolicy({ readPath: () => undefined, taskTurnPlan, allowExternalWrites: allowExternalWrites({ tasks }) });
   const snapshot = (scope: object) => policy.snapshotScope({ scope: { externalWritesAllowed: false, libraryChatId: 'c', toolProfile: 'full', ...scope } as never });
   assert.equal(snapshot({}).externalWritesAllowed, true, 'plain chat');
   assert.equal(snapshot({ task: { id: 'job', attemptId: 'a' } }).externalWritesAllowed, false, 'Apply to Jobs task run');
-  assert.equal(snapshot({ task: { id: 'chore', attemptId: 'a' } }).externalWritesAllowed, true, 'other task run');
+  assert.equal(snapshot({ task: { id: 'chore', attemptId: 'a' } }).externalWritesAllowed, false, 'task runs stay read-only (unattended)');
   assert.equal(snapshot({ skillLearning: true }).externalWritesAllowed, false, 'text-only runs stay read-only');
 });

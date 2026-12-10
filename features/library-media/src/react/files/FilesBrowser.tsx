@@ -5,6 +5,7 @@ import { RemixIcon as Glyph } from '@jini-ai/ui';
 import type { FilesView } from '@difm/contracts/files';
 import { acceptFolderDrop, startFolderDrag } from './folder-drag.js';
 import { kindIcon, rowKind, type Row } from './files-model.js';
+import { CardActionButtons, cardFile, type CardRequest } from './CardActions.js';
 
 export function VirtualRows<T extends { id: string }>({ useVirtualizerHook = useVirtualizer, rows, label, children, reveal, rowHeight = 40 }: {
   rows: readonly T[]; label: string; children: (row: T) => ReactNode; reveal?: string; rowHeight?: number;
@@ -45,9 +46,9 @@ export function VirtualRows<T extends { id: string }>({ useVirtualizerHook = use
   </div>;
 }
 
-export function FilesBrowser({ ui, rows, label, preferences, folderOnly, sort, open, manage, drop, where, reveal }: {
+export function FilesBrowser({ ui, rows, label, preferences, folderOnly, sort, open, manage, request, drop, where, reveal }: {
   rows: readonly Row[]; label: string; preferences: FilesView; folderOnly: boolean; sort: (value: FilesView['sort']) => void;
-  open: (row: Row) => void; manage: (row: Row) => void; drop: (event: DragEvent, id: string) => void;
+  open: (row: Row) => void; manage: (row: Row) => void; request?: (request: CardRequest) => void; drop: (event: DragEvent, id: string) => void;
   where?: (row: Row) => string; reveal?: string;
 } & { ui: FilesUi }) {
   const { useFormats } = ui;
@@ -67,7 +68,7 @@ export function FilesBrowser({ ui, rows, label, preferences, folderOnly, sort, o
       <span />
     </div>
     <VirtualRows rows={rows} label={label} reveal={reveal} rowHeight={34}>{(row) => <BrowserRow ui={ui}
-      row={row} location={where?.(row)} reveal={reveal} open={open} manage={manage} drop={drop}
+      row={row} location={where?.(row)} reveal={reveal} open={open} manage={manage} request={request} drop={drop}
       date={date} folderOnly={folderOnly} />}</VirtualRows>
   </>;
 }
@@ -79,8 +80,8 @@ function kindText(folder: Extract<Row, { type: 'folder' }>['folder'] | undefined
   return folderOnly ? count : `${t('Folder')} · ${count}`;
 }
 
-function BrowserRow({ ui, row, location, reveal, open, manage, drop, date, folderOnly }: {
-  row: Row; location?: string; reveal?: string; open: (row: Row) => void; manage: (row: Row) => void;
+function BrowserRow({ ui, row, location, reveal, open, manage, request, drop, date, folderOnly }: {
+  row: Row; location?: string; reveal?: string; open: (row: Row) => void; manage: (row: Row) => void; request?: (request: CardRequest) => void;
   drop: (event: DragEvent, id: string) => void; date: Intl.DateTimeFormat; folderOnly: boolean;
 } & { ui: FilesUi }) {
   const { IconButton, useFormats } = ui;
@@ -98,7 +99,10 @@ function BrowserRow({ ui, row, location, reveal, open, manage, drop, date, folde
     <span className="difm-folders-kind">{kindText(folder, kind, folderOnly, t, number)}</span>
     <RowLabels ui={ui} tags={row.tags} />
     <span className="difm-folders-date">{row.modified ? date.format(row.modified) : '—'}</span>
-    <IconButton icon="more-line" label={t('Actions for {name}', { name: row.name })} onClick={() => manage(row)} />
+    <span className="difm-folders-actions">
+      {row.type === 'item' && request && <CardActionButtons file={cardFile(row.entry)} IconButton={IconButton} t={t} request={request} />}
+      <IconButton icon="more-line" label={t('Actions for {name}', { name: row.name })} onClick={() => manage(row)} />
+    </span>
   </div>;
 }
 

@@ -4,12 +4,14 @@ import { actionModesEn, actionModesEs, browserEs, chatEs, notificationsEs, sched
 import { filesEs, libraryEs } from '@difm/library-media';
 import { calendarEs, meetingEs } from '../composition/optional-plugin-locales.ts';
 import { slidesEs, pdfEs, pdfsEs, sheetsEs } from '@difm/documents/react';
-import { designEs, playgroundEs, viewsEs } from '@difm/views-design';
+import { playgroundEs, viewsEs } from '@difm/views-design';
 import { notesEs, officeEs } from '@difm/notes-office';
 import { skillsEs, pluginsEs, integrationsEs, agentPluginsEs } from '@difm/extensions';
 import { audioEs } from '@difm/chat';
 import { SETTINGS_DIALOG_DICTIONARIES } from '@jini-ai/ui';
 import { dialogEs } from './dialog-i18n.ts';
+import { shellChromeEs } from './shell-chrome-i18n.ts';
+import { examplesEs } from '../examples/examples-i18n.ts';
 import { apiKeysEs } from '@difm/secrets-vault';
 import { publishedChatEs } from '@difm/chat';
 import { secretsEs } from '@difm/secrets-vault';
@@ -36,6 +38,7 @@ export const dictionaries = {
     SETTINGS_DIALOG_DICTIONARIES.es,
     recoveryEs,
     filesEs,
+    examplesEs,
     shellEs,
     settingsEs,
     apiKeysEs,
@@ -66,9 +69,9 @@ export const dictionaries = {
     trashEs,
     officeEs,
     slidesEs,
-    designEs,
     browserEs,
     dialogEs,
+    shellChromeEs,
     playgroundEs,
     workspaceEs,
     actionModesEs,

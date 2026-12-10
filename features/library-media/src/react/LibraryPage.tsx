@@ -7,6 +7,7 @@ import type { LibraryItem, LibraryKind } from '@difm/contracts';
 import type { LibraryBridge, LibraryViewActions } from './library-state.js';
 import { MediaThumbnail } from './MediaPreview.js';
 import { formatSize, useLibraryAction, useLibraryQuery } from './library-state.js';
+import { CardActionButtons, CardDialog, type CardFileActions, type CardRequest, type FileDialogPort, type IconButtonPort } from './files/CardActions.js';
 import './library.css';
 
 const pageSize = 24;
@@ -34,16 +35,27 @@ function libraryRoute({ hash, navigate }: { hash: string; navigate: (hash: strin
   return { tab, open };
 }
 
-type ItemList = { items: LibraryItem[]; onOpen: (id: string) => void; libraryEntity: (id: string) => Record<string, string> };
+type CardPorts = { IconButton: IconButtonPort; request: (request: CardRequest) => void };
+type ItemList = { items: LibraryItem[]; onOpen: (id: string) => void; libraryEntity: (id: string) => Record<string, string>; card?: CardPorts };
 
-function DocumentList({ items, onOpen, libraryEntity, useI18nHook = useI18n }: ItemList & { useI18nHook?: typeof useI18n }) {
+const libraryCard = (item: LibraryItem) => ({ key: 'library:' + item.id, name: item.name, keepExtension: true, canRename: true, canDelete: true });
+
+function ItemActions({ item, card, useTHook = useT }: { item: LibraryItem; card?: CardPorts } & { useTHook?: typeof useT }) {
+  const t = useTHook();
+  if (!card) return null;
+  return <CardActionButtons file={libraryCard(item)} IconButton={card.IconButton} t={t} request={card.request} />;
+}
+
+function DocumentList({ items, onOpen, libraryEntity, card, useI18nHook = useI18n }: ItemList & { useI18nHook?: typeof useI18n }) {
   const { t, locale } = useI18nHook();
   return <table className="difm-library-table">
-    <thead><tr><th scope="col">{t('Name')}</th><th scope="col">{t('Tags')}</th><th scope="col">{t('Size')}</th></tr></thead>
+    <thead><tr><th scope="col">{t('Name')}</th><th scope="col">{t('Tags')}</th><th scope="col">{t('Size')}</th>
+      {card && <th scope="col"><span className="difm-visually-hidden">{t('Actions')}</span></th>}</tr></thead>
     <tbody>{items.map((item) => <tr key={item.id} {...libraryEntity(item.id)}>
       <td><button className="difm-library-document" onClick={() => onOpen(item.id)}>{item.name}</button>
 </td>
       <td>{item.tags.join(' · ')}</td><td>{formatSize(item, locale)}</td>
+      {card && <td className="difm-library-row-actions"><ItemActions item={item} card={card} /></td>}
     </tr>)}</tbody>
   </table>;
 }
@@ -90,8 +102,8 @@ function LibraryFilters({ state, useTHook = useT }: { state: ReturnType<typeof u
   </div>;
 }
 
-function LibraryResults({ state, documents, library, onOpen, libraryEntity, EmptyState, showEmpty, useTHook = useT }: {
-  state: ReturnType<typeof useFilters>; documents: boolean; library: LibraryBridge; onOpen: ItemList['onOpen'];
+function LibraryResults({ state, documents, library, onOpen, libraryEntity, card, EmptyState, showEmpty, useTHook = useT }: {
+  state: ReturnType<typeof useFilters>; documents: boolean; library: LibraryBridge; onOpen: ItemList['onOpen']; card?: CardPorts;
   libraryEntity: ItemList['libraryEntity']; EmptyState: LibraryPagePorts['EmptyState']; showEmpty: boolean;
 } & { useTHook?: typeof useT }) {
   const t = useTHook();
@@ -99,7 +111,7 @@ function LibraryResults({ state, documents, library, onOpen, libraryEntity, Empt
   const page = state.result?.data;
   if (!page) return <p role="status">{t('Loading files…')}</p>;
   return <>
-    {page.items.length ? <FileResults items={page.items} documents={documents} library={library} onOpen={onOpen} libraryEntity={libraryEntity} />
+    {page.items.length ? <FileResults items={page.items} documents={documents} library={library} onOpen={onOpen} libraryEntity={libraryEntity} card={card} />
       : showEmpty && <EmptyState title={t('No files found')} hint={t('Import a file or clear your filters.')} />}
     {(state.offset > 0 || page.more) && <nav className="difm-library-controls" aria-label={t('Library pages')}>
       <button className="difm-button" disabled={state.offset === 0} onClick={() => state.move(-1)}>{t('Previous')}</button>
@@ -110,8 +122,9 @@ function LibraryResults({ state, documents, library, onOpen, libraryEntity, Empt
 
 function FileResults({ documents, library, ...props }: ItemList & { documents: boolean; library: LibraryBridge }) {
   if (documents) return <DocumentList {...props} />;
-  return <ul className="difm-card-list difm-library-grid">{props.items.map((item) => <li key={item.id} {...props.libraryEntity(item.id)}>
+  return <ul className="difm-card-list difm-library-grid">{props.items.map((item) => <li key={item.id} className="difm-library-card" {...props.libraryEntity(item.id)}>
     <FileTile item={item} library={library} onOpen={props.onOpen} />
+    <ItemActions item={item} card={props.card} />
   </li>)}</ul>;
 }
 
@@ -133,6 +146,8 @@ export type LibraryPagePorts = {
   TabPanel: ComponentType<{ group: string; active: string; children: ReactNode }>;
   PageHeading: ComponentType<{ title: string; actions: ReactNode }>;
   EmptyState: ComponentType<{ title: string; hint: string }>;
+  /** Edit and Trash on each card; omitted where the files commands are unavailable. */
+  cards?: { IconButton: IconButtonPort; Dialog: FileDialogPort; actions: CardFileActions };
 };
 
 function StickyMatches({ Search, query, tag, tab, children }: { Search: LibraryPagePorts['StickySearch']; query: string; tag: string; tab: string;
@@ -141,14 +156,30 @@ function StickyMatches({ Search, query, tag, tab, children }: { Search: LibraryP
   return <Search query={query}>{children}</Search>;
 }
 
+/** Edit and Trash on Library cards: the open dialog, plus a status line once a file moves to Trash. */
+function useLibraryCards(cards: LibraryPagePorts['cards'], action: ReturnType<typeof useLibraryAction>, t: ReturnType<typeof useI18n>['t']) {
+  const [request, setRequest] = useState<CardRequest>();
+  if (!cards) return { card: undefined, dialog: null };
+  const cardActions: CardFileActions = {
+    rename: async (file, name) => { await cards.actions.rename(file, name); },
+    trash: async (file) => {
+      await cards.actions.trash(file);
+      void action.run({ work: async () => t('Moved {name} to Trash.', { name: file.name }) });
+    },
+  };
+  const dialog = <CardDialog request={request} actions={cardActions} Dialog={cards.Dialog} t={t} close={() => setRequest(undefined)} />;
+  return { card: { IconButton: cards.IconButton, request: setRequest }, dialog };
+}
+
 export function LibraryPage({ library, actions, usePageHash, useFileDrop, navigate, openFile, pageEntity, pageLibraryFilters,
-  importMessage, PageHeading, EmptyState, FileDropHint, StickySearch, TabBar, TabPanel, useI18nHook = useI18n, useFiltersHook = useFilters, useLibraryActionHook = useLibraryAction }: LibraryPagePorts & { library: LibraryBridge; actions: LibraryViewActions } & { useI18nHook?: typeof useI18n; useFiltersHook?: typeof useFilters; useLibraryActionHook?: typeof useLibraryAction }) {
+  importMessage, PageHeading, EmptyState, FileDropHint, StickySearch, TabBar, TabPanel, cards, useI18nHook = useI18n, useFiltersHook = useFilters, useLibraryActionHook = useLibraryAction, useCardsHook = useLibraryCards }: LibraryPagePorts & { library: LibraryBridge; actions: LibraryViewActions } & { useI18nHook?: typeof useI18n; useFiltersHook?: typeof useFilters; useLibraryActionHook?: typeof useLibraryAction; useCardsHook?: typeof useLibraryCards }) {
   const { t, locale } = useI18nHook();
   const route = libraryRoute({ hash: usePageHash(), navigate });
   const libraryEntity = (id: string) => pageEntity({ kind: 'library', id, revision: null, reference: 'LIB:' + id });
   const state = useFiltersHook({ library, tab: route.tab });
   const action = useLibraryActionHook();
   const id = useId();
+  const { card, dialog } = useCardsHook(cards, action, t);
   const drop = useFileDrop((files) => {
     state.resetPage();
     void action.run({ work: async () => importMessage(await actions.upload(files), t, locale) });
@@ -173,8 +204,9 @@ export function LibraryPage({ library, actions, usePageHash, useFileDrop, naviga
     <TabPanel group={id} active={route.tab.id}>
       <StickyMatches Search={StickySearch} query={state.query} tag={state.tag} tab={route.tab.id}>
         {(showEmpty) => <LibraryResults state={state} documents={route.tab.id === 'documents'} library={library} onOpen={openFile}
-          libraryEntity={libraryEntity} EmptyState={EmptyState} showEmpty={showEmpty} />}
+          libraryEntity={libraryEntity} card={card} EmptyState={EmptyState} showEmpty={showEmpty} />}
       </StickyMatches>
     </TabPanel>
+    {dialog}
   </div>;
 }

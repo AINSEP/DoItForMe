@@ -424,18 +424,22 @@ export const journeys = {
       assert.equal(read("SELECT id FROM library_items WHERE name='Journey pickup checklist.txt'").length, 1);
     });
   },
-  design: async ({ page, read, step }) => {
-    await step('Close the new board dialog by X and Escape', () => closeBoth(page, () => button(main(page), 'New board').click()));
-    await step('Create a board and verify it in the design store', async () => {
-      await createNamed(page, { open: 'New board', field: 'Board title', name: title('design board'), submit: 'Create board' });
-      await show(main(page).getByText(title('design board')).first());
-      assert.ok(read('SELECT id FROM design_boards WHERE title=?', [title('design board')])[0]?.id);
-    });
-  },
   views: async ({ page, read, step }) => {
-    await step('Close the view dialog by X and Escape', () => closeBoth(page, () => button(main(page), 'New view').click()));
+    await step('Copy a sample into New and save it', async () => {
+      await tab(main(page), 'Samples').click();
+      const sample = main(page).getByRole('listitem').filter({ hasText: 'Weekly review checklist' });
+      await button(sample, 'Use this sample').click();
+      await show(main(page).getByText('This is an unsaved copy.', { exact: false }));
+      await button(main(page), 'Save to Views').click();
+      await hide(button(main(page), 'Save to Views'));
+      assert.ok(read("SELECT id FROM editable_views WHERE saved=1 AND json_extract(draft,'$.spec.title')='Weekly review'").length >= 1);
+    });
+    await step('Close the view dialog by X and Escape', () => closeBoth(page, async () => {
+      await tab(main(page), 'New').click();
+      await button(main(page), 'Start a blank view').click();
+    }));
     await step('Create a view from JSON and verify its rendered content', async () => {
-      await button(main(page), 'New view').click();
+      await button(main(page), 'Start a blank view').click();
       const draft = { spec: { title: title('live view'), root: 'root', nodes: [{ id: 'root', component: 'Markdown', props: { text: 'Journey view content' } }] }, bindings: [], params: {} };
       await input(dialog(page), 'View JSON').fill(JSON.stringify(draft));
       await button(dialog(page), 'Create view').click();
@@ -459,13 +463,15 @@ export const journeys = {
     });
   },
   playground: async ({ page, read, step }) => {
-    await step('Preview and save a chart using pasted data', async () => {
+    await step('Preview a chart from pasted data and add it to the canvas', async () => {
+      await tab(main(page), 'Manual').click();
       await input(main(page), 'Chart title').fill(title('shift chart'));
       await main(page).locator('textarea[name=paste]').fill('Shift,Count\nMorning,18\nAfternoon,26');
       await button(main(page), 'Preview chart').click();
       await show(main(page).locator('.difm-playground-preview svg text').filter({ hasText: /^0$/ }));
-      await button(main(page), /^(Save chart|Save to Playground|Save)$/).click();
-      const [item] = read("SELECT spec FROM saved_visualizations WHERE json_extract(spec,'$.chart.title')=?", [title('shift chart')]);
+      await button(main(page), 'Add to canvas').click();
+      await show(main(page).locator('.difm-canvas-card').filter({ hasText: title('shift chart') }).first());
+      const [item] = read("SELECT spec FROM playground_canvas WHERE json_extract(spec,'$.chart.title')=?", [title('shift chart')]);
       assert.deepEqual(JSON.parse(item.spec).chart.rows.map(({ value }) => value), [18, 26]);
     });
     await step('Open Saved and find the demo chart', async () => {
@@ -600,26 +606,26 @@ export const journeys = {
   },
   activity: async ({ page, step }) => {
     await step('Filter attempts and switch to the tool-gap inventory', async () => {
-      await show(text(main(page), 'design.board.list'));
+      await show(text(main(page), 'view.list'));
       await text(main(page), 'Filters').click();
-      await input(main(page), 'Tool').fill('design.board.list');
+      await input(main(page), 'Tool').fill('view.list');
       await button(main(page), 'Apply filters').click();
       await button(main(page), 'Clear filters').click();
       await tab(main(page), 'Tool gaps').click();
       await show(text(main(page), 'No matching tool gaps.'));
       await tab(main(page), 'Attempts').click();
-      await show(text(main(page), 'design.board.list'));
+      await show(text(main(page), 'view.list'));
     });
   },
   trash: async ({ page, read, step }) => {
-    await step('Restore a seeded Design board and verify it left Trash', async () => {
-      const item = main(page).getByRole('row', { name: /Retired Moonpool Kiosk/ });
+    await step('Restore a seeded folder and verify it left Trash', async () => {
+      const item = main(page).getByRole('row', { name: /Retired Moonpool Checklists/ });
       await item.getByRole('checkbox').check();
       await button(main(page), 'Restore').click();
       if (await dialog(page).count()) await button(dialog(page), /^(Restore|Confirm)$/).click();
       await hide(item);
-      assert.equal(read("SELECT id FROM trash_items WHERE title='Retired Moonpool Kiosk'").length, 0);
-      assert.equal(read("SELECT id FROM design_boards WHERE title='Retired Moonpool Kiosk'").length, 1);
+      assert.equal(read("SELECT id FROM trash_items WHERE title='Retired Moonpool Checklists'").length, 0);
+      assert.equal(read("SELECT id FROM file_folders WHERE name='Retired Moonpool Checklists'").length, 1);
     });
   },
 };

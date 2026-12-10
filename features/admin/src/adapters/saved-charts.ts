@@ -1,8 +1,12 @@
 import { transaction } from '@difm/storage/transaction';
 import type { DatabaseSync } from 'node:sqlite';
-import { chartData, chartSpec, type ChartChange, type ChartSpec, type SavedChart } from '@difm/contracts';
+import { chartData, chartSpec, type ChartChange, type ChartNotes, type ChartSearch, type ChartSpec, type SavedChart } from '@difm/contracts';
 
-type Record = { id: string; spec: string; view_id: string | null; trashed_at: number | null };
+type Record = {
+  id: string; spec: string; view_id: string | null; trashed_at: number | null;
+  name?: string | null; description?: string | null; notes?: string | null;
+};
+export type NamedChart = { spec: ChartSpec; name: string; description?: string; notes?: string; savedId?: string };
 export type ChartViews = {
   pinExisting: (id: string) => void;
   createPinned: (title: string, chart: ReturnType<typeof chartData>) => { id: string };
@@ -20,15 +24,40 @@ function prepareRecords({ db, newId }: Pick<Ports, 'db' | 'newId'>) {
       if (!record || (record.trashed_at !== null && action !== 'restore')) throw new Error('This chart is unavailable.');
       return record;
     },
-    list: (): SavedChart[] => (list.all() as Record[]).map(({ id, spec, view_id }) =>
-      ({ id, spec: chartSpec.parse(JSON.parse(spec)), ...(view_id ? { viewId: view_id } : {}) })),
+    list: (): SavedChart[] => (list.all() as Record[]).map(savedChart),
     find: (spec: string) => find.get(spec) as { id: string } | undefined,
+    live: (id: string) => {
+      const record = read.get(id) as Record | undefined;
+      return record && record.trashed_at === null ? { id } : undefined;
+    },
     insert: (spec: string) => {
       const id = newId();
       insert.run(id, spec);
       return { id };
     },
   };
+}
+
+function chartNotes({ name, description, notes }: Record): ChartNotes {
+  return { ...(name ? { name } : {}), ...(description ? { description } : {}), ...(notes ? { notes } : {}) };
+}
+
+function savedChart(record: Record): SavedChart {
+  const { id, spec, view_id } = record;
+  return { id, spec: chartSpec.parse(JSON.parse(spec)), ...(view_id ? { viewId: view_id } : {}), ...chartNotes(record) };
+}
+
+/** Every word must appear in the name, description, notes or chart title. */
+export function searchCharts(charts: SavedChart[], { query, limit = 50 }: ChartSearch) {
+  const words = (query ?? '').toLocaleLowerCase().split(/\s+/u).filter(Boolean);
+  const text = ({ name, description, notes, spec }: SavedChart) =>
+    [name, description, notes, chartData(spec).title].filter(Boolean).join(' ').toLocaleLowerCase();
+  return charts.filter((chart) => words.every((word) => text(chart).includes(word))).slice(0, limit);
+}
+
+function writeNotes(db: DatabaseSync, id: string, { name, description, notes }: Omit<NamedChart, 'spec' | 'savedId'>) {
+  db.prepare('UPDATE saved_visualizations SET name = ?, description = ?, notes = ? WHERE id = ?')
+    .run(name, description || null, notes || null, id);
 }
 
 function pinChart({ db, views }: Pick<Ports, 'db' | 'views'>, record: Record, chart: ReturnType<typeof chartData>, title: string) {
@@ -47,6 +76,10 @@ function changeChart(ports: Ports, records: ReturnType<typeof prepareRecords>, i
   const { db } = ports;
   const { id, action } = input;
   const record = records.get(id, action);
+  if (action === 'edit') {
+    writeNotes(db, id, input);
+    return { id };
+  }
   if (action === 'trash' || action === 'restore') {
     db.prepare('UPDATE saved_visualizations SET trashed_at = ? WHERE id = ?').run(action === 'trash' ? Date.now() : null, id);
     return { id };
@@ -68,6 +101,14 @@ export function createSavedCharts(ports: Ports) {
       const existing = records.find(spec);
       if (existing) return existing;
       const result = records.insert(spec);
+      ports.changed();
+      return result;
+    },
+    get: (id: string) => savedChart(records.get(id, 'edit')),
+    search: (input: ChartSearch) => searchCharts(records.list(), input),
+    saveNamed: ({ spec, savedId, ...notes }: NamedChart) => {
+      const result = (savedId ? records.live(savedId) : undefined) ?? records.insert(JSON.stringify(spec));
+      writeNotes(ports.db, result.id, notes);
       ports.changed();
       return result;
     },

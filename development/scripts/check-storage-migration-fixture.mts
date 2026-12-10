@@ -13,7 +13,7 @@ import { createSavedCharts } from '../../features/admin/src/adapters/saved-chart
 import { createToolActivity } from '../../features/admin/src/adapters/tool-activity.ts';
 
 const directory = mkdtempSync(path.join(tmpdir(), 'difm-r3a-fixture-'));
-const histories = ['0001_app_values', '0002_saved_charts', '0003_tool_activity', '0004_mcp_oauth_vault'];
+const histories = ['0001_app_values', '0002_saved_charts', '0003_tool_activity', '0004_mcp_oauth_vault', '0005_playground_canvas'];
 const ledger = 'difm_app_storage_migrations';
 const spec = { chart: { title: 'Fixture chart', style: 'bar' as const, series: 'Count', rows: [{ name: 'Synthetic', value: 3 }] } };
 const columns = (db: DatabaseSync, table: string) => db.prepare(`PRAGMA table_info(${table})`).all().map(({ name }) => name);
@@ -77,6 +77,8 @@ async function checkCopy(shape: Parameters<typeof makeFixture>[1]) {
     assert.ok(columns(db, 'saved_visualizations').includes('view_id'));
     assert.ok(columns(db, 'tool_attempts').includes('login_site'));
     assert.ok(columns(db, 'tool_attempts').includes('login_username'));
+    for (const column of ['name', 'description', 'notes']) assert.ok(columns(db, 'saved_visualizations').includes(column));
+    assert.deepEqual(columns(db, 'playground_canvas'), ['id', 'spec', 'saved_id', 'x', 'y', 'w', 'h', 'created_at', 'removed_at']);
     current = snapshot(db, beforeColumns);
     const values = createAppValues({ db });
     assert.equal(values.read({ key: 'workspace-setup-complete' }), true);

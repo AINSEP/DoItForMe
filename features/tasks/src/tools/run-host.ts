@@ -73,7 +73,7 @@ export function taskTurnPlan({ input, workDir, path }: {
       permissionMode: 'restricted' as const, nativeToolAccess: false, chromeIntegration,
       nativeCapabilities: { shell: false, fileWrite: false, subagents: false, web: false, userMcp: false, userSettings: false, workflows: false },
       ...(path === undefined ? {} : { credentialEnv: { PATH: path } }),
-      allowedTools: [...taskTools, 'execute_delegated_tool', 'read_tool_result'].map((id) => `mcp__jini__${id}`),
+      allowedTools: [...taskTools, 'read_tool_result'].map((id) => `mcp__jini__${id}`),
       disallowedTools: ['Read', 'Glob', 'Grep', ...browserDenies, 'Computer'],
       systemPromptOverlay: taskSystemPrompt,
     },

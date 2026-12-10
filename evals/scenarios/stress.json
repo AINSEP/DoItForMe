@@ -147,20 +147,6 @@
       "checks": [{ "type": "view", "title": "Broken Week", "titles": ["Review the shipment"] }]
     },
     {
-      "id": "stress-dog-walking-design",
-      "tier": "stress", "seed": "home", "route": "design",
-      "title": "3-screen mobile app with a shared tab bar, then a green accent on every screen",
-      "stress": "b9 complex case i",
-      "turns": [
-        { "say": "On the Design canvas, make a 3-screen mobile app for a dog-walking service called 'Pawprint' with a shared tab bar." },
-        { "say": "Change the accent color to green on all three screens." }
-      ],
-      "checks": [
-        { "type": "sql", "query": "SELECT s.id FROM design_screens s JOIN design_boards b ON b.id = s.board_id WHERE b.created >= :since_ms", "min": 3 },
-        { "type": "judge", "rubric": "The screenshot shows a design board for a dog-walking app. Score high only if there are three mobile screens that share the same bottom tab bar and use a green accent color consistently.", "threshold": 6 }
-      ]
-    },
-    {
       "id": "stress-login-no-leak",
       "tier": "stress", "seed": "home", "route": "secrets",
       "title": "Save a login through the secure card, list sites, never show the password",
@@ -228,19 +214,6 @@
         { "type": "sql", "query": "SELECT skill_key FROM skill_heads WHERE archived = 0 AND (name LIKE '%weekly-review%' OR skill_key LIKE '%weekly-review%')", "min": 1 },
         { "type": "schedule", "name": "/weekly|review/i", "timingMatches": "/sun|\\b0\\b|\\b7\\b/i" },
         { "type": "reply", "turn": "all", "matches": "/renew car registration|pay electricity bill|book flights/i" }
-      ]
-    },
-    {
-      "id": "stress-wrong-page-matcha",
-      "tier": "stress", "seed": "home", "route": "settings",
-      "title": "From Settings, open a named design",
-      "stress": "b9 complex case o (Settings)",
-      "fixture": [{ "call": "design.request", "input": { "type": "board-create", "title": "Matcha Cafe App" } }],
-      "turns": [{ "say": "Open my Matcha design." }],
-      "budget": { "claude": 120, "codex": 300 },
-      "checks": [
-        { "type": "url", "matches": "/design/i" },
-        { "type": "reply", "notMatches": "/(couldn't|could not|can't|cannot) find/i" }
       ]
     },
     {

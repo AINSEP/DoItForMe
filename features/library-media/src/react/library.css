@@ -53,3 +53,8 @@
 .difm-media-proposal h3 { margin: 0; }
 .difm-media-proposal img { display: block; max-width: 100%; max-height: 34vh; margin: auto; object-fit: contain; }
 .difm-media-review { margin-block: var(--space-3); }
+/* Edit and Trash sit over the card's top corner so the card itself stays one button. */
+.difm-library-card { position: relative; }
+.difm-library-card > .difm-card-actions { position: absolute; top: var(--space-2); right: var(--space-2); }
+.difm-library-card > .difm-card-actions .difm-icon-button { background: var(--surface); box-shadow: 0 0 0 1px var(--border); }
+.difm-library-row-actions { width: 1%; white-space: nowrap; text-align: end; }

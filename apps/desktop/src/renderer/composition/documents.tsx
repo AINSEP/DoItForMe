@@ -9,8 +9,6 @@ import { FileDropHint, useFileDrop } from '../components/FileDrop.tsx';
 import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
 import { useFormats } from '../i18n/index.ts';
 import { diagnostic } from '../i18n/diagnostics.ts';
-import { ColorFields, DesignModal, DialogActions, ShapeFields } from './design-dialogs.tsx';
-import { useSave } from '@difm/views-design/react';
 import { composeForAssistant } from './command-effects.ts';
 import { Glyph, IconButton } from '../shared/IconButton.tsx';
 import { importMessage } from '../shared/library-ui.ts';
@@ -39,11 +37,10 @@ export const documentsUi: DocumentsUi = {
   createDeck: (title) => invoke('deck.create', { title }),
   editDeck: ({ type, ...input }) => invoke(`deck.${type}`, input),
   exportDeck: (input) => invoke('deck.export', input),
-  useT, useFormats, usePageHash, useLibraryAction, useLibraryQuery, useFileDrop, useSave, invoke,
+  useT, useFormats, usePageHash, useLibraryAction, useLibraryQuery, useFileDrop, invoke,
   diagnostic, pageEntity: pageContextMarks.entity, pageTab: pageContextMarks.tab, clearAssistantObject, selectAssistantObject, composeForAssistant,
   importMessage, formatSize, libraryError, dropLibraryFiles, signatureFontStacks, signatureInitialsFont, signatureInk,
   IconButton, Glyph, DialogX, FileDropHint, RecordBacklinks, PageHeading, EmptyState, PageDialog, TabBar, TabPanel,
-  DesignModal, DialogActions, ShapeFields, ColorFields,
 };
 
 const File = lazy(loadPdfFile);

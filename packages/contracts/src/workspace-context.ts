@@ -11,7 +11,7 @@ const pageNames = {
   chat: 'Chat', 'work-inbox': 'Inbox', folders: 'Folders', library: 'Library', custom: 'Custom', 'office-docs': 'Docs', 'office-sheets': 'Sheets', pdfs: 'Office PDFs', plugin: 'Plugin page', notes: 'Notes', 'action-items': 'Action Items',
   dashboard: 'Dashboard', calendar: 'Calendar', schedules: 'Schedules', memory: 'Memory', tasks: 'All Tasks',
   'task-type': 'Task list',
-  playground: 'Playground', design: 'Studio Design', slides: 'Office Slides', views: 'Views', view: 'Pinned View', plugins: 'Plugins',
+  playground: 'Playground', slides: 'Office Slides', views: 'Views', view: 'Pinned View', plugins: 'Plugins',
   'agent-plugins': 'Agent Plugins', skills: 'Skills', integrations: 'Integrations', settings: 'Settings', secrets: 'Secrets', activity: 'Activity', trash: 'Trash',
 } as const;
 
@@ -20,7 +20,8 @@ const pageSections: Partial<Record<keyof typeof pageNames, readonly string[]>> =
   library: ['all', 'media', 'images', 'videos', 'documents'],
   plugins: packageSections, 'agent-plugins': packageSections,
   skills: ['skills', 'add', 'import'],
-  playground: ['new', 'saved'],
+  playground: ['canvas', 'manual', 'saved'],
+  views: ['new', 'saved', 'samples'],
   schedules: ['history', 'settings', 'watches'],
   secrets: ['saved', 'passwords'],
   integrations: ['external-mcp', 'always-allow', 'mcp-server', 'webhooks'],
@@ -90,7 +91,7 @@ function defaultSection(route: string, sections: readonly string[]) {
   return route === 'sheets' || route === 'library-documents' ? 'documents' : sections[0];
 }
 
-const recordRoutes = new Set(['slides', 'design', 'notes', 'library', 'pdfs']);
+const recordRoutes = new Set(['slides', 'notes', 'library', 'pdfs']);
 const recordQuery = new Map([
   ['views', 'view'], ['playground', 'chart'], ['office-docs', 'id'], ['office-sheets', 'id'], ['files', 'folder'], ['folders', 'folder'],
 ]);

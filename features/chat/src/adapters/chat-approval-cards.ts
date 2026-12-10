@@ -8,8 +8,10 @@ import { createSystemClock } from '@jini-ai/platform/system';
 import type { UIResource, UIResourceUri } from '@jini-ai/protocol/mcp-ui';
 import { askChoice } from '@jini-ai/mcp/tools/ask-choice';
 import { buildConfirmationSurface, buildFormSurface, buildOutcomeSurface, toolApprovalConfirmation } from '@jini-ai/ui/mcp-ui/surfaces';
-import { approvalTool, approvalUriPrefix, type ApprovalAnswer, type ApprovalNotice, type ApprovalProposal } from '@difm/contracts';
-import { redactData, type ChatChoice } from '@difm/contracts';
+import { approvalFormMeta, approvalTool, approvalUriPrefix, type ApprovalAnswer, type ApprovalNotice, type ApprovalProposal } from '@difm/contracts';
+import { browserAccessOptions, redactData, type ChatChoice } from '@difm/contracts';
+import type { QuestionForm } from '@jini-ai/chat/core';
+import { approvalKey, chatApprovalGrants } from './chat-approval-grants.js';
 import type { ChatAgUiTurn as Turn } from './chat-ag-ui-turn.ts';
 type ChatAgUiTurn = Pick<Turn, 'approvalOpened' | 'messageId' | 'approvalClosed' | 'terminal' | 'lifetime' | 'owner' | 'threadId' | 'runId'>;
 
@@ -19,9 +21,9 @@ const app = { appName: 'DoItForMe', appVersion: '1' };
 type RecordOutcome = (cardId: string, resource: UIResource) => void;
 
 type Text = (key: string, vars?: Record<string, string>) => string;
-type Pending = ApprovalNotice & { signal: AbortSignal; canRemember: boolean; title: string; choice?: true };
+type Pending = ApprovalNotice & { signal: AbortSignal; canRemember: boolean; title: string; choice?: true; selection?: (answer: ApprovalAnswer['answer']) => (() => void) | undefined };
 type Store = ReturnType<typeof createSurfaceExchangeStore>;
-type Ports = { changed: () => void; locale: () => string; t: Text; surfaceExchanges: Store; pending: Map<string, Pending> };
+type Ports = { grants: ReturnType<typeof chatApprovalGrants>; changed: () => void; locale: () => string; t: Text; surfaceExchanges: Store; pending: Map<string, Pending> };
 type Ask = { turn: ChatAgUiTurn; proposal: ApprovalProposal; record: RecordOutcome };
 type Choose = { turn: ChatAgUiTurn; proposal: ChatChoice; record: RecordOutcome };
 
@@ -45,6 +47,11 @@ function cardSpec(proposal: ApprovalProposal, locale: string, t: Text) {
     locale, danger: proposal.danger,
   });
   const disclosure = spec.detailDisclosure;
+  if (descriptor.id === 'pdf.fill_and_sign' && disclosure) {
+    return { ...spec, detailDisclosure: { label: t('View raw'), details: [
+      { label: t('Input'), value: JSON.stringify(input, null, 2), format: 'code' as const },
+    ] } };
+  }
   return { ...spec, detailDisclosure: disclosure && { ...disclosure, label: t(disclosure.label) } };
 }
 
@@ -62,6 +69,53 @@ function confirmationResource({ exchangeId, expiresAtMs, spec, uri, lang, t, rem
   });
 }
 
+function selectionCard({ proposal, spec, exchangeId, uri, lang, t }: {
+  proposal: ApprovalProposal; spec: HumanConfirmSpec; exchangeId: string; uri: UIResourceUri; lang: string; t: Text;
+}) {
+  const actions = proposal.batch?.actions;
+  const baseParams = { [SURFACE_EXCHANGE_ID_PARAM]: exchangeId };
+  const options = actions?.map(({ tool, target, reason, label }, index) => ({
+    value: 'action-' + index,
+    label: reviewData((label ? label + ' — ' : '') + tool + ' ' + JSON.stringify(target) + (reason ? ' — ' + reason : '')),
+  }));
+  const resource = buildFormSurface({
+    uri, title: spec.title, description: spec.description, details: spec.details, app, lang,
+    preferredFrameSize: ['100%', actions ? '420px' : '390px'], toolName: approvalTool, baseParams,
+    fields: options ? [{ kind: 'multi-enum', name: 'selected', label: t('Actions in this chat'),
+      options, value: options.filter((_, index) => actions?.[index]?.recommended).map(({ value }) => value) }]
+      : [{ kind: 'enum', name: 'browserAccess', label: t('Browser access'), required: true,
+        value: proposal.browserAccessChoice?.value, options: browserAccessOptions.map(({ value, label, detail }) => ({ value, label: t(label) + ' — ' + t(detail) })) }],
+    submitLabel: actions ? t('Approve selected') : spec.confirmLabel,
+    cancel: { label: t(actions ? 'Deny all' : 'Decline'), toolName: approvalTool, params: { ...baseParams, decision: 'cancel' } },
+  });
+  if (!actions || !options) return resource;
+  const form: QuestionForm = {
+    id: exchangeId, title: spec.title, description: spec.description, submitLabel: t('Approve selected'),
+    questions: [{ id: 'selected', type: 'checkbox', label: t('Actions in this chat'), options,
+      defaultValue: options.filter((_, index) => actions[index]?.recommended).map(({ value }) => value) }],
+  };
+  return { ...resource, resource: { ...resource.resource, _meta: { ...resource.resource._meta, [approvalFormMeta]: { mode: 'batch', form } } } };
+}
+
+function selectionHandler(proposal: ApprovalProposal, chat: string, grants: Ports['grants']): Pending['selection'] {
+  const batch = proposal.batch;
+  if (batch) return (answer) => {
+    const cancel = 'decision' in answer && answer.decision === 'cancel';
+    if (!cancel && !('selected' in answer)) return;
+    const indices = 'selected' in answer ? [...new Set(answer.selected.map((value) => Number(value.slice(7))))] : [];
+    if (indices.some((index) => !batch.actions[index])) return;
+    return () => {
+      grants.record(chat, batch.actions.map(({ tool, target }, index) => [approvalKey(tool, target), indices.includes(index)]));
+      batch.accepted(indices);
+    };
+  };
+  const choice = proposal.browserAccessChoice;
+  if (choice) return (answer) => {
+    if ('browserAccess' in answer) return () => choice.accepted(answer.browserAccess);
+    if ('decision' in answer && answer.decision === 'confirm') return () => choice.accepted(choice.value);
+  };
+}
+
 function recordDecision(answer: Awaited<ReturnType<typeof requireHumanConfirm>>, signal: AbortSignal, remember?: ApprovalProposal['remember']): Result {
   if (signal.aborted) return unavailable;
   if (!answer.confirmed) return answer.reason === 'declined' ? 'Approval declined.' : unavailable;
@@ -69,11 +123,36 @@ function recordDecision(answer: Awaited<ReturnType<typeof requireHumanConfirm>>,
   return 'Approval granted.';
 }
 
-async function askApproval({ turn, proposal, record }: Ask, { t, locale, changed, surfaceExchanges, pending }: Ports) {
-  const { timeoutMs = 90_000, remember } = proposal;
+function approvalRemember(proposal: ApprovalProposal, turn: ChatAgUiTurn, grants: Ports['grants']) {
+  if (!proposal.rememberKey) return proposal.remember;
+  return { label: 'Allow for this chat', accepted: () => {
+    grants.record(turn.threadId, [['browser:' + proposal.rememberKey, true]]);
+  } };
+}
+
+function hasDuplicateTargets(proposal: ApprovalProposal) {
+  const targets = proposal.batch?.actions.map(({ tool, target }) => approvalKey(tool, target));
+  return targets !== undefined && new Set(targets).size !== targets.length;
+}
+
+async function askApproval({ turn, proposal, record }: Ask, ports: Ports) {
+  const { grants, pending } = ports;
+  const { timeoutMs = 90_000 } = proposal;
+  const remember = approvalRemember(proposal, turn, grants);
+  if (hasDuplicateTargets(proposal)) return false;
+  const selection = selectionHandler(proposal, turn.threadId, grants);
   const signal = AbortSignal.any([proposal.signal, turn.lifetime, AbortSignal.timeout(timeoutMs)]);
-  if (signal.aborted || turn.terminal || turn.owner !== 'app' || !turn.messageId || pending.size) return false;
+  if (signal.aborted || turn.terminal || turn.owner !== 'app' || !turn.messageId) return false;
+  const known = grants.decision(turn.threadId, proposal);
+  if (known !== undefined) return known;
+  if (pending.size) return false;
   const notice = { conversationId: turn.threadId, messageId: turn.messageId, cardId: randomUUID() };
+  return confirmApproval({ turn, proposal, record, notice, signal, selection, remember, timeoutMs }, ports);
+}
+
+async function confirmApproval({ turn, proposal, record, notice, signal, selection, remember, timeoutMs }: Ask & {
+  notice: ApprovalNotice; signal: AbortSignal; selection: Pending['selection']; remember: ApprovalProposal['remember']; timeoutMs: number;
+}, { t, locale, changed, surfaceExchanges, pending }: Ports) {
   const uri: UIResourceUri = `${approvalUriPrefix}${notice.cardId}`;
   const lang = locale();
   const spec = cardSpec(proposal, lang, t);
@@ -91,6 +170,7 @@ async function askApproval({ turn, proposal, record }: Ask, { t, locale, changed
       requireDeleteGrant: async () => {},
       render: ({ exchange }) => {
         exchangeId = exchange.id;
+        if (selection) return selectionCard({ proposal, spec, exchangeId, uri, lang, t });
         return confirmationResource({ exchangeId, expiresAtMs: Math.min(exchange.expiresAtMs(), Date.now() + timeoutMs),
           spec, uri, lang, t, remember: remember?.label });
       },
@@ -99,7 +179,7 @@ async function askApproval({ turn, proposal, record }: Ask, { t, locale, changed
       if (pending.size) throw new Error(t('Another approval is waiting in chat.'));
       // A restart keeps the card's place in history but cannot revive the held-open call.
       record(notice.cardId, outcome(unavailable));
-      pending.set(exchangeId, { ...notice, signal, canRemember: Boolean(remember), title: spec.title });
+      pending.set(exchangeId, { ...notice, signal, canRemember: Boolean(remember), title: spec.title, selection });
       turn.approvalOpened(payload['resource']);
       changed();
     } });
@@ -120,11 +200,32 @@ function deliverDecision({ conversationId, answer }: ApprovalAnswer, { pending, 
   const exchangeId = answer[SURFACE_EXCHANGE_ID_PARAM];
   const entry = pending.get(exchangeId);
   if (entry?.conversationId !== conversationId || entry.signal.aborted) throw new Error(t(unavailable));
-  if (Boolean(entry.choice) === ('decision' in answer)) throw new Error(t(unavailable));
-  const params = decisionParams(answer, entry, t);
+  const cancel = 'decision' in answer && answer.decision === 'cancel';
+  const selected = entry.selection?.(answer);
+  if (!matchesDecisionKind({ answer, entry, cancel, selected })) {
+    throw new Error(t(unavailable));
+  }
+  const params = deliveryParams({ answer, entry, t, cancel, selected });
   const delivered = surfaceExchanges.deliver({ exchangeId, principalId: conversationId, params }, { toolId: approvalTool, channel: 'mcp-ui' });
   if (!delivered.ok) throw new Error(t(unavailable));
+  selected?.();
   return { delivered: true };
+}
+
+function matchesDecisionKind({ answer, entry, cancel, selected }: {
+  answer: ApprovalAnswer['answer']; entry: Pending; cancel: boolean; selected?: () => void;
+}) {
+  if (entry.selection) return Boolean(selected) || cancel;
+  return Boolean(entry.choice) !== ('decision' in answer) && !('selected' in answer) && !('browserAccess' in answer);
+}
+
+function deliveryParams({ answer, entry, t, cancel, selected }: {
+  answer: ApprovalAnswer['answer']; entry: Pending; t: Text; cancel: boolean; selected?: () => void;
+}) {
+  const emptyBatch = 'selected' in answer && answer.selected.length === 0;
+  if (cancel || emptyBatch) return { decision: 'cancel' };
+  if (selected) return { decision: 'confirm' };
+  return decisionParams(answer, entry, t);
 }
 
 function decisionParams(answer: ApprovalAnswer['answer'], entry: Pending, t: Text) {
@@ -198,7 +299,7 @@ export function createChatApprovalCards({ changed = () => {}, locale = () => 'en
     idGenerator: { newId: randomUUID }, defaultChannel: 'mcp-ui',
   }, { idleTtlMs: 90_000, maxLifetimeMs: 90_000 });
   const pending = new Map<string, Pending>();
-  const ports = { pending, surfaceExchanges, changed, locale, t };
+  const ports = { grants: chatApprovalGrants(), pending, surfaceExchanges, changed, locale, t };
   const pendingNotice = () => {
     const entry = pending.values().next().value;
     if (entry && !entry.signal.aborted) return { conversationId: entry.conversationId, messageId: entry.messageId, cardId: entry.cardId, title: entry.title };
