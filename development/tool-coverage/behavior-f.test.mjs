@@ -19,7 +19,7 @@ const run = (work, context) => fixture.turn(({ call, callRaw }) => work({
 }), context);
 
 function sql(file, statement, params = [], method = 'get') {
-  const db = new DatabaseSync(join(fixture.host.profile, file), { readOnly: method !== 'run' });
+  const db = new DatabaseSync(join(fixture.host.profile, file), { readOnly: method !== 'run', timeout: 5_000 });
   try { return db.prepare(statement)[method](...params); }
   finally { db.close(); }
 }
