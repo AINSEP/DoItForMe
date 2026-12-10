@@ -62,7 +62,8 @@ function RecipeForm({ ui, entry, busy, timeZone, preview }: {
   const day = readTemplate(recipe.template.timing.date, values);
   const urls = recipe.slots.flatMap(({ type, key }) => {
     if (type !== 'url') return [];
-    try { return [new URL(String(values[key])).hostname]; } catch { return []; }
+    const url = String(values[key]);
+    return URL.canParse(url) ? [new URL(url).hostname] : [];
   });
   const summary = kind === 'once' ? t('Once · {date} at {time}', { date: day || '—', time: time || '—' })
     : kind === 'weekly' ? t('{day} at {time}', { day: weekday in labels ? t(labels[weekday as keyof typeof labels]) : '—', time })

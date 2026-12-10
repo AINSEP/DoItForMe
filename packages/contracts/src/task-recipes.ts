@@ -18,7 +18,11 @@ export function looksLikeRecipeSecret(value: string): boolean {
       const next = decodeURIComponent(decoded);
       if (next === decoded) return false;
       decoded = next;
-    } catch { return false; }
+    } catch (error) {
+      // A malformed escape can't hide a secret marker; anything else is a real failure.
+      if (error instanceof URIError) return false;
+      throw error;
+    }
   }
   return true;
 }
