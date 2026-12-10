@@ -3,6 +3,7 @@ import type { RecoveryPort } from './diagnostics/boundaries.tsx';
 import { assistantId } from './shared/ShellChrome.tsx';
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { WorkspaceContent } from './shell/WorkspaceContent.tsx';
+import { ExampleDraftContext } from './examples/ExamplesBlock.tsx';
 import { SkipLink, WorkspacePageColumn } from './shell/WorkspaceChrome.tsx';
 import { WorkspaceChat } from './shell/WorkspaceChat.tsx';
 import { useAssistantCorner } from './components/AssistantLauncher.tsx';
@@ -87,7 +88,7 @@ function useWorkspaceSetup({ bridge, presentation }: { bridge?: DifmBridge; pres
     ? <SetupWizard ports={{ setup: bridge.setup, plugins: bridge.plugins, apiKeys: bridge.apiKeys, openLink: bridge.chat.openPublicLink }}
         language={{ locale: presentation.preferences.locale, changeLocale: presentation.onLocaleChange }} close={setup.close} openSample={openSample} />
     : null;
-  return { setupModal, sample, openSetup: bridge?.setup ? setup.launch : undefined };
+  return { setupModal, sample, setSample, openSetup: bridge?.setup ? setup.launch : undefined };
 }
 
 function showChat(bridge: DifmBridge['commands']) {
@@ -119,7 +120,7 @@ export function App({ model: baseModel, bridge, slots, recovery = rendererRecove
   const version = useAppVersion({ bridge });
   const inventory = useAgentInventory({ bridge: chat });
   const audioState = useAudioSettings({ audio, plugins });
-  const { setupModal, openSetup, sample } = useWorkspaceSetup({ bridge, presentation });
+  const { setupModal, openSetup, sample, setSample } = useWorkspaceSetup({ bridge, presentation });
   const chatPage = activeId === HOME_PANEL_ID;
   const dock = useChatDock(chatPage, fileViewer, commands);
   const placement = useAssistantCorner();
@@ -128,7 +129,10 @@ export function App({ model: baseModel, bridge, slots, recovery = rendererRecove
   const [approvalSlot, setApprovalSlot] = useState<HTMLDivElement | null>(null);
   const [secretsVersion, refreshSecrets] = useState(0);
   const meeting = useMeetingControls(recording, chatPage, dock.setDockOpen);
+  // "Use this" on a labeled example: a new chat with the request drafted, beside the page. Nothing is sent or saved yet.
+  const draftExample = useCallback((prompt: string) => { setSample({ prompt }); if (!chatPage) dock.setDockOpen(true); }, [chatPage, dock.setDockOpen, setSample]);
   return (
+    <ExampleDraftContext.Provider value={chat ? draftExample : undefined}>
     <div className="difm-shell" data-wrap-tabs={presentation.preferences.wrapTabs}>
       <CommandPrompts bridge={commands} logins={logins} showAssistant={showAssistant} />
       <SkipLink />
@@ -149,6 +153,7 @@ export function App({ model: baseModel, bridge, slots, recovery = rendererRecove
       </div>
       {meeting.dialogs}{setupModal}
     </div>
+    </ExampleDraftContext.Provider>
   );
 }
 

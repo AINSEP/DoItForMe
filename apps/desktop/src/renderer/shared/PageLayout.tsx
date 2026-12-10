@@ -1,22 +1,29 @@
 import { RemixIcon } from '@jini-ai/ui';
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { usePageSection } from '../components/page-section.ts';
+import { ExamplePageContext, ExamplesBlock, ExamplesToggle, usePageCaption } from '../examples/ExamplesBlock.tsx';
+import { useExamplesShown } from '../examples/examples-state.ts';
 
 export function PageHeading({ kicker, title, description, actions, useSection = usePageSection }: {
   kicker?: string; title: string; description?: string; actions?: ReactNode; useSection?: typeof usePageSection;
 }) {
   const section = useSection();
   const eyebrow = kicker ?? section;
-  return (
+  // A plain one-line caption saying what the page holds comes first; the page's own description follows.
+  const caption = usePageCaption();
+  const showExamples = useExamplesShown(useContext(ExamplePageContext));
+  return (<>
     <header className="difm-page-heading">
       <div>
         {eyebrow && <p className="difm-page-kicker">{eyebrow}</p>}
         <h1>{title}</h1>
-        {description && <p className="difm-page-description">{description}</p>}
+        {caption && <p className="difm-page-description">{caption}</p>}
+        {description && description !== caption && <p className="difm-page-description">{description}</p>}
       </div>
-      {actions && <div className="difm-page-actions">{actions}</div>}
+      <div className="difm-page-actions">{actions}<ExamplesToggle /></div>
     </header>
-  );
+    {showExamples && <ExamplesBlock rank="heading" />}
+  </>);
 }
 
 export function EmptyState({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) {
@@ -26,6 +33,7 @@ export function EmptyState({ title, hint, action }: { title: string; hint?: stri
       <p className="difm-empty-title">{title}</p>
       {hint && <p>{hint}</p>}
       {action}
+      <ExamplesBlock rank="empty" />
     </div>
   );
 }

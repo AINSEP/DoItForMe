@@ -1,0 +1,26 @@
+/* Labeled examples: muted, dashed, and badged so they never read as the user's own data. */
+.difm-examples {
+  display: grid; gap: var(--space-2); inline-size: 100%; max-inline-size: 44rem;
+  padding: var(--space-3); border: var(--border-width) dashed var(--border-strong); border-radius: var(--r-md);
+  background: var(--surface-2); text-align: start;
+}
+.difm-empty-state .difm-examples { margin-block-start: var(--space-3); }
+.difm-examples-intro { margin: 0; color: var(--muted); font-size: var(--text-xs); }
+.difm-examples-list { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.difm-example-item {
+  display: flex; align-items: center; gap: var(--space-2); min-inline-size: 0;
+  padding: var(--space-2); border-radius: var(--r-sm); background: var(--surface); color: var(--fg-2);
+  border: var(--border-width) solid var(--border);
+}
+.difm-example-badge {
+  flex: none; padding: 1px var(--space-1-5, 6px); border-radius: var(--r-pill, 999px);
+  background: var(--selected-bg); color: var(--accent-text);
+  font-size: var(--text-2xs); font-weight: var(--weight-semibold); letter-spacing: var(--jini-tracking-eyebrow); text-transform: uppercase;
+}
+.difm-example-text { display: grid; flex: 1; min-inline-size: 0; }
+.difm-example-title { overflow-wrap: anywhere; font-size: var(--text-sm); }
+.difm-example-note { color: var(--muted); font-size: var(--text-xs); }
+.difm-example-use { flex: none; }
+@container difm-page-frame (max-width: 420px) {
+  .difm-example-item { flex-wrap: wrap; }
+}
