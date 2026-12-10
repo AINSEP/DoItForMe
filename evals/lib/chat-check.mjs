@@ -50,8 +50,9 @@ export async function startCheck({ port, outDir, dataDir, maxMinutes = 15, headl
   let finished = false;
   const resultPath = path.join(outDir, 'result.txt');
   const watchdog = setTimeout(() => {
-    try { fs.writeFileSync(resultPath, 'RESULT: BLOCKED-HARNESS (timeout)\n'); } catch (err) { console.error(`watchdog could not write result: ${err.message}`); }
-    try { b.server.process().kill('SIGKILL'); } catch (err) { console.error(`watchdog kill failed (already gone?): ${err.message}`); }
+    try { fs.writeFileSync(resultPath, 'RESULT: BLOCKED-HARNESS (timeout)\n'); } catch (err) { soft('watchdog could not write result')(err); }
+    try { b.server.process().kill('SIGKILL'); } catch (err) { soft('watchdog kill failed (already gone?)')(err); }
+    console.error(harnessNotes.join('\n')); // keep the soft failures visible on stderr
     process.exit(2);
   }, maxMinutes * 60_000);
   const context = await b.browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
