@@ -84,7 +84,7 @@ export * from './mcp-ui-sandbox.js';
 export * from './plugin-contributions.js';
 export { pluginUi, type PluginUi, type WidgetDefinition, type TemplateDefinition, type WidgetEntry, type TemplateEntry, type CatalogMatch, type PluginTemplateReview, type WidgetMount, widgetFramePath, widgetFrameScheme, catalogSearch, templateSelection, widgetAction } from './plugin-ui.js';
 export * from './plugin-control.js';
-export { pluginFamily, packageId, packageToggle, pluginNotes, packageFile, pluginImprovement, packageServer, packageInstall, catalogInstall, pluginCatalogQuery, catalogPlugin, type CatalogPlugin, pluginSetupItems, type PluginSetupItems, pluginListQuery, pluginListEntry, maxPackageBytes, type PluginFamily, type InstalledPackage, type PackagePreview, type PackageUpload, type PluginOverlay, type PluginLayers, PLUGIN_CHANNELS, type PluginBridge } from './plugins.js';
+export { pluginFamily, packageId, packageToggle, pluginNotes, packageFile, pluginImprovement, packageServer, packageInstall, catalogInstall, pluginCatalogQuery, catalogPlugin, type CatalogPlugin, pluginSetupItems, type PluginSetupItems, pluginListQuery, pluginListEntry, maxPackageBytes, type PluginFamily, type InstalledPackage, type PackagePreview, type PackageReviewFile, type PackageUpload, type PluginOverlay, type PluginLayers, PLUGIN_CHANNELS, type PluginBridge } from './plugins.js';
 export * from './records.js';
 export * from './skill-import.js';
 export * from './skills.js';

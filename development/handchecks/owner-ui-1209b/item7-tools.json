@@ -1,0 +1,76 @@
+{
+  "readTool": {
+    "name": "echo",
+    "read": true
+  },
+  "writeTool": {
+    "name": "get-sum",
+    "read": true
+  },
+  "tools": [
+    {
+      "name": "echo",
+      "read": true
+    },
+    {
+      "name": "get-annotated-message",
+      "read": true
+    },
+    {
+      "name": "get-env",
+      "read": true
+    },
+    {
+      "name": "get-header-params",
+      "read": true
+    },
+    {
+      "name": "get-resource-links",
+      "read": true
+    },
+    {
+      "name": "get-resource-reference",
+      "read": true
+    },
+    {
+      "name": "get-structured-content",
+      "read": true
+    },
+    {
+      "name": "get-sum",
+      "read": true
+    },
+    {
+      "name": "get-tiny-image",
+      "read": true
+    },
+    {
+      "name": "gzip-file-as-resource",
+      "read": false
+    },
+    {
+      "name": "trigger-list-changed",
+      "read": true
+    },
+    {
+      "name": "trigger-log-messages",
+      "read": true
+    },
+    {
+      "name": "trigger-long-running-operation",
+      "read": true
+    },
+    {
+      "name": "trigger-resource-update",
+      "read": true
+    },
+    {
+      "name": "toggle-simulated-logging",
+      "read": false
+    },
+    {
+      "name": "toggle-subscriber-updates",
+      "read": false
+    }
+  ]
+}

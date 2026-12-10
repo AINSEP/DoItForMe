@@ -328,7 +328,7 @@ function assertEvalEngine(evalBrowser: EvalBrowser | undefined, agentId: string)
 export function bindDesktopTurnPolicy({ readPath, taskTurnPlan, toolIds = [renderUiToolId], isPdfShared, pluginGuidance = () => '', memoryDigest = () => '', allowExternalWrites = () => true, skillInstructions, agentPluginGuidance, evalBrowser, browserAvailability }: {
   readPath: () => string | undefined; taskTurnPlan: TaskTurnPlanner; toolIds?: readonly string[]; agentPluginGuidance?: AgentPluginGuidance;
   isPdfShared?: (input: { id: string }) => boolean;
-  pluginGuidance?: (scope: DesktopRunScope) => string; allowExternalWrites?: () => boolean;
+  pluginGuidance?: (scope: DesktopRunScope) => string; allowExternalWrites?: (scope: Pick<DesktopRunScope, 'task'>) => boolean;
   memoryDigest?: (input: { query: string; conversationId?: string }) => string;
   evalBrowser?: EvalBrowser;
   browserAvailability?: BrowserAvailability;
@@ -345,7 +345,7 @@ export function bindDesktopTurnPolicy({ readPath, taskTurnPlan, toolIds = [rende
       browserAccess: backgroundBrowserAccess(scope),
     } : ({
       ...scope,
-      externalWritesAllowed: allowExternalWrites(), browserControl: 'none',
+      externalWritesAllowed: allowExternalWrites({}), browserControl: 'none',
       ...sharedPdfIds({ scope, isPdfShared }),
     }),
     readSignals: () => null,

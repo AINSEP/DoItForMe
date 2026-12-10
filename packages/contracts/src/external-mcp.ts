@@ -25,6 +25,13 @@ export type McpCredentialInput = z.infer<typeof mcpCredentialInput>;
 export type McpSourceInput = z.infer<typeof mcpSourceInput>;
 export type McpGrantInput = z.infer<typeof mcpGrantInput>;
 
+/** Why the last connection check failed, as a fixed reason (never the server's own text, which may echo secrets). */
+export type McpFailure = {
+  readonly reason: 'timeout' | 'not-found' | 'stopped' | 'http' | 'unreadable' | 'unreachable' | 'unknown';
+  readonly seconds?: number;
+  readonly status?: number;
+};
+
 export type McpSourceView = {
   pluginManaged?: boolean;
   readonly id: string;
@@ -32,6 +39,7 @@ export type McpSourceView = {
   readonly transport: McpSourceInput['transport'];
   readonly status: 'ready' | 'checking' | 'disabled' | 'offline' | 'sign-in-required' | 'stale';
   readonly verifiedAt?: string;
+  readonly failure?: McpFailure;
   readonly toolsStale?: boolean;
   readonly pluginOAuth?: true;
   readonly credential?: { id: string; envName?: string };

@@ -27,6 +27,8 @@ export const catalogPlugin = z.strictObject({
   skills: z.array(z.strictObject({ name: z.string(), description: z.string() })),
   toolKeywords: z.record(z.string(), z.string()), keywords: z.array(z.string()), questions: z.array(z.string()),
   score: z.number().optional(), i18n: pluginCatalogs.optional(),
+  /** Set on an installed plugin when the copy that ships with the app has a different version ("Update available"). */
+  latestVersion: z.string().min(1).optional(),
 });
 export type CatalogPlugin = z.infer<typeof catalogPlugin>;
 export const pluginSetupItems = z.array(z.strictObject({ instruction: z.string(), label: z.string().optional() }));
@@ -55,7 +57,13 @@ export type InstalledPackage = {
   mcpServers: readonly { name: string; config: McpSourceInput | null; bearer?: boolean; tokenAuth?: { helpUrl: string; probeUrl: string }; localEntry?: string; oauth?: PluginOAuth;
     connectCard?: { title: string; description: string }; writeTools?: readonly string[] }[];
 };
-export type PackagePreview = Pick<InstalledPackage, 'id' | 'name' | 'version' | 'family' | 'i18n'> & { token: string; update?: boolean };
+/** One package file as the review modal shows it: text, or null with the reason it is not shown (binary or too large). */
+export type PackageReviewFile = { relativePath: string; content: string | null; unavailableReason?: string };
+export type PackagePreview = Pick<InstalledPackage, 'id' | 'name' | 'version' | 'family' | 'i18n'> & {
+  token: string; update?: boolean;
+  /** The package's files for the person's review; the agent gets names only (plugin.prepareInstall). */
+  files?: readonly PackageReviewFile[];
+};
 export type PackageUpload = { family: PluginFamily; bytes: Uint8Array };
 
 export type PluginOverlay = { file: string; base: string; content: string; upstream: string | null; conflict: boolean };

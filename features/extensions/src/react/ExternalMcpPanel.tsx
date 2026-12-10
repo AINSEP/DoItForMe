@@ -50,6 +50,21 @@ function AddMcpSource({ ui, bridge, busy, run }: { bridge: IntegrationActions; b
   </InstallTabCard>;
 }
 
+function McpFailureNote({ ui, failure }: { failure: NonNullable<McpSourceView['failure']> } & { ui: ExtensionUi }) {
+  const t = ui.useT();
+  const { reason, seconds = 0, status = 0 } = failure;
+  const text = {
+    timeout: t('The server did not answer within {seconds} seconds. Try Check connection again; a first start can download the server.', { seconds }),
+    'not-found': t('The command was not found on this computer. Check that it is installed.'),
+    stopped: t('The server process stopped while starting. Check the command and its arguments.'),
+    http: t('The server answered with HTTP {status}.', { status }),
+    unreadable: t('The server sent a reply that is not valid MCP.'),
+    unreachable: t('The server could not be reached. Check the URL and your connection.'),
+    unknown: t('The connection failed. Try Check connection again.'),
+  }[reason];
+  return <p className="difm-mcp-failure" role="status">{text}</p>;
+}
+
 const readiness = { ready: 'Ready', disabled: 'Plugin disabled', offline: 'Offline', stale: 'Stale', checking: 'Checking', 'sign-in-required': 'Sign-in required' };
 
 function McpCredentialForm({ ui, source, bridge, busy, run }: { source: McpSourceView; bridge: IntegrationActions; busy: boolean; run: Run } & { ui: ExtensionUi }) {
@@ -94,14 +109,22 @@ function RemoveMcpSource({ ui, source, bridge, busy, run }: { source: McpSourceV
   }}>{source.pluginManaged ? t('Disconnect plugin account') : t('Move server to Trash')}</button>;
 }
 
+function McpSourceStatus({ ui, source }: { source: McpSourceView } & { ui: ExtensionUi }) {
+  const { t, date } = ui.useFormats();
+  const { status, failure, verifiedAt } = source;
+  return <>
+    <p>{source.transport === 'http' ? t('Streamable HTTP') : t('Stdio')} · {t(readiness[status])}</p>
+    {status === 'offline' && failure && <McpFailureNote ui={ui} failure={failure} />}
+    {source.toolsStale && verifiedAt && <p>{t('Saved tool catalog · Last verified {date}', { date: date(new Date(verifiedAt), { dateStyle: 'medium', timeStyle: 'short' }) })}</p>}
+  </>;
+}
+
 function McpSource({ ui, source, bridge, busy, run, grantsOnly }: { source: McpSourceView; bridge: IntegrationActions; busy: boolean; run: Run; grantsOnly: boolean } & { ui: ExtensionUi }) {
-  const { useFormats } = ui;
-  const { t, date } = useFormats();
+  const t = ui.useT();
   const { id, label, status, tools } = source;
   return <article className="difm-card difm-mcp-source">
     <h3>{label}</h3>
-    <p>{source.transport === 'http' ? t('Streamable HTTP') : t('Stdio')} · {t(readiness[status])}</p>
-    {source.toolsStale && source.verifiedAt && <p>{t('Saved tool catalog · Last verified {date}', { date: date(new Date(source.verifiedAt), { dateStyle: 'medium', timeStyle: 'short' }) })}</p>}
+    <McpSourceStatus ui={ui} source={source} />
     <div className="difm-mcp-actions">
       <button className="difm-button" type="button" disabled={busy || status === 'disabled'} onClick={() => run(() => bridge.runCheck({ id }))}>{t('Check connection')}</button>
       <RemoveMcpSource ui={ui} source={source} bridge={bridge} busy={busy} run={run} />

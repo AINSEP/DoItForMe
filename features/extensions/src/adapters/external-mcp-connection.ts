@@ -5,6 +5,8 @@ import type { McpSource } from './external-mcp-store.ts';
 import { createMcpResponseGuard, mcpLogger, readMcpToken, type ConnectionSecrets } from './external-mcp-credentials.ts';
 
 export const mcpLimits = { connectTimeoutMs: 5000, callTimeoutMs: 30_000, maxTools: 128, maxResultBytes: 16_384 };
+// A stdio launch starts a process first; `npx -y <package>` resolves or downloads it, which takes 4 s warm and longer cold.
+export const stdioConnectTimeoutMs = 60_000;
 
 export function bindMcpConnection({ appVersion, credentials, bearerFor, stdioBearer }: {
   appVersion: string; credentials?: ConnectionSecrets; bearerFor?: (source: McpSource) => McpBearerTokenSupplier | undefined;
@@ -25,7 +27,8 @@ export function bindMcpConnection({ appVersion, credentials, bearerFor, stdioBea
       } });
       return guard({ session });
     }
-    const launch = (env: Record<string, string>) => open({ connection: { launch: { command: config.command, args: config.args, env }, config: common } });
+    const stdio = { ...common, connectTimeoutMs: stdioConnectTimeoutMs };
+    const launch = (env: Record<string, string>) => open({ connection: { launch: { command: config.command, args: config.args, env }, config: stdio } });
     if (source.managedStdio) return bindManagedStdio({ launch: async (env) => guard({ session: await launch(env), token: env['DIFM_MCP_ACCESS_TOKEN'] }), token: () => stdioBearer?.(source) ?? Promise.resolve(undefined) });
     const token = await readMcpToken({ credentials, id, env: true });
     const session = await launch(token?.envName ? { [token.envName]: token.value } : {});

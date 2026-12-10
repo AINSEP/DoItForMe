@@ -1,14 +1,16 @@
 import { type ExtensionReporter } from './failures.ts';
 import { createHash, randomUUID } from 'node:crypto';
 import { McpAuthFailedError, admitRemoteTools, type McpSessionPort, type RemoteToolDescriptor } from '@jini-ai/mcp/federation';
-import type { McpCredentialInput, McpGrantInput, McpSourceInput, McpSourceView } from '@difm/contracts';
+import type { McpCredentialInput, McpFailure, McpGrantInput, McpSourceInput, McpSourceView } from '@difm/contracts';
+import { McpLaunchUnavailableError } from '@jini-ai/mcp/federation/stdio';
+import { mcpFailure } from '../core/mcp-failure.ts';
 import { fingerprintTool, mcpLimits, readEligible, type bindMcpConnection } from './external-mcp-connection.ts';
 import type { ExternalMcpStore, McpCredentials, McpSource as Source } from './external-mcp-store.ts';
 import type { McpConnectionAdapter } from './external-mcp-adapter.ts';
 import { idleSession } from './plugins/idle-session.ts';
 import type { PluginServerRecord } from './plugins/bundled-stdio.ts';
 
-type Connection = { session?: McpSessionPort; touch?: () => void; tools: readonly RemoteToolDescriptor[]; status: McpSourceView['status']; verifiedAt?: string };
+type Connection = { session?: McpSessionPort; touch?: () => void; tools: readonly RemoteToolDescriptor[]; status: McpSourceView['status']; verifiedAt?: string; failure?: McpFailure };
 type Connect = ReturnType<typeof bindMcpConnection>;
 type ReadConnection = (source: Source) => Connection;
 const disabled: Connection = { tools: [], status: 'disabled' };
@@ -35,12 +37,14 @@ async function probe({ source, connect, check, report }: { source: Source; conne
         callTool: (input, options) => lease.use((live) => live.callTool(input, options)), close: () => lease.close() };
     }
     check.status = 'ready';
+    delete check.failure;
     check.verifiedAt = new Date().toISOString();
   } catch (error) {
     closeSession(check.session, report);
     if (!(error instanceof McpAuthFailedError)) report?.({ operation: 'extensions.mcp.probe', error });
     delete check.session;
     check.status = error instanceof McpAuthFailedError ? 'sign-in-required' : 'offline';
+    if (check.status === 'offline') check.failure = mcpFailure(error, { launchUnavailable: error instanceof McpLaunchUnavailableError });
   }
 }
 
@@ -62,6 +66,7 @@ function toView({ source, read, store, canRead }: {
   const connection = read(source);
   const grants = store.grants({ id });
   return { id, label: config.label, ...(source.pluginId ? { pluginManaged: true } : {}), transport: config.transport, status: connection.status, verifiedAt: connection.verifiedAt,
+    ...(connection.status === 'offline' && connection.failure ? { failure: connection.failure } : {}),
     ...(source.managedStdio ? { pluginOAuth: true } : {}),
     toolsStale: Boolean(connection.verifiedAt && connection.status !== 'ready'), tools: connection.tools.map((tool) => ({ name: tool.name, description: tool.description?.slice(0, 300) ?? '',
       readEligible: canRead({ source, tool }), grant: grantFor({ tool, grants }) })) };
@@ -84,6 +89,12 @@ function bindGrant({ read, store, find, canRead }: {
 
 type McpPorts = { report?: ExtensionReporter; store: ExternalMcpStore; connect: Connect; credentials?: McpCredentials; adapter?: McpConnectionAdapter; pluginEnabled?: (input: { id: string }) => boolean };
 
+/** The saved tool catalog with the live status, and the failure reason when the last check failed. */
+function withCatalog({ cached, connection }: { cached: Pick<Connection, 'tools' | 'verifiedAt'>; connection?: Connection }): Connection {
+  if (!connection) return { ...cached, status: 'stale' };
+  return { ...cached, status: connection.status, ...(connection.failure ? { failure: connection.failure } : {}) };
+}
+
 function bindConnections({ store, connect, credentials, pluginEnabled, adapter, report }: McpPorts) {
   const connections = new Map<string, Connection>();
   const find = (id: string) => store.list().find((source) => source.id === id);
@@ -93,7 +104,7 @@ function bindConnections({ store, connect, credentials, pluginEnabled, adapter, 
     if (connection?.status === 'ready') return connection;
     const cached = store.catalog({ id });
     if (!cached) return connection ?? empty;
-    return { ...cached, status: connection?.status ?? 'stale' };
+    return withCatalog({ cached, connection });
   };
   const canRead: ReadEligibility = ({ source, tool }) => readEligible({ tool }) && !adapter?.requiresWrite({ source, tool });
   const list = () => store.list().map((source) => ({

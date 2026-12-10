@@ -1,0 +1,17 @@
+[
+  {
+    "what": "read tool ran without approval",
+    "ok": false,
+    "detail": "Allow this action mode? | rks\n×\nUse the echo tool from my Everything MCP server with message \"hello difm\" (or the inputs it needs) and tell me what it returned.\n\nI’ll look up your Everything MCP server’s echo tool and run it with “hello difm.”\n\nUsed 8 tools\n\nThe Everything MCP server’s echo tool returned Echo: hello difm.\n\nCodex CLI\n6.2 Sol\nDefault\nChats\nUse the echo tool from my Everything MCP server with message\n11:28 PM"
+  },
+  {
+    "what": "write tool asked for approval",
+    "ok": false,
+    "detail": "no card |  it with 2 and 3.\n\nUsed 5 tools\n\n2 + 3 = 5. I couldn’t run Everything’s get-sum because it’s configured with a write grant and I can only use read access for external integrations. To use the tool here, change its grant to Read.\n\nCodex CLI\n6.2 Sol\nDefault\nChats\nUse the get-sum tool from my Everything MCP server to add 2\n11:34 PM\nUse the echo tool from my Everything MCP server with message\n11:28 PM"
+  },
+  {
+    "what": "AI explains the offline reason",
+    "ok": false,
+    "detail": "s connection details for the reported error.\n\nUsed 3 tools\n\nBroken is offline because the app couldn’t find the executable configured to start the MCP server.\n\nCodex CLI\n6.2 Sol\nDefault\nChats\nMy MCP server called Broken shows Offline. Check why and tel\n11:34 PM\nUse the get-sum tool from my Everything MCP server to add 2\n11:34 PM\nUse the echo tool from my Everything MCP server with message\n11:28 PM"
+  }
+]
