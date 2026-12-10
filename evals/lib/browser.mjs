@@ -40,5 +40,11 @@ export async function launchBrowser({ headless = true, executable, log = () => {
   const pid = server.process().pid;
   log(`Chromium PID ${pid} (${executablePath})`);
   const browser = await chromium.connect(server.wsEndpoint());
-  return { browser, server, pid };
+  // browser.close() alone leaves the launchServer Chromium running and node never exits; close() ends both.
+  const close = async () => {
+    try { await browser.close(); } catch {}
+    try { await server.close(); } catch {}
+    try { server.process().kill('SIGKILL'); } catch {}
+  };
+  return { browser, server, pid, close };
 }
