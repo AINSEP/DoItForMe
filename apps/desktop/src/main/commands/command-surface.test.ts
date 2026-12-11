@@ -106,6 +106,18 @@ test('the shared command surface validates before dispatch and retains approval,
   assert.equal(value(), 'original');
 });
 
+test('the tool catalog adds a person-approval note to a flagged command’s usage notes', async () => {
+  const { call, registry } = harness();
+  registry.register(command({ id: 'sample.confirm', description: 'Confirm a sample.', risk: 'local-reversible', agentNeedsPerson: true,
+    usageNotes: 'Read the sample first.', input: z.strictObject({}), output: z.null(), apply: () => null }));
+  const flagged = await call('describe_tool', { id: 'sample.confirm' });
+  assert.notEqual(flagged.isError, true);
+  assert.ok(typeof flagged.content === 'string');
+  assert.equal(JSON.parse(flagged.content).usageNotes, 'Read the sample first.\nA person must approve this tool call before it can run.');
+  const unflagged = await call('describe_tool', { id: 'sample.write' });
+  assert.doesNotMatch(JSON.stringify(unflagged), /A person must approve/u);
+});
+
 // Before the cutover, these notes explained the legacy behavior exercised above.
 // Kept verbatim here as provenance for the exact-text rationale guard.
 
