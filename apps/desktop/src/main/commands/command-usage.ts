@@ -196,4 +196,10 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'logins.set_redact_in_chat': 'Change password masking for a saved login by ID or site. Turning masking off requires approval.',
   'secrets.set_redact_in_chat': 'Change credential masking using the current revision from secrets.list. Disabling it requires approval.',
   'secrets.delete': 'Request approval to trash a credential. Copy its exact label, ID and revision from secrets.list.',
+
+  'messaging.status': 'Check one enabled channel by plugin ID. Pairing codes stay private.',
+  'messaging.pair': 'Generate a temporary code for an unpaired channel. The owner must copy it from Messaging settings.',
+  'messaging.unpair': 'Remove the recipient while retaining the channel credential.',
+  'messaging.disconnect': 'Request approval to remove the pairing and stored channel credential. Use messaging.unpair to keep the connection.',
+  'messaging.receipt': 'Check a specific message from a chat run. Supply both channel and message ID.',
 };
