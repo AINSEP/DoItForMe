@@ -7,13 +7,13 @@ import { moveWorkspacePath, syncFile } from './disk.ts';
 import { decryptArchive, encryptArchive } from './encryption.ts';
 import { exists, publishRestore, restorePaths } from './restore.ts';
 import { expiredBackups } from './retention.ts';
-import { nextBackup, readBackupSchedule, saveBackupSchedule } from './schedule.ts';
+import { canStartAutomaticBackup, type BackupConditions, nextBackup, readBackupSchedule, saveBackupSchedule } from './schedule.ts';
 import { captureWorkspace, verifyCapturedData, verifyWorkspace } from './snapshot.ts';
 
 import type { AdminFailure, BackupPort } from '../../core/index.ts';
 
 type Context = { userData: string; env: NodeJS.ProcessEnv };
-type BackupPorts = Context & { changed: () => void; report?: AdminFailure };
+type BackupPorts = Context & { backupConditions?: BackupConditions; changed: () => void; report?: AdminFailure };
 
 async function fileRecord(root: string, id: string): Promise<BackupRecord> {
   const info = await lstat(path.join(root, backupId.parse(id)));
@@ -102,9 +102,9 @@ async function pruneBackups(root: string, pending: string, latest: BackupRecord)
   }
 }
 
-function startAutomaticBackups({ root, pending, create, work, changed, report }: {
+function startAutomaticBackups({ root, pending, create, work, backupConditions, changed, report }: {
   root: string; pending: string; create: () => Promise<BackupRecord>; work: ReturnType<typeof exclusiveWork>;
-  changed: () => void; report?: AdminFailure;
+  backupConditions?: BackupConditions; changed: () => void; report?: AdminFailure;
 }) {
   const tick = async () => {
     if (work.busy()) return;
@@ -113,7 +113,7 @@ function startAutomaticBackups({ root, pending, create, work, changed, report }:
     await work.run(async () => {
       const { interval, nextAt } = await readBackupSchedule(root);
       if (interval === 'off' || !nextAt || Date.parse(nextAt) > Date.now()) return;
-      if (await exists(pending)) return;
+      if (!await canStartAutomaticBackup(pending, backupConditions)) return;
       const latest = await create().catch((error: unknown) => {
         report?.({ operation: 'admin.backup.automatic', error });
         return undefined;

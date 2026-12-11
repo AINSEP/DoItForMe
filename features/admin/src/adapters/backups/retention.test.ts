@@ -50,6 +50,7 @@ for (const failure of [false, true]) {
     await saveBackupSchedule(root, { interval: 'daily', nextAt: new Date(0).toISOString() });
     const done = Promise.withResolvers<void>();
     const service = await startWorkspaceBackups({ userData, env: {}, changed: done.resolve,
+      backupConditions: () => ({ idleSeconds: 180, onBattery: false }),
       report: ({ operation, error }) => {
         if (!failure || operation !== 'admin.backup.automatic') done.reject(error);
       } });
