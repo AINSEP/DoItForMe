@@ -28,4 +28,13 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'actionItems.propose': 'Stage up to 20 source-backed items for review. Read the source first so quotes can be verified.',
   'actionItems.inspect': 'Open evidence or details for a pending proposal before deciding it.',
   'actionItems.decide': 'Request approval to accept or decline one pending proposal. Use its proposal ID, not a task ID.',
+
+  'goal.checkKinds': 'Discover supported checks before goal.set. Search narrows the list of up to 25 read commands.',
+  'goal.list': 'Find recent goals by state or subject kind. Request at most 50.',
+  'goal.get': 'Inspect checks and remaining tries for one goal. Give either its ID or its subject.',
+  'goal.set': 'Define success for a task or chat with one to five checks. To replace a live goal, use expectedRevision from goal.get.',
+  'goal.check': 'Reevaluate checks and store evidence without starting another try.',
+  'goal.resume': 'Continue a blocked or exhausted goal with its current revision. Adding attempts requires approval.',
+  'goal.cancel': 'Stop future tries for a goal. A running try continues.',
+  'goal.markDone': 'Ask the person to confirm a user-confirms check. The check index starts at zero.',
 };
