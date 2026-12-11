@@ -58,7 +58,13 @@
 .jini-tab-bar-tag { margin-inline-start: var(--space-2); background: var(--surface-3); border-radius: var(--r-pill); color: var(--muted); font-size: var(--text-3xs); font-weight: var(--weight-medium); line-height: 1.35; padding: 1px var(--space-1-5); }
 .jini-ui-tab-bar-item:disabled { color: var(--faint); cursor: default; }
 
-.jini-install-tab-card.card { width: min(100%, 42rem); margin-inline: 0; padding-top: var(--space-2); }
+/* Keep the reading measure on prose so cards and their actions span the pane. */
+:where(.difm-page-content) :where(.difm-card p, .difm-examples-intro, .card-lead, .field-hint) {
+  max-inline-size: 72ch;
+  overflow-wrap: anywhere;
+}
+
+.jini-install-tab-card.card { width: 100%; margin-inline: 0; padding-top: var(--space-2); }
 .jini-install-tab-card .card-title { font: var(--card-title); }
 .jini-install-tab-card :is(.card-lead, .field-hint) { margin: 0; color: var(--muted); font-size: var(--text-sm); }
 .jini-install-tab-card .difm-package-review { flex-direction: row; padding: var(--space-3) var(--space-4); }

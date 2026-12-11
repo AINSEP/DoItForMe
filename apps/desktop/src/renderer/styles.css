@@ -16,7 +16,8 @@
 .difm-page-content {
   --difm-compact-page-gutter: var(--space-4);
   flex: 1; min-width: 0; overflow: auto;
-  padding: var(--space-2) clamp(var(--difm-compact-page-gutter), 3vw, var(--space-10)) var(--space-6);
+  /* The sidebar and dock can leave a narrow page even on a wide viewport. */
+  padding: var(--space-2) var(--difm-compact-page-gutter) var(--space-6);
   container: difm-content / inline-size;
 }
 /* Keep the viewer chrome full width while aligning the editor with its content gutter. */
@@ -173,7 +174,7 @@
 
 @media (max-width: 720px) {
   .cms-nav:not(.is-rail) { width: clamp(132px, 30vw, 180px); }
-  .difm-page-content { padding-inline: var(--difm-compact-page-gutter); padding-block-end: var(--space-5); }
+  .difm-page-content { padding-block-end: var(--space-5); }
 }
 @media (prefers-reduced-motion: reduce) { .cms-nav, .cms-group-chevron { transition: none; } }
 

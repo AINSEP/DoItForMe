@@ -36,8 +36,9 @@
 .difm-file-viewer-image { display: block; width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; margin: auto; }
 .difm-file-viewer-content :is(video, audio) { display: block; width: 100%; margin: auto; }
 .difm-file-viewer-content video { max-height: 100%; }
-.difm-file-viewer-text { margin-inline: auto; max-width: 72ch; background: var(--surface); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--r-md); overflow-wrap: anywhere; }
-.difm-file-viewer-text pre { white-space: pre-wrap; font-family: var(--font-mono); margin: 0; }
+.difm-file-viewer-text { background: var(--surface); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--r-md); overflow-wrap: anywhere; }
+.difm-file-viewer-text > * { max-inline-size: 72ch; margin-inline: auto; }
+.difm-file-viewer-text pre { white-space: pre-wrap; font-family: var(--font-mono); margin-block: 0; }
 .difm-file-viewer-unavailable { display: grid; place-content: center; justify-items: center; min-height: 16rem; color: var(--muted); }
 .difm-file-viewer-content .difm-media-review { margin-block-start: var(--space-3); }
 /* Inline rename: the name reads as text until clicked or focused. */

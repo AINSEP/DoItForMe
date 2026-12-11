@@ -1,5 +1,5 @@
 .difm-inline-settings {
-  container-type: inline-size; inline-size: min(100%, 78rem); margin-inline: auto;
+  container-type: inline-size; inline-size: 100%;
   padding-block: var(--jini-space-4); --card-gap: var(--jini-space-4);
 }
 .difm-inline-settings .difm-side-content > .difm-page-heading { margin: 0; }

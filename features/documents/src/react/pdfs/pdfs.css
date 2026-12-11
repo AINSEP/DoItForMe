@@ -1,5 +1,5 @@
 .difm-pdfs { min-height: 100%; display: grid; align-content: start; gap: var(--space-3); }
-.difm-pdfs-list { max-width: 72rem; width: 100%; box-sizing: border-box; margin: 0 auto; display: grid; gap: var(--space-4); }
+.difm-pdfs-list { width: 100%; box-sizing: border-box; display: grid; gap: var(--space-4); }
 .difm-pdfs-list .difm-page-heading { margin-bottom: 0; }
 .difm-pdfs-pick { width: var(--control-size); padding: 0; }
 .difm-pdfs-status { margin: 0; justify-self: start; white-space: normal; }
