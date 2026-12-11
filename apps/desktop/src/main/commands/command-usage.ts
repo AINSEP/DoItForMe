@@ -102,4 +102,18 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'deck.capture': 'Inspect an HTML slide visually or retrieve saved markup. For structured slides use PNG export.',
   'deck.save_markup': 'Attach review imagery and a note to a slide revision. Supply a PNG or JPEG data URL.',
   'deck.undo': 'Reverse a deck edit using the current deck revision. Check the deck again before further edits.',
+
+  'doc.list': 'Find Office document IDs by title before reading or opening. Returns up to 150 matches.',
+  'doc.open': 'Activate a saved document in the editor. Pick an active document from doc.list.',
+  'doc.read': 'Fetch text, headings, selection and revision before edits. Pass an ID to read a saved document directly or omit it for the active editor.',
+  'doc.import_files': 'Convert up to 20 library sources into documents or append them. Appending requires a versioned target.',
+  'document.delete': 'Move a linked document to Trash by ID. Use note.remove for the note itself.',
+  'sheet.list': 'Find workspace spreadsheet IDs by title before opening a workbook. Results are capped at 150.',
+  'sheet.open': 'Activate a workspace spreadsheet in the editor. Choose an active workbook from sheet.list.',
+  'sheet.read_range': 'Read editor cells and the workbook revision before making changes. Use sheet.inspect for a library file.',
+  'sheet.inspect': 'Check columns and types before querying a library spreadsheet. Formula values come from the saved Excel cache.',
+  'sheet.query': 'Run read-only SQL against table sheet using columns from sheet.inspect. Check for truncation at 100 rows.',
+  'sheet.saveResult': 'Save a query against table sheet as a chat library CSV. The result is limited to 1,000 rows.',
+  'sheet.setRange': 'Save cell edits as a new library copy. Use a shared or attached spreadsheet ID.',
+  'office.export': 'Export a specific editor revision to the active chat. The owner must review pending suggestions first.',
 };
