@@ -206,4 +206,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'phone.detail': 'Inspect a phone transcript, attachments and reviews using a run ID from phone.list.',
   'phone.stop': 'Stop an active paired phone run. Use phone.decide to resolve a pending review.',
   'phone.decide': 'Request owner confirmation for a pending phone review. Match the approval ID to its run ID.',
+
+  'notification.open': 'Follow a notification to its target. Opening a non-inbox target also marks it read.',
+  'notification.retry': 'Request approval to retry a failed desktop delivery. Supply the notification ID.',
 };
