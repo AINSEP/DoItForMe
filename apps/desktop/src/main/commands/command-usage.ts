@@ -181,4 +181,12 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'memory.edit': 'Revise an existing memory using its ID from memory.search. Use memory.propose for new information.',
   'memory.delete': 'Move a saved memory to Trash using its memory.search ID. Use learning.undo to reverse a learning entry.',
   'memory.pin': 'Pin or unpin an accepted memory without editing the text. Use the ID from memory.search.',
+
+  'learning.feed': 'Find recent learning entries before editing or deciding. Filter by pending for items awaiting review.',
+  'learning.get': 'Inspect one learning entry and its origin. Use the entry ID from learning.feed.',
+  'learning.undo': 'Reverse a learned addition or restore the previous text of an edit. Use the learning entry ID.',
+  'learning.edit': 'Correct an applied or pending entry. Keep replacement text within 500 characters.',
+  'learning.decide': 'Request confirmation to accept or reject a pending entry. Look up pending IDs with learning.feed.',
+  'learning.settings.get': 'Check automatic learning, review usage and limits before changing settings.',
+  'learning.settings.set': 'Patch learning preferences without deciding individual entries. The daily cap ranges from 1 to 100.',
 };
