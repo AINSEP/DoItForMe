@@ -168,4 +168,11 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'calendar.update': 'Edit a local event using eventId and the latest etag from calendar.read. Supply just start to move it without changing duration.',
   'calendar.delete': 'Trash a local event using its eventId and current etag. Read it again if it changed.',
   'calendar.moveTask': 'Change a task due date on the calendar. Supply the task UUID and an ISO date.',
+
+  'chat.history': 'Load the current conversation transcript. An agent cannot read another conversation by ID here.',
+  'chat.rename': 'Change one conversation title using its chat ID. Supply a nonblank title.',
+  'chat.delete': 'Move a conversation and its transcript to Trash by chat ID.',
+  'chat.excludeAgentPlugins': 'Change plugin exclusions for one chat. Send the full list or an empty array to re-enable all.',
+  'chat.setSelection': 'Save a supported engine and model selection. Choose an available agent from chat.agents.',
+  'chat.reviewActions': 'Ask the user to select up to 12 proposed actions before execution. Give a reason for each action you advise against.',
 };
