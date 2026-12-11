@@ -226,4 +226,10 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'integration.grant': 'Request approval to set read or write access for one advertised tool. Pass null to revoke access.',
   'integration.call': 'Invoke a granted tool using the server ID, name and arguments from integration.listTools. Writes require review.',
   'integration.remove': 'Trash a user-configured connection or request approval to disconnect a plugin-managed account.',
+
+  'action.route': 'Choose a route before acting on a site, app or plugin. Relay the returned announcement before using that mode.',
+  'action.reviewBrowser': 'Ask the user to approve a specific browser action before performing it. Proceed only on an approved result.',
+  'web.fetch': 'Read URL text in an active desktop chat without interacting with a tab. Check truncated after 12,000 characters.',
+  'tab.navigate': 'Open an approved HTTP or HTTPS destination in the controlled browser. Sensitive destinations require a human.',
+  'tab.wait_for': 'Wait for visibility or disappearance using either text or a fresh reference for up to 30 seconds. For resumed, omit both.',
 };
