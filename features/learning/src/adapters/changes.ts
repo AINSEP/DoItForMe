@@ -1,25 +1,31 @@
+import type { LearningEvent } from '@difm/contracts/learning';
 import { eventOf, guarded, LearningError, recordEvent, type LearningContext } from './context.js';
 
-function revert(ctx: LearningContext, event: ReturnType<typeof eventOf>) {
+function undoPlan(ctx: LearningContext, event: LearningEvent) {
+  if (event.status !== 'applied' || event.kind !== 'memory') return { refusal: 'Only an applied memory change can be undone.' };
   const current = ctx.store.memory(event.targetKey);
-  if (event.action === 'added') {
-    if (current && current.text !== event.afterText) throw new LearningError('It changed since it was learned. Edit it instead of undoing.');
-    if (current) guarded(() => ctx.memory.delete({ id: current.id }));
-    return;
+  if (!current || current.state !== 'accepted' || current.text !== event.afterText || ctx.store.hasLaterEdit(event.id)) {
+    return { refusal: 'This memory has changed since this entry. You can edit the current memory.' };
   }
-  if (event.action !== 'edited') throw new LearningError('This entry cannot be undone.');
-  if (!current || current.text !== event.afterText || event.beforeText === null) throw new LearningError('It changed since. Edit it instead of undoing.');
+  if (event.action === 'added') return { apply: () => guarded(() => ctx.memory.delete({ id: current.id })) };
   const text = event.beforeText;
-  guarded(() => ctx.memory.edit({ id: current.id, text, kind: current.kind, conversationId: current.conversationId }));
+  if (event.action !== 'edited' || text === null) return { refusal: 'This entry cannot be undone.' };
+  return { apply: () => guarded(() => ctx.memory.edit({ id: current.id, text, kind: current.kind, conversationId: current.conversationId })) };
+}
+
+export function withUndoAvailability(ctx: LearningContext, event: LearningEvent): LearningEvent {
+  // A later edit may come from Memory or be outside the current feed filter and page.
+  return { ...event, canUndo: undoPlan(ctx, event).apply !== undefined };
 }
 
 export function undoEvent(ctx: LearningContext, { id }: { id: string }) {
   const event = eventOf(ctx, id);
-  if (event.status !== 'applied' || event.kind !== 'memory') throw new LearningError('Only an applied memory change can be undone.');
-  revert(ctx, event);
+  const plan = undoPlan(ctx, event);
+  if (!plan.apply) throw new LearningError(plan.refusal);
+  plan.apply();
   ctx.store.settle({ id, status: 'undone', decidedAt: ctx.now() });
   ctx.changed();
-  return eventOf(ctx, id);
+  return withUndoAvailability(ctx, eventOf(ctx, id));
 }
 
 export function decideEvent(ctx: LearningContext, { id, accept }: { id: string; accept: boolean }) {

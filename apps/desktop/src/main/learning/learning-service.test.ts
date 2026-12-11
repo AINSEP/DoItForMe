@@ -91,11 +91,27 @@ test('undo refuses when the memory changed since, edit records a manual row and 
   assert.equal(edited.action, 'edited');
   assert.equal(edited.trigger, 'manual');
   assert.deepEqual([edited.beforeText, edited.afterText], ['The user likes tea.', 'The user likes green tea.']);
-  assert.throws(() => service.undo({ id: added?.id ?? '' }), /changed since/u);
+  assert.equal(service.get({ id: added?.id ?? '' }).canUndo, false);
+  assert.deepEqual(service.feed({}).events.map(({ canUndo }) => canUndo), [true, false]);
+  assert.throws(() => service.undo({ id: added?.id ?? '' }), {
+    message: 'This memory has changed since this entry. You can edit the current memory.',
+  });
   assert.equal(service.undo({ id: edited.id }).status, 'undone');
   assert.deepEqual(texts()[0]?.text, 'The user likes tea.');
+  assert.equal(service.get({ id: added?.id ?? '' }).canUndo, true);
   memory.edit({ id: store.memory(added?.targetKey ?? '')?.id ?? '', text: 'Different', kind: 'preference' });
-  assert.throws(() => service.undo({ id: edited.id }), LearningError);
+  assert.equal(service.get({ id: added?.id ?? '' }).canUndo, false);
+  assert.throws(() => service.undo({ id: added?.id ?? '' }), LearningError);
+});
+
+test('editing back to the original text leaves Undo on the latest applied learning row', () => {
+  const { service } = setup();
+  service.applyProposal({ draft: preference('The user likes tea.'), runId: 'run-same-text' });
+  const [added] = service.feed({}).events;
+  assert.ok(added);
+  const edited = service.edit({ id: added.id, text: 'The user likes green tea.' });
+  service.edit({ id: edited.id, text: 'The user likes tea.' });
+  assert.deepEqual(service.feed({}).events.map(({ canUndo }) => canUndo), [true, false, false]);
 });
 
 test('editing a pending entry rewrites the candidate and its row', () => {
