@@ -106,7 +106,9 @@ export async function pickEngine({ page, sec, engine, model }) {
     await page.getByRole('menuitemradio', { name: new RegExp(effort, 'i') }).first().click({ timeout: 5000 });
     await page.waitForTimeout(300);
   }
-  const labels = await sec.locator('button.jini-runtime-dropup-trigger').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')).filter(Boolean)).catch(() => []);
+  const labels = await sec.locator('button.jini-runtime-dropup-trigger').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')).filter(Boolean))
+    .catch((error) => ({ unread: error.name }));
+  if (!Array.isArray(labels)) return `? (${labels.unread})`;
   return labels.length ? labels.join(' | ') : '?';
 }
 

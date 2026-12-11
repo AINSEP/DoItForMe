@@ -34,8 +34,10 @@ export function cardAnswer(card, decision) {
 }
 
 async function readSurface({ surface, decision, diagnostic }) {
-  if (!await surface.isVisible().catch(() => false)) return;
-  const card = await surface.evaluate(readCardDom, undefined, { timeout: 500 }).catch(() => null);
+  // A detached or navigating frame is not a card; keep the error class for the diagnostic.
+  const unread = (error) => { diagnostic.unread = error.name; return null; };
+  if (!await surface.isVisible().catch(unread)) return;
+  const card = await surface.evaluate(readCardDom, undefined, { timeout: 500 }).catch(unread);
   if (!card) return;
   diagnostic.labels = card.labels;
   // Prefer the role + semantic action, independent of copy and localization.
