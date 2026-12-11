@@ -123,4 +123,12 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'note.rename': 'Change only the title while preserving content and links. Use the latest revision.',
   'note.update': 'Replace the note at its current revision. Prefer note.append if the body was truncated.',
   'note.remove': 'Request approval to trash a note at its current revision. Use stickies.delete for a board sticky.',
+
+  'stickies.create': 'Add a quick board note. The default color is yellow.',
+  'stickies.update': 'Recolor or edit a sticky. Text changes require the revision from stickies.list.',
+  'stickies.move': 'Reorder the full board using a one-based position. Check the unfiltered order first.',
+  'stickies.pin': 'Open an always-on-top window for an existing sticky. Check desktopAvailable first.',
+  'stickies.unpin': 'Close the floating window while keeping the sticky on the board.',
+  'stickies.to_todo': 'Turn a nonempty sticky into a To-do. It leaves the board but retains its text as a searchable note.',
+  'stickies.delete': 'Request approval to move a sticky to Trash. Use stickies.unpin to close only its window.',
 };
