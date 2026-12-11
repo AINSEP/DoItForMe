@@ -106,6 +106,15 @@ test('the shared command surface validates before dispatch and retains approval,
   assert.equal(value(), 'original');
 });
 
+test('describe_tool keeps the catalog instructions alongside the goal approval requirement', async () => {
+  const { call, registry } = harness();
+  registry.register(command({ id: 'goal.markDone', description: 'Confirm a goal check.', risk: 'local-reversible', agentNeedsPerson: true,
+    input: z.strictObject({ goalId: z.uuid(), checkIndex: z.number() }), output: z.null(), apply: () => null }));
+  const reply = await call('describe_tool', { id: 'goal.markDone' });
+  const description = z.object({ usageNotes: z.string() }).parse(JSON.parse(z.string().parse(reply.content)));
+  assert.equal(description.usageNotes, commandUsage['goal.markDone'] + '\nA person must approve this tool call before it can run.');
+});
+
 test('the tool catalog adds a person-approval note to a flagged command’s usage notes', async () => {
   const { call, registry } = harness();
   registry.register(command({ id: 'sample.confirm', description: 'Confirm a sample.', risk: 'local-reversible', agentNeedsPerson: true,
@@ -113,8 +122,15 @@ test('the tool catalog adds a person-approval note to a flagged command’s usag
   const flagged = await call('describe_tool', { id: 'sample.confirm' });
   assert.notEqual(flagged.isError, true);
   assert.ok(typeof flagged.content === 'string');
-  assert.equal(JSON.parse(flagged.content).usageNotes, 'Read the sample first.\nA person must approve this tool call before it can run.');
+  // describe_tool appends example guidance after the app's own catalog notes.
+  assert.equal(JSON.parse(flagged.content).usageNotes, [
+    'Read the sample first.',
+    'A person must approve this tool call before it can run.',
+    '',
+    'Example values illustrate the input shape. Replace placeholders with values from the current app.',
+  ].join('\n'));
   const unflagged = await call('describe_tool', { id: 'sample.write' });
+  assert.notEqual(unflagged.isError, true);
   assert.doesNotMatch(JSON.stringify(unflagged), /A person must approve/u);
 });
 
