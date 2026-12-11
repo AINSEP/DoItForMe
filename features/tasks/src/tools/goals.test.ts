@@ -25,6 +25,7 @@ test('goal commands parse authored inputs and use the intended approval risks', 
     const request = examples[commandId];
     assert.ok(request, commandId);
     risks.set(commandId, command.prepare(request, caller).risk);
+    if (commandId === 'goal.markDone') assert.equal(command.info.agentNeedsPerson, true);
     if (commandId === 'goal.resume') assert.equal(command.prepare({ goalId: id, expectedRevision: 1 }, caller).risk, 'local-reversible');
   } };
   registerGoalCommands({ registry, engine: { checkResume: () => {} } as never, readCommands: () => [] });

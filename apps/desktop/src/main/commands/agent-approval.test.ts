@@ -20,3 +20,52 @@ test('the registry rejects delegated approval on commands that require an agent 
   /sample\.conditional cannot combine agentNeedsPerson with handlesApproval/u);
   assert.deepEqual(registry.allInfos(), []);
 });
+
+const agent = { actor: 'agent', origin: 'ai-run', scope: 'test', turn: 'request' } as const;
+const person = { actor: 'user', origin: 'renderer', scope: 'test', turn: 'click' } as const;
+
+function approvalHarness(accepted: boolean) {
+  const events: string[] = [];
+  const registry = new CommandRegistry<Caller>({
+    newId: randomUUID, now: Date.now, log: () => {},
+    approve: async ({ command: id }) => {
+      events.push('approve ' + id);
+      return accepted;
+    },
+  });
+  const sample = {
+    description: 'Update a sample.', input: z.strictObject({}), output: z.null(),
+    apply: () => { events.push('apply'); return null; },
+  };
+  registry.register(command({ ...sample, id: 'sample.confirm', risk: 'local-reversible', agentNeedsPerson: true }));
+  return { registry, events, sample };
+}
+
+test('a flagged local command only applies after agent approval, while a person can act directly', async () => {
+  const { registry, events } = approvalHarness(true);
+  await registry.invoke('sample.confirm', {}, agent);
+  assert.deepEqual(events, ['approve sample.confirm', 'apply']);
+  await registry.invoke('sample.confirm', {}, person);
+  assert.deepEqual(events, ['approve sample.confirm', 'apply', 'apply']);
+});
+
+test('declining a flagged local command blocks agents even on a future transport', async () => {
+  // Current Caller variants pair each actor with one origin. Simulate another origin so an origin-only gate fails this test.
+  const future = { ...agent, origin: 'future' } as unknown as Caller;
+  for (const caller of [agent, future]) {
+    const { registry, events } = approvalHarness(false);
+    await assert.rejects(registry.invoke('sample.confirm', {}, caller), { status: 'declined' });
+    assert.deepEqual(events, ['approve sample.confirm']);
+  }
+});
+
+test('ordinary local writes stay direct and delegated external approval is decided per call', async () => {
+  const { registry, events, sample } = approvalHarness(false);
+  registry.register(command({ ...sample, id: 'sample.local', risk: 'local-reversible' }));
+  registry.register(command({ ...sample, id: 'sample.external', risk: 'external',
+    handlesApproval: (caller) => caller.scope === 'delegated' }));
+  await registry.invoke('sample.local', {}, agent);
+  await registry.invoke('sample.external', {}, { ...agent, scope: 'delegated' });
+  await assert.rejects(registry.invoke('sample.external', {}, agent), { status: 'declined' });
+  assert.deepEqual(events, ['apply', 'apply', 'approve sample.external']);
+});
