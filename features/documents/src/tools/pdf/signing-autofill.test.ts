@@ -331,6 +331,29 @@ test('no-mark setup waits for owner artwork, exposes no agent artwork input, the
   assert.deepEqual(s.state(), s.draft);
 });
 
+test('first signing on a flat PDF can adopt a mark and retry the same placement', async (t) => {
+  const s = await setup(t, []);
+  const caller: CommandCaller = { ...agent, signal: new AbortController().signal, chatScope: {
+    chooseInChat: async () => ({ choice: 'create' }),
+  } };
+  const rows = await s.registry.invoke('pdf.find_text', { id: s.target.id }, caller) as { blankId?: string }[];
+  const blankId = rows.find((row) => row.blankId)?.blankId;
+  assert.ok(blankId);
+  const sign = () => s.registry.invoke('pdf.fill_and_sign', { ...s.target, placements: [{ blankId, kind: 'signature' }] }, caller);
+  await assert.rejects(sign(), { code: 'HUMAN_REQUIRED', message: /pdf.create_signature/u });
+  const request = s.registry.invoke('pdf.create_signature', s.target, caller);
+  await s.view.promise;
+  const { signatureRequest } = await s.registry.invoke('pdf.view_state', { id: s.target.id }, caller) as PdfViewState;
+  assert.ok(signatureRequest);
+  await s.registry.invoke('pdf.signingRespond', { id: s.target.id, requestId: signatureRequest.requestId, appearance: saved }, owner);
+  assert.deepEqual(await request, { status: 'saved' });
+  assert.deepEqual(s.state(), s.draft);
+  s.decision.resolve(true);
+  await sign();
+  assert.ok(s.state().signedCopy);
+  assert.equal(s.files.size, 2);
+});
+
 test('choosing to stop without a saved mark does not create a viewer request or write an appearance', async (t) => {
   const s = await setup(t, [{ kind: 'signature' }]);
   const caller: CommandCaller = { ...agent, signal: new AbortController().signal, chatScope: {

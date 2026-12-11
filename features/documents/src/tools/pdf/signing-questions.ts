@@ -62,7 +62,8 @@ function registerSignatureChoice(ports: Ports, current: ReturnType<typeof readDr
       const { id } = input;
       const before = current(input, caller);
       const marks = before.draft.fields.filter((field) => isMark(field.kind) && !field.value);
-      if (before.saved || !marks.length || pending.has(id)) throw new CommandRefusal('INPUT', 'No new reusable signature is needed for this draft.');
+      // Flat PDF marks exist only in the proposed batch until approval. Adoption can precede placement.
+      if (before.saved || pending.has(id)) throw new CommandRefusal('INPUT', 'No new reusable signature is needed for this draft.');
       const { choose, signal } = choiceContext(caller);
       const answer = await choose({ title: 'No saved signature', prompt: library.entry(input)!.name,
         signal, options: [{ label: 'Create your signature once', value: 'create' }, { label: 'Stop signing', value: 'stop' }] });
