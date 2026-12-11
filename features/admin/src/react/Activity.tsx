@@ -73,6 +73,16 @@ function useActivity({ bridge, view }: { bridge: ActivityBridge; view: ActivityQ
   };
 }
 
+function StartupWarning({ result, t }: {
+  result: Awaited<ReturnType<ActivityBridge['list']>> | undefined; t: ReturnType<AdminUi['useT']>;
+}) {
+  if (!result?.unavailable?.length) return null;
+  return <div role="alert">
+    <strong>{t('Some assistant tools were unavailable at startup.')}</strong>
+    <ul>{result.unavailable.map(({ id, source, reason }) => <li key={id}><code>{id}</code> ({source}) — {reason}</li>)}</ul>
+  </div>;
+}
+
 function ActivityList({ ui, bridge, view, useActivityState = useActivity }: { bridge: ActivityBridge; view: ActivityQuery['view']; useActivityState?: typeof useActivity } & { ui: AdminUi }) {
   const { useT, Disclosure, IconButton } = ui;
   const t = useT();
@@ -85,6 +95,7 @@ function ActivityList({ ui, bridge, view, useActivityState = useActivity }: { br
       <IconButton className="difm-button" label={t('Older')} icon="arrow-right-s-line" disabled={result?.next === undefined}
         onClick={() => { if (result?.next) older(result.next); }} />
     </div>
+    <StartupWarning result={result} t={t} />
     {error && <p role="alert">{t('Could not load activity. Refresh to try again.')}</p>}
     {!error && !result && <p role="status">{t('Loading activity…')}</p>}
     {result && (result.rows.length ? <ActivityTable ui={ui} rows={result.rows} labels={labels} />

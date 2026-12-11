@@ -2,7 +2,7 @@ import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import type { ToolDescriptor } from '@jini-ai/core';
 import type { ToolAttemptAuditSink } from '@jini-ai/core/contracts/site/daemon-tool-audit';
-import type { ActivityQuery, ActivityRow } from '@difm/contracts';
+import type { ActivityBridge, ActivityQuery, ActivityRow } from '@difm/contracts';
 import { redactData, redactSecrets } from '@difm/contracts';
 
 const pageSize = 50;
@@ -105,7 +105,13 @@ export function createToolActivity(db: DatabaseSync) {
   };
   const approval = (id: string, value: ActivityRow['approval']) => { approve.run(value, id); };
   const risk = (id: string, value: ActivityRow['risk']) => { classify.run(value, id); };
-  return { begin, finish, approval, risk, login, list: listActivity<ActivityRow>(db, 'owner'), listForChat: listActivity<ChatRow>(db, 'chat') };
+  type Unavailable = Awaited<ReturnType<ActivityBridge['list']>>['unavailable'];
+  let unavailable: Unavailable;
+  const setUnavailable = (tools: Unavailable) => { unavailable = tools; };
+  const withStartup = <T extends ChatRow>(read: ReturnType<typeof listActivity<T>>) =>
+    async (...args: Parameters<typeof read>) => ({ ...await read(...args), ...(unavailable?.length ? { unavailable } : {}) });
+  return { begin, finish, approval, risk, login, setUnavailable,
+    list: withStartup(listActivity<ActivityRow>(db, 'owner')), listForChat: withStartup(listActivity<ChatRow>(db, 'chat')) };
 }
 
 export type ToolActivity = ReturnType<typeof createToolActivity>;

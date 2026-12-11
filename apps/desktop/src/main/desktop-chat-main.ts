@@ -1,3 +1,4 @@
+import { startupGaps } from './commands/startup-gaps.ts';
 import { randomUUID } from 'node:crypto';
 import { approvalPlan, askChoiceToolId, choiceAnswer, redactData, type EvalBrowser } from '@difm/contracts';
 import { bindChatExecutor, desktopCredentials, hostRunPorts, hostMcpPorts } from './composition/bridges/chat-adapters.ts';
@@ -99,7 +100,7 @@ type ToolPorts = {
 
 /** In-process fixture hook. No renderer endpoint or tool exposes this inventory. */
 type ToolAvailability = { name: string; available: boolean };
-export type ObserveToolCatalog = (inventory: { commands: ToolAvailability[]; mcp: ToolAvailability[]; invalidExamples: string[]; ranking?: Awaited<ReturnType<ReturnType<typeof bindCommandSurface>['inspectRanking']>>; conformance?: Awaited<ReturnType<ReturnType<typeof bindCommandSurface>['inspect']>> }) => void;
+export type ObserveToolCatalog = (inventory: { unavailable: ReturnType<typeof startupGaps>['unavailable']; commands: ToolAvailability[]; mcp: ToolAvailability[]; invalidExamples: string[]; ranking?: Awaited<ReturnType<ReturnType<typeof bindCommandSurface>['inspectRanking']>>; conformance?: Awaited<ReturnType<ReturnType<typeof bindCommandSurface>['inspect']>> }) => void;
 
 const externalEvalCommands = new Set(['integration.call', 'plugin.callRead', 'plugin.prepareInstall', 'plugin.install']);
 const allowAinsepEvalCommand = (id: string) =>
@@ -131,13 +132,14 @@ function catalogKeywords(ports: ToolPorts) {
   return commandKeywords(ports.registry, ports.packages.catalog.installedKeywords, ports.featureGuidance?.keywords);
 }
 
-function bindScopedCatalog(ports: ToolPorts, toolsInScope: (scope: DesktopRunScope | null) => readonly string[], surface: ReturnType<typeof bindCommandSurface>): DesktopTools['catalogFor'] {
+function bindScopedCatalog(ports: ToolPorts, toolsInScope: (scope: DesktopRunScope | null) => readonly string[], surface: ReturnType<typeof bindCommandSurface>, gaps: ReturnType<typeof startupGaps>): DesktopTools['catalogFor'] {
   const allowCommand = ports.evalBrowser?.ainsep ? allowAinsepEvalCommand : undefined;
   return async ({ registry, scope, runId }) => {
     const available = new Set(toolsInScope(scope));
     const visible = ({ id, metadata }: ReturnType<typeof registry.list>[number]) => available.has(id) ||
       (scope?.browserControl === 'ainsep' && metadata?.mcpSource?.pluginId === 'ainsep');
     ports.observeToolCatalog?.({
+      unavailable: gaps.unavailable,
       ...(process.env.DIFM_COMMAND_RANKING_AUDIT && { ranking: await surface.inspectRanking(runId, scope) }),
       ...(process.env.DIFM_COMMAND_CONFORMANCE && { conformance: await surface.inspect() }),
       invalidExamples: ports.registry.list().filter(({ id, example, uiOnly }) =>
@@ -168,6 +170,7 @@ function bindDesktopTools(ports: ToolPorts & { audit: CommandActivitySink; gapTo
   ports.registry.register(command({ id: 'chat.answerChoice', description: 'Deliver the operator’s answer to a pending choice card in this chat.',
     input: choiceAnswer, output: z.object({ delivered: z.literal(true) }), risk: 'local-reversible', uiOnly: true, apply: choice.answer }));
   const registrations = ports.audit.wrap([...items, choice.registration]);
+  const gaps = startupGaps(surface.surface);
   const toolIds = [...registrations.map(({ descriptor }) => descriptor.id), ...surface.surface.tools.map(({ name }) => name), ports.gapToolId];
   const toolsInScope = bindToolsInScope(ports, toolIds);
   const toolsForRun = ({ runId }: { runId: string }) => toolsInScope(lookupScope({ runId }));
@@ -180,7 +183,7 @@ function bindDesktopTools(ports: ToolPorts & { audit: CommandActivitySink; gapTo
     },
     // Jini requires this fallback even when catalogFor supplies every run's authoritative view.
     catalog: ({ registry }) => rankDesktopCommands(() => registry.list({}), () => ({})),
-    catalogFor: bindScopedCatalog(ports, toolsInScope, surface),
+    catalogFor: bindScopedCatalog(ports, toolsInScope, surface, gaps),
     prepareRun: async (input, optional) => {
       surface.refresh();
       const prepared = await ports.ainsep.prepareRun({ ...input, scope: browserTurnGrant(input.scope) }, optional);
@@ -195,13 +198,13 @@ function bindDesktopTools(ports: ToolPorts & { audit: CommandActivitySink; gapTo
       now: () => new Date().toISOString(), newAttemptId: randomUUID, readErrorId: () => undefined,
       onSinkError: (error) => { ports.reporter.record({ operation: 'admin.activity.discovery', step: 'admin.activity.discovery', error }); },
     },
-    auditListDescription: 'List recent browser and native tool gaps in this desktop profile.',
+    auditListDescription: 'List unavailable startup tools and recent browser and native tool gaps in this desktop profile.',
   };
   const fastTools = ({ runId }: { runId: string }) => {
     const ids = new Set(startupToolIds({ runId }));
     return [...surface.surface.providerTools, ...registrations.map(({ descriptor }) => descriptor).filter(({ id }) => ids.has(id))];
   };
-  return { tools, toolIds, startupToolIds, fastTools,
+  return { gaps, tools, toolIds, startupToolIds, fastTools,
     stdioRoutes: stdioCommandRoutes(surface, ports.registry),
     commandTools: (input: Parameters<typeof remoteCommandBinding>[0]) => surface.mcp(remoteCommandBinding(input)),
     executeCommand: (input: Parameters<typeof remoteCommandBinding>[0], request: Parameters<typeof surface.executeTool>[1]) =>
@@ -261,11 +264,12 @@ function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagn
 }) {
   const externalWritesAllowed = allowExternalWrites({ tasks });
   let lifecycle: RunLifecycle | undefined;
-  const { audit, activityLog, report, gapToolId } = bindActivity({ eventLog,
+  const { audit, activityLog, report, gapToolId, setUnavailable } = bindActivity({ eventLog,
     observeStartup: startup.observe, forgetStartup: startup.forget,
     observePhone: (runId, payload) => scopeOf({ runId })?.phone?.recordActivity(payload) });
   const stop = taskRuns.bindStop({ lifecycle: () => lifecycle, report });
-  const { tools, toolIds, startupToolIds, fastTools, scopeOf, commandTools, executeCommand, stdioRoutes } = bindDesktopTools({ audit, gapToolId, ainsep, reporter: diagnostics.reporter, registry, bindCommands, externalWritesAllowed, packages, stop, taskRuns, browser, autoPlugins, featureGuidance, evalBrowser, observeToolCatalog });
+  const { gaps, tools, toolIds, startupToolIds, fastTools, scopeOf, commandTools, executeCommand, stdioRoutes } = bindDesktopTools({ audit, gapToolId, ainsep, reporter: diagnostics.reporter, registry, bindCommands, externalWritesAllowed, packages, stop, taskRuns, browser, autoPlugins, featureGuidance, evalBrowser, observeToolCatalog });
+  setUnavailable(gaps.unavailable);
   const fixture = ainsep.fixtureRuns;
   const runMcp = fixture && { ...fixture, start: (runId: string, execute: () => Promise<void>) =>
     fixture.start(scopeOf({ runId })?.browserChat === true, execute) };
@@ -274,7 +278,10 @@ function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagn
       readContext: readBridgeContext(scopeOf), readRun: (input) => lifecycle?.get(input) }),
     identity: { principal: { id: 'desktop-operator', roles: ['owner'] }, contextRef: 'desktop-chat', auditWorkspaceId: 'difm' },
     run: hostRunPorts({ runtime, workDir, eventLog: activityLog.log, isolateBrowser: Boolean(evalBrowser), usesScopedChatMcp, requireGeminiTools }),
-    tools, conversations, credentials: desktopCredentials(),
+    tools, credentials: desktopCredentials(),
+    // Startup state belongs to this host. Persisting it as usage would keep resolved gaps after a restart.
+    conversations: { ...conversations, listToolGaps: async (input, options) =>
+      [...gaps.entries, ...await conversations.listToolGaps(input, options)].slice(0, options?.limit ?? 100) },
     mcp: hostMcpPorts(runtime, workDir, Boolean(evalBrowser), requireGeminiTools),
     turn: bindDesktopTurnPolicy({ readPath: runtime.readPath, taskTurnPlan: taskRuns.plan, toolIds, evalBrowser, memoryDigest: memory.digest, allowExternalWrites: externalWritesAllowed,
       browserAvailability: desktopBrowserAvailability({ ainsep, browser, runtime }),

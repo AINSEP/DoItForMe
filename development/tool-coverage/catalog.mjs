@@ -1,3 +1,4 @@
+import { checkUnavailable } from './check-unavailable.mjs';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
@@ -7,7 +8,12 @@ import { captureFailure, publish } from './artifacts.mjs';
 export async function buildCatalog(directory) {
   const fixture = await createFixture(directory, 'catalog');
   try {
-    const rows = await fixture.turn(({ catalog }) => catalog());
+    const rows = await fixture.turn(async ({ catalog, inventory }) => {
+      const { unavailable } = await inventory();
+      await publish(join(directory, 'tool-gaps.json'), unavailable);
+      checkUnavailable(unavailable);
+      return catalog();
+    });
     const db = new DatabaseSync(join(fixture.host.profile, 'app.db'), { readOnly: true });
     try {
       assert.equal(db.prepare("SELECT count(*) AS n FROM command_operations WHERE actor = 'agent'").get().n, 0,
