@@ -116,4 +116,11 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'sheet.saveResult': 'Save a query against table sheet as a chat library CSV. The result is limited to 1,000 rows.',
   'sheet.setRange': 'Save cell edits as a new library copy. Use a shared or attached spreadsheet ID.',
   'office.export': 'Export a specific editor revision to the active chat. The owner must review pending suggestions first.',
+
+  'note.get': 'Read one note and its revision before editing. Check truncated because chat returns at most 12,000 body characters.',
+  'note.backlinks': 'Find notes pointing to a target. Pair its ID with the correct target kind.',
+  'note.append': 'Add Markdown without replacing existing content. Supply the current revision and at most 20,000 characters.',
+  'note.rename': 'Change only the title while preserving content and links. Use the latest revision.',
+  'note.update': 'Replace the note at its current revision. Prefer note.append if the body was truncated.',
+  'note.remove': 'Request approval to trash a note at its current revision. Use stickies.delete for a board sticky.',
 };
