@@ -157,4 +157,9 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'file.ocrState': 'Check saved recognition state before rerunning OCR. Chat omits review details.',
   'file.extract_fields': 'Prepare one typed row for user review from saved OCR. Supply the field schema.',
   'file.extract_table': 'Prepare multiple rows for review from saved OCR. Omit the schema to infer text columns.',
+
+  'recording.stop': 'Save an active recording privately to the library. Use the ID from recording.status.',
+  'recording.discard': 'Request approval to discard a recording or trash saved audio. Use the recording ID from recording.status.',
+  'recording.open': 'Show saved audio or its transcript in the library. Pass its LIB reference.',
+  'recording.prepareReview': 'Grant the current chat access to a transcript for proposals. Use the transcript reference.',
 };
