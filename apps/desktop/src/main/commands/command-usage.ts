@@ -265,4 +265,10 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'playground.canvas.move': 'Reposition or resize an existing card. Supply its card ID and both grid coordinates.',
   'playground.canvas.remove': 'Remove one card from the canvas. Keep its card ID for restoration.',
   'playground.canvas.restore': 'Return a removed card to the canvas by its original card ID.',
+
+  'navigation.open': 'Navigate to a specific page or item. Use either item or entity for a target.',
+  'navigation.reload': 'Refresh the current page without choosing a new destination.',
+  'sidebar.move': 'Reorder a section or move an item relative to a sidebar anchor. Check sidebar.list for current IDs.',
+  'examples.list': 'Discover pages with examples or read examples for one page. Treat samples as illustrative content.',
+  'examples.show': 'Change example visibility for a single page. Choose a supported page from examples.list.',
 };
