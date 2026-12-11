@@ -279,4 +279,8 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'activity.list': 'Audit recent tool attempts in interactive chat. Set changesOnly to focus on changes.',
   'undo.apply': 'Reverse available operations from the latest mutating chat turn. Preview with undo.target first.',
   'diagnostics.errors.get': 'Inspect one logged issue by ID. Use diagnostics.errors.list to find its reference.',
+
+  'trash.audit': 'Inspect the deletion entry for one Trash item without restoring it.',
+  'trash.restore': 'Recover selected records using Trash item IDs from trash.list.',
+  'trash.purge': 'Request approval to permanently delete selected Trash items. Verify the IDs with trash.list first.',
 };
