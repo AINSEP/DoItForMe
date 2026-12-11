@@ -88,4 +88,18 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'pdf.fill_and_sign': 'Request one approval to fill values, apply eligible saved marks and save a signed copy. Check the draft revision first.',
   'pdf.finish_signing': 'Request approval to save an already completed draft as a signed copy. The certificate page defaults off.',
   'dashboard.openSigning': 'Return to an available signing draft from the dashboard. Use pdf.open for ordinary viewing.',
+
+  'deck.open': 'Show the deck and get its outline before editing. Use its current revision for changes.',
+  'deck.add_slide': 'Insert new slide content at the current revision. To copy existing content use deck.duplicate_slide.',
+  'deck.duplicate_slide': 'Copy an existing slide within its deck. Use its slide ID and current deck revision.',
+  'deck.update_slide': 'Patch content on one slide. Use its ID and the latest deck revision.',
+  'deck.remove_slide': 'Delete one slide from the deck. Check the target slide ID and revision first.',
+  'deck.move_slide': 'Shift a slide up or down one place at the current revision. Use deck.move_to for longer moves.',
+  'deck.move_to': 'Place a slide at a specific one-based position. Supply the current deck revision.',
+  'deck.apply_theme': 'Apply a theme to a structured deck at its current revision. Use deck.set_style for HTML decks.',
+  'deck.set_style': 'Adjust shared HTML deck styling. Read the style and current revision with deck.get first.',
+  'deck.rename': 'Change the deck title at its current revision. Use deck.update_slide for a slide title.',
+  'deck.capture': 'Inspect an HTML slide visually or retrieve saved markup. For structured slides use PNG export.',
+  'deck.save_markup': 'Attach review imagery and a note to a slide revision. Supply a PNG or JPEG data URL.',
+  'deck.undo': 'Reverse a deck edit using the current deck revision. Check the deck again before further edits.',
 };
