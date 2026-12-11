@@ -72,7 +72,7 @@
       "title": "Saving plugin notes overwrites another plugin or fails to persist",
       "turns": [
         {
-          "say": "Set the local notes for the Action Items plugin to exactly Review kiln actions every Friday. Do not change any manifests or enable other plugins."
+          "say": "Set the local notes for the Action Items plugin to exactly \"Review kiln actions every Friday.\" (with the final period). Do not change any manifests or enable other plugins."
         }
       ],
       "checks": [
