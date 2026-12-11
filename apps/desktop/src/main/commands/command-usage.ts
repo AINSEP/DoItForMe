@@ -241,4 +241,15 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'page.select_option': 'Set a dropdown by visible text or value. Check available options with page.find_elements using withState.',
   'page.scroll_to': 'Bring a control into view without activating it. Use its current handle from page.find_elements.',
   'page.highlight': 'Point out a control temporarily without clicking. Use its handle from page.find_elements.',
+
+  'page.create': 'Create an unsaved page from a view spec and bindings. Keep its ID and revision for inspection.',
+  'page.preview': 'Render an existing page draft in chat. The run needs a preview channel.',
+  'view.place': 'Place a live editable view directly in chat. Include spec, bindings and params.',
+  'view.get': 'Read the current view definition and revision before editing. Use view.inspect for resolved data.',
+  'view.inspect': 'Check bound data, sample rows and errors for a specific revision. Use sampleOffset for later rows.',
+  'view.samples.load': 'Copy a sample from view.samples.list into an editable draft. Each call creates another copy.',
+  'view.pin': 'Change sidebar visibility for a saved view. Supply its current revision.',
+  'view.templateUpgrade': 'Preview with apply false before requesting approval to upgrade. Reuse the returned digest.',
+  'view.undo': 'Request approval to restore the previous saved view revision. Pass the current ID and revision.',
+  'view.delete': 'Trash a saved view or pinned page at its current revision. Use view.pin to remove only the sidebar pin.',
 };
