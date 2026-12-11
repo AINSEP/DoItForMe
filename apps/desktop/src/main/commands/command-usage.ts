@@ -152,4 +152,9 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'library.tags': 'Replace the tag list on a library item. Include any existing tags to keep.',
   'library.delete': 'Request approval to trash the library item itself. Use library.unlink to detach a single association.',
   'library.transcribe': 'Request approval to transcribe a recording with a selected provider. Avoid duplicate requests in the same chat.',
+
+  'file.ocr': 'Recognize text locally on an attached or shared PDF or photo. Select up to 24 consecutive pages.',
+  'file.ocrState': 'Check saved recognition state before rerunning OCR. Chat omits review details.',
+  'file.extract_fields': 'Prepare one typed row for user review from saved OCR. Supply the field schema.',
+  'file.extract_table': 'Prepare multiple rows for review from saved OCR. Omit the schema to infer text columns.',
 };
