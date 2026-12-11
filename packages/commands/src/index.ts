@@ -42,13 +42,35 @@ export type CommandInfo = {
 
 function parseInput<I extends z.ZodType>(schema: I, raw: unknown): z.output<I> {
   const checked = schema.safeParse(raw);
-  if (!checked.success) throw new CommandRefusal('INPUT', formatInputIssues(checked.error));
+  if (!checked.success) throw new CommandRefusal('INPUT', formatInputIssues(checked.error, schema));
   return checked.data;
 }
 
-export function formatInputIssues(error: z.ZodError) {
+// Zod words an extra field as `Unrecognized key: "x"`, which the shared redactor reads as a labeled secret,
+// so the model saw `[REDACTED:labeled_secret]` instead of the field it got wrong. Name the field and the allowed ones.
+function issueText(issue: z.core.$ZodIssue, allowed: string[]) {
+  if (issue.code !== 'unrecognized_keys') return issue.message;
+  const fields = allowed.length ? ` Allowed fields: ${allowed.join(', ')}.` : '';
+  return `unknown field ${issue.keys.join(', ')}.${fields}`;
+}
+
+type SchemaNode = { shape?: Record<PropertyKey, unknown>; unwrap?: () => unknown } | undefined;
+const unwrapped = (node: unknown) => {
+  let current = node as SchemaNode;
+  for (let depth = 0; current && !current.shape && typeof current.unwrap === 'function' && depth < 4; depth += 1) current = current.unwrap() as SchemaNode;
+  return current;
+};
+
+function objectFields(schema: z.ZodType | undefined, path: PropertyKey[]) {
+  let node: unknown = schema;
+  for (const part of path) node = unwrapped(node)?.shape?.[part];
+  const shape = unwrapped(node)?.shape;
+  return shape && typeof shape === 'object' ? Object.keys(shape).slice(0, 20) : [];
+}
+
+export function formatInputIssues(error: z.ZodError, schema?: z.ZodType) {
   return error.issues.slice(0, 8).map((issue) =>
-    `${issue.path.map(String).join('.') || 'input'}: ${issue.message}`).join(' | ');
+    `${issue.path.map(String).join('.') || 'input'}: ${issueText(issue, objectFields(schema, issue.path))}`).join(' | ');
 }
 
 class InvalidCommandOutput extends Error {}
