@@ -49,4 +49,11 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'schedule.retryDelivery': 'Request approval to retry delivery without rerunning the job. Use the run ID from schedule.history.',
   'schedule.pin': 'Pin or unpin a chat from schedule settings. Use the chat ID.',
   'schedule.delete': 'Move the schedule and its run history to Trash. Use schedule.setPaused for a temporary stop.',
+
+  'feed.read': 'Sample a feed once before setting up monitoring. The default is 10 entries and the maximum is 30.',
+  'watch.create': 'Request approval for recurring feed checks. Check watch.list first because equivalent watches can be reused.',
+  'watch.update': 'Request approval to patch a watch. Changing the URL clears old fallback URLs unless replacements are supplied.',
+  'watch.pause': 'Suspend checks without trashing the watch. Resuming requires approval.',
+  'watch.run_now': 'Request approval to check a saved watch immediately. The first manual check can notify about current posts.',
+  'watch.delete': 'Request approval to move a watch to Trash. Use watch.pause to keep it available.',
 };
