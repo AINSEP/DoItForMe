@@ -1,4 +1,3 @@
-// Read the live card, not the hidden parent-DOM mirror or a stale outcome.
 export function readCardDom(surface, inline) {
   const clean = (text) => text?.replace(/\s+/g, ' ').trim();
   const text = clean(surface.innerText ?? surface.textContent);
@@ -38,7 +37,7 @@ export function cardAnswer(card, decision) {
 }
 
 async function readSurface({ surface, decision, diagnostic, inline = false }) {
-  // A detached surface is not a card; keep the error class for the diagnostic.
+  // A detached or navigating frame is not a card; keep the error class for the diagnostic.
   const unread = (error) => { diagnostic.unread = error.name; return null; };
   if (!await surface.isVisible().catch(unread)) return;
   const card = await surface.evaluate(readCardDom, inline, { timeout: 500 }).catch(unread);
@@ -65,6 +64,7 @@ export async function readPendingCard(page, cardId, decision) {
     const found = await readSurface({ surface: inline, decision, diagnostic, inline: true });
     return { ...found, surfaces: [diagnostic] };
   }
+  // Read the rendered Jini confirmation, not the hidden parent-DOM mirror or a stale outcome.
   for (const iframe of await host.locator('iframe:visible').all()) {
     const url = await iframe.getAttribute('src', { timeout: 500 }).catch(() => null);
     const diagnostic = { url: url?.startsWith('data:') ? 'data:<sandbox>' : url, labels: [] };

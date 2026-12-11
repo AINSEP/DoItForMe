@@ -411,7 +411,7 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
         actor = 'assistant';
         log(`  turn ${n}: ${text.slice(0, 100)}`);
         const reference = continuation ? undefined : selectedReference?.(step);
-        // Submit the owner's explicit source reference through the composer with the prompt.
+        // The fixture may select a Library item as the user; its token is not part of the authored prompt.
         await send({ sec, text: reference ? text + '\n\n' + reference : text });
         if (!continuation && step.whileBusy) {
           const stop = sec.locator('button.jini-composer-send--stop');
