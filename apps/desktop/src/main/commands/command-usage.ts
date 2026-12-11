@@ -189,4 +189,11 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'learning.decide': 'Request confirmation to accept or reject a pending entry. Look up pending IDs with learning.feed.',
   'learning.settings.get': 'Check automatic learning, review usage and limits before changing settings.',
   'learning.settings.set': 'Patch learning preferences without deciding individual entries. The daily cap ranges from 1 to 100.',
+
+  'logins.list': 'Look up saved website login IDs for an exact origin. Passwords are never returned.',
+  'logins.save': 'Open the secure login card for an origin. Leave password entry to the owner.',
+  'logins.fill': 'Request approved use of a saved login on the matching origin. Choose either browser field references or desktop elements.',
+  'logins.set_redact_in_chat': 'Change password masking for a saved login by ID or site. Turning masking off requires approval.',
+  'secrets.set_redact_in_chat': 'Change credential masking using the current revision from secrets.list. Disabling it requires approval.',
+  'secrets.delete': 'Request approval to trash a credential. Copy its exact label, ID and revision from secrets.list.',
 };
