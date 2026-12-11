@@ -50,7 +50,7 @@ const historicNames = {
   'template.search': 'template.search', 'template.install': 'template.install',
   'collection.list': 'collection.list', 'collection.query': 'collection.query', 'collection.write': 'collection.write', 'widget.search': 'widget.search',
   'doc.list': 'doc.list', 'doc.create': 'doc.create', 'doc.open': 'doc.open', 'doc.read': 'doc.read',
-  'doc.insert': 'doc.insert', 'doc.replace_section': 'doc.replace_section', 'doc.rewrite_selection': 'doc.rewrite_selection',
+  'doc.insert': 'doc.insert', 'doc.replace_section': 'doc.replace_section', 'doc.rewrite_selection': 'doc.rewrite_selection', 'doc.replace_text': 'doc.replace_text',
   'doc.format': 'doc.format', 'doc.undo': 'doc.undo',
   'doc.rename': 'doc.rename', 'doc.duplicate': 'doc.duplicate', 'doc.trash': 'doc.trash',
   'sheet.list': 'sheet.list', 'sheet.create': 'sheet.create', 'sheet.open': 'sheet.open', 'sheet.read_range': 'sheet.read_range',

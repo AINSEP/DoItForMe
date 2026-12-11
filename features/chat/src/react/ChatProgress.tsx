@@ -9,6 +9,7 @@ const labels: Readonly<Record<string, string>> = {
   'doc.insert': 'Writing section…',
   'doc.replace_section': 'Writing section…',
   'doc.rewrite_selection': 'Writing selection…',
+  'doc.replace_text': 'Replacing text…',
   'doc.format': 'Formatting doc…',
   'sheet.read_range': 'Reading spreadsheet…',
   'sheet.set_range': 'Writing spreadsheet…',

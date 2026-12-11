@@ -48,6 +48,8 @@ export const embeddedPatch = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('doc.insert'), markdown, afterSection: z.number().int().min(0).max(5_000).optional() }),
   z.strictObject({ op: z.literal('doc.replace_section'), section, markdown }),
   z.strictObject({ op: z.literal('doc.rewrite_selection'), expected: z.string().min(1).max(40_000), markdown }),
+  z.strictObject({ op: z.literal('doc.replace_text'), find: z.string().min(1).max(2_000), replace: z.string().max(40_000),
+    occurrence: z.union([z.literal('all'), z.number().int().min(1).max(5_000)]).optional() }),
   z.strictObject({ op: z.literal('doc.format'), section: section.optional(), bold: z.boolean().optional(), italic: z.boolean().optional(),
     underline: z.boolean().optional(), font: docFont.optional(), align: z.enum(['left', 'center', 'right', 'justify']).optional() }),
   z.strictObject({ op: z.literal('accept') }),

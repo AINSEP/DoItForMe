@@ -24,7 +24,7 @@ export async function readLiveDocument(request: RequestLiveDocument, address: Ed
   return snapshot;
 }
 
-type DocPatch = Extract<EmbeddedPatch, { op: 'doc.insert' | 'doc.replace_section' | 'doc.rewrite_selection' | 'doc.format' }>;
+type DocPatch = Extract<EmbeddedPatch, { op: 'doc.insert' | 'doc.replace_section' | 'doc.rewrite_selection' | 'doc.replace_text' | 'doc.format' }>;
 
 export async function updateLiveDocument({ request, address, revision, patch, signal, live, patchDocument }: {
   request: RequestLiveDocument; address: EditorAddress; revision: number; patch: DocPatch; signal: AbortSignal; live: LiveDocumentSnapshot; patchDocument: PatchLiveDocument;
@@ -37,7 +37,7 @@ export async function updateLiveDocument({ request, address, revision, patch, si
 }
 
 export function isLiveDocumentPatch(patch: EmbeddedPatch): patch is DocPatch {
-  return ['doc.insert', 'doc.replace_section', 'doc.rewrite_selection', 'doc.format'].includes(patch.op);
+  return ['doc.insert', 'doc.replace_section', 'doc.rewrite_selection', 'doc.replace_text', 'doc.format'].includes(patch.op);
 }
 
-function changed() { return new Error('The live document changed. Read it again before editing.'); }
+function changed() { return new CommandRefusal('CHANGED', 'The live document changed. Read it again before editing.'); }

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
+import { CommandRefusal } from '@difm/commands';
 import type { TrashActor, TrashAudit, TrashFilter, TrashItem, TrashResult, TrashRetention } from '@difm/contracts';
 import { sqliteTransaction } from './transaction.ts';
 
@@ -78,7 +79,8 @@ function bindMove({ repositories, collections, changed, now, retention }: Storag
       for (const recordId of new Set(ids)) {
         if (repo.existing.get(name, recordId)) continue;
         const item = collection.details(recordId);
-        if (!item) throw new Error('This item is unavailable.');
+        // A wrong or stale ID is the caller's input, not an app incident.
+        if (!item) throw new CommandRefusal('INPUT', 'This item is unavailable.');
         const snapshot = collection.remove?.(recordId) ?? null;
         const id = randomUUID();
         repo.log.run(id, recordId, item.kind, deletedAt, deletedBy);

@@ -31,7 +31,7 @@ export type DocumentReadTarget = z.output<typeof target>;
 export type DocumentSaveInput = z.output<typeof saveInput>;
 export type DocumentExportInput = z.output<typeof exportInput>;
 export type DocumentImportInput = z.output<typeof importInput>;
-type EditorDocumentCommand = 'doc.insert' | 'doc.replace_section' | 'doc.rewrite_selection' | 'doc.format';
+type EditorDocumentCommand = 'doc.insert' | 'doc.replace_section' | 'doc.rewrite_selection' | 'doc.replace_text' | 'doc.format';
 type DocumentReads<C extends Caller> = {
   chatRun: ChatRun<C>;
   read: (input: DocumentReadTarget, runId: string, signal: AbortSignal) => unknown;
@@ -53,7 +53,8 @@ export function documentReadCommands<C extends Caller>({ chatRun, read, edit }: 
       run: ({ data, runId, signal }) => read(data, runId, signal) }),
     edit('doc.insert', 'Insert Markdown into the open document at the revision returned by doc.read. Appends by default and preserves existing edits. Use afterSection to place it after a numbered heading section (a section includes its subsections, so the section of a title heading is the whole document); afterSection 0 inserts at the very top. Apply long drafts in successive sections.'),
     edit('doc.replace_section', 'Suggest replacing a numbered heading section with Markdown at its current revision. Omit a leading heading to keep the section title.'),
-    edit('doc.rewrite_selection', 'Suggest rewriting the user’s current text selection as a Markdown paragraph. Pass the exact selection text from doc.read and its revision.'),
+    edit('doc.rewrite_selection', 'Suggest rewriting the text the user has selected in the editor as a Markdown paragraph. Only works when doc.read returns a selection; pass that exact text and its revision.'),
+    edit('doc.replace_text', 'Suggest a literal find and replace in the document text, keeping the rest of its formatting. Copy find exactly from doc.read, spaces included. occurrence is "all" (default) or the 1-based match to change. Works in documents with or without headings.'),
     edit('doc.format', 'Suggest changing bold, italic, underline, font, or alignment for the entire document or a numbered section. Use its current revision.'),
   ];
 }

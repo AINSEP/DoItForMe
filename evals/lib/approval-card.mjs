@@ -33,27 +33,41 @@ export function cardAnswer(card, decision) {
   }
 }
 
+async function readSurface({ surface, decision, diagnostic }) {
+  // A detached or navigating frame is not a card; keep the error class for the diagnostic.
+  const unread = (error) => { diagnostic.unread = error.name; return null; };
+  if (!await surface.isVisible().catch(unread)) return;
+  const card = await surface.evaluate(readCardDom, undefined, { timeout: 500 }).catch(unread);
+  if (!card) return;
+  diagnostic.labels = card.labels;
+  // Prefer the role + semantic action, independent of copy and localization.
+  const role = surface.getByRole('button');
+  const tagged = role.and(surface.locator(`[data-mcpui-action="${decision}"]`));
+  const named = surface.getByRole('button', { name: decisionLabel[decision] })
+    .and(surface.locator(':not([data-mcpui-action])'));
+  const taggedCount = await tagged.count();
+  const control = taggedCount === 1 ? tagged : !taggedCount && await named.count() === 1 ? named : undefined;
+  if (card.title && card.plan) return { card, control };
+}
+
 export async function readPendingCard(page, cardId, decision) {
   const host = page.locator(`[data-approval-card="${cardId}"]:visible`);
   const frames = [];
   for (const iframe of await host.locator('iframe:visible').all()) {
-    const frame = iframe.contentFrame();
-    const surface = frame.locator('.mcpui-surface').first();
     const url = await iframe.getAttribute('src', { timeout: 500 }).catch(() => null);
     const diagnostic = { url: url?.startsWith('data:') ? 'data:<sandbox>' : url, labels: [] };
     frames.push(diagnostic);
-    if (!await surface.isVisible().catch(() => false)) continue;
-    const card = await surface.evaluate(readCardDom, undefined, { timeout: 500 }).catch(() => null);
-    if (!card) continue;
-    diagnostic.labels = card.labels;
-    // Prefer the role + semantic action, independent of copy and localization.
-    const role = surface.getByRole('button');
-    const tagged = role.and(surface.locator(`[data-mcpui-action="${decision}"]`));
-    const named = surface.getByRole('button', { name: decisionLabel[decision] })
-      .and(surface.locator(':not([data-mcpui-action])'));
-    const taggedCount = await tagged.count();
-    const control = taggedCount === 1 ? tagged : !taggedCount && await named.count() === 1 ? named : undefined;
-    if (card.title && card.plan) return { card, control, frames };
+    const found = await readSurface({ surface: iframe.contentFrame().locator('.mcpui-surface').first(), decision, diagnostic });
+    if (found) return { ...found, frames };
   }
-  return { frames };
+  if (frames.length) return { frames };
+  // Some cards render inside the MCP UI sandbox frame with no parent host; take one only when it is the single live card.
+  const live = [];
+  for (const frame of page.frames().filter((item) => item !== page.mainFrame())) {
+    const diagnostic = { url: frame.url().startsWith('data:') ? 'data:<sandbox>' : frame.url(), labels: [], child: true };
+    const found = await readSurface({ surface: frame.locator('.mcpui-surface').first(), decision, diagnostic });
+    if (diagnostic.labels.length) frames.push(diagnostic);
+    if (found) live.push(found);
+  }
+  return live.length === 1 ? { ...live[0], frames } : { frames };
 }
