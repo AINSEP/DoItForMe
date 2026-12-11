@@ -37,4 +37,16 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'goal.resume': 'Continue a blocked or exhausted goal with its current revision. Adding attempts requires approval.',
   'goal.cancel': 'Stop future tries for a goal. A running try continues.',
   'goal.markDone': 'Ask the person to confirm a user-confirms check. The check index starts at zero.',
+
+  'schedule.recipes': 'Discover reusable schedules before previewing one. Include disabled recipes only when needed.',
+  'schedule.previewRecipe': 'Stage a chosen recipe with its field values. Keep the returned previewId for creation.',
+  'schedule.createFromRecipe': 'Request approval to save a reviewed recipe. Pass the preview ID from schedule.previewRecipe.',
+  'schedule.propose': 'Stage a custom schedule for review. Use zero tokens for model-free jobs and a positive budget for prompt runs.',
+  'schedule.create': 'Request approval to save a reminder or full schedule directly. A matching schedule may be updated.',
+  'schedule.update': 'Request approval to revise a specific schedule. Supply the complete input with its ID.',
+  'schedule.setPaused': 'Suspend or resume future runs while retaining the schedule. Resuming requires approval.',
+  'schedule.run': 'Request an immediate run with approval. Set wait to get the result when available.',
+  'schedule.retryDelivery': 'Request approval to retry delivery without rerunning the job. Use the run ID from schedule.history.',
+  'schedule.pin': 'Pin or unpin a chat from schedule settings. Use the chat ID.',
+  'schedule.delete': 'Move the schedule and its run history to Trash. Use schedule.setPaused for a temporary stop.',
 };
