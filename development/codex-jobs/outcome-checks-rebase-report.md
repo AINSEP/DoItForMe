@@ -1,0 +1,7 @@
+# PR #35 rebase verification
+
+- Rebased `codex/outcome-checks` onto `f1ae2b0417834d5cbcc72035494fc12bdd5eeb31`. Kept main’s local Calendar event IDs and the branch’s Files PDF viewer, choice card, and outcome grading. Restored the assistant-navigation rationale in `evals/lib/ends-on.mjs`.
+- Updated the CI inventory and coverage for the 31st demo case and `assistant_ask_choice`. Static validation loaded 742 scenario definitions, selected 31 unique demo cases, and matched 86 capability claims. The route parity inventory found zero classification errors across 720 entries.
+- Source imports, changed JavaScript syntax, transport contracts, feature conformance, and the source-backed startup tool budget passed. The rationale and error ratchets passed against the rebased main SHA. The error baseline remained unchanged at 176 catch-use, 12 specific-copy, and 47 catch-reporter-copy findings.
+- `pnpm run check:quick` passed lint and failed typechecking against stale workspace declarations, including missing `BrowserAccess` from the cached contracts package. The source-backed type probe reported zero diagnostics in changed TypeScript files. The local playbook gate also stopped during fixture setup on cached workspace dependencies.
+- Used existing ignored Learning artifacts from an identical source tree to check package conformance. No local builds, automated test suites, evals, or journeys ran. The checks used no owner app data or app port.
