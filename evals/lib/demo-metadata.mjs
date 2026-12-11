@@ -1,4 +1,8 @@
 // Metadata is executable data, not free-form instructions for the driver to ignore.
+
+// The 30 owner demo-script cases plus demo-script-todo-ambiguous; a changed count means a case was lost or added silently.
+export const DEMO_CASE_COUNT = 31;
+
 const requirements = {
   'local-calendar': ['local-calendar'],
   'docs-new': ['docs-exports'],

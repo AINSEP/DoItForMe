@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
-import { validateDemoMetadata } from '../../../evals/lib/demo-metadata.mjs';
+import { DEMO_CASE_COUNT, validateDemoMetadata } from '../../../evals/lib/demo-metadata.mjs';
 import { loadScenarios, selectRuns } from '../../../evals/lib/scenarios.mjs';
 
 export async function demoFixtureMetadata() {
@@ -12,8 +12,8 @@ export async function demoFixtureMetadata() {
   const cases = await loadScenarios({ dir: path.join(evals, 'scenarios') });
   const select = ({ suite, allTiers }) => selectRuns({ cases, suite, allTiers, engine: 'codex', repeat: 1 });
   const demo = select({ suite: 'demo' });
-  assert.equal(demo.length, 30);
-  assert.equal(new Set(demo.map(({ c }) => c.id)).size, 30);
+  assert.equal(demo.length, DEMO_CASE_COUNT);
+  assert.equal(new Set(demo.map(({ c }) => c.id)).size, DEMO_CASE_COUNT);
   assert.ok(demo.every(({ c }) => c.file.startsWith('demo-script-') && !c.skip));
   assert.equal(demo.filter(({ c }) => c.browserFixture).length, 2);
   assert.deepEqual(select({ suite: 'demo', allTiers: true }), demo);
@@ -33,5 +33,5 @@ export async function demoFixtureMetadata() {
     const source = ts.createSourceFile(script, code, ts.ScriptTarget.Latest, true);
     assert.deepEqual(source.parseDiagnostics.map(({ messageText }) => messageText), [], script);
   }
-  console.log('Demo fixture metadata: 30 exact Codex cases, CLI selector isolation and malformed metadata guards confirmed. No eval launch.');
+  console.log(`Demo fixture metadata: ${DEMO_CASE_COUNT} exact Codex cases, CLI selector isolation and malformed metadata guards confirmed. No eval launch.`);
 }

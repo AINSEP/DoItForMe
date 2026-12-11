@@ -1,7 +1,7 @@
 // Static launch-budget gate. Assemble the actual Jini bridge manifest with in-memory
 // descriptors. No CLI, MCP companion, model, browser, profile or live daemon is started.
 import assert from 'node:assert/strict';
-import { claudeInChromeTools, usesDifmTabTools } from '@difm/contracts';
+import { askChoiceToolId, claudeInChromeTools, usesDifmTabTools } from '@difm/contracts';
 import { AGENT_DEFS } from '@jini-ai/agent-runtime';
 import { assembleRunToolHost, createCommandSurface, META_TOOLS } from '@jini-ai/mcp';
 import { desktopStartupIds, desktopStartupToolIds } from '../../apps/desktop/src/main/chat-startup-tools.ts';
@@ -14,7 +14,7 @@ import { describeBrowserControl, exposesTabTool } from '../../apps/desktop/src/m
 
 const limit = 24;
 // Use the projection and live channel IDs, not command aliases or legacy registrations.
-const projectionIds = [renderUiToolId, gapListDescriptor.id];
+const projectionIds = [renderUiToolId, askChoiceToolId, gapListDescriptor.id];
 const surface = createCommandSurface({ commands: [], dispatch: assert.fail });
 assert.deepEqual(surface.tools.map(({ name }) => name).sort(), [...commandToolIds].sort());
 const catalogOnly = ['mcp__ainsep-browser__browser_snapshot', 'tab.snapshot', 'browser.control_status', 'task.update', 'doc.read', 'integration.call'];

@@ -52,6 +52,7 @@ import { createWatchWindow, reuseWatchWindow } from './lib/watch-window.mjs';
 import { writeTrace } from './lib/trace.mjs';
 import { collectFailures } from './lib/tool-failures.mjs';
 import { measureEfficiency } from './lib/efficiency.mjs';
+import { DEMO_CASE_COUNT } from './lib/demo-metadata.mjs';
 import { catalogCleanupFailure, catalogFixtureCheckpointFailure, catalogFixtureRequirementFailure } from './lib/failure.mjs';
 import { measureInvokes, summaryLines } from './lib/invoke-metrics.mjs';
 
@@ -83,8 +84,6 @@ if (!cloud && !opt.list && !opt.coverage && (process.env.CI || process.env.CODEX
 }
 if (opt['keep-open'] && !opt.headed) throw new Error('--keep-open requires --headed.');
 const demoSuite = opt.suite === 'demo';
-// The 30 owner demo-script cases plus demo-script-todo-ambiguous; a changed count means a case was lost or added silently.
-const DEMO_CASE_COUNT = 31;
 const port = Number(opt.port ?? (demoSuite ? 5233 : 5231));
 if (FORBIDDEN_PORTS.has(port)) { console.error(`Port ${port} is the owner's. Use another port.`); process.exit(2); }
 if (opt.engine && !['claude', 'codex', 'agy'].includes(opt.engine)) { console.error('--engine must be claude, codex or agy.'); process.exit(2); }
