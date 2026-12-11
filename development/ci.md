@@ -12,7 +12,7 @@ For an **Uncovered tool**, add a deterministic behavior test that invokes the ex
 
 ## Quick pre-push check
 
-Before every push, run `pnpm run check:quick` (Oxlint + tsrs on changed files, about 300 MB, a few seconds). Never run full lint, typecheck or gates on the owner's Mac; CI runs them.
+Before every push, run `pnpm run check:quick` (Oxlint, tsrs and changed-file guards for boundaries, hook injection, rationale, missing translations and dialog close controls). Never run full lint, typecheck or gates on the owner's Mac; CI runs them.
 
 Both checks compare against the branch's merge base with `origin/main` and include staged, unstaged and untracked files. Oxlint checks complexity, function length, nesting depth and empty blocks in the same paths as the generic ESLint rules. The type check selects projects from the changed `.ts` and `.tsx` files and checks each selected project once, in sequence.
 
