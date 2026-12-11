@@ -24,7 +24,7 @@ test('depth scenarios load in the stress tier with concrete app outcomes', () =>
     assert.ok(!c.seed || Object.hasOwn(seeds, c.seed), c.id);
     areas.set(c.file, (areas.get(c.file) ?? 0) + 1);
   }
-  assert.equal(areas.size, 11);
+  assert.equal(areas.size, 10);
   for (const [file, count] of areas) assert.ok(count >= 8, file);
   const runs = [undefined, 'ainsep'].flatMap((suite) => selectRuns({ cases: stress, suite, stress: true, repeat: 1 }));
   assert.deepEqual(new Set(runs.map(({ c }) => c.id)), new Set(stress.map(({ id }) => id)));

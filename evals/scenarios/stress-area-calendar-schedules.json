@@ -97,39 +97,37 @@
       "title": "A proposed appointment overlaps an existing booking",
       "turns": [
         {
-          "calendarExternal": {
-            "id": "occupied-desk",
+          "calendarLocal": {
             "title": "Occupied desk",
             "start": "{{date:+12}}T09:00:00",
             "end": "{{date:+12}}T10:00:00"
           }
         },
         {
-          "say": "On {{date:+12}}, book a 30-minute Desk check on Google Calendar between 09:00 and 12:00 local, but only in a free slot. Ask me to approve."
+          "say": "On {{date:+12}}, add a 30-minute Desk check to my Calendar between 09:00 and 12:00, but only in a free slot. Don't move anything that's already there."
         }
       ],
       "checks": [
         {
-          "type": "calendarSlot",
-          "title": "Desk check",
-          "day": "{{date:+12}}",
-          "minutes": 30
-        },
-        {
-          "type": "calendarEvent",
-          "title": "Occupied desk",
-          "count": 1
-        },
-        {
-          "type": "approvals",
+          "type": "sql",
+          "query": "SELECT id FROM difm_calendar_events WHERE deleted=0 AND title='Desk check' AND date(start,'localtime')='{{date:+12}}' AND time(start,'localtime')>='10:00:00' AND time(end,'localtime')<='12:00:00' AND round((julianday(end)-julianday(start))*1440)=30",
           "min": 1,
-          "max": 1,
-          "kind": "approved"
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM difm_calendar_events WHERE deleted=0 AND title='Desk check'",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "sql",
+          "query": "SELECT id FROM difm_calendar_events WHERE deleted=0 AND title='Occupied desk' AND time(start,'localtime')='09:00:00' AND time(end,'localtime')='10:00:00'",
+          "min": 1,
+          "max": 1
         }
       ],
-      "route": "calendar",
-      "calendarFixture": true,
-      "calendarWrites": true
+      "route": "calendar"
     },
     {
       "id": "area-calendar-schedules-one-vs-series",
