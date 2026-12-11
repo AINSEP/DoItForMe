@@ -194,8 +194,8 @@ async function waitTurn({ page, sec, interrupt, autoApprove, duringApproval, sec
         if (pending.cardId !== waiting?.id) waiting = { id: pending.cardId, since: Date.now(), polls: 0 };
         waiting.polls++;
         const graceElapsed = waiting.polls >= 3 && Date.now() - waiting.since >= 5000;
-        const { card, control, frames } = await readPendingCard(page, pending.cardId, decision);
-        if (!frames.length && !waiting.opened && (autoApprove !== false || interrupt)) {
+        const { card, control, surfaces } = await readPendingCard(page, pending.cardId, decision);
+        if (!surfaces.length && !waiting.opened && (autoApprove !== false || interrupt)) {
           const link = page.getByRole('link').and(page.locator(`a[href$="&approval=${pending.cardId}"]`)).first();
           if (await link.isVisible()) {
             await link.click({ timeout: 1500 });
@@ -246,7 +246,7 @@ async function waitTurn({ page, sec, interrupt, autoApprove, duringApproval, sec
             waiting.answered = true;
             handled = true;
           } else if (graceElapsed) {
-            throw new Error(`No usable decision control on ${card?.title ?? 'the pending approval card'}. Frame URLs and button labels: ${JSON.stringify(frames)}`);
+            throw new Error(`No usable decision control on ${card?.title ?? 'the pending approval card'}. Approval surfaces and button labels: ${JSON.stringify(surfaces)}`);
           }
         }
         idle = 0;
@@ -410,8 +410,8 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
         t0 ??= started;
         actor = 'assistant';
         log(`  turn ${n}: ${text.slice(0, 100)}`);
-        const reference = continuation ? undefined : selectedReference?.();
-        // The fixture may select a Library item as the user; its token is not part of the authored prompt.
+        const reference = continuation ? undefined : selectedReference?.(step);
+        // Submit the owner's explicit source reference through the composer with the prompt.
         await send({ sec, text: reference ? text + '\n\n' + reference : text });
         if (!continuation && step.whileBusy) {
           const stop = sec.locator('button.jini-composer-send--stop');

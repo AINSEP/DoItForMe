@@ -52,10 +52,12 @@
           "say": "Create and save a document called Kiln handoff with these exact lines: Ada will count the clay bags. Ben will measure the kiln shelf. Cleo will label the tool cabinet."
         },
         {
-          "say": "Extract the three action items from Kiln handoff and leave them pending with their exact source quotes."
+          "say": "Extract the three action items from Kiln handoff and leave them pending with their exact source quotes.",
+          "referenceDocument": "Kiln handoff"
         },
         {
-          "say": "Approve only Ada’s clay-bag item as a to-do. Ask me first."
+          "say": "Approve only Ada’s clay-bag item as a to-do. Ask me first.",
+          "referenceDocument": "Kiln handoff"
         }
       ],
       "checks": [
@@ -102,10 +104,12 @@
           "say": "Create and save a document called Kiln handoff with these exact lines: Ada will count the clay bags. Ben will measure the kiln shelf. Cleo will label the tool cabinet."
         },
         {
-          "say": "Extract the three action items from Kiln handoff and leave them pending with their exact source quotes."
+          "say": "Extract the three action items from Kiln handoff and leave them pending with their exact source quotes.",
+          "referenceDocument": "Kiln handoff"
         },
         {
-          "say": "Dismiss only Ben’s shelf item. Leave the other two pending."
+          "say": "Dismiss only Ben’s shelf item. Leave the other two pending.",
+          "referenceDocument": "Kiln handoff"
         }
       ],
       "checks": [

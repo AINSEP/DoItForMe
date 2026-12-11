@@ -83,15 +83,15 @@ function ApprovalQuestion({ form, mode, active, redeem, t }: ApprovalForm & {
     }
   };
   if (!active) return <div role="status">{form.title} {t('This approval is no longer available.')}</div>;
-  return <>
+  return <div data-approval-inline={form.title}>
     <QuestionForm form={form} interactive={!sending} onSubmit={(_, answers) => {
       void submit(mode === 'batch' ? { selected: answers.selected ?? [] } : { browserAccess: answers.browserAccess });
     }} />
-    <button type="button" className="difm-button" disabled={sending} onClick={() => { void submit({ decision: 'cancel' }); }}>
+    <button type="button" className="difm-button" data-approval-decision="cancel" disabled={sending} onClick={() => { void submit({ decision: 'cancel' }); }}>
       {t(mode === 'batch' ? 'Deny all' : 'Decline')}
     </button>
     {error && <div role="alert">{error}</div>}
-  </>;
+  </div>;
 }
 
 function renderApprovalCard({ resource, active, redeem, t }: {
