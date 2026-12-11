@@ -34,6 +34,8 @@ export type CommandInfo = {
   inputExample?: unknown;
   surfaceInput?: z.ZodType | Schema;
   usageNotes?: string;
+  /** Require registry approval for an agent-initiated call at any risk. */
+  agentNeedsPerson?: true;
   /** Commands that scheduled and paired-message runs may invoke. */
   background?: boolean;
   /** Agent-plugin capabilities whose guidance should accompany this command's result. */
@@ -113,7 +115,6 @@ function prepareCommand<C extends Caller, I extends z.ZodType, O extends z.ZodTy
     selectBrowserAccess: spec.selectBrowserAccess ? (value) => { input = parseInput(spec.input, spec.selectBrowserAccess!(input, value, caller)); } : undefined,
     handlesApproval: spec.handlesApproval,
     requiresRendererApproval: spec.requiresRendererApproval,
-    agentNeedsPerson: spec.agentNeedsPerson,
     ...(spec.approval ? { approval: () => spec.approval!(input, caller) } : {}),
     apply: async () => {
       const undo = spec.inverse?.(input, caller);
@@ -135,6 +136,7 @@ export function defineCommand<C extends Caller>() {
         id: spec.id, description: spec.description, risk: spec.risk, undoable: Boolean(spec.inverse), uiOnly: spec.uiOnly, background: spec.background,
         ...(spec.guidanceCapabilities ? { guidanceCapabilities: spec.guidanceCapabilities } : {}),
         inputSchema, surfaceInput: spec.inputSchema ?? spec.input, usageNotes: spec.usageNotes, ...modelInputExample(spec),
+        ...(spec.agentNeedsPerson ? { agentNeedsPerson: spec.agentNeedsPerson } : {}),
         ...(spec.approvalCopy ? { approvalCopy: spec.approvalCopy } : {}),
         ...(spec.humanStep ? { humanStep: spec.humanStep } : {}),
         get example() { return spec.uiOnly ? undefined : spec.example ?? minimalExample(inputSchema, (raw) => !inputIssues(raw)); },
@@ -158,7 +160,6 @@ export type Command<C extends Caller> = {
     selectBrowserAccess?: (value: BrowserAccess) => void;
     handlesApproval?: true;
     requiresRendererApproval?: true;
-    agentNeedsPerson?: true;
     approval?: () => ApprovalPreview | Promise<ApprovalPreview>;
     /** Resolves the reviewed description and payload asynchronously, for example a priced quote. */
     quote?: () => Promise<{ description: string; payload: unknown }>;
@@ -328,9 +329,11 @@ export class CommandRegistry<C extends Caller> {
   async #verifyApproval({ command, input, prepared, caller }: { command: Command<C>; input: unknown;
     prepared: ReturnType<Command<C>['prepare']>; caller: C }) {
     if (prepared.handlesApproval) return;
-    const personConfirms = prepared.agentNeedsPerson && caller.origin === 'ai-run';
-    if (!personConfirms && prepared.risk !== 'external' && prepared.risk !== 'destructive') return;
-    if (caller.origin !== 'ai-run' && !prepared.requiresRendererApproval) return;
+    // An agent can arrive through a new transport and still needs a person's approval.
+    const personConfirms = command.info.agentNeedsPerson && caller.actor === 'agent';
+    const reviewableRisk = prepared.risk === 'external' || prepared.risk === 'destructive';
+    const originCanPrompt = caller.origin === 'ai-run' || prepared.requiresRendererApproval;
+    if (!personConfirms && !(reviewableRisk && originCanPrompt)) return;
     const checkTarget = await this.#requireApproval(command.info, input, prepared, caller);
     if (command.available?.() === false) throw new CommandRefusal('UNAVAILABLE');
     checkTarget();
