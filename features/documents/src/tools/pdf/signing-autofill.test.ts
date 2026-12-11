@@ -510,8 +510,22 @@ test('remove field and undo restores the exact placed field without overwriting 
   assert.equal(s.state().fields[0]?.x, 0.3);
 });
 
+test('a supplied invalid date on a flat PDF returns INPUT instead of defaulting to today', async (t) => {
+  const s = await setup(t, []);
+  const rows = await s.registry.invoke('pdf.find_text', { id: s.target.id }, agent) as { blankId?: string }[];
+  const blankId = rows.find((row) => row.blankId)?.blankId;
+  assert.ok(blankId);
+  s.decision.resolve(false);
+  for (const command of ['pdf.fill_fields', 'pdf.fill_and_sign']) {
+    await assert.rejects(s.registry.invoke(command, { ...s.target,
+      placements: [{ blankId, kind: 'date', value: '13/45/2026', signer }] }, agent),
+    { code: 'INPUT', message: /valid calendar date/u });
+  }
+  assert.deepEqual(s.state(), s.draft);
+});
+
 test('calendar input accepts clear formats, uses locale when unspecified, and rejects impossible dates', () => {
-  for (const display of ['12/09/2026', 'Dec 9, 2026', 'December 9, 2026', '2026-12-09']) {
+  for (const display of ['12/09/2026', 'Dec 9 2026', 'Dec 9, 2026', 'December 9, 2026', '2026-12-09']) {
     assert.equal(formatPdfSigningDate(display, undefined, 'en-US'), '12/09/2026');
   }
   assert.equal(formatPdfSigningDate('9 December 2026', 'DD/MM/YYYY'), '09/12/2026');
