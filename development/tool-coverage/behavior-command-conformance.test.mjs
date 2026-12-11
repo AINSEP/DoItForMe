@@ -25,6 +25,7 @@ test('the published command surface conforms and no registry command is quaranti
         assert.ok(conformance.registered >= conformance.exposed && conformance.exposed > 400);
         assert.deepEqual(conformance.quarantined, []);
         assert.deepEqual(conformance.invalid, []);
+        assert.deepEqual(conformance.invalidUsageNotes, []);
         console.log(JSON.stringify(conformance));
       }, context);
     }
