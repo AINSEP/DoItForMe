@@ -131,4 +131,16 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'stickies.unpin': 'Close the floating window while keeping the sticky on the board.',
   'stickies.to_todo': 'Turn a nonempty sticky into a To-do. It leaves the board but retains its text as a searchable note.',
   'stickies.delete': 'Request approval to move a sticky to Trash. Use stickies.unpin to close only its window.',
+
+  'files.open': 'Show an item by key from files.search or browse a folder by folderId. Omit both for the root.',
+  'files.import': 'Bring local files into the library after approval. Submit at most 20 absolute paths.',
+  'files.open_download_folder': 'Show Downloads on the desktop. Use files.open for a workspace folder.',
+  'files.folder.rename': 'Change a folder name by ID while keeping its location.',
+  'files.folder.color': 'Set a folder color by ID. Pass null to clear it.',
+  'files.folder.move': 'Move a folder with its subtree. Set parentId to null for the top level.',
+  'files.folder.delete': 'Request approval to trash up to 200 folders and their subfolders. Source items stay available in their apps.',
+  'files.item.add': 'Add up to 500 item keys to a folder while preserving other placements.',
+  'files.item.remove': 'Remove up to 500 references from one folder. The originals stay available.',
+  'files.label.add': 'Add one label to a folder or item while preserving its other labels.',
+  'files.label.remove': 'Remove one specified label without removing the item from its folder.',
 };
