@@ -275,4 +275,8 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'settings.get': 'Read stored display preferences. Use get_page_context for the effective layout.',
   'settings.set': 'Patch display or guidance preferences. Use sidebar.move for ordering.',
   'workspace.backup.schedule': 'Set automatic backups to daily, weekly or off. Use workspace.backup.createLocal for an immediate backup.',
+
+  'activity.list': 'Audit recent tool attempts in interactive chat. Set changesOnly to focus on changes.',
+  'undo.apply': 'Reverse available operations from the latest mutating chat turn. Preview with undo.target first.',
+  'diagnostics.errors.get': 'Inspect one logged issue by ID. Use diagnostics.errors.list to find its reference.',
 };
