@@ -59,6 +59,7 @@ function matchRoute({ check, hash, dataDir, textMatch }) {
 /** Require assistant navigation, or explicit evidence that the assistant already reached the item. */
 export function endsOn({ check, routes, dataDir, turnSince, textMatch, url }) {
   const currentTurn = routes.filter(({ at }) => at >= turnSince);
+  // Check the last assistant route only, never a fixture/user hop or a reply claiming it navigated.
   const assistant = currentTurn.filter(({ actor }) => actor === 'assistant').at(-1);
   if (check.stayHere) return { pass: !assistant, detail: assistant ? `Assistant navigated to ${assistant.hash}` : 'No assistant navigation' };
   const match = (hash) => matchRoute({ check, hash, dataDir, textMatch });
