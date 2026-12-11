@@ -41,6 +41,8 @@ const optionalLoaders = new Map([
     ['codex', 'startup.mts', 'session-store.mts']],
   [`${appRoot}/src/main/composition/slices/calendar.ts\0pathToFileURL(entry).href`,
     ['difm-calendar', 'index.mjs']],
+  [`${appRoot}/scripts/demo/profile.ts\0pathToFileURL(entry).href`,
+    ['difm-calendar', 'index.mjs']],
   [`${appRoot}/src/renderer/composition/calendar-loader.ts\0import.meta.glob<CalendarPageModule>('../../../../../plugins/agent/difm-calendar/src/react/calendar-page.tsx')`,
     ['difm-calendar', 'src/react/calendar-page.tsx']],
   [`${appRoot}/src/renderer/composition/optional-plugin-locales.ts\0import.meta.glob<Readonly<Record<string, string>>>('../../../../../plugins/agent/difm-calendar/src/react/calendar-i18n.ts', { eager: true, import: 'calendarEs' })`,

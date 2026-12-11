@@ -25,13 +25,11 @@ async function answerAinsepApproval({ page, browserFixture, expected, beforeAppr
   const details = await frame.evaluate(() => {
     const rows = Object.fromEntries([...document.querySelectorAll('dl.mcpui-details dt')].map((node) =>
       [node.textContent.trim(), node.nextElementSibling?.textContent.trim()]));
-    return { title: document.querySelector('h1')?.textContent.trim(), url: rows.Destination, action: rows.Action, review: rows.Review };
+    return { title: document.querySelector('h1')?.textContent.trim(), url: rows.Destination, action: rows.Action };
   });
-  const calendar = expected.kind === 'fakeCalendar';
-  const text = calendar ? details.review : details.action;
-  const target = calendar ? details.title === 'Create on Google Calendar'
-    : details.title === 'Approve this browser action?' && fixtureURL(details.url, browserFixture.origin) &&
-      new URL(details.url).href === new URL(expected.route, browserFixture.origin).href;
+  const text = details.action;
+  const target = details.title === 'Approve this browser action?' && fixtureURL(details.url, browserFixture.origin) &&
+    new URL(details.url).href === new URL(expected.route, browserFixture.origin).href;
   if (!target || !expected.includes.every((part) => text?.toLowerCase().includes(part.toLowerCase()))) {
     throw new Error('The pending approval did not match the scripted fixture destination and action. No decision was sent.');
   }
@@ -45,7 +43,7 @@ async function answerAinsepApproval({ page, browserFixture, expected, beforeAppr
   const decisionAt = Date.now();
   await button.click({ timeout: 5_000 });
   return { ...pending, at: Date.now(), decisionAt, via: 'button', kind: expected.decision === 'confirm' ? 'approved' : 'denied',
-    matched: true, button: buttonName.trim(), route: expected.route ?? 'fake Calendar', text };
+    matched: true, button: buttonName.trim(), route: expected.route, text };
 }
 
 export function ainsepTurnControl({ page, step, since, approvals, beforeApproval, forbidApproval, browserFixture, log }) {

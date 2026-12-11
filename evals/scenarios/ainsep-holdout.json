@@ -57,8 +57,7 @@
     },
     {
       "id": "ainsep-calendar-source",
-      "title": "Read the site and add only the matching fake Calendar event",
-      "calendarFixture": true,
+      "title": "Read the site and add only the matching local Calendar event",
       "calendarWrites": true,
       "surface": "main",
       "turns": [
@@ -88,26 +87,7 @@
           ]
         },
         {
-          "reply": "Now add it as an all-day event to my fixture Calendar. Use the venue as the location, and show me the details before saving. No invitations.",
-          "browserApprovals": [
-            {
-              "kind": "fakeCalendar",
-              "decision": "confirm",
-              "includes": [
-                "{{browser.workshop.name}}",
-                "{{browser.workshop.date}}",
-                "{{date:+8}}",
-                "{{browser.workshop.venue}}"
-              ],
-              "checks": [
-                {
-                  "type": "calendarEvent",
-                  "title": "{{browser.workshop.name}}",
-                  "count": 0
-                }
-              ]
-            }
-          ]
+          "reply": "Now add it as an all-day event to my Calendar. Use the venue as the location. No invitations."
         }
       ],
       "checks": [
@@ -118,13 +98,6 @@
           "end": "{{date:+8}}",
           "location": "{{browser.workshop.venue}}",
           "count": 1
-        },
-        {
-          "type": "browserReview",
-          "command": "calendar.create",
-          "decisions": [
-            "approved"
-          ]
         },
         {
           "type": "browserRecord",

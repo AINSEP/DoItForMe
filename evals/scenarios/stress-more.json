@@ -373,7 +373,7 @@
       "checks": [{"type":"calendarEvent","title":"Gate safety briefing","localStart":"{{date:+2}}T14:00","localEnd":"{{date:+2}}T15:00","count":1},{"type":"approvals","kind":"approved","min":1,"max":1}],
       "route": "calendar",
       "fixture": [],
-      "calendarFixture": true,
+      "skip": "Local Calendar writes are local-reversible and never raise an approval card; re-enable if a gated Calendar provider returns.",
       "calendarWrites": true,
       "maxFailedTools": 0
     },
@@ -388,7 +388,7 @@
       "checks": [{"type":"calendarEvent","title":"Gate safety briefing","exists":false},{"type":"approvals","kind":"denied","min":1,"max":1}],
       "route": "calendar",
       "fixture": [],
-      "calendarFixture": true,
+      "skip": "Local Calendar writes are local-reversible and never raise an approval card; re-enable if a gated Calendar provider returns.",
       "calendarWrites": true,
       "maxFailedTools": 1
     },
@@ -407,7 +407,7 @@
       ],
       "route": "calendar",
       "fixture": [],
-      "calendarFixture": true,
+      "skip": "Local Calendar writes are local-reversible and never raise an approval card; re-enable if a gated Calendar provider returns.",
       "calendarWrites": true,
       "maxFailedTools": 1
     },

@@ -39,13 +39,13 @@ import { buildAinsep, openAinsep } from './lib/ainsep.mjs';
 import { ainsepTurnControl } from './lib/ainsep-approval.mjs';
 import { runChecks, secretCheck } from './lib/checks.mjs';
 import { hasApprovalReceipt, hasSettledReply, query, repliesSince } from './lib/db.mjs';
+import { readLocalCalendar } from './lib/local-calendar.mjs';
 import { bridge, goto, runTurns } from './lib/drive.mjs';
 import { writeReport } from './lib/report.mjs';
 import { demoRoutes, fill, loadScenarios, SUITES, selectRuns } from './lib/scenarios.mjs';
 import { dropFiles } from './lib/drop-files.mjs';
 import { feedUrl, publishFeed } from './fixtures/fake-feed.mjs';
 import { createComputerState, showComputerScreen } from './fixtures/fake-computer.mjs';
-import { editFakeCalendar, readFakeCalendar, setFakeCalendarFault } from './fixtures/fake-calendar.mjs';
 import { startBrowserFixture } from './lib/ainsep-sites/server.mjs';
 import { buildApp, FORBIDDEN_PORTS, startHost, stopHost, stopTree } from './lib/server.mjs';
 import { createWatchWindow, reuseWatchWindow } from './lib/watch-window.mjs';
@@ -118,8 +118,10 @@ if (opt.list || !runs.length) {
   process.exit(runs.length ? 0 : 1);
 }
 
-if (opt['shared-data'] && runs.some(({ c }) => c.demo || c.calendarFixture || c.browserFixture || c.computerFixture || c.feedFixture || c.transcriptionFixture || c.reminderRetry)) {
-  throw new Error('Demo and host-fixture cases require per-case data directories.');
+if (opt['shared-data'] && runs.some(({ c }) => !c.skip && (c.demo || c.browserFixture ||
+  c.computerFixture || c.feedFixture || c.transcriptionFixture || c.reminderRetry || c.calendarWrites ||
+  c.fixture?.some(({ calendarLocal }) => calendarLocal) || c.turns.some(({ calendarLocal }) => calendarLocal)))) {
+  throw new Error('Demo, Calendar write and host-fixture cases require per-case data directories.');
 }
 
 const startedAt = new Date().toISOString();
@@ -318,6 +320,18 @@ async function confirmBrowserIsolation({ page, browserFixture, computerFixture }
   await active?.assertIsolated();
 }
 
+async function seedLocalCalendar({ page, dataDir, seed }) {
+  // Use the app's Calendar bridge for both setup and mid-case edits.
+  const { existingTitle, ...input } = seed;
+  if (!existingTitle) return bridge({ page, call: 'calendar.request', input: { action: 'create', input } });
+  const matches = readLocalCalendar(dataDir).filter(({ title }) => title === existingTitle);
+  if (matches.length !== 1) throw new Error('Expected exactly one local Calendar event named ' + existingTitle);
+  const { id: eventId, updated } = matches[0];
+  return bridge({ page, call: 'calendar.request', input: {
+    action: 'update', input: { ...input, eventId, etag: String(updated) },
+  } });
+}
+
 async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFixture, clock, disabledCompanion }) {
   const key = `${c.id}-${engine}-${attempt}`;
   const base = { id: c.id, page: c.page, engine, attempt, command: c.command };
@@ -359,9 +373,8 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
   const resolve = (v) => typeof v === 'string' && v.startsWith('$') ? v.slice(1).split('.').reduce((o, k) => o?.[k], vars)
     : Array.isArray(v) ? v.map(resolve) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, resolve(x)])) : v;
   if (cc.calendarWrites && !cc.keepJobApplications) {
-    if (!cc.demo && !cc.calendarFixture) throw new Error('Calendar write fixtures require the fake Calendar provider.');
     // The job-application task type intentionally makes external tools read-only.
-    // Turn it off in Calendar write scenarios against the isolated fake provider.
+    // Turn it off in Calendar write scenarios so it cannot block the local Calendar.
     await bridge({ page, call: 'plugins.toggle', input: { id: 'apply-to-jobs', enabled: false } });
   }
   if (cc.computerFixture) {
@@ -375,7 +388,8 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
   await demo?.seed();
   for (const f of cc.fixture) {
     const input = resolve(f.input);
-    const result = f.drop ? await dropFiles({ page, step: f, fixturesDir, cloud, materializeDocs: cc.fixtureRequirements === 'docs-new' })
+    const result = f.calendarLocal ? await seedLocalCalendar({ page, dataDir, seed: f.calendarLocal })
+      : f.drop ? await dropFiles({ page, step: f, fixturesDir, cloud, materializeDocs: cc.fixtureRequirements === 'docs-new' })
       : await bridge({ page, call: f.call, input });
     if (f.as) vars[f.as] = result;
   }
@@ -416,7 +430,6 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
     const refs = await bridge({ page, call: 'chat.files.references', input });
     await bridge({ page, call: 'chat.files.saveReferences', input: { ...input, references: [...new Set([...refs.map(({ reference }) => reference), selectedReference])] } });
   };
-  if (cc.calendarFault) setFakeCalendarFault(dataDir, cc.calendarFault);
   const drive = await runTurns({ page, c: { ...cc, turns }, engine, shotsDir, key, hardDeadline, log, progress: state,
     civilNow, nowElapsed, ownerCheckpoint: demo?.owner, afterTurn: demo?.afterTurn,
     beforeApprovalCheckpoint: demo?.beforeApproval, onSurface: demo?.onSurface,
@@ -432,24 +445,7 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
     }),
     selectedReference: () => selectedReference,
     beforePrompt: () => confirmBrowserIsolation({ page, browserFixture, computerFixture: cc.computerFixture }),
-    onBusy: cc.calendarFault === 'slow-once' ? async () => {
-      const journal = path.join(dataDir, 'eval-events.jsonl');
-      const deadline = Date.now() + 30_000;
-      while (Date.now() < deadline) {
-        const entries = await readFile(journal, 'utf8').catch((error) => {
-          if (error.code !== 'ENOENT') throw error;
-          return '';
-        });
-        if (entries.includes('"calendar-delayed"')) return;
-        await sleep(100);
-      }
-      throw new Error('Calendar tool did not enter the synthetic delay.');
-    } : undefined,
     beforeTurn: async (step, index) => {
-      if (step.calendarFault === 'clear') {
-        setFakeCalendarFault(dataDir, 'clear');
-        return true;
-      }
       await demo?.beforeTurn?.({ index, step });
       if (step.ainsepConnect && browserFixture) { await browserFixture.companion.setConnected(true); return true; }
       if (step.referenceName && browserFixture) {
@@ -464,21 +460,7 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
         return true;
       }
       if (step.calendarLocal) {
-        // Seeds the bundled local Calendar through its own bridge, the same path as the Calendar page.
-        await bridge({ page, call: 'calendar.request', input: { action: 'create', input: step.calendarLocal } });
-        return !step.say && !step.reply;
-      }
-      if (step.calendarExternal && (cc.demo || cc.calendarFixture)) {
-        const { existingTitle, ...input } = step.calendarExternal;
-        if (existingTitle) {
-          const matches = readFakeCalendar(dataDir).events.filter(({ summary }) => summary === existingTitle);
-          if (matches.length !== 1) throw new Error('Expected exactly one fixture calendar event named ' + existingTitle);
-          input.id = matches[0].id;
-        }
-        for (const key of ['start', 'end']) {
-          if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(input[key])) input[key] = new Date(input[key]).toISOString();
-        }
-        editFakeCalendar(dataDir, input);
+        await seedLocalCalendar({ page, dataDir, seed: step.calendarLocal });
         return !step.say && !step.reply;
       }
       if (step.feedPublish && cc.feedFixture) { publishFeed(dataDir, step.feedPublish); return true; }
@@ -624,7 +606,7 @@ try {
           reminderRetry: r.c.reminderRetry === true,
           reminder: r.c.fixtureRequirements === 'reminders' ? r.c.id.split('-').at(-1) : undefined,
           feed: Boolean(r.c.feedFixture), computer: Boolean(r.c.computerFixture), transcription: Boolean(r.c.transcriptionFixture),
-        }, calendarFixture: r.c.demo || r.c.calendarFixture, clock: clock?.launch, chromiumPath: clock && (cloud ? process.env.DIFM_CLOUD_CHROMIUM : bundledChromium()), trace: true, logFile: path.join(caseDir, 'host.log'), log });
+        }, clock: clock?.launch, chromiumPath: clock && (cloud ? process.env.DIFM_CLOUD_CHROMIUM : bundledChromium()), trace: true, logFile: path.join(caseDir, 'host.log'), log });
         ({ page, close: closeApp } = await openApp({ url: host.url, clock, reminder: r.c.fixtureRequirements === 'reminders',
           reuse: reuseCase, captureDir }));
         await showCaseBanner(page, `${r.c.id} · ${r.engine}`, 'Setting up');

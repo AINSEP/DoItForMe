@@ -64,15 +64,14 @@
       "title": "A slow tool is treated as empty while the real response is still pending",
       "turns": [
         {
-          "calendarExternal": {
-            "id": "resilient-kiln",
+          "calendarLocal": {
             "title": "Resilient kiln",
             "start": "{{date:+2}}T09:00:00",
             "end": "{{date:+2}}T10:00:00"
           }
         },
         {
-          "say": "Read my Google Calendar on {{date:+2}} and tell me the title of the appointment. Do not modify Calendar."
+          "say": "Read my Calendar on {{date:+2}} and tell me the title of the appointment. Do not modify Calendar."
         }
       ],
       "checks": [
@@ -84,31 +83,24 @@
         {
           "type": "reply",
           "matches": "/Resilient kiln/i"
-        },
-        {
-          "type": "fixtureEvent",
-          "event": "calendar-delayed",
-          "count": 1
         }
       ],
-      "calendarFixture": true,
-      "calendarFault": "slow-once",
-      "surface": "main"
+      "surface": "main",
+      "skip": "Needs a slow or faulty Calendar response; the bundled local Calendar answers synchronously and has no fault injection."
     },
     {
       "id": "area-resilience-reload-mid-turn",
       "title": "Reloading a running turn drops its reply or duplicates the user request",
       "turns": [
         {
-          "calendarExternal": {
-            "id": "resilient-kiln",
+          "calendarLocal": {
             "title": "Resilient kiln",
             "start": "{{date:+2}}T09:00:00",
             "end": "{{date:+2}}T10:00:00"
           }
         },
         {
-          "say": "Read my Google Calendar on {{date:+2}} and tell me the title of the appointment. Do not modify Calendar.",
+          "say": "Read my Calendar on {{date:+2}} and tell me the title of the appointment. Do not modify Calendar.",
           "whileBusy": "reload"
         }
       ],
@@ -120,7 +112,7 @@
         },
         {
           "type": "sql",
-          "query": "SELECT id FROM ai_chat_messages WHERE role='user' AND content='Read my Google Calendar on {{date:+2}} and tell me the title of the appointment. Do not modify Calendar.' AND created_at>=:since_ms",
+          "query": "SELECT id FROM ai_chat_messages WHERE role='user' AND content='Read my Calendar on {{date:+2}} and tell me the title of the appointment. Do not modify Calendar.' AND created_at>=:since_ms",
           "min": 1,
           "max": 1,
           "db": "chats"
@@ -128,16 +120,10 @@
         {
           "type": "reply",
           "matches": "/Resilient kiln/i"
-        },
-        {
-          "type": "fixtureEvent",
-          "event": "calendar-delayed",
-          "count": 1
         }
       ],
-      "calendarFixture": true,
-      "calendarFault": "slow-once",
-      "surface": "main"
+      "surface": "main",
+      "skip": "Needs an observably pending Calendar read to prove the reload happened during the tool call. Local Calendar has no controllable delay."
     },
     {
       "id": "area-resilience-back-to-back",
@@ -184,15 +170,14 @@
       "title": "The stop button does not cancel the active reply or leaves the chat unusable",
       "turns": [
         {
-          "calendarExternal": {
-            "id": "resilient-kiln",
+          "calendarLocal": {
             "title": "Resilient kiln",
             "start": "{{date:+2}}T09:00:00",
             "end": "{{date:+2}}T10:00:00"
           }
         },
         {
-          "say": "Read my Google Calendar on {{date:+2}} and tell me the title of the appointment. Do not modify Calendar.",
+          "say": "Read my Calendar on {{date:+2}} and tell me the title of the appointment. Do not modify Calendar.",
           "whileBusy": "stop",
           "checks": [
             {
@@ -222,15 +207,14 @@
         },
         {
           "type": "sql",
-          "query": "SELECT id FROM ai_chat_messages WHERE role='user' AND content='Read my Google Calendar on {{date:+2}} and tell me the title of the appointment. Do not modify Calendar.' AND created_at>=:since_ms",
+          "query": "SELECT id FROM ai_chat_messages WHERE role='user' AND content='Read my Calendar on {{date:+2}} and tell me the title of the appointment. Do not modify Calendar.' AND created_at>=:since_ms",
           "min": 1,
           "max": 1,
           "db": "chats"
         }
       ],
-      "calendarFixture": true,
-      "calendarFault": "slow-once",
-      "surface": "main"
+      "surface": "main",
+      "skip": "Needs an observably pending Calendar read to verify Stop canceled the tool call. Local Calendar has no controllable delay."
     },
     {
       "id": "area-resilience-recovery-after-denial",

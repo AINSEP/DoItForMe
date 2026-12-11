@@ -33,7 +33,7 @@ export function validateDemoMetadata(c, where) {
     return;
   }
   if (!c.file.startsWith('demo-script-') || !c.id.startsWith('demo-script-') || c.skip ||
-      !c.engines.includes('codex') || c.demo || c.calendarFixture || Boolean(c.browserFixture) !== (c.fixtureRequirements === 'chrome'))
+      !c.engines.includes('codex') || c.demo || Boolean(c.browserFixture) !== (c.fixtureRequirements === 'chrome'))
     die('expected an unskipped, isolated demo-script case with Codex support.');
   const { clock, fixtureRequirements, fixtureCheckpoints } = c;
   if (!clock || Object.keys(clock).sort().join() !== 'now,timeZone' ||

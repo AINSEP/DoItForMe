@@ -9,15 +9,10 @@ corepack enable
 pnpm install --frozen-lockfile
 demo_profile=$(mktemp -d /tmp/difm-demo.XXXXXX)
 pnpm run seed:demo --user-data "$demo_profile"
-pnpm --filter difm-desktop run build:web
-(
-  cd apps/desktop
-  DIFM_DEV_PORT=5275 DIFM_DEV_OPEN=0 DIFM_USER_DATA_DIR="$demo_profile" \
-    node --disable-warning=ExperimentalWarning ../../evals/fixtures/calendar-host.mjs
-)
+DIFM_DEV_PORT=5275 DIFM_DEV_OPEN=0 DIFM_USER_DATA_DIR="$demo_profile" pnpm run dev
 ```
 
-Open `http://localhost:5275`. The Calendar fixture host supplies a fictional primary calendar through the same provider interface as the normal app. To open the same profile without the fake provider, use `DIFM_DEV_PORT=5275 DIFM_DEV_OPEN=0 DIFM_USER_DATA_DIR="$demo_profile" pnpm run dev`. Stop the host before reseeding or switching launch modes.
+Open `http://localhost:5275`. The seed writes its fictional events into the local Calendar, the same store the Calendar page and the assistant use. Stop the app before reseeding.
 
 The seed always refuses the standard, legacy and configured app profiles, including symlink aliases. It requires an empty directory by default. `--force` permits adding fixtures to a different, non-empty profile. Keep a backup of any such profile before adding sample records. A completed profile has a `lantern-kelp-demo.json` manifest. When that manifest is present, a forced run reports that the data is already there. After a failed initial seed, use a fresh directory. The marker contains only the sample record IDs and seed timestamp.
 
@@ -32,7 +27,7 @@ The seed always refuses the standard, legacy and configured app profiles, includ
 | Folders | **DEMO · Lantern Kelp Cooperative** contains **Pilot Workspace** and **Seasonal Archive**, with 312 dated archive files in 12 nested lists. **Archive Index** references all 312 in one list. **Incoming Handoff** includes five files for a bulk move and a separate text source for Action Items. |
 | Media | Three illustrated site maps and three synthetic WAV cues. Find the WAVs in the Library’s All tab or in Pilot Workspace → Media Desk. |
 | To-dos and tasks | 110 To-dos across local due dates, all three priorities and several active or completed states, plus 10 recorded meeting decisions. Work Inbox also has tasks awaiting the user. |
-| Calendar | A 3 PM gate handoff and 9 AM desk opening on the seed date, an upcoming pickup, an all-day maintenance hold, and two weekly meeting series. The fake provider presents 13 dated occurrences per series. |
+| Calendar | A 3 PM gate handoff and 9 AM desk opening on the seed date, an upcoming pickup, an all-day maintenance hold, and two weekly meetings. The local Calendar has no recurrence, so the seed stores 13 dated occurrences of each. |
 | Action Items and Inbox | Four pending source-cited proposals. The Phone runs tab has four historical requests from **Moonpool Demo Desk**, with attachment links and completed or failed outcomes. **Lantern crate count from the desk** includes the scanned receiving log. |
 | Schedules | Four paused desktop reminders across daily, weekday, weekly and one-time timing. |
 | Playground, Trash and Activity | **Desk Check-ins by Shift** is a saved chart. The **Retired Moonpool Checklists** folder is recoverable from Trash. Activity has a completed saved-view read. |
@@ -51,7 +46,7 @@ List a group without opening the app or an engine:
 pnpm run evals --stress --page demo-pdfs --list
 ```
 
-The owner or coordinator can remove `--list` on the engine-connected Mac. Use the per-case default data mode. The fake Calendar records external event writes in the case directory, including when the real assistant asks for approval.
+The owner or coordinator can remove `--list` on the engine-connected Mac. Use the per-case default data mode. Calendar checks read the local Calendar events the app saved in the case's app.db.
 
 ## Coverage, journeys and held-out workflows
 
@@ -64,6 +59,6 @@ pnpm run journeys --list
 pnpm run journeys --section folders,pdfs,cross-page
 ```
 
-Use the two list variants to keep the development and held-out workflows separate. Start a real run only at the owner or coordinator's request. The harness creates a fresh profile for each case. Calendar write scenarios turn off the job-application type only in the isolated fake-provider profile. That type normally prevents assistant writes to integrations.
+Use the two list variants to keep the development and held-out workflows separate. Start a real run only at the owner or coordinator's request. The harness creates a fresh profile for each case. Calendar write scenarios turn off the job-application type in their isolated profile. That type normally prevents assistant writes to integrations.
 
 The browser journeys run locally on request and write per-step results to `development/journeys`. They use bundled Chromium without sending assistant prompts. Eval artifacts include a redacted `trace.md` for each attempt, with engine-visible summaries when provided. The fixture gate seeds a throwaway profile, extracts its record names and checks the playbook independently of scenario files.

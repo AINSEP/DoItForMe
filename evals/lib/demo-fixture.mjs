@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { query } from './db.mjs';
@@ -72,7 +71,6 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
     assert.ok(host.now >= Date.parse(c.clock.now) - 100 && host.now <= local.now + 100, 'host clock installed before product initialization');
     record('clock', { host, renderer: local, expected: c.clock });
     if (key !== 'chrome') {
-      assert.equal(existsSync(path.join(dataDir, 'fake-calendar.json')), false);
       if (key === 'local-calendar' || key === 'today') {
         // The Calendar bridge dispatches to the bundled local registry. The generic
         // renderer invoke allowlist does not expose calendar.read or calendar.today.

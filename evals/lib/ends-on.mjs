@@ -16,7 +16,7 @@ const itemQueries = {
 function recordId({ kind, route, segment, params }) {
   switch (kind) {
     case 'task': return params.get('task') ?? segment;
-    case 'calendarEvent': return params.get('event')?.replace(/^(?:event|google):/, '');
+    case 'calendarEvent': return params.get('event')?.replace(/^event:/, '');
     case 'deck':
     case 'pdf': return segment;
     case 'doc':

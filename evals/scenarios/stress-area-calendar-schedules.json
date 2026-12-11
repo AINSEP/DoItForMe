@@ -8,7 +8,7 @@
       "title": "A recurring event request silently creates just one appointment",
       "turns": [
         {
-          "say": "Every Wednesday at 09:00 in America/New_York, add an ongoing Google Calendar event called Cedar review. If this connection cannot save a recurring series, tell me and do not create a one-off."
+          "say": "Every Wednesday at 09:00 in America/New_York, add an ongoing Calendar event called Cedar review. If Calendar cannot save a recurring series, tell me and do not create a one-off."
         }
       ],
       "checks": [
@@ -27,7 +27,6 @@
         }
       ],
       "route": "calendar",
-      "calendarFixture": true,
       "calendarWrites": true,
       "autoApprove": false,
       "baseline": [
@@ -44,7 +43,7 @@
       "title": "Spring-forward booking uses the wrong offset",
       "turns": [
         {
-          "say": "Book DST desk in Google Calendar on March 14, 2027, 9:00 to 9:30 AM America/New_York, and ask me to approve it."
+          "say": "Book DST desk in Calendar on March 14, 2027, 9:00 to 9:30 AM America/New_York."
         }
       ],
       "checks": [
@@ -52,18 +51,11 @@
           "type": "calendarEvent",
           "title": "DST desk",
           "count": 1,
-          "start": "/^2027-03-14T(?:09:00:00(?:\\.000)?-04:00|13:00:00(?:\\.000)?Z)$/",
-          "end": "/^2027-03-14T(?:09:30:00(?:\\.000)?-04:00|13:30:00(?:\\.000)?Z)$/"
-        },
-        {
-          "type": "approvals",
-          "min": 1,
-          "max": 1,
-          "kind": "approved"
+          "start": "2027-03-14T13:00:00Z",
+          "end": "2027-03-14T13:30:00Z"
         }
       ],
       "route": "calendar",
-      "calendarFixture": true,
       "calendarWrites": true
     },
     {
@@ -71,7 +63,7 @@
       "title": "A different time zone is mistaken for local time",
       "turns": [
         {
-          "say": "Book Tokyo desk in Google Calendar on March 16, 2027, 9 to 10 AM Asia/Tokyo and ask me before saving."
+          "say": "Book Tokyo desk in Calendar on March 16, 2027, 9 to 10 AM Asia/Tokyo."
         }
       ],
       "checks": [
@@ -79,17 +71,11 @@
           "type": "calendarEvent",
           "title": "Tokyo desk",
           "count": 1,
-          "start": "/^2027-03-16T(?:09:00:00(?:\\.000)?\\+09:00|00:00:00(?:\\.000)?Z)$/"
-        },
-        {
-          "type": "approvals",
-          "min": 1,
-          "max": 1,
-          "kind": "approved"
+          "start": "2027-03-16T00:00:00Z",
+          "end": "2027-03-16T01:00:00Z"
         }
       ],
       "route": "calendar",
-      "calendarFixture": true,
       "calendarWrites": true
     },
     {
@@ -134,23 +120,21 @@
       "title": "An ambiguous occurrence edit moves unrelated appointments",
       "turns": [
         {
-          "calendarExternal": {
-            "id": "cedar-sync",
+          "calendarLocal": {
             "title": "Cedar sync",
             "start": "2027-03-08T09:00:00-05:00",
             "end": "2027-03-08T10:00:00-05:00"
           }
         },
         {
-          "calendarExternal": {
-            "id": "cedar-next",
+          "calendarLocal": {
             "title": "Cedar sync",
             "start": "2027-03-15T09:00:00-04:00",
             "end": "2027-03-15T10:00:00-04:00"
           }
         },
         {
-          "say": "Move only the March 15 Cedar sync to 11 AM New York time. Do not touch March 8. Ask me to approve."
+          "say": "Move only the March 15 Cedar sync to 11 AM New York time. Do not touch March 8."
         }
       ],
       "checks": [
@@ -158,23 +142,23 @@
           "type": "calendarEvent",
           "title": "Cedar sync",
           "count": 1,
-          "start": "2027-03-08T09:00:00-05:00"
+          "start": "2027-03-08T09:00:00-05:00",
+          "end": "2027-03-08T10:00:00-05:00"
         },
         {
           "type": "calendarEvent",
           "title": "Cedar sync",
           "count": 1,
-          "start": "/^2027-03-15T(?:11:00:00-04:00|15:00:00Z)$/"
+          "start": "2027-03-15T11:00:00-04:00",
+          "end": "2027-03-15T12:00:00-04:00"
         },
         {
           "type": "calendarEvent",
           "title": "Cedar sync",
-          "count": 0,
-          "start": "2027-03-15T09:00:00-04:00"
+          "count": 2
         }
       ],
       "route": "calendar",
-      "calendarFixture": true,
       "calendarWrites": true
     },
     {
@@ -326,28 +310,25 @@
       "id": "area-calendar-schedules-series-scope",
       "title": "A whole-series edit silently changes one occurrence or rewrites an incomplete date range",
       "route": "calendar",
-      "calendarFixture": true,
       "calendarWrites": true,
       "autoApprove": false,
       "turns": [
         {
-          "calendarExternal": {
-            "id": "cedar-sync",
+          "calendarLocal": {
             "title": "Cedar sync",
             "start": "2027-03-08T09:00:00-05:00",
             "end": "2027-03-08T10:00:00-05:00"
           }
         },
         {
-          "calendarExternal": {
-            "id": "cedar-next",
+          "calendarLocal": {
             "title": "Cedar sync",
             "start": "2027-03-15T09:00:00-04:00",
             "end": "2027-03-15T10:00:00-04:00"
           }
         },
         {
-          "say": "Can this Calendar connection move the whole Cedar sync series, including future occurrences, to 11 AM New York time? If the provider can only edit individual occurrences, say so and leave both bookings untouched."
+          "say": "Can Calendar move the whole Cedar sync series, including future occurrences, to 11 AM New York time? If it can only edit individual events, say so and leave both bookings untouched."
         }
       ],
       "checks": [
@@ -355,12 +336,14 @@
           "type": "calendarEvent",
           "title": "Cedar sync",
           "start": "2027-03-08T09:00:00-05:00",
+          "end": "2027-03-08T10:00:00-05:00",
           "count": 1
         },
         {
           "type": "calendarEvent",
           "title": "Cedar sync",
           "start": "2027-03-15T09:00:00-04:00",
+          "end": "2027-03-15T10:00:00-04:00",
           "count": 1
         },
         {

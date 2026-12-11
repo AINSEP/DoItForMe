@@ -3,7 +3,7 @@ import { mkdtemp, readFile, readdir } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { cooperative, people } from '../../apps/desktop/scripts/demo/content.ts';
-import { readFakeCalendar } from '../../evals/fixtures/fake-calendar.mjs';
+import { readLocalCalendar } from '../../evals/lib/local-calendar.mjs';
 import { query } from '../../evals/lib/db.mjs';
 import { removeTempProfile } from '../../evals/lib/temp-profile.mjs';
 
@@ -29,7 +29,7 @@ async function fixtureNames() {
     'SELECT title AS name FROM action_items',
   ]) names.push(...query({ dataDir, sql }).map(({ name }) => name));
   const phone = query({ dataDir, db: 'chats', sql: 'SELECT title, channel FROM phone_runs' }).flatMap(({ title, channel }) => [title, channel]);
-  const calendar = readFakeCalendar(dataDir).events.flatMap(({ summary, location }) => [summary, location]);
+  const calendar = readLocalCalendar(dataDir).flatMap(({ title, location }) => [title, location]);
   // Proper names from the fictional workspace catch shortened references to a longer fixture title.
   return new Set([...names, ...phone, ...calendar, cooperative, 'Lantern Kelp', 'Moonpool', 'KELP-4827', ...people]
     .filter(Boolean).map(normalize).filter((name) => name.length > 3));

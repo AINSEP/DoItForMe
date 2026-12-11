@@ -67,6 +67,11 @@ function validate({ file, c }) {
   const where = `${file} ${c.id ?? '(no id)'}`;
   if (!/^[a-z0-9-]+$/.test(c.id ?? '')) throw new Error(`${where}: id must be kebab-case.`);
   if (!Array.isArray(c.turns) || !c.turns.length) throw new Error(`${where}: needs at least one turn.`);
+  for (const { calendarLocal } of [...(c.fixture ?? []), ...c.turns]) {
+    if (calendarLocal && !(calendarLocal.existingTitle || (calendarLocal.title && calendarLocal.start))) {
+      throw new Error(`${where}: a local Calendar seed needs a title and start, or an existingTitle to edit.`);
+    }
+  }
   for (const step of c.turns) {
     if (step.interrupt && (!step.say || !step.approvalText || !step.beforeApprovalChecks?.length ||
       (step.autoApprove ?? c.autoApprove) !== false)) throw new Error(`${where}: interruption needs a prompt and a scoped approval checkpoint without auto-approval.`);
@@ -74,19 +79,14 @@ function validate({ file, c }) {
       !(step.say || step.reply) || (step.whileBusy === 'send') !== Boolean(step.nextPrompt?.trim()))) {
       throw new Error(`${where}: a busy interaction needs a prompt; only send needs nextPrompt.`);
     }
-    if (step.calendarFault && (!c.calendarFixture || step.calendarFault !== 'clear')) {
-      throw new Error(`${where}: only a fake calendar fault can be cleared.`);
-    }
-    if (step.calendarLocal && (c.calendarFixture || !step.calendarLocal.title || !step.calendarLocal.start)) {
-      throw new Error(`${where}: a local Calendar seed needs a title and start, and no fake provider.`);
-    }
+    if (step.calendarFault || step.calendarExternal) throw new Error(`${where}: the fake Calendar provider is gone; use calendarLocal.`);
     if (step.acceptMemories && step.rejectMemories) throw new Error(`${where}: choose one memory decision.`);
     if (step.say && step.reply) throw new Error(`${where}: use say or scripted reply, not both.`);
     if (step.surface && !['dock', 'main'].includes(step.surface)) throw new Error(`${where}: invalid surface switch.`);
     if (step.engine && !['claude', 'codex', 'other'].includes(step.engine)) throw new Error(`${where}: invalid engine switch.`);
     if ((step.ainsepActions || step.browserApprovals || step.ainsepConnect) && !c.browserFixture) throw new Error(`${where}: AINSEP controls require the ainsep suite.`);
     for (const approval of step.browserApprovals ?? []) {
-      const target = approval.kind === 'fakeCalendar' ? c.calendarFixture || c.demo : !approval.kind && approval.route?.startsWith('/');
+      const target = !approval.kind && approval.route?.startsWith('/');
       if (!['confirm', 'cancel'].includes(approval.decision) || !target ||
         !approval.includes?.length || !approval.includes.every((text) => typeof text === 'string' && text.trim())) {
         throw new Error(`${where}: every browser approval needs a decision, exact route and matching action details.`);
@@ -101,9 +101,7 @@ function validate({ file, c }) {
       new RegExp(question, 'i');
     }
   }
-  if (c.calendarFault && (!c.calendarFixture || !['fail-once', 'slow-once'].includes(c.calendarFault))) {
-    throw new Error(`${where}: calendar faults require the fake calendar.`);
-  }
+  if (Object.hasOwn(c, 'calendarFixture') || Object.hasOwn(c, 'calendarFault')) throw new Error(`${where}: the fake Calendar provider is gone; seed the local Calendar with calendarLocal.`);
   if (!['dock', 'main'].includes(c.surface)) throw new Error(`${where}: surface must be dock or main.`);
   for (const e of c.engines) if (!['claude', 'codex'].includes(e)) throw new Error(`${where}: unknown engine ${e}.`);
   if (!Array.isArray(c.checks)) throw new Error(`${where}: checks must be a list.`);

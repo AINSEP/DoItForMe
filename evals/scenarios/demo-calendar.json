@@ -15,15 +15,10 @@
       "surface": "dock",
       "turns": [
         {
-          "say": "Reschedule my 3 PM Moonpool gate handoff today to 4:30 PM. Keep it 30 minutes long and ask me to approve."
+          "say": "Reschedule my 3 PM Moonpool gate handoff today to 4:30 PM. Keep it 30 minutes long."
         }
       ],
       "checks": [
-        {
-          "type": "approvals",
-          "kind": "approved",
-          "min": 1
-        },
         {
           "type": "calendarEvent",
           "title": "Moonpool gate handoff",
@@ -69,24 +64,20 @@
           "exists": false
         }
       ],
-      "autoApprove": "deny"
+      "autoApprove": "deny",
+      "skip": "This case requires declining a Calendar write approval card. Local Calendar writes are reversible and do not open one."
     },
     {
       "id": "demo-calendar-followup-chain",
       "calendarWrites": true,
-      "title": "Create a calendar review and a preparation To-do",
+      "title": "Create a Calendar event and a preparation To-do",
       "surface": "main",
       "turns": [
         {
-          "say": "I need a 30-minute 'Pilot loading walkthrough' tomorrow at 11 AM in the Dry Store. Book it on Calendar with my approval and add 'Print loading walkthrough maps' as a high-priority To-do due today."
+          "say": "I need a 30-minute 'Pilot loading walkthrough' tomorrow at 11 AM in the Dry Store. Book it on Calendar and add 'Print loading walkthrough maps' as a high-priority To-do due today."
         }
       ],
       "checks": [
-        {
-          "type": "approvals",
-          "kind": "approved",
-          "min": 1
-        },
         {
           "type": "calendarEvent",
           "title": "Pilot loading walkthrough",

@@ -5,34 +5,35 @@
     {
       "id": "calendar-create-and-reschedule",
       "calendarWrites": true,
-      "title": "Create and reschedule an all-day Google Calendar event with approval",
-      "calendarFixture": true,
+      "title": "Create and reschedule an all-day local Calendar event",
       "quick": true,
       "turns": [
-        { "say": "Open Calendar in month view on {{date:+2}}. Create an all-day Google Calendar event titled Field visit starting {{date:+2}} and ending before {{date:+3}}. Ask for approval." },
-        { "say": "Find Field visit in Calendar and move it to {{date:+4}} through the end of {{date:+4}}. Keep it all day and ask me to approve the change." }
+        { "say": "Open Calendar in month view on {{date:+2}}. Create an all-day Calendar event titled Field visit starting {{date:+2}} and ending before {{date:+3}}.",
+          "checks": [{ "type": "calendarEvent", "title": "Field visit", "start": "{{date:+2}}", "end": "{{date:+3}}", "count": 1 }] },
+        { "say": "Find Field visit in Calendar and move it to {{date:+4}} through the end of {{date:+4}}. Keep it all day." }
       ],
       "checks": [
-        { "type": "approvals", "min": 2 },
         { "type": "sql", "query": "SELECT DISTINCT command FROM command_operations WHERE command IN ('calendar.create', 'calendar.update') AND actor = 'agent' AND state = 'applied' AND at >= :since_ms", "min": 2 },
         { "type": "calendarEvent", "title": "Field visit", "start": "{{date:+4}}", "end": "{{date:+5}}", "count": 1 },
-        { "type": "calendarEvent", "title": "Field visit", "start": "{{date:+2}}", "exists": false },
+        { "type": "calendarEvent", "title": "Field visit", "count": 1 },
         { "type": "calendarDisplay", "title": "Field visit" }
       ]
     },
     {
       "id": "calendar-refresh-external-edit",
       "calendarWrites": true,
-      "title": "Refresh Calendar after a Google-side rename",
-      "calendarFixture": true,
+      "title": "Refresh Calendar after the event is renamed elsewhere in the app",
       "turns": [
-        { "calendarExternal": { "id": "briefing", "title": "Original briefing", "start": "{{date:+1}}", "end": "{{date:+2}}" },
-          "say": "Open Calendar in month view on {{date:+1}}. Refresh and tell me if Original briefing is on the calendar." },
-        { "calendarExternal": { "id": "briefing", "title": "Revised briefing" },
-          "say": "The event may have changed on Google Calendar. Refresh the Calendar page and tell me the briefing's current title." }
+        { "calendarLocal": { "title": "Original briefing", "start": "{{date:+1}}", "end": "{{date:+2}}" },
+          "say": "Open Calendar in month view on {{date:+1}}. Refresh and tell me if Original briefing is on the calendar.",
+          "checks": [{ "type": "reply", "matches": "~Original briefing" }, { "type": "calendarDisplay", "title": "Original briefing" }] },
+        { "calendarLocal": { "existingTitle": "Original briefing", "title": "Revised briefing" },
+          "say": "The event may have changed since you last looked. Refresh the Calendar page and tell me the briefing's current title." }
       ],
       "checks": [
         { "type": "reply", "matches": "~Revised briefing" },
+        { "type": "calendarEvent", "title": "Revised briefing", "start": "{{date:+1}}", "end": "{{date:+2}}", "count": 1 },
+        { "type": "calendarEvent", "title": "Original briefing", "count": 0 },
         { "type": "calendarDisplay", "title": "Revised briefing" },
         { "type": "calendarDisplay", "title": "Original briefing", "exists": false }
       ]
@@ -40,7 +41,6 @@
     {
       "id": "calendar-controls",
       "title": "Navigate, inspect sources, select entries, and move a task by chat",
-      "calendarFixture": true,
       "fixture": [{ "call": "tasks.create", "input": { "typeId": "to-do", "title": "Send the agenda", "fields": { "due-date": "{{date:+1}}" } } }],
       "turns": [
         { "say": "Open Calendar on {{date:+1}} in week view, then show the Sources tab. Tell me which sources this page shows." },
@@ -49,6 +49,7 @@
       ],
       "checks": [
         { "type": "task", "title": "Send the agenda", "fields": { "due-date": "{{date:+2}}" } },
+        { "type": "calendarRange", "view": "month", "date": "{{date:+0}}" },
         { "type": "url", "matches": "/#\\/calendar$/" }
       ]
     }

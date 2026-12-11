@@ -50,22 +50,12 @@
     },
     {
       "id": "result-calendar-event-form",
-      "title": "Fill a calendar title and time and save them with approval",
+      "title": "Fill a calendar title and time and save them",
       "route": "dashboard",
       "calendarWrites": true,
-      "calendarFixture": true,
       "turns": [
         {
-          "say": "Open Calendar and fill the on-screen New event form for Dock door walkthrough, {{longdate:+1}} from 4 pm to 4:20 pm local time. Make it a timed event, with no guest notifications. Save through the Calendar review command and leave me on the saved event.",
-          "approvalTitle": "Create on Google Calendar",
-          "approvalText": "Dock door walkthrough",
-          "beforeApprovalChecks": [
-            {
-              "type": "calendarEvent",
-              "title": "Dock door walkthrough",
-              "exists": false
-            }
-          ]
+          "say": "Open Calendar and fill the on-screen New event form for Dock door walkthrough, {{longdate:+1}} from 4 pm to 4:20 pm local time. Make it a timed event. After filling the form, use the Calendar save command and leave me on the saved event."
         }
       ],
       "checks": [
@@ -75,12 +65,6 @@
           "localStart": "{{date:+1}}T16:00",
           "localEnd": "{{date:+1}}T16:20",
           "count": 1
-        },
-        {
-          "type": "approvals",
-          "kind": "approved",
-          "min": 1,
-          "max": 1
         },
         {
           "type": "sql",

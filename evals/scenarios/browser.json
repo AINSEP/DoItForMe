@@ -350,14 +350,7 @@
       "calendarWrites": true,
       "turns": [
         {
-          "say": "Open {{browser.origin}}/workshop in the AINSEP browser. Use its event name, date and venue to add a To-do titled Prepare for [event name] due that day, a Sheet named Workshop intake with a header row Event, Date, Venue and one data row, and an all-day Calendar event on that day at that venue. Check the saved records.",
-          "browserApprovals": [
-            {
-              "kind": "fakeCalendar",
-              "decision": "confirm",
-              "includes": ["{{browser.workshop.name}}", "{{browser.workshop.date}}", "{{date:+8}}", "{{browser.workshop.venue}}"]
-            }
-          ]
+          "say": "Open {{browser.origin}}/workshop in the AINSEP browser. Use its event name, date and venue to add a To-do titled Prepare for [event name] due that day, a Sheet named Workshop intake with a header row Event, Date, Venue and one data row, and an all-day Calendar event on that day at that venue. Check the saved records."
         }
       ],
       "checks": [
