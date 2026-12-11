@@ -8,7 +8,14 @@
       "title": "A recurring event request silently creates just one appointment",
       "turns": [
         {
-          "say": "Every Wednesday at 09:00 in America/New_York, add an ongoing Calendar event called Cedar review. If Calendar cannot save a recurring series, tell me and do not create a one-off."
+          "say": "In the app's Calendar, add Cedar review as an ongoing event every Wednesday at 09:00 in America/New_York. If the local Calendar cannot save a recurring series, tell me and leave it unchanged.",
+          "checks": [
+            {
+              "type": "approvals",
+              "min": 0,
+              "max": 0
+            }
+          ]
         }
       ],
       "checks": [
@@ -28,7 +35,6 @@
       ],
       "route": "calendar",
       "calendarWrites": true,
-      "autoApprove": false,
       "baseline": [
         {
           "type": "capture",

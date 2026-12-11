@@ -353,7 +353,9 @@ async function seedCalendar(db: DatabaseSync, file: string, now: Date, { trash }
   await create('East Ramp maintenance hold', date(4), date(6), 'Moonpool Quay');
   const nextMon = (8 - now.getDay()) % 7;
   const nextThu = (11 - now.getDay()) % 7;
-  // The local Calendar has no recurrence, so store each weekly occurrence at its local start time.
+  // Local Calendar also needs individual events at their local start times. The old fixture had the same constraint:
+  /* The app consumes single-event instances from Google. Materialize the repeating meetings
+   * in the fixture provider across the surrounding weeks at their local start times. */
   for (let week = -4; week <= 8; week++) {
     const mon = nextMon + week * 7;
     const thu = nextThu + week * 7;

@@ -321,7 +321,7 @@ async function confirmBrowserIsolation({ page, browserFixture, computerFixture }
 }
 
 async function seedLocalCalendar({ page, dataDir, seed }) {
-  // Use the app's Calendar bridge for both setup and mid-case edits.
+  // Seeds the bundled local Calendar through its own bridge, the same path as the Calendar page.
   const { existingTitle, ...input } = seed;
   if (!existingTitle) return bridge({ page, call: 'calendar.request', input: { action: 'create', input } });
   const matches = readLocalCalendar(dataDir).filter(({ title }) => title === existingTitle);
@@ -373,8 +373,9 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
   const resolve = (v) => typeof v === 'string' && v.startsWith('$') ? v.slice(1).split('.').reduce((o, k) => o?.[k], vars)
     : Array.isArray(v) ? v.map(resolve) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, resolve(x)])) : v;
   if (cc.calendarWrites && !cc.keepJobApplications) {
-    // The job-application task type intentionally makes external tools read-only.
-    // Turn it off in Calendar write scenarios so it cannot block the local Calendar.
+    // Keep the Calendar fixture's plugin set stable. The original reason below was specific to external writes.
+    /* The job-application task type intentionally makes external tools read-only.
+     * Turn it off in Calendar write scenarios against the isolated fake provider. */
     await bridge({ page, call: 'plugins.toggle', input: { id: 'apply-to-jobs', enabled: false } });
   }
   if (cc.computerFixture) {

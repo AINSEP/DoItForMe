@@ -17,3 +17,11 @@ Six cases are explicitly skipped. The three Google Calendar approval cases need 
 ## Verification
 
 `pnpm run check:quick` passed after restoring missing generated workspace declarations to the worktree. No app, evals, journeys, tests, or full gates were run. Removed five obsolete boundary allowances. The fixture deletion did not make any error-ratchet allowances stale.
+
+## PR #32 CI follow-up
+
+The strict rationale check failed because rewriting or moving the Calendar code changed three tracked comment blocks. The guard matches normalized blocks from the trusted base against maintained source at HEAD. It exempts files deleted outright, such as the fake provider, but not comments dropped from surviving files. The bridge helper now carries its original explanation. The surviving plugin toggle and demo loop carry their original rationale, labeled to distinguish the old provider from the local implementation. No guard, baseline, or fake provider was added or changed in this follow-up.
+
+The recurrence case targets the local Calendar rather than Google. A turn-level zero-approval check rejects a prompt before any decision is sent. The case still checks for a reply about recurrence, no Cedar review event, and unchanged persisted Calendar rows. Both outcome checks read `difm_calendar_events` in the per-case database and fail if the table is missing.
+
+`pnpm run check:quick` passed. Full gates and the recurrence eval were not run locally.
