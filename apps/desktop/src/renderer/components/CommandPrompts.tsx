@@ -1,4 +1,4 @@
-import { browserAccessInput, browserAccessOptions, type BrowserAccess } from '@difm/contracts';
+import { browserAccessInput, browserAccessDetail, browserAccessOptions, type BrowserAccess } from '@difm/contracts';
 import { MeetingApproval, isMeetingApproval } from '../composition/meeting.tsx';
 import { useT } from '@jini-ai/ui';
 import { LoginApprovalPrompt } from '../composition/vault-ui.tsx';
@@ -97,7 +97,7 @@ function DefaultApproval({ proposal, error, pending, answer, browserAccess, setB
       <select value={browserAccess} disabled={pending} onChange={(event) => setBrowserAccess(browserAccessInput.parse(event.currentTarget.value))}>
         {browserAccessOptions.map(({ value, label }) => <option key={value} value={value}>{t(label)}</option>)}
       </select>
-      <small>{t(browserAccessOptions.find(({ value }) => value === browserAccess)!.detail)}</small>
+      <small>{t(browserAccessDetail(browserAccess, proposal.command, proposal.payload))}</small>
     </label>}
     {error && <p role="alert">{error}</p>}
   </>;

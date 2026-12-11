@@ -9,7 +9,7 @@ import type { UIResource, UIResourceUri } from '@jini-ai/protocol/mcp-ui';
 import { askChoice } from '@jini-ai/mcp/tools/ask-choice';
 import { buildConfirmationSurface, buildFormSurface, buildOutcomeSurface, toolApprovalConfirmation } from '@jini-ai/ui/mcp-ui/surfaces';
 import { approvalFormMeta, approvalTool, approvalUriPrefix, type ApprovalAnswer, type ApprovalNotice, type ApprovalProposal } from '@difm/contracts';
-import { browserAccessOptions, redactData, type ChatChoice } from '@difm/contracts';
+import { browserAccessDetail, browserAccessOptions, redactData, type ChatChoice } from '@difm/contracts';
 import type { QuestionForm } from '@jini-ai/chat/core';
 import { approvalKey, chatApprovalGrants } from './chat-approval-grants.js';
 import type { ChatAgUiTurn as Turn } from './chat-ag-ui-turn.ts';
@@ -84,7 +84,8 @@ function selectionCard({ proposal, spec, exchangeId, uri, lang, t }: {
     fields: options ? [{ kind: 'multi-enum', name: 'selected', label: t('Actions in this chat'),
       options, value: options.filter((_, index) => actions?.[index]?.recommended).map(({ value }) => value) }]
       : [{ kind: 'enum', name: 'browserAccess', label: t('Browser access'), required: true,
-        value: proposal.browserAccessChoice?.value, options: browserAccessOptions.map(({ value, label, detail }) => ({ value, label: t(label) + ' — ' + t(detail) })) }],
+        value: proposal.browserAccessChoice?.value, options: browserAccessOptions.map(({ value, label }) => ({ value,
+          label: t(label) + ' — ' + t(browserAccessDetail(value, proposal.descriptor.id, proposal.input)) })) }],
     submitLabel: actions ? t('Approve selected') : spec.confirmLabel,
     cancel: { label: t(actions ? 'Deny all' : 'Decline'), toolName: approvalTool, params: { ...baseParams, decision: 'cancel' } },
   });

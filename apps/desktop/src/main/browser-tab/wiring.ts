@@ -1,3 +1,4 @@
+import { prepareChrome, type ScopeChrome } from './scheduled-chrome.ts';
 import { permitsBackgroundTab } from '../background-browser.ts';
 import type { EvalBrowser } from '../../contracts/ainsep-browser.ts';
 import path from 'node:path';
@@ -164,6 +165,20 @@ function builtInBrowser(bindPlaywrightBrowser: BrowserModule['bindPlaywrightBrow
   return { browser, available: () => Boolean(executable()) };
 }
 
+function bindScheduledChrome(root: string, allowed: () => boolean, logger: Pick<Console, 'error'>) {
+  return async (options: Omit<Parameters<typeof prepareChrome>[0], 'enabled' | 'scopeChrome' | 'chromeArgs'>) => {
+    try {
+      const { scheduledChrome: scopeChrome, chromeArgs } = await import(pathToFileURL(path.join(root, 'claude-chrome.mjs')).href) as {
+        scheduledChrome: ScopeChrome; chromeArgs: string[];
+      };
+      return await prepareChrome({ ...options, enabled: allowed, scopeChrome, chromeArgs });
+    } catch (error) {
+      logger.error('[difm] Scheduled Chrome unavailable', redactError(error));
+      return undefined;
+    }
+  };
+}
+
 export async function startBrowserCompanion({ userData, platform, packages, dialog, window, focus, logger, unshareableOrigin, modes, evalBrowser }: {
   userData: string; platform: NodeJS.Platform; packages: PluginPackages; unshareableOrigin?: string; modes: ActionModes; evalBrowser?: EvalBrowser;
   dialog: Pick<Dialog, 'showMessageBox'>; window: () => BrowserWindow | undefined; focus: () => void; logger: Pick<Console, 'error'>;
@@ -192,7 +207,8 @@ export async function startBrowserCompanion({ userData, platform, packages, dial
   const selection = bindBrowserSelection({ modes, shared: shared?.provider, unshareableOrigin });
   const enabled = () => Boolean(shared && sharedEnabled());
   const availableFor = (chatId: string) => enabled() && shared?.provider.availableFor?.(chatId) === true;
-  return { enabled, availableFor, playwrightAvailable, closeTurn: (runId: string) => playwright?.browser.closeTurn(runId).catch(reportPlaywright),
+  const scheduledChrome = bindScheduledChrome(root, () => bundled() && modes.store.chromeIntegration('claude') && !evalBrowser, logger);
+  return { enabled, availableFor, scheduledChrome, playwrightAvailable, closeTurn: (runId: string) => playwright?.browser.closeTurn(runId).catch(reportPlaywright),
     chromeIntegration: modes.store.chromeIntegration,
     guidance: () => {
       const installed = packages.find(plugin);
