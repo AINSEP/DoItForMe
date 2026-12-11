@@ -463,6 +463,11 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
         await selectLibraryReference(file);
         return true;
       }
+      if (step.calendarLocal) {
+        // Seeds the bundled local Calendar through its own bridge, the same path as the Calendar page.
+        await bridge({ page, call: 'calendar.request', input: { action: 'create', input: step.calendarLocal } });
+        return !step.say && !step.reply;
+      }
       if (step.calendarExternal && (cc.demo || cc.calendarFixture)) {
         const { existingTitle, ...input } = step.calendarExternal;
         if (existingTitle) {

@@ -77,6 +77,9 @@ function validate({ file, c }) {
     if (step.calendarFault && (!c.calendarFixture || step.calendarFault !== 'clear')) {
       throw new Error(`${where}: only a fake calendar fault can be cleared.`);
     }
+    if (step.calendarLocal && (c.calendarFixture || !step.calendarLocal.title || !step.calendarLocal.start)) {
+      throw new Error(`${where}: a local Calendar seed needs a title and start, and no fake provider.`);
+    }
     if (step.acceptMemories && step.rejectMemories) throw new Error(`${where}: choose one memory decision.`);
     if (step.say && step.reply) throw new Error(`${where}: use say or scripted reply, not both.`);
     if (step.surface && !['dock', 'main'].includes(step.surface)) throw new Error(`${where}: invalid surface switch.`);
