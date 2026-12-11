@@ -143,4 +143,13 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'files.item.remove': 'Remove up to 500 references from one folder. The originals stay available.',
   'files.label.add': 'Add one label to a folder or item while preserving its other labels.',
   'files.label.remove': 'Remove one specified label without removing the item from its folder.',
+
+  'library.get': 'Read an accessible item by reference. NOTE references require interactive desktop chat and return up to 12,000 characters.',
+  'library.link': 'Attach a visible file by reference to a task, chat or plugin. Use library.linkTask when working with a file ID and task link.',
+  'library.linkTask': 'Attach a library item by ID to an available task. The link kind must be task.',
+  'library.links': 'Inspect existing associations by library item ID before unlinking.',
+  'library.unlink': 'Request approval to detach a link without deleting the item. Copy the current link from library.links.',
+  'library.tags': 'Replace the tag list on a library item. Include any existing tags to keep.',
+  'library.delete': 'Request approval to trash the library item itself. Use library.unlink to detach a single association.',
+  'library.transcribe': 'Request approval to transcribe a recording with a selected provider. Avoid duplicate requests in the same chat.',
 };
