@@ -64,7 +64,7 @@ export async function createSqliteBackupFixture() {
       try { db.exec(schema); } finally { db.close(); }
     }
     const backups = await startWorkspaceBackups({ userData, env: {}, changed: () => {} });
-    return { backups, close: async () => { try { await backups.close(); } finally { await cleanup(); } } };
+    return { backups, userData, close: async () => { try { await backups.close(); } finally { await cleanup(); } } };
   } catch (error) { await cleanup(); throw error; }
 }
 
