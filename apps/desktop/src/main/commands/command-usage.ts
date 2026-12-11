@@ -162,4 +162,10 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'recording.discard': 'Request approval to discard a recording or trash saved audio. Use the recording ID from recording.status.',
   'recording.open': 'Show saved audio or its transcript in the library. Pass its LIB reference.',
   'recording.prepareReview': 'Grant the current chat access to a transcript for proposals. Use the transcript reference.',
+
+  'calendar.range': 'Publish the rendered range as visible context while reading it. Use offset-aware bounds spanning at most 50 days.',
+  'calendar.select': 'Highlight a calendar entry and switch to events. Pass null to clear selection.',
+  'calendar.update': 'Edit a local event using eventId and the latest etag from calendar.read. Supply just start to move it without changing duration.',
+  'calendar.delete': 'Trash a local event using its eventId and current etag. Read it again if it changed.',
+  'calendar.moveTask': 'Change a task due date on the calendar. Supply the task UUID and an ISO date.',
 };
