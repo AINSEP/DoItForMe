@@ -6,4 +6,6 @@ export class CommandRefusal extends Error {
   }
 }
 
-export type RunCommandOperation = <T>(id: string, work: () => Promise<T>) => Promise<T>;
+/** Who started a command, as fixed labels plus the opaque turn ID. Never the caller object or its scope. */
+export type CommandCallerLabels = { actor: string; origin: string; turn?: string };
+export type RunCommandOperation = <T>(id: string, work: () => Promise<T>, caller?: CommandCallerLabels) => Promise<T>;

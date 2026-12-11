@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { createSystemClock } from '@jini-ai/platform/system';
 import { createNoopObservabilityPort, type ObservabilityPort, type ErrorReport } from '@jini-ai/core/contracts/observability';
+import { combineObservabilityPorts } from '@jini-ai/diagnostics/observability';
 import { createErrorReporter, type ErrorReporter } from '@jini-ai/core/errors/reporter';
 import { ToolInputError } from '@jini-ai/core';
 import { CommandRefusal, formatInputIssues } from '@difm/commands';
@@ -12,7 +13,8 @@ import { redactSecrets } from '../../../contracts/redaction.ts';
 import { catalog } from './catalog.ts';
 import { operationName, priorFailure } from './dispatcher.ts';
 
-export type DiagnosticPorts = { reporter?: typeof createErrorReporter; observability?: ObservabilityPort };
+/** `observability` is an egress port and only receives safe frames; `traces` is the local traces.db port and receives redacted causes. */
+export type DiagnosticPorts = { reporter?: typeof createErrorReporter; observability?: ObservabilityPort; traces?: ObservabilityPort };
 export const diagnosticId = () => mintToolErrorId({ randomHex: ({ bytes }) => randomBytes(bytes).toString('hex') });
 const defaultObservability = createNoopObservabilityPort({});
 
@@ -52,21 +54,38 @@ function sendReport({ error, context }: ErrorReport, port: ObservabilityPort) {
   } });
 }
 
+/** Trackers from `port`, error reports through the reporter's own split, so a direct call cannot send a raw error to egress. */
+function withReport(port: ObservabilityPort, reportError: ObservabilityPort['reportError']): ObservabilityPort {
+  return {
+    supportsMetric: port.supportsMetric ?? false, metric: (input, options) => port.metric(input, options),
+    trackRequest: (input, options) => port.trackRequest(input, options), trackDbQuery: (input) => port.trackDbQuery(input),
+    trackOutboundCall: (input) => port.trackOutboundCall(input), trackAgentRun: (input, options) => port.trackAgentRun(input, options),
+    trackOperation: (input) => port.trackOperation(input), reportError,
+  };
+}
+
 export function makeReporter({ ports, version, persist }: {
   ports: DiagnosticPorts; version: string; persist: (row: IncidentRecord) => void;
 }) {
-  const observability = ports.observability ?? defaultObservability;
+  const egress = ports.observability;
+  const local = ports.traces;
+  // Trackers fan out to both; the raw error goes only to the local store, egress keeps the safe exception.
+  const observability = local && egress ? combineObservabilityPorts({ ports: [local, egress] }) : local ?? egress ?? defaultObservability;
+  const reportError = (report: ErrorReport) => {
+    local?.reportError(report);
+    return egress ? sendReport(report, egress) : undefined;
+  };
   const write: Logger['error'] = (_message, options) => {
     const row = operatorRecord(options?.meta);
     if (row) persist(row);
   };
   const build = ports.reporter ?? createErrorReporter;
-  const local = build({
+  const reporter = build({
     catalog, versions: { app: version, jini: '0.7.12' }, ids: { newId: diagnosticId }, clock: createSystemClock(),
     logger: { warn: write, error: write },
-    observability: ports.observability ? { reportError: (report) => sendReport(report, observability) } : defaultObservability,
+    observability: local || egress ? { reportError } : defaultObservability,
   }, { occurrence: {} });
-  return { observability, reporter: correlatedReporter(local) };
+  return { observability: local || egress ? withReport(observability, reportError) : observability, reporter: correlatedReporter(reporter) };
 }
 
 function correlatedReporter(local: ErrorReporter): ErrorReporter {

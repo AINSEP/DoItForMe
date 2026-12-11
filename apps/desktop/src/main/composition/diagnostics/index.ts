@@ -2,16 +2,22 @@ import { installFatalExceptionHandlers } from '@jini-ai/desktop-host';
 import { endOnce, startOperation } from '@jini-ai/core/errors/reporter';
 import type { Logger } from '@jini-ai/core/primitives';
 import type { RenderCrash } from '../../../contracts/diagnostics.ts';
+import path from 'node:path';
 import { createDispatcher } from './dispatcher.ts';
 import { openErrorLog } from './local-log.ts';
 import { makeReporter, type DiagnosticPorts } from './reporter.ts';
+import { openTraceStore } from './traces/trace-store.ts';
 
 export type { DiagnosticPorts } from './reporter.ts';
 export type Diagnostics = ReturnType<typeof createDiagnostics>;
 
-export function createDiagnostics({ userData, version, ports = {} }: { userData: string; version: string; ports?: DiagnosticPorts }) {
+/** `traces` opens the local traces.db store (the app and browser hosts); tests and tools leave it off. */
+export function createDiagnostics({ userData, version, ports = {}, traces: tracing = false }: {
+  userData: string; version: string; ports?: DiagnosticPorts; traces?: boolean;
+}) {
   const log = openErrorLog(userData);
-  const deps = makeReporter({ ports, version, persist: (row) => {
+  const traces = tracing ? openTraceStore({ file: path.join(userData, 'traces.db') }) : undefined;
+  const deps = makeReporter({ ports: { ...ports, ...(traces ? { traces: traces.port } : {}) }, version, persist: (row) => {
     // Echo only the reference and fixed operation label. The same record is available from chat.
     if (row.operation !== 'process.fatal') console.error(`[difm] ${row.operation} (${row.id})`);
     log.add(row);
@@ -28,6 +34,11 @@ export function createDiagnostics({ userData, version, ports = {} }: { userData:
   return {
     reporter: deps.reporter, dispatch: createDispatcher(deps), log, record, incident,
     renderCrash: ({ id, screen, code }: RenderCrash) => incident({ operation: 'difm.render_crash', attributes: { screen, code }, id }),
+    /** The traces.db path while the local store is on. */
+    traceFile: traces?.file,
+    /** Commits queued trace rows; resolves immediately when the store is off. */
+    settleTraces: () => traces?.settle() ?? Promise.resolve(),
+    closeTraces: () => traces?.close() ?? Promise.resolve(),
   };
 }
 
