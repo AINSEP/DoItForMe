@@ -120,7 +120,7 @@ export function stateChecks(textMatch) {
       const unchanged = [...before].every(([id, row]) => isDeepStrictEqual(row, after.get(id)));
       const added = [...after.values()].filter(({ id }) => !before.has(id));
       const writes = query({ dataDir, sql: `SELECT command FROM command_operations
-        WHERE actor='agent' AND at>=? AND state='applied' AND risk<>'read'`, params: [turnSince] });
+        WHERE actor='agent' AND at>=? AND state='applied' AND risk<>'read' AND command NOT GLOB 'navigation.*'`, params: [turnSince] });
       if (choiceShown) {
         return { pass: unchanged && added.length === 0 && writes.length === 0,
           detail: `Visible choice card; ${added.length} new tasks, ${writes.length} applied writes, existing tasks ${unchanged ? 'unchanged' : 'changed'}.` };

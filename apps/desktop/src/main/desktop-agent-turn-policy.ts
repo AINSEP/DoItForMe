@@ -178,8 +178,9 @@ function refreshInPrompt(agentId: string, scope: DesktopRunScope | null) {
 const resultPageGuidance = NAVIGATION_TURN_GUIDANCE + ' Use navigation.list for exact page and tab IDs. execute_delegated_tool using navigation.open with page as a bare ID (for example memory), optional top-level item for a saved record, and optional top-level tab for a published tab. Omit unused fields and do not pass a URL, href or route parameters. For a file use files.open with its key. Prefer the destination the user requested and show the main result if there are several. If it is already open, select or scroll to the result if available and do not reopen it. Only claim an item is selected when the tool confirms selection or you observe the selection through page.context.';
 const pageFormGuidance = 'Use page.context for the current route, tab and selection. Use get_page_context for app details like previous workspace or navigation history, and page.find_elements with withState to find visible form controls. Use page.click, page.fill or page.select_option for published controls. Use the corresponding typed save command for persisted changes and required approval. For an explicitly requested itinerary, visit each requested page in order.';
 
-function clarificationInstructions(choiceCard: boolean) {
-  const how = choiceCard ? 'use assistant_ask_choice to show a short choice card with concrete options (the card allows a typed answer)' : 'ask one short question with concrete options';
+function clarificationInstructions(scopedMcp: boolean, scope: DesktopRunScope | null) {
+  const how = scopedMcp && canAskDesktopChoice(scope)
+    ? 'use assistant_ask_choice to show a short choice card with concrete options (the card allows a typed answer)' : 'ask one short question with concrete options';
   return `Look it up first with the app’s read tools. If the choice is clear or cheap to undo, act. If the answer would change the result or the action is hard to reverse, ${how}. Change nothing until the user answers. Never ask for what you can look up. A clarification is not approval. Use the normal approval flow when required.`;
 }
 
@@ -189,7 +190,7 @@ function chatOverlay({ agentId, scope, scopedMcp, guidance, currentContext, memo
   agentId: string; scope: DesktopRunScope | null; scopedMcp: boolean; guidance: string;
   currentContext: (string | boolean)[]; memoryGuidance: string; pluginGuidance: ChatPlanPorts['pluginGuidance']; isolated?: boolean;
 }) {
-  const clarification = clarificationInstructions(scopedMcp && canAskDesktopChoice(scope));
+  const clarification = clarificationInstructions(scopedMcp, scope);
   if (refreshInPrompt(agentId, scope)) return resumedChatOverlay(scopedMcp, clarification, currentContext);
   return [`You are the Do It For Me chat assistant. ${clarification} ${trashGuidance} ${guidance}${scopedMcp && !isolated ? pluginGuidance(scope ?? { externalWritesAllowed: false }) : ''}`,
     ...currentContext, !isolated && scopedMcp && 'For work in outside apps, discover capable plugin or integration tools. Use action.route with the exact plugin tool and target site or app when choosing between integrations and action modes. Say the returned switching announcement before escalating to a browser or computer. Keep owner approvals and manual safety stops in effect across modes. Use the configured browser path for website interactions. Never retry a human-only step through another mode. Computer control needs an owner-started app grant.',

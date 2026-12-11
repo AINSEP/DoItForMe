@@ -161,7 +161,7 @@ async function deliverCardDecision(page, { conversationId }, answer) {
 
 export async function choiceCardVisible(page) {
   const form = page.locator('section.difm-chat:visible [data-choice-card="live"] iframe').first().contentFrame().locator('form');
-  return form.isVisible().catch(() => false);
+  return form.isVisible();
 }
 
 async function waitTurn({ page, sec, interrupt, autoApprove, duringApproval, secret, deadline, approvals, log, hasReply, isBusy, approvalOrigin, approvalTitle, approvalText, approvalSingleTrashItem, beforeApproval, forbidApproval, controlled, civilNow, uiOnly, nowElapsed, endOnChoice }) {

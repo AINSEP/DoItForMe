@@ -23,19 +23,21 @@ test('interactive desktop runs offer the choice registration at startup, not bac
 
 test('Jini renders two options and a custom input, then returns only the bound operator answer', async () => {
   const choice = createDesktopAskChoice(() => interactive);
-  const registry = createToolRegistry();
+  const registry = createToolRegistry({});
   registry.register(choice.registration);
   const executor = createToolExecutor({ registry });
   for (const [answer, expected] of [
-    [{ choice: 'tomorrow' }, { choice: 'tomorrow' }],
+    [{ choice: 'tomorrow', customAnswer: '' }, { choice: 'tomorrow' }],
     [{ choice: CUSTOM_CHOICE_VALUE, customAnswer: '  Next Monday  ' }, { freeText: 'Next Monday' }],
+    [{ __dismissed: true }, { reason: 'cancelled' }],
     [{ choice: 'not-offered' }, { reason: 'invalid-answer' }],
   ] as const) {
-    const { promise: shown, resolve } = Promise.withResolvers<{ uri: string; text: string }>();
+    let show!: (resource: { uri: string; text: string }) => void;
+    const shown = new Promise<{ uri: string; text: string }>((resolve) => { show = resolve; });
     const signal = AbortSignal.timeout(2_000);
     const result = executor.execute({ ...ctx, toolId: askChoiceToolId }, { signal, emitSurface: async ({ channel, payload }) => {
       assert.equal(channel, 'mcp-ui');
-      resolve((payload['resource'] as { resource: { uri: string; text: string } }).resource);
+      show((payload['resource'] as { resource: { uri: string; text: string } }).resource);
     } });
     const { uri, text } = await Promise.race([shown, result.then(() => { throw new Error('No form was shown.'); })]);
     assert.ok(uri.startsWith(choiceUriPrefix));
@@ -48,6 +50,16 @@ test('Jini renders two options and a custom input, then returns only the bound o
     const { note: _note, ...returned } = completion.output as Record<string, unknown>;
     assert.deepEqual(returned, { submitted: !('reason' in expected), ...expected });
     assert.throws(() => choice.answer(input), /no longer available/u);
+  }
+});
+
+test('the model-facing question schema does not offer unsupported question actions', () => {
+  const { registration } = createDesktopAskChoice(() => interactive);
+  for (const schema of [registration.descriptor.inputSchema, registration.invocationSchema]) {
+    assert.ok(typeof schema === 'object' && schema !== null && 'additionalProperties' in schema);
+    assert.equal(schema.additionalProperties, false);
+    assert.ok('properties' in schema && typeof schema.properties === 'object' && schema.properties !== null);
+    assert.ok(!Object.hasOwn(schema.properties, 'actions'));
   }
 });
 

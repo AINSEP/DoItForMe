@@ -542,7 +542,10 @@ async function failed({ page, r, e, dataDir, state, browserFixture }) {
   const efficiency = dataDir && since !== undefined && drive
     ? await efficiencyFor({ dataDir, since, drive, steps: r.c.turns, seconds, failures: await collectFailures({
       dataDir, since, realSince: state.realSince, engine: drive.turnWindows?.at(-1)?.engine ?? r.engine,
-    }).catch(() => undefined) }) : { unavailable: true };
+    }).catch((error) => {
+      log(catalogCleanupFailure('collect tool failures for efficiency after the case error', error));
+      return undefined;
+    }) }) : { unavailable: true };
   return { invokeMetrics, efficiency, navigation, trace: trace && home(trace.file), gaps: trace?.gaps ?? [{ code: 'f', category: 'Engine or harness problem', evidence: 'Trace unavailable after harness error.', fix: 'Check the host and trace setup logs.' }],
     command: r.c.command, id: r.c.id, page: r.c.page, engine: r.engine, attempt: r.attempt, status: 'error', error: e.message.replace(/\s+/g, ' ').slice(0, 600), checks: drive?.checkpoints ?? [], fixtureEvidence: state.fixtureEvidence, knownRed: r.c.knownRed, seconds, approvals: drive?.approvals ?? [], shots: [home(shot)], browserRecords: browserFixture?.records, browserMode: browserFixture?.mode };
 }

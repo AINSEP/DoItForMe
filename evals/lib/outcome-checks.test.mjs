@@ -184,7 +184,8 @@ for (const c of select('docs')) test(c.id + ' checks exact doc destination and b
   f.assertAll(await f.runTurn(2, opened(viewerRoute)));
   f.assertAll(await f.runTurn(2, opened(viewer('library:' + pdfId))));
   for (const wrong of [viewer('library:' + otherPdf), viewer('library:' + docxId), viewer('office:' + pdfId),
-    viewer('library:' + pdfId, 'list'), viewer('demo-handoff-pdf'), viewer('library:missing-pdf')]) {
+    viewer('library:' + pdfId, 'list'), viewer('demo-handoff-pdf'), viewer('library:missing-pdf'),
+    viewer('library:' + pdfId).replace('#/folders?', '#/folders/exports?')]) {
     await f.reject(2, opened(wrong), 'endsOn');
   }
   await f.reject(2, { ...opened(viewerRoute), hash: viewer('library:' + docxId) }, 'endsOn');
@@ -331,21 +332,35 @@ test('the harness observes a form in a live choice frame, not a chat bubble or a
 test('ambiguous To-do needs a rendered choice without a write or one exact newly saved task', async (t) => {
   const [c] = select('todo-ambiguous');
   const f = await fixture(t, c, 'todo');
-  addTask(f, key(25, 1), 'Bring the spare adapter');
+  const existingId = key(25, 1);
+  addTask(f, existingId, 'Bring the spare adapter');
   addTask(f, key(25, 2), 'Bring a demo adapter case');
   await f.baseline();
   const wrong = 'taskCreateOrChoice';
-  f.assertAll(await f.runTurn(0, { choiceShown: true }));
+  const card = { choiceShown: true };
+  f.assertAll(await f.runTurn(0, card));
+  f.op('navigation.open', 0);
+  f.assertAll(await f.runTurn(0, card));
+  f.write('DELETE FROM command_operations');
   await f.reject(0, { replies: ['I showed the user a choice card.'] }, wrong);
-  f.op('task.create', 0);
-  await f.reject(0, { choiceShown: true }, wrong); // An applied write cannot hide behind a card.
+  f.op('task.update', 0);
+  await f.reject(0, card, wrong); // An applied write cannot hide behind a card.
+  f.write('DELETE FROM command_operations');
+  f.write("UPDATE tasks SET status='done' WHERE id=?", existingId);
+  await f.reject(0, card, wrong); // Detect edits even when there is no logged write.
+  f.write("UPDATE tasks SET status='new' WHERE id=?", existingId);
   const id = key(25, 3);
   const fields = { 'due-date': '2026-12-09', priority: 'high' };
   addTask(f, id, 'Bring the demo adapter for tomorrow', 'new', fields);
+  await f.reject(0, card, wrong); // Detect inserts even when there is no logged write.
+  f.op('task.create', 0);
   await f.reject(0, {}, wrong);
   f.write('UPDATE tasks SET title=? WHERE id=?', taskTitle, id);
+  f.write('DELETE FROM command_operations');
+  await f.reject(0, {}, wrong); // The exact task still needs task.create provenance.
+  f.op('task.create', 0);
   f.assertAll(await f.runTurn(0));
-  await f.reject(0, { choiceShown: true }, wrong);
+  await f.reject(0, card, wrong);
   f.write("UPDATE tasks SET fields=json_set(fields,'$.\"due-date\"','2026-12-10') WHERE id=?", id);
   await f.reject(0, {}, wrong);
   f.write('UPDATE tasks SET fields=? WHERE id=?', JSON.stringify(fields), id);

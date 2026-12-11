@@ -5,6 +5,7 @@ export const chatEs = {
   'Approval granted.': 'Solicitud aprobada.',
   'Approval declined.': 'Solicitud rechazada.',
   'This approval is no longer available.': 'Esta aprobación ya no está disponible.',
+  'This choice is no longer available.': 'Esta opción ya no está disponible.',
   'Response received.': 'Respuesta recibida.',
   'Could not send your approval.': 'No se pudo enviar tu respuesta.',
   'Review the details before allowing this action.': 'Revisa los detalles antes de permitir esta acción.',

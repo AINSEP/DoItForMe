@@ -107,32 +107,37 @@ function renderApprovalCard({ resource, active, redeem, t }: {
   </div>;
 }
 
+function ChoiceCard({ id, redeem, ui, ...props }: ExtEventRenderProps & { id: string; redeem?: McpUiToolCallHandler; ui: ChatSurfaceUi }) {
+  const t = ui.useT();
+  const sandboxProxyUrl = useMemo(ui.sandboxUrl, [ui]);
+  const respond: McpUiToolCallHandler = (call) => {
+    const answer = choiceAnswer.shape.answer.safeParse(call.arguments);
+    if (!props.runStreaming || !redeem || !answer.success || answer.data.__exchangeId !== id) {
+      throw new Error(t('This choice is no longer available.'));
+    }
+    return redeem(call);
+  };
+  return <div data-choice-card={props.runStreaming ? 'live' : 'closed'}>
+    <McpUiSurfaceCard {...props} onToolCall={respond} maxHeight={Number.POSITIVE_INFINITY}
+      sandboxProxyUrl={sandboxProxyUrl} onOpenLink={ui.openCardLink} />
+  </div>;
+}
+
 function McpCard({ ui, useFocus, ...props }: ExtEventRenderProps & { ui: ChatSurfaceUi; useFocus: typeof useApprovalCardFocus }) {
   const t = ui.useT();
-  const redeem = useContext(CardReply);
+  const { approval: redeemApproval, choice: redeemChoice } = useContext(CardReply) ?? {};
   const sandboxProxyUrl = useMemo(ui.sandboxUrl, [ui]);
   const hash = ui.usePageHash();
   const resource = parseUIResource({ value: props.events.at(-1) });
-  const uri = resource?.resource.uri;
-  const cardId = uri?.startsWith(approvalUriPrefix) ? uri.slice(approvalUriPrefix.length) : undefined;
-  const choiceId = uri?.startsWith(choiceUriPrefix) ? uri.slice(choiceUriPrefix.length) : undefined;
+  const uri = resource ? resource.resource.uri : '';
+  const cardId = uri.startsWith(approvalUriPrefix) ? uri.slice(approvalUriPrefix.length) : undefined;
   const card = useFocus(cardId, hash);
   if (!resource) return <ui.ChatSecretCard {...props} />;
-  const approval = cardId ? renderApprovalCard({ resource, active: props.runStreaming === true, redeem: redeem?.approval, t }) : undefined;
-  const approvalProps = cardId ? { onToolCall: redeem?.approval, maxHeight: Number.POSITIVE_INFINITY } : undefined;
-  if (choiceId) {
-    const respond: McpUiToolCallHandler = (call) => {
-      const answer = choiceAnswer.shape.answer.safeParse(call.arguments);
-      if (!props.runStreaming || !redeem || !answer.success || answer.data.__exchangeId !== choiceId) {
-        throw new Error(t('This choice is no longer available.'));
-      }
-      return redeem.choice(call);
-    };
-    return <div data-choice-card={props.runStreaming ? 'live' : 'closed'}>
-      <McpUiSurfaceCard {...props} onToolCall={respond} maxHeight={Number.POSITIVE_INFINITY}
-        sandboxProxyUrl={sandboxProxyUrl} onOpenLink={ui.openCardLink} />
-    </div>;
+  if (uri.startsWith(choiceUriPrefix)) {
+    return <ChoiceCard {...props} id={uri.slice(choiceUriPrefix.length)} redeem={redeemChoice} ui={ui} />;
   }
+  const approval = cardId ? renderApprovalCard({ resource, active: props.runStreaming === true, redeem: redeemApproval, t }) : undefined;
+  const approvalProps = cardId ? { onToolCall: redeemApproval, maxHeight: Number.POSITIVE_INFINITY } : undefined;
   return <div ref={card} tabIndex={cardId ? -1 : undefined} data-approval-card={cardId}>
     {approval ?? <McpUiSurfaceCard {...props} {...approvalProps} sandboxProxyUrl={sandboxProxyUrl} onOpenLink={ui.openCardLink} />}
   </div>;
