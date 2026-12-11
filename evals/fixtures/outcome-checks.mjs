@@ -4,8 +4,8 @@ import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { runChecks } from '../checks.mjs';
-import { checkMemoryRecallScope } from './memory-scope.mjs';
+import { runChecks } from '../lib/checks.mjs';
+import { checkMemoryRecallScope } from '../lib/demo/memory-scope.mjs';
 
 export const since = Date.parse('2026-12-08T18:00:00Z');
 export const at = (step = 0) => since + 1000 * step;
@@ -13,7 +13,7 @@ export const iso = (step = 0) => new Date(at(step)).toISOString();
 export const key = (family, index) => `${family}000000-0000-4000-8000-${String(index).padStart(12, '0')}`;
 
 export async function demoScenarios() {
-  const dir = path.resolve(import.meta.dirname, '../../scenarios');
+  const dir = path.resolve(import.meta.dirname, '../scenarios');
   const files = (await readdir(dir)).filter((name) => name.startsWith('demo-script-') && name.endsWith('.json'));
   return (await Promise.all(files.map(async (name) => JSON.parse(await readFile(path.join(dir, name), 'utf8')).cases))).flat();
 }

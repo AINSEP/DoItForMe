@@ -6,7 +6,7 @@ import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { legacyAliases } from '../../apps/desktop/src/main/commands/aliases.ts';
 import * as families from './command-sets.mjs';
 import { localCalendarDetail } from './demo/local-calendar.mjs';
-import { at, demoScenarios, fixture, iso, key, receipt } from './demo/outcome-test-fixtures.mjs';
+import { at, demoScenarios, fixture, iso, key, receipt } from '../fixtures/outcome-checks.mjs';
 import { measureEfficiency } from './efficiency.mjs';
 import { collectFailures } from './tool-failures.mjs';
 import { choiceCardVisible, gotoFromHarness } from './drive.mjs';

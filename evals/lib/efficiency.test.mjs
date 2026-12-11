@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { at, fixture, iso, key, receipt, since } from './demo/outcome-test-fixtures.mjs';
+import { at, fixture, iso, key, receipt, since } from '../fixtures/outcome-checks.mjs';
 import { efficiencyLabel, measureEfficiency } from './efficiency.mjs';
 import { uniqueToolCalls } from './invoke-metrics.mjs';
 import { hasFailingOutcome, writeReport } from './report.mjs';
