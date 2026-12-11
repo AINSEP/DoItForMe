@@ -181,6 +181,11 @@ export type Approval = {
   chooseBrowserAccess?: (value: BrowserAccess) => void;
 };
 
+// Some integrations own confirmation only for specific callers, so resolve delegation on every invocation.
+function delegatesApproval<C extends Caller>({ handlesApproval }: Command<C>, caller: C) {
+  return handlesApproval === true || handlesApproval?.(caller);
+}
+
 function requireAcceptedApproval(accepted: boolean, signal?: AbortSignal) {
   if (!accepted || signal?.aborted) throw new CommandApprovalError(signal?.aborted ? 'cancelled' : 'declined');
 }
@@ -334,7 +339,7 @@ export class CommandRegistry<C extends Caller> {
 
   async #verifyApproval({ command, input, prepared, caller }: { command: Command<C>; input: unknown;
     prepared: ReturnType<Command<C>['prepare']>; caller: C }) {
-    if (command.handlesApproval === true || command.handlesApproval?.(caller)) return;
+    if (delegatesApproval(command, caller)) return;
     // An agent can arrive through a new transport and still needs a person's approval.
     const personConfirms = command.info.agentNeedsPerson && caller.actor === 'agent';
     const reviewableRisk = prepared.risk === 'external' || prepared.risk === 'destructive';

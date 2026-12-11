@@ -69,3 +69,10 @@ test('ordinary local writes stay direct and delegated external approval is decid
   await assert.rejects(registry.invoke('sample.external', {}, agent), { status: 'declined' });
   assert.deepEqual(events, ['apply', 'apply', 'approve sample.external']);
 });
+
+test('a command that always handles approval does not prompt twice', async () => {
+  const { registry, events, sample } = approvalHarness(false);
+  registry.register(command({ ...sample, id: 'sample.delegated', risk: 'external', handlesApproval: true }));
+  await registry.invoke('sample.delegated', {}, agent);
+  assert.deepEqual(events, ['apply']);
+});
