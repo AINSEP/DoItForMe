@@ -232,4 +232,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'web.fetch': 'Read URL text in an active desktop chat without interacting with a tab. Check truncated after 12,000 characters.',
   'tab.navigate': 'Open an approved HTTP or HTTPS destination in the controlled browser. Sensitive destinations require a human.',
   'tab.wait_for': 'Wait for visibility or disappearance using either text or a fresh reference for up to 30 seconds. For resumed, omit both.',
+
+  'computer.drag': 'Propose a drag for the user to perform. Use coordinates relative to the granted window.',
+  'computer.scroll': 'Scroll a container identified by computer.snapshot. Choose a direction and an amount from 1 to 10.',
 };
