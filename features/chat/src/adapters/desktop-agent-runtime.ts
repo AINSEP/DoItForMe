@@ -4,7 +4,10 @@ import { createProcessControlPort, nodeCommandShell, nodeSpawnPort } from '@jini
 import { backupOriginalOnce, withFileLock, writeFileAtomicAsync, writeJsonFileAtomicAsync } from '@jini-ai/platform/fs';
 import { readLoginShellEnvironment } from '@jini-ai/platform/child-environment';
 import { listProcessSnapshots, stopProcesses, waitForProcessExit } from '@jini-ai/platform/process';
-import { bindAgentScan, desktopAgentDef, scanSetupEngines, type ScanAgents } from './desktop-agent-inventory.ts';
+import { readFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { bindAgentScan, isProviderModel, desktopAgentDef, scanSetupEngines, type ScanAgents } from './desktop-agent-inventory.ts';
 import { bindDesktopCliCapabilities } from './cli-capabilities.js';
 
 import type { GeminiTools } from '@difm/contracts';
@@ -31,6 +34,8 @@ function bindDesktopModels({ runtime, models }: {
     ...models,
     resolveForLaunch: async (input: Parameters<typeof models.resolveForLaunch>[0], options?: Parameters<typeof models.resolveForLaunch>[1]) => {
       const { def, context, effort } = input;
+      // Never let an empty or stale selection delegate to OpenCode's free default.
+      if (def.id === 'opencode' && !isProviderModel(context.model)) throw new Error('Choose a configured OpenCode model.');
       if (context.model || (effort && effort !== 'default')) return models.resolveForLaunch(input, options);
       // Some adapters publish no concrete model. Their argv/ACP adapters accept "default" as a request to keep the CLI's choice.
       const catalog = await modelDiscoveryForDef(def).discoverModels({ context }, { ...options, deps, staleWhileRevalidate: true });
@@ -76,11 +81,24 @@ async function readAgentEnv({ baseEnv, readLogin }: { baseEnv: NodeJS.ProcessEnv
   return { ...env, PATH: pathEntry?.[1] };
 }
 
+// Only provider IDs leave this adapter. Never expose credential values or parse errors to the picker.
+async function providerIds(env: NodeJS.ProcessEnv) {
+  const data = env.XDG_DATA_HOME || join(env.HOME || homedir(), '.local', 'share');
+  try {
+    const entries: unknown = JSON.parse(await readFile(join(data, 'opencode', 'auth.json'), 'utf8'));
+    return entries && typeof entries === 'object' ? Object.keys(entries) : [];
+  } catch (error) {
+    if (error instanceof SyntaxError || (error instanceof Error && 'code' in error)) return [];
+    throw error;
+  }
+}
+
 function bindInventory({ runtime, readEnv }: { runtime: NativeRuntime; readEnv: () => Promise<NodeJS.ProcessEnv> }) {
   let env = runtime.hostEnv;
   let reading: Promise<NodeJS.ProcessEnv> | undefined;
   const refreshEnv = () => reading ??= readEnv().then((next) => (env = next)).finally(() => { reading = undefined; });
   const scan = bindAgentScan({
+    providers: () => providerIds(env),
     resolveLaunch: (required) => resolveAgentLaunch(required, { env, state: runtime.state }),
     probeModels: (required, optional) => probeAgentModels(required, { env, state: runtime.state, force: optional?.force }),
   });

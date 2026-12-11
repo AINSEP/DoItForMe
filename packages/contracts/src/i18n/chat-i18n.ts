@@ -4,6 +4,7 @@ export const chatEs = {
   'Open the approval in chat': 'Abrir la aprobación en el chat',
   'Approval granted.': 'Solicitud aprobada.',
   'Approval declined.': 'Solicitud rechazada.',
+  'Choose a configured OpenCode model.': 'Elige un modelo configurado de OpenCode.',
   'This approval is no longer available.': 'Esta aprobación ya no está disponible.',
   'Response received.': 'Respuesta recibida.',
   'Could not send your approval.': 'No se pudo enviar tu respuesta.',

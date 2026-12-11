@@ -1,3 +1,4 @@
+import { providerSelection } from '../core/open-code.js';
 import { reportRendererFailure } from './failures.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fastApiId } from '@difm/contracts';
@@ -27,14 +28,16 @@ export function useAgentPicker({ bridge, agents, loading }: { bridge: SelectionA
 
   const changeSelection = useCallback((next: AgentSelection) => {
     if (!next.agentId) return;
-    setSelection(next);
+    const resolved = providerSelection(next, agents);
+    if (!resolved) { setSaveError(true); return; }
+    setSelection(resolved);
     setSaveError(false);
     const sequence = ++saveSequence.current;
-    void bridge.save(next).catch((error: unknown) => {
+    void bridge.save(resolved).catch((error: unknown) => {
       reportRendererFailure(error, 'Save the chat engine selection');
       if (sequence === saveSequence.current) setSaveError(true);
     });
-  }, [bridge]);
+  }, [agents, bridge]);
 
   const fast = agents.find(({ id }) => id === fastApiId);
   const model = selection?.model;
