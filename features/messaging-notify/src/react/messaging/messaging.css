@@ -1,4 +1,4 @@
-.difm-messaging-settings { display: grid; gap: var(--space-3); }
+.difm-messaging-settings { display: grid; gap: var(--card-gap); }
 .difm-messaging-settings :is(h3, p) { margin: 0; }
 .difm-messaging-settings p { max-inline-size: 72ch; }
 .difm-messaging-settings input { width: 100%; }

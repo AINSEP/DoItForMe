@@ -1,7 +1,7 @@
 /* Labeled examples: muted, dashed, and badged so they never read as the user's own data. */
 .difm-examples {
   display: grid; gap: var(--space-2); inline-size: 100%;
-  padding: var(--space-3); border: var(--border-width) dashed var(--border-strong); border-radius: var(--r-md);
+  padding: var(--card-inset); border: var(--border-width) dashed var(--border-strong); border-radius: var(--r-md);
   background: var(--surface-2); text-align: start;
 }
 .difm-empty-state .difm-examples { margin-block-start: var(--space-3); }
