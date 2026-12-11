@@ -5,41 +5,65 @@ import { approvalEventName, type ChatApproval } from '@difm/contracts';
 import type { ChatAgUiTurn as Turn } from './chat-ag-ui-turn.ts';
 type ChatAgUiTurn = Pick<Turn, 'emit' | 'follow' | 'closeMessage' | 'beginSegment' | 'segmentId' | 'owner' | 'threadId' | 'runId' | 'terminal' | 'lifetime'>;
 
-type Pause = { turn: ChatAgUiTurn; finish: (allow: boolean) => void };
+type Request = ChatApproval & { turn: ChatAgUiTurn };
+type Pause = { turn: ChatAgUiTurn; finish: (allow: boolean) => void; expire?: () => void };
 type ResumeRegistry = ReturnType<typeof createAgUiResumeRegistry<Pause>>;
 
-export function createChatAgUiApprovals() {
-  const registry = createAgUiResumeRegistry<Pause>({
+function approvalRegistry() {
+  return createAgUiResumeRegistry<Pause>({
     caps: { global: 1, perScope: 1 }, nowMs: Date.now,
     schedule: ({ delayMs, callback }) => {
       const timer = setTimeout(callback, delayMs);
       return () => clearTimeout(timer);
     },
-    onAbandon: ({ entry }) => {
+    onAbandon: ({ entry, reason }) => {
+      if (reason === 'expired' && entry.state.expire) return entry.state.expire();
       if (!entry.state.turn.terminal) entry.state.turn.beginSegment({ runId: randomUUID() });
       entry.state.finish(false);
     },
   });
+}
 
-  function request({ turn, title, message, detail, signal }: ChatApproval & { turn: ChatAgUiTurn }) {
+export function createChatAgUiApprovals() {
+  const registry = approvalRegistry();
+  function request(action: Request): Promise<boolean> {
+    const { turn, title, message, detail } = action;
+    const signal = AbortSignal.any([action.signal, turn.lifetime]);
     if (signal.aborted || turn.terminal) return Promise.resolve(false);
     return new Promise<boolean>((resolve) => {
       const interruptId = randomUUID();
       const expiresAtMs = Date.now() + 120_000;
-      const abort = () => registry.abandon({ interruptId, reason: 'stopped' });
+      const retryId = randomUUID();
+      const retryUntilMs = expiresAtMs + 300_000;
+      let parked = interruptId;
+      const abort = () => registry.abandon({ interruptId: parked, reason: 'stopped' });
       const finish = (allow: boolean) => {
         signal.removeEventListener('abort', abort);
         resolve(allow && !signal.aborted);
       };
       const { owner: ownerKey, threadId, segmentId: parentRunId } = turn;
-      if (!registry.park({ ownerKey, scopeKey: ownerKey, threadId, parentRunId, interruptId, expiresAtMs, state: { turn, finish } })) {
+      const address = { ownerKey, scopeKey: ownerKey, threadId, parentRunId };
+      // Only the separate retry token survives expiry. Redeeming it parks a new
+      // confirmation for the held invocation and cannot grant the old one.
+      const expire = () => {
+        parked = retryId;
+        const retry = (again: boolean) => {
+          signal.removeEventListener('abort', abort);
+          resolve(again ? request(action) : false);
+        };
+        if (!registry.park({ ...address, interruptId: retryId, expiresAtMs: retryUntilMs, state: { turn, finish: retry } })) {
+          if (!turn.terminal) turn.beginSegment({ runId: randomUUID() });
+          finish(false);
+        }
+      };
+      if (!registry.park({ ...address, interruptId, expiresAtMs, state: { turn, finish, expire } })) {
         finish(false);
         return;
       }
       signal.addEventListener('abort', abort, { once: true });
       turn.closeMessage();
       turn.emit({ type: EventType.STATE_DELTA, delta: [{ op: 'replace', path: '/status', value: 'awaiting-approval' }] });
-      turn.emit({ type: EventType.CUSTOM, name: approvalEventName, value: { exchangeId: interruptId, title, message, detail, expiresAtMs } });
+      turn.emit({ type: EventType.CUSTOM, name: approvalEventName, value: { exchangeId: interruptId, title, message, detail, expiresAtMs, retryId, retryUntilMs } });
       turn.emit(confirmationInterrupt({ threadId, runId: parentRunId, interrupt: {
         id: interruptId, reason: 'confirmation', message, metadata: { exchangeId: interruptId },
       } }));

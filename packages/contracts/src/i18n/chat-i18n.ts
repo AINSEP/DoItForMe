@@ -2,6 +2,8 @@ export const chatEs = {
   'Another approval is waiting in chat.': 'Hay otra aprobación pendiente en el chat.',
   'Approval waiting in chat': 'Aprobación pendiente en el chat',
   'Open the approval in chat': 'Abrir la aprobación en el chat',
+  'Run again': 'Volver a ejecutar',
+  'Approval expired.': 'La aprobación ha caducado.',
   'Approval granted.': 'Solicitud aprobada.',
   'Approval declined.': 'Solicitud rechazada.',
   'Choose a configured OpenCode model.': 'Elige un modelo configurado de OpenCode.',

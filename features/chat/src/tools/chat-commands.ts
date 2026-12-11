@@ -1,3 +1,4 @@
+import { SURFACE_EXCHANGE_ID_PARAM } from '@jini-ai/core';
 import { CommandRefusal } from '@difm/commands';
 import type { ChatFilesBridge } from '@difm/contracts';
 import { chatFileReference, maxChatFiles, maxChatFilesBytes } from '@difm/contracts';
@@ -63,6 +64,13 @@ function registerApprovals({ registry, chat, openApproval }: Ports) {
     } }));
   registry.register(command({ output: jsonOutput, id: 'chat.pendingApproval', input: emptyInput,
     risk: 'read', description: 'Find the card awaiting the operator’s approval in the current chat.', apply: (_, caller) => readPending(caller) }));
+  registry.register(command({ output: jsonOutput, id: 'chat.retryApproval', input: z.strictObject({ id: z.uuid() }),
+    risk: 'local-reversible', description: 'Request a fresh human review of an expired card from chat.pendingApproval. Never grants approval.',
+    apply: ({ id }, caller) => {
+      const notice = readPending(caller);
+      if (!notice?.expired || notice.cardId !== id) return false;
+      return chat.answerApproval({ conversationId: notice.conversationId, answer: { [SURFACE_EXCHANGE_ID_PARAM]: id, decision: 'retry' } });
+    } }));
   registry.register(command({ output: jsonOutput, id: 'chat.openPendingApproval', input: z.strictObject({ id: z.uuid().optional() }),
     risk: 'local-reversible', description: 'Open the current chat at the card awaiting the operator’s approval, or pass the card ID from the Dashboard.',
     apply: ({ id }, caller) => {

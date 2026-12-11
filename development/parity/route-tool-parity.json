@@ -8,6 +8,7 @@
       "tools": [
         "chat.reviewActions",
         "chat.pendingApproval",
+        "chat.retryApproval",
         "chat.openPendingApproval"
       ]
     },
