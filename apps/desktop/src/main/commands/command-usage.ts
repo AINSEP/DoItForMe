@@ -221,4 +221,9 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'plugin.saveNotes': 'Save plugin-wide notes for an enabled plugin. Limit content to 16,000 characters.',
   'plugin.saveImprovement': 'Save a file-specific improvement for an enabled plugin. Skill changes require owner review in Skills.',
   'plugin.removeImprovement': 'Request approval to remove a single file improvement while keeping the plugin installed.',
+
+  'integration.check': 'Request approval to check a configured MCP server. Use integration.list to find its ID.',
+  'integration.grant': 'Request approval to set read or write access for one advertised tool. Pass null to revoke access.',
+  'integration.call': 'Invoke a granted tool using the server ID, name and arguments from integration.listTools. Writes require review.',
+  'integration.remove': 'Trash a user-configured connection or request approval to disconnect a plugin-managed account.',
 };
