@@ -135,7 +135,10 @@ function startAutomaticBackups({ root, pending, create, work, backupConditions, 
 
 export async function startWorkspaceBackups(ports: BackupPorts): Promise<BackupPort & { close(): Promise<void> }> {
   const { root, pending } = restorePaths(ports.userData);
-  await mkdir(root, { recursive: true, mode: 0o700 });
+  // Older workspaces with backups off may have a directory but no schedule.
+  // Seed only a new directory so an upgrade preserves that choice.
+  const created = await mkdir(root, { recursive: true, mode: 0o700 });
+  if (created) await saveBackupSchedule(root, nextBackup('daily'));
   const work = exclusiveWork(ports.report);
   const create = (automatic: boolean, passphrase?: string) => inWorkingDirectory(root, (staging) => createArchive(ports, root, staging, automatic, passphrase));
   const stop = startAutomaticBackups({ ...ports, root, pending, work, create: () => create(true) });
