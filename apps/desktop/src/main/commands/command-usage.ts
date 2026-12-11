@@ -235,4 +235,10 @@ export const commandUsage: Readonly<Record<string, string>> = {
 
   'computer.drag': 'Propose a drag for the user to perform. Use coordinates relative to the granted window.',
   'computer.scroll': 'Scroll a container identified by computer.snapshot. Choose a direction and an amount from 1 to 10.',
+
+  'page.click': 'Activate a button, link or checkbox by handle from page.find_elements. Verify the resulting state.',
+  'page.fill': 'Replace text in an editable control by handle. Leave sensitive fields to the user.',
+  'page.select_option': 'Set a dropdown by visible text or value. Check available options with page.find_elements using withState.',
+  'page.scroll_to': 'Bring a control into view without activating it. Use its current handle from page.find_elements.',
+  'page.highlight': 'Point out a control temporarily without clicking. Use its handle from page.find_elements.',
 };
