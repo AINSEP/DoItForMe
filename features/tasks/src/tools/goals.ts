@@ -55,7 +55,15 @@ function registerWrites({ registry, engine }: GoalCommandPorts) {
     description: 'Run the goal checks now and store the evidence. Spends no tries and never starts a new try; marks the goal met if every check passes.',
     apply: ({ goalId }) => guarded(() => engine.check(goalId)) }));
   registry.register(command({ id: 'goal.resume', output: jsonOutput, input: goalResumeInput, risk: 'local-reversible',
-    riskFor: ({ addAttempts }) => addAttempts > 0 ? 'external' : 'local-reversible',
+    // Preparation precedes the approval card. A refused budget change must never ask for consent.
+    riskFor: ({ goalId, addAttempts, expectedRevision }) => {
+      if (!addAttempts) return 'local-reversible';
+      try { engine.checkResume(goalId, expectedRevision); } catch (error) {
+        if (error instanceof GoalRefusal) throw new CommandRefusal('INPUT', error.message);
+        throw error;
+      }
+      return 'external';
+    },
     approvalCopy: { title: 'Give this goal more tries', summary: 'Each extra try runs the task again with its engine, which can act outside the app.', actionVerb: 'Add tries' },
     description: 'Continue a blocked or exhausted goal. addAttempts (0 to 5) raises the try budget and needs approval. Pass expectedRevision from goal.get.',
     apply: ({ goalId, ...rest }) => guarded(() => engine.resume(goalId, rest)) }));

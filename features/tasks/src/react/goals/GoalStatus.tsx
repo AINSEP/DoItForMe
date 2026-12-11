@@ -71,7 +71,7 @@ export function GoalStatus({ ui, bridge, taskId }: { ui: TaskUi; bridge: TasksBr
   return <div className="difm-goal-row" data-state={goal.state} title={goal.objective}>
     <ui.Glyph name="flag-line" />
     <span className="difm-goal-text">{goal.objective}</span>
-    <span className="difm-goal-state">{t(stateLabels[goal.state])}{why ? ' · ' + t(why) : ''}</span>
+    <span className="difm-goal-state">{t(goal.running === false ? 'Waiting for a try' : stateLabels[goal.state])}{why ? ' · ' + t(why) : ''}</span>
     <span className="difm-goal-tries">{t('{used} of {max} tries', { used: goal.attemptsUsed, max: goal.maxAttempts })}</span>
     <GoalActions ui={ui} goal={goal} refresh={refresh} />
   </div>;
