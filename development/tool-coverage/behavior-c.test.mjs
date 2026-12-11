@@ -149,6 +149,19 @@ test('Docs imports a Library file, edits its exact section and selection, undoes
     });
   });
 
+test('Docs replaces literal text in a doc without headings, keeps the near match, and refuses a missing match',
+  ['doc.replace_text'], () => fixture.turn(async (turn) => {
+    const { get, invoke } = subject(turn);
+    const created = await invoke('doc.create', { title: 'Roster proof', markdown: 'kiln-blue shift\n\nkiln-blue supplies\n\nkiln-blues stays' });
+    const target = { officeId: created.officeId };
+    const { revision } = await get('doc.read', target);
+    await assert.rejects(invoke('doc.replace_text', { ...target, revision, find: 'kiln-red ', replace: 'kiln-green ' }), /\[DIFM_INPUT\].*not found/u);
+    const edit = await invoke('doc.replace_text', { ...target, revision, find: 'kiln-blue ', replace: 'kiln-green ' });
+    const html = editor(created.officeId).content.html;
+    assert.match(html, /<p>kiln-green shift<\/p>\s*<p>kiln-green supplies<\/p>\s*<p>kiln-blues stays<\/p>/u);
+    assert.ok(edit.revision > revision);
+  }));
+
 test('Sheets builds a budget, checks formulas, formatting and a chart, then undoes and trashes only the copy',
   ['sheet.create', 'sheet.list', 'sheet.open', 'sheet.read_range', 'sheet.set_range', 'sheet.add_rows', 'sheet.add_sheet',
     'sheet.add_chart', 'sheet.format', 'sheet.recalc', 'sheet.undo', 'sheet.rename', 'sheet.duplicate', 'sheet.trash'],

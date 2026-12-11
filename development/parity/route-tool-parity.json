@@ -2226,6 +2226,11 @@
         "doc.rewrite_selection"
       ]
     },
+    "ipc difm:views:request/editorPatch/doc.replace_text": {
+      "tools": [
+        "doc.replace_text"
+      ]
+    },
     "ipc difm:views:request/editorPatch/sheet.add_chart": {
       "tools": [
         "sheet.add_chart"

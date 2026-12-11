@@ -1,3 +1,4 @@
+import { ToolInputError } from '@jini-ai/core';
 import { JSDOM } from 'jsdom';
 import { marked } from 'marked';
 import mammoth from 'mammoth';
@@ -98,7 +99,9 @@ function sectionBlocks(root: HTMLElement, index: number) {
   const children = Array.from(root.children);
   const headings = children.filter((block) => block.matches(headingSelector));
   const heading = headings[index - 1];
-  if (!heading) throw new Error('This section is unavailable. Use doc.read to list the headings.');
+  if (!heading) throw new ToolInputError({ message: headings.length
+    ? `There is no section ${index}. doc.read lists ${headings.length} numbered heading sections.`
+    : 'This document has no headings, so it has no numbered sections. doc.read shows its text.' });
   const level = Number(heading.tagName[1]);
   const from = children.indexOf(heading);
   const end = children.findIndex((block, i) => i > from && block.matches(headingSelector) && Number(block.tagName[1]) <= level);
@@ -121,7 +124,7 @@ function fragment(root: HTMLElement, markdown: string) {
 
 function insert(root: HTMLElement, patch: Extract<DocumentPatch, { op: 'doc.insert' | 'doc.replace_section' }>) {
   const content = fragment(root, patch.markdown);
-  if (!content.childNodes.length) throw new Error('Supply document text.');
+  if (!content.childNodes.length) throw new ToolInputError({ message: 'Supply document text.' });
   if (patch.op === 'doc.insert') {
     if (patch.afterSection === undefined) root.append(content);
     else if (patch.afterSection === 0) root.prepend(content);
@@ -139,7 +142,7 @@ function locateText(block: Element, expected: string) {
   const start = content.indexOf(expected);
   if (start < 0) return [];
   const end = start + expected.length;
-  if (content.includes(expected, start + 1)) throw new Error('The selection matches more than one location.');
+  if (content.includes(expected, start + 1)) throw new ToolInputError({ message: 'The selection matches more than one location.' });
   return textRange(block, start, end);
 }
 
@@ -158,17 +161,56 @@ function textRange(block: Element, start: number, end: number) {
 }
 
 function rewrite(root: HTMLElement, expected: string, markdown: string, selection?: EditorSelection) {
-  if (selection?.text !== expected) throw new Error('Select the text to rewrite, then use doc.read to capture it.');
+  if (selection?.text !== expected) throw new ToolInputError({ message: selection?.text
+    ? 'expected must be the exact selection text from doc.read.'
+    : 'No text is selected in the editor. doc.rewrite_selection only rewrites the user’s own selection; ask the user to select the text first.' });
   const matches = Array.from(root.querySelectorAll('p,h1,h2,h3,h4,h5,h6,pre')).flatMap((block) => locateText(block, expected));
-  if (matches.length !== 1) throw new Error('Select text that occurs once in a single paragraph or heading.');
+  if (matches.length !== 1) throw new ToolInputError({ message: 'Select text that occurs once in a single paragraph or heading.' });
   const content = fragment(root, markdown);
   const elements = Array.from(content.children);
-  if (elements.length !== 1 || !elements[0]?.matches('p')) throw new Error('Use a single Markdown paragraph for the selection.');
+  if (elements.length !== 1 || !elements[0]?.matches('p')) throw new ToolInputError({ message: 'Use a single Markdown paragraph for the selection.' });
   const range = matches[0]!;
   range.deleteContents();
   const inline = root.ownerDocument.createDocumentFragment();
   inline.append(...elements[0]!.childNodes);
   range.insertNode(inline);
+}
+
+// Literal find and replace inside each text block, like the editor's own Find; a match may span bold or italic runs.
+const textBlocks = 'p,h1,h2,h3,h4,h5,h6,pre,li,td,th';
+
+function blockMatches(block: Element, find: string) {
+  const content = block.textContent ?? '';
+  const starts: number[] = [];
+  for (let at = content.indexOf(find); at >= 0; at = content.indexOf(find, at + find.length)) starts.push(at);
+  return starts;
+}
+
+function chooseMatches<T>(found: T[], occurrence: 'all' | number) {
+  if (!found.length) throw new ToolInputError({ message: 'The text was not found. Copy it exactly from doc.read, including spaces.' });
+  if (occurrence === 'all') return found;
+  const match = found[occurrence - 1];
+  if (!match) throw new ToolInputError({ message: `The text occurs ${found.length} time(s); choose an occurrence from 1 to ${found.length}, or "all".` });
+  return [match];
+}
+
+function dropEmptyMarks(block: Element) {
+  for (const mark of block.querySelectorAll('strong,b,em,i,u,s,span,code')) {
+    if (!mark.textContent && !mark.querySelector('img,br')) mark.remove();
+  }
+}
+
+function replaceText(root: HTMLElement, { find, replace, occurrence = 'all' }: Extract<DocumentPatch, { op: 'doc.replace_text' }>) {
+  const blocks = Array.from(root.querySelectorAll(textBlocks)).filter((block) => !block.querySelector(textBlocks));
+  const found = blocks.flatMap((block) => blockMatches(block, find).map((start) => ({ block, start })));
+  // Replace from the end so earlier offsets in the same block stay valid.
+  for (const { block, start } of chooseMatches(found, occurrence).reverse()) {
+    const [range] = textRange(block, start, start + find.length);
+    range?.deleteContents();
+    if (range && replace) range.insertNode(root.ownerDocument.createTextNode(replace));
+    // A match that spans a bold or italic run leaves that run empty.
+    dropEmptyMarks(block);
+  }
 }
 
 function markText(root: HTMLElement, block: Element, tag: string, enabled: boolean | undefined, style?: string) {
@@ -223,6 +265,7 @@ export async function patchDocument(content: DocumentContent, patch: DocumentPat
     case 'doc.insert':
     case 'doc.replace_section': insert(root, patch); break;
     case 'doc.rewrite_selection': rewrite(root, patch.expected, patch.markdown, selection); break;
+    case 'doc.replace_text': replaceText(root, patch); break;
     case 'doc.format': format(root, patch); break;
   }
   return { ...content, html: cleanDocument(root.innerHTML) };

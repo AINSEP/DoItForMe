@@ -331,7 +331,7 @@ type State = NonNullable<ReturnType<ReturnType<typeof bindEditorStore>['get']>>;
 async function nextEdit(ports: Sources, engine: ReturnType<typeof bindEditorStore>, block: Block, state: State, patch: EmbeddedPatch, ai: boolean, selection?: EditorSelection, undoRevision?: number) {
   if (patch.op === 'undo') return undoEdit(engine, block, state, undoRevision);
   if (patch.op === 'accept') {
-    if (!state.pending) throw new Error('There are no suggestions to accept.');
+    if (!state.pending) throw new ToolInputError({ message: 'There are no suggestions to accept.' });
     return { next: state.content, pending: 0, log: false };
   }
   return applyContentEdit(ports, state, patch, ai, selection);
@@ -339,13 +339,13 @@ async function nextEdit(ports: Sources, engine: ReturnType<typeof bindEditorStor
 
 function undoEdit(engine: EditorStore, block: Block, state: State, revision?: number) {
   const undo = engine.latest(block.key);
-  if (!undo) throw new Error('There are no edits to undo.');
+  if (!undo) throw new ToolInputError({ message: 'There are no edits to undo.' });
   if (revision !== undefined && undo.revision !== revision) throw staleEditor();
   return { next: JSON.parse(undo.before) as EmbeddedContent, pending: state.pending ? undo.before_pending : 0, undo };
 }
 
 async function applyContentEdit(ports: Sources, state: State, patch: Exclude<EmbeddedPatch, { op: 'accept' | 'undo' }>, ai: boolean, selection?: EditorSelection) {
-  if (!ai && state.pending) throw new Error('Accept or undo the suggestions before editing.');
+  if (!ai && state.pending) throw new ToolInputError({ message: 'Accept or undo the suggestions before editing.' });
   const next = await patchContent(ports, state.content, patch, selection);
   if (JSON.stringify(state.content) === JSON.stringify(next) && patch.op !== 'sheet.recalc') return;
   const review = patch.op === 'doc.edit' && patch.review;
