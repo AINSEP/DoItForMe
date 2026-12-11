@@ -252,4 +252,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'view.templateUpgrade': 'Preview with apply false before requesting approval to upgrade. Reuse the returned digest.',
   'view.undo': 'Request approval to restore the previous saved view revision. Pass the current ID and revision.',
   'view.delete': 'Trash a saved view or pinned page at its current revision. Use view.pin to remove only the sidebar pin.',
+
+  'collection.query': 'Read or filter collection records before editing. Request up to 100 rows at a time.',
+  'collection.write': 'Create, patch, delete or undo a collection row. Existing rows require the row ID and rowRevision.',
 };
