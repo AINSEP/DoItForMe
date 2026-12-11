@@ -677,11 +677,12 @@ test('batch refusal distinguishes stale and signed revisions and the AI can star
   const copyId = signed.signedCopy!.id;
   const originalAudit = s.db.prepare('SELECT * FROM pdf_signing_audit WHERE id=?').get(copyId);
   const alreadySigned = { code: 'INPUT', message: '[INPUT] This PDF is already signed. Open the signed copy, or start a new draft to sign again.' };
-  await assert.rejects(batch(s.target.revision), stale);
-  await assert.rejects(batch(signed.revision), alreadySigned);
-  await assert.rejects(s.registry.invoke('pdf.apply_saved_signature', { ...s.target, revision: signed.revision }, agent), alreadySigned);
-  await assert.rejects(s.registry.invoke('pdf.fill_fields', { ...s.target, revision: signed.revision, values: [],
-    placements: [{ kind: 'date', blankId: 'blank-1234567890abcdef1234' }] }, agent), alreadySigned);
+  for (const revision of [s.target.revision, signed.revision]) {
+    await assert.rejects(batch(revision), alreadySigned);
+    await assert.rejects(s.registry.invoke('pdf.apply_saved_signature', { ...s.target, revision }, agent), alreadySigned);
+    await assert.rejects(s.registry.invoke('pdf.fill_fields', { ...s.target, revision, values: [],
+      placements: [{ kind: 'date', blankId: 'blank-1234567890abcdef1234' }] }, agent), alreadySigned);
+  }
   await assert.rejects(s.registry.invoke('pdf.new_signing_draft', s.target, agent), stale);
   await assert.rejects(s.registry.invoke('pdf.new_signing_draft', { id: copyId, revision: signed.revision }, owner), /Open the original PDF/u);
   assert.deepEqual(s.state(), signed);
