@@ -1,4 +1,5 @@
-import { redactSecrets } from '@difm/contracts';
+import { askChoiceToolId, choiceUriPrefix, redactSecrets } from '@difm/contracts';
+import { parseUIResource } from '@jini-ai/protocol/mcp-ui';
 import { viewRevisionPath } from '@difm/contracts';
 import { secretCard } from '@difm/contracts';
 import type { RunEndPayload, RunProtocolEvent } from '@jini-ai/protocol';
@@ -29,9 +30,18 @@ function signInRequired({ status, explicit, text }: { status?: Status; explicit:
   return status === 'failed' && (explicit || authError.test(text));
 }
 
-function projectSurface({ payload }: { payload: Extract<Event, { kind: 'agent' }>['payload'] }): ChatSurfaceEvent | undefined {
+function projectSurface({ payload, choiceCalls }: {
+  payload: Extract<Event, { kind: 'agent' }>['payload']; choiceCalls: Map<string, boolean>;
+}): ChatSurfaceEvent | undefined {
+  if (payload.type === 'tool_use' && payload.name === askChoiceToolId && payload.toolOrigin === 'bridge') choiceCalls.set(payload.id, false);
+  if (payload.type === 'tool_result') choiceCalls.delete(payload.toolUseId);
   if (payload.type === 'a2ui') return { kind: 'ext', name: 'a2ui', data: payload.message };
   if (payload.type !== 'mcp-ui') return;
+  const resource = choiceCalls.has(payload.toolUseId) ? parseUIResource({ value: payload.resource }) : undefined;
+  if (resource?.resource.uri.startsWith(choiceUriPrefix)) {
+    choiceCalls.set(payload.toolUseId, true);
+    return { kind: 'ext', name: 'mcp-ui', data: resource };
+  }
   return projectCredentialCard(payload.resource);
 }
 
@@ -73,6 +83,7 @@ export function createChatRunProjection({ agentId, push, allowCredentialDirectiv
   let [content, held, error] = ['', '', ''];
   let needsSignIn = false;
   const events: ChatReplyEvent[] = [];
+  const choiceCalls = new Map<string, boolean>();
   const text = ({ delta }: { delta: string }) => {
     if (!delta) return;
     if (!content) {
@@ -96,7 +107,7 @@ export function createChatRunProjection({ agentId, push, allowCredentialDirectiv
     if (kind === 'error') recordError(payload);
     else if (payload.type === 'text_delta') text({ delta: payload.delta });
     else {
-      const surface = projectSurface({ payload });
+      const surface = projectSurface({ payload, choiceCalls });
       if (!surface) return;
       if (persistentSurface(surface)) events.push(surface);
       push?.(surface);
@@ -115,6 +126,6 @@ export function createChatRunProjection({ agentId, push, allowCredentialDirectiv
     if (status === 'failed' && failure) events.push({ kind: 'status', code: 'run_terminal', label: redactSecrets({ input: failure }) });
     return { content, events, status: status ?? 'failed' };
   };
-  return { accept, finish: (input: Parameters<typeof finish>[0]) =>
+  return { accept, awaitingChoice: () => [...choiceCalls.values()].includes(true), finish: (input: Parameters<typeof finish>[0]) =>
     (allowCredentialDirective && credentialReply({ held, events, status: input.status })) || finish(input) };
 }

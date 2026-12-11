@@ -598,6 +598,33 @@ test('Render two independent A2UI charts with exact titles and proportions',
     }
   });
 
+test('Ask for clarification and return the selected answer through the live chat card',
+  ['assistant_ask_choice'], async () => {
+    const question = 'Which coverage appointment should I move?';
+    const options = [{ value: 'first', label: 'First appointment' }, { value: 'second', label: 'Second appointment' }];
+    const events = await turnEvents(async ({ call }) => {
+      const pending = call('assistant_ask_choice', { question, options });
+      const card = await Promise.race([
+        pending.then(() => assert.fail('The choice tool settled before receiving an answer.')),
+        eventually(() => fixture.page.evaluate(() => ({
+          threadId: window.coverageFrames.find(({ type }) => type === 'RUN_STARTED')?.threadId,
+          resource: window.coverageFrames.find(({ value }) => value?.resource?.uri?.startsWith('ui://difm/choice/'))?.value.resource,
+        })), ({ threadId, resource }) => assert.ok(threadId && resource)),
+      ]);
+      assert.match(card.resource.text, /<form\b/u);
+      for (const copy of [question, ...options.map(({ label }) => label)]) assert.ok(card.resource.text.includes(copy), copy);
+      const receipt = await fixture.page.evaluate(({ threadId, resource }) => window.difm.commands.invoke({
+        id: 'chat.answerChoice', input: { conversationId: threadId, answer: { __exchangeId: resource.uri.split('/').at(-1), choice: 'second' } },
+      }), card);
+      assert.deepEqual(receipt, { delivered: true });
+      const result = await pending;
+      assert.equal(result.submitted, true);
+      assert.equal(result.choice, 'second');
+    });
+    assert.ok(events.some(({ value }) => value?.resource?.uri?.startsWith('ui://difm/choice/') &&
+      value.resource.text.includes('Answer received.')));
+  });
+
 test('Page a saved oversized result from the real MCP transport without losing its last characters',
   ['read_tool_result'], () => rawTurn(async ({ raw }) => {
     const body = ('Glass A 0123456789 / wood B 9876543210\n').repeat(400).slice(0, 11_980) + 'Coverage last line';

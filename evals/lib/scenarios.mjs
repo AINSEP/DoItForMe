@@ -73,6 +73,14 @@ function validate({ file, c }) {
     }
   }
   for (const step of c.turns) {
+    if (step.endOnChoice && (step !== c.turns.at(-1) || !step.say || !(step.checks ?? []).some(({ type }) => type === 'taskCreateOrChoice'))) {
+      throw new Error(`${where}: ending on an unanswered choice requires a final outcome-checked prompt.`);
+    }
+    if (step.reference && (!['work', 'lookup'].every((key) => Array.isArray(step.reference[key]) &&
+      step.reference[key].every((entry) => typeof entry === 'string' && entry.trim())) ||
+      (step.reference.seconds !== undefined && !(Number.isFinite(step.reference.seconds) && step.reference.seconds > 0)))) {
+      throw new Error(`${where}: efficiency reference needs work and lookup lists and optional positive seconds.`);
+    }
     if (step.interrupt && (!step.say || !step.approvalText || !step.beforeApprovalChecks?.length ||
       (step.autoApprove ?? c.autoApprove) !== false)) throw new Error(`${where}: interruption needs a prompt and a scoped approval checkpoint without auto-approval.`);
     if (step.whileBusy && (!['reload', 'send', 'stop'].includes(step.whileBusy) ||
@@ -129,6 +137,7 @@ function validate({ file, c }) {
     }
     if (check.item && (!['task', 'calendarEvent', 'deck', 'doc', 'sheet', 'note', 'pdf', 'file', 'view', 'folder'].includes(check.item.kind)
       || typeof check.item.title !== 'string' || !check.item.title)) throw new Error(`${where}: endsOn item needs a kind and title matcher.`);
+    if (check.filesViewer && (check.page !== 'pdfs' || check.item?.kind !== 'pdf')) throw new Error(`${where}: filesViewer requires an exact PDF destination.`);
   }
   if (!['core', 'stress'].includes(c.tier)) throw new Error(`${where}: tier must be core or stress.`);
   if (c.demo && (!c.checks.length || !c.checks.some(({ type }) => !['reply', 'judge', 'approvals'].includes(type)))) {

@@ -17,6 +17,14 @@ export async function goto({ page, route }) {
   await page.waitForTimeout(1200);
 }
 
+/** Even a same-address harness visit supersedes a previous assistant visit. */
+export async function gotoFromHarness({ page, route, routes, civilNow, reveal }) {
+  const before = routes.length;
+  await goto({ page, route });
+  await reveal?.();
+  if (routes.length === before) routes.push({ hash: new URL(page.url()).hash, at: civilNow(), actor: 'harness' });
+}
+
 /** Accepts the app's own "Confirm action" dialog (used for deletes and similar) if one is open. */
 export async function confirmAppDialog({ page }) {
   const id = await page.evaluate(() => {
@@ -151,7 +159,12 @@ async function deliverCardDecision(page, { conversationId }, answer) {
   if (!receipt?.delivered) throw new Error('The app did not accept the approval decision.');
 }
 
-async function waitTurn({ page, sec, interrupt, autoApprove, duringApproval, secret, deadline, approvals, log, hasReply, isBusy, approvalOrigin, approvalTitle, approvalText, approvalSingleTrashItem, beforeApproval, forbidApproval, controlled, civilNow, uiOnly, nowElapsed }) {
+export async function choiceCardVisible(page) {
+  const form = page.locator('section.difm-chat:visible [data-choice-card="live"] iframe').first().contentFrame().locator('form');
+  return form.isVisible();
+}
+
+async function waitTurn({ page, sec, interrupt, autoApprove, duringApproval, secret, deadline, approvals, log, hasReply, isBusy, approvalOrigin, approvalTitle, approvalText, approvalSingleTrashItem, beforeApproval, forbidApproval, controlled, civilNow, uiOnly, nowElapsed, endOnChoice }) {
   const decision = autoApprove === 'deny' ? 'cancel' : 'confirm';
   const kind = decision === 'cancel' ? 'denied' : 'approved';
   const scoped = approvalOrigin || approvalTitle || approvalText;
@@ -274,6 +287,7 @@ async function waitTurn({ page, sec, interrupt, autoApprove, duringApproval, sec
         }
       }
     }
+    if (endOnChoice && await choiceCardVisible(page)) return { timedOut: false, choiceShown: true };
     // A route change can hide the composer mid-turn. Check the backend as well,
     // and require a settled reply when the runner can read persisted turn state.
     const busy = isBusy?.() || await sec.locator('button.jini-composer-send--stop').isVisible();
@@ -303,9 +317,10 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
   const approvals = [];
   const shots = [];
   const turnTimes = [];
+  const turnWindows = [];
   const checkpoints = [];
   const routes = [];
-  if (progress) progress.drive = { routes, approvals, turnTimes, checkpoints };
+  if (progress) progress.drive = { routes, approvals, turnTimes, turnWindows, checkpoints };
   let actor = 'harness';
   const record = (url) => {
     const hash = new URL(url).hash || '#/chat';
@@ -335,8 +350,8 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
       }
       if (step.goto) {
         dockRoute = step.goto;
-        await goto({ page, route: step.goto });
-        if (surface === 'dock') sec = await openSurface({ page, surface });
+        await gotoFromHarness({ page, route: step.goto, routes, civilNow,
+          reveal: surface === 'dock' ? async () => { sec = await openSurface({ page, surface }); } : undefined });
         continue;
       }
       if (step.surface) {
@@ -391,9 +406,9 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
       let t0;
       const turnApprovals = () => approvals.slice(approvalStart);
       const answeredCard = () => turnApprovals().some(({ kind, matched }) => matched === true && ['approved', 'denied'].includes(kind));
-      const takeChecks = async (checks, phase) => {
+      const takeChecks = async (checks, phase, choiceShown = false) => {
         if (!checks?.length) return;
-        const outcomes = await checkpoint(checks, routes, turnApprovals(), t0, shots);
+        const outcomes = await checkpoint(checks, routes, turnApprovals(), t0, shots, choiceShown);
         checkpoints.push(...outcomes.map((item) => ({ ...item, name: `turn ${n} ${phase}: ${item.name}` })));
         const failed = outcomes.filter(({ pass }) => !pass);
         if (phase === 'before consent' && failed.length) {
@@ -407,6 +422,8 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
         await beforePrompt?.();
         const wallStart = nowElapsed();
         const started = civilNow();
+        const window = { step: index, since: started, realSince: Date.now(), engine: activeEngine };
+        turnWindows.push(window);
         t0 ??= started;
         actor = 'assistant';
         log(`  turn ${n}: ${text.slice(0, 100)}`);
@@ -433,7 +450,7 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
           duringApproval: continuation ? undefined : step.duringApproval, secret: step.secret,
           deadline: hardDeadline, approvals, log, civilNow, nowElapsed, uiOnly: c.suite === 'demo', approvalOrigin: step.approvalOrigin,
           approvalTitle: step.approvalTitle, approvalText: step.approvalText, approvalSingleTrashItem: step.approvalSingleTrashItem,
-          controlled, forbidApproval,
+          controlled, forbidApproval, endOnChoice: step.endOnChoice,
           beforeApproval: continuation ? undefined : async () => {
             await takeChecks(step.beforeApprovalChecks, 'before consent');
             await beforeApprovalCheckpoint?.({ index, step, routes, t0 });
@@ -444,10 +461,20 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
         });
         record(page.url());
         actor = 'harness';
+        window.until = civilNow() + 1;
+        window.realUntil = Date.now() + 1;
         turnTimes.push(Math.round((nowElapsed() - wallStart) / 100) / 10);
         const shot = path.join(shotsDir, `${key}-t${n}.png`);
         await page.screenshot({ path: shot }).catch(() => {});
         shots.push(shot);
+        if (r.choiceShown) {
+          // End without answering. Check persisted state after the stopped run settles.
+          await page.locator('section.difm-chat:visible button.jini-composer-send--stop:visible').first().click({ timeout: 5000 });
+          while (isBusy?.(started) || (hasReply && !hasReply(started))) {
+            if (nowElapsed() >= hardDeadline) throw new Error('The unanswered choice turn did not stop.');
+            await sleep(100);
+          }
+        }
         if (!r.timedOut) controlled?.finish();
         return r;
       };
@@ -465,11 +492,12 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
         }
       }
       if (r.timedOut) { timedOut = true; break; }
-      await takeChecks(step.checks, 'after reply');
-      await afterTurn?.({ index, step, routes, t0 });
+      await takeChecks(step.checks, r.choiceShown ? 'after unanswered choice' : 'after reply', r.choiceShown);
+      const fixtureChecks = await afterTurn?.({ index, step, routes, t0 });
+      for (const item of fixtureChecks ?? []) checkpoints.push({ ...item, name: `turn ${n} after reply: ${item.name}` });
     }
     const transcript = await page.locator('section.difm-chat:visible .difm-chat-conversation').first().innerText({ timeout: 1000 }).catch(() => '');
-    return { approvals, shots, turnTimes, model, timedOut, transcript, routes, checkpoints };
+    return { approvals, shots, turnTimes, turnWindows, model, timedOut, transcript, routes, checkpoints };
   } finally {
     page.off('framenavigated', onNavigate);
   }

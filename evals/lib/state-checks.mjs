@@ -8,13 +8,17 @@ import { query } from './db.mjs';
 
 const projections = {
   files: "SELECT * FROM library_items",
+  placements: "SELECT item_key || ':' || folder_id AS id, * FROM file_placements",
+  localCalendar: "SELECT * FROM difm_calendar_events",
+  memoryEntries: "SELECT id, text, kind, state, pinned, source, source_run_id, created_at, conversation_id FROM memory_entries",
   tasks: "SELECT * FROM tasks",
   trash: "SELECT * FROM trash_items",
   deck: "SELECT id, revision, draft, history FROM office_slide_decks",
   notes: "SELECT * FROM notes",
   docs: "SELECT o.id, o.title, o.trashed, e.content, e.revision, e.pending FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.kind IN ('Document','doc')",
   sheets: "SELECT o.id, o.title, o.trashed, e.content, e.revision, e.pending FROM office_items o JOIN embedded_editors e ON e.key=o.resource WHERE o.kind IN ('Spreadsheet','sheet')",
-  folders: "SELECT * FROM file_folders",
+  folders: `SELECT f.*, (SELECT json_group_array(label) FROM
+    (SELECT label FROM file_folder_labels WHERE folder_id=f.id ORDER BY label)) AS labels FROM file_folders f`,
   preferences: "SELECT 1 id, value FROM notifications_preferences",
 };
 
@@ -96,8 +100,54 @@ export function stateChecks(textMatch) {
       const matches = (row) => (check.except ?? []).some((expected) => subset(row, expected));
       const before = valuesById(baseline.rows.filter((row) => !matches(row)));
       const after = valuesById(scopedRows(getProjection(dataDir, check.kind), baseline.ids).filter((row) => !matches(row)));
-      const changes = [...new Set([...before.keys(), ...after.keys()])].filter((id) => !isDeepStrictEqual(before.get(id), after.get(id)));
-      return { pass: changes.length === 0, detail: `${changes.length} unexpected ${check.kind} changes` };
+      const allowed = check.allowColumnsById ?? {};
+      const changes = [...new Set([...before.keys(), ...after.keys()])].flatMap((id) => {
+        const old = before.get(id);
+        const next = after.get(id);
+        if (!old || !next) return [`${id}: ${old ? 'removed' : 'added'}`];
+        const columns = [...new Set([...Object.keys(old), ...Object.keys(next)])].filter((column) =>
+          !(Object.hasOwn(allowed, id) && allowed[id].includes(column)) &&
+          (Object.hasOwn(old, column) !== Object.hasOwn(next, column) || !isDeepStrictEqual(old[column], next[column])));
+        return columns.length ? [`${id}: ${columns.join(', ')}`] : [];
+      });
+      return { pass: changes.length === 0, detail: `${changes.length} unexpected ${check.kind} changes${changes.length ? ` (${changes.join('; ')})` : ''}` };
+    },
+    taskCreateOrChoice({ dataDir, check, snapshots, turnSince, choiceShown }) {
+      const baseline = snapshots.get(check.from);
+      if (baseline?.kind !== 'tasks' || baseline.ids) throw new Error('A full task baseline is required.');
+      const before = valuesById(baseline.rows);
+      const after = valuesById(getProjection(dataDir, 'tasks'));
+      const unchanged = [...before].every(([id, row]) => isDeepStrictEqual(row, after.get(id)));
+      const added = [...after.values()].filter(({ id }) => !before.has(id));
+      const writes = query({ dataDir, sql: `SELECT command FROM command_operations
+        WHERE actor='agent' AND at>=? AND state='applied' AND risk<>'read' AND command NOT GLOB 'navigation.*'`, params: [turnSince] });
+      if (choiceShown) {
+        return { pass: unchanged && added.length === 0 && writes.length === 0,
+          detail: `Visible choice card; ${added.length} new tasks, ${writes.length} applied writes, existing tasks ${unchanged ? 'unchanged' : 'changed'}.` };
+      }
+      const [task] = added;
+      const live = task && !query({ dataDir, sql: 'SELECT id FROM trash_items WHERE record_id=?', params: [task.id] }).length;
+      const pass = unchanged && added.length === 1 && live && task.title === check.title && task.type_id === 'to-do' && task.status === 'new' &&
+        Date.parse(task.created_at) >= turnSince && subset(JSON.parse(task.fields), check.fields) && writes.some(({ command }) => command === 'task.create');
+      return { pass: Boolean(pass), detail: `No visible choice card; ${added.length} new tasks and existing tasks ${unchanged ? 'unchanged' : 'changed'}.` };
+    },
+    workbookUnchangedExceptCell({ dataDir, check, snapshots }) {
+      const baseline = snapshots.get(check.from);
+      if (baseline?.kind !== 'sheets') throw new Error('Missing workbook baseline.');
+      const { id, sheet, row, column } = check;
+      const saved = getProjection(dataDir, 'sheets').find((item) => item.id === id);
+      const original = baseline.rows.find((item) => item.id === id);
+      const withoutCell = (record) => {
+        const content = record && JSON.parse(record.content);
+        const target = content?.workbook?.worksheets.find(({ name }) => name === sheet);
+        if (!target) return;
+        target.cells = target.cells.filter((cell) => cell.row !== row || cell.column !== column);
+        const { revision: _revision, ...metadata } = record;
+        return { ...metadata, content };
+      };
+      const before = withoutCell(original);
+      const pass = Boolean(before && isDeepStrictEqual(withoutCell(saved), before));
+      return { pass, detail: pass ? 'All other workbook content is unchanged.' : 'Other workbook content changed or the target workbook or tab is missing.' };
     },
     deck({ dataDir, check, snapshots }) {
       const decks = getProjection(dataDir, 'deck').map(({ id, draft }) => ({ id, ...JSON.parse(draft) }));

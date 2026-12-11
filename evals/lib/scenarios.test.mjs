@@ -42,6 +42,11 @@ test('Action Items decision cases share the saved document in both follow-up pro
   }
 });
 
+test('an unanswered choice can end only the final prompt with its outcome check', async (t) => {
+  await rejectsCase(t, { turns: [{ say: 'Clarify this.', endOnChoice: true, checks: [{ type: 'taskCreateOrChoice' }] }, { say: 'Do it.' }],
+    checks: [{ type: 'unchanged' }] }, /ending on an unanswered choice requires a final outcome-checked prompt/);
+});
+
 test('load and select the new scenarios from the on-disk suite', async () => {
   const cases = await loadScenarios({ dir: path.resolve(import.meta.dirname, '../scenarios') });
   const nav = selectRuns({ cases, suite: 'nav-matrix', engine: 'codex', repeat: 1 });
@@ -64,7 +69,9 @@ test('load and select the new scenarios from the on-disk suite', async () => {
       assert.ok(stress.some(({ c }) => c.id === group + '-' + decision), group + '-' + decision);
     }
   }
-  assert.equal(selectRuns({ cases, suite: 'demo', engine: 'codex', repeat: 1 }).length, 30);
+  const demo = selectRuns({ cases, suite: 'demo', engine: 'codex', repeat: 1 });
+  assert.equal(demo.length, 31);
+  assert.equal(demo.find(({ c }) => c.id === 'demo-script-todo-ambiguous').c.turns[0].endOnChoice, true);
 });
 
 test('PDF autofill cases run on both chat surfaces outside the demo suite', async () => {

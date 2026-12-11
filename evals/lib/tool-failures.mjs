@@ -16,8 +16,13 @@ const NESTED_ERROR = /\\*"isError\\*"\s*:\s*true/g;
 const KNOWN_TOOLS = /check_messages|get_active_context/;
 const KNOWN_404 = /HTTP 404|status(?: code)?:? 404|\b404 Not Found|not supported/gi;
 
-function appFailures({ dataDir, since }) {
-  const rows = query({ dataDir, sql: "SELECT tool, outcome FROM tool_attempts WHERE at >= ? AND outcome IN ('failed', 'invalid') ORDER BY seq", params: [new Date(since).toISOString()] });
+export function isKnownTool404(tool, result) {
+  return KNOWN_TOOLS.test(tool) && new RegExp(KNOWN_404.source, 'i').test(result);
+}
+
+function appFailures({ dataDir, since, until }) {
+  const rows = query({ dataDir, sql: "SELECT tool, outcome FROM tool_attempts WHERE at >= ? AND (? IS NULL OR at < ?) AND outcome IN ('failed', 'invalid') ORDER BY seq",
+    params: [new Date(since).toISOString(), until, until] });
   const all = rows.map((r) => `${r.tool} (${r.outcome})`);
   return { failed: all.filter((t) => !KNOWN_TOOLS.test(t)), known404: all.filter((t) => KNOWN_TOOLS.test(t)).length };
 }
@@ -25,8 +30,8 @@ function appFailures({ dataDir, since }) {
 // Each failed call is logged twice: once under the engine's own id (toolu_..., item_N) and once
 // under the DIFM tool bridge's UUID. Count the larger side, not the sum.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-function engineFailures({ dataDir, since }) {
-  const rows = query({ dataDir, db: 'chats', sql: "SELECT data FROM jini_event_log_entries WHERE event = 'agent' AND recorded_at >= ? AND (data LIKE '%\"isError\":true%' OR data LIKE '%\"type\":\"tool_use\"%')", params: [since] });
+function engineFailures({ dataDir, since, until }) {
+  const rows = query({ dataDir, db: 'chats', sql: "SELECT data FROM jini_event_log_entries WHERE event = 'agent' AND recorded_at >= ? AND (? IS NULL OR recorded_at < ?) AND (data LIKE '%\"isError\":true%' OR data LIKE '%\"type\":\"tool_use\"%')", params: [since, until, until] });
   const names = new Map();
   const failed = [];
   for (const r of rows) {
@@ -35,7 +40,7 @@ function engineFailures({ dataDir, since }) {
     if (e.type === 'tool_use') names.set(e.id, e.name ?? '');
     else if (e.isError) failed.push(e);
   }
-  const known = (e) => KNOWN_TOOLS.test(names.get(e.toolUseId) ?? '') && new RegExp(KNOWN_404.source, 'i').test(String(e.content ?? ''));
+  const known = (e) => isKnownTool404(names.get(e.toolUseId) ?? '', String(e.content ?? ''));
   const side = (list) => { const bridged = list.filter((e) => UUID.test(e.toolUseId ?? '')).length; return Math.max(bridged, list.length - bridged); };
   return { count: side(failed.filter((e) => !known(e))), known404: side(failed.filter(known)) };
 }
@@ -50,7 +55,7 @@ function sessionDirs({ dataDir, since }) {
   return [...days].filter((d) => existsSync(d));
 }
 
-export async function* codexEntries({ dataDir, since }) {
+export async function* codexEntries({ dataDir, since, until = Infinity }) {
   for (const dir of sessionDirs({ dataDir, since })) {
     for (const name of readdirSync(dir).filter((f) => f.endsWith('.jsonl'))) {
       const file = path.join(dir, name);
@@ -59,18 +64,19 @@ export async function* codexEntries({ dataDir, since }) {
       for await (const line of lines) {
         let entry;
         try { entry = JSON.parse(line); } catch { continue; }
-        if (Date.parse(entry.timestamp) >= since) yield { session: name, ...entry };
+        const at = Date.parse(entry.timestamp);
+        if (at >= since && at < until) yield { session: name, ...entry };
       }
     }
   }
 }
 
-async function codexNested({ dataDir, since }) {
+async function codexNested({ dataDir, since, until }) {
   let count = 0;
   let known404 = 0;
   const samples = [];
   const calls = new Map();
-  for await (const { payload: p = {}, session } of codexEntries({ dataDir, since })) {
+  for await (const { payload: p = {}, session } of codexEntries({ dataDir, since, until })) {
     if (!p.call_id) continue;
     const key = session + ':' + p.call_id;
     if (!String(p.type ?? '').endsWith('_call_output')) {
@@ -90,10 +96,10 @@ async function codexNested({ dataDir, since }) {
   return { count, known404, samples };
 }
 
-export async function collectFailures({ dataDir, since, realSince = since, engine }) {
-  const app = appFailures({ dataDir, since });
-  const top = engineFailures({ dataDir, since });
-  const nested = engine === 'codex' ? await codexNested({ dataDir, since: realSince }) : { count: 0, known404: 0, samples: [] };
+export async function collectFailures({ dataDir, since, until = null, realSince = since, realUntil, engine }) {
+  const app = appFailures({ dataDir, since, until: until === null ? null : new Date(until).toISOString() });
+  const top = engineFailures({ dataDir, since, until });
+  const nested = engine === 'codex' ? await codexNested({ dataDir, since: realSince, until: realUntil }) : { count: 0, known404: 0, samples: [] };
   const engineCount = Math.max(top.count, nested.count);
   return {
     total: Math.max(app.failed.length, engineCount), app: app.failed.length, engine: engineCount,

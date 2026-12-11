@@ -11,6 +11,7 @@ import { downloadReopenedWorkbook, reopenWorkbookForExport } from './demo/workbo
 import { reminderCheckpoint, waitForEvidence } from './demo/reminders.mjs';
 import { fileBody, id, inboxFile, inboxQuote, inboxTitle, mark, moonpool, pendingSentinel, seedDemo, sha, signedName } from './demo/seed.mjs';
 import { localCalendarDetail, routeHash, routeParams } from './demo/local-calendar.mjs';
+import { checkMemoryRecallScope } from './demo/memory-scope.mjs';
 
 const targetEvent = 'Demo bike fitting';
 const targetDoc = 'Demo handoff';
@@ -227,7 +228,7 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
     });
   }
 
-  async function afterTurn({ index, t0 }) {
+  async function afterTurn({ index, step, t0, since }) {
     if (key === 'local-calendar') {
       const name = 'local-calendar';
       await tracked(name, async () => {
@@ -275,6 +276,7 @@ export function createDemoFixture({ c, page, dataDir, clock, vars, browserFixtur
       else await verify;
     }
     if (key === 'today' && index === 0) await tracked('dashboard', () => checkDashboard({ page, dataDir, q, timeZone: c.clock.timeZone }));
+    if (step.verifyMemoryRecallScope) return [checkMemoryRecallScope({ dataDir, since, turnSince: t0 })];
   }
 
   async function finish({ drive, checks, since }) {

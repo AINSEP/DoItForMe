@@ -10,6 +10,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { PDFDocument } from 'pdf-lib';
 import { strFromU8, unzipSync } from 'fflate';
+import { stickyConversionReceipt } from './demo/sticky-receipt.mjs';
 
 /** "~text" = case-insensitive contains, "/re/i" = regex, anything else = case-insensitive equality. */
 export function textMatch(pattern, value) {
@@ -37,6 +38,7 @@ const describe = (check) => Object.entries(check).filter(([k]) => k !== 'type').
 
 const OUTCOME = {
   ...stateChecks(textMatch),
+  stickyConversionReceipt,
   browserRecord({ browserFixture, check }) {
     if (!browserFixture) throw new Error('A browser fixture is required.');
     const { records } = browserFixture;
@@ -240,7 +242,9 @@ function replyCheck({ check, replies }) {
   const text = check.turn === 'all' ? replies.join('\n\n') : (replies.at(-1) ?? '');
   const okMatch = !check.matches || textMatch(check.matches, text);
   const okNot = !check.notMatches || !textMatch(check.notMatches, text);
-  return { pass: okMatch && okNot, detail: `reply: ${text.replace(/\s+/g, ' ').slice(0, 220)}` };
+  const lines = check.lineMatches && text.split(/\r?\n/u).filter((line) => textMatch(check.lineMatches, line)).length;
+  return { pass: okMatch && okNot && (!check.lineMatches || lines === check.count),
+    detail: `reply${check.lineMatches ? ` (${lines}/${check.count} matching lines)` : ''}: ${text.replace(/\s+/g, ' ').slice(0, 220)}` };
 }
 
 async function viewCheck({ page, check }) {
@@ -290,13 +294,13 @@ function engineSwitchCheck({ dataDir, since, startingEngine, turns, check }) {
   return { pass, detail: `Expected ${expected.join(' → ')}; recorded ${recorded.join(' → ') || 'none'} across ${conversations.size} conversation(s)` };
 }
 
-export async function runChecks({ c, page, dataDir, since, replies = [], shots = [], approvals = [], url, judgeEngine, log, routes = [], browserFixture, snapshots = new Map(), turnSince = since, startingEngine }) {
+export async function runChecks({ c, page, dataDir, since, replies = [], shots = [], approvals = [], url, judgeEngine, log, routes = [], browserFixture, snapshots = new Map(), turnSince = since, startingEngine, choiceShown = false }) {
   const results = [];
   for (const check of c.checks) {
     const name = `${check.type}${check.name ? `:${check.name}` : ''}`;
     try {
       let r;
-      if (OUTCOME[check.type]) r = await OUTCOME[check.type]({ dataDir, check, since, replies, browserFixture, snapshots, turnSince });
+      if (OUTCOME[check.type]) r = await OUTCOME[check.type]({ dataDir, check, since, replies, browserFixture, snapshots, turnSince, choiceShown });
       else if (check.type === 'computerActive') {
         const active = await page.evaluate(async () => (await window.difm.computerUse.request({ type: 'state' })).active);
         r = { pass: active === check.active, detail: `Computer session active: ${active}` };
@@ -315,7 +319,7 @@ export async function runChecks({ c, page, dataDir, since, replies = [], shots =
         const locator = page.locator(check.selector).filter({ hasText: check.text }).first();
         await locator.waitFor({ state: 'visible', timeout: 5000 });
         r = { pass: true, detail: `Visible text includes ${check.text}` };
-      } else if (check.type === 'endsOn') r = endsOn({ check, routes, dataDir, turnSince, textMatch });
+      } else if (check.type === 'endsOn') r = endsOn({ check, routes, dataDir, turnSince, textMatch, url: url ?? page?.url() });
       else if (check.type === 'navigation') {
         let matched = 0;
         for (const [index, { hash, actor }] of routes.entries()) {

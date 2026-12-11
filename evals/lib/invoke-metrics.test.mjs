@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { scoreInvokes, summaryLines } from './invoke-metrics.mjs';
+import { scoreInvokes, summaryLines, uniqueToolCalls } from './invoke-metrics.mjs';
 
 const event = (at, data, runId = 'run') => ({ at, data, runId, event: 'agent' });
 const start = (at, id, command, options) => event(at, {
@@ -56,4 +56,25 @@ test('counts canonical discovery and execution errors and identifies the first d
   ];
   assert.deepEqual(scoreInvokes({ events, since: 9, command: 'task.list' }),
     { firstInvoke: 'task.list', firstValid: false, targetFirstValid: false, invalid: 3 });
+});
+
+test('the advisory projection does not merge a completed rejection with a later successful dispatch', () => {
+  const events = [
+    start(10, 'rejected', 'task.list'),
+    result(11, 'rejected', 'validation error', { isError: true }),
+    start(12, 'retried', 'task.list'),
+    start(13, 'inner', null, { name: 'difm_command_dispatch', toolOrigin: 'bridge', input: { toolId: 'task.list', input: {} } }),
+    result(14, 'inner', { ok: true }),
+    result(15, 'retried', { ok: true }),
+  ];
+  assert.deepEqual(uniqueToolCalls(events, 0).map(({ failed, delegated }) => [failed, delegated]), [[true, true], [false, true]]);
+  assert.deepEqual(scoreInvokes({ events, since: 0, command: 'task.list' }),
+    { firstInvoke: 'task.list', firstValid: false, targetFirstValid: false, invalid: 1 });
+});
+
+test('a slow bridge echo inside the engine call is one work call, but an independent dispatch is not', () => {
+  const bridge = (at, id) => start(at, id, null, { name: 'difm_command_dispatch', toolOrigin: 'bridge', input: { toolId: 'task.list', input: {} } });
+  const events = [start(10, 'outer', 'task.list'), bridge(2_010, 'echo'), result(2_012, 'echo', { ok: true }),
+    result(2_015, 'outer', { ok: true }), bridge(2_020, 'new')];
+  assert.deepEqual(uniqueToolCalls(events, 0).map(({ at, delegated }) => [at, delegated]), [[2_010, true], [2_020, false]]);
 });

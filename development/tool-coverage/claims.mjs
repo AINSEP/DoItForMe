@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { DEMO_CASE_COUNT } from '../../evals/lib/demo-metadata.mjs';
 
 // Actions are ANDed per case. Multiple IDs in an action are alternatives, not extra claims.
 // Human steps (consent, typing a mark, sharing a tab) are intentionally not asserted as tools.
@@ -15,6 +16,7 @@ const flows = {
   inbox: { 'find proposal': ['actionItems.pending', 'actionItems.list'], 'read source': ['actionItems.readSource', 'actionItems.inspect'],
     'review exact proposal': ['actionItems.decide', 'actionItems.review'] },
   todo: { create: ['task.create'], update: ['task.update'], open: ['task.open', 'navigation.open'] },
+  'todo-ambiguous': { 'clarify or create': ['assistant_ask_choice', 'task.create'] },
   files: { find: ['files.search', 'files.locate'], move: ['files.move'], rename: ['files.rename'], open: ['files.open'] },
   stickies: { create: ['stickies.create'], pin: ['stickies.pin'], convert: ['stickies.to_todo'] },
   'reminder-accept': { schedule: ['schedule.create'], 'read delivery': ['schedule.history', 'schedule.openRun'] },
@@ -31,7 +33,7 @@ const flows = {
 export function demoClaims(directory) {
   const cases = readdirSync(directory).filter((file) => /^demo-script-.*\.json$/u.test(file)).sort()
     .flatMap((file) => JSON.parse(readFileSync(join(directory, file), 'utf8')).cases);
-  assert.equal(cases.length, 30, 'Expected the 30 demo-script flows');
+  assert.equal(cases.length, DEMO_CASE_COUNT, `Expected the ${DEMO_CASE_COUNT} demo-script flows`);
   assert.equal(new Set(cases.map(({ id }) => id)).size, cases.length, 'Duplicate demo case ID');
   const used = new Set();
   const claims = cases.flatMap(({ id }) => {

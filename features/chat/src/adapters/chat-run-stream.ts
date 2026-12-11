@@ -89,7 +89,8 @@ function projectChatStream({ agentId, push, finish, observe, stopSignal, allowCr
     ended = settle(status, forced);
     if (completion) void ended.then(() => completion.complete(), (error: unknown) => completion.complete({ error }));
   };
-  const watchdog = stopSignal && watchChatRun({ signal: stopSignal, awaitingInput, idleWarning, interactive: Boolean(rawReplyText), settle: ({ status, message }) => {
+  const watchdog = stopSignal && watchChatRun({ signal: stopSignal, awaitingInput: () => projection.awaitingChoice() || awaitingInput?.() === true,
+    idleWarning, interactive: Boolean(rawReplyText), settle: ({ status, message }) => {
     if (message) projection.accept({ kind: 'error', payload: { message } });
     const text = bufferedText?.();
     if (text) live.finish(text);

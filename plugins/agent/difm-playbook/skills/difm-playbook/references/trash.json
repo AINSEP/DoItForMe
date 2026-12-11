@@ -1,6 +1,6 @@
 {
   "id": "trash",
   "title": "Trash / Papelera",
-  "en": "Use trash.list for the deletion ID, type and label. Use trash.restore for an exact record and verify it on the originating page. Permanent deletion and retention changes require the applicable owner decision. The original record ID differs from its Trash entry ID.",
-  "es": "Usa trash.list para consultar ID de eliminación, tipo y etiqueta. Usa trash.restore para el registro exacto y compruébalo en su página de origen. El borrado permanente y la retención requieren la decisión correspondiente. El ID original y el de la papelera son distintos."
+  "en": "After moving something to Trash, stay on the current page. Do not open Trash unless asked. Use trash.list for the deletion ID, type and label. Use trash.restore for an exact record and verify it on the originating page. Permanent deletion and retention changes require the applicable owner decision. The original record ID differs from its Trash entry ID.",
+  "es": "Después de mover algo a la papelera, quédate en la página actual. No abras la papelera a menos que te lo pidan. Usa trash.list para consultar ID de eliminación, tipo y etiqueta. Usa trash.restore para el registro exacto y compruébalo en su página de origen. El borrado permanente y la retención requieren la decisión correspondiente. El ID original y el de la papelera son distintos."
 }

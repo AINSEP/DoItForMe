@@ -6,6 +6,10 @@ import type { DocumentFile, FileExporter } from '../core/library-ports.js';
 import type { OpenSlideCapture } from '../core/slide-ports.js';
 import { sqliteDeckPersistence } from '../adapters/slides/store.js';
 
+// Let Slides tests load their adapter and commands without loading the PDF adapter.
+export { openSlideDecks } from '../adapters/slides/store.js';
+export { registerDeckCommands } from '../tools/slides/tools.js';
+
 export function createMemoryDeckPersistence(): DeckPersistence {
   const rows = new Map<string, DeckRecord>();
   return {
@@ -24,8 +28,7 @@ export function createMemoryDeckPersistence(): DeckPersistence {
   };
 }
 
-export function createSqliteDeckFixture() {
-  const db = new DatabaseSync(':memory:');
+export function createSqliteDeckFixture(db = new DatabaseSync(':memory:')) {
   return { storage: sqliteDeckPersistence(db), close: () => db.close() };
 }
 

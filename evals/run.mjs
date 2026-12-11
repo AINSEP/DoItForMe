@@ -41,7 +41,7 @@ import { runChecks, secretCheck } from './lib/checks.mjs';
 import { hasApprovalReceipt, hasSettledReply, officeDocumentReference, query, repliesSince } from './lib/db.mjs';
 import { readLocalCalendar } from './lib/local-calendar.mjs';
 import { bridge, goto, runTurns } from './lib/drive.mjs';
-import { writeReport } from './lib/report.mjs';
+import { hasFailingOutcome, writeReport } from './lib/report.mjs';
 import { demoRoutes, fill, loadScenarios, SUITES, selectRuns } from './lib/scenarios.mjs';
 import { dropFiles } from './lib/drop-files.mjs';
 import { feedUrl, publishFeed } from './fixtures/fake-feed.mjs';
@@ -51,6 +51,8 @@ import { buildApp, FORBIDDEN_PORTS, startHost, stopHost, stopTree } from './lib/
 import { createWatchWindow, reuseWatchWindow } from './lib/watch-window.mjs';
 import { writeTrace } from './lib/trace.mjs';
 import { collectFailures } from './lib/tool-failures.mjs';
+import { measureEfficiency } from './lib/efficiency.mjs';
+import { DEMO_CASE_COUNT } from './lib/demo-metadata.mjs';
 import { catalogCleanupFailure, catalogFixtureCheckpointFailure, catalogFixtureRequirementFailure } from './lib/failure.mjs';
 import { measureInvokes, summaryLines } from './lib/invoke-metrics.mjs';
 
@@ -87,7 +89,7 @@ if (FORBIDDEN_PORTS.has(port)) { console.error(`Port ${port} is the owner's. Use
 if (opt.engine && !['claude', 'codex', 'agy'].includes(opt.engine)) { console.error('--engine must be claude, codex or agy.'); process.exit(2); }
 if (opt['real-chrome']) throw new Error('--real-chrome is no longer supported. Evals may use only the disposable browser fixture.');
 if (opt.suite !== undefined && !SUITES.includes(opt.suite)) throw new Error(`Choose --suite ${SUITES.join(', ')}.`);
-if (demoSuite && (opt['shared-data'] || opt.quick || opt.stress || opt.holdout || opt.coverage)) throw new Error('The demo suite uses all 30 cases by default and a fresh profile per case.');
+if (demoSuite && (opt['shared-data'] || opt.quick || opt.stress || opt.holdout || opt.coverage)) throw new Error(`The demo suite uses all ${DEMO_CASE_COUNT} cases by default and a fresh profile per case.`);
 if (demoSuite && (opt['data-root'] || process.env.DIFM_EVALS_DATA)) throw new Error('The demo suite uses a throwaway system temp root. Unset DIFM_EVALS_DATA and omit --data-root.');
 if (demoSuite) opt.engine ??= 'codex';
 if (cloud) opt.judge = undefined;
@@ -100,7 +102,7 @@ const fixturesDir = path.join(repo, 'evals', 'fixtures');
 const seeds = JSON.parse(await readFile(path.join(fixturesDir, 'seeds.json'), 'utf8'));
 
 const cases = await loadScenarios({ dir: path.join(repo, 'evals', 'scenarios') });
-if (demoSuite && cases.filter((c) => c.suite === 'demo').length !== 30) throw new Error('The demo suite must contain exactly 30 cases.');
+if (demoSuite && cases.filter((c) => c.suite === 'demo').length !== DEMO_CASE_COUNT) throw new Error(`The demo suite must contain exactly ${DEMO_CASE_COUNT} cases.`);
 if (opt.coverage) {
   const { writeCoverage } = await import('./lib/coverage.mjs');
   process.exit(await writeCoverage({ repo, cases }) ? 0 : 1);
@@ -432,7 +434,8 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
     await bridge({ page, call: 'chat.files.saveReferences', input: { ...input, references: [...new Set([...refs.map(({ reference }) => reference), selectedReference])] } });
   };
   const drive = await runTurns({ page, c: { ...cc, turns }, engine, shotsDir, key, hardDeadline, log, progress: state,
-    civilNow, nowElapsed, ownerCheckpoint: demo?.owner, afterTurn: demo?.afterTurn,
+    civilNow, nowElapsed, ownerCheckpoint: demo?.owner,
+    afterTurn: demo && ((context) => demo.afterTurn({ ...context, since })),
     beforeApprovalCheckpoint: demo?.beforeApproval, onSurface: demo?.onSurface,
     turnControl: browserFixture && ((options) => ainsepTurnControl({ ...options, browserFixture, log })),
     onTurn: (n) => showCaseBanner(page, key, `Turn ${n}`),
@@ -441,8 +444,8 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
     isBusy: (start) => query({ dataDir, db: 'chats',
       sql: "SELECT 1 FROM ai_chat_messages WHERE role='assistant' AND created_at >= ? AND run_status IN ('queued','running') LIMIT 1",
       params: [start] }).length > 0,
-    checkpoint: (checks, routes, approvals, turnSince, shots) => checkWith(checks, {
-      url: page.url(), routes, approvals, turnSince, shots, replies: repliesSince({ dataDir, since: turnSince }).map(({ content }) => content),
+    checkpoint: (checks, routes, approvals, turnSince, shots, choiceShown) => checkWith(checks, {
+      url: page.url(), routes, approvals, turnSince, shots, choiceShown, replies: repliesSince({ dataDir, since: turnSince }).map(({ content }) => content),
     }),
     selectedReference: ({ referenceDocument }) => referenceDocument
       ? officeDocumentReference({ dataDir, title: referenceDocument }) : selectedReference,
@@ -502,12 +505,21 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
   await demo?.finish({ drive, checks, since });
   const trace = await writeTrace({ directory: path.join(runDir, 'traces', key), dataDir, since, realSince, toCivil: clock?.toCivil, engine, c: cc, replies, drive, checks });
   const status = checks.every((x) => x.pass) ? (state.fixtureEvidence?.some((x) => x.status === 'owner-required') ? 'owner-required' : 'pass') : 'fail';
+  const efficiency = await efficiencyFor({ dataDir, since, drive, steps: turns, seconds, failures });
   for (const x of checks) log(`  ${x.pass ? 'ok  ' : 'FAIL'} ${x.name}: ${x.detail.slice(0, 240)}`);
   return {
-    ...base, status, seconds, invokeMetrics, navigation, fixtureEvidence: state.fixtureEvidence, knownRed: cc.knownRed, turnTimes: drive.turnTimes, model: drive.model, failedTools: failures.total, known404: failures.known404, failedDetail: failures,
+    ...base, status, seconds, efficiency, invokeMetrics, navigation, fixtureEvidence: state.fixtureEvidence, knownRed: cc.knownRed, turnTimes: drive.turnTimes, model: drive.model, failedTools: failures.total, known404: failures.known404, failedDetail: failures,
     trace: home(trace.file), gaps: trace.gaps, approvals: drive.approvals, checks, reply: (replies.at(-1) ?? '').slice(0, 1500), shots: drive.shots.map(home),
     browserRecords: browserFixture?.records, browserMode: browserFixture?.mode,
   };
+}
+
+async function efficiencyFor(options) {
+  try { return await measureEfficiency(options); }
+  catch (error) {
+    log(catalogCleanupFailure('collect advisory efficiency metrics', error));
+    return { unavailable: true };
+  }
 }
 
 async function failed({ page, r, e, dataDir, state, browserFixture }) {
@@ -525,8 +537,16 @@ async function failed({ page, r, e, dataDir, state, browserFixture }) {
       return undefined;
     }) : undefined;
   const navigation = r.c.suite === 'nav-matrix' ? { reached: false, hash: page && new URL(page.url()).hash } : undefined;
-  return { invokeMetrics, navigation, trace: trace && home(trace.file), gaps: trace?.gaps ?? [{ code: 'f', category: 'Engine or harness problem', evidence: 'Trace unavailable after harness error.', fix: 'Check the host and trace setup logs.' }],
-    command: r.c.command, id: r.c.id, page: r.c.page, engine: r.engine, attempt: r.attempt, status: 'error', error: e.message.replace(/\s+/g, ' ').slice(0, 600), checks: drive?.checkpoints ?? [], fixtureEvidence: state.fixtureEvidence, knownRed: r.c.knownRed, seconds: state.startedAt ? Math.round((state.nowElapsed() - state.startedAt) / 100) / 10 : 0, approvals: drive?.approvals ?? [], shots: [home(shot)], browserRecords: browserFixture?.records, browserMode: browserFixture?.mode };
+  const seconds = state.startedAt ? Math.round((state.nowElapsed() - state.startedAt) / 100) / 10 : 0;
+  const efficiency = dataDir && since !== undefined && drive
+    ? await efficiencyFor({ dataDir, since, drive, steps: r.c.turns, seconds, failures: await collectFailures({
+      dataDir, since, realSince: state.realSince, engine: drive.turnWindows?.at(-1)?.engine ?? r.engine,
+    }).catch((error) => {
+      log(catalogCleanupFailure('collect tool failures for efficiency after the case error', error));
+      return undefined;
+    }) }) : { unavailable: true };
+  return { invokeMetrics, efficiency, navigation, trace: trace && home(trace.file), gaps: trace?.gaps ?? [{ code: 'f', category: 'Engine or harness problem', evidence: 'Trace unavailable after harness error.', fix: 'Check the host and trace setup logs.' }],
+    command: r.c.command, id: r.c.id, page: r.c.page, engine: r.engine, attempt: r.attempt, status: 'error', error: e.message.replace(/\s+/g, ' ').slice(0, 600), checks: drive?.checkpoints ?? [], fixtureEvidence: state.fixtureEvidence, knownRed: r.c.knownRed, seconds, approvals: drive?.approvals ?? [], shots: [home(shot)], browserRecords: browserFixture?.records, browserMode: browserFixture?.mode };
 }
 
 let exitCode = 0;
@@ -681,7 +701,7 @@ try {
 }
 
 await writeFile(path.join(runDir, 'attempts.json'), JSON.stringify(attempts, null, 2));
-if (cloud && attempts.some(({ status }) => ['fail', 'error'].includes(status))) exitCode ||= 1;
+if (cloud && hasFailingOutcome({ attempts, failIndividualAttempts: true })) exitCode ||= 1;
 if (attempts.length && !cloud) {
   const report = await writeReport({ repo, startedAt, options: process.argv.slice(2).join(' ') || '(full suite)',
     tier: opt.suite ? `${opt.suite}-${tier}` : tier, attempts, runDir: home(runDir) });
@@ -689,6 +709,6 @@ if (attempts.length && !cloud) {
   for (const r of report.rows) log(`${r.status.toUpperCase().padEnd(7)} ${r.id} (${r.engine}) ${r.passed}/${r.runs} ${r.seconds}s failed-tools ${r.failedTools}`);
   if (opt.summary || opt.suite === 'first-call' || opt.suite === 'nav-matrix') log('\n' + summaryLines(attempts).join('\n'));
   if (report.regressions) log(`${report.regressions} regression(s) against the previous run.`);
-  if (report.rows.some((r) => r.status === 'fail') || demoSuite && attempts.some(({ status }) => ['fail', 'error'].includes(status))) exitCode ||= 1;
+  if (hasFailingOutcome({ attempts, rows: report.rows, failIndividualAttempts: demoSuite })) exitCode ||= 1;
 }
 process.exit(exitCode);

@@ -1,5 +1,9 @@
 {
   "routes": {
+    "ipc difm:commands:invoke/chat.answerChoice": {
+      "reason": "human-decision",
+      "note": "Both chat surfaces use the human-only typed chat.answerChoice callback. The assistant can open the card with assistant_ask_choice but cannot answer it."
+    },
     "ipc difm:chat:answer-approval": {
       "reason": "human-decision",
       "note": "Only the operator may answer an approval. The typed chat.answerApproval command is available to the trusted renderer."
