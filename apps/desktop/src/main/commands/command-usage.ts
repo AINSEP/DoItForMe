@@ -255,4 +255,14 @@ export const commandUsage: Readonly<Record<string, string>> = {
 
   'collection.query': 'Read or filter collection records before editing. Request up to 100 rows at a time.',
   'collection.write': 'Create, patch, delete or undo a collection row. Existing rows require the row ID and rowRevision.',
+
+  'visualization.search': 'Find saved charts by name or notes before opening them. Request up to 100 results.',
+  'visualization.save': 'Save a chart spec directly to Playground. Pie and donut values must be nonnegative with a positive finite total.',
+  'visualization.saveCard': 'Save an existing canvas card for later searches. Use its cardId and a name.',
+  'visualization.open': 'Add a saved chart to the canvas as a new card. Use the saved chart ID.',
+  'visualization.change': 'Manage a saved chart by ID or edit its metadata. Moving it to Trash requires approval.',
+  'playground.canvas.add': 'Place a new chart spec on the canvas. Omit both coordinates for the next free slot.',
+  'playground.canvas.move': 'Reposition or resize an existing card. Supply its card ID and both grid coordinates.',
+  'playground.canvas.remove': 'Remove one card from the canvas. Keep its card ID for restoration.',
+  'playground.canvas.restore': 'Return a removed card to the canvas by its original card ID.',
 };
