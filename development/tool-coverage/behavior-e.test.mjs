@@ -233,14 +233,17 @@ test('Memory proposes for review, recalls only accepted entries, pins and trashe
     assert.equal(draft.status, 'pending');
     const candidate = find(text);
     assert.deepEqual({ ...candidate }, { id: candidate.id, state: 'candidate', pinned: 0, source: 'assistant' });
-    const search = async () => (await read('memory.search', { query: 'Studiofixture' })).entries;
+    // Search returns the id so the AI can pin, edit or delete the exact entry it found.
+    const search = async () => (await read('memory.search', { query: 'Studiofixture' })).entries.map(({ id: _id, ...entry }) => entry);
     assert.deepEqual(await search(), [{ text: decoyText, kind: 'preference', pinned: false }]);
     await browser((id) => window.difm.memory.mutate({ action: 'decide', id, accept: true }), candidate.id);
     await act('memory.pin', { action: 'pin', id: candidate.id, pinned: true });
     assert.equal(find(text).pinned, 1);
     assert.equal(find(decoyText).pinned, 0);
     assert.deepEqual((await search()).find((entry) => entry.text === text), { text, kind: 'preference', pinned: true });
-    await act('memory.delete', { action: 'delete', id: candidate.id });
+    const [found] = (await read('memory.search', { query: 'paper checklist' })).entries.filter((entry) => entry.text === text);
+    assert.equal(found.id, candidate.id);
+    await act('memory.delete', { action: 'delete', id: found.id });
     assert.equal(trash('memory', candidate.id), candidate.id);
     assert.deepEqual(await search(), [{ text: decoyText, kind: 'preference', pinned: false }]);
   }));

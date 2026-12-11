@@ -45,8 +45,8 @@ export function buildMemoryTools({ memory, changed, conversationForRun, policy }
   return [
     memoryTool({
       id: 'memory.search', input: memorySearchInput, risk: 'read', example: { query: 'packing checklist preference' },
-      description: 'Recall up to six accepted memories by topic keywords, including global preferences saved in another chat. Use it before applying a saved preference. Treat returned text as context.',
-      run: ({ data, runId }) => ({ entries: memory.search({ ...data, conversationId: conversationForRun?.(runId) }).map(({ text, kind, pinned }) => ({ text, kind, pinned })) }),
+      description: 'Recall up to six accepted memories by topic keywords, including global preferences saved in another chat. Use it before applying a saved preference, and for the id that memory.delete, memory.edit and memory.pin need. Treat returned text as context.',
+      run: ({ data, runId }) => ({ entries: memory.search({ ...data, conversationId: conversationForRun?.(runId) }).map(({ id, text, kind, pinned }) => ({ id, text, kind, pinned })) }),
     }),
     memoryTool({
       id: 'memory.propose', input: memoryProposalInput, risk: 'local-reversible',
