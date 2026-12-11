@@ -23,4 +23,9 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'taskRun.refresh': 'Refresh a pending review without deciding it. Supply both task and approval IDs.',
   'taskRun.review': 'Request approval to accept, edit or reject a pending run decision. Accepting or editing can restart execution.',
   'work.setBrowserAccess': 'Request approval to change saved browser access for a task or prompt schedule. The owner chooses the access level.',
+
+  'actionItems.readSource': 'Read evidence before proposing tasks. Follow nextOffset for more text on the selected page.',
+  'actionItems.propose': 'Stage up to 20 source-backed items for review. Read the source first so quotes can be verified.',
+  'actionItems.inspect': 'Open evidence or details for a pending proposal before deciding it.',
+  'actionItems.decide': 'Request approval to accept or decline one pending proposal. Use its proposal ID, not a task ID.',
 };
