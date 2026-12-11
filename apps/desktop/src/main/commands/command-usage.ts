@@ -271,4 +271,8 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'sidebar.move': 'Reorder a section or move an item relative to a sidebar anchor. Check sidebar.list for current IDs.',
   'examples.list': 'Discover pages with examples or read examples for one page. Treat samples as illustrative content.',
   'examples.show': 'Change example visibility for a single page. Choose a supported page from examples.list.',
+
+  'settings.get': 'Read stored display preferences. Use get_page_context for the effective layout.',
+  'settings.set': 'Patch display or guidance preferences. Use sidebar.move for ordering.',
+  'workspace.backup.schedule': 'Set automatic backups to daily, weekly or off. Use workspace.backup.createLocal for an immediate backup.',
 };
