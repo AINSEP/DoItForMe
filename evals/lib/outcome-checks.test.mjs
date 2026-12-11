@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { strToU8, zipSync } from 'fflate';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
+import { legacyAliases } from '../../apps/desktop/src/main/commands/aliases.ts';
 import * as families from './command-sets.mjs';
 import { localCalendarDetail } from './demo/local-calendar.mjs';
 import { at, demoScenarios, fixture, iso, key, receipt } from './demo/outcome-test-fixtures.mjs';
@@ -561,10 +562,10 @@ test('every scenario provenance IN list matches a registered local command famil
     }
   }
   visit(parity);
-  // Memory parity lists the legacy alias. Assert the canonical registry registration as well.
-  const source = await readFile(new URL('../../features/chat/src/tools/memory-tools.ts', import.meta.url), 'utf8');
-  assert.match(source, /id: 'memory\.propose', input: memoryProposalInput/u);
-  commands.add('memory.propose');
+  // The parity gate verifies these aliases against the registered commands.
+  for (const alias of [...commands]) {
+    if (Object.hasOwn(legacyAliases, alias)) commands.add(legacyAliases[alias]);
+  }
   for (const family of Object.values(families)) for (const member of family) assert.ok(commands.has(member), member);
   const checks = cases.flatMap((c) => [...c.baseline, ...c.checks, ...c.turns.flatMap((step) => step.checks ?? [])].filter(
     (check) => check.name?.endsWith('applied by the agent this turn')));

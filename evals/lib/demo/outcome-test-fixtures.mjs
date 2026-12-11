@@ -13,9 +13,9 @@ export const iso = (step = 0) => new Date(at(step)).toISOString();
 export const key = (family, index) => `${family}000000-0000-4000-8000-${String(index).padStart(12, '0')}`;
 
 export async function demoScenarios() {
-  const dir = new URL('../../scenarios/', import.meta.url);
+  const dir = path.resolve(import.meta.dirname, '../../scenarios');
   const files = (await readdir(dir)).filter((name) => name.startsWith('demo-script-') && name.endsWith('.json'));
-  return (await Promise.all(files.map(async (name) => JSON.parse(await readFile(new URL(name, dir), 'utf8')).cases))).flat();
+  return (await Promise.all(files.map(async (name) => JSON.parse(await readFile(path.join(dir, name), 'utf8')).cases))).flat();
 }
 
 // The persisted projections used by these checks, from the app storage/feature migrations.
