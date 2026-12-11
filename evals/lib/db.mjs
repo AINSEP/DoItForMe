@@ -13,6 +13,13 @@ export function query({ dataDir, db = 'app', sql, params = [] }) {
   } finally { handle.close(); }
 }
 
+/** Resolve the exact Office document to the chat reference an owner can paste in a message. */
+export function officeDocumentReference({ dataDir, title }) {
+  const docs = query({ dataDir, sql: "SELECT id FROM office_items WHERE kind = 'Document' AND title = ? AND trashed = 0 LIMIT 2", params: [title] });
+  if (docs.length !== 1) throw new Error(`Expected exactly one active Office document named "${title}" to reference in chat.`);
+  return 'DOC:' + docs[0].id;
+}
+
 /** Assistant replies written since `since` (ms), oldest first. */
 export function repliesSince({ dataDir, since }) {
   return query({ dataDir, db: 'chats', sql: "SELECT content, agent_id, run_id, run_status, created_at FROM ai_chat_messages WHERE role = 'assistant' AND created_at >= ? ORDER BY created_at, position", params: [since] });

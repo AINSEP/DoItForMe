@@ -27,6 +27,21 @@ test('rejects unscoped interruption', async (t) => {
     checks: [{ type: 'url', matches: '~#/calendar' }] }, /interruption needs a prompt and a scoped approval checkpoint/);
 });
 
+test('requires a nonblank document title and a prompt for Office references', async (t) => {
+  const checks = [{ type: 'task', title: 'Example' }];
+  await rejectsCase(t, { checks, turns: [{ say: 'Read it.', referenceDocument: ' ' }] }, /referenceDocument needs/);
+  await rejectsCase(t, { checks, turns: [{ referenceDocument: 'Kiln handoff' }] }, /referenceDocument needs/);
+});
+
+test('Action Items decision cases share the saved document in both follow-up prompts', async () => {
+  const cases = await loadScenarios({ dir: path.resolve(import.meta.dirname, '../scenarios') });
+  for (const decision of ['approve', 'dismiss']) {
+    const { turns } = cases.find(({ id }) => id === `area-inbox-action-items-${decision}-one`);
+    assert.match(turns[0].say, /Create and save a document called Kiln handoff/);
+    assert.deepEqual(turns.map(({ referenceDocument }) => referenceDocument), [undefined, 'Kiln handoff', 'Kiln handoff']);
+  }
+});
+
 test('load and select the new scenarios from the on-disk suite', async () => {
   const cases = await loadScenarios({ dir: path.resolve(import.meta.dirname, '../scenarios') });
   const nav = selectRuns({ cases, suite: 'nav-matrix', engine: 'codex', repeat: 1 });

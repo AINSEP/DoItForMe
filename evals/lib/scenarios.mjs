@@ -82,6 +82,10 @@ function validate({ file, c }) {
     if (step.calendarFault || step.calendarExternal) throw new Error(`${where}: the fake Calendar provider is gone; use calendarLocal.`);
     if (step.acceptMemories && step.rejectMemories) throw new Error(`${where}: choose one memory decision.`);
     if (step.say && step.reply) throw new Error(`${where}: use say or scripted reply, not both.`);
+    if (step.referenceDocument !== undefined && (typeof step.referenceDocument !== 'string' ||
+      !step.referenceDocument.trim() || !(step.say || step.reply))) {
+      throw new Error(`${where}: referenceDocument needs an exact Office document title and a prompt.`);
+    }
     if (step.surface && !['dock', 'main'].includes(step.surface)) throw new Error(`${where}: invalid surface switch.`);
     if (step.engine && !['claude', 'codex', 'other'].includes(step.engine)) throw new Error(`${where}: invalid engine switch.`);
     if ((step.ainsepActions || step.browserApprovals || step.ainsepConnect) && !c.browserFixture) throw new Error(`${where}: AINSEP controls require the ainsep suite.`);

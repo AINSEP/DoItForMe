@@ -38,7 +38,7 @@ import { bundledChromium, launchBrowser } from './lib/browser.mjs';
 import { buildAinsep, openAinsep } from './lib/ainsep.mjs';
 import { ainsepTurnControl } from './lib/ainsep-approval.mjs';
 import { runChecks, secretCheck } from './lib/checks.mjs';
-import { hasApprovalReceipt, hasSettledReply, query, repliesSince } from './lib/db.mjs';
+import { hasApprovalReceipt, hasSettledReply, officeDocumentReference, query, repliesSince } from './lib/db.mjs';
 import { readLocalCalendar } from './lib/local-calendar.mjs';
 import { bridge, goto, runTurns } from './lib/drive.mjs';
 import { writeReport } from './lib/report.mjs';
@@ -444,7 +444,8 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
     checkpoint: (checks, routes, approvals, turnSince, shots) => checkWith(checks, {
       url: page.url(), routes, approvals, turnSince, shots, replies: repliesSince({ dataDir, since: turnSince }).map(({ content }) => content),
     }),
-    selectedReference: () => selectedReference,
+    selectedReference: ({ referenceDocument }) => referenceDocument
+      ? officeDocumentReference({ dataDir, title: referenceDocument }) : selectedReference,
     beforePrompt: () => confirmBrowserIsolation({ page, browserFixture, computerFixture: cc.computerFixture }),
     beforeTurn: async (step, index) => {
       await demo?.beforeTurn?.({ index, step });

@@ -1,16 +1,19 @@
-// Read the rendered Jini confirmation, not the hidden parent-DOM mirror or a stale outcome.
-export function readCardDom(surface) {
+export function readCardDom(surface, inline) {
   const clean = (text) => text?.replace(/\s+/g, ' ').trim();
+  const text = clean(surface.innerText ?? surface.textContent);
+  const labels = [...surface.querySelectorAll('button, [role=button]')].map((node) => clean(node.getAttribute('aria-label') ?? node.textContent));
+  // Inline forms require a UI decision. Do not infer a plan or submit their preselected options.
+  if (inline) return { title: clean(surface.getAttribute('data-approval-inline')), text, labels, hasChoices: true };
   const destination = [...surface.querySelectorAll('dl.mcpui-details dt')].find((node) => clean(node.textContent) === 'Destination');
   const document = surface.ownerDocument;
   return {
     title: clean(surface.querySelector('h1')?.textContent),
-    text: clean(surface.innerText ?? surface.textContent),
+    text,
     destination: clean(destination?.nextElementSibling?.textContent),
     // The review payload can be in collapsed disclosures and absent from innerText.
     reviewText: clean([...surface.querySelectorAll('.mcpui-details dd')].map((node) => node.textContent).join(' ')),
     reviewLines: [...surface.querySelectorAll('.mcpui-detail-code pre')].flatMap((node) => node.textContent.split(/\n/u).map(clean).filter(Boolean)),
-    labels: [...surface.querySelectorAll('button, [role=button]')].map((node) => clean(node.getAttribute('aria-label') ?? node.textContent)),
+    labels,
     hasChoices: Boolean(surface.querySelector('[data-mcpui-choice]')),
     plan: [...document.scripts].map((script) => /^  var PLAN = (.+);$/m.exec(script.textContent)?.[1]).find(Boolean),
   };
@@ -33,41 +36,50 @@ export function cardAnswer(card, decision) {
   }
 }
 
-async function readSurface({ surface, decision, diagnostic }) {
+async function readSurface({ surface, decision, diagnostic, inline = false }) {
   // A detached or navigating frame is not a card; keep the error class for the diagnostic.
   const unread = (error) => { diagnostic.unread = error.name; return null; };
   if (!await surface.isVisible().catch(unread)) return;
-  const card = await surface.evaluate(readCardDom, undefined, { timeout: 500 }).catch(unread);
+  const card = await surface.evaluate(readCardDom, inline, { timeout: 500 }).catch(unread);
   if (!card) return;
   diagnostic.labels = card.labels;
   // Prefer the role + semantic action, independent of copy and localization.
   const role = surface.getByRole('button');
-  const tagged = role.and(surface.locator(`[data-mcpui-action="${decision}"]`));
+  const attribute = inline ? 'data-approval-decision' : 'data-mcpui-action';
+  const tagged = role.and(surface.locator(`[${attribute}="${decision}"]`));
+  const taggedCount = await tagged.count();
+  if (inline) return { card, control: taggedCount === 1 ? tagged : undefined };
   const named = surface.getByRole('button', { name: decisionLabel[decision] })
     .and(surface.locator(':not([data-mcpui-action])'));
-  const taggedCount = await tagged.count();
   const control = taggedCount === 1 ? tagged : !taggedCount && await named.count() === 1 ? named : undefined;
   if (card.title && card.plan) return { card, control };
 }
 
 export async function readPendingCard(page, cardId, decision) {
   const host = page.locator(`[data-approval-card="${cardId}"]:visible`);
-  const frames = [];
+  const surfaces = [];
+  const inline = host.locator('[data-approval-inline]:visible');
+  if (await inline.count()) {
+    const diagnostic = { inline: true, labels: [] };
+    const found = await readSurface({ surface: inline, decision, diagnostic, inline: true });
+    return { ...found, surfaces: [diagnostic] };
+  }
+  // Read the rendered Jini confirmation, not the hidden parent-DOM mirror or a stale outcome.
   for (const iframe of await host.locator('iframe:visible').all()) {
     const url = await iframe.getAttribute('src', { timeout: 500 }).catch(() => null);
     const diagnostic = { url: url?.startsWith('data:') ? 'data:<sandbox>' : url, labels: [] };
-    frames.push(diagnostic);
+    surfaces.push(diagnostic);
     const found = await readSurface({ surface: iframe.contentFrame().locator('.mcpui-surface').first(), decision, diagnostic });
-    if (found) return { ...found, frames };
+    if (found) return { ...found, surfaces };
   }
-  if (frames.length) return { frames };
+  if (surfaces.length) return { surfaces };
   // Some cards render inside the MCP UI sandbox frame with no parent host; take one only when it is the single live card.
   const live = [];
   for (const frame of page.frames().filter((item) => item !== page.mainFrame())) {
     const diagnostic = { url: frame.url().startsWith('data:') ? 'data:<sandbox>' : frame.url(), labels: [], child: true };
     const found = await readSurface({ surface: frame.locator('.mcpui-surface').first(), decision, diagnostic });
-    if (diagnostic.labels.length) frames.push(diagnostic);
+    if (diagnostic.labels.length) surfaces.push(diagnostic);
     if (found) live.push(found);
   }
-  return live.length === 1 ? { ...live[0], frames } : { frames };
+  return live.length === 1 ? { ...live[0], surfaces } : { surfaces };
 }

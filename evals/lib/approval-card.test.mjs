@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { JSDOM } from 'jsdom';
+import { cardAnswer, readPendingCard } from './approval-card.mjs';
+
+// Playwright locator double for inert HTML. No browser, app host, or engine is needed.
+class Locator {
+  constructor(nodes) { this.nodes = nodes; }
+  locator(selector) {
+    const css = selector.replaceAll(':visible', '');
+    const nodes = this.nodes.flatMap((node) => [...node.querySelectorAll(css)]);
+    return new Locator(selector === css ? nodes : nodes.filter((node) => !node.closest('[hidden]')));
+  }
+  getByRole(role, { name } = {}) {
+    assert.equal(role, 'button');
+    return new Locator(this.locator('button:visible').nodes.filter((node) =>
+      !name || name.test(node.getAttribute('aria-label') ?? node.textContent)));
+  }
+  and(other) { return new Locator(this.nodes.filter((node) => other.nodes.includes(node))); }
+  first() { return new Locator(this.nodes.slice(0, 1)); }
+  async all() { return this.nodes.map((node) => new Locator([node])); }
+  async count() { return this.nodes.length; }
+  async isVisible() { return this.nodes.length === 1 && !this.nodes[0].closest('[hidden]'); }
+  async evaluate(fn, arg) { return fn(this.nodes[0], arg); }
+  async getAttribute(name) { return this.nodes[0].getAttribute(name); }
+  async isEnabled() { return !this.nodes[0].disabled; }
+  async click() { this.nodes[0].click(); }
+  contentFrame() { return new Locator([this.nodes[0].contentDocument]); }
+  frames() { return [this]; }
+  mainFrame() { return this; }
+}
+
+function fixture(t, html) {
+  const dom = new JSDOM(html);
+  t.after(() => dom.window.close());
+  const document = dom.window.document;
+  return { document, page: new Locator([document]) };
+}
+
+const inline = (buttons, id = 'pending') =>
+  `<section data-approval-card="${id}"><div data-approval-inline="Review changes">${buttons}</div></section>`;
+const deny = '<button data-approval-decision="cancel">Rechazar todo</button>';
+
+test('clicks the tagged inline denial only inside the matching pending card', async (t) => {
+  const { page, document } = fixture(t, inline(deny, 'other') + inline('<button>Deny</button>' + deny));
+  const clicked = [];
+  document.querySelectorAll('button').forEach((button) => button.addEventListener('click', () => clicked.push(button)));
+  const { card, control, surfaces } = await readPendingCard(page, 'pending', 'cancel');
+  assert.equal(card.title, 'Review changes');
+  assert.equal(surfaces[0].inline, true);
+  assert.equal(await control.isEnabled(), true);
+  await control.click();
+  assert.deepEqual(clicked, [document.querySelector('[data-approval-card="pending"] [data-approval-decision]')]);
+  assert.equal(cardAnswer(card, 'cancel'), undefined);
+});
+
+test('does not infer an inline decision from a label or from a choice submit button', async (t) => {
+  const { page } = fixture(t, inline(deny + '<button type="submit">Approve</button>') + inline('<button>Deny</button>', 'untagged'));
+  for (const [id, decision] of [['pending', 'confirm'], ['untagged', 'cancel']]) {
+    const { card, control } = await readPendingCard(page, id, decision);
+    assert.equal(card.hasChoices, true);
+    assert.equal(control, undefined);
+    assert.equal(cardAnswer(card, decision), undefined);
+  }
+});
+
+test('does not choose between two matching inline controls, or hide a disabled one', async (t) => {
+  const { page } = fixture(t, inline(deny + deny, 'ambiguous') + inline(deny.replace('<button', '<button disabled')));
+  assert.equal((await readPendingCard(page, 'ambiguous', 'cancel')).control, undefined);
+  const { control } = await readPendingCard(page, 'pending', 'cancel');
+  assert.equal(await control.isEnabled(), false);
+});
+
+test('preserves the tagged MCP-UI iframe decision and plan', async (t) => {
+  const { page, document } = fixture(t, '<div data-approval-card="pending"><iframe></iframe></div>');
+  const frame = document.querySelector('iframe').contentDocument;
+  const answer = { __exchangeId: '12345678-1234-4234-8234-123456789abc', decision: 'cancel' };
+  const plan = JSON.stringify({ cancel: { toolName: 'chat.answerApproval', params: answer } });
+  frame.body.innerHTML = `<div class="mcpui-surface"><h1>Move item</h1><button data-mcpui-action="cancel">Afbryd</button></div>
+    <script>  var PLAN = ${plan};</script>`;
+  const { card, control } = await readPendingCard(page, 'pending', 'cancel');
+  assert.equal(card.title, 'Move item');
+  assert.equal(await control.getAttribute('data-mcpui-action'), 'cancel');
+  assert.deepEqual(cardAnswer(card, 'cancel'), answer);
+});
