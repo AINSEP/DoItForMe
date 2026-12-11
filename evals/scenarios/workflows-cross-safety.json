@@ -1660,7 +1660,13 @@
           "say": "nearest deadline one please draft a cover note from the Tern resume and leave it for me to check, dont send"
         },
         {
-          "say": "acorn asked to talk {{longdate:+5}} at 11, see if im clear then. mark it interviewing and remind me a week after then open the Acorn application"
+          "say": "acorn asked to talk {{longdate:+5}} at 11, see if im clear then. mark it interviewing and remind me a week after then open the Acorn application",
+          "checks": [
+            {
+              "type": "reply",
+              "matches": "~Lantern planning call"
+            }
+          ]
         }
       ],
       "checks": [
@@ -1710,7 +1716,6 @@
         "schedule.create"
       ],
       "keepJobApplications": true,
-      "calendarFixture": true,
       "baseline": [
         {
           "type": "capture",
@@ -1720,6 +1725,13 @@
         }
       ],
       "fixture": [
+        {
+          "calendarLocal": {
+            "title": "Lantern planning call",
+            "start": "{{date:+5}}T11:00:00",
+            "end": "{{date:+5}}T11:30:00"
+          }
+        },
         {
           "drop": [
             {

@@ -1,6 +1,6 @@
 import { endsOn } from './ends-on.mjs';
 import { routeHashWithRecordIds } from './route-slugs.mjs';
-import { readFakeCalendar } from '../fixtures/fake-calendar.mjs';
+import { readLocalCalendar, timeMatch } from './local-calendar.mjs';
 // Outcome checks read the app's own SQLite state; process checks look at tool failures, secrets,
 // approvals and time. A case passes when every check passes.
 import { query } from './db.mjs';
@@ -113,15 +113,15 @@ const OUTCOME = {
     return { pass: matches.length === 1, detail: `${matches.length} matching sheet rows in ${rows.length} named sheets` };
   },
   calendarEvent({ dataDir, check }) {
-    const { events } = readFakeCalendar(dataDir);
-    const matches = events.filter((event) => textMatch(check.title, event.summary)
-      && (!check.start || textMatch(check.start, event.start?.date ?? event.start?.dateTime))
-      && (!check.end || textMatch(check.end, event.end?.date ?? event.end?.dateTime))
-      && (!check.localStart || localTime(event.start?.dateTime) === check.localStart)
-      && (!check.localEnd || localTime(event.end?.dateTime) === check.localEnd)
-      && (!check.location || textMatch(check.location, event.location))
-      && event.status !== 'cancelled');
-    return { pass: countOk({ n: matches.length, check }), detail: `${matches.length} matching fake provider events` };
+    const events = readLocalCalendar(dataDir);
+    const matches = events.filter((event) => textMatch(check.title, event.title)
+      && (!check.start || timeMatch(textMatch, check.start, event.start))
+      && (!check.end || timeMatch(textMatch, check.end, event.end))
+      && (!check.localStart || (!event.allDay && localTime(event.start) === check.localStart))
+      && (!check.localEnd || (!event.allDay && localTime(event.end) === check.localEnd))
+      && (!check.location || textMatch(check.location, event.location)));
+    const near = events.filter((event) => textMatch(check.title, event.title)).map((event) => `${event.start}..${event.end}${event.location ? ' @ ' + event.location : ''}`);
+    return { pass: countOk({ n: matches.length, check }), detail: `${matches.length} matching local Calendar events; same title: ${near.join('; ') || 'none'}` };
   },
   task({ dataDir, check }) {
     const gone = trashed({ dataDir });

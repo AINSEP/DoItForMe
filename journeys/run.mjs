@@ -8,7 +8,7 @@ import { launchBrowser } from '../evals/lib/browser.mjs';
 import { removeTempProfile } from '../evals/lib/temp-profile.mjs';
 import { query } from '../evals/lib/db.mjs';
 import { buildApp, startHost, stopHost } from '../evals/lib/server.mjs';
-import { readFakeCalendar } from '../evals/fixtures/fake-calendar.mjs';
+import { readLocalCalendar } from '../evals/lib/local-calendar.mjs';
 import { crossPage, journeys } from './sections.mjs';
 
 const root = path.join(import.meta.dirname, '..');
@@ -65,7 +65,7 @@ try {
   if (!options['skip-build']) await buildApp({ repo: root, logFile: path.join(profile, 'build.log'), log: console.log });
   execFileSync(process.execPath, ['--disable-warning=ExperimentalWarning', 'scripts/seed-demo.mjs', '--user-data', dataDir],
     { cwd: root, stdio: 'inherit', timeout: 300_000 });
-  host = await startHost({ repo: root, port, dataDir, calendarFixture: true, logFile: path.join(profile, 'host.log'), log: console.log });
+  host = await startHost({ repo: root, port, dataDir, logFile: path.join(profile, 'host.log'), log: console.log });
   browser = await launchBrowser({ log: console.log });
   const context = await browser.browser.newContext({ viewport: { width: 1450, height: 950 }, locale: 'en-US' });
   page = await context.newPage();
@@ -93,7 +93,7 @@ try {
     } else await page.waitForURL((url) => url.hash.split('?')[0] === '#/' + route);
   };
   const read = (sql, params) => query({ dataDir, sql, params });
-  const calendar = () => readFakeCalendar(dataDir);
+  const calendar = () => readLocalCalendar(dataDir);
   for (const section of keys) {
     pageError = undefined;
     const step = async (name, perform) => {

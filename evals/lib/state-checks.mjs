@@ -3,7 +3,7 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { readComputerState } from '../fixtures/fake-computer.mjs';
-import { readFakeCalendar } from '../fixtures/fake-calendar.mjs';
+import { eventMs, readCalendarRows, readLocalCalendar } from './local-calendar.mjs';
 import { query } from './db.mjs';
 
 const projections = {
@@ -19,7 +19,7 @@ const projections = {
 };
 
 function getProjection(dataDir, kind) {
-  if (kind === 'calendar') return readFakeCalendar(dataDir).events;
+  if (kind === 'calendar') return readCalendarRows(dataDir);
   if (!Object.hasOwn(projections, kind)) throw new Error(`Unknown state kind: ${kind}`);
   return query({ dataDir, sql: projections[kind] });
 }
@@ -46,13 +46,14 @@ const subset = (actual, expected) => expected !== null && typeof expected === 'o
 export function stateChecks(textMatch) {
   return {
     calendarSlot({ dataDir, check }) {
-      const events = readFakeCalendar(dataDir).events.filter(({ status }) => status !== 'cancelled');
-      const hit = events.filter(({ summary }) => textMatch(check.title, summary));
+      const events = readLocalCalendar(dataDir);
+      const hit = events.filter(({ title }) => textMatch(check.title, title));
       const dayStart = new Date(check.day + 'T00:00:00').getTime();
-      const dayEnd = new Date(check.day + 'T23:59:59').getTime();
-      const ms = (x) => new Date(x.dateTime ?? (x.date + 'T00:00:00')).getTime();
-      const ok = ({ id, start, end }) => Boolean(start.dateTime && end.dateTime && ms(start) >= dayStart && ms(end) <= dayEnd
-        && ms(end) - ms(start) === check.minutes * 60_000 && !events.some((e) => e.id !== id && ms(e.start) < ms(end) && ms(e.end) > ms(start)));
+      const nextDay = new Date(dayStart);
+      const dayEnd = nextDay.setDate(nextDay.getDate() + 1);
+      const ok = ({ id, start, end, allDay }) => !allDay && eventMs(start) >= dayStart && eventMs(end) <= dayEnd
+        && eventMs(end) - eventMs(start) === check.minutes * 60_000
+        && !events.some((e) => e.id !== id && eventMs(e.start) < eventMs(end) && eventMs(e.end) > eventMs(start));
       return { pass: hit.length === 1 && hit.every(ok), detail: `${hit.length} events named as requested; must be on the requested day, exact duration and nonoverlapping` };
     },
     pdfUnsigned({ dataDir, check }) {

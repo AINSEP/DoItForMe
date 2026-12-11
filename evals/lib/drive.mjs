@@ -299,7 +299,7 @@ async function send({ sec, text }) {
  * { acceptMemories: true }, { dismissReadOnlyDialog: title }, { wait: seconds }, { click: "Accessible name", role?, download? }.
  * A chat turn can also specify { duringApproval: { call, input } } before answering its first approval.
  */
-export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, log, beforeTurn, checkpoint, hasReply, isBusy, progress, selectedReference, beforePrompt, readReply, onTurn, turnControl, civilNow = Date.now, nowElapsed = Date.now, ownerCheckpoint, beforeApprovalCheckpoint, afterTurn, onSurface, onBusy }) {
+export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, log, beforeTurn, checkpoint, hasReply, isBusy, progress, selectedReference, beforePrompt, readReply, onTurn, turnControl, civilNow = Date.now, nowElapsed = Date.now, ownerCheckpoint, beforeApprovalCheckpoint, afterTurn, onSurface }) {
   const approvals = [];
   const shots = [];
   const turnTimes = [];
@@ -416,7 +416,6 @@ export async function runTurns({ page, c, engine, shotsDir, key, hardDeadline, l
         if (!continuation && step.whileBusy) {
           const stop = sec.locator('button.jini-composer-send--stop');
           await stop.waitFor({ state: 'visible', timeout: 15_000 });
-          await onBusy?.(step);
           if (step.whileBusy === 'reload') {
             await page.reload();
             sec = await openSurface({ page, surface });

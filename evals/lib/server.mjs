@@ -75,27 +75,23 @@ export async function buildApp({ repo, logFile, timeoutMs = 900_000, log = () =>
 }
 
 /** Starts the built web host (dist/web/web-host) with `dataDir` on `port`; returns its PID and URL. */
-export async function startHost({ repo, port, dataDir, logFile, calendarFixture = false, hostFixtures = {}, clock, chromiumPath, trace = false, timeoutMs = 300_000, log = () => {} }) {
+export async function startHost({ repo, port, dataDir, logFile, hostFixtures = {}, clock, chromiumPath, trace = false, timeoutMs = 300_000, log = () => {} }) {
   if (!Number.isInteger(port) || port < 1024 || port > 65535 || FORBIDDEN_PORTS.has(port)) throw new Error(`Choose an unreserved port (received ${port}).`);
   if (await portBusy(port)) throw new Error(`Port ${port} is already in use. Stop whatever runs there first; the evals never kill unknown processes.`);
   const env = { ...process.env, DIFM_USER_DATA_DIR: dataDir, DIFM_DEV_PORT: String(port), DIFM_DEV_OPEN: '0', DIFM_REUSE_RENDERER: '0' };
-  if (trace) {
-    env.DIFM_EVAL_CALENDAR = calendarFixture ? '1' : '0';
-    env.DIFM_EVAL_FIXTURES = JSON.stringify(hostFixtures);
-  }
+  if (trace) env.DIFM_EVAL_FIXTURES = JSON.stringify(hostFixtures);
   delete env.DIFM_EVAL_AINSEP_COMPANION;
   delete env.DIFM_EVAL_CLOCK;
   const preload = [];
   if (clock) {
-    if (!trace || calendarFixture) throw new Error('Demo civil time requires the isolated local eval host.');
+    if (!trace) throw new Error('Demo civil time requires the isolated local eval host.');
     env.TZ = clock.timeZone;
     if (chromiumPath) env.DIFM_CHROMIUM_PATH = chromiumPath;
     env.DIFM_EVAL_CLOCK = JSON.stringify(clock);
     preload.push('--import', path.join(repo, 'evals/fixtures/demo-clock-preload.mjs'));
   }
   if (trace && hostFixtures.ainsep) env.DIFM_EVAL_AINSEP_COMPANION = path.join(hostFixtures.ainsep.root, 'companion.json');
-  const fixture = trace ? 'eval-host.mjs' : calendarFixture ? 'calendar-host.mjs' : null;
-  const entry = fixture ? path.join(repo, 'evals/fixtures', fixture) : 'dist/web/web-host/index.js';
+  const entry = trace ? path.join(repo, 'evals/fixtures/eval-host.mjs') : 'dist/web/web-host/index.js';
   const child = launch({ command: process.execPath, args: [...preload, '--disable-warning=ExperimentalWarning', entry], cwd: path.join(repo, 'apps', 'desktop'), env, logFile });
   log(`  app host PID ${child.pid}, data ${dataDir}`);
   try {

@@ -1,7 +1,10 @@
 import { legacyDocumentSource } from '@difm/contracts';
 import { bindOfficeDocuments } from '../../src/main/composition/bridges/office-documents.ts';
 import { randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { CalendarRefusal } from '@difm/contracts/calendar';
 import { CommandRegistry } from '@difm/commands';
 import { createDesktopNotes, createNotes } from '@difm/notes-office';
 import { createDocuments, createSqliteNotesStorage, documentLibrarySchemaV1, migrateStickies, notesSchemaV1 } from '../../src/main/composition/bridges/notes-office.ts';
@@ -18,7 +21,7 @@ import { createAppValues } from '../../src/main/app-values.ts';
 import { createViewStore } from '../../src/main/composition/bridges/views-storage.ts';
 import { registerSavedCharts } from '../../src/main/saved-charts.ts';
 import { createToolActivity, createTrashService, liveRecord } from '../../src/main/composition/bridges/admin-storage.ts';
-import { userCall, type CommandCaller } from '../../src/main/commands/service.ts';
+import { command, userCall, type CommandCaller } from '../../src/main/commands/service.ts';
 import { openDesktopDatabase } from '../../src/main/desktop-database.ts';
 import { migrateAppStorage } from '../../src/main/app-storage-migrations.ts';
 import { startDesktopLibrary } from '../../src/main/composition/bridges/library-resources.ts';
@@ -81,7 +84,7 @@ async function services(userData: string, db: DatabaseSync, file: string) {
   const folders = await openDesktopFileFolders({ db, file, changed, trash });
   const views = createViewStore({ db, trash, changed });
   return {
-    tasks, folders, views, pdf, library,
+    tasks, folders, views, pdf, library, trash,
     store: bindEmbeddedEditors({ db, store: views, library, files, notes, officeDocuments: bindOfficeDocuments(sheets), changed }),
     saveFile: (name: string, bytes: Uint8Array, tags: string[] = ['demo']) => library.save({
       name, source: 'import', tags, shared: true, stage: (input) => files.stageBytes({ ...input, bytes }),
@@ -322,6 +325,46 @@ async function seedStudioAndActivity(db: DatabaseSync, { folders, views }: Servi
   activity.finish(attempt, 'completed', 24);
 }
 
+// Seeds the bundled local Calendar through its own calendar.create command, like the app does.
+// Without the optional Calendar plugin bundle the profile simply has no events.
+async function seedCalendar(db: DatabaseSync, file: string, now: Date, { trash }: Services) {
+  const entry = path.resolve(import.meta.dirname, '../../dist/agent-plugins/difm-calendar/index.mjs');
+  if (!existsSync(entry)) return 0;
+  const plugin = await import(pathToFileURL(entry).href) as { mountCalendar(ports: unknown): Promise<unknown> };
+  const registry = new CommandRegistry<CommandCaller>({ newId: randomUUID, now: Date.now, log: changed, approve: async () => false });
+  const noop = () => {};
+  await plugin.mountCalendar({
+    db, registry, command, client: sqliteClient({ db, file }), changed, show: noop,
+    refuse: (code: ConstructorParameters<typeof CalendarRefusal>[0]) => new CalendarRefusal(code),
+    stale: () => new Error('The demo seed never undoes Calendar writes.'),
+    local: { tasks: () => [], schedules: () => [], recurrence: () => [], report: noop },
+    trash,
+  });
+  let count = 0;
+  const create = async (title: string, start: string, end: string, location: string) => {
+    await registry.invoke('calendar.create', { title, start, end, location, notes: 'Fictional Lantern Kelp training calendar.' }, userCall());
+    count++;
+  };
+  const at = (offset: number, hour: number, minute = 0) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, hour, minute).toISOString();
+  const date = (offset: number) => demoDate(now, offset);
+  await create('Moonpool gate handoff', at(0, 15), at(0, 15, 30), 'East Ramp');
+  await create('Moonpool desk opening', at(0, 9), at(0, 9, 25), 'Welcome Desk');
+  await create('Crate pickup', at(2, 11), at(2, 11, 45), 'Dry Store');
+  await create('East Ramp maintenance hold', date(4), date(6), 'Moonpool Quay');
+  const nextMon = (8 - now.getDay()) % 7;
+  const nextThu = (11 - now.getDay()) % 7;
+  // Local Calendar also needs individual events at their local start times. The old fixture had the same constraint:
+  /* The app consumes single-event instances from Google. Materialize the repeating meetings
+   * in the fixture provider across the surrounding weeks at their local start times. */
+  for (let week = -4; week <= 8; week++) {
+    const mon = nextMon + week * 7;
+    const thu = nextThu + week * 7;
+    await create('Lantern Kelp weekly operations', at(mon, 10), at(mon, 10, 40), 'Moonpool Field Room');
+    await create('East Ramp accessibility check-in', at(thu, 14), at(thu, 14, 30), 'East Ramp');
+  }
+  return count;
+}
+
 export async function populateDemoProfile(userData: string, now: Date) {
   const { db, file } = openDesktopDatabase({ userData, name: 'app.db' });
   try {
@@ -340,8 +383,9 @@ export async function populateDemoProfile(userData: string, now: Date) {
     await seedSchedules(db, now);
     const views = seedViews(app);
     await seedStudioAndActivity(db, app);
+    const calendarEvents = await seedCalendar(db, file, now, app);
     createAppValues({ db }).set({ key: 'workspace-setup-complete', value: true });
     const media = Object.fromEntries(images.map(({ item }) => [item.name, item.id]));
-    return { docs, sheets, pdfs, decks, views, media, archiveFiles };
+    return { docs, sheets, pdfs, decks, views, media, archiveFiles, calendarEvents };
   } finally { db.close(); }
 }

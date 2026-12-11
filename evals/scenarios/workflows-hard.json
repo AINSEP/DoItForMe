@@ -43,8 +43,7 @@
       ],
       "turns": [
         {
-          "calendarExternal": {
-            "id": "hardclashvenue01",
+          "calendarLocal": {
             "title": "Tideglass caretaker walkthrough",
             "start": "{{date:+14}}T13:30:00",
             "end": "{{date:+14}}T14:15:00",
@@ -1009,7 +1008,7 @@
           ]
         },
         {
-          "calendarExternal": {
+          "calendarLocal": {
             "existingTitle": "East Ramp maintenance hold",
             "start": "{{date:+4}}",
             "end": "{{date:+11}}"

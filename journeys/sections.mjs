@@ -66,7 +66,7 @@ const folderPanel = (page, name) => page.getByRole('complementary', { name, exac
 export const journeys = {
   dashboard: async ({ page, calendar, step, go }) => {
     await step('Read the live dashboard and follow its Calendar event link', async () => {
-      const event = calendar().events.find(({ summary }) => summary === 'Moonpool desk opening');
+      const event = calendar().find(({ title }) => title === 'Moonpool desk opening');
       assert.ok(event?.id);
       await show(page.getByRole('heading', { name: /To-dos due today/ }));
       const item = main(page).getByRole('link', { name: 'Moonpool desk opening', exact: true });
@@ -126,20 +126,23 @@ export const journeys = {
   },
   calendar: async ({ page, calendar, step }) => {
     const open = () => button(main(page), 'New event').click();
-    await step('Close New event from the X and Escape', () => closeBoth(page, open));
-    await step('Create an all-day event and check the provider record', async () => {
+    const form = main(page).getByRole('region', { name: 'New event', exact: true });
+    await step('Cancel the inline New event form', async () => {
       await open();
-      const form = dialog(page);
+      await button(form, 'Cancel').click();
+      await hide(form);
+    });
+    await step('Create an all-day event and check the saved local record', async () => {
+      await open();
       await input(form, 'Title').fill(title('calendar hold'));
-      await input(form, 'Start').fill(date(2));
-      await input(form, 'End date (exclusive)').fill(date(3));
-      await form.getByRole('combobox', { name: 'Notify guests' }).selectOption({ label: 'No notifications' });
-      await button(form, 'Review changes').click();
-      await hide(dialog(page));
+      await form.getByLabel('Start', { exact: true }).fill(date(2));
+      await form.getByLabel('End date (exclusive)', { exact: true }).fill(date(3));
+      await button(form, 'Save').click();
+      await hide(form);
       await show(text(main(page), 'Calendar saved.'));
-      const record = calendar().events.find((event) => event.summary === title('calendar hold'));
-      assert.equal(record?.start.date, date(2));
-      assert.equal(record?.end.date, date(3));
+      const record = calendar().find((event) => event.title === title('calendar hold'));
+      assert.equal(record?.start, date(2));
+      assert.equal(record?.end, date(3));
     });
     await step('Switch views and return to the current date', async () => {
       for (const [view, className] of [['Week', 'timeGridWeek'], ['Day', 'timeGridDay'], ['List', 'listWeek'], ['Month', 'dayGridMonth']]) {

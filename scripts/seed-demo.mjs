@@ -6,7 +6,6 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { resolveElectronUserDataDir } from '@jini-ai/platform/fs';
 import { claimProfile } from '../apps/desktop/src/main/profile-lease.ts';
-import { createFakeCalendar } from '../evals/fixtures/fake-calendar.mjs';
 
 const repo = path.resolve(import.meta.dirname, '..');
 const profileFile = 'lantern-kelp-demo.json';
@@ -51,35 +50,11 @@ function checkTarget(input) {
 
 function prepareBuild() {
   if (existsSync(path.join(repo, 'packages/sheets/dist/index.js')) &&
-      existsSync(path.join(repo, 'apps/desktop/dist/agent-plugins/action-items/plugin.json'))) return;
+      existsSync(path.join(repo, 'apps/desktop/dist/agent-plugins/action-items/plugin.json')) &&
+      existsSync(path.join(repo, 'apps/desktop/dist/agent-plugins/difm-calendar/index.mjs'))) return;
   const build = ['--filter', 'difm-desktop', 'run', 'prebuild:main'];
   execFileSync('pnpm', build, { cwd: repo, stdio: 'inherit', shell: process.platform === 'win32' });
   execFileSync(process.execPath, ['apps/desktop/scripts/bundle-agent-plugins.ts'], { cwd: repo, stdio: 'inherit' });
-}
-
-async function seedCalendar({ target, now, date }) {
-  const provider = createFakeCalendar(target);
-  const signal = AbortSignal.timeout(10_000);
-  const create = async (title, start, end, location) => {
-    const { draft } = await provider.propose({ title, start, end, location, description: 'Fictional Lantern Kelp training calendar.', sendUpdates: 'none' });
-    await provider.call('create', draft, signal);
-  };
-  const at = (offset, hour, minute = 0) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, hour, minute).toISOString();
-  await create('Moonpool gate handoff', at(0, 15), at(0, 15, 30), 'East Ramp');
-  await create('Moonpool desk opening', at(0, 9), at(0, 9, 25), 'Welcome Desk');
-  await create('Crate pickup', at(2, 11), at(2, 11, 45), 'Dry Store');
-  await create('East Ramp maintenance hold', date(4), date(6), 'Moonpool Quay');
-  const nextMon = (8 - now.getDay()) % 7;
-  const nextThu = (11 - now.getDay()) % 7;
-  // The app consumes single-event instances from Google. Materialize the repeating meetings
-  // in the fixture provider across the surrounding weeks at their local start times.
-  for (let week = -4; week <= 8; week++) {
-    const mon = nextMon + week * 7;
-    const thu = nextThu + week * 7;
-    await create('Lantern Kelp weekly operations', at(mon, 10), at(mon, 10, 40), 'Moonpool Field Room');
-    await create('East Ramp accessibility check-in', at(thu, 14), at(thu, 14, 30), 'East Ramp');
-  }
-  return 30;
 }
 
 async function main() {
@@ -103,10 +78,9 @@ async function main() {
   }
   prepareBuild();
   const now = new Date();
-  const { populateDemoProfile, demoDate } = await import('../apps/desktop/scripts/demo/profile.ts');
+  const { populateDemoProfile } = await import('../apps/desktop/scripts/demo/profile.ts');
   const data = await populateDemoProfile(target, now);
-  const calendarEvents = await seedCalendar({ target, now, date: (offset) => demoDate(now, offset) });
-  writeFileSync(manifest, JSON.stringify({ version: 1, seededAt: now.toISOString(), calendarEvents, ...data }, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
+  writeFileSync(manifest, JSON.stringify({ version: 1, seededAt: now.toISOString(), ...data }, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
   console.log(tr(`Seeded the fictional Lantern Kelp profile in ${target}`, `Perfil ficticio de Lantern Kelp creado en ${target}`));
 }
 

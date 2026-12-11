@@ -40,37 +40,10 @@
     },
     {
       "rule": "boundary/production-to-testing",
-      "file": "evals/lib/checks.mjs",
-      "key": "module:../fixtures/fake-calendar.mjs",
-      "related": [
-        "evals/fixtures/fake-calendar.mjs"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/production-to-testing",
-      "file": "evals/lib/state-checks.mjs",
-      "key": "module:../fixtures/fake-calendar.mjs",
-      "related": [
-        "evals/fixtures/fake-calendar.mjs"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/production-to-testing",
       "file": "evals/lib/state-checks.mjs",
       "key": "module:../fixtures/fake-computer.mjs",
       "related": [
         "evals/fixtures/fake-computer.mjs"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/production-to-testing",
-      "file": "evals/run.mjs",
-      "key": "module:./fixtures/fake-calendar.mjs",
-      "related": [
-        "evals/fixtures/fake-calendar.mjs"
       ],
       "value": 1
     },
@@ -89,24 +62,6 @@
       "key": "module:./fixtures/fake-feed.mjs",
       "related": [
         "evals/fixtures/fake-feed.mjs"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/production-to-testing",
-      "file": "journeys/run.mjs",
-      "key": "module:../evals/fixtures/fake-calendar.mjs",
-      "related": [
-        "evals/fixtures/fake-calendar.mjs"
-      ],
-      "value": 1
-    },
-    {
-      "rule": "boundary/production-to-testing",
-      "file": "scripts/seed-demo.mjs",
-      "key": "module:../evals/fixtures/fake-calendar.mjs",
-      "related": [
-        "evals/fixtures/fake-calendar.mjs"
       ],
       "value": 1
     },
