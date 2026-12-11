@@ -128,7 +128,7 @@ Everything from waves 1–3 is on main: command registry, AG-UI chat, key icon +
 
 ### Tool behavior coverage debt
 
-- [ ] Replace each exact exception in `development/tool-coverage/allowlist.json` with a passing assertion of its real result or durable receipt. Remove the corresponding entry in the same change. Prioritize the demo flow gaps, then shared tool and plugin paths.
+- [x] Replace each exact exception in `development/tool-coverage/allowlist.json` with a passing assertion of its real result or durable receipt. Remove the corresponding entry in the same change. See the [audit of all 409 original exceptions](development/tool-coverage-audit-2026-12-11.md) for the coverage and retired tools.
 
 - [ ] On hold until Codex credits return Dec 8 (or Claude does them): translations-22, browser-use backend, action-modes follow-up, schedule/phone plugin check.
 - [ ] TODO LATER (owner, Dec 8): finish the 20 remaining translations. Work is saved on GitHub branch codex/translations-22 (fe4e054: 22-language picker, RTL, export/import workflow; about 23% done, Spanish complete). Packets for all 20 languages are ready in DoItForMe-research/translations-work/ with BRIEF.md and tr.py. Plan: Sonnet 5.5 Medium, one agent per language, then import, gates, push. Worktree copies deleted.
