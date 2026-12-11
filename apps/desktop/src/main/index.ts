@@ -105,7 +105,8 @@ function closeServicesOnQuit({ close, diagnostics }: { close: () => Promise<void
     event.preventDefault();
     if (closing) return;
     closing = true;
-    void close().catch((error: unknown) => diagnostics.record({ operation: 'desktop.shutdown', error })).finally(() => {
+    // Trace rows from the shutdown itself are committed last; closeTraces is bounded and never rejects.
+    void close().catch((error: unknown) => diagnostics.record({ operation: 'desktop.shutdown', error })).then(() => diagnostics.closeTraces()).finally(() => {
       app.removeListener('before-quit', drain);
       app.quit();
     });
@@ -185,7 +186,7 @@ if (!app.requestSingleInstanceLock()) {
     }
     const userData = app.getPath('userData');
     claimProfile({ userData, mode: 'Desktop' });
-    diagnostics = createDiagnostics({ userData, version: app.getVersion() });
+    diagnostics = createDiagnostics({ userData, version: app.getVersion(), traces: true });
     installHostFatalHandlers({ reporter: diagnostics.reporter, exit: ({ code }) => app.exit(code) });
     bindProcessIncidents(diagnostics);
     const { log } = diagnostics;

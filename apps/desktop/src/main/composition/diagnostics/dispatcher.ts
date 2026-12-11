@@ -1,5 +1,6 @@
 import { measureMainWork } from './stall-watchdog.ts';
 import { ToolInputError } from '@jini-ai/core';
+import type { CommandCallerLabels } from '@difm/commands';
 import { runOperation, type DescribedFailure, type ErrorReporter } from '@jini-ai/core/errors/reporter';
 import type { ObservabilityPort } from '@jini-ai/core/contracts/observability';
 
@@ -31,13 +32,19 @@ export function priorFailure(error: unknown) {
   }
 }
 
-export type OperationDispatcher = <T>(name: string, work: () => T | Promise<T>) => Promise<T>;
+export type OperationDispatcher = <T>(name: string, work: () => T | Promise<T>, caller?: CommandCallerLabels) => Promise<T>;
+
+/** Caller labels for the local trace store's operation row; the egress reporter drops unapproved attributes. */
+function callerAttributes(caller: CommandCallerLabels | undefined) {
+  return caller && { 'difm.actor': caller.actor, 'difm.origin': caller.origin, ...(caller.turn ? { 'difm.turn': caller.turn } : {}) };
+}
 
 export function createDispatcher(deps: { reporter: ErrorReporter; observability: ObservabilityPort }): OperationDispatcher {
-  return async <T>(name: string, work: () => T | Promise<T>): Promise<T> => {
+  return async <T>(name: string, work: () => T | Promise<T>, caller?: CommandCallerLabels): Promise<T> => {
     const operation = operationName(name);
+    const attributes = callerAttributes(caller);
     const result = await runOperation({
-      deps, operation, scope: 'difm', step: operation,
+      deps, operation, scope: 'difm', step: operation, ...(attributes ? { attributes } : {}),
       fallback: { message: `DIFM could not complete ${operation}.`, action: 'Retry once. If it still fails, share the error ID.' },
       work: async () => measureMainWork(operation, work),
     }, { audience: 'signed-in' });

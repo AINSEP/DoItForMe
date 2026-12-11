@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { CommandRefusal, type RunCommandOperation } from './failures.js';
-export { CommandRefusal, type CommandRefusalCode, type RunCommandOperation } from './failures.js';
+export { CommandRefusal, type CommandCallerLabels, type CommandRefusalCode, type RunCommandOperation } from './failures.js';
 import { minimalExample } from './examples.js';
 export { jsonResult, jsonOutput, withCommandUndo, recordedInverse } from './output.js';
 
@@ -239,7 +239,8 @@ export class CommandRegistry<C extends Caller> {
     const work = () => this.#invoke(id, { raw, caller });
     const command = this.#commands.get(id);
     const operation = command ? id : 'commands.invoke';
-    const run = () => this.#options.run ? this.#options.run(operation, work) : work();
+    const labels = { actor: caller.actor, origin: caller.origin, ...(caller.turn ? { turn: caller.turn } : {}) };
+    const run = () => this.#options.run ? this.#options.run(operation, work, labels) : work();
     if (!command?.oncePerAgentTurn || caller.actor !== 'agent' || raw === undefined) return run();
     const key = JSON.stringify([id, caller.scope, caller.turn, canonical(raw)]);
     const existing = this.#turnCalls.get(key);

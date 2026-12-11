@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { query } from './db.mjs';
+import { causeLines, traceCauses } from './trace-causes.mjs';
 import { codexEntries } from './tool-failures.mjs';
 
 const discovery = /(?:^|[^a-z])(?:search_tools|describe_tool|search_commands|describe_command)(?:$|[^a-z])/i;
@@ -208,6 +209,8 @@ export async function writeTrace({ directory, dataDir, since, engine, c, replies
   for (const [i, reply] of replies.entries()) lines.push(`### Turn ${i + 1}`, '', ...block(safe(reply)), '');
   if (!replies.length) lines.push('No saved assistant response.', '');
   lines.push('## Gap analysis', '', ...gapLines(gaps), '');
+  const stored = await traceCauses({ dataDir, directory, text: lines.join('\n') });
+  lines.push('## Stored error causes (local traces.db)', '', ...causeLines(stored, safe));
   await mkdir(directory, { recursive: true, mode: 0o700 });
   const file = path.join(directory, 'trace.md');
   await writeFile(file, lines.join('\n'), { mode: 0o600 });

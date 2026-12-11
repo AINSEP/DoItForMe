@@ -94,9 +94,13 @@ function handleShutdown({ close, diagnostics }: Awaited<ReturnType<typeof startW
   const stop = () => {
     if (closing) return;
     closing = true;
-    void close().then(() => process.exit(0), (error: unknown) => {
+    // The shutdown's own trace rows (and its error, if any) are committed before exit; closeTraces is bounded and never rejects.
+    void close().then(() => 0, (error: unknown) => {
       diagnostics.record({ operation: 'browser.shutdown', error });
-      process.exit(1);
+      return 1;
+    }).then(async (code) => {
+      await diagnostics.closeTraces();
+      process.exit(code);
     });
   };
   process.on('SIGINT', stop);
@@ -122,7 +126,7 @@ export async function runBrowserHost({ env, appRoot, ...overrides }: HostOverrid
   let uninstallFatal: (() => void) | undefined;
   try {
     const lease = claimProfile({ mode: 'Browser', userData });
-    diagnostics = createDiagnostics({ userData, version, ports: overrides.diagnosticPorts });
+    diagnostics = createDiagnostics({ userData, version, ports: overrides.diagnosticPorts, traces: true });
     uninstallFatal = installHostFatalHandlers({ reporter: diagnostics.reporter });
     await recoverWorkspaceRestore(userData, diagnostics.record);
     startupPhase?.('profileReady');

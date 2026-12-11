@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.main.json",
   "compilerOptions": { "outDir": "dist/web" },
-  "include": ["src/web-host/**/*.ts", "src/web-host/**/*.cts", "src/main/composition/bridges/notification-outbox-worker.ts", "src/main/composition/bridges/library-reader-child.cts"]
+  "include": ["src/web-host/**/*.ts", "src/web-host/**/*.cts", "src/main/composition/bridges/notification-outbox-worker.ts", "src/main/composition/diagnostics/traces/trace-worker.ts", "src/main/composition/bridges/library-reader-child.cts"]
 }
