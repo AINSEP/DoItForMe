@@ -25,6 +25,7 @@
     "build:workspaces": "pnpm --filter @difm/notifications --filter @difm/sortable-nav --filter @difm/editor --filter @difm/memory --filter @difm/mcp-oauth --filter @difm/scheduler --filter @difm/pdf --filter @difm/sheets run build && tsc -b tsconfig.workspaces.json && node development/scripts/copy-feature-assets.mjs",
     "parity": "pnpm run build:workspaces && node --conditions=@difm/source --import tsx development/scripts/check-route-tool-parity.ts",
     "evals": "node --import tsx --disable-warning=ExperimentalWarning evals/run.mjs",
+    "test-library:fetch": "node development/scripts/fetch-test-library.mjs",
     "seed:demo": "node --disable-warning=ExperimentalWarning scripts/seed-demo.mjs",
     "playbook:check": "node --import tsx --disable-warning=ExperimentalWarning development/scripts/check-playbook-fixtures.mjs",
     "journeys": "node --disable-warning=ExperimentalWarning journeys/run.mjs",
