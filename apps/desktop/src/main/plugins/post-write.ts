@@ -133,7 +133,9 @@ export function registerPluginInspection({ registry, packages, call }: Ports & {
     const available = () => packages.enabled({ id: plugin.id });
     registry.register({
       available,
-      info: { id: tool, description: label, inputSchema: z.toJSONSchema(schema), example: { content: 'Example text' }, inputExample: { content: 'Example text' }, outputSchema: {}, risk: 'read', undoable: false, background: true },
+      info: { id: tool, description: label, inputSchema: z.toJSONSchema(schema),
+        usageNotes: `Check supplied text against the enabled plugin rules without writing a file. Limit content to ${maxText} characters.`,
+        example: { content: 'Example text' }, inputExample: { content: 'Example text' }, outputSchema: {}, risk: 'read', undoable: false, background: true },
       prepare: (raw, caller: CommandCaller) => {
         const args = schema.parse(raw);
         return { risk: 'read', revision: () => '', apply: async () => {
