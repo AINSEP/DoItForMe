@@ -7,6 +7,8 @@ if (!parentPort || typeof workerData !== 'string') throw new Error('The trace wr
 const port = parentPort;
 const file = workerData;
 const send = (message: TraceWorkerResponse) => port.postMessage(message);
+// Only the stage and error class cross threads: messages can name local paths, and the store shows a fixed notice.
+const failedAt = (stage: 'open' | 'prune' | 'write', error: unknown) => send({ type: 'failed', stage, name: error instanceof Error ? error.name : 'Error' });
 const hourMs = 60 * 60 * 1000;
 
 try {
@@ -16,7 +18,7 @@ try {
     try {
       pruneTraces(db, { file, now: Date.now() });
     } catch (error) {
-      send({ type: 'failed', reason: error instanceof Error ? error.message.slice(0, 200) : 'prune failed' });
+      failedAt('prune', error);
     }
   }, hourMs);
   prune.unref();
@@ -32,9 +34,9 @@ try {
       if (request.type !== 'rows') send({ type: 'done', id: request.id });
     } catch (error) {
       // A failed batch is dropped; the store reports once and the main thread disables it.
-      send({ type: 'failed', reason: error instanceof Error ? error.message.slice(0, 200) : 'write failed' });
+      failedAt('write', error);
     }
   });
 } catch (error) {
-  send({ type: 'failed', reason: error instanceof Error ? error.message.slice(0, 200) : 'open failed' });
+  failedAt('open', error);
 }

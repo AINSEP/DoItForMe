@@ -14,4 +14,4 @@ export type TraceWorkerRequest =
   | { type: 'flush'; id: number }
   | { type: 'close'; id: number };
 
-export type TraceWorkerResponse = { type: 'ready'; recreated: boolean } | { type: 'done'; id: number } | { type: 'failed'; reason: string };
+export type TraceWorkerResponse = { type: 'ready'; recreated: boolean } | { type: 'done'; id: number } | { type: 'failed'; stage: 'open' | 'prune' | 'write'; name: string };

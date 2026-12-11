@@ -27,7 +27,7 @@ function startWriter(file: string, { done, stop }: { done: (id: number) => void;
     worker.unref();
     worker.on('message', (message: TraceWorkerResponse) => {
       if (message.type === 'done') done(message.id);
-      if (message.type === 'failed') stop(message.reason);
+      if (message.type === 'failed') stop(`${message.stage}:${message.name}`);
     });
     worker.on('error', (error) => stop(error.name));
     worker.on('exit', (code) => stop(code === 0 ? '' : 'exit'));
