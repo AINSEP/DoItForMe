@@ -52,6 +52,8 @@ export async function openSurface({ page, surface }) {
   if (surface === 'main') {
     await goto({ page, route: 'chat' });
   } else if (!(await chatSection({ page, surface }).isVisible().catch(() => false))) {
+    // The Chat page has no side assistant, so a dock case whose route is `chat` must leave it first.
+    if (new URL(page.url()).hash.split('?')[0] === '#/chat') await goto({ page, route: 'dashboard' });
     await page.getByRole('button', { name: /^Open assistant$/ }).first().click();
     await page.waitForTimeout(800);
   }
@@ -96,7 +98,16 @@ export async function pickEngine({ page, sec, engine, model }) {
     await page.getByRole('menuitemradio', { name: typeof model === 'string' ? new RegExp(model, 'i') : model }).first().click();
     await page.waitForTimeout(300);
   }
-  return (await sec.locator('button.jini-runtime-dropup-trigger').first().getAttribute('aria-label').catch(() => null)) ?? '?';
+  const effort = process.env.DIFM_EVAL_EFFORT;
+  if (effort) {
+    // Optional reasoning effort for cheaper-model runs; fails loudly when the engine has no Reasoning menu.
+    await sec.locator('button.jini-runtime-dropup-trigger--effort').first().click({ timeout: 5000 });
+    await page.waitForTimeout(300);
+    await page.getByRole('menuitemradio', { name: new RegExp(effort, 'i') }).first().click({ timeout: 5000 });
+    await page.waitForTimeout(300);
+  }
+  const labels = await sec.locator('button.jini-runtime-dropup-trigger').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')).filter(Boolean)).catch(() => []);
+  return labels.length ? labels.join(' | ') : '?';
 }
 
 /** Finds legacy non-MCP approval controls. Chat cards are matched by pending card ID. */

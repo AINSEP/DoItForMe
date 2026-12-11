@@ -1,9 +1,9 @@
 import { bridge, confirmAppDialog, goto } from './drive.mjs';
 import { buildFile } from './fixture-files.mjs';
 
-/** Drops seed files into the Library like a user would; `office: true` also opens a .docx/.csv as a Doc or Sheet. */
-export async function dropFiles({ page, step, fixturesDir, cloud, materializeDocs }) {
-  const files = step.drop.map((spec) => buildFile({ spec, fixturesDir }));
+const maxDropFiles = 20;
+
+async function dropBatch({ page, files }) {
   let done = false;
   const pending = page.evaluate(async ({ files }) => {
     const list = files.map((f) => new File([Uint8Array.from(atob(f.b64), (ch) => ch.charCodeAt(0))], f.name, { type: f.type }));
@@ -16,6 +16,20 @@ export async function dropFiles({ page, step, fixturesDir, cloud, materializeDoc
     }
   };
   const [result] = await Promise.all([pending, confirm()]);
+  return result ?? {};
+}
+
+/** Drops seed files into the Library like a user would; `office: true` also opens a .docx/.csv as a Doc or Sheet. */
+export async function dropFiles({ page, step, fixturesDir, cloud, materializeDocs }) {
+  const files = step.drop.map((spec) => buildFile({ spec, fixturesDir }));
+  // The bridge takes up to 20 local files per drop, so larger seeds go in batches like a user would drop them.
+  const result = { ids: [], failed: [] };
+  for (let start = 0; start < files.length; start += maxDropFiles) {
+    const batch = await dropBatch({ page, files: files.slice(start, start + maxDropFiles) });
+    result.failed.push(...(batch.failed ?? []));
+    const ids = batch.ids ?? [];
+    for (let index = 0; index < Math.min(maxDropFiles, files.length - start); index += 1) result.ids.push(ids[index]);
+  }
   if (result.failed?.length) throw new Error(`Seed import failed: ${result.failed.map((f) => `${f.name}: ${f.message}`).join('; ')}`);
   const found = [];
   for (const [index, f] of files.entries()) {
