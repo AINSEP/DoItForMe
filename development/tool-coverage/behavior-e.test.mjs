@@ -340,7 +340,7 @@ test('Custom pages create, preview, revise, rename, undo, pin, render and trash 
   }));
 
 test('Catalog separates a template review from a plugin page, whose grant is approved in chat',
-  ['template.search', 'template.install', 'page.pluginAccess', 'chat.pendingApproval', 'chat.openPendingApproval'],
+  ['template.search', 'template.install', 'page.pluginAccess', 'chat.pendingApproval', 'chat.openPendingApproval', 'chat.retryApproval'],
   () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);
     const entries = await read('template.search', { query: 'workspace' });
@@ -377,6 +377,8 @@ test('Catalog separates a template review from a plugin page, whose grant is app
     assert.equal(await read('chat.pendingApproval'), null);
     const route = new URL(fixture.page.url()).hash;
     assert.equal(await act('chat.openPendingApproval', { id: cardId }), false);
+    assert.equal(await act('chat.retryApproval', { id: cardId }), false);
+    assert.equal(await read('chat.pendingApproval'), null);
     assert.equal(new URL(fixture.page.url()).hash, route);
   }, { workspace: { page: 'dashboard' } }));
 

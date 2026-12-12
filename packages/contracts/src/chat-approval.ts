@@ -23,7 +23,7 @@ export const approvalPlan = z.strictObject({ actions: z.array(z.strictObject({
 export type ApprovalPlan = z.output<typeof approvalPlan>;
 
 export const approvalDecision = z.union([exchange.extend({
-  decision: z.enum(['confirm', 'cancel', 'remember']),
+  decision: z.enum(['confirm', 'cancel', 'remember', 'retry']),
 }), exchange.extend({ selected: z.array(z.string().regex(/^action-[0-9]+$/u)).max(12) }),
 exchange.extend({ browserAccess: browserAccessInput }),
 exchange.extend({ choice: z.string().min(1).max(120) }),
@@ -31,7 +31,7 @@ exchange.extend({ [SURFACE_TYPED_ANSWER_PARAM]: z.string().trim().min(1).max(300
 exchange.extend({ [SURFACE_DISMISSED_PARAM]: z.literal(true) })]);
 export const approvalAnswer = z.strictObject({ conversationId: z.string().min(1).max(80), answer: approvalDecision });
 export type ApprovalAnswer = z.infer<typeof approvalAnswer>;
-export type ApprovalNotice = { conversationId: string; messageId: string; cardId: string };
+export type ApprovalNotice = { conversationId: string; messageId: string; cardId: string; expired?: boolean };
 
 export function chatApprovalHref({ conversationId, messageId, cardId }: ApprovalNotice) {
   const query = new URLSearchParams({ conversation: conversationId, message: messageId, approval: cardId });

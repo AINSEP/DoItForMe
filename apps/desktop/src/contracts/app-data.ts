@@ -7,6 +7,7 @@ export const sidebarSections = z.partialRecord(sidebarSection, z.boolean());
 
 export const interfaceFont = z.enum(['inter', 'geist']);
 export type InterfaceFont = z.infer<typeof interfaceFont>;
+export const defaultInterfaceFont: InterfaceFont = 'inter';
 
 export const displaySettings = z.object({
   locale: z.enum(['system', 'en', 'es']),

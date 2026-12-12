@@ -21,7 +21,7 @@ const app = { appName: 'DoItForMe', appVersion: '1' };
 type RecordOutcome = (cardId: string, resource: UIResource) => void;
 
 type Text = (key: string, vars?: Record<string, string>) => string;
-type Pending = ApprovalNotice & { signal: AbortSignal; canRemember: boolean; title: string; choice?: true; selection?: (answer: ApprovalAnswer['answer']) => (() => void) | undefined };
+type Pending = ApprovalNotice & { retry?: (again: boolean) => void; signal: AbortSignal; canRemember: boolean; title: string; choice?: true; selection?: (answer: ApprovalAnswer['answer']) => (() => void) | undefined };
 type Store = ReturnType<typeof createSurfaceExchangeStore>;
 type Ports = { grants: ReturnType<typeof chatApprovalGrants>; changed: () => void; locale: () => string; t: Text; surfaceExchanges: Store; pending: Map<string, Pending> };
 type Ask = { turn: ChatAgUiTurn; proposal: ApprovalProposal; record: RecordOutcome };
@@ -55,8 +55,8 @@ function cardSpec(proposal: ApprovalProposal, locale: string, t: Text) {
   return { ...spec, detailDisclosure: disclosure && { ...disclosure, label: t(disclosure.label) } };
 }
 
-function confirmationResource({ exchangeId, expiresAtMs, spec, uri, lang, t, remember }: {
-  exchangeId: string; expiresAtMs: number; spec: HumanConfirmSpec; uri: UIResourceUri; lang: string; t: Text; remember?: string;
+function confirmationResource({ exchangeId, expiresAtMs, spec, uri, lang, t, remember, expired }: {
+  exchangeId: string; expiresAtMs: number; spec: HumanConfirmSpec; uri: UIResourceUri; lang: string; t: Text; remember?: string; expired?: boolean;
 }) {
   const action = (decision: Extract<ApprovalAnswer['answer'], { decision: unknown }>['decision'], label: string) => ({
     label, toolName: approvalTool, params: { [SURFACE_EXCHANGE_ID_PARAM]: exchangeId, decision },
@@ -64,7 +64,7 @@ function confirmationResource({ exchangeId, expiresAtMs, spec, uri, lang, t, rem
   return buildConfirmationSurface({
     ...spec, uri, app, lang, preferredFrameSize: ['100%', '290px'], expiresAtMs,
     text: { working: t('Submitting…'), done: t('Response received.'), failedPrefix: t('Could not send your approval.'), expired: t(unavailable) },
-    confirm: action('confirm', spec.confirmLabel), cancel: action('cancel', t('Decline')),
+    confirm: expired ? action('retry', t('Run again')) : action('confirm', spec.confirmLabel), cancel: action('cancel', t('Decline')),
     alternatives: remember ? [{ id: 'remember', ...action('remember', t(remember)) }] : undefined,
   });
 }
@@ -135,19 +135,61 @@ function hasDuplicateTargets(proposal: ApprovalProposal) {
   return targets !== undefined && new Set(targets).size !== targets.length;
 }
 
-async function askApproval({ turn, proposal, record }: Ask, ports: Ports) {
+async function askApproval(input: Ask, ports: Ports): Promise<boolean> {
+  const { turn, proposal } = input;
+  const lifetime = AbortSignal.any([proposal.signal, turn.lifetime]);
+  while (!lifetime.aborted && !turn.terminal) {
+    const result = await requestDecision(input, ports);
+    if (typeof result === 'boolean') return result;
+    if (!await offerRetry(input, ports, lifetime, result)) break;
+  }
+  return false;
+}
+
+// Keep only the live call. A retry can request another review, never redeem the expired exchange.
+async function offerRetry({ turn, proposal, record }: Ask, { pending, changed, t, locale }: Ports, lifetime: AbortSignal, notice: ApprovalNotice) {
+  const retryMs = 300_000;
+  const signal = AbortSignal.any([lifetime, AbortSignal.timeout(retryMs)]);
+  if (signal.aborted || turn.terminal || pending.size) return false;
+  const lang = locale();
+  const uri: UIResourceUri = `${approvalUriPrefix}${notice.cardId}`;
+  const spec = cardSpec(proposal, lang, t);
+  const title = spec.title + ' · ' + t('Approval expired.');
+  const resource = confirmationResource({ spec: { ...spec, title }, uri, lang, t, expired: true,
+    exchangeId: notice.cardId, expiresAtMs: Date.now() + retryMs });
+  const closed = buildOutcomeSurface({ uri, title: spec.title, app, lang, state: 'partial', message: t('Approval expired.') });
+  const stop = () => pending.get(notice.cardId)?.retry?.(false);
+  try {
+    record(notice.cardId, closed);
+    return await new Promise<boolean>((resolve) => {
+      signal.addEventListener('abort', stop, { once: true });
+      pending.set(notice.cardId, { ...notice, title, signal, retry: resolve, canRemember: false });
+      turn.approvalOpened(resource);
+      changed();
+    });
+  } finally {
+    signal.removeEventListener('abort', stop);
+    pending.delete(notice.cardId);
+    turn.approvalClosed(closed);
+    changed();
+  }
+}
+
+async function requestDecision({ turn, proposal, record }: Ask, ports: Ports) {
   const { grants, pending } = ports;
   const { timeoutMs = 90_000 } = proposal;
   const remember = approvalRemember(proposal, turn, grants);
   if (hasDuplicateTargets(proposal)) return false;
   const selection = selectionHandler(proposal, turn.threadId, grants);
-  const signal = AbortSignal.any([proposal.signal, turn.lifetime, AbortSignal.timeout(timeoutMs)]);
-  if (signal.aborted || turn.terminal || turn.owner !== 'app' || !turn.messageId) return false;
+  const timeout = AbortSignal.timeout(timeoutMs);
+  const signal = AbortSignal.any([proposal.signal, turn.lifetime, timeout]);
+  const notice = choiceNotice(turn, signal, pending);
+  if (!notice) return false;
   const known = grants.decision(turn.threadId, proposal);
   if (known !== undefined) return known;
-  if (pending.size) return false;
-  const notice = { conversationId: turn.threadId, messageId: turn.messageId, cardId: randomUUID() };
-  return confirmApproval({ turn, proposal, record, notice, signal, selection, remember, timeoutMs }, ports);
+  const result = await confirmApproval({ turn, proposal, record, notice, signal, selection, remember, timeoutMs }, ports);
+  if (result === 'expired' || (result === unavailable && timeout.aborted)) return notice;
+  return result === 'Approval granted.';
 }
 
 async function confirmApproval({ turn, proposal, record, notice, signal, selection, remember, timeoutMs }: Ask & {
@@ -183,6 +225,7 @@ async function confirmApproval({ turn, proposal, record, notice, signal, selecti
       turn.approvalOpened(payload['resource']);
       changed();
     } });
+    if (!answer.confirmed && answer.reason === 'expired') return 'expired' as const;
     result = recordDecision(answer, signal, remember);
   } finally {
     if (pending.delete(exchangeId)) {
@@ -193,13 +236,14 @@ async function confirmApproval({ turn, proposal, record, notice, signal, selecti
       } finally { changed(); }
     }
   }
-  return result === 'Approval granted.';
+  return result;
 }
 
 function deliverDecision({ conversationId, answer }: ApprovalAnswer, { pending, surfaceExchanges, t }: Ports) {
   const exchangeId = answer[SURFACE_EXCHANGE_ID_PARAM];
   const entry = pending.get(exchangeId);
   if (entry?.conversationId !== conversationId || entry.signal.aborted) throw new Error(t(unavailable));
+  if (entry.retry) return retryDecision(entry, answer, t);
   const cancel = 'decision' in answer && answer.decision === 'cancel';
   const selected = entry.selection?.(answer);
   if (!matchesDecisionKind({ answer, entry, cancel, selected })) {
@@ -212,9 +256,17 @@ function deliverDecision({ conversationId, answer }: ApprovalAnswer, { pending, 
   return { delivered: true };
 }
 
+function retryDecision(entry: Pending, answer: ApprovalAnswer['answer'], t: Text) {
+  if (!entry.retry || !('decision' in answer) || !['retry', 'cancel'].includes(answer.decision)) throw new Error(t(unavailable));
+  entry.retry(answer.decision === 'retry');
+  delete entry.retry;
+  return { delivered: true };
+}
+
 function matchesDecisionKind({ answer, entry, cancel, selected }: {
   answer: ApprovalAnswer['answer']; entry: Pending; cancel: boolean; selected?: () => void;
 }) {
+  if ('decision' in answer && answer.decision === 'retry') return false;
   if (entry.selection) return Boolean(selected) || cancel;
   return Boolean(entry.choice) !== ('decision' in answer) && !('selected' in answer) && !('browserAccess' in answer);
 }
@@ -302,14 +354,14 @@ export function createChatApprovalCards({ changed = () => {}, locale = () => 'en
   const ports = { grants: chatApprovalGrants(), pending, surfaceExchanges, changed, locale, t };
   const pendingNotice = () => {
     const entry = pending.values().next().value;
-    if (entry && !entry.signal.aborted) return { conversationId: entry.conversationId, messageId: entry.messageId, cardId: entry.cardId, title: entry.title };
+    if (entry && !entry.signal.aborted) return { conversationId: entry.conversationId, messageId: entry.messageId, cardId: entry.cardId, title: entry.title, ...(entry.retry ? { expired: true } : {}) };
   };
   return {
     ask: (input: Ask) => askApproval(input, ports),
     choose: (input: Choose) => choose(input, ports),
     pending: (): ApprovalNotice | undefined => {
       const notice = pendingNotice();
-      if (notice) return { conversationId: notice.conversationId, messageId: notice.messageId, cardId: notice.cardId };
+      if (notice) return { conversationId: notice.conversationId, messageId: notice.messageId, cardId: notice.cardId, ...(notice.expired ? { expired: true } : {}) };
     },
     pendingSummary: pendingNotice,
     answer: (input: ApprovalAnswer) => deliverDecision(input, ports),
