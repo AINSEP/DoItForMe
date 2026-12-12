@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**7 items reviewed** · 5 open (0 outside the listed branches, 5 overlapping) · 2 done · 0 stale · 0 duplicates
+**8 items reviewed** · 6 open (1 outside the listed branches, 5 overlapping) · 2 done · 0 stale · 0 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -36,12 +36,23 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L15](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L15) | Inter-app access | **OPEN** | L | n3, n4, n6 | The chat host and scoped command surface exist. No agreed, documented discovery and consent contract for peer apps was found.<br>`apps/desktop/src/main/composition/transport/`, `apps/desktop/src/web-host/chat-http.ts`, `apps/desktop/src/main/commands/mcp.ts` |
 | [L25](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L25) | Tool ranking | **DONE** | — | — | `57d3c957` and #24. `apps/desktop/src/main/commands/search-store.ts` now uses the published SQLite factory. `fd3428f6` compares rankers on equal scopes. |
 | [L27](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L27) | New chat and close controls | **DONE** | — | — | `a0cc5d89` separated targets and added a translated bubble-plus. `development/refactor-owner-fixes-report-2026-12-07.md` records hits at 1160 px. Skip this part of n2. |
+| [L28](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L28) | Calendar from plain chat | **OPEN** | S | None | `2789b931` repaired discovery and cold grants. `853ae806` made events local and #31–32 test local results. Verify a real chat saves the intended local time after reload. The original trace and live connection were not established by fixture runs.<br>`evals/scenarios/calendar-plain-chat.json`, `evals/scenarios/calendar.json`, `plugins/agent/difm-calendar/src/react/calendar-page.tsx` |
 
 ## Ranked briefs
 
 Ranked by risk of an incorrect or lost result, frequency of use and reach, with a preference for work that can be verified now. These are judgment calls without telemetry. Explicit holds and unresolved product choices are excluded from implementation. Hypotheses are starting points for investigation.
 
 For each brief, check current main first and skip a resolved issue with evidence. Keep the patch public-safe and app-owned. Preserve rationale and guardrails. Give each new user action a registry command and parity entry, use translated copy and icon tooltips, and inject hooks with real defaults. Add focused unit tests for changed behavior and run only relevant checks. Keep live engine, account and native checks on authorized machines with disposable data. Record five whys and a Root line per item. Do not edit Jini packages.
+
+### 1. Keep a plain-language event at the requested local time · L28 · S
+
+**Goal** — From Chat, add an event for tomorrow at 3 pm with a disposable local calendar. Verify the saved event after a reopen. Record the selected command and timezone. Never fall back to a remote calendar without an explicit request.
+
+**Files** — `evals/scenarios/calendar-plain-chat.json`, `evals/scenarios/calendar.json`, `plugins/agent/difm-calendar/src/react/calendar-page.tsx`
+
+**Tests** — Extend the plain-chat fixture to assert the exact local start and a single saved row across reload. Check a date spanning a daylight-saving change. Reserve the live turn for an authorized local check.
+
+**Root hypothesis** — The existing title and count check can pass when the stored time is wrong. Earlier discovery and provider failures are already addressed.
 
 ## Verification limits
 
