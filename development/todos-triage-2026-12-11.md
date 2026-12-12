@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**77 items reviewed** · 35 open (12 outside the listed branches, 23 overlapping) · 21 done · 10 stale · 11 duplicates
+**78 items reviewed** · 35 open (12 outside the listed branches, 23 overlapping) · 22 done · 10 stale · 11 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -106,6 +106,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L135](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L135) | Old dev process | **STALE** | — | — | A historical PID is machine-specific and recyclable. It identifies no current repo work. |
 | [L136](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L136) | Local branch recovery | **STALE** | — | — | The item itself records backup and reset as completed. Local refs are outside the public tree. |
 | [L137](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L137) | Action modes | **DONE** | — | — | `6565e82f` and `development/actmodes-2026-12-08.md` cover optional installs, routing order, settings, banners and Stop. Live checks are L80. |
+| [L138](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L138) | Isolated browser provider | **DONE** | — | — | `6565e82f` added the provider and `apps/desktop/src/main/action-modes/runtimes.ts` supplies optional runtime support. L80 tracks installation evidence. |
 
 ## Ranked briefs
 
