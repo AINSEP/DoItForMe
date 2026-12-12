@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import { CommandRefusal as RegistryRefusal, CommandRegistry, jsonResult } from '@difm/commands';
 import { z } from 'zod';
 import { registerActivityHistory } from '@difm/admin/tools';
+import { authoredCommandExamples } from './command-examples.ts';
+import { commandUsage } from './command-usage.ts';
 import { bindCommandSurface } from './mcp.ts';
 import { createDispatcher, priorFailure } from '../composition/diagnostics/dispatcher.ts';
 import { makeReporter } from '../composition/diagnostics/reporter.ts';
@@ -54,6 +56,22 @@ function harness() {
   return { call, registry, approve: () => { approved = true; }, hide: () => { visible = false; },
     value: () => value, approvals: () => approvals };
 }
+
+test('authored command examples and optional tools have usable English notes', () => {
+  // Optional plugins may be absent from the running conformance fixture.
+  for (const id of new Set([...Object.keys(authoredCommandExamples), ...Object.keys(commandUsage)])) {
+    const note = commandUsage[id]?.trim();
+    assert.ok(note, id);
+    assert.doesNotMatch(note, /^Illustrative only/u, id);
+  }
+});
+
+test('describe_tool publishes the note for a command registered with an inline example', async () => {
+  const { call } = harness();
+  const reply = await call('describe_tool', { id: 'activity.list' });
+  const description = z.object({ usageNotes: z.string() }).parse(JSON.parse(z.string().parse(reply.content)));
+  assert.equal(description.usageNotes, commandUsage['activity.list']);
+});
 
 test('the shared command surface validates before dispatch and retains approval, undo and human steps', async () => {
   const { call, approve, hide, value, approvals } = harness();
