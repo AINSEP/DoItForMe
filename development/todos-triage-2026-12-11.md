@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**59 items reviewed** · 32 open (11 outside the listed branches, 21 overlapping) · 19 done · 7 stale · 1 duplicates
+**60 items reviewed** · 32 open (11 outside the listed branches, 21 overlapping) · 19 done · 7 stale · 2 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -88,6 +88,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L112](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L112) | Upgrade to 0.7.5 | **STALE** | — | — | #24 already pins 0.7.12. The earlier version target is obsolete. |
 | [L113](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L113) | Data-driven stress harness | **DONE** | — | — | `4777d762`, `9eecc266` and #35 provide seeded cases, wrong-page and Files scenarios, outcome and efficiency checks. See `evals/run.mjs` and `evals/lib/report.mjs`. |
 | [L114](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L114) | Dependency adoption review | **OPEN** | L | n1, n3, n5, n7 | `81f580c9` adopted shared styling. The proposed editor, scheduling and rendering dependency list exceeds current manifests. Check licenses, need and footprint before individual migrations.<br>`package.json`, `packages/editor/package.json`, `packages/pdf/package.json`, `features/tasks/package.json` |
+| [L115](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L115) | Live computer driver install | **DUPLICATE** | — | — | See L80. |
 
 ## Ranked briefs
 
