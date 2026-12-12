@@ -3,7 +3,7 @@ import { StaleInverseError } from '@difm/commands';
 import type { DatabaseSync } from 'node:sqlite';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import type { AdminNavGroup } from '@jini-ai/core/contracts/site/nav';
-import { APP_DATA_CHANNELS, displaySettings, displayUpdates, type DisplayUpdates } from '../contracts/app-data.ts';
+import { APP_DATA_CHANNELS, defaultInterfaceFont, displaySettings, displayUpdates, type DisplayUpdates } from '../contracts/app-data.ts';
 import { z } from 'zod';
 import { registerSavedCharts } from './saved-charts.ts';
 import type { ViewStore } from './composition/bridges/views-storage.ts';
@@ -28,7 +28,7 @@ function applyDisplayUpdates(values: AppValues, updates: DisplayUpdates) {
   values.setAll({ entries });
 }
 
-function registerSettings({ registry, values, changed }: { registry: DesktopRegistry; values: AppValues; changed: () => void }) {
+export function registerSettings({ registry, values, changed }: { registry: DesktopRegistry; values: AppValues; changed: () => void }) {
   const storedSettings = displaySettings.partial();
   // Reads migrate an old sidebar order; what the command reports is always the versioned one.
   const reportedSettings = displaySettings.extend({ sidebarOrder: versionedSidebarOrder.optional() }).partial();
@@ -36,7 +36,7 @@ function registerSettings({ registry, values, changed }: { registry: DesktopRegi
   const read = (names: string[]) => Object.fromEntries(names.map((key) => [key, values.read({ key })]));
   const saved = () => reportedSettings.parse(storedSettings.parse(read(keys)));
   registry.register(command({ output: jsonOutput,
-    id: 'settings.get', description: 'Read saved app display preferences, including sidebar and folder tree width overrides. Use get_page_context for the effective layout of the current page.', risk: 'read',
+    id: 'settings.get', description: 'Read saved app display preferences, including the interface font and sidebar and folder tree width overrides. Use get_page_context for the effective layout of the current page.', risk: 'read',
     input: emptyInput, apply: saved, background: true,
   }));
   registry.register(command({
@@ -70,7 +70,7 @@ export function registerAppDataIpc({ db, ipcMain, assertSender, values, registry
   handle({ channel: APP_DATA_CHANNELS.readDisplay, action: (input) => {
     const legacy = displaySettings.omit({ sidebarOrder: true }).extend({
       locale: displaySettings.shape.locale.default('system'),
-      font: displaySettings.shape.font.default('inter'),
+      font: displaySettings.shape.font.default(defaultInterfaceFont),
     }).parse(input);
     const missing: [string, unknown][] = [];
     const display = Object.fromEntries(Object.keys(displaySettings.shape).map((key) => {

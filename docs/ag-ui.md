@@ -34,4 +34,6 @@ Closing an SSE reader detaches it. To reattach within the same host process, pos
 
 When a tool requires confirmation, `difm.approval` carries the review text and exact displayed arguments. A `RUN_FINISHED` with interrupt outcome closes the stream. Start a fresh segment with the same `threadId`, the interrupted segment's ID as `parentRunId`, empty `messages`, and `resume: [{ "interruptId": "...", "status": "resolved", "payload": "allow" }]`. Send `"deny"` to decline. Only the authenticated owner can redeem an unexpired interrupt, once. The server retains the original protected tool invocation and rechecks grants at dispatch.
 
+After `expiresAtMs`, show **Run again** until `retryUntilMs` while the run is live. Send the same resume shape with `retryId` as the interrupt ID and `allow` to request a new confirmation. Only the new confirmation can authorize the action. Stopping the run discards the held invocation. Desktop cards use the same five-minute recovery window through `chat.retryApproval` and expose the expired card ID through `chat.pendingApproval`.
+
 To cancel, send `POST /__difm/ag-ui/stop` with `{"runId":"turn-1"}` under the same authentication. Use the original logical run ID even after an approval. During a live segment, cancellation is reported by `RUN_ERROR` with code `abort`.

@@ -6,10 +6,14 @@
 }
 
 .jini-runtime-agent-row:has(> [data-agent-element="difm-assistant-runtime-agent-claude"]) {
-  order: -3;
+  order: -4;
 }
 
 .jini-runtime-agent-row:has(> [data-agent-element="difm-assistant-runtime-agent-codex"]) {
+  order: -3;
+}
+
+.jini-runtime-agent-row:has(> [data-agent-element="difm-assistant-runtime-agent-opencode"]) {
   order: -2;
 }
 

@@ -2,7 +2,7 @@ import type { useI18n, useT } from '@jini-ai/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComposerDiscoveryGroup, ComposerDiscoverySelection } from '@jini-ai/chat/react';
 import { ChatPane, type ChatPaneActivity, type ChatPaneRunContextInput, type ChatPaneComposerHandle } from '@jini-ai/chat/react/chat-pane';
-import { fastApiId, fastApiLabel } from '@difm/contracts';
+import { providerSelection } from '../core/open-code.js';
 import { isPickerEngine } from '@difm/contracts';
 import type { AudioBridge, AudioSettings } from '@difm/contracts/audio';
 import type { ReplyListener } from './audio/use-spoken-reply.js';
@@ -81,13 +81,6 @@ function ChatNotices({ notices, ui }: { notices: (string | null)[]; ui: Pick<Pan
   return notices.filter((notice): notice is string => Boolean(notice)).map((notice) => <p key={notice} className="difm-chat-note" role="status">{t(notice)}</p>);
 }
 
-function useAssistantEngines({ inventory, picker }: { inventory: Inventory; picker: Picker }) {
-  const fast = inventory.agents.find(({ id }) => id === fastApiId);
-  const fastOnly = fast && inventory.agents.length === 1 && picker.selection?.agentId !== fastApiId;
-  const activateFast = fastOnly ? () => picker.changeSelection({ agentId: fast.id, model: fast.models[0]?.id }) : undefined;
-  return { agents: fastOnly ? [] : inventory.agents.filter(isPickerEngine), activateFast };
-}
-
 function translatedDiscovery(t: ReturnType<typeof useT>) {
   return discovery.map((group) => ({
     ...group, label: t(group.label), items: group.items.map((item) => ({ ...item, label: t(item.label) })),
@@ -129,8 +122,13 @@ function canChooseChatReferences(busy: boolean, loading: boolean) {
   return !busy && !loading;
 }
 
-function AssistantPane<B extends ChatBridge, R>({ ui, useDiscovery, useEngines, useCompose, session, inventory, picker, transport, header, onActivityChange, busy, files, audio, audioSettings, hidden, listen, agentPluginsMode, meetingReview, meeting }: Audio & {
-  ui: ChatPanelUi<B, R>; useDiscovery: typeof useChatDiscovery; useEngines: typeof useAssistantEngines; useCompose: typeof useComposeRequests;
+function localSelection(selection: Picker['selection'], agents: Inventory['agents']) {
+  if (!selection || !isPickerEngine({ id: selection.agentId })) return;
+  return providerSelection(selection, agents);
+}
+
+function AssistantPane<B extends ChatBridge, R>({ ui, useDiscovery, useCompose, session, inventory, picker, transport, header, onActivityChange, busy, files, audio, audioSettings, hidden, listen, agentPluginsMode, meetingReview, meeting }: Audio & {
+  ui: ChatPanelUi<B, R>; useDiscovery: typeof useChatDiscovery; useCompose: typeof useComposeRequests;
   session: Session; inventory: Inventory; picker: Picker; transport: Transport; agentPluginsMode: AgentPluginsMode; meetingReview?: R;
   meeting?: MeetingComposer;
   listen: ReplyListener; files?: ChatBridge['files']; header: React.ReactNode; busy: boolean; onActivityChange: (activity: ChatPaneActivity) => void;
@@ -142,7 +140,7 @@ function AssistantPane<B extends ChatBridge, R>({ ui, useDiscovery, useEngines, 
     if (session.sample) session.clearSample();
   }, [session]);
   const fileAccess = ui.useAttachmentAccess({ bridge: files, conversationId });
-  const { agents, activateFast } = useEngines({ inventory, picker });
+  const agents = inventory.agents.filter(isPickerEngine);
   const composer = useRef<ChatPaneComposerHandle | null>(null);
   const voice = ui.useChatAudio({ bridge: audio, settings: audioSettings, active: !hidden && !session.loading,
     conversationId, listen, insert: (text) => composer.current?.insertText(text) });
@@ -153,7 +151,7 @@ function AssistantPane<B extends ChatBridge, R>({ ui, useDiscovery, useEngines, 
       redactUserText={redactChatCredentials}
       initialDraft={session.sample?.prompt} initialMessages={session.messages} onMessagesChange={session.setMessages} onActivityChange={onActivityChange}
       agents={agents} scanningAgents={inventory.loading} onRescanAgents={inventory.rescan}
-      selection={picker.selection} onSelectionChange={picker.changeSelection} runContext={(input) => agentRunContext(input, ui.readContext)}
+      selection={localSelection(picker.selection, agents)} onSelectionChange={picker.changeSelection} runContext={(input) => agentRunContext(input, ui.readContext)}
       agentHandle="difm-assistant" workingDirectoryControlPlacement="none" disabled={session.loading || inventory.loading}
       agentPluginsMode={agentPluginsMode} toolCallDisplay="collapsed" showUsageLine={false} header={header}
       placeholder={t('Ask the assistant to do something…')}
@@ -162,7 +160,6 @@ function AssistantPane<B extends ChatBridge, R>({ ui, useDiscovery, useEngines, 
       composerSlots={{ discoveryGroups, onDiscoverySelect,
         footerLeadingAccessory: <>{meeting?.indicator}{voice.controls}<ui.ChatSkillMark busy={busy} messages={session.messages} conversationId={conversationId} /></> }}
       footer={<div className="difm-chat-notices">
-        {activateFast && <button className="difm-button" type="button" disabled={busy} onClick={activateFast}>{t('Use')} {fastApiLabel}</button>}
         {voice.status}
         {meeting?.message}
         <ChatTurnStatus ui={ui} transport={transport} busy={busy} />
@@ -285,7 +282,7 @@ function AssistantChat<B extends ChatBridge, R>({ ui, useHistory, useLink, useSa
           else next.delete(chatId);
           return next;
         })}>
-          <AssistantPane ui={ui} useDiscovery={useChatDiscovery} useEngines={useAssistantEngines} useCompose={useComposeRequests} session={session} inventory={inventory} picker={picker} busy={busy}
+          <AssistantPane ui={ui} useDiscovery={useChatDiscovery} useCompose={useComposeRequests} session={session} inventory={inventory} picker={picker} busy={busy}
             transport={transport} header={header} onActivityChange={setActivity} files={bridge.files} listen={listen} {...audio}
             agentPluginsMode={agentPluginsMode} meetingReview={meetingReview} meeting={meeting} />
         </ui.ChatQueueBoundary>

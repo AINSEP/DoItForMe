@@ -1,4 +1,4 @@
-.difm-task-page { gap: var(--space-5); min-width: 0; }
+.difm-task-page { min-width: 0; }
 .difm-task-controls { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: end; }
 .difm-task-controls label, .difm-task-section label, .difm-task-form label { display: grid; gap: var(--space-1); color: var(--muted); font-size: var(--text-xs); font-weight: var(--weight-medium); }
 :is(.difm-task-section, .difm-task-form) textarea { resize: vertical; }
@@ -33,7 +33,7 @@
 .difm-task-column h2 span, .difm-task-column small { color: var(--muted); }
 .difm-task-column ul { padding: 0; margin: 0; list-style: none; display: grid; gap: var(--space-2); }
 .difm-task-column li { display: grid; gap: var(--space-1); border-radius: var(--r-sm); padding: var(--space-2-5); }
-.difm-task-section { display: grid; justify-items: stretch; align-content: start; gap: var(--space-3-5); min-width: 0; }
+.difm-task-section { display: grid; justify-items: stretch; align-content: start; gap: var(--card-gap); min-width: 0; }
 .difm-task-section :is(h2, h3, p) { margin: 0; }
 .difm-task-section-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .difm-task-form {
@@ -50,7 +50,7 @@
 }
 .difm-task-metadata :is(dt, dd) { margin: 0; font-size: var(--text-sm); }
 .difm-task-metadata dt { color: var(--muted); }
-.difm-task-activity { display: grid; gap: var(--space-3-5); }
+.difm-task-activity { display: grid; gap: var(--card-gap); }
 .difm-task-activity section { border-top: 1px solid var(--border); padding-top: var(--space-2-5); }
 .difm-task-activity :is(ol, ul) { padding-inline-start: var(--space-5); margin-block: var(--space-2) 0; }
 .difm-task-activity li { margin: var(--space-1-5) 0; }

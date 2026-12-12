@@ -42,7 +42,7 @@ function Actions({ ui, event, view, onEdit }: { ui: LearningUi; event: LearningE
       <IconButton className="difm-button is-primary" icon="check-line" label={t('Accept')} disabled={view.busy} onClick={() => { void view.decide({ id: event.id, accept: true }); }}>{t('Accept')}</IconButton>
       <IconButton className="difm-button" icon="close-line" label={t('Discard')} disabled={view.busy} onClick={() => { void view.decide({ id: event.id, accept: false }); }}>{t('Discard')}</IconButton>
     </>}
-    {event.status === 'applied' && event.kind === 'memory' && <IconButton className="difm-button" icon="arrow-go-back-line" label={t('Undo')} disabled={view.busy}
+    {event.canUndo && <IconButton className="difm-button" icon="arrow-go-back-line" label={t('Undo')} disabled={view.busy}
       onClick={() => { void view.undo(event.id); }}>{t('Undo')}</IconButton>}
     {editable && <IconButton className="difm-button" icon="edit-line" label={t('Edit')} disabled={view.busy} onClick={onEdit}>{t('Edit')}</IconButton>}
   </div>;

@@ -14,7 +14,9 @@ export type LearningCommands = {
   onChanged: (listener: () => void) => () => void;
 };
 
-const message = (error: unknown) => error instanceof Error ? error.message.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/u, '') : 'That did not work.';
+const message = (error: unknown) => error instanceof Error ? error.message
+  .replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/u, '')
+  .replace(/^Cannot run operation learning\.[\w.]+\. /u, '') : 'That did not work.';
 
 function useFeed({ commands, tab, query, offset, revision }: { commands: LearningCommands; tab: LearningTab; query: string; offset: number; revision: number }) {
   const [page, setPage] = useState<LearningFeedPage>();
@@ -26,7 +28,7 @@ function useFeed({ commands, tab, query, offset, revision }: { commands: Learnin
     }, (failure: unknown) => { if (active) setError(message(failure)); });
     return () => { active = false; };
   }, [commands, tab, query, offset, revision]);
-  return { page, error, setError };
+  return { page, error };
 }
 
 export function useLearningView({ commands }: { commands: LearningCommands }) {
@@ -44,16 +46,17 @@ export function useLearningView({ commands }: { commands: LearningCommands }) {
     void commands.settings().then((value) => { if (active) setSettings(value); }, () => undefined);
     return () => { active = false; };
   }, [commands, revision]);
-  const { page, error, setError } = useFeed({ commands, tab, query, offset, revision });
+  const { page, error } = useFeed({ commands, tab, query, offset, revision });
+  const [actionError, setActionError] = useState('');
   const run = async <T,>(work: () => Promise<T>) => {
-    setBusy(true); setError('');
-    try { const value = await work(); refresh(); return value; } catch (failure) { setError(message(failure)); return undefined; } finally { setBusy(false); }
+    setBusy(true); setActionError('');
+    try { return await work(); } catch (failure) { setActionError(message(failure)); return undefined; } finally { setBusy(false); refresh(); }
   };
   return {
-    tab, query, offset, page, error, busy, settings, selectedId,
+    tab, query, offset, page, error: actionError || error, busy, settings, selectedId,
     selected: page?.events.find(({ id }) => id === selectedId),
-    select: setSelectedId,
-    setTab: (next: LearningTab) => { setTab(next); setOffset(0); setSelectedId(undefined); },
+    select: (id?: string) => { setActionError(''); setSelectedId(id); },
+    setTab: (next: LearningTab) => { setActionError(''); setTab(next); setOffset(0); setSelectedId(undefined); },
     setQuery: (next: string) => { setQuery(next); setOffset(0); },
     setOffset,
     undo: (id: string) => run(() => commands.undo({ id })),

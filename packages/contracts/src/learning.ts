@@ -29,6 +29,8 @@ export type LearningEvent = {
   createdAt: number;
   decidedAt: number | null;
   undoOf: string | null;
+  /** Computed from the current memory when reading the learning feed or an entry. */
+  canUndo?: boolean;
 };
 
 export type LearningFeedPage = { events: LearningEvent[]; nextOffset: number | null; pendingCount: number };

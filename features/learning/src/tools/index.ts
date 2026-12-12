@@ -29,7 +29,7 @@ export function buildLearningCommands({ service, reviewModel }: LearningCommandP
   const state = () => ({ ...service.settings(), effectiveModel: reviewModel() });
   return [
     command({ output: jsonOutput, id: 'learning.feed', risk: 'read', input: learningFeedInput, example: { status: 'pending' },
-      description: 'List what the assistant learned from chats, newest first, with each entry\'s id, text, status (applied, pending, rejected, undone) and risk. Filter by status "pending" for the Needs review list. Use it before undoing, editing or deciding.',
+      description: 'List what the assistant learned from chats, newest first, with each entry\'s id, text, status (applied, pending, rejected, undone), risk and canUndo. Filter by status "pending" for the Needs review list. Use it before undoing, editing or deciding.',
       apply: (input) => service.feed(input) }),
     command({ output: jsonOutput, id: 'learning.get', risk: 'read', input: learningEventId, example: { id: sampleId },
       description: 'Read one learning entry: before and after text, why it was risky or safe, and the chat it came from.',

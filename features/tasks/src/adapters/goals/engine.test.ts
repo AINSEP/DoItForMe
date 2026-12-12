@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { createGoalChecks, type CheckPorts } from './checks.ts';
 import { createGoalEngine, GoalRefusal, type EnginePorts } from './engine.ts';
+import { registerGoalCommands } from '../../tools/goals.ts';
 import { goalsDdl } from './testing/goals-ddl.ts';
 import { createGoalStore } from './store.ts';
 
@@ -158,4 +159,35 @@ test('user-confirms blocks until Mark done, then the goal is met', async () => {
   assert.equal(blocked.stopReason, 'blocked:needs-person');
   const done = await engine.markDone(id, 0);
   assert.equal(done.state, 'met');
+});
+
+test('a reserved task goal waits until the runner reports a live attempt', () => {
+  let running: string | undefined;
+  const { engine } = setup({ running: () => running });
+  const goal = engine.set(spec(), { caller: 'user', scope: 's' });
+  assert.equal(goal.running, false);
+  running = 'attempt-1';
+  assert.equal(engine.view(goal.id).running, true);
+  running = undefined;
+  assert.equal(engine.view(goal.id).running, false);
+});
+
+test('only current blocked or exhausted goals ask for approval to add tries', () => {
+  const { engine, store } = setup();
+  const goal = engine.set(spec(), { caller: 'agent', scope: 's' });
+  const caller = { actor: 'agent', origin: 'ai-run', scope: 'test', turn: 'test' } as const;
+  registerGoalCommands({ engine, readCommands: () => [], registry: { register(command) {
+    if (command.info.id !== 'goal.resume') return;
+    const prepare = (expectedRevision: number) => command.prepare({ goalId: goal.id, expectedRevision, addAttempts: 1 }, caller);
+    assert.throws(() => prepare(goal.revision), /still running/u);
+    for (const state of ['blocked', 'exhausted', 'cancelled', 'met'] as const) {
+      const row = store.get(goal.id);
+      assert.ok(row);
+      store.update(row, { state, stopReason: null });
+      const { revision } = engine.view(goal.id);
+      assert.throws(() => prepare(row.revision), /changed/u);
+      if (state === 'blocked' || state === 'exhausted') assert.equal(prepare(revision).risk, 'external');
+      else assert.throws(() => prepare(revision), /finished/u);
+    }
+  } } });
 });

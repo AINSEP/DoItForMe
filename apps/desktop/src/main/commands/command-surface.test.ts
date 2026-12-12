@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import { CommandRefusal as RegistryRefusal, CommandRegistry, jsonResult } from '@difm/commands';
 import { z } from 'zod';
 import { registerActivityHistory } from '@difm/admin/tools';
+import { authoredCommandExamples } from './command-examples.ts';
+import { commandUsage } from './command-usage.ts';
 import { bindCommandSurface } from './mcp.ts';
 import { createDispatcher, priorFailure } from '../composition/diagnostics/dispatcher.ts';
 import { makeReporter } from '../composition/diagnostics/reporter.ts';
@@ -55,6 +57,22 @@ function harness() {
     value: () => value, approvals: () => approvals };
 }
 
+test('authored command examples and optional tools have usable English notes', () => {
+  // Optional plugins may be absent from the running conformance fixture.
+  for (const id of new Set([...Object.keys(authoredCommandExamples), ...Object.keys(commandUsage)])) {
+    const note = commandUsage[id]?.trim();
+    assert.ok(note, id);
+    assert.doesNotMatch(note, /^Illustrative only/u, id);
+  }
+});
+
+test('describe_tool publishes the note for a command registered with an inline example', async () => {
+  const { call } = harness();
+  const reply = await call('describe_tool', { id: 'activity.list' });
+  const description = z.object({ usageNotes: z.string() }).parse(JSON.parse(z.string().parse(reply.content)));
+  assert.equal(description.usageNotes, commandUsage['activity.list']);
+});
+
 test('the shared command surface validates before dispatch and retains approval, undo and human steps', async () => {
   const { call, approve, hide, value, approvals } = harness();
   const execute = 'execute_delegated_tool';
@@ -86,6 +104,34 @@ test('the shared command surface validates before dispatch and retains approval,
   hide();
   assert.equal((await call(execute, valid)).isError, true);
   assert.equal(value(), 'original');
+});
+
+test('describe_tool keeps the catalog instructions alongside the goal approval requirement', async () => {
+  const { call, registry } = harness();
+  registry.register(command({ id: 'goal.markDone', description: 'Confirm a goal check.', risk: 'local-reversible', agentNeedsPerson: true,
+    input: z.strictObject({ goalId: z.uuid(), checkIndex: z.number() }), output: z.null(), apply: () => null }));
+  const reply = await call('describe_tool', { id: 'goal.markDone' });
+  const description = z.object({ usageNotes: z.string() }).parse(JSON.parse(z.string().parse(reply.content)));
+  assert.equal(description.usageNotes, commandUsage['goal.markDone'] + '\nA person must approve this tool call before it can run.');
+});
+
+test('the tool catalog adds a person-approval note to a flagged command’s usage notes', async () => {
+  const { call, registry } = harness();
+  registry.register(command({ id: 'sample.confirm', description: 'Confirm a sample.', risk: 'local-reversible', agentNeedsPerson: true,
+    usageNotes: 'Read the sample first.', input: z.strictObject({}), output: z.null(), apply: () => null }));
+  const flagged = await call('describe_tool', { id: 'sample.confirm' });
+  assert.notEqual(flagged.isError, true);
+  assert.ok(typeof flagged.content === 'string');
+  // describe_tool appends example guidance after the app's own catalog notes.
+  assert.equal(JSON.parse(flagged.content).usageNotes, [
+    'Read the sample first.',
+    'A person must approve this tool call before it can run.',
+    '',
+    'Example values illustrate the input shape. Replace placeholders with values from the current app.',
+  ].join('\n'));
+  const unflagged = await call('describe_tool', { id: 'sample.write' });
+  assert.notEqual(unflagged.isError, true);
+  assert.doesNotMatch(JSON.stringify(unflagged), /A person must approve/u);
 });
 
 // Before the cutover, these notes explained the legacy behavior exercised above.

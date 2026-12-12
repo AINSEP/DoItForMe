@@ -322,3 +322,30 @@ it('an AbortError during launch saves a cancellation and sends only the abort te
   assert.deepEqual(saved, { id: 'reply-next', role: 'assistant', content: '', runStatus: 'canceled', agentId: 'claude' });
   assert.equal(error?.code, 'abort');
 });
+
+it('an expired AG-UI interrupt can only request another confirmation for its original owner', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'] });
+  const approvals = createChatAgUiApprovals();
+  const turn = new ChatAgUiTurn({ owner: 'relay', threadId: runInput.threadId, runId: runInput.runId });
+  const result = approvals.request({ turn, signal: turn.lifetime, title: 'Review', message: 'Continue?', detail: 'Exact action' });
+  const card = () => {
+    const events: AGUIEvent[] = [];
+    turn.follow({ sink: (event) => events.push(event), replay: false });
+    const event = events.find((item) => item.type === EventType.CUSTOM);
+    assert.ok(event?.type === EventType.CUSTOM);
+    return event.value as { exchangeId: string; retryId: string; detail: string };
+  };
+  const resume = (interruptId: string, owner = 'relay') => approvals.resume({ owner, input: {
+    ...runInput, messages: [], runId: randomUUID(), parentRunId: turn.segmentId, resume: [{ interruptId, status: 'resolved', payload: 'allow' }],
+  } });
+  const first = card();
+  t.mock.timers.tick(120_001);
+  assert.throws(() => resume(first.exchangeId));
+  assert.throws(() => resume(first.retryId, 'other'));
+  resume(first.retryId);
+  const fresh = card();
+  assert.equal(fresh.detail, first.detail);
+  assert.notEqual(fresh.exchangeId, first.exchangeId);
+  resume(fresh.exchangeId);
+  assert.equal(await result, true);
+});

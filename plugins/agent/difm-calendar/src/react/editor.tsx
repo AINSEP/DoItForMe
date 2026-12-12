@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { createEvent, span } from '../core/schemas.mts';
 import type { CalendarActions, LocalEvent, Span } from '@difm/contracts/calendar';
 import type { CalendarUi } from '../../../../../apps/desktop/src/renderer/composition/calendar-ui.ts';
@@ -19,6 +19,28 @@ export function CalendarEditor({ ui, draft, close, save, remove, busy }: {
   const [allDay, setAllDay] = useState(draft.allDay);
   const [start, setStart] = useState(fieldValue(draft.start));
   const [end, setEnd] = useState(fieldValue(draft.end));
+  // Date inputs discard the clock. Keep it per draft, including whether a next-day
+  // end was real or just the exclusive boundary for a same-day appointment.
+  const timed = useRef({ start: 'T09:00', end: 'T10:00', overnight: false });
+  function toggleAllDay(next: boolean) {
+    const day = start.slice(0, 10);
+    const last = end.slice(0, 10);
+    const nextDay = day && new Date(Date.parse(day) + 86_400_000).toISOString().slice(0, 10);
+    setAllDay(next);
+    if (next) {
+      timed.current = {
+        start: start.slice(10) || timed.current.start,
+        end: end.slice(10) || timed.current.end,
+        overnight: last > day,
+      };
+      setStart(day);
+      setEnd(last && last <= day ? nextDay : last);
+    } else {
+      const endDay = last === nextDay && !timed.current.overnight ? day : last;
+      setStart(day && day + timed.current.start);
+      setEnd(endDay && endDay + timed.current.end);
+    }
+  }
   return <section className="difm-calendar-details" aria-label={t(draft.event ? 'Edit event' : 'New event')}>
     <h2>{t(draft.event ? 'Edit event' : 'New event')}</h2>
     <form className="difm-calendar-form" onSubmit={(event) => {
@@ -34,15 +56,8 @@ export function CalendarEditor({ ui, draft, close, save, remove, busy }: {
       void save(parsed.data).then((ok) => { if (ok) close(); });
     }}>
       <label>{t('Title')}<input name="title" {...agentControl('calendar-event-title', t('Title'))} required maxLength={160} defaultValue={draft.event?.title} /></label>
-      <label className="difm-calendar-checkbox"><input type="checkbox" {...agentControl('calendar-event-all-day', t('All day'))} checked={allDay} onChange={(event) => {
-        const next = event.target.checked;
-        setAllDay(next);
-        const day = start.slice(0, 10);
-        const nextDay = new Date(Date.parse(day) + 86_400_000).toISOString().slice(0, 10);
-        setStart(next ? day : day + 'T09:00');
-        setEnd(next ? (end.slice(0, 10) > day ? end.slice(0, 10) : nextDay)
-          : (end === nextDay ? day : end) + 'T10:00');
-      }} />{t('All day')}</label>
+      <label className="difm-calendar-checkbox"><input type="checkbox" {...agentControl('calendar-event-all-day', t('All day'))} checked={allDay}
+        onChange={(event) => toggleAllDay(event.target.checked)} />{t('All day')}</label>
       <div className="difm-calendar-form-dates">
         <label>{t('Start')}<input required type={allDay ? 'date' : 'datetime-local'} {...agentControl('calendar-event-start', t('Start'))} value={start} onChange={(event) => setStart(event.target.value)} /></label>
         <label>{t(allDay ? 'End date (exclusive)' : 'End')}<input required type={allDay ? 'date' : 'datetime-local'} {...agentControl('calendar-event-end', t('End'))} value={end} onChange={(event) => setEnd(event.target.value)} /></label>

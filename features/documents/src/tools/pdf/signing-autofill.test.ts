@@ -331,6 +331,29 @@ test('no-mark setup waits for owner artwork, exposes no agent artwork input, the
   assert.deepEqual(s.state(), s.draft);
 });
 
+test('first signing on a flat PDF can adopt a mark and retry the same placement', async (t) => {
+  const s = await setup(t, []);
+  const caller: CommandCaller = { ...agent, signal: new AbortController().signal, chatScope: {
+    chooseInChat: async () => ({ choice: 'create' }),
+  } };
+  const rows = await s.registry.invoke('pdf.find_text', { id: s.target.id }, caller) as { blankId?: string }[];
+  const blankId = rows.find((row) => row.blankId)?.blankId;
+  assert.ok(blankId);
+  const sign = () => s.registry.invoke('pdf.fill_and_sign', { ...s.target, placements: [{ blankId, kind: 'signature' }] }, caller);
+  await assert.rejects(sign(), { code: 'HUMAN_REQUIRED', message: /pdf.create_signature/u });
+  const request = s.registry.invoke('pdf.create_signature', s.target, caller);
+  await s.view.promise;
+  const { signatureRequest } = await s.registry.invoke('pdf.view_state', { id: s.target.id }, caller) as PdfViewState;
+  assert.ok(signatureRequest);
+  await s.registry.invoke('pdf.signingRespond', { id: s.target.id, requestId: signatureRequest.requestId, appearance: saved }, owner);
+  assert.deepEqual(await request, { status: 'saved' });
+  assert.deepEqual(s.state(), s.draft);
+  s.decision.resolve(true);
+  await sign();
+  assert.ok(s.state().signedCopy);
+  assert.equal(s.files.size, 2);
+});
+
 test('choosing to stop without a saved mark does not create a viewer request or write an appearance', async (t) => {
   const s = await setup(t, [{ kind: 'signature' }]);
   const caller: CommandCaller = { ...agent, signal: new AbortController().signal, chatScope: {
@@ -487,8 +510,22 @@ test('remove field and undo restores the exact placed field without overwriting 
   assert.equal(s.state().fields[0]?.x, 0.3);
 });
 
+test('a supplied invalid date on a flat PDF returns INPUT instead of defaulting to today', async (t) => {
+  const s = await setup(t, []);
+  const rows = await s.registry.invoke('pdf.find_text', { id: s.target.id }, agent) as { blankId?: string }[];
+  const blankId = rows.find((row) => row.blankId)?.blankId;
+  assert.ok(blankId);
+  s.decision.resolve(false);
+  for (const command of ['pdf.fill_fields', 'pdf.fill_and_sign']) {
+    await assert.rejects(s.registry.invoke(command, { ...s.target,
+      placements: [{ blankId, kind: 'date', value: '13/45/2026', signer }] }, agent),
+    { code: 'INPUT', message: /valid calendar date/u });
+  }
+  assert.deepEqual(s.state(), s.draft);
+});
+
 test('calendar input accepts clear formats, uses locale when unspecified, and rejects impossible dates', () => {
-  for (const display of ['12/09/2026', 'Dec 9, 2026', 'December 9, 2026', '2026-12-09']) {
+  for (const display of ['12/09/2026', 'Dec 9 2026', 'Dec 9, 2026', 'December 9, 2026', '2026-12-09']) {
     assert.equal(formatPdfSigningDate(display, undefined, 'en-US'), '12/09/2026');
   }
   assert.equal(formatPdfSigningDate('9 December 2026', 'DD/MM/YYYY'), '09/12/2026');
@@ -677,11 +714,12 @@ test('batch refusal distinguishes stale and signed revisions and the AI can star
   const copyId = signed.signedCopy!.id;
   const originalAudit = s.db.prepare('SELECT * FROM pdf_signing_audit WHERE id=?').get(copyId);
   const alreadySigned = { code: 'INPUT', message: '[INPUT] This PDF is already signed. Open the signed copy, or start a new draft to sign again.' };
-  await assert.rejects(batch(s.target.revision), stale);
-  await assert.rejects(batch(signed.revision), alreadySigned);
-  await assert.rejects(s.registry.invoke('pdf.apply_saved_signature', { ...s.target, revision: signed.revision }, agent), alreadySigned);
-  await assert.rejects(s.registry.invoke('pdf.fill_fields', { ...s.target, revision: signed.revision, values: [],
-    placements: [{ kind: 'date', blankId: 'blank-1234567890abcdef1234' }] }, agent), alreadySigned);
+  for (const revision of [s.target.revision, signed.revision]) {
+    await assert.rejects(batch(revision), alreadySigned);
+    await assert.rejects(s.registry.invoke('pdf.apply_saved_signature', { ...s.target, revision }, agent), alreadySigned);
+    await assert.rejects(s.registry.invoke('pdf.fill_fields', { ...s.target, revision, values: [],
+      placements: [{ kind: 'date', blankId: 'blank-1234567890abcdef1234' }] }, agent), alreadySigned);
+  }
   await assert.rejects(s.registry.invoke('pdf.new_signing_draft', s.target, agent), stale);
   await assert.rejects(s.registry.invoke('pdf.new_signing_draft', { id: copyId, revision: signed.revision }, owner), /Open the original PDF/u);
   assert.deepEqual(s.state(), signed);

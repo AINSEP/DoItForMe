@@ -21,6 +21,9 @@ function createEventStore({ db }: { db: DatabaseSync }) {
   const insertEvent = db.prepare(`INSERT INTO learning_events (id, group_id, kind, action, target_key, before_text, after_text, risk, risk_reasons, status, cause,
     source_run_id, source_conversation_id, source_message_id, created_at, decided_at, undo_of) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   const selectEvent = db.prepare('SELECT * FROM learning_events WHERE id = ?');
+  const laterEdit = db.prepare(`SELECT 1 FROM learning_events AS later JOIN learning_events AS original ON original.id = ?
+    WHERE later.kind = 'memory' AND later.action = 'edited' AND later.status = 'applied'
+      AND later.target_key = original.target_key AND later.rowid > original.rowid LIMIT 1`);
   const selectMemory = db.prepare('SELECT id, text, kind, state, source, conversation_id, source_run_id FROM memory_entries WHERE id = ?');
   return {
     insert: (event: LearningEvent) => {
@@ -29,6 +32,7 @@ function createEventStore({ db }: { db: DatabaseSync }) {
       return event;
     },
     get: (id: string) => { const row = selectEvent.get(id); return row ? toEvent(row) : undefined; },
+    hasLaterEdit: (id: string) => laterEdit.get(id) !== undefined,
     settle: ({ id, status, decidedAt, afterText }: { id: string; status: LearningEvent['status']; decidedAt: number; afterText?: string }) => {
       db.prepare('UPDATE learning_events SET status = ?, decided_at = ?, after_text = COALESCE(?, after_text) WHERE id = ?').run(status, decidedAt, afterText ?? null, id);
     },

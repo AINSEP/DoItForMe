@@ -51,14 +51,18 @@ function lintFinding(file, report, ast, cssLine) {
   return finding(rule, file, `${symbol}:${messageId}${details}`, { value: metricValue(ruleId, message), line, column, message });
 }
 
-export async function scanLint(root, files) {
+export async function scanLint(root, files, { dialogOnly = false } = {}) {
+  const targets = files.filter(lintTarget);
+  if (!targets.length) return { findings: [], hard: [] };
+  const config = makeConfig(root);
   const lint = new ESLint({
     cwd: root,
     overrideConfigFile: true,
-    overrideConfig: makeConfig(root),
+    // The dialog rule uses syntax alone. Avoid starting the renderer type service for a quick check.
+    overrideConfig: dialogOnly ? config.filter((entry) => entry.rules?.['difm/dialog-close']) : config,
     warnIgnored: false,
   });
-  const results = await lint.lintFiles(files.filter(lintTarget));
+  const results = await lint.lintFiles(targets);
   const findings = [];
   const hard = [];
   for (const result of results) {

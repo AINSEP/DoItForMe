@@ -1,3 +1,5 @@
+import { changeBase, changedFiles } from '../../scripts/changed-files.mjs';
+import { quickFindings } from './lib/guard-quick.mjs';
 import { frozenCanvasFiles } from '../../apps/desktop/eslint.config.mjs';
 import { checkStorageRatchet } from './lib/guard-storage.mjs';
 import { checkErrorRatchet } from './lib/guard-error-ratchet.mjs';
@@ -80,8 +82,14 @@ async function scan(source, files) {
 
 async function main(args) {
   const [mode, argument] = args;
+  if (mode === '--changed' && args.length === 1) {
+    const base = changeBase();
+    const findings = await quickFindings(root, base, changedFiles(/./u, base));
+    show('Changed-file guards', findings);
+    return findings.length === 0;
+  }
   if (![undefined, '--capture', '--prepare', '--i18n'].includes(mode) || args.length > (mode === '--capture' ? 2 : 1)) {
-    throw new Error('Expected --capture <source checkout>, --prepare, --i18n or no arguments.');
+    throw new Error('Expected --changed, --capture <source checkout>, --prepare, --i18n or no arguments.');
   }
   const writeSnapshot = (data) => writeFileSync(path.join(root, baselineFile), JSON.stringify(data, null, 2) + '\n');
   if (mode === '--capture') {

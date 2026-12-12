@@ -5,6 +5,17 @@ import type { Runner } from './engine-run.ts';
 
 const changedRefusal = () => new GoalRefusal('The goal changed. Read goal.get and try again.');
 
+function resumeCheck(need: Kit['need']) {
+  // Preparation and dispatch must agree, even if the goal changes while the card is open.
+  return (goalId: string, expectedRevision: number) => {
+    const goal = need(goalId);
+    if (goal.revision !== expectedRevision) throw changedRefusal();
+    if (goal.state === 'met' || goal.state === 'cancelled') throw new GoalRefusal('This goal is finished. Set a new goal instead.');
+    if (goal.state === 'active' || goal.state === 'checking' || goal.state === 'continuing') throw new GoalRefusal('This goal is still running.');
+    return goal;
+  };
+}
+
 export function createLifecycle(kit: Kit, views: Views, runner: Runner) {
   const { ports, store, need, latestNo, move } = kit;
   const replaceable = (spec: GoalSpec, expectedRevision?: number) => {
@@ -29,11 +40,9 @@ export function createLifecycle(kit: Kit, views: Views, runner: Runner) {
     ports.changed();
     return views.view(id);
   };
+  const checkResume = resumeCheck(need);
   const resume = async (goalId: string, { addAttempts, expectedRevision }: { addAttempts: number; expectedRevision: number }) => {
-    const goal = need(goalId);
-    if (goal.revision !== expectedRevision) throw changedRefusal();
-    if (goal.state === 'met' || goal.state === 'cancelled') throw new GoalRefusal('This goal is finished. Set a new goal instead.');
-    if (goal.state === 'active' || goal.state === 'checking' || goal.state === 'continuing') throw new GoalRefusal('This goal is still running.');
+    const goal = checkResume(goalId, expectedRevision);
     if (!move(goal, 'active', null, { maxAttempts: Math.min(10, goal.maxAttempts + addAttempts) })) throw changedRefusal();
     return runner.evaluate(goalId, { attemptNo: latestNo(goalId) });
   };
@@ -49,5 +58,5 @@ export function createLifecycle(kit: Kit, views: Views, runner: Runner) {
     if (store.live(goal.subject)?.id !== goal.id) return views.view(goalId);
     return runner.evaluate(goalId, { attemptNo: latestNo(goalId) });
   };
-  return { set, resume, cancel, markDone };
+  return { set, checkResume, resume, cancel, markDone };
 }

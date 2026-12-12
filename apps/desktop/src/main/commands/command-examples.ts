@@ -53,6 +53,7 @@ export const authoredCommandExamples: Readonly<Record<string, unknown>> = {
   "goal.get": {"goalId":"00000000-0000-4000-8000-000000000001"},
   "goal.list": {"state":"active"},
   "goal.markDone": {"goalId":"00000000-0000-4000-8000-000000000001","checkIndex":0},
+  "chat.retryApproval": {"id":"00000000-0000-4000-8000-000000000001"},
   "goal.resume": {"goalId":"00000000-0000-4000-8000-000000000001","expectedRevision":1,"addAttempts":1},
   "goal.set": {"subject":{"kind":"task","taskId":"00000000-0000-4000-8000-000000000001"},"objective":"Get the invoice done.","checks":[{"kind":"task.done","taskId":"00000000-0000-4000-8000-000000000001"}],"maxAttempts":3},
   "learning.decide": {"id":"00000000-0000-4000-8000-000000000001","accept":true},

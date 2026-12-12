@@ -53,7 +53,7 @@ export const goalClaimInput = z.strictObject({ goalId: id, attemptNo: z.number()
 export type GoalCheckResult = { passed: boolean | null; summary: string; attemptNo: number; at: number };
 export type GoalView = {
   id: string; subject: GoalSubject; objective: string; state: GoalState; stopReason?: GoalStopReason;
-  attemptsUsed: number; maxAttempts: number; deadline?: number; revision: number;
+  running?: boolean; attemptsUsed: number; maxAttempts: number; deadline?: number; revision: number;
   checks: { index: number; kind: GoalCheck['kind']; label: string; lastResult?: GoalCheckResult }[];
   attempts: { attemptNo: number; kind: 'initial' | 'continuation'; startedAt?: number; finishedAt?: number; outcome?: string }[];
 };

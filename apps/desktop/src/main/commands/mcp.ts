@@ -9,6 +9,7 @@ import { CommandRefusal, META_TOOLS, type McpToolDef } from '@jini-ai/mcp';
 import { createCommandSurface } from '@jini-ai/mcp/zod';
 import { randomUUID } from 'node:crypto';
 import { rankingVocabulary } from './catalog.ts';
+import { commandUsage } from './command-usage.ts';
 import { authoredCommandExamples } from './command-examples.ts';
 
 import { commandToolIds, usesDifmTabTools, type ScopedCommandContext } from '@difm/contracts';
@@ -229,18 +230,20 @@ const commitInput = z.strictObject({ token: z.uuid(), toolId: z.string(), input:
 type CommandBinding = { runId: string; commit: (input: z.input<typeof commitInput>, signal?: AbortSignal) => Promise<unknown>; forward?: (input: { toolId: string; input: unknown; readOnly: boolean }, signal?: AbortSignal) => Promise<unknown> };
 export type SurfaceContext = CommandBinding & { scope: ScopedCommandContext | null; raw?: unknown; inspect?: boolean };
 
-function exampleUsage(example: Record<string, unknown> | undefined) {
-  if (example && Object.keys(example).length) return 'Illustrative only. Discover any workspace IDs, references, revisions or positions before use.';
+function usageFor(info: CommandInfo) {
+  // Human steps already carry the instructions for handing control back to the user.
+  const notes = info.usageNotes ?? info.humanStep?.hint ?? commandUsage[info.id];
+  // Approval applies independently of which source supplied the tool instructions.
+  return info.agentNeedsPerson ? [notes, 'A person must approve this tool call before it can run.'].filter(Boolean).join('\n') : notes;
 }
 
 export function commandCatalogEntries(registry: DesktopRegistry, keywords: Record<string, string> = {}) {
   return registry.allInfos().flatMap((info) => {
     if (info.uiOnly && !info.humanStep) return [];
     const example = info.uiOnly ? {} : jsonRecord.safeParse(info.inputExample ?? authoredCommandExamples[info.id]).data;
-    const usageNotes = info.usageNotes ?? exampleUsage(example);
     return [{
       ...info, input: info.uiOnly ? z.strictObject({}) : info.surfaceInput ?? info.inputSchema,
-      example, usageNotes,
+      example, usageNotes: usageFor(info),
       keywords: keywords[info.id]?.split(/\s+/u), readOnly: info.risk === 'read',
     }];
   });
@@ -303,7 +306,8 @@ function federatedCommandEntries(descriptors: readonly ToolDescriptor[]) {
   return descriptors.flatMap(({ id, description, inputSchema, inputExample, usageNotes, readOnly, metadata }) =>
     metadata?.callerScope === 'host-only' ? [] : [{
       id, description: description ?? id, input: inputSchema ?? { type: 'object', additionalProperties: false },
-      example: inputExample ?? jsonRecord.safeParse(authoredCommandExamples[id]).data, usageNotes, readOnly: readOnly === true,
+      example: inputExample ?? jsonRecord.safeParse(authoredCommandExamples[id]).data,
+      usageNotes: usageNotes ?? commandUsage[id], readOnly: readOnly === true,
     }]);
 }
 
@@ -320,6 +324,13 @@ async function inspectCommands(registry: DesktopRegistry, call: ReturnType<typeo
       };
     }));
     return { registered: registry.allInfos().length, exposed: commands.length, authored: commands.filter(({ example }) => example !== undefined).length,
+      nonEmptyExamples: commands.filter(({ example }) => example && Object.keys(example).length > 0).length,
+      // Inline examples bypass the example table, so check the assembled catalog as well.
+      invalidUsageNotes: commands.flatMap(({ id, example, usageNotes }) => {
+        if (usageNotes === undefined && example === undefined) return [];
+        const note = usageNotes?.trim();
+        return !note || note.startsWith('Illustrative only') ? [id] : [];
+      }),
       quarantined: descriptions.flatMap((entry, index) => entry.unavailableReason || !entry.id ? [commands[index]!.id] : []),
       invalid: descriptions.flatMap((entry) => entry.id && entry.inputExample !== undefined && !uiOnly.has(entry.id) &&
         registry.inputIssues(entry.id, entry.inputExample) ? [entry.id] : []) };

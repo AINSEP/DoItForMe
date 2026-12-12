@@ -99,3 +99,32 @@ test('Allow for this chat remains bound to the selected browser profile', async 
   answer('remember-chat', exchange((await second.resource()).resource.text), { decision: 'cancel' });
   assert.equal(await otherProfile, false);
 });
+
+test('Run again replaces an expired card with a fresh human review of the same action', { timeout: 2000 }, async () => {
+  const { cards, answer, signal } = setup();
+  const opened: string[] = [];
+  const turn = { owner: 'app', threadId: 'review', runId: 'run', messageId: 'reply', lifetime: signal, terminal: false,
+    approvalOpened: (resource: unknown) => opened.push(parseUIResource({ value: resource })?.resource.text ?? ''), approvalClosed: () => {} };
+  const result = cards.ask({ turn, record: () => {}, proposal: {
+    signal, timeoutMs: 100, descriptor: { id: 'files.download' }, input: { id: 'exact-target' },
+  } });
+  const card = async (index: number) => {
+    while (!opened[index]) await new Promise<void>((resolve) => setTimeout(resolve, 5));
+    return opened[index] ?? '';
+  };
+  const first = exchange(await card(0));
+  const retry = await card(1);
+  assert.match(retry, /Run again/u);
+  const id = exchange(retry);
+  assert.equal(cards.pending()?.expired, true);
+  assert.throws(() => answer('review', first, { decision: 'confirm' }));
+  assert.throws(() => answer('other', id, { decision: 'retry' }));
+  assert.throws(() => answer('review', id, { decision: 'confirm' }));
+  answer('review', id, { decision: 'retry' });
+  const fresh = await card(2);
+  assert.match(fresh, /exact-target/u);
+  assert.notEqual(exchange(fresh), first);
+  assert.throws(() => answer('review', id, { decision: 'retry' }));
+  answer('review', exchange(fresh), { decision: 'cancel' });
+  assert.equal(await result, false);
+});

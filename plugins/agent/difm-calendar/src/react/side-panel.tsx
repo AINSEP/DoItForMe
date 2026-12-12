@@ -88,7 +88,7 @@ function EventDetails({ entry, ...props }: DetailsProps) {
   if (entry) return <SelectedEvent {...props} entry={entry} />;
   return data.entries.length ? <ul className="difm-calendar-entry-list">
         {data.entries.map((event) => <li key={event.id}>
-          <button type="button" className={'difm-calendar-source-' + event.source} onClick={() => select(event.id)}>
+          <button type="button" className={'jini-btn jini-btn-ghost difm-calendar-source-' + event.source} onClick={() => select(event.id)}>
             <span className="difm-calendar-dot" aria-hidden="true" />
             <span className="difm-calendar-entry-text"><strong>{event.title}</strong>
               <small>{t(recurrenceLabel(event) ?? sourceType[event.source])} · {eventDate(locale, event.start, event.allDay)}</small></span>

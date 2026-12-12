@@ -24,11 +24,14 @@ export function createKit(ports: EnginePorts) {
 }
 export type Kit = ReturnType<typeof createKit>;
 
-export function createViews({ store, need }: Kit) {
+export function createViews({ store, need, ports }: Kit) {
   const view = (goalId: string): GoalView => {
     const goal = need(goalId);
     const rows = store.checks(goalId).filter(({ attemptNo }) => attemptNo > 0);
-    return { id: goal.id, subject: goal.subject, objective: goal.objective, state: goal.state, ...(goal.stopReason ? { stopReason: goal.stopReason } : {}),
+    // A reservation exists even before the first task run, and may outlive the runner.
+    const running = goal.subject.kind === 'task' && (goal.state === 'active' || goal.state === 'continuing')
+      ? Boolean(ports.runningTaskAttempt?.(goal.subject.taskId)) : undefined;
+    return { running, id: goal.id, subject: goal.subject, objective: goal.objective, state: goal.state, ...(goal.stopReason ? { stopReason: goal.stopReason } : {}),
       attemptsUsed: goal.attemptsUsed, maxAttempts: goal.maxAttempts, ...(goal.deadline === undefined ? {} : { deadline: goal.deadline }), revision: goal.revision,
       checks: goal.checks.map((item, index) => {
         const last = rows.find((row) => row.index === index);
