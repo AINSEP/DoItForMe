@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**29 items reviewed** · 17 open (6 outside the listed branches, 11 overlapping) · 10 done · 2 stale · 0 duplicates
+**30 items reviewed** · 18 open (6 outside the listed branches, 12 overlapping) · 10 done · 2 stale · 0 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -58,6 +58,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L79](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L79) | Learning and curation | **OPEN** | L | n2 | #28 delivers reviewed memory and editable history. Finish coordinated skill patching, curation, recovery and reporting without duplicating Undo.<br>`features/learning/src/adapters/service.ts`, `features/extensions/src/adapters/plugins/skill-learning.ts`, `development/learning-report-2026-12-10.md` |
 | [L80](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L80) | Native control smoke check | **OPEN** | M | None | `6565e82f` shipped adapters. Prior checks used placeholders. Verify optional installs, native permissions, real isolated operation and Stop on a consenting desktop.<br>`apps/desktop/src/main/action-modes/runtimes.ts`, `apps/desktop/src/main/computer-use/native-controls.ts`, `development/actmodes-2026-12-08.md` |
 | [L81](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L81) | Cited research documents | **OPEN** | M | None | `b663afad` supports cited Docs. Verify link coverage, weak-source warnings and that the judge sees Sources. Preserve the pending-review safeguard in `features/notes-office/src/tools/document.ts`.<br>`evals/scenarios/research-doc.json`, `evals/lib/judge.mjs`, `packages/editor/src/document.tsx` |
+| [L82](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L82) | Action Items and phone review | **OPEN** | M | n3, n7 | Skip query, total, CSV and refresh hints (`cfc15a25`). Recheck same-chat source eligibility, weekly input and phone stop, approve and deny. Coordinate task and background checks.<br>`features/tasks/src/tools/action-sources.ts`, `features/tasks/src/tools/records.ts`, `features/chat/src/adapters/phone-reviews.ts` |
 
 ## Ranked briefs
 
