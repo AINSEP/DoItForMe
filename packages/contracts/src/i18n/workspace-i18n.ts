@@ -72,8 +72,10 @@ export const workspaceEs = {
     'No se pudo aplicar la restauración. El espacio de trabajo anterior sigue activo. Cancela la restauración preparada antes de volver a intentarlo.',
   'Cancel staged restore': 'Cancelar la restauración preparada',
   'Automatic backups': 'Copias de seguridad automáticas',
-  'Automatic backups exclude saved secrets and run while Do It For Me is open.':
-    'Las copias automáticas excluyen los secretos guardados y se crean mientras Do It For Me está abierto.',
+  'Automatic backups exclude saved secrets and run after 3 minutes of inactivity while the app is open. On desktop, they wait for external power.':
+    'Las copias automáticas excluyen los secretos guardados y se crean tras 3 minutos de inactividad con la aplicación abierta. En la aplicación de escritorio, esperan a que el equipo esté conectado a la corriente.',
+  'After each successful automatic backup, we keep the latest automatic copy and those closest to 1, 2, 5, 14 and 30 days old. We keep all manual and passphrase backups.':
+    'Después de cada copia automática correcta, conservamos la última copia automática y las más cercanas a 1, 2, 5, 14 y 30 días de antigüedad. Conservamos todas las copias manuales y las protegidas con contraseña.',
   'Frequency': 'Frecuencia',
   'Off': 'Desactivada',
   'Daily': 'Diaria',

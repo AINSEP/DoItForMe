@@ -18,6 +18,7 @@ import { type SchedulePower } from '@difm/tasks/tools';
 
 export type ServicePorts = {
   startupPhase?: (phase: string) => void;
+  backupConditions?: () => { idleSeconds: number; onBattery: boolean };
   memoryMetrics?: import('./diagnostics/memory.ts').MemoryHostMetrics;
   diagnostics?: Diagnostics;
   evalBrowser?: EvalBrowser;

@@ -56,7 +56,8 @@ function ScheduleForm({ ui, schedule, save, busy }: { schedule: BackupSchedule; 
   const [interval, setInterval] = useState(schedule.interval);
   return <form className="difm-card difm-workspace-fields difm-backup-schedule" onSubmit={(event) => { event.preventDefault(); save(interval); }}>
     <h3>{t('Automatic backups')}</h3>
-    <p>{t('Automatic backups exclude saved secrets and run while Do It For Me is open.')}</p>
+    <p>{t('Automatic backups exclude saved secrets and run after 3 minutes of inactivity while the app is open. On desktop, they wait for external power.')}</p>
+    <p>{t('After each successful automatic backup, we keep the latest automatic copy and those closest to 1, 2, 5, 14 and 30 days old. We keep all manual and passphrase backups.')}</p>
     <label className="difm-workspace-field">{t('Frequency')}
       <select value={interval} onChange={(event) => setInterval(event.currentTarget.value as BackupInterval)} disabled={busy}>
         <option value="off">{t('Off')}</option>

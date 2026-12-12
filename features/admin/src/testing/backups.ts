@@ -17,7 +17,7 @@ const passKey = (passphrase: string | undefined) => passphrase === undefined ? u
 export function createMemoryBackups(): BackupPort {
   const backups = new Map<string, { record: BackupRecord; key?: string }>();
   const downloads = new Map<string, { record: BackupRecord; key?: string }>();
-  let schedule = nextBackup('off');
+  let schedule = nextBackup('daily');
   let pendingRestore = false;
   const find = (id: string) => {
     const saved = backups.get(id);
@@ -64,7 +64,7 @@ export async function createSqliteBackupFixture() {
       try { db.exec(schema); } finally { db.close(); }
     }
     const backups = await startWorkspaceBackups({ userData, env: {}, changed: () => {} });
-    return { backups, close: async () => { try { await backups.close(); } finally { await cleanup(); } } };
+    return { backups, userData, close: async () => { try { await backups.close(); } finally { await cleanup(); } } };
   } catch (error) { await cleanup(); throw error; }
 }
 
