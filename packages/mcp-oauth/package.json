@@ -16,7 +16,7 @@
     "prepack": "pnpm run build"
   },
   "dependencies": {
-    "@jini-ai/core": "0.7.16",
+    "@jini-ai/core": "0.7.17",
     "@jini-ai/oauth": "0.7.12",
     "@jini-ai/platform": "0.7.12",
     "zod": "4.6.7"

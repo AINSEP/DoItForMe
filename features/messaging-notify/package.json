@@ -41,7 +41,7 @@
     "@difm/commands": "workspace:*",
     "@difm/contracts": "workspace:*",
     "@difm/notifications": "workspace:*",
-    "@jini-ai/core": "0.7.16",
+    "@jini-ai/core": "0.7.17",
     "@jini-ai/infra": "0.7.12",
     "@jini-ai/platform": "0.7.12",
     "marked": "^17.0.6",

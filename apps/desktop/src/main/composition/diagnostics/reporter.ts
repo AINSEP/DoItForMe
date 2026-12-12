@@ -88,7 +88,7 @@ export function makeReporter({ ports, version, persist, knownTool }: {
   };
   const build = ports.reporter ?? createErrorReporter;
   const reporter = build({
-    catalog, versions: { app: version, jini: '0.7.16' }, ids: { newId: diagnosticId }, clock: createSystemClock(),
+    catalog, versions: { app: version, jini: '0.7.17' }, ids: { newId: diagnosticId }, clock: createSystemClock(),
     logger: { warn: write, error: write },
     observability: local || egress ? { reportError } : defaultObservability,
   }, { occurrence: {} });
