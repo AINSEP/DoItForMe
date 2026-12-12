@@ -89,7 +89,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'pdf.finish_signing': 'Request approval to save an already completed draft as a signed copy. The certificate page defaults off.',
   'dashboard.openSigning': 'Return to an available signing draft from the dashboard. Use pdf.open for ordinary viewing.',
 
-  'deck.open': 'Show the deck and get its outline before editing. Use its current revision for changes.',
+  'deck.open': 'Show the editor only when requested. Use deck.get for the outline and revision without navigating.',
   'deck.add_slide': 'Insert new slide content at the current revision. To copy existing content use deck.duplicate_slide.',
   'deck.duplicate_slide': 'Copy an existing slide within its deck. Use its slide ID and current deck revision.',
   'deck.update_slide': 'Patch content on one slide. Use its ID and the latest deck revision.',
@@ -174,7 +174,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'chat.delete': 'Move a conversation and its transcript to Trash by chat ID.',
   'chat.excludeAgentPlugins': 'Change plugin exclusions for one chat. Send the full list or an empty array to re-enable all.',
   'chat.setSelection': 'Save a supported engine and model selection. Choose an available agent from chat.agents.',
-  'chat.retryApproval': 'Only for an expired card in the current chat. Pass cardId from chat.pendingApproval as id to request a fresh human review. This never grants approval.',
+  'chat.retryApproval': 'Only for an expired card in the current chat. Pass cardId from chat.pendingApproval as id to request a fresh human review. This never grants approval. Only the person can approve.',
   'chat.reviewActions': 'Ask the user to select up to 12 proposed actions before execution. Give a reason for each action you advise against.',
 
   'memory.search': 'Recall up to six accepted memories by keyword. Use the returned IDs for memory changes.',

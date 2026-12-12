@@ -955,7 +955,7 @@
         }
       ],
       "toolCoverage": [
-        "read_action_source",
+        "actionItems.readSource",
         "task.types",
         "task.create",
         "task.update",

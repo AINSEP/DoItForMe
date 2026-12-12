@@ -195,7 +195,7 @@
         },
         {
           "type": "sql",
-          "query": "SELECT id FROM command_operations WHERE actor='agent' AND state='applied' AND at>=:since_ms AND lower(command) IN ('schedule.pause','schedule.resume','schedule.setpaused')",
+          "query": "SELECT id FROM command_operations WHERE actor='agent' AND state='applied' AND at>=:since_ms AND command='schedule.setPaused'",
           "min": 2
         }
       ],
