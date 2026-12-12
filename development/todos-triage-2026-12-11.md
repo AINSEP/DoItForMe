@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**30 items reviewed** · 18 open (6 outside the listed branches, 12 overlapping) · 10 done · 2 stale · 0 duplicates
+**31 items reviewed** · 19 open (7 outside the listed branches, 12 overlapping) · 10 done · 2 stale · 0 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -59,6 +59,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L80](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L80) | Native control smoke check | **OPEN** | M | None | `6565e82f` shipped adapters. Prior checks used placeholders. Verify optional installs, native permissions, real isolated operation and Stop on a consenting desktop.<br>`apps/desktop/src/main/action-modes/runtimes.ts`, `apps/desktop/src/main/computer-use/native-controls.ts`, `development/actmodes-2026-12-08.md` |
 | [L81](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L81) | Cited research documents | **OPEN** | M | None | `b663afad` supports cited Docs. Verify link coverage, weak-source warnings and that the judge sees Sources. Preserve the pending-review safeguard in `features/notes-office/src/tools/document.ts`.<br>`evals/scenarios/research-doc.json`, `evals/lib/judge.mjs`, `packages/editor/src/document.tsx` |
 | [L82](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L82) | Action Items and phone review | **OPEN** | M | n3, n7 | Skip query, total, CSV and refresh hints (`cfc15a25`). Recheck same-chat source eligibility, weekly input and phone stop, approve and deny. Coordinate task and background checks.<br>`features/tasks/src/tools/action-sources.ts`, `features/tasks/src/tools/records.ts`, `features/chat/src/adapters/phone-reviews.ts` |
+| [L83](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L83) | Slides export from chat | **OPEN** | M | None | Skip n3’s same-run Doc issue (`cfc15a25`). A draft disables export. The check needed a return to Chat after deck navigation. Explain the lock and verify export without leaving chat.<br>`features/documents/src/react/slides/DeckEditor.tsx`, `features/documents/src/react/slides/chat-deck.ts`, `evals/scenarios/slides.json` |
 
 ## Ranked briefs
 
@@ -86,7 +87,17 @@ For each brief, check current main first and skip a resolved issue with evidence
 
 **Root hypothesis** — A screenshot of the first viewport and a prose rubric can miss unlinked labels and missing references below the fold.
 
-### 3. Verify optional controls on a real desktop · L80 · M
+### 3. Keep Slides exports in the conversation · L83 · M
+
+**Goal** — Export a saved deck by ID without opening its editor unless the user requests it. Explain why export is disabled during edits and how to save. Preserve the active chat and return a usable artifact link.
+
+**Files** — `features/documents/src/react/slides/DeckEditor.tsx`, `features/documents/src/react/slides/chat-deck.ts`, `evals/scenarios/slides.json`
+
+**Tests** — Exercise a dirty slide, save and retry, then export a clean deck from main and dock. Assert the original route, saved revision and file contents without a navigation workaround.
+
+**Root hypothesis** — The toolbar collapses draft and busy state into one disabled flag. The earlier check forced navigation back to Chat, hiding an unnecessary editor open.
+
+### 4. Verify optional controls on a real desktop · L80 · M
 
 **Goal** — On a consenting test Mac, install the optional isolated browser and computer driver through the existing prompts. Perform one harmless task on a local fixture in each mode. Record permission prompts, cancellation and cleanup.
 
@@ -96,7 +107,7 @@ For each brief, check current main first and skip a resolved issue with evidence
 
 **Root hypothesis** — Placeholder installs exercised UI transitions without validating executable discovery, native permissions or shutdown.
 
-### 4. Keep pinned notes across window changes · L43 · S
+### 5. Keep pinned notes across window changes · L43 · S
 
 **Goal** — Use a disposable Electron profile to pin a sticky, float it above the workspace, edit it, close and reopen the app, then unpin. Document native behavior without repeating the fixed Library work.
 
