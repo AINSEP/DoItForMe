@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**127 items reviewed** · 51 open (18 outside the listed branches, 33 overlapping) · 45 done · 17 stale · 14 duplicates
+**128 items reviewed** · 52 open (19 outside the listed branches, 33 overlapping) · 45 done · 17 stale · 14 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -156,6 +156,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L202](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L202) | Prioritize missing workflows | **OPEN** | L | None | #34 and existing inbox scenarios cover pieces. Reconcile the original 20 gaps with runnable outcomes, starting with inbox triage.<br>`development/test-library/`, `evals/scenarios/inbox.json`, `evals/scenarios/action-items.json` |
 | [L203](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L203) | Durable plugin overlays | **DONE** | — | — | `04af9009` introduced persistent layers. `features/extensions/src/adapters/plugins/layers.ts` and `features/extensions/src/react/PluginLayerViews.tsx` handle improvements and conflicts. |
 | [L204](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L204) | Installed plugin credentials | **OPEN** | M | None | Skip plugin.remove in `features/extensions/src/tools/plugins/packages.ts` and retired transcode at L214. Verify GitHub connection cards and Tavily key discovery for imported manifests, including missing-key recovery.<br>`features/extensions/src/adapters/plugins/setup-status.ts`, `features/extensions/src/adapters/plugins/credential-declarations.ts`, `features/extensions/src/react/PackageInspector.tsx` |
+| [L205](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L205) | Incremental Codex replies | **OPEN** | M | None | `b56b2339` introduced progress. Appending preview deltas does not establish that Codex delivers text before completion. Measure provider timing. Skip the retired engine.<br>`features/chat/src/adapters/chat-reply-stream.ts`, `features/chat/src/adapters/chat-run-stream.ts`, `features/chat/src/adapters/chat-event-pump.ts` |
 
 ## Ranked briefs
 
@@ -203,7 +204,17 @@ For each brief, check current main first and skip a resolved issue with evidence
 
 **Root hypothesis** — The toolbar collapses draft and busy state into one disabled flag. The earlier check forced navigation back to Chat, hiding an unnecessary editor open.
 
-### 5. Explain how to connect imported plugins · L204 · M
+### 5. Show Codex replies as they arrive · L205 · M
+
+**Goal** — Measure first provider text, first safe visible text and final completion with synthetic event timing. Fix app buffering only if the adapter receives incremental text. Record an upstream reproduction if delivery is terminal-only.
+
+**Files** — `features/chat/src/adapters/chat-reply-stream.ts`, `features/chat/src/adapters/chat-run-stream.ts`, `features/chat/src/adapters/chat-event-pump.ts`
+
+**Tests** — Feed cumulative, repeated and split chunks around a tool boundary. Check early safe output, correct final text, cancellation and redaction of a secret split across chunks.
+
+**Root hypothesis** — The prefix check only appends monotonic previews. Provider batching or changing partial text can delay output even when progress events arrive.
+
+### 6. Explain how to connect imported plugins · L204 · M
 
 **Goal** — Import synthetic manifests representing GitHub and Tavily. Show one actionable connection or missing-key state per requirement and clear it once a valid reference is saved. Keep vendor logic in plugins.
 
@@ -213,7 +224,7 @@ For each brief, check current main first and skip a resolved issue with evidence
 
 **Root hypothesis** — The setup summary filters optional credentials and local entries. A manifest requirement may disappear between declaration parsing and status projection.
 
-### 6. Turn inbox triage into a tested workflow · L202 · L
+### 7. Turn inbox triage into a tested workflow · L202 · L
 
 **Goal** — Start with a synthetic inbox containing requests, duplicates and informational messages. Produce a reviewable plan linked to sources. Map the remaining research gaps to evidence and identify entries whose original wording needs recovery.
 
@@ -223,7 +234,7 @@ For each brief, check current main first and skip a resolved issue with evidence
 
 **Root hypothesis** — Separate inbox and extraction scenarios can pass without verifying the transition from a message to a reviewed task.
 
-### 7. Check whether plugin discovery still loops · L109 · S
+### 8. Check whether plugin discovery still loops · L109 · S
 
 **Goal** — Replay the four recorded prompts for tasks, notes, plugins and secrets using the current compact listing. Report command counts, retries and final outcomes against the historical run. Use synthetic secrets only.
 
@@ -233,7 +244,7 @@ For each brief, check current main first and skip a resolved issue with evidence
 
 **Root hypothesis** — The recorded call spike predates plugin.list. A listing command helps only if discovery selects it before repeated narrow searches.
 
-### 8. Verify optional controls on a real desktop · L80 · M
+### 9. Verify optional controls on a real desktop · L80 · M
 
 **Goal** — On a consenting test Mac, install the optional isolated browser and computer driver through the existing prompts. Perform one harmless task on a local fixture in each mode. Record permission prompts, cancellation and cleanup.
 
@@ -243,7 +254,7 @@ For each brief, check current main first and skip a resolved issue with evidence
 
 **Root hypothesis** — Placeholder installs exercised UI transitions without validating executable discovery, native permissions or shutdown.
 
-### 9. Keep pinned notes across window changes · L43 · S
+### 10. Keep pinned notes across window changes · L43 · S
 
 **Goal** — Use a disposable Electron profile to pin a sticky, float it above the workspace, edit it, close and reopen the app, then unpin. Document native behavior without repeating the fixed Library work.
 
@@ -253,7 +264,7 @@ For each brief, check current main first and skip a resolved issue with evidence
 
 **Root hypothesis** — A browser page cannot exercise native window ownership or always-on-top state, even when the stored sticky is correct.
 
-### 10. Define reliable phone delivery while the desktop is off · L141 · L
+### 11. Define reliable phone delivery while the desktop is off · L141 · L
 
 **Goal** — Design an opt-in host for an already paired channel. Prototype a synthetic task from inbound message through review and result receipt with the desktop absent. Keep deployment and real accounts out of scope.
 
@@ -263,7 +274,7 @@ For each brief, check current main first and skip a resolved issue with evidence
 
 **Root hypothesis** — The current receiver shares the desktop process lifetime. Keeping the tray resident cannot handle a powered-off machine.
 
-### 11. Preserve rich content in portable Docs · L106 · L
+### 12. Preserve rich content in portable Docs · L106 · L
 
 **Goal** — Inventory existing controls first. Close missing URL image, video-link and mention support with portable text or hyperlink fallbacks. Avoid active script embeds. Keep existing formatting and pagination intact.
 
@@ -273,7 +284,7 @@ For each brief, check current main first and skip a resolved issue with evidence
 
 **Root hypothesis** — The editor registers formatting extensions, but an insertion control alone cannot preserve a new node through serialization and export.
 
-### 12. Verify sign-in and reconnect for the media plugin · L116 · S
+### 13. Verify sign-in and reconnect for the media plugin · L116 · S
 
 **Goal** — Use a fresh disposable profile and a consenting test account. Verify the provider callback, status after restart and disconnect. Stop before any generation or paid action. Publish only sanitized outcomes.
 
@@ -283,7 +294,7 @@ For each brief, check current main first and skip a resolved issue with evidence
 
 **Root hypothesis** — A declared OAuth flow and successful server startup leave callback completion and durable status synchronization untested.
 
-### 13. Make saved links survive a direct reload · L111 · L
+### 14. Make saved links survive a direct reload · L111 · L
 
 **Goal** — Keep existing slugs and add path navigation for browser mode plus an app-owned desktop protocol. Preserve old hash, ID and deep links. Resolve only known routes and keep API and static requests isolated.
 
