@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**3 items reviewed** · 3 open (0 outside the listed branches, 3 overlapping) · 0 done · 0 stale · 0 duplicates
+**4 items reviewed** · 4 open (0 outside the listed branches, 4 overlapping) · 0 done · 0 stale · 0 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -32,6 +32,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L9](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L9) | Use available detail width | **OPEN** | M | n5 | Detail layouts still inherit page width limits. n5 removes them and bounds prose separately.<br>`apps/desktop/src/renderer/pages/pages.css`, `features/tasks/src/react/board/tasks.css` |
 | [L10](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L10) | Consistent page padding | **OPEN** | M | n5 | `81f580c9` installed tokens. Page gutters and card insets still vary across feature sheets.<br>`apps/desktop/src/renderer/styles/themes.css`, `apps/desktop/src/renderer/styles.css`, `features/notes-office/src/react/office.css` |
 | [L11](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L11) | Verify merged layout | **OPEN** | S | n5 | Older screenshots predate the n5 width change. Compare the same detail route and viewport on the integrated build.<br>`apps/desktop/src/renderer/pages/pages.css`, `development/ui-padding-pass-report-2026-12-08.md` |
+| [L14](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L14) | Demo reliability | **OPEN** | M | n3, n6, n8, n10 | Skip scenario creation and outcome scoring (#35). Assign repeat runs and close remaining failed outcomes. A runner and passing deterministic coverage cannot establish live reliability.<br>`evals/scenarios/demo-script-02-office.json`, `evals/lib/efficiency.mjs`, `development/demo-audit-2026-12-08.md` |
 
 ## Ranked briefs
 
