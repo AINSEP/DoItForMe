@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**41 items reviewed** · 23 open (7 outside the listed branches, 16 overlapping) · 15 done · 3 stale · 0 duplicates
+**42 items reviewed** · 24 open (8 outside the listed branches, 16 overlapping) · 15 done · 3 stale · 0 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -70,6 +70,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L92](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L92) | Approval on direct actions | **DONE** | — | — | `6729bfbb` and `packages/commands/src/index.ts` skip ordinary renderer calls unless explicitly reviewable. `features/documents/src/tools/pdf/signing-commands.ts` exposes removal. n4 concerns delegated person checks. |
 | [L93](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L93) | Feature migration | **DONE** | — | — | `88093ad5` integrates the sliced app. `features/README.md` and `apps/desktop/src/main/composition/slices/` describe and assemble the resulting boundaries. |
 | [L94](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L94) | PDF OCR and page operations | **DONE** | — | — | #26 (`6b3ce883`) adds OCR fallback, page images, rotate and reorder. Compression, redaction and annotation were conditional future requests. |
+| [L95](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L95) | Automatic plugin exclusions | **OPEN** | M | None | `bbedc570` addressed irrelevant activation. #20 retired Design. Check first-load exclusion and the restored Using strip, preserving explicitly disabled plugins.<br>`features/chat/src/react/use-agent-plugin-exclusions.ts`, `features/extensions/src/adapters/plugins/auto-plugin-runs.ts`, `evals/scenarios/agent-plugins.json` |
 
 ## Ranked briefs
 
@@ -87,7 +88,17 @@ For each brief, check current main first and skip a resolved issue with evidence
 
 **Root hypothesis** — The existing title and count check can pass when the stored time is wrong. Earlier discovery and provider failures are already addressed.
 
-### 2. Make saved research verifiable · L81 · M
+### 2. Respect excluded plugins from the first turn · L95 · M
+
+**Goal** — Exclude an enabled plugin before its first use, reload the conversation and prove that its content stays out of the next prompt and the Using strip. Keep exclusions local to that conversation.
+
+**Files** — `features/chat/src/react/use-agent-plugin-exclusions.ts`, `features/extensions/src/adapters/plugins/auto-plugin-runs.ts`, `evals/scenarios/agent-plugins.json`
+
+**Tests** — Test initial state, reload, a second chat and re-enable. Assert both the injected plugin IDs and displayed IDs. Test a greeting with no matching plugin.
+
+**Root hypothesis** — The strip reconstructs state from past messages. Before the first usage event that history can be empty even when the stored choice exists.
+
+### 3. Make saved research verifiable · L81 · M
 
 **Goal** — Require real links for cited claims and a matching Sources list in the saved document. Flag thin evidence. Ensure the judge can inspect the end of a long document without changing save permissions.
 
@@ -97,7 +108,7 @@ For each brief, check current main first and skip a resolved issue with evidence
 
 **Root hypothesis** — A screenshot of the first viewport and a prose rubric can miss unlinked labels and missing references below the fold.
 
-### 3. Keep Slides exports in the conversation · L83 · M
+### 4. Keep Slides exports in the conversation · L83 · M
 
 **Goal** — Export a saved deck by ID without opening its editor unless the user requests it. Explain why export is disabled during edits and how to save. Preserve the active chat and return a usable artifact link.
 
@@ -107,7 +118,7 @@ For each brief, check current main first and skip a resolved issue with evidence
 
 **Root hypothesis** — The toolbar collapses draft and busy state into one disabled flag. The earlier check forced navigation back to Chat, hiding an unnecessary editor open.
 
-### 4. Verify optional controls on a real desktop · L80 · M
+### 5. Verify optional controls on a real desktop · L80 · M
 
 **Goal** — On a consenting test Mac, install the optional isolated browser and computer driver through the existing prompts. Perform one harmless task on a local fixture in each mode. Record permission prompts, cancellation and cleanup.
 
@@ -117,7 +128,7 @@ For each brief, check current main first and skip a resolved issue with evidence
 
 **Root hypothesis** — Placeholder installs exercised UI transitions without validating executable discovery, native permissions or shutdown.
 
-### 5. Keep pinned notes across window changes · L43 · S
+### 6. Keep pinned notes across window changes · L43 · S
 
 **Goal** — Use a disposable Electron profile to pin a sticky, float it above the workspace, edit it, close and reopen the app, then unpin. Document native behavior without repeating the fixed Library work.
 
