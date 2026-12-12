@@ -4,6 +4,11 @@ import type { EditorDownload } from '../../contracts/embedded-editors.ts';
 
 export const assistantPositionKey = 'difm.assistant.corner';
 
+// The chat storage adapter supplies its own per-conversation key and serialized snapshot.
+export function savePluginSnapshot(key: string, value: string) {
+  localStorage.setItem(key, value);
+}
+
 export function rememberAssistantPosition(corner: string) {
   localStorage.setItem(assistantPositionKey, corner);
 }
