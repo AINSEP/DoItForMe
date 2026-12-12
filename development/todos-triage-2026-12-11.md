@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**124 items reviewed** · 49 open (16 outside the listed branches, 33 overlapping) · 44 done · 17 stale · 14 duplicates
+**125 items reviewed** · 50 open (17 outside the listed branches, 33 overlapping) · 44 done · 17 stale · 14 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -153,6 +153,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L197](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L197) | Build a different desktop product | **STALE** | — | — | External local build request with no target in this workspace or deliverable for this app. |
 | [L200](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L200) | Diagnostics export and incident view | **OPEN** | M | None | L60 and #29 supply redacted lookup and local traces. A user-facing incident browser and reviewed export remain deferred. Optional analytics is L75.<br>`apps/desktop/src/main/composition/diagnostics/commands.ts`, `apps/desktop/src/main/composition/diagnostics/local-log.ts`, `features/admin/src/react/Settings.tsx` |
 | [L201](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L201) | Assistant parity across pages | **DUPLICATE** | — | — | See L99, L102. |
+| [L202](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L202) | Prioritize missing workflows | **OPEN** | L | None | #34 and existing inbox scenarios cover pieces. Reconcile the original 20 gaps with runnable outcomes, starting with inbox triage.<br>`development/test-library/`, `evals/scenarios/inbox.json`, `evals/scenarios/action-items.json` |
 
 ## Ranked briefs
 
@@ -200,7 +201,17 @@ For each brief, check current main first and skip a resolved issue with evidence
 
 **Root hypothesis** — The toolbar collapses draft and busy state into one disabled flag. The earlier check forced navigation back to Chat, hiding an unnecessary editor open.
 
-### 5. Check whether plugin discovery still loops · L109 · S
+### 5. Turn inbox triage into a tested workflow · L202 · L
+
+**Goal** — Start with a synthetic inbox containing requests, duplicates and informational messages. Produce a reviewable plan linked to sources. Map the remaining research gaps to evidence and identify entries whose original wording needs recovery.
+
+**Files** — `development/test-library/`, `evals/scenarios/inbox.json`, `evals/scenarios/action-items.json`
+
+**Tests** — Check no writes before authorization, correct proposed tasks, source links, duplicate suppression, denial and repeat runs. Mark missing evidence explicitly in the mapping.
+
+**Root hypothesis** — Separate inbox and extraction scenarios can pass without verifying the transition from a message to a reviewed task.
+
+### 6. Check whether plugin discovery still loops · L109 · S
 
 **Goal** — Replay the four recorded prompts for tasks, notes, plugins and secrets using the current compact listing. Report command counts, retries and final outcomes against the historical run. Use synthetic secrets only.
 
@@ -210,7 +221,7 @@ For each brief, check current main first and skip a resolved issue with evidence
 
 **Root hypothesis** — The recorded call spike predates plugin.list. A listing command helps only if discovery selects it before repeated narrow searches.
 
-### 6. Verify optional controls on a real desktop · L80 · M
+### 7. Verify optional controls on a real desktop · L80 · M
 
 **Goal** — On a consenting test Mac, install the optional isolated browser and computer driver through the existing prompts. Perform one harmless task on a local fixture in each mode. Record permission prompts, cancellation and cleanup.
 
@@ -220,7 +231,7 @@ For each brief, check current main first and skip a resolved issue with evidence
 
 **Root hypothesis** — Placeholder installs exercised UI transitions without validating executable discovery, native permissions or shutdown.
 
-### 7. Keep pinned notes across window changes · L43 · S
+### 8. Keep pinned notes across window changes · L43 · S
 
 **Goal** — Use a disposable Electron profile to pin a sticky, float it above the workspace, edit it, close and reopen the app, then unpin. Document native behavior without repeating the fixed Library work.
 
@@ -230,7 +241,7 @@ For each brief, check current main first and skip a resolved issue with evidence
 
 **Root hypothesis** — A browser page cannot exercise native window ownership or always-on-top state, even when the stored sticky is correct.
 
-### 8. Define reliable phone delivery while the desktop is off · L141 · L
+### 9. Define reliable phone delivery while the desktop is off · L141 · L
 
 **Goal** — Design an opt-in host for an already paired channel. Prototype a synthetic task from inbound message through review and result receipt with the desktop absent. Keep deployment and real accounts out of scope.
 
@@ -240,7 +251,7 @@ For each brief, check current main first and skip a resolved issue with evidence
 
 **Root hypothesis** — The current receiver shares the desktop process lifetime. Keeping the tray resident cannot handle a powered-off machine.
 
-### 9. Preserve rich content in portable Docs · L106 · L
+### 10. Preserve rich content in portable Docs · L106 · L
 
 **Goal** — Inventory existing controls first. Close missing URL image, video-link and mention support with portable text or hyperlink fallbacks. Avoid active script embeds. Keep existing formatting and pagination intact.
 
@@ -250,7 +261,7 @@ For each brief, check current main first and skip a resolved issue with evidence
 
 **Root hypothesis** — The editor registers formatting extensions, but an insertion control alone cannot preserve a new node through serialization and export.
 
-### 10. Verify sign-in and reconnect for the media plugin · L116 · S
+### 11. Verify sign-in and reconnect for the media plugin · L116 · S
 
 **Goal** — Use a fresh disposable profile and a consenting test account. Verify the provider callback, status after restart and disconnect. Stop before any generation or paid action. Publish only sanitized outcomes.
 
@@ -260,7 +271,7 @@ For each brief, check current main first and skip a resolved issue with evidence
 
 **Root hypothesis** — A declared OAuth flow and successful server startup leave callback completion and durable status synchronization untested.
 
-### 11. Make saved links survive a direct reload · L111 · L
+### 12. Make saved links survive a direct reload · L111 · L
 
 **Goal** — Keep existing slugs and add path navigation for browser mode plus an app-owned desktop protocol. Preserve old hash, ID and deep links. Resolve only known routes and keep API and static requests isolated.
 
