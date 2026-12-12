@@ -28,6 +28,8 @@ type BrowserPorts = {
 
 type Engine = { provider: BrowserProvider; close: () => Promise<void> };
 type BrowserModule = { commands: Record<string, Definition>; validateInput: (id: string, input: unknown) => boolean; openSharedBrowser: (ports: BrowserPorts & { platform: NodeJS.Platform; fixture: boolean; onError: (error: unknown) => void }) => Promise<Engine | undefined>;
+  scheduledChrome: ScopeChrome;
+  chromeArgs: string[];
   bindPlaywrightBrowser(ports: PlaywrightPorts): PlaywrightBrowser };
 type BrowserScope = ChatScopeReader<BrowserTurnGrant>;
 type BrowserRegistry = CommandRegistrar<CommandCaller> & Pick<CommandRegistry<CommandCaller>, 'invoke'>;
@@ -165,12 +167,15 @@ function builtInBrowser(bindPlaywrightBrowser: BrowserModule['bindPlaywrightBrow
   return { browser, available: () => Boolean(executable()) };
 }
 
-function bindScheduledChrome(root: string, allowed: () => boolean, logger: Pick<Console, 'error'>) {
+// Keep the desktop and its dispatch tests on the same modeled plugin entry point.
+export async function loadBrowserModule(bundledDir: string): Promise<BrowserModule> {
+  const root = path.join(bundledDir, plugin.id);
+  return import(pathToFileURL(path.join(root, 'bridge.mjs')).href);
+}
+
+function bindScheduledChrome({ scheduledChrome: scopeChrome, chromeArgs }: BrowserModule, allowed: () => boolean, logger: Pick<Console, 'error'>) {
   return async (options: Omit<Parameters<typeof prepareChrome>[0], 'enabled' | 'scopeChrome' | 'chromeArgs'>) => {
     try {
-      const { scheduledChrome: scopeChrome, chromeArgs } = await import(pathToFileURL(path.join(root, 'claude-chrome.mjs')).href) as {
-        scheduledChrome: ScopeChrome; chromeArgs: string[];
-      };
       return await prepareChrome({ ...options, enabled: allowed, scopeChrome, chromeArgs });
     } catch (error) {
       logger.error('[difm] Scheduled Chrome unavailable', redactError(error));
@@ -187,8 +192,8 @@ export async function startBrowserCompanion({ userData, platform, packages, dial
     const installed = packages.find(plugin);
     return installed?.bundled === true && installed.enabled;
   };
-  const root = path.join(packages.bundledDir, plugin.id);
-  const { commands, validateInput, openSharedBrowser, bindPlaywrightBrowser } = await import(pathToFileURL(path.join(root, 'bridge.mjs')).href) as BrowserModule;
+  const browserModule = await loadBrowserModule(packages.bundledDir);
+  const { commands, validateInput, openSharedBrowser, bindPlaywrightBrowser } = browserModule;
   const reportPlaywright = (error: unknown) => logger.error('[difm] Built-in browser stopped', redactError(error));
   const playwright = evalBrowser ? undefined : builtInBrowser(bindPlaywrightBrowser, unshareableOrigin, reportPlaywright);
   const playwrightAvailable = () => bundled() && playwright?.available() === true;
@@ -207,7 +212,7 @@ export async function startBrowserCompanion({ userData, platform, packages, dial
   const selection = bindBrowserSelection({ modes, shared: shared?.provider, unshareableOrigin });
   const enabled = () => Boolean(shared && sharedEnabled());
   const availableFor = (chatId: string) => enabled() && shared?.provider.availableFor?.(chatId) === true;
-  const scheduledChrome = bindScheduledChrome(root, () => bundled() && modes.store.chromeIntegration('claude') && !evalBrowser, logger);
+  const scheduledChrome = bindScheduledChrome(browserModule, () => bundled() && modes.store.chromeIntegration('claude') && !evalBrowser, logger);
   return { enabled, availableFor, scheduledChrome, playwrightAvailable, closeTurn: (runId: string) => playwright?.browser.closeTurn(runId).catch(reportPlaywright),
     chromeIntegration: modes.store.chromeIntegration,
     guidance: () => {

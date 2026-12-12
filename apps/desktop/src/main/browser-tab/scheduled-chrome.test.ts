@@ -1,9 +1,15 @@
 import assert from 'node:assert/strict';
+import path from 'node:path';
 import test from 'node:test';
 import { ToolInputError } from '@jini-ai/core';
-import { chromeCatalog, type ScopeChrome } from './scheduled-chrome.ts';
+import { chromeCatalog } from './scheduled-chrome.ts';
+import { loadBrowserModule } from './wiring.ts';
 
-const { scheduledChrome } = await import(new URL('../../../../../plugins/agent/browser-tab/claude-chrome.mjs', import.meta.url).href) as { scheduledChrome: ScopeChrome };
+const { scheduledChrome, chromeArgs } = await loadBrowserModule(path.resolve(import.meta.dirname, '../../../../../plugins/agent'));
+
+test('browser bridge exposes the scheduled Chrome MCP launch arguments', () => {
+  assert.deepEqual(chromeArgs, ['--claude-in-chrome-mcp']);
+});
 
 for (const access of ['read-only', 'full'] as const) {
   test('scoped Claude in Chrome enforces ' + access + ' at dispatch', async () => {

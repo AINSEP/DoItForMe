@@ -10,3 +10,7 @@ The desktop migration exposes the saved prompt grant as a generated SQLite colum
 - Ran 18 targeted Node tests with `--conditions=@difm/source --import tsx --test` in the desktop main sources. All passed across `background-browser`, `schedule-browser-migration`, `ainsep/browser-access`, `ainsep/catalog-approval` and `browser-tab/scheduled-chrome`.
 - Checked the Claude Code 2.1.307 MCP handshake and advertised schemas using an empty profile. Browser dispatch tests used synthetic sessions. The Chrome extension was unavailable.
 - Did not exercise a real scheduled account check, live Chrome tabs, native messaging, the visual approval flow, packaging, full suites, gates, journeys or evals. Sensitive target checks depend on the page metadata and references exposed by the provider.
+
+## PR 43 boundary fix
+
+Rebased on `02c4669f` without conflicts. Desktop wiring and the dispatch test now use the existing browser-tab bridge for both the scheduled adapter and its launch arguments. The boundary scanner found zero findings in the PR files without any allowance changes. All 19 targeted tests passed, including the new bridge export check. The quick lint and type checks passed. Full CI was not run locally.
