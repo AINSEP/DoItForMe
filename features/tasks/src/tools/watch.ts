@@ -49,6 +49,8 @@ function registerWatchReads(registry: DesktopRegistry, schedules: Schedules, all
         return { ...source, items: items.slice(0, limit).map(({ title, url, summary }) => ({ title, url, summary })) };
       } catch (error) {
         if (!(error instanceof FeedUnavailable)) throw error;
+        // Returning a normal result bypasses the command dispatcher’s incident reporting.
+        schedules.report?.({ operation: 'feed.read', error: error.cause ?? error });
         return { status: 'unavailable', message: catalogTaskCopy('feedUnavailable'), items: [] };
       }
     } }));
