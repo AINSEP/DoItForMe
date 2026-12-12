@@ -11,7 +11,7 @@ The reporter accepts registered tool names, known step labels and a fixed set of
 - Hand-checked the compiled registry against throwaway data with packaged mode enabled. Declining either change preserved the prior state. Approving the opt-out blocked list and lookup. Approving the opt-in restored both. Unknown tool labels, free-form step text, prompt text, arguments and run IDs were absent from the summaries.
 - Checked an unpackaged flagged session against the SQLite row. The trace and span IDs matched. Reopening the same profile in packaged mode with the flag returned neither ID.
 - Opened Settings → Privacy on a fresh browser profile at localhost port 5291. The switch started on, saved off and remained off after reload once preferences loaded. No trace database appeared.
-- Added registry and trace regression cases in `apps/desktop/src/main/composition/diagnostics/incidents.test.ts`. Repository instructions exclude running automated suites in Cloud. No live engine, signed desktop installer or owner account was used.
+- Added registry and trace regression cases in `apps/desktop/src/main/composition/diagnostics/incidents.test.ts`. No live engine, signed desktop installer or owner account was used.
 
 ## Chat checks for a configured desktop
 
@@ -19,6 +19,16 @@ The reporter accepts registered tool names, known step labels and a fixed set of
 2. “Turn off AI access to error details.” Decline once, then approve on a second request. Request the list and look up the previous ERR ID. Both should explain the setting.
 3. “Turn access back on.” Confirm the approval request and repeat the lookup.
 
-## Checks
+## Initial checks
 
 The gates run passed parity, transport, tool checks, typechecking, desktop and web builds, and feature conformance. The renderer guard flagged a duplicate preference save. After consolidating the save and using the existing display-change subscription, `pnpm run check:quick`, `pnpm run guards`, `pnpm run playbook:check` and separate renderer and scripts TypeScript checks passed. The guard base was the initial checkout at `386a4552`. No baseline changes were made.
+
+## Jini 0.7.16 follow-up
+
+The development host now uses the published SQLite provider. Set `DIFM_AI_TRACE=1` before starting an unpackaged host. Set `DIFM_AI_TRACE_SCENARIO` and `DIFM_AI_TRACE_COMMIT` for reproducible run tags. The defaults are `dev` and the GitHub SHA or `unknown`. For readback, run `NODE_NO_WARNINGS=1 node <plugin-dir>/trace-run.mjs <user-data>/trace.sqlite --incident ERR-…` using the directory containing the exported manifest.
+
+- Checked the npm latest tag for each package. All 109 pins matched. Each of the 27 packages had one package entry and one snapshot. Frozen installation passed.
+- All 31 targeted tests passed across incidents, traces, app data, approval, command surface, turn policy and desktop runtime. Tests covered tampered bytes, tagged synthetic run events, secret redaction, missing IDs and CLI readback.
+- In compiled packaged mode, both flag states left a pre-existing sentinel file untouched. A Node resolution hook observed no trace provider or session import.
+- The full suite is left to CI. No signed installer, real account or live model was exercised.
+- `pnpm run check:quick`, `pnpm run gates` and `pnpm run guards:fixtures` passed against main at `9af91bbd` after preserving the legacy store and MCP isolation rationale. No guard exceptions were added.
