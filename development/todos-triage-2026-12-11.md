@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**48 items reviewed** · 26 open (8 outside the listed branches, 18 overlapping) · 18 done · 3 stale · 1 duplicates
+**49 items reviewed** · 27 open (8 outside the listed branches, 19 overlapping) · 18 done · 3 stale · 1 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -77,6 +77,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L99](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L99) | Registry gap follow-through | **OPEN** | M | n2, n3, n4, n6, n8, n10 | `0c3a591f` shipped the gate and #30 improved input feedback. Reconcile remaining human-only and UI-only gaps with executable outcomes before closing the audit.<br>`development/ai-tool-gap-findings.md`, `development/parity/route-tool-parity.json`, `apps/desktop/src/main/commands/mcp.ts` |
 | [L100](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L100) | Sign with a saved mark | **DONE** | — | — | #13 and `features/documents/src/tools/pdf/signing-batch-commands.ts` deliver placement review, one approval and a separate signed copy via pdf.fill_and_sign. Certificate behavior follows L161. |
 | [L101](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L101) | Earlier eval failures | **OPEN** | L | n3, n6, n8 | Skip skill creation (`4033b2b0`), rename (`591996fa`), exports (`e457f725`) and relative task filters. Recheck fresh-profile evidence, scoped files, login setup, international weather, bindings and split replies.<br>`evals/scenarios/first-call.json`, `evals/scenarios/views.json`, `evals/scenarios/secrets.json`, `plugins/agent/weather/plugin.json` |
+| [L102](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L102) | Dialog parity and prefill | **OPEN** | L | n2, n3, n4, n7, n8 | Route classification does not inventory each dialog field. No general ui.open prefill contract or complete modal-to-command guard was found.<br>`development/parity/route-tool-parity.json`, `apps/desktop/src/main/commands/page-controls.ts`, `apps/desktop/src/renderer/components/CommandPrompts.tsx` |
 
 ## Ranked briefs
 
