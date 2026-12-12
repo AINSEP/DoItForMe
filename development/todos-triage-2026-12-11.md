@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**117 items reviewed** · 46 open (14 outside the listed branches, 32 overlapping) · 44 done · 15 stale · 12 duplicates
+**118 items reviewed** · 46 open (14 outside the listed branches, 32 overlapping) · 44 done · 15 stale · 13 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -146,6 +146,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L188](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L188) | Trim header | **DONE** | — | — | `f7d40250` put controls in the page column and recording in the composer. `34e5dddf` adds browser navigation. |
 | [L189](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L189) | Grouped note toolbar | **DONE** | — | — | `development/ui-polish-2026-12-01.md` records icon groups. `features/notes-office/src/react/NoteEditor.tsx` uses the shared editor. |
 | [L190](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L190) | Assistant button placement | **DONE** | — | — | `apps/desktop/src/renderer/components/AssistantLauncher.tsx` provides persisted corner movement via assistant.move. `apps/desktop/src/renderer/hooks/use-interface-preferences.ts` defaults to hidden. |
+| [L191](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L191) | General visual pass | **DUPLICATE** | — | — | See L10, L42, L49. |
 
 ## Ranked briefs
 
