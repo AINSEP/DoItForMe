@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**139 items reviewed** · 54 open (20 outside the listed branches, 34 overlapping) · 49 done · 21 stale · 15 duplicates
+**140 items reviewed** · 54 open (20 outside the listed branches, 34 overlapping) · 50 done · 21 stale · 15 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -168,6 +168,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L216](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L216) | Post-refactor sweep | **DONE** | — | — | `f4af49cb` and `2ca696f3` document findings and fixes in `development/refactor-sweep-fixes-report-2026-12-07.md`. |
 | [L219](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L219) | Five missing keyword sets | **DONE** | — | — | `d735424a` added all five entries in `apps/desktop/src/main/commands/mcp.ts` lines 150–154. |
 | [L220](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L220) | Authored usage notes | **OPEN** | M | n4, n6 | exampleUsage still generates generic illustrative guidance. Inventory current fallbacks before replacing them. The old count may have changed.<br>`apps/desktop/src/main/commands/mcp.ts`, `apps/desktop/src/main/commands/command-surface.test.ts` |
+| [L221](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L221) | Folder move vocabulary | **DONE** | — | — | `d735424a` sharpened files.folder.move in `apps/desktop/src/main/commands/mcp.ts` line 155. `development/tool-coverage/behavior-search-ranking.test.mjs` includes the exact phrase. Individual top rank was not rerun. |
 
 ## Ranked briefs
 
