@@ -154,6 +154,11 @@ async function prepareGeminiTurn({ chat, input, ports, turn, ask, signal }: Chat
   requireGeminiTools(chat.geminiTools, state, chat.evaluation);
 }
 
+function launchFailure(error: unknown) {
+  return (error instanceof Error && redactSecrets({ input: error.message }).trim())
+    || 'The assistant could not start. You can retry your message.';
+}
+
 async function launchChatTurn(attempt: ChatAttempt, reportCommand: (id: string) => void) {
   const { chat, input, ports, turn, signal, prepared, key, resumeSessionId } = attempt;
   const { agentId } = input;
@@ -170,10 +175,15 @@ async function launchChatTurn(attempt: ChatAttempt, reportCommand: (id: string) 
     catch (error) { logChatWriteError(ports)(error); }
     return { ...draft, runId, pendingId };
   } catch (error) {
-    const message = agentId === 'antigravity' && error instanceof Error ? redactSecrets({ input: error.message })
-      : 'The assistant could not start. You can retry your message.';
+    // Settle the pending draft once. ChatSession publishes this same outcome to live readers.
+    if (signal.aborted || (error instanceof Error && error.name === 'AbortError')) {
+      await saveReply({ ...ports, link: draft, reply: { content: '', status: 'canceled', events: [] } });
+      return { status: 'canceled' as const };
+    }
+    ports.report?.({ operation: 'chat.execute', error });
+    const message = launchFailure(error);
     await saveReply({ ...ports, link: draft, reply: interruptedReply(message) });
-    throw error;
+    return { status: 'failed' as const, message };
   }
 }
 
@@ -255,6 +265,7 @@ async function runChatAttempt(attempt: ChatAttempt, receivedAt?: number): Promis
     commandStarted = true;
     turn.step(id);
   }), receivedAt);
+  if (link.status) return link;
   const { runId } = link;
   turn.daemonRunId = runId;
   const cancel = () => chat.host.lifecycle.cancel({ runId, reason: 'Stopped by the user.' });

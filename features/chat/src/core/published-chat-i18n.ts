@@ -1,4 +1,5 @@
 export const publishedChatEs = {
+  'The assistant could not finish the reply. You can retry your message.': 'El asistente no pudo terminar la respuesta. Puedes volver a enviar el mensaje.',
   'Running {name}…': 'Trabajando en {name}…',
   'Used 1 tool': 'Se usó 1 herramienta',
   'Used {count} tools': 'Se usaron {count} herramientas',

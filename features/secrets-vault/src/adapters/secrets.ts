@@ -1,3 +1,4 @@
+import { CredentialChanged } from '../core/vault-failure.ts';
 import { exactRedactable, tooShortToRedact, secretValue, masterKeyEnv, vaultKeyFiles, type VaultActor, type VaultDiagnostics } from '@difm/contracts';
 import type { VaultRedaction, VaultRuntime, VaultSqlite, VaultTrash } from './ports.ts';
 import { randomUUID } from 'node:crypto';
@@ -144,7 +145,7 @@ function bindStore({ vault, kernel, repo }: VaultWrite, context: VaultContext, r
     },
     setRedactInChat: async ({ id, expectedRevision, on }: { id: string; expectedRevision: number; on: boolean }) => {
       const opened = await vault.get({ ...context, id });
-      if (!opened || opened.summary.revision !== expectedRevision) throw new Error('The credential changed. Reopen the latest version.');
+      if (!opened || opened.summary.revision !== expectedRevision) throw new CredentialChanged();
       if (on && !exactRedactable(opened.payload?.['token'] as string | undefined)) throw new Error(tooShortMessage);
       await vault.patchMeta({ ...context, id, expectedRevision, patch: { redactInChat: on } });
       await read({ id });
@@ -259,6 +260,8 @@ function bindSecrets({ legacy, keys, db, trash, report, forget }: Stores & {
       const store = locate(input);
       const current = (await store?.list())?.find(({ id }) => id === input.id);
       if (!store || !current) throw new Error('Secret was removed.');
+      // Explain stale edits before the vault's atomic revision check rejects the write.
+      if (current.revision !== input.expectedRevision) throw new CredentialChanged();
       const fields = input.fields ?? (store === keys ? await readFields({ store, id: input.id }) : undefined);
       await rotateValue({ store, current, ...input, fields });
     },
@@ -266,7 +269,7 @@ function bindSecrets({ legacy, keys, db, trash, report, forget }: Stores & {
       const store = locate(input);
       if (!store) return false;
       if (!trash) return store.delete(input);
-      if (visible.get(input.id)?.revision !== input.expectedRevision) throw new Error('The credential changed. Reopen the latest version.');
+      if (visible.get(input.id)?.revision !== input.expectedRevision) throw new CredentialChanged();
       trash.move(input.id, actor);
       forget(input.id);
       return true;
