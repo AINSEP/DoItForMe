@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**33 items reviewed** · 20 open (7 outside the listed branches, 13 overlapping) · 11 done · 2 stale · 0 duplicates
+**34 items reviewed** · 20 open (7 outside the listed branches, 13 overlapping) · 12 done · 2 stale · 0 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -62,6 +62,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L83](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L83) | Slides export from chat | **OPEN** | M | None | Skip n3’s same-run Doc issue (`cfc15a25`). A draft disables export. The check needed a return to Chat after deck navigation. Explain the lock and verify export without leaving chat.<br>`features/documents/src/react/slides/DeckEditor.tsx`, `features/documents/src/react/slides/chat-deck.ts`, `evals/scenarios/slides.json` |
 | [L84](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L84) | Priority and Doc first calls | **DONE** | — | — | `features/tasks/src/tools/records.ts` supports priority. `cfc15a25` fixed active reads. `features/notes-office/src/tools/document.ts` permits explicit same-turn saves and intentionally requires review of older suggestions. |
 | [L85](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L85) | Calendar editor polish | **OPEN** | M | n5 | The local plugin replaced the old provider. Recheck docked clipping, notice persistence, all-day round trips and editor navigation on the new UI.<br>`plugins/agent/difm-calendar/src/react/editor.tsx`, `plugins/agent/difm-calendar/src/react/calendar.css`, `plugins/agent/difm-calendar/src/react/grid.tsx` |
+| [L86](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L86) | Office export check | **DONE** | — | — | `d3a3026f` and `development/office-export-2026-12-02.md` record gates, file inspection and both engines in main and dock. The documented residuals are at L83. |
 
 ## Ranked briefs
 
