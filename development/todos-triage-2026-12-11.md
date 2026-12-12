@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**91 items reviewed** · 39 open (14 outside the listed branches, 25 overlapping) · 27 done · 13 stale · 12 duplicates
+**92 items reviewed** · 39 open (14 outside the listed branches, 25 overlapping) · 28 done · 13 stale · 12 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -120,6 +120,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L152](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L152) | Retired engine latency | **STALE** | — | — | The engine is outside the allowed set in AGENTS.md. Current startup checks belong at L107. |
 | [L155](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L155) | Delete a placed field | **DONE** | — | — | `2d9512d7` added direct removal and undo. `features/documents/src/tools/pdf/signing-autofill.test.ts` checks exact restoration and newer revisions. |
 | [L156](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L156) | Find completed downloads | **DONE** | — | — | #14 centralizes default destination, reveal and folder action in `apps/desktop/src/main/downloads.ts`. `apps/desktop/src/main/downloads.test.ts` verifies collision-safe saves and reveal. |
+| [L157](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L157) | Double download confirmation | **DONE** | — | — | `2d9512d7` and `apps/desktop/src/main/downloads.test.ts` count exactly one chat approval. `development/codex-jobs/owner-bugs-1-1209-report.md` explains the second prompt. Expired cards are a separate retry issue. |
 
 ## Ranked briefs
 
