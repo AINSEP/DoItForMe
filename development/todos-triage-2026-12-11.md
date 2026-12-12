@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**76 items reviewed** · 35 open (12 outside the listed branches, 23 overlapping) · 20 done · 10 stale · 11 duplicates
+**77 items reviewed** · 35 open (12 outside the listed branches, 23 overlapping) · 21 done · 10 stale · 11 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -105,6 +105,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L134](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L134) | Twenty remaining translations | **OPEN** | L | n2 | Only English and Spanish are exposed on main. Reconcile the saved translation work, catalog drift and right-to-left support before enabling each locale.<br>`apps/desktop/src/renderer/i18n/locales.ts`, `apps/desktop/src/renderer/i18n/dictionaries.ts`, `apps/desktop/src/contracts/app-data.ts` |
 | [L135](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L135) | Old dev process | **STALE** | — | — | A historical PID is machine-specific and recyclable. It identifies no current repo work. |
 | [L136](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L136) | Local branch recovery | **STALE** | — | — | The item itself records backup and reset as completed. Local refs are outside the public tree. |
+| [L137](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L137) | Action modes | **DONE** | — | — | `6565e82f` and `development/actmodes-2026-12-08.md` cover optional installs, routing order, settings, banners and Stop. Live checks are L80. |
 
 ## Ranked briefs
 
