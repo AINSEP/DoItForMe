@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**109 items reviewed** · 46 open (14 outside the listed branches, 32 overlapping) · 38 done · 13 stale · 12 duplicates
+**110 items reviewed** · 46 open (14 outside the listed branches, 32 overlapping) · 39 done · 13 stale · 12 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -138,6 +138,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L176](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L176) | Remove schema workaround | **DONE** | — | — | `d735424a` deleted the fallback module and test and removed its service use in `apps/desktop/src/main/ainsep/service.ts`. |
 | [L177](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L177) | Unavailable tools at startup | **OPEN** | M | n3, n4, n6, n7 | #24 supplies the library API. Main has no listUnavailableTools call for a visible report and failing gate.<br>`apps/desktop/src/main/commands/mcp.ts`, `apps/desktop/src/main/desktop-chat-main.ts`, `features/admin/src/adapters/tool-activity.ts` |
 | [L178](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L178) | Reopen signed output | **OPEN** | S | n1, n3 | `4eededa6` accepts ID aliases. Signing tests read signed state but do not prove pdf.open using the returned copy ID under the same chat scope. Reproduce before changing access.<br>`features/documents/src/tools/pdf/page-commands.ts`, `features/documents/src/tools/pdf/signing-autofill.test.ts`, `apps/desktop/src/main/commands/aliases.ts` |
+| [L181](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L181) | Browser integration | **DONE** | — | — | `2fb94e9a` merged browser mode and fixes. `apps/desktop/src/web-host/http-server.ts` is the current host. |
 
 ## Ranked briefs
 
