@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**8 items reviewed** · 6 open (1 outside the listed branches, 5 overlapping) · 2 done · 0 stale · 0 duplicates
+**9 items reviewed** · 6 open (1 outside the listed branches, 5 overlapping) · 3 done · 0 stale · 0 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -37,6 +37,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L25](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L25) | Tool ranking | **DONE** | — | — | `57d3c957` and #24. `apps/desktop/src/main/commands/search-store.ts` now uses the published SQLite factory. `fd3428f6` compares rankers on equal scopes. |
 | [L27](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L27) | New chat and close controls | **DONE** | — | — | `a0cc5d89` separated targets and added a translated bubble-plus. `development/refactor-owner-fixes-report-2026-12-07.md` records hits at 1160 px. Skip this part of n2. |
 | [L28](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L28) | Calendar from plain chat | **OPEN** | S | None | `2789b931` repaired discovery and cold grants. `853ae806` made events local and #31–32 test local results. Verify a real chat saves the intended local time after reload. The original trace and live connection were not established by fixture runs.<br>`evals/scenarios/calendar-plain-chat.json`, `evals/scenarios/calendar.json`, `plugins/agent/difm-calendar/src/react/calendar-page.tsx` |
+| [L34](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L34) | Audio errors at close | **DONE** | — | — | `3e1e34d7` cancels pending requests with the window lifetime. `2cf56894` records reproduction and genuine failure handling. |
 
 ## Ranked briefs
 
