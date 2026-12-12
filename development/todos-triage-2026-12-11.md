@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**1 items reviewed** · 1 open (0 outside the listed branches, 1 overlapping) · 0 done · 0 stale · 0 duplicates
+**2 items reviewed** · 2 open (0 outside the listed branches, 2 overlapping) · 0 done · 0 stale · 0 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -30,6 +30,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | Line | Item | Status | Size | Overlap | Evidence or remaining work |
 |---|---|---|---|---|---|
 | [L9](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L9) | Use available detail width | **OPEN** | M | n5 | Detail layouts still inherit page width limits. n5 removes them and bounds prose separately.<br>`apps/desktop/src/renderer/pages/pages.css`, `features/tasks/src/react/board/tasks.css` |
+| [L10](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L10) | Consistent page padding | **OPEN** | M | n5 | `81f580c9` installed tokens. Page gutters and card insets still vary across feature sheets.<br>`apps/desktop/src/renderer/styles/themes.css`, `apps/desktop/src/renderer/styles.css`, `features/notes-office/src/react/office.css` |
 
 ## Ranked briefs
 
