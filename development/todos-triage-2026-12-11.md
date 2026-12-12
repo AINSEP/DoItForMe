@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**36 items reviewed** · 22 open (7 outside the listed branches, 15 overlapping) · 12 done · 2 stale · 0 duplicates
+**37 items reviewed** · 23 open (7 outside the listed branches, 16 overlapping) · 12 done · 2 stale · 0 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -65,6 +65,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L86](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L86) | Office export check | **DONE** | — | — | `d3a3026f` and `development/office-export-2026-12-02.md` record gates, file inspection and both engines in main and dock. The documented residuals are at L83. |
 | [L87](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L87) | Sidebar mutation during review | **OPEN** | M | n2, n4, n5 | `6729bfbb` scoped approval revisions to the target. Investigate the unexplained sidebar move separately using input-event evidence. PDF layout moved to a sheet at L171.<br>`apps/desktop/src/main/commands/sidebar.ts`, `packages/commands/src/index.ts`, `apps/desktop/src/renderer/hooks/use-interface-preferences.ts` |
 | [L88](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L88) | New-match alerts to phone | **OPEN** | L | n7 | #6 deduplicates feed IDs. Verify authenticated social reads, durable match history and one delivery per new match across restart.<br>`features/tasks/src/tools/watch.ts`, `features/tasks/src/tools/schedules.ts`, `features/messaging-notify/src/adapters/messaging-notifications.ts` |
+| [L90](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L90) | Unsettled policy choices | **OPEN** | S | n2, n7 | Dashboard and #35 scoring supersede part of the list. Confirm smoke scope, provider and account choices. Local cleanup needs separate context.<br>`evals/lib/efficiency.mjs`, `plugins/agent/image-gen/plugin.json`, `development/demo-audit-2026-12-08.md` |
 
 ## Ranked briefs
 
