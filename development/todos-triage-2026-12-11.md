@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**72 items reviewed** · 34 open (12 outside the listed branches, 22 overlapping) · 20 done · 8 stale · 10 duplicates
+**73 items reviewed** · 34 open (12 outside the listed branches, 22 overlapping) · 20 done · 8 stale · 11 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -101,6 +101,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L126](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L126) | Decision rollup | **DUPLICATE** | — | — | See L194, L195, L196, L197. |
 | [L127](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L127) | Observability backlog | **DUPLICATE** | — | — | See L200. |
 | [L131](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L131) | Behavior exceptions | **DONE** | — | — | `development/tool-coverage/allowlist.json` is empty at main. `a1e0c5b8` records the inventory closeout. Skip implementation. n8 tracks the checklist. |
+| [L133](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L133) | Deferred batch | **DUPLICATE** | — | — | See L134, L137, L138, L139. |
 
 ## Ranked briefs
 
