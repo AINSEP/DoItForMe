@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**128 items reviewed** · 52 open (19 outside the listed branches, 33 overlapping) · 45 done · 17 stale · 14 duplicates
+**129 items reviewed** · 52 open (19 outside the listed branches, 33 overlapping) · 46 done · 17 stale · 14 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -157,6 +157,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L203](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L203) | Durable plugin overlays | **DONE** | — | — | `04af9009` introduced persistent layers. `features/extensions/src/adapters/plugins/layers.ts` and `features/extensions/src/react/PluginLayerViews.tsx` handle improvements and conflicts. |
 | [L204](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L204) | Installed plugin credentials | **OPEN** | M | None | Skip plugin.remove in `features/extensions/src/tools/plugins/packages.ts` and retired transcode at L214. Verify GitHub connection cards and Tavily key discovery for imported manifests, including missing-key recovery.<br>`features/extensions/src/adapters/plugins/setup-status.ts`, `features/extensions/src/adapters/plugins/credential-declarations.ts`, `features/extensions/src/react/PackageInspector.tsx` |
 | [L205](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L205) | Incremental Codex replies | **OPEN** | M | None | `b56b2339` introduced progress. Appending preview deltas does not establish that Codex delivers text before completion. Measure provider timing. Skip the retired engine.<br>`features/chat/src/adapters/chat-reply-stream.ts`, `features/chat/src/adapters/chat-run-stream.ts`, `features/chat/src/adapters/chat-event-pump.ts` |
+| [L206](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L206) | Localization foundation | **DONE** | — | — | `apps/desktop/src/renderer/i18n/index.ts` and `apps/desktop/src/renderer/i18n/locales.ts` implement locale selection and fallback. Remaining translations are L134. |
 
 ## Ranked briefs
 
