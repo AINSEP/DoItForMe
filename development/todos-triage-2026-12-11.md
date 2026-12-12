@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**50 items reviewed** · 27 open (8 outside the listed branches, 19 overlapping) · 18 done · 4 stale · 1 duplicates
+**51 items reviewed** · 27 open (8 outside the listed branches, 19 overlapping) · 18 done · 5 stale · 1 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -79,6 +79,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L101](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L101) | Earlier eval failures | **OPEN** | L | n3, n6, n8 | Skip skill creation (`4033b2b0`), rename (`591996fa`), exports (`e457f725`) and relative task filters. Recheck fresh-profile evidence, scoped files, login setup, international weather, bindings and split replies.<br>`evals/scenarios/first-call.json`, `evals/scenarios/views.json`, `evals/scenarios/secrets.json`, `plugins/agent/weather/plugin.json` |
 | [L102](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L102) | Dialog parity and prefill | **OPEN** | L | n2, n3, n4, n7, n8 | Route classification does not inventory each dialog field. No general ui.open prefill contract or complete modal-to-command guard was found.<br>`development/parity/route-tool-parity.json`, `apps/desktop/src/main/commands/page-controls.ts`, `apps/desktop/src/renderer/components/CommandPrompts.tsx` |
 | [L104](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L104) | Old architecture measurements | **STALE** | — | — | The flat root, test counts and missing ledger predate the split at L93, `apps/desktop/src/main/app-storage-migrations.ts` and the refactor guards. Recount before opening new debt. |
+| [L105](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L105) | Placement guidance | **STALE** | — | — | This sets boundaries for future plugins and music storage. It requests no current implementation. |
 
 ## Ranked briefs
 
