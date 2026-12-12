@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**86 items reviewed** · 38 open (14 outside the listed branches, 24 overlapping) · 25 done · 11 stale · 12 duplicates
+**87 items reviewed** · 38 open (14 outside the listed branches, 24 overlapping) · 25 done · 12 stale · 12 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -115,6 +115,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L145](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L145) | Messaging gateways and approved send | **DONE** | — | — | `2c9db06f` added WhatsApp and reviewed sends. `d22b2507` added incoming paired tasks. |
 | [L148](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L148) | Clipped history drawer | **DONE** | — | — | `d3833a91` made history responsive. `a0cc5d89` and the owner-fixes report verify independent close and creation targets. |
 | [L149](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L149) | Persistent, searchable chats | **DONE** | — | — | `features/chat/src/adapters/chat-database.ts` opens stored conversations and binds search. `features/chat/src/react/PastChats.tsx` renders history and matching messages. Pinning can affect order. |
+| [L150](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L150) | Retired engine model default | **STALE** | — | — | AGENTS.md excludes that engine. n2 changes the picker. Do not revive an unsupported default from this request. |
 
 ## Ranked briefs
 
