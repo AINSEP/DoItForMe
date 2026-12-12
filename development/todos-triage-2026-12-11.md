@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**135 items reviewed** · 53 open (20 outside the listed branches, 33 overlapping) · 47 done · 20 stale · 15 duplicates
+**136 items reviewed** · 53 open (20 outside the listed branches, 33 overlapping) · 47 done · 21 stale · 15 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -164,6 +164,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L210](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L210) | Overnight feature refactor | **DUPLICATE** | — | — | See L93. |
 | [L211](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L211) | Check for refactor helper | **STALE** | — | — | The timed prerequisite expired and the refactor landed at L93. No present dependency on that helper. |
 | [L214](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L214) | Retire transcode plugin | **DONE** | — | — | `acd9c778` removed the agent plugin while preserving `features/library-media/src/adapters/ffmpeg.ts` for thumbnails. |
+| [L215](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L215) | Upgrade to 0.7.8 | **STALE** | — | — | #24 supersedes the requested version and the install caveats were version-specific. |
 
 ## Ranked briefs
 
