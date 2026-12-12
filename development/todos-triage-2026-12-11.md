@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**54 items reviewed** · 29 open (9 outside the listed branches, 20 overlapping) · 18 done · 6 stale · 1 duplicates
+**55 items reviewed** · 30 open (10 outside the listed branches, 20 overlapping) · 18 done · 6 stale · 1 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -83,6 +83,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L106](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L106) | Portable Docs editing | **OPEN** | L | None | `78ef9e4a` and current extensions cover many formatting controls. Audit the remaining URL image, video and mention gaps with export fallbacks.<br>`packages/editor/src/document.tsx`, `packages/editor/src/toolbar.tsx`, `packages/editor/src/images.tsx` |
 | [L107](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L107) | Stress follow-ups | **OPEN** | L | n2, n3, n4 | `ba9a2508` instruments startup. `5f7ed138` exposes history. Skip Office exports and rename. Measure cold starts and recheck generated bindings, image edits, login discovery, candidate badges and expiry feedback. See L87 for reorder.<br>`evals/scenarios/codex-startup.json`, `evals/scenarios/views.json`, `evals/scenarios/media.json`, `evals/scenarios/approval-bugs.json` |
 | [L108](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L108) | Design markup and canvas | **STALE** | — | — | #20 removed the Design page. Its old drawing defects no longer have a surface here. |
+| [L109](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L109) | Remeasure tool loops | **OPEN** | S | None | The report ends before the final four reruns. A compact plugin.list exists but the recorded large call count predates it.<br>`development/tool-errors-2026-12-02.md`, `evals/scenarios/agent-plugins.json`, `evals/lib/invoke-metrics.mjs` |
 
 ## Ranked briefs
 
@@ -130,7 +131,17 @@ For each brief, check current main first and skip a resolved issue with evidence
 
 **Root hypothesis** — The toolbar collapses draft and busy state into one disabled flag. The earlier check forced navigation back to Chat, hiding an unnecessary editor open.
 
-### 5. Verify optional controls on a real desktop · L80 · M
+### 5. Check whether plugin discovery still loops · L109 · S
+
+**Goal** — Replay the four recorded prompts for tasks, notes, plugins and secrets using the current compact listing. Report command counts, retries and final outcomes against the historical run. Use synthetic secrets only.
+
+**Files** — `development/tool-errors-2026-12-02.md`, `evals/scenarios/agent-plugins.json`, `evals/lib/invoke-metrics.mjs`
+
+**Tests** — Test the metric on a trace with one list call and a repeated search. For authorized local reruns, require complete plugin names and statuses and no leaked values. Keep engine calls out of CI.
+
+**Root hypothesis** — The recorded call spike predates plugin.list. A listing command helps only if discovery selects it before repeated narrow searches.
+
+### 6. Verify optional controls on a real desktop · L80 · M
 
 **Goal** — On a consenting test Mac, install the optional isolated browser and computer driver through the existing prompts. Perform one harmless task on a local fixture in each mode. Record permission prompts, cancellation and cleanup.
 
@@ -140,7 +151,7 @@ For each brief, check current main first and skip a resolved issue with evidence
 
 **Root hypothesis** — Placeholder installs exercised UI transitions without validating executable discovery, native permissions or shutdown.
 
-### 6. Keep pinned notes across window changes · L43 · S
+### 7. Keep pinned notes across window changes · L43 · S
 
 **Goal** — Use a disposable Electron profile to pin a sticky, float it above the workspace, edit it, close and reopen the app, then unpin. Document native behavior without repeating the fixed Library work.
 
@@ -150,7 +161,7 @@ For each brief, check current main first and skip a resolved issue with evidence
 
 **Root hypothesis** — A browser page cannot exercise native window ownership or always-on-top state, even when the stored sticky is correct.
 
-### 7. Preserve rich content in portable Docs · L106 · L
+### 8. Preserve rich content in portable Docs · L106 · L
 
 **Goal** — Inventory existing controls first. Close missing URL image, video-link and mention support with portable text or hyperlink fallbacks. Avoid active script embeds. Keep existing formatting and pagination intact.
 
