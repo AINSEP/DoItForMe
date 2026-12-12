@@ -118,7 +118,7 @@ function bindStickyDesktop(store: CompositionServices['stickyDesktop']['store'],
 function bindCommands(integrations: Awaited<ReturnType<typeof createDesktopIntegrations>>, diagnostics: ReturnType<typeof createDiagnostics>, downloads: ServicePorts['downloads']) {
   const bound = slices.bindTasks(integrations);
   bindDownloadCommands(bound.commands, downloads);
-  bindDiagnosticsCommands({ registry: bound.registry, diagnostics });
+  bindDiagnosticsCommands({ registry: bound.registry, diagnostics, values: integrations.values });
   return bound;
 }
 

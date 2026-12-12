@@ -11,7 +11,7 @@ import { readLegacySidebar } from '../nav/sidebar-preferences.ts';
 import { folderTreeWidth } from '../../contracts/file-layout.ts';
 import { connectExamplesShown, loadExamplesShown } from '../examples/examples-state.ts';
 
-export type InterfacePreference = 'wrapTabs';
+export type InterfacePreference = 'wrapTabs' | 'aiErrorDetails';
 
 function readLegacyDisplay(): DisplaySettings {
   const theme = displaySettings.shape.theme.safeParse(localStorage.getItem('difm.theme'));
@@ -59,7 +59,9 @@ function useSavedDisplay({ bridge }: { bridge: AppDataBridge | undefined }) {
   const save = (updates: DisplayUpdates) => {
     setSaveError('');
     revision.current++;
-    setDisplay((old) => ({
+    // Show privacy changes only after the host confirms the saved value.
+    const privacyChange = updates.aiErrorDetails !== undefined;
+    if (!privacyChange) setDisplay((old) => ({
       ...old, ...updates,
       sidebarSections: { ...old.sidebarSections, ...updates.sidebarSections },
       sidebarItems: { ...old.sidebarItems, ...updates.sidebarItems },

@@ -11,13 +11,14 @@ import { openTraceStore } from './traces/trace-store.ts';
 export type { DiagnosticPorts } from './reporter.ts';
 export type Diagnostics = ReturnType<typeof createDiagnostics>;
 
-/** `traces` opens the local traces.db store (the app and browser hosts); tests and tools leave it off. */
-export function createDiagnostics({ userData, version, ports = {}, traces: tracing = false }: {
-  userData: string; version: string; ports?: DiagnosticPorts; traces?: boolean;
+/** Fail closed unless an unpackaged host explicitly opts in with DIFM_AI_TRACE=1. */
+export function createDiagnostics({ userData, version, ports = {}, isPackaged, aiTrace }: {
+  userData: string; version: string; ports?: Omit<DiagnosticPorts, 'traces'>; isPackaged?: boolean; aiTrace?: string;
 }) {
   const log = openErrorLog(userData);
-  const traces = tracing ? openTraceStore({ file: path.join(userData, 'traces.db') }) : undefined;
-  const deps = makeReporter({ ports: { ...ports, ...(traces ? { traces: traces.port } : {}) }, version, persist: (row) => {
+  const traces = isPackaged === false && aiTrace === '1' ? openTraceStore({ file: path.join(userData, 'traces.db') }) : undefined;
+  let knownTool = (_id: string) => false;
+  const deps = makeReporter({ knownTool: (id) => knownTool(id), ports: { ...ports, traces: traces?.port }, version, persist: (row) => {
     // Echo only the reference and fixed operation label. The same record is available from chat.
     if (row.operation !== 'process.fatal') console.error(`[difm] ${row.operation} (${row.id})`);
     log.add(row);
@@ -32,10 +33,12 @@ export function createDiagnostics({ userData, version, ports = {}, traces: traci
     return result;
   };
   return {
+    bindToolLookup: (lookup: (id: string) => boolean) => { knownTool = lookup; },
     reporter: deps.reporter, dispatch: createDispatcher(deps), log, record, incident,
     renderCrash: ({ id, screen, code }: RenderCrash) => incident({ operation: 'difm.render_crash', attributes: { screen, code }, id }),
     /** The traces.db path while the local store is on. */
     traceFile: traces?.file,
+    incidentSpan: (id: string) => traces?.incidentSpan(id),
     /** Commits queued trace rows; resolves immediately when the store is off. */
     settleTraces: () => traces?.settle() ?? Promise.resolve(),
     closeTraces: () => traces?.close() ?? Promise.resolve(),

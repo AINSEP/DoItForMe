@@ -1,4 +1,10 @@
 export const settingsEs = {
+  'AI access to recent error details': 'Acceso de la IA a los detalles de errores recientes',
+  'Stop the AI from reading recent error details': 'Impedir que la IA lea los detalles de errores recientes',
+  'Allow access': 'Permitir el acceso',
+  'Turn off access': 'Desactivar el acceso',
+  'Let the AI read recent error details': 'Permitir que la IA lea los detalles de errores recientes',
+  'Includes the error ID, operation, tool, failed step, cause and time.': 'Incluye el ID del error, la operación, la herramienta, el paso que falló, la causa y la hora.',
   'Your CLIs': 'Tus agentes locales',
   'Local agents run on the computer hosting this workspace.': 'Los agentes locales se ejecutan en el equipo que aloja este espacio de trabajo.',
   'Ready': 'Listo',

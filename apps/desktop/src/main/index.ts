@@ -186,7 +186,7 @@ if (!app.requestSingleInstanceLock()) {
     }
     const userData = app.getPath('userData');
     claimProfile({ userData, mode: 'Desktop' });
-    diagnostics = createDiagnostics({ userData, version: app.getVersion(), traces: true });
+    diagnostics = createDiagnostics({ userData, version: app.getVersion(), isPackaged: app.isPackaged, aiTrace: process.env['DIFM_AI_TRACE'] });
     installHostFatalHandlers({ reporter: diagnostics.reporter, exit: ({ code }) => app.exit(code) });
     bindProcessIncidents(diagnostics);
     const { log } = diagnostics;

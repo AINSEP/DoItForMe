@@ -46,7 +46,7 @@ import { canAskDesktopChoice, createDesktopAskChoice } from './desktop-ask-choic
 
 type AgentPluginGuidance = Parameters<typeof bindDesktopTurnPolicy>[0]['agentPluginGuidance'];
 
-type ChatDiagnostics = { reporter: ErrorReporter; dispatch: OperationDispatcher };
+type ChatDiagnostics = { bindToolLookup: (lookup: (id: string) => boolean) => void; reporter: ErrorReporter; dispatch: OperationDispatcher };
 
 type DesktopRuntime = Awaited<ReturnType<typeof createDesktopAgentRuntime>>;
 
@@ -270,6 +270,8 @@ function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagn
   const stop = taskRuns.bindStop({ lifecycle: () => lifecycle, report });
   const { gaps, tools, toolIds, startupToolIds, fastTools, scopeOf, commandTools, executeCommand, stdioRoutes } = bindDesktopTools({ audit, gapToolId, ainsep, reporter: diagnostics.reporter, registry, bindCommands, externalWritesAllowed, packages, stop, taskRuns, browser, autoPlugins, featureGuidance, evalBrowser, observeToolCatalog });
   setUnavailable(gaps.unavailable);
+  const registeredTools = new Set(toolIds);
+  diagnostics.bindToolLookup((id) => registeredTools.has(id) || Boolean(registry.describe(id)));
   const fixture = ainsep.fixtureRuns;
   const runMcp = fixture && { ...fixture, start: (runId: string, execute: () => Promise<void>) =>
     fixture.start(scopeOf({ runId })?.browserChat === true, execute) };
