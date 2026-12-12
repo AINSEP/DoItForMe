@@ -46,3 +46,26 @@ Branch `codex/tasks-page-stickies`. This was a manual UI and live-chat check wit
 - Consider suppressing or softening the Library file-empty callout when there are matching stickies.
 - The Library tool trace’s “Found no results” summary appears to count ordinary `items` but not the separate `stickies` results. Report this for the Jini chat summary without changing the package or the Library access policy.
 - Outside Stickies, the chat history’s close button intercepted mouse clicks on New chat at 1160 px. Focusing New chat and pressing Enter worked. No chat-history changes were made.
+
+## Native follow-up, 2026-12-12
+
+Checked the desktop build from 0de64c4a with Electron 43 on Linux under
+Xvfb and Openbox, using a disposable profile and synthetic note. The
+renderer command bridge invoked the same stickies.pin command used by
+the board. Invoking it twice left one visible sticky and one workspace.
+BrowserWindow reported always-on-top and the workspace retained focus.
+
+Focused the sticky, moved and resized it, edited the textarea and clicked
+Save sticky text. Returning focus to the workspace left the sticky visible
+and on top. After quitting and launching again with the same profile,
+stickies.list reported pinned and revision 2. The textarea contained the
+edit and the single floating window restored its 350 × 290 bounds at
+(110, 140) without taking workspace focus.
+
+Close and unpin sticky and, after re-pinning, stickies.unpin both removed
+the window and preserved the unpinned note. Deleting the pinned fixture
+with stickies.delete left an empty list and only the workspace window.
+
+Root: The earlier browser check could not observe Electron window ownership.
+No native defect reproduced. No code change or window-port regression was
+needed. Other operating systems and live chat were not checked.
