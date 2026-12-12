@@ -46,7 +46,7 @@ import { canAskDesktopChoice, createDesktopAskChoice } from './desktop-ask-choic
 
 type AgentPluginGuidance = Parameters<typeof bindDesktopTurnPolicy>[0]['agentPluginGuidance'];
 
-type ChatDiagnostics = { bindToolLookup: (lookup: (id: string) => boolean) => void; reporter: ErrorReporter; dispatch: OperationDispatcher };
+type ChatDiagnostics = { traceEvents: (log: EventLog) => EventLog; bindToolLookup: (lookup: (id: string) => boolean) => void; reporter: ErrorReporter; dispatch: OperationDispatcher };
 
 type DesktopRuntime = Awaited<ReturnType<typeof createDesktopAgentRuntime>>;
 
@@ -279,7 +279,7 @@ function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagn
     app: bindAssistantBridge(surfaceAudit(audit, stdioRoutes), { describe: startup.bridgeDescribe, run: diagnostics.dispatch,
       readContext: readBridgeContext(scopeOf), readRun: (input) => lifecycle?.get(input) }),
     identity: { principal: { id: 'desktop-operator', roles: ['owner'] }, contextRef: 'desktop-chat', auditWorkspaceId: 'difm' },
-    run: hostRunPorts({ runtime, workDir, eventLog: activityLog.log, isolateBrowser: Boolean(evalBrowser), usesScopedChatMcp, requireGeminiTools }),
+    run: hostRunPorts({ runtime, workDir, eventLog: diagnostics.traceEvents(activityLog.log), isolateBrowser: Boolean(evalBrowser), usesScopedChatMcp, requireGeminiTools }),
     tools, credentials: desktopCredentials(),
     // Startup state belongs to this host. Persisting it as usage would keep resolved gaps after a restart.
     conversations: { ...conversations, listToolGaps: async (input, options) =>
@@ -292,7 +292,7 @@ function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagn
       isPdfShared, pluginGuidance: (scope) => pluginDiscoveryGuidance + describeLearnedSkills({ skills })
         + (scope.scheduled || scope.channelMessage || scope.phone ? '' : taskGuidance(scope) + (scope.browserFixture && browser ? ' ' + browser.guidance() + ' ' : '') + embeddedGuidance + (libraryGuidance + sheetGuidance + scanGuidance) + ' ' + deckGuidance + ' ' + (featureGuidance?.prompt ?? '')) }),
     diagnostics: {
-      versions: { app: appVersion, jini: '0.7.12' },
+      versions: { app: appVersion, jini: '0.7.16' },
       createReporter: () => diagnostics.reporter,
       redact: ({ text }) => redactSecrets({ input: text }),
       startFailureMessage: 'The selected agent could not start. Check its CLI installation and login.',

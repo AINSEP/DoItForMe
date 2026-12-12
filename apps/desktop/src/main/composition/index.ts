@@ -46,7 +46,7 @@ const startupMilestone = (phase: string, record: ServicePorts['startupPhase']) =
 
 /** Composition root shared by Electron and the loopback web host. */
 export async function startServices(input: ServicePorts): Promise<CompositionServices> {
-  const diagnostics = input.diagnostics ?? createDiagnostics({ userData: input.userData, version: input.appVersion });
+  const diagnostics = input.diagnostics ?? await createDiagnostics({ userData: input.userData, version: input.appVersion });
   const ports = { ...input, diagnostics, ipcMain: dispatchIpc({ ipcMain: input.ipcMain, dispatch: diagnostics.dispatch }) };
   const { userData, publishChange, word, ipcMain, logger, startupPhase } = ports;
   const approval = slices.chat.bindChatApproval(ports);
@@ -115,7 +115,7 @@ function bindStickyDesktop(store: CompositionServices['stickyDesktop']['store'],
     edit: (input: unknown) => registry.invoke('stickies.update', input, userCall()) };
 }
 
-function bindCommands(integrations: Awaited<ReturnType<typeof createDesktopIntegrations>>, diagnostics: ReturnType<typeof createDiagnostics>, downloads: ServicePorts['downloads']) {
+function bindCommands(integrations: Awaited<ReturnType<typeof createDesktopIntegrations>>, diagnostics: Awaited<ReturnType<typeof createDiagnostics>>, downloads: ServicePorts['downloads']) {
   const bound = slices.bindTasks(integrations);
   bindDownloadCommands(bound.commands, downloads);
   bindDiagnosticsCommands({ registry: bound.registry, diagnostics, values: integrations.values });

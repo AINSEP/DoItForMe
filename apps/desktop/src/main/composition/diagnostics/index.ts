@@ -6,17 +6,27 @@ import path from 'node:path';
 import { createDispatcher } from './dispatcher.ts';
 import { openErrorLog } from './local-log.ts';
 import { makeReporter, type DiagnosticPorts } from './reporter.ts';
-import { openTraceStore } from './traces/trace-store.ts';
+import type { EventLog } from '@jini-ai/protocol';
+import { masterKeyEnv } from '@difm/contracts';
 
 export type { DiagnosticPorts } from './reporter.ts';
-export type Diagnostics = ReturnType<typeof createDiagnostics>;
+export type Diagnostics = Awaited<ReturnType<typeof createDiagnostics>>;
+
+async function startTracing(userData: string, env: NodeJS.ProcessEnv) {
+  const { openTraceSession } = await import('./traces/trace-session.ts');
+  const exactSecrets = [env[masterKeyEnv], env['DIFM_AG_UI_EXTERNAL_TOKEN']].filter((key): key is string => Boolean(key));
+  const scenario = env['DIFM_AI_TRACE_SCENARIO'] || 'dev';
+  const commit = env['DIFM_AI_TRACE_COMMIT'] || env['GITHUB_SHA'] || 'unknown';
+  return openTraceSession({ path: path.join(userData, 'trace.sqlite'), scenario, commit, exactSecrets,
+    onFailure: () => console.warn('[difm] Could not write local AI trace data.') });
+}
 
 /** Fail closed unless an unpackaged host explicitly opts in with DIFM_AI_TRACE=1. */
-export function createDiagnostics({ userData, version, ports = {}, isPackaged, aiTrace }: {
-  userData: string; version: string; ports?: Omit<DiagnosticPorts, 'traces'>; isPackaged?: boolean; aiTrace?: string;
+export async function createDiagnostics({ userData, version, ports = {}, isPackaged, env = {} }: {
+  userData: string; version: string; ports?: Omit<DiagnosticPorts, 'traces'>; isPackaged?: boolean; env?: NodeJS.ProcessEnv;
 }) {
   const log = openErrorLog(userData);
-  const traces = isPackaged === false && aiTrace === '1' ? openTraceStore({ file: path.join(userData, 'traces.db') }) : undefined;
+  const traces = isPackaged === false && env['DIFM_AI_TRACE'] === '1' ? await startTracing(userData, env) : undefined;
   let knownTool = (_id: string) => false;
   const deps = makeReporter({ knownTool: (id) => knownTool(id), ports: { ...ports, traces: traces?.port }, version, persist: (row) => {
     // Echo only the reference and fixed operation label. The same record is available from chat.
@@ -32,15 +42,14 @@ export function createDiagnostics({ userData, version, ports = {}, isPackaged, a
     endOnce({ tracker, verdict: { outcome: 'failed', failed: true } });
     return result;
   };
+  const dispatch = createDispatcher(deps, traces?.tracker);
   return {
+    traceEvents: (events: EventLog) => traces?.wrap(events) ?? events,
     bindToolLookup: (lookup: (id: string) => boolean) => { knownTool = lookup; },
-    reporter: deps.reporter, dispatch: createDispatcher(deps), log, record, incident,
+    reporter: deps.reporter, dispatch, log, record, incident,
     renderCrash: ({ id, screen, code }: RenderCrash) => incident({ operation: 'difm.render_crash', attributes: { screen, code }, id }),
-    /** The traces.db path while the local store is on. */
     traceFile: traces?.file,
     incidentSpan: (id: string) => traces?.incidentSpan(id),
-    /** Commits queued trace rows; resolves immediately when the store is off. */
-    settleTraces: () => traces?.settle() ?? Promise.resolve(),
     closeTraces: () => traces?.close() ?? Promise.resolve(),
   };
 }

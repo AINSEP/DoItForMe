@@ -10,7 +10,7 @@ import type { TraceRow } from './trace-rows.ts';
 type Span = { traceId: string; spanId: string };
 export type TraceBatch = { rows: TraceRow[]; dropped: number };
 export type TraceSink = (batch: TraceBatch) => void;
-export type TracePort = { incidentSpan: (id: string) => Span | undefined; port: ObservabilityPort; flush: () => void; dispose: () => void };
+export type TracePort = { port: ObservabilityPort; flush: () => void; dispose: () => void };
 
 const caps = { message: 4096, stack: 16_384, causes: 3 } as const;
 const fixedLabel = /^[\w.:/-]{1,128}$/u;
@@ -158,32 +158,20 @@ function callTrackers(queue: RowQueue, track: ReturnType<typeof spans>): Pick<Ob
   };
 }
 
-function errorReporter(queue: RowQueue, track: ReturnType<typeof spans>, now: () => number) {
-  // Keep only current-session correlations, never error text or caller data, for the incident commands.
-  const recent = new Map<string, Span & { synthetic: boolean }>();
-  const remember = (id: string, span: Span, synthetic: boolean) => {
-    const prior = recent.get(id);
-    // Match the writer's first-real-cause rule.
-    if (!prior || (prior.synthetic && !synthetic)) {
-      recent.set(id, { traceId: span.traceId, spanId: span.spanId, synthetic });
-      if (recent.size > 200) recent.delete(recent.keys().next().value!);
-    }
-  };
-  const reportError: ObservabilityPort['reportError'] = ({ error, context }: ErrorReport) => {
+function errorReporter(queue: RowQueue, track: ReturnType<typeof spans>, now: () => number): ObservabilityPort['reportError'] {
+  return ({ error, context }: ErrorReport) => {
     try {
       if (!context.incidentId) return;
-      const span = track.current() ?? context.trace ?? track.begin().span;
+      const span = track.current() ?? context.trace;
       const synthetic = error instanceof Error && error.message === context.operation && error.cause === undefined;
       queue.enqueue({ kind: 'error', errorId: context.incidentId, at: now(), operation: label(context.operation) ?? 'other',
-        traceId: span.traceId, spanId: span.spanId, level: label(context.level), label: label(context.label),
+        ...(span ? { traceId: span.traceId, spanId: span.spanId } : {}), level: label(context.level), label: label(context.label),
         ...describeError(error, context.exactSecrets), synthetic });
-      remember(context.incidentId, span, synthetic);
     } catch (failure) {
       // The incident keeps its ID and safe report; only its local cause is lost.
       queue.lost(failure);
     }
   };
-  return { reportError, incidentSpan: (id: string) => recent.get(id) };
 }
 
 /** The local ObservabilityPort behind traces.db. Every method is non-throwing and only queues rows; the sink writes off-thread. */
@@ -192,7 +180,6 @@ export function createTracePort({ sink, failed = () => undefined, now = Date.now
 }): TracePort {
   const queue = rowQueue({ sink, failed, flushMs, batchSize, maxQueue, errorReserve });
   const track = spans(queue, { now, clock });
-  const { reportError, incidentSpan } = errorReporter(queue, track, now);
   const port: ObservabilityPort = {
     supportsMetric: false,
     metric: () => undefined,
@@ -203,7 +190,7 @@ export function createTracePort({ sink, failed = () => undefined, now = Date.now
       return { run: tracker.run, end: ({ status }) => tracker.end({ outcome: status, failed: status === 'failed' }) };
     },
     ...callTrackers(queue, track),
-    reportError,
+    reportError: errorReporter(queue, track, now),
   };
-  return { port, incidentSpan, flush: queue.flush, dispose: queue.close };
+  return { port, flush: queue.flush, dispose: queue.close };
 }

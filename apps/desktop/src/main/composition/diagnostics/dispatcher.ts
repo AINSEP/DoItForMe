@@ -2,7 +2,7 @@ import { measureMainWork } from './stall-watchdog.ts';
 import { ToolInputError } from '@jini-ai/core';
 import type { CommandCallerLabels } from '@difm/commands';
 import { runOperation, type DescribedFailure, type ErrorReporter } from '@jini-ai/core/errors/reporter';
-import type { ObservabilityPort } from '@jini-ai/core/contracts/observability';
+import type { ObservabilityPort, OperationTracker } from '@jini-ai/core/contracts/observability';
 
 const dotted = /^[\w-]+(?:\.[\w-]+)+$/u;
 
@@ -39,15 +39,17 @@ function callerAttributes(caller: CommandCallerLabels | undefined) {
   return caller && { 'difm.actor': caller.actor, 'difm.origin': caller.origin, ...(caller.turn ? { 'difm.turn': caller.turn } : {}) };
 }
 
-export function createDispatcher(deps: { reporter: ErrorReporter; observability: ObservabilityPort }): OperationDispatcher {
+export function createDispatcher(deps: { reporter: ErrorReporter; observability: ObservabilityPort }, tracker?: (id: string) => OperationTracker | undefined): OperationDispatcher {
   return async <T>(name: string, work: () => T | Promise<T>, caller?: CommandCallerLabels): Promise<T> => {
     const operation = operationName(name);
     const attributes = callerAttributes(caller);
-    const result = await runOperation({
+    const parent = caller?.turn && tracker?.(caller.turn);
+    const execute = () => runOperation({
       deps, operation, scope: 'difm', step: operation, ...(attributes ? { attributes } : {}),
       fallback: { message: `DIFM could not complete ${operation}.`, action: 'Retry once. If it still fails, share the error ID.' },
       work: async () => measureMainWork(operation, work),
     }, { audience: 'signed-in' });
+    const result = await (parent ? parent.run(execute) : execute());
     if (result.ok) return result.value;
     if ('failure' in result) {
       const { failure } = result;

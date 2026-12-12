@@ -29,7 +29,7 @@ function bind(diagnostics: Diagnostics) {
 for (const mode of [{ isPackaged: true }, { isPackaged: true, aiTrace: '1' }, { isPackaged: false }, { isPackaged: false, aiTrace: '0' }]) {
   test(`incident tool without SQLite, packaged=${mode.isPackaged}, flag=${mode.aiTrace ?? 'unset'}`, async () => {
     using dir = profile();
-    const diagnostics = createDiagnostics({ userData: dir.userData, version: '0.0.0', ...mode });
+    const diagnostics = await createDiagnostics({ userData: dir.userData, version: '0.0.0', isPackaged: mode.isPackaged, env: { DIFM_AI_TRACE: mode.aiTrace } });
     try {
       const list = bind(diagnostics);
       const { errorId } = diagnostics.reporter.record({
@@ -46,24 +46,21 @@ for (const mode of [{ isPackaged: true }, { isPackaged: true, aiTrace: '1' }, { 
 
 test('dev opt-in returns the stored trace and span only in the tracing session', async () => {
   using dir = profile();
-  const options = { userData: dir.userData, version: '0.0.0', aiTrace: '1' };
-  const diagnostics = createDiagnostics({ ...options, isPackaged: false });
+  const options = { userData: dir.userData, version: '0.0.0', env: { DIFM_AI_TRACE: '1' } };
+  const diagnostics = await createDiagnostics({ ...options, isPackaged: false });
   const { errorId } = diagnostics.incident({ operation: 'difm.test_error', attributes: { code: 'TEST_ERROR' } });
   const summary = { id: errorId, operation: 'difm.test_error', tool: null, step: 'difm.test_error', cause: 'Diagnostic test', time: diagnostics.log.get(errorId)?.time };
+  const result = await bind(diagnostics)().finally(diagnostics.closeTraces);
+  ok(diagnostics.traceFile);
+  const db = new DatabaseSync(diagnostics.traceFile, { readOnly: true });
   try {
-    const result = await bind(diagnostics)();
-    await diagnostics.settleTraces();
-    ok(diagnostics.traceFile);
-    const db = new DatabaseSync(diagnostics.traceFile, { readOnly: true });
-    try {
-      const ids = db.prepare('SELECT trace_id, span_id FROM trace_errors WHERE error_id = ?').get(errorId);
-      ok(ids);
-      match(String(ids['trace_id']), /^[a-f0-9]{32}$/u);
-      match(String(ids['span_id']), /^[a-f0-9]{16}$/u);
-      deepStrictEqual(result, [{ ...summary, ...ids }]);
-    } finally { db.close(); }
-  } finally { await diagnostics.closeTraces(); }
-  const packaged = createDiagnostics({ ...options, isPackaged: true });
+    const ids = db.prepare('SELECT trace_id, span_id FROM errors WHERE error_id = ?').get(errorId);
+    ok(ids);
+    match(String(ids['trace_id']), /^[a-f0-9]{32}$/u);
+    match(String(ids['span_id']), /^[a-f0-9]{16}$/u);
+    deepStrictEqual(result, [{ ...summary, ...ids }]);
+  } finally { db.close(); }
+  const packaged = await createDiagnostics({ ...options, isPackaged: true });
   try {
     strictEqual(packaged.traceFile, undefined);
     deepStrictEqual(await bind(packaged)(), [summary]);
@@ -72,7 +69,7 @@ test('dev opt-in returns the stored trace and span only in the tracing session',
 
 test('AI access defaults on, changes only with approval and covers both incident reads', async () => {
   using dir = profile();
-  const diagnostics = createDiagnostics({ userData: dir.userData, version: '0.0.0', isPackaged: true });
+  const diagnostics = await createDiagnostics({ userData: dir.userData, version: '0.0.0', isPackaged: true });
   const db = new DatabaseSync(':memory:');
   try {
     db.exec('CREATE TABLE app_settings(key TEXT PRIMARY KEY, value TEXT); CREATE TABLE navigation(key TEXT PRIMARY KEY, value TEXT)');

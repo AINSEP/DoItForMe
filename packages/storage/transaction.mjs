@@ -17,3 +17,20 @@ export function transaction(db, fn, mode = 'immediate') {
     throw error;
   }
 }
+
+/** Only for a privately owned connection whose caller serializes work across awaits. */
+export async function exclusiveTransaction(db, work) {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const result = await work();
+    db.exec('COMMIT');
+    return result;
+  } catch (error) {
+    try {
+      if (db.isTransaction) db.exec('ROLLBACK');
+    } catch (rollbackError) {
+      throw new AggregateError([error, rollbackError], 'SQLite transaction and rollback failed.');
+    }
+    throw error;
+  }
+}
