@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**43 items reviewed** · 24 open (8 outside the listed branches, 16 overlapping) · 16 done · 3 stale · 0 duplicates
+**44 items reviewed** · 24 open (8 outside the listed branches, 16 overlapping) · 17 done · 3 stale · 0 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -72,6 +72,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L94](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L94) | PDF OCR and page operations | **DONE** | — | — | #26 (`6b3ce883`) adds OCR fallback, page images, rotate and reorder. Compression, redaction and annotation were conditional future requests. |
 | [L95](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L95) | Automatic plugin exclusions | **OPEN** | M | None | `bbedc570` addressed irrelevant activation. #20 retired Design. Check first-load exclusion and the restored Using strip, preserving explicitly disabled plugins.<br>`features/chat/src/react/use-agent-plugin-exclusions.ts`, `features/extensions/src/adapters/plugins/auto-plugin-runs.ts`, `evals/scenarios/agent-plugins.json` |
 | [L96](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L96) | Idle display traffic | **DONE** | — | — | `a96f975a` stopped repeated sidebar reads. `apps/desktop/src/renderer/hooks/use-interface-preferences.ts` memoizes the order port and refreshes on display change. |
+| [L97](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L97) | Signing controls and assistant access | **DONE** | — | — | #13 and #14 ship a single sheet, signer and field updates, blank lookup and reviewed batch signing. `development/handchecks/owner-bugs-1-2026-12-09.md` records real forms. Remaining journey coverage is L168. |
 
 ## Ranked briefs
 
