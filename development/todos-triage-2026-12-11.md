@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**100 items reviewed** · 42 open (14 outside the listed branches, 28 overlapping) · 33 done · 13 stale · 12 duplicates
+**101 items reviewed** · 43 open (14 outside the listed branches, 29 overlapping) · 33 done · 13 stale · 12 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -129,6 +129,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L163](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L163) | Batch approval card | **DONE** | — | — | `80ddae64` implements selection and chat grants in `features/chat/src/adapters/chat-approval-cards.ts` and `features/chat/src/adapters/chat-approval-grants.ts`. `plugins/agent/ainsep/catalog.mts` exempts reads. |
 | [L164](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L164) | Complete flat and native forms | **OPEN** | M | n1 | #14 supports placements and form values. #16 improves labels. Verify first-time signature setup, then non-signature completion in one reviewed pass without asking for manual transcription.<br>`features/documents/src/tools/pdf/signing-batch-commands.ts`, `features/documents/src/tools/pdf/signing-questions.ts`, `development/pdf-tests/run.mjs` |
 | [L165](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L165) | Return to viewer origin | **DONE** | — | — | #14 fixed return behavior. `b6faa486` removed the redundant arrow and `34e5dddf` added history navigation. |
+| [L168](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L168) | Paired signing test sets | **OPEN** | M | n1 | #17 adds geometry checks and the eval checks hashes. Complete the manual move, resize, delete and reopen assertions against the same blank fixtures. Use synthetic values only.<br>`evals/scenarios/pdf-signing-autofill.json`, `journeys/sections.mjs`, `development/pdf-tests/run.mjs` |
 
 ## Ranked briefs
 
