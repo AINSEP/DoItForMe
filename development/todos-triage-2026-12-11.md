@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**119 items reviewed** · 47 open (14 outside the listed branches, 33 overlapping) · 44 done · 15 stale · 13 duplicates
+**120 items reviewed** · 47 open (14 outside the listed branches, 33 overlapping) · 44 done · 16 stale · 13 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -148,6 +148,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L190](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L190) | Assistant button placement | **DONE** | — | — | `apps/desktop/src/renderer/components/AssistantLauncher.tsx` provides persisted corner movement via assistant.move. `apps/desktop/src/renderer/hooks/use-interface-preferences.ts` defaults to hidden. |
 | [L191](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L191) | General visual pass | **DUPLICATE** | — | — | See L10, L42, L49. |
 | [L194](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L194) | Clarify tag request | **OPEN** | S | n6, n8 | No target entity or expected action is specified. Decide whether this means a record label or a release before assigning work.<br>`todos.md`, `apps/desktop/src/main/commands/catalog.ts` |
+| [L195](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L195) | Work versus Tasks navigation | **STALE** | — | — | #21 and `apps/desktop/src/renderer/nav/nav-model.test.ts` establish Tasks with Needs you, Inbox and separate Scheduled jobs. The old binary choice predates this structure. |
 
 ## Ranked briefs
 
