@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { redactData, redactError } from '../../contracts/redaction.ts';
 import { defineCommand, type CommandRegistry } from '@difm/commands';
 import type { BrowserWindow, Dialog } from 'electron';
-import type { ApprovalProposal, AskChatApproval, BrowserTurnGrant, ChatScopeReader, CommandCaller, CommandRegistrar } from '@difm/contracts';
+import type { ApprovalProposal, AskChatApproval, BrowserTurnGrant, ChatFailureReporter, ChatScopeReader, CommandCaller, CommandRegistrar } from '@difm/contracts';
 import { type PluginPackages, bindBrowserSelection } from '../composition/bridges/extensions-adapters.ts';
 import { browserOperations, type BrowserProvider, type BrowserStep } from '../../contracts/browser-provider.ts';
 import type { ActionModes } from '../action-modes/wiring.ts';
@@ -173,19 +173,20 @@ export async function loadBrowserModule(bundledDir: string): Promise<BrowserModu
   return import(pathToFileURL(path.join(root, 'bridge.mjs')).href);
 }
 
-function bindScheduledChrome({ scheduledChrome: scopeChrome, chromeArgs }: BrowserModule, allowed: () => boolean, logger: Pick<Console, 'error'>) {
+export function bindScheduledChrome({ scheduledChrome: scopeChrome, chromeArgs }: BrowserModule, allowed: () => boolean, report?: ChatFailureReporter) {
   return async (options: Omit<Parameters<typeof prepareChrome>[0], 'enabled' | 'scopeChrome' | 'chromeArgs'>) => {
     try {
       return await prepareChrome({ ...options, enabled: allowed, scopeChrome, chromeArgs });
     } catch (error) {
-      logger.error('[difm] Scheduled Chrome unavailable', redactError(error));
+      // The caller can still select Playwright. Keep the original failure in desktop diagnostics.
+      report?.({ operation: 'browser.scheduled_chrome', error });
       return undefined;
     }
   };
 }
 
-export async function startBrowserCompanion({ userData, platform, packages, dialog, window, focus, logger, unshareableOrigin, modes, evalBrowser }: {
-  userData: string; platform: NodeJS.Platform; packages: PluginPackages; unshareableOrigin?: string; modes: ActionModes; evalBrowser?: EvalBrowser;
+export async function startBrowserCompanion({ userData, platform, packages, dialog, window, focus, logger, unshareableOrigin, modes, evalBrowser, report }: {
+  report?: ChatFailureReporter; userData: string; platform: NodeJS.Platform; packages: PluginPackages; unshareableOrigin?: string; modes: ActionModes; evalBrowser?: EvalBrowser;
   dialog: Pick<Dialog, 'showMessageBox'>; window: () => BrowserWindow | undefined; focus: () => void; logger: Pick<Console, 'error'>;
 }) {
   const bundled = () => {
@@ -212,7 +213,7 @@ export async function startBrowserCompanion({ userData, platform, packages, dial
   const selection = bindBrowserSelection({ modes, shared: shared?.provider, unshareableOrigin });
   const enabled = () => Boolean(shared && sharedEnabled());
   const availableFor = (chatId: string) => enabled() && shared?.provider.availableFor?.(chatId) === true;
-  const scheduledChrome = bindScheduledChrome(browserModule, () => bundled() && modes.store.chromeIntegration('claude') && !evalBrowser, logger);
+  const scheduledChrome = bindScheduledChrome(browserModule, () => bundled() && modes.store.chromeIntegration('claude') && !evalBrowser, report);
   return { enabled, availableFor, scheduledChrome, playwrightAvailable, closeTurn: (runId: string) => playwright?.browser.closeTurn(runId).catch(reportPlaywright),
     chromeIntegration: modes.store.chromeIntegration,
     guidance: () => {

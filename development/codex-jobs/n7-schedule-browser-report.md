@@ -14,3 +14,13 @@ The desktop migration exposes the saved prompt grant as a generated SQLite colum
 ## PR 43 boundary fix
 
 Rebased on `02c4669f` without conflicts. Desktop wiring and the dispatch test now use the existing browser-tab bridge for both the scheduled adapter and its launch arguments. The boundary scanner found zero findings in the PR files without any allowance changes. All 19 targeted tests passed, including the new bridge export check. The quick lint and type checks passed. Full CI was not run locally.
+
+## PR 43 full guard and coverage rerun
+
+Rebased on `0de64c4a`, including the usage note for `chat.retryApproval` from PR 36. The four unmodeled loaders are the existing PDF and Higgsfield baseline entries. No loader or allowance changes were needed. The full guard run identified a new catch-reporter-copy failure in the scheduled Chrome fallback. The desktop diagnostics reporter now receives the original failure and the caller can still select Playwright.
+
+- After building the web host, `DIFM_GUARD_BASE=origin/main pnpm run guards` passed, including the error and storage checks.
+- All 25 targeted tests passed across the five browser and migration files above and `command-surface.test.ts`. The new regression test checks reporting and fallback when the availability probe fails.
+- The tool-coverage runner passed 113 behavior tests and four gate tests. All 451 executable tools had coverage. One nonblocking demo claim for inspecting a shared Chrome tab lacked evidence. The first three behavior files also passed a second time against the rebuilt web host.
+- The pinned Chromium download returned HTTP 403, so the fixture used its supported system Chromium fallback with temporary profiles. No live account or extension was exercised.
+- `pnpm run check:quick` and `git diff --check` passed.

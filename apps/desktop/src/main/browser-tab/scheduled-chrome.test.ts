@@ -3,18 +3,27 @@ import path from 'node:path';
 import test from 'node:test';
 import { ToolInputError } from '@jini-ai/core';
 import { chromeCatalog } from './scheduled-chrome.ts';
-import { loadBrowserModule } from './wiring.ts';
+import { bindScheduledChrome, loadBrowserModule } from './wiring.ts';
 
-const { scheduledChrome, chromeArgs } = await loadBrowserModule(path.resolve(import.meta.dirname, '../../../../../plugins/agent'));
+const bridge = await loadBrowserModule(path.resolve(import.meta.dirname, '../../../../../plugins/agent'));
 
 test('browser bridge exposes the scheduled Chrome MCP launch arguments', () => {
-  assert.deepEqual(chromeArgs, ['--claude-in-chrome-mcp']);
+  assert.deepEqual(bridge.chromeArgs, ['--claude-in-chrome-mcp']);
+});
+
+test('scheduled Chrome reports a failed availability check and returns control for fallback', async () => {
+  const failure = new Error('Chrome unavailable');
+  const reports: { operation: string; error: unknown }[] = [];
+  const prepare = bindScheduledChrome(bridge, () => { throw failure; }, (event) => reports.push(event));
+  const prepared = await prepare({ command: 'claude', appVersion: '1', access: 'read-only', runId: 'job' });
+  assert.equal(prepared, undefined);
+  assert.deepEqual(reports, [{ operation: 'browser.scheduled_chrome', error: failure }]);
 });
 
 for (const access of ['read-only', 'full'] as const) {
   test('scoped Claude in Chrome enforces ' + access + ' at dispatch', async () => {
     const sent: string[] = [];
-    const session = scheduledChrome({
+    const session = bridge.scheduledChrome({
       listTools: async () => ['tabs_create_mcp', 'navigate', 'computer', 'read_page', 'javascript_tool'].map((name) => ({
         name, description: name, inputSchema: { type: 'object', properties: { tabId: { type: 'number' }, url: { type: 'string' },
           action: { type: 'string' }, ref: { type: 'string' } } },
