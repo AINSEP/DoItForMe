@@ -40,6 +40,7 @@ function commandCard(proposal: Approval, signal: AbortSignal, info: ReturnType<D
   const metadata: Partial<ApprovalCopy> = info?.approvalCopy ?? {};
   const { title, confirmLabel } = proposal.preview ?? {};
   return {
+    ...(proposal.command === 'settings.local_access.set' && { batchable: false }),
     signal, input: proposal.payload, danger: proposal.risk === 'destructive',
     descriptor: { id: proposal.command, inputSchema: info?.inputSchema, metadata: {
       title: metadata.title ?? title,

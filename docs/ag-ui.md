@@ -4,9 +4,9 @@ The browser host binds IPv4 loopback only. Its AG-UI endpoint is `POST /__difm/a
 
 ## Access
 
-The built-in browser UI sends the launch token as `X-DIFM-Token` with a same-origin `Origin` header. The existing loopback address, exact Host, Origin, and forwarded-header checks apply to the AG-UI endpoints.
+Open is the default. Any local client may connect without credentials. Both modes require the exact localhost Host and reject foreign origins and cross-site requests. Forwarding headers are ignored.
 
-External client access is disabled unless the operator explicitly sets `DIFM_AG_UI_EXTERNAL_TOKEN` before starting the browser host. Use a fresh, high-entropy value. A local native client can send it as `Authorization: Bearer <token>` without an `Origin` header. There is no CORS access for other web origins. A browser-based integration such as CopilotKit can put its AG-UI adapter in a local server and have that server connect on loopback. The token grants the client local chat and tool access under DIFM's existing engine policy and tool permissions. Keep it out of browser code and logs.
+Choose **Settings → Local access** to lock the API. The browser uses an HttpOnly SameSite=Strict cookie. Native clients send `Authorization: Bearer <token>` without an Origin header. Copy the MCP token from browser Settings after each launch. Keep it out of logs and chat. A missing or stale credential returns 403.
 
 ## Start and follow a turn
 

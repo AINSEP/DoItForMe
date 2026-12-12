@@ -17,6 +17,7 @@ import { createDesktopSchedules } from '../scheduler-wiring.ts';
 import { type SchedulePower } from '@difm/tasks/tools';
 
 export type ServicePorts = {
+  localAccess?: import('../local-access.ts').LocalAccessHost;
   startupPhase?: (phase: string) => void;
   backupConditions?: () => { idleSeconds: number; onBattery: boolean };
   memoryMetrics?: import('./diagnostics/memory.ts').MemoryHostMetrics;

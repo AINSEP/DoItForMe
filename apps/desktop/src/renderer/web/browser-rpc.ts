@@ -34,10 +34,10 @@ async function decodeResponse<T>({ response, video }: { response: Response; vide
 export function createBrowserRpc({ token, events }: { token: string; events: ReturnType<typeof createBrowserEvents> }, { request = fetch } = {}) {
   return async <T>(input: Request): Promise<T> => {
     const body = requestBody(input);
-    const headers = new Headers({ [webBridge.authHeader]: token, [webBridge.tabHeader]: await events.tab() });
+    const headers = new Headers({ ...(token && { [webBridge.authHeader]: token }), [webBridge.tabHeader]: await events.tab() });
     if (!(body instanceof FormData)) headers.set('Content-Type', webBridge.binaryType);
     const response = await request(webBridge.rpc + '/' + input.channel, {
-      method: 'POST', headers, body, mode: 'same-origin', credentials: 'omit', redirect: 'error', cache: 'no-store',
+      method: 'POST', headers, body, mode: 'same-origin', credentials: 'same-origin', redirect: 'error', cache: 'no-store',
     });
     return decodeResponse<T>({ response, ...(input.video ? { video: true } : {}) });
   };

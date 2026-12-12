@@ -13,14 +13,14 @@ import { serveChat } from './chat-http.ts';
 import { webBridge } from '../contracts/web-transport.ts';
 import type { createBrowserClients } from './browser-clients.ts';
 import type { createIpcAdapter } from './ipc-adapter.ts';
-import type { createLocalAccess } from './local-access.ts';
+import type { LocalAccessPort } from './local-access.ts';
 import type { createRpcHandler } from './rpc-http.ts';
 import { rendererHmrPath, type createWebRenderer } from './vite-renderer.ts';
 
 type Request = { req: IncomingMessage; res: ServerResponse };
 type Ports = {
   diagnostics: Diagnostics;
-  access: ReturnType<typeof createLocalAccess>;
+  access: LocalAccessPort;
   ready: Promise<boolean>;
   clients: ReturnType<typeof createBrowserClients>;
   ipc: ReturnType<typeof createIpcAdapter>;
@@ -96,11 +96,13 @@ function confirmConnection({ req, res, access }: Request & Pick<Ports, 'access'>
 
 function serveRenderer({ req, res, access, renderer, widgetFrame }: Request & Pick<Ports, 'access' | 'renderer' | 'widgetFrame'>) {
   const route = req.url?.split('?')[0];
-  if (route?.startsWith(widgetFramePath)) return serveWidget({ req, res, widgetFrame }, route.slice(widgetFramePath.length));
-  if (route === '/' || route === '/index.html') {
-    if (!access.document({ req })) throw new RequestRefusal('UNTRUSTED');
+  if (isDocument(route)) {
+    if (!access.document({ req, res })) throw new RequestRefusal('UNTRUSTED');
+    if (res.writableEnded) return;
     return renderer.document({ req, res });
   }
+  if (!access.authenticated({ req })) throw new RequestRefusal('UNTRUSTED');
+  if (route?.startsWith(widgetFramePath)) return serveWidget({ req, res, widgetFrame }, route.slice(widgetFramePath.length));
   if (req.method !== 'GET' || req.headers['sec-fetch-site'] !== 'same-origin') throw new RequestRefusal('UNTRUSTED');
   return renderer.assets(req, res);
 }
@@ -114,7 +116,10 @@ function upgrade({ req, socket, head, access, clients }: Pick<Ports, 'access' | 
     socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
     return;
   }
-  clients.wss.handleUpgrade(req, socket, head, (webSocket) => clients.wss.emit('connection', webSocket, req));
+  clients.wss.handleUpgrade(req, socket, head, (webSocket) => {
+    if (!access.lockedUpgrade({ req })) clients.trackAnonymous(webSocket);
+    clients.wss.emit('connection', webSocket, req);
+  });
 }
 
 function reqPath(url: string | undefined) { return url?.split('?')[0]; }
@@ -154,7 +159,7 @@ export function createHttpServer(ports: Ports, { makeServer = createServer } = {
   server.on('upgrade', (req, socket, head) => {
     const protocol = req.headers['sec-websocket-protocol'];
     if (ports.renderer.hmr && reqPath(req.url) === rendererHmrPath &&
-      (protocol === 'vite-hmr' || protocol === 'vite-ping') && ports.access.local({ req }) &&
+      (protocol === 'vite-hmr' || protocol === 'vite-ping') && ports.access.local({ req }) && ports.access.authenticated({ req }) &&
       typeof req.headers.origin === 'string') {
       ports.renderer.hmr(req, socket, head);
       return;

@@ -2797,6 +2797,16 @@
         "learning.decide"
       ]
     },
+    "ipc difm:commands:invoke/settings.local_access.get": {
+      "tools": [
+        "settings.local_access.get"
+      ]
+    },
+    "ipc difm:commands:invoke/settings.local_access.set": {
+      "tools": [
+        "settings.local_access.set"
+      ]
+    },
     "ipc difm:commands:invoke/learning.settings.get": {
       "tools": [
         "learning.settings.get"
@@ -3283,6 +3293,13 @@
       "note": "Switches tabs on the workspace page already open for this chat turn.",
       "tools": [
         "workspace_select_section"
+      ]
+    },
+    "route /settings?tab=local-access": {
+      "tools": [
+        "workspace_select_section",
+        "settings.local_access.get",
+        "settings.local_access.set"
       ]
     },
     "route /settings?tab=memory": {

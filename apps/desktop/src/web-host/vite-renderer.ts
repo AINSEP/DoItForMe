@@ -21,8 +21,8 @@ function disableViteClientSocket(): Plugin {
 
 export const rendererHmrPath = '/__difm_hmr';
 
-export async function createWebRenderer({ appRoot, userData, token, port, liveReload }: {
-  appRoot: string; userData: string; token: string; port: string; liveReload?: boolean;
+export async function createWebRenderer({ appRoot, userData, port, liveReload }: {
+  appRoot: string; userData: string; port: string; liveReload?: boolean;
 }) {
   // Only the checked browser-host upgrade path can forward to this unbound server.
   const upgradeTarget = liveReload ? createUpgradeTarget() : undefined;
@@ -47,7 +47,7 @@ export async function createWebRenderer({ appRoot, userData, token, port, liveRe
     },
     plugins: [...(upgradeTarget ? [] : [disableViteClientSocket()]), {
       name: 'difm-web-bootstrap',
-      transformIndexHtml: () => [{ tag: 'meta', attrs: { name: webBridge.token, content: token }, injectTo: 'head' }],
+      transformIndexHtml: () => [{ tag: 'meta', attrs: { name: webBridge.token, content: '' }, injectTo: 'head' }],
       configResolved: (config) => {
         // Vite merges fs.allow arrays; replace the desktop config's broader workspace allowlist.
         config.server.fs.allow = config.server.fs.allow.filter((entry) => entry !== normalizePath(workspace));
@@ -62,7 +62,7 @@ export async function createWebRenderer({ appRoot, userData, token, port, liveRe
     res.setHeader('Content-Security-Policy', `script-src 'self' 'wasm-unsafe-eval'${nonce ? " 'nonce-" + nonce + "'" : ''}; frame-ancestors 'none'; form-action 'self'`);
     res.end(page);
   };
-  return { document, assets: server.middlewares, close: () => server.close(),
+  return { document, assets: (req: IncomingMessage, res: ServerResponse) => server.middlewares(req, res), close: () => server.close(),
     hmr: upgradeTarget && ((req: IncomingMessage, socket: Duplex, head: Buffer) => upgradeTarget.emit('upgrade', req, socket, head)),
   };
 }

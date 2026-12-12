@@ -1,3 +1,4 @@
+import { useLocalAccessSection } from './local-access.tsx';
 import { useT } from '@jini-ai/ui';
 import type { ComponentProps } from 'react';
 import type { BackupBridge, SettingsContribution } from '@difm/contracts';
@@ -25,6 +26,8 @@ export function Settings({ inventory, canScan, notifications, messaging, audio, 
   const execution: SettingsSection = { id: 'execution', label: t('AI agent'), subtitle: t('Choose Local CLI or BYOK.'),
     icon: <Glyph name="robot-2-line" />, panel: <AgentSettings inventory={inventory} canScan={canScan} /> };
   const sections: SettingsContribution<SettingsSection>[] = [notification, channel, {
+    id: 'local-access', section: { ...useLocalAccessSection(), icon: <Glyph name="lock-line" /> },
+  }, {
     id: 'voice', section: { id: 'voice', label: t('Voice'), icon: <Glyph name="mic-line" />,
       panel: <VoiceSettings bridge={audio} state={audioState} secrets={secrets} /> },
   }, {

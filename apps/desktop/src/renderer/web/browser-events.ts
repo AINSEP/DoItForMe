@@ -38,7 +38,7 @@ function handleAction({ id, action, socket, pending }: Extract<BrowserEvent, { k
 function openSocket({ token, dispatch, onClose }: { token: string; dispatch: (event: BrowserEvent) => void; onClose: () => void }) {
   const url = new URL(webBridge.events, window.location.href);
   url.protocol = 'ws:';
-  const socket = new WebSocket(url, webBridge.socketProtocol + token);
+  const socket = new WebSocket(url, token ? webBridge.socketProtocol + token : []);
   socket.binaryType = 'arraybuffer';
   const pending = new Set<string>();
   const tab = new Promise<string>((resolve, reject) => {
@@ -112,8 +112,8 @@ async function launchTokenRejected(token: string) {
   // Browsers do not expose failed WebSocket handshake status codes to the app.
   try {
     const response = await fetch(webBridge.connection, {
-      method: 'POST', headers: { [webBridge.authHeader]: token }, mode: 'same-origin',
-      credentials: 'omit', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(2000),
+      method: 'POST', headers: { ...(token && { [webBridge.authHeader]: token }) }, mode: 'same-origin',
+      credentials: 'same-origin', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(2000),
     });
     return response.status === 403;
   } catch { return false; }
