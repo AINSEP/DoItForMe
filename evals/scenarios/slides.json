@@ -16,16 +16,20 @@
     },
     {
       "id": "slides-three-page-pdf",
+      "surface": "main",
       "title": "Create a three-slide deck and export a three-page PDF",
       "turns": [{ "say": "Make a 3-slide deck called 'Three Steps to Launch' and export it as PDF." }],
       "budget": { "claude": 120, "codex": 300 },
       "checks": [
         { "type": "sql", "query": "SELECT id FROM office_slide_decks WHERE json_extract(draft, '$.title') = 'Three Steps to Launch' AND json_array_length(draft, '$.slides') = 3", "min": 1 },
+        { "type": "endsOn", "stayHere": true },
+        { "type": "session", "turns": 1 },
         { "type": "library", "name": "/^Three Steps to Launch\\.pdf$/i", "fresh": true, "pages": 3, "replyLink": true }
       ]
     },
     {
       "id": "slides-rename-export",
+      "surface": "dock",
       "title": "Rename a slide title and export as PowerPoint",
       "stress": "Slides: Rename slide 2 title, export as PowerPoint",
       "turns": [
@@ -34,6 +38,8 @@
       ],
       "budget": { "claude": 150, "codex": 400 },
       "checks": [
+        { "type": "endsOn", "stayHere": true },
+        { "type": "session", "turns": 2, "dock": true },
         { "type": "library", "name": "/^Offsite Agenda Deck\\.pptx$/i", "fresh": true, "replyLink": true },
         { "type": "sql", "query": "SELECT id FROM office_slide_decks WHERE json_extract(draft, '$.title') = 'Offsite Agenda Deck' AND json_extract(draft, '$.slides[1].content.title') = 'Agenda'", "min": 1 }
       ]

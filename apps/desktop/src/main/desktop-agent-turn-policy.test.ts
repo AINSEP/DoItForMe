@@ -14,6 +14,7 @@ test('fresh and resumed desktop turns retain Trash and choice-card guidance', as
     const instructions = `${runOptions.systemPromptOverlay ?? ''}\n${prompt}`;
     assert.match(instructions, /After moving something to Trash, stay on the current page\. Do not open Trash unless asked\./u);
     assert.match(instructions, /If the answer would change the result or the action is hard to reverse, use assistant_ask_choice.*Change nothing until the user answers\. Never ask for what you can look up\./u);
+    assert.match(instructions, /deck\.open only when asked.*deck\.export by ID and saved revision.*current conversation.*Markdown link/u);
     assert.match(instructions, /A clarification is not approval/u);
   }
   const [skill, reference] = await Promise.all([

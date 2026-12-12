@@ -27,7 +27,7 @@ export const deckGuidance = designedDeckGuidance + ' For structured outline deck
   'then use deck.rename to rename the deck itself, deck.move_slide to reorder existing slides one position at a time, or deck.remove_slide to remove a slide by ID. Keep the existing deck and slides when revising its order. Use the revision returned by each edit for the next one. Use deck.add_slide, deck.update_slide, deck.apply_theme or deck.undo for other edits. Read a specific slide with deck.get and its slideId. ' +
   'To use a chart or image, use a Library reference shared with this chat. For charts, the range has a label column followed by numeric values. ' +
   'Add slides in order so the preview fills in progressively. Use deck.apply_theme for structured decks and finish with a short summary of the storyline. ' +
-  'Use deck.open to open the exact saved deck editor. After edits or export, leave the deck editor open and return the export link in chat instead of navigating to Library. Use deck.present only for presenter or audience view. deck.get, deck.save and deck.export default to the open deck. When asked to save a deck, use deck.save to confirm its persisted revision. ' +
+  'Use deck.open only on request. For export, stay on the current page and pass the saved id and latest revision directly to deck.export. Use deck.present only for presenter or audience view. deck.get, deck.save and deck.export default to the open deck. When asked to save a deck, use deck.save to confirm its persisted revision. ' +
   'Use deck.export for a full-deck PDF or PPTX, or for a single-slide PNG with slideId, and include its returned path as a Markdown link. ';
 
 type Ports = { store: DeckStore; assets: SlideAssets; documents: SlideDocuments;
@@ -148,7 +148,7 @@ function registerDeckNavigation({ registry, store, navigate, setWorkspace }: Por
 
 function registerDeckExport({ registry, store, exportFile, documents, renderer }: Ports & { registry: DesktopRegistry }) {
   const exportedFile = officeExportFile.extend({ revision: z.number().int().positive() });
-  registry.register(command({ id: 'deck.export', description: 'Export PDF or PPTX for the whole deck, or PNG for one slide (give slideId, otherwise uses the first). Saves to Library for chat and returns a link. Defaults to the active deck.',
+  registry.register(command({ id: 'deck.export', description: 'Export PDF or PPTX for the whole deck, or PNG for one slide (give slideId, otherwise uses the first). Pass id and revision to export directly from chat without opening Slides. Return the Library path as a Markdown link. Defaults to the active deck.',
     input: deckExport, output: z.union([fullDeck, z.strictObject({ name: z.string(), bytes: z.custom<Uint8Array>((value) => value instanceof Uint8Array) }),
       exportedFile]), outputSchema: z.toJSONSchema(exportedFile),
     risk: 'local-reversible', apply: async (input, caller) => {

@@ -89,7 +89,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'pdf.finish_signing': 'Request approval to save an already completed draft as a signed copy. The certificate page defaults off.',
   'dashboard.openSigning': 'Return to an available signing draft from the dashboard. Use pdf.open for ordinary viewing.',
 
-  'deck.open': 'Show the deck and get its outline before editing. Use its current revision for changes.',
+  'deck.open': 'Show the editor only when requested. Use deck.get for the outline and revision without navigating.',
   'deck.add_slide': 'Insert new slide content at the current revision. To copy existing content use deck.duplicate_slide.',
   'deck.duplicate_slide': 'Copy an existing slide within its deck. Use its slide ID and current deck revision.',
   'deck.update_slide': 'Patch content on one slide. Use its ID and the latest deck revision.',

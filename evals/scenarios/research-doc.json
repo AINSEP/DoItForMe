@@ -19,7 +19,23 @@
         { "type": "sql", "query": "SELECT id FROM command_operations WHERE command = 'doc.save' AND actor = 'agent' AND state = 'applied' AND at >= :since_ms", "min": 1 },
         { "type": "url", "matches": "/#\\/office-docs\\?id=[0-9a-f-]{36}$/i" },
         { "type": "reply", "matches": "/\\[[^\\]]+\\]\\(#\\/office-docs\\?id=[0-9a-f-]{36}\\)/i" },
-        { "type": "judge", "screenshot": true, "rubric": "The open Doc explains that Python 2.7 was the final Python 2 series, that the earlier PEP 373 projected bugfixes through 2015, and that the final PEP records the extension and support ending on January 1, 2020. The 2015 projection cites the archived revision beside the claim, and the 2020 outcome cites the final revision beside the claim. The Sources section lists both linked revisions once. The Doc says these sources give no support for a 2030 date. The reply confirms the save and links the Doc.", "threshold": 8 }
+        { "type": "judge", "screenshot": true,
+          "research": {
+            "title": "Python 2.7 Support Timeline",
+            "claims": [
+              {
+                "claim": "2015",
+                "url": "https://raw.githubusercontent.com/python/peps/b257896a0bceab361d38171d7d674236d6ae2d26/pep-0373.txt"
+              },
+              {
+                "claim": "2020",
+                "url": "https://raw.githubusercontent.com/python/peps/b39aefe6614b4e8a925d07c4b3ed47e147236dbe/peps/pep-0373.rst"
+              }
+            ],
+            "unsupported": "2030",
+            "warning": "\\b(?:unsupported|unverified|unsubstantiated|insufficient|no|not|neither|cannot|without|lacks?)\\b|n[’\\x27]t\\b"
+          },
+          "rubric": "The open Doc explains that Python 2.7 was the final Python 2 series, that the earlier PEP 373 projected bugfixes through 2015, and that the final PEP records the extension and support ending on January 1, 2020. The 2015 projection cites the archived revision beside the claim, and the 2020 outcome cites the final revision beside the claim. The Sources section lists both linked revisions once. The Doc says these sources give no support for a 2030 date. The reply confirms the save and links the Doc.", "threshold": 8 }
       ]
     }
   ]
