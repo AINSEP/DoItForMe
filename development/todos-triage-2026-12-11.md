@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**14 items reviewed** · 8 open (2 outside the listed branches, 6 overlapping) · 6 done · 0 stale · 0 duplicates
+**15 items reviewed** · 9 open (3 outside the listed branches, 6 overlapping) · 6 done · 0 stale · 0 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -43,6 +43,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L40](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L40) | Four UI guards | **DONE** | — | — | `69dfdc91` and `development/ui-guards-report-2026-12-08.md` cover translated icons, dialog close controls, MIME and literal colors with ratchet fixtures. |
 | [L41](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L41) | Independent daily checks | **OPEN** | L | None | Scripted journeys exist. Separate protected checking, daily reporting and authorization remain outstanding. Keep automation off pending approval.<br>`journeys/run.mjs`, `.github/workflows/`, `AGENTS.md` |
 | [L42](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L42) | Remaining theme migration | **OPEN** | M | n5 | `cfc15a25` updated the style guide. Complete the cross-page control and token review including Sheets, extensions, secrets and Trash.<br>`features/documents/src/react/slides/slides.css`, `features/notes-office/src/react/office.css`, `features/library-media/src/react/files/files.css`, `features/messaging-notify/src/react/notifications/notifications.css` |
+| [L43](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L43) | Floating sticky windows | **OPEN** | S | None | Only the native pin and floating checks remain. `71618512` fixed both Library summaries and `a0cc5d89` fixed the history target.<br>`apps/desktop/src/main/stickies/windows.ts`, `features/notes-office/src/react/stickies/StickyWindow.tsx`, `development/stickies-handcheck-2026-12-06.md` |
 
 ## Ranked briefs
 
@@ -59,6 +60,16 @@ For each brief, check current main first and skip a resolved issue with evidence
 **Tests** — Extend the plain-chat fixture to assert the exact local start and a single saved row across reload. Check a date spanning a daylight-saving change. Reserve the live turn for an authorized local check.
 
 **Root hypothesis** — The existing title and count check can pass when the stored time is wrong. Earlier discovery and provider failures are already addressed.
+
+### 2. Keep pinned notes across window changes · L43 · S
+
+**Goal** — Use a disposable Electron profile to pin a sticky, float it above the workspace, edit it, close and reopen the app, then unpin. Document native behavior without repeating the fixed Library work.
+
+**Files** — `apps/desktop/src/main/stickies/windows.ts`, `features/notes-office/src/react/stickies/StickyWindow.tsx`, `development/stickies-handcheck-2026-12-06.md`
+
+**Tests** — Check one window per sticky, restored content, pin state, focus and no orphan after deletion. Compare the registry command with the control and add a window-port regression for any reproduced defect.
+
+**Root hypothesis** — A browser page cannot exercise native window ownership or always-on-top state, even when the stored sticky is correct.
 
 ## Verification limits
 
