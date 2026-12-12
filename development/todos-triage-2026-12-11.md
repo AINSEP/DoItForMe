@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**46 items reviewed** · 25 open (8 outside the listed branches, 17 overlapping) · 17 done · 3 stale · 1 duplicates
+**47 items reviewed** · 25 open (8 outside the listed branches, 17 overlapping) · 18 done · 3 stale · 1 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -75,6 +75,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L97](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L97) | Signing controls and assistant access | **DONE** | — | — | #13 and #14 ship a single sheet, signer and field updates, blank lookup and reviewed batch signing. `development/handchecks/owner-bugs-1-2026-12-09.md` records real forms. Remaining journey coverage is L168. |
 | [L98](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L98) | Feature folders | **DUPLICATE** | — | — | See L93. |
 | [L99](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L99) | Registry gap follow-through | **OPEN** | M | n2, n3, n4, n6, n8, n10 | `0c3a591f` shipped the gate and #30 improved input feedback. Reconcile remaining human-only and UI-only gaps with executable outcomes before closing the audit.<br>`development/ai-tool-gap-findings.md`, `development/parity/route-tool-parity.json`, `apps/desktop/src/main/commands/mcp.ts` |
+| [L100](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L100) | Sign with a saved mark | **DONE** | — | — | #13 and `features/documents/src/tools/pdf/signing-batch-commands.ts` deliver placement review, one approval and a separate signed copy via pdf.fill_and_sign. Certificate behavior follows L161. |
 
 ## Ranked briefs
 
