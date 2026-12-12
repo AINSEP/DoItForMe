@@ -1,3 +1,5 @@
+import { checkUnavailable } from './check-unavailable.mjs';
+import { unknownScenarioTools } from './claims.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -57,4 +59,16 @@ test('recorded eval evidence needs a passing exact command and a passing concret
     await save(2, [attempt([], 'claude', 'fail'), attempt(['calendar.delete applied', 'same local ID in Trash'], 'codex')]);
     assert.deepEqual([...latestEvalEvidence(dir)], ['calendar.delete']);
   } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+test('scenario IDs must exist even when the current scope hides a tool', () => {
+  const cases = [{ id: 'flow', toolCoverage: ['browser.remote', 'calendar.list'], fixture: [{ call: 'calendar.request' }] },
+    { id: 'first', command: 'calendar.create' }];
+  assert.deepEqual(unknownScenarioTools(cases, catalog), [{ id: 'flow', name: 'calendar.list' }]);
+});
+
+test('the startup gate requires a complete empty unavailable list', () => {
+  checkUnavailable([]);
+  assert.throws(() => checkUnavailable(undefined));
+  assert.throws(() => checkUnavailable([{ id: 'broken', source: 'registry', reason: 'invalid schema' }]));
 });
