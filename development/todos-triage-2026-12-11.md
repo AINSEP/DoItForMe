@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**120 items reviewed** · 47 open (14 outside the listed branches, 33 overlapping) · 44 done · 16 stale · 13 duplicates
+**121 items reviewed** · 48 open (15 outside the listed branches, 33 overlapping) · 44 done · 16 stale · 13 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -149,6 +149,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L191](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L191) | General visual pass | **DUPLICATE** | — | — | See L10, L42, L49. |
 | [L194](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L194) | Clarify tag request | **OPEN** | S | n6, n8 | No target entity or expected action is specified. Decide whether this means a record label or a release before assigning work.<br>`todos.md`, `apps/desktop/src/main/commands/catalog.ts` |
 | [L195](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L195) | Work versus Tasks navigation | **STALE** | — | — | #21 and `apps/desktop/src/renderer/nav/nav-model.test.ts` establish Tasks with Needs you, Inbox and separate Scheduled jobs. The old binary choice predates this structure. |
+| [L196](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L196) | Contributor guide decision | **OPEN** | S | None | The repository has contributor rules but no recorded decision to add the proposed external workflow. Confirm scope before changing guidance.<br>`AGENTS.md` |
 
 ## Ranked briefs
 
