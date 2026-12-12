@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**137 items reviewed** · 53 open (20 outside the listed branches, 33 overlapping) · 48 done · 21 stale · 15 duplicates
+**138 items reviewed** · 53 open (20 outside the listed branches, 33 overlapping) · 49 done · 21 stale · 15 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -166,6 +166,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L214](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L214) | Retire transcode plugin | **DONE** | — | — | `acd9c778` removed the agent plugin while preserving `features/library-media/src/adapters/ffmpeg.ts` for thumbnails. |
 | [L215](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L215) | Upgrade to 0.7.8 | **STALE** | — | — | #24 supersedes the requested version and the install caveats were version-specific. |
 | [L216](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L216) | Post-refactor sweep | **DONE** | — | — | `f4af49cb` and `2ca696f3` document findings and fixes in `development/refactor-sweep-fixes-report-2026-12-07.md`. |
+| [L219](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L219) | Five missing keyword sets | **DONE** | — | — | `d735424a` added all five entries in `apps/desktop/src/main/commands/mcp.ts` lines 150–154. |
 
 ## Ranked briefs
 
