@@ -13,6 +13,12 @@ The page scroller had no horizontal overflow on the ten pictured routes or on
 Settings, Secrets and Plugins. At 1920 × 1000 with chat closed, To-do detail,
 Settings and the PDF, Docs, Sheets and Slides lists each used 1663 of 1695 pixels.
 
-All three tests in `node --test apps/desktop/src/renderer/page-layout.test.ts`
-and `pnpm run check:quick` passed. These checks did not cover native desktop builds,
+The three layout tests and `pnpm run check:quick` passed. After building the workspaces,
+run the targeted tests from `apps/desktop` with the renderer fixture enabled.
+
+```sh
+pnpm exec tsx --tsconfig tsconfig.renderer.json --import ./scripts/register-test-renderer.mjs --test src/renderer/page-layout.test.ts
+```
+
+These checks did not cover native desktop builds,
 live engine actions, populated document editors, or other themes and densities.

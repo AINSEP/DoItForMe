@@ -1,21 +1,40 @@
+/// <reference types="vite/client" />
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { it } from 'node:test';
+import { channel } from 'node:diagnostics_channel';
+import { before, it } from 'node:test';
 import { JSDOM } from 'jsdom';
 
+const sheets: string[] = [];
+before(async () => {
+  const styles = channel('difm.test.renderer.styles');
+  const collect = (css: unknown) => {
+    assert.ok(typeof css === 'string');
+    sheets.push(css);
+  };
+  styles.subscribe(collect);
+  try {
+    // Node does not follow CSS @imports. Include the shell partials, then load feature
+    // styles through the same public React entries and lazy loaders as the renderer.
+    await import('./styles.css');
+    await import('./styles/themes.css');
+    await import('./pages/pages.css');
+    await import('./examples/examples.css');
+    await import('@difm/admin/react');
+    await import('@difm/tasks/react');
+    await (await import('@difm/library-media/react')).loadFoldersWorkspace();
+    const documents = await import('@difm/documents/react');
+    await documents.loadPdfsPage();
+    await documents.loadSlidesPage();
+    await (await import('@difm/notes-office/react')).loadOfficePage();
+    await (await import('@difm/learning/react')).loadLearningPage();
+    await import('../../../../plugins/agent/difm-calendar/src/react/calendar-page.tsx');
+  } finally {
+    styles.unsubscribe(collect);
+  }
+});
+
 function layout(markup: string) {
-  const css = [
-    'styles.css', 'styles/themes.css', 'pages/pages.css', 'examples/examples.css',
-    '../../../../features/documents/src/react/pdfs/pdfs.css',
-    '../../../../features/documents/src/react/slides/slides.css',
-    '../../../../features/admin/src/react/settings.css',
-    '../../../../features/library-media/src/react/files/viewer.css',
-    '../../../../features/tasks/src/react/board/tasks.css',
-    '../../../../features/notes-office/src/react/office.css',
-    '../../../../features/admin/src/react/trash.css',
-    '../../../../features/learning/src/react/learning.css',
-    '../../../../plugins/agent/difm-calendar/src/react/calendar.css',
-  ].map(path => readFileSync(new URL(path, import.meta.url), 'utf8')).join('\n');
+  const css = sheets.join('\n');
   const { window } = new JSDOM(`<style>${css}</style><main class="difm-page-content">${markup}</main>`, { url: 'https://difm.test/' });
   const style = (selector: string) => {
     const element = window.document.querySelector(selector);

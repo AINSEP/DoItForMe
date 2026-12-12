@@ -1,7 +1,9 @@
+import { channel } from 'node:diagnostics_channel';
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
+const styles = channel('difm.test.renderer.styles');
 const optionalLocales = new URL('../src/renderer/composition/optional-plugin-locales.ts', import.meta.url).href;
 
 registerHooks({
@@ -15,6 +17,11 @@ registerHooks({
     }
     // Node runs the DOM assertions without Vite's side-effect CSS loader.
     if (url.startsWith('file:') && new URL(url).pathname.endsWith('.css')) {
+      // Layout tests need the CSS reached by real component imports. Other DOM tests skip it.
+      if (styles.hasSubscribers) {
+        const { source } = nextLoad(url, { ...context, format: 'css' });
+        styles.publish(source.toString());
+      }
       return { format: 'module', source: '', shortCircuit: true };
     }
     try {
