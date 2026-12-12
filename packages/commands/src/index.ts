@@ -127,12 +127,16 @@ function prepareCommand<C extends Caller, I extends z.ZodType, O extends z.ZodTy
   };
 }
 
+function approvalMetadata<C extends Caller, I extends z.ZodType, O extends z.ZodType>(spec: CommandSpec<C, I, O>) {
+  if (typeof spec.agentNeedsPerson === 'function' && spec.handlesApproval) {
+    throw new Error(`Command ${spec.id} cannot combine agentNeedsPerson with handlesApproval.`);
+  }
+  return spec.agentNeedsPerson === true ? { agentNeedsPerson: true as const } : {};
+}
+
 /** The typed input, result and inverse stay together when commands enter the heterogeneous registry. */
 export function defineCommand<C extends Caller>() {
   return <I extends z.ZodType, O extends z.ZodType>(spec: CommandSpec<C, I, O>): Command<C> => {
-    if (typeof spec.agentNeedsPerson === 'function' && spec.handlesApproval) {
-      throw new Error(`Command ${spec.id} cannot combine agentNeedsPerson with handlesApproval.`);
-    }
     const inputSchema = spec.inputSchema ?? z.toJSONSchema(spec.input, { io: 'input' });
     const inputIssues = (raw: unknown) => spec.input.safeParse(raw).error;
     if (spec.example !== undefined && inputIssues(spec.example)) throw new Error(`Invalid example for ${spec.id}.`);
@@ -141,7 +145,7 @@ export function defineCommand<C extends Caller>() {
         id: spec.id, description: spec.description, risk: spec.risk, undoable: Boolean(spec.inverse), uiOnly: spec.uiOnly, background: spec.background,
         ...(spec.guidanceCapabilities ? { guidanceCapabilities: spec.guidanceCapabilities } : {}),
         inputSchema, surfaceInput: spec.inputSchema ?? spec.input, usageNotes: spec.usageNotes, ...modelInputExample(spec),
-        ...(spec.agentNeedsPerson === true ? { agentNeedsPerson: spec.agentNeedsPerson } : {}),
+        ...approvalMetadata(spec),
         ...(spec.approvalCopy ? { approvalCopy: spec.approvalCopy } : {}),
         ...(spec.humanStep ? { humanStep: spec.humanStep } : {}),
         get example() { return spec.uiOnly ? undefined : spec.example ?? minimalExample(inputSchema, (raw) => !inputIssues(raw)); },
@@ -347,7 +351,7 @@ export class CommandRegistry<C extends Caller> {
     if (delegatesApproval(command, caller)) return;
     // An agent can arrive through a new transport and still needs a person's approval.
     const personConfirms = (command.info.agentNeedsPerson || prepared.needsApprovalForInput) && caller.actor === 'agent';
-    const reviewableRisk = prepared.risk === 'external' || prepared.risk === 'destructive';
+    const reviewableRisk = ['external', 'destructive'].includes(prepared.risk);
     const originCanPrompt = caller.origin === 'ai-run' || prepared.requiresRendererApproval;
     if (!personConfirms && !(reviewableRisk && originCanPrompt)) return;
     const checkTarget = await this.#requireApproval(command.info, input, prepared, caller);
