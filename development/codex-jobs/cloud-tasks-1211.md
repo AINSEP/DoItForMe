@@ -1,0 +1,13 @@
+# Codex Cloud tasks 2026-12-11 (moved off the Mac per owner)
+- n1 signing (codex/n1-signing): https://chatgpt.com/local/6b1c7bdb-0100-83ea-9743-7ecaf6f1e19e
+- n2 chat UI (codex/n2-chatui): https://chatgpt.com/local/6b1c7bfe-62d0-83ea-a80f-2cd384e911a2
+- n3 AI tools (codex/n3-aitools from main): https://chatgpt.com/local/6b1c7c1c-a668-83e8-b55c-d7fdaa16619a
+- n4 agentNeedsPerson (codex/n4-agentneedsperson): https://chatgpt.com/local/6b1c7c3b-f0f4-83ea-b9b6-df02a7825194
+- n5 UI pass (codex/n5-ui-pass): https://chatgpt.com/local/6b1c7dc1-2ddc-83e9-b896-d72fcc1b81bf
+- n6 usageNotes (codex/n6-usage-notes): https://chatgpt.com/local/6b1c7deb-8238-83ea-a085-69e4338551a8
+- n7 schedule browser (codex/n7-schedule-browser): https://chatgpt.com/local/6b1c85f7-5858-83e9-95dd-317e0760a190
+- n8 coverage debt (codex/n8-coverage-debt): https://chatgpt.com/local/6b1c8627-0cf4-83ea-9caa-06d6e1fe51ba
+- n9 rolling backups (codex/n9-rolling-backups): https://chatgpt.com/local/6b1c8ca1-c348-83ea-bfac-15eac6a03192
+- n10 coverage baseline (codex/n10-coverage-baseline): https://chatgpt.com/local/6b1c8d54-6164-83e9-aa24-81c69b0a01bb
+- n11 todos triage (codex/n11-todos-triage): https://chatgpt.com/local/6b1c8e6a-97ec-83e8-8514-2d46cec42197
+- n12 calendar polish (codex/n12-calendar-polish): https://chatgpt.com/local/6b1c8e96-1780-83ea-a381-28a16665118a
