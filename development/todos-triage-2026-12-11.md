@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**68 items reviewed** · 34 open (12 outside the listed branches, 22 overlapping) · 19 done · 8 stale · 7 duplicates
+**69 items reviewed** · 34 open (12 outside the listed branches, 22 overlapping) · 19 done · 8 stale · 8 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -97,6 +97,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L122](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L122) | UI polish rollup | **DUPLICATE** | — | — | See L187, L188, L190, L10, L42, L49. |
 | [L123](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L123) | Use-case coverage rollup | **DUPLICATE** | — | — | See L142, L202. |
 | [L124](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L124) | Plugin maintenance rollup | **DUPLICATE** | — | — | See L203, L204, L214. |
+| [L125](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L125) | Real-task run | **DUPLICATE** | — | — | See L182. |
 
 ## Ranked briefs
 
