@@ -4,7 +4,7 @@
   flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column;
 }
 .difm-folders-tabs {
-  flex: none; padding-inline: var(--space-4); background: var(--surface);
+  flex: none; padding-inline: var(--difm-compact-page-gutter); background: var(--surface);
 }
 .difm-folders-tabs .jini-ui-tab-bar { margin: 0; flex-wrap: nowrap; }
 .difm-folders-layout {
@@ -19,7 +19,7 @@
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
 }
 .difm-folders-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; container: difm-folders-main / inline-size; }
-.difm-folders-head { flex: none; padding: var(--space-2) var(--space-4) var(--space-2); display: grid; gap: var(--space-1); }
+.difm-folders-head { flex: none; padding: var(--jini-space-2) var(--difm-compact-page-gutter); display: grid; gap: var(--space-1); }
 .difm-folders-title, .difm-folders-toolbar, .difm-folders-filters, .difm-folders-crumbs, .difm-folders-crumbs > span {
   display: flex; align-items: center; gap: var(--space-2); min-width: 0;
 }
@@ -100,7 +100,7 @@
 .difm-folders-panel .jini-ui-tab-bar { margin: 0; padding-inline: var(--space-2); flex-wrap: nowrap; }
 .difm-folders-panel .jini-ui-tab-bar-item { padding-inline: var(--space-2); white-space: nowrap; }
 .difm-folders-panel footer { border-block-start: 1px solid var(--border); }
-.difm-folders-panel-body { min-height: 0; overflow: auto; padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-4); }
+.difm-folders-panel-body { min-height: 0; overflow: auto; padding: var(--card-inset); display: flex; flex-direction: column; gap: var(--section-gap); }
 .difm-folders-panel-body form, .difm-folder-label-editor, .difm-folder-label-editor form {
   display: grid; gap: var(--space-2); justify-items: start;
 }
