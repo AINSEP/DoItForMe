@@ -135,6 +135,8 @@ function DraftActions({ ui, state, action, save }: {
   if (!state.draft) return <p role="status" className="difm-slide-hint">{t('Saved')}</p>;
   const { isStale, discard } = state;
   return <>
+    {/* Export reads the saved revision. Keep the reason visible even when disabled buttons cannot receive focus. */}
+    {!isStale && !action.pending && <p role="status" className="difm-slide-hint">{t('Export is unavailable while you have unsaved edits. Choose Save slide to export your changes.')}</p>}
     {isStale && <p role="status" className="difm-slide-conflict">{t('The saved deck changed. Your draft is still visible. Copy any edits you want to keep before loading the latest slide.')}</p>}
     <div className="difm-slide-actions">
       <button type="button" className="difm-button is-primary" onClick={save} disabled={action.pending || isStale}>{t('Save slide')}</button>
