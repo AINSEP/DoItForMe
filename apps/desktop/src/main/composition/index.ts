@@ -8,7 +8,6 @@ import { slices } from './manifest.ts';
 import { bindTasksChat } from './bridges/tasks-chat.ts';
 import { libraryDocumentChanged } from './bridges/library-documents.ts';
 import { chatApprovalHref } from '../../contracts/chat-approval.ts';
-import { migrateScheduler } from '@difm/scheduler/sqlite';
 import { viewChannels } from '../../contracts/views.ts';
 import { createAgentSelectionStore } from '../desktop-agent-selection.ts';
 import { bindScanVision } from './bridges/library-vision.ts';
@@ -65,7 +64,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const { incoming, phone, audio, messaging } = communication;
   const { apiKeys, credentialRequests, pluginSetup } = bindWorkspaceCredentials({ ...integrations, registry, messaging, report: diagnostics.record,
     health: [{ id: 'computer-use', check: (plugin) => plugin.contributions?.computerUse ? computer.setupIssue() : undefined }] });
-  const notifications = bindNotifications({ ...ports, db, messaging, assertSender, registry, t: integrations.t });
+  const notifications = slices.messagingNotify.wireDesktopNotifications({ ...ports, db, messaging, assertSender, registry, t: integrations.t });
   const schedules = slices.schedules.startSchedules({ db, chats, historyReady, tasks, skills, createDocument: views.editors.createDocument, protectedChat: runs.protectedChat,
     trash, packages, recipeToolAvailable: bindRecipeToolAvailability(mcp), call: mcp.callPlugin, notifications, feedReader: ports.feedReader, deliveryTargets: messaging.deliveryTargets, background: ports.background?.(values), engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready, report: diagnostics.record }),
     report: diagnostics.record, changed: () => publishChange({ channel: scheduleChangedChannel }) }, { registry, t: integrations.t, schedulePower: ports.schedulePower });
@@ -120,11 +119,6 @@ function bindCommands(integrations: Awaited<ReturnType<typeof createDesktopInteg
   bindDownloadCommands(bound.commands, downloads);
   bindDiagnosticsCommands({ registry: bound.registry, diagnostics, values: integrations.values });
   return bound;
-}
-
-function bindNotifications(ports: Parameters<typeof slices.messagingNotify.wireDesktopNotifications>[0]) {
-  migrateScheduler({ db: ports.db });
-  return slices.messagingNotify.wireDesktopNotifications(ports);
 }
 
 function bindShutdown(

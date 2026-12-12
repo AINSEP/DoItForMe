@@ -24,7 +24,10 @@ type Ports = {
 export async function prepareBrowserCatalog({ session, runId, isEnabled, maySend, confirmCall, limits, jini, access }: Ports) {
   const { buildFederatedMcpRegistrations, defaultFederationMessages, createToolRegistry, createToolRegistrationScope, createToolExecutor, ToolInputError } = jini;
   const policy = browserAccessPolicy(access);
-  const tools = (await session.listTools()).filter(({ name }) => policy.visible(name)).slice(0, limits.maxTools);
+  // Keep known actions addressable so a denied call gets a typed reason before
+  // confirmation, rather than a misleading unknown-tool error.
+  const catalog = access === 'read-only' ? browserAccessPolicy('full') : policy;
+  const tools = (await session.listTools()).filter(({ name }) => catalog.visible(name)).slice(0, limits.maxTools);
   if (!access) {
     const status = await session.callTool({ name: 'list_connected_browsers', arguments: {} }, { signal: AbortSignal.timeout(3_000) }).catch((error: unknown) => ({ isError: true as const, error }));
     if (status && !status.isError) policy.succeeded('list_connected_browsers', {}, status.structuredContent);
@@ -52,7 +55,14 @@ export async function prepareBrowserCatalog({ session, runId, isEnabled, maySend
         }
       },
       // A remote schema or a predicted harmless click is not permission to submit a change.
-      hostConfirmation: ({ remoteName }) => reads.has(remoteName) || sessionTools.has(remoteName) ? 'none' : 'confirm',
+      hostConfirmation: ({ remoteName, arguments: args }) => {
+        if (!policy.allows(remoteName, args)) {
+          throw new ToolInputError({ message: access === 'read-only'
+            ? 'Read-only browser access permits only opening, reading and closing this run’s own tabs and listing tabs.'
+            : 'Use a fresh snapshot reference in this run’s own tab. Sign-in, passwords and payments require a human.' });
+        }
+        return reads.has(remoteName) || sessionTools.has(remoteName) ? 'none' : 'confirm';
+      },
       confirmCall: confirmCall(policy.profile, policy.allows),
     },
   });

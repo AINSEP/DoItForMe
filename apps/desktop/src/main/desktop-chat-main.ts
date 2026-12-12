@@ -34,7 +34,7 @@ import type { BindChatActivity, CommandActivitySink } from './chat-activity-port
 import { browserTurnGrant, pluginDiscoveryGrant } from './composition/bridges/turn-grants.ts';
 import type { createDesktopAgentRuntime } from './desktop-agent-runtime.ts';
 import { bindDesktopTurnPolicy, usesScopedChatMcp, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
-import { describeBrowserControl, exposesTabTool, supportsClaudeBrowser } from './desktop-browser-policy.ts';
+import { claudeBrowserCommand, describeBrowserControl, exposesTabTool, supportsClaudeBrowser } from './desktop-browser-policy.ts';
 import type { DesktopMemory } from './memory-wiring.ts';
 import { inspectNativeWrites, type PostWrite } from './plugins/post-write.ts';
 import { desktopToolsForRun } from '@difm/chat/tools';
@@ -132,12 +132,18 @@ function catalogKeywords(ports: ToolPorts) {
   return commandKeywords(ports.registry, ports.packages.catalog.installedKeywords, ports.featureGuidance?.keywords);
 }
 
+function scopedBrowserPlugin(scope: DesktopRunScope | null) {
+  if (scope?.browserControl === 'ainsep') return 'ainsep';
+  if (scope?.scheduled && scope.browserControl === 'claude-in-chrome') return 'browser-tab';
+}
+
 function bindScopedCatalog(ports: ToolPorts, toolsInScope: (scope: DesktopRunScope | null) => readonly string[], surface: ReturnType<typeof bindCommandSurface>, gaps: ReturnType<typeof startupGaps>): DesktopTools['catalogFor'] {
   const allowCommand = ports.evalBrowser?.ainsep ? allowAinsepEvalCommand : undefined;
   return async ({ registry, scope, runId }) => {
     const available = new Set(toolsInScope(scope));
+    const browserPlugin = scopedBrowserPlugin(scope);
     const visible = ({ id, metadata }: ReturnType<typeof registry.list>[number]) => available.has(id) ||
-      (scope?.browserControl === 'ainsep' && metadata?.mcpSource?.pluginId === 'ainsep');
+      (browserPlugin !== undefined && metadata?.mcpSource?.pluginId === browserPlugin);
     ports.observeToolCatalog?.({
       unavailable: gaps.unavailable,
       ...(process.env.DIFM_COMMAND_RANKING_AUDIT && { ranking: await surface.inspectRanking(runId, scope) }),
@@ -163,7 +169,22 @@ function bindToolsInScope(ports: Pick<ToolPorts, 'taskRuns' | 'browser'>, toolId
   };
 }
 
-function bindDesktopTools(ports: ToolPorts & { audit: CommandActivitySink; gapToolId: string; ainsep: Ainsep; reporter: ErrorReporter; bindToolLookup: ChatDiagnostics['bindToolLookup'] }) {
+type BrowserPorts = Pick<ToolPorts, 'browser'> & { chromeCommand: () => Promise<string | undefined>; appVersion: string; ainsep: Ainsep };
+
+async function prepareBrowser(ports: BrowserPorts, input: Parameters<Ainsep['prepareRun']>[0] & { scope: DesktopRunScope | null }, signal?: AbortSignal) {
+  const { scope, runId } = input;
+  if (!scope?.scheduled || !scope.browserAccess || scope.browserControl !== 'claude-in-chrome') {
+    return ports.ainsep.prepareRun({ ...input, scope: browserTurnGrant(scope) }, { signal });
+  }
+  // Probe before catalog publication. Native CLI tools would bypass the tab and human-only checks.
+  const command = await ports.chromeCommand();
+  const prepared = command && await ports.browser?.scheduledChrome({ command, runId, appVersion: ports.appVersion,
+    access: scope.browserAccess, signal });
+  if (prepared) return prepared;
+  scope.browserControl = ports.browser?.playwrightAvailable() ? 'playwright' : 'none';
+}
+
+function bindDesktopTools(ports: ToolPorts & BrowserPorts & { audit: CommandActivitySink; gapToolId: string; reporter: ErrorReporter; bindToolLookup: ChatDiagnostics['bindToolLookup'] }) {
   let lookupScope: ScopeOf = () => null;
   const { surface, registrations: items } = bindDesktopCommandMount(ports, (input) => lookupScope(input));
   const choice = createDesktopAskChoice((input) => lookupScope(input));
@@ -188,7 +209,7 @@ function bindDesktopTools(ports: ToolPorts & { audit: CommandActivitySink; gapTo
     catalogFor: bindScopedCatalog(ports, toolsInScope, surface, gaps),
     prepareRun: async (input, optional) => {
       surface.refresh();
-      const prepared = await ports.ainsep.prepareRun({ ...input, scope: browserTurnGrant(input.scope) }, optional);
+      const prepared = await prepareBrowser(ports, input, optional?.signal);
       if (!prepared) return;
       const withdraw = surface.publishPlugins(input.runId, prepared.descriptors);
       return { ...prepared, release: async (args) => { withdraw(); await prepared.release?.(args); } };
@@ -270,7 +291,7 @@ function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagn
     observeStartup: startup.observe, forgetStartup: startup.forget,
     observePhone: (runId, payload) => scopeOf({ runId })?.phone?.recordActivity(payload) });
   const stop = taskRuns.bindStop({ lifecycle: () => lifecycle, report });
-  const { gaps, tools, toolIds, startupToolIds, fastTools, scopeOf, commandTools, executeCommand, stdioRoutes } = bindDesktopTools({ audit, gapToolId, ainsep, reporter: diagnostics.reporter, bindToolLookup: diagnostics.bindToolLookup, registry, bindCommands, externalWritesAllowed, packages, stop, taskRuns, browser, autoPlugins, featureGuidance, evalBrowser, observeToolCatalog });
+  const { gaps, tools, toolIds, startupToolIds, fastTools, scopeOf, commandTools, executeCommand, stdioRoutes } = bindDesktopTools({ chromeCommand: () => claudeBrowserCommand(runtime), appVersion, audit, gapToolId, ainsep, reporter: diagnostics.reporter, bindToolLookup: diagnostics.bindToolLookup, registry, bindCommands, externalWritesAllowed, packages, stop, taskRuns, browser, autoPlugins, featureGuidance, evalBrowser, observeToolCatalog });
   setUnavailable(gaps.unavailable);
   const fixture = ainsep.fixtureRuns;
   const runMcp = fixture && { ...fixture, start: (runId: string, execute: () => Promise<void>) =>

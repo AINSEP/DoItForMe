@@ -86,6 +86,15 @@ function focusExistingWindow(): void {
   window.focus();
 }
 
+function desktopMetrics() {
+  return {
+    backupConditions: () => ({
+      idleSeconds: powerMonitor.getSystemIdleTime(), onBattery: powerMonitor.isOnBatteryPower(),
+    }),
+    memoryMetrics: () => app.getAppMetrics(),
+  };
+}
+
 function startDesktopDownloads() {
   const downloads = bindDownloads({ directory: app.getPath('downloads'), reveal: (file) => shell.showItemInFolder(file),
     openFolder: (folder) => shell.openPath(folder), changed: () => publishChange({ channel: COMMAND_CHANNELS.changed }) });
@@ -198,7 +207,7 @@ if (!app.requestSingleInstanceLock()) {
     const env = { ...process.env };
     delete process.env[masterKeyEnv];
     const services = await startServices({ downloads: startDesktopDownloads(),
-      memoryMetrics: () => app.getAppMetrics(),
+      ...desktopMetrics(),
       diagnostics, userData, appVersion: app.getVersion(), bundledDir: path.join(app.isPackaged ? process.resourcesPath : distDir, 'agent-plugins'),
       unshareableOrigin: target.kind === 'url' ? new URL(target.url).origin : undefined,
       env, runtimeEnv: process.env, platform: process.platform, ipcMain, protocol, dialog, systemLocale: () => app.getLocale(), shell, word: utilityProcess,

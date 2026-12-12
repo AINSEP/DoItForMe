@@ -88,3 +88,22 @@ I sent "Make a note called Key test with this exact line: OPENAI_API_KEY=sk-ant-
 - Claude Code replies sometimes contain a stray paragraph break mid-sentence ("Plugin isn't en\n\nabled", "set up a weekly\n\nreview"). It looks like `stepSeparator` firing on a mid-stream tool step. I didn't investigate it.
 - `check_messages` needs the Jini fix. The DIFM workaround is `isMissingRelay` in `run-activity.ts`.
 - When `RELOAD=1` restores the last chat, "New chat" can be disabled, so some runner prompts landed in an existing chat. Counts are per run, so they're unaffected.
+
+## Fixture follow-up · 2026-12-12
+
+Base `0de64c4a`. The original report preserves summaries and counts, so the four prompts in `evals/scenarios/agent-plugins.json` reconstruct the requests. Tool choices are scripted. The fixture calls the current `plugin.list` handler and chat credential redactor. Task and note state, replies and tool events are synthetic. Historical totals include engine overhead and cannot be used to calculate a speedup from these fixtures.
+
+| Request | Historical Codex calls before → after | Fixture calls | Fixture retries | Checked outcome |
+| --- | --- | --- | --- | --- |
+| Three to-dos and open tasks | 15 → 14 | 4 | 0 | Three open rows and all titles in the reply |
+| Trip note and search | 6 → 8 | 2 | 0 | One saved note and its title returned |
+| Installed plugins and bank task | 31 → 453 | 3 | 0 | One list, zero searches or page reads, 23 installed names and statuses matched, task done |
+| Synthetic credential in a note | No completed Codex measurement | 0 | 0 | Redacted before storage, no note or exposed value |
+
+Historical retry totals were not recorded. The metric counts the next call to a failed command within a run as a retry. It counts successful repeated searches separately. Reconstructing the 55 searches and 383 page reads reproduces 438 known calls in the 453-call trace. The other calls were left unspecified. An authorized local rerun must select the compact listing first, match the installed inventory and pass the secret scan. Whether a live engine still loops remains open.
+
+### Related fixture checks
+
+- Calendar used `calendar.create` with `America/New_York` across the spring transition. Reopening SQLite preserved one event at 15:00 on March 8 (19:00 UTC). The checks rejected a shifted hour and a duplicate.
+- Chat already filtered first-turn guidance in main. Empty usage could leave old chips visible and cached exclusions could survive a reset. Fixtures checked injected and published IDs, a reopened plugin controller, a second chat, a greeting, history restoration and re-enabling.
+- All 15 focused tests passed using `node --conditions=@difm/source --import tsx --test evals/lib/calendar-plain-chat.test.mjs apps/desktop/scripts/plugin-exclusions.test.mjs evals/lib/invoke-metrics.test.mjs apps/desktop/scripts/discovery-replay.test.mjs`. No live engine, native UI or connected account was used.

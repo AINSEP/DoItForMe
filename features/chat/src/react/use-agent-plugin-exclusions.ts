@@ -16,25 +16,35 @@ function latestUsage(messages: readonly ChatMessage[]): Usage | undefined {
   return latest;
 }
 
+// The strip normally merges chip removals. A server snapshot is a replacement,
+// including [] after a reset. Do not send its synchronous notification back as a user edit.
+type SaveSnapshot = (key: string, value: string) => void;
+let restoring = false;
+export function restorePluginExclusions({ conversationId, state }: Usage, saveSnapshot: SaveSnapshot) {
+  const local = readAgentPluginChatState({ conversationId });
+  if (local.excluded.length === state.excluded.length && state.excluded.every((id) => local.excluded.includes(id))) return;
+  restoring = true;
+  try {
+    writeAgentPluginChatState({ conversationId, state: { decision: local.decision, excluded: state.excluded } }, {
+      storage: { getItem: () => null, setItem: saveSnapshot },
+    });
+  } finally { restoring = false; }
+}
+
 /**
  * Jini's "Using:" strip keeps exclusions in localStorage; DIFM keeps each chat's plugin state in app.db.
  * The strip's × is sent to main, which owns the state, and exclusions the server already holds are copied
  * into localStorage so the strip hides them after a reload or in the other window.
  */
-export function useAgentPluginExclusions({ exclude, messages }: { exclude?: ExcludePlugins; messages: readonly ChatMessage[] }) {
+export function useAgentPluginExclusions({ exclude, messages, saveSnapshot }: { saveSnapshot: SaveSnapshot; exclude?: ExcludePlugins; messages: readonly ChatMessage[] }) {
   useEffect(() => {
     if (!exclude) return;
-    const sent = new Map<string, string>();
     const listener = (event: Event) => {
       const detail = (event as CustomEvent<{ conversationId?: unknown; state?: { excluded?: unknown } }>).detail;
       const excluded = detail?.state?.excluded;
-      if (typeof detail?.conversationId !== 'string' || !Array.isArray(excluded) || !excluded.length) return;
-      const key = JSON.stringify(excluded);
-      if (sent.get(detail.conversationId) === key) return;
-      sent.set(detail.conversationId, key);
-      void exclude({ conversationId: detail.conversationId, excluded: excluded.filter((id): id is string => typeof id === 'string') }).catch((error: unknown) => {
+      if (restoring || typeof detail?.conversationId !== 'string' || !Array.isArray(excluded) || !excluded.every((id) => typeof id === 'string')) return;
+      void exclude({ conversationId: detail.conversationId, excluded }).catch((error: unknown) => {
         reportRendererFailure(error, 'Save chat plugin exclusions');
-        sent.delete(detail.conversationId as string);
       });
     };
     window.addEventListener(AGENT_PLUGIN_STATE_CHANGED, listener);
@@ -42,9 +52,6 @@ export function useAgentPluginExclusions({ exclude, messages }: { exclude?: Excl
   }, [exclude]);
   const usage = latestUsage(messages);
   useEffect(() => {
-    if (!usage) return;
-    const local = readAgentPluginChatState({ conversationId: usage.conversationId });
-    if (usage.state.excluded.every((id) => local.excluded.includes(id))) return;
-    writeAgentPluginChatState({ conversationId: usage.conversationId, state: { decision: local.decision, excluded: usage.state.excluded } });
-  }, [usage]);
+    if (usage) restorePluginExclusions(usage, saveSnapshot);
+  }, [usage, saveSnapshot]);
 }
