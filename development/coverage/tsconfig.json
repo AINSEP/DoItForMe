@@ -1,0 +1,5 @@
+{
+  "extends": "../../apps/desktop/tsconfig.renderer.json",
+  "include": ["../../**/*.ts", "../../**/*.tsx", "../../**/*.mts"],
+  "exclude": []
+}

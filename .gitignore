@@ -35,3 +35,6 @@ DIFM-test-library/
 *.db-journal
 !*.blank.sqlite
 !*.blank.db
+
+# Local V8 data and reports
+/coverage/
