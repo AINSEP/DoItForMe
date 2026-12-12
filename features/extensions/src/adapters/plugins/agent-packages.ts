@@ -12,7 +12,7 @@ import { mcpSourceInput } from '@difm/contracts';
 import { archiveReader } from './archive.ts';
 import { readPluginContributions } from './contributions.ts';
 import { readBundledStdio, type PluginServerRecord } from './bundled-stdio.ts';
-import { pluginCredentialCards } from './credential-declarations.ts';
+import { declaresBearerKey, pluginCredentialCards } from './credential-declarations.ts';
 
 const workspaceId = 'difm';
 const unbound = async (): Promise<never> => { throw new Error('This plugin operation is unavailable in Do It For Me.'); };
@@ -119,7 +119,20 @@ function describeServer({ id, name, config, oauth, localEntry }: {
   const connected = oauthSource({ name, config, oauth });
   if (connected) return connected;
   if (localEntry) return { name, config: null, localEntry };
-  const source = toSource({ label: `${id} / ${name}`.slice(0, 80), config });
+  return remoteServer(name, `${id} / ${name}`.slice(0, 80), config);
+}
+
+function usesVaultHeader(config: McpServerConfig): config is Exclude<McpServerConfig, { type: 'stdio' }> {
+  return config.type === 'streamable-http' && !config.tokenAuth && config.authMode !== 'oauth' &&
+    config.url.startsWith('https://') && declaresBearerKey(config.headers ?? {});
+}
+
+function remoteServer(name: string, label: string, config: McpServerConfig) {
+  if (usesVaultHeader(config)) {
+    const source = mcpSourceInput.safeParse({ label, transport: 'http', url: config.url });
+    if (source.success) return { name, config: source.data, bearer: true };
+  }
+  const source = toSource({ label, config });
   return { name, config: source, ...(source?.transport === 'http' && config.type === 'streamable-http' && config.tokenAuth ? { bearer: true, tokenAuth: { helpUrl: config.tokenAuth.helpUrl, probeUrl: config.tokenAuth.probeUrl } } : {}) };
 }
 

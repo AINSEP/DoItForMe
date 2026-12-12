@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { createCanvas } from '@napi-rs/canvas';
 import fontkit from '@pdf-lib/fontkit';
-import { PDFDocument } from 'pdf-lib';
+import { PDFBool, PDFDocument, PDFName } from 'pdf-lib';
 import { createNodePdf } from '../dist/adapters/node.js';
 import { loadNodePdf } from '../dist/adapters/node-document.js';
 import { pdfSignatureFonts } from '../dist/signing.js';
@@ -19,7 +19,8 @@ const fixtures = {
   scanned: { pages: 1, scanned: true },
   encrypted: { pages: null, encrypted: true, readFailure: 'encrypted', editFailure: 'encrypted' },
   signed: { pages: 1, signed: true, editFailure: 'signed' },
-  xfa: { pages: 1, xfa: true, readFailure: 'xfa', editFailure: 'xfa' },
+  xfa: { pages: 1, xfa: true, values: common },
+  'xfa-dynamic': { pages: 1, xfa: true, readFailure: 'xfa', editFailure: 'xfa' },
   huge: { pages: 500 },
   malformed: { pages: null, readFailure: 'malformed', editFailure: 'malformed' },
   rotated: { pages: 3, angles: [90, 180, 270] },
@@ -27,6 +28,13 @@ const fixtures = {
 };
 
 async function readFixture({ name }) {
+  // The generated XFA file has usable AcroForm widgets. NeedsRendering makes
+  // those same widgets unsafe as a fallback, so exercise both paths.
+  if (name === 'xfa-dynamic') {
+    const doc = await PDFDocument.load(await readFixture({ name: 'xfa' }), { updateMetadata: false });
+    doc.catalog.set(PDFName.of('NeedsRendering'), PDFBool.True);
+    return doc.save({ updateFieldAppearances: false });
+  }
   return new Uint8Array(await readFile(new URL(`./${name}.pdf`, import.meta.url)));
 }
 
@@ -55,6 +63,22 @@ async function savedDocument({ result, bytes, pageCount }) {
   return doc;
 }
 
+function checkProfile({ info, fixture }) {
+  if (fixture.xfa) assert.equal(info.acroFormFallback, Boolean(fixture.values));
+  assert.equal(info.scanned, fixture.readFailure ? null : Boolean(fixture.scanned));
+  assert.equal(info.hasTextLayer, fixture.readFailure ? null : !fixture.scanned);
+  if (!fixture.encrypted) {
+    assert.equal(info.metadata.author, 'DIFM fixture generator');
+    assert.equal(info.metadata.createdAt, '2026-01-01T00:00:00.000Z');
+  }
+}
+
+function checkSavedFields({ saved, fixture, values }) {
+  assert.equal(saved.pageCount, fixture.pages);
+  if (fixture.xfa) assert.equal(saved.xfa, false);
+  for (const [name, value] of Object.entries(values)) assert.deepEqual(saved.fields.find((field) => field.name === name).value, value);
+}
+
 async function inspect({ name, fixture, bytes }) {
   const result = await api.inspect({ bytes });
   if (name === 'malformed') return expectUnsupported({ result, reason: 'malformed' });
@@ -63,12 +87,7 @@ async function inspect({ name, fixture, bytes }) {
   assert.equal(info.encrypted, Boolean(fixture.encrypted));
   assert.equal(info.signed, fixture.encrypted ? null : Boolean(fixture.signed));
   assert.equal(info.xfa, fixture.encrypted ? null : Boolean(fixture.xfa));
-  assert.equal(info.scanned, fixture.readFailure ? null : Boolean(fixture.scanned));
-  assert.equal(info.hasTextLayer, fixture.readFailure ? null : !fixture.scanned);
-  if (!fixture.encrypted) {
-    assert.equal(info.metadata.author, 'DIFM fixture generator');
-    assert.equal(info.metadata.createdAt, '2026-01-01T00:00:00.000Z');
-  }
+  checkProfile({ info, fixture });
   if (fixture.values) {
     const field = info.fields.find(({ name }) => name === 'sample.name');
     assert.equal(field.type, 'text');
@@ -89,8 +108,7 @@ async function fillForm({ fixture, bytes }) {
   const output = valueOf({ result });
   assertNewBytes({ output, input: bytes });
   const saved = valueOf({ result: await api.inspect({ bytes: output }) });
-  assert.equal(saved.pageCount, fixture.pages);
-  for (const [name, value] of Object.entries(values)) assert.deepEqual(saved.fields.find((field) => field.name === name).value, value);
+  checkSavedFields({ saved, fixture, values });
   const flattened = valueOf({ result: await api.fillForm({ bytes, values, flatten: true }) });
   const doc = await savedDocument({ result: { kind: 'ok', value: flattened }, bytes, pageCount: fixture.pages });
   for (const page of doc.getPages()) assert.equal(page.node.Annots()?.size() ?? 0, 0);
@@ -108,7 +126,7 @@ async function merge({ fixture, bytes }) {
   assert.equal(doc.getForm().getFields().length, 0);
   if (fixture.values) {
     const first = valueOf({ result: await api.extractText({ bytes: result.value, pages: [1] }) });
-    assert.match(first[0].text, /Synthetic/u);
+    assert.match(first[0].text, fixture.xfa ? /^XFA-like form - page 1/u : /Synthetic/u);
   }
 }
 

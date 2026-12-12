@@ -53,7 +53,9 @@ function linkStatements({ db }: { db: Connection }) {
   const insert = db.prepare('INSERT OR IGNORE INTO library_links (item_id, kind, target_id) VALUES (?, ?, ?)');
   const remove = db.prepare('DELETE FROM library_links WHERE item_id = ? AND kind = ? AND target_id = ?');
   return {
-    links: ({ id }: { id: string }) => list.all(id) as LibraryLink[],
+    // node:sqlite returns null-prototype rows. Expose plain links like the
+    // memory repository and the decoded items, independent of the driver.
+    links: ({ id }: { id: string }) => (list.all(id) as LibraryLink[]).map((row) => ({ ...row })),
     link: ({ id, link }: { id: string; link: LibraryLink }) => { insert.run(id, link.kind, link.targetId); },
     unlink: ({ id, link }: { id: string; link: LibraryLink }) => { remove.run(id, link.kind, link.targetId); },
   };

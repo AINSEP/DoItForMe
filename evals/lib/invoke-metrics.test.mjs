@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { scoreInvokes, summaryLines, uniqueToolCalls } from './invoke-metrics.mjs';
+import { discoveryMetrics, scoreInvokes, summaryLines, uniqueToolCalls } from './invoke-metrics.mjs';
 
 const event = (at, data, runId = 'run') => ({ at, data, runId, event: 'agent' });
 const start = (at, id, command, options) => event(at, {
@@ -77,4 +77,31 @@ test('a slow bridge echo inside the engine call is one work call, but an indepen
   const events = [start(10, 'outer', 'task.list'), bridge(2_010, 'echo'), result(2_012, 'echo', { ok: true }),
     result(2_015, 'outer', { ok: true }), bridge(2_020, 'new')];
   assert.deepEqual(uniqueToolCalls(events, 0).map(({ at, delegated }) => [at, delegated]), [[2_010, true], [2_020, false]]);
+});
+
+test('discovery counts one paired list, repeated searches, pages and actual retries separately', () => {
+  const events = [
+    start(1, 'old', 'plugin.search'),
+    start(2, 'list', 'plugin.list'),
+    start(3, 'bridge', null, { name: 'plugin.list', toolOrigin: 'bridge', input: {} }),
+    result(4, 'list', 'ok', { delegatedToolUseId: 'bridge' }),
+    start(5, 'a', 'plugin.search'), result(6, 'a', 'ok'),
+    start(7, 'b', 'plugin.search'), result(8, 'b', 'failed', { isError: true }),
+    start(9, 'c', 'plugin.search'),
+    start(10, 'page', null, { name: 'read_tool_result' }),
+  ];
+  assert.deepEqual(discoveryMetrics({ events, since: 2 }), {
+    calls: 5, retries: 1, lists: 1, searches: 3, pages: 1, firstDiscovery: 'plugin.list',
+  });
+  assert.equal(discoveryMetrics({ events, since: 1 }).firstDiscovery, 'plugin.search');
+});
+
+test('the recorded search and paging spike remains visible with zero failures', () => {
+  // The historical report does not identify the other 15 calls.
+  const searches = Array.from({ length: 55 }, (_, i) => start(i, 'search' + i, 'plugin.search'));
+  const pages = Array.from({ length: 383 }, (_, i) => start(55 + i, 'page' + i, null, { name: 'read_tool_result' }));
+  const events = [...searches, ...pages].flatMap((call) => [call, result(call.at, call.data.id, 'ok')]);
+  assert.deepEqual(discoveryMetrics({ events, since: 0 }), {
+    calls: 438, retries: 0, lists: 0, searches: 55, pages: 383, firstDiscovery: 'plugin.search',
+  });
 });

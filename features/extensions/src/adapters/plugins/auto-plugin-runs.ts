@@ -108,15 +108,22 @@ type TurnInput = { conversationId: string; query: string; turn: AutoPluginTurn; 
 
 function turnContext(store: Store, { conversationId, query, turn, signal }: TurnInput) {
   const initial = store.read(conversationId);
+  let published = false;
   return {
     principal: agentPluginPrincipal, conversationId, state: initial, query: query.slice(0, 16_000), pinned: [], signal,
     emitSurface: ({ channel, payload }: { channel: string; payload: Record<string, unknown> }) => {
       if (channel === 'text_delta' && typeof payload['delta'] === 'string') turn.notice?.(payload['delta'].trim());
       return Promise.resolve();
     },
+    // A no-match turn can finish without a lifecycle publication. Supersede the
+    // previous strip even then, without writing the turn's stale initial state.
+    publishIfSilent: () => {
+      if (!signal.aborted && !published) turn.usage?.({ conversationId, state: store.read(conversationId), plugins: [] });
+    },
     publish: ({ conversationId: id, state, plugins }: AgentPluginUsage) => {
       const saved = store.write(id, state, initial);
-      turn.usage?.({ conversationId: id, state: saved, plugins });
+      published = true;
+      turn.usage?.({ conversationId: id, state: saved, plugins: plugins.filter(({ id }) => !saved.excluded.includes(id)) });
       return Promise.resolve();
     },
   };
@@ -136,19 +143,24 @@ function buildRuns({ packages, readMode, writeMode, list, rank, askAgentPluginCh
   }, surfaces: {} as ChatDeleteSurfaceDeps, askAgentPluginChoice });
 }
 
-/** Jini's automatic plugin runs over DIFM's plugin registry, preferences and per-chat state. */
-export function createDesktopAutoPlugins({ db, packages, readMode, writeMode, report }: Ports) {
-  const store = bindStateStore(db, report);
+function pluginChoices() {
   const asks = new Map<string, NonNullable<AutoPluginTurn['ask']>>();
-  const candidates = bindAgentPluginCandidates({ packages });
-  const list = () => Promise.resolve(candidates());
-  const rank = (input: { query: string; candidates: readonly AgentPluginSearchCandidate[]; limit: number }, options?: { automatic?: boolean }) =>
-    packages.rankAgentPlugins(input, options).filter(({ score }) => !options?.automatic || score > singleKeywordScore);
   const askAgentPluginChoice: AskAgentPluginChoice = async ({ conversationId, matches, signal }) => {
     const ask = asks.get(conversationId);
     const allowed = ask ? await ask({ matches, signal }) : false;
     return allowed ? { action: 'use', selected: matches.map(({ id }) => id) } : { action: 'skip', selected: [] };
   };
+  return { asks, askAgentPluginChoice };
+}
+
+/** Jini's automatic plugin runs over DIFM's plugin registry, preferences and per-chat state. */
+export function createDesktopAutoPlugins({ db, packages, readMode, writeMode, report }: Ports) {
+  const store = bindStateStore(db, report);
+  const { asks, askAgentPluginChoice } = pluginChoices();
+  const candidates = bindAgentPluginCandidates({ packages });
+  const list = () => Promise.resolve(candidates());
+  const rank = (input: { query: string; candidates: readonly AgentPluginSearchCandidate[]; limit: number }, options?: { automatic?: boolean }) =>
+    packages.rankAgentPlugins(input, options).filter(({ score }) => !options?.automatic || score > singleKeywordScore);
   const runs = buildRuns({ packages, readMode, writeMode, list, rank, askAgentPluginChoice, report });
 
   /** Offer, choose the variant that fits the CLI argument, then commit only what was delivered in full. */
@@ -157,10 +169,12 @@ export function createDesktopAutoPlugins({ db, packages, readMode, writeMode, re
     const scope = { runId: turn.turnId, attempt: 1, principalId: agentPluginPrincipal.id };
     if (turn.ask) asks.set(conversationId, turn.ask);
     try {
-      const offer = await runs.offer({ runId: turn.turnId, messageId: turn.turnId, context: turnContext(store, { conversationId, query, turn, signal }),
+      const context = turnContext(store, { conversationId, query, turn, signal });
+      const offer = await runs.offer({ runId: turn.turnId, messageId: turn.turnId, context,
         scope, offerId: randomUUID(), isAttemptLive: () => Promise.resolve(!signal.aborted) });
       const chosen = pickVariant(offer);
       await runs.commit({ scope, offerId: offer.offerId, deliveredIds: chosen.delivered });
+      context.publishIfSilent();
       // Only a turn with matching plugins gets a chat row and Activity entry; the bare catalog is not a load.
       if (offer.fullSections.length && chosen.variant !== 'none') {
         const candidates = await list();
@@ -182,6 +196,7 @@ export function createDesktopAutoPlugins({ db, packages, readMode, writeMode, re
     prepareGuidance: runs.prepareGuidance,
     loadRegistration: runs.loadRegistration,
     list, rank,
+    exclusions: (id: string) => store.read(id).excluded,
     /** Exclusions chosen in the chat's usage strip; later turns in that chat skip these plugins. */
     exclude: ({ conversationId, excluded }: { conversationId: string; excluded: readonly string[] }) => store.exclude(conversationId, excluded),
     mode: () => modes.find((value) => value === readMode()) ?? 'auto',

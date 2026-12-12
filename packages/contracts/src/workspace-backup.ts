@@ -11,7 +11,7 @@ export const backupChannels = {
 } as const;
 
 export const maxBackupBytes = 32 * 1024 ** 3;
-export const backupId = z.string().regex(/^difm-\d{8}T\d{9}Z-[0-9a-f]{8}(?:-encrypted)?\.difmbackup$/u);
+export const backupId = z.string().regex(/^difm-\d{8}T\d{9}Z-[0-9a-f]{8}(?:-encrypted|-automatic)?\.difmbackup$/u);
 const passphrase = z.string().min(12).max(1024);
 export const backupCreate = z.strictObject({ passphrase: passphrase.optional() });
 export const backupRestore = backupCreate.extend({ id: backupId.optional() });

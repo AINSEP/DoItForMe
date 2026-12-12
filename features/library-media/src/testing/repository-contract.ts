@@ -30,7 +30,12 @@ export function runLibraryRepositoryContractTests(factory: Factory) {
     repository.insert({ entries: [{ item: first, link }] });
     assert.deepEqual(repository.links(first), [link]);
     assert.throws(() => repository.insert({ entries: [{ item: second, link }, { item: first }] }));
-    assert.throws(() => repository.insert({ entries: [{ item: second, link }], onInsert: () => { throw new Error('failed'); } }));
+    assert.equal(repository.get(second), undefined);
+    assert.deepEqual(repository.links(second), []);
+    assert.equal(repository.hasBlob(second), false);
+    assert.deepEqual(repository.links(first), [link]);
+    assert.throws(() => repository.insert({ entries: [{ item: second, link }], onInsert: () => { throw new Error('failed'); } }), /failed/u);
+    assert.deepEqual(repository.links(first), [link]);
     assert.equal(repository.get(second), undefined);
     assert.deepEqual(repository.links(second), []);
     assert.equal(repository.hasBlob(second), false);
