@@ -174,6 +174,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'chat.delete': 'Move a conversation and its transcript to Trash by chat ID.',
   'chat.excludeAgentPlugins': 'Change plugin exclusions for one chat. Send the full list or an empty array to re-enable all.',
   'chat.setSelection': 'Save a supported engine and model selection. Choose an available agent from chat.agents.',
+  'chat.retryApproval': 'Only for an expired card in the current chat. Pass cardId from chat.pendingApproval as id to request a fresh human review. This never grants approval.',
   'chat.reviewActions': 'Ask the user to select up to 12 proposed actions before execution. Give a reason for each action you advise against.',
 
   'memory.search': 'Recall up to six accepted memories by keyword. Use the returned IDs for memory changes.',
