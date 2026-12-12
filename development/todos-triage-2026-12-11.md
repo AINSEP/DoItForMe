@@ -1,0 +1,42 @@
+# To-do triage · 2026-12-11
+
+**1 items reviewed** · 1 open (0 outside the listed branches, 1 overlapping) · 0 done · 0 stale · 0 duplicates
+
+Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
+
+## Reading the audit
+
+Each L number points to [the original checklist at 386a4552](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md). This freezes line numbers before any coordinator edits. Rows follow source order. Mixed items stay OPEN for a specific remaining outcome, including an explicitly requested check. DONE means implementation or the requested check is evidenced. STALE marks superseded directions or work outside this tree. DUPLICATE points to the canonical rows.
+
+Sizes estimate remaining effort. **S** is a bounded check or narrow fix, **M** spans several paths or states, and **L** requires design or cross-system work. File paths identify starting points. Directory references denote a whole subsystem. Overlap includes shared files and the stated scope even if the branch has yet to implement it. None means no identified conflict for the stated work. Recheck before dispatch.
+
+| Branch | Compared scope | Tip |
+|---|---|---|
+| n1-signing | PDF setup, dates, revision handling | `5e37a564` |
+| n2-chatui | Chat controls, picker, font, expiry, goals, learning | `6750524a` |
+| n3-aitools | Doc and task reads, startup gate, tool guidance | `e037aaa4` |
+| n4-agentneedsperson | Initiator and delegated approval checks | `124fc061` |
+| n5-ui-pass | Page width, gutters, shared styles | `6ddcda53` |
+| n6-usage-notes | Catalog notes, discovery and examples | `bbe31587` |
+| n7-schedule-browser | Saved grants and scheduled Chrome | `0439fdb2` |
+| n8-coverage-debt | Behavior exceptions and inventory | `fb6f881d` |
+| n9-rolling-backups | Backup retention, startup, scheduling and settings | `8994af4a` |
+| n10-coverage-baseline | Coverage baseline | Scope only, no matching remote ref |
+
+All branch names use the `codex/` prefix. The audit compared the source tree with reachable history, checked 27 merged PRs targeting main and compared published branch changes from their merge bases. Unmerged changes do not close a row. PR numbers refer to this repository. Older direct integrations have commit references instead.
+
+## Checklist
+
+| Line | Item | Status | Size | Overlap | Evidence or remaining work |
+|---|---|---|---|---|---|
+| [L9](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L9) | Use available detail width | **OPEN** | M | n5 | Detail layouts still inherit page width limits. n5 removes them and bounds prose separately.<br>`apps/desktop/src/renderer/pages/pages.css`, `features/tasks/src/react/board/tasks.css` |
+
+## Ranked briefs
+
+Ranked by risk of an incorrect or lost result, frequency of use and reach, with a preference for work that can be verified now. These are judgment calls without telemetry. Explicit holds and unresolved product choices are excluded from implementation. Hypotheses are starting points for investigation.
+
+For each brief, check current main first and skip a resolved issue with evidence. Keep the patch public-safe and app-owned. Preserve rationale and guardrails. Give each new user action a registry command and parity entry, use translated copy and icon tooltips, and inject hooks with real defaults. Add focused unit tests for changed behavior and run only relevant checks. Keep live engine, account and native checks on authorized machines with disposable data. Record five whys and a Root line per item. Do not edit Jini packages.
+
+## Verification limits
+
+This is a static audit. It cites earlier test and hand-check reports where available. No fresh application tests, live model sessions, device checks, credentials, personal traces or private worktrees were used. An omitted result means the reviewed evidence did not establish it. It does not establish a regression. The document check matches checklist line numbers, resolves cited paths and commit IDs, follows duplicate references and checks ranked items against branch file lists.
