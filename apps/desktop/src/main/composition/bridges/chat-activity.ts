@@ -14,6 +14,6 @@ export function bindChatActivity({ activity, registry, reporter, observeEvalEven
     const audit = bindCommandActivity({ activity, registry, report, resolveCommandId, agentForRun: (id) => activityLog.agentForRun(id) });
     const activityLog = bindRunActivity({ eventLog, activity, report, isStepPayload, observeResult: audit.observeResult,
       observeStartup, forgetStartup, observeEvalEvent, observePhone });
-    return { audit, activityLog, report, gapToolId: gapListDescriptor.id };
+    return { audit, activityLog, report, setUnavailable: (tools) => activity.setUnavailable([...tools]), gapToolId: gapListDescriptor.id };
   };
 }

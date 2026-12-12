@@ -5,6 +5,10 @@ description: Find the relevant workspace page, its commands and its approval rul
 
 Use `get_page_context` first in the dock. An already-open item normally has a typed ID and a selection or revision. In Chat, identify the item with an inventory or a search. When names collide, compare folders, types and source dates, or ask the owner which one to use.
 
+Handle simple requests directly. For a large job with independent parts, use the engine’s subagent helpers when available. Give each helper a separate assignment, keep dependent steps in order, and verify the combined result. The same approval rules apply to every helper.
+
+Resuelve las solicitudes sencillas directamente. Para trabajos grandes con partes independientes, usa los subagentes del motor si están disponibles. Asigna una parte distinta a cada uno, respeta el orden de los pasos dependientes y verifica el resultado conjunto. Todos deben respetar las mismas reglas de aprobación.
+
 For product help or a workflow spanning multiple pages, use `plugin.load` with `{"pluginId":"difm-playbook","file":"references/<route>.json"}`. Use the route name from navigation without the record ID. Use `views` for a pinned view and `workflows` for cross-page patterns. The references also contain Spanish guidance. `navigation.list` gives live destinations. For registered actions, use `search_tools` for ranked signatures and `describe_tool` for full schemas. Run DIFM commands with `execute_delegated_tool` and the envelope `{"toolId":"<id>","input":{}}`. For direct tools, follow their described call instructions. Keep each query short.
 
 For browser settings and workflows, follow the pointer in `references/browser.json` to Computer & browser agents. Para configurar y usar el navegador, sigue el enlace a Agentes de equipo y navegador de `references/browser.json`.

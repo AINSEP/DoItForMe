@@ -86,11 +86,12 @@ function expandEdge(edge, resolve, knownFiles, root) {
   return targets.map((to) => ({ ...edge, kind: 'plugin-loader', specifier: edge.expression, to, unresolved: !knownFiles.has(to) }));
 }
 
-async function cruiseEdges(root, files, resolve) {
+async function cruiseEdges(root, files, resolve, partial) {
   if (!files.length) return { edges: [], cycles: 0, modules: 0 };
   const cfg = path.join(root, appRoot, 'tsconfig.renderer.json');
   const graph = await cruise(files, {
     baseDir: root,
+    ...(partial ? { maxDepth: 1 } : {}),
     outputType: 'json',
     tsPreCompilationDeps: true,
     enhancedResolveOptions: {
@@ -175,15 +176,16 @@ export function cycleFindings(edges) {
   return [...runtime.map(toRow('runtime-cycle')), ...typedPairs.map(toRow('type-cycle'))];
 }
 
-export async function scanBoundaries(root, files) {
+export async function scanBoundaries(root, files, inventory = files) {
   const packages = workspaces(root);
   const resolve = resolver(root, packages);
   const sources = files.filter((file) => code.test(file) || file.endsWith('.css'));
-  const known = new Set(files);
+  // A changed importer can still resolve an unchanged package entry or optional plugin.
+  const known = new Set(inventory);
   const read = (file) => readSource(root, file);
   const scanned = sources.flatMap((file) => file.endsWith('.css') ? cssEdges(file, read(file)) : sourceEdges(file, read(file)));
   const astEdges = [...scanned, ...pluginManifestEdges(root, files)].flatMap((edge) => expandEdge(edge, resolve, known, root));
-  const depGraph = await cruiseEdges(root, sources.filter((file) => code.test(file)), resolve);
+  const depGraph = await cruiseEdges(root, sources.filter((file) => code.test(file)), resolve, inventory !== files);
   const spellings = new Map(astEdges.map((edge) => [JSON.stringify([edge.from, edge.specifier]), edge]));
   const cruiseResolved = new Map(depGraph.edges.filter(({ to }) => known.has(to)).map((edge) => [JSON.stringify([edge.from, edge.specifier]), edge]));
   const supplemental = depGraph.edges.filter((edge) => known.has(edge.from) && known.has(edge.to) &&
@@ -194,9 +196,10 @@ export async function scanBoundaries(root, files) {
     return alternative ? { ...edge, unresolved: false, to: alternative.to } : edge;
   }), ...supplemental];
   const findings = [
-    ...packageFindings({ workspaces: packages, root, files }),
+    ...packageFindings({ workspaces: packages, root, files: inventory }),
     ...coreFindings({ workspaces: packages, files, read }),
-    ...bindFindings({ workspaces: packages, files, read }),
+    ...(inventory === files || files.some((file) => file.startsWith(appRoot + '/src/main/composition/'))
+      ? bindFindings({ workspaces: packages, files: inventory, read }) : []),
   ];
   for (const edge of edges) {
     findings.push(...boundaryFindings(edge, packages));
