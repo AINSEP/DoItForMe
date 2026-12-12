@@ -60,7 +60,7 @@ export async function createDesktopIntegrations({ env, approve, ...ports }: Serv
   };
   const confirm = bindDesktopConfirmation({ dialog, window, approve: review, t });
   const startBrowser = async () => {
-    browser = await startBrowserCompanion({ ...ports, packages, modes, dialog });
+    browser = await startBrowserCompanion({ ...ports, packages, modes, dialog, report: ports.diagnostics?.record });
     return browser;
   };
   const controlStore = createPluginControlStore({ db });

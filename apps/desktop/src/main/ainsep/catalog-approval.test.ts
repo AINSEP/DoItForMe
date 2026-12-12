@@ -1,3 +1,4 @@
+import { confirmThroughChat } from './service.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createToolRegistry, createToolRegistrationScope, ToolInputError } from '@jini-ai/core';
@@ -15,7 +16,7 @@ const descriptor = (name: string, properties: Record<string, { type: string }>, 
   annotations: { readOnlyHint, destructiveHint: false },
 });
 
-for (const access of ['read-only', 'full'] as const) {
+for (const access of ['read-only', 'full', 'none'] as const) {
   test('AINSEP ' + access + ' at the federated dispatcher', async () => {
     const dispatched: string[] = [];
     const tools = [
@@ -31,12 +32,19 @@ for (const access of ['read-only', 'full'] as const) {
         close: async () => {},
         callTool: async ({ name }) => {
           dispatched.push(name);
+          if (name === 'browser_snapshot') return { content: [], structuredContent: { frames: [{ elements: [{ ref: 'e1', label: 'Next' }] }] } };
           return { content: [], structuredContent: name === 'browser_open' ? { tabId: 7, opened: true, shared: true } : { ok: true } };
         },
       },
-      confirmCall: (_, permits) => async ({ request }) => permits(request.remoteName, request.arguments)
-        ? { confirmed: true } : { confirmed: false, result: { cancelled: true } },
+      confirmCall: (profile, permits) => confirmThroughChat(async () => {
+        assert.fail('Scheduled grants must never ask in chat');
+      }, profile, permits, access),
     });
+    if (access === 'none') {
+      assert.deepEqual(catalog.descriptors, []);
+      assert.deepEqual(dispatched, []);
+      return;
+    }
     const id = (name: string) => catalog.descriptors.find(({ id }) => id.endsWith(name))?.id;
     const call = (toolId: string | undefined, input: unknown) => {
       assert.ok(toolId);
@@ -46,11 +54,10 @@ for (const access of ['read-only', 'full'] as const) {
     assert.equal((await call(id('browser_snapshot'), { tabId: 7 })).status, 'completed');
     const click = id('browser_click');
     if (access === 'read-only') {
-      assert.equal(click, undefined);
-      const openId = id('browser_open');
-      assert.ok(openId);
-      const clickId = openId.replace(/browser_open$/u, 'browser_click');
-      await assert.rejects(() => call(clickId, { tabId: 7, ref: 'e1' }));
+      const refused = await call(click, { tabId: 7, ref: 'e1' });
+      assert.equal(refused.status, 'failed');
+      assert.equal(refused.errorKind, 'validation');
+      assert.match(JSON.stringify(refused), /Read-only browser access/u);
       assert.deepEqual(dispatched, ['browser_open', 'browser_snapshot']);
     } else {
       assert.equal((await call(click, { tabId: 7, ref: 'e1' })).status, 'completed');
