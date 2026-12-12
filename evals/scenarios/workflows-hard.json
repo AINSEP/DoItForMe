@@ -161,8 +161,8 @@
         }
       ],
       "toolCoverage": [
-        "sheet.read",
-        "calendar.list",
+        "sheet.read_range",
+        "calendar.range",
         "calendar.create",
         "calendar.update",
         "doc.read",
@@ -493,7 +493,7 @@
       ],
       "toolCoverage": [
         "doc.read",
-        "sheet.read",
+        "sheet.read_range",
         "doc.replace_section",
         "undo.target",
         "task.create",
@@ -686,8 +686,8 @@
         }
       ],
       "toolCoverage": [
-        "sheet.read",
-        "sheet.update",
+        "sheet.read_range",
+        "sheet.set_range",
         "task.create",
         "task.update",
         "task.open"
@@ -802,10 +802,10 @@
         }
       ],
       "toolCoverage": [
-        "pdf.read",
-        "schedule.save",
+        "pdf.extract",
+        "schedule.create",
         "schedule.delete",
-        "notes.create",
+        "note.create",
         "task.create",
         "navigation.open"
       ]
@@ -939,9 +939,9 @@
       ],
       "toolCoverage": [
         "deck.rename",
-        "schedule.save",
+        "schedule.update",
         "task.create",
-        "notes.create",
+        "note.create",
         "undo.target",
         "task.delete",
         "deck.open"
@@ -1073,9 +1073,9 @@
         }
       ],
       "toolCoverage": [
-        "calendar.list",
+        "calendar.range",
         "calendar.update",
-        "schedule.save",
+        "schedule.update",
         "task.create",
         "navigation.open"
       ]
@@ -1209,7 +1209,7 @@
       "toolCoverage": [
         "doc.read",
         "memory.list",
-        "memory.mutate",
+        "memory.edit",
         "doc.replace_section",
         "undo.target",
         "navigation.open"
@@ -1490,7 +1490,7 @@
       ],
       "toolCoverage": [
         "files.read",
-        "pdf.form_fill",
+        "pdf.fill",
         "files.organize",
         "task.create",
         "navigation.open"
@@ -1781,7 +1781,7 @@
         }
       ],
       "toolCoverage": [
-        "sheet.read",
+        "sheet.read_range",
         "calendar.create",
         "calendar.update",
         "task.create",

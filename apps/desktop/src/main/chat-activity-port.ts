@@ -28,5 +28,6 @@ export type BindChatActivity = (input: {
     rawTextForRun: (runId: string) => string;
   };
   report: ChatFailureReporter;
+  setUnavailable: (tools: readonly import('@jini-ai/mcp').UnavailableTool[]) => void;
   gapToolId: string;
 };

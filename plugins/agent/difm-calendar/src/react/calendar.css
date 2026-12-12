@@ -4,7 +4,7 @@
   --calendar-schedule: var(--chart-color-3);
   --calendar-event: var(--chart-color-5);
   display: grid;
-  gap: var(--space-4);
+  gap: var(--section-gap);
 }
 .difm-calendar-header, .difm-calendar-actions, .difm-calendar-detail-top, .difm-calendar-tabs {
   display: flex;
@@ -16,7 +16,7 @@
 .difm-calendar-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--calendar-panel-size);
-  gap: var(--space-4);
+  gap: var(--section-gap);
   align-items: start;
 }
 .difm-calendar-grid, .difm-calendar-panel {
@@ -27,7 +27,7 @@
 }
 .difm-calendar-grid {
   overflow: hidden;
-  padding: var(--space-3);
+  padding: var(--card-inset);
   --fc-border-color: var(--border);
   --fc-page-bg-color: var(--surface);
   --fc-neutral-bg-color: var(--surface-2);
@@ -109,7 +109,7 @@
 .difm-calendar-tabs button { flex: 1; min-block-size: 24px; padding: 0 var(--space-2-5); border: var(--border-width) solid transparent; border-radius: var(--r-xs); background: transparent; color: var(--muted); font-size: var(--text-xs); font-weight: var(--weight-medium); cursor: pointer; }
 .difm-calendar-tabs button:hover { color: var(--fg); }
 .difm-calendar-tabs button[aria-selected='true'] { background: var(--seg-active); border-color: var(--border); color: var(--fg); }
-.difm-calendar-panel-content { padding: var(--space-3); max-block-size: max(40dvh, calc(var(--space-16) * 6)); overflow: auto; }
+.difm-calendar-panel-content { padding: var(--card-inset); max-block-size: max(40dvh, calc(var(--space-16) * 6)); overflow: auto; }
 .difm-calendar-panel-content p, .difm-calendar-notice {
   margin: 0;
   color: var(--fg-2);

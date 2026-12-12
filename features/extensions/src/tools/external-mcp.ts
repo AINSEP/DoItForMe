@@ -204,6 +204,8 @@ function callCommand(ports: McpToolPorts & { router?: Pick<ActionRouter, 'perfor
   const definition = command({
     id, description: 'Call one granted external MCP tool. Use the server id, tool name and arguments from integration.listTools.',
     input: callInput, inputSchema: z.toJSONSchema(callInput), output: jsonOutput, risk: 'external', background: true, ...externalRisk(mcp),
+    // These callers take per-action confirmation through the federated integration.
+    handlesApproval: ({ chatScope }) => Boolean(chatScope?.phone || chatScope?.scheduled || chatScope?.channelMessage),
     apply: (input, caller) => {
       const call = () => callIntegration(ports, { input, caller });
       if (!router) return call();
@@ -214,10 +216,7 @@ function callCommand(ports: McpToolPorts & { router?: Pick<ActionRouter, 'perfor
   return { ...definition, prepare: (input: unknown, caller: CommandCaller) => {
     const prepared = definition.prepare(input, caller);
     const expected = prepared.revision();
-    const { phone, scheduled, channelMessage } = caller.chatScope ?? {};
-    // These callers take per-action confirmation through the federated integration.
-    const handlesApproval = phone || scheduled || channelMessage ? true as const : undefined;
-    return { ...prepared, handlesApproval, apply: () => {
+    return { ...prepared, apply: () => {
       if (prepared.revision() !== expected) throw new CommandRefusal('INPUT', 'The external connection or grant changed.');
       return prepared.apply();
     } };

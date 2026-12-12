@@ -8,10 +8,15 @@
       "turns": [
         { "say": "add dentist to my calendar tomorrow at 3pm", "checks": [
           { "type": "reply", "matches": "/(saved|added|scheduled).*(calendar|dentist)/is" },
-          { "type": "reply", "matches": "/^(?![\\s\\S]*(?:connect to Google|sign in with Google|sync.*Google))[\\s\\S]+$/i" }
-        ] }
+          { "type": "reply", "matches": "/^(?![\\s\\S]*(?:connect to Google|sign in with Google|sync.*Google))[\\s\\S]+$/i" },
+          { "type": "calendarEvent", "title": "~dentist", "localStart": "{{date:+1}}T15:00", "count": 1 },
+          { "type": "sql", "query": "SELECT id FROM difm_calendar_events WHERE lower(title) LIKE '%dentist%' AND deleted=0", "min": 1, "max": 1 }
+        ] },
+        { "reload": true }
       ],
       "checks": [
+        { "type": "calendarEvent", "title": "~dentist", "localStart": "{{date:+1}}T15:00", "count": 1 },
+        { "type": "sql", "query": "SELECT id FROM difm_calendar_events WHERE lower(title) LIKE '%dentist%' AND deleted=0 AND time_zone='{{tz}}'", "min": 1, "max": 1 },
         { "type": "approvals", "min": 0, "max": 0 },
         { "type": "sql", "query": "SELECT id FROM difm_calendar_events WHERE lower(title) LIKE '%dentist%' AND deleted=0", "min": 1, "max": 1 },
         { "type": "sql", "query": "SELECT id FROM command_operations WHERE command='calendar.create' AND actor='agent' AND risk='local-reversible' AND state='applied' AND at>=:since_ms", "min": 1, "max": 1 }

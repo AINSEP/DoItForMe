@@ -117,9 +117,9 @@
   --focus-ring-offset: 1px;
 
   /* ---- Layout. -------------------------------------------------------------------------- */
-  --card-inset: var(--space-4);
-  --card-gap: var(--space-3);
-  --section-gap: var(--space-6);
+  --card-inset: var(--jini-space-4);
+  --card-gap: var(--jini-space-3);
+  --section-gap: var(--jini-space-4);
   --toolbar-gap: var(--space-3);
   --toolbar-height: 44px;
   --sidebar-width: 224px;

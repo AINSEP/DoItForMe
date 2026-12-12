@@ -1,4 +1,4 @@
-.difm-trash { display: grid; align-content: start; gap: var(--space-4); }
+.difm-trash { display: grid; align-content: start; gap: var(--section-gap); }
 .difm-trash-toolbar { display: flex; gap: var(--space-2-5); flex-wrap: wrap; align-items: center; }
 .difm-trash-toolbar > span { color: var(--fg-2); flex: 1 1 6rem; }
 .difm-trash-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
