@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**132 items reviewed** · 53 open (20 outside the listed branches, 33 overlapping) · 46 done · 19 stale · 14 duplicates
+**133 items reviewed** · 53 open (20 outside the listed branches, 33 overlapping) · 46 done · 19 stale · 15 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -161,6 +161,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L207](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L207) | Old upstream handoff | **STALE** | — | — | Version-specific overnight requests predate #24 and the current PDF implementation at #26. External delivery is unverifiable here. Refile only reproducible gaps. |
 | [L208](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L208) | Separate private companion | **STALE** | — | — | Paused external-repository work has no public patch here. The local integration uses `plugins/agent/ainsep/catalog.mts`. |
 | [L209](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L209) | Login storage decision | **OPEN** | M | None | The draft favors the existing vault and website logins exist. Document residual risk, recovery and consent for account changes before reconsidering storage.<br>`development/jini-site-login-vault-spec.md`, `features/secrets-vault/src/adapters/website-logins.ts`, `features/secrets-vault/src/adapters/desktop-vault.ts` |
+| [L210](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L210) | Overnight feature refactor | **DUPLICATE** | — | — | See L93. |
 
 ## Ranked briefs
 
