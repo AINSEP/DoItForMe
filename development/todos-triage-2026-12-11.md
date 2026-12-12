@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**113 items reviewed** · 46 open (14 outside the listed branches, 32 overlapping) · 41 done · 14 stale · 12 duplicates
+**114 items reviewed** · 46 open (14 outside the listed branches, 32 overlapping) · 41 done · 15 stale · 12 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -142,6 +142,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L182](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L182) | Visible real-work stress check | **DONE** | — | — | `a19ddc46` and `development/real-tasks-2026-12-01.md` record 29 browser cases and three desktop checks, including failures. |
 | [L183](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L183) | Push old integration branch | **STALE** | — | — | The pre-integration target is superseded by `2fb94e9a` and `a1e0c5b8`. CI now owns the suite in `.github/workflows/ci.yml`. No old branch push needed. |
 | [L186](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L186) | Icon and localization review | **DONE** | — | — | `development/ui-audit-2026-12-01.md` and `development/ui-polish-2026-12-01.md` record the review and implementation. See L134 for additional languages. |
+| [L187](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L187) | Remove dedicated file routes | **STALE** | — | — | `62e0869a` unified browsing. `apps/desktop/src/renderer/nav/nav-model.test.ts` deliberately keeps PDFs, Sheets, Folders and Library as destinations. The original consolidation conflicts with that later layout. |
 
 ## Ranked briefs
 
