@@ -15,16 +15,18 @@ import { createDesktopSchedules } from '../scheduler-wiring.ts';
 import { type BrowserCompanion } from '../browser-tab/wiring.ts';
 import type { ServicePorts } from './ports.ts';
 
-export function bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, phone, learning, browser, audio, stopTracker, logger, closeBackups }: {
+export function bindServiceShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications, messaging, incoming, phone, learning, browser, audio, stopTracker, stopGoals, logger, closeBackups }: {
   ready: Promise<DesktopChat>; db: ReturnType<typeof openDesktopDatabase>['db']; chats: ReturnType<typeof createChatDatabase>;
   inventory: ReturnType<typeof startDesktopInventory>; mcp: ReturnType<typeof bindDesktopMcp>; runs: ReturnType<typeof createChatRunStore>;
   packages: ReturnType<typeof createPluginPackages>; libraryIpc: ReturnType<typeof registerDesktopLibrary>;
   drainTasks: () => Promise<void>; schedules: ReturnType<typeof createDesktopSchedules>;
-  notifications: ReturnType<typeof createDesktopNotifications>; messaging: ReturnType<typeof startDesktopMessaging>; stopTracker: () => void; logger: ServicePorts['logger'];
+  notifications: ReturnType<typeof createDesktopNotifications>; messaging: ReturnType<typeof startDesktopMessaging>; stopTracker: () => void; stopGoals: () => void; logger: ServicePorts['logger'];
   incoming: ReturnType<typeof bindIncomingChat>; phone: ReturnType<typeof wirePhoneRuns>['phone']; browser: BrowserCompanion; learning: { drain: () => Promise<unknown> };
   audio: ReturnType<typeof wireAudio>; closeBackups: () => Promise<void>;
 }) {
   return async () => {
+    // The expiry interval reads workspace storage even when no task is active.
+    stopGoals();
     await closeBackups();
     stopTracker();
     messaging.stop();
