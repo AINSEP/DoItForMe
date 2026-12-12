@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**97 items reviewed** · 41 open (14 outside the listed branches, 27 overlapping) · 31 done · 13 stale · 12 duplicates
+**98 items reviewed** · 41 open (14 outside the listed branches, 27 overlapping) · 32 done · 13 stale · 12 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -126,6 +126,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L160](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L160) | Text on printed blanks | **DONE** | — | — | #14 introduced blank IDs. `features/documents/src/tools/pdf/signing-autofill.test.ts` checks a 1–2 point baseline offset and #16 avoids printed labels. |
 | [L161](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L161) | Optional certificate | **DONE** | — | — | #14 and `features/documents/src/tools/pdf/signing-schemas.ts` make the page opt-in. The owner-bugs-1 hand-check confirms unchanged page count by default. |
 | [L162](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L162) | Scheduled browser policy | **OPEN** | M | n1, n7 | `80ddae64` added saved modes. Finish enforcement for scheduled Chrome calls and fallback across providers, especially read-only tab ownership and denied actions.<br>`features/tasks/src/react/schedule/BrowserAccessField.tsx`, `apps/desktop/src/main/background-browser.ts`, `apps/desktop/src/main/desktop-agent-turn-policy.ts` |
+| [L163](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L163) | Batch approval card | **DONE** | — | — | `80ddae64` implements selection and chat grants in `features/chat/src/adapters/chat-approval-cards.ts` and `features/chat/src/adapters/chat-approval-grants.ts`. `plugins/agent/ainsep/catalog.mts` exempts reads. |
 
 ## Ranked briefs
 
