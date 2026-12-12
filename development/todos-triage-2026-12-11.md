@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**78 items reviewed** · 35 open (12 outside the listed branches, 23 overlapping) · 22 done · 10 stale · 11 duplicates
+**79 items reviewed** · 36 open (12 outside the listed branches, 24 overlapping) · 22 done · 10 stale · 11 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -107,6 +107,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L136](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L136) | Local branch recovery | **STALE** | — | — | The item itself records backup and reset as completed. Local refs are outside the public tree. |
 | [L137](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L137) | Action modes | **DONE** | — | — | `6565e82f` and `development/actmodes-2026-12-08.md` cover optional installs, routing order, settings, banners and Stop. Live checks are L80. |
 | [L138](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L138) | Isolated browser provider | **DONE** | — | — | `6565e82f` added the provider and `apps/desktop/src/main/action-modes/runtimes.ts` supplies optional runtime support. L80 tracks installation evidence. |
+| [L139](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L139) | Background plugin matrix | **OPEN** | M | n1, n7 | `8f6d6eb9` added schedule controls. Profile-specific permissions still need a scheduled and phone capability matrix with safe denied cases.<br>`apps/desktop/src/main/desktop-agent-turn-policy.ts`, `features/tasks/src/tools/schedules.ts`, `features/chat/src/adapters/phone-chat.ts`, `development/hermes-wave1-cloud-2026-12-01.md` |
 
 ## Ranked briefs
 
