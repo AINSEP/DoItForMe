@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**15 items reviewed** · 9 open (3 outside the listed branches, 6 overlapping) · 6 done · 0 stale · 0 duplicates
+**16 items reviewed** · 10 open (3 outside the listed branches, 7 overlapping) · 6 done · 0 stale · 0 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -44,6 +44,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L41](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L41) | Independent daily checks | **OPEN** | L | None | Scripted journeys exist. Separate protected checking, daily reporting and authorization remain outstanding. Keep automation off pending approval.<br>`journeys/run.mjs`, `.github/workflows/`, `AGENTS.md` |
 | [L42](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L42) | Remaining theme migration | **OPEN** | M | n5 | `cfc15a25` updated the style guide. Complete the cross-page control and token review including Sheets, extensions, secrets and Trash.<br>`features/documents/src/react/slides/slides.css`, `features/notes-office/src/react/office.css`, `features/library-media/src/react/files/files.css`, `features/messaging-notify/src/react/notifications/notifications.css` |
 | [L43](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L43) | Floating sticky windows | **OPEN** | S | None | Only the native pin and floating checks remain. `71618512` fixed both Library summaries and `a0cc5d89` fixed the history target.<br>`apps/desktop/src/main/stickies/windows.ts`, `features/notes-office/src/react/stickies/StickyWindow.tsx`, `development/stickies-handcheck-2026-12-06.md` |
+| [L48](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L48) | Switchable design systems | **OPEN** | L | n2, n5 | The installed theme and mode choices do not provide selectable theme packs, upload and accent persistence.<br>`apps/desktop/src/renderer/theme/difm-theme.ts`, `apps/desktop/src/renderer/components/ThemePicker.tsx`, `features/admin/src/react/Settings.tsx` |
 
 ## Ranked briefs
 
