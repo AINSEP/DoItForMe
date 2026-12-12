@@ -163,7 +163,7 @@ function bindToolsInScope(ports: Pick<ToolPorts, 'taskRuns' | 'browser'>, toolId
   };
 }
 
-function bindDesktopTools(ports: ToolPorts & { audit: CommandActivitySink; gapToolId: string; ainsep: Ainsep; reporter: ErrorReporter }) {
+function bindDesktopTools(ports: ToolPorts & { audit: CommandActivitySink; gapToolId: string; ainsep: Ainsep; reporter: ErrorReporter; bindToolLookup: ChatDiagnostics['bindToolLookup'] }) {
   let lookupScope: ScopeOf = () => null;
   const { surface, registrations: items } = bindDesktopCommandMount(ports, (input) => lookupScope(input));
   const choice = createDesktopAskChoice((input) => lookupScope(input));
@@ -172,6 +172,8 @@ function bindDesktopTools(ports: ToolPorts & { audit: CommandActivitySink; gapTo
   const registrations = ports.audit.wrap([...items, choice.registration]);
   const gaps = startupGaps(surface.surface);
   const toolIds = [...registrations.map(({ descriptor }) => descriptor.id), ...surface.surface.tools.map(({ name }) => name), ports.gapToolId];
+  const registeredTools = new Set(toolIds);
+  ports.bindToolLookup((id) => registeredTools.has(id) || Boolean(ports.registry.describe(id)));
   const toolsInScope = bindToolsInScope(ports, toolIds);
   const toolsForRun = ({ runId }: { runId: string }) => toolsInScope(lookupScope({ runId }));
   // Browser commands are discoverable through the command bridge when needed.
@@ -268,10 +270,8 @@ function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagn
     observeStartup: startup.observe, forgetStartup: startup.forget,
     observePhone: (runId, payload) => scopeOf({ runId })?.phone?.recordActivity(payload) });
   const stop = taskRuns.bindStop({ lifecycle: () => lifecycle, report });
-  const { gaps, tools, toolIds, startupToolIds, fastTools, scopeOf, commandTools, executeCommand, stdioRoutes } = bindDesktopTools({ audit, gapToolId, ainsep, reporter: diagnostics.reporter, registry, bindCommands, externalWritesAllowed, packages, stop, taskRuns, browser, autoPlugins, featureGuidance, evalBrowser, observeToolCatalog });
+  const { gaps, tools, toolIds, startupToolIds, fastTools, scopeOf, commandTools, executeCommand, stdioRoutes } = bindDesktopTools({ audit, gapToolId, ainsep, reporter: diagnostics.reporter, bindToolLookup: diagnostics.bindToolLookup, registry, bindCommands, externalWritesAllowed, packages, stop, taskRuns, browser, autoPlugins, featureGuidance, evalBrowser, observeToolCatalog });
   setUnavailable(gaps.unavailable);
-  const registeredTools = new Set(toolIds);
-  diagnostics.bindToolLookup((id) => registeredTools.has(id) || Boolean(registry.describe(id)));
   const fixture = ainsep.fixtureRuns;
   const runMcp = fixture && { ...fixture, start: (runId: string, execute: () => Promise<void>) =>
     fixture.start(scopeOf({ runId })?.browserChat === true, execute) };
