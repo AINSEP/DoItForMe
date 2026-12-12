@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**6 items reviewed** · 5 open (0 outside the listed branches, 5 overlapping) · 1 done · 0 stale · 0 duplicates
+**7 items reviewed** · 5 open (0 outside the listed branches, 5 overlapping) · 2 done · 0 stale · 0 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -35,6 +35,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L14](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L14) | Demo reliability | **OPEN** | M | n3, n6, n8, n10 | Skip scenario creation and outcome scoring (#35). Assign repeat runs and close remaining failed outcomes. A runner and passing deterministic coverage cannot establish live reliability.<br>`evals/scenarios/demo-script-02-office.json`, `evals/lib/efficiency.mjs`, `development/demo-audit-2026-12-08.md` |
 | [L15](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L15) | Inter-app access | **OPEN** | L | n3, n4, n6 | The chat host and scoped command surface exist. No agreed, documented discovery and consent contract for peer apps was found.<br>`apps/desktop/src/main/composition/transport/`, `apps/desktop/src/web-host/chat-http.ts`, `apps/desktop/src/main/commands/mcp.ts` |
 | [L25](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L25) | Tool ranking | **DONE** | — | — | `57d3c957` and #24. `apps/desktop/src/main/commands/search-store.ts` now uses the published SQLite factory. `fd3428f6` compares rankers on equal scopes. |
+| [L27](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L27) | New chat and close controls | **DONE** | — | — | `a0cc5d89` separated targets and added a translated bubble-plus. `development/refactor-owner-fixes-report-2026-12-07.md` records hits at 1160 px. Skip this part of n2. |
 
 ## Ranked briefs
 
