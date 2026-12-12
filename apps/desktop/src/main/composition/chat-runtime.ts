@@ -8,7 +8,7 @@ import { createDesktopChat } from '../desktop-chat-main.ts';
 import type { ServicePorts } from './ports.ts';
 import { slices } from './manifest.ts';
 
-type ChatStagePorts = RunCommandResources & { ports: ServicePorts; diagnostics: Pick<Diagnostics, 'reporter' | 'dispatch'> };
+type ChatStagePorts = RunCommandResources & { ports: ServicePorts; diagnostics: Pick<Diagnostics, 'reporter' | 'dispatch' | 'bindToolLookup' | 'traceEvents'> };
 
 export function stageChat(resources: ChatStagePorts) {
   const { ports, integrations, workspace } = resources;

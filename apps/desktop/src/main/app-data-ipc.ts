@@ -34,16 +34,28 @@ export function registerSettings({ registry, values, changed }: { registry: Desk
   const reportedSettings = displaySettings.extend({ sidebarOrder: versionedSidebarOrder.optional() }).partial();
   const keys = Object.keys(displaySettings.shape);
   const read = (names: string[]) => Object.fromEntries(names.map((key) => [key, values.read({ key })]));
-  const saved = () => reportedSettings.parse(storedSettings.parse(read(keys)));
+  const saved = () => {
+    const stored = storedSettings.parse(read(keys));
+    return reportedSettings.parse({ ...stored, aiErrorDetails: stored.aiErrorDetails ?? true });
+  };
   registry.register(command({ output: jsonOutput,
-    id: 'settings.get', description: 'Read saved app display preferences, including the interface font and sidebar and folder tree width overrides. Use get_page_context for the effective layout of the current page.', risk: 'read',
+    id: 'settings.get', description: 'Read saved app display preferences, including aiErrorDetails (AI access to recent errors), the interface font and sidebar and folder tree width overrides. Use get_page_context for the effective layout of the current page.', risk: 'read',
     input: emptyInput, apply: saved, background: true,
   }));
   registry.register(command({
-    id: 'settings.set', description: 'Change app language (locale), theme, interface font (inter or geist), tab wrapping, chat history, or Agent Plugin guidance (agentPlugins: auto, ask or off). Set sidebarCollapsed to true for an icon rail or false to expand normal navigation. On Folders, Media, Library and Viewer, set sidebarFilesPinned to true to keep navigation open or false for the automatic rail. Set folderTreeWidth to a preferred width of 224–520 pixels. Use sidebarSections to expand or collapse sections and sidebarItems to show or hide page IDs from sidebar.list. Unspecified preferences are preserved.',
+    id: 'settings.set', description: 'Change app language (locale), theme, interface font (inter or geist), tab wrapping, chat history, or Agent Plugin guidance (agentPlugins: auto, ask or off). Set sidebarCollapsed to true for an icon rail or false to expand normal navigation. On Folders, Media, Library and Viewer, set sidebarFilesPinned to true to keep navigation open or false for the automatic rail. Set folderTreeWidth to a preferred width of 224–520 pixels. Use sidebarSections to expand or collapse sections and sidebarItems to show or hide page IDs from sidebar.list. Set aiErrorDetails to change AI access to recent error details with approval. Unspecified preferences are preserved.',
     risk: 'local-reversible', input: displayUpdates, output: reportedSettings, background: true,
+    agentNeedsPerson: (input) => input.aiErrorDetails !== undefined,
+    revision: (input) => input.aiErrorDetails === undefined ? '' : String(saved().aiErrorDetails),
+    approval: ({ aiErrorDetails }) => ({
+      title: 'AI access to recent error details',
+      detail: aiErrorDetails ? 'Let the AI read recent error details' : 'Stop the AI from reading recent error details',
+      confirmLabel: aiErrorDetails ? 'Allow access' : 'Turn off access',
+    }),
     apply: (input) => { applyDisplayUpdates(values, input); changed(); return saved(); },
     inverse: (input) => {
+      // Undo must not change this permission without a fresh approval.
+      if (input.aiErrorDetails !== undefined) return () => undefined;
       const names = Object.keys(input);
       const previous = read(names);
       return (expected) => () => {

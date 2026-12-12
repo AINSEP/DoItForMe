@@ -11,5 +11,5 @@
     "allowImportingTsExtensions": true,
     "customConditions": ["@difm/source"]
   },
-  "include": ["scripts/**/*.ts", "src/**/*.test.ts", "vite.config.mts", "../../plugins/agent/**/*.mts", "../../plugins/agent/meetings/src/tools/**/*.ts"]
+  "include": ["src/main/composition/diagnostics/traces/sqlite-plugin.d.ts", "scripts/**/*.ts", "src/**/*.test.ts", "vite.config.mts", "../../plugins/agent/**/*.mts", "../../plugins/agent/meetings/src/tools/**/*.ts"]
 }

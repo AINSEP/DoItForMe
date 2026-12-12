@@ -46,7 +46,7 @@ import { canAskDesktopChoice, createDesktopAskChoice } from './desktop-ask-choic
 
 type AgentPluginGuidance = Parameters<typeof bindDesktopTurnPolicy>[0]['agentPluginGuidance'];
 
-type ChatDiagnostics = { reporter: ErrorReporter; dispatch: OperationDispatcher };
+type ChatDiagnostics = { traceEvents: (log: EventLog) => EventLog; bindToolLookup: (lookup: (id: string) => boolean) => void; reporter: ErrorReporter; dispatch: OperationDispatcher };
 
 type DesktopRuntime = Awaited<ReturnType<typeof createDesktopAgentRuntime>>;
 
@@ -184,7 +184,7 @@ async function prepareBrowser(ports: BrowserPorts, input: Parameters<Ainsep['pre
   scope.browserControl = ports.browser?.playwrightAvailable() ? 'playwright' : 'none';
 }
 
-function bindDesktopTools(ports: ToolPorts & BrowserPorts & { audit: CommandActivitySink; gapToolId: string; reporter: ErrorReporter }) {
+function bindDesktopTools(ports: ToolPorts & BrowserPorts & { audit: CommandActivitySink; gapToolId: string; reporter: ErrorReporter; bindToolLookup: ChatDiagnostics['bindToolLookup'] }) {
   let lookupScope: ScopeOf = () => null;
   const { surface, registrations: items } = bindDesktopCommandMount(ports, (input) => lookupScope(input));
   const choice = createDesktopAskChoice((input) => lookupScope(input));
@@ -193,6 +193,8 @@ function bindDesktopTools(ports: ToolPorts & BrowserPorts & { audit: CommandActi
   const registrations = ports.audit.wrap([...items, choice.registration]);
   const gaps = startupGaps(surface.surface);
   const toolIds = [...registrations.map(({ descriptor }) => descriptor.id), ...surface.surface.tools.map(({ name }) => name), ports.gapToolId];
+  const registeredTools = new Set(toolIds);
+  ports.bindToolLookup((id) => registeredTools.has(id) || Boolean(ports.registry.describe(id)));
   const toolsInScope = bindToolsInScope(ports, toolIds);
   const toolsForRun = ({ runId }: { runId: string }) => toolsInScope(lookupScope({ runId }));
   // Browser commands are discoverable through the command bridge when needed.
@@ -289,7 +291,7 @@ function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagn
     observeStartup: startup.observe, forgetStartup: startup.forget,
     observePhone: (runId, payload) => scopeOf({ runId })?.phone?.recordActivity(payload) });
   const stop = taskRuns.bindStop({ lifecycle: () => lifecycle, report });
-  const { gaps, tools, toolIds, startupToolIds, fastTools, scopeOf, commandTools, executeCommand, stdioRoutes } = bindDesktopTools({ chromeCommand: () => claudeBrowserCommand(runtime), appVersion, audit, gapToolId, ainsep, reporter: diagnostics.reporter, registry, bindCommands, externalWritesAllowed, packages, stop, taskRuns, browser, autoPlugins, featureGuidance, evalBrowser, observeToolCatalog });
+  const { gaps, tools, toolIds, startupToolIds, fastTools, scopeOf, commandTools, executeCommand, stdioRoutes } = bindDesktopTools({ chromeCommand: () => claudeBrowserCommand(runtime), appVersion, audit, gapToolId, ainsep, reporter: diagnostics.reporter, bindToolLookup: diagnostics.bindToolLookup, registry, bindCommands, externalWritesAllowed, packages, stop, taskRuns, browser, autoPlugins, featureGuidance, evalBrowser, observeToolCatalog });
   setUnavailable(gaps.unavailable);
   const fixture = ainsep.fixtureRuns;
   const runMcp = fixture && { ...fixture, start: (runId: string, execute: () => Promise<void>) =>
@@ -298,7 +300,7 @@ function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagn
     app: bindAssistantBridge(surfaceAudit(audit, stdioRoutes), { describe: startup.bridgeDescribe, run: diagnostics.dispatch,
       readContext: readBridgeContext(scopeOf), readRun: (input) => lifecycle?.get(input) }),
     identity: { principal: { id: 'desktop-operator', roles: ['owner'] }, contextRef: 'desktop-chat', auditWorkspaceId: 'difm' },
-    run: hostRunPorts({ runtime, workDir, eventLog: activityLog.log, isolateBrowser: Boolean(evalBrowser), usesScopedChatMcp, requireGeminiTools }),
+    run: hostRunPorts({ runtime, workDir, eventLog: diagnostics.traceEvents(activityLog.log), isolateBrowser: Boolean(evalBrowser), usesScopedChatMcp, requireGeminiTools }),
     tools, credentials: desktopCredentials(),
     // Startup state belongs to this host. Persisting it as usage would keep resolved gaps after a restart.
     conversations: { ...conversations, listToolGaps: async (input, options) =>
@@ -311,7 +313,7 @@ function startHost({ registry, bindCommands, runtime, workDir, appVersion, diagn
       isPdfShared, pluginGuidance: (scope) => pluginDiscoveryGuidance + describeLearnedSkills({ skills })
         + (scope.scheduled || scope.channelMessage || scope.phone ? '' : taskGuidance(scope) + (scope.browserFixture && browser ? ' ' + browser.guidance() + ' ' : '') + embeddedGuidance + (libraryGuidance + sheetGuidance + scanGuidance) + ' ' + deckGuidance + ' ' + (featureGuidance?.prompt ?? '')) }),
     diagnostics: {
-      versions: { app: appVersion, jini: '0.7.12' },
+      versions: { app: appVersion, jini: '0.7.16' },
       createReporter: () => diagnostics.reporter,
       redact: ({ text }) => redactSecrets({ input: text }),
       startFailureMessage: 'The selected agent could not start. Check its CLI installation and login.',
