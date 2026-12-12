@@ -11,3 +11,6 @@
 - n10 coverage baseline (codex/n10-coverage-baseline): https://chatgpt.com/local/6b1c8d54-6164-83e9-aa24-81c69b0a01bb
 - n11 todos triage (codex/n11-todos-triage): https://chatgpt.com/local/6b1c8e6a-97ec-83e8-8514-2d46cec42197
 - n12 calendar polish (codex/n12-calendar-polish): https://chatgpt.com/local/6b1c8e96-1780-83ea-a381-28a16665118a
+- n13 Savant error/prop fixes (codex/n13-savant-errors): https://chatgpt.com/local/6b1c906a-cdc0-83e8-9b03-48f5b44681b1
+- HELD for the approvals task (after n2+n4): Savant 4.1 (120s card vs 90s exchange/queue = the ~100s todo), 4.2 (denial stored as a permanent grant), 4.3 (one open card silently declines other chats). HELD until after n5: Savant task 3 (renderer components calling hooks directly). Source: development/savant/audit-1-2026-12-11.md
+- n14 Jini 0.7.16 SQLite trace wiring + recent-errors AI tool (codex/n14-jini-0716-trace): https://chatgpt.com/local/6b1c9242-9e74-83e9-bce3-ab1ceb4dd1a5
