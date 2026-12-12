@@ -55,3 +55,52 @@ it('listens before IPC start resolves and delivers only the matching AG-UI reply
   assert.deepEqual(seen, [text, [text]]);
   assert.equal(receive, undefined);
 });
+
+for (const [origin, page, expected] of [
+  ['#/chat', 'calendar', 1],
+  ['#/chat?thread=active', 'calendar?date=2026-12-08&event=design-review', 1],
+  ['#/tasks', 'calendar', 0],
+  ['#/chat', 'schedules', 0],
+] as const) {
+  it(`calendar.open dock policy from ${origin} to ${page}`, async (test) => {
+    const dom = new JSDOM('', { url: 'http://localhost/' + origin });
+    const { window } = dom;
+    Object.assign(globalThis, { window, location: window.location });
+    test.after(() => {
+      Reflect.deleteProperty(globalThis, 'window');
+      Reflect.deleteProperty(globalThis, 'location');
+      window.close();
+    });
+    const opened: string[] = [];
+    window.addEventListener('difm.open-page', () => opened.push(window.location.hash));
+    const changed = new Promise<void>((resolve) => window.addEventListener('hashchange', () => resolve(), { once: true }));
+    const bridge: ChatBridge = {
+      agUiHttp: async ({ input: { threadId, runId } }) => {
+        const frames = [
+          { type: EventType.RUN_STARTED, threadId, runId },
+          { type: EventType.CUSTOM, name: 'difm.open-page', value: page },
+          { type: EventType.TEXT_MESSAGE_CONTENT, messageId: 'reply', delta: 'Still here' },
+          { type: EventType.RUN_FINISHED, threadId, runId },
+        ];
+        return new Response(frames.map((frame) => 'data: ' + JSON.stringify(frame) + '\n\n').join(''),
+          { headers: { 'Content-Type': 'text/event-stream' } });
+      },
+      stop: async () => {}, listAgents: async () => [], rescanAgents: async () => [],
+      readSelection: async () => null, saveSelection: async () => {},
+    };
+    const seen: unknown[] = [];
+    const transport = createChatTransport({ bridge, threadId: 'active' });
+    await new Promise<void>((resolve, reject) => {
+      void transport.startRun({
+        signal: new AbortController().signal, conversationId: 'active', agentId: 'codex',
+        history: [{ id: 'prompt', role: 'user', content: 'Open page' }],
+      }, {
+        onEvent: (event) => seen.push(event), onDone: () => resolve(), onError: reject,
+      }).catch(reject);
+    });
+    assert.equal(window.location.hash, '#/' + page);
+    await changed;
+    assert.deepEqual(opened, expected ? ['#/' + page] : []);
+    assert.deepEqual(seen, [{ kind: 'text', text: 'Still here' }]);
+  });
+}
