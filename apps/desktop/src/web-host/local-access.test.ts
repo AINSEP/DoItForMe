@@ -19,7 +19,7 @@ async function fixture(context: TestContext) {
   const local = createLocalAccess({ origin });
   const clients = createBrowserClients({ url: origin.href });
   const server = createHttpServer({
-    access: local.access, ready: Promise.resolve(true), diagnostics: createDiagnostics({ userData, version: 'test' }),
+    access: local.access, ready: Promise.resolve(true), diagnostics: await createDiagnostics({ userData, version: 'test' }),
     clients, ipc: createIpcAdapter({ url: origin.href }), rpc: async () => assert.fail('Unexpected RPC'),
     chat: () => ({ open: () => assert.fail('Unexpected stream'), stop: async ({ owner }) => { assert.equal(owner, 'external'); } }),
     renderer: { document: async ({ res }) => { res.end(); }, assets: () => assert.fail('Unexpected asset'), close: async () => {}, hmr: undefined },
