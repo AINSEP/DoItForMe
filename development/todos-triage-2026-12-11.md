@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**19 items reviewed** · 11 open (3 outside the listed branches, 8 overlapping) · 7 done · 1 stale · 0 duplicates
+**20 items reviewed** · 12 open (3 outside the listed branches, 9 overlapping) · 7 done · 1 stale · 0 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -48,6 +48,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L49](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L49) | Light and dark sweep | **OPEN** | M | n5 | The accent changed in `13af803f`. Token checks still allow legacy sites and cannot verify contrast across all pages.<br>`apps/desktop/src/renderer/styles/themes.css`, `development/ui-guards-report-2026-12-08.md` |
 | [L50](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L50) | Persist interface font | **DONE** | — | — | `cfc15a25` and `apps/desktop/src/renderer/hooks/use-interface-preferences.ts` load display.font and save changes. Session storage seeds legacy values only. Skip the original request in n2. |
 | [L51](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L51) | Other product logo | **STALE** | — | — | Brand direction belongs to a separate product. No change here. |
+| [L52](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L52) | Native confirmation fallbacks | **OPEN** | M | n4, n7 | Native prompts remain. Trace an interactive call and a missing or expired chat per surface to exclude duplicate prompts. The old router path moved.<br>`apps/desktop/src/main/browser-tab/wiring.ts`, `apps/desktop/src/main/external-mcp-confirmation.ts`, `apps/desktop/src/main/computer-use/native-controls.ts` |
 
 ## Ranked briefs
 
