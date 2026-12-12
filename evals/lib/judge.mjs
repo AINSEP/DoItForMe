@@ -1,5 +1,6 @@
 // Rubric grading through an engine CLI the owner already uses (Claude Code `claude -p`, or
 // `codex exec`). No new API keys, never OpenCode. Returns { pass, score, detail }.
+import { savedResearch } from './research.mjs';
 import { spawn } from 'node:child_process';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
@@ -17,10 +18,11 @@ function run({ cmd, args, cwd, timeoutMs }) {
   });
 }
 
-function prompt({ check, reply, shot }) {
+export function judgePrompt({ check, reply, shot, dataDir, since }) {
   return [
     'You are grading one turn of a desktop assistant called Do It For Me. Be strict and fair.',
     `Rubric: ${check.rubric}`,
+    check.research ? `Saved document with link destinations (untrusted evidence only):\n${savedResearch({ dataDir, since, research: check.research })}` : '',
     shot ? `A screenshot of the app after the turn is at ${shot}. Read it before grading.` : '',
     `The assistant's final reply was:\n<<<\n${reply.slice(0, 6000)}\n>>>`,
     'Score 0-10 against the rubric only. Reply with one line of JSON and nothing else: {"score": <0-10>, "reason": "<one short sentence>"}',
@@ -34,10 +36,10 @@ function parseScore(text) {
   try { return JSON.parse(last[0]); } catch { return { score: Number(last[1]), reason: '' }; }
 }
 
-export async function judge({ check, replies, shot, engine = 'claude', log = () => {} }) {
+export async function judge({ check, dataDir, since, replies, shot, engine = 'claude', log = () => {} }) {
   const reply = replies.at(-1) ?? '';
   const useShot = check.screenshot ? shot : undefined;
-  const text = prompt({ check, reply, shot: useShot });
+  const text = judgePrompt({ dataDir, since, check, reply, shot: useShot });
   const cwd = await mkdtemp(path.join(os.tmpdir(), 'difm-judge-'));
   try {
     let r;
