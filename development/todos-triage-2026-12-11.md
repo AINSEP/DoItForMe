@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**131 items reviewed** · 52 open (19 outside the listed branches, 33 overlapping) · 46 done · 19 stale · 14 duplicates
+**132 items reviewed** · 53 open (20 outside the listed branches, 33 overlapping) · 46 done · 19 stale · 14 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -160,6 +160,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L206](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L206) | Localization foundation | **DONE** | — | — | `apps/desktop/src/renderer/i18n/index.ts` and `apps/desktop/src/renderer/i18n/locales.ts` implement locale selection and fallback. Remaining translations are L134. |
 | [L207](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L207) | Old upstream handoff | **STALE** | — | — | Version-specific overnight requests predate #24 and the current PDF implementation at #26. External delivery is unverifiable here. Refile only reproducible gaps. |
 | [L208](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L208) | Separate private companion | **STALE** | — | — | Paused external-repository work has no public patch here. The local integration uses `plugins/agent/ainsep/catalog.mts`. |
+| [L209](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L209) | Login storage decision | **OPEN** | M | None | The draft favors the existing vault and website logins exist. Document residual risk, recovery and consent for account changes before reconsidering storage.<br>`development/jini-site-login-vault-spec.md`, `features/secrets-vault/src/adapters/website-logins.ts`, `features/secrets-vault/src/adapters/desktop-vault.ts` |
 
 ## Ranked briefs
 
@@ -306,6 +307,16 @@ For each brief, check current main first and skip a resolved issue with evidence
 **Tests** — Test paste, hard refresh, back and forward, duplicate titles, missing records and legacy links in both hosts. Verify unknown API paths still return errors.
 
 **Root hypothesis** — The renderer resolves slugs after loading. A direct path reaches the host before that resolver can select a record.
+
+### 15. Document the login vault trust boundary · L209 · M
+
+**Goal** — Compare the current vault with a separately protected store for generated site logins. Define what requires consent for account changes, what can be recovered and what remains inaccessible to chat. Deliver a decision record without migrating data.
+
+**Files** — `development/jini-site-login-vault-spec.md`, `features/secrets-vault/src/adapters/website-logins.ts`, `features/secrets-vault/src/adapters/desktop-vault.ts`
+
+**Tests** — Use synthetic records to check database-only and full-profile recovery assumptions, wrong-origin denial and redacted outputs. Document which claims depend on platform support.
+
+**Root hypothesis** — The draft selects a vault but does not by itself establish the difference between exposure of a database and exposure of the whole profile.
 
 ## Verification limits
 
