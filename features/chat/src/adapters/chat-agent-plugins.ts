@@ -21,7 +21,7 @@ export function chatAgentPluginTurn({ turn, ask, signal }: { turn: Pick<ChatAgUi
       details: matches.map(({ name, why }) => ({ label: name, value: why })),
     }) } : {}),
     usage: (usage) => {
-      if (!usage.plugins.length) return;
+      // An empty set clears the previous Using strip, including after history reload.
       latest = { kind: 'ext', name: 'agent_plugins', data: usage };
       turn.project(latest);
     },

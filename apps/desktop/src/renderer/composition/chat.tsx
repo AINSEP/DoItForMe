@@ -1,3 +1,4 @@
+import { savePluginSnapshot } from './command-effects.ts';
 import type { ChatBridge } from '../../contracts/bridge.ts';
 import { LinkedText, useAgentPluginExclusions, useAttachmentAccess, useAgentPicker as usePicker, useSessionChats as useSessions } from '@difm/chat/react';
 import { openBrowserLink } from '../external-link.ts';
@@ -57,5 +58,5 @@ export function useSessionChats({ history, redact }: { history?: ConversationBri
 export function useBoundPluginExclusions({ bridge, messages }: {
   bridge?: ChatBridge; messages: Parameters<typeof useAgentPluginExclusions>[0]['messages'];
 }) {
-  useAgentPluginExclusions({ exclude: bindChatPluginExclusion(bridge), messages });
+  useAgentPluginExclusions({ exclude: bindChatPluginExclusion(bridge), messages, saveSnapshot: savePluginSnapshot });
 }

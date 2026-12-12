@@ -122,3 +122,50 @@ export function summaryLines(attempts) {
   }
   return lines;
 }
+
+// Successful searches and paged reads drove the historical loop. Count them
+// separately from retries after failures and never include tool inputs in reports.
+export function discoveryMetrics({ events, since }) {
+  return countDiscovery(uniqueToolCalls(events, since));
+}
+
+function countDiscovery(calls) {
+  const failed = new Map();
+  const counts = { calls: calls.length, retries: 0, lists: 0, searches: 0, pages: 0, firstDiscovery: null };
+  for (const call of calls) {
+    const command = call.command ?? call.name;
+    const key = JSON.stringify([call.runId, command]);
+    if (failed.get(key) <= call.at) {
+      counts.retries++;
+      failed.delete(key);
+    }
+    if (call.failed) failed.set(key, call.resultAt);
+    if (command === 'plugin.list') counts.lists++;
+    if (command === 'plugin.search' || command === 'plugin.searchLocal') counts.searches++;
+    if (command === 'read_tool_result') counts.pages++;
+    if (counts.lists || counts.searches) counts.firstDiscovery ??= command;
+  }
+  return counts;
+}
+
+export async function checkDiscovery({ check, dataDir, since, page, replies }) {
+  const events = await readToolEvents(dataDir);
+  const calls = uniqueToolCalls(events, since);
+  const counts = countDiscovery(calls);
+  const completed = calls.filter((call) => call.result && !call.failed && call.result.outcome !== 'unknown');
+  const missing = check.commands.filter((id) => !completed.some((call) => (call.command ?? call.name) === id));
+  let pass = !missing.length && counts.searches <= 1 && counts.lists <= 1;
+  let detail = JSON.stringify(counts);
+  if (missing.length) detail += ' missing ' + missing.join(', ');
+  if (check.inventory) {
+    // Compare with the installed packages independently of the model's own tool result.
+    const installed = await page.evaluate(() => window.difm.plugins.list());
+    const lines = (replies.at(-1) ?? '').split(/\r?\n/u).map((line) => line.trim().toLowerCase())
+      .filter((line) => /\|\s*(?:enabled|disabled)$/u.test(line));
+    const expected = installed.map(({ name, enabled }) => name.toLowerCase() + ' | ' + (enabled ? 'enabled' : 'disabled'));
+    pass &&= counts.firstDiscovery === 'plugin.list' && counts.pages <= 1 && expected.length > 0 &&
+      JSON.stringify(lines.sort()) === JSON.stringify(expected.sort());
+    detail += ' inventory rows ' + lines.length + '/' + expected.length;
+  }
+  return { pass, detail };
+}
