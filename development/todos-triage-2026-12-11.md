@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**60 items reviewed** · 32 open (11 outside the listed branches, 21 overlapping) · 19 done · 7 stale · 2 duplicates
+**61 items reviewed** · 33 open (12 outside the listed branches, 21 overlapping) · 19 done · 7 stale · 2 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -89,6 +89,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L113](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L113) | Data-driven stress harness | **DONE** | — | — | `4777d762`, `9eecc266` and #35 provide seeded cases, wrong-page and Files scenarios, outcome and efficiency checks. See `evals/run.mjs` and `evals/lib/report.mjs`. |
 | [L114](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L114) | Dependency adoption review | **OPEN** | L | n1, n3, n5, n7 | `81f580c9` adopted shared styling. The proposed editor, scheduling and rendering dependency list exceeds current manifests. Check licenses, need and footprint before individual migrations.<br>`package.json`, `packages/editor/package.json`, `packages/pdf/package.json`, `features/tasks/package.json` |
 | [L115](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L115) | Live computer driver install | **DUPLICATE** | — | — | See L80. |
+| [L116](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L116) | Media provider sign-in | **OPEN** | S | None | `7d114ed4` added OAuth. A completed live connect and reconnect check is still undocumented.<br>`plugins/agent/higgsfield/plugin.json`, `plugins/agent/higgsfield/server.mjs`, `features/extensions/src/adapters/plugins/setup-status.ts` |
 
 ## Ranked briefs
 
@@ -176,7 +177,17 @@ For each brief, check current main first and skip a resolved issue with evidence
 
 **Root hypothesis** — The editor registers formatting extensions, but an insertion control alone cannot preserve a new node through serialization and export.
 
-### 9. Make saved links survive a direct reload · L111 · L
+### 9. Verify sign-in and reconnect for the media plugin · L116 · S
+
+**Goal** — Use a fresh disposable profile and a consenting test account. Verify the provider callback, status after restart and disconnect. Stop before any generation or paid action. Publish only sanitized outcomes.
+
+**Files** — `plugins/agent/higgsfield/plugin.json`, `plugins/agent/higgsfield/server.mjs`, `features/extensions/src/adapters/plugins/setup-status.ts`
+
+**Tests** — Exercise cancel and retry with a stub, then check the approved live connection, status refresh and revocation. Assert no token appears in chat or diagnostic output.
+
+**Root hypothesis** — A declared OAuth flow and successful server startup leave callback completion and durable status synchronization untested.
+
+### 10. Make saved links survive a direct reload · L111 · L
 
 **Goal** — Keep existing slugs and add path navigation for browser mode plus an app-owned desktop protocol. Preserve old hash, ID and deep links. Resolve only known routes and keep API and static requests isolated.
 
