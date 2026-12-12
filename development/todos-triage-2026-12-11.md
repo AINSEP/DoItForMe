@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**53 items reviewed** · 29 open (9 outside the listed branches, 20 overlapping) · 18 done · 5 stale · 1 duplicates
+**54 items reviewed** · 29 open (9 outside the listed branches, 20 overlapping) · 18 done · 6 stale · 1 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -82,6 +82,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L105](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L105) | Placement guidance | **STALE** | — | — | This sets boundaries for future plugins and music storage. It requests no current implementation. |
 | [L106](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L106) | Portable Docs editing | **OPEN** | L | None | `78ef9e4a` and current extensions cover many formatting controls. Audit the remaining URL image, video and mention gaps with export fallbacks.<br>`packages/editor/src/document.tsx`, `packages/editor/src/toolbar.tsx`, `packages/editor/src/images.tsx` |
 | [L107](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L107) | Stress follow-ups | **OPEN** | L | n2, n3, n4 | `ba9a2508` instruments startup. `5f7ed138` exposes history. Skip Office exports and rename. Measure cold starts and recheck generated bindings, image edits, login discovery, candidate badges and expiry feedback. See L87 for reorder.<br>`evals/scenarios/codex-startup.json`, `evals/scenarios/views.json`, `evals/scenarios/media.json`, `evals/scenarios/approval-bugs.json` |
+| [L108](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L108) | Design markup and canvas | **STALE** | — | — | #20 removed the Design page. Its old drawing defects no longer have a surface here. |
 
 ## Ranked briefs
 
