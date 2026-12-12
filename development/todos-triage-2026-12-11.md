@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**56 items reviewed** · 31 open (11 outside the listed branches, 20 overlapping) · 18 done · 6 stale · 1 duplicates
+**57 items reviewed** · 31 open (11 outside the listed branches, 20 overlapping) · 18 done · 7 stale · 1 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -85,6 +85,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L108](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L108) | Design markup and canvas | **STALE** | — | — | #20 removed the Design page. Its old drawing defects no longer have a surface here. |
 | [L109](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L109) | Remeasure tool loops | **OPEN** | S | None | The report ends before the final four reruns. A compact plugin.list exists but the recorded large call count predates it.<br>`development/tool-errors-2026-12-02.md`, `evals/scenarios/agent-plugins.json`, `evals/lib/invoke-metrics.mjs` |
 | [L111](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L111) | Readable path routing | **OPEN** | L | None | Slug lookup shipped. Hash translation remains. Browser deep refresh, desktop protocol handling and old-link compatibility still need a coordinated migration.<br>`apps/desktop/src/main/route-addresses.ts`, `apps/desktop/src/main/window.ts`, `apps/desktop/src/web-host/http-server.ts`, `apps/desktop/src/renderer/page-history.ts` |
+| [L112](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L112) | Upgrade to 0.7.5 | **STALE** | — | — | #24 already pins 0.7.12. The earlier version target is obsolete. |
 
 ## Ranked briefs
 
