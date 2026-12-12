@@ -195,7 +195,7 @@ if (!app.requestSingleInstanceLock()) {
     }
     const userData = app.getPath('userData');
     claimProfile({ userData, mode: 'Desktop' });
-    diagnostics = createDiagnostics({ userData, version: app.getVersion(), traces: true });
+    diagnostics = await createDiagnostics({ userData, version: app.getVersion(), isPackaged: app.isPackaged, env: process.env });
     installHostFatalHandlers({ reporter: diagnostics.reporter, exit: ({ code }) => app.exit(code) });
     bindProcessIncidents(diagnostics);
     const { log } = diagnostics;
@@ -236,9 +236,10 @@ if (!app.requestSingleInstanceLock()) {
     if (app.isPackaged) app.setAsDefaultProtocolClient('difm');
     desktopServicesReady = true;
     if (!background.startHidden()) openMainWindow();
-  }).catch((error: unknown) => {
+  }).catch(async (error: unknown) => {
     if (diagnostics) diagnostics.record({ operation: 'desktop.startup', error });
     else console.error(catalogStartupCopy(error instanceof ProfileInUse));
+    await diagnostics?.closeTraces();
     app.exit(1);
   });
 }

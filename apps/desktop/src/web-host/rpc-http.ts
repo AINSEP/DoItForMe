@@ -87,7 +87,7 @@ export function createRpcHandler({ ipc, media, diagnostics }: { ipc: Ipc; media:
       if (fileDownload({ channel, input })) {
         directory = await mkdtemp(path.join(temp(), 'difm-transfer-'));
       }
-      const scope: Invocation = { client, files, ...(directory ? { directory } : {}) };
+      const scope: Invocation = { response: res, client, files, ...(directory ? { directory } : {}) };
       const value: unknown = await ipc.invoke({ channel, input: prepareInput({ channel, input, files }), scope });
       if (scope.download) await sendDownload({ res, value, file: scope.download });
       else if (isVideo({ channel, input })) await sendVideo({ res, value, media });

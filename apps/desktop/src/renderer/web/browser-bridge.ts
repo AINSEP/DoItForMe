@@ -50,12 +50,12 @@ function buildChatBridge({ call, subscribe, token }: BrowserTransport & { token:
     redact: (text) => call({ channel: CHAT_CHANNELS.redact, input: text }),
     excludeAgentPlugins: (input) => call({ channel: CHAT_CHANNELS.agentPluginExclusions, input }),
     agUiHttp: ({ input, signal }) => fetch(agUiPath, {
-      method: 'POST', headers: { Accept: agUiAccept, 'Content-Type': 'application/json', [webBridge.authHeader]: token },
+      method: 'POST', headers: { Accept: agUiAccept, 'Content-Type': 'application/json', ...(token && { [webBridge.authHeader]: token }) },
       body: JSON.stringify(input), signal,
     }),
     stop: async (input) => {
       const response = await fetch(agUiPath + '/stop', {
-        method: 'POST', headers: { 'Content-Type': 'application/json', [webBridge.authHeader]: token },
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...(token && { [webBridge.authHeader]: token }) },
         body: JSON.stringify(input),
       });
       if (!response.ok) throw new Error('Could not stop the assistant reply.');
@@ -333,7 +333,7 @@ export function installBrowserBridge({ win }: { win: Window }) {
   const target = win as Window & { difm?: DifmBridge };
   if (target[BRIDGE_GLOBAL]) return;
   const metadata = win.document.querySelector<HTMLMetaElement>(`meta[name="${webBridge.token}"]`);
-  if (!metadata?.content) return;
+  if (!metadata) return;
   const token = metadata.content;
   metadata.remove();
   const events = createBrowserEvents({ token });

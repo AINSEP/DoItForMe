@@ -5,6 +5,7 @@ import type { BrowserClient } from './browser-clients.ts';
 
 export type Invocation = {
   client: BrowserClient;
+  response: import('node:http').ServerResponse;
   files: string[];
   directory?: string;
   download?: { name: string; path: string };

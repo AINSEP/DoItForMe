@@ -38,27 +38,45 @@ async function closeServer({ server }: { server: Server }) {
 type HostOverrides = Pick<Parameters<typeof startServices>[0],
   'observeEvalEvent' | 'observeToolCatalog' | 'feedReader' | 'computerProvider' | 'computerControls' | 'transcriptionFixture' | 'evalBrowser'> & { diagnosticPorts?: DiagnosticPorts };
 
+function bindLocalAccess(local: ReturnType<typeof createLocalAccess>, clients: ReturnType<typeof createBrowserClients>,
+  ipc: ReturnType<typeof createIpcAdapter>): import('../main/local-access.ts').LocalAccessHost {
+  return { mcpToken: local.mcpToken, update: (mode) => {
+    local.update(mode);
+    if (mode !== 'locked') return;
+    const response = ipc.current()?.response;
+    if (response && !response.headersSent) local.setCookie(response);
+    clients.disconnectAnonymous();
+  } };
+}
+
+function browserBackupConditions(server: Server) {
+  // The loopback host has no Electron power monitor. Count browser requests
+  // as activity so a due backup waits for a quiet workspace here too.
+  let lastRequest = performance.now();
+  server.on('request', () => { lastRequest = performance.now(); });
+  return () => ({ idleSeconds: (performance.now() - lastRequest) / 1000, onBattery: false });
+}
+
 async function startWebHost({ appRoot, origin, port, userData, version, env, diagnostics, startupPhase, ...overrides }: HostOverrides & {
   appRoot: string; origin: URL; port: number; userData: string; version: string; env: NodeJS.ProcessEnv; diagnostics: Diagnostics; startupPhase?: (phase: string) => void;
 }) {
-  const access = createLocalAccess({ origin, externalToken: env['DIFM_AG_UI_EXTERNAL_TOKEN'] });
+  // Refuse anonymous upgrades until the profile has supplied its effective mode.
+  const local = createLocalAccess({ origin, initialMode: 'locked' });
+  const { access } = local;
   const url = origin.href;
   const ipc = createIpcAdapter({ url });
-  const clients = createBrowserClients({ url, protocol: access.protocol });
+  const clients = createBrowserClients({ url });
   const browser = createBrowserPorts({ ipc, clients }, overrides.evalBrowser ? { openUrl: async () => {
     throw new Error('Opening an external browser is disabled in this eval host.');
   } } : undefined);
-  const renderer = await createWebRenderer({ appRoot, userData, token: access.token, port: String(port), liveReload: env['DIFM_DEV_HMR'] === '1' });
+  const renderer = await createWebRenderer({ appRoot, userData, port: String(port), liveReload: env['DIFM_DEV_HMR'] === '1' });
   startupPhase?.('rendererMiddlewareReady');
   let services: Awaited<ReturnType<typeof startServices>> | undefined;
   let resolveReady!: (ready: boolean) => void;
   const ready = new Promise<boolean>((resolve) => { resolveReady = resolve; });
   const rpc = createRpcHandler({ ipc, media: browser.media, diagnostics });
   const server = createHttpServer({ diagnostics, access, clients, ipc, renderer, ready, widgetFrame: async (token) => services?.widgetFrame(token), chat: () => services?.chat, rpc: rpc.serve });
-  // The loopback host has no Electron power monitor. Count browser requests
-  // as activity so a due backup waits for a quiet workspace here too.
-  let lastRequest = performance.now();
-  server.on('request', () => { lastRequest = performance.now(); });
+  const backupConditions = browserBackupConditions(server);
   const close = async () => {
     clients.close();
     await closeServer({ server });
@@ -69,7 +87,8 @@ async function startWebHost({ appRoot, origin, port, userData, version, env, dia
     await listen({ server, port });
     startupPhase?.('loopbackBound');
     services = await startServices({
-      backupConditions: () => ({ idleSeconds: (performance.now() - lastRequest) / 1000, onBattery: false }),
+      backupConditions,
+      localAccess: bindLocalAccess(local, clients, ipc),
       ...browser, diagnostics, startupPhase, ipcMain: ipc.ipcMain, sender: ipc.sender, commandNavigationTarget: ipc.sender.ownContents, word: createWordProcess({}),
       userData, browserUrl: url, appVersion: version, bundledDir: path.join(appRoot, 'dist', 'agent-plugins'), browserWidgets: true,
       unshareableOrigin: origin.origin, ...overrides,
@@ -80,10 +99,11 @@ async function startWebHost({ appRoot, origin, port, userData, version, env, dia
     startupPhase?.('commandsMounted');
     if (overrides.evalBrowser) console.info('[difm] Eval browser isolation active');
     resolveReady(true);
-    return { close };
+    return { close, launchUrl: local.launchUrl() };
   } catch (error) {
     resolveReady(false);
     await close();
+    await diagnostics?.closeTraces();
     throw error;
   }
 }
@@ -131,7 +151,7 @@ export async function runBrowserHost({ env, appRoot, ...overrides }: HostOverrid
   let uninstallFatal: (() => void) | undefined;
   try {
     const lease = claimProfile({ mode: 'Browser', userData });
-    diagnostics = createDiagnostics({ userData, version, ports: overrides.diagnosticPorts, traces: true });
+    diagnostics = await createDiagnostics({ userData, version, ports: overrides.diagnosticPorts, isPackaged: false, env });
     uninstallFatal = installHostFatalHandlers({ reporter: diagnostics.reporter });
     await recoverWorkspaceRestore(userData, diagnostics.record);
     startupPhase?.('profileReady');
@@ -139,12 +159,14 @@ export async function runBrowserHost({ env, appRoot, ...overrides }: HostOverrid
     lease.ready({ port });
     handleShutdown({ ...host, diagnostics });
     console.info(`DIFM browser listening at ${origin.href} (PID ${process.pid})`);
-    if (!overrides.evalBrowser) openBrowser({ url: origin.href, env });
+    if (!overrides.evalBrowser) openBrowser({ url: host.launchUrl, env });
   } catch (error) {
     uninstallFatal?.();
-    if (reuseBrowserHost({ error, origin, port, env, evaluation: Boolean(overrides.evalBrowser) })) return;
-    diagnostics?.record({ operation: 'browser.startup', error });
-    throw error;
+    try {
+      if (reuseBrowserHost({ error, origin, port, env, evaluation: Boolean(overrides.evalBrowser) })) return;
+      diagnostics?.record({ operation: 'browser.startup', error });
+      throw error;
+    } finally { await diagnostics?.closeTraces(); }
   }
 }
 

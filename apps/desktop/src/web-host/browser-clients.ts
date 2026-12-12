@@ -68,9 +68,10 @@ function connectBrowser({ socket, url, click }: { socket: WebSocket; url: string
 
 export type BrowserClient = ReturnType<typeof connectBrowser>;
 
-export function createBrowserClients({ url, protocol, maxClients = 16 }: { url: string; protocol: string; maxClients?: number }) {
+export function createBrowserClients({ url, maxClients = 16 }: { url: string; maxClients?: number }) {
   const clients = new Map<string, BrowserClient>();
-  const wss = new WebSocketServer({ noServer: true, maxPayload: 4096, handleProtocols: () => protocol });
+  const anonymous = new Set<WebSocket>();
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
   let click: Click = () => {};
   wss.on('connection', (socket) => {
     const id = randomUUID();
@@ -81,6 +82,11 @@ export function createBrowserClients({ url, protocol, maxClients = 16 }: { url: 
   });
   return {
     wss,
+    trackAnonymous: (socket: WebSocket) => {
+      anonymous.add(socket);
+      socket.once('close', () => { anonymous.delete(socket); });
+    },
+    disconnectAnonymous: () => { for (const socket of anonymous) socket.terminate(); },
     full: () => clients.size >= maxClients,
     get: ({ id }: { id: unknown }) => typeof id === 'string' ? clients.get(id) : undefined,
     latest: () => Array.from(clients.values()).at(-1),

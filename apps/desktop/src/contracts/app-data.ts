@@ -13,6 +13,7 @@ export const displaySettings = z.object({
   locale: z.enum(['system', 'en', 'es']),
   theme: z.enum(['light', 'dark', 'system']),
   font: interfaceFont,
+  aiErrorDetails: z.boolean().optional(),
   wrapTabs: z.boolean(),
   hideAssistantButton: z.boolean(),
   chatHistoryOpen: z.boolean(),

@@ -8,7 +8,7 @@ import { CommandRefusal, formatInputIssues } from '@difm/commands';
 import { z } from 'zod';
 import { mintToolErrorId } from '@jini-ai/core/errors/error-id';
 import type { Logger } from '@jini-ai/core/primitives';
-import { incidentRecord, screenId, type IncidentRecord } from '../../../contracts/diagnostics.ts';
+import { incidentStep, incidentCause, incidentRecord, screenId, type IncidentRecord } from '../../../contracts/diagnostics.ts';
 import { redactSecrets } from '../../../contracts/redaction.ts';
 import { catalog } from './catalog.ts';
 import { operationName, priorFailure } from './dispatcher.ts';
@@ -18,11 +18,17 @@ export type DiagnosticPorts = { reporter?: typeof createErrorReporter; observabi
 export const diagnosticId = () => mintToolErrorId({ randomHex: ({ bytes }) => randomBytes(bytes).toString('hex') });
 const defaultObservability = createNoopObservabilityPort({});
 
-function operatorRecord(meta: unknown) {
+function registeredTool(attributes: Record<string, unknown>, knownTool?: (id: string) => boolean) {
+  const candidate = attributes['tool.id'] ?? attributes['operation'];
+  if (typeof candidate === 'string' && knownTool?.(candidate)) return incidentRecord.shape.tool.safeParse(candidate).data;
+}
+
+function operatorRecord(meta: unknown, knownTool?: (id: string) => boolean) {
   if (!meta || typeof meta !== 'object') return;
-  const { errorId, time, attributes } = meta as { errorId?: unknown; time?: unknown; attributes?: Record<string, unknown> };
-  const parsed = incidentRecord.safeParse({ id: errorId, time, operation: attributes?.['operation'],
-    code: attributes?.['code'] ?? 'INCIDENT', screen: attributes?.['screen'] });
+  const { errorId, time, attributes = {}, step, label } = meta as { step?: unknown; label?: unknown; errorId?: unknown; time?: unknown; attributes?: Record<string, unknown> };
+  const parsed = incidentRecord.safeParse({ id: errorId, time, operation: attributes['operation'],
+    tool: registeredTool(attributes, knownTool), step: incidentStep.safeParse(step).data, cause: incidentCause.safeParse(label).data,
+    code: attributes['code'] ?? 'INCIDENT', screen: attributes['screen'] });
   return parsed.success ? parsed.data : undefined;
 }
 
@@ -41,7 +47,8 @@ function safeException(error: unknown, exactSecrets: readonly string[] | undefin
 function approvedLabels(attributes: ErrorReport['context']['attributes']) {
   const { data: screen } = screenId.safeParse(attributes?.['screen']);
   const value = attributes?.['code'];
-  return { ...(screen ? { screen } : {}), ...(value === 'RENDER_CRASH' || value === 'TEST_ERROR' ? { code: value } : {}) };
+  const tool = attributes?.['tool.id'];
+  return { ...(typeof tool === 'string' ? { 'tool.id': tool } : {}), ...(screen ? { screen } : {}), ...(value === 'RENDER_CRASH' || value === 'TEST_ERROR' ? { code: value } : {}) };
 }
 
 function sendReport({ error, context }: ErrorReport, port: ObservabilityPort) {
@@ -64,8 +71,8 @@ function withReport(port: ObservabilityPort, reportError: ObservabilityPort['rep
   };
 }
 
-export function makeReporter({ ports, version, persist }: {
-  ports: DiagnosticPorts; version: string; persist: (row: IncidentRecord) => void;
+export function makeReporter({ ports, version, persist, knownTool }: {
+  knownTool?: (id: string) => boolean; ports: DiagnosticPorts; version: string; persist: (row: IncidentRecord) => void;
 }) {
   const egress = ports.observability;
   const local = ports.traces;
@@ -76,12 +83,12 @@ export function makeReporter({ ports, version, persist }: {
     return egress ? sendReport(report, egress) : undefined;
   };
   const write: Logger['error'] = (_message, options) => {
-    const row = operatorRecord(options?.meta);
+    const row = operatorRecord(options?.meta, knownTool);
     if (row) persist(row);
   };
   const build = ports.reporter ?? createErrorReporter;
   const reporter = build({
-    catalog, versions: { app: version, jini: '0.7.12' }, ids: { newId: diagnosticId }, clock: createSystemClock(),
+    catalog, versions: { app: version, jini: '0.7.16' }, ids: { newId: diagnosticId }, clock: createSystemClock(),
     logger: { warn: write, error: write },
     observability: local || egress ? { reportError } : defaultObservability,
   }, { occurrence: {} });

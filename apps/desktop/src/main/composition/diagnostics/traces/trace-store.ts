@@ -4,7 +4,13 @@ import { Worker } from 'node:worker_threads';
 import { createTracePort, type TracePort } from './trace-port.ts';
 import type { TraceWorkerRequest, TraceWorkerResponse } from './trace-rows.ts';
 
-export type TraceStore = TracePort & { file: string; settle: () => Promise<void>; close: () => Promise<void> };
+export type TraceStore = TracePort & {
+  /** The traces.db path while the local store is on. */
+  file: string;
+  /** Commits queued trace rows; resolves immediately when the store is off. */
+  settle: () => Promise<void>;
+  close: () => Promise<void>;
+};
 // Long enough for a cold worker start (open, integrity check, prune); a quit never waits longer.
 const settleTimeoutMs = 5000;
 const disabledNotice = '[difm] Local traces are off for this session.';
@@ -38,6 +44,9 @@ function startWriter(file: string, { done, stop }: { done: (id: number) => void;
   }
 }
 
+// Legacy traces.db policy, retained for the original store fixtures and archived runs.
+/** `traces` opens the local traces.db store (the app and browser hosts); tests and tools leave it off. */
+// Current hosts use the opt-in SQLite provider and a separate trace.sqlite schema.
 export function openTraceStore({ file }: { file: string }): TraceStore {
   let worker: Worker | undefined;
   let disabled = false;
