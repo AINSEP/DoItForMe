@@ -1,3 +1,5 @@
+import { registerLocalAccess } from '../local-access.ts';
+import { APP_DATA_CHANNELS } from '../../contracts/app-data.ts';
 import path from 'node:path';
 import { wireRouteAddresses } from './transport/route-addresses.ts';
 import type { ChatDelivery } from '../../contracts/chat-delivery.ts';
@@ -55,7 +57,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const selection = createAgentSelectionStore({ userData, values });
   const library = await slices.libraryMedia.startDesktopLibrary({ db, file, userData, changed: libraryDocumentChanged({ publishChange }),
     report: diagnostics.record, readWord: bindHostWordReader(word), readExcerpt: bindHostFileReader(word, diagnostics.record), vision: bindScanVision({ current: selection.read, chat: () => ready, userData, report: diagnostics.record }) }).then(startupMilestone('libraryReady', startupPhase));
-  const { commands, registry } = bindCommands(integrations, diagnostics, ports.downloads);
+  const { commands, registry } = bindCommands(integrations, diagnostics, ports);
   const navigate = (href: string) => commands.navigate({ page: href.slice(2) });
   const workspace = await prepareWorkspace({ ports, integrations, library, commands, registry, values, selection }).then(startupMilestone('workspaceReady', startupPhase));
   const { pluginTools, views, readyRuntime, inventory, chats, conversations, runs, historyReady, pdf, memory, learning: selfLearning, notes,
@@ -115,9 +117,10 @@ function bindStickyDesktop(store: CompositionServices['stickyDesktop']['store'],
     edit: (input: unknown) => registry.invoke('stickies.update', input, userCall()) };
 }
 
-function bindCommands(integrations: Awaited<ReturnType<typeof createDesktopIntegrations>>, diagnostics: ReturnType<typeof createDiagnostics>, downloads: ServicePorts['downloads']) {
+function bindCommands(integrations: Awaited<ReturnType<typeof createDesktopIntegrations>>, diagnostics: ReturnType<typeof createDiagnostics>, ports: ServicePorts) {
   const bound = slices.bindTasks(integrations);
-  bindDownloadCommands(bound.commands, downloads);
+  bindDownloadCommands(bound.commands, ports.downloads);
+  registerLocalAccess({ registry: bound.registry, values: integrations.values, host: ports.localAccess, changed: () => ports.publishChange({ channel: APP_DATA_CHANNELS.changed }) });
   bindDiagnosticsCommands({ registry: bound.registry, diagnostics });
   return bound;
 }

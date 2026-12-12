@@ -1,4 +1,13 @@
 export const settingsEs = {
+  'Local access': 'Acceso local',
+  'Locked': 'Bloqueado',
+  'Could not update local access.': 'No se pudo actualizar el acceso local.',
+  'Local clients need a token. The browser uses a private cookie.': 'Los clientes locales necesitan un token. El navegador usa una cookie privada.',
+  'Any program on this computer can call the API. Other websites are blocked.': 'Cualquier programa de este equipo puede usar la API. Se bloquean otros sitios web.',
+  'Allow all local programs': 'Permitir todos los programas locales',
+  'Lock local access': 'Bloquear acceso local',
+  'MCP bearer token for this launch': 'Token de acceso MCP de esta sesión',
+  'Open browser Settings for the MCP token.': 'Abre Ajustes en el navegador para ver el token MCP.',
   'Your CLIs': 'Tus agentes locales',
   'Local agents run on the computer hosting this workspace.': 'Los agentes locales se ejecutan en el equipo que aloja este espacio de trabajo.',
   'Ready': 'Listo',

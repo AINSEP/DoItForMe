@@ -1,39 +1,89 @@
-import { mcpUiSandboxPath } from '../contracts/mcp-ui-sandbox.ts';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import type { IncomingMessage } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { mcpUiSandboxPath } from '../contracts/mcp-ui-sandbox.ts';
 import { webBridge } from '../contracts/web-transport.ts';
+import type { LocalAccessMode } from '../main/local-access.ts';
 
 type Request = { req: IncomingMessage };
+export interface LocalAccessPort {
+  local(request: Request): boolean;
+  sandbox(request: Request): boolean;
+  sandboxOrigin: string;
+  document(request: Request & { res: ServerResponse }): boolean;
+  authenticated(request: Request): boolean;
+  rpc(request: Request): boolean;
+  chatOwner(request: Request): 'app' | 'external' | undefined;
+  upgrade(request: Request): boolean;
+  lockedUpgrade(request: Request): boolean;
+}
 
-export function createLocalAccess({ origin, token = randomBytes(32).toString('hex'), externalToken }: { origin: URL; token?: string; externalToken?: string | undefined }) {
-  const protocol = webBridge.socketProtocol + token;
-  const local = ({ req }: Request) => {
-    if (req.socket.localAddress !== '127.0.0.1' || req.socket.remoteAddress !== '127.0.0.1') return false;
-    if (req.headers.host !== origin.host) return false;
-    if (Object.keys(req.headers).some((key) => key === 'forwarded' || key.startsWith('x-forwarded-'))) return false;
-    return req.headers.origin === undefined || req.headers.origin === origin.origin;
-  };
-  const matches = ({ actual, expected }: { actual: string | string[] | undefined; expected: string }) =>
-    typeof actual === 'string' && Buffer.byteLength(actual) === expected.length
+function matches(actual: string | string[] | undefined, expected: string) {
+  return typeof actual === 'string' && Buffer.byteLength(actual) === Buffer.byteLength(expected)
     && timingSafeEqual(Buffer.from(actual), Buffer.from(expected));
-  const sameOrigin = (req: IncomingMessage) => req.headers.origin === origin.origin;
-  return {
-    token, protocol, local,
+}
+
+function loopback(req: IncomingMessage, host: string) {
+  return req.socket.localAddress === '127.0.0.1' && req.socket.remoteAddress === '127.0.0.1'
+    && req.headersDistinct.host?.length === 1 && req.headers.host === host;
+}
+
+const secret = () => randomBytes(32).toString('hex');
+
+function browserBoundary(origin: URL) {
+  return ({ req }: Request) => {
+    const site = req.headers['sec-fetch-site'];
+    return loopback(req, origin.host) && (req.headers.origin === undefined || req.headers.origin === origin.origin)
+      && (site === undefined || site === 'same-origin' || site === 'none');
+  };
+}
+
+export function createLocalAccess({ origin, token = secret(), externalToken = secret(), initialMode = 'open' }: {
+  origin: URL; initialMode?: LocalAccessMode; token?: string; externalToken?: string;
+}) {
+  let mode = initialMode;
+  let launchPath: string | undefined = '/?launch=' + secret();
+  const cookie = 'difm-' + origin.port + '=' + secret();
+  const setCookie = (res: ServerResponse) => res.setHeader('Set-Cookie', cookie + '; Path=/; HttpOnly; SameSite=Strict');
+  const local = browserBoundary(origin);
+  const shell = (req: IncomingMessage) => req.headers.cookie?.split(/;\s*/u).some((entry) => matches(entry, cookie))
+    || matches(req.headers[webBridge.authHeader], token);
+  const bearer = (req: IncomingMessage) => req.headers.origin === undefined && matches(req.headers.authorization, 'Bearer ' + externalToken);
+  const credentials = (req: IncomingMessage) => shell(req) || bearer(req);
+  const authenticated = ({ req }: Request) => mode === 'open' || credentials(req);
+  const lockedUpgrade = ({ req }: Request) => credentials(req)
+    || matches(req.headers['sec-websocket-protocol'], webBridge.socketProtocol + token);
+  const access: LocalAccessPort = {
+    local, authenticated,
     sandboxOrigin: origin.origin,
-    sandbox: ({ req }: Request) => req.url === mcpUiSandboxPath && req.method === 'GET'
-      && req.socket.localAddress === '127.0.0.1' && req.socket.remoteAddress === '127.0.0.1'
-      && req.headers.host === `127.0.0.1:${origin.port}` && req.headers['sec-fetch-dest'] === 'iframe',
-    document: ({ req }: Request) => req.method === 'GET' && req.headers['sec-fetch-mode'] === 'navigate'
-      && req.headers['sec-fetch-dest'] === 'document' && ['none', 'same-origin'].includes(req.headers['sec-fetch-site'] ?? ''),
-    rpc: ({ req }: Request) => req.method === 'POST' && sameOrigin(req)
-      && matches({ actual: req.headers[webBridge.authHeader], expected: token }),
-    chatOwner: ({ req }: Request) => {
-      if (req.method !== 'POST') return;
-      if (sameOrigin(req) && matches({ actual: req.headers[webBridge.authHeader], expected: token })) return 'app';
-      if (externalToken && req.headers.origin === undefined &&
-        matches({ actual: req.headers.authorization, expected: 'Bearer ' + externalToken })) return 'external';
+    // This inert iframe lives on a separate origin by design and has no bridge.
+    sandbox: ({ req }) => req.url === mcpUiSandboxPath && req.method === 'GET'
+      && loopback(req, '127.0.0.1:' + origin.port) && req.headers['sec-fetch-dest'] === 'iframe',
+    document: ({ req, res }) => {
+      if (req.method !== 'GET' || req.headers['sec-fetch-mode'] !== 'navigate'
+        || req.headers['sec-fetch-dest'] !== 'document' || !['none', 'same-origin'].includes(req.headers['sec-fetch-site'] ?? '')) return false;
+      if (launchPath && req.url === launchPath) {
+        launchPath = undefined;
+        setCookie(res);
+        res.writeHead(303, { Location: '/' }).end();
+        return true;
+      }
+      if (mode === 'locked') return Boolean(shell(req));
+      // An agent can lock mid-stream without an HTTP response to the shell.
+      setCookie(res);
+      return true;
     },
-    upgrade: ({ req }: Request) => local({ req }) && sameOrigin(req) && req.url === webBridge.events
-      && matches({ actual: req.headers['sec-websocket-protocol'], expected: protocol }),
+    rpc: ({ req }) => req.method === 'POST' && authenticated({ req }),
+    chatOwner: ({ req }) => {
+      if (req.method !== 'POST' || !authenticated({ req })) return;
+      return req.headers.origin === undefined ? 'external' : 'app';
+    },
+    lockedUpgrade,
+    upgrade: ({ req }) => local({ req }) && req.url === webBridge.events
+      && (mode === 'open' || lockedUpgrade({ req })),
+  };
+  return {
+    access, setCookie, mcpToken: externalToken,
+    launchUrl: () => mode === 'locked' && launchPath ? new URL(launchPath, origin).href : origin.href,
+    update: (next: LocalAccessMode) => { mode = next; },
   };
 }

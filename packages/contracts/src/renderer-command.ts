@@ -75,6 +75,8 @@ type RendererCommands = {
   'learning.undo': [z.input<typeof learningEventId>, LearningEvent];
   'learning.edit': [z.input<typeof learningEditInput>, LearningEvent];
   'learning.decide': [z.input<typeof learningDecideInput>, LearningEvent];
+  'settings.local_access.get': [Record<string, never>, { localAccess: 'open' | 'locked'; mcpToken?: string }];
+  'settings.local_access.set': [{ localAccess: 'open' | 'locked' }, { localAccess: 'open' | 'locked'; mcpToken?: string }];
   'learning.settings.get': [Record<string, never>, LearningSettingsState];
   'learning.settings.set': [z.input<typeof learningSettingsUpdate>, LearningSettingsState];
   'watch.create': [z.input<typeof createWatch>, { runError?: string }];
@@ -214,6 +216,8 @@ export const rendererCommandId = z.enum({
   'learning.undo': 'learning.undo',
   'learning.edit': 'learning.edit',
   'learning.decide': 'learning.decide',
+  'settings.local_access.get': 'settings.local_access.get',
+  'settings.local_access.set': 'settings.local_access.set',
   'learning.settings.get': 'learning.settings.get',
   'learning.settings.set': 'learning.settings.set',
   'doc.import_files': 'doc.import_files',

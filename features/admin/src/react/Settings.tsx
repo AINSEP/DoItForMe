@@ -148,7 +148,7 @@ const defined = (section: SettingsSection | undefined): section is SettingsSecti
 const settingsGroups = [
   { label: 'Assistant', ids: ['execution', 'action-modes', 'instructions', 'memory'] },
   { label: 'Talk and notify', ids: ['voice', 'messaging', 'notifications'] },
-  { label: 'App', ids: ['interface', 'language', 'workspace'] },
+  { label: 'App', ids: ['interface', 'language', 'workspace', 'local-access'] },
   { label: 'About', ids: ['privacy', 'about'] },
 ] as const;
 
@@ -160,7 +160,7 @@ export function Settings({ ui, version, execution, sections, backups, openSetup,
     execution,
     { id: 'action-modes', label: t('How the AI can act'), icon: <Glyph name="shield-check-line" />, panel: <><AgentPluginSettings ui={ui} mode={appearance.preferences.agentPlugins} onChange={appearance.onAgentPluginsChange} />{contributed.get('action-modes')?.panel}</> },
     { id: 'instructions', label: t('Instructions'), icon: <Glyph name="file-list-3-line" />, panel: <SettingsEmpty ui={ui} title={t('No custom instructions')} /> },
-    ...['notifications', 'voice', 'messaging'].map((id) => contributed.get(id)).filter(defined),
+    ...['local-access', 'notifications', 'voice', 'messaging'].map((id) => contributed.get(id)).filter(defined),
     { id: 'privacy', label: t('Privacy'), icon: <Glyph name="lock-line" />,
       panel: <SettingsEmpty ui={ui} title={t('Local transcripts')} hint={t('Do It For Me saves your chat transcripts on this computer.')} /> },
     { id: 'language', label: t('Language'), icon: <Glyph name="global-line" />,
