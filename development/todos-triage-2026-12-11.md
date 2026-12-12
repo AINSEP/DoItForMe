@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**94 items reviewed** · 40 open (14 outside the listed branches, 26 overlapping) · 29 done · 13 stale · 12 duplicates
+**95 items reviewed** · 40 open (14 outside the listed branches, 26 overlapping) · 30 done · 13 stale · 12 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -123,6 +123,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L157](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L157) | Double download confirmation | **DONE** | — | — | `2d9512d7` and `apps/desktop/src/main/downloads.test.ts` count exactly one chat approval. `development/codex-jobs/owner-bugs-1-1209-report.md` explains the second prompt. Expired cards are a separate retry issue. |
 | [L158](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L158) | Actionable signing errors | **OPEN** | M | n1 | #14 replaced opaque incidents and `e8a20c77` distinguishes finalized drafts. Close the remaining invalid-date versus stale-revision precedence and corrected retry case from #17.<br>`features/documents/src/tools/pdf/signing-batch-commands.ts`, `features/documents/src/tools/pdf/signing-autofill.test.ts` |
 | [L159](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L159) | Flexible signing dates | **DONE** | — | — | `2d9512d7` and `features/documents/src/tools/pdf/signing-autofill.test.ts` cover clear formats, impossible dates and locale fallback. L158 covers error ordering. |
+| [L160](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L160) | Text on printed blanks | **DONE** | — | — | #14 introduced blank IDs. `features/documents/src/tools/pdf/signing-autofill.test.ts` checks a 1–2 point baseline offset and #16 avoids printed labels. |
 
 ## Ranked briefs
 
