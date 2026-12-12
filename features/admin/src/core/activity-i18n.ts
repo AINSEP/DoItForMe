@@ -1,4 +1,5 @@
 export const activityEs = {
+  'Some assistant tools were unavailable at startup.': 'Algunas herramientas del asistente no estaban disponibles al iniciar la aplicación.',
   'Filters': 'Filtros',
   'Any': 'Cualquiera',
   'Tool': 'Herramienta',

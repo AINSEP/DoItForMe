@@ -6,8 +6,9 @@ import { fileURLToPath } from 'node:url';
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' });
 
-export function changedFiles(extension) {
-  const base = git('merge-base', 'HEAD', 'origin/main').trim();
+export const changeBase = () => git('merge-base', 'HEAD', 'origin/main').trim();
+
+export function changedFiles(extension, base = changeBase()) {
   const diff = (...refs) => git('diff', '--name-only', '--diff-filter=ACMRT', '-z', ...refs, '--');
   const names = [
     diff(base, 'HEAD'),

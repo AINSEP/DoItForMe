@@ -56,10 +56,10 @@
     "@difm/sortable-nav": "workspace:*",
     "@difm/scheduler": "workspace:*",
     "@jini-ai/admin": "0.7.12",
-    "@jini-ai/chat": "0.7.12",
-    "@jini-ai/core": "0.7.12",
+    "@jini-ai/chat": "0.7.16",
+    "@jini-ai/core": "0.7.16",
     "@jini-ai/diagnostics": "0.7.12",
-    "@jini-ai/protocol": "0.7.12",
+    "@jini-ai/protocol": "0.7.16",
     "zod": "4.6.7"
   }
 }

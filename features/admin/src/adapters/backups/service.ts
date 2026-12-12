@@ -6,13 +6,14 @@ import { backupFileName, verifyArchive, writeArchive } from './archive.ts';
 import { moveWorkspacePath, syncFile } from './disk.ts';
 import { decryptArchive, encryptArchive } from './encryption.ts';
 import { exists, publishRestore, restorePaths } from './restore.ts';
-import { nextBackup, readBackupSchedule, saveBackupSchedule } from './schedule.ts';
+import { expiredBackups } from './retention.ts';
+import { canStartAutomaticBackup, type BackupConditions, nextBackup, readBackupSchedule, saveBackupSchedule } from './schedule.ts';
 import { captureWorkspace, verifyCapturedData, verifyWorkspace } from './snapshot.ts';
 
 import type { AdminFailure, BackupPort } from '../../core/index.ts';
 
 type Context = { userData: string; env: NodeJS.ProcessEnv };
-type BackupPorts = Context & { changed: () => void; report?: AdminFailure };
+type BackupPorts = Context & { backupConditions?: BackupConditions; changed: () => void; report?: AdminFailure };
 
 async function fileRecord(root: string, id: string): Promise<BackupRecord> {
   const info = await lstat(path.join(root, backupId.parse(id)));
@@ -21,7 +22,7 @@ async function fileRecord(root: string, id: string): Promise<BackupRecord> {
   return { id, bytes: info.size, createdAt, encrypted: id.endsWith('-encrypted.difmbackup') };
 }
 
-async function createArchive(ports: Context, root: string, staging: string, passphrase?: string) {
+async function createArchive(ports: Context, root: string, staging: string, automatic: boolean, passphrase?: string) {
   const createdAt = new Date().toISOString();
   const includesSecrets = passphrase !== undefined;
   const plain = path.join(staging, 'workspace');
@@ -35,7 +36,7 @@ async function createArchive(ports: Context, root: string, staging: string, pass
   }
   const manifest = await verifyArchive({ source: includesSecrets ? decrypted : plain, encrypted: includesSecrets });
   verifyCapturedData({ staging, entries: manifest.entries, userData: ports.userData });
-  const id = backupFileName(createdAt, includesSecrets);
+  const id = backupFileName(createdAt, includesSecrets, automatic);
   const output = includesSecrets ? encrypted : plain;
   await syncFile(output);
   await moveWorkspacePath(output, path.join(root, id));
@@ -92,9 +93,18 @@ async function inWorkingDirectory<T>(root: string, work: (directory: string) => 
   finally { await rm(directory, { recursive: true, force: true }); }
 }
 
-function startAutomaticBackups({ root, create, work, changed, report }: {
-  root: string; create: () => Promise<BackupRecord>; work: ReturnType<typeof exclusiveWork>;
-  changed: () => void; report?: AdminFailure;
+async function pruneBackups(root: string, pending: string, latest: BackupRecord) {
+  const index = await listBackups(root, pending);
+  if (index.pendingRestore) return;
+  for (const id of expiredBackups(index.backups, latest)) {
+    if (await exists(pending)) return;
+    await rm(path.join(root, id));
+  }
+}
+
+function startAutomaticBackups({ root, pending, create, work, backupConditions, changed, report }: {
+  root: string; pending: string; create: () => Promise<BackupRecord>; work: ReturnType<typeof exclusiveWork>;
+  backupConditions?: BackupConditions; changed: () => void; report?: AdminFailure;
 }) {
   const tick = async () => {
     if (work.busy()) return;
@@ -103,11 +113,16 @@ function startAutomaticBackups({ root, create, work, changed, report }: {
     await work.run(async () => {
       const { interval, nextAt } = await readBackupSchedule(root);
       if (interval === 'off' || !nextAt || Date.parse(nextAt) > Date.now()) return;
-      const failed = await create().then(() => undefined, (error: unknown) => {
+      if (!await canStartAutomaticBackup(pending, backupConditions)) return;
+      const latest = await create().catch((error: unknown) => {
         report?.({ operation: 'admin.backup.automatic', error });
-        return true as const;
+        return undefined;
       });
-      await saveBackupSchedule(root, nextBackup(interval, failed));
+      await saveBackupSchedule(root, nextBackup(interval, latest ? undefined : true));
+      // Cleanup errors must not turn a verified, published backup into a failed run.
+      if (latest) await pruneBackups(root, pending, latest).catch((error: unknown) => {
+        report?.({ operation: 'admin.backup.retention', error });
+      });
       changed();
     });
   };
@@ -120,14 +135,17 @@ function startAutomaticBackups({ root, create, work, changed, report }: {
 
 export async function startWorkspaceBackups(ports: BackupPorts): Promise<BackupPort & { close(): Promise<void> }> {
   const { root, pending } = restorePaths(ports.userData);
-  await mkdir(root, { recursive: true, mode: 0o700 });
+  // Older workspaces with backups off may have a directory but no schedule.
+  // Seed only a new directory so an upgrade preserves that choice.
+  const created = await mkdir(root, { recursive: true, mode: 0o700 });
+  if (created) await saveBackupSchedule(root, nextBackup('daily'));
   const work = exclusiveWork(ports.report);
-  const create = (passphrase?: string) => inWorkingDirectory(root, (staging) => createArchive(ports, root, staging, passphrase));
-  const stop = startAutomaticBackups({ ...ports, root, work, create });
+  const create = (automatic: boolean, passphrase?: string) => inWorkingDirectory(root, (staging) => createArchive(ports, root, staging, automatic, passphrase));
+  const stop = startAutomaticBackups({ ...ports, root, pending, work, create: () => create(true) });
   return {
     list: () => listBackups(root, pending),
     create: (passphrase?: string) => work.run(async () => {
-      const record = await create(passphrase);
+      const record = await create(false, passphrase);
       ports.changed();
       return record;
     }),

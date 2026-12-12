@@ -7,6 +7,7 @@ import { after, before } from 'node:test';
 import { isDeepStrictEqual } from 'node:util';
 import { strFromU8, unzipSync } from 'fflate';
 import { createFixture, expectRecordHref, waitForRecordHref } from './fixture.mjs';
+import { goto, openSurface } from '../../evals/lib/drive.mjs';
 import { coverageTests } from './record.mjs';
 
 const test = coverageTests(process.env.DIFM_COVERAGE_EVIDENCE);
@@ -78,6 +79,50 @@ function pngSize(bytes) {
 }
 
 const structured = (title) => ({ layout: 'title', title, subtitle: 'Coverage briefing', notes: '' });
+
+test('Slides draft explains the export lock and retries with the saved content', ['deck.update_slide', 'deck.export'], async () => {
+  const { page } = fixture;
+  const deck = await fixture.turn(turn => tools(turn).invoke('deck.create', {
+    title: 'Save before export', slides: [structured('Original heading')],
+  }));
+  await goto({ page, route: 'slides/' + deck.id });
+  await page.getByLabel('Slide title', { exact: true }).fill('Revised heading');
+  const exportButton = page.getByRole('button', { name: 'Export PPTX' });
+  await page.getByText(/Export is unavailable.*Save slide/u).waitFor();
+  for (const name of ['Export PPTX', 'Export PDF', 'Export slide PNG']) {
+    assert(await page.getByRole('button', { name }).isDisabled());
+  }
+  await page.getByRole('button', { name: 'Save slide' }).click();
+  await page.getByText('Saved', { exact: true }).first().waitFor();
+  assert(await exportButton.isEnabled());
+  const [download] = await Promise.all([page.waitForEvent('download'), exportButton.click()]);
+  const pptx = unzipSync(await readFile(await download.path()));
+  const xml = strFromU8(pptx['ppt/slides/slide1.xml']);
+  assert.match(xml, /Revised heading/u);
+  assert.doesNotMatch(xml, /Original heading/u);
+});
+
+for (const surface of ['main', 'dock']) test('Slides exports by ID without leaving ' + surface, ['deck.export'], async () => {
+  const { page } = fixture;
+  const title = 'Briefing ' + surface;
+  const deck = await fixture.turn(turn => tools(turn).invoke('deck.create', { title, slides: [structured('Saved ' + surface)] }));
+  const chat = await openSurface({ page, surface });
+  const original = page.url();
+  const routes = [];
+  const record = frame => { if (frame === page.mainFrame()) routes.push(frame.url()); };
+  page.on('framenavigated', record);
+  try {
+    const file = await fixture.turn(turn => tools(turn).invoke('deck.export', { ...version(deck), format: 'pptx' }));
+    assert.deepEqual(routes, []);
+    assert.equal(page.url(), original);
+    assert(await chat.isVisible());
+    assert.equal(file.revision, deck.revision);
+    assert.equal(file.path, '#/library/' + file.libraryId);
+    const pptx = unzipSync(await libraryBytes(file.libraryId, title + '.pptx',
+      'application/vnd.openxmlformats-officedocument.presentationml.presentation'));
+    assert.match(strFromU8(pptx['ppt/slides/slide1.xml']), new RegExp('>Saved ' + surface + '<', 'u'));
+  } finally { page.off('framenavigated', record); }
+});
 
 test('Slides edits a saved briefing by stable IDs, restores a removal, presents it and exports the deck',
   ['deck.create', 'deck.list', 'deck.get', 'deck.add_slide', 'deck.update_slide', 'deck.duplicate_slide',

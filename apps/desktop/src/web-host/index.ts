@@ -55,6 +55,10 @@ async function startWebHost({ appRoot, origin, port, userData, version, env, dia
   const ready = new Promise<boolean>((resolve) => { resolveReady = resolve; });
   const rpc = createRpcHandler({ ipc, media: browser.media, diagnostics });
   const server = createHttpServer({ diagnostics, access, clients, ipc, renderer, ready, widgetFrame: async (token) => services?.widgetFrame(token), chat: () => services?.chat, rpc: rpc.serve });
+  // The loopback host has no Electron power monitor. Count browser requests
+  // as activity so a due backup waits for a quiet workspace here too.
+  let lastRequest = performance.now();
+  server.on('request', () => { lastRequest = performance.now(); });
   const close = async () => {
     clients.close();
     await closeServer({ server });
@@ -65,6 +69,7 @@ async function startWebHost({ appRoot, origin, port, userData, version, env, dia
     await listen({ server, port });
     startupPhase?.('loopbackBound');
     services = await startServices({
+      backupConditions: () => ({ idleSeconds: (performance.now() - lastRequest) / 1000, onBattery: false }),
       ...browser, diagnostics, startupPhase, ipcMain: ipc.ipcMain, sender: ipc.sender, commandNavigationTarget: ipc.sender.ownContents, word: createWordProcess({}),
       userData, browserUrl: url, appVersion: version, bundledDir: path.join(appRoot, 'dist', 'agent-plugins'), browserWidgets: true,
       unshareableOrigin: origin.origin, ...overrides,
