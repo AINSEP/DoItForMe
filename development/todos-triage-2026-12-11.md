@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**62 items reviewed** · 33 open (12 outside the listed branches, 21 overlapping) · 19 done · 7 stale · 3 duplicates
+**63 items reviewed** · 33 open (12 outside the listed branches, 21 overlapping) · 19 done · 8 stale · 3 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -91,6 +91,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L115](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L115) | Live computer driver install | **DUPLICATE** | — | — | See L80. |
 | [L116](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L116) | Media provider sign-in | **OPEN** | S | None | `7d114ed4` added OAuth. A completed live connect and reconnect check is still undocumented.<br>`plugins/agent/higgsfield/plugin.json`, `plugins/agent/higgsfield/server.mjs`, `features/extensions/src/adapters/plugins/setup-status.ts` |
 | [L118](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L118) | Remaining locales | **DUPLICATE** | — | — | See L134. |
+| [L119](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L119) | Request run-scoped engine tools | **STALE** | — | — | `development/agy-tools-2026-12-06.md` documents the scoped bridge. `apps/desktop/src/main/desktop-agent-turn-policy.ts` still restricts profiles. Schedule capability verification belongs at L139. |
 
 ## Ranked briefs
 
