@@ -1,0 +1,28 @@
+name: Coverage
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-ci
+      - run: pnpm exec playwright-core install chromium
+      - run: sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: xvfb-run -a pnpm run coverage
+      # Failing tests still provide useful baseline measurements.
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: coverage
+          path: |
+            coverage/lcov.info
+            coverage/coverage-summary.json
+          if-no-files-found: error
