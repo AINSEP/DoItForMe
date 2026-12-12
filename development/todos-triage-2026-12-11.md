@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**12 items reviewed** · 6 open (1 outside the listed branches, 5 overlapping) · 6 done · 0 stale · 0 duplicates
+**13 items reviewed** · 7 open (2 outside the listed branches, 5 overlapping) · 6 done · 0 stale · 0 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -41,6 +41,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L35](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L35) | Dashboard above chat | **DONE** | — | — | `a6125f9f` and `features/admin/src/react/Dashboard.tsx` show urgent notifications, severity and waiting approvals. `apps/desktop/src/renderer/nav/nav-model.test.ts` orders it first. Mockups are superseded. |
 | [L39](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L39) | Live development reload | **DONE** | — | — | `86764422` includes conditional HMR in `apps/desktop/src/web-host/vite-renderer.ts` and main restart via `apps/desktop/scripts/dev-restart.ts`. |
 | [L40](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L40) | Four UI guards | **DONE** | — | — | `69dfdc91` and `development/ui-guards-report-2026-12-08.md` cover translated icons, dialog close controls, MIME and literal colors with ratchet fixtures. |
+| [L41](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L41) | Independent daily checks | **OPEN** | L | None | Scripted journeys exist. Separate protected checking, daily reporting and authorization remain outstanding. Keep automation off pending approval.<br>`journeys/run.mjs`, `.github/workflows/`, `AGENTS.md` |
 
 ## Ranked briefs
 
