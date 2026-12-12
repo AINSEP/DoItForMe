@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**103 items reviewed** · 44 open (14 outside the listed branches, 30 overlapping) · 34 done · 13 stale · 12 duplicates
+**104 items reviewed** · 44 open (14 outside the listed branches, 30 overlapping) · 35 done · 13 stale · 12 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -132,6 +132,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L168](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L168) | Paired signing test sets | **OPEN** | M | n1 | #17 adds geometry checks and the eval checks hashes. Complete the manual move, resize, delete and reopen assertions against the same blank fixtures. Use synthetic values only.<br>`evals/scenarios/pdf-signing-autofill.json`, `journeys/sections.mjs`, `development/pdf-tests/run.mjs` |
 | [L171](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L171) | Viewer at high zoom | **OPEN** | S | n1, n5 | #13 replaced the width-consuming panel with a sheet. Missing paired 125% and 150% captures and explicit right-edge scroll verification.<br>`features/documents/src/react/pdf/pdf.css`, `features/documents/src/react/pdf/PdfViewer.tsx`, `development/codex-jobs/pdf-autofill-1209-report.md` |
 | [L172](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L172) | Fill placed text and dates | **DONE** | — | — | #13 adds reviewed pdf.fill_fields. `features/documents/src/tools/pdf/signing-autofill.test.ts` checks normalized values, atomic writes and undo. |
+| [L173](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L173) | Continuous PDF pages | **DONE** | — | — | `6022fc9b` and `features/documents/src/react/pdf/scroll-pages.ts` implement continuous page tracking with viewport rendering. |
 
 ## Ranked briefs
 
