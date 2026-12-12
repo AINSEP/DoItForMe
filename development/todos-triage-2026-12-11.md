@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**130 items reviewed** · 52 open (19 outside the listed branches, 33 overlapping) · 46 done · 18 stale · 14 duplicates
+**131 items reviewed** · 52 open (19 outside the listed branches, 33 overlapping) · 46 done · 19 stale · 14 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -159,6 +159,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L205](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L205) | Incremental Codex replies | **OPEN** | M | None | `b56b2339` introduced progress. Appending preview deltas does not establish that Codex delivers text before completion. Measure provider timing. Skip the retired engine.<br>`features/chat/src/adapters/chat-reply-stream.ts`, `features/chat/src/adapters/chat-run-stream.ts`, `features/chat/src/adapters/chat-event-pump.ts` |
 | [L206](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L206) | Localization foundation | **DONE** | — | — | `apps/desktop/src/renderer/i18n/index.ts` and `apps/desktop/src/renderer/i18n/locales.ts` implement locale selection and fallback. Remaining translations are L134. |
 | [L207](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L207) | Old upstream handoff | **STALE** | — | — | Version-specific overnight requests predate #24 and the current PDF implementation at #26. External delivery is unverifiable here. Refile only reproducible gaps. |
+| [L208](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L208) | Separate private companion | **STALE** | — | — | Paused external-repository work has no public patch here. The local integration uses `plugins/agent/ainsep/catalog.mts`. |
 
 ## Ranked briefs
 
