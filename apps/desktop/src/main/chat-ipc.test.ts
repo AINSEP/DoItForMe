@@ -1,3 +1,4 @@
+import { rememberSecret, forgetSecret } from '../contracts/redaction.ts';
 import { EventType, type AGUIEvent, type RunAgentInput } from '@ag-ui/core';
 import { setImmediate as tick } from 'node:timers/promises';
 import type { ChatAgUiFrame } from '../contracts/chat-ag-ui.ts';
@@ -43,8 +44,8 @@ function recordChatIO() {
   };
 }
 
-function setup({ refuseStream = false, replayEnd = false, past = [] }: {
-  refuseStream?: boolean; replayEnd?: boolean; past?: ChatMessage[];
+function setup({ startError, refuseStream = false, replayEnd = false, past = [] }: {
+  startError?: Error; refuseStream?: boolean; replayEnd?: boolean; past?: ChatMessage[];
 } = {}) {
   const handlers = new Map<string, Handler>();
   const frame = { url: 'file:///ok', parent: null, detached: false };
@@ -56,6 +57,7 @@ function setup({ refuseStream = false, replayEnd = false, past = [] }: {
     host: {
       startTurn: async (input: unknown, options: unknown) => {
         calls.started.push({ input, options });
+        if (startError) throw startError;
         return { runId: 'run-1' };
       },
       lifecycle: {
@@ -291,6 +293,34 @@ it('yields to the main loop during a 2,000-event chat burst without losing or re
   assert.equal(pushed.at(-1)?.message.event.type, EventType.RUN_FINISHED);
   assert.deepEqual(delivered(), deltas);
   assert.equal((calls.saved[1] as ChatMessage).content, deltas.join(''));
+});
+
+async function rejectedStart(startError: Error) {
+  const { handlers, sender, frame, calls, pushed } = setup({ startError });
+  const start = handlers.get(CHAT_CHANNELS.start);
+  assert.ok(start);
+  await start({ sender, senderFrame: frame }, startInput);
+  await tick();
+  assert.equal(calls.saved.length, 2);
+  const errors = pushed.map(({ message }) => message.event).filter((event) => event.type === EventType.RUN_ERROR);
+  assert.equal(errors.length, 1);
+  return { saved: calls.saved[1], error: errors[0] };
+}
+
+it('a failed Claude launch persists the same redacted reason as the single terminal error', async (t) => {
+  rememberSecret('test-key-9234', 'launch');
+  t.after(() => forgetSecret('launch'));
+  const { saved, error } = await rejectedStart(new Error('Quota exhausted for test-key-9234'));
+  assert.match(error?.message ?? '', /^Quota exhausted for \[REDACTED/u);
+  assert.doesNotMatch(error?.message ?? '', /test-key-9234/u);
+  assert.deepEqual(saved, { id: 'reply-next', role: 'assistant', content: '', runStatus: 'failed', agentId: 'claude',
+    events: [{ kind: 'status', code: 'run_terminal', label: error?.message }] });
+});
+
+it('an AbortError during launch saves a cancellation and sends only the abort terminal', async () => {
+  const { saved, error } = await rejectedStart(new DOMException('interrupted', 'AbortError'));
+  assert.deepEqual(saved, { id: 'reply-next', role: 'assistant', content: '', runStatus: 'canceled', agentId: 'claude' });
+  assert.equal(error?.code, 'abort');
 });
 
 it('an expired AG-UI interrupt can only request another confirmation for its original owner', async (t) => {

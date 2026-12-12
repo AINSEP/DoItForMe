@@ -1,3 +1,4 @@
+import { CredentialChanged, credentialChanged } from '@difm/secrets-vault';
 import { ToolInputError } from '@jini-ai/core';
 import { CommandApprovalError, CommandRefusal } from '@difm/commands';
 import { createErrorCatalog } from '@jini-ai/core/errors/catalog';
@@ -24,6 +25,7 @@ function sentence(status: number, { message, action }: { message: string; action
 }
 
 const codes = {
+  DIFM_VAULT_CHANGED: sentence(409, credentialChanged),
   DIFM_INPUT: sentence(400, { message: 'The action received invalid input.', action: 'Check the fields and try again.' }),
   DIFM_UNAVAILABLE: sentence(404, { message: 'This command is not available.', action: 'Refresh the available commands.' }),
   DIFM_HUMAN_REQUIRED: sentence(403, { message: 'This action needs the workspace operator.', action: 'Complete it in the app.' }),
@@ -53,6 +55,7 @@ const codes = {
 export const catalog = createErrorCatalog({
   sentences: [defineErrorSentences({ domain: 'DIFM', codes })],
   scopes: [defineErrorScope({ scope, bindings: [
+    { error: CredentialChanged, code: 'DIFM_VAULT_CHANGED', text },
     { error: CommandRefusal, codes: ['DIFM_INPUT', 'DIFM_UNAVAILABLE', 'DIFM_HUMAN_REQUIRED', 'DIFM_BUSY', 'DIFM_CHANGED'],
       codeOf: ({ error }) => 'DIFM_' + (error as CommandRefusal).code, text },
     { error: CommandApprovalError, codes: ['DIFM_APPROVAL', 'DIFM_CANCELLED'],

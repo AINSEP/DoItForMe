@@ -1,3 +1,5 @@
+import { describeFailure } from '../react/failure.ts';
+import { tooShortToRedact } from '@difm/contracts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { keyText } from '../core/api-keys-i18n.ts';
@@ -22,4 +24,15 @@ test('a cancelled sign-in shows nothing and odd failures fall back to the generi
   assert.equal(connectProblem(new DOMException('stop', 'AbortError')), undefined);
   assert.equal(connectProblem('boom'), keyText.connectError);
   assert.equal(connectProblem(new Error('  ')), keyText.connectError);
+});
+
+test('vault dialogs show only known refusal copy across browser and Electron errors', () => {
+  const stale = 'The credential changed. Reopen the latest version.';
+  const fallback = 'Could not save.';
+  assert.equal(describeFailure(new Error(stale), fallback), stale);
+  assert.equal(describeFailure(new Error("Error invoking remote method 'difm:command': ToolInputError: [DIFM_VAULT_CHANGED] " + stale), fallback), stale);
+  assert.equal(describeFailure(new Error('[DIFM_INPUT] Cannot run operation secrets.set_redact_in_chat. ' + tooShortToRedact), fallback), tooShortToRedact);
+  assert.equal(describeFailure(new Error(stale + ' private data'), fallback), fallback);
+  assert.equal(describeFailure(new Error('native exception'), fallback), fallback);
+  assert.equal(describeFailure(new DOMException('private data', 'AbortError'), fallback), '');
 });

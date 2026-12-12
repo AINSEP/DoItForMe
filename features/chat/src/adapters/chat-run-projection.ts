@@ -57,9 +57,9 @@ function forcedFailure({ forced, status, error, text, eventCount }: {
   return forced && status === 'succeeded' && (Boolean(error) || (!text.trim() && eventCount === 0));
 }
 
-function replyFailure({ agentId, auth, error, forced }: { agentId: string; auth: boolean; error: string; forced: boolean }) {
+function replyFailure({ agentId, auth, error }: { agentId: string; auth: boolean; error: string }) {
   if (auth) return signIn[agentId] ?? 'Sign in to the selected CLI in your terminal, then send your message again.';
-  return error || (forced ? 'The assistant could not finish the reply. You can retry your message.' : '');
+  return error.trim() || 'The assistant could not finish the reply. You can retry your message.';
 }
 
 function persistentSurface(event: ChatSurfaceEvent) {
@@ -114,18 +114,25 @@ export function createChatRunProjection({ agentId, push, allowCredentialDirectiv
     }
   };
   const finish = ({ status, forced = false }: { status?: Status; forced?: boolean }): Reply => {
-    if (forcedFailure({ forced, status, error, text: content + held, eventCount: events.length })) status = 'failed';
+    const card = allowCredentialDirective && credentialReply({ held, events, status });
+    if (!card && forcedFailure({ forced, status, error, text: content + held, eventCount: events.length })) status = 'failed';
     const auth = signInRequired({ status, explicit: needsSignIn, text: held });
-    if (held && !auth) {
-      content += held;
-      push?.({ kind: 'text', text: held });
-    }
-    content = redactSecrets({ input: content });
-    if (!status) content = [content, 'This reply was interrupted when Do It For Me closed.'].filter(Boolean).join('\n\n');
-    const failure = replyFailure({ agentId, auth, error, forced });
-    if (status === 'failed' && failure) events.push({ kind: 'status', code: 'run_terminal', label: redactSecrets({ input: failure }) });
-    return { content, events, status: status ?? 'failed' };
+    // Keep directives private even on failure, while still recording the terminal reason.
+    if (status === 'failed') events.push({ kind: 'status', code: 'run_terminal', label: redactSecrets({ input: replyFailure({ agentId, auth, error }) }) });
+    if (card) return card;
+    return finalText({ content, held, auth, push, status, events });
   };
-  return { accept, awaitingChoice: () => [...choiceCalls.values()].includes(true), finish: (input: Parameters<typeof finish>[0]) =>
-    (allowCredentialDirective && credentialReply({ held, events, status: input.status })) || finish(input) };
+  return { accept, awaitingChoice: () => [...choiceCalls.values()].includes(true), finish };
+}
+
+function finalText({ content, held, auth, push, status, events }: {
+  content: string; held: string; auth: boolean; push?: Publish; status?: Status; events: ChatReplyEvent[];
+}): Reply {
+  if (held && !auth) {
+    content += held;
+    push?.({ kind: 'text', text: held });
+  }
+  content = redactSecrets({ input: content });
+  if (!status) content = [content, 'This reply was interrupted when Do It For Me closed.'].filter(Boolean).join('\n\n');
+  return { content, events, status: status ?? 'failed' };
 }
