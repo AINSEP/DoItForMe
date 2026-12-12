@@ -1,4 +1,7 @@
 export const secretsEs = {
+  'The credential changed. Reopen the latest version.': 'La credencial cambió. Vuelve a abrir la versión más reciente.',
+  'The website login changed.': 'Los datos de acceso al sitio cambiaron.',
+  'Too short to hide in chat. Values need at least 8 characters, or 12 when they are only letters.': 'Demasiado corto para ocultarlo en el chat. Se necesitan al menos 8 caracteres o 12 si solo son letras.',
   'Could not update the secret. Check the form and current secret list.': 'No se pudo actualizar el secreto. Revisa el formulario y la lista actual de secretos.',
   'Save new value': 'Guardar nuevo valor',
   'Save secret': 'Guardar secreto',

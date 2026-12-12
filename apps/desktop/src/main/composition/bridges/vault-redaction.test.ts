@@ -1,3 +1,5 @@
+import { createDispatcher } from '../diagnostics/dispatcher.ts';
+import { makeReporter } from '../diagnostics/reporter.ts';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -110,4 +112,13 @@ void test('a short website password cannot be hidden', async (t) => {
     password: 'Jordan', note: '' }]);
   await assert.rejects(secrets.logins.setRedactInChat({ id: id!, on: true }), /Too short to hide in chat/);
   assert.ok(shown('Jordan'));
+});
+
+void test('a stale rotation crosses dispatch as an actionable vault refusal', async (t) => {
+  const { secrets } = vault(t);
+  const dispatch = createDispatcher(makeReporter({ ports: {}, version: 'test', persist: () => {} }));
+  const id = await secrets.create({ label: 'Rotation', value: 'fixture-token-001' });
+  await secrets.rotate({ id, expectedRevision: 1, value: 'fixture-token-002' });
+  await assert.rejects(dispatch('secrets.rotate', () => secrets.rotate({ id, expectedRevision: 1, value: 'fixture-token-003' })),
+    /\[DIFM_VAULT_CHANGED\] The credential changed\. Reopen the latest version\./u);
 });
