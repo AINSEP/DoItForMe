@@ -35,3 +35,11 @@ pnpm workspaces are declared in `pnpm-workspace.yaml`. Use Node 24 or newer and 
 - Agents may read the owner's app data (`~/Library/Application Support/Do It For Me`: chats, logs, databases) to debug what the owner saw, preferably from a copy. Automated tests, evals and hand-checks still use their own throwaway data folder and a port other than 5176, so they never overwrite the owner's data or collide with the owner's running app.
 - Never edit Jini (`@jini-ai/*`). Report needed Jini changes in `development/` instead.
 - Write a short report of what you ran and the results in `development/`.
+
+## Talking to the owner: attention only, no play-by-play (standing rule, owner 2026-12-11)
+Message the owner only when one of these is true:
+- **It needs their action:** an approval, a sign-in, a permission prompt, or a merge or publish they must OK.
+- **It needs their decision or opinion:** a choice that is theirs to make (scope, product behavior, pricing, licence).
+- **Something is on fire:** main or a release is broken, data is at risk, there is a security problem, or work is blocked with no way forward.
+
+Otherwise stay quiet: no per-commit, per-CI-run or per-heartbeat updates, no "still running", and no relaying of routine peer reports. The inflight ledger, commit messages and handoff files in `development/` are the record. When something does need the owner, lead with what you need from them, in a line or two. Reports between agents are still fine.
