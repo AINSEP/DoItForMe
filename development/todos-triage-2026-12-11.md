@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**125 items reviewed** · 50 open (17 outside the listed branches, 33 overlapping) · 44 done · 17 stale · 14 duplicates
+**126 items reviewed** · 50 open (17 outside the listed branches, 33 overlapping) · 45 done · 17 stale · 14 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -154,6 +154,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L200](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L200) | Diagnostics export and incident view | **OPEN** | M | None | L60 and #29 supply redacted lookup and local traces. A user-facing incident browser and reviewed export remain deferred. Optional analytics is L75.<br>`apps/desktop/src/main/composition/diagnostics/commands.ts`, `apps/desktop/src/main/composition/diagnostics/local-log.ts`, `features/admin/src/react/Settings.tsx` |
 | [L201](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L201) | Assistant parity across pages | **DUPLICATE** | — | — | See L99, L102. |
 | [L202](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L202) | Prioritize missing workflows | **OPEN** | L | None | #34 and existing inbox scenarios cover pieces. Reconcile the original 20 gaps with runnable outcomes, starting with inbox triage.<br>`development/test-library/`, `evals/scenarios/inbox.json`, `evals/scenarios/action-items.json` |
+| [L203](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L203) | Durable plugin overlays | **DONE** | — | — | `04af9009` introduced persistent layers. `features/extensions/src/adapters/plugins/layers.ts` and `features/extensions/src/react/PluginLayerViews.tsx` handle improvements and conflicts. |
 
 ## Ranked briefs
 
