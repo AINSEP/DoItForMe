@@ -92,7 +92,19 @@
 .difm-calendar .fc .fc-event .fc-event-main { color: var(--fg); }
 .difm-calendar .fc-list-event-dot { border-color: var(--calendar-source); }
 .difm-calendar .fc .fc-event-title { font-weight: var(--weight-medium); }
-.difm-calendar .fc-daygrid-event .fc-event-title { text-overflow: ellipsis; }
+/* A docked month cell can be barely wider than its time. Give the title its
+   own lines while bounding the height of rows with several long events. */
+.difm-calendar .fc-dayGridMonth-view .fc-daygrid-dot-event { flex-wrap: wrap; }
+.difm-calendar .fc-dayGridMonth-view .fc-daygrid-event .fc-event-title {
+  flex-basis: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  padding-inline: var(--space-1);
+}
 .difm-calendar-tabs { gap: 2px; margin: var(--space-2); padding: 2px; background: var(--surface-2); border: var(--border-width) solid var(--border); border-radius: var(--r-sm); }
 .difm-calendar-tabs button { flex: 1; min-block-size: 24px; padding: 0 var(--space-2-5); border: var(--border-width) solid transparent; border-radius: var(--r-xs); background: transparent; color: var(--muted); font-size: var(--text-xs); font-weight: var(--weight-medium); cursor: pointer; }
 .difm-calendar-tabs button:hover { color: var(--fg); }
