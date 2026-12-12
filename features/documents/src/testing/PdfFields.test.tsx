@@ -111,9 +111,15 @@ test('AcroForm controls and the grouped field list prefer tooltips, page text an
   assert.equal(name?.label, 'Line 1, Name');
   assert.equal(checkbox?.label, 'Individual/sole proprietor');
   assert.deepEqual(radio?.optionLabels, ['Partnership', 'Corporation']);
-  assert.equal(dropdown?.label, 'mailing State');
+  assert.ok(dropdown);
+  assert.equal(dropdown.label, 'mailing State');
+  assert.equal(dropdown.name, 'mailingState');
+  assert.equal(dropdown.labelSource, 'fallback');
+  const widget = dropdown.widgets?.[0];
+  assert.ok(widget);
+  assert.equal(widget.label, 'mailing State');
   assert.deepEqual(info.pageSizes, [{ width: 612, height: 792 }, { width: 600, height: 400 }]);
-  assert.equal(dropdown?.widgets?.[0]?.page, 2);
+  assert.equal(widget.page, 2);
   assert.match(renderPage(info, 1), /aria-label="Line 1, Name"[^>]*value="Sample Owner"/u);
   assert.match(renderPage(info, 1), /type="checkbox"/u);
   assert.match(renderPage(info, 1), /aria-label="Entity type — Corporation"[^>]*type="radio"/u);
@@ -123,6 +129,16 @@ test('AcroForm controls and the grouped field list prefer tooltips, page text an
   assert.match(list, /aria-pressed="true">Line 1, Name</u);
   assert.match(list, /Individual\/sole proprietor/u);
   assert.doesNotMatch(list, /topmostSubform/u);
+});
+
+test('AcroForm controls keep technical keys out of fallback labels', async () => {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage();
+  doc.getForm().createTextField(internalName).addToPage(page);
+  const info = inspectOk(await createNodePdf().inspect({ bytes: await doc.save() }));
+  assert.equal(info.fields[0]?.label, 'Field 1 · Page 1');
+  assert.equal(info.fields[0]?.labelSource, 'fallback');
+  assert.doesNotMatch(renderPage(info, 1), /aria-label="[^"]*topmostSubform/u);
 });
 
 function createDraftLibrary(source: PdfLibraryFile) {

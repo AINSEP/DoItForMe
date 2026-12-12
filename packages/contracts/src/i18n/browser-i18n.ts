@@ -1,5 +1,13 @@
 export const browserEs = {
   'Browser access': 'Acceso al navegador',
+  'Read-only': 'Solo lectura',
+  'Full access': 'Acceso completo',
+  'None': 'Ninguno',
+  'This job can read web pages in your Chrome. It cannot click, type, post or download.': 'Este trabajo puede leer páginas web en tu Chrome. No puede hacer clic, escribir, publicar ni descargar.',
+  'This job can act in your Chrome without individual approvals. Sign-in, passwords and payments still require you.': 'Este trabajo puede actuar en tu Chrome sin aprobaciones individuales. Iniciar sesión, introducir contraseñas y pagar siguen siendo tareas tuyas.',
+  'Cannot use the browser.': 'No puede usar el navegador.',
+  'Can open and read web pages without clicking, typing, or downloading.': 'Puede abrir y leer páginas web sin hacer clic, escribir ni descargar.',
+  'Can act in the browser without individual approvals. Sign-in, passwords, and payments still require you.': 'Puede actuar en el navegador sin aprobaciones individuales. Iniciar sesión, introducir contraseñas y pagar siguen siendo tareas tuyas.',
   'Notification': 'Notificación',
   'Open Do It For Me for details.': 'Abre Do It For Me para ver los detalles.',
   'Select OK to {v1}.': 'Selecciona Aceptar para {v1}.',

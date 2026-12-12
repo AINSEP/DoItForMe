@@ -1,3 +1,4 @@
+import { checkDiscovery } from './invoke-metrics.mjs';
 import { endsOn } from './ends-on.mjs';
 import { routeHashWithRecordIds } from './route-slugs.mjs';
 import { readLocalCalendar, timeMatch } from './local-calendar.mjs';
@@ -301,6 +302,7 @@ export async function runChecks({ c, page, dataDir, since, replies = [], shots =
     try {
       let r;
       if (OUTCOME[check.type]) r = await OUTCOME[check.type]({ dataDir, check, since, replies, browserFixture, snapshots, turnSince, choiceShown });
+      else if (check.type === 'discovery') r = await checkDiscovery({ check, dataDir, since, page, replies });
       else if (check.type === 'computerActive') {
         const active = await page.evaluate(async () => (await window.difm.computerUse.request({ type: 'state' })).active);
         r = { pass: active === check.active, detail: `Computer session active: ${active}` };

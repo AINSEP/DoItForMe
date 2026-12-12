@@ -3,6 +3,7 @@ import type { ExtensionUi } from './ui.ts';
 import { PluginRuntimeUsage } from './action-modes/RuntimeControls.tsx';
 import { useEffect, useRef, useState } from 'react';
 import type { InstalledPackage, PluginFamily } from '@difm/contracts';
+import { packageSetupText } from './package-setup.ts';
 import { PackageInspector } from './PackageInspector.tsx';
 import { packageError } from './PackageInstall.tsx';
 import { ComputerUseSettings } from './agent-plugins/ComputerUseSettings.tsx';
@@ -98,11 +99,9 @@ function PackageSetup({ ui, plugin }: { plugin: InstalledPackage } & { ui: Exten
   const { useT, usePluginText } = ui;
   const t = useT();
   const pluginText = usePluginText(plugin.i18n);
-  const [first, ...rest] = plugin.setup ?? [];
-  if (!plugin.enabled || !first) return null;
-  const labels = [first, ...rest].filter(({ instruction }) => instruction === first.instruction).flatMap(({ label }) => label ? [pluginText(label)] : []);
-  return <span className="jini-plugin-row-subline difm-package-setup"><strong>{t('Needs setup')}</strong>{' · '}{t(first.instruction)}
-    {labels.length > 0 && ` (${labels.join(', ')})`}</span>;
+  const setup = packageSetupText(plugin, t, pluginText);
+  if (!plugin.enabled || !setup) return null;
+  return <span className="jini-plugin-row-subline difm-package-setup">{setup}</span>;
 }
 
 function computerUseBridge(ui: ExtensionUi, plugin: InstalledPackage) {
@@ -186,7 +185,9 @@ export function PackageList({ ui, useInstalledPackagesHook = useInstalledPackage
   const { useT } = ui;
   const t = useT();
   const { packages, error, busy, run } = useInstalledPackagesHook({ bridge });
-  const [inspected, setInspected] = useState<InstalledPackage>();
+  const [inspectedId, setInspected] = useState<string>();
+  // Refresh setup in the open inspector when the inventory changes.
+  const inspected = packages?.find(({ id }) => id === inspectedId);
   const [query, setQuery] = useState('');
   const rows = packages?.filter((plugin) => (includeAgentPlugins || plugin.family === family) && matchesPackage(plugin, query));
   return <div className="difm-package-panel" aria-busy={busy}>
@@ -203,7 +204,7 @@ export function PackageList({ ui, useInstalledPackagesHook = useInstalledPackage
     <PackageStatus ui={ui} error={error} loading={!packages} />
     {rows?.length === 0 && (query.trim() ? <p>{t('No matching plugins.')}</p> : <NoPackages ui={ui} family={family} downloaded={downloaded} />)}
     {!!rows?.length && <ul className="difm-package-list">
-      {rows.map((plugin) => <PackageRow ui={ui} key={plugin.id} plugin={plugin} bridge={bridge} busy={busy} run={run} onInspect={() => setInspected(plugin)} />)}
+      {rows.map((plugin) => <PackageRow ui={ui} key={plugin.id} plugin={plugin} bridge={bridge} busy={busy} run={run} onInspect={() => setInspected(plugin.id)} />)}
     </ul>}
     {inspected && <PackageInspector ui={ui} key={inspected.id} bridge={bridge} plugin={inspected} onClose={() => setInspected(undefined)} onRemoved={() => {
       setInspected(undefined);

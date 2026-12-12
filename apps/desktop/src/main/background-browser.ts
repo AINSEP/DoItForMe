@@ -6,7 +6,7 @@ export function backgroundBrowserAccess(scope: DesktopRunScope | null): BrowserA
   if (scope.task || scope.scheduled) return scope.browserAccess ?? defaultBrowserAccess;
 }
 
-const safePlaywrightReads = new Set<BrowserOperation>(['snapshot', 'navigate', 'extract_table', 'screenshot', 'wait_for']);
+const safePlaywrightReads = new Set<BrowserOperation>(['snapshot', 'navigate']);
 
 export function permitsBackgroundTab(access: BrowserAccess | undefined, operation: BrowserOperation) {
   return access === undefined || access === 'full' || (access === 'read-only' && safePlaywrightReads.has(operation));

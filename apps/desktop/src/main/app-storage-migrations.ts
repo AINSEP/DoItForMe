@@ -1,3 +1,4 @@
+import { migrateScheduleBrowser } from './schedule-browser-migration.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import type { SqliteClient } from '@jini-ai/core/contracts/storage';
 import { sqliteHasColumn, sqliteKernel } from '@jini-ai/db/kernel/sqlite';
@@ -106,6 +107,7 @@ export async function initializeAppStorage({ db, file, report }: {
 }) {
   try {
     await migrateAppStorage({ db, file });
+    await migrateScheduleBrowser({ db, file });
     await migrateSlideSlugs({ db, file });
   }
   catch (error) {

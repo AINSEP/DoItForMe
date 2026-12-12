@@ -9,6 +9,7 @@ import { PluginData, PluginImprovements, PluginNotes, usePluginLayers } from './
 import { packageError } from './PackageInstall.tsx';
 import { PluginControlSettings } from './agent-plugins/PluginControlSettings.tsx';
 import { useInspectorFocus } from './inspector-focus.ts';
+import { packageSetupText } from './package-setup.ts';
 import './package-inspector.css';
 
 function usePackageFile({ bridge, id, files }: { bridge: PackageActions; id: string; files: readonly string[] }) {
@@ -40,6 +41,7 @@ export function PackageInspector({ ui, useInspectorFocusHook = useInspectorFocus
   const { file, setFile, selected } = usePackageFileHook({ bridge, id: plugin.id, files: plugin.files });
   const controls = plugin.bundled && plugin.contributions?.scopedControls;
   return createPortal(<div ref={wrapper} onKeyDown={movePreviewTab}><PackageFilesModal title={pluginText(plugin.name)} subtitle={t('{id} · {version}', { id: plugin.id, version: plugin.version })} onClose={dismiss}
+    listNotice={packageSetupText(plugin, t, pluginText)}
     additionalViews={[
       ...(controls ? [{ id: 'settings', label: t('Settings'), custom: <PluginControlSettings ui={ui} id={plugin.id} enabled={plugin.enabled}
         controls={controls} bridge={bridge} /> }] : []),
