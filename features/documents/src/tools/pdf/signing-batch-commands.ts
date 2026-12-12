@@ -17,8 +17,9 @@ function readBatchDraft({ signing, requireAccess }: Pick<PdfSigningCommands, 'si
   const { id, revision } = target;
   requireAccess(id, caller);
   const { draft, saved } = signing.state({ id });
-  if (draft.revision !== revision) throw new CommandRefusal('INPUT', 'The signing draft changed. Reload it and try again.');
+  // Finishing advances the revision. Report the signed state even to callers holding the pre-sign revision.
   if (draft.signedCopy) throw new CommandRefusal('INPUT', 'This PDF is already signed. Open the signed copy, or start a new draft to sign again.');
+  if (draft.revision !== revision) throw new CommandRefusal('INPUT', 'The signing draft changed. Reload it and try again.');
   return saved;
 }
 
