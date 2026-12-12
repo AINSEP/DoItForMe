@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**28 items reviewed** · 16 open (5 outside the listed branches, 11 overlapping) · 10 done · 2 stale · 0 duplicates
+**29 items reviewed** · 17 open (6 outside the listed branches, 11 overlapping) · 10 done · 2 stale · 0 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -57,6 +57,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L76](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L76) | Main imports of UI code | **DONE** | — | — | `apps/desktop/src/main/route-addresses.ts` uses shared contracts. The main and web-host production trees have no remaining direct renderer imports in this scan. `apps/desktop/src/main/chat-surfaces.test.ts` is test-only. |
 | [L79](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L79) | Learning and curation | **OPEN** | L | n2 | #28 delivers reviewed memory and editable history. Finish coordinated skill patching, curation, recovery and reporting without duplicating Undo.<br>`features/learning/src/adapters/service.ts`, `features/extensions/src/adapters/plugins/skill-learning.ts`, `development/learning-report-2026-12-10.md` |
 | [L80](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L80) | Native control smoke check | **OPEN** | M | None | `6565e82f` shipped adapters. Prior checks used placeholders. Verify optional installs, native permissions, real isolated operation and Stop on a consenting desktop.<br>`apps/desktop/src/main/action-modes/runtimes.ts`, `apps/desktop/src/main/computer-use/native-controls.ts`, `development/actmodes-2026-12-08.md` |
+| [L81](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L81) | Cited research documents | **OPEN** | M | None | `b663afad` supports cited Docs. Verify link coverage, weak-source warnings and that the judge sees Sources. Preserve the pending-review safeguard in `features/notes-office/src/tools/document.ts`.<br>`evals/scenarios/research-doc.json`, `evals/lib/judge.mjs`, `packages/editor/src/document.tsx` |
 
 ## Ranked briefs
 
@@ -74,7 +75,17 @@ For each brief, check current main first and skip a resolved issue with evidence
 
 **Root hypothesis** — The existing title and count check can pass when the stored time is wrong. Earlier discovery and provider failures are already addressed.
 
-### 2. Verify optional controls on a real desktop · L80 · M
+### 2. Make saved research verifiable · L81 · M
+
+**Goal** — Require real links for cited claims and a matching Sources list in the saved document. Flag thin evidence. Ensure the judge can inspect the end of a long document without changing save permissions.
+
+**Files** — `evals/scenarios/research-doc.json`, `evals/lib/judge.mjs`, `packages/editor/src/document.tsx`
+
+**Tests** — Use two synthetic URLs, one duplicated citation and an unsupported claim. Check persisted links after reopen, an omitted source failure and a multi-page capture that includes Sources.
+
+**Root hypothesis** — A screenshot of the first viewport and a prose rubric can miss unlinked labels and missing references below the fold.
+
+### 3. Verify optional controls on a real desktop · L80 · M
 
 **Goal** — On a consenting test Mac, install the optional isolated browser and computer driver through the existing prompts. Perform one harmless task on a local fixture in each mode. Record permission prompts, cancellation and cleanup.
 
@@ -84,7 +95,7 @@ For each brief, check current main first and skip a resolved issue with evidence
 
 **Root hypothesis** — Placeholder installs exercised UI transitions without validating executable discovery, native permissions or shutdown.
 
-### 3. Keep pinned notes across window changes · L43 · S
+### 4. Keep pinned notes across window changes · L43 · S
 
 **Goal** — Use a disposable Electron profile to pin a sticky, float it above the workspace, edit it, close and reopen the app, then unpin. Document native behavior without repeating the fixed Library work.
 
