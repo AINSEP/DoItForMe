@@ -24,3 +24,13 @@ export async function readPluginCredentials({ packages, pluginId }: { packages: 
   const raw = await packages.file({ id: pluginId, file: family === 'agent' ? 'plugin.json' : 'jini.plugin.json' });
   return { cards: pluginCredentialCards(raw), aliases: family === 'agent' ? credentialAliases(raw) : [] };
 }
+
+// Treat a bearer placeholder as a request for a vault reference. Never expand
+// environment variables or forward manifest headers, even the client label.
+export function declaresBearerKey(headers: Readonly<Record<string, string>>) {
+  const entries = Object.entries(headers);
+  const auth = entries.filter(([name]) => name.toLowerCase() === 'authorization');
+  return auth.length === 1 && /^Bearer \$\{[A-Z_][A-Z0-9_]*\}$/iu.test(auth[0]?.[1] ?? '') &&
+    entries.every(([name, value]) => name.toLowerCase() === 'authorization' ||
+      (name.toLowerCase() === 'x-client-name' && /^[\w .-]{1,80}$/u.test(value)));
+}
