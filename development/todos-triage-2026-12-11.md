@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**13 items reviewed** · 7 open (2 outside the listed branches, 5 overlapping) · 6 done · 0 stale · 0 duplicates
+**14 items reviewed** · 8 open (2 outside the listed branches, 6 overlapping) · 6 done · 0 stale · 0 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -42,6 +42,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L39](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L39) | Live development reload | **DONE** | — | — | `86764422` includes conditional HMR in `apps/desktop/src/web-host/vite-renderer.ts` and main restart via `apps/desktop/scripts/dev-restart.ts`. |
 | [L40](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L40) | Four UI guards | **DONE** | — | — | `69dfdc91` and `development/ui-guards-report-2026-12-08.md` cover translated icons, dialog close controls, MIME and literal colors with ratchet fixtures. |
 | [L41](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L41) | Independent daily checks | **OPEN** | L | None | Scripted journeys exist. Separate protected checking, daily reporting and authorization remain outstanding. Keep automation off pending approval.<br>`journeys/run.mjs`, `.github/workflows/`, `AGENTS.md` |
+| [L42](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L42) | Remaining theme migration | **OPEN** | M | n5 | `cfc15a25` updated the style guide. Complete the cross-page control and token review including Sheets, extensions, secrets and Trash.<br>`features/documents/src/react/slides/slides.css`, `features/notes-office/src/react/office.css`, `features/library-media/src/react/files/files.css`, `features/messaging-notify/src/react/notifications/notifications.css` |
 
 ## Ranked briefs
 
