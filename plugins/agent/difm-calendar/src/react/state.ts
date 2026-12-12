@@ -57,5 +57,5 @@ export function useCalendarState(ports: CalendarPagePorts) {
     try { await runRead(() => bridge.request({ action: 'refresh', input: {} })); }
     finally { setRefreshing(false); }
   };
-  return { context, data, notice, refreshing, saving, reportError, runRead, refresh, save };
+  return { context, data, clearNotice: () => setNotice(undefined), notice, refreshing, saving, reportError, runRead, refresh, save };
 }

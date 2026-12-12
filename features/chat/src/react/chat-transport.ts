@@ -66,8 +66,10 @@ function switchWorkspaceSection({ section, originalHash }: { section: string; or
 function openRequestedPage(page: unknown) {
   if (typeof page !== 'string' || page.length > 1800 || !isAgentPageDestination(page)) return;
   const fromMainChat = /^#\/chat(?:[?]|$)/u.test(location.hash);
-  if (fromMainChat && /^(?:tasks[?](?:[^#]*&)?view=needs-you|action-items)(?:[?&]|$)/u.test(page)) {
-    window.addEventListener('hashchange', () => window.dispatchEvent(new Event(openPageEventName)), { once: true });
+  // Main Chat closes the dock while active. Wait until the destination mounts
+  // before revealing the same conversation alongside the requested page.
+  if (fromMainChat && /^(?:calendar|tasks[?](?:[^#]*&)?view=needs-you|action-items)(?:[?&]|$)/u.test(page)) {
+    window.addEventListener('hashchange', () => window.dispatchEvent(new window.Event(openPageEventName)), { once: true });
   }
   location.hash = '/' + page;
   return location.hash;
