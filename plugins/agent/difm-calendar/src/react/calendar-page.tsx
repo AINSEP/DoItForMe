@@ -34,18 +34,23 @@ function CalendarHeader({ ui, state, create }: { ui: CalendarUi; state: Calendar
   </>;
 }
 
-function useCalendarEditing(ports: CalendarPagePorts, { data, save, saving }: CalendarState) {
+function useCalendarEditing(ports: CalendarPagePorts, { data, save, saving, clearNotice }: CalendarState) {
   const { bridge, ui } = ports;
   const calendar = useRef<FullCalendar>(null);
   const [draft, setDraft] = useState<EventDraft>();
   const [task, setTask] = useState<Extract<CalendarEntry, { source: 'task' }>>();
+  // Clear the previous operation only when opening a draft so a failed save stays visible.
+  const openDraft = (next: EventDraft) => {
+    clearNotice();
+    setDraft(next);
+  };
   const edit = (entry: CalendarEntry) => {
     if (entry.source === 'task') setTask(entry);
     if (entry.source === 'event') {
       const api = calendar.current?.getApi();
       const start = entry.allDay ? entry.start : api?.formatIso(entry.start) ?? entry.start;
       const end = entry.allDay ? entry.end : api?.formatIso(entry.end) ?? entry.end;
-      setDraft({ start, end, allDay: entry.allDay, event: entry });
+      openDraft({ start, end, allDay: entry.allDay, event: entry });
     }
   };
   const move = (id: string, date: string) => save(() => bridge.request({ action: 'moveTask', input: { id, date } }));
@@ -64,13 +69,14 @@ function useCalendarEditing(ports: CalendarPagePorts, { data, save, saving }: Ca
     const api = calendar.current?.getApi();
     if (api) api.select({ start: api.formatIso(api.getDate()).slice(0, 10), allDay: true });
   };
+  const event = draft?.event;
   const editor = draft && <CalendarEditor ui={ui} key={draft.event?.eventId ?? draft.start} draft={draft} busy={saving}
-    close={() => setDraft(undefined)} save={(input) => draft.event
-      ? save(() => bridge.request({ action: 'update', input: { ...input, eventId: draft.event!.eventId, etag: draft.event!.etag } }))
+    close={() => setDraft(undefined)} save={(input) => event
+      ? save(() => bridge.request({ action: 'update', input: { ...input, eventId: event.eventId, etag: event.etag } }))
       : save(() => bridge.request({ action: 'create', input }))}
-    remove={draft.event ? () => save(() => bridge.request({ action: 'delete', input: { eventId: draft.event!.eventId, etag: draft.event!.etag } })) : undefined} />;
+    remove={event ? () => save(() => bridge.request({ action: 'delete', input: { eventId: event.eventId, etag: event.etag } })) : undefined} />;
   const dialog = task && <MoveTaskDialog ui={ui} date={task.start.slice(0, 10)} close={() => setTask(undefined)} move={(date) => { void move(task.taskId, date); }} />;
-  return { calendar, setDraft, edit, shift, create, editor, dialog };
+  return { calendar, openDraft, edit, shift, create, editor, dialog };
 }
 
 function eventSelection(ui: CalendarUi, entry?: CalendarEntry) {
@@ -99,7 +105,7 @@ export default function CalendarPage(ports: CalendarPagePorts) {
     <CalendarHeader ui={ui} state={state} create={editing.create} />
     <div className="difm-calendar-layout">
       {context && <CalendarGrid ui={ui} key={linked?.date ?? 'calendar'} linkedDate={linked?.date} calendar={editing.calendar} bridge={bridge} context={context} data={data} saving={saving}
-        reportError={reportError} runRead={runRead} createDraft={editing.setDraft} select={select} shift={editing.shift} />}
+        reportError={reportError} runRead={runRead} createDraft={editing.openDraft} select={select} shift={editing.shift} />}
       <CalendarSidePanel ui={ui} editor={editing.editor} data={data} tab={editing.editor ? 'events' : context?.tab ?? 'events'} entry={entry} select={select} edit={editing.edit}
         tabTo={(tab) => { void bridge.request({ action: 'tab', input: { tab } }).catch(reportError); }} />
     </div>
