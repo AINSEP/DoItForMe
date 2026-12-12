@@ -47,10 +47,11 @@ function registerWatchReads(registry: DesktopRegistry, schedules: Schedules, all
       try {
         const { items, ...source } = await schedules.readFeed({ ...input, signal: signal ?? AbortSignal.timeout(60_000) });
         return { ...source, items: items.slice(0, limit).map(({ title, url, summary }) => ({ title, url, summary })) };
-      } catch (error) {
-        if (!(error instanceof FeedUnavailable)) throw error;
+      } catch (failure) {
+        if (!(failure instanceof FeedUnavailable)) throw failure;
         // Returning a normal result bypasses the command dispatcher’s incident reporting.
-        schedules.report?.({ operation: 'feed.read', error: error.cause ?? error });
+        const error = failure.cause ?? failure;
+        schedules.report?.({ operation: 'feed.read', error });
         return { status: 'unavailable', message: catalogTaskCopy('feedUnavailable'), items: [] };
       }
     } }));
