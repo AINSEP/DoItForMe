@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**61 items reviewed** · 33 open (12 outside the listed branches, 21 overlapping) · 19 done · 7 stale · 2 duplicates
+**62 items reviewed** · 33 open (12 outside the listed branches, 21 overlapping) · 19 done · 7 stale · 3 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -90,6 +90,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L114](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L114) | Dependency adoption review | **OPEN** | L | n1, n3, n5, n7 | `81f580c9` adopted shared styling. The proposed editor, scheduling and rendering dependency list exceeds current manifests. Check licenses, need and footprint before individual migrations.<br>`package.json`, `packages/editor/package.json`, `packages/pdf/package.json`, `features/tasks/package.json` |
 | [L115](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L115) | Live computer driver install | **DUPLICATE** | — | — | See L80. |
 | [L116](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L116) | Media provider sign-in | **OPEN** | S | None | `7d114ed4` added OAuth. A completed live connect and reconnect check is still undocumented.<br>`plugins/agent/higgsfield/plugin.json`, `plugins/agent/higgsfield/server.mjs`, `features/extensions/src/adapters/plugins/setup-status.ts` |
+| [L118](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L118) | Remaining locales | **DUPLICATE** | — | — | See L134. |
 
 ## Ranked briefs
 
