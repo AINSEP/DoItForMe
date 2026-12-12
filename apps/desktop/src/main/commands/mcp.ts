@@ -7,7 +7,7 @@ import { legacyAliases, legacyKeywords, normalizeCommandInput } from './aliases.
 import type { CommandCaller, DesktopRegistry } from './service.ts';
 import { CommandRefusal, META_TOOLS, type McpToolDef } from '@jini-ai/mcp';
 import { createCommandSurface } from '@jini-ai/mcp/zod';
-import { priorFailure } from '../composition/diagnostics/dispatcher.ts';
+import { priorFailure, refusalMessage } from '../composition/diagnostics/dispatcher.ts';
 import { randomUUID } from 'node:crypto';
 import { rankingVocabulary } from './catalog.ts';
 import { commandUsage } from './command-usage.ts';
@@ -267,7 +267,7 @@ function admission(context: SurfaceContext, info: CommandInfo, allowCommand?: (i
 type DispatchReply = { ok: true; output?: unknown } | { ok: false; code: string; message: string };
 function dispatchRefusal(error: unknown): DispatchReply {
   const failure = priorFailure(error);
-  if (failure?.kind === 'refusal') return { ok: false, code: failure.error.code, message: failure.error.message };
+  if (failure?.kind === 'refusal') return { ok: false, code: failure.error.code, message: refusalMessage(failure.error) };
   const code = error instanceof CommandApprovalError ? error.status : error instanceof RegistryRefusal ? error.code : 'command_failed';
   return { ok: false, code, message: error instanceof Error ? error.message : 'The command failed.' };
 }

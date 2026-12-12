@@ -12,13 +12,13 @@ import { makeReporter } from '../composition/diagnostics/reporter.ts';
 import { buildWebTools } from '@difm/extensions/tools';
 import { command, type CommandCaller } from './service.ts';
 
-function harness() {
+function harness(run?: ReturnType<typeof createDispatcher>) {
   let value = 'original';
   let approvals = 0;
   let approved = false;
   let visible = true;
   const registry = new CommandRegistry<CommandCaller>({
-    newId: randomUUID, now: Date.now, log: () => {},
+    newId: randomUUID, now: Date.now, log: () => {}, run,
     approve: async (_proposal, caller) => {
       approvals++;
       assert.equal(caller.scope, 'chat');
@@ -56,6 +56,20 @@ function harness() {
   return { call, registry, approve: () => { approved = true; }, hide: () => { visible = false; },
     value: () => value, approvals: () => approvals };
 }
+
+test('MCP preserves the refusal code in both text and structured results', async () => {
+  const run = createDispatcher(makeReporter({ ports: {}, version: 'test', persist: () => assert.fail('Unexpected incident') }));
+  const { call, registry } = harness(run);
+  registry.register(command({
+    id: 'sample.read', description: 'Read a sample.', risk: 'read',
+    input: z.strictObject({}), output: z.string(),
+    apply: () => { throw new RegistryRefusal('INPUT', 'Choose a sample.'); },
+  }));
+  const reply = await call('execute_readonly_delegated_tool', { toolId: 'sample.read', input: {} });
+  assert.equal(reply.isError, true);
+  assert.equal(reply.content, '[DIFM_INPUT] Cannot run operation sample.read. Choose a sample.');
+  assert.equal(reply.structuredContent?.['code'], 'DIFM_INPUT');
+});
 
 test('authored command examples and optional tools have usable English notes', () => {
   // Optional plugins may be absent from the running conformance fixture.

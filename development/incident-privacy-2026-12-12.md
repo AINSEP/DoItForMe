@@ -32,3 +32,11 @@ The development host now uses the published SQLite provider. Set `DIFM_AI_TRACE=
 - In compiled packaged mode, both flag states left a pre-existing sentinel file untouched. A Node resolution hook observed no trace provider or session import.
 - The full suite is left to CI. No signed installer, real account or live model was exercised.
 - `pnpm run check:quick`, `pnpm run gates` and `pnpm run guards:fixtures` passed against main at `9af91bbd` after preserving the legacy store and MCP isolation rationale. No guard exceptions were added.
+
+## MCP refusal codes after rebase
+
+Reproduced the missing code in the live chat history coverage case. MCP text comes from the refusal message alone. The bridge now shares the dispatcher's formatter and retains the structured code. Incident reads still use the redacted projection.
+
+- All 14 command surface and incident tests passed, including a new check of both MCP representations.
+- `pnpm run check:quick` and `DIFM_GUARD_BASE=origin/main pnpm run guards` passed against `f36364fe`.
+- `pnpm run tool-coverage` passed locally with headless system Chromium. All 451 executable tools were covered, 149 unavailable and zero failures. The separate demo report flagged shared-tab inspection.

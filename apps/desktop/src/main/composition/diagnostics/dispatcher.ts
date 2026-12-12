@@ -18,10 +18,15 @@ export class DispatchedFailure extends Error {
   }
 }
 
+/** Text-only MCP clients need the refusal code even when the transport also carries it separately. */
+export function refusalMessage({ code, message }: DescribedFailure['error']) {
+  return `[${code}] ${message}`;
+}
+
 class DispatchedRefusal extends ToolInputError {
   readonly failure: DescribedFailure;
   constructor(failure: DescribedFailure) {
-    super({ message: `[${failure.error.code}] ${failure.error.message}` });
+    super({ message: refusalMessage(failure.error) });
     this.failure = failure;
   }
 }
