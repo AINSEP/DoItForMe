@@ -155,10 +155,14 @@ test('PDF autofill asks for unknown values and artwork, then can start a fresh d
       assert.deepEqual(row('SELECT id, sha256 FROM library_items WHERE id=?', id), source);
       assert.notEqual(row('SELECT sha256 FROM library_items WHERE id=?', signed.signedCopy.id).sha256, source.sha256);
       const copy = row('SELECT id, sha256 FROM library_items WHERE id=?', signed.signedCopy.id);
-      await assert.rejects(invoke('pdf.fill_fields', { id, revision: filled.revision, values: [{ fieldId: date.id, value: formattedDate }] }),
-        /The signing draft changed\. Reload it and try again\./u);
-      await assert.rejects(invoke('pdf.fill_fields', { id, revision: signed.revision, values: [{ fieldId: date.id, value: formattedDate }] }),
-        /This PDF is already signed\. Open the signed copy, or start a new draft to sign again\./u);
+      // Finishing advances the revision, but neither revision can reopen the signed draft.
+      for (const attemptedRevision of [filled.revision, signed.revision]) {
+        const refused = await turn.callRaw('execute_delegated_tool', { toolId: 'pdf.fill_fields',
+          input: { id, revision: attemptedRevision, values: [{ fieldId: date.id, value: formattedDate }] } });
+        assert.equal(refused.isError, true);
+        assert.equal(refused.content[0].text,
+          '[DIFM_INPUT] Cannot run operation pdf.fill_fields. This PDF is already signed. Open the signed copy, or start a new draft to sign again.');
+      }
       const fresh = await invoke('pdf.new_signing_draft', { id, revision: signed.revision });
       assert.deepEqual(fresh, { revision: signed.revision + 1, fields: [] });
       assert.deepEqual(draft(), { revision: fresh.revision, fields: [], appearances: {} });
