@@ -232,7 +232,9 @@ export type SurfaceContext = CommandBinding & { scope: ScopedCommandContext | nu
 
 function usageFor(info: CommandInfo) {
   // Human steps already carry the instructions for handing control back to the user.
-  return info.usageNotes ?? info.humanStep?.hint ?? commandUsage[info.id];
+  const notes = info.usageNotes ?? info.humanStep?.hint ?? commandUsage[info.id];
+  // Approval applies independently of which source supplied the tool instructions.
+  return info.agentNeedsPerson ? [notes, 'A person must approve this tool call before it can run.'].filter(Boolean).join('\n') : notes;
 }
 
 export function commandCatalogEntries(registry: DesktopRegistry, keywords: Record<string, string> = {}) {

@@ -41,7 +41,7 @@
     "@difm/storage": "workspace:*",
     "@difm/commands": "workspace:*",
     "@difm/contracts": "workspace:*",
-    "@jini-ai/core": "0.7.12",
+    "@jini-ai/core": "0.7.16",
     "@jini-ai/ui": "0.7.12",
     "@tesseract.js-data/eng": "1.0.0",
     "file-type": "22.3.0",
@@ -52,7 +52,7 @@
     "mammoth": "1.13.1",
     "unpdf": "1.9.1",
     "yauzl": "3.4.0",
-    "@jini-ai/chat": "0.7.12",
+    "@jini-ai/chat": "0.7.16",
     "@jini-ai/db": "0.7.12",
     "@tanstack/react-virtual": "3.13.12"
   },

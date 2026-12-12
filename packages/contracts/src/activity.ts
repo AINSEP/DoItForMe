@@ -35,5 +35,5 @@ export type ActivityRow = {
   loginUsername?: string | null;
 };
 export type ActivityBridge = {
-  list: (query: ActivityQuery) => Promise<{ rows: ActivityRow[]; next?: number }>;
+  list: (query: ActivityQuery) => Promise<{ rows: ActivityRow[]; next?: number; unavailable?: { id: string; source: string; reason: string }[] }>;
 };

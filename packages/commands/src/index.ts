@@ -34,6 +34,8 @@ export type CommandInfo = {
   inputExample?: unknown;
   surfaceInput?: z.ZodType | Schema;
   usageNotes?: string;
+  /** Require registry approval for an agent-initiated call at any risk. */
+  agentNeedsPerson?: true;
   /** Commands that scheduled and paired-message runs may invoke. */
   background?: boolean;
   /** Agent-plugin capabilities whose guidance should accompany this command's result. */
@@ -85,6 +87,8 @@ function modelInputExample({ uiOnly, example }: { uiOnly?: boolean; example?: un
   return !uiOnly && example !== undefined ? { inputExample: example } : {};
 }
 
+type ApprovalDelegation<C extends Caller> = true | ((caller: C) => boolean);
+
 type CommandSpec<C extends Caller, I extends z.ZodType, O extends z.ZodType> = {
   id: string; description: string; risk: Risk;
   input: I; output: O;
@@ -101,7 +105,7 @@ type CommandSpec<C extends Caller, I extends z.ZodType, O extends z.ZodType> = {
   requiresRendererApproval?: true; oncePerAgentTurn?: true;
   /** A person must confirm when the AI calls this, whatever its risk. The person's own click needs no card. */
   agentNeedsPerson?: true;
-  handlesApproval?: true; // Some commands discover the target asynchronously and enforce a persisted per-target approval.
+  handlesApproval?: ApprovalDelegation<C>;
 };
 
 function prepareCommand<C extends Caller, I extends z.ZodType, O extends z.ZodType>(spec: CommandSpec<C, I, O>, raw: unknown, caller: C): ReturnType<Command<C>['prepare']> {
@@ -111,9 +115,7 @@ function prepareCommand<C extends Caller, I extends z.ZodType, O extends z.ZodTy
     revision: () => spec.revision?.(input, caller) ?? '',
     approvalDetails: spec.approvalDetails ? () => spec.approvalDetails!(input, caller) : undefined,
     selectBrowserAccess: spec.selectBrowserAccess ? (value) => { input = parseInput(spec.input, spec.selectBrowserAccess!(input, value, caller)); } : undefined,
-    handlesApproval: spec.handlesApproval,
     requiresRendererApproval: spec.requiresRendererApproval,
-    agentNeedsPerson: spec.agentNeedsPerson,
     ...(spec.approval ? { approval: () => spec.approval!(input, caller) } : {}),
     apply: async () => {
       const undo = spec.inverse?.(input, caller);
@@ -135,12 +137,13 @@ export function defineCommand<C extends Caller>() {
         id: spec.id, description: spec.description, risk: spec.risk, undoable: Boolean(spec.inverse), uiOnly: spec.uiOnly, background: spec.background,
         ...(spec.guidanceCapabilities ? { guidanceCapabilities: spec.guidanceCapabilities } : {}),
         inputSchema, surfaceInput: spec.inputSchema ?? spec.input, usageNotes: spec.usageNotes, ...modelInputExample(spec),
+        ...(spec.agentNeedsPerson ? { agentNeedsPerson: spec.agentNeedsPerson } : {}),
         ...(spec.approvalCopy ? { approvalCopy: spec.approvalCopy } : {}),
         ...(spec.humanStep ? { humanStep: spec.humanStep } : {}),
         get example() { return spec.uiOnly ? undefined : spec.example ?? minimalExample(inputSchema, (raw) => !inputIssues(raw)); },
         outputSchema: spec.outputSchema ?? z.toJSONSchema(spec.output),
       },
-      inputIssues, oncePerAgentTurn: spec.oncePerAgentTurn,
+      inputIssues, oncePerAgentTurn: spec.oncePerAgentTurn, handlesApproval: spec.handlesApproval,
       prepare: (raw, caller) => prepareCommand(spec, raw, caller),
     };
   };
@@ -150,15 +153,15 @@ export type Command<C extends Caller> = {
   info: CommandInfo;
   available?: () => boolean;
   oncePerAgentTurn?: true;
+  // Some commands discover the target asynchronously and enforce a persisted per-target approval.
+  handlesApproval?: ApprovalDelegation<C>;
   inputIssues?: (raw: unknown) => z.ZodError | undefined;
   prepare: (input: unknown, caller: C) => {
     risk: Risk;
     revision: () => string;
     approvalDetails?: () => unknown;
     selectBrowserAccess?: (value: BrowserAccess) => void;
-    handlesApproval?: true;
     requiresRendererApproval?: true;
-    agentNeedsPerson?: true;
     approval?: () => ApprovalPreview | Promise<ApprovalPreview>;
     /** Resolves the reviewed description and payload asynchronously, for example a priced quote. */
     quote?: () => Promise<{ description: string; payload: unknown }>;
@@ -177,6 +180,11 @@ export type Approval = {
   risk?: Risk;
   chooseBrowserAccess?: (value: BrowserAccess) => void;
 };
+
+// Some integrations own confirmation only for specific callers, so resolve delegation on every invocation.
+function delegatesApproval<C extends Caller>({ handlesApproval }: Command<C>, caller: C) {
+  return handlesApproval === true || handlesApproval?.(caller);
+}
 
 function requireAcceptedApproval(accepted: boolean, signal?: AbortSignal) {
   if (!accepted || signal?.aborted) throw new CommandApprovalError(signal?.aborted ? 'cancelled' : 'declined');
@@ -239,7 +247,11 @@ export class CommandRegistry<C extends Caller> {
   register(command: Command<C>) {
     const { id } = command.info;
     if (this.#commands.has(id)) throw new Error('Duplicate command: ' + id);
-    this.#commands.set(id, this.#options.decorate?.(command) ?? command);
+    const registered = this.#options.decorate?.(command) ?? command;
+    if (registered.info.agentNeedsPerson && registered.handlesApproval) {
+      throw new Error(`Command ${id} cannot combine agentNeedsPerson with handlesApproval.`);
+    }
+    this.#commands.set(id, registered);
     this.#revision++;
   }
 
@@ -327,10 +339,12 @@ export class CommandRegistry<C extends Caller> {
 
   async #verifyApproval({ command, input, prepared, caller }: { command: Command<C>; input: unknown;
     prepared: ReturnType<Command<C>['prepare']>; caller: C }) {
-    if (prepared.handlesApproval) return;
-    const personConfirms = prepared.agentNeedsPerson && caller.origin === 'ai-run';
-    if (!personConfirms && prepared.risk !== 'external' && prepared.risk !== 'destructive') return;
-    if (caller.origin !== 'ai-run' && !prepared.requiresRendererApproval) return;
+    if (delegatesApproval(command, caller)) return;
+    // An agent can arrive through a new transport and still needs a person's approval.
+    const personConfirms = command.info.agentNeedsPerson && caller.actor === 'agent';
+    const reviewableRisk = prepared.risk === 'external' || prepared.risk === 'destructive';
+    const originCanPrompt = caller.origin === 'ai-run' || prepared.requiresRendererApproval;
+    if (!personConfirms && !(reviewableRisk && originCanPrompt)) return;
     const checkTarget = await this.#requireApproval(command.info, input, prepared, caller);
     if (command.available?.() === false) throw new CommandRefusal('UNAVAILABLE');
     checkTarget();

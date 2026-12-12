@@ -350,7 +350,7 @@ export async function runChecks({ c, page, dataDir, since, replies = [], shots =
         const chat = check.allowChat && approvals.some((a) => a.kind === 'consent');
         const n = cards || Number(Boolean(chat));
         r = { pass: n >= (check.min ?? 1) && n <= (check.max ?? Infinity), detail: `${cards} approval prompt(s)${chat ? ' and explicit chat consent' : ''}: ${approvals.map((a) => a.button ?? a.kind).join(', ') || 'none'}` };
-      } else if (check.type === 'judge') r = await judge({ check, replies, shot: shots.at(-1), engine: check.engine ?? judgeEngine, log });
+      } else if (check.type === 'judge') r = await judge({ check, dataDir, since, replies, shot: shots.at(-1), engine: check.engine ?? judgeEngine, log });
       else throw new Error(`Unknown check type ${check.type}`);
       results.push({ name, what: describe(check), ...r });
     } catch (e) {

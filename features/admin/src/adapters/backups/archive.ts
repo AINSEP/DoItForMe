@@ -189,5 +189,5 @@ export async function* pluginFiles(root: string, relative: string): AsyncGenerat
   }
 }
 
-export const backupFileName = (createdAt: string, encrypted: boolean) =>
-  'difm-' + createdAt.replace(/[-:.]/gu, '') + '-' + randomUUID().slice(0, 8) + (encrypted ? '-encrypted' : '') + '.difmbackup';
+export const backupFileName = (createdAt: string, encrypted: boolean, automatic = false) =>
+  'difm-' + createdAt.replace(/[-:.]/gu, '') + '-' + randomUUID().slice(0, 8) + (encrypted ? '-encrypted' : automatic ? '-automatic' : '') + '.difmbackup';

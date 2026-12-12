@@ -1,6 +1,5 @@
-.difm-learning-page { gap: var(--space-3); }
 .difm-learning-page input[type='search'] { max-width: 420px; min-width: 0; }
-.difm-learning-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: var(--space-4); align-items: start; }
+.difm-learning-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: var(--section-gap); align-items: start; }
 .difm-learning-body:not(:has(.difm-learning-detail)) { grid-template-columns: minmax(0, 1fr); }
 .difm-learning-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
 .difm-learning-row {

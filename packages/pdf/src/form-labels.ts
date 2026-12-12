@@ -64,6 +64,9 @@ function labelRadioOptions(field: PdfField, widgets: PdfFormWidget[] | undefined
 }
 
 function fieldFallback(field: PdfField, index: number) {
+  // Split descriptive camelCase keys without exposing indexed form paths or
+  // opaque IDs. Keep the result a fallback so review suggestions still win.
+  if (/^[a-z]+(?:[A-Z][a-z]+)+$/u.test(field.name)) return cleaned(field.name);
   return `Field ${index + 1} · Page ${field.widgets?.[0]?.page ?? 1}`;
 }
 

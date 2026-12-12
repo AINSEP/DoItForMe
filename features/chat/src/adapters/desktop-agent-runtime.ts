@@ -44,6 +44,11 @@ function bindDesktopModels({ runtime, models }: {
   };
 }
 
+function codexIsolatedArgs(argv: readonly string[]) {
+  return ['plugins', 'apps', 'skill_mcp_dependency_install'].every((key) =>
+    argv.some((value, i) => argv[i - 1] === '-c' && value === `features.${key}=false`));
+}
+
 function bindDesktopRuntime({ runtime, readEnv, bindings, usesScopedChatMcp }: { runtime: NativeRuntime; readEnv: () => NodeJS.ProcessEnv; bindings: RuntimeBindings; usesScopedChatMcp: (input: { id: string }) => boolean }) {
   return {
     ...bindings,
@@ -51,11 +56,12 @@ function bindDesktopRuntime({ runtime, readEnv, bindings, usesScopedChatMcp }: {
       ...bindings.defs,
       get: ({ id }: { id: string }) => {
         if (!desktopAgentDef({ id })) return null;
+        // Since Jini 0.7.16 only the Codex definition lacks per-run MCP isolation, so keep Jini's native checks for the others. Codex stages a per-run home and disables all other MCP sources.
         const original = bindings.defs.get({ id });
         const def = original && bindDesktopCliCapabilities({ def: original });
         // The pinned Jini definitions omit the per-run MCP isolation declaration.
-        return def && usesScopedChatMcp({ id }) && def.externalMcpInjection !== 'env-passthrough'
-          ? { ...def, mcpIsolation: { perRun: 'DIFM run-scoped MCP configuration' } }
+        return def && id === 'codex' && usesScopedChatMcp({ id }) && !def.mcpIsolation
+          ? { ...def, mcpIsolation: { perRun: 'DIFM staged Codex home', isolatedArgs: codexIsolatedArgs } }
           : def;
       },
     },

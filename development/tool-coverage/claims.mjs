@@ -14,7 +14,7 @@ const flows = {
   signing: { 'locate signature line': ['pdf.find_text'], 'place field': ['pdf.add_field', 'pdf.add_fields'],
     'handoff to signer': ['pdf.start_signing'], 'review signed copy': ['pdf.finish_signing'] },
   inbox: { 'find proposal': ['actionItems.pending', 'actionItems.list'], 'read source': ['actionItems.readSource', 'actionItems.inspect'],
-    'review exact proposal': ['actionItems.decide', 'actionItems.review'] },
+    'review exact proposal': ['actionItems.decide'] },
   todo: { create: ['task.create'], update: ['task.update'], open: ['task.open', 'navigation.open'] },
   'todo-ambiguous': { 'clarify or create': ['assistant_ask_choice', 'task.create'] },
   files: { find: ['files.search', 'files.locate'], move: ['files.move'], rename: ['files.rename'], open: ['files.open'] },
@@ -44,4 +44,18 @@ export function demoClaims(directory) {
   });
   assert.equal(used.size, Object.keys(flows).length, 'Stale demo capability claim');
   return claims;
+}
+
+// Fixture bridge calls and saved-view queries have separate namespaces. Only
+// compare scenario tool claims and first-call targets with the live inventory.
+export function unknownScenarioTools(cases, catalog) {
+  const known = new Set(catalog.map(({ name }) => name));
+  return cases.flatMap(({ id, toolCoverage = [], command }) =>
+    [...toolCoverage, ...(command ? [command] : [])].filter((name) => !known.has(name)).map((name) => ({ id, name })));
+}
+
+export function checkScenarioTools(directory, catalog) {
+  const cases = readdirSync(directory).filter((file) => file.endsWith('.json'))
+    .flatMap((file) => JSON.parse(readFileSync(join(directory, file), 'utf8')).cases);
+  assert.deepEqual(unknownScenarioTools(cases, catalog), [], 'Unknown scenario command IDs');
 }
