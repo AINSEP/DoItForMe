@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**22 items reviewed** · 13 open (3 outside the listed branches, 10 overlapping) · 7 done · 2 stale · 0 duplicates
+**23 items reviewed** · 13 open (3 outside the listed branches, 10 overlapping) · 8 done · 2 stale · 0 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -51,6 +51,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L52](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L52) | Native confirmation fallbacks | **OPEN** | M | n4, n7 | Native prompts remain. Trace an interactive call and a missing or expired chat per surface to exclude duplicate prompts. The old router path moved.<br>`apps/desktop/src/main/browser-tab/wiring.ts`, `apps/desktop/src/main/external-mcp-confirmation.ts`, `apps/desktop/src/main/computer-use/native-controls.ts` |
 | [L53](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L53) | Review decisions and desktop checks | **OPEN** | S | n8, n10 | Dashboard shipped at L35. Confirm coverage-map ownership and finish native checks beyond browser evidence.<br>`development/refactor-finish-plan-2026-12-07.md`, `development/refactor-owner-fixes-report-2026-12-07.md` |
 | [L57](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L57) | Local branch cleanup | **STALE** | — | — | The decision concerns unpushed local refs outside this checkout. A missing remote cannot establish safe deletion. |
+| [L60](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L60) | Recovery and reporting | **DONE** | — | — | `apps/desktop/src/renderer/diagnostics/boundaries.tsx` and `apps/desktop/src/main/composition/diagnostics/commands.ts` implement recovery, lookup and test incidents. See `development/refactor-observability-report-2026-12-06.md` and #29. |
 
 ## Ranked briefs
 
