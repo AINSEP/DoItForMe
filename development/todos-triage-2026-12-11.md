@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**81 items reviewed** · 37 open (13 outside the listed branches, 24 overlapping) · 22 done · 10 stale · 12 duplicates
+**82 items reviewed** · 38 open (14 outside the listed branches, 24 overlapping) · 22 done · 10 stale · 12 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -110,6 +110,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L139](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L139) | Background plugin matrix | **OPEN** | M | n1, n7 | `8f6d6eb9` added schedule controls. Profile-specific permissions still need a scheduled and phone capability matrix with safe denied cases.<br>`apps/desktop/src/main/desktop-agent-turn-policy.ts`, `features/tasks/src/tools/schedules.ts`, `features/chat/src/adapters/phone-chat.ts`, `development/hermes-wave1-cloud-2026-12-01.md` |
 | [L140](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L140) | Translation job | **DUPLICATE** | — | — | See L134. |
 | [L141](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L141) | Always-on phone service | **OPEN** | L | None | `c719d12c` and `d68ff69a` shipped channels and paired results. Desktop residency alone cannot receive work while the computer is off. Scope an opt-in remote host.<br>`features/chat/src/adapters/phone-run-store.ts`, `features/chat/src/adapters/phone-chat.ts`, `features/messaging-notify/src/adapters/messaging-webhook.ts`, `apps/desktop/src/main/background-residency.ts` |
+| [L142](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L142) | Use-case coverage index | **OPEN** | M | None | #34 supplies verified source files. No complete mapping of the research set to jobs, results and owners by role was found.<br>`development/ai-tool-coverage.md`, `development/test-library/`, `development/hermes-wave1-cloud-2026-12-01.md` |
 
 ## Ranked briefs
 
