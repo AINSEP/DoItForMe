@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**39 items reviewed** · 23 open (7 outside the listed branches, 16 overlapping) · 13 done · 3 stale · 0 duplicates
+**40 items reviewed** · 23 open (7 outside the listed branches, 16 overlapping) · 14 done · 3 stale · 0 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -68,6 +68,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L90](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L90) | Unsettled policy choices | **OPEN** | S | n2, n7 | Dashboard and #35 scoring supersede part of the list. Confirm smoke scope, provider and account choices. Local cleanup needs separate context.<br>`evals/lib/efficiency.mjs`, `plugins/agent/image-gen/plugin.json`, `development/demo-audit-2026-12-08.md` |
 | [L91](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L91) | Historical staffing sequence | **STALE** | — | — | This is coordination guidance for a past batch. AGENTS.md now records who may start live evaluations. |
 | [L92](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L92) | Approval on direct actions | **DONE** | — | — | `6729bfbb` and `packages/commands/src/index.ts` skip ordinary renderer calls unless explicitly reviewable. `features/documents/src/tools/pdf/signing-commands.ts` exposes removal. n4 concerns delegated person checks. |
+| [L93](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L93) | Feature migration | **DONE** | — | — | `88093ad5` integrates the sliced app. `features/README.md` and `apps/desktop/src/main/composition/slices/` describe and assemble the resulting boundaries. |
 
 ## Ranked briefs
 
