@@ -7,13 +7,13 @@ import './settings.css';
 export type InterfaceFont = 'inter' | 'geist';
 type Preferences = {
   locale: 'system' | 'en' | 'es'; theme: 'system' | 'light' | 'dark'; font: InterfaceFont;
-  wrapTabs: boolean; hideAssistantButton: boolean; agentPlugins?: 'auto' | 'ask' | 'off';
+  aiErrorDetails?: boolean; wrapTabs: boolean; hideAssistantButton: boolean; agentPlugins?: 'auto' | 'ask' | 'off';
 };
 export type SettingsSection = { id: string; label: string; subtitle?: string; icon?: ReactNode; panel: ReactNode };
 
 export interface SettingsProps {
   preferences: Preferences;
-  changePreference: (input: { name: 'wrapTabs'; value: boolean }) => unknown;
+  changePreference: (input: { name: 'wrapTabs' | 'aiErrorDetails'; value: boolean }) => unknown;
   onFontChange: (font: InterfaceFont) => void;
   onThemeChange: (theme: Preferences['theme']) => void;
   onLocaleChange: (locale: Preferences['locale']) => void;
@@ -162,7 +162,15 @@ export function Settings({ ui, version, execution, sections, backups, openSetup,
     { id: 'instructions', label: t('Instructions'), icon: <Glyph name="file-list-3-line" />, panel: <SettingsEmpty ui={ui} title={t('No custom instructions')} /> },
     ...['local-access', 'notifications', 'voice', 'messaging'].map((id) => contributed.get(id)).filter(defined),
     { id: 'privacy', label: t('Privacy'), icon: <Glyph name="lock-line" />,
-      panel: <SettingsEmpty ui={ui} title={t('Local transcripts')} hint={t('Do It For Me saves your chat transcripts on this computer.')} /> },
+      panel: <div className="difm-interface-settings">
+        <label className="difm-card difm-interface-row">
+          <span><strong>{t('Let the AI read recent error details')}</strong>
+            <span className="difm-interface-hint">{t('Includes the error ID, operation, tool, failed step, cause and time.')}</span></span>
+          <input type="checkbox" role="switch" checked={appearance.preferences.aiErrorDetails ?? true}
+            onChange={(event) => appearance.changePreference({ name: 'aiErrorDetails', value: event.currentTarget.checked })} />
+        </label>
+        <SettingsEmpty ui={ui} title={t('Local transcripts')} hint={t('Do It For Me saves your chat transcripts on this computer.')} />
+      </div> },
     { id: 'language', label: t('Language'), icon: <Glyph name="global-line" />,
       panel: <LanguageSettings ui={ui} selected={appearance.preferences.locale} onSelect={appearance.onLocaleChange} /> },
     { id: 'interface', label: t('User Interface'), subtitle: t('How controls behave for you.'), icon: <Glyph name="window-line" />, panel: <InterfaceSettings ui={ui} {...appearance} /> },

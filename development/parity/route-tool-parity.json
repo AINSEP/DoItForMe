@@ -3325,8 +3325,10 @@
       ]
     },
     "route /settings?tab=privacy": {
-      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "note": "Read aiErrorDetails or request approval to change whether the AI can read recent error details.",
       "tools": [
+        "settings.get",
+        "settings.set",
         "workspace_select_section"
       ]
     },

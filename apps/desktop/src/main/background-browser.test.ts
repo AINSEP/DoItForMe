@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { BrowserAccess } from '@difm/contracts';
+import { browserAccessDetail, browserEs, type BrowserAccess } from '@difm/contracts';
 import { taskTurnPlan } from '@difm/tasks/tools';
 import { permitsBackgroundTab } from './background-browser.ts';
 import { bindDesktopTurnPolicy, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
@@ -61,4 +61,35 @@ test('None and channel messages do not acquire a provider even when a browser is
     const { scope } = await planRun({ ...base, ...run });
     assert.equal(scope.browserControl, 'none');
   }
+});
+
+test('scheduled Claude tries AINSEP, scoped Claude in Chrome, then Playwright without native tools', async () => {
+  for (const provider of ['ainsep', 'claude-in-chrome', 'playwright'] as const) {
+    const probes: string[] = [];
+    const bound = bindDesktopTurnPolicy({ readPath: () => undefined, taskTurnPlan, browserAvailability: {
+      ...availability,
+      ainsepConnected: async () => { probes.push('ainsep'); return provider === 'ainsep'; },
+      claudeInChromeAvailable: async () => { probes.push('claude-in-chrome'); return provider === 'claude-in-chrome'; },
+      playwrightAvailable: () => { probes.push('playwright'); return true; },
+    } });
+    const scope = bound.snapshotScope({ scope: { ...base, scheduled: true } });
+    const plan = await bound.plan({ input: { agentId: 'claude', prompt: 'Read a page.' }, scope, workDir: '.', signals: null,
+    } as Parameters<typeof bound.plan>[0]);
+    assert.equal(scope?.browserControl, provider);
+    assert.equal(plan.runOptions?.chromeIntegration, false);
+    assert.ok(plan.runOptions?.disallowedTools?.includes('mcp__claude-in-chrome__*'));
+    assert.deepEqual(probes, ['ainsep', 'claude-in-chrome', 'playwright'].slice(0, probes.indexOf(provider) + 1));
+  }
+});
+
+test('job approval explains the Chrome grant in the catalog for both command paths', () => {
+  for (const id of ['schedule.create', 'schedule.update', 'work.setBrowserAccess']) {
+    const read = browserAccessDetail('read-only', id, { kind: 'schedule' });
+    const full = browserAccessDetail('full', id, { kind: 'schedule' });
+    assert.match(read, /This job can read web pages in your Chrome/u);
+    assert.match(full, /This job can act in your Chrome/u);
+    assert.ok(Object.hasOwn(browserEs, read));
+    assert.ok(Object.hasOwn(browserEs, full));
+  }
+  assert.doesNotMatch(browserAccessDetail('full', 'task.run'), /This job/u);
 });

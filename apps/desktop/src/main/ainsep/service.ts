@@ -81,7 +81,7 @@ async function askBrowserApproval(call: BrowserConfirmation, ask: AskChatApprova
   }
 }
 
-function confirmThroughChat(ask: AskChatApproval | undefined, rememberKey: () => string | undefined, permits: (name: string, args: unknown) => boolean, access?: BrowserAccess): Confirm {
+export function confirmThroughChat(ask: AskChatApproval | undefined, rememberKey: () => string | undefined, permits: (name: string, args: unknown) => boolean, access?: BrowserAccess): Confirm {
   return async (call) => {
     const { context, request } = call;
     if (context.signal.aborted || !maySend(request.arguments) || !permits(request.remoteName, request.arguments)) return refused;

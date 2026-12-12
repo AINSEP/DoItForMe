@@ -10,6 +10,7 @@ import { socketPath } from './socket-path.mjs';
 import { browserProvider } from './provider.mjs';
 
 export { commands, validateInput };
+export { scheduledChrome, chromeArgs } from './claude-chrome.mjs';
 
 function fail(message) {
   throw new Error(message);

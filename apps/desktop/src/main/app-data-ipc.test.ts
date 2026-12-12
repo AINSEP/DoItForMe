@@ -18,6 +18,6 @@ test('a font changed by the assistant survives reopening the settings service', 
     return registry;
   };
   await open().invoke('settings.set', { font: 'geist' }, { actor: 'agent', origin: 'ai-run', scope: 'test', turn: 'test' });
-  assert.deepEqual(await open().invoke('settings.get', {}, userCall()), { font: 'geist' });
+  assert.deepEqual(await open().invoke('settings.get', {}, userCall()), { font: 'geist', aiErrorDetails: true });
   assert.equal(changes, 1);
 });

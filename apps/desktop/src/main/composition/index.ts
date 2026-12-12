@@ -10,7 +10,6 @@ import { slices } from './manifest.ts';
 import { bindTasksChat } from './bridges/tasks-chat.ts';
 import { libraryDocumentChanged } from './bridges/library-documents.ts';
 import { chatApprovalHref } from '../../contracts/chat-approval.ts';
-import { migrateScheduler } from '@difm/scheduler/sqlite';
 import { viewChannels } from '../../contracts/views.ts';
 import { createAgentSelectionStore } from '../desktop-agent-selection.ts';
 import { bindScanVision } from './bridges/library-vision.ts';
@@ -48,7 +47,7 @@ const startupMilestone = (phase: string, record: ServicePorts['startupPhase']) =
 
 /** Composition root shared by Electron and the loopback web host. */
 export async function startServices(input: ServicePorts): Promise<CompositionServices> {
-  const diagnostics = input.diagnostics ?? createDiagnostics({ userData: input.userData, version: input.appVersion });
+  const diagnostics = input.diagnostics ?? await createDiagnostics({ userData: input.userData, version: input.appVersion });
   const ports = { ...input, diagnostics, ipcMain: dispatchIpc({ ipcMain: input.ipcMain, dispatch: diagnostics.dispatch }) };
   const { userData, publishChange, word, ipcMain, logger, startupPhase } = ports;
   const approval = slices.chat.bindChatApproval(ports);
@@ -67,7 +66,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const { incoming, phone, audio, messaging } = communication;
   const { apiKeys, credentialRequests, pluginSetup } = bindWorkspaceCredentials({ ...integrations, registry, messaging, report: diagnostics.record,
     health: [{ id: 'computer-use', check: (plugin) => plugin.contributions?.computerUse ? computer.setupIssue() : undefined }] });
-  const notifications = bindNotifications({ ...ports, db, messaging, assertSender, registry, t: integrations.t });
+  const notifications = slices.messagingNotify.wireDesktopNotifications({ ...ports, db, messaging, assertSender, registry, t: integrations.t });
   const schedules = slices.schedules.startSchedules({ db, chats, historyReady, tasks, skills, createDocument: views.editors.createDocument, protectedChat: runs.protectedChat,
     trash, packages, recipeToolAvailable: bindRecipeToolAvailability(mcp), call: mcp.callPlugin, notifications, feedReader: ports.feedReader, deliveryTargets: messaging.deliveryTargets, background: ports.background?.(values), engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready, report: diagnostics.record }),
     report: diagnostics.record, changed: () => publishChange({ channel: scheduleChangedChannel }) }, { registry, t: integrations.t, schedulePower: ports.schedulePower });
@@ -91,7 +90,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   }, integrations);
   slices.admin.mountDashboard({ commands, db, chatDb: chats.db, tasks, notifications, calendar, actionItems: notes.actionItems, pendingChat: () => chat.pendingApprovalSummary(), report: diagnostics.record });
   const close = bindShutdown({ ready, db, chats, inventory, mcp, runs, packages, libraryIpc, drainTasks, schedules, notifications,
-    messaging, incoming, phone, learning: startSelfLearning({ chat: () => ready, available: inventory.available, selection: selection.read, learning: selfLearning, skills: learning }), browser, audio, stopTracker: tracker.stop, logger, closeBackups },
+    messaging, incoming, phone, learning: startSelfLearning({ chat: () => ready, available: inventory.available, selection: selection.read, learning: selfLearning, skills: learning }), browser, audio, stopTracker: tracker.stop, stopGoals: goals.stop, logger, closeBackups },
   { registry, ipcMain, assertSender, trash, values, changed: trashChanged, cleanup, logger, historyReady, report: diagnostics.record },
   [audio.stop, detachReaders, () => recording?.close(), commands.close, closeLogins, () => computer.close(), () => integrations.modes.close()]);
   await startWorkspaceChat(startChat, { db, file, chatDb: chats.db, chatFile: path.join(userData, 'chats.db'), commands, ipcMain, assertSender, pendingApproval: () => chat.pendingApproval() });
@@ -117,17 +116,12 @@ function bindStickyDesktop(store: CompositionServices['stickyDesktop']['store'],
     edit: (input: unknown) => registry.invoke('stickies.update', input, userCall()) };
 }
 
-function bindCommands(integrations: Awaited<ReturnType<typeof createDesktopIntegrations>>, diagnostics: ReturnType<typeof createDiagnostics>, ports: ServicePorts) {
+function bindCommands(integrations: Awaited<ReturnType<typeof createDesktopIntegrations>>, diagnostics: Awaited<ReturnType<typeof createDiagnostics>>, ports: ServicePorts) {
   const bound = slices.bindTasks(integrations);
   bindDownloadCommands(bound.commands, ports.downloads);
   registerLocalAccess({ registry: bound.registry, values: integrations.values, host: ports.localAccess, changed: () => ports.publishChange({ channel: APP_DATA_CHANNELS.changed }) });
-  bindDiagnosticsCommands({ registry: bound.registry, diagnostics });
+  bindDiagnosticsCommands({ registry: bound.registry, diagnostics, values: integrations.values });
   return bound;
-}
-
-function bindNotifications(ports: Parameters<typeof slices.messagingNotify.wireDesktopNotifications>[0]) {
-  migrateScheduler({ db: ports.db });
-  return slices.messagingNotify.wireDesktopNotifications(ports);
 }
 
 function bindShutdown(

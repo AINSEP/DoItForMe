@@ -103,6 +103,7 @@ async function startWebHost({ appRoot, origin, port, userData, version, env, dia
   } catch (error) {
     resolveReady(false);
     await close();
+    await diagnostics?.closeTraces();
     throw error;
   }
 }
@@ -150,7 +151,7 @@ export async function runBrowserHost({ env, appRoot, ...overrides }: HostOverrid
   let uninstallFatal: (() => void) | undefined;
   try {
     const lease = claimProfile({ mode: 'Browser', userData });
-    diagnostics = createDiagnostics({ userData, version, ports: overrides.diagnosticPorts, traces: true });
+    diagnostics = await createDiagnostics({ userData, version, ports: overrides.diagnosticPorts, isPackaged: false, env });
     uninstallFatal = installHostFatalHandlers({ reporter: diagnostics.reporter });
     await recoverWorkspaceRestore(userData, diagnostics.record);
     startupPhase?.('profileReady');
@@ -161,9 +162,11 @@ export async function runBrowserHost({ env, appRoot, ...overrides }: HostOverrid
     if (!overrides.evalBrowser) openBrowser({ url: host.launchUrl, env });
   } catch (error) {
     uninstallFatal?.();
-    if (reuseBrowserHost({ error, origin, port, env, evaluation: Boolean(overrides.evalBrowser) })) return;
-    diagnostics?.record({ operation: 'browser.startup', error });
-    throw error;
+    try {
+      if (reuseBrowserHost({ error, origin, port, env, evaluation: Boolean(overrides.evalBrowser) })) return;
+      diagnostics?.record({ operation: 'browser.startup', error });
+      throw error;
+    } finally { await diagnostics?.closeTraces(); }
   }
 }
 
