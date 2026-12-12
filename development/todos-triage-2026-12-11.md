@@ -1,6 +1,6 @@
 # To-do triage · 2026-12-11
 
-**55 items reviewed** · 30 open (10 outside the listed branches, 20 overlapping) · 18 done · 6 stale · 1 duplicates
+**56 items reviewed** · 31 open (11 outside the listed branches, 20 overlapping) · 18 done · 6 stale · 1 duplicates
 
 Start with [the ranked briefs](#ranked-briefs) for independent work. Skip DONE rows even if the checkbox or a branch description still requests the fix. For example, L27, L50, L82 and L83 already have header, font, task search and active-document changes. L131 has no remaining allowlist entries.
 
@@ -84,6 +84,7 @@ All branch names use the `codex/` prefix. The audit compared the source tree wit
 | [L107](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L107) | Stress follow-ups | **OPEN** | L | n2, n3, n4 | `ba9a2508` instruments startup. `5f7ed138` exposes history. Skip Office exports and rename. Measure cold starts and recheck generated bindings, image edits, login discovery, candidate badges and expiry feedback. See L87 for reorder.<br>`evals/scenarios/codex-startup.json`, `evals/scenarios/views.json`, `evals/scenarios/media.json`, `evals/scenarios/approval-bugs.json` |
 | [L108](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L108) | Design markup and canvas | **STALE** | — | — | #20 removed the Design page. Its old drawing defects no longer have a surface here. |
 | [L109](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L109) | Remeasure tool loops | **OPEN** | S | None | The report ends before the final four reruns. A compact plugin.list exists but the recorded large call count predates it.<br>`development/tool-errors-2026-12-02.md`, `evals/scenarios/agent-plugins.json`, `evals/lib/invoke-metrics.mjs` |
+| [L111](https://github.com/AINSEP/DoItForMe/blob/386a455273104cf64a06507bc84a9437889e587a/todos.md#L111) | Readable path routing | **OPEN** | L | None | Slug lookup shipped. Hash translation remains. Browser deep refresh, desktop protocol handling and old-link compatibility still need a coordinated migration.<br>`apps/desktop/src/main/route-addresses.ts`, `apps/desktop/src/main/window.ts`, `apps/desktop/src/web-host/http-server.ts`, `apps/desktop/src/renderer/page-history.ts` |
 
 ## Ranked briefs
 
@@ -170,6 +171,16 @@ For each brief, check current main first and skip a resolved issue with evidence
 **Tests** — Round-trip each missing element through save, reopen, DOCX and PDF. Verify label and destination, reject unsafe URL schemes and compare editor and registry operations.
 
 **Root hypothesis** — The editor registers formatting extensions, but an insertion control alone cannot preserve a new node through serialization and export.
+
+### 9. Make saved links survive a direct reload · L111 · L
+
+**Goal** — Keep existing slugs and add path navigation for browser mode plus an app-owned desktop protocol. Preserve old hash, ID and deep links. Resolve only known routes and keep API and static requests isolated.
+
+**Files** — `apps/desktop/src/main/route-addresses.ts`, `apps/desktop/src/main/window.ts`, `apps/desktop/src/web-host/http-server.ts`, `apps/desktop/src/renderer/page-history.ts`
+
+**Tests** — Test paste, hard refresh, back and forward, duplicate titles, missing records and legacy links in both hosts. Verify unknown API paths still return errors.
+
+**Root hypothesis** — The renderer resolves slugs after loading. A direct path reaches the host before that resolver can select a record.
 
 ## Verification limits
 
