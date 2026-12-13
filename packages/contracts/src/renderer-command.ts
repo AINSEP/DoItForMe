@@ -47,7 +47,14 @@ type ViewOperation<Type extends ViewRequest['type'], Discriminated extends boole
     ViewReply<Extract<ViewRequest, { type: Type }>>];
 type CanvasPlacement = { id: string; x: number; y: number; w: number; h: number };
 
+export type UpdateCheck = {
+  status: 'available' | 'current' | 'unpublished' | 'unavailable' | 'limited';
+  installed: string;
+  latest: string | null;
+};
+
 type RendererCommands = {
+  'app.checkUpdates': [Record<string, never>, UpdateCheck];
   'diagnostics.page.reload': [Record<string, never>, { requested: true }];
   'diagnostics.memory.get': [{ panelOpen?: boolean }, MemorySnapshot];
   'diagnostics.render.record': [RenderCrash, { id: string }];
@@ -190,6 +197,7 @@ type RendererCommands = {
 } & DeckEditOperations;
 
 export const rendererCommandId = z.enum({
+  'app.checkUpdates': 'app.checkUpdates',
   'diagnostics.page.reload': 'diagnostics.page.reload',
   'diagnostics.memory.get': 'diagnostics.memory.get',
   'diagnostics.render.record': 'diagnostics.render.record',

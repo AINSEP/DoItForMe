@@ -121,7 +121,7 @@
     },
     "ipc difm:calendar:request/tab": {
       "plugin": "difm-calendar",
-      "tools": ["calendar.tab"]
+      "tools": ["calendar.tab", "calendar.context"]
     },
     "ipc difm:calendar:request/create": {
       "plugin": "difm-calendar",
@@ -4295,6 +4295,10 @@
       "tools": [
         "deck.undo"
       ]
+    },
+    "ipc difm:commands:invoke/app.checkUpdates": {
+      "tools": ["app.checkUpdates"],
+      "note": "Quick settings and chat check the same public release feed on request."
     },
     "ipc difm:commands:invoke/diagnostics.memory.get": {
       "tools": ["diagnostics.memory.get"],

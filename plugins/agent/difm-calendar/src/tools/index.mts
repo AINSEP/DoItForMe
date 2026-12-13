@@ -88,7 +88,7 @@ function registerWrites({ registry, command, store, trash, changed, stale, refus
   }));
 }
 
-function registerNavigation({ registry, command, show, changed, newId }: Ports, context: CalendarContext) {
+function registerNavigation({ registry, command, store, show, changed, newId }: Ports, context: CalendarContext) {
   const navigate = (input: z.infer<typeof navigateCalendar>, caller: CalendarCaller) => {
     context.navigation = { ...input, token: newId() };
     show(undefined, caller);
@@ -109,7 +109,7 @@ function registerNavigation({ registry, command, show, changed, newId }: Ports, 
   }));
   registry.register(command({
     id: 'calendar.context', risk: 'read', input: empty, output: z.json(),
-    description: 'Read the current Calendar view, visible date range, selection, and side panel tab.',
+    description: 'Read the current Calendar view, visible date range, selection, side panel tab, and visibility of tasks, events and schedules.',
     apply: () => ({ ...context }),
   }));
   registry.register(command({
@@ -118,9 +118,23 @@ function registerNavigation({ registry, command, show, changed, newId }: Ports, 
     apply: ({ id }) => { context.selected = id; if (id) context.tab = 'events'; changed(); return null; },
   }));
   registry.register(command({
-    id: 'calendar.tab', risk: 'local-reversible', input: z.strictObject({ tab: calendarPanelTab }), output: z.null(),
-    description: 'Switch the Calendar side panel between Events and Sources.',
-    apply: ({ tab }) => { context.tab = tab; changed(); return null; },
+    id: 'calendar.tab', risk: 'local-reversible', output: z.null(),
+    input: z.strictObject({
+      tab: calendarPanelTab,
+      visibility: z.strictObject({ source: z.enum(['task', 'event', 'schedule']), visible: z.boolean() }).optional(),
+    }),
+    description: 'Choose the Events or Sources tab and optionally show or hide one source. Visibility persists and does not filter calendar.read.',
+    apply: ({ tab, visibility }) => {
+      if (visibility) {
+        const { source, visible } = visibility;
+        store.setVisibility(source, visible);
+        context.visibility = { ...context.visibility, [source]: visible };
+        if (!visible && context.selected?.startsWith(source + ':')) context.selected = null;
+      }
+      context.tab = tab;
+      changed();
+      return null;
+    },
   }));
   registry.register(command({
     id: 'calendar.moveTask', risk: 'local-reversible', input: moveTask, output: z.unknown(), outputSchema: {},
@@ -200,7 +214,7 @@ function registerReads({ registry, command, store, local }: Ports, context: Cale
 }
 
 export function registerCalendar(ports: Ports) {
-  const context: CalendarContext = { range: null, navigation: null, selected: null, tab: 'events' };
+  const context: CalendarContext = { range: null, navigation: null, selected: null, tab: 'events', visibility: ports.store.visibility() };
   registerWrites(ports);
   registerNavigation(ports, context);
   return registerReads(ports, context);

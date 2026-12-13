@@ -6,6 +6,7 @@ import { createDesktopCommands } from '../commands/service.ts';
 import { bindDesktopConfirmation } from '../external-mcp-confirmation.ts';
 import { TASK_CHANNELS } from '../../contracts/tasks.ts';
 import { registerAppVersionIpc } from '../app-version-ipc.ts';
+import { updateCheckCommand } from '../app-update-check.ts';
 import { createPluginControlStore, bindScopedControls, bindMcpCredentials, createExternalMcpStore } from './bridges/extensions-adapters.ts';
 import { PLUGIN_CHANNELS } from '../../contracts/plugins.ts';
 import { bindLocalizedDialogs, nativeLocale, nativeText } from '../localized-dialog.ts';
@@ -39,6 +40,7 @@ export async function createDesktopIntegrations({ env, approve, ...ports }: Serv
   const mcpRefs = bindMcpCredentials({ db });
   const commands = createDesktopCommands({ db, approve, runOperation: ports.diagnostics?.dispatch, navigationTarget: ports.commandNavigationTarget,
     changed: () => ports.publishChange({ channel: COMMAND_CHANNELS.changed }) });
+  commands.registry.register(updateCheckCommand({ fetch, appVersion }));
   const review: ChatAgUi['approve'] = (request) => approve(request) ?? (request.daemonRunId ? commands.confirm(request) : undefined);
   const mcp = bindDesktopMcp({ db, userData, appVersion, packages, dialog, window, shell, env, fetch,
     credentials: { refs: mcpRefs, secrets: vaultStatusUse(secrets) }, pluginRefs, store: mcpStore, approve: review, t, report: ports.diagnostics?.record });
