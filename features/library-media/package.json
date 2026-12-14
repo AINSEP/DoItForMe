@@ -41,7 +41,7 @@
     "@difm/storage": "workspace:*",
     "@difm/commands": "workspace:*",
     "@difm/contracts": "workspace:*",
-    "@jini-ai/core": "0.7.16",
+    "@jini-ai/core": "0.7.17",
     "@jini-ai/ui": "0.7.12",
     "@tesseract.js-data/eng": "1.0.0",
     "file-type": "22.3.0",
