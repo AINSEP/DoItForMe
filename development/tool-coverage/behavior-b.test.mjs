@@ -465,9 +465,8 @@ test('Stage, save, reschedule, run, open and trash one reminder, and pin only th
       const proposal = await invoke('schedule.propose', input);
       assert.deepEqual((await overview()).proposals.find(({ id }) => id === proposal.id), { id: proposal.id, input });
       assert(!(await overview()).schedules.some((schedule) => schedule.name === name));
-      const chosen = await approved('schedule.create', { name, text, at }, [name, text]);
-      const spare = await approved('schedule.create', { name: name + ' backup', text: 'Keep the spare plates', at: at + 60_000 },
-        [name + ' backup', 'Keep the spare plates']);
+      const chosen = await invoke('schedule.create', { name, text, at });
+      const spare = await invoke('schedule.create', { name: name + ' backup', text: 'Keep the spare plates', at: at + 60_000 });
       const unchanged = scheduleRow(spare.id);
       assert.deepEqual(JSON.parse(scheduleRow(chosen.id).input).timing, input.timing);
       assert.equal(scheduleRow(chosen.id).next_at, at);
@@ -475,7 +474,7 @@ test('Stage, save, reschedule, run, open and trash one reminder, and pin only th
       const renamed = name + ' revised';
       const moved = { ...input, name: renamed, timing: { kind: 'daily', time: '09:30' } };
       const clock = new Intl.DateTimeFormat('en-GB', { timeZone: context.timeZone, hour: '2-digit', minute: '2-digit' });
-      await approved('schedule.update', { id: chosen.id, input: moved }, [renamed]);
+      await invoke('schedule.update', { id: chosen.id, input: moved });
       assert.equal(JSON.parse(scheduleRow(chosen.id).input).name, renamed);
       assert.equal(clock.format(scheduleRow(chosen.id).next_at), moved.timing.time);
       await invoke('schedule.setPaused', { id: chosen.id, paused: true });
@@ -521,10 +520,10 @@ test('Stage, save, reschedule, run, open and trash one reminder, and pin only th
     });
   });
 
-test('List recipes, preview a Daily task digest, and save only that preview through its approval card',
+test('List recipes, preview a Daily task digest, and save only that preview directly',
   ['schedule.recipes', 'schedule.previewRecipe', 'schedule.createFromRecipe'], async () => {
     await fixture.turn(async (turn) => {
-      const { get, invoke, approved } = mcp(turn);
+      const { get, invoke } = mcp(turn);
       const ready = await get('schedule.recipes', {});
       const digest = ready.find(({ recipe }) => recipe.id === 'daily-task-digest');
       assert.equal(digest?.source, 'builtin');
@@ -549,7 +548,7 @@ test('List recipes, preview a Daily task digest, and save only that preview thro
       assert(staged.proposals.some(({ id }) => id === decoy.previewId));
       assert(!staged.schedules.some(({ name }) => name === 'Daily task digest' || name === 'Weekly review'));
 
-      const saved = await approved('schedule.createFromRecipe', { previewId: preview.previewId }, ['Daily task digest', '07:45']);
+      const saved = await invoke('schedule.createFromRecipe', { previewId: preview.previewId });
       const stored = JSON.parse(scheduleRow(saved.id).input);
       assert.deepEqual(stored.timing, { kind: 'daily', time: '07:45' });
       assert.equal(stored.recipe.id, 'daily-task-digest');
@@ -648,13 +647,11 @@ test('Set the exact saved task and scheduled-job browser access through their ap
     await set('task', chosen.id, 'full', 'none');
     assert.equal((await get('task.get', { id: chosen.id })).task.browserAccess, 'none');
     assert.equal((await get('task.get', { id: spare.id })).task.browserAccess ?? 'read-only', 'read-only');
-    const create = invoke('schedule.create', { input: {
+    const schedule = await invoke('schedule.create', { input: {
       name: 'Browser setting schedule', timezone: 'UTC', timing: { kind: 'hourly', minute: 15 }, enabled: false, catchUp: false,
-      job: { kind: 'agent', handler: 'run-prompt', input: { engine: 'claude', prompt: 'Read the public status page.' } },
+      job: { kind: 'agent', handler: 'run-prompt', input: { engine: 'claude', prompt: 'Read the public status page.', browserAccess: 'read-only' } },
       limits: { timeMs: 30_000, tokens: 2000, costMicros: 0 },
     } });
-    await answerSigningChoice(create, 'Browser access', { browserAccess: 'read-only' });
-    const schedule = await create;
     assert.equal(schedule.job.input.browserAccess, 'read-only');
     await set('schedule', schedule.id, 'full', 'full');
     assert.equal((await get('schedule.overview')).schedules.find(({ id }) => id === schedule.id).job.input.browserAccess, 'full');

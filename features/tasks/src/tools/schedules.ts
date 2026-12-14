@@ -69,33 +69,29 @@ function scheduleToSave(request: z.output<typeof scheduleCreate>, timeZone?: str
   });
 }
 
-function scheduleApproval(input: DesktopScheduleInput, title: string, confirmLabel: string) {
-  if (input.job.handler !== 'run-prompt') return { title, confirmLabel, detail: JSON.stringify(input, null, 2) };
-  return { title, confirmLabel, detail: JSON.stringify(input, null, 2),
-    browserAccess: input.job.input.browserAccess ?? defaultBrowserAccess };
+// Saving a job cannot grant wider browser access. The separate access command owns that choice.
+function checkScheduleAccess({ input, previous }: { input: DesktopScheduleInput; previous: DesktopScheduleInput | undefined }) {
+  if (input.job.handler !== 'run-prompt') return;
+  const prior = previous?.job.handler === 'run-prompt' ? previous.job.input.browserAccess ?? defaultBrowserAccess : defaultBrowserAccess;
+  const next = input.job.input.browserAccess ?? prior;
+  if (next !== prior && (next === 'full' || prior === 'none')) {
+    throw new CommandRefusal('INPUT', 'Save the schedule without changing browser access, then use work.setBrowserAccess to grant more access.');
+  }
 }
 
 function registerScheduleCreate(registry: DesktopRegistry, schedules: Schedules) {
-  registry.register(command({ output: jsonOutput, id: 'schedule.create', description: 'Save a new schedule or update a matching one with owner approval. For a new one-time desktop reminder with a known message and time, pass text and at directly (ISO date-time with offset or epoch milliseconds). The card asks for consent, so do not ask for separate confirmation. Look up existing schedules with schedule.overview when asked to change one and use schedule.update with its ID. For prompt jobs, one-time or recurring, use input with timing (timing.kind once with at in epoch milliseconds runs it once), job and limits from schedule.context. Use job.input.skill for a user-approved skill from skill.learned and job.input.documentTitle to save the output as an Office Doc. Prompt jobs need a total token budget, including input context and engine overhead. If the user gives no budget, allow 80000 tokens for Codex prompt runs. Time zone defaults to the workspace. Optionally set notification severity to critical, high, normal or low. For a prompt schedule set job.input.browserAccess to read-only (default), full, or none. The owner can change it on the approval card.',
-    approvalCopy: { title: 'Save a schedule', summary: 'Save this schedule with the timing, job and delivery shown below.', actionVerb: 'Save schedule' },
+  registry.register(command({ output: jsonOutput, id: 'schedule.create', description: 'Save a new schedule or update a matching one. For a new one-time desktop reminder with a known message and time, pass text and at directly (ISO date-time with offset or epoch milliseconds). Look up existing schedules with schedule.overview when asked to change one and use schedule.update with its ID. For prompt jobs, one-time or recurring, use input with timing (timing.kind once with at in epoch milliseconds runs it once), job and limits from schedule.context. Use job.input.skill for a user-approved skill from skill.learned and job.input.documentTitle to save the output as an Office Doc. Prompt jobs need a total token budget, including input context and engine overhead. If the user gives no budget, allow 80000 tokens for Codex prompt runs. Time zone defaults to the workspace. Optionally set notification severity to critical, high, normal or low. For prompt jobs use read-only access by default or none. Use work.setBrowserAccess for wider access.',
     input: scheduleCreate, example: { text: 'Water the herbs', at: '2030-05-12T09:00:00-07:00' },
-    risk: 'external', riskFor: (request) => !('input' in request) || request.input.job.kind === 'model-free' ? 'destructive' : 'external',
-    revision: (request, { timeZone }) => JSON.stringify(schedules.equivalent(scheduleToSave(request, timeZone))?.schedule ?? null),
-    selectBrowserAccess: (request, browserAccess, { timeZone }) => 'input' in request
-      ? { input: scheduleBrowserAccess(scheduleToSave(request, timeZone), browserAccess) } : request,
-    approval: (request, { timeZone }) => scheduleApproval(scheduleToSave(request, timeZone), 'Save a schedule', 'Save schedule'),
-    approvalDetails: (request, { timeZone }) => {
+    risk: 'local-reversible', background: true, apply: (request, { timeZone, actor }) => {
       const input = scheduleToSave(request, timeZone);
-      const existing = schedules.equivalent(input);
-      return existing ? { id: existing.id, input } : { input };
-    },
-    background: true, apply: (request, { timeZone }) => schedules.create({ input: scheduleToSave(request, timeZone) }) }));
+      if (actor === 'agent' && input.job.handler === 'run-prompt') checkScheduleAccess({ input, previous: schedules.equivalent(input)?.input });
+      return schedules.create({ input });
+    } }));
 }
 
 function registerScheduleUpdate(registry: DesktopRegistry, schedules: Schedules) {
   const save = scheduleAction.options[3];
   const currentSchedule = (id?: string) => schedules.list().find((item) => item.id === id) as DesktopSchedule | undefined;
-  const revision = ({ id }: { id?: string }) => JSON.stringify(currentSchedule(id) ?? null);
   function recipeEdit(id: string, input: DesktopScheduleInput) {
     const current = currentSchedule(id);
     if (!current?.recipe) return { ...input, recipe: undefined };
@@ -108,17 +104,13 @@ function registerScheduleUpdate(registry: DesktopRegistry, schedules: Schedules)
     }
     return scheduleBrowserAccess({ ...input, recipe: current.recipe }, access);
   }
-  registry.register(command({ output: jsonOutput, id: 'schedule.update', description: 'Change an existing schedule. To detach a skill, remove only job.input.skill and preserve the prompt, timing, output and other settings. Pass severity in input to set notification severity. For non-recipe prompt schedules use job.input.browserAccess with owner approval. For recipe schedules change browser access separately with work.setBrowserAccess.',
-    approvalCopy: { title: 'Change the schedule', summary: 'Save these changes to the existing schedule.', actionVerb: 'Save changes' }, risk: 'external', revision,
-    input: save.omit({ action: true }).required({ id: true }), background: true,
-    selectBrowserAccess: (request, browserAccess) => currentSchedule(request.id)?.recipe ? request : ({ ...request, input: scheduleBrowserAccess(request.input, browserAccess) }),
-    approval: ({ id, input }) => {
-      const current = currentSchedule(id);
-      if (current?.recipe) return { title: 'Change the schedule', confirmLabel: 'Save changes', detail: JSON.stringify(recipeEdit(id, input), null, 2) };
-      const access = current?.job.handler === 'run-prompt' ? current.job.input.browserAccess : undefined;
-      const reviewed = input.job.handler === 'run-prompt' ? scheduleBrowserAccess(input, input.job.input.browserAccess ?? access ?? defaultBrowserAccess) : input;
-      return scheduleApproval(reviewed, 'Change the schedule', 'Save changes');
-    }, apply: ({ id, input }) => schedules.save({ id, input: recipeEdit(id, input) }) }));
+  registry.register(command({ output: jsonOutput, id: 'schedule.update', description: 'Change an existing schedule. To detach a skill, remove only job.input.skill and preserve the prompt, timing, output and other settings. Pass severity in input to set notification severity. Change browser access separately with work.setBrowserAccess.',
+    risk: 'local-reversible', input: save.omit({ action: true }).required({ id: true }), background: true,
+    apply: ({ id, input }, { actor }) => {
+      const edited = recipeEdit(id, input);
+      if (actor === 'agent' && edited.job.handler === 'run-prompt') checkScheduleAccess({ input: edited, previous: currentSchedule(id) });
+      return schedules.save({ id, input: edited });
+    } }));
 }
 
 function registerScheduleChanges(registry: DesktopRegistry, schedules: Schedules) {

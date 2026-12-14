@@ -841,8 +841,8 @@ test('Retry only the original delivery of a saved schedule run without rerunning
       const input = { name, timezone: 'UTC', timing: { kind: 'daily', time },
         job: { kind: 'model-free', handler: 'reminder', input: { text } }, delivery: { kind: 'desktop' },
         enabled: true, catchUp: true, limits: { timeMs: 30_000, tokens: 0, costMicros: 0 } };
-      const schedule = await approvalCall(invoke('schedule.create', { input }), 'confirm',
-        (card) => assert.ok(card.includes(name)));
+      const schedule = await invoke('schedule.create', { input });
+      assert.equal(schedule.name, name);
       const run = await approvalCall(invoke('schedule.run', { id: schedule.id, wait: true }), 'confirm',
         (card) => assert.match(card, /Run the schedule now/u));
       assert.equal(run.status, 'succeeded');
