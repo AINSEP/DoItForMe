@@ -32,9 +32,9 @@ test('eval host admission rejects unsupported engines before path setup', async 
   let reads = 0;
   const policy = bindDesktopTurnPolicy({ readPath: () => { reads += 1; return undefined; },
     taskTurnPlan: () => { throw new Error('Not a task runner turn'); }, toolIds: [askChoiceToolId], evalBrowser });
-  await assert.rejects(policy.plan({ ...args, input: { agentId: 'opencode', prompt: 'Open the page.' }, scope }),
+  await assert.rejects(async () => policy.plan({ ...args, input: { agentId: 'opencode', prompt: 'Open the page.' }, scope }),
     { message: 'This eval host supports only Claude Code, Codex, and Gemini (Antigravity).' });
-  await assert.rejects(policy.plan({ ...args, input: { agentId: 'antigravity', prompt: 'Open the page.' }, scope }),
+  await assert.rejects(async () => policy.plan({ ...args, input: { agentId: 'antigravity', prompt: 'Open the page.' }, scope }),
     { message: 'AINSEP fixture runs require Claude Code or Codex. Gemini cannot enforce per-run browser isolation.' });
   assert.equal(reads, 0);
   for (const agentId of ['codex', 'claude']) {
@@ -42,5 +42,5 @@ test('eval host admission rejects unsupported engines before path setup', async 
     assert.match(runOptions.systemPromptOverlay ?? '', /You are the Do It For Me chat assistant\./u);
   }
   const withoutAinsep = bindDesktopTurnPolicy({ readPath: () => undefined, taskTurnPlan: () => { throw new Error('Not a task runner turn'); }, toolIds: [askChoiceToolId], evalBrowser: {} });
-  await assert.doesNotReject(withoutAinsep.plan({ ...args, input: { agentId: 'antigravity', prompt: 'Open the page.' }, scope }));
+  await assert.doesNotReject(async () => withoutAinsep.plan({ ...args, input: { agentId: 'antigravity', prompt: 'Open the page.' }, scope }));
 });
