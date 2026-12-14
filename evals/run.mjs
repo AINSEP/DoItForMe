@@ -375,8 +375,7 @@ async function casePreflight({ page, serverUrl, dataDir, expected }) {
   // The host serves the renderer document at / on the exact origin the runner started. A direct
   // GET must succeed without a redirect: only this localhost origin is contacted, never another
   // host, and localhost keeps its port instead of being rewritten to 127.0.0.1.
-  let origin;
-  try { origin = new URL(serverUrl); } catch { origin = undefined; }
+  const origin = URL.canParse(serverUrl) ? new URL(serverUrl) : undefined;
   if (!origin || origin.protocol !== 'http:' || origin.hostname !== 'localhost' || origin.username || origin.password) {
     const reason = 'The app server URL is missing or is not a local http://localhost origin.';
     return { ok: false, problems: [reason], reason };
@@ -388,9 +387,11 @@ async function casePreflight({ page, serverUrl, dataDir, expected }) {
     const response = await fetch(new URL('/', origin), { redirect: 'error', signal: AbortSignal.timeout(5000) });
     serverAnswered = response.ok;
     if (!serverAnswered) reason = `The app server at ${host} answered HTTP ${response.status} for its renderer document.`;
-    if (response.body) await response.body.cancel().catch(() => {});
-  } catch {
-    reason = `The app server at ${host} is not answering with its renderer document.`;
+    if (response.body) await response.body.cancel().catch((error) => log(catalogCleanupFailure('cancel the renderer document response', error)));
+  } catch (error) {
+    reason = error?.name === 'TimeoutError'
+      ? `The app server at ${host} did not answer within 5s with its renderer document.`
+      : `The app server at ${host} is not answering with its renderer document.`;
   }
   if (!serverAnswered) return { ok: false, problems: [reason], reason };
   const pageAttached = Boolean(page && !page.isClosed());
@@ -511,10 +512,14 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
     await page.waitForFunction(async (id) => {
       try {
         return (await window.difm.chat.listAgents()).some((agent) => agent.id === id && agent.available === true);
-      } catch { return false; }
+      } catch (error) {
+        // The bridge can reject while the app is still starting; keep polling until the deadline.
+        if (error instanceof Error) return false;
+        throw error;
+      }
     }, startingEngine, { timeout: 90_000, polling: 1000 });
-  } catch {
-    throw harnessError(`The starting engine ${startingEngine} is not available.`);
+  } catch (error) {
+    throw harnessError(`The starting engine ${startingEngine} is not available.`, error);
   }
   state.phase = 'turn';
   const t0 = nowElapsed();
@@ -608,8 +613,8 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
   try {
     trace = await writeTrace({ directory: path.join(runDir, 'traces', key), dataDir, since, realSince, toCivil: clock?.toCivil, engine, c: cc, replies, drive, checks });
     gaps = trace.gaps;
-  } catch {
-    log('  Trace unavailable after the case ran; recording an infrastructure gap.');
+  } catch (error) {
+    log(catalogCleanupFailure('write the case trace', error));
     gaps = [{ code: 'f', category: 'Engine or harness problem', evidence: 'Trace unavailable after harness error.', fix: 'Check the host and trace setup logs.' }];
   }
   const efficiency = await efficiencyFor({ dataDir, since, drive, steps: turns, seconds, failures });

@@ -80,7 +80,7 @@ function launch({ command, args, cwd, env, logFile }) {
     if (child.startupError) return;
     const reason = String(error?.message ?? error)
       .replace(/[\u0000-\u001f\u007f]+/gu, ' ').replace(/\s+/gu, ' ').trim().slice(0, 200);
-    child.startupError = reason || 'unknown error';
+    child.startupError = reason || 'the app host reported no reason. Check the host command, working directory, environment and log, then retry';
   });
   child.stdout.pipe(out);
   child.stderr.pipe(out);
