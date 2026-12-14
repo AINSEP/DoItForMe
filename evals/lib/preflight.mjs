@@ -2,8 +2,6 @@
 // a server that is not answering, a detached page, or a fixture that was never seeded or no
 // longer verifies in the live tables. Only a case that actually ran can fail the app.
 
-import { admission } from './compatibility.mjs';
-
 const short = (text, max = 300) => {
   const value = String(text ?? '').replace(/\s+/gu, ' ').trim();
   return value.length > max ? value.slice(0, max - 1) + '…' : value;

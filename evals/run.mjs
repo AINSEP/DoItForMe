@@ -76,6 +76,7 @@ const log = (...a) => console.log(...a);
 const home = (p) => p.replace(os.homedir(), '~');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // One listener per page, shared by every case that reuses it, so page crashes stay visible.
+// The log is never cleared: each case grades only the entries after its own start index.
 const pageErrorLogs = new WeakMap();
 function watchPageErrors(page) {
   if (!pageErrorLogs.has(page)) {
@@ -416,6 +417,8 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
   // Setup errors before the first prompt are the harness's; later phases can prove app behavior.
   state.phase = 'setup';
   state.pageErrors = pageErrors;
+  // A reused page keeps earlier cases' errors; only this case's own may turn a timeout into a fail.
+  state.pageErrorStart = pageErrors.length;
   state.fixtureExpected = { library: [], calendar: [] };
   state.startedAt = nowElapsed();
   state.nowElapsed = nowElapsed;
@@ -633,7 +636,7 @@ async function failed({ page, r, e, dataDir, state, browserFixture }) {
   // Failed checkpoints already prove app behavior unless the check itself errored.
   const provenFailure = (state.drive?.checkpoints ?? []).filter(({ pass, detail }) => !pass && !/^check error:/u.test(detail ?? ''))
     .map(({ name, detail }) => `${name}: ${detail}`).join(' / ') || undefined;
-  const grade = classifyError(e, { phase: state.phase ?? 'setup', pageErrors: state.pageErrors ?? [], provenFailure });
+  const grade = classifyError(e, { phase: state.phase ?? 'setup', pageErrors: (state.pageErrors ?? []).slice(state.pageErrorStart ?? 0), provenFailure });
   const drive = state.toCivil ? { ...state.drive, realSince: state.realSince, toCivil: state.toCivil } : state.drive;
   const trace = dataDir && await writeTrace({ directory: path.join(runDir, 'traces', `${r.c.id}-${r.engine}-${r.attempt}`),
     dataDir, since: since ?? Date.now(), engine: r.engine, c: r.c, error: e.message, drive,
