@@ -5,6 +5,10 @@ source of truth, and DIFM only adds a small theme on top.
 
 ## Load order (`../styles.css`)
 
+`styles.css` first declares the cascade layers `host-base, jini-plugin, host-match, overrides, custom` (the
+Jini plugin CSS contract). Only `base.css` element defaults are layered (`host-base`); everything else stays
+unlayered, and unlayered rules beat every layer.
+
 1. `@jini-ai/ui/styles/variables.css`: the `--jini-*` token contract.
 2. `@jini-ai/ui/admin-widgets.css`, `@jini-ai/ui-kit/react/native/styles.css`: Jini widget styles.
 3. `index.css`, which loads `difm-theme.css`, `themes.css`, `jini-components.css`, `base.css`, and `light-neutral.css`.
