@@ -40,10 +40,10 @@ export const commandUsage: Readonly<Record<string, string>> = {
 
   'schedule.recipes': 'Discover reusable schedules before previewing one. Include disabled recipes only when needed.',
   'schedule.previewRecipe': 'Stage a chosen recipe with its field values. Keep the returned previewId for creation.',
-  'schedule.createFromRecipe': 'Request approval to save a reviewed recipe. Pass the preview ID from schedule.previewRecipe.',
+  'schedule.createFromRecipe': 'Save a reviewed recipe. Pass the preview ID from schedule.previewRecipe.',
   'schedule.propose': 'Stage a custom schedule for review. Use zero tokens for model-free jobs and a positive budget for prompt runs.',
-  'schedule.create': 'Request approval to save a reminder or full schedule directly. A matching schedule may be updated.',
-  'schedule.update': 'Request approval to revise a specific schedule. Supply the complete input with its ID.',
+  'schedule.create': 'Save a reminder or full schedule directly. A matching schedule may be updated.',
+  'schedule.update': 'Revise a specific schedule. Supply the complete input with its ID.',
   'schedule.setPaused': 'Suspend or resume future runs while retaining the schedule. Resuming requires approval.',
   'schedule.run': 'Request an immediate run with approval. Set wait to get the result when available.',
   'schedule.retryDelivery': 'Request approval to retry delivery without rerunning the job. Use the run ID from schedule.history.',
