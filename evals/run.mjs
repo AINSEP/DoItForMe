@@ -505,7 +505,9 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
   const startingEngines = { codex: 'codex', claude: 'claude', agy: 'antigravity' };
   const startingEngine = Object.hasOwn(startingEngines, engine) ? startingEngines[engine] : undefined;
   if (!startingEngine) throw harnessError(`Unknown starting engine "${engine}".`);
+  // A fresh data dir scans the installed engines on start; wait until Claude Code or Codex is listed.
   try {
+    // Each case waits for its own starting engine, which may also be Gemini (Antigravity).
     await page.waitForFunction(async (id) => {
       try {
         return (await window.difm.chat.listAgents()).some((agent) => agent.id === id && agent.available === true);

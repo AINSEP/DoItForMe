@@ -1,5 +1,5 @@
-// Aggregates attempts into pass / fail / harness-error / flaky per (case, engine), writes
-// development/evals/<date>.md plus a JSON twin, and diffs against the previous run so regressions show.
+// Aggregates attempts into pass / fail / flaky per (case, engine), writes development/evals/<date>.md
+// plus a JSON twin, and diffs against the previous run so regressions show.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
