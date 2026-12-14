@@ -122,7 +122,9 @@ export async function scriptedErrors(dataDir) {
 }
 
 export function unavailableChrome(outcome, fixtureEvidence) {
-  return { ...outcome, status: 'not-runnable', fixtureEvidence: [...fixtureEvidence,
+  // Managed Chromium refusing the extension is an environment limit, so it grades as a harness
+  // error; the owner-only native picker stays a disposition in the evidence list.
+  return { ...outcome, status: 'harness-error', reason: 'Managed Chromium refused to load AINSEP.', fixtureEvidence: [...fixtureEvidence,
     { id: 'chrome-extraction', status: 'not-run', detail: 'Managed Chromium refused to load AINSEP.' },
     { id: 'native-chrome-picker', status: 'owner-required', detail: 'Mac Chrome picker, including native Cancel and revocation, was not run.' }] };
 }

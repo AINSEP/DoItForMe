@@ -1,0 +1,118 @@
+// One graded outcome per attempt: pass, fail (the app behaved badly) or harness-error (the
+// harness, host, fixture or model access stopped the case). Only fail counts against the app.
+// Skipped and owner-required stay dispositions, outside the three grades.
+
+export const PASS = 'pass';
+export const FAIL = 'fail';
+export const HARNESS_ERROR = 'harness-error';
+
+const DISPOSITIONS = new Set(['skipped', 'owner-required']);
+export const GRADED = new Set([PASS, FAIL, HARNESS_ERROR]);
+
+export function isGraded(status) {
+  return GRADED.has(status);
+}
+
+/** An error the harness itself caused: host, browser, fixture, preflight or model access. */
+export class HarnessError extends Error {
+  constructor(reason, options) {
+    super(reason, options);
+    this.name = 'HarnessError';
+  }
+}
+
+export const harnessError = (reason, cause) => new HarnessError(reason, cause === undefined ? undefined : { cause });
+
+const short = (text, max = 300) => {
+  const value = String(text ?? '').replace(/\s+/gu, ' ').trim();
+  return value.length > max ? value.slice(0, max - 1) + '…' : value;
+};
+
+export function errorMessage(error) {
+  if (error instanceof Error) return error.message || error.name;
+  return typeof error === 'string' ? error : JSON.stringify(error);
+}
+
+// Errors that prove the live app misbehaved: a card or consent boundary the scenario did not
+// expect, a decision control the app should have rendered, or a run that never stopped.
+const APP_BEHAVIOR = [
+  /Unexpected approval card/i,
+  /expected no approval card/i,
+  /approval preconditions failed/i,
+  /Consent preconditions failed/i,
+  /No usable decision control/i,
+  /approval control did not respond/i,
+  /No matching approval card/i,
+  /did not accept the approval decision/i,
+  /unanswered choice turn did not stop/i,
+  /Download failed/i,
+];
+
+/**
+ * Maps a thrown error to a graded outcome. `phase` is where it happened: setup (before the
+ * first prompt), turn (during the model turn) or capture (after the case ran). A selector
+ * timeout or empty reply alone cannot identify a cause, so an ambiguous stop is inconclusive
+ * (harness-error), never a claimed app failure. A missing control on a page that logged its
+ * own crash is an app failure, not a harness fault.
+ */
+export function classifyError(error, { phase = 'turn', pageErrors = [], provenFailure } = {}) {
+  const message = short(errorMessage(error));
+  if (provenFailure) return { status: FAIL, reason: short(`${provenFailure} Later error: ${message}`) };
+  if (error instanceof HarnessError || error?.harness === true) return { status: HARNESS_ERROR, reason: message };
+  if (phase === 'setup') return { status: HARNESS_ERROR, reason: message };
+  if (APP_BEHAVIOR.some((pattern) => pattern.test(message))) return { status: FAIL, reason: message };
+  if (pageErrors.length) {
+    return { status: FAIL, reason: short(`${message} Page error: ${pageErrors.join('; ')}`) };
+  }
+  return { status: HARNESS_ERROR, reason: message };
+}
+
+/**
+ * Combines a case outcome with a later capture, cleanup or close error. An already-proven
+ * behavior failure stays a fail; anything else becomes a harness error.
+ */
+export function mergeCaptureOutcome(outcome, captureError, reason = 'Capture failed after the case ran.') {
+  const message = short(captureError);
+  const capture = { captureError: message };
+  if (outcome?.status === FAIL) {
+    return { ...outcome, ...capture, reason: short(`${outcome.reason ?? 'Observed app failure.'} ${reason} ${message}`) };
+  }
+  if (outcome?.status === HARNESS_ERROR) return { ...outcome, ...capture, reason: short(`${outcome.reason ?? 'Harness error.'} ${message}`) };
+  return { ...(outcome ?? {}), status: HARNESS_ERROR, ...capture, reason: short(`${reason} ${message}`) };
+}
+
+/** Grades a finished case's checks. A bare turn timeout is inconclusive, not an app failure. */
+export function gradeChecks({ checks, timedOut = false } = {}) {
+  if (!Array.isArray(checks) || !checks.length) {
+    return { status: HARNESS_ERROR, reason: short('No checks were recorded.') };
+  }
+  const failed = checks.filter(({ pass }) => !pass);
+  if (!failed.length) return { status: PASS, reason: 'All checks passed.' };
+  const detail = failed.map(({ name, detail: text }) => `${name}${text ? `: ${text}` : ''}`).join(' / ');
+  const inconclusive = ({ name, detail: text }) =>
+    (timedOut && name === 'time') || (typeof text === 'string' && text.startsWith('check error:'));
+  if (failed.every(inconclusive)) {
+    return { status: HARNESS_ERROR, reason: short(`No app outcome was proven; checks did not complete: ${detail}`) };
+  }
+  return { status: FAIL, reason: short(detail) };
+}
+
+/** Attempt-level totals: the three grades separately, dispositions kept apart. */
+export function tally(attempts = []) {
+  const counts = { pass: 0, fail: 0, harnessError: 0, skipped: 0, ownerRequired: 0 };
+  for (const { status } of attempts) {
+    if (status === PASS) counts.pass++;
+    else if (status === FAIL) counts.fail++;
+    else if (status === HARNESS_ERROR || status === 'error') counts.harnessError++;
+    else if (status === 'skipped') counts.skipped++;
+    else if (status === 'owner-required') counts.ownerRequired++;
+  }
+  return { ...counts, graded: counts.pass + counts.fail + counts.harnessError, total: attempts.length };
+}
+
+export function summaryLine(attempts = []) {
+  const counts = tally(attempts);
+  return `${counts.pass} pass, ${counts.fail} fail, ${counts.harnessError} harness-error, ${counts.skipped} skipped, ${counts.ownerRequired} owner-required`;
+}
+
+export { DISPOSITIONS, short };

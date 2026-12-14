@@ -245,7 +245,10 @@ async function waitTurn({ page, sec, interrupt, autoApprove, duringApproval, sec
                 // If the click already reached the app, let its persisted receipt prove the decision.
                 if ((await readPending())?.cardId === pending.cardId) {
                   const fallback = !uiOnly && !approvalSingleTrashItem && cardAnswer(card, decision);
-                  if (!fallback || !await control.isEnabled({ timeout: 500 }).catch(() => false)) throw error;
+                  // The card is app-rendered, so a control that never responds is app behavior, not a harness fault.
+                  if (!fallback || !await control.isEnabled({ timeout: 500 }).catch(() => false)) {
+                    throw new Error(`The approval control did not respond. ${error.message}`, { cause: error });
+                  }
                   await deliverCardDecision(page, pending, fallback);
                   via = 'bridge';
                 }

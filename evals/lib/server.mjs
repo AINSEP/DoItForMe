@@ -45,16 +45,29 @@ export async function stopTree({ pid, log = () => {} }) {
   for (const p of tree.filter(alive)) { try { process.kill(p, 'SIGKILL'); } catch { /* gone */ } }
 }
 
-async function waitFor({ child, test, timeoutMs, logFile, what, log }) {
+async function waitFor({ child, test, timeoutMs, logFile, what, log, allowCleanExit = false }) {
   let text = '';
   child.stdout.on('data', (d) => { text += d; });
   child.stderr.on('data', (d) => { text += d; });
   const started = Date.now();
+  const failure = () => {
+    if (child.startupError) return `${what} could not start: ${child.startupError}. See ${logFile}.`;
+    if (child.signalCode !== null) return `${what} was killed by ${child.signalCode}. See ${logFile}.`;
+    if (child.exitCode !== null && !(allowCleanExit && child.exitCode === 0)) {
+      return `${what} exited early (code ${child.exitCode}). See ${logFile}.`;
+    }
+    return undefined;
+  };
   while (Date.now() - started < timeoutMs) {
+    const problem = failure();
+    if (problem) throw new Error(problem);
+    if (allowCleanExit && child.exitCode === 0) return;
     if (test({ text, child })) return;
-    if (child.exitCode !== null) throw new Error(`${what} exited early (code ${child.exitCode}). See ${logFile}.`);
     await sleep(500);
   }
+  // One last look so a startup failure at the timeout boundary is not masked by the timeout.
+  const problem = failure();
+  if (problem) throw new Error(problem);
   await stopTree({ pid: child.pid, log });
   throw new Error(`${what} did not finish within ${timeoutMs / 1000}s. See ${logFile}.`);
 }
@@ -62,6 +75,13 @@ async function waitFor({ child, test, timeoutMs, logFile, what, log }) {
 function launch({ command, args, cwd, env, logFile }) {
   const out = createWriteStream(logFile);
   const child = spawn(command, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
+  // Capture the first spawn error synchronously: it can arrive before waitFor starts polling.
+  child.once('error', (error) => {
+    if (child.startupError) return;
+    const reason = String(error?.message ?? error)
+      .replace(/[\u0000-\u001f\u007f]+/gu, ' ').replace(/\s+/gu, ' ').trim().slice(0, 200);
+    child.startupError = reason || 'unknown error';
+  });
   child.stdout.pipe(out);
   child.stderr.pipe(out);
   return child;
@@ -71,7 +91,7 @@ function launch({ command, args, cwd, env, logFile }) {
 export async function buildApp({ repo, logFile, timeoutMs = 900_000, log = () => {} }) {
   const child = launch({ command: 'pnpm', args: ['--filter', 'difm-desktop', 'run', 'build:web'], cwd: repo, env: process.env, logFile });
   log(`building the app (PID ${child.pid}), log ${logFile}`);
-  await waitFor({ child, test: ({ child: c }) => c.exitCode === 0, timeoutMs, logFile, what: 'The build', log });
+  await waitFor({ child, test: ({ child: c }) => c.exitCode === 0, timeoutMs, logFile, what: 'The build', log, allowCleanExit: true });
 }
 
 /** Starts the built web host (dist/web/web-host) with `dataDir` on `port`; returns its PID and URL. */

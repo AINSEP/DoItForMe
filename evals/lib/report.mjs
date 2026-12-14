@@ -1,18 +1,19 @@
-// Aggregates attempts into pass / fail / flaky per (case, engine), writes development/evals/<date>.md
-// plus a JSON twin, and diffs against the previous run so regressions show.
+// Aggregates attempts into pass / fail / harness-error / flaky per (case, engine), writes
+// development/evals/<date>.md plus a JSON twin, and diffs against the previous run so regressions show.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { summaryLines } from './invoke-metrics.mjs';
 import { gapLines } from './trace.mjs';
 import { efficiencyLabel } from './efficiency.mjs';
+import { FAIL, HARNESS_ERROR, PASS, tally } from './outcome.mjs';
 
 const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor((s.length - 1) / 2)] : 0; };
 const esc = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
 
 export function hasFailingOutcome({ attempts, rows = [], failIndividualAttempts }) {
-  return rows.some(({ status }) => status === 'fail') ||
-    Boolean(failIndividualAttempts && attempts.some(({ status }) => status === 'fail' || status === 'error'));
+  return rows.some(({ status }) => status === FAIL || status === HARNESS_ERROR) ||
+    Boolean(failIndividualAttempts && attempts.some(({ status }) => status === FAIL || status === HARNESS_ERROR || status === 'error'));
 }
 
 export function aggregate(attempts) {
@@ -24,22 +25,32 @@ export function aggregate(attempts) {
   }
   return [...groups.values()].map((list) => {
     const ran = list.filter((a) => a.status !== 'skipped');
-    const passed = ran.filter((a) => a.status === 'pass').length;
+    const passed = ran.filter((a) => a.status === PASS).length;
     const ownerRequired = ran.filter((a) => a.status === 'owner-required').length;
-    const status = !ran.length ? 'skipped' : passed === ran.length ? 'pass'
-      : passed + ownerRequired === ran.length ? 'owner-required' : passed === 0 ? 'fail' : 'flaky';
-    const firstBad = ran.find((a) => a.status !== 'pass' && a.status !== 'owner-required');
+    const failures = ran.filter((a) => a.status === FAIL).length;
+    const harnessErrors = ran.filter((a) => a.status === HARNESS_ERROR || a.status === 'error').length;
+    // App failures dominate a group; a group of only harness errors says nothing about the app.
+    const status = !ran.length ? 'skipped' : passed === ran.length ? PASS
+      : passed + ownerRequired === ran.length ? 'owner-required'
+      : passed === 0 ? (failures ? FAIL : HARNESS_ERROR)
+      : failures ? 'flaky' : HARNESS_ERROR;
+    const firstBad = ran.find((a) => a.status !== PASS && a.status !== 'owner-required');
     const note = !ran.length ? list[0].skip
-      : firstBad ? (firstBad.error ?? firstBad.checks.filter((c) => !c.pass).map((c) => `${c.name}: ${c.detail}`).join(' / '))
+      : firstBad ? (firstBad.reason ?? firstBad.error ?? firstBad.checks.filter((c) => !c.pass).map((c) => `${c.name}: ${c.detail}`).join(' / '))
       : ownerRequired ? 'Native evidence still required.' : '';
     return {
-      id: list[0].id, page: list[0].page, engine: list[0].engine, status, passed, ownerRequired, runs: ran.length,
+      id: list[0].id, page: list[0].page, engine: list[0].engine, status, passed, ownerRequired, harnessErrors, runs: ran.length, behaviorRuns: passed + failures,
       seconds: median(ran.map((a) => a.seconds)), failedTools: Math.max(0, ...ran.map((a) => a.failedTools ?? 0)),
       efficiency: ran.length ? ran.map((a) => efficiencyLabel(a.efficiency)).join(' / ') : '—',
       known404: Math.max(0, ...ran.map((a) => a.known404 ?? 0)),
       approvals: Math.max(0, ...ran.map((a) => a.approvals?.length ?? 0)), note,
     };
   });
+}
+
+/** Pass rate over attempts that actually exercised app behavior: harness errors and owner-required are excluded. */
+export function passRate(row) {
+  return row.behaviorRuns ? `${row.passed}/${row.behaviorRuns}` : '—';
 }
 
 function efficiencyLines(attempts) {
@@ -72,12 +83,13 @@ function diff({ prev, rows }) {
   const before = new Map(prev.rows.map((r) => [`${r.id}|${r.engine}`, r]));
   const lines = [];
   let regressions = 0;
-  const rank = { pass: 4, flaky: 3, 'owner-required': 2, fail: 1, error: 1, skipped: 0 };
+  const rank = { pass: 4, 'owner-required': 3, flaky: 2, fail: 1, 'harness-error': 1, error: 1, skipped: 0 };
   for (const r of rows) {
     const p = before.get(`${r.id}|${r.engine}`);
     if (!p) { lines.push(`- NEW ${r.id} (${r.engine}): ${r.status}`); continue; }
     if (p.status === r.status) continue;
-    const worse = rank[r.status] < rank[p.status] && r.status !== 'skipped';
+    const worse = rank[r.status] < rank[p.status] && r.status !== 'skipped' &&
+      !['harness-error', 'error'].includes(r.status) && !['harness-error', 'error'].includes(p.status);
     if (worse) regressions++;
     lines.push(`- ${worse ? 'REGRESSION' : 'CHANGED'} ${r.id} (${r.engine}): ${p.status} -> ${r.status}`);
   }
@@ -85,10 +97,11 @@ function diff({ prev, rows }) {
   return { lines: lines.length ? lines : ['No status changes.'], regressions };
 }
 
-export async function writeReport({ repo, startedAt, options, tier, attempts, runDir }) {
+export async function writeReport({ repo, startedAt, options, tier, attempts, runDir, globalError }) {
   const dir = path.join(repo, 'development', 'evals');
   await mkdir(dir, { recursive: true });
   const rows = aggregate(attempts);
+  const counts = tally(attempts);
   const prev = previousRun({ dir, startedAt, tier });
   const d = diff({ prev, rows });
   const t = new Date(startedAt);
@@ -96,18 +109,18 @@ export async function writeReport({ repo, startedAt, options, tier, attempts, ru
   const stem = tier === 'core' ? date : `${date}-${tier}`;
   let base = stem;
   for (let i = 2; existsSync(path.join(dir, `${base}.md`)); i++) base = `${stem}-${i}`;
-  const count = (s) => rows.filter((r) => r.status === s).length;
   const native = attempts.flatMap((a) => a.fixtureEvidence ?? []).filter(({ status }) => status === 'owner-required').length;
   const md = [
     `# AI evals ${date} (${tier} tier)`,
     '',
     `Run started ${startedAt}. Options: \`${options}\`. Artifacts (screenshots, logs, data dir): \`${runDir}\`.`,
     '',
-    `**${rows.length} case/engine pairs: ${count('pass')} pass, ${count('fail')} fail, ${count('flaky')} flaky, ${count('skipped')} skipped, ${count('owner-required')} owner-required.**`,
+    `**${rows.length} case/engine pairs from ${counts.total} attempts: ${counts.pass} pass, ${counts.fail} fail, ${counts.harnessError} harness-error, ${counts.skipped} skipped, ${counts.ownerRequired} owner-required.**`,
     '',
+    ...(globalError ? ['## Run aborted', '', globalError, ''] : []),
     '| Case | Page | Engine | Result | Pass rate | Time (s, median) | Failed tools | Efficiency | Known 404 | Approvals | Notes |',
     '|---|---|---|---|---|---|---|---|---|---|---|',
-    ...rows.map((r) => `| ${r.id} | ${esc(r.page)} | ${r.engine} | ${r.status.toUpperCase()} | ${r.passed}/${r.runs} | ${r.seconds} | ${r.failedTools} | ${esc(r.efficiency)} | ${r.known404} | ${r.approvals} | ${esc(r.note).slice(0, 400)} |`),
+    ...rows.map((r) => `| ${r.id} | ${esc(r.page)} | ${r.engine} | ${r.status.toUpperCase()} | ${passRate(r)} | ${r.seconds} | ${r.failedTools} | ${esc(r.efficiency)} | ${r.known404} | ${r.approvals} | ${esc(r.note).slice(0, 400)} |`),
     '',
     ...(attempts.some((a) => a.command || a.navigation) || options.split(' ').includes('--summary')
       ? ['## Summary', '', ...summaryLines(attempts), ''] : []),
@@ -139,10 +152,10 @@ export async function writeReport({ repo, startedAt, options, tier, attempts, ru
     ]),
     '## Flaky',
     '',
-    ...(rows.some((r) => r.status === 'flaky') ? rows.filter((r) => r.status === 'flaky').map((r) => `- ${r.id} (${r.engine}): ${r.passed}/${r.runs}. ${esc(r.note).slice(0, 300)}`) : ['None.']),
+    ...(rows.some((r) => r.status === 'flaky') ? rows.filter((r) => r.status === 'flaky').map((r) => `- ${r.id} (${r.engine}): ${passRate(r)}. ${esc(r.note).slice(0, 300)}`) : ['None.']),
     '',
   ].join('\n');
   await writeFile(path.join(dir, `${base}.md`), md);
-  await writeFile(path.join(dir, `${base}.json`), `${JSON.stringify({ startedAt, options, tier, rows, attempts: attempts.map(({ transcript, ...a }) => a) }, null, 2)}\n`);
+  await writeFile(path.join(dir, `${base}.json`), `${JSON.stringify({ startedAt, options, tier, tally: counts, globalError, rows, attempts: attempts.map(({ transcript, ...a }) => a) }, null, 2)}\n`);
   return { file: path.join(dir, `${base}.md`), rows, regressions: d.regressions };
 }
