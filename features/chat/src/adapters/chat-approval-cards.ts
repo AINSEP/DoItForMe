@@ -136,7 +136,7 @@ function hasDuplicateTargets(proposal: ApprovalProposal) {
   return targets !== undefined && new Set(targets).size !== targets.length;
 }
 
-function closeApprovalCard({ pending, changed }: Ports, conversationId: string, exchangeId: string, close: () => void) {
+function closeApprovalCard({ pending, changed }: Pick<Ports, 'pending' | 'changed'>, conversationId: string, exchangeId: string, close: () => void) {
   if (pending.get(conversationId)?.exchangeId !== exchangeId) return;
   pending.delete(conversationId);
   try { close(); } finally { changed(); }
