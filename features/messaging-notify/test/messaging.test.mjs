@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
-import { createMessaging } from '../dist/core/index.js';
-import { createSqliteMessagingStore, migrateMessaging } from '../dist/adapters/index.js';
+import { createMessaging } from '@difm/messaging-notify';
+import { createSqliteMessagingStore, migrateMessaging } from '@difm/messaging-notify/adapters';
 
 const owner = { chatId: '3', userId: '3' };
 const stranger = { chatId: '4', userId: '4' };
