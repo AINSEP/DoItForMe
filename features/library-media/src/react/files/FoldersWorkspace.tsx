@@ -35,7 +35,7 @@ export function FoldersWorkspace({ useTHook = useT, useFileActionHook = useFileA
     </div>
     {action.error && <p className="difm-folders-notice" role="alert">{t(action.error)}</p>}
     <div className="difm-folders-tab-content" role="tabpanel" aria-label={t(session.viewing ? 'Viewer' : 'Folders')}>
-      {session.viewing ? <ViewerPage ui={ui} session={session} ports={ports} editors={editors} tasks={tasks} conversations={conversations} back={() => back(true)} />
+      {session.viewing ? <ViewerPage ui={ui} useTHook={useTHook} session={session} ports={ports} editors={editors} tasks={tasks} conversations={conversations} back={() => back(true)} />
         : <FilesPage ui={ui} ports={ports} folderId={session.folderId} reveal={session.place?.item} />}
     </div>
   </div>;
