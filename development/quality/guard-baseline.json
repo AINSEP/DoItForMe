@@ -158,34 +158,6 @@
     },
     {
       "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/AssistantHeader.tsx",
-      "key": "[\"AssistantHeader\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/AssistantHeader.tsx",
-      "key": "[\"ChatHistory\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/AssistantHeader.tsx",
-      "key": "[\"ChatPageActions\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/AssistantHeader.tsx",
-      "key": "[\"DockChatActions\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/components/AssistantLauncher.tsx",
       "key": "[\"AssistantLauncher\",\"useT\",\"8194346b15aa4dd78726\"]",
       "related": [],
@@ -194,21 +166,7 @@
     {
       "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/components/CommandPrompts.tsx",
-      "key": "[\"CommandApproval\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/CommandPrompts.tsx",
       "key": "[\"CommandPrompts\",\"useCommandState\",\"381ecda3ec1a358a3de6\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/CommandPrompts.tsx",
-      "key": "[\"DefaultApproval\",\"useT\",\"8194346b15aa4dd78726\"]",
       "related": [],
       "value": 1
     },
@@ -251,20 +209,6 @@
       "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/main.tsx",
       "key": "[\"BrowserReconnect\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/InlinePageTabs.tsx",
-      "key": "[\"InlinePageTabs\",\"usePageTab\",\"e63147d597c852e79f6f\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/InlinePageTabs.tsx",
-      "key": "[\"InlinePageTabs\",\"useT\",\"8194346b15aa4dd78726\"]",
       "related": [],
       "value": 1
     },
