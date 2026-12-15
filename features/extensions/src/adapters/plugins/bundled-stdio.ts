@@ -17,7 +17,7 @@ const descriptor = z.strictObject({
     clientSecretLabel: z.string().min(1).max(120),
   }),
   connectCard: z.strictObject({ title: z.string().min(1).max(80), description: z.string().min(1).max(400) }),
-  externalRiskTools: z.array(z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/)).max(128),
+  externalRiskTools: z.array(z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/)),
 });
 const extension = z.object({ extensions: z.object({ difm: z.object({
   displayName: z.string().min(1).max(80).optional(),

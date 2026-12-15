@@ -4,7 +4,7 @@ import { createDefaultConnect, IDENTITY_STDIO_LAUNCH_RESOLVER } from '@jini-ai/m
 import type { McpSource } from './external-mcp-store.ts';
 import { createMcpResponseGuard, mcpLogger, readMcpToken, type ConnectionSecrets } from './external-mcp-credentials.ts';
 
-export const mcpLimits = { connectTimeoutMs: 5000, callTimeoutMs: 30_000, maxTools: 128, maxResultBytes: 16_384 };
+export const mcpLimits = { connectTimeoutMs: 5000, callTimeoutMs: 30_000, maxResultBytes: 16_384 };
 // A stdio launch starts a process first; `npx -y <package>` resolves or downloads it, which takes 4 s warm and longer cold.
 export const stdioConnectTimeoutMs = 60_000;
 
