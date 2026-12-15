@@ -185,7 +185,7 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
     } });
   }
 
-  pendingApproval() { return this.#cards.pending(); }
+  pendingApproval(conversationId?: string) { return this.#cards.pending(conversationId); }
   pendingApprovalSummary() { return this.#cards.pendingSummary(); }
   answerApproval(input: Parameters<ChatApprovalCards['answer']>[0]) { return this.#cards.answer(input); }
 
