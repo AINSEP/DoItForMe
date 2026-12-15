@@ -63,7 +63,9 @@ export function TrackerImport({ ui, bridge, type }: { bridge: TasksBridge; type:
       <h2>{t('Review tracker import')}</h2>
       <p>{t('{imported} to import · {tracked} already tracked · {ignored} unreadable or incomplete', {
         imported: number(count), tracked: number(preview.rows.length - count), ignored: number(preview.ignored),
-      })}</p>
+      })}
+        {preview.unknownColumns?.length ? <> {t('Ignored columns: {columns}.', { columns: preview.unknownColumns.join(', ') })}</> : null}
+      </p>
       <TrackerPreviewRows ui={ui} key={preview.token} preview={preview} type={type} />
       <div className="difm-page-actions">
         <button type="button" className="difm-button is-primary" disabled={busy || !count} onClick={confirm}>{t('Confirm import')}</button>

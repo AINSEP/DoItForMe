@@ -33,12 +33,14 @@ function dueRange(due: NonNullable<Filter['due']>, timeZone: string | undefined)
 
 const deadline = (row: Task) => row.fields['due-date']?.match(/^\d{4}-\d{2}-\d{2}$/u)?.[0];
 
+const taskText = (row: Task) => `${row.title}\n${row.fields.notes ?? ''}`.toLocaleLowerCase();
+
 export function filterTaskPage(rows: Task[], { status, query, due, sort, limit, offset = 0 }: Filter, timeZone?: string) {
-  const title = query?.toLocaleLowerCase();
+  const text = query?.toLocaleLowerCase();
   const range = due && due !== 'none' ? dueRange(due, timeZone) : undefined;
   const matching = rows.filter((row) => {
     if (status === 'open' && closedStatuses.has(row.status)) return false;
-    if (title && !row.title.toLocaleLowerCase().includes(title)) return false;
+    if (text && !taskText(row).includes(text)) return false;
     const date = deadline(row);
     if (due === 'none') return !date;
     return !range || Boolean(date && date >= range.from && date <= range.to);

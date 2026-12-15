@@ -43,5 +43,5 @@ export const taskDue = z.union([
 export const taskSort = z.enum(['due', 'due-asc', 'due-desc', 'updated', 'title']);
 
 export const taskListInput = z.strictObject({ typeId: pluginId.optional(), status: taskStatus.optional(), inbox: z.boolean().optional(),
-  query: z.string().trim().max(120).optional(), due: taskDue.optional(), sort: taskSort.optional(), limit: z.number().int().min(1).max(500).optional(), offset: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
+  query: z.string().trim().max(120).optional().describe('Text to find in the task title or notes.'), due: taskDue.optional(), sort: taskSort.optional(), limit: z.number().int().min(1).max(500).optional(), offset: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
 });
