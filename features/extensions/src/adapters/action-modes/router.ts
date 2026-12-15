@@ -1,4 +1,4 @@
-import type { ActionChoice, ActionMode, ActionRoute } from '@difm/contracts';
+import { approvalLifetimeMs, type ActionChoice, type ActionMode, type ActionRoute } from '@difm/contracts';
 import { actionTarget, type ActionModeStore } from './store.ts';
 import type { CommandCaller } from '../../tools/commands.ts';
 
@@ -29,7 +29,7 @@ function ownerSignal({ ownerAvailable }: ConsentPorts, { mode, target, caller }:
   if (!ownerAvailable() || !lifetime || isBackground(caller)) {
     throw new Error(`Allow ${target} in Settings → How the AI can act before using ${modeNames[mode]}.`);
   }
-  return AbortSignal.any([lifetime, AbortSignal.timeout(90_000)]);
+  return AbortSignal.any([lifetime, AbortSignal.timeout(approvalLifetimeMs)]);
 }
 
 function reviewTarget(ports: ConsentPorts, { mode, target, caller }: Target & { caller: CommandCaller }) {

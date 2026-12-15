@@ -1,4 +1,4 @@
-import { redactData, redactSecrets } from '@difm/contracts';
+import { approvalLifetimeMs, redactData, redactSecrets } from '@difm/contracts';
 import type { FederationDeps } from '@jini-ai/mcp/federation';
 import type { ToolDescriptor } from '@jini-ai/core';
 
@@ -42,7 +42,7 @@ export function bindExternalConfirmation({ reviewInWindow, approve, t = (key) =>
     const detail = `${redactSecrets({ input: request.remoteName })}\n\n${review}`;
     const title = redactSecrets({ input: `Confirm ${label} request` });
     const message = redactSecrets({ input: confirmation });
-    const deadline = AbortSignal.timeout(120_000);
+    const deadline = AbortSignal.timeout(approvalLifetimeMs);
     let approved = false;
     try {
       report?.({ pending: true });
