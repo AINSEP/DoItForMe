@@ -59,7 +59,10 @@ test('only a live owner answer grants selected exact inputs, never model claims 
   assert.deepEqual(approved, [0]);
   assert.equal(await turn('owner-chat').ask({ descriptor: { id: tool }, input: a, signal }), true);
   assert.equal(cards.pending(), undefined);
-  assert.equal(await turn('owner-chat').ask({ descriptor: { id: tool }, input: b, signal }), false, 'Unchecked target was denied');
+  const retry = turn('owner-chat');
+  const unchecked = retry.ask({ descriptor: { id: tool }, input: b, signal });
+  answer('owner-chat', exchange((await retry.resource()).resource.text), { decision: 'cancel' });
+  assert.equal(await unchecked, false, 'An unchecked target asks again instead of staying denied');
   const other = turn('other-chat');
   const fresh = other.ask({ descriptor: { id: tool }, input: a, signal });
   answer('other-chat', exchange((await other.resource()).resource.text), { decision: 'cancel' });
