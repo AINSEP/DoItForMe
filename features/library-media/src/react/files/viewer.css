@@ -1,6 +1,6 @@
 .difm-file-viewer { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .difm-file-viewer-heading {
-  display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-4);
+  display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--difm-compact-page-gutter, var(--space-4));
   border-bottom: 1px solid var(--border); min-width: 0; background: var(--surface);
 }
 .difm-file-viewer-heading > svg { flex: none; color: var(--muted); }
@@ -16,7 +16,7 @@
   padding-inline: 0; padding-block-start: 0; display: flex; flex-direction: column;
 }
 .difm-file-viewer-content[data-type='pdf'] { padding: 0; overflow: hidden; }
-.difm-file-viewer-notice { margin: 0; padding: var(--space-2) var(--space-4); }
+.difm-file-viewer-notice { margin: 0; padding: var(--space-2) var(--difm-compact-page-gutter, var(--space-4)); }
 .difm-file-viewer-sheet-content :is(form, label) { display: grid; align-items: start; gap: var(--space-2); min-width: 0; }
 .difm-file-viewer-sheet-content form { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
 .difm-file-viewer-sheet-content form > button { justify-self: end; }

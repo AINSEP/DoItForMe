@@ -42,15 +42,27 @@ function layout(markup: string) {
     return window.getComputedStyle(element);
   };
   // JSDOM computes unresolved padding shorthands as zero. Check the declared token directly.
-  const padding = (selector: string) => {
+  const rules = () => {
     const sheet = window.document.styleSheets[0];
     assert.ok(sheet);
-    for (const rule of Array.from(sheet.cssRules)) {
-      if (rule instanceof window.CSSStyleRule && rule.selectorText === selector) return rule.style.getPropertyValue('padding');
+    return Array.from(sheet.cssRules).filter((rule): rule is CSSStyleRule => rule instanceof window.CSSStyleRule);
+  };
+  const padding = (selector: string) => {
+    for (const rule of rules()) {
+      if (rule.selectorText === selector) return rule.style.getPropertyValue('padding');
     }
     assert.fail(selector);
   };
-  return { style, padding };
+  // The last declaration wins, and only rules whose first selector is exactly this one count.
+  const declaration = (selector: string, property: string) => {
+    let value = '';
+    for (const rule of rules()) {
+      if (rule.selectorText.split(',')[0]!.trim() !== selector) continue;
+      value = rule.style.getPropertyValue(property) || value;
+    }
+    return value;
+  };
+  return { style, padding, rules, declaration };
 }
 
 it('lets list, detail and install surfaces use the entire page content box', () => {
@@ -86,4 +98,31 @@ it('shares density-aware gutters, section gaps and card insets across page layou
   assert.equal(padding('.difm-card'), 'var(--card-inset)');
   assert.equal(style('section').gap, 'var(--card-gap)');
   assert.equal(style('.difm-empty-state').padding, '0px');
+});
+
+it('keeps one page gutter: pages add no padding and full-bleed workspaces re-apply the same gutter', () => {
+  const pages = ['difm-page', 'difm-office-list', 'difm-deck-list', 'difm-pdfs-list', 'difm-calendar', 'difm-trash'];
+  const { padding, rules, declaration } = layout(pages.map(name => `<div class="${name}"></div>`).join('') +
+    '<section class="difm-slides-editor"><div class="difm-slide-toolbar"></div><div class="difm-slide-filmstrip"></div></section>');
+
+  assert.equal(padding('.difm-page-content'), 'var(--difm-compact-page-gutter)');
+  for (const name of pages) {
+    for (const property of ['padding', 'padding-block', 'padding-inline']) {
+      assert.equal(declaration('.' + name, property), '', name + ' ' + property);
+    }
+  }
+
+  // Workspaces that need the full page height zero the host gutter, never a different value.
+  const overrides = rules().filter(rule => rule.selectorText.startsWith('.difm-page-content') && rule.selectorText !== '.difm-page-content');
+  assert.ok(overrides.length >= 3);
+  for (const rule of overrides) {
+    for (const property of ['padding', 'padding-block', 'padding-inline']) {
+      assert.ok(['', '0'].includes(rule.style.getPropertyValue(property)), rule.selectorText + ' ' + property);
+    }
+  }
+
+  // Their own chrome then supplies exactly the host gutter at the page edge.
+  for (const name of ['difm-slide-toolbar', 'difm-slide-filmstrip']) {
+    assert.match(declaration('.' + name, 'padding'), /var\(--difm-compact-page-gutter, var\(--space-4\)\)$/u, name);
+  }
 });
