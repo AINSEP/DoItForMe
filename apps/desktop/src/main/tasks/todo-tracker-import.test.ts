@@ -38,6 +38,39 @@ test('a To-do CSV needs a title column and a known status', () => {
   assert.throws(() => parseTodoTracker({ rows: [['Title', 'Status'], ['Buy stamps', 'someday']] }), /Line 2: unknown status "someday"/u);
 });
 
+test('a To-do CSV accepts hyphenated status ids and labels', () => {
+  const result = parseTodoTracker({ rows: [
+    ['Title', 'Status'],
+    ['Draft', 'ready-to-submit'],
+    ['Chase', 'Follow-up'],
+    ['Wait', 'waiting_on_you'],
+  ] });
+  assert.deepEqual(result.rows.map(({ input }) => input.status), ['ready-to-submit', 'follow-up', 'waiting-on-you']);
+});
+
+test('a To-do CSV validates skipped and submitted rows during preview', () => {
+  assert.throws(() => parseTodoTracker({ rows: [['Title', 'Status'], ['Skip me', 'skipped']] }),
+    /Line 2: give a reason for skipping/u);
+  assert.throws(() => parseTodoTracker({ rows: [['Title', 'Status'], ['Submit me', 'submitted']] }),
+    /Line 2: provide confirmation evidence for submission/u);
+});
+
+test('a To-do CSV carries a reason or evidence for skipped and submitted rows', () => {
+  const { rows } = parseTodoTracker({ rows: [
+    ['Title', 'Status', 'Reason', 'Evidence'],
+    ['Skip me', 'skipped', 'Not eligible', ''],
+    ['Submit me', 'submitted', '', 'Reference CF-001'],
+  ] });
+  assert.equal(rows[0]?.input.reason, 'Not eligible');
+  assert.equal(rows[1]?.input.evidence, 'Reference CF-001');
+});
+
+test('a To-do CSV reports values over the import limits instead of truncating them', () => {
+  assert.throws(() => parseTodoTracker({ rows: [['Title'], ['x'.repeat(121)]] }), /Line 2: title is longer than 120/u);
+  assert.throws(() => parseTodoTracker({ rows: [['Title', 'Notes'], ['A', 'x'.repeat(4_001)]] }), /Line 2: notes is longer than 4000/u);
+  assert.throws(() => parseTodoTracker({ rows: [['Title', 'Due'], ['A', 'x'.repeat(4_001)]] }), /Line 2: due is longer than 4000/u);
+});
+
 function fixture() {
   const db = new DatabaseSync(':memory:');
   const tasks = createTaskService({ db, pluginState: () => desktopTaskState, changed: () => {}, liveTask: '1' });
@@ -66,6 +99,22 @@ test('a To-do CSV previews and imports through the tracker commands', async () =
     assert.equal(row?.title, 'Buy stamps');
     assert.equal(row?.fields.notes, 'Post office');
     assert.equal(row?.fields['due-date'], '2026-12-20');
+  } finally {
+    db.close();
+  }
+});
+
+test('a To-do CSV confirms a skipped row that carries a reason', async () => {
+  const { db, tasks, tracker } = fixture();
+  try {
+    const preview = await tracker.preview({
+      typeId: todoTypeId, scope: 'agent:chat',
+      source: { csv: 'Title,Status,Reason\nOld task,skipped,No longer needed\n' },
+    });
+    assert.deepEqual(tracker.confirm({ token: preview.token, scope: 'agent:chat' }), { imported: 1, duplicates: 0 });
+    const [row] = tasks.list({ typeId: todoTypeId });
+    assert.equal(row?.status, 'skipped');
+    assert.equal(row?.reason, 'No longer needed');
   } finally {
     db.close();
   }

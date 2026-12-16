@@ -51,6 +51,8 @@ const todoColumns = {
   notes: ['notes', 'note', 'description', 'details', 'detail'],
   due: ['due', 'due date', 'deadline', 'date'],
   status: ['status', 'state'],
+  reason: ['reason', 'why'],
+  evidence: ['evidence', 'confirmation', 'proof'],
 } as const;
 const todoStatusAliases: Partial<Record<string, Task['status']>> = {
   'to do': 'new', todo: 'new', open: 'new', complete: 'done', completed: 'done',
@@ -64,7 +66,8 @@ const isDate = (value: string) => {
 
 function todoStatus(text: string) {
   const value = normalizeColumn(text);
-  return taskStatuses.find((status) => status === value || statusLabels[status].toLowerCase() === value) ?? todoStatusAliases[value];
+  const match = taskStatuses.find((status) => normalizeColumn(status) === value || normalizeColumn(statusLabels[status]) === value);
+  return match ?? todoStatusAliases[value];
 }
 
 function markdownTableRows(markdown: string) {
@@ -101,20 +104,54 @@ function todoColumnIndex({ headings }: { headings: readonly string[] }) {
   return { columns, unknownColumns };
 }
 
-function todoFields({ notes, due }: { notes: string; due: string }) {
+const todoLimits = { title: 120, field: 4_000, text: 16_000 } as const;
+
+function withinLimit({ value, limit, label, line }: { value: string; limit: number; label: string; line: number }) {
+  if (value.length > limit) {
+    throw new ToolInputError({ message: `Line ${line}: ${label} is longer than ${limit} characters. Shorten it and import again.` });
+  }
+  return value;
+}
+
+function todoFields({ notes, due, line }: { notes: string; due: string; line: number }) {
   const fields: Task['fields'] = {};
-  if (notes) fields.notes = notes.slice(0, 4_000);
-  if (due && !isDate(due)) fields['due-date'] = due.slice(0, 4_000);
+  if (notes) fields.notes = withinLimit({ value: notes, limit: todoLimits.field, label: 'notes', line });
+  if (due && !isDate(due)) fields['due-date'] = withinLimit({ value: due, limit: todoLimits.field, label: 'due', line });
   return fields;
 }
 
-function todoInput({ title, notes, due, statusText, line }: { title: string; notes: string; due: string; statusText: string; line: number }): TrackerTask['input'] {
-  const status = statusText ? todoStatus(statusText) : undefined;
-  if (statusText && !status) {
-    throw new ToolInputError({ message: `Line ${line}: unknown status "${statusText}". Use one of: ${taskStatuses.join(', ')}.` });
+function todoStatusValue({ statusText, line }: { statusText: string; line: number }) {
+  if (!statusText) return undefined;
+  const status = todoStatus(statusText);
+  if (!status) throw new ToolInputError({ message: `Line ${line}: unknown status "${statusText}". Use one of: ${taskStatuses.join(', ')}.` });
+  return status;
+}
+
+function optionalText({ value, label, line }: { value: string; label: string; line: number }) {
+  return value ? withinLimit({ value, limit: todoLimits.text, label, line }) : undefined;
+}
+
+function requireStatusContext({ status, reason, evidence, line }: {
+  status?: Task['status']; reason?: string; evidence?: string; line: number;
+}) {
+  if (status === 'skipped' && !reason) {
+    throw new ToolInputError({ message: `Line ${line}: give a reason for skipping, or import the row without a status.` });
   }
-  const fields = todoFields({ notes, due });
-  return { typeId: todoTypeId, title: title.slice(0, 120), ...(status ? { status } : {}),
+  if (status === 'submitted' && !evidence) {
+    throw new ToolInputError({ message: `Line ${line}: provide confirmation evidence for submission, or import the row without a status.` });
+  }
+}
+
+function todoInput({ title, notes, due, statusText, reasonText, evidenceText, line }: {
+  title: string; notes: string; due: string; statusText: string; reasonText: string; evidenceText: string; line: number;
+}): TrackerTask['input'] {
+  const status = todoStatusValue({ statusText, line });
+  const reason = optionalText({ value: reasonText, label: 'reason', line });
+  const evidence = optionalText({ value: evidenceText, label: 'evidence', line });
+  requireStatusContext({ status, reason, evidence, line });
+  const fields = todoFields({ notes, due, line });
+  return { typeId: todoTypeId, title: withinLimit({ value: title, limit: todoLimits.title, label: 'title', line }), ...(status ? { status } : {}),
+    ...(reason ? { reason } : {}), ...(evidence ? { evidence } : {}),
     ...(due && isDate(due) ? { due } : {}), ...(Object.keys(fields).length ? { fields } : {}) };
 }
 
@@ -124,11 +161,12 @@ function todoRow({ record, line, columns }: { record: readonly string[]; line: n
     return index === undefined ? '' : (record[index] ?? '').trim();
   };
   const statusText = cell('status');
-  const input = todoInput({ title: cell('title'), notes: cell('notes'), due: cell('due'), statusText, line });
+  const input = todoInput({ title: cell('title'), notes: cell('notes'), due: cell('due'), statusText,
+    reasonText: cell('reason'), evidenceText: cell('evidence'), line });
   return { line, input, trackerStatus: statusText.slice(0, 15_900) };
 }
 
-/** To-do import: the header row names title, notes, due and status. Other columns are reported, not imported. */
+/** To-do import: the header row names title, notes, due, status, reason and evidence. Other columns are reported, not imported. */
 export function parseTodoTracker({ rows }: { rows: readonly (readonly string[])[] }): { rows: TrackerTask[]; ignored: number; unknownColumns: string[] } {
   const [headings = [], ...records] = rows;
   const { columns, unknownColumns } = todoColumnIndex({ headings });
