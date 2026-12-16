@@ -20,13 +20,13 @@ function eventDate(locale: string, start: string, allDay: boolean) {
 }
 
 type Props = {
-  ui: CalendarUi; editor?: ReactNode; data: CalendarRead; tab: PanelTab; entry?: CalendarEntry;
+  ui: CalendarUi; editor?: ReactNode; notice?: { text: string; error?: boolean }; data: CalendarRead; tab: PanelTab; entry?: CalendarEntry;
   select: (id: string | null) => void; tabTo: (tab: PanelTab, change?: SourceVisibilityChange) => void;
   visibility?: CalendarContext['visibility'];
   edit: (entry: CalendarEntry) => void;
 };
 
-export function CalendarSidePanel({ ui, editor, data, tab, entry, select, tabTo, visibility, edit }: Props) {
+export function CalendarSidePanel({ ui, editor, notice, data, tab, entry, select, tabTo, visibility, edit }: Props) {
   const { t } = ui.useI18n();
   const id = useId();
   return <aside className="difm-calendar-panel" aria-label={t('Calendar sidebar')}>
@@ -44,7 +44,10 @@ export function CalendarSidePanel({ ui, editor, data, tab, entry, select, tabTo,
           onClick={() => tabTo(name)}>{t(tabs[name])}</button>)}
     </div>
     <div id={id + '-panel'} role="tabpanel" aria-labelledby={id + tab} className="difm-calendar-panel-content">
-      {tab === 'sources' ? <SourceList ui={ui} visibility={visibility} tabTo={tabTo} /> : editor ?? <EventDetails ui={ui} data={data} entry={entry} select={select} edit={edit} />}
+      {tab === 'sources' ? <SourceList ui={ui} visibility={visibility} tabTo={tabTo} /> : editor ? <>
+        {notice && <p className="difm-calendar-notice" role={notice.error ? 'alert' : 'status'}>{t(notice.text)}</p>}
+        {editor}
+      </> : <EventDetails ui={ui} data={data} entry={entry} select={select} edit={edit} />}
     </div>
   </aside>;
 }
@@ -65,7 +68,7 @@ function SourceList({ ui, visibility, tabTo }: Pick<Props, 'ui' | 'visibility' |
   </ul>;
 }
 
-type DetailsProps = Omit<Props, 'tab' | 'tabTo' | 'editor' | 'visibility'>;
+type DetailsProps = Omit<Props, 'tab' | 'tabTo' | 'editor' | 'visibility' | 'notice'>;
 
 function SelectedEvent({ ui, data, entry, select, edit }: DetailsProps & { entry: CalendarEntry }) {
   const { t, locale } = ui.useI18n();
@@ -94,7 +97,7 @@ function EventDetails({ entry, ...props }: DetailsProps) {
   if (entry) return <SelectedEvent {...props} entry={entry} />;
   return data.entries.length ? <ul className="difm-calendar-entry-list">
         {data.entries.map((event) => <li key={event.id}>
-          <button type="button" className={'jini-btn jini-btn-ghost difm-calendar-source-' + event.source} onClick={() => select(event.id)}>
+          <button type="button" className={'difm-calendar-source-' + event.source} onClick={() => select(event.id)}>
             <span className="difm-calendar-dot" aria-hidden="true" />
             <span className="difm-calendar-entry-text"><strong>{event.title}</strong>
               <small>{t(recurrenceLabel(event) ?? sourceType[event.source])} · {eventDate(locale, event.start, event.allDay)}</small></span>

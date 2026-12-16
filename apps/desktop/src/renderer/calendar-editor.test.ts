@@ -84,4 +84,9 @@ it('keeps edited clocks across All day, including overnight and rescheduled draf
   await toggle();
   await toggle();
   assert.deepEqual(values(), ['2026-12-12T23:15', '2026-12-13T01:20']);
+  // The reported sequence: All day on and straight back off keeps the clocks.
+  await fill('2026-12-15T08:05', '2026-12-15T09:10');
+  await toggle();
+  await toggle();
+  assert.deepEqual(values(), ['2026-12-15T08:05', '2026-12-15T09:10']);
 });

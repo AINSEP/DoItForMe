@@ -12,7 +12,7 @@ import './calendar.css';
 
 type CalendarState = ReturnType<typeof useCalendarState>;
 
-function CalendarHeader({ ui, state, create }: { ui: CalendarUi; state: CalendarState; create: () => void }) {
+function CalendarHeader({ ui, state, create, showNotice }: { ui: CalendarUi; state: CalendarState; create: () => void; showNotice: boolean }) {
   const t = ui.useT();
   const section = ui.usePageSection();
   const { context, data, notice, refreshing, saving, refresh } = state;
@@ -29,7 +29,7 @@ function CalendarHeader({ ui, state, create }: { ui: CalendarUi; state: Calendar
           onClick={create} />
       </div>
     </header>
-    {notice && <p className="difm-calendar-notice" role={notice.error ? 'alert' : 'status'}>{t(notice.text)}</p>}
+    {showNotice && notice && <p className="difm-calendar-notice" role={notice.error ? 'alert' : 'status'}>{t(notice.text)}</p>}
     {refreshing && <p className="difm-calendar-notice" role="status">{t('Refreshing calendar…')}</p>}
   </>;
 }
@@ -106,12 +106,14 @@ export default function CalendarPage(ports: CalendarPagePorts) {
   const select = (id: string | null) => { void bridge.request({ action: 'select', input: { id } }).catch(reportError); };
   // An explicit link can open details without enabling that entire source.
   const entry = raw.entries.find(({ id }) => id === context?.selected);
+  // The editor owns the side panel while it is open; keep notices inside it, not over it.
+  const editorOpen = Boolean(editing.editor);
   return <section className="difm-calendar" aria-labelledby="calendar-title" {...ui.pageTab(context?.tab ?? 'events')} {...eventSelection(ui, entry)}>
-    <CalendarHeader ui={ui} state={state} create={editing.create} />
+    <CalendarHeader ui={ui} state={state} create={editing.create} showNotice={!editorOpen} />
     <div className="difm-calendar-layout">
       {context && <CalendarGrid ui={ui} key={linked?.date ?? 'calendar'} linkedDate={linked?.date} calendar={editing.calendar} bridge={bridge} context={context} data={data} saving={saving}
         reportError={reportError} runRead={runRead} createDraft={editing.openDraft} select={select} shift={editing.shift} />}
-      <CalendarSidePanel ui={ui} editor={editing.editor} data={data} tab={editing.editor ? 'events' : context?.tab ?? 'events'} entry={entry} select={select} edit={editing.edit}
+      <CalendarSidePanel ui={ui} editor={editing.editor} notice={state.notice} data={data} tab={editing.editor ? 'events' : context?.tab ?? 'events'} entry={entry} select={select} edit={editing.edit}
         visibility={visibility} tabTo={(tab, change) => { void bridge.request({ action: 'tab', input: { tab, visibility: change } }).catch(reportError); }} />
     </div>
     {editing.dialog}
