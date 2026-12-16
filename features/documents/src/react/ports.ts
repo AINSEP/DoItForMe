@@ -44,7 +44,7 @@ export interface DocumentsUi extends SlideExportControls {
   ViewerSheet: ComponentType<{
     open: boolean; height: number; active: string; tabs: readonly { id: string; label: string }[];
     onClose(): void; onOpen(): void; onResize(height: number): void; onSelect(id: string): void;
-    summary?: ReactNode; content?: ReactNode; children: ReactNode;
+    summary?: ReactNode; content?: ReactNode; children: ReactNode; variant?: 'sheet' | 'rail';
   }>;
   bindPdfViewer(input: { bridge: PdfBridge }): PdfViewerPort<HTMLCanvasElement>;
   readPdfView(id: string): Promise<PdfViewState>;

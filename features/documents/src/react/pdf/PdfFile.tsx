@@ -112,7 +112,7 @@ function PdfSheet({ ui, view, fileSheet, title, children, signing, form, tools, 
   if (!available.length) return children;
   const active = available.find((id) => id === panel) ?? available[0]!;
   const content = pdfSheetTab({ active, t, fileSheet, tools, form });
-  return <ui.ViewerSheet open={panelOpen} height={sheetHeight} active={active}
+  return <ui.ViewerSheet open={panelOpen} height={sheetHeight} active={active} variant={signing ? 'rail' : 'sheet'}
     tabs={available.map((id) => ({ id, label: t(tabLabels[id]) }))}
     onClose={onClose} onOpen={() => view.change({ panelOpen: true })} onResize={(sheetHeight) => view.change({ sheetHeight, panelOpen: true })}
     onSelect={(id) => {

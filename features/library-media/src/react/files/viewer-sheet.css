@@ -23,3 +23,30 @@
 .difm-viewer-sheet-body > .jini-ui-tab-bar { overflow-x: auto; flex: none; flex-wrap: nowrap; margin: 0; }
 .difm-viewer-sheet-body > .jini-ui-tab-bar > * { white-space: nowrap; }
 .difm-viewer-sheet-tab { flex: 1; min-height: 0; overflow: auto; padding: var(--space-3); }
+
+/* Rail: a narrow panel floating over the viewer's inline end, so the document keeps its full size.
+   Collapsed it stays a slim strip with the same handle, so it can be reopened without the toolbar. */
+.difm-viewer-sheet-layout[data-variant='rail'] {
+  position: relative;
+  --viewer-rail-width: clamp(calc(var(--jini-space-7) * 8), 30%, calc(var(--jini-space-7) * 12));
+}
+/* Content under the open rail (the PDF toolbar) reserves its width so its controls stay reachable. */
+.difm-viewer-sheet-layout[data-variant='rail'][data-open='true'] { --viewer-rail-inset: var(--viewer-rail-width); }
+.difm-viewer-sheet[data-variant='rail'] {
+  position: absolute; inset-block-start: 0; inset-inline-end: 0; z-index: 5;
+  flex: none; inline-size: var(--viewer-rail-width); block-size: min(100%, 100dvh);
+  min-block-size: 0; max-block-size: none; max-inline-size: calc(100% - var(--viewer-sheet-bar));
+  border-block-start: 0; border-inline-start: var(--border-width) solid var(--border);
+  box-shadow: var(--shadow-md);
+}
+.difm-viewer-sheet[data-variant='rail'][data-open='false'] { inline-size: var(--viewer-sheet-bar); max-inline-size: none; }
+.difm-viewer-sheet[data-variant='rail'][data-open='false'] .difm-viewer-sheet-summary { display: none; }
+.difm-viewer-sheet[data-variant='rail'] .difm-viewer-sheet-bar {
+  flex: none; min-block-size: var(--viewer-sheet-bar); padding-block: var(--space-1);
+  border-block-end: 1px solid var(--border);
+}
+.difm-viewer-sheet[data-variant='rail'] .difm-viewer-sheet-handle { cursor: pointer; }
+.difm-viewer-sheet[data-variant='rail'] .difm-viewer-sheet-summary { flex-wrap: wrap; white-space: normal; row-gap: var(--space-1); }
+.difm-viewer-sheet[data-variant='rail'] .difm-viewer-sheet-summary > .difm-button { flex-shrink: 1; }
+.difm-viewer-sheet[data-variant='rail'] .difm-viewer-sheet-body:not([hidden]) { flex: 1; }
+.difm-viewer-sheet[data-variant='rail'] .difm-viewer-sheet-tab { padding: var(--space-2); }

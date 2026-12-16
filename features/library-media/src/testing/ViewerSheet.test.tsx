@@ -66,6 +66,56 @@ test('the one sheet expands from the header or handle, changes tabs, resizes and
   }
 });
 
+test('the rail variant collapses from its handle and restores the persisted state', async () => {
+  const dom = new JSDOM('');
+  const globals = { window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true };
+  Object.assign(globalThis, globals);
+  const persisted = { open: true };
+  const Harness = () => {
+    const [open, setOpen] = useState(persisted.open);
+    const change = (next: boolean) => { persisted.open = next; setOpen(next); };
+    return <ViewerSheet variant="rail" open={open} height={40} active="fields" tabs={tabs}
+      onClose={() => change(false)} onOpen={() => change(true)} onResize={() => {}} onSelect={() => {}}
+      summary={<p>summary</p>} content={<p>fields content</p>}><div id="zoom">Zoom toolbar</div></ViewerSheet>;
+  };
+  let container = dom.window.document.createElement('main');
+  let root: ReturnType<typeof createRoot> | undefined;
+  const mount = async () => {
+    container = dom.window.document.createElement('main');
+    dom.window.document.body.append(container);
+    root = createRoot(container);
+    const current = root;
+    await act(async () => current.render(<Harness />));
+  };
+  const click = (element: HTMLElement) => act(async () => element.click());
+  const query = <Element extends globalThis.Element>(selector: string) => container.querySelector<Element>(selector);
+  try {
+    await mount();
+    const sheet = () => query<HTMLElement>('.difm-viewer-sheet')!;
+    const handle = () => sheet().querySelector<HTMLButtonElement>('.difm-viewer-sheet-handle')!;
+    assert.equal(sheet().dataset.open, 'true');
+    assert.equal(sheet().dataset.variant, 'rail');
+    assert.match(sheet().textContent ?? '', /fields content/u);
+    assert.ok(query('#zoom'), 'the viewer stays rendered under the rail');
+    await click(handle());
+    assert.equal(persisted.open, false);
+    assert.equal(sheet().dataset.open, 'false');
+    assert.equal(sheet().querySelector('.difm-viewer-sheet-body')?.hasAttribute('hidden'), true);
+    const first = root;
+    if (first) await act(async () => first.unmount());
+    await mount();
+    assert.equal(sheet().dataset.open, 'false', 'a remount restores the persisted collapsed state');
+    await click(handle());
+    assert.equal(persisted.open, true);
+    assert.match(sheet().textContent ?? '', /fields content/u);
+  } finally {
+    const last = root;
+    if (last) await act(async () => last.unmount());
+    dom.window.close();
+    for (const key of Object.keys(globals)) Reflect.deleteProperty(globalThis, key);
+  }
+});
+
 async function dragSheet({ dom, sheet, handle }: { dom: JSDOM; sheet: HTMLElement; handle: HTMLButtonElement }) {
   Object.defineProperty(sheet.parentElement, 'clientHeight', { value: 500 });
   Object.defineProperty(sheet, 'offsetHeight', { value: 60 });

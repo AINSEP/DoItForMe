@@ -15,6 +15,8 @@ export type ViewerSheetProps = {
   summary?: ReactNode;
   content?: ReactNode;
   children: ReactNode;
+  /** `rail` floats a narrow, collapsible panel over the viewer instead of stacking a bottom sheet under it. */
+  variant?: 'sheet' | 'rail';
 };
 
 const clamp = (percent: number) => Math.max(viewerSheetSizing.min, Math.min(viewerSheetSizing.max, Math.round(percent)));
@@ -63,7 +65,24 @@ function useSheetHandle({ open, height, layout, sheet, onOpen, close, onResize }
   return { handle, live, toggle };
 }
 
-export function ViewerSheet({ open, height, active, tabs, onClose, onOpen, onResize, onSelect, summary, content, children,
+function sheetIcon({ rail, expanded }: { rail: boolean; expanded: boolean }) {
+  if (rail) return expanded ? 'arrow-right-s-line' : 'arrow-left-s-line';
+  return expanded ? 'arrow-down-s-line' : 'arrow-up-s-line';
+}
+
+function SheetBody({ id, expanded, tabs, active, content, t, onSelect }: {
+  id: string; expanded: boolean; tabs: ViewerSheetProps['tabs']; active: string; content?: ReactNode;
+  t: ReturnType<typeof useT>; onSelect(id: string): void;
+}) {
+  return <div id={id} className="difm-viewer-sheet-body" hidden={!expanded}>
+    {expanded && <>
+      <TabBar tabs={[...tabs]} activeId={active} ariaLabel={t('Viewer tools')} onChange={onSelect} />
+      <div className="difm-viewer-sheet-tab" role="tabpanel" aria-label={tabs.find(({ id: tab }) => tab === active)?.label}>{content}</div>
+    </>}
+  </div>;
+}
+
+export function ViewerSheet({ open, height, active, tabs, onClose, onOpen, onResize, onSelect, summary, content, children, variant = 'sheet',
   useTHook = useT, useSheetHandleHook = useSheetHandle }: ViewerSheetProps & { useTHook?: typeof useT; useSheetHandleHook?: typeof useSheetHandle }) {
   const t = useTHook();
   const body = useId();
@@ -73,30 +92,26 @@ export function ViewerSheet({ open, height, active, tabs, onClose, onOpen, onRes
   const close = () => { onClose(); handle.current?.focus({ preventScroll: true }); };
   const { handle: gestures, live, toggle } = useSheetHandleHook({ open, height, layout, sheet, onOpen, close, onResize });
   const expanded = live === undefined ? open : true;
+  const rail = variant === 'rail';
   const toggleLabel = t(expanded ? 'Collapse viewer sheet' : 'Expand viewer sheet');
-  return <div ref={layout} className="difm-viewer-sheet-layout" onKeyDown={(event) => {
+  const activate = (event: { detail: number }) => { if (rail || event.detail === 0) toggle(); };
+  return <div ref={layout} className="difm-viewer-sheet-layout" data-variant={variant} data-open={expanded} onKeyDown={(event) => {
     if (event.key !== 'Escape' || event.defaultPrevented || !open) return;
     event.stopPropagation();
     close();
   }}>
     {children}
-    <section ref={sheet} className="difm-viewer-sheet" aria-label={t('Viewer tools')} data-open={expanded}
+    <section ref={sheet} className="difm-viewer-sheet" aria-label={t('Viewer tools')} data-open={expanded} data-variant={variant}
       style={{ '--viewer-sheet-size': (live ?? height) + '%' } as CSSProperties}>
       <div className="difm-viewer-sheet-bar">
         <button type="button" ref={handle} className="difm-icon-button difm-viewer-sheet-handle"
           title={toggleLabel} aria-label={toggleLabel} aria-expanded={expanded} aria-controls={body}
-          onClick={(event) => { if (event.detail === 0) toggle(); }}
-          {...gestures}>
-          <RemixIcon name={expanded ? 'arrow-down-s-line' : 'arrow-up-s-line'} size={18} />
+          onClick={activate} {...(rail ? {} : gestures)}>
+          <RemixIcon name={sheetIcon({ rail, expanded })} size={18} />
         </button>
         <div className="difm-viewer-sheet-summary">{summary}</div>
       </div>
-      <div id={body} className="difm-viewer-sheet-body" hidden={!expanded}>
-        {expanded && <>
-          <TabBar tabs={[...tabs]} activeId={active} ariaLabel={t('Viewer tools')} onChange={onSelect} />
-          <div className="difm-viewer-sheet-tab" role="tabpanel" aria-label={tabs.find(({ id }) => id === active)?.label}>{content}</div>
-        </>}
-      </div>
+      <SheetBody id={body} expanded={expanded} tabs={tabs} active={active} content={content} t={t} onSelect={onSelect} />
     </section>
   </div>;
 }
