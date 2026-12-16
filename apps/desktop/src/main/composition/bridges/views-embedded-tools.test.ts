@@ -24,7 +24,7 @@ test('doc.open makes the opened document the active one for a following doc.read
     execute: () => assert.fail('A read must not write.'),
   };
   const officeSession = createOfficeSession();
-  const base = { libraryChatId: chatId, workspace: { page: 'chat' },
+  const base = { externalWritesAllowed: false, libraryChatId: chatId, workspace: { page: 'chat' as const },
     liveDocument: async () => ({ revision: 3, storedRevision: 3, dirty: false, html: snapshot.html }) };
   // The run scope is fixed at turn start: a lookup returns its original values, not earlier tools' mutations.
   const scopeOf = () => ({ ...base });
