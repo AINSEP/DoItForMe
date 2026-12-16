@@ -26,7 +26,8 @@ it('lists providers from auth.json and the OpenCode config files', async (test) 
   await writeFile(join(config, 'opencode.json'), JSON.stringify({ provider: { 'from-json': {} } }));
   await writeFile(join(config, 'opencode.jsonc'), `{
     // Hand-configured provider; its options must never reach the picker.
-    "provider": { "subq": { "options": { "apiKey": "sk-secret", "baseURL": "https://internal.example" } } },
+    "provider": { "subq": { "options": { "apiKey": "sk-secret", "baseURL": "https://internal.example//v1", "note": "keep, } this" } } },
+    /* A trailing comma followed by a comment is still a trailing comma. */
   }`);
   assert.deepEqual(await openCodeProviderIds(env), ['authed', 'from-json', 'subq']);
 
@@ -40,10 +41,14 @@ it('lists providers from auth.json and the OpenCode config files', async (test) 
   assert.doesNotMatch(JSON.stringify(opencode), /sk-secret|internal\.example/u);
 });
 
-it('returns no provider IDs when the OpenCode config is malformed', async (test) => {
+it('keeps providers from valid sources when an OpenCode config is malformed', async (test) => {
   const { env, config, data } = await openCodeHome(test);
   assert.deepEqual(await openCodeProviderIds(env), []);
   await writeFile(join(data, 'auth.json'), JSON.stringify({ authed: {} }));
   await writeFile(join(config, 'opencode.json'), '{ "provider": { "subq": ');
-  assert.deepEqual(await openCodeProviderIds(env), []);
+  assert.deepEqual(await openCodeProviderIds(env), ['authed']);
+  await writeFile(join(config, 'opencode.jsonc'), '{ "provider": { "from-jsonc": {} } }');
+  assert.deepEqual(await openCodeProviderIds(env), ['authed', 'from-jsonc']);
+  await writeFile(join(data, 'auth.json'), '{ "authed": ');
+  assert.deepEqual(await openCodeProviderIds(env), ['from-jsonc']);
 });

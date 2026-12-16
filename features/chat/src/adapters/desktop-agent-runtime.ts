@@ -88,10 +88,13 @@ async function readAgentEnv({ baseEnv, readLogin }: { baseEnv: NodeJS.ProcessEnv
 }
 
 // Matches JSON strings first so their contents are never mistaken for comments or trailing commas.
-const jsoncNoise = /("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\/|,(\s*[}\]])/gu;
+const jsoncComment = /("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//gu;
+const jsoncTrailingComma = /("(?:\\.|[^"\\])*")|,(\s*[}\]])/gu;
 
 function withoutJsonc(source: string) {
-  return source.replace(jsoncNoise, (_match, string: string | undefined, close: string | undefined) => string ?? close ?? '');
+  // Comments are whitespace, so a trailing comma before a comment becomes a plain trailing comma.
+  const withoutComments = source.replace(jsoncComment, (match, string: string | undefined) => string ?? ' ');
+  return withoutComments.replace(jsoncTrailingComma, (match, string: string | undefined, close: string | undefined) => string ?? close ?? match);
 }
 
 async function readText(file: string) {
@@ -107,21 +110,28 @@ function objectKeys(value: unknown) {
   return value !== null && typeof value === 'object' && !Array.isArray(value) ? Object.keys(value) : [];
 }
 
+async function providerIdsFrom(file: string, providers: (text: string) => unknown) {
+  try {
+    const text = await readText(file);
+    return text === undefined ? [] : objectKeys(providers(text));
+  } catch (error) {
+    // A malformed file must not erase providers read from the other sources.
+    if (error instanceof SyntaxError) return [];
+    throw error;
+  }
+}
+
 // Only provider IDs leave this adapter. Never expose credential values or parse errors to the picker.
 export async function openCodeProviderIds(env: NodeJS.ProcessEnv) {
   const home = env.HOME || homedir();
   const data = env.XDG_DATA_HOME || join(home, '.local', 'share');
   const config = env.XDG_CONFIG_HOME || join(home, '.config');
-  try {
-    const auth = await readText(join(data, 'opencode', 'auth.json'));
-    const configs = await Promise.all(['opencode.json', 'opencode.jsonc'].map((name) => readText(join(config, 'opencode', name))));
-    const authIds = auth === undefined ? [] : objectKeys(JSON.parse(auth));
-    const configIds = configs.flatMap((text) => text === undefined ? [] : objectKeys(JSON.parse(withoutJsonc(text))?.provider));
-    return [...new Set([...authIds, ...configIds])];
-  } catch (error) {
-    if (error instanceof SyntaxError) return [];
-    throw error;
-  }
+  const [authIds, configIds] = await Promise.all([
+    providerIdsFrom(join(data, 'opencode', 'auth.json'), (text) => JSON.parse(text)),
+    Promise.all(['opencode.json', 'opencode.jsonc'].map((name) =>
+      providerIdsFrom(join(config, 'opencode', name), (text) => JSON.parse(withoutJsonc(text))?.provider))),
+  ]);
+  return [...new Set([...authIds, ...configIds.flat()])];
 }
 
 function bindInventory({ runtime, readEnv }: { runtime: NativeRuntime; readEnv: () => Promise<NodeJS.ProcessEnv> }) {
