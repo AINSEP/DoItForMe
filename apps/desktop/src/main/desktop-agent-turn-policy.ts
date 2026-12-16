@@ -47,6 +47,7 @@ export function updateRunWorkspace(scope: RunWorkspaceState, workspace?: Workspa
 
 const watchGuidance = 'For recurring new-post alerts, use watch.list and watch.create or watch.update, not a scheduled agent prompt. Load plugin.load with pluginId difm-playbook, skill difm-playbook and file references/watches.json for site-specific source guidance. Save the watch even when its public source fails, or ask one question if access is missing. Pass runNow true if the owner asks to create and check now. For an existing watch, use watch.run_now. Use the run’s returned post titles and links for local follow-up without fetching linked articles unless the user needs information beyond the feed. Do not send a test notification for a watch. For missing banners use notification.permission and notification.openSettings so the owner can grant OS permission.';
 const scheduleGuidance = 'Use schedule.overview when the user wants to change an existing schedule or when setting up a recurring schedule. Update an exact existing match with schedule.update. Ask which to change only if that request is ambiguous. Use schedule.context for engines, templates and saved skills. Attach a learned skill with job.input.skill, use job.input.documentTitle for a Doc output, and use schedule.run with wait true when the user wants the result now. Use schedule.create, schedule.setPaused and schedule.delete as needed. Save requested schedules directly. Resuming requires owner approval. To demo the notification bell, call notification.test for an immediate test notification.';
+const backgroundScheduleGuidance = 'Use schedule.context for engines, templates and saved skills. Update an exact existing match with schedule.update. Attach a learned skill with job.input.skill and use job.input.documentTitle for a Doc output. Use schedule.create, schedule.setPaused and schedule.delete as needed. Read recent runs with schedule.history and open one with schedule.openRun. Save requested schedules directly. Resuming requires owner approval.';
 const backgroundGuidance = ' Use plugin.callRead for declared plugin reads and integration.listTools and integration.call for granted integrations. Paid actions and external writes require owner approval. Respect declined or expired requests. ';
 
 const dataGuidance = `Use ${renderUiToolId} for static visual answers or to edit a legacy data card. Use one root with component "${dataViewComponentId}" and blocks. Supported blocks include card, table, chart, list, image, form and link. `
@@ -154,7 +155,7 @@ type ChatPlanPorts = { evalBrowser?: EvalBrowser; toolIds: readonly string[]; pl
 
 function approvedBackgroundTools(toolIds: readonly string[]) {
   const names = createToolNameMap({ toolIds });
-  return commandToolIds.map((id) => 'mcp__jini__' + (names.wireNameFor({ toolId: id }) ?? id));
+  return [...commandToolIds, 'read_tool_result'].map((id) => 'mcp__jini__' + (names.wireNameFor({ toolId: id }) ?? id));
 }
 
 /** Scoped schedules and paired messages may invoke background plugin actions. Paid actions still ask the owner. */
@@ -163,7 +164,7 @@ function withBackgroundTools({ plan, scope, toolIds, pluginGuidance }: ChatPlanP
   if (!background && !scope.phone) return plan;
   return { ...plan, runOptions: { ...plan.runOptions,
     ...(background ? { allowedTools: approvedBackgroundTools(toolIds) } : {}),
-    systemPromptOverlay: plan.runOptions?.systemPromptOverlay + backgroundGuidance + (scope.scheduled ? '' : scheduleGuidance) + pluginGuidance(scope) } };
+    systemPromptOverlay: plan.runOptions?.systemPromptOverlay + backgroundGuidance + (scope.scheduled ? '' : backgroundScheduleGuidance) + pluginGuidance(scope) } };
 }
 
 const activityGuidance = 'For questions about recent changes, use execute_delegated_tool with toolId activity.list and input {changesOnly: true, period: "today"} or "last-hour" as appropriate. Report partial or incomplete results accurately. To undo the last changes, read undo.target, then call undo.apply if requested. Explain any skipped, stale or unavailable inverses.';

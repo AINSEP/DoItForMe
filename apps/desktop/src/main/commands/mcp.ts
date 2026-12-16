@@ -24,8 +24,9 @@ const taskTurnCommands = new Set([
 ]);
 const phoneCommands = new Set(['web.fetch', 'integration.listTools', 'integration.call', 'phone.saveAttachment']);
 
-const pluginReads = new Set(['plugin.search', 'plugin.describe', 'plugin.readFile', 'plugin.readNotes', 'plugin.load', 'plugin.searchLocal', 'skill.read']);
-const backgroundReads = new Set([...pluginReads, 'library.search', 'library.get']);
+const pluginReads = new Set(['plugin.search', 'plugin.list', 'plugin.describe', 'plugin.readFile', 'plugin.readNotes', 'plugin.load', 'plugin.searchLocal', 'skill.learned', 'skill.read']);
+const calendarReads = ['calendar.read', 'calendar.today', 'calendar.range', 'calendar.refresh', 'calendar.context'];
+const backgroundReads = new Set([...pluginReads, ...calendarReads, 'library.search', 'library.get']);
 const scheduledScheduleCommands = new Set(['schedule.history', 'schedule.openRun']);
 const notificationInboxCommands = new Set(['notification.inbox', 'notification.open', 'notification.read', 'notification.retry', 'notification.setOpen']);
 const historyCommands = new Set(['activity.list', 'undo.target', 'undo.apply']);
