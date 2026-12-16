@@ -57,7 +57,7 @@
 .difm-task-activity details { padding: var(--space-2) 0; }
 .difm-task-activity details > :is(button, p) { margin-top: var(--space-1-5); }
 .difm-task-step-row {
-  display: grid; grid-template-columns: minmax(0, 22rem) max-content;
+  display: grid; grid-template-columns: minmax(0, 1fr) max-content;
   align-items: center; gap: var(--space-3);
 }
 .difm-task-activity small, .difm-task-reference-list small { color: var(--muted); }

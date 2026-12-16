@@ -154,7 +154,7 @@
 .difm-slide-notes { white-space: pre-wrap; overflow-wrap: anywhere; }
 .difm-slide-embed {
   border: 1px solid var(--border); border-radius: var(--r-md);
-  padding: var(--space-3); background: var(--surface); max-width: 840px;
+  padding: var(--space-3); background: var(--surface);
 }
 .difm-slide-embed h3 { margin: 0 0 var(--space-2); color: var(--fg); overflow-wrap: anywhere; }
 .difm-slide-embed-controls { margin-block-start: var(--space-2); }

@@ -7,7 +7,6 @@
 
 .difm-playground { gap: var(--space-4); }
 .difm-playground-new, .difm-playground-saved, .difm-playground-detail { display: grid; gap: var(--space-4); min-width: 0; }
-.difm-playground-form { max-width: 780px; }
 .difm-playground-form fieldset { min-width: 0; display: grid; gap: var(--space-4); margin: 0; padding: 0; border: 0; }
 .difm-playground-form :is(p, small), .difm-playground-developer { color: var(--muted); margin: 0; }
 .difm-playground-form label, .difm-playground-rename label { display: grid; gap: var(--space-1); font-weight: var(--weight-medium); min-width: 0; }
