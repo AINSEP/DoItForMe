@@ -51,8 +51,20 @@ function layout(markup: string) {
     }
     assert.fail(selector);
   };
+  // JSDOM does not apply media queries to computed styles, so read the rules inside one directly.
+  const declaredIn = (query: string, selector: string, property: string) => {
+    const sheet = window.document.styleSheets[0];
+    assert.ok(sheet);
+    for (const rule of Array.from(sheet.cssRules)) {
+      if (!(rule instanceof window.CSSMediaRule) || rule.conditionText !== query) continue;
+      for (const inner of Array.from(rule.cssRules)) {
+        if (inner instanceof window.CSSStyleRule && inner.selectorText === selector) return inner.style.getPropertyValue(property);
+      }
+    }
+    assert.fail(`${query} ${selector}`);
+  };
   const padding = (selector: string) => declared(selector, 'padding');
-  return { style, padding, declared };
+  return { style, padding, declared, declaredIn };
 }
 
 it('lets list, detail and install surfaces use the entire page content box', () => {
@@ -90,10 +102,25 @@ it('shares density-aware gutters, section gaps and card insets across page layou
   assert.equal(style('.difm-empty-state').padding, '0px');
 });
 
-it('lets the past-chats panel shrink inside the chat column and ellipsize its titles', () => {
-  const { declared, style } = layout('<aside class="difm-chat-history"><button class="difm-past-chat-open"><span>A very long chat title</span></button></aside>');
+it('keeps the past-chats panel usable and ellipsizes its header inside the chat column', () => {
+  const { declared, declaredIn, style } = layout(
+    '<aside class="difm-chat-history"><div class="difm-past-chats">' +
+    '<div class="difm-past-chats-head"><h2>Chats</h2><div class="difm-past-chats-head-actions"><button class="difm-icon-button"></button></div></div>' +
+    '<button class="difm-past-chat-open"><span>A very long chat title</span></button></div></aside>');
+  // The panel may yield space, but never below a usable width.
   assert.equal(declared('.difm-chat-history', 'flex-grow'), '0');
   assert.equal(declared('.difm-chat-history', 'flex-shrink'), '1');
+  assert.equal(declared('.difm-chat-history', 'min-width'), 'min(232px, 100%)');
+  // Below the breakpoint it hands over to the overlay drawer instead.
+  assert.equal(declaredIn('(max-width: 759px)', '.difm-chat-history', 'position'), 'absolute');
+  assert.equal(declaredIn('(max-width: 759px)', '.difm-chat-history', 'inline-size'), 'min(320px, 92%)');
+  // A long "Chats" heading shrinks and ellipsizes instead of pushing the New chat / hide buttons out.
+  const heading = style('.difm-past-chats-head h2');
+  assert.equal(heading.minWidth, '0px');
+  assert.equal(heading.overflow, 'hidden');
+  assert.equal(heading.textOverflow, 'ellipsis');
+  assert.equal(heading.whiteSpace, 'nowrap');
+  // Row titles keep their ellipsis too.
   const title = style('.difm-past-chat-open span');
   assert.equal(title.overflow, 'hidden');
   assert.equal(title.textOverflow, 'ellipsis');
