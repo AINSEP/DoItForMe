@@ -46,11 +46,14 @@ export function bindExternalConfirmation({ reviewInWindow, approve, t = (key) =>
     let approved = false;
     try {
       report?.({ pending: true });
-      const signal = AbortSignal.any([context.signal, deadline]);
-      const proposal = externalProposal(request, { signal, label, confirmation, t });
-      const local = approve?.({ daemonRunId: context.run?.id, title, message, detail, signal, proposal });
-      approved = await (local ?? reviewInWindow({ title, message, detail, signal, reviewLength: review.length }));
-      return approved && !signal.aborted ? { confirmed: true } : { confirmed: false, result: { cancelled: true } };
+      // The chat card owns its 90 s deadline and the 5 min retry lifetime after it.
+      // Aborting the parent here would close the retry before Run again can be offered.
+      const proposal = externalProposal(request, { signal: context.signal, label, confirmation, t });
+      const local = approve?.({ daemonRunId: context.run?.id, title, message, detail, signal: context.signal, proposal });
+      approved = local
+        ? await local
+        : await reviewInWindow({ title, message, detail, signal: AbortSignal.any([context.signal, deadline]), reviewLength: review.length });
+      return approved && !context.signal.aborted ? { confirmed: true } : { confirmed: false, result: { cancelled: true } };
     } finally {
       report?.({ pending: false, decision: approvalDecision(approved, context.signal, deadline) });
     }
