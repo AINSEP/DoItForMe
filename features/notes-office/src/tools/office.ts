@@ -3,6 +3,7 @@ import { defineCommand, recordedInverse, withCommandUndo, type Caller, type Comm
 import { editorRevision, officeCommand, officeHref, officePanel, officeTarget as target, officeTitle, parseOfficeTarget,
   type OfficeCommand, type OfficeItem, type OfficeKind, type OfficeSession } from '@difm/contracts';
 import { z } from 'zod';
+import { researchSourcesHint } from './document.js';
 import { scopedOfficeCommand, type ChatRun } from './scope.js';
 
 type RunPorts<C extends Caller> = {
@@ -44,7 +45,7 @@ function officeTools<C extends Caller>(ports: RunPorts<C>, kind: OfficeKind) {
       ...(kind === 'Document' && { markdown: z.string().trim().min(1).max(16_000).optional() }),
     }),
       description: kind === 'Document'
-        ? 'Create a workspace Office Document. Pass markdown to save the initial content immediately with no pending suggestions, or omit it for a blank document. Returns the officeId and route.'
+        ? 'Create a workspace Office Document. Pass markdown to save the initial content immediately with no pending suggestions, or omit it for a blank document. Returns the officeId and route.' + researchSourcesHint
         : 'Create a blank workspace Office Spreadsheet. Returns the officeId and route.',
       run: async ({ data, runId }) => {
         check(runId);
