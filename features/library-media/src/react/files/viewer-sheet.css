@@ -24,13 +24,16 @@
 .difm-viewer-sheet-body > .jini-ui-tab-bar > * { white-space: nowrap; }
 .difm-viewer-sheet-tab { flex: 1; min-height: 0; overflow: auto; padding: var(--space-3); }
 
-/* Rail: a narrow panel floating over the viewer's inline end, so the document keeps its full size.
-   Collapsed it stays a slim strip with the same handle, so it can be reopened without the toolbar. */
+/* Rail: a narrow panel pinned to the viewer's inline end. Collapsed it stays a slim strip with the
+   same handle, so it can be reopened without the toolbar. */
 .difm-viewer-sheet-layout[data-variant='rail'] {
   position: relative;
   --viewer-rail-width: clamp(calc(var(--jini-space-7) * 8), 30%, calc(var(--jini-space-7) * 12));
+  /* Reserve the rail's footprint (the collapsed strip or the open panel) as layout space, so the
+     document and its scrollbar are never under it and a zoomed page scrolls fully into view. */
+  --viewer-rail-inset: var(--viewer-sheet-bar);
+  padding-inline-end: var(--viewer-rail-inset);
 }
-/* Content under the open rail (the PDF toolbar) reserves its width so its controls stay reachable. */
 .difm-viewer-sheet-layout[data-variant='rail'][data-open='true'] { --viewer-rail-inset: var(--viewer-rail-width); }
 .difm-viewer-sheet[data-variant='rail'] {
   position: absolute; inset-block-start: 0; inset-inline-end: 0; z-index: 5;

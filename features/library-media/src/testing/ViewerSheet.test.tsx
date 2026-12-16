@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { act, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -114,6 +115,27 @@ test('the rail variant collapses from its handle and restores the persisted stat
     dom.window.close();
     for (const key of Object.keys(globals)) Reflect.deleteProperty(globalThis, key);
   }
+});
+
+test('the rail reserves its footprint so it never covers the viewer or its scrollbar', () => {
+  const dom = new JSDOM(`<style>${readFileSync(new URL('../react/files/viewer-sheet.css', import.meta.url), 'utf8')}</style>`);
+  try {
+    const sheet = dom.window.document.styleSheets[0]!;
+    const rule = (selector: string) => {
+      for (const entry of Array.from(sheet.cssRules)) {
+        if (entry instanceof dom.window.CSSStyleRule && entry.selectorText.replaceAll('"', "'") === selector) return entry.style;
+      }
+      return assert.fail(`Missing rule ${selector}`);
+    };
+    const layout = rule(".difm-viewer-sheet-layout[data-variant='rail']");
+    assert.equal(layout.getPropertyValue('padding-inline-end'), 'var(--viewer-rail-inset)');
+    assert.equal(layout.getPropertyValue('--viewer-rail-inset'), 'var(--viewer-sheet-bar)',
+      'the collapsed strip is reserved too, so even a closed rail never covers the document');
+    assert.equal(rule(".difm-viewer-sheet-layout[data-variant='rail'][data-open='true']").getPropertyValue('--viewer-rail-inset'),
+      'var(--viewer-rail-width)', 'the open panel reserves its full width');
+    assert.equal(rule(".difm-viewer-sheet[data-variant='rail'][data-open='false']").getPropertyValue('inline-size'),
+      'var(--viewer-sheet-bar)', 'the collapsed rail is exactly the reserved strip');
+  } finally { dom.window.close(); }
 });
 
 async function dragSheet({ dom, sheet, handle }: { dom: JSDOM; sheet: HTMLElement; handle: HTMLButtonElement }) {

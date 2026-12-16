@@ -9,8 +9,6 @@
 .difm-pdf-toolbar {
   display: flex; flex: none; align-items: center; flex-wrap: wrap; justify-content: center; gap: var(--space-2);
   padding: var(--space-1) var(--space-2); border-bottom: 1px solid var(--border);
-  /* An open side rail floats over the viewer's inline end; keep the toolbar controls clear of it. */
-  padding-inline-end: calc(var(--space-2) + var(--viewer-rail-inset, 0px));
 }
 .difm-pdf-toolbar > .difm-pdf-controls {
   flex-wrap: nowrap; border-inline-end: 1px solid var(--border); padding-inline-end: var(--space-2);
