@@ -1,27 +1,33 @@
 # Feature and package test files now run in CI (2026-12-16)
 
 Root cause: root `pnpm test` only ran `test:demo-regressions`, `test:goals` and the
-desktop glob (`apps/desktop/src/**/*.test.ts`). Nothing ran `features/**/*.test.ts`
-(31 files) or `packages/**/*.test.ts`, so those tests had no CI path.
+desktop glob (`apps/desktop/src/**/*.test.ts`). Nothing ran the feature or package
+test files, and a `.test.ts`-only glob also missed the `.tsx` and `.mjs` files.
 
-Change: added the root script `test:features`
-(`node --conditions=@difm/source --import tsx --disable-warning=ExperimentalWarning --test "features/**/*.test.ts" "packages/**/*.test.ts"`,
-the same runner as `test:goals`) and called it from `pnpm test` after `test:goals`.
-No test file was changed, skipped or excluded.
+Change: `test:features` now runs `development/scripts/run-feature-tests.mjs`. It
+discovers tests with the same `git ls-files` + `\.test\.[cm]?[jt]sx?$` matcher as
+`development/coverage/run.mjs` (shared through `development/scripts/lib/test-suites.mjs`),
+so `.ts`, `.tsx`, `.mjs`, `.mts`, `.cjs` and `.cts` are all included. It also reuses
+the coverage runner's renderer flags (`tsx` + `apps/desktop/scripts/register-test-renderer.mjs`
+with `development/coverage/tsconfig.json`) and its native-loader rule (plain Node for
+`packages/pdf/` and the workbook regression). `test:goals` was folded into this run:
+the same four goals files are still executed, once, by the shared discovery. No test
+file was changed, skipped or excluded.
 
 ## What ran
 
-In this CI checkout with Node 24.22.3, after `pnpm install --frozen-lockfile` and
-building the workspace packages the tests import (the same `build:workspaces`
-step `pnpm test` runs first):
+In this CI checkout (Node 24.24.0) after `pnpm install --frozen-lockfile --ignore-scripts`
+and building only the packages these tests import:
 
-- `pnpm run test:features`: 141 tests, 141 pass, 0 fail, 0 skipped.
-- All 31 `features/**/*.test.ts` files ran; there are currently no
-  `packages/**/*.test.ts` files, and the glob tolerates that.
-- The four goals files already covered by `test:goals` pass again under the new
-  glob; they were left as they are.
+- `node development/scripts/run-feature-tests.mjs`: 40 files (31 `.ts`, 4 `.tsx`,
+  5 `.mjs`), 306 tests, 306 pass, 0 fail, 0 skipped. The native group
+  (`packages/pdf/fixtures/pdf.test.mjs`, plain Node) ran 138 tests; the renderer group
+  (39 files, `tsx` + renderer hook) ran 168.
+- `oxlint` on the three changed/new `.mjs` files: clean.
+- `node --check` on the changed/new `.mjs` files: clean.
 
 ## Not verified
 
-Cloud CI itself (cannot be run from this checkout). The desktop suite and the
-rest of `pnpm test` were not rerun; only the new script was.
+The full `pnpm test` chain, cloud CI and the coverage workflow were not rerun from
+this checkout; the coverage runner was changed only to import the shared helpers,
+and it was syntax/lint checked, not executed (it runs the whole suite).
