@@ -24,7 +24,7 @@ const installDetails = {
 } as const;
 
 // This confirmation is reached from the owner-only action.settings command.
-async function installRuntime(id: RuntimeId, runtimes: Awaited<ReturnType<typeof bindActionRuntimes>>, ports: Pick<Ports, 'window' | 'dialog' | 't'>) {
+export async function installRuntime(id: RuntimeId, runtimes: Awaited<ReturnType<typeof bindActionRuntimes>>, ports: Pick<Ports, 'window' | 'dialog' | 't'>) {
     const runtime = runtimes.computerRuntime;
     if (!(await runtime.status()).supported || runtime.ready()) return;
     const [title, detail] = installDetails[id];
