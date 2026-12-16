@@ -17,6 +17,7 @@ before(async () => {
     // styles through the same public React entries and lazy loaders as the renderer.
     await import('./styles.css');
     await import('./styles/themes.css');
+    await import('./components/assistant.css');
     await import('./pages/pages.css');
     await import('./examples/examples.css');
     await import('@difm/admin/react');
@@ -42,15 +43,16 @@ function layout(markup: string) {
     return window.getComputedStyle(element);
   };
   // JSDOM computes unresolved padding shorthands as zero. Check the declared token directly.
-  const padding = (selector: string) => {
+  const declared = (selector: string, property: string) => {
     const sheet = window.document.styleSheets[0];
     assert.ok(sheet);
     for (const rule of Array.from(sheet.cssRules)) {
-      if (rule instanceof window.CSSStyleRule && rule.selectorText === selector) return rule.style.getPropertyValue('padding');
+      if (rule instanceof window.CSSStyleRule && rule.selectorText === selector) return rule.style.getPropertyValue(property);
     }
     assert.fail(selector);
   };
-  return { style, padding };
+  const padding = (selector: string) => declared(selector, 'padding');
+  return { style, padding, declared };
 }
 
 it('lets list, detail and install surfaces use the entire page content box', () => {
@@ -86,4 +88,14 @@ it('shares density-aware gutters, section gaps and card insets across page layou
   assert.equal(padding('.difm-card'), 'var(--card-inset)');
   assert.equal(style('section').gap, 'var(--card-gap)');
   assert.equal(style('.difm-empty-state').padding, '0px');
+});
+
+it('lets the past-chats panel shrink inside the chat column and ellipsize its titles', () => {
+  const { declared, style } = layout('<aside class="difm-chat-history"><button class="difm-past-chat-open"><span>A very long chat title</span></button></aside>');
+  assert.equal(declared('.difm-chat-history', 'flex-grow'), '0');
+  assert.equal(declared('.difm-chat-history', 'flex-shrink'), '1');
+  const title = style('.difm-past-chat-open span');
+  assert.equal(title.overflow, 'hidden');
+  assert.equal(title.textOverflow, 'ellipsis');
+  assert.equal(title.whiteSpace, 'nowrap');
 });
