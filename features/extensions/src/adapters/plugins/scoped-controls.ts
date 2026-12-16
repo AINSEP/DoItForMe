@@ -2,7 +2,7 @@ import { type ExtensionReporter } from '../failures.ts';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { CommandRefusal } from '@difm/commands';
-import { controlInventory, controlReview, type PluginControlRequest } from '@difm/contracts';
+import { controlInventory, controlReview, type PhoneScope, type PluginControlRequest } from '@difm/contracts';
 import type { ConfirmExternal } from '../ports.ts';
 import type { VaultScopedWrites } from '../ports.ts';
 import type { PluginControlStore } from './control-store.ts';
@@ -15,7 +15,7 @@ type Connection = NonNullable<ReturnType<PluginControlStore['get']>>;
 type Settings<T extends PluginControlRequest['type']> = Extract<PluginControlRequest, { type: T }>;
 const unconfirmedOutcome = 'The plugin did not confirm the outcome. Check live state before trying again.';
 type Args = Record<string, unknown>;
-type Control = { id: string; tool: string; arguments: Args; canWrite: () => boolean; reviewEveryCall?: boolean };
+type Control = { id: string; tool: string; arguments: Args; canWrite: () => boolean; reviewEveryCall?: boolean; phone?: Partial<Pick<PhoneScope, 'confirm'>> };
 type ApprovalContext = Parameters<ReturnType<ConfirmExternal>>[0]['context'];
 
 function describe(plugin: PluginRecord) {
@@ -99,6 +99,19 @@ function reviewControl(confirm: ConfirmExternal, context: ApprovalContext, {
   } } });
 }
 
+function phoneConfirmation(confirm: PhoneScope['confirm']): ConfirmExternal {
+  return ({ label }) => ({ context, request }) => confirm({
+    context: { signal: context.signal },
+    request: { connectionLabel: label, remoteName: request.remoteName, arguments: { ...request.arguments }, destructive: false },
+  });
+}
+
+function reviewApproval(input: Control, desktop: ConfirmExternal) {
+  if (!input.phone) return desktop;
+  if (!input.phone.confirm) throw new CommandRefusal('HUMAN_REQUIRED', 'The phone approval channel is unavailable.');
+  return phoneConfirmation(input.phone.confirm);
+}
+
 async function runScopedControl(ports: Ports, confirm: ConfirmExternal, input: Control, context: ApprovalContext) {
   const { id, tool, arguments: args, canWrite } = input;
   if (!canWrite()) return { status: 'unavailable', message: 'Plugin controls are unavailable in this run.' };
@@ -175,7 +188,7 @@ export function bindScopedControls(ports: Ports & { confirm: ConfirmExternal }) 
       const controller = new AbortController();
       active.set(input.id, controller);
       const signal = AbortSignal.any([context.signal, controller.signal]);
-      try { return await runScopedControl(ports, ports.confirm, input, { ...context, signal }); }
+      try { return await runScopedControl(ports, reviewApproval(input, ports.confirm), input, { ...context, signal }); }
       finally { active.delete(input.id); }
     },
   };

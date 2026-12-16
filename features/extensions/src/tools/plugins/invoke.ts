@@ -137,7 +137,7 @@ export function registerPluginInvocationCommands(ports: PluginToolPorts & {
       const { context, options } = caller.tool;
       const { run, signal } = context;
       const result = await performPlugin(ports.router, 'plugin.control', request, caller, () =>
-        ports.scoped.control({ ...request, canWrite: () => ports.canWrite(run.id), reviewEveryCall: backgroundRun(caller.chatScope!) }, {
+        ports.scoped.control({ ...request, canWrite: () => ports.canWrite(run.id), reviewEveryCall: backgroundRun(caller.chatScope!), phone: caller.chatScope?.phone }, {
           run, signal, onApprovalStateChange: options?.onApprovalStateChange,
         }));
       return jsonResult(await placePluginView(result, { place: ports.place, report: ports.packages.report, runId: run.id, emit: options?.emitSurface }));

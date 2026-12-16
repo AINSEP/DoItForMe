@@ -1,11 +1,11 @@
-import type { AskChatApproval, BrowserControl, ChatContextSlot, ChatToolProfile, VaultReference, VaultCredentialUse, VaultActor } from '@difm/contracts';
+import type { AskChatApproval, BrowserControl, ChatContextSlot, ChatToolProfile, PhoneScope, VaultReference, VaultCredentialUse, VaultActor } from '@difm/contracts';
 export type { AskChatApproval };
 
 export interface ExtensionChatScope extends Pick<ChatContextSlot, 'libraryChatId'> {
   approveInChat?: AskChatApproval;
   scheduled?: boolean;
   channelMessage?: boolean;
-  phone?: unknown;
+  phone?: Partial<Pick<PhoneScope, 'check' | 'confirm'>>;
   toolProfile?: ChatToolProfile;
   browserChat?: true;
   browserControl?: BrowserControl;
