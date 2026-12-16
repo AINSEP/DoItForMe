@@ -8,6 +8,11 @@ source of truth, and DIFM only adds a small theme on top.
 1. `@jini-ai/ui/styles/variables.css`: the `--jini-*` token contract.
 2. `@jini-ai/ui/admin-widgets.css`, `@jini-ai/ui-kit/react/native/styles.css`: Jini widget styles.
 3. `index.css`, which loads `difm-theme.css`, `themes.css`, `jini-components.css`, `base.css`, and `light-neutral.css`.
+4. `../pages/pages.css` and `../components/assistant.css`: page and chat building blocks (`.difm-page`, `.difm-card`, `.difm-button`, `.difm-icon-button`, `.difm-empty-state`, the chat pane).
+
+Feature packages carry their own styles next to their React entry (for example
+`features/documents/src/react/slides/slides.css`), and those files use the same tokens: no hex colors,
+no raw font sizes, and `--surface`/`--hover-bg`/`--selected-bg` instead of bespoke grey fills.
 
 ## Where things live
 

@@ -12,7 +12,7 @@
 .difm-library-tile {
   width: 100%; display: grid; gap: var(--space-2); color: inherit; text-align: left; cursor: pointer;
 }
-.difm-library-tile:hover { background: var(--surface-2); }
+.difm-library-tile:hover { background: var(--hover-bg); }
 .difm-library-filename, .difm-library-tile small {
   display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
@@ -28,7 +28,7 @@
 .difm-library-duration { position: absolute; bottom: .4rem; right: .4rem; padding: var(--space-0-5) var(--space-1-5); background: var(--media-scrim); color: var(--media-ink); border-radius: var(--r-xs); }
 .difm-library-text {
   margin: 0; max-height: 36rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
-  padding: var(--space-3-5); border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+  padding: var(--space-3-5); border: var(--border-width) solid var(--border); border-radius: var(--r-sm);
 }
 .difm-library-document {
   border: 0; background: none; color: inherit; font: inherit; padding: 0; cursor: pointer;
@@ -49,12 +49,18 @@
 .difm-library-details { margin-inline-start: var(--space-2); }
 .difm-image-workspace { position: static; width: 100%; max-width: 66rem; max-height: none; margin: auto; background: var(--surface); color: var(--fg); }
 .difm-image-workspace .difm-library-thumbnail { height: min(36vh, 360px); }
-.difm-media-proposal { border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--space-3); background: var(--surface-2); }
+.difm-media-proposal { border: var(--border-width) solid var(--border); border-radius: var(--r-md); padding: var(--space-3); background: var(--surface); }
 .difm-media-proposal h3 { margin: 0; }
 .difm-media-proposal img { display: block; max-width: 100%; max-height: 34vh; margin: auto; object-fit: contain; }
 .difm-media-review { margin-block: var(--space-3); }
 /* Edit and Trash sit over the card's top corner so the card itself stays one button. */
 .difm-library-card { position: relative; }
 .difm-library-card > .difm-card-actions { position: absolute; top: var(--space-2); right: var(--space-2); }
-.difm-library-card > .difm-card-actions .difm-icon-button { background: var(--surface); box-shadow: 0 0 0 1px var(--border); }
+.difm-library-card > .difm-card-actions .difm-icon-button { background: var(--surface); border: var(--border-width) solid var(--border); }
 .difm-library-row-actions { width: 1%; white-space: nowrap; text-align: end; }
+/* Document list: the shared table row (same as the task table): muted header, hairline rows, hover lift. */
+.difm-library-table { width: 100%; border-collapse: collapse; text-align: start; font-size: var(--text-sm); }
+.difm-library-table th, .difm-library-table td { padding: var(--space-2-5) var(--space-3-5); border-block-end: var(--border-width) solid var(--border); vertical-align: middle; }
+.difm-library-table thead th { color: var(--muted); font-size: var(--text-xs); font-weight: var(--weight-medium); background: var(--surface-2); text-align: start; }
+.difm-library-table tbody tr:hover td { background: var(--hover-bg); }
+.difm-library-table tr:last-child td { border-block-end: 0; }

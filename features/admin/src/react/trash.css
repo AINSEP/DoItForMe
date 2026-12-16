@@ -4,7 +4,9 @@
 .difm-trash-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
 .difm-trash-table { overflow-x: auto; padding: 0; }
 .difm-trash-table table { border-collapse: collapse; min-width: 30rem; width: 100%; }
-.difm-trash-table th, .difm-trash-table td { padding: var(--space-3); text-align: start; border-block-end: 1px solid var(--border); }
+.difm-trash-table th, .difm-trash-table td { padding: var(--space-3); text-align: start; border-block-end: var(--border-width) solid var(--border); }
+.difm-trash-table thead th { color: var(--muted); font-size: var(--text-xs); font-weight: var(--weight-medium); background: var(--surface-2); }
+.difm-trash-table tbody tr:hover > * { background: var(--hover-bg); }
 .difm-trash-table tbody tr:last-child > * { border-block-end: 0; }
 .difm-trash-table th[scope='row'] { font-weight: var(--weight-medium); overflow-wrap: anywhere; }
 .difm-trash-table small { display: block; font-weight: normal; color: var(--fg-2); }
