@@ -115,3 +115,19 @@ so the ratchet stays exact. Nothing else in the baseline changed.
 - The new test was not executed here; cloud CI runs it.
 - Univer's workbook grid keeps its own theming (`dark` flag from `data-theme`); only the DIFM chrome
   around it changed.
+
+## Reviewer follow-up (2026-12-16)
+
+- `packages/editor/src/editor.css`: dropped the last `system-ui` fallback
+  (`font-family: var(--font-display)`), so the six `theme-values` baseline rows stay deleted with no
+  remaining `editor.css` finding.
+- `apps/desktop/src/renderer/theme-roles.test.ts`: `tokenValue` now keeps `var()` fallbacks so literal
+  colours in them are checked; fonts must be pure tokens (a literal family or fallback fails); raw
+  `px`/`rem` font sizes in `font`/`font-size` fail; `declared()` matches selector parts so a
+  `::before` rule no longer shadows the unread-row background (that assertion was failing on the
+  branch).
+- Reconciled the Slides and Files edits with #88 (page gutter): slides, folders and viewer chrome
+  now use `--difm-compact-page-gutter` as in `savant/difm-22-c1215`.
+- Ran `node --experimental-strip-types --test apps/desktop/src/renderer/theme-roles.test.ts`: 4/4
+  pass. Re-introducing the `system-ui` fallback or a `13px` font size makes it fail, so the checks
+  are live. Full gates were not run in this checkout.

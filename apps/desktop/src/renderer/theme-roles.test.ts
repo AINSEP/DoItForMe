@@ -89,8 +89,22 @@ function described({ file, selector, property, value }: Declaration) {
   return `${file}: ${selector} { ${property}: ${value} }`;
 }
 
+const variable = /var\(\s*--[\w-]+\s*(?:,\s*([^()]*(?:\([^()]*\)[^()]*)*))?\)/u;
+
 function tokenValue(value: string) {
-  return value.replace(/var\([^()]*(?:\([^()]*\)[^()]*)*\)/gu, '').replace(/url\([^()]*\)/gu, '');
+  let text = value;
+  while (variable.test(text)) text = text.replace(variable, (_match, fallback: string | undefined) => fallback ?? '');
+  return text.replace(/url\([^()]*\)/gu, '');
+}
+
+const fontToken = /var\(\s*--[\w-]+\s*\)$/u;
+const rawFontSize = /(?<![\w.-])\d*\.?\d+(?:px|rem)\b/iu;
+
+function literalFont(property: string, value: string) {
+  if (globalValue.test(value)) return false;
+  const token = fontToken.exec(value);
+  if (/^font-?family$/iu.test(property)) return token?.index !== 0;
+  return property.toLowerCase() === 'font' && (!token || value.slice(0, token.index).trimEnd().endsWith(','));
 }
 
 it('keeps every colour and font in the restyled pages on theme tokens', () => {
@@ -101,14 +115,23 @@ it('keeps every colour and font in the restyled pages on theme tokens', () => {
       assert.doesNotMatch(bare, colorLiteral, described(declaration));
       assert.doesNotMatch(bare, colorWord, described(declaration));
     }
-    if (/^font(-family)?$/u.test(property) && !globalValue.test(value)) {
-      assert.match(value, /var\(/u, described(declaration));
+    if (/^font(-family)?$/u.test(property)) {
+      assert.ok(!literalFont(property, value), described(declaration));
+    }
+    if (/^font(?:-size)?$/u.test(property)) {
+      assert.doesNotMatch(value, rawFontSize, described(declaration));
     }
   }
 });
 
+function selectorParts(selector: string) {
+  return selector.split(',').map((part) => part.trim());
+}
+
 function declared(selector: string, property: string) {
-  const matches = all.filter((entry) => entry.selector.includes(selector) && entry.property === property);
+  const wanted = selectorParts(selector);
+  const matches = all.filter((entry) => entry.property === property && selectorParts(entry.selector).some((part) =>
+    wanted.some((want) => part.startsWith(want) && !part.slice(want.length).startsWith('::'))));
   assert.ok(matches.length, `${selector} ${property}`);
   return matches.at(-1)!.value;
 }
