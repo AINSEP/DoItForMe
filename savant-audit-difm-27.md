@@ -72,7 +72,7 @@ Severity: High = wrong or lost work on a common path; Medium = the loop stalls o
 - Evidence: `engine-kit.ts:20-22` notifies only `blocked:*`; exhaustion and deadline use `move` (`engine-run.ts:70-71`); `notifyBlocked` only builds the blocked copy (`bridges/goals.ts:40-47`); chat goal UI was cut (`development/goals-report-2026-12-10.md:8-11`).
 - Impact: "keep going until done" ends without telling the person. A chat goal that exhausts is only discoverable by asking `goal.get`.
 - Fix plan:
-  1. (XS) In `engine-kit.ts`, notify for terminal budget stops too: `reason.startsWith('blocked') || reason === 'exhausted' || reason === 'deadline'` (not `met`/`cancelled`).
+  1. (XS) Route exhaustion and deadline through the notification path: in `engine-run.ts:70-71` call `stop(goal, 'exhausted', reason)` instead of `move`, and in `engine-kit.ts:20-22` let `stop` notify for `exhausted` as well as `blocked:*` (never for `met`/`cancelled`).
   2. (XS) In `bridges/goals.ts:notifyBlocked`, give exhausted/deadline their own title/body ("Out of tries. Open the goal to add tries.") and keep the blocked copy.
   3. (S) Engine test with a `notify` spy: exhaust a 2-try goal and assert one `exhausted` notification; assert none for `met`.
 
@@ -90,8 +90,8 @@ Severity: High = wrong or lost work on a common path; Medium = the loop stalls o
 - Evidence: `reserveNext` increments `attemptsUsed` in the reservation transaction (`engine-run.ts:51-58`) before `launchContinuation` runs. If the launch throws (no engine, task runner not ready: `bridges/goals.ts:60-65`, `features/tasks/src/tools/runner.ts:163-170`), the catch finishes the attempt as `launch-failed` and blocks `needs-person` (`engine-run.ts:46-49`), leaving the budget spent.
 - Impact: a transient launch failure burns a try and blocks the goal.
 - Fix plan:
-  1. (S) Add a store write that finishes the attempt and decrements `attemptsUsed` in one transaction (compare-and-set on revision), or count `attemptsUsed` from attempts that actually launched.
-  2. (S) In the launch catch, refund the reservation before stopping `blocked:needs-person`.
+  1. (S) Add a store write that finishes the attempt and refunds `attemptsUsed` in one transaction (compare-and-set on revision), reusing the failed attempt's occupied number for the retry rather than inserting it again (`(goal_id, attempt_no)` is the primary key, `migration.ts:24`), or count `attemptsUsed` from attempts that actually launched.
+  2. (S) In the launch catch (`engine-run.ts:46-49`), refund the reservation before stopping `blocked:needs-person`.
   3. (S) Engine test: `launch.task` throws -> `attemptsUsed` unchanged, state `blocked`, reason `blocked:needs-person`.
 - Needs owner decision: if a dispatched-but-failed try should count, document it instead; today nothing says so.
 
@@ -145,7 +145,7 @@ Severity: High = wrong or lost work on a common path; Medium = the loop stalls o
 ### G10 - Low - Live-goal lookups ignore scope while the unique index includes it
 
 - Evidence: `store.live`/`latest` query by subject only (`store.ts:38,46`); the live unique index is `(scope_id, subject_kind, subject_id)` (`migration.ts:19-20`). Scopes differ per chat (`apps/desktop/src/main/chat-ipc.ts:108` sets `libraryChatId`) vs the task page's `desktop` scope (`apps/desktop/src/main/commands/service.ts:18`).
-- Impact: two chats (or a chat and the task page) can set goals on the same task; one scope's `set`/`cancel` can then demand or cancel the other scope's goal (`engine-life.ts:21-26,49-53`).
+- Impact: `replaceable()` already looks up the live goal by subject across scopes (`store.live` has no scope filter; `engine-life.ts:21-26`), so a second chat or the task page cannot run a simultaneous goal on the same task: `set` is refused until it passes the first goal's revision, which cancels it. The mismatch is that the unique index includes `scope_id` (`migration.ts:19-20`) and `latest` also ignores scope, so the schema would allow one goal per scope while the lookups enforce one per subject; if per-scope goals are intended, `set` wrongly blocks or replaces another scope's goal.
 - Fix plan:
   1. (XS) Decide the intent: one goal per subject globally, or one per scope.
   2. (S) If global: change the index to the subject only (migration) and keep lookups as they are.
