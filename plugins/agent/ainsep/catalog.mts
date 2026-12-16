@@ -46,7 +46,7 @@ export async function prepareBrowserCatalog({ session, runId, isEnabled, maySend
       return result;
     } },
     tools, nativeToolIds: new Set(),
-    config: { ...limits, connectionId: serverName, label: 'AINSEP', provisionedByPluginId: 'ainsep',
+    config: { ...limits, maxTools: tools.length, connectionId: serverName, label: 'AINSEP', provisionedByPluginId: 'ainsep',
       allowedToolNames: names, writeAllowedToolNames: names, readOnlyRemoteNames: reads },
     deps: { messages: defaultFederationMessages, errorCode: 'AINSEP_REFUSED', assertConnectionUsable: assertEnabled,
       permissionGate: ({ context }) => {
