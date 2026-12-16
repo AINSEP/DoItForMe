@@ -11,7 +11,7 @@
 1. Found modal render sites by searching the three scopes for `<dialog`, `showModal`, `role="dialog"`, `aria-modal`, the shared `WorkspaceDialog` / `PageDialog` / `WorkspaceConfirmation` / `DialogForm` ports, `SettingsDialogShell`, `PreviewModalShell`, `PackageFilesModal` and `createPortal`. That gives 89 `.tsx` files that mention a dialog shape; after dropping the shell primitives, ports, re-exports and pure wiring, about 60 distinct dialog surfaces remain.
 2. Read every dialog surface and recorded each action it performs (one dialog can hold several actions).
 3. Read the registry command inventory in the same checkout (`id: '…'` registrations, plus `development/ai-tool-coverage.md` as a cross-check) and matched each action to a command ID.
-4. For each matched ID, checked whether an agent can call it. A command registered with `uiOnly: true` is refused to agents with `HUMAN_REQUIRED` (`packages/commands/src/index.ts:316`), so "registered but `uiOnly`" is a gap, not coverage.
+4. For each matched ID, checked whether an agent can call it. A command registered with `uiOnly: true` is refused to agents with `HUMAN_REQUIRED` (`packages/commands/src/index.ts:316`), and a command carrying a `humanStep` is refused with `human_action_required` (`apps/desktop/src/main/commands/mcp.ts:253-255`), so "registered but user-only" (`uiOnly` or `humanStep`) is a gap, not coverage.
 5. Cross-checked the declared renderer-only gaps in `development/ai-tool-coverage.md:54-101` and `development/parity/gap-baseline.json`.
 
 ## Verdict
@@ -21,13 +21,15 @@
 | Verdict | Count |
 | --- | --- |
 | **Gap: no registry command at all** | 3 |
-| **Gap: command registered but `uiOnly` (agent gets `HUMAN_REQUIRED`)** | 16 |
-| Human step by design (approval, secret entry, signature, OS permission, save location) | 18 |
-| Covered: an agent-callable registry command performs the same action | 51 |
+| **Gap: command registered but not agent-callable (`uiOnly`, or `humanStep`-gated)** | 17 |
+| Human step by design (approval, secret entry, signature, OS permission, save location) | 20 |
+| Covered: an agent-callable registry command performs the same action | 48 |
+
+Recount after review: `deck.chart` (`uiOnly`), `pdf.signingAdopt` (human-signature `humanStep`) and `file.ocrPreview` (transport `humanStep`) left Covered. The last two are not `uiOnly`, but an agent is still refused with `human_action_required`, so they sit with the gaps. `skill.accept`/`reject` and password-CSV import moved to human steps: approval decisions and plaintext password contents stay outside agent control.
 
 The two real structural problems are:
 
-1. **Agent exposure is opt-in per command.** A renderer can register a full command (`uiOnly: true`) and the AI silently loses the ability to do the same thing (`packages/commands/src/index.ts:316`). Nothing forces a dialog's action to be either agent-callable or explicitly declared a human step.
+1. **Agent exposure is opt-in per command.** A renderer can register a full command (`uiOnly: true`, or a `humanStep`) and the AI silently loses the ability to do the same thing (`packages/commands/src/index.ts:316`; `apps/desktop/src/main/commands/mcp.ts:253`). Nothing forces a dialog's action to be either agent-callable or explicitly declared a human step.
 2. **IPC-first surfaces end up `uiOnly` or unregistered.** Computer-use provider/app grants, skill review/history, and page import/export live on renderer IPC channels, so their registry entries are either `uiOnly` or absent.
 
 The dialog actions with no command *and* no declared-gap entry are opening a past chat (`chat.open`) and starting a computer-control session (`computer.start`).
@@ -48,14 +50,12 @@ The dialog actions with no command *and* no declared-gap entry are opening a pas
 | A1 | `features/chat/src/react/PastChats.tsx:78` (panel `DockPastChats.tsx:43`) | Re-open a past conversation | **missing** (`chat.list/create/rename/delete/search` exist, `features/chat/src/tools/chat-commands.ts:86-123`; `navigation.open` has no chat-item target, `apps/desktop/src/main/commands/navigation.ts:27-36`) | AI can list, search, create, rename and delete chats but cannot switch to one | `chat.open { id: string }` | local-reversible | High |
 | A2 | `features/extensions/src/react/agent-plugins/ComputerUseSettings.tsx:96-99` | Choose the computer-control provider | **missing** (declared gap `DIFM-AI-COMPUTER-USE-REQUEST-PROVIDER`, `development/ai-tool-coverage.md:74`) | Provider is a renderer IPC request only | `computer.provider { provider: string }` | local-reversible | Medium |
 | A3 | `features/extensions/src/react/agent-plugins/ComputerUseSettings.tsx:81,83` | Refresh app list and start a computer-control session with granted apps | **missing** (only `computer.stop` / `computer.audit` exist, `apps/desktop/src/main/computer-use/wiring.ts:231,236`) | The AI can stop a session but never start one; app grants stay a human permission | `computer.apps {}` (read) and `computer.start { apps: string[] }` (after the owner granted them) | external | Medium |
-| A4 | `features/extensions/src/react/skills/SkillDialogs.tsx:76-77` | Accept or reject a skill proposal | `skill.accept` / `skill.reject` registered **`uiOnly`** (`apps/desktop/src/main/plugins/skill-learning-ipc.ts:18-25`) | Declared renderer-only gap (`development/ai-tool-coverage.md:89-94`) | Expose to agents (same IDs) | local-reversible | Medium |
 | A5 | `features/extensions/src/react/skills/SkillDialogs.tsx:120-121` | Roll a skill back to a version | `skill.rollback` **`uiOnly`** (`skill-learning-ipc.ts:22`) | Same declared gap | Expose `skill.rollback { key, versionId, expectedVersionId }` | local-reversible | Medium |
 | A6 | `features/extensions/src/react/skills/SkillDialogs.tsx:122-124` | Archive or restore a skill | `skill.archive` / `skill.restore` **`uiOnly`** (`skill-learning-ipc.ts:22`) | Same declared gap | Expose `skill.archive` / `skill.restore { key, expectedVersionId }` | local-reversible | Medium |
 | A7 | `features/extensions/src/react/skills/SkillDialogs.tsx:66,132` | Read a skill proposal diff and version history | `skill.review` / `skill.history` **`uiOnly` reads** (`skill-learning-ipc.ts:22`) | AI cannot read what it is asked to accept | Expose as `read` | read | Low |
 | A8 | `features/secrets-vault/src/react/passwords/Passwords.tsx:70-71` | Move a website login to Trash | `logins.manage {action:'delete'}` **`uiOnly`** (`features/secrets-vault/src/tools/login-commands.ts:201`) | Bundled user-only command | `logins.delete { id, expectedRevision }` | destructive | Medium |
 | A9 | `features/secrets-vault/src/react/passwords/Passwords.tsx:47-54` | Revoke a site's automatic-fill permission | `logins.manage {action:'revoke'}` **`uiOnly`** (`login-commands.ts:201`) | Bundled user-only command | `logins.revokePermission { site }` | local-reversible | Medium |
 | A10 | `features/secrets-vault/src/react/passwords/LoginForm.tsx:53-69` | Edit a saved login's metadata (name, URL, origins, username, note) | `logins.manage {action:'write'}` **`uiOnly`**; `logins.save` only opens a card for a new login (`login-commands.ts:176-201`) | Edit path has no agent command; the password itself stays human | `logins.update { id, expectedRevision, name?, url?, username?, extraOrigins?, note? }` | local-reversible | Medium |
-| A11 | `features/secrets-vault/src/react/passwords/LoginCsv.tsx:47-62` | Import a Chrome passwords CSV | `logins.manage {action:'preview'/'import'}` **`uiOnly`** (`login-commands.ts:201`) | Bundled user-only command | `logins.import { csv, duplicates: 'skip'\|'replace' }` | secret | Low |
 | A12 | `features/views-design/src/react/views/PageTransfer.tsx:69` | Import a page JSON bundle (review dependencies, then apply) | `view.pageImportReview` / `view.pageImport` registered **`uiOnly`** (`features/views-design/src/tools/views/ipc.ts:28,149-155`; inputs `packages/contracts/src/views.ts:62-63`) | The AI can create/update a page (`page.create`, `page.update`) but cannot import a bundle | `page.import { source }` then `page.importApply { token, choices }` | local-reversible | Medium |
 | A13 | `features/admin/src/react/SetupWizard.tsx:164` | Read and complete first-run setup | `workspace.setup.read` / `workspace.setup.complete` **`uiOnly`** (`features/admin/src/tools/workspace-setup.ts:13-15,30-32`) | Declared gap (`development/ai-tool-coverage.md:87-88`) | Expose `workspace.setup.read` (`read`); `workspace.setup.complete` (`local-reversible`) | read / local-reversible | Low |
 | A14 | `features/secrets-vault/src/react/api-keys/KeyRow.tsx:159-160` | Test an API key | `keys.test` **`uiOnly`** (`features/secrets-vault/src/tools/api-keys.ts:15`) | `keys.*` family is user-only; `secrets.list` covers inventory only | Expose `keys.test { target, id, expectedRevision }` | read | Low |
@@ -64,6 +64,11 @@ The dialog actions with no command *and* no declared-gap entry are opening a pas
 | A17 | `features/tasks/src/react/schedule/panels.tsx:54` | Dismiss a schedule proposal | `schedule.dismiss` **`uiOnly`** (`features/tasks/src/tools/schedules.ts:145`) | Confirm is owner approval; dismiss is not | Expose `schedule.dismiss { id }` (keep `schedule.confirm` human) | local-reversible | Low |
 | A18 | `features/admin/src/react/WorkspaceSettings.tsx:134` | Cancel a staged backup restore | `workspace.backup.cancelRestore` **`uiOnly`** (`features/admin/src/tools/backups.ts:29-30`) | User-only though it is a plain local mutation | Expose `workspace.backup.cancelRestore {}` | local-reversible | Low |
 | A19 | `features/library-media/src/react/ocr/ScanDialog.tsx:70-74` | Save the reviewed extraction as a Sheet | `file.saveExtraction` **`uiOnly`** (`features/library-media/src/tools/scan.ts:91-92`) | Human review step; the AI prepared the rows but cannot save them | Either keep the review human or expose the typed `submission` | local-reversible | Low |
+| A20 | `features/documents/src/react/slides/AssetPicker.tsx:50` | Read a Library spreadsheet range for a slide chart | `deck.chart` **`uiOnly`** (`slides/tools.ts:207`); `library.search` + `deck.update_slide` cover picking the file | Chart data is refused to agents (`HUMAN_REQUIRED`) | Expose `deck.chart { source }` as a read | read | Low |
+| A21 | `features/documents/src/react/pdf/PdfSigningWorkspace.tsx:38,226` | Forget/adopt a saved signature | `pdf.signingAdopt` **`humanStep`** human-signature (`viewer-tools.ts:128-129`); `pdf.create_signature` only creates one | Agent is refused (`human_action_required`) | None: the saved signature is the owner's | local-reversible | Low |
+| A22 | `features/library-media/src/react/ocr/ScanDialog.tsx:115` | Render a recognized OCR page | `file.ocrPreview` **`humanStep`** transport (`scan.ts:87-90`); `file.ocr` / `file.extract_fields` / `file.extract_table` / `file.ocrState` are agent-callable | Agent is refused (`human_action_required`) | None needed: OCR text is available through `file.ocr` | read | Low |
+
+*A4 and A11 moved to B19-B20 after review: approval decisions and password-CSV contents stay human. A20-A22 were C10, C16 and C21: those commands are not agent-callable even though two are `humanStep` rather than `uiOnly`.*
 
 ### B. Human step by design (recorded so the rule's exceptions are explicit)
 
@@ -87,6 +92,8 @@ The dialog actions with no command *and* no declared-gap entry are opening a pas
 | B16 | `features/extensions/src/react/agent-plugins/PluginControlSettings.tsx:40,54` | Connect/disconnect and grant/revoke scoped plugin control | `plugin.controlSettings.connect/disconnect/grant` (`uiOnly`, `packages.ts:100`) | Token entry and permission grant. |
 | B17 | `features/extensions/src/react/SkillImport.tsx:20` | Grant a skill file/terminal access | `skill.enable` (`uiOnly`, `skills/imports.ts:36`) | Permission grant. |
 | B18 | `features/extensions/src/react/ExternalMcpPanel.tsx` (add/credential forms) | Add an external MCP server or attach its credential | `integration.add` / `integration.credential` (`uiOnly`, `integrations.ts:11,27`) | Owner setup and secret entry. |
+| B19 | `features/extensions/src/react/skills/SkillDialogs.tsx:76-77` | Accept or reject a skill proposal | `skill.accept` / `skill.reject` (`uiOnly`, `skill-learning-ipc.ts:18-25`) | Approval decision: the owner decides whether a learned skill is kept. |
+| B20 | `features/secrets-vault/src/react/passwords/LoginCsv.tsx:47-62` | Import a Chrome passwords CSV | `logins.manage {action:'preview'/'import'}` (`uiOnly`, `login-commands.ts:201`) | The CSV holds plaintext passwords; its contents stay with the owner. |
 
 ### C. Covered (agent-callable command exists)
 
@@ -101,18 +108,15 @@ The dialog actions with no command *and* no declared-gap entry are opening a pas
 | C7 | `features/documents/src/react/slides/DeckTitleDialog.tsx:26` | Create/rename a deck | `deck.create` / `deck.rename` (`slides/tools.ts:216,246`) |
 | C8 | `features/documents/src/react/slides/HtmlDeckTools.tsx:29` | Edit the deck style guide | `deck.set_style` (`slides/tools.ts:264`) |
 | C9 | `features/documents/src/react/slides/HtmlDeckTools.tsx:87` | Mark up a slide | `deck.capture` + `deck.save_markup` (`slides/review.ts:47`) |
-| C10 | `features/documents/src/react/slides/AssetPicker.tsx:50` | Pick a Library image/spreadsheet for a slide | `library.search` + `deck.update_slide` / `deck.chart` (`slides/tools.ts:207`) |
 | C11 | `features/documents/src/react/slides/Presenter.tsx:45` | Present a deck | `deck.present` (`slides/tools.ts:132`) |
 | C12 | `features/documents/src/react/pdfs/PdfsPage.tsx:121` | Rename a PDF | `pdf.rename` (`pdf/page-commands.ts:52`) |
 | C13 | `features/documents/src/react/pdfs/PdfsPage.tsx:114` | Move a PDF to Trash | `library.delete` (`library-media/src/tools/renderer.ts:98`) / `files.delete` (`files.ts:160`) |
 | C14 | `features/documents/src/react/pdfs/PdfsPage.tsx:79-84` | Share a PDF with chat | `files.share` (`files.ts:294`); `pdf.share` (`viewer-tools.ts:91`) is the `uiOnly` duplicate |
 | C15 | `features/documents/src/react/pdf/PdfSigningWorkspace.tsx:23` | Finish signing and save the signed copy | `pdf.finish_signing` (`signing-commands.ts:157`) |
-| C16 | `features/documents/src/react/pdf/PdfSigningWorkspace.tsx:38,226` | Forget/adopt a saved signature | `pdf.create_signature` (`signing-questions.ts:59`) + `pdf.signingAdopt` |
 | C17 | `features/documents/src/react/pdf/SigningFieldDialogs.tsx:21` | Edit/remove a signing field | `pdf.update_field` (`signing-commands.ts:49`) / `pdf.remove_field` (`:67`) |
 | C18 | `features/documents/src/react/pdf/SigningFieldDialogs.tsx:104` | Apply a signing-field value | `pdf.fill_fields` (`signing-batch-commands.ts:78`) / `pdf.apply_saved_signature` (`:90`) |
 | C19 | `features/library-media/src/react/files/CardActions.tsx:74` | Move a file to Trash | `files.delete` (`files.ts:160`) |
 | C20 | `features/library-media/src/react/files/CardActions.tsx:103` | Rename a file | `files.rename` (`files.ts:147`) |
-| C21 | `features/library-media/src/react/ocr/ScanDialog.tsx:115` | Scan, OCR, extract | `file.ocr` / `file.extract_fields` / `file.extract_table` / `file.ocrState` / `file.ocrPreview` (`scan.ts:12-15`) |
 | C22 | `features/notes-office/src/react/OfficePage.tsx:30` | Create a document/workbook | `doc.create` / `sheet.create` (`notes-office/src/tools/office.ts:42`) |
 | C23 | `features/notes-office/src/react/OfficePage.tsx:30` | Rename/trash an Office item | `doc.rename` / `doc.trash` / `sheet.rename` / `sheet.trash` (`office.ts:95-115`) |
 | C24 | `features/notes-office/src/react/QuickNoteDetails.tsx:15` | Edit note tags and links | `note.update` (`edits.ts:34`), read backlinks with `note.backlinks` (`catalog.ts:32`) |
@@ -144,6 +148,8 @@ The dialog actions with no command *and* no declared-gap entry are opening a pas
 | C50 | `features/messaging-notify/src/react/messaging/MessagingSettings.tsx:107-112` | Pair/unpair/disconnect a channel | `messaging.pair` / `unpair` / `disconnect` (`messaging-settings.ts:35-40`) |
 | C51 | `features/messaging-notify/src/react/notifications/NotificationSettings.tsx` | Save notification preferences | `notification.save` / `notification.preferences` (`notifications.ts:28-30`) |
 
+*C10, C16 and C21 moved to A20-A22 after review; the remaining C numbers keep their original slots.*
+
 ## Findings in detail
 
 ### F1. `chat.open` is missing (High)
@@ -163,13 +169,13 @@ The dialog actions with no command *and* no declared-gap entry are opening a pas
 
 - Evidence: the dialogs call `{ action: 'accept'|'reject' }` (`SkillDialogs.tsx:76-77`), `{ action: 'rollback' }` (`:120-121`), `{ action: 'archive'|'restore' }` (`:122-124`), `{ action: 'review' }` (`:66`) and `{ action: 'history' }` (`:132`). All are registered as `skill.<action>` with `uiOnly: true` (`apps/desktop/src/main/plugins/skill-learning-ipc.ts:18-25`), so an agent gets `HUMAN_REQUIRED` (`packages/commands/src/index.ts:316`).
 - This is already a declared renderer-only gap (`development/ai-tool-coverage.md:89-94`), so the audit confirms it rather than discovering it.
-- Fix: drop `uiOnly` for these (keep the risk map), or expose only the reads first. `skill.create` already shows the pattern of an agent-facing skill command with an approval (`features/extensions/src/tools/plugins/skill-create-command.ts:34-57`).
+- Fix: expose only the `skill.review` / `skill.history` reads. Keep `skill.accept` / `skill.reject` as human approval decisions (B19); `skill.rollback` / `archive` / `restore` stay an owner decision. `skill.create` already shows the pattern of an agent-facing skill command with an approval (`features/extensions/src/tools/plugins/skill-create-command.ts:34-57`).
 
 ### F4. Website-login maintenance is bundled into one `uiOnly` command (Medium)
 
 - Evidence: `logins.manage` is one `uiOnly` command whose input union holds list/write/reveal/delete/preview/import/export/revoke/pending/decide (`features/secrets-vault/src/tools/login-commands.ts:201`; schema `packages/contracts/src/logins.ts:37-48`). The dialogs use it for edit (`LoginForm.tsx:53-69`), delete (`Passwords.tsx:70-71`), import (`LoginCsv.tsx:47-62`), export (`:67-69`) and permission revoke (`Passwords.tsx:47-54`).
 - The AI has `logins.list`, `logins.save`, `logins.fill` and `logins.set_redact_in_chat`, so create/fill/redact are covered; maintenance is not.
-- Fix: split agent-safe sub-actions out: `logins.delete` (`destructive`), `logins.revokePermission` (`local-reversible`), `logins.update` metadata (`local-reversible`), `logins.import` (`secret`). Keep `export` and `reveal` human-only unless the owner decides otherwise.
+- Fix: split agent-safe sub-actions out: `logins.delete` (`destructive`), `logins.revokePermission` (`local-reversible`), `logins.update` metadata (`local-reversible`). Keep `import`, `export` and `reveal` human-only: they move plaintext password contents (B1, B20).
 
 ### F5. Page import/export is `uiOnly` (Medium)
 
@@ -208,9 +214,9 @@ Each unit is a separate branch-sized change with its own test; run only that fea
 | U1 | Add `chat.open { id }` | `features/chat/src/tools/chat-commands.ts`, renderer port in `features/chat/src/react` | `features/chat/src/tools/chat-commands.test.ts` |
 | U2 | Add `logins.delete` + `logins.revokePermission` | `features/secrets-vault/src/tools/login-commands.ts` | `features/secrets-vault/src/tools/*.test.ts` |
 | U3 | Add `logins.update` metadata-only command | same | same |
-| U4 | Add `logins.import` (secret, approval) | same | same |
+| U4 | Keep `logins.import`/`export` human: no agent command for password CSV contents | none | none |
 | U5 | Expose `skill.review/history` reads | `apps/desktop/src/main/plugins/skill-learning-ipc.ts` | skill-learning IPC test |
-| U6 | Expose `skill.accept/reject/rollback/archive/restore` | same | same |
+| U6 | Owner decision on `skill.rollback/archive/restore`; `skill.accept/reject` stay human | same | same |
 | U7 | Add `computer.provider` + `computer.apps` | `apps/desktop/src/main/computer-use/wiring.ts` | computer-use wiring test |
 | U8 | Add `computer.start { apps }` with an approval card | same | same |
 | U9 | Add `page.import` / `page.importApply` / `page.export` | `features/views-design/src/tools/views/tools.ts` (+ bundle adapter) | `features/views-design/src/tools/views/*.test.ts` |
