@@ -144,7 +144,7 @@ export function parseTodoTracker({ rows }: { rows: readonly (readonly string[])[
 }
 
 function todoTrackerValue(args: ReturnType<typeof trackerArgs>) {
-  return parseTodoTracker({ rows: 'csvRows' in args ? args.csvRows : markdownTableRows(args.markdown) });
+  return parseTodoTracker({ rows: args.csvRows ?? markdownTableRows(args.markdown ?? '') });
 }
 
 

@@ -24,6 +24,11 @@ function TrackerPreviewRows({ ui, preview, type }: { preview: TrackerPreview; ty
   </div>;
 }
 
+function IgnoredColumns({ ui, columns }: { ui: TaskUi; columns?: string[] }) {
+  const { t } = ui.useFormats();
+  return columns?.length ? <> {t('Ignored columns: {columns}.', { columns: columns.join(', ') })}</> : null;
+}
+
 export function TrackerImport({ ui, bridge, type }: { bridge: TasksBridge; type: ListedTaskType } & { ui: TaskUi }) {
   const { useFormats, usePluginText, useTaskAction } = ui;
   const { t, number } = useFormats();
@@ -64,7 +69,7 @@ export function TrackerImport({ ui, bridge, type }: { bridge: TasksBridge; type:
       <p>{t('{imported} to import · {tracked} already tracked · {ignored} unreadable or incomplete', {
         imported: number(count), tracked: number(preview.rows.length - count), ignored: number(preview.ignored),
       })}
-        {preview.unknownColumns?.length ? <> {t('Ignored columns: {columns}.', { columns: preview.unknownColumns.join(', ') })}</> : null}
+        <IgnoredColumns ui={ui} columns={preview.unknownColumns} />
       </p>
       <TrackerPreviewRows ui={ui} key={preview.token} preview={preview} type={type} />
       <div className="difm-page-actions">
