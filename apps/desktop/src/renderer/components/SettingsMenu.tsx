@@ -9,6 +9,7 @@ import type { DisplaySettings } from '../../contracts/app-data.ts';
 import { Glyph, IconButton } from '../shared/IconButton.tsx';
 import { locales } from '../i18n/locales.ts';
 import { themeChoices, themeModes } from './ThemePicker.tsx';
+import { updateStatusText } from './update-status.ts';
 
 const fonts = { inter: 'Inter', geist: 'Geist' } as const satisfies Record<DisplaySettings['font'], string>;
 
@@ -87,13 +88,10 @@ function UpdateMenuEntry({ t }: { t: ReturnType<typeof useT> }) {
       {checking ? t('Checking for updates…') : t('Check for updates…')}<Glyph name="refresh-line" size={16} />
     </button>
     <div role="status">
-      {result?.status === 'current' && t('Version {version} is up to date.', { version: result.installed })}
+      {updateStatusText(t, result, failed)}
       {result?.status === 'available' && result.latest && <button type="button" className="jini-btn" onClick={openRelease}>
         {t('View version {version} on GitHub', { version: result.latest })}
       </button>}
-      {result?.status === 'unpublished' && t('No releases have been published yet.')}
-      {result?.status === 'limited' && t('GitHub is limiting requests. Try again later.')}
-      {(result?.status === 'unavailable' || failed) && t('Could not reach the release page. Try again later.')}
     </div>
   </div>;
 }

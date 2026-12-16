@@ -7,6 +7,8 @@ const stableRelease = z.object({
   tag_name: z.string(), draft: z.literal(false).optional(), prerelease: z.literal(false).optional(),
 });
 
+type ReleaseLookup = { status: Exclude<UpdateCheck['status'], 'available'>; latest: number[] | null };
+
 function stableVersion(value: string) {
   if (!/^v?(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}$/u.test(value)) return null;
   const parts = value.replace(/^v/u, '').split('.').map(Number);
@@ -16,6 +18,32 @@ function stableVersion(value: string) {
 function limited(response: Response) {
   return response.status === 429 || (response.status === 403 &&
     (response.headers.get('x-ratelimit-remaining') === '0' || response.headers.has('retry-after')));
+}
+
+function isNewer(latest: number[], current: number[]) {
+  const difference = latest.findIndex((part, index) => part !== current[index]);
+  return difference >= 0 && latest[difference]! > current[difference]!;
+}
+
+/** A 404 also means the repository isn't publicly visible, so only an empty release list proves nothing was published. */
+async function releaseList(fetch: typeof globalThis.fetch, options: RequestInit): Promise<ReleaseLookup> {
+  const list = await fetch(releases, options);
+  if (limited(list)) return { status: 'limited', latest: null };
+  if (!list.ok) return { status: 'unavailable', latest: null };
+  const entries: unknown = await list.json();
+  const unpublished = Array.isArray(entries) && entries.length === 0;
+  return { status: unpublished ? 'unpublished' : 'unavailable', latest: null };
+}
+
+/** Reads the latest stable release, or reports why none could be read. */
+async function latestRelease(fetch: typeof globalThis.fetch, options: RequestInit): Promise<ReleaseLookup> {
+  const response = await fetch(releases + '/latest', options);
+  if (limited(response)) return { status: 'limited', latest: null };
+  if (response.status === 404) return releaseList(fetch, options);
+  if (!response.ok) return { status: 'unavailable', latest: null };
+  const release = stableRelease.safeParse(await response.json());
+  const latest = release.success ? stableVersion(release.data.tag_name) : null;
+  return latest ? { status: 'current', latest } : { status: 'unavailable', latest: null };
 }
 
 export function updateCheckCommand({ fetch, appVersion: installed }: { fetch: typeof globalThis.fetch; appVersion: string }) {
@@ -37,23 +65,10 @@ export function updateCheckCommand({ fetch, appVersion: installed }: { fetch: ty
         signal: caller.signal ? AbortSignal.any([caller.signal, timeout]) : timeout,
       };
       try {
-        const response = await fetch(releases + '/latest', options);
-        if (limited(response)) return result('limited');
-        if (response.status === 404) {
-          // GitHub also returns 404 for repositories that aren't publicly visible.
-          const list = await fetch(releases, options);
-          if (limited(list)) return result('limited');
-          if (!list.ok) return result('unavailable');
-          const entries: unknown = await list.json();
-          return result(Array.isArray(entries) && entries.length === 0 ? 'unpublished' : 'unavailable');
-        }
-        if (!response.ok) return result('unavailable');
-        const release = stableRelease.safeParse(await response.json());
-        const latest = release.success && stableVersion(release.data.tag_name);
-        if (!latest) return result('unavailable');
-        const difference = latest.findIndex((part, index) => part !== current[index]);
-        const newer = difference >= 0 && latest[difference]! > current[difference]!;
-        return result(newer ? 'available' : 'current', latest.join('.'));
+        const release = await latestRelease(fetch, options);
+        if (!release.latest) return result(release.status);
+        const latest = release.latest.join('.');
+        return result(isNewer(release.latest, current) ? 'available' : 'current', latest);
       } catch {
         return result('unavailable');
       }
