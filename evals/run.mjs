@@ -2,7 +2,7 @@
 /* Current browser cases require --suite ainsep [--ainsep-repo DIR], Claude or Codex, and a disposable
    AINSEP profile. The browser-case line in the usage note below describes the former DIFM companion. */
 // DIFM AI evals: real prompts to the in-app assistant, graded on outcomes.
-// Usage: pnpm run evals [--page todos] [--engine claude|codex|agy] [--quick | --stress | --holdout] [--repeat 3] [--case id,id]
+// Usage: pnpm run evals [--page todos] [--engine claude|codex|agy|opencode] [--quick | --stress | --holdout] [--repeat 3] [--case id,id]
 //                         [--port 5231] [--data-root DIR] [--judge claude|codex] [--headed [--keep-open] [--new-window-per-case]] [--shared-data] [--list]
 // --keep-open waits at each finished case for Enter or 60 seconds before continuing.
 // Browser cases use only a disposable DIFM companion tab on the local fixture origin.
@@ -14,7 +14,7 @@
 // Historical usage before the watch-window mode was added.
 
 // DIFM AI evals: real prompts to the in-app assistant, graded on outcomes.
-// Usage: pnpm run evals [--page todos] [--engine claude|codex|agy] [--quick | --stress | --holdout] [--repeat 3] [--case id,id]
+// Usage: pnpm run evals [--page todos] [--engine claude|codex|agy|opencode] [--quick | --stress | --holdout] [--repeat 3] [--case id,id]
 //                         [--port 5231] [--data-root DIR] [--judge claude|codex] [--headed [--keep-open]] [--shared-data] [--list]
 // --keep-open waits at each finished case for Enter or 60 seconds before closing its window.
 // Browser cases use only a disposable DIFM companion tab on the local fixture origin.
@@ -86,7 +86,7 @@ if (opt['keep-open'] && !opt.headed) throw new Error('--keep-open requires --hea
 const demoSuite = opt.suite === 'demo';
 const port = Number(opt.port ?? (demoSuite ? 5233 : 5231));
 if (FORBIDDEN_PORTS.has(port)) { console.error(`Port ${port} is the owner's. Use another port.`); process.exit(2); }
-if (opt.engine && !['claude', 'codex', 'agy'].includes(opt.engine)) { console.error('--engine must be claude, codex or agy.'); process.exit(2); }
+if (opt.engine && !['claude', 'codex', 'agy', 'opencode'].includes(opt.engine)) { console.error('--engine must be claude, codex, agy or opencode.'); process.exit(2); }
 if (opt['real-chrome']) throw new Error('--real-chrome is no longer supported. Evals may use only the disposable browser fixture.');
 if (opt.suite !== undefined && !SUITES.includes(opt.suite)) throw new Error(`Choose --suite ${SUITES.join(', ')}.`);
 if (demoSuite && (opt['shared-data'] || opt.quick || opt.stress || opt.holdout || opt.coverage)) throw new Error(`The demo suite uses all ${DEMO_CASE_COUNT} cases by default and a fresh profile per case.`);
