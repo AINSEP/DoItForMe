@@ -20,8 +20,9 @@
   padding: var(--difm-compact-page-gutter);
   container: difm-content / inline-size;
 }
-/* Keep the viewer chrome full width while aligning the editor with its content gutter. */
-.difm-file-viewer-content > :is(.difm-embedded-editor[data-office='true'], .difm-slides-editor) {
+/* Keep the viewer chrome full width while aligning the editor with its content gutter. Slides pads
+   its own toolbar, stage, filmstrip and properties, so it must not also get this viewer margin. */
+.difm-file-viewer-content > .difm-embedded-editor[data-office='true'] {
   margin-inline: var(--difm-compact-page-gutter);
 }
 .difm-main:focus { outline: none; }

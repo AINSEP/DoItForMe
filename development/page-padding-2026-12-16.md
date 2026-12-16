@@ -17,8 +17,8 @@ padding of their own:
 
 ## Changed
 
-All changes are in feature CSS; `apps/desktop/src/renderer/styles.css` and `styles/base.css` were
-not touched.
+Most changes are in feature CSS. After review, `apps/desktop/src/renderer/styles.css` also changed:
+its viewer margin now applies only to the embedded Office editor.
 
 - `features/documents/src/react/slides/slides.css`
   - The slides-editor page override is now `padding: 0`, the same full-bleed value as the Office
@@ -29,6 +29,10 @@ not touched.
   - Folders drop/list margin, status row and notice now use the host gutter variable.
 - `features/library-media/src/react/files/viewer.css`
   - Viewer heading and notice now use the host gutter variable.
+- `apps/desktop/src/renderer/styles.css`
+  - The file viewer's `margin-inline` now targets only `.difm-embedded-editor[data-office='true']`.
+    Slides already pads its toolbar, stage, filmstrip and properties, so it no longer receives the
+    viewer margin as well as its own gutter.
 
 Pages affected: Slides editor; Folders/Files list; the file viewer heading and notice. Inner card
 padding was not changed.
@@ -41,16 +45,33 @@ padding was not changed.
 - `.difm-page-content` still pads with `var(--difm-compact-page-gutter)`.
 - Standard page roots (`.difm-page`, `.difm-office-list`, `.difm-deck-list`, `.difm-pdfs-list`,
   `.difm-calendar`, `.difm-trash`) declare no padding of their own.
-- Every `.difm-page-content` override in the collected feature CSS declares only `0` (or a custom
-  property), never a different inset.
-- The Slides toolbar and filmstrip end their padding with the host gutter token.
+- Every `.difm-page-content` override in the collected feature CSS declares only zero (JSDOM
+  normalizes `padding: 0` to `0px`), never a different inset.
+- The Slides toolbar, filmstrip and stage end their padding with the host gutter token.
 
-It fails on the old Slides rule (`padding-inline: var(--difm-compact-page-gutter, var(--space-4))`).
+A second case, "keeps one page gutter when the viewer embeds Slides or Office", renders the viewer
+nested in a file workspace: the deck content zeroes its inline padding, and the viewer margin rule
+covers Office only, never Slides.
 
-## Not run
+The layout helper now has one `declared(selector, property)` reader (the name and shape used by
+#86's chat-panel case) instead of a separate `declaration` helper. #86 is not merged into this
+branch, so its `declaredIn` media-query reader stays on that branch; this branch does not duplicate
+it.
 
-Per the owner's rule for tonight, no tests, builds, type checks or linters were run. The test above
-is written for cloud CI. A browser hand-check was not possible in this checkout.
+The CSS changes touch `slides.css`, `files.css` and `viewer.css`, which #90 also restyles. #90 owns
+that restyle; this branch keeps its gutter edits minimal and token-based so the merge only has to
+choose #90's visual values and keep these gutter lines.
+
+## Run
+
+Ran the one touched test file with Node 24 and the source condition (no repository build):
+
+`pnpm exec tsx --conditions=@difm/source --tsconfig <temp tsconfig> --import ./apps/desktop/scripts/register-test-renderer.mjs --test apps/desktop/src/renderer/page-layout.test.ts`
+
+5 passed, 0 failed. With the `styles.css` change reverted, the nested-viewer case fails on
+`doesNotMatch` (the margin rule still names `.difm-slides-editor`). The temp tsconfig only broadens
+the renderer tsconfig's `include` so tsx applies its `jsx: react-jsx` to feature sources; it is not
+committed. No browser hand-check was possible in this checkout.
 
 Root: Page padding was re-declared per feature instead of coming from the one host gutter token,
 so full-height workspaces stacked their own inset on top of or beside the host's.

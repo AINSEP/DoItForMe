@@ -33,9 +33,9 @@ before(async () => {
   }
 });
 
-function layout(markup: string) {
+function layout(markup: string, pageAttributes = '') {
   const css = sheets.join('\n');
-  const { window } = new JSDOM(`<style>${css}</style><main class="difm-page-content">${markup}</main>`, { url: 'https://difm.test/' });
+  const { window } = new JSDOM(`<style>${css}</style><main class="difm-page-content"${pageAttributes ? ' ' + pageAttributes : ''}>${markup}</main>`, { url: 'https://difm.test/' });
   const style = (selector: string) => {
     const element = window.document.querySelector(selector);
     assert.ok(element, selector);
@@ -47,14 +47,9 @@ function layout(markup: string) {
     assert.ok(sheet);
     return Array.from(sheet.cssRules).filter((rule): rule is CSSStyleRule => rule instanceof window.CSSStyleRule);
   };
-  const padding = (selector: string) => {
-    for (const rule of rules()) {
-      if (rule.selectorText === selector) return rule.style.getPropertyValue('padding');
-    }
-    assert.fail(selector);
-  };
   // The last declaration wins, and only rules whose first selector is exactly this one count.
-  const declaration = (selector: string, property: string) => {
+  // One helper for the whole file: the chat-panel case (#86) reads declared(selector, property) too.
+  const declared = (selector: string, property: string) => {
     let value = '';
     for (const rule of rules()) {
       if (rule.selectorText.split(',')[0]!.trim() !== selector) continue;
@@ -62,7 +57,8 @@ function layout(markup: string) {
     }
     return value;
   };
-  return { style, padding, rules, declaration };
+  const padding = (selector: string) => declared(selector, 'padding');
+  return { style, padding, rules, declared };
 }
 
 it('lets list, detail and install surfaces use the entire page content box', () => {
@@ -102,27 +98,50 @@ it('shares density-aware gutters, section gaps and card insets across page layou
 
 it('keeps one page gutter: pages add no padding and full-bleed workspaces re-apply the same gutter', () => {
   const pages = ['difm-page', 'difm-office-list', 'difm-deck-list', 'difm-pdfs-list', 'difm-calendar', 'difm-trash'];
-  const { padding, rules, declaration } = layout(pages.map(name => `<div class="${name}"></div>`).join('') +
+  const { padding, rules, declared } = layout(pages.map(name => `<div class="${name}"></div>`).join('') +
     '<section class="difm-slides-editor"><div class="difm-slide-toolbar"></div><div class="difm-slide-filmstrip"></div></section>');
 
   assert.equal(padding('.difm-page-content'), 'var(--difm-compact-page-gutter)');
   for (const name of pages) {
     for (const property of ['padding', 'padding-block', 'padding-inline']) {
-      assert.equal(declaration('.' + name, property), '', name + ' ' + property);
+      assert.equal(declared('.' + name, property), '', name + ' ' + property);
     }
   }
 
   // Workspaces that need the full page height zero the host gutter, never a different value.
+  // JSDOM normalizes a zero shorthand to 0px, so accept either spelling of zero.
+  const zero = (value: string) => ['', '0', '0px'].includes(value);
   const overrides = rules().filter(rule => rule.selectorText.startsWith('.difm-page-content') && rule.selectorText !== '.difm-page-content');
   assert.ok(overrides.length >= 3);
   for (const rule of overrides) {
     for (const property of ['padding', 'padding-block', 'padding-inline']) {
-      assert.ok(['', '0'].includes(rule.style.getPropertyValue(property)), rule.selectorText + ' ' + property);
+      assert.ok(zero(rule.style.getPropertyValue(property)), rule.selectorText + ' ' + property);
     }
   }
 
   // Their own chrome then supplies exactly the host gutter at the page edge.
-  for (const name of ['difm-slide-toolbar', 'difm-slide-filmstrip']) {
-    assert.match(declaration('.' + name, 'padding'), /var\(--difm-compact-page-gutter, var\(--space-4\)\)$/u, name);
+  for (const name of ['difm-slide-toolbar', 'difm-slide-filmstrip', 'difm-slide-stage']) {
+    assert.match(declared('.' + name, 'padding'), /var\(--difm-compact-page-gutter, var\(--space-4\)\)$/u, name);
   }
+});
+
+it('keeps one page gutter when the viewer embeds Slides or Office', () => {
+  const { rules } = layout(
+    '<div class="difm-file-viewer-content" data-type="deck"><section class="difm-slides-editor">' +
+      '<div class="difm-slide-toolbar"></div><div class="difm-slide-filmstrip"></div><div class="difm-slide-stage"></div>' +
+    '</section></div>' +
+    '<div class="difm-file-viewer-content" data-type="document"><section class="difm-embedded-editor" data-office="true"></section></div>',
+    'data-file-workspace="true"');
+
+  // The viewer itself does not inset editor content; each editor aligns inside it.
+  const deckContent = rules().find(rule => rule.selectorText.startsWith('.difm-file-viewer-content:is('));
+  assert.ok(deckContent);
+  assert.ok(['0', '0px'].includes(deckContent.style.getPropertyValue('padding-inline')));
+
+  // The viewer margin aligns Office, but Slides already pads its own chrome, so it must not get both.
+  const margins = rules().filter(rule => rule.selectorText.startsWith('.difm-file-viewer-content >'));
+  assert.equal(margins.length, 1);
+  assert.match(margins[0]!.selectorText, /difm-embedded-editor/u);
+  assert.doesNotMatch(margins[0]!.selectorText, /difm-slides-editor/u);
+  assert.equal(margins[0]!.style.getPropertyValue('margin-inline'), 'var(--difm-compact-page-gutter)');
 });
