@@ -2,18 +2,6 @@
 /* Current browser cases require --suite ainsep [--ainsep-repo DIR], Claude or Codex, and a disposable
    AINSEP profile. The browser-case line in the usage note below describes the former DIFM companion. */
 // DIFM AI evals: real prompts to the in-app assistant, graded on outcomes.
-// Usage: pnpm run evals [--page todos] [--engine claude|codex|agy|opencode] [--quick | --stress | --holdout] [--repeat 3] [--case id,id]
-//                         [--port 5231] [--data-root DIR] [--judge claude|codex] [--headed [--keep-open] [--new-window-per-case]] [--shared-data] [--list]
-// --keep-open waits at each finished case for Enter or 60 seconds before continuing.
-// Browser cases use only a disposable DIFM companion tab on the local fixture origin.
-// Every case gets a fresh data dir and a fresh app host by default; --shared-data keeps one data dir
-// for the whole run and resets it through the bridge between cases (faster, but leaks docs, Library
-// files, action items and plugin states from case to case).
-// Runs ONLY when the owner or the coordinator asks. Never in CI, in Codex Cloud, or automatically.
-
-// Historical usage before opencode was added.
-
-// DIFM AI evals: real prompts to the in-app assistant, graded on outcomes.
 // Usage: pnpm run evals [--page todos] [--engine claude|codex|agy] [--quick | --stress | --holdout] [--repeat 3] [--case id,id]
 //                         [--port 5231] [--data-root DIR] [--judge claude|codex] [--headed [--keep-open] [--new-window-per-case]] [--shared-data] [--list]
 // --keep-open waits at each finished case for Enter or 60 seconds before continuing.
@@ -105,7 +93,7 @@ if (demoSuite && (opt['shared-data'] || opt.quick || opt.stress || opt.holdout |
 if (demoSuite && (opt['data-root'] || process.env.DIFM_EVALS_DATA)) throw new Error('The demo suite uses a throwaway system temp root. Unset DIFM_EVALS_DATA and omit --data-root.');
 if (demoSuite) opt.engine ??= 'codex';
 if (cloud) opt.judge = undefined;
-if (['ainsep', 'demo'].includes(opt.suite) && opt.engine === 'agy') throw new Error('The AINSEP suite requires Claude Code or Codex. Gemini cannot enforce per-run browser isolation.');
+if (['ainsep', 'demo'].includes(opt.suite) && opt.engine && !['claude', 'codex'].includes(opt.engine)) throw new Error(`The AINSEP suite requires Claude Code or Codex. ${opt.engine === 'agy' ? 'Gemini' : 'OpenCode'} cannot enforce per-run browser isolation.`);
 if (opt['ainsep-repo'] && !['ainsep', 'demo'].includes(opt.suite)) throw new Error('--ainsep-repo requires --suite ainsep or --suite demo.');
 if ([opt.quick, opt.stress, opt.holdout].filter(Boolean).length > 1) { console.error('Choose one of --quick, --stress or --holdout.'); process.exit(2); }
 // --case runs are spot checks: tier "case", so they never become the baseline for a quick, stress or core diff.
