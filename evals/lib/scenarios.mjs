@@ -187,7 +187,7 @@ export function selectRuns({ cases, suite, page, engine, quick, stress, only, re
   const runs = [];
   for (const c of picked) {
     const pinned = wanted?.filter(([id, e]) => id === c.id && e).map(([, e]) => e) ?? [];
-    // agy (Antigravity) and opencode run the Codex variant of each case with the Codex time budget.
+    // agy (Antigravity) runs the Codex variant of each case with the Codex time budget.
     const codexVariant = engine === 'agy' || engine === 'opencode';
     if (codexVariant && c.engines.includes('codex')) c.budget[engine] ??= c.budget.codex;
     let engines = codexVariant ? (c.engines.includes('codex') ? [engine] : []) : quick && !engine ? c.engines.filter((e) => e === 'claude') : c.engines.filter((e) => !engine || e === engine);

@@ -11,10 +11,22 @@
 // files, action items and plugin states from case to case).
 // Runs ONLY when the owner or the coordinator asks. Never in CI, in Codex Cloud, or automatically.
 
+// Historical usage before opencode was added.
+
+// DIFM AI evals: real prompts to the in-app assistant, graded on outcomes.
+// Usage: pnpm run evals [--page todos] [--engine claude|codex|agy] [--quick | --stress | --holdout] [--repeat 3] [--case id,id]
+//                         [--port 5231] [--data-root DIR] [--judge claude|codex] [--headed [--keep-open] [--new-window-per-case]] [--shared-data] [--list]
+// --keep-open waits at each finished case for Enter or 60 seconds before continuing.
+// Browser cases use only a disposable DIFM companion tab on the local fixture origin.
+// Every case gets a fresh data dir and a fresh app host by default; --shared-data keeps one data dir
+// for the whole run and resets it through the bridge between cases (faster, but leaks docs, Library
+// files, action items and plugin states from case to case).
+// Runs ONLY when the owner or the coordinator asks. Never in CI, in Codex Cloud, or automatically.
+
 // Historical usage before the watch-window mode was added.
 
 // DIFM AI evals: real prompts to the in-app assistant, graded on outcomes.
-// Usage: pnpm run evals [--page todos] [--engine claude|codex|agy|opencode] [--quick | --stress | --holdout] [--repeat 3] [--case id,id]
+// Usage: pnpm run evals [--page todos] [--engine claude|codex|agy] [--quick | --stress | --holdout] [--repeat 3] [--case id,id]
 //                         [--port 5231] [--data-root DIR] [--judge claude|codex] [--headed [--keep-open]] [--shared-data] [--list]
 // --keep-open waits at each finished case for Enter or 60 seconds before closing its window.
 // Browser cases use only a disposable DIFM companion tab on the local fixture origin.
