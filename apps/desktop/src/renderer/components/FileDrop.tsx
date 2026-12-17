@@ -1,32 +1,45 @@
 import { useT } from '@jini-ai/ui';
-import { useState, type DragEvent } from 'react';
+import { useFileDropTarget } from '@jini-ai/ui/browser';
+import { useRef } from 'react';
+import type { DragEvent } from 'react';
 import { Glyph } from '../shared/IconButton.tsx';
 import './file-drop.css';
 
 /** Capture native file drops before an editor consumes them. Internal drags can still reach the editor. */
 export function useFileDrop(receive: (files: File[]) => void, disabled = false) {
-  const [over, setOver] = useState(false);
+  const disabledRef = useRef(disabled);
+  disabledRef.current = disabled;
+  const target = useFileDropTarget((files) => {
+    if (!disabledRef.current) receive(files);
+  });
   const accepts = (event: DragEvent) => event.dataTransfer.types.includes('Files');
+  const over = target.draggingFiles && !disabled;
   return {
     over,
     handlers: {
       'data-file-drag': over || undefined,
+      onDragEnterCapture: (event: DragEvent) => {
+        if (accepts(event)) target.onDragEnter(event);
+      },
       onDragOverCapture: (event: DragEvent) => {
         if (!accepts(event)) return;
-        event.preventDefault();
-        event.dataTransfer.dropEffect = disabled ? 'none' : 'copy';
-        if (!disabled) setOver(true);
+        target.onDragOver(event);
+        if (disabled) event.dataTransfer.dropEffect = 'none';
       },
       onDragLeaveCapture: (event: DragEvent) => {
-        if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setOver(false);
+        const related = event.relatedTarget;
+        if (related instanceof Node && event.currentTarget.contains(related)) return;
+        target.onDragLeave(event);
       },
       onDropCapture: (event: DragEvent) => {
         if (!accepts(event)) return;
-        event.preventDefault();
+        if (disabled) {
+          event.preventDefault();
+          event.stopPropagation();
+          return;
+        }
         event.stopPropagation();
-        setOver(false);
-        const files = Array.from(event.dataTransfer.files);
-        if (!disabled && files.length) receive(files);
+        target.onDrop(event);
       },
     },
   };

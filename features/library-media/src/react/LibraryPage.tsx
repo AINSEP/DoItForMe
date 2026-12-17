@@ -138,7 +138,7 @@ export type LibraryPagePorts = {
   pageLibraryFilters: (filters: FilterSnapshot) => Record<string, string>;
   importMessage: FormatImport;
   useFileDrop: (receive: (files: File[]) => void, disabled?: boolean) => {
-    over: boolean; handlers: Partial<Record<'onDragOverCapture' | 'onDragLeaveCapture' | 'onDropCapture', DragEventHandler>> & { 'data-file-drag'?: boolean };
+    over: boolean; handlers: Partial<Record<'onDragEnterCapture' | 'onDragOverCapture' | 'onDragLeaveCapture' | 'onDropCapture', DragEventHandler>> & { 'data-file-drag'?: boolean };
   };
   FileDropHint: ComponentType<{ label: string; over?: boolean; busy?: boolean }>;
   TabBar: ComponentType<{ tabs: readonly { id: string; label: string; icon: ReactNode }[]; active: string;

@@ -63,7 +63,7 @@ export interface DocumentsUi extends SlideExportControls {
   useLibraryAction(): { run(input: { work: () => Promise<string | void> }): Promise<void>; status: string; error: string; busy: boolean };
   useLibraryQuery<T>(input: { bridge: LibraryBridge; read: () => Promise<T> }): { data?: T; error?: string } | undefined;
   useFileDrop(receive: (files: File[]) => void, disabled?: boolean): { over: boolean; handlers: {
-    'data-file-drag'?: boolean; onDragOverCapture(event: DragEvent): void; onDragLeaveCapture(event: DragEvent): void; onDropCapture(event: DragEvent): void } };
+    'data-file-drag'?: boolean; onDragEnterCapture?(event: DragEvent): void; onDragOverCapture(event: DragEvent): void; onDragLeaveCapture(event: DragEvent): void; onDropCapture(event: DragEvent): void } };
   diagnostic(message: string, t: Translate, number?: (value: number) => string): string;
   pageEntity(entity: ContextEntity, selected?: boolean): Record<string, string | undefined>;
   pageTab(tab: string): Record<string, string>;
