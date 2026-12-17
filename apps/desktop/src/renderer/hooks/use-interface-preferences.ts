@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { SortableOrderPort } from '@difm/sortable-nav/react';
+import type { SortableOrderPort } from '@jini-ai/ui/sortable/react';
 import { useI18n } from '@jini-ai/ui';
 import { resolveLocale } from '../i18n/locales.ts';
 import { useThemePreference } from '@jini-ai/ui/app-shell';
