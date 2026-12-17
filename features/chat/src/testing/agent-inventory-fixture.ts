@@ -1,10 +1,30 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
 import { isPickerEngine } from '@difm/contracts';
-import { providerSelection } from '../core/open-code.ts';
+import type { ProbedAgentModels } from '@jini-ai/agent-runtime';
 import { bindAgentScan } from '../adapters/desktop-agent-inventory.ts';
 
-export function registerAgentInventoryFixture() {
+function openCodeProbe() {
+  const models = [
+    { id: 'opencode/deepseek-v4.1-flash-free', label: 'DeepSeek V4.1 Flash Free' },
+    { id: 'opencode/subq-savant-1.4-free', label: 'SubQ Savant 1.4 Free' },
+    { id: 'subq/subq-savant-1.4', label: 'SubQ Savant 1.4' },
+    { id: 'opencode/beam-free', label: 'Beam Free' },
+  ].map((model) => ({ ...model, identityKind: 'concrete' as const, reasoning: [] }));
+  const catalog = {
+    models, source: 'cli', coverage: 'observed', freshness: 'fresh', diagnostics: [],
+    fetchedAt: '2026-12-17T00:00:00Z', expiresAt: '2026-12-17T00:15:00Z', launchFingerprint: 'opencode-test',
+    defaultSelectionId: 'opencode/subq-savant-1.4-free',
+  } satisfies NonNullable<ProbedAgentModels['catalog']>;
+  return {
+    models, catalog, source: 'live', defaultModelResolution: {
+      status: 'resolved', id: catalog.defaultSelectionId, selectionId: catalog.defaultSelectionId,
+      source: 'config-file', resolvedAt: catalog.fetchedAt, launchFingerprint: catalog.launchFingerprint,
+    },
+  } satisfies ProbedAgentModels;
+}
+
+function registerEngineScanTest() {
   it('lists the supported engines with Jini picker metadata', async () => {
     const installed = new Set(['aider', 'antigravity', 'claude', 'codex', 'opencode', 'goose', 'amp', 'pi', 'hermes']);
     const expected = ['claude', 'codex', 'opencode', 'antigravity'];
@@ -15,7 +35,6 @@ export function registerAgentInventoryFixture() {
     const probeGate = new Promise<void>((resolve) => { releaseProbes = resolve; });
     const detected = new Promise<void>((resolve) => { pathDetected = resolve; });
     const inventory = bindAgentScan({
-      providers: async () => ['configured'],
       resolveLaunch: ({ def }) => {
         resolved.push(def.id);
         return { launchPath: installed.has(def.id) ? `/test/bin/${def.bin}` : null };
@@ -23,7 +42,7 @@ export function registerAgentInventoryFixture() {
       probeModels: async ({ def }) => {
         probed.push(def.id);
         await probeGate;
-        if (def.id === 'opencode') return { models: ['default', 'opencode/beam-free', 'unknown/model', 'configured/beam-free', 'configured/demo'].map((id) => ({ id, label: 'Model', reasoning: [] })) };
+        if (def.id === 'opencode') return openCodeProbe();
         return { models: [{ id: `${def.id}-model`, label: 'Discovered model', reasoning: [] }] };
       },
     });
@@ -38,9 +57,6 @@ export function registerAgentInventoryFixture() {
     assert.deepEqual(agents.map(({ id }) => id), expected);
     assert.deepEqual(new Set(probed), new Set(agents.map(({ id }) => id)));
     assert.deepEqual(new Set(resolved), new Set(expected));
-    assert.deepEqual(agents.find(({ id }) => id === 'opencode')?.models, [{ id: 'configured/demo', label: 'configured · Model', reasoning: [] }]);
-    assert.equal(providerSelection({ agentId: 'opencode' }, agents)?.model, 'configured/demo');
-    assert.equal(providerSelection({ agentId: 'opencode', model: 'default' }, []), undefined);
     assert.equal(isPickerEngine({ id: 'fast-api' }), false);
     assert.equal(agents.find(({ id }) => id === 'antigravity')?.name, 'Gemini (agy)');
     assert.ok(agents.every(({ available }) => available));
@@ -51,5 +67,21 @@ export function registerAgentInventoryFixture() {
     installed.delete('claude');
     installed.add('kiro');
     assert.deepEqual((await inventory({ rescan: true })).map(({ id }) => id), ['codex', 'opencode', 'antigravity']);
+  });
+}
+
+export function registerAgentInventoryFixture() {
+  registerEngineScanTest();
+  it('keeps every OpenCode model in Jini catalog order with Jini’s resolved default', async () => {
+    const probe = openCodeProbe();
+    const inventory = bindAgentScan({
+      resolveLaunch: ({ def }) => ({ launchPath: def.id === 'opencode' ? '/test/bin/opencode' : null }),
+      probeModels: async () => ({ ...probe, models: [] }),
+    });
+    const [opencode] = await inventory({ rescan: false });
+    assert.equal(opencode?.id, 'opencode');
+    assert.deepEqual(opencode.models, probe.catalog.models);
+    assert.deepEqual(opencode.defaultModelResolution, probe.defaultModelResolution);
+    assert.equal(opencode.modelCatalog?.launchFingerprint, probe.catalog.launchFingerprint);
   });
 }

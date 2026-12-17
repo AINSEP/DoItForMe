@@ -14,7 +14,6 @@ const mainAgents = chatEngineIds;
 type ModelProbe = Pick<ProbedAgentModels, 'models' | 'catalog' | 'defaultModelResolution'>;
 type AgentRuntimePorts = Parameters<typeof summarizeAgent>[0]['ports'];
 type InventoryPorts = Pick<AgentRuntimePorts, 'resolveLaunch'> & {
-  providers?: () => Promise<string[]>;
   probeModels: (input: { def: RuntimeAgentDef }, options?: { force: boolean }) => Promise<ModelProbe>;
 };
 export type ScanAgents = (input: { rescan: boolean; onDetected?: (agents: DesktopAgentSummary[]) => void }) => Promise<DesktopAgentSummary[]>;
@@ -36,14 +35,6 @@ function pickerCatalog({ catalog }: { catalog: NonNullable<ModelProbe['catalog']
   return { source, freshness, fetchedAt, expiresAt, coverage, launchFingerprint };
 }
 
-function pickerModel({ id, label, reasoning, identityKind, resolvedId }: ModelProbe['models'][number]) {
-  return { id, label,
-    ...(identityKind === undefined ? {} : { identityKind }),
-    ...(reasoning === undefined ? {} : { reasoning }),
-    ...(resolvedId === undefined ? {} : { resolvedId }),
-  };
-}
-
 /** Models the owner always wants offered, even before (or without) a live CLI catalog. */
 const pinnedModels: Readonly<Record<string, readonly { id: string; label: string }[]>> = {
   codex: [{ id: 'gpt-6.2-sol', label: 'GPT-6.2-Sol' }, { id: 'gpt-6.1-sol', label: 'GPT-6.1-Sol' }],
@@ -56,34 +47,9 @@ function withPinnedModels<T extends { id: string }>({ agentId, models }: { agent
   return [...lead, ...missing, ...models.slice(lead.length)];
 }
 
-function discoveredModels(probe?: ModelProbe) {
-  return probe?.catalog?.models ?? probe?.models ?? [];
-}
-
 function inventoryModels({ row, probe }: { row: AgentInventorySummary; probe?: ModelProbe }) {
-  const discovered = probe?.catalog?.models ?? probe?.models;
-  return withPinnedModels({ agentId: row.id, models: discovered ? discovered.map(pickerModel) : row.models });
-}
-
-// The public catalog includes unconfigured providers and a free CLI default.
-// Only a configured concrete model is safe to select without another click.
-function openCodeModels(probe: ModelProbe | undefined, providers: string[]) {
-  const resolution = probe?.defaultModelResolution;
-  const preferred = resolution?.status === 'resolved' && resolution.source === 'config-file' ? resolution.id : undefined;
-  const configured = new Set(providers);
-  const preferredProvider = preferred?.split('/')[0];
-  if (preferredProvider && isProviderModel(preferred)) configured.add(preferredProvider);
-  const models = discoveredModels(probe).flatMap((model) => {
-    const provider = model.id.split('/')[0];
-    if (!provider || !configured.has(provider) || !isProviderModel(model.id) || /\bbeam free\b/iu.test(model.label)) return [];
-    return [{ ...pickerModel(model), label: provider + ' · ' + model.label }];
-  });
-  models.sort((a, b) => Number(b.id === preferred) - Number(a.id === preferred));
-  return { models, available: models.length > 0 };
-}
-
-export function isProviderModel(id?: string) {
-  return Boolean(id && /^[^/\s]+\/[^\s]+$/u.test(id) && !/(?:-free$|\/beam[- ]free)/iu.test(id));
+  const models = probe?.catalog?.models ?? probe?.models ?? row.models;
+  return withPinnedModels({ agentId: row.id, models });
 }
 
 function pickerModels({ row, def, probe }: { row: AgentInventorySummary; def: RuntimeAgentDef; probe?: ModelProbe }) {
@@ -98,9 +64,9 @@ function pickerModels({ row, def, probe }: { row: AgentInventorySummary; def: Ru
   };
 }
 
-function pickerAgent({ row, def, probe, providers = [] }: { providers?: string[]; row: AgentInventorySummary; def: RuntimeAgentDef; probe?: ModelProbe }): DesktopAgentSummary {
+function pickerAgent({ row, def, probe }: { row: AgentInventorySummary; def: RuntimeAgentDef; probe?: ModelProbe }): DesktopAgentSummary {
   return {
-    ...row, ...(row.id === 'opencode' ? openCodeModels(probe, providers) : pickerModels({ row, def, probe })),
+    ...row, ...pickerModels({ row, def, probe }),
     ...(row.id === 'antigravity' ? { name: 'Gemini (agy)' } : {}),
     supportsTools: runtimeSupportsExternalTools({ def }),
     ...(def.fullCliAccessNote ? { fullCliAccessNote: def.fullCliAccessNote } : {}),
@@ -141,8 +107,7 @@ export function bindAgentScan(ports: InventoryPorts): ScanAgents {
     onDetected?.(agents.slice());
     await Promise.all(detected.map(async ({ row, def }, index) => {
       const probe = await readModels(ports, def, rescan);
-      const providers = row.id === 'opencode' ? await ports.providers?.() : undefined;
-      agents[index] = pickerAgent({ row, def, probe, providers });
+      agents[index] = pickerAgent({ row, def, probe });
       onDetected?.(agents.slice());
     }));
     return agents;

@@ -1,8 +1,5 @@
 import { z } from 'zod';
 
-// Previous policy before provider-aware model selection:
-/** The only local engines DIFM offers: Claude Code, Codex and agy (Antigravity). Never OpenCode. */
-// OpenCode now requires an explicit provider model at launch. Keep agy's launcher ID stable.
 const localEngineIds = ['claude', 'codex', 'opencode', 'antigravity'] as const;
 export const chatEngineIds: readonly string[] = localEngineIds;
 export const setupEngineQuery = z.strictObject({ engineId: z.enum(localEngineIds).optional() });

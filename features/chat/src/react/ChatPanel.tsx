@@ -2,7 +2,6 @@ import type { useI18n, useT } from '@jini-ai/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComposerDiscoveryGroup, ComposerDiscoverySelection } from '@jini-ai/chat/react';
 import { ChatPane, resolveChatPaneSelection, type ChatPaneActivity, type ChatPaneRunContextInput, type ChatPaneComposerHandle } from '@jini-ai/chat/react/chat-pane';
-import { providerSelection } from '../core/open-code.js';
 import { defaultAgentSelection, isPickerEngine } from '@difm/contracts';
 import type { AudioBridge, AudioSettings } from '@difm/contracts/audio';
 import type { ReplyListener } from './audio/use-spoken-reply.js';
@@ -123,10 +122,10 @@ function canChooseChatReferences(busy: boolean, loading: boolean) {
 }
 
 function localSelection(selection: Picker['selection'], agents: Inventory['agents']) {
-  const requested = selection && isPickerEngine({ id: selection.agentId }) ? providerSelection(selection, agents) : undefined;
+  const requested = selection && isPickerEngine({ id: selection.agentId }) ? selection : defaultAgentSelection;
   // ChatPane reports automatic corrections through the same callback as user picks.
   // Resolve against each inventory snapshot here so temporary fallbacks stay display-only.
-  return resolveChatPaneSelection({ agents, requested: requested ?? defaultAgentSelection });
+  return resolveChatPaneSelection({ agents, requested });
 }
 
 function AssistantPane<B extends ChatBridge, R>({ ui, useDiscovery, useCompose, session, inventory, picker, transport, header, onActivityChange, busy, files, audio, audioSettings, hidden, listen, agentPluginsMode, meetingReview, meeting }: Audio & {
