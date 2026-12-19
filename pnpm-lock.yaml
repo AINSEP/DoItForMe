@@ -908,9 +908,15 @@ importers:
       '@jini-ai/core':
         specifier: 0.7.28
         version: 0.7.28
+      '@jini-ai/file-processor':
+        specifier: 0.7.31
+        version: 0.7.31(exceljs@4.4.0)(mammoth@1.13.1)(pdf-lib@1.17.1)(pptxgenjs@4.0.1)(unpdf@1.9.1(@napi-rs/canvas@1.2.1))
       '@jini-ai/ui':
         specifier: 0.7.23
         version: 0.7.23(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@dnd-kit/sortable@10.0.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(@dnd-kit/utilities@3.2.2(react@19.3.1))(@mcp-ui/client@7.1.1(@cfworker/json-schema@4.1.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)
+      mammoth:
+        specifier: 1.13.1
+        version: 1.13.1
       react:
         specifier: ^19.0.0
         version: 19.3.1
@@ -2451,6 +2457,30 @@ packages:
 
   '@jini-ai/file-processor@0.7.12':
     resolution: {integrity: sha512-fprTO4RHlZJLLKdCcmDlAPJOsJ4DBdxFYeeAVdGdzJowpuJI2w9z2uz6lHRZbPy+j/VCF2jmSH2AQO+u/hYiMw==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      docx: ^9.5.1
+      exceljs: ^4.4.0
+      mammoth: ^1.13.0
+      pdf-lib: ^1.17.1
+      pptxgenjs: ^4.0.1
+      unpdf: ^1.9.1
+    peerDependenciesMeta:
+      docx:
+        optional: true
+      exceljs:
+        optional: true
+      mammoth:
+        optional: true
+      pdf-lib:
+        optional: true
+      pptxgenjs:
+        optional: true
+      unpdf:
+        optional: true
+
+  '@jini-ai/file-processor@0.7.31':
+    resolution: {integrity: sha512-CG5rTWclIWqlvDwKW63kls1MYNjq/EgbtVDbwUPw+tVACp2Bgsw/QgZOfdLEDW0ThugUzXcxURFvmSXMrCTgoA==}
     engines: {node: '>=22'}
     peerDependencies:
       docx: ^9.5.1
@@ -9466,6 +9496,29 @@ snapshots:
       file-type: 22.3.0
       image-size: 2.3.0
       papaparse: 5.7.1
+      yauzl: 3.4.0
+    optionalDependencies:
+      exceljs: 4.4.0
+      mammoth: 1.13.1
+      pdf-lib: 1.17.1
+      pptxgenjs: 4.0.1
+      unpdf: 1.9.1(@napi-rs/canvas@1.2.1)
+    transitivePeerDependencies:
+      - supports-color
+
+  '@jini-ai/file-processor@0.7.31(exceljs@4.4.0)(mammoth@1.13.1)(pdf-lib@1.17.1)(pptxgenjs@4.0.1)(unpdf@1.9.1(@napi-rs/canvas@1.2.1))':
+    dependencies:
+      '@jini-ai/core': 0.7.31
+      '@pdf-lib/fontkit': 1.1.1
+      dejavu-fonts-ttf: 2.37.3
+      file-type: 22.3.0
+      html-to-docx: 2.0.0
+      image-size: 2.3.0
+      jszip: 3.10.2
+      papaparse: 5.7.1
+      parse5: 7.3.0
+      saxes: 5.0.1
+      word-extractor: 1.0.4
       yauzl: 3.4.0
     optionalDependencies:
       exceljs: 4.4.0
