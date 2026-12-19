@@ -105,8 +105,16 @@ async function answerSigningChoice(operation, expected, answer) {
   assert.equal(delivered.delivered, true);
 }
 
-test('PDF autofill asks for unknown values and artwork, then can start a fresh draft after signing',
-  ['pdf.ask_field_value', 'pdf.create_signature', 'pdf.fill_fields', 'pdf.fill_and_sign', 'pdf.new_signing_draft'], async () => {
+async function reopenSignedCopy(invoke, signedCopy) {
+  const { opened } = await invoke('pdf.open', { id: `PDF:${signedCopy.id}` });
+  assert.equal(opened.id, signedCopy.id);
+  assert.equal(opened.name, signedCopy.name);
+  assert.equal(opened.signed, true);
+  await waitForRecordHref(fixture, '#/pdfs/' + signedCopy.id);
+}
+
+test('PDF autofill asks for unknown values and artwork, reopens the signed copy, and can start a fresh draft',
+  ['pdf.ask_field_value', 'pdf.create_signature', 'pdf.fill_fields', 'pdf.fill_and_sign', 'pdf.open', 'pdf.new_signing_draft'], async () => {
     const pdf = await PDFDocument.create();
     pdf.addPage().drawText('Autofill agreement');
     const { ids: [id] } = await fixture.page.evaluate(async (bytes) => {
@@ -149,6 +157,7 @@ test('PDF autofill asks for unknown values and artwork, then can start a fresh d
           assert.ok(draft().fields.slice(1).every(({ value }) => !value));
         });
       assert.ok(signed.signedCopy.signed);
+      await reopenSignedCopy(invoke, signed.signedCopy);
       assert.deepEqual(draft().fields.map(({ value }) => value.kind), ['text', 'text', 'mark', 'mark']);
       assert.equal(draft().fields[1].value.text, formattedDate);
       assert.deepEqual(audit(), { source_sha256: source.sha256, signed_id: signed.signedCopy.id });

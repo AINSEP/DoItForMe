@@ -1,5 +1,5 @@
 import type { PdfSigningField } from '@difm/pdf';
-import { CommandRefusal, recordedInverse, withCommandUndo } from '@difm/commands';
+import { revisionBinding, CommandRefusal, recordedInverse, withCommandUndo } from '@difm/commands';
 import { jsonOutput, command } from '../command.js';
 import type { CommandCaller } from '../command.js';
 import type { PdfSigningCommands } from './command-ports.js';
@@ -157,14 +157,14 @@ function registerFinishSigning({ registry, signing, library, requireAccess }: Pd
     id: 'pdf.finish_signing', input: finishSigning, risk: 'external',
     description: 'Ask for approval to save a signed copy of an already completed draft. The certificate page defaults off. To fill values or apply saved marks and save with one approval, use pdf.fill_and_sign instead.',
     riskFor: (_input, { actor }) => actor === 'user' ? 'local-reversible' : 'external',
-    revision: ({ id, revision, values }, caller) => {
+    approvalBinding: revisionBinding('1', 'pdf.finish_signing', finishSigning, ({ id, revision, values }, caller) => {
       requireAccess(id, caller);
       const { draft } = signing.state({ id });
       if (draft.revision !== revision) throw new CommandRefusal('INPUT', 'The signing draft changed. Reload it and try again.');
       requireReadyToFinish(draft, caller.actor);
       if (values) throw new CommandRefusal('INPUT', 'The user must finish from the viewer to include local form edits.');
       return JSON.stringify([draft.revision, library.entry({ id })!.name]);
-    },
+    }),
     approval: ({ id, includeCertificate }) => ({ title: 'Finish signing', confirmLabel: 'Save signed copy',
       detail: `Save a signed copy of ${library.entry({ id })!.name} in Office › PDFs.${includeCertificate ? ' Include a signing certificate page.' : ''}` }),
     apply: async (input, caller) => {

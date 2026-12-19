@@ -1,4 +1,4 @@
-import { CommandRefusal } from '@difm/commands';
+import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { defineCommand } from '@difm/commands';
 import { jsonOutput, type TaskCommandCaller, type TaskCommandSink } from './shared.ts';
 import { z } from 'zod';
@@ -47,9 +47,9 @@ function registerReferences<C extends TaskCommandCaller>({ registry, tasks }: Pi
   registry.register(command({ output: jsonOutput, id: 'task.saveReference', description: 'Save a reusable answer, user fact with source, or domain note. Fact writes require user confirmation of the exact value and source.',
     input: referenceWriteInput, risk: 'local-reversible',
     riskFor: (input, caller) => input.kind === 'fact' && caller.actor === 'agent' ? 'external' : 'local-reversible',
-    revision: (input) => input.kind === 'fact'
+    approvalBinding: revisionBinding('1', 'task.saveReference', referenceWriteInput, (input) => input.kind === 'fact'
       ? JSON.stringify(tasks.references.facts().find(({ key }) => key === input.key) ?? null)
-      : '',
+      : ''),
     approval: (input) => ({ title: 'Save profile fact', detail: redactSecrets({ input: input.kind === 'fact'
       ? [input.key, input.value, 'Source: ' + input.source].join('\n') : '' }), confirmLabel: 'Save fact' }),
     apply: (input, caller) => {
@@ -80,7 +80,7 @@ function registerTrackerCommands<C extends TaskCommandCaller>({ registry, tracke
   registry.register(command({ id: 'task.confirmTracker', description: 'Request confirmation to import the exact staged tracker rows. Use the previewId from a fresh task.previewTracker result in this conversation.',
     input: trackerConfirmInput, output: jsonOutput, risk: 'external',
     riskFor: (_, caller) => caller.actor === 'user' ? 'bulk' : 'external',
-    revision: (input, caller) => tracker.review(staged(input, caller)).revision,
+    approvalBinding: revisionBinding('1', 'task.confirmTracker', trackerConfirmInput, (input, caller) => tracker.review(staged(input, caller)).revision),
     approvalDetails: (input, caller) => tracker.review(staged(input, caller)),
     apply: (input, caller) => tracker.confirm(staged(input, caller)),
   }));

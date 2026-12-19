@@ -2,7 +2,8 @@ import { execFile } from 'node:child_process';
 import { basename } from 'node:path';
 import { collectProcessTreePids } from '@jini-ai/core/contracts/runtime/process';
 import type { ProcessUsage } from '@jini-ai/core/contracts/site/platform-process';
-import { groupMemoryMetric, readDesktopMemory } from '@jini-ai/desktop-host/electron/memory-sampler';
+import { groupMemoryMetric, readDesktopMemory, type MemoryUsage } from '@jini-ai/desktop-host/electron/memory-sampler';
+import { createMemoryGrowthDetector } from '@jini-ai/diagnostics';
 import { listProcessUsage, sampleProcessPrivateMemory } from '@jini-ai/platform/process';
 import type { ResourceProcess } from '@jini-ai/core/contracts/site/contracts-resources';
 import { type MemoryProcess, type MemoryReading, type MemorySnapshot } from '../../../contracts/diagnostics-memory.ts';
@@ -112,10 +113,35 @@ async function sampleTree({ platform, appKind, electronMetrics, previous }: Read
     { id: 'app' as const, metrics: subtotal(app), processes: app },
     ...(children.length ? [{ id: 'children' as const, metrics: subtotal(children), processes: children }] : []),
   ] };
-  return { snapshot, current };
+  return { snapshot, current, rows };
+}
+
+// Sample the detector once a minute so its bounded history can span the full growth window.
+export function createMemoryGrowthWarnings({ now, warn }: { now: () => number; warn: (message: string) => void }) {
+  const detector = createMemoryGrowthDetector({ now });
+  let lastObserved = -Infinity;
+  return {
+    observe(rows: readonly Pick<MemoryUsage, 'pid' | 'ppid' | 'name' | 'memoryMetric' | 'rssBytes'>[]) {
+      const at = now();
+      if (at - lastObserved < 60_000) return;
+      lastObserved = at;
+      const processes = rows.map(({ pid, ppid, name, memoryMetric, rssBytes }) => ({
+        id: pid, kind: JSON.stringify([ppid, name, memoryMetric]), rssBytes,
+      }));
+      for (const { reason } of detector.observe({ processes })) {
+        warn(reason === 'sustained-growth' ? '[difm] Sustained process memory growth detected.'
+          : '[difm] Process memory stayed above the diagnostic limit.');
+      }
+    },
+    reset() {
+      lastObserved = -Infinity;
+      detector.reset({}, { keepRateLimits: true });
+    },
+  };
 }
 
 export function createMemoryDiagnostics({ report, ...ports }: ReadingPorts & { report: Diagnostics['record'] }) {
+  const growth = createMemoryGrowthWarnings({ now: () => performance.now(), warn: (message) => console.warn(message) });
   let previous = new Map<number, CpuSample>();
   let last: { at: number; snapshot: Omit<MemorySnapshot, 'pollIntervalMs'> } | undefined;
   let pending: Promise<Omit<MemorySnapshot, 'pollIntervalMs'>> | undefined;
@@ -123,7 +149,8 @@ export function createMemoryDiagnostics({ report, ...ports }: ReadingPorts & { r
 
   async function sample() {
     try {
-      const { snapshot, current } = await sampleTree({ ...ports, previous });
+      const { snapshot, current, rows } = await sampleTree({ ...ports, previous });
+      growth.observe(rows);
       previous = current;
       unavailable = false;
       return snapshot;
@@ -131,6 +158,7 @@ export function createMemoryDiagnostics({ report, ...ports }: ReadingPorts & { r
       if (!unavailable) report({ operation: 'diagnostics.memory.sample', error });
       unavailable = true;
       previous.clear();
+      growth.reset();
       return { ...unknown, groups: [] };
     }
   }

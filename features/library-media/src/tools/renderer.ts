@@ -1,4 +1,4 @@
-import { CommandRefusal } from '@difm/commands';
+import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { defineCommand, jsonOutput, type ApprovalPreview, type Caller } from '@difm/commands';
 import { z } from 'zod';
 import { fieldsSchema, pageNumber, pageRange, reviewSubmission, scanEngine, tableSchema, type LibraryImport, type LibraryPreview } from '@difm/contracts';
@@ -81,7 +81,7 @@ function libraryLinks<C extends Caller>({ library, validateTask, access }: Ports
   command({ output: jsonOutput, id: 'library.unlink', description: 'Remove a link from a Library item.',
     risk: 'local-reversible', background: true, input: linkInput,
     riskFor: (_, { actor }) => actor === 'agent' ? 'destructive' : 'local-reversible',
-    revision: (input, caller) => JSON.stringify(itemLinks(input, caller)),
+    approvalBinding: revisionBinding('1', 'library.unlink', linkInput, (input, caller) => JSON.stringify(itemLinks(input, caller))),
     apply: (input, caller) => {
       if (caller.actor === 'user') return library.unlink(input);
       const expected = JSON.stringify(itemLinks(input, caller));
@@ -97,7 +97,7 @@ function libraryEdits<C extends Caller>({ library, moveToTrash, reviewTrash, acc
   const command = defineCommand<C>();
   return [command({ output: jsonOutput, id: 'library.delete', description: 'Move a Library file, document, spreadsheet, slide deck or media item to Trash after approval in chat.',
     risk: 'destructive', input: fileId,
-    revision: (input, caller) => JSON.stringify(allowed({ library, ...input, caller, access })),
+    approvalBinding: revisionBinding('1', 'library.delete', fileId, (input, caller) => JSON.stringify(allowed({ library, ...input, caller, access }))),
     approval: (input, caller) => reviewTrash(allowed({ library, ...input, caller, access }).name),
     apply: (input, caller) => {
       allowed({ library, ...input, caller, access });
@@ -124,6 +124,7 @@ function libraryNative<C extends Caller>({ library, preview, play, readText, sca
   command({ ...nativeOutput, id: 'library.drop', input: drop, risk: 'bulk',
     description: 'Import local files dropped by the user.', apply: actions.drop }),
   command({ ...nativeOutput, id: 'library.export', input: fileId, risk: 'external',
+    approvalBinding: revisionBinding('1', 'library.export', fileId, ({ id }) => JSON.stringify(library.get({ id }) ?? null)),
     description: 'Save a Library item to a folder chosen by the user.', apply: actions.export }),
   command({ ...nativeOutput, id: 'library.play', input: fileId, risk: 'read',
     description: 'Open a local media stream in the player.', apply: play }),

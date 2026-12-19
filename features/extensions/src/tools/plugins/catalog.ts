@@ -1,3 +1,4 @@
+import { revisionBinding } from '@difm/commands';
 import { z } from 'zod';
 import { ToolInputError } from '@jini-ai/core';
 import { findPlugin, pluginTarget, resolvePluginId } from '@difm/contracts';
@@ -71,7 +72,7 @@ export function registerPluginCatalog({ registry, packages, mcp, changed, setup,
     return revision + ':' + staged.digest;
   };
   registry.register(command({ output: jsonOutput, id: 'plugin.install', description: 'Install or update from the exact staged plugin archive. Updates keep local improvements. Newly installed plugins start disabled.',
-    input: catalogInstall, risk: 'external', revision: installRevision, apply: async (input) => {
+    input: catalogInstall, risk: 'external', approvalBinding: revisionBinding('1', 'plugin.install', catalogInstall, installRevision), apply: async (input) => {
       installRevision(input);
       const result = await packages.install({ token: input.installRequestId });
       if (result.updated) {
@@ -85,8 +86,8 @@ export function registerPluginCatalog({ registry, packages, mcp, changed, setup,
     approvalCopy: { title: 'Change plugin availability', summary: 'Change whether this installed plugin is enabled.', actionVerb: 'Apply change' },
     input: pluginTarget.extend({ enabled: z.boolean() }), risk: 'external', example: { name: 'Action Items', enabled: true },
     approvalDetails: (input) => ({ ...installed(input), enabled: input.enabled }),
-    revision: (input) => {
+    approvalBinding: revisionBinding('1', 'plugin.enable', pluginTarget.extend({ enabled: z.boolean() }), (input) => {
       const { id, root, digest, version, enabled } = packages.get(installed(input));
       return JSON.stringify([id, root, digest, version, enabled]);
-    }, apply: (input) => toggle({ ...installed(input), enabled: input.enabled }) }));
+    }), apply: (input) => toggle({ ...installed(input), enabled: input.enabled }) }));
 }

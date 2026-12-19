@@ -1,3 +1,4 @@
+import { interpolate } from '@jini-ai/core/text';
 import { useId, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { useEditorState, type Editor } from '@tiptap/react';
 import { imageReference, type EditorImage } from './images.js';
@@ -6,8 +7,12 @@ import type { EditorTranslate } from './presentation-types.js';
 export type { EditorTranslate } from './presentation-types.js';
 export type EditorIcon = (props: { name: string }) => ReactNode;
 
-export const english: EditorTranslate = (key, vars) =>
-  key.replace(/\{(\w+)\}/gu, (match, name: string) => String(vars?.[name] ?? match));
+export const english: EditorTranslate = (key, vars) => vars ? interpolate({
+  template: key, vars: new Proxy({}, {
+    has: () => true,
+    get: (_target, name) => Reflect.get(vars, name) ?? `{${String(name)}}`,
+  }),
+}) : key;
 
 type Presentation = { t: EditorTranslate; Icon?: EditorIcon };
 

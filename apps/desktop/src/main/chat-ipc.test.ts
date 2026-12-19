@@ -103,7 +103,7 @@ function mountFixture({ ports, agUi, handlers, sender, url, listAgents }: {
   registerChatCommands({ ...ports, registry, chat: agUi, trashChat: () => {} });
   registerChatFileCommands(registry, { upload: async () => [], resolve: async () => [], references: () => [], openPublicLink: async () => {} });
   registry.register({ info: { id: 'chat.saveReferences', description: 'fixture', risk: 'local-reversible', inputSchema: {}, outputSchema: {}, undoable: false },
-    prepare: () => ({ risk: 'local-reversible', revision: () => '', apply: async () => ({ output: [] }) }) });
+    prepare: () => ({ risk: 'local-reversible', apply: async () => ({ output: [] }) }) });
   registerAgentPickerCommands({ registry, supportsTaskRuns, ...ports.selection, listAgents, validate: (input) => readAgentSelection({ input }),
     fastModelAvailable: () => false, changed: () => {} });
   const ipcMain = dispatchIpc({ ipcMain: { handle: (channel, handler) => { handlers.set(channel, handler as unknown as Handler); } } satisfies Pick<IpcMain, 'handle'>,

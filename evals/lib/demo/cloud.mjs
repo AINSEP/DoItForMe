@@ -8,8 +8,8 @@ import path from 'node:path';
 export const cloudLabel = 'harness/fixture check, not an AI pass';
 
 export async function initCloud({ runDir, repo }) {
-  const chromium = process.env.DIFM_CLOUD_CHROMIUM ?? '/usr/bin/chromium';
-  assert.match(execFileSync(chromium, ['--version'], { encoding: 'utf8' }), /^Chromium /u);
+  const chromium = process.env.DIFM_CHROMIUM_PATH || (process.env.DIFM_CLOUD_CHROMIUM ?? '/usr/bin/chromium');
+  assert.match(execFileSync(chromium, ['--version'], { encoding: 'utf8' }), /^(?:Chromium|Google Chrome for Testing) /u);
   const home = path.join(runDir, 'home');
   const bin = path.join(home, 'bin');
   const browsers = process.env.PLAYWRIGHT_BROWSERS_PATH;

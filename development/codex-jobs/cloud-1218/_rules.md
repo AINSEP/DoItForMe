@@ -9,3 +9,5 @@
 
 ## Pull requests (CI waste rules, AGENTS.md)
 - Open a **draft** PR and push each unit to it. CI skips drafts. When you're done, run `gh pr ready` so CI runs once on the final head.
+
+Follow the [Cloud browser setup](../_rules.md) before any browser check.

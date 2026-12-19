@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { buildSync, transformSync } from 'esbuild';
 import { build } from 'vite';
 
@@ -63,9 +64,12 @@ function bundlePackage({ from, to }: { from: string; to: string }) {
   if (!existsSync(manifest)) return;
   const { main } = JSON.parse(readFileSync(manifest, 'utf8')) as { main?: string };
   if (!main || !/^[\w-]+\.mjs$/u.test(main)) throw new Error('Declare the plugin bundle entry in package.json.');
-  const entry = path.join(from, main);
+  const jsEntry = path.join(from, main);
+  const entry = existsSync(jsEntry) ? jsEntry : jsEntry.replace(/\.mjs$/u, '.mts');
   const { metafile } = buildSync({ absWorkingDir: desktop, entryPoints: [entry], outfile: path.join(to, main),
     bundle: true, platform: 'node', target: 'node22', format: 'esm', metafile: true,
+    // Jini's media barrel exposes an optional native SQLite driver. The video server uses no SQLite store.
+    external: ['better-sqlite3'],
     banner: { js: "import { createRequire as bundleRequire } from 'node:module'; const require = bundleRequire(import.meta.url);" },
   });
   const notices = dependencyNotices(Object.keys(metafile!.inputs));
@@ -138,6 +142,13 @@ for (const entry of readdirSync(source, { withFileTypes: true })) {
     cpSync(path.join(source, entry.name), path.join(output, entry.name), { recursive: true });
   } else if (entry.isDirectory()) await copyPlugin(entry.name);
 }
+
+const higgsfield = path.dirname(fileURLToPath(import.meta.resolve('@jini-ai/agent-plugins/higgsfield-media')));
+const higgsfieldTarget = path.join(output, 'higgsfield');
+// Keep the existing desktop skill and its saved path.
+cpSync(higgsfield, higgsfieldTarget, { recursive: true,
+  filter: (file) => file !== path.join(higgsfield, 'skills/higgsfield-media') });
+checkScripts(higgsfieldTarget);
 
 const engineAdapters = path.join(output, 'engine-adapters');
 mkdirSync(engineAdapters);
