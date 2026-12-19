@@ -1,6 +1,6 @@
 import { CommandRefusal } from '@difm/commands';
 import type { AdminNavGroup } from '@jini-ai/core/contracts/site/nav';
-import { sortableHandle } from '@difm/sortable-nav';
+import { sortableHandle } from '@jini-ai/ui/sortable';
 import { defaultSidebarOrder, sidebarOrder, sidebarMove, sidebarRequest, versionedSidebarOrder, type SidebarOrder } from '../../contracts/sidebar.ts';
 import { moveSidebar, sidebarLayout } from '@difm/contracts';
 import { displaySettings } from '../../contracts/app-data.ts';

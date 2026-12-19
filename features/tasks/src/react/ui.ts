@@ -59,6 +59,8 @@ type OnChanged = Pick<TasksBridge, 'onChanged'>;
 export interface TaskUi {
   useT: typeof useT;
   useI18n: typeof useI18n;
+  ConfirmDialog: ComponentType<{ open: boolean; title: string; confirmLabel: string; cancelLabel: string;
+    pending: boolean; onCancel(): void; onConfirm(): void }>;
   useFormats: () => { t: Translate; locale: string; number: (value: number, options?: Intl.NumberFormatOptions) => string;
     date: (value: Date | number, options?: Intl.DateTimeFormatOptions) => string };
   usePluginText: (catalogs?: PluginCatalogs) => Translate;

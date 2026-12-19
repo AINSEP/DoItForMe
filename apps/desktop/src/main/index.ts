@@ -16,6 +16,7 @@ import { openExternalSafe } from '../contracts/external-link.ts';
 import { hashFromWorkspaceLink } from '@difm/contracts';
 import { pathToFileURL } from 'node:url';
 import { startServices, type CompositionServices } from './composition/index.ts';
+import { dispatchIpc } from './composition/transport/dispatch-ipc.ts';
 import { registerLibraryScheme } from './composition/transport/library-video.ts';
 import { isTrustedFrameUrl, resolveRendererTarget } from './renderer-target.ts';
 import { masterKeyEnv } from '@difm/contracts';
@@ -161,6 +162,10 @@ function notificationSettingsAction() {
   return () => shell.openExternal('x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=' + encodeURIComponent(bundleId));
 }
 
+function stickyWindowIpc(dispatch: Diagnostics['dispatch']) {
+  return { ...dispatchIpc({ ipcMain, dispatch }), removeHandler: (channel: string) => ipcMain.removeHandler(channel) };
+}
+
 function bindProcessIncidents(diagnostics: Diagnostics) {
   app.on('render-process-gone', () => { diagnostics.incident({ operation: 'process.renderer_gone' }); });
   app.on('child-process-gone', () => { diagnostics.incident({ operation: 'process.child_gone' }); });
@@ -226,8 +231,8 @@ if (!app.requestSingleInstanceLock()) {
       },
     });
     prepareWindowClose = services.closeWindow;
-    const windows = stickyWindows = attachStickyWindows({ ...services.stickyDesktop, target, preload: path.join(distDir, 'preload', 'sticky-window.cjs'),
-      report: (error) => diagnostics?.record({ operation: 'sticky.window', error }) });
+    const windows = stickyWindows = attachStickyWindows({ ...services.stickyDesktop, target, ipcMain: stickyWindowIpc(diagnostics.dispatch),
+      preload: path.join(distDir, 'preload', 'sticky-window.cjs'), report: (error) => diagnostics?.record({ operation: 'sticky.window', error }) });
     closeServicesOnQuit({ diagnostics, close: async () => {
       desktopServicesReady = false;
       windows.close();
