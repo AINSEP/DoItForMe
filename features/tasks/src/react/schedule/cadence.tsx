@@ -37,14 +37,24 @@ function localDateTime(at: number) {
   return new Date(at - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
-function SpecialCadenceFields({ ui, initial, mode, timezone, onTimezoneChange }: {
-  ui: TaskUi; initial?: DesktopScheduleInput; mode: Exclude<CadenceMode, 'timed'>; timezone: string;
+function nextLocalHour() {
+  const date = new Date();
+  return localDateTime(date.setHours(date.getHours() + 1, 0, 0, 0));
+}
+
+function onceFieldValue(timing: DesktopScheduleInput['timing'] | undefined, defaultOnce: boolean) {
+  if (timing?.kind === 'once') return localDateTime(timing.at);
+  return defaultOnce ? nextLocalHour() : '';
+}
+
+function SpecialCadenceFields({ ui, initial, mode, timezone, onTimezoneChange, defaultOnce }: {
+  ui: TaskUi; initial?: DesktopScheduleInput; mode: Exclude<CadenceMode, 'timed'>; timezone: string; defaultOnce: boolean;
   onTimezoneChange: (timezone: string) => void;
 }) {
   const t = ui.useT();
   const timing = initial?.timing;
   if (mode === 'once') return <label>{t('Run at (local time)')}
-    <input name="once" type="datetime-local" required defaultValue={timing?.kind === 'once' ? localDateTime(timing.at) : ''} />
+    <input key={defaultOnce ? 'prompt' : 'scheduled'} name="once" type="datetime-local" required defaultValue={onceFieldValue(timing, defaultOnce)} />
   </label>;
   return <>
     {mode === 'hourly' ? <label>{t('Minute of the hour')}<input name="minute" type="number" required min={0} max={59}
@@ -67,8 +77,8 @@ function keepPopoverKeys(event: KeyboardEvent<HTMLDivElement>) {
   }
 }
 
-export function CadenceFields({ ui, mode, onModeChange, allowsOnce, timed, onTimedChange, initial }: {
-  ui: TaskUi; mode: CadenceMode; onModeChange: (mode: CadenceMode) => void; allowsOnce: boolean;
+export function CadenceFields({ ui, mode, onModeChange, allowsOnce, timed, onTimedChange, initial, defaultOnce }: {
+  ui: TaskUi; mode: CadenceMode; onModeChange: (mode: CadenceMode) => void; allowsOnce: boolean; defaultOnce: boolean;
   timed: Timed; onTimedChange: (value: Timed) => void; initial?: DesktopScheduleInput;
 }) {
   const { useT } = ui;
@@ -84,7 +94,7 @@ export function CadenceFields({ ui, mode, onModeChange, allowsOnce, timed, onTim
       <RecurringSchedulePicker value={timed} kinds={timedKinds} timezones={timezones} useTHook={useT}
         onChange={(value) => { if (value.kind !== 'hourly') onTimedChange(value); }} />
       {!timed.time && <p role="status">{t('Choose a local time.')}</p>}
-    </div> : <SpecialCadenceFields key={mode} ui={ui} mode={mode} initial={initial} timezone={timed.timezone}
+    </div> : <SpecialCadenceFields key={mode} defaultOnce={defaultOnce} ui={ui} mode={mode} initial={initial} timezone={timed.timezone}
       onTimezoneChange={(timezone) => onTimedChange({ ...timed, timezone })} />}
   </>;
 }

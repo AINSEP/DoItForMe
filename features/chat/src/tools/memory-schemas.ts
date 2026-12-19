@@ -6,6 +6,11 @@ const query = z.string().max(memoryQueryLimit);
 export const memoryDraftInput = z.strictObject({ text: z.string().min(1).max(memoryTextLimit), kind: z.enum(memoryKinds) });
 const scopedDraft = memoryDraftInput.extend({ conversationId: z.string().max(120).optional() });
 export const memorySearchInput = z.strictObject({ query: query.trim().min(1) });
+export const memorySummaryOutput = z.strictObject({
+  saved: z.int().nonnegative(),
+  pending: z.int().nonnegative(),
+  previews: z.array(z.string()).max(3),
+});
 export const memoryListInput = z.strictObject({
   state: z.enum(['accepted', 'candidate']), query, offset: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
 });

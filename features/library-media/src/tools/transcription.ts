@@ -1,4 +1,4 @@
-import { CommandRefusal } from '@difm/commands';
+import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { defineCommand, type Caller } from '@difm/commands';
 import { libraryReference, pluginId, transcriptSource, type LibraryItem } from '@difm/contracts';
 import { z } from 'zod';
@@ -59,7 +59,7 @@ export function transcriptionCommands<C extends Caller>(ports: Ports<C>) {
   command({ id: 'library.transcribe',
     description: 'Send the selected Library recording to a speech-to-text provider and save a time-coded transcript.',
     input: transcriptionInput, output: transcriptionReply, risk: 'external', requiresRendererApproval: true,
-    revision: (data, caller) => ports.request(data, caller).revision,
+    approvalBinding: revisionBinding('1', 'library.transcribe', transcriptionInput, (data, caller) => ports.request(data, caller).revision),
     approval: (data, caller) => {
       const { item, plugin, provider } = ports.request(data, caller);
       return { title: 'Upload recording for transcription?', confirmLabel: 'Upload recording',

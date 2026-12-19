@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentProps, type ComponentType, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useEditorState, type Editor } from '@tiptap/react';
 import { BubbleMenu } from '@tiptap/react/menus';
@@ -192,21 +192,27 @@ async function readPublicImage(source: string) {
   return new Blob(chunks, { type });
 }
 
-function ImageUrl({ editor }: { editor: Editor }) {
+function ImageUrl({ editor, toolbar }: { editor: Editor; toolbar: RefObject<HTMLDivElement | null> }) {
   const [url, setUrl] = useState('');
   const [status, setStatus] = useState('');
+  // A URL insert may finish after the menu closes, while the toolbar still owns the editor.
+  const isCurrent = () => toolbar.current !== null && !editor.isDestroyed;
   const insert = async () => {
     setStatus('Reading image…');
     try {
       const blob = await readPublicImage(url);
+      if (!isCurrent()) return;
       const reader = new FileReader();
-      reader.onerror = () => setStatus('Could not read the image.');
+      reader.onerror = () => { if (isCurrent()) setStatus('Could not read the image.'); };
       reader.onload = () => {
-        if (!editor.isDestroyed) editor.chain().focus().setImage({ src: String(reader.result), alt: 'Image' }).run();
+        if (!isCurrent()) return;
+        editor.chain().focus().setImage({ src: String(reader.result), alt: 'Image' }).run();
         setStatus('Image inserted.');
       };
       reader.readAsDataURL(blob);
-    } catch (error) { setStatus(error instanceof Error ? error.message : 'Could not load the image URL.'); }
+    } catch (error) {
+      if (isCurrent()) setStatus(error instanceof Error ? error.message : 'Could not load the image URL.');
+    }
   };
   return <form className="difm-simple-fields" onSubmit={(event) => { event.preventDefault(); void insert(); }}>
     <label>Image URL <input type="url" value={url} onChange={(event) => setUrl(event.target.value)} /></label>
@@ -237,7 +243,7 @@ export function SimpleToolbar({ editor, images, upload, Glyph, extras }: {
     <ToolMenu label="Link" icon={<LinkIcon />}><LinkFields editor={editor} /></ToolMenu>
     <ToolMenu label="Image" icon={<ImagePlusIcon />}>
       <MenuAction name="Upload image" run={upload} />
-      <ImageUrl editor={editor} />
+      <ImageUrl editor={editor} toolbar={ref} />
       {images.map((image) => <MenuAction key={image.id} name={image.label} run={() => editor.chain().focus()
         .setImage({ src: imageReference(image), alt: image.label }).run()} />)}
     </ToolMenu>

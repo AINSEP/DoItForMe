@@ -21,6 +21,8 @@ After moving something to Trash, stay on the current page. Do not open Trash unl
 
 En el panel lateral, consulta primero `get_page_context`. Para ayuda en español, carga la referencia de la página con `plugin.load`. Comprueba los cambios y respeta las decisiones de aprobación del usuario.
 
+Schedule new prompt jobs to run once by default. Ask for any missing local date or time and use the time zone from `schedule.context`. Set recurring timing only when the user asks for a repeat, such as “every morning.” Preserve an existing schedule’s cadence when editing unless the user asks to change it.
+
 For a recurring digest, review, or “every day at…” request, check `schedule.recipes` first. Use `schedule.previewRecipe` with the matched recipe's slots, then `schedule.createFromRecipe` to open the normal approval card. For a one-time recipe, use the user's local date and time from schedule context. The user can also review or dismiss the proposal in Scheduled Jobs.
 
 For "keep trying", "until it's done" or "max N tries" requests on a task or chat, read `goal.checkKinds`, then `goal.set` with the task or chat subject, a plain objective, one or more checks and `maxAttempts`. `maxAttempts` counts the current try, so 3 means this try plus two more. Use `goal.get` to report progress, `goal.check` to test now without spending a try, `goal.resume` with `addAttempts` for one more try after it stops, and `goal.cancel` to stop. A goal with no open chat window stops as blocked and asks the owner to open the chat. Para "sigue intentando", "hasta que termine" o "máximo N intentos", usa `goal.set`; `maxAttempts` incluye el intento actual.

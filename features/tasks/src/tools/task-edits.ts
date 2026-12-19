@@ -1,4 +1,4 @@
-import { CommandRefusal } from '@difm/commands';
+import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { command, jsonOutput, type TaskCommandSink as DesktopRegistry } from './shared.ts';
 import { z } from 'zod';
 import { taskIdInput, taskRecord, taskStatus, taskUpdateInput } from '@difm/contracts';
@@ -25,7 +25,7 @@ export function registerTaskEdit({ registry, tasks }: { registry: DesktopRegistr
   registry.register(command({
     id: 'task.confirmStatus', description: 'Ask the owner to confirm a status-only update to a task. Use task.types for status IDs and display names. This never performs an external action or records Submitted.',
     input: statusInput, output: taskRecord, risk: 'external',
-    revision: (input, caller) => JSON.stringify(target(input, caller)),
+    approvalBinding: revisionBinding('1', 'task.confirmStatus', statusInput, (input, caller) => JSON.stringify(target(input, caller))),
     approval: (input, caller) => {
       const { task, before, after } = target(input, caller);
       return { title: 'Confirm task status?', detail: task.title + '\n' + before + ' → ' + after, confirmLabel: 'Confirm' };

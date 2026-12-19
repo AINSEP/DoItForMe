@@ -172,6 +172,30 @@ export async function loadScenarios({ dir }) {
   return cases;
 }
 
+function caseEngines(c, { engine, quick }) {
+  // agy (Antigravity) runs the Codex variant of each case with the Codex time budget.
+
+  // OpenCode uses the same variant and budget.
+  if (engine === 'agy' || engine === 'opencode') {
+    if (!c.engines.includes('codex')) return [];
+    c.budget[engine] ??= c.budget.codex;
+    return [engine];
+  }
+  if (quick && !engine) return c.engines.filter((id) => id === 'claude');
+  return c.engines.filter((id) => !engine || id === engine);
+}
+
+function expandRuns(c, { wanted, engine, quick, repeat }) {
+  const pinned = wanted?.filter(([id, e]) => id === c.id && e).map(([, e]) => e) ?? [];
+  const engines = caseEngines(c, { engine, quick });
+  const runs = [];
+  for (const e of engines) {
+    if (pinned.length && !pinned.includes(e)) continue;
+    for (let attempt = 1; attempt <= repeat; attempt++) runs.push({ c, engine: e, attempt });
+  }
+  return runs;
+}
+
 /** Picks the cases for this run and expands them into (case, engine, attempt) runs. */
 export function selectRuns({ cases, suite, page, engine, quick, stress, only, repeat, allTiers = false, holdout = false }) {
   // Tiers: the default and --quick runs use "core" cases; --stress runs only "tier": "stress" cases.
@@ -184,14 +208,5 @@ export function selectRuns({ cases, suite, page, engine, quick, stress, only, re
   const wanted = only?.map((x) => x.split(':'));
   if (wanted) picked = picked.filter((c) => wanted.some(([id]) => id === c.id));
   if (quick) picked = picked.filter((c) => c.quick);
-  const runs = [];
-  for (const c of picked) {
-    const pinned = wanted?.filter(([id, e]) => id === c.id && e).map(([, e]) => e) ?? [];
-    // agy (Antigravity) runs the Codex variant of each case with the Codex time budget.
-    if (engine === 'agy' && c.engines.includes('codex')) c.budget.agy ??= c.budget.codex;
-    let engines = engine === 'agy' ? (c.engines.includes('codex') ? ['agy'] : []) : quick && !engine ? c.engines.filter((e) => e === 'claude') : c.engines.filter((e) => !engine || e === engine);
-    if (pinned.length) engines = engines.filter((e) => pinned.includes(e));
-    for (const e of engines) for (let attempt = 1; attempt <= repeat; attempt++) runs.push({ c, engine: e, attempt });
-  }
-  return runs;
+  return picked.flatMap((c) => expandRuns(c, { wanted, engine, quick, repeat }));
 }

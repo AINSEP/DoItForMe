@@ -1,6 +1,6 @@
 import { phoneQueueHash, phoneRunHash, phoneRunRequest, redactData, redactSecrets,
   type PhoneReview, type PhoneDecision, type PhoneRunQueryPort } from '@difm/contracts';
-import { CommandRefusal } from '@difm/commands';
+import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { command, jsonOutput, type ChatCommandRegistrar } from './command.js';
 
 export function registerPhoneRunCommands({ registry, store, incoming, navigate }: {
@@ -43,7 +43,7 @@ export function registerPhoneRunCommands({ registry, store, incoming, navigate }
   };
   registry.register(command({ output: jsonOutput, id: 'phone.decide', description: 'Approve or reject an exact pending review on a paired phone run. A chat decision requires the owner’s confirmation.',
     input: decide.omit({ action: true }), risk: 'external', riskFor: (_, { actor }) => actor === 'user' ? 'local-reversible' : 'external',
-    revision: (input) => JSON.stringify(target(input).review),
+    approvalBinding: revisionBinding('1', 'phone.decide', decide.omit({ action: true }), (input) => JSON.stringify(target(input).review)),
     approval: (input) => {
       const { run, review } = target(input);
       const title = input.decision === 'approve' ? 'Approve phone action' : 'Deny phone action';

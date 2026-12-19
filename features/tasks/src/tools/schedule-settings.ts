@@ -1,3 +1,4 @@
+import { revisionBinding } from '@difm/commands';
 import { backgroundInput, type BackgroundChange, type BackgroundPreferences } from '@difm/contracts';
 import { TaskCommandRefusal } from './shared.ts';
 
@@ -13,12 +14,12 @@ export function scheduleBackgroundCommand({ read, save, t = (message) => message
     input: backgroundInput,
     description: 'Choose whether DIFM stays open in the background or starts at login.',
     risk: 'external' as const,
-    revision: ({ startAtLogin }: BackgroundChange) => {
+    approvalBinding: revisionBinding('1', 'schedule.background', backgroundInput, ({ startAtLogin }: BackgroundChange) => {
       const current = read();
       if (!current) throw new TaskCommandRefusal('DESKTOP_REQUIRED');
       if (startAtLogin && !current.loginSupported) throw new TaskCommandRefusal('LOGIN_UNAVAILABLE');
       return JSON.stringify(current);
-    },
+    }),
     approval: ({ keepRunning, startAtLogin }: BackgroundChange) => ({
       title: 'Change background settings?',
       detail: [
