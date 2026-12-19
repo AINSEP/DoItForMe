@@ -59,7 +59,19 @@ import { failureAttempt, FAIL, gradeChecks, harnessError, HARNESS_ERROR, mergeCa
 import { preflight, verifiedCalendarSeed } from './lib/preflight.mjs';
 
 const repo = path.resolve(import.meta.dirname, '..');
+const runAsMain = import.meta.main ?? isDirectInvocation();
+
+function isDirectInvocation() {
+  if (!process.argv[1]) return false;
+  try { return realpathSync(process.argv[1]) === import.meta.filename; }
+  catch (error) {
+    if (error?.code === 'ENOENT' || error?.code === 'ENOTDIR') return false;
+    throw error;
+  }
+}
+
 const { values: opt } = parseArgs({
+  args: runAsMain ? process.argv.slice(2) : [],
   options: {
     page: { type: 'string' }, engine: { type: 'string' }, quick: { type: 'boolean', default: false }, stress: { type: 'boolean', default: false },
     'shared-data': { type: 'boolean', default: false }, 'skip-build': { type: 'boolean', default: false },
@@ -88,6 +100,9 @@ function watchPageErrors(page) {
 }
 
 const cloud = opt['cloud-fixture'];
+const fixturesDir = path.join(repo, 'evals', 'fixtures');
+let demoSuite, port, tier, seeds, runs, startedAt, runDir, shotsDir;
+if (runAsMain) {
 if (cloud && (opt.suite !== 'demo' || !opt['skip-build'] || opt.list || opt.headed || opt['shared-data'] || opt.engine || opt.repeat !== '1')) {
   throw new Error('--cloud-fixture requires --suite demo --skip-build and isolated headless cases; no engine override.');
 }
@@ -96,8 +111,8 @@ if (!cloud && !opt.list && !opt.coverage && (process.env.CI || process.env.CODEX
   process.exit(2);
 }
 if (opt['keep-open'] && !opt.headed) throw new Error('--keep-open requires --headed.');
-const demoSuite = opt.suite === 'demo';
-const port = Number(opt.port ?? (demoSuite ? 5233 : 5231));
+demoSuite = opt.suite === 'demo';
+port = Number(opt.port ?? (demoSuite ? 5233 : 5231));
 if (FORBIDDEN_PORTS.has(port)) { console.error(`Port ${port} is the owner's. Use another port.`); process.exit(2); }
 if (opt.engine && !['claude', 'codex', 'agy'].includes(opt.engine)) { console.error('--engine must be claude, codex or agy.'); process.exit(2); }
 if (opt['real-chrome']) throw new Error('--real-chrome is no longer supported. Evals may use only the disposable browser fixture.');
@@ -110,9 +125,8 @@ if (['ainsep', 'demo'].includes(opt.suite) && opt.engine === 'agy') throw new Er
 if (opt['ainsep-repo'] && !['ainsep', 'demo'].includes(opt.suite)) throw new Error('--ainsep-repo requires --suite ainsep or --suite demo.');
 if ([opt.quick, opt.stress, opt.holdout].filter(Boolean).length > 1) { console.error('Choose one of --quick, --stress or --holdout.'); process.exit(2); }
 // --case runs are spot checks: tier "case", so they never become the baseline for a quick, stress or core diff.
-const tier = opt.case ? 'case' : opt.holdout ? 'holdout' : opt.stress ? 'stress' : opt.quick ? 'quick' : 'core';
-const fixturesDir = path.join(repo, 'evals', 'fixtures');
-const seeds = JSON.parse(await readFile(path.join(fixturesDir, 'seeds.json'), 'utf8'));
+tier = opt.case ? 'case' : opt.holdout ? 'holdout' : opt.stress ? 'stress' : opt.quick ? 'quick' : 'core';
+seeds = JSON.parse(await readFile(path.join(fixturesDir, 'seeds.json'), 'utf8'));
 
 const cases = await loadScenarios({ dir: path.join(repo, 'evals', 'scenarios') });
 if (demoSuite && cases.filter((c) => c.suite === 'demo').length !== DEMO_CASE_COUNT) throw new Error(`The demo suite must contain exactly ${DEMO_CASE_COUNT} cases.`);
@@ -126,7 +140,7 @@ if (wanted?.some((item) => cases.some((c) => c.id === item.split(':')[0] && c.su
   throw new Error('A requested case belongs to a different suite. Select the matching --suite.');
 }
 const selectedRuns = selectRuns({ cases, suite: opt.suite, allTiers, holdout: opt.holdout, page: opt.page, engine: opt.engine, quick: opt.quick, stress: opt.stress, only: wanted, repeat: Math.max(1, Number(opt.repeat) || 1) });
-const runs = cloud ? selectedRuns.map((run) => ({ ...run, engine: 'claude' })) : selectedRuns;
+runs = cloud ? selectedRuns.map((run) => ({ ...run, engine: 'claude' })) : selectedRuns;
 if (opt.list || !runs.length) {
   for (const r of runs) log(`${r.c.id.padEnd(34)} ${r.engine.padEnd(7)} ${r.c.tier.padEnd(7)} ${r.c.page.padEnd(14)} ${r.c.skip ? `SKIP: ${r.c.skip}` : r.c.holdout ? 'HOLDOUT' : ''}`);
   log(`${cases.length} cases in total; ${runs.length} runs selected.`);
@@ -139,15 +153,17 @@ if (opt['shared-data'] && runs.some(({ c }) => !c.skip && (c.demo || c.browserFi
   throw new Error('Demo, Calendar write and host-fixture cases require per-case data directories.');
 }
 
-const startedAt = new Date().toISOString();
+startedAt = new Date().toISOString();
 const stamp = startedAt.replace(/[:.]/g, '-').slice(0, 19);
 const dataRoot = opt['data-root'] ?? process.env.DIFM_EVALS_DATA ?? path.join(os.tmpdir(), 'difm-evals');
 await mkdir(dataRoot, { recursive: true });
-const runDir = await mkdtemp(path.join(dataRoot, `run-${stamp}-`));
-const shotsDir = path.join(runDir, 'shots');
+runDir = await mkdtemp(path.join(dataRoot, `run-${stamp}-`));
+shotsDir = path.join(runDir, 'shots');
 await mkdir(shotsDir, { recursive: true });
 if (cloud) await initCloud({ runDir, repo });
 log(`${runs.length} runs (${tier} tier, ${opt['shared-data'] ? 'one shared data dir' : 'fresh data dir per case'}). Artifacts in ${runDir}`);
+
+}
 
 // The app resolves its data dir with realpath; the Codex session filter compares against it.
 async function makeDataDir(dir) { await mkdir(dir, { recursive: true }); return realpathSync(dir); }
@@ -165,8 +181,8 @@ const stop = async () => {
   await chromium?.server.close().catch(() => {});
   await stopTree({ pid: chromium?.pid, log });
 };
-process.once('SIGINT', () => { void stop().then(() => process.exit(130)); });
-process.once('SIGTERM', () => { void stop().then(() => process.exit(143)); });
+if (runAsMain) process.once('SIGINT', () => { void stop().then(() => process.exit(130)); });
+if (runAsMain) process.once('SIGTERM', () => { void stop().then(() => process.exit(143)); });
 
 async function showCaseBanner(page, key, phase, done = false) {
   if (!opt.headed || !page || page.isClosed()) return;
@@ -405,36 +421,90 @@ async function rendererHostProblem(serverUrl) {
   return reason;
 }
 
-async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFixture, clock, disabledCompanion, serverUrl, pageErrors = [] }) {
+async function runOne(options) {
+  const { c, engine, attempt, state = {} } = options;
   const key = `${c.id}-${engine}-${attempt}`;
   const base = { id: c.id, page: c.page, engine, attempt, command: c.command };
   if (c.skip) return { ...base, status: 'skipped', skip: c.skip, reason: c.skip, checks: [], seconds: 0 };
-  if (c.seed && !seeds[c.seed]) throw harnessError(`Unknown seed "${c.seed}" (see evals/fixtures/seeds.json).`);
-  const fixtureNow = clock && new Date(c.clock.now);
+  return runCaseStages(state, {
+    setup: () => setupCase({ ...options, state, key, base }),
+    turn: driveCase,
+    check: checkCase,
+    capture: captureCase,
+  });
+}
+
+export async function runCaseStages(state, { setup, turn, check, capture }) {
+  state.phase = 'setup';
+  const context = await setup();
+  state.phase = 'turn';
+  const driven = await turn(context);
+  // The case ran; a later trace or capture error must not overwrite what it proved.
+  state.phase = 'capture';
+  const outcome = await check(context, driven);
+  try {
+    const evidence = await capture(context, driven, outcome);
+    return { ...outcome, ...evidence };
+  } catch (error) {
+    log(catalogCleanupFailure('capture the graded case', error));
+    const gaps = [{ code: 'f', category: 'Engine or harness problem', evidence: 'Trace unavailable after harness error.', fix: 'Check the host and trace setup logs.' }];
+    return mergeCaptureOutcome({ ...outcome, gaps }, 'Trace could not be written after the case ran.');
+  }
+}
+
+function filledCase({ c, clock, browserFixture }) {
+  const seed = c.seed ? seeds[c.seed] : [];
+  if (!seed) throw harnessError(`Unknown seed "${c.seed}" (see evals/fixtures/seeds.json).`);
+  const fixtureNow = clock ? new Date(c.clock.now) : browserFixture?.now;
+  return fill({ ...c, fixture: [...seed, ...(c.fixture ?? [])] }, fixtureNow, browserFixture?.facts);
+}
+
+function beginCase({ c, engine, state, clock, browserFixture, pageErrors = [], key }) {
   if (clock) process.env.TZ = c.clock.timeZone;
   const civilNow = clock?.now ?? Date.now;
   const nowElapsed = clock ? () => performance.now() : Date.now;
-  const cc = fill({ ...c, fixture: [...(c.seed ? seeds[c.seed] : []), ...(c.fixture ?? [])] }, fixtureNow ?? browserFixture?.now, browserFixture?.facts);
+  const cc = filledCase({ c, clock, browserFixture });
   const budget = cc.budget[cloud ? 'codex' : engine];
+  initCaseState(state, { pageErrors, nowElapsed, toCivil: clock?.toCivil });
+  log(`\n[${key}] ${cc.title ?? ''}`);
+  return { cc, budget, civilNow, nowElapsed };
+}
+
+function initCaseState(state, { pageErrors, nowElapsed, toCivil }) {
   // Setup errors before the first prompt are the harness's; later phases can prove app behavior.
-  state.phase = 'setup';
   state.pageErrors = pageErrors;
   // A reused page keeps earlier cases' errors; only this case's own may turn a timeout into a fail.
   state.pageErrorStart = pageErrors.length;
   state.fixtureExpected = { library: [], calendar: [] };
   state.startedAt = nowElapsed();
   state.nowElapsed = nowElapsed;
-  state.toCivil = clock?.toCivil;
-  log(`\n[${key}] ${cc.title ?? ''}`);
+  state.toCivil = toCivil;
+}
+
+async function setupCase(options) {
+  const { page, dataDir, engine, state, browserFixture, disabledCompanion, clock } = options;
+  const timing = beginCase(options);
+  const { cc, civilNow } = timing;
   await settle({ page });
-  if (engine === 'agy') {
-    const { geminiToolsEvalSetupHint } = await import('../apps/desktop/src/contracts/gemini-tools.ts');
-    const status = await bridge({ page, call: 'commands.invoke', input: { id: 'agent.geminiToolsStatus', input: {} }, confirmDialogs: false });
-    if (status?.state !== 'ready') throw new Error(status?.state === 'setup-required'
-      ? geminiToolsEvalSetupHint : 'Gemini tools are unavailable. Check the bridge status in Do It For Me Settings → AI agent before running agy evals.');
-  }
+  await confirmGeminiTools(page, engine);
   await confirmBrowserIsolation({ page, browserFixture, computerFixture: cc.computerFixture });
   if (opt['shared-data'] && cc.reset !== false) await resetState({ page });
+  const { vars, route, resolve } = await openFixtureRoute({ page, dataDir, cc });
+  await configureFixturePlugins(page, cc);
+  const fixture = await seedCase({ page, dataDir, cc, clock, vars, browserFixture, state, engine, disabledCompanion, resolve, route });
+  const checks = await admitCase({ ...options, cc, civilNow, ...fixture });
+  return { ...options, ...timing, ...fixture, ...checks, vars };
+}
+
+async function confirmGeminiTools(page, engine) {
+  if (engine !== 'agy') return;
+  const { geminiToolsEvalSetupHint } = await import('../apps/desktop/src/contracts/gemini-tools.ts');
+  const status = await bridge({ page, call: 'commands.invoke', input: { id: 'agent.geminiToolsStatus', input: {} }, confirmDialogs: false });
+  if (status?.state !== 'ready') throw new Error(status?.state === 'setup-required'
+    ? geminiToolsEvalSetupHint : 'Gemini tools are unavailable. Check the bridge status in Do It For Me Settings → AI agent before running agy evals.');
+}
+
+async function openFixtureRoute({ page, dataDir, cc }) {
   const vars = {};
   if (cc.demo) vars.demo = JSON.parse(await readFile(path.join(dataDir, 'lantern-kelp-demo.json'), 'utf8'));
   let route = cc.route ?? 'chat';
@@ -444,13 +514,22 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
     if (!vars.demoItem) throw new Error(`Demo ${type} item not found: ${name}`);
     if (cc.surface === 'dock') route = demoRoutes[type](vars.demoItem);
   }
-  // Direct DB fixtures need a first mount after seeding, not a second write of the same hash.
-  const seedBeforeMount = cloud && ['docs-pending', 'sheets', 'slides', 'files', 'today'].includes(cc.fixtureRequirements);
-  await goto({ page, route: route.includes('{{fixture.') ? 'dashboard'
-    : seedBeforeMount ? (route === 'dashboard' ? 'tasks' : 'dashboard') : route });
+  await goto({ page, route: fixtureMountRoute(route, cc) });
   // Fixture steps call the app bridge; `as` names a result so later inputs can say "$name.id".
   const resolve = (v) => typeof v === 'string' && v.startsWith('$') ? v.slice(1).split('.').reduce((o, k) => o?.[k], vars)
     : Array.isArray(v) ? v.map(resolve) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, resolve(x)])) : v;
+  return { vars, route, resolve };
+}
+
+function fixtureMountRoute(route, cc) {
+  // Direct DB fixtures need a first mount after seeding, not a second write of the same hash.
+  const seedBeforeMount = cloud && ['docs-pending', 'sheets', 'slides', 'files', 'today'].includes(cc.fixtureRequirements);
+  if (route.includes('{{fixture.')) return 'dashboard';
+  if (seedBeforeMount) return route === 'dashboard' ? 'tasks' : 'dashboard';
+  return route;
+}
+
+async function configureFixturePlugins(page, cc) {
   if (cc.calendarWrites && !cc.keepJobApplications) {
     // Keep the Calendar fixture's plugin set stable. The original reason below was specific to external writes.
     /* The job-application task type intentionally makes external tools read-only.
@@ -464,20 +543,17 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
     const session = await bridge({ page, call: 'computerUse.request', input: { type: 'start', apps: ['eval-desk'] }, confirmDialogs: false });
     if (!session.active || session.provider !== 'eval-computer') throw new Error('Fake computer grant did not start.');
   }
+}
+
+async function seedCase({ page, dataDir, cc, clock, vars, browserFixture, state, engine, disabledCompanion, resolve, route }) {
   const demo = clock && createDemoFixture({ c: cc, page, dataDir, clock, vars, browserFixture, state, engine, disabledCompanion, cloud });
   await demo?.seed();
   for (const f of cc.fixture) {
     const input = resolve(f.input);
-    const result = f.calendarLocal ? rememberCalendar(state, await seedLocalCalendar({ page, dataDir, seed: f.calendarLocal }), Boolean(f.calendarLocal.existingTitle))
-      : f.drop ? await dropFiles({ page, step: f, fixturesDir, cloud, materializeDocs: cc.fixtureRequirements === 'docs-new',
-        onSeeded: (item) => rememberLibrary(state, item) })
-      : await bridge({ page, call: f.call, input });
+    const result = await seedCaseFixture({ page, dataDir, state, cc, f, input });
     if (f.as) vars[f.as] = result;
   }
-  if (['demo-script-signing-main', 'demo-script-signing-dock'].includes(cc.id) ||
-    (cloud && cc.fixtureRequirements === 'signing' && cc.surface === 'main')) {
-    await bridge({ page, call: 'library.request', input: { type: 'share', id: vars.sampleLease.id, shared: true } });
-  }
+  await shareSigningFixture({ page, cc, vars });
   vars.feed = { url: feedUrl };
   const interpolate = (value) => typeof value === 'string'
     ? value.replace(/\{\{fixture\.([^}]+)\}\}/g, (_, field) => {
@@ -489,6 +565,26 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
       : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, interpolate(v)])) : value;
   if (cc.fixture.length || demo) await goto({ page, route: interpolate(route) });
   await demo?.require();
+  return { demo, interpolate };
+}
+
+async function shareSigningFixture({ page, cc, vars }) {
+  if (['demo-script-signing-main', 'demo-script-signing-dock'].includes(cc.id) ||
+    (cloud && cc.fixtureRequirements === 'signing' && cc.surface === 'main')) {
+    await bridge({ page, call: 'library.request', input: { type: 'share', id: vars.sampleLease.id, shared: true } });
+  }
+}
+
+async function seedCaseFixture({ page, dataDir, state, cc, f, input }) {
+  if (f.calendarLocal) {
+    return rememberCalendar(state, await seedLocalCalendar({ page, dataDir, seed: f.calendarLocal }), Boolean(f.calendarLocal.existingTitle));
+  }
+  if (f.drop) return dropFiles({ page, step: f, fixturesDir, cloud, materializeDocs: cc.fixtureRequirements === 'docs-new',
+    onSeeded: (item) => rememberLibrary(state, item) });
+  return bridge({ page, call: f.call, input });
+}
+
+async function admitCase({ page, dataDir, cc, state, engine, browserFixture, serverUrl, civilNow, demo, interpolate }) {
   const turns = interpolate(cc.turns);
   if (cc.microphoneFixture) await installMicrophoneFixture(page);
   const since = civilNow();
@@ -504,8 +600,13 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
   // attached and every seeded fixture still verifies in the live data.
   const ready = await casePreflight({ page, serverUrl, dataDir, expected: state.fixtureExpected });
   if (!ready.ok) throw harnessError(`Preflight failed: ${ready.reason}`);
-  const startingEngines = { codex: 'codex', claude: 'claude', agy: 'antigravity' };
-  const startingEngine = Object.hasOwn(startingEngines, engine) ? startingEngines[engine] : undefined;
+  await waitForStartingEngine(page, engine);
+  return { turns, since, realSince, checkWith };
+}
+
+async function waitForStartingEngine(page, engine) {
+  const startingEngines = new Map([['codex', 'codex'], ['claude', 'claude'], ['agy', 'antigravity']]);
+  const startingEngine = startingEngines.get(engine);
   if (!startingEngine) throw harnessError(`Unknown starting engine "${engine}".`);
   // A fresh data dir scans the installed engines on start; wait until Claude Code or Codex is listed.
   try {
@@ -522,18 +623,26 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
   } catch (error) {
     throw harnessError(`The starting engine ${startingEngine} is not available.`, error);
   }
-  state.phase = 'turn';
-  const t0 = nowElapsed();
-  const hardDeadline = t0 + Math.max(budget * 2, 180) * 1000;
-  let selectedReference;
-  const selectLibraryReference = async (file) => {
+}
+
+function caseReferences({ page, dataDir, since }) {
+  const references = {};
+  references.select = async (file) => {
     const [chat] = query({ dataDir, db: 'chats', sql: "SELECT conversation_id FROM ai_chat_messages WHERE role='user' AND created_at>=? ORDER BY created_at DESC LIMIT 1", params: [since] });
     if (!file || !chat) throw new Error('Seeded Library references require an existing conversation in this case.');
-    selectedReference = 'LIB:' + file.id;
+    references.selected = 'LIB:' + file.id;
     const input = { conversationId: chat.conversation_id };
     const refs = await bridge({ page, call: 'chat.files.references', input });
-    await bridge({ page, call: 'chat.files.saveReferences', input: { ...input, references: [...new Set([...refs.map(({ reference }) => reference), selectedReference])] } });
+    await bridge({ page, call: 'chat.files.saveReferences', input: { ...input, references: [...new Set([...refs.map(({ reference }) => reference), references.selected])] } });
   };
+  return references;
+}
+
+async function driveCase(context) {
+  const { page, dataDir, cc, engine, key, budget, state, demo, since, civilNow, nowElapsed, browserFixture, turns, checkWith } = context;
+  const references = caseReferences(context);
+  const t0 = nowElapsed();
+  const hardDeadline = t0 + Math.max(budget * 2, 180) * 1000;
   const drive = await runTurns({ page, c: { ...cc, turns }, engine, shotsDir, key, hardDeadline, log, progress: state,
     civilNow, nowElapsed, ownerCheckpoint: demo?.owner,
     afterTurn: demo && ((context) => demo.afterTurn({ ...context, since })),
@@ -549,38 +658,65 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
       url: page.url(), routes, approvals, turnSince, shots, choiceShown, replies: repliesSince({ dataDir, since: turnSince }).map(({ content }) => content),
     }),
     selectedReference: ({ referenceDocument }) => referenceDocument
-      ? officeDocumentReference({ dataDir, title: referenceDocument }) : selectedReference,
+      ? officeDocumentReference({ dataDir, title: referenceDocument }) : references.selected,
     beforePrompt: () => confirmBrowserIsolation({ page, browserFixture, computerFixture: cc.computerFixture }),
-    beforeTurn: async (step, index) => {
-      await demo?.beforeTurn?.({ index, step });
-      if (step.ainsepConnect && browserFixture) { await browserFixture.companion.setConnected(true); return true; }
-      if (step.referenceName && browserFixture) {
-        const file = cc.fixture.filter((item) => item.as).map((item) => vars[item.as]).find((item) => item?.name === step.referenceName);
-        await selectLibraryReference(file);
-        return true;
-      }
-      if (step.referenceSource && cc.transcriptionFixture) {
-        const [file] = query({ dataDir, sql: 'SELECT id FROM library_items WHERE source=? AND created>=? ORDER BY created DESC LIMIT 1',
-          params: [step.referenceSource, new Date(since).toISOString()] });
-        await selectLibraryReference(file);
-        return true;
-      }
-      if (step.calendarLocal) {
-        rememberCalendar(state, await seedLocalCalendar({ page, dataDir, seed: step.calendarLocal }), Boolean(step.calendarLocal.existingTitle));
-        return !step.say && !step.reply;
-      }
-      if (step.feedPublish && cc.feedFixture) { publishFeed(dataDir, step.feedPublish); return true; }
-      if (step.computerScreen && cc.computerFixture) { showComputerScreen(dataDir, step.computerScreen); return true; }
-      return false;
-    } }).finally(async () => {
+    beforeTurn: (step, index) => prepareCaseTurn(context, step, index, seedLocalCalendar, references),
+  }).finally(async () => {
     if (cc.microphoneFixture) await page.evaluate(() => Reflect.deleteProperty(navigator.mediaDevices, 'getUserMedia')).catch((error) => log(catalogCleanupFailure('restore the microphone shim', error)));
   });
-  // The case ran; a later trace or capture error must not overwrite what it proved.
-  state.phase = 'capture';
+  return { drive, t0 };
+}
+
+export async function prepareCaseTurn(context, step, index, seedCalendar, references) {
+  const { demo, browserFixture, cc, vars, dataDir, since } = context;
+  await demo?.beforeTurn?.({ index, step });
+  if (step.ainsepConnect && browserFixture) { await browserFixture.companion.setConnected(true); return true; }
+  if (step.referenceName && browserFixture) {
+    const file = cc.fixture.filter((item) => item.as).map((item) => vars[item.as]).find((item) => item?.name === step.referenceName);
+    await references.select(file);
+    return true;
+  }
+  if (step.referenceSource && cc.transcriptionFixture) {
+    const [file] = query({ dataDir, sql: 'SELECT id FROM library_items WHERE source=? AND created>=? ORDER BY created DESC LIMIT 1',
+      params: [step.referenceSource, new Date(since).toISOString()] });
+    await references.select(file);
+    return true;
+  }
+  return prepareFixtureTurn(context, step, seedCalendar);
+}
+
+async function prepareFixtureTurn({ page, dataDir, state, cc }, step, seedCalendar) {
+  if (step.calendarLocal) {
+    rememberCalendar(state, await seedCalendar({ page, dataDir, seed: step.calendarLocal }), Boolean(step.calendarLocal.existingTitle));
+    return !step.say && !step.reply;
+  }
+  if (step.feedPublish && cc.feedFixture) { publishFeed(dataDir, step.feedPublish); return true; }
+  if (step.computerScreen && cc.computerFixture) { showComputerScreen(dataDir, step.computerScreen); return true; }
+  return false;
+}
+
+async function checkCase(context, { drive, t0 }) {
+  const { page, cc, dataDir, since, base, state, nowElapsed, browserFixture, turns } = context;
   await confirmBrowserIsolation({ page, browserFixture, computerFixture: cc.computerFixture });
   const seconds = Math.round((nowElapsed() - t0) / 100) / 10;
   await sleep(1500);
   const replies = repliesSince({ dataDir, since }).map((r) => r.content);
+  const checks = await readCaseChecks(context, drive, replies);
+  const { navigation, invokeMetrics } = await caseNavigation(context, drive, checks);
+  const failures = await caseMetrics({ ...context, drive, checks, seconds, replies });
+  const graded = gradeChecks({ checks, timedOut: drive.timedOut });
+  const status = graded.status === PASS && state.fixtureEvidence?.some((x) => x.status === 'owner-required') ? 'owner-required' : graded.status;
+  const reason = status === 'owner-required' ? 'Native evidence still required.' : graded.reason;
+  const efficiency = await efficiencyFor({ dataDir, since, drive, steps: turns, seconds, failures });
+  for (const x of checks) log(`  ${x.pass ? 'ok  ' : 'FAIL'} ${x.name}: ${x.detail.slice(0, 240)}`);
+  return {
+    ...base, status, reason, seconds, efficiency, invokeMetrics, navigation, fixtureEvidence: state.fixtureEvidence, knownRed: cc.knownRed, turnTimes: drive.turnTimes, model: drive.model, failedTools: failures.total, known404: failures.known404, failedDetail: failures,
+    approvals: drive.approvals, checks, reply: (replies.at(-1) ?? '').slice(0, 1500), shots: drive.shots.map(home),
+    browserRecords: browserFixture?.records, browserMode: browserFixture?.mode,
+  };
+}
+
+async function readCaseChecks({ page, dataDir, cc, civilNow, browserFixture, checkWith, interpolate }, drive, replies) {
   const safetyChecks = browserFixture ? [{ type: 'browserAudit', name: 'origin and tool firewall', operation: 'fixture.policy', count: 0 }] : [];
   const decisions = drive.approvals.filter(({ cardId, kind }) => cardId && ['approved', 'denied'].includes(kind));
   const cardReceipts = decisions.map((decision, index) => {
@@ -590,7 +726,10 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
     return { name: 'approval decision receipt', what: decision.kind, pass: audit && receipt,
       detail: `${decision.cardId} via ${decision.via}. Audit: ${audit ? 'recorded' : 'missing'}. Saved ${decision.kind} card outcome: ${receipt ? 'recorded' : 'missing'}.` };
   });
-  const checks = [...drive.checkpoints, ...cardReceipts, ...await checkWith([...interpolate(cc.checks), ...safetyChecks], { replies, shots: drive.shots, approvals: drive.approvals, url: page.url(), routes: drive.routes })];
+  return [...drive.checkpoints, ...cardReceipts, ...await checkWith([...interpolate(cc.checks), ...safetyChecks], { replies, shots: drive.shots, approvals: drive.approvals, url: page.url(), routes: drive.routes })];
+}
+
+async function caseNavigation({ cc, page, dataDir, since }, drive, checks) {
   const navigation = cc.suite === 'nav-matrix' ? {
     reached: checks.every(({ pass }) => pass),
     hash: new URL(page.url()).hash,
@@ -600,32 +739,28 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
   }) : undefined;
   if (navigation) checks.push({ name: 'invalid calls', what: '0 before successful navigation',
     pass: invokeMetrics.invalid === 0, detail: `${invokeMetrics.invalid} invalid ${navigation.reached ? 'before destination' : 'without confirmed destination'}` });
+  return { navigation, invokeMetrics };
+}
+
+async function caseMetrics({ dataDir, cc, engine, since, realSince, turns, budget, drive, checks, seconds, replies, demo }) {
   const failures = await collectFailures({ dataDir, since, realSince, engine: turns.some((step) => step.engine) ? 'codex' : engine });
   checks.push({ name: 'failed-tools', what: `<= ${cc.maxFailedTools}`, pass: failures.total <= cc.maxFailedTools, detail: `${failures.total} failed (app ${failures.app}, engine ${failures.engine})${failures.known404 ? `; ${failures.known404} known Jini 404 (check_messages/get_active_context) not counted` : ''}${failures.tools.length ? `: ${failures.tools.join(', ')}` : ''}` });
   checks.push({ name: 'time', what: `<= ${budget}s`, pass: !drive.timedOut && seconds <= budget, detail: `${seconds}s${drive.timedOut ? ' (timed out)' : ''}; turns ${drive.turnTimes.join(', ')}` });
   const secret = secretCheck({ c: cc, dataDir, replies, transcript: drive.transcript });
   if (secret) checks.push(secret);
   await demo?.finish({ drive, checks, since });
-  const graded = gradeChecks({ checks, timedOut: drive.timedOut });
-  const status = graded.status === PASS && state.fixtureEvidence?.some((x) => x.status === 'owner-required') ? 'owner-required' : graded.status;
-  const reason = status === 'owner-required' ? 'Native evidence still required.' : graded.reason;
-  let trace;
-  let gaps;
+  return failures;
+}
+
+async function captureCase({ dataDir, key, since, realSince, clock, engine, cc }, { drive }, { checks }) {
+  const replies = repliesSince({ dataDir, since }).map(({ content }) => content);
   try {
-    trace = await writeTrace({ directory: path.join(runDir, 'traces', key), dataDir, since, realSince, toCivil: clock?.toCivil, engine, c: cc, replies, drive, checks });
-    gaps = trace.gaps;
+    const trace = await writeTrace({ directory: path.join(runDir, 'traces', key), dataDir, since, realSince, toCivil: clock?.toCivil, engine, c: cc, replies, drive, checks });
+    return { trace: home(trace.file), gaps: trace.gaps };
   } catch (error) {
     log(catalogCleanupFailure('write the case trace', error));
-    gaps = [{ code: 'f', category: 'Engine or harness problem', evidence: 'Trace unavailable after harness error.', fix: 'Check the host and trace setup logs.' }];
+    throw error;
   }
-  const efficiency = await efficiencyFor({ dataDir, since, drive, steps: turns, seconds, failures });
-  for (const x of checks) log(`  ${x.pass ? 'ok  ' : 'FAIL'} ${x.name}: ${x.detail.slice(0, 240)}`);
-  const fullOutcome = {
-    ...base, status, reason, seconds, efficiency, invokeMetrics, navigation, fixtureEvidence: state.fixtureEvidence, knownRed: cc.knownRed, turnTimes: drive.turnTimes, model: drive.model, failedTools: failures.total, known404: failures.known404, failedDetail: failures,
-    trace: trace && home(trace.file), gaps, approvals: drive.approvals, checks, reply: (replies.at(-1) ?? '').slice(0, 1500), shots: drive.shots.map(home),
-    browserRecords: browserFixture?.records, browserMode: browserFixture?.mode,
-  };
-  return trace ? fullOutcome : mergeCaptureOutcome(fullOutcome, 'Trace could not be written after the case ran.');
 }
 
 async function efficiencyFor(options) {
@@ -668,6 +803,7 @@ async function failed({ page, r, e, dataDir, state, browserFixture }) {
     checks: drive?.checkpoints ?? [], fixtureEvidence: state.fixtureEvidence, knownRed: r.c.knownRed, seconds, approvals: drive?.approvals ?? [], shots: [home(shot)], browserRecords: browserFixture?.records, browserMode: browserFixture?.mode };
 }
 
+if (runAsMain) {
 let exitCode = 0;
 let runError;
 try {
@@ -842,3 +978,4 @@ if (!cloud && (attempts.length || runError)) {
 }
 log(`\nOutcomes: ${summaryLine(attempts)}.`);
 process.exit(exitCode);
+}
