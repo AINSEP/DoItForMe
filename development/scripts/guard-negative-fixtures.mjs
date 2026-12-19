@@ -10,7 +10,7 @@ import { cycleFindings, scanBoundaries } from './lib/guard-boundaries.mjs';
 import { scanLint } from './lib/guard-lint.mjs';
 import { compareDebt, exactRenames } from './lib/guard-ratchet.mjs';
 import { git } from './lib/guard-source.mjs';
-import { scanWhy } from './lib/guard-why.mjs';
+import { rewordingsFile, scanWhy } from './lib/guard-why.mjs';
 
 const root = mkdtempSync(path.join(os.tmpdir(), 'difm-guard-fixtures-'));
 const fixtureWriter = (workspace) => (file, text) => {
@@ -226,6 +226,55 @@ function rationale() {
   assert.deepEqual(scanWhy(repo, beforeRename).map(({ rule, file }) => ({ rule, file })), [{ rule: 'why/lost-rationale', file: kept }]);
 }
 
+function rationaleRewordings() {
+  const repo = path.join(root, 'rewordings');
+  const write = fixtureWriter(repo);
+  const file = 'packages/kernel/src/reason.ts';
+  const other = 'packages/kernel/src/elsewhere.ts';
+  const from = 'preserve café accents from the original workspace label.';
+  const to = 'retain diacritics when displaying the original workspace label.';
+  const entry = { file, from, to };
+  const body = 'export const original = true;\n';
+  const commit = () => {
+    git(repo, ['add', '-A']);
+    git(repo, ['-c', 'user.name=Guard fixture', '-c', 'user.email=guard@example.invalid', 'commit', '--quiet', '--no-gpg-sign', '-m', 'rewording fixture']);
+    return git(repo, ['rev-parse', 'HEAD']).trim();
+  };
+  const rules = (base, files) => scanWhy(repo, base, files).map(({ rule }) => rule);
+  write(file, `// ${from}\n${body}`);
+  git(repo, ['init', '--quiet']);
+  const base = commit();
+
+  write(file, `// ${to}\n${body}`);
+  commit();
+  assert.deepEqual(rules(base), ['why/lost-rationale']);
+
+  write(rewordingsFile, [entry]);
+  assert.deepEqual(rules(base, [file]), []);
+  assert.deepEqual(rules(base), ['why/lost-rationale']);
+  const reviewed = commit();
+  assert.deepEqual(rules(base), []);
+  assert.deepEqual(rules(reviewed), []);
+
+  write(file, body);
+  write(rewordingsFile, []);
+  commit();
+  assert.deepEqual(rules(base), ['why/lost-rationale']);
+
+  write(other, `// ${to}\n${body}`);
+  write(rewordingsFile, [entry]);
+  commit();
+  assert.deepEqual(rules(base), ['why/stale-rewording', 'why/lost-rationale']);
+  assert.deepEqual(rules(reviewed), ['why/stale-rewording']);
+
+  write(file, `// ${to}\n${body}`);
+  write(rewordingsFile, [{ ...entry, from: 'unrelated text absent from the base.' }]);
+  commit();
+  assert.deepEqual(rules(base), ['why/stale-rewording', 'why/lost-rationale']);
+  assert.deepEqual(rules(reviewed, []), ['why/stale-rewording']);
+  console.log('Rationale rewording fixtures confirmed review, deletion, committed and working checks, and stale entries.');
+}
+
 function errorCopy() {
   const file = 'packages/kernel/src/retry.ts';
   const scan = (text) => scanErrorSource(file, text).map(({ rule }) => rule).sort();
@@ -255,6 +304,7 @@ try {
   await lintScopes();
   await rendererUi();
   rationale();
+  rationaleRewordings();
   errorCopy();
   storage();
   await demoFixtureMetadata();
