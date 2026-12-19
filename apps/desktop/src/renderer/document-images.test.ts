@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { it, type TestContext } from 'node:test';
+import { setTimeout as waitForTimer } from 'node:timers/promises';
 import { JSDOM } from 'jsdom';
 import * as React from 'react';
 import type { EditorImageSource } from '@difm/editor';
@@ -36,6 +37,8 @@ async function openDocument(test: TestContext, resolve?: EditorImageSource['reso
   const root = createRoot(document.body);
   test.after(async () => {
     await React.act(() => root.unmount());
+    // Tiptap schedules editor destruction on a 1 ms timer during unmount.
+    await waitForTimer(1);
     window.close();
     for (const key of Object.keys(globals)) {
       if (previous[key]) Object.defineProperty(globalThis, key, previous[key]);
