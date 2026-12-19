@@ -27,7 +27,7 @@ import { pluginTranslator } from './i18n/plugin-text.ts';
 import { ApiKeysLauncher } from './composition/vault-ui.tsx';
 import { AppSidebar } from './components/AppSidebar.tsx';
 import { CommandPrompts } from './components/CommandPrompts.tsx';
-import { hasWorkspaceModal, useWorkspaceModalFocus } from './components/workspace-overlay-focus.ts';
+import { hasWorkspaceModal, WorkspaceModalFocus, type useWorkspaceModalFocus } from './components/workspace-overlay-focus.ts';
 import { SetupWizard, useSetupWizard } from './composition/admin-pages.tsx';
 import { useTaskQuery } from './shared/task-query.ts';
 import { usePluginPages, useSavedViews } from './views/ViewsPage.tsx';
@@ -47,6 +47,7 @@ export interface AppProps {
   readonly slots?: RendererSlots;
   readonly recovery?: RecoveryPort;
   readonly useDraftHook?: typeof useExampleDraft;
+  readonly useWorkspaceModalFocusHook?: typeof useWorkspaceModalFocus;
 }
 
 function useTaskTypes(bridge: TasksBridge | undefined) {
@@ -104,8 +105,7 @@ function useSectionLabel({ groups, activeId }: { groups: readonly { label?: stri
   return label ? t(label) : undefined;
 }
 
-export function App({ model: baseModel, bridge, slots, recovery = rendererRecovery, useDraftHook = useExampleDraft }: AppProps) {
-  useWorkspaceModalFocus();
+export function App({ model: baseModel, bridge, slots, recovery = rendererRecovery, useDraftHook = useExampleDraft, useWorkspaceModalFocusHook }: AppProps) {
   const { model, types, error: taskNavError, saved } = useWorkspaceNav({ model: baseModel, bridge });
   useLegacyOfficeRoute();
   const { chat, appData, calendar, commands, audio, recording, plugins, logins } = bridge ?? {};
@@ -132,6 +132,7 @@ export function App({ model: baseModel, bridge, slots, recovery = rendererRecove
   const draftExample = useDraftHook(chatPage, dock.setDockOpen, setSample);
   return (
     <div className="difm-shell" data-wrap-tabs={presentation.preferences.wrapTabs}>
+      <WorkspaceModalFocus useModalFocusHook={useWorkspaceModalFocusHook} />
       <CommandPrompts bridge={commands} logins={logins} showAssistant={showAssistant} />
       <SkipLink />
       <div className="difm-workspace">

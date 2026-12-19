@@ -1,36 +1,58 @@
 import { useFocusTrap } from '@jini-ai/ui/panel-kit';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-const modalSelector = 'dialog:modal, [data-preview-modal-backdrop]';
+const nativeModalSelector = 'dialog:modal';
+const previewModalSelector = '[data-preview-modal-backdrop]';
+const modalSelector = `${nativeModalSelector}, ${previewModalSelector}`;
 
 export function hasWorkspaceModal() {
   return document.querySelector(modalSelector) !== null;
 }
 
-function modalFor(target: EventTarget | null) {
-  const element = target instanceof Element ? target : null;
-  return element?.closest<HTMLElement>(modalSelector) ?? null;
+function activeModal() {
+  // A native modal occupies the top layer and makes underlying previews inert.
+  return document.activeElement?.closest<HTMLElement>(nativeModalSelector)
+    ?? Array.from(document.querySelectorAll<HTMLElement>(nativeModalSelector)).at(-1)
+    ?? Array.from(document.querySelectorAll<HTMLElement>(previewModalSelector)).at(-1)
+    ?? null;
 }
 
-export function useWorkspaceModalFocus() {
+export function useWorkspaceModalFocus(useFocusTrapHook = useFocusTrap) {
   const containerRef = useRef<HTMLElement | null>(null);
+  const [active, setActive] = useState(false);
   useEffect(() => {
-    const trackActiveModal = (event: KeyboardEvent) => {
-      if (event.key !== 'Tab') return;
-      if (event.defaultPrevented) {
-        containerRef.current = null;
-        return;
-      }
-      const modal = modalFor(event.target);
+    const syncModal = () => {
+      const modal = activeModal();
+      if (containerRef.current === modal) return;
       containerRef.current = modal;
-      if (modal) {
-        queueMicrotask(() => {
-          containerRef.current = null;
-        });
+      setActive(modal !== null);
+    };
+    const observer = new MutationObserver(syncModal);
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['open', 'data-preview-modal-backdrop'],
+    });
+    const respectConsumedTab = (event: KeyboardEvent) => {
+      // Jini 0.7.12's document listener ignores defaultPrevented.
+      if (containerRef.current && event.key === 'Tab' && event.defaultPrevented) {
+        event.stopImmediatePropagation();
       }
     };
-    document.addEventListener('keydown', trackActiveModal);
-    return () => document.removeEventListener('keydown', trackActiveModal);
+    document.addEventListener('keydown', respectConsumedTab);
+    syncModal();
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('keydown', respectConsumedTab);
+    };
   }, []);
-  useFocusTrap({ containerRef });
+  useFocusTrapHook({ containerRef }, { active });
+}
+
+export function WorkspaceModalFocus({ useModalFocusHook = useWorkspaceModalFocus }: {
+  useModalFocusHook?: typeof useWorkspaceModalFocus;
+}) {
+  useModalFocusHook();
+  return null;
 }
