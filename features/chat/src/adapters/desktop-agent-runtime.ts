@@ -88,7 +88,7 @@ async function readAgentEnv({ baseEnv, readLogin }: { baseEnv: NodeJS.ProcessEnv
 }
 
 // Matches JSON strings first so their contents are never mistaken for comments or trailing commas.
-const jsoncComment = /("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//gu;
+const jsoncComment = /("(?:\\.|[^"\\])*")|\/\/[^\r\n]*|\/\*[\s\S]*?\*\//gu;
 const jsoncTrailingComma = /("(?:\\.|[^"\\])*")|,(\s*[}\]])/gu;
 
 function withoutJsonc(source: string) {
