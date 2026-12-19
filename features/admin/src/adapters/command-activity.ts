@@ -101,9 +101,19 @@ function safeResponse(response: Response, body: Record<string, unknown>) {
 type LoginAttempt = { site: string; username: string; needsApproval: boolean };
 
 type CurrentCommand = {
+  interruptedApproval?: 'abandoned' | 'expired';
+  approvalClosed?: boolean;
   id?: string; login?: (target: LoginAttempt) => void; updateRisk?: (risk: ActivityRow['risk']) => void; tool: string; read?: boolean; approval?: ActivityRow['approval']; outcome?: ActivityRow['outcome'];
 };
 const active = new AsyncLocalStorage<CurrentCommand>();
+
+// The delegated call can settle before its pending review reports a decision.
+export function noteApprovalInterruption(status: unknown) {
+  const current = active.getStore();
+  if (current?.approval !== 'pending') return;
+  current.interruptedApproval = status === 'cancelled' ? 'abandoned' : status === 'timed-out' ? 'expired' : undefined;
+}
+
 export function auditLoginTarget(target: LoginAttempt) {
   active.getStore()?.login?.(target);
 }
@@ -114,7 +124,11 @@ export function observeExternalRisk(risk: 'read' | 'write') {
 
 type CommandRequest = { request: Request; caller: Auth; handle: () => Promise<Response> };
 
-function reportApproval({ activity, current, approval, safeObservation }: { activity: ToolActivity; current: CurrentCommand; approval: ActivityRow['approval']; safeObservation: Observe }) {
+type ApprovalObservation = { activity: ToolActivity; current: CurrentCommand; safeObservation: Observe };
+
+function reportApproval({ activity, current, approval, safeObservation }: ApprovalObservation & { approval: ActivityRow['approval'] }) {
+  if (current.approvalClosed) return;
+  current.interruptedApproval = undefined;
   current.approval = approval;
   const { id } = current;
   if (id) safeObservation(() => activity.approval(id, approval));
@@ -154,7 +168,9 @@ function observeResult(data: { content: string; isError?: boolean; outcome?: 'un
     ['Tool execution timed out.', 'timed-out'], ['Tool execution cancelled.', 'cancelled'],
     ['Tool execution denied by policy.', 'denied'], ['Tool execution denied during confirmation.', 'denied'],
   ]);
-  current.outcome ??= terminal.get(data.content) ?? 'failed';
+  const outcome = terminal.get(data.content);
+  noteApprovalInterruption(outcome);
+  current.outcome ??= outcome ?? 'failed';
 }
 
 async function readResponse(response: Response) {
@@ -179,13 +195,26 @@ function bindAttemptObservers({ current, activity, tool, safeObservation }: { cu
   };
 }
 
+const stoppedMessages = {
+  declined: 'Approval was declined.',
+  expired: 'Approval expired.',
+  abandoned: 'Approval was cancelled.',
+};
+
 // A stopped approval can reach the boundary as Jini's generic cancellation fault.
-function approvalStoppedResponse(response: Response, body: Record<string, unknown>, approval: ActivityRow['approval'] | undefined) {
+function approvalStoppedResponse(response: Response, body: Record<string, unknown>, observation: ApprovalObservation) {
   if (response.status !== 500 || object(body.error).code !== 'INTERNAL_ERROR') return;
+  const { current } = observation;
+  if (current.approval === 'pending' && current.interruptedApproval) {
+    reportApproval({ ...observation, approval: current.interruptedApproval });
+  }
+  const { approval } = current;
   if (approval !== 'declined' && approval !== 'expired' && approval !== 'abandoned') return;
-  const message = approval === 'declined' ? 'Approval was declined.' : approval === 'expired' ? 'Approval expired.' : 'Approval was cancelled.';
+  // A late callback must not rewrite the decision after the caller sees the conflict.
+  current.approvalClosed = true;
+  const message = stoppedMessages[approval] + ' The action was not started.';
   return { outcome: approval === 'declined' ? 'denied' as const : 'cancelled' as const,
-    response: Response.json({ error: { code: 'CONFLICT', message: message + ' The action was not started.' } }, { status: 409 }) };
+    response: Response.json({ error: { code: 'CONFLICT', approval, message } }, { status: 409 }) };
 }
 
 function bindObservation(report?: AdminFailure): Observe {
@@ -240,7 +269,7 @@ export function bindCommandActivity<C extends Caller>({ activity, registry, agen
       if (object(body.error).message === 'this operation was denied during confirmation') {
         reportApproval({ activity, current, safeObservation, approval: 'declined' });
       }
-      const stopped = approvalStoppedResponse(response, body, current.approval);
+      const stopped = approvalStoppedResponse(response, body, { activity, current, safeObservation });
       if (stopped) { outcome = stopped.outcome; return stopped.response; }
       return safeResponse(response, body);
     } finally {
