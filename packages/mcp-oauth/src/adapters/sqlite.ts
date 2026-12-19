@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { KeyringPort, SealedSecret, SecretSealerPort } from '@jini-ai/core/contracts/vault';
 import { buildVaultAad } from '@jini-ai/platform/secrets/credential-sets';
 import { z } from 'zod';
-import type { McpOAuthVault } from '../ports.js';
+import type { McpOAuthCredentials, McpOAuthVault } from '../ports.js';
 
 const credentialsSchema = z.object({
   client: z.object({ clientId: z.string(), clientSecret: z.string().optional(),
@@ -12,6 +12,20 @@ const credentialsSchema = z.object({
   tokens: z.object({ accessToken: z.string(), expiresAt: z.iso.datetime({ offset: true }).nullable(),
     refreshToken: z.string().nullable(), scopes: z.array(z.string()), tokenType: z.string() }),
 });
+
+/** Open the original DIFM payload with its existing binding and without rewriting the row. */
+async function readLegacyCredentials({ envelope, sealer, aad }: {
+  envelope: string; sealer: SecretSealerPort; aad: ReturnType<typeof buildVaultAad>;
+}): Promise<McpOAuthCredentials> {
+  try {
+    const sealed = JSON.parse(envelope) as SealedSecret;
+    const plaintext = await sealer.open({ sealed }, { aad });
+    return credentialsSchema.parse(JSON.parse(plaintext));
+  } catch {
+    // JSON and validation errors can contain decrypted credential data.
+    throw new Error('Stored MCP OAuth credentials could not be read.');
+  }
+}
 
 export function createSqliteMcpOAuthVault({ db, sealer, keyring, workspaceId }: {
   db: Pick<DatabaseSync, 'prepare'>; sealer: SecretSealerPort; keyring: Pick<KeyringPort, 'activeKey'>; workspaceId: string;
@@ -28,9 +42,8 @@ export function createSqliteMcpOAuthVault({ db, sealer, keyring, workspaceId }: 
     read: async ({ binding }) => {
       const row = read.get(binding) as { revision: number; envelope: string } | undefined;
       if (!row) return;
-      const sealed = JSON.parse(row.envelope) as SealedSecret;
-      const plaintext = await sealer.open({ sealed }, { aad: aad({ binding }) });
-      return { revision: row.revision, credentials: credentialsSchema.parse(JSON.parse(plaintext)) };
+      const credentials = await readLegacyCredentials({ envelope: row.envelope, sealer, aad: aad({ binding }) });
+      return { revision: row.revision, credentials };
     },
     save: async ({ binding, expectedRevision, credentials, signal }) => {
       const key = await keyring.activeKey({});
