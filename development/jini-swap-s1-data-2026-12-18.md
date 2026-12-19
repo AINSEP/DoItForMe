@@ -6,3 +6,5 @@
 - Row 56 uses the Jini guarded client and Node ports for pinned public reads and single-hop HTTPS probes. Desktop retains its reachability rules, limits, text MIME checks and source attribution. Jini strips custom headers across origins and bounds decoded response bytes.
 
 Read Jini's capabilities guide and checked the published declarations installed from the DIFM lockfile. Local verification used Oxlint and tsrs. The first tsrs run needed workspace declarations, which were prepared using tsrs. The repository's test suites run in GitHub Actions.
+
+The first CI gates run reached the rationale guard, which required moving the private-connection comment alongside the replacement binding.

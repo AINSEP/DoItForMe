@@ -11,6 +11,7 @@ import { createPluginContributionCapture, createPluginContributionRegistry, crea
 
 type Statement = { sql: string; params?: readonly (string | number | bigint | null | Uint8Array)[] };
 
+/** Only for a privately owned connection whose caller serializes work across awaits. */
 export function openTraceConnection({ path }: { path: string }) {
   const db = new DatabaseSync(path, { timeout: 2000 });
   const kernel = sqliteKernel({ source: sqliteClient({ db, file: path }) });
