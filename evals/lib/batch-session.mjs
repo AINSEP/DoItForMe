@@ -9,8 +9,6 @@ import { catalogFixtureRequirementFailure } from './failure.mjs';
 import { fill } from './scenarios.mjs';
 import { bundledChromium } from './browser.mjs';
 import { startHost, stopHost } from './server.mjs';
-import { createComputerState } from '../fixtures/fake-computer.mjs';
-import { publishFeed } from '../fixtures/fake-feed.mjs';
 import { captureBaseline, resetSession } from './batches.mjs';
 
 // The app resolves its data dir with realpath; the Codex session filter compares against it.
@@ -110,7 +108,7 @@ async function openComparison({ profile, directory, repo, openApp, executable, b
   return disabled;
 }
 
-export async function prepareBatchCase({ session, r, cloud }) {
+export async function prepareBatchCase({ session, r, cloud, publishFeed, createComputerState }) {
   const { dataDir, browserFixture, clock, disabled } = session;
   if (r.c.feedFixture) publishFeed(dataDir, r.c.feedFixture);
   if (r.c.computerFixture) createComputerState(dataDir);

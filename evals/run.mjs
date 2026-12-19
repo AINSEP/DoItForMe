@@ -60,7 +60,7 @@ import { hasFailingOutcome, writeReport } from './lib/report.mjs';
 import { demoRoutes, fill, loadScenarios, SUITES, selectRuns } from './lib/scenarios.mjs';
 import { dropFiles } from './lib/drop-files.mjs';
 import { feedUrl, publishFeed } from './fixtures/fake-feed.mjs';
-import { showComputerScreen } from './fixtures/fake-computer.mjs';
+import { createComputerState, showComputerScreen } from './fixtures/fake-computer.mjs';
 import { buildApp, FORBIDDEN_PORTS } from './lib/server.mjs';
 import { writeTrace } from './lib/trace.mjs';
 import { collectFailures } from './lib/tool-failures.mjs';
@@ -587,7 +587,7 @@ async function failed({ page, r, e, dataDir, state, browserFixture }) {
 
 async function runBatchCase({ r, state, current, caseDir }) {
   const { app: { page }, dataDir, browserFixture, clock, disabled } = current;
-  await prepareBatchCase({ session: current, r, cloud });
+  await prepareBatchCase({ session: current, r, cloud, publishFeed, createComputerState });
   await showCaseBanner(page, `${r.c.id} · ${r.engine}`, 'Setting up');
   const disabledCompanion = disabled && (({ engine }) => runDisabledCalendar({
     session: disabled, r, engine, confirmBrowserIsolation, shotsDir, log,
