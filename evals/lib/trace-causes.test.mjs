@@ -36,3 +36,21 @@ test('a run without traces.db still writes its trace', async () => {
     deepStrictEqual(causeLines(stored, (value) => value), ['No traces.db in the run data, so no stored causes.', '']);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+test('trace.md marks a synthetic incident so it is not read as a real failure', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'difm-trace-causes-'));
+  try {
+    const dataDir = path.join(root, 'data');
+    const directory = path.join(root, 'trace');
+    mkdirSync(dataDir, { recursive: true });
+    const db = new DatabaseSync(path.join(dataDir, 'traces.db'));
+    db.exec(`CREATE TABLE trace_errors (error_id TEXT PRIMARY KEY, at INTEGER, operation TEXT, message TEXT, stack TEXT, synthetic INTEGER)`);
+    db.prepare('INSERT INTO trace_errors VALUES (?, 1, ?, ?, ?, ?)').run('ERR-AAAA-BBBB-CCCC-DDDD', 'deck.get', 'injected fault', '', 1);
+    db.prepare('INSERT INTO trace_errors VALUES (?, 2, ?, ?, ?, ?)').run('ERR-1111-2222-3333-4444', 'memory.delete', 'no such row', '', 0);
+    const stored = await traceCauses({ dataDir, directory, wait: noWait, text: 'ERR-AAAA-BBBB-CCCC-DDDD and ERR-1111-2222-3333-4444' });
+    db.close();
+    const lines = causeLines(stored, (value) => value);
+    strictEqual(lines[0], '- ERR-AAAA-BBBB-CCCC-DDDD · deck.get · synthetic incident: injected fault');
+    strictEqual(lines[1], '- ERR-1111-2222-3333-4444 · memory.delete: no such row');
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});

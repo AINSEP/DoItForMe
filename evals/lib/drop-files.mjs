@@ -1,5 +1,6 @@
 import { bridge, confirmAppDialog, goto } from './drive.mjs';
 import { buildFile } from './fixture-files.mjs';
+import { findSeededItem } from './preflight.mjs';
 
 const maxDropFiles = 20;
 
@@ -20,8 +21,14 @@ async function dropBatch({ page, files }) {
 }
 
 /** Drops seed files into the Library like a user would; `office: true` also opens a .docx/.csv as a Doc or Sheet. */
-export async function dropFiles({ page, step, fixturesDir, cloud, materializeDocs }) {
+export async function dropFiles({ page, step, fixturesDir, cloud, materializeDocs, onSeeded }) {
   const files = step.drop.map((spec) => buildFile({ spec, fixturesDir }));
+  // Remember same-name items that existed before the drop, so an older file cannot verify a missing seed.
+  const before = new Set();
+  for (const stem of new Set(files.map((f) => f.name.replace(/\.[^.]+$/, '')))) {
+    const existing = await bridge({ page, call: 'library.request', input: { type: 'list', filter: { query: stem, limit: 50 } } });
+    for (const item of existing?.items ?? []) before.add(item.id);
+  }
   // The bridge takes up to 20 local files per drop, so larger seeds go in batches like a user would drop them.
   const result = { ids: [], failed: [] };
   for (let start = 0; start < files.length; start += maxDropFiles) {
@@ -36,8 +43,9 @@ export async function dropFiles({ page, step, fixturesDir, cloud, materializeDoc
     const stem = f.name.replace(/\.[^.]+$/, '');
     const pageOf = await bridge({ page, call: 'library.request', input: { type: 'list', filter: { query: stem, limit: 20 } } });
     const id = result.ids?.[index];
-    const item = pageOf.items.find((i) => i.name === f.name && (!id || i.id === id));
+    const item = findSeededItem({ items: pageOf.items, name: f.name, id, before });
     if (!item) throw new Error(`Seed file ${f.name} did not show up in the Library.`);
+    onSeeded?.(item);
     const spec = step.drop.find((d) => d.name === f.name);
     if (spec.tags) await bridge({ page, call: 'library.request', input: { type: 'tags', id: item.id, tags: spec.tags } });
     const entry = step.office ? await bridge({ page, call: 'views.request', input: { type: 'office', command: { type: 'library', id: item.id } } }) : { ...item, key: `library:${item.id}` };
