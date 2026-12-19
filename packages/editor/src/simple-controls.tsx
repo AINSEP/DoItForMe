@@ -271,22 +271,8 @@ function slashMatch(editor: Editor) {
   if (match) return { from: $from.start(), to: $from.pos, filter: match[1]!.trim().toLowerCase() };
 }
 
-function SlashMenu({ editor }: { editor: Editor }) {
-  const context = useEditorState({ editor, selector: ({ editor }) => slashMatch(editor) });
-  const [dismissed, dismiss] = useState('');
-  const [index, setIndex] = useState(0);
+function useSlashMenuPosition(editor: Editor, showing: boolean, from: number | undefined, key: string, dismiss: (key: string) => void) {
   const [position, setPosition] = useState<{ left: number; top: number }>();
-  const key = context ? `${context.from}:${context.to}:${context.filter}` : '';
-  const from = context?.from;
-  const showing = Boolean(key && dismissed !== key);
-  const actions = context ? blockActions(editor).filter(({ name }) => name.toLowerCase().includes(context.filter)) : [];
-  const run = (action: Action) => {
-    if (!context) return;
-    editor.chain().focus().deleteRange({ from: context.from, to: context.to }).run();
-    action.run();
-    dismiss(key);
-  };
-  useEffect(() => { setIndex(0); }, [key]);
   useEffect(() => {
     if (!showing || from === undefined) return;
     const move = () => {
@@ -306,7 +292,26 @@ function SlashMenu({ editor }: { editor: Editor }) {
       window.removeEventListener('resize', move);
       editor.off('blur', blur);
     };
-  }, [editor, showing, from, key]);
+  }, [editor, showing, from, key, dismiss]);
+  return position;
+}
+
+function SlashMenu({ editor }: { editor: Editor }) {
+  const context = useEditorState({ editor, selector: ({ editor }) => slashMatch(editor) });
+  const [dismissed, dismiss] = useState('');
+  const [index, setIndex] = useState(0);
+  const key = context ? `${context.from}:${context.to}:${context.filter}` : '';
+  const from = context?.from;
+  const showing = Boolean(key && dismissed !== key);
+  const actions = context ? blockActions(editor).filter(({ name }) => name.toLowerCase().includes(context.filter)) : [];
+  const run = (action: Action) => {
+    if (!context) return;
+    editor.chain().focus().deleteRange({ from: context.from, to: context.to }).run();
+    action.run();
+    dismiss(key);
+  };
+  useEffect(() => { setIndex(0); }, [key]);
+  const position = useSlashMenuPosition(editor, showing, from, key, dismiss);
   useEffect(() => {
     if (!showing) return;
     const handle = (event: KeyboardEvent) => {
