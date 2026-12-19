@@ -157,16 +157,8 @@ function ColorTools({ editor, Glyph }: { editor: Editor; Glyph: EditorIcon }) {
   </ToolMenu>;
 }
 
-async function readPublicImage(source: string) {
-  const url = new URL(source);
-  if (url.protocol !== 'https:' || url.username || url.password) throw new Error('Choose a public HTTPS image URL.');
-  const response = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000) });
-  const type = response.headers.get('content-type')?.split(';')[0] ?? '';
-  const limit = 2_000_000;
-  if (!response.ok || !/^image\/(?:png|jpeg|gif|webp)$/u.test(type) || Number(response.headers.get('content-length')) > limit || !response.body) {
-    throw new Error('Choose a PNG, JPEG, GIF, or WebP image up to 2 MB.');
-  }
-  const reader = response.body.getReader();
+async function readImageChunks(body: ReadableStream<Uint8Array>, limit: number) {
+  const reader = body.getReader();
   const chunks: Uint8Array<ArrayBuffer>[] = [];
   let received = 0;
   try {
@@ -177,7 +169,26 @@ async function readPublicImage(source: string) {
       if (received > limit) throw new Error('The image is larger than 2 MB.');
       chunks.push(new Uint8Array(value));
     }
-  } finally { await reader.cancel().catch(() => {}); }
+  } catch (error) {
+    // Preserve the read failure if cancelling an already-failed stream also rejects.
+    await Promise.allSettled([reader.cancel(error)]);
+    throw error;
+  } finally {
+    reader.releaseLock();
+  }
+  return chunks;
+}
+
+async function readPublicImage(source: string) {
+  const url = new URL(source);
+  if (url.protocol !== 'https:' || url.username || url.password) throw new Error('Choose a public HTTPS image URL.');
+  const response = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000) });
+  const type = response.headers.get('content-type')?.split(';')[0] ?? '';
+  const limit = 2_000_000;
+  if (!response.ok || !/^image\/(?:png|jpeg|gif|webp)$/u.test(type) || Number(response.headers.get('content-length')) > limit || !response.body) {
+    throw new Error('Choose a PNG, JPEG, GIF, or WebP image up to 2 MB.');
+  }
+  const chunks = await readImageChunks(response.body, limit);
   return new Blob(chunks, { type });
 }
 
@@ -266,22 +277,8 @@ function slashMatch(editor: Editor) {
   if (match) return { from: $from.start(), to: $from.pos, filter: match[1]!.trim().toLowerCase() };
 }
 
-function SlashMenu({ editor }: { editor: Editor }) {
-  const context = useEditorState({ editor, selector: ({ editor }) => slashMatch(editor) });
-  const [dismissed, dismiss] = useState('');
-  const [index, setIndex] = useState(0);
+function useSlashMenuPosition(editor: Editor, showing: boolean, from: number | undefined, key: string, dismiss: (key: string) => void) {
   const [position, setPosition] = useState<{ left: number; top: number }>();
-  const key = context ? `${context.from}:${context.to}:${context.filter}` : '';
-  const from = context?.from;
-  const showing = Boolean(key && dismissed !== key);
-  const actions = context ? blockActions(editor).filter(({ name }) => name.toLowerCase().includes(context.filter)) : [];
-  const run = (action: Action) => {
-    if (!context) return;
-    editor.chain().focus().deleteRange({ from: context.from, to: context.to }).run();
-    action.run();
-    dismiss(key);
-  };
-  useEffect(() => { setIndex(0); }, [key]);
   useEffect(() => {
     if (!showing || from === undefined) return;
     const move = () => {
@@ -301,7 +298,26 @@ function SlashMenu({ editor }: { editor: Editor }) {
       window.removeEventListener('resize', move);
       editor.off('blur', blur);
     };
-  }, [editor, showing, from, key]);
+  }, [editor, showing, from, key, dismiss]);
+  return position;
+}
+
+function SlashMenu({ editor, usePosition }: { editor: Editor; usePosition: typeof useSlashMenuPosition }) {
+  const context = useEditorState({ editor, selector: ({ editor }) => slashMatch(editor) });
+  const [dismissed, dismiss] = useState('');
+  const [index, setIndex] = useState(0);
+  const key = context ? `${context.from}:${context.to}:${context.filter}` : '';
+  const from = context?.from;
+  const showing = Boolean(key && dismissed !== key);
+  const actions = context ? blockActions(editor).filter(({ name }) => name.toLowerCase().includes(context.filter)) : [];
+  const run = (action: Action) => {
+    if (!context) return;
+    editor.chain().focus().deleteRange({ from: context.from, to: context.to }).run();
+    action.run();
+    dismiss(key);
+  };
+  useEffect(() => { setIndex(0); }, [key]);
+  const position = usePosition(editor, showing, from, key, dismiss);
   useEffect(() => {
     if (!showing) return;
     const handle = (event: KeyboardEvent) => {
@@ -331,6 +347,6 @@ export function SimpleMenus({ editor }: { editor: Editor }) {
       <Toolbar variant="floating" aria-label="Selection formatting"><MarkButtons editor={editor} bubble />
         <ToolMenu label="Selection link" icon={<LinkIcon />}><LinkFields editor={editor} /></ToolMenu></Toolbar>
     </EditorBubbleMenu>
-    <SlashMenu editor={editor} />
+    <SlashMenu editor={editor} usePosition={useSlashMenuPosition} />
   </>;
 }
