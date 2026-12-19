@@ -87,16 +87,51 @@ async function readAgentEnv({ baseEnv, readLogin }: { baseEnv: NodeJS.ProcessEnv
   return { ...env, PATH: pathEntry?.[1] };
 }
 
-// Only provider IDs leave this adapter. Never expose credential values or parse errors to the picker.
-async function providerIds(env: NodeJS.ProcessEnv) {
-  const data = env.XDG_DATA_HOME || join(env.HOME || homedir(), '.local', 'share');
+// Matches JSON strings first so their contents are never mistaken for comments or trailing commas.
+const jsoncComment = /("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//gu;
+const jsoncTrailingComma = /("(?:\\.|[^"\\])*")|,(\s*[}\]])/gu;
+
+function withoutJsonc(source: string) {
+  // Comments are whitespace, so a trailing comma before a comment becomes a plain trailing comma.
+  const withoutComments = source.replace(jsoncComment, (match, string: string | undefined) => string ?? ' ');
+  return withoutComments.replace(jsoncTrailingComma, (match, string: string | undefined, close: string | undefined) => string ?? close ?? match);
+}
+
+async function readText(file: string) {
   try {
-    const entries: unknown = JSON.parse(await readFile(join(data, 'opencode', 'auth.json'), 'utf8'));
-    return entries && typeof entries === 'object' ? Object.keys(entries) : [];
+    return await readFile(file, 'utf8');
   } catch (error) {
-    if (error instanceof SyntaxError || (error instanceof Error && 'code' in error)) return [];
+    if (error instanceof Error && 'code' in error) return undefined;
     throw error;
   }
+}
+
+function objectKeys(value: unknown) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value) ? Object.keys(value) : [];
+}
+
+async function providerIdsFrom(file: string, providers: (text: string) => unknown) {
+  try {
+    const text = await readText(file);
+    return text === undefined ? [] : objectKeys(providers(text));
+  } catch (error) {
+    // A malformed file must not erase providers read from the other sources.
+    if (error instanceof SyntaxError) return [];
+    throw error;
+  }
+}
+
+// Only provider IDs leave this adapter. Never expose credential values or parse errors to the picker.
+export async function openCodeProviderIds(env: NodeJS.ProcessEnv) {
+  const home = env.HOME || homedir();
+  const data = env.XDG_DATA_HOME || join(home, '.local', 'share');
+  const config = env.XDG_CONFIG_HOME || join(home, '.config');
+  const [authIds, configIds] = await Promise.all([
+    providerIdsFrom(join(data, 'opencode', 'auth.json'), (text) => JSON.parse(text)),
+    Promise.all(['opencode.json', 'opencode.jsonc'].map((name) =>
+      providerIdsFrom(join(config, 'opencode', name), (text) => JSON.parse(withoutJsonc(text))?.provider))),
+  ]);
+  return [...new Set([...authIds, ...configIds.flat()])];
 }
 
 function bindInventory({ runtime, readEnv }: { runtime: NativeRuntime; readEnv: () => Promise<NodeJS.ProcessEnv> }) {
@@ -104,7 +139,7 @@ function bindInventory({ runtime, readEnv }: { runtime: NativeRuntime; readEnv: 
   let reading: Promise<NodeJS.ProcessEnv> | undefined;
   const refreshEnv = () => reading ??= readEnv().then((next) => (env = next)).finally(() => { reading = undefined; });
   const scan = bindAgentScan({
-    providers: () => providerIds(env),
+    providers: () => openCodeProviderIds(env),
     resolveLaunch: (required) => resolveAgentLaunch(required, { env, state: runtime.state }),
     probeModels: (required, optional) => probeAgentModels(required, { env, state: runtime.state, force: optional?.force }),
   });
