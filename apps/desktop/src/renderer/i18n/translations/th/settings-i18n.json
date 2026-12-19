@@ -102,5 +102,21 @@
   "Could not save interface preferences.": {
     "text": "บันทึกการตั้งค่าส่วนติดต่อไม่ได้",
     "source": "baedd48bc9e67852"
+  },
+  "Your CLIs": {
+    "text": "CLI ของคุณ",
+    "source": "1b5d9165a04242aa"
+  },
+  "Ready": {
+    "text": "พร้อม",
+    "source": "5fa7aac5375c5815"
+  },
+  "Connected": {
+    "text": "เชื่อมต่อแล้ว",
+    "source": "22965568d22a14ee"
+  },
+  "About": {
+    "text": "เกี่ยวกับ",
+    "source": "4efca0d10c5feb8e"
   }
 }

@@ -1,0 +1,30 @@
+{
+  "Text": {
+    "text": "ข้อความ",
+    "source": "71988c4d8e0803ba"
+  },
+  "Save": {
+    "text": "บันทึก",
+    "source": "1509f561f2416598"
+  },
+  "Cancel": {
+    "text": "ยกเลิก",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Discard": {
+    "text": "ทิ้ง",
+    "source": "eb1a70e39274bb76"
+  },
+  "Edit": {
+    "text": "แก้ไข",
+    "source": "464c4ffd019e1e96"
+  },
+  "Details": {
+    "text": "รายละเอียด",
+    "source": "45989de49fb7f66d"
+  },
+  "Loading…": {
+    "text": "กำลังโหลด…",
+    "source": "ba3bbbe10d8bef66"
+  }
+}
