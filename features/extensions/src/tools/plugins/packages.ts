@@ -55,16 +55,25 @@ function registerPackageWrites({ registry, packages, mcp, changed, scoped }: Por
       if (!config) throw new CommandRefusal('INPUT', 'This server configuration is unavailable in Do It For Me.');
       return mcp.connectPlugin({ pluginId: id, server, config, managedStdio });
     } }));
-  registry.register(command({ output: jsonOutput, id: 'plugin.remove', input: packageId, risk: 'local-reversible', revision,
-    description: 'Move an installed plugin package to Trash. The plugin will be disabled.', apply: async (input, caller) => {
+  registry.register(command({ output: jsonOutput, id: 'plugin.remove', input: packageId, risk: 'destructive',
+    revision: (input) => {
+      const record = packages.find(input);
+      return record ? JSON.stringify([record.root, record.digest, record.version, record.enabled]) : '';
+    },
+    description: 'Uninstall a non-bundled plugin and remove its package files and registrations. Keeps tasks, notes, and local improvements.',
+    apply: async (input) => {
       try {
-        await packages.remove(input, caller);
-        scoped?.invalidate(input.id);
-        mcp.reconcilePlugin({ ...input, servers: [] });
+        await packages.remove(input, ({ id }) => {
+          scoped?.invalidate(id);
+          mcp.disconnectPlugin({ id });
+          mcp.reconcilePlugin({ id, servers: [] });
+        });
       } finally { changed(); }
     } }));
-  registry.register(command({ output: jsonOutput, id: 'plugin.trashData', input: packageId, risk: 'local-reversible', uiOnly: true,
-    description: 'Move a plugin’s local task data and saved answers to Trash.', apply: async (input, caller) => { await packages.trashData(input, caller); changed(); } }));
+  registry.register(command({ output: jsonOutput, id: 'plugin.trashData', input: packageId, risk: 'local-reversible', revision,
+    riskFor: (_, { actor }) => actor === 'agent' ? 'destructive' : 'local-reversible',
+    description: 'Move a plugin’s local task data and saved answers to Trash. Use only when explicitly requested.',
+    apply: async (input, caller) => { await packages.trashData(input, caller); changed(); } }));
   registry.register(command({ output: jsonOutput, id: 'plugin.saveNotes', input: pluginNotes, risk: 'local-reversible',
     description: 'Replace a plugin’s local notes. Read its notes first.', apply: (input, caller) => {
       if (caller.actor === 'agent' && !packages.enabled(input)) throw new CommandRefusal('INPUT', 'This plugin is unavailable or disabled.');

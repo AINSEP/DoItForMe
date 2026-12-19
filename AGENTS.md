@@ -7,6 +7,11 @@ Desktop task manager driven by chat (Electron + React), built on the published `
 pnpm workspaces are declared in `pnpm-workspace.yaml`. Use Node 24 or newer and the pnpm version pinned in `package.json`.
 
 ## GitHub Actions
+- **CI waste rules 1–3 (owner, 2026-12-19).** They apply to every workflow, now and later:
+  1. Drop replaced runs. Every workflow has a `concurrency:` group keyed on the branch (`github.head_ref || github.ref_name`), with `cancel-in-progress` on everything except `main`. A run on `main` is never cancelled.
+  2. No CI on draft PRs. Jobs skip while `github.event.pull_request.draft == true`, and `ready_for_review` is in the `pull_request` types. Agents and cloud jobs open a **draft** PR, push each unit to it, and run `gh pr ready` when done.
+  3. Don't run the same checks twice. Trigger on `pull_request` plus `push` to `main` only, never on pushes to every branch. Heavy jobs (desktop builds, e2e, nightly) run only on a ready PR or on `main`.
+  Keep the required check names (`gates`, `tool-coverage`, `test`) when you edit a workflow.
 - CI runs `pnpm run gates`, `pnpm run guards:fixtures`, `pnpm test`, and the deterministic tool-coverage behavior tests with a synthetic engine. See [CI checks](development/ci.md).
 - Never run `pnpm run evals`, demo-script cases, journeys, or anything that needs a real engine login or the owner's accounts in CI.
 

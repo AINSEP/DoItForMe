@@ -6,6 +6,7 @@ export const approvalFormMeta = 'difm/approval-question-form';
 export const approvalTool = 'chat.answerApproval';
 export const approvalUriPrefix = 'ui://difm/approval/';
 /** Time to answer a DIFM approval prompt. */
+// One human review window for desktop cards and AG-UI interrupts.
 export const approvalLifetimeMs = 120_000;
 export const approvalChannels = {
   answer: 'difm:chat:answer-approval',
