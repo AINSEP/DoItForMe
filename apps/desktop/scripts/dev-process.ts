@@ -1,8 +1,9 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-export const devStopSignals = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
-type DevStopSignal = typeof devStopSignals[number];
+import { devStopSignals, type DevStopSignal } from './dev-signals.ts';
+
+export { devStopSignals };
 type StopSignal = DevStopSignal | 'SIGKILL';
 
 export function onDevStop(stop: (signal: DevStopSignal) => void) {

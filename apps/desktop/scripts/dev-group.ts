@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { devStopSignals } from './dev-process.ts';
+import { devStopSignals } from './dev-signals.ts';
 
 const [, , command, ...args] = process.argv;
 if (!command || !process.connected) throw new Error('Start the dev process group through its launcher.');
