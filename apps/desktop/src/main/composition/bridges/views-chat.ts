@@ -11,21 +11,17 @@ type ScopeOf = ChatScopeReader<DesktopRunScope>;
 export type ChatPages = Pick<Parameters<typeof buildViewTools>[0], 'store' | 'catalog' | 'templates' | 'records' | 'report'> &
   Pick<Parameters<typeof buildEmbeddedTools>[0], 'editors' | 'officeSession'> & { openPage: (route: string) => unknown };
 
-function openWorkspaceTarget(scope: DesktopRunScope | null, route: string, fallback: ChatPages['openPage']) {
+function openWorkspaceTarget(scope: DesktopRunScope | undefined, route: string, fallback: ChatPages['openPage']) {
   if (!scope?.openPage) return fallback(route);
   updateRunWorkspace(scope, readWorkspaceContext(route));
   scope.openPage(route.replace(/^#\//u, ''));
 }
 
 export function bindChatPages({ scopeOf, library, views }: { scopeOf: ScopeOf; library: DesktopLibrary; views: ChatPages }) {
-  // The run scope is a snapshot from turn start, so an item opened mid-run is kept here too.
-  const openedOffice = new Map<string, string>();
-  const scopeForRun = (runId: string) => {
-    const scope = scopeOf({ runId });
-    if (!scope) { openedOffice.delete(runId); return; }
-    const opened = openedOffice.get(runId);
-    return opened && opened !== scope.activeOfficeId ? { ...scope, activeOfficeId: opened } : scope;
-  };
+  // This was the rationale for the former bridge-owned override.
+  /* The run scope is a snapshot from turn start, so an item opened mid-run is kept here too. */
+  // Jini keeps one mutable snapshot per run, so Office activation updates that snapshot directly.
+  const scopeForRun = (runId: string) => scopeOf({ runId }) ?? undefined;
   const chatForRun = (runId: string) => scopeForRun(runId)?.libraryChatId;
   const visible = (runId: string, reference: string) => {
     const scope = scopeForRun(runId);
@@ -37,12 +33,11 @@ export function bindChatPages({ scopeOf, library, views }: { scopeOf: ScopeOf; l
     }
   };
   return { ...views, scopeForRun, chatForRun,
-    registerOfficeOpen: (runId: string, id: string) => { openedOffice.set(runId, id); },
     activeViewForRun: (runId: string) => scopeForRun(runId)?.activeViewId,
     allowedImage: (runId: string, reference: string) => visible(runId, reference)?.kind === 'image',
     allowedSource: (runId: string, reference: string) => reference.startsWith('DOC:')
       ? scopeForRun(runId)?.documentRefs?.includes(reference) === true : Boolean(visible(runId, reference)),
-    openPage: (route: string, runId: string) => openWorkspaceTarget(scopeOf({ runId }), route, views.openPage),
+    openPage: (route: string, runId: string) => openWorkspaceTarget(scopeForRun(runId), route, views.openPage),
     openOffice: (route: string, runId: string) => {
       const openPage = scopeForRun(runId)?.openPage;
       if (openPage) openPage(route.slice(2));
