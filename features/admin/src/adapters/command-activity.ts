@@ -4,7 +4,7 @@ import type { ToolDescriptor, ToolRegistration } from '@jini-ai/core';
 import type { AssistantBridgeAppPort } from '@jini-ai/daemon/host';
 import type { ActivityRow } from '@difm/contracts';
 import { redactData } from '@difm/contracts';
-import type { Caller, CommandRegistry } from '@difm/commands';
+import type { Caller, CommandInfo, CommandRegistry } from '@difm/commands';
 import type { AdminFailure } from '../core/index.ts';
 import { isBrowserTool, type ToolActivity } from './tool-activity.ts';
 
@@ -232,6 +232,10 @@ function bindSearchObservation(activity: ToolActivity, agentForRun: (runId: stri
   };
 }
 
+function initialApproval({ agentNeedsPerson, risk }: CommandInfo) {
+  return agentNeedsPerson || ['external', 'destructive', 'secret', 'bulk'].includes(risk) ? 'required' : 'not-required';
+}
+
 /** Observe the authenticated Jini request before its validation and policy gates run. */
 export function bindCommandActivity<C extends Caller>({ activity, registry, agentForRun, resolveCommandId, report }: {
   activity: ToolActivity; registry: Pick<CommandRegistry<C>, 'describe'>; agentForRun: (runId: string) => string;
@@ -256,7 +260,7 @@ export function bindCommandActivity<C extends Caller>({ activity, registry, agen
       current.id = activity.begin({ runId, principal: principalId, agent: agentForRun(runId),
         tool: call.tool, source: call.source, input: call.input, descriptor: call.command === undefined ? descriptors.get(call.id) : undefined });
       if (risk) activity.risk(current.id, risk);
-      if (command) activity.approval(current.id, ['external', 'destructive', 'secret', 'bulk'].includes(command.risk) ? 'required' : 'not-required');
+      if (command) activity.approval(current.id, initialApproval(command));
     });
     bindAttemptObservers({ current, activity, tool: call.tool, safeObservation });
     const { id } = current;

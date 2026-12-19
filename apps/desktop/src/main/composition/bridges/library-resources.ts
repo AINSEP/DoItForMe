@@ -6,6 +6,7 @@ import { bindMediaEdits, createLibraryFiles, createSqliteLibraryRepository, migr
   createScanService, imageProcessor, repairSvgItems, noFileExcerpt, type ReadFileExcerpt } from '@difm/library-media/adapters';
 import { openPdfRaster } from '@difm/pdf/node';
 import { writeSheetRows } from '@difm/sheets/node';
+import { createLocalFsObjectStore } from '@jini-ai/platform/object-store';
 import { bindDocumentLibrary, createDesktopSheets } from './sheet-library.ts';
 import { createPdfLibrary, maxPdfFileBytes, pdfDraftSource, pdfMime } from '@difm/documents';
 import { sqliteClient, sqliteTransaction } from '../../sqlite-client.ts';
@@ -16,7 +17,11 @@ export async function startDesktopLibrary({ db, file, userData, changed, readWor
   report?: (input: { operation: string; error: unknown }) => void; readWord?: (input: { bytes: Buffer; format: string }) => Promise<string>;
 }) {
   const repository = createSqliteLibraryRepository({ db: sqliteClient({ db, file }), live: liveRecord('library', 'library_items.id') });
-  const files = createLibraryFiles({ root: path.join(userData, 'library') });
+  const root = path.join(userData, 'library');
+  const store = createLocalFsObjectStore({ rootDir: root });
+  const write = await store.resolveStagedWriter?.({});
+  if (!write) throw new Error('The local library object store must support staged writes.');
+  const files = createLibraryFiles({ root, store, write });
   const cleanupFailed = () => console.error('[difm] Could not clean up a Library blob.');
   await files.recover({ hasBlob: repository.hasBlob }).catch(cleanupFailed);
   const library = createLibrary({ repository, blobs: files, newId: randomUUID,

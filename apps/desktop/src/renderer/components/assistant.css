@@ -3,6 +3,7 @@
 .difm-chat[data-view='page'] { flex: 1; }
 .difm-chat[hidden] { display: none; }
 .difm-chat-conversation { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+.difm-chat[data-view='page'] > .difm-chat-conversation { flex-basis: 360px; }
 .difm-chat-welcome { font: var(--font-hero); text-align: center; }
 .difm-chat[data-view='dock'] .difm-chat-welcome { font-size: var(--text-xl); }
 .difm-chat-head {
@@ -84,11 +85,11 @@
 .difm-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Past chats: the Chat page side panel and the dock popover share this list. */
-.difm-chat-history { display: flex; flex: 0 0 clamp(232px, 22%, 300px); flex-direction: column; min-width: 0; min-height: 0; border-inline-start: 1px solid var(--border); background: var(--surface); overflow: hidden; }
+.difm-chat-history { display: flex; flex: 0 1 clamp(232px, 22%, 300px); flex-direction: column; min-inline-size: min(232px, 100%); min-height: 0; border-inline-start: 1px solid var(--border); background: var(--surface); overflow: hidden; }
 .difm-chat-history[hidden] { display: none; }
 .difm-past-chats { display: flex; flex: 1; flex-direction: column; gap: var(--space-2-5); min-width: 0; min-height: 0; padding: var(--space-3-5) var(--space-3-5) var(--space-2-5) var(--space-3); }
 .difm-past-chats-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 30px; }
-.difm-past-chats-head h2 { margin: 0; color: var(--fg); font-size: var(--text-2xs); font-weight: var(--weight-semibold);  }
+.difm-past-chats-head h2 { min-inline-size: 0; margin: 0; color: var(--fg); font-size: var(--text-2xs); font-weight: var(--weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .difm-past-chats-head-actions { display: flex; flex: none; align-items: center; gap: var(--jini-space-3); }
 .difm-past-chats-head .difm-icon-button { width: 30px; height: 30px; padding: 0; border: 1px solid var(--border); border-radius: var(--r-sm); }
 .difm-past-chats-head .difm-icon-button:disabled { opacity: .45; cursor: default; }
@@ -142,7 +143,7 @@
 /* Narrow windows: the chat column keeps its width and the past-chats panel becomes an overlay drawer (closed with its X or the header toggle). */
 .difm-chat { position: relative; }
 .difm-chat-history-backdrop { display: none; }
-.difm-chat > :first-child:not(.difm-chat-history) { min-inline-size: min(360px, 100%); }
+.difm-chat[data-view='dock'] > :first-child { min-inline-size: min(360px, 100%); }
 @media (max-width: 759px) {
   .difm-chat-history-backdrop { display: block; position: absolute; inset: 0; z-index: 5; padding: 0; border: 0; background: var(--overlay-scrim); cursor: pointer; }
   .difm-chat-history { position: absolute; inset-block: 0; inset-inline-end: 0; z-index: 6; flex: none; inline-size: min(320px, 92%); border-inline-start: 1px solid var(--border-strong); box-shadow: var(--shadow-lg); }

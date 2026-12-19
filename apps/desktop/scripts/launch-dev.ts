@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { devAddress, isStandaloneRenderer, portInUse, reportPortInUse, type DevMode } from './dev-port.ts';
-import { launchChild } from './dev-process.ts';
+import { launchChild, onDevStop } from './dev-process.ts';
 
 const cwd = path.resolve(import.meta.dirname, '..');
 
@@ -16,18 +16,16 @@ async function run({ mode, env }: { mode: DevMode; env: NodeJS.ProcessEnv }) {
 async function supervise({ args, env }: { args: string[]; env: NodeJS.ProcessEnv }) {
   const child = launchChild({ command: process.execPath, args, cwd, env, group: true });
   let stopped = false;
-  const stop = (signal: 'SIGINT' | 'SIGTERM') => { stopped = true; child.stop(signal); };
-  const interrupt = () => stop('SIGINT');
-  const terminate = () => stop('SIGTERM');
-  process.on('SIGINT', interrupt);
-  process.on('SIGTERM', terminate);
+  const offStop = onDevStop((signal) => {
+    stopped = true;
+    child.stop(signal);
+  });
   try {
     const code = await child.exited;
     return stopped ? undefined : code;
   } finally {
     child.reap();
-    process.removeListener('SIGINT', interrupt);
-    process.removeListener('SIGTERM', terminate);
+    offStop();
   }
 }
 
