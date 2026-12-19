@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 import { CommandRegistry, defineCommand, type Caller } from '@difm/commands';
 import type { TaskArtifact } from '@difm/contracts';
 import { registerTaskDraftCommands } from '@difm/tasks/tools';
@@ -137,4 +137,58 @@ test('draft approval records local risk and asks a person even on a new agent tr
   approved = true;
   assert.equal(await registry.invoke('task.approveDraft', { id }, future), null);
   assert.equal(state, 'approved');
+});
+
+function queuedApproval(t: TestContext) {
+  const db = new DatabaseSync(':memory:');
+  let showCard: (() => void) | undefined;
+  let cardShown: Promise<void> = Promise.resolve();
+  let writes = 0;
+  const desktop = createDesktopCommands({ db, changed: () => showCard?.() });
+  const id = 'sample.queued';
+  desktop.registry.register(command({ id, description: 'Update a sample.', risk: 'local-reversible',
+    agentNeedsPerson: true, input: z.strictObject({}), output: z.number(), apply: () => ++writes }));
+  t.after(() => { desktop.close(); db.close(); });
+  return {
+    desktop, writes: () => writes,
+    invoke: (caller: Caller) => {
+      cardShown = new Promise<void>((resolve) => { showCard = resolve; });
+      return desktop.registry.invoke(id, {}, caller);
+    },
+    waitForCard: async () => {
+      await cardShown;
+      const [card] = desktop.state().approvals;
+      assert.ok(card);
+      assert.equal(card.command, id);
+      return card;
+    },
+  };
+}
+
+test('an agent write waits for a desktop card answer and a person can write directly', { timeout: 2_000 }, async (t) => {
+  const { desktop, invoke, waitForCard, writes } = queuedApproval(t);
+  const pending = invoke(agent);
+  const card = await waitForCard();
+  assert.equal(writes(), 0);
+  desktop.answer({ id: card.id, approved: true });
+  assert.equal(await pending, 1);
+  assert.deepEqual(desktop.state().approvals, []);
+  assert.equal(await invoke(person), 2);
+  assert.deepEqual(desktop.state().approvals, []);
+});
+
+test('declining or closing the desktop approval queue leaves the requested state unchanged', { timeout: 2_000 }, async (t) => {
+  const { desktop, invoke, waitForCard, writes } = queuedApproval(t);
+  const denied = invoke(agent);
+  const card = await waitForCard();
+  desktop.answer({ id: card.id, approved: false });
+  await assert.rejects(denied, { status: 'declined' });
+  assert.equal(writes(), 0);
+
+  const abandoned = invoke(agent);
+  await waitForCard();
+  desktop.close();
+  await assert.rejects(abandoned, { status: 'declined' });
+  assert.equal(writes(), 0);
+  assert.deepEqual(desktop.state().approvals, []);
 });
