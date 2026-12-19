@@ -1,0 +1,18 @@
+{
+  "Move to Trash": {
+    "text": "В корзину",
+    "source": "9adcdf33dce13da7"
+  },
+  "Rename": {
+    "text": "Переименовать",
+    "source": "3064d79a295cefe4"
+  },
+  "Cancel": {
+    "text": "Отмена",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Name": {
+    "text": "Имя",
+    "source": "dcd1d5223f73b3a9"
+  }
+}
