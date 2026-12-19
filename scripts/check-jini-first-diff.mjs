@@ -12,15 +12,25 @@ function git(...args) {
   return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
 }
 
+// git exits non-zero for a missing ref, path or repo: that is an expected "not there". Anything else
+// (git not installed, output too large) is a real failure and must stop the guard, not switch it off.
+function gitIfPresent(...args) {
+  try { return git(...args); } catch (error) {
+    if (typeof error?.status === 'number' && error.status !== 0) return undefined;
+    throw error;
+  }
+}
+
 function baseRef() {
   const candidates = [process.env.JINI_FIRST_BASE, process.env.DIFM_GUARD_BASE, process.env.GITHUB_BASE_REF && `origin/${process.env.GITHUB_BASE_REF}`, 'origin/main'];
   for (const ref of candidates.filter(Boolean)) {
-    try { return git('merge-base', 'HEAD', ref).trim(); } catch { /* try the next candidate */ }
+    const found = gitIfPresent('merge-base', 'HEAD', ref);
+    if (found) return found.trim();
   }
   return undefined;
 }
 
-const base = (() => { try { git('rev-parse', '--git-dir'); return baseRef(); } catch { return undefined; } })();
+const base = gitIfPresent('rev-parse', '--git-dir') === undefined ? undefined : baseRef();
 if (!base) {
   console.log('check-jini-first-diff: no git base found; skipped.');
   process.exit(0);
@@ -37,7 +47,8 @@ const fail = (message) => failures.push(message);
 // Pushes to main were already checked on their PR, where the owner's label is visible.
 if (existsSync(allowlistPath) && process.env.GITHUB_EVENT_NAME !== 'push') {
   // Main has no allowlist yet when this guard itself lands: then the committed list is the baseline.
-  const before = (() => { try { return JSON.parse(git('show', `${base}:${allowlistPath}`)); } catch { return undefined; } })();
+  const beforeText = gitIfPresent('show', `${base}:${allowlistPath}`);
+  const before = beforeText === undefined ? undefined : JSON.parse(beforeText);
   const known = new Set((before ?? []).map((entry) => entry.path));
   const added = before ? JSON.parse(readFileSync(allowlistPath, 'utf8')).filter((entry) => !known.has(entry.path)) : [];
   if (added.length > 0 && process.env.APP_LOCAL_APPROVED !== 'true') {
@@ -68,7 +79,7 @@ const acknowledged = trailers.some((line) => /JINI GAP:/.test(line) || usesNamed
 
 // The queued list comes from the base, so a branch can't weaken the guard by editing or deleting it
 // (development/** is outside the diff). Only when the base has no list yet (bootstrap) is the branch's copy used.
-const queuedText = (() => { try { return git('show', `${base}:${queuedPath}`); } catch { return existsSync(queuedPath) ? readFileSync(queuedPath, 'utf8') : undefined; } })();
+const queuedText = gitIfPresent('show', `${base}:${queuedPath}`) ?? (existsSync(queuedPath) ? readFileSync(queuedPath, 'utf8') : undefined);
 if (!queuedText) {
   console.error(`check-jini-first-diff: ${queuedPath} is missing; the Jini-first guard can't run.`);
   process.exit(1);
