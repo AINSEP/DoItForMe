@@ -20,6 +20,10 @@ it('renderer interpolation preserves missing placeholders, empty values, and lit
   assert.equal(interpolate('{count}', { count: 0 }), '0');
 });
 
+it('renderer interpolation uses explicitly supplied values for prototype-named tokens', () => {
+  assert.equal(interpolate('{constructor}/{toString}', { constructor: 'supplied' }), 'supplied/{toString}');
+});
+
 it('native dialog interpolation preserves missing placeholders and empty values', () => {
   const translate = nativeText({
     read: () => undefined, set: () => {}, restore: () => {}, setAll: () => {},

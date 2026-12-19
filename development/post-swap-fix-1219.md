@@ -19,3 +19,14 @@ manifest versions and passed twice with the aligned pins, with no skips.
 
 Jini check: `@jini-ai/core` for command input errors and `@jini-ai/core/text` for
 editor labels.
+
+After installing dependencies, the desktop baseline caught another app issue.
+Renderer translations, native dialogs, chat fallback messages, and editor
+fallback labels passed empty proxies to `@jini-ai/core/text`. Its published
+interpolator uses own properties, so none of the supplied values were visible.
+The four callers now pass their actual value maps.
+
+JINI BUG: @jini-ai/provider-plugins@0.7.31: migrated trace assertions receive a
+generic batch-drop message and an additional SQLite error-code span attribute.
+Specify the structured SQLite failure kinds and stored span fields while keeping
+raw driver messages out of general diagnostics.
