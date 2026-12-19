@@ -90,5 +90,3 @@ export function createFileExporterDouble() {
 
 export { createMemoryPdfSigningStore, createSqlitePdfSigningFixture, runPdfSigningStoreContractTests,
   createMemorySlideMarkups, createSqliteSlideMarkupFixture, runSlideMarkupsContractTests } from './persistence.js';
-
-export const pdfStylesUrl = new URL('../react/pdf/pdf.css', import.meta.url);
