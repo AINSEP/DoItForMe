@@ -288,9 +288,6 @@ importers:
       '@types/busboy':
         specifier: ^1.5.5
         version: 1.5.5
-      '@types/html-to-pdfmake':
-        specifier: ^2.5.0
-        version: 2.5.0
       '@types/jsdom':
         specifier: 28.0.3
         version: 28.0.3
