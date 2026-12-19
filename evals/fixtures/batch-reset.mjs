@@ -1,3 +1,4 @@
+import { transaction } from '@difm/storage/transaction';
 // Private commands on the runner's child-process channel. The browser and the agent have no access.
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -57,14 +58,9 @@ function openBaseline(dataDir) {
     ...group.saved.filter((table) => table.differs()).map(({ name }) => `${group.schema}.${name}`),
   ]);
   return { differences, restore() {
-    db.exec('BEGIN IMMEDIATE');
-    try {
+    transaction(db, () => {
       for (const { saved } of groups) for (const table of saved) if (table.differs()) table.restore();
-      db.exec('COMMIT');
-    } catch (error) {
-      db.exec('ROLLBACK');
-      throw error;
-    }
+    });
   } };
 }
 
