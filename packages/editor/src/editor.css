@@ -75,9 +75,9 @@
   min-height: 900px;
   margin: 16px auto;
   padding: clamp(20px, 7%, 72px);
-  background: white;
-  color: #222;
-  border: 1px solid #d1d5db;
+  background: var(--paper, Canvas);
+  color: var(--paper-ink, CanvasText);
+  border: 1px solid var(--border, ButtonBorder);
 }
 
 /* Simple Editor toolbar and groups, adapted from Tiptap UI Components. */
@@ -96,8 +96,8 @@
   border: 1px solid transparent; border-radius: var(--r-sm, 6px); background: transparent; color: var(--fg-2, CanvasText); cursor: pointer; padding: 0 5px; font: inherit; }
 .difm-simple-tool > svg, .difm-simple-menu-panel button > svg { width: 17px; height: 17px; }
 .difm-simple-tool > .difm-menu-chevron { width: 10px; height: 10px; opacity: .68; }
-.difm-simple-tool:hover:not(:disabled), .difm-simple-menu-panel button:hover, .difm-slash-menu [aria-selected='true'] { background: var(--surface-3, color-mix(in srgb, CanvasText 7%, Canvas)); }
-.difm-simple-tool[aria-pressed='true'], .difm-simple-tool[aria-expanded='true'] { background: var(--accent-dim, Highlight); color: var(--selected-text-on-tint, HighlightText); }
+.difm-simple-tool:hover:not(:disabled), .difm-simple-menu-panel button:hover, .difm-slash-menu [aria-selected='true'] { background: var(--surface-2, ButtonFace); }
+.difm-simple-tool[aria-pressed='true'], .difm-simple-tool[aria-expanded='true'] { background: var(--selected-bg, Highlight); color: var(--selected-text-on-tint, HighlightText); }
 .difm-simple-tool:disabled { opacity: .35; cursor: default; }
 .difm-font-icon { font: 600 15px/1 var(--font-ui, sans-serif); }
 .difm-simple-menu { position: relative; }
@@ -112,7 +112,7 @@
 .difm-simple-fields { display: grid; gap: 7px; padding: 6px; min-width: 205px; font-size: .8rem; color: var(--fg, CanvasText); }
 .difm-simple-fields label { display: grid; align-items: center; gap: 3px; }
 .difm-simple-fields input, .difm-simple-fields select { border: 1px solid var(--border-strong, color-mix(in srgb, CanvasText 22%, transparent)); border-radius: var(--r-sm, 6px);
-  background: var(--surface, Canvas); color: var(--fg, CanvasText); min-height: 30px; padding: 3px 7px; font: inherit; }
+  background: var(--surface-2, Field); color: var(--fg, FieldText); min-height: 30px; padding: 3px 7px; font: inherit; }
 .difm-simple-fields > div { display: flex; gap: 3px; flex-wrap: wrap; }
 .difm-word-canvas { background: var(--bg, Canvas); padding: clamp(14px, 3vw, 33px); min-width: 0; }
 .difm-word-processor .tiptap.ProseMirror {

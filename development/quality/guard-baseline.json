@@ -1251,20 +1251,6 @@
     {
       "rule": "lint/difm/theme-values",
       "file": "packages/editor/src/editor.css",
-      "key": "<css>:color:Use a theme token for hex colors.:192e5f83fd0816644760",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/theme-values",
-      "file": "packages/editor/src/editor.css",
-      "key": "<css>:color:Use a theme token for hex colors.:a76e1b2adfde3170171e",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/theme-values",
-      "file": "packages/editor/src/editor.css",
       "key": "<css>:font:Use a theme token for font families.:1b624e2a372d9fb88f94",
       "related": [],
       "value": 1
