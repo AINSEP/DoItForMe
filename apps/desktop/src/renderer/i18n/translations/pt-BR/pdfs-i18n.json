@@ -1,0 +1,18 @@
+{
+  "Move to Trash": {
+    "text": "Mover para a lixeira",
+    "source": "9adcdf33dce13da7"
+  },
+  "Rename": {
+    "text": "Renomear",
+    "source": "3064d79a295cefe4"
+  },
+  "Cancel": {
+    "text": "Cancelar",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Name": {
+    "text": "Nome",
+    "source": "dcd1d5223f73b3a9"
+  }
+}

@@ -294,5 +294,13 @@
   "D": {
     "text": "D",
     "source": "3f39d5c348e5b79d"
+  },
+  "Move up": {
+    "text": "Mover para cima",
+    "source": "c66feb5eb8f217c7"
+  },
+  "Move down": {
+    "text": "Mover para baixo",
+    "source": "40bb50da160cdc21"
   }
 }

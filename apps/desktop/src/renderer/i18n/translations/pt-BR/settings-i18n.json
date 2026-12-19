@@ -90,5 +90,21 @@
   "Could not save interface preferences.": {
     "text": "Não foi possível salvar as preferências da interface.",
     "source": "baedd48bc9e67852"
+  },
+  "Your CLIs": {
+    "text": "Suas CLIs",
+    "source": "1b5d9165a04242aa"
+  },
+  "Ready": {
+    "text": "Pronto",
+    "source": "5fa7aac5375c5815"
+  },
+  "Connected": {
+    "text": "Conectado",
+    "source": "22965568d22a14ee"
+  },
+  "About": {
+    "text": "Sobre",
+    "source": "4efca0d10c5feb8e"
   }
 }
