@@ -6,3 +6,4 @@ export { documentCatalog, documentReadCommands, type DocumentSaveInput, type Doc
 
 export { stickyCommands } from './stickies.js';
 export { officeExportAction } from './office-export.js';
+export * from './turn-guidance.js';

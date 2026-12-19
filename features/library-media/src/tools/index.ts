@@ -5,3 +5,4 @@ export { scanCommandIds, scanGuidance } from './scan.js';
 export { transcriptionCommands, type TranscriptionInput } from './transcription.js';
 export { filesGuidance, filesKeywords } from './files-guidance.js';
 export { registerFilesCommands } from './files.js';
+export * from './turn-guidance.js';
