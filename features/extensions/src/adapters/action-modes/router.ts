@@ -35,6 +35,7 @@ function ownerSignal({ ownerAvailable }: ConsentPorts, { mode, target, caller }:
 function reviewTarget(ports: ConsentPorts, { mode, target, caller }: Target & { caller: CommandCaller }) {
   const ask = caller.chatScope?.approveInChat;
   if (!ask) {
+    if (caller.chatScope?.libraryChatId) throw new Error('The action mode approval is unavailable.');
     const signal = ownerSignal(ports, { mode, target, caller });
     return { signal, confirm: () => ports.askOwner({ title: modeNames[mode], target, signal }) };
   }
