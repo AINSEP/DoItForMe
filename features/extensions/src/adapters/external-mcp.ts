@@ -20,7 +20,7 @@ async function probe({ source, connect, check, report }: { source: Source; conne
   try {
     const session = await connect(source);
     check.session = session;
-    const advertised = (await session.listTools()).slice(0, mcpLimits.maxTools);
+    const advertised = await session.listTools();
     const config = { ...mcpLimits, connectionId: source.id, label: source.config.label,
       allowedToolNames: advertised.map(({ name }) => name), writeAllowedToolNames: advertised.map(({ name }) => name) };
     const { admitted } = admitRemoteTools({ tools: advertised, config });
@@ -68,7 +68,7 @@ function toView({ source, read, store, canRead }: {
   return { id, label: config.label, ...(source.pluginId ? { pluginManaged: true } : {}), transport: config.transport, status: connection.status, verifiedAt: connection.verifiedAt,
     ...(connection.status === 'offline' && connection.failure ? { failure: connection.failure } : {}),
     ...(source.managedStdio ? { pluginOAuth: true } : {}),
-    toolsStale: Boolean(connection.verifiedAt && connection.status !== 'ready'), tools: connection.tools.map((tool) => ({ name: tool.name, description: tool.description?.slice(0, 300) ?? '',
+    toolsStale: Boolean(connection.verifiedAt && connection.status !== 'ready'), tools: connection.tools.map((tool) => ({ name: tool.name, description: tool.description ?? '',
       readEligible: canRead({ source, tool }), grant: grantFor({ tool, grants }) })) };
 }
 

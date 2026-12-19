@@ -18,7 +18,7 @@ type Ports = {
     defaultFederationMessages: typeof defaultFederationMessages; ToolInputError: typeof ToolInputError };
   access?: Parameters<typeof browserAccessPolicy>[0];
   confirmCall: (profile: () => string | undefined, allows: (name: string, args: unknown) => boolean) => NonNullable<FederationDeps['confirmCall']>;
-  limits: { connectTimeoutMs: number; callTimeoutMs: number; maxTools: number; maxResultBytes: number };
+  limits: { connectTimeoutMs: number; callTimeoutMs: number; maxResultBytes: number };
 };
 
 export async function prepareBrowserCatalog({ session, runId, isEnabled, maySend, confirmCall, limits, jini, access }: Ports) {
@@ -27,7 +27,7 @@ export async function prepareBrowserCatalog({ session, runId, isEnabled, maySend
   // Keep known actions addressable so a denied call gets a typed reason before
   // confirmation, rather than a misleading unknown-tool error.
   const catalog = access === 'read-only' ? browserAccessPolicy('full') : policy;
-  const tools = (await session.listTools()).filter(({ name }) => catalog.visible(name)).slice(0, limits.maxTools);
+  const tools = (await session.listTools()).filter(({ name }) => catalog.visible(name));
   if (!access) {
     const status = await session.callTool({ name: 'list_connected_browsers', arguments: {} }, { signal: AbortSignal.timeout(3_000) }).catch((error: unknown) => ({ isError: true as const, error }));
     if (status && !status.isError) policy.succeeded('list_connected_browsers', {}, status.structuredContent);
@@ -46,7 +46,7 @@ export async function prepareBrowserCatalog({ session, runId, isEnabled, maySend
       return result;
     } },
     tools, nativeToolIds: new Set(),
-    config: { ...limits, connectionId: serverName, label: 'AINSEP', provisionedByPluginId: 'ainsep',
+    config: { ...limits, maxTools: tools.length, connectionId: serverName, label: 'AINSEP', provisionedByPluginId: 'ainsep',
       allowedToolNames: names, writeAllowedToolNames: names, readOnlyRemoteNames: reads },
     deps: { messages: defaultFederationMessages, errorCode: 'AINSEP_REFUSED', assertConnectionUsable: assertEnabled,
       permissionGate: ({ context }) => {

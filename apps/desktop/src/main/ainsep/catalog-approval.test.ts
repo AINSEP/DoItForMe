@@ -26,7 +26,7 @@ for (const access of ['read-only', 'full', 'none'] as const) {
     ];
     const catalog = await prepareBrowserCatalog({
       access, runId: run.id, isEnabled: () => true, maySend: () => true, jini,
-      limits: { maxTools: 20, maxResultBytes: 32000, connectTimeoutMs: 1000, callTimeoutMs: 1000 },
+      limits: { maxResultBytes: 32000, connectTimeoutMs: 1000, callTimeoutMs: 1000 },
       session: {
         listTools: async () => tools,
         close: async () => {},
@@ -65,3 +65,27 @@ for (const access of ['read-only', 'full', 'none'] as const) {
     }
   });
 }
+
+test('a 300-tool browser catalog is fully discovered and access still filters it', async () => {
+  const limits = { maxResultBytes: 32000, connectTimeoutMs: 1000, callTimeoutMs: 1000 };
+  const tools = Array.from({ length: 300 }, (_, index) => descriptor(`fixture_browser_${index}`,
+    { value: { type: 'string' } }, { value: `v${index}` }, true));
+  const prepare = (access: 'read-only' | 'full' | 'none' | undefined, items: RemoteToolDescriptor[]) => prepareBrowserCatalog({
+    access, runId: run.id, isEnabled: () => true, maySend: () => true, jini, limits,
+    session: {
+      listTools: async () => items,
+      close: async () => {},
+      callTool: async () => ({ content: [], structuredContent: { browsers: [] } }),
+    },
+    confirmCall: (profile, permits) => confirmThroughChat(async () => {
+      assert.fail('Scheduled grants must never ask in chat');
+    }, profile, permits, access),
+  });
+  assert.equal((await prepare(undefined, tools)).descriptors.length, 300);
+  assert.equal((await prepare('full', tools)).descriptors.length, 0);
+  const known = [descriptor('browser_open', { url: { type: 'string' } }, { url: 'https://example.com/' }, false),
+    descriptor('browser_snapshot', { tabId: { type: 'number' } }, { tabId: 7 }, true),
+    descriptor('browser_list_tabs', {}, {}, true)];
+  const readOnly = await prepare('read-only', [...tools.slice(0, 297), ...known]);
+  assert.equal(readOnly.descriptors.length, 3);
+});

@@ -4,7 +4,8 @@ import { createDefaultConnect, IDENTITY_STDIO_LAUNCH_RESOLVER } from '@jini-ai/m
 import type { McpSource } from './external-mcp-store.ts';
 import { createMcpResponseGuard, mcpLogger, readMcpToken, type ConnectionSecrets } from './external-mcp-credentials.ts';
 
-export const mcpLimits = { connectTimeoutMs: 5000, callTimeoutMs: 30_000, maxTools: 128, maxResultBytes: 16_384 };
+// DIFM sets no tool-count cap. Jini's federation config requires a number, so pass the largest one.
+export const mcpLimits = { connectTimeoutMs: 5000, callTimeoutMs: 30_000, maxTools: Number.MAX_SAFE_INTEGER, maxResultBytes: 16_384 };
 // A stdio launch starts a process first; `npx -y <package>` resolves or downloads it, which takes 4 s warm and longer cold.
 export const stdioConnectTimeoutMs = 60_000;
 

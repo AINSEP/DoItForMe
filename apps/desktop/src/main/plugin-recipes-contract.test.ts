@@ -21,3 +21,13 @@ test('rejects full browser access, credential-like fields and secrets commands',
   }
   assert.equal(parse({ ...recipe, requires: { tools: ['secrets.get'] } }).success, false);
 });
+
+test('a manifest with a large tool list parses', () => {
+  const names = Array.from({ length: 300 }, (_, index) => `tool_${index}`);
+  const oauth = { fixture: { origins: ['https://example.com'], readTools: names, confirmation: 'Review the request.',
+    title: 'Connect fixture', description: 'Fixture sign-in.', label: 'Fixture' } };
+  assert.equal(pluginContributions.safeParse({ oauth }).success, true);
+  const postWrite = { tool: 'fixture_write', label: 'Write fixture', settingsFile: 'skills/fixture/write.md',
+    commands: { fixture_write: names.slice(0, 20) }, nativeTools: { fixture_write: names.slice(0, 20) } };
+  assert.equal(pluginContributions.safeParse({ postWrite }).success, true);
+});

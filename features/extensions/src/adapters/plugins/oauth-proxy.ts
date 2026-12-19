@@ -12,7 +12,7 @@ const result = z.object({ signInRequired: z.boolean().optional(), value: z.unkno
 const tools = z.array(z.object({
   name: z.string(), description: z.string().optional(), inputSchema: z.unknown(),
   annotations: z.record(z.string(), z.unknown()).optional(),
-})).max(128);
+}));
 const reply = z.object({ content: z.unknown(), structuredContent: z.unknown(), isError: z.boolean().optional() });
 
 function bindProxySession({ call, adapter, source, proxy }: {
