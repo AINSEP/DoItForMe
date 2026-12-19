@@ -29,7 +29,6 @@ if (!base) {
 // A commit trailer "Jini-check: ..." must name the Jini entry point used or the JINI GAP sent.
 const trailers = git('log', '--format=%B', `${base}..HEAD`)
   .split('\n').filter((line) => /^Jini-check:/i.test(line.trim()));
-const acknowledged = trailers.some((line) => /@jini-ai\/|JINI GAP:/.test(line));
 
 const failures = [];
 const fail = (message) => failures.push(message);
@@ -61,7 +60,20 @@ for (const line of git('diff', '--unified=0', '--no-color', base, '--', '.', ':(
   }
 }
 
-const queued = existsSync(queuedPath) ? JSON.parse(readFileSync(queuedPath, 'utf8')) : { modules: [], signals: [] };
+// A trailer that names a Jini entry counts only if the diff really uses that package (12-19 run 2:
+// trailers are self-written, so "@jini-ai/x" with no @jini-ai/x import is not evidence).
+const addedText = [...added.values()].flatMap((entry) => entry.lines).join('\n');
+const usesNamedEntry = (line) => (line.match(/@jini-ai\/[a-z0-9-]+/g) ?? []).some((name) => addedText.includes(`${name}/`) || addedText.includes(`${name}'`) || addedText.includes(`${name}"`));
+const acknowledged = trailers.some((line) => /JINI GAP:/.test(line) || usesNamedEntry(line));
+
+// The queued list comes from the base, so a branch can't weaken the guard by editing or deleting it
+// (development/** is outside the diff). Only when the base has no list yet (bootstrap) is the branch's copy used.
+const queuedText = (() => { try { return git('show', `${base}:${queuedPath}`); } catch { return existsSync(queuedPath) ? readFileSync(queuedPath, 'utf8') : undefined; } })();
+if (!queuedText) {
+  console.error(`check-jini-first-diff: ${queuedPath} is missing; the Jini-first guard can't run.`);
+  process.exit(1);
+}
+const queued = JSON.parse(queuedText);
 const matchesPath = (path, pattern) => (pattern.endsWith('/') ? path.startsWith(pattern) : path === pattern || path.startsWith(`${pattern}/`))
   || (pattern.includes('*') && new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]+')}(/|$)`).test(path));
 

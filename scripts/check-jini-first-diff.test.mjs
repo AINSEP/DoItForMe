@@ -100,3 +100,25 @@ test('rejects a new allowlist entry without the owner label, even with a trailer
   assert.match(rejected.stderr, /New app-local exceptions need the owner's OK .*plugins\/agent\/notion/);
   assert.equal(runGuard(repo, { APP_LOCAL_APPROVED: 'true' }).status, 0);
 });
+
+test('ignores a trailer naming a Jini entry that the diff never uses', (t) => {
+  const repo = fixture(t);
+  write(repo.root, 'features/chat/src/react/audio/use-push-to-talk.ts', `${lines(12)}\n`);
+  commit(repo.root, 'grow audio\n\nJini-check: @jini-ai/voice/react usePushToTalk');
+  assert.equal(runGuard(repo).status, 1, 'naming an entry without importing it must not count');
+  write(repo.root, 'features/chat/src/react/audio/mic.tsx', "import { usePushToTalk } from '@jini-ai/voice/react';\n");
+  commit(repo.root, 'use the Jini hook\n\nJini-check: @jini-ai/voice/react usePushToTalk');
+  const result = runGuard(repo);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /Jini-check trailer present/);
+});
+
+test('uses the base copy of the queued list, so deleting it does not switch the guard off', (t) => {
+  const repo = fixture(t);
+  rmSync(join(repo.root, 'development/jini-queued.json'));
+  write(repo.root, 'features/notes/src/notion.ts', "export const endpoint = 'https://api.notion.com/v1';\n");
+  commit(repo.root, 'notion without the queued list');
+  const result = runGuard(repo);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /vendor connector API/);
+});
