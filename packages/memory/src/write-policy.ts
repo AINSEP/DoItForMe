@@ -23,6 +23,11 @@ function looksLikeInjection({ text }: { text: string }) {
   return injectionSignals.some((signal) => signal.test(folded) || signal.test(joined));
 }
 
+function containsCredential(text: string) {
+  return credentialAssignment.test(text) || scanTextForSecrets({ text }).length > 0 ||
+    redactSecrets({ input: text }, { redactPii: false }) !== text;
+}
+
 export function validateDraft({ text, kind, conversationId = '' }: MemoryDraft): Required<MemoryDraft> {
   if (typeof text !== 'string' || text.length > memoryTextLimit) {
     throw new MemoryInputError(`Memory must contain 1 to ${memoryTextLimit} characters.`);
@@ -35,8 +40,7 @@ export function validateDraft({ text, kind, conversationId = '' }: MemoryDraft):
   }
   const normalized = cleaned.normalize('NFKC');
   if (looksLikeInjection({ text: normalized })) throw new MemoryInputError('Memory matches a prompt injection or exfiltration pattern.');
-  if (credentialAssignment.test(normalized) || scanTextForSecrets({ text: normalized }).length > 0 ||
-    redactSecrets({ input: normalized }, { redactPii: false }) !== normalized) {
+  if (containsCredential(normalized)) {
     throw new MemoryInputError('Memory appears to contain a credential. Store credentials in the encrypted vault.');
   }
   return { text: cleaned, kind, conversationId };

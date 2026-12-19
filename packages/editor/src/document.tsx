@@ -121,14 +121,10 @@ function WordCount({ editor }: { editor: Editor }) {
 
 let liveRevision = 0;
 
-export function WordProcessor({ html, label, readOnly, imageSource, Glyph, handle, allowLocalLink, onChange, onSelection }: Props) {
+function useWordEditor({ html, label, imageSource, allowLocalLink, onChange, onSelection, revision }:
+  Pick<Props, 'html' | 'label' | 'imageSource' | 'allowLocalLink' | 'onChange' | 'onSelection'> & { revision: { current: number } }) {
   const source = useRef(imageSource);
   source.current = imageSource;
-  const [paged, setPaged] = useState(true);
-  const [zoom, setZoom] = useState(100);
-  const [spellcheck, setSpellcheck] = useState(true);
-  const upload = useRef<HTMLInputElement>(null);
-  const revision = useRef(0);
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ link: { openOnClick: false, isAllowedUri: (href) => safeLink({ href }) || allowLocalLink?.(href) === true } }),
@@ -155,6 +151,16 @@ export function WordProcessor({ html, label, readOnly, imageSource, Glyph, handl
     editor.view.dispatch(editor.state.tr.setMeta('addToHistory', false).setMeta('preventUpdate', true)
       .replaceWith(0, editor.state.doc.content.size, editor.schema.nodeFromJSON(editorJSON(editor, html)).content));
   }, [editor, html]);
+  return editor;
+}
+
+export function WordProcessor({ html, label, readOnly, imageSource, Glyph, handle, allowLocalLink, onChange, onSelection }: Props) {
+  const [paged, setPaged] = useState(true);
+  const [zoom, setZoom] = useState(100);
+  const [spellcheck, setSpellcheck] = useState(true);
+  const upload = useRef<HTMLInputElement>(null);
+  const revision = useRef(0);
+  const editor = useWordEditor({ html, label, imageSource, allowLocalLink, onChange, onSelection, revision });
   useDocumentHandle(handle, editor, revision);
   useEffect(() => { editor?.setEditable(!readOnly, false); }, [editor, readOnly]);
   const signalSelection = useRef(onSelection);

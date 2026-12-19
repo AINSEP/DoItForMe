@@ -1,9 +1,15 @@
 import ExcelJS from 'exceljs';
 import type { CellValue, Worksheet as ExcelSheet } from 'exceljs';
-import { fromBufferPromise } from 'yauzl';
+import { fromBufferPromise, type Entry, type ZipFile } from 'yauzl';
 import { checkSheetSize, sheetLimits } from '../limits.js';
 import type { NumberFormat } from './workbook.js';
 import type { SheetCell, SheetEdit, SheetValue } from '../ports.js';
+
+async function validateEntrySize(zip: ZipFile, entry: Entry) {
+  const stream = await zip.openReadStreamPromise(entry);
+  // yauzl verifies that decompression matches the declared entry size.
+  for await (const _chunk of stream) { /* Validate size without retaining the expanded data. */ }
+}
 
 async function checkArchive({ bytes }: { bytes: Uint8Array }) {
   const zip = await fromBufferPromise(Buffer.from(bytes), { lazyEntries: true, autoClose: false });
@@ -17,11 +23,7 @@ async function checkArchive({ bytes }: { bytes: Uint8Array }) {
         throw new Error('The workbook archive exceeds the expansion limit or contains duplicate entries.');
       }
       names.add(entry.fileName);
-      if (!entry.fileName.endsWith('/')) {
-        const stream = await zip.openReadStreamPromise(entry);
-        // yauzl verifies that decompression matches the declared entry size.
-        for await (const _chunk of stream) { /* Validate size without retaining the expanded data. */ }
-      }
+      if (!entry.fileName.endsWith('/')) await validateEntrySize(zip, entry);
     }
     if (!names.has('xl/workbook.xml')) throw new Error('Choose an unencrypted XLSX workbook.');
   } finally {

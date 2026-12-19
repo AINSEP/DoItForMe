@@ -1,5 +1,5 @@
 import { renderLocalSvg } from '../../src/main/composition/bridges/library-io.ts';
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { PDFDocument, type PDFFont, type PDFPage, StandardFonts, rgb } from 'pdf-lib';
 import { cooperative, people } from './content.ts';
 
 const paper = rgb(0.97, 0.98, 0.98);
@@ -74,6 +74,16 @@ const printedPdfs: PdfSpec[] = [
   { name: 'Moonpool Loading Permit.pdf', pages: [section('Moonpool Loading Permit', 'Driver alias: Nim Sprocketgill.', 'Access: loading rail only, during the staffed delivery window.', 'Expires at end of the pilot training period.')] },
 ];
 
+function drawFields(pdf: PDFDocument, page: PDFPage, regular: PDFFont, form: NonNullable<PdfSpec['form']>, index: number) {
+  const fields = form === 'access' ? [['VolunteerName', 'Email'], ['PreferredShift', 'StepFree'], ['ReviewerName']] : [['ClaimantName', 'ClaimAmount'], ['ClaimReason']];
+  for (const [row, field] of fields[index]!.entries()) {
+    const y = 560 - row * 84;
+    page.drawText(field.replace(/([a-z])([A-Z])/g, '$1 $2'), { x: 44, y: y + 35, size: 12, font: regular, color: ink });
+    if (field === 'StepFree') pdf.getForm().createCheckBox(field).addToPage(page, { x: 44, y, width: 22, height: 22 });
+    else pdf.getForm().createTextField(field).addToPage(page, { x: 44, y, width: 315, height: 27, font: regular });
+  }
+}
+
 async function printedPdf({ pages, form, signature }: PdfSpec) {
   const pdf = await PDFDocument.create();
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -92,15 +102,7 @@ async function printedPdf({ pages, form, signature }: PdfSpec) {
         page.drawText(label, { x, y: 235, size: 11, font: regular, color: ink });
       }
     }
-    if (form) {
-      const fields = form === 'access' ? [['VolunteerName', 'Email'], ['PreferredShift', 'StepFree'], ['ReviewerName']] : [['ClaimantName', 'ClaimAmount'], ['ClaimReason']];
-      for (const [row, field] of fields[index]!.entries()) {
-        const y = 560 - row * 84;
-        page.drawText(field.replace(/([a-z])([A-Z])/g, '$1 $2'), { x: 44, y: y + 35, size: 12, font: regular, color: ink });
-        if (field === 'StepFree') pdf.getForm().createCheckBox(field).addToPage(page, { x: 44, y, width: 22, height: 22 });
-        else pdf.getForm().createTextField(field).addToPage(page, { x: 44, y, width: 315, height: 27, font: regular });
-      }
-    }
+    if (form) drawFields(pdf, page, regular, form, index);
   }
   return pdf.save();
 }
