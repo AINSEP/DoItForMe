@@ -181,6 +181,7 @@ export type Command<C extends Caller> = {
 export type Operation = {
   id: string; command: string; actor: Caller['actor']; scope: string; turn: string;
   risk: Risk; at: number; state: 'started' | 'applied' | 'failed' | 'undone';
+  approvalDecision?: 'approved' | 'declined' | 'cancelled';
 };
 export type ApprovalPreview = { title: string; detail: string; confirmLabel: string; rows?: { label: string; value: string }[]; browserAccess?: BrowserAccess };
 export type Approval = {
@@ -195,7 +196,8 @@ function delegatesApproval<C extends Caller>({ handlesApproval }: Command<C>, ca
   return handlesApproval === true || handlesApproval?.(caller);
 }
 
-function requireAcceptedApproval(accepted: boolean, signal?: AbortSignal) {
+function recordApprovalDecision(entry: Operation, accepted: boolean, signal?: AbortSignal) {
+  entry.approvalDecision = accepted ? 'approved' : signal?.aborted ? 'cancelled' : 'declined';
   if (!accepted || signal?.aborted) throw new CommandApprovalError(signal?.aborted ? 'cancelled' : 'declined');
 }
 
@@ -300,7 +302,7 @@ export class CommandRegistry<C extends Caller> {
     const entry = this.#operation({ command: id, caller, risk: command.info.risk });
     try {
       const { input, prepared } = this.#prepareOperation(command, raw, caller, entry);
-      await this.#verifyApproval({ command, input, prepared, caller });
+      await this.#verifyApproval({ command, input, prepared, caller, entry });
       caller.signal?.throwIfAborted();
       const { output, inverse } = await (id === 'undo.apply' ? prepared.apply() : this.#apply(prepared));
       this.#completeOperation(entry, inverse);
@@ -319,7 +321,7 @@ export class CommandRegistry<C extends Caller> {
       entry.risk = prepared.risk;
       return { input, prepared };
     } finally {
-      this.#options.log(entry);
+      this.#options.log({ ...entry });
     }
   }
 
@@ -346,20 +348,20 @@ export class CommandRegistry<C extends Caller> {
     }
   }
 
-  async #verifyApproval({ command, input, prepared, caller }: { command: Command<C>; input: unknown;
-    prepared: ReturnType<Command<C>['prepare']>; caller: C }) {
+  async #verifyApproval({ command, input, prepared, caller, entry }: { command: Command<C>; input: unknown;
+    prepared: ReturnType<Command<C>['prepare']>; caller: C; entry: Operation }) {
     if (delegatesApproval(command, caller)) return;
     // An agent can arrive through a new transport and still needs a person's approval.
     const personConfirms = (command.info.agentNeedsPerson || prepared.needsApprovalForInput) && caller.actor === 'agent';
     const reviewableRisk = ['external', 'destructive'].includes(prepared.risk);
     const originCanPrompt = caller.origin === 'ai-run' || prepared.requiresRendererApproval;
     if (!personConfirms && !(reviewableRisk && originCanPrompt)) return;
-    const checkTarget = await this.#requireApproval(command.info, input, prepared, caller);
+    const checkTarget = await this.#requireApproval(command.info, input, prepared, caller, entry);
     if (command.available?.() === false) throw new CommandRefusal('UNAVAILABLE');
     checkTarget();
   }
 
-  async #requireApproval(info: CommandInfo, input: unknown, { revision: revisionOf, approval, approvalDetails: details, selectBrowserAccess, quote, risk }: ReturnType<Command<C>['prepare']>, caller: C) {
+  async #requireApproval(info: CommandInfo, input: unknown, { revision: revisionOf, approval, approvalDetails: details, selectBrowserAccess, quote, risk }: ReturnType<Command<C>['prepare']>, caller: C, entry: Operation) {
     const payload = canonical(input);
     const quoted = await quote?.();
     // A quote can discover dependencies such as the credential or source record.
@@ -377,7 +379,7 @@ export class CommandRegistry<C extends Caller> {
       payload: JSON.parse(review), preview, risk,
       ...(selectBrowserAccess && preview?.browserAccess && { chooseBrowserAccess: (value: BrowserAccess) => { browserAccess = value; } }),
     }, caller);
-    requireAcceptedApproval(accepted, caller.signal);
+    recordApprovalDecision(entry, accepted, caller.signal);
     return () => {
       checkTarget();
       if (browserAccess !== undefined) selectBrowserAccess?.(browserAccess);

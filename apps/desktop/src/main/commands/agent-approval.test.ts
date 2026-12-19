@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { CommandRegistry, defineCommand, type Caller } from '@difm/commands';
 import { z } from 'zod';
+import { createDesktopCommands } from './service.ts';
 
 const command = defineCommand<Caller>();
 
@@ -75,4 +77,33 @@ test('a command that always handles approval does not prompt twice', async () =>
   registry.register(command({ ...sample, id: 'sample.delegated', risk: 'external', handlesApproval: true }));
   await registry.invoke('sample.delegated', {}, agent);
   assert.deepEqual(events, ['apply']);
+});
+
+test('approval decisions persist separately from the initiator and preserve existing operation rows', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  db.exec(`CREATE TABLE command_operations (
+    id TEXT PRIMARY KEY, command TEXT NOT NULL, actor TEXT NOT NULL, scope TEXT NOT NULL,
+    turn TEXT NOT NULL, risk TEXT NOT NULL, at INTEGER NOT NULL, state TEXT NOT NULL
+  ) STRICT;
+  INSERT INTO command_operations VALUES ('prior', 'sample.audit', 'agent', 'test', 'prior', 'local-reversible', 0, 'applied');`);
+  let approved = false;
+  const desktop = createDesktopCommands({ db, changed: () => {}, approve: async () => approved });
+  desktop.registry.register(command({ id: 'sample.audit', description: 'Update a sample.', risk: 'local-reversible',
+    agentNeedsPerson: true, input: z.strictObject({}), output: z.null(), apply: () => null }));
+  const signal = new AbortController().signal;
+  approved = true;
+  assert.equal(await desktop.registry.invoke('sample.audit', {}, { ...agent, turn: 'accepted', signal }), null);
+  approved = false;
+  await assert.rejects(desktop.registry.invoke('sample.audit', {}, { ...agent, turn: 'denied', signal }), { status: 'declined' });
+  await desktop.registry.invoke('sample.audit', {}, person);
+  const entries = db.prepare(`
+    SELECT turn, actor, state, approval_decision FROM command_operations WHERE command = 'sample.audit' ORDER BY turn
+  `).all();
+  assert.deepEqual(entries.map((row) => ({ ...row })), [
+    { turn: 'accepted', actor: 'agent', state: 'applied', approval_decision: 'approved' },
+    { turn: 'click', actor: 'user', state: 'applied', approval_decision: null },
+    { turn: 'denied', actor: 'agent', state: 'failed', approval_decision: 'declined' },
+    { turn: 'prior', actor: 'agent', state: 'applied', approval_decision: null },
+  ]);
 });
