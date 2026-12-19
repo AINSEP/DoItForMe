@@ -102,5 +102,21 @@
   "Could not save interface preferences.": {
     "text": "Arayüz tercihleri kaydedilemedi.",
     "source": "baedd48bc9e67852"
+  },
+  "Your CLIs": {
+    "text": "CLI'leriniz",
+    "source": "1b5d9165a04242aa"
+  },
+  "Ready": {
+    "text": "Hazır",
+    "source": "5fa7aac5375c5815"
+  },
+  "Connected": {
+    "text": "Bağlı",
+    "source": "22965568d22a14ee"
+  },
+  "About": {
+    "text": "Hakkında",
+    "source": "4efca0d10c5feb8e"
   }
 }
