@@ -629,7 +629,9 @@ test('Review one plan and authorize only the exact task status selected in its c
     const changed = await invoke('task.confirmStatus', target(a));
     assert.equal(changed.status, 'follow-up');
     assert.equal((await get('task.get', { id: a.id })).task.status, 'follow-up');
-    await assert.rejects(() => invoke('task.confirmStatus', target(b)), /\[DIFM_APPROVAL\]/u);
+    const retry = invoke('task.confirmStatus', target(b));
+    await answerSigningChoice(retry, 'Batch optional target', { decision: 'cancel' });
+    await assert.rejects(retry, /\[DIFM_APPROVAL\]/u);
     assert.equal((await get('task.get', { id: b.id })).task.status, 'new');
     assert.equal(await fixture.page.evaluate(() => window.coverageCards.length), 0);
   }));

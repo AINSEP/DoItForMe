@@ -29,7 +29,8 @@ export function chatApprovalGrants() {
       const grants = chats.get(chat) ?? new Map<string, boolean>();
       for (const [key, value] of decisions) {
         grants.delete(key);
-        grants.set(key, value);
+        // Only an approval is a standing grant. A denial must be asked again next time.
+        if (value) grants.set(key, value);
       }
       while (grants.size > 256) grants.delete(grants.keys().next().value!);
       chats.delete(chat);
