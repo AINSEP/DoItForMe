@@ -63,3 +63,41 @@ test('committed run events and a failed command share a tagged timeline and CLI 
   match(result.stdout, /draft\.save/u);
   ok(result.stdout.includes(incidentId) && !result.stdout.includes(secret));
 });
+
+test('trace transactions roll back and refuse nested ownership', async () => {
+  const db = openTraceConnection({ path: ':memory:' });
+  try {
+    db.exec({ sql: 'CREATE TABLE events (id INTEGER PRIMARY KEY)' });
+    const append = (id: number) => db.run({ sql: 'INSERT INTO events VALUES (?)', params: [id] });
+    const ids = () => db.query({ sql: 'SELECT id FROM events ORDER BY id' }).map((row) => row['id']);
+
+    await rejects(db.transaction({ work: async () => {
+      append(1);
+      await Promise.resolve();
+      throw new Error('discard batch');
+    } }), /discard batch/u);
+    deepStrictEqual(ids(), []);
+
+    await db.transaction({ work: async () => {
+      append(2);
+      await rejects(db.transaction({ work: () => append(3) }));
+      deepStrictEqual(ids(), [2]);
+    } });
+
+    const order: string[] = [];
+    await Promise.all([
+      db.transaction({ work: async () => {
+        order.push('first start');
+        append(4);
+        await Promise.resolve();
+        order.push('first end');
+      } }),
+      db.transaction({ work: () => {
+        order.push('second start');
+        append(5);
+      } }),
+    ]);
+    deepStrictEqual(order, ['first start', 'first end', 'second start']);
+    deepStrictEqual(ids(), [2, 4, 5]);
+  } finally { db.close(); }
+});
