@@ -1,6 +1,22 @@
 import { spawn, type ChildProcess } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
-type StopSignal = 'SIGINT' | 'SIGTERM' | 'SIGKILL';
+export const devStopSignals = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
+type DevStopSignal = typeof devStopSignals[number];
+type StopSignal = DevStopSignal | 'SIGKILL';
+
+export function onDevStop(stop: (signal: DevStopSignal) => void) {
+  for (const signal of devStopSignals) process.once(signal, stop);
+  return () => {
+    for (const signal of devStopSignals) process.removeListener(signal, stop);
+  };
+}
+
+const groupSupervisor = fileURLToPath(new URL('./dev-group.ts', import.meta.url));
+
+function exitStatus(code: number | null, signal: NodeJS.Signals | null) {
+  return code ?? (devStopSignals.some((stop) => stop === signal) ? 0 : 1);
+}
 
 function signalGroup(pid: number, signal: StopSignal) {
   try { process.kill(-pid, signal); }
@@ -20,10 +36,12 @@ type Child = { command: string; args: string[]; cwd: string; env: NodeJS.Process
 
 export function launchChild({ command, args, cwd, env, group = false }: Child, { start = spawn } = {}) {
   const detached = group && process.platform !== 'win32';
-  const child = start(command, args, { cwd, env, detached, stdio: 'inherit' });
+  const child = detached
+    ? start(process.execPath, [groupSupervisor, command, ...args], { cwd, env, detached, stdio: ['inherit', 'inherit', 'inherit', 'ipc'] })
+    : start(command, args, { cwd, env, stdio: 'inherit' });
   const exited = new Promise<number>((resolve, reject) => {
     child.once('error', reject);
-    child.once('exit', (code, signal) => resolve(code ?? (signal === 'SIGINT' || signal === 'SIGTERM' ? 0 : 1)));
+    child.once('exit', (code, signal) => resolve(exitStatus(code, signal)));
   });
   let stopping = false;
   const stop = (signal: StopSignal = 'SIGTERM') => {
