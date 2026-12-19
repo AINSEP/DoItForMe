@@ -1,6 +1,7 @@
 import { StickiesRoute } from './stickies.tsx';
 import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
 import { useI18n, useT } from '@jini-ai/ui';
+import { ConfirmDialog } from '@jini-ai/ui-kit/react';
 import type { ComponentProps } from 'react';
 import { TasksPage, ActionItemsPage, MeetingActionReview, SchedulesPage, PriorityField, PriorityIndicator, type TaskUi, type TaskLibrary } from '@difm/tasks/react';
 import { TaskFiles } from '@difm/library-media/react';
@@ -37,7 +38,7 @@ const priorityUi = { Glyph, useT };
 const ui = {
   useI18n, useT, useFormats, pluginTranslator, usePluginText, useTaskAction, useTaskQuery, usePageHash, useNotificationParameter,
   useAgentInventory, usePageTab, useNotesRead, replacePageHash, invoke, requestSchedule, pageEntity: pageContextMarks.entity, pageTab: pageContextMarks.tab, agentControl, diagnostic, taskError,
-  notesError, linkHref, reviewReference, Glyph, IconButton, EmptyState, PageHeading, DialogForm, WorkspaceConfirmation, WorkspaceDialog,
+  notesError, linkHref, reviewReference, Glyph, IconButton, EmptyState, PageHeading, ConfirmDialog, DialogForm, WorkspaceConfirmation, WorkspaceDialog,
   Disclosure, ActionRunModes, TabBar, TabPanel, StickiesBoard: StickiesRoute,
   PriorityField: (props) => <PriorityField {...props} ui={priorityUi} />,
   PriorityIndicator: (props) => <PriorityIndicator {...props} ui={priorityUi} />,

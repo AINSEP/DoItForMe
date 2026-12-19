@@ -35,6 +35,7 @@ export interface ExtensionUi {
   EmptyState: ComponentType<{ title: string; hint?: string; action?: ReactNode }>;
   ToggleSwitch: ComponentType<{ label: string; checked: boolean; disabled?: boolean; onChange(checked: boolean): void }>;
   ChannelSetupHelp: ComponentType<{ url: string; label: string }>;
+  ConfirmDialog: ComponentType<ConfirmDialogProps>;
   WorkspaceConfirmation: ComponentType<Pick<ConfirmDialogProps, 'title' | 'body' | 'cancelLabel' | 'confirmLabel' | 'tone' | 'pending' | 'onCancel' | 'onConfirm'>>;
   WorkspaceDialog: ComponentType<{ title: string; size?: 'small' | 'medium' | 'large' | 'wide'; onClose(): void; pending?: boolean; children: ReactNode }>;
   DialogX: ComponentType<{ onClose(): void }>;
