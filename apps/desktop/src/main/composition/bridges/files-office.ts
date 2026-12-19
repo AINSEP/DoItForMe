@@ -31,7 +31,7 @@ function bindFilesTransport({ ipcMain, assertSender, registry }: Transport) {
 }
 
 export function wireFilesPage({ commands, views, library, trash, fileActions, report, db, ...ports }: Transport & {
-  commands: DesktopCommands; views: { editors: Pick<ReturnType<typeof bindEmbeddedEditors>, 'officeRequest' | 'officeItem'> };
+  commands: DesktopCommands; views: { editors: Pick<ReturnType<typeof bindEmbeddedEditors>, 'officeRequest' | 'officeItem' | 'findOfficeItem'> };
   library: DesktopLibrary; trash: TrashService; db: DatabaseSync;
   fileActions: ReturnType<typeof bindLibraryFileActions>; report?: FilesWiring<CommandCaller>['report'];
 }) {
@@ -56,7 +56,7 @@ export function wireFilesPage({ commands, views, library, trash, fileActions, re
       if (caller.chatScope?.openPage) caller.chatScope.openPage(page);
       else commands.navigate({ page });
     },
-    office: { request: views.editors.officeRequest, item: views.editors.officeItem },
+    office: { request: views.editors.officeRequest, item: views.editors.officeItem, find: views.editors.findOfficeItem },
   });
   bindFilesTransport(ports);
 }

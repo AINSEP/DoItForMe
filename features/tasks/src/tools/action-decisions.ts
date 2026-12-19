@@ -1,4 +1,4 @@
-import { CommandRefusal } from '@difm/commands';
+import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { command, jsonOutput, type TaskCommandCaller as CommandCaller, type TaskCommandSink as DesktopRegistry } from './shared.ts';
 import { redactData, redactSecrets } from '@difm/contracts';
 import type { ActionReview } from '../adapters/action-items/review-store.ts';
@@ -23,7 +23,7 @@ export function registerActionItemCommands({ registry, review, enabled }: { regi
     } }));
   registry.register(command({ output: jsonOutput, id: 'actionItems.decide', description: 'Approve a pending Action Item and create its To-do or Meeting Decision, or dismiss it. Read the queue for the exact proposal ID. Chat decisions require user confirmation.',
     input: actionItemsDecision, risk: 'external', riskFor: (_, { actor }) => actor === 'user' ? 'local-reversible' : 'external',
-    revision: (input, caller) => JSON.stringify(requirePending(input, caller)),
+    approvalBinding: revisionBinding('1', 'actionItems.decide', actionItemsDecision, (input, caller) => JSON.stringify(requirePending(input, caller))),
     approval: (input, caller) => {
       const item = requirePending(input, caller);
       const create = item.kind === 'meeting-decision' ? 'Create Meeting Decision' : 'Create To-do';

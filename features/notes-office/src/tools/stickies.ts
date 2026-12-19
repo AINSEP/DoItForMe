@@ -1,4 +1,4 @@
-import { defineCommand, type Caller } from '@difm/commands';
+import { revisionBinding, defineCommand, type Caller } from '@difm/commands';
 import { stickiesListInput, stickiesPage, stickyCreateInput, stickyId, stickyMoveInput, stickyNote, stickyPatch, stickyWindowBounds } from '@difm/contracts';
 import { z } from 'zod';
 import type { Stickies } from '../core/stickies.js';
@@ -44,7 +44,7 @@ export function stickyCommands<C extends Caller>(stickies: Stickies) {
     input: stickyId, risk: 'destructive', apply: ({ id }, caller) => {
       stickies.remove(id, caller);
       return null;
-    }, revision: ({ id }) => String(stickies.get(id).revision), approval: ({ id }) => stickyTrashPreview(stickies.get(id)),
+    }, approvalBinding: revisionBinding('1', 'stickies.delete', stickyId, ({ id }) => String(stickies.get(id).revision)), approval: ({ id }) => stickyTrashPreview(stickies.get(id)),
   }),
   command({ output: z.strictObject({ id: z.uuid(), noteId: z.uuid() }),
     id: 'stickies.to_todo', description: 'Convert a nonempty sticky into a To-do and keep the original text as an ordinary searchable note. This removes the sticky from the board and closes its pinned window.',

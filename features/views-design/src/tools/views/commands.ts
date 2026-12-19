@@ -1,4 +1,4 @@
-import { CommandRefusal } from '@difm/commands';
+import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { pageList, templateUpgrade, viewPin, viewTarget, type ViewTarget } from '@difm/contracts';
 import { z } from 'zod';
 import { defineCommand, jsonOutput, type Caller, type CommandRegistry } from '@difm/commands';
@@ -32,9 +32,9 @@ export function registerSavedViewCommands({ registry, store, templates }: {
   registry.register(command({ output: jsonOutput, id: savedViewCommandIds.templateUpgrade, input: templateUpgrade, risk: 'local-reversible', background: true,
     description: 'Preview or apply a template upgrade to a saved view. Preview with apply false, then use the returned digest to apply.',
     riskFor: ({ apply }, { actor }) => !apply ? 'read' : actor === 'agent' ? 'destructive' : 'local-reversible',
-    revision, apply: (input, caller) => { revision(input, caller); return templates.upgrade(input); } }));
+    approvalBinding: revisionBinding('1', savedViewCommandIds.templateUpgrade, templateUpgrade, revision), apply: (input, caller) => { revision(input, caller); return templates.upgrade(input); } }));
   registry.register(command({ output: jsonOutput, id: savedViewCommandIds.undo, description: 'Restore the previous revision of a saved view.',
-    input: viewTarget, risk: 'local-reversible', background: true, revision,
+    input: viewTarget, risk: 'local-reversible', background: true, approvalBinding: revisionBinding('1', savedViewCommandIds.undo, viewTarget, revision),
     riskFor: (_, { actor }) => actor === 'agent' ? 'destructive' : 'local-reversible', apply: store.undo }));
   registry.register(command({ output: jsonOutput, id: savedViewCommandIds.pin, description: 'Pin or unpin a saved view in the sidebar.',
     input: viewPin, risk: 'local-reversible', background: true,
