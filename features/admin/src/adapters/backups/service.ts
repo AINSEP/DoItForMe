@@ -1,14 +1,17 @@
+import { once } from 'node:events';
 import { constants } from 'node:fs';
 import { copyFile, lstat, mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
+import { Worker } from 'node:worker_threads';
 import { backupId, maxBackupBytes, type BackupIndex, type BackupInterval, type BackupRecord } from '@difm/contracts';
-import { backupFileName, verifyArchive, writeArchive } from './archive.ts';
+import { backupFileName, verifyArchive } from './archive.ts';
+import type { CaptureInput } from './capture-worker.ts';
 import { moveWorkspacePath, syncFile } from './disk.ts';
-import { decryptArchive, encryptArchive } from './encryption.ts';
+import { decryptArchive } from './encryption.ts';
 import { exists, publishRestore, restorePaths } from './restore.ts';
 import { expiredBackups } from './retention.ts';
 import { canStartAutomaticBackup, type BackupConditions, nextBackup, readBackupSchedule, saveBackupSchedule } from './schedule.ts';
-import { captureWorkspace, verifyCapturedData, verifyWorkspace } from './snapshot.ts';
+import { verifyWorkspace } from './snapshot.ts';
 
 import type { AdminFailure, BackupPort } from '../../core/index.ts';
 
@@ -22,22 +25,25 @@ async function fileRecord(root: string, id: string): Promise<BackupRecord> {
   return { id, bytes: info.size, createdAt, encrypted: id.endsWith('-encrypted.difmbackup') };
 }
 
-async function createArchive(ports: Context, root: string, staging: string, automatic: boolean, passphrase?: string) {
+async function captureInWorker(input: CaptureInput) {
+  // SQLite integrity scans and VACUUM are synchronous, even after the async page copy.
+  const entry = import.meta.url.endsWith('.ts')
+    ? new URL('./capture-worker.ts', import.meta.url)
+    : new URL('./capture-worker.js', import.meta.url);
+  const worker = new Worker(entry, { workerData: input });
+  const [code] = await once(worker, 'exit').catch(async (error: unknown) => {
+    await worker.terminate();
+    throw error;
+  });
+  if (code !== 0) throw new Error(`The backup worker exited with code ${code}.`);
+}
+
+async function createArchive({ userData, env }: Context, root: string, staging: string, automatic: boolean, passphrase?: string) {
   const createdAt = new Date().toISOString();
   const includesSecrets = passphrase !== undefined;
-  const plain = path.join(staging, 'workspace');
-  const encrypted = path.join(staging, 'encrypted');
-  const decrypted = path.join(staging, 'decrypted');
-  await writeArchive({ file: plain, includesSecrets, createdAt, sources: captureWorkspace({ ...ports, staging, includesSecrets }) });
-  if (passphrase) {
-    await encryptArchive(plain, encrypted, passphrase);
-    await rm(plain);
-    await decryptArchive(encrypted, decrypted, passphrase);
-  }
-  const manifest = await verifyArchive({ source: includesSecrets ? decrypted : plain, encrypted: includesSecrets });
-  verifyCapturedData({ staging, entries: manifest.entries, userData: ports.userData });
+  const output = path.join(staging, includesSecrets ? 'encrypted' : 'workspace');
+  await captureInWorker({ userData, env, staging, createdAt, output, passphrase });
   const id = backupFileName(createdAt, includesSecrets, automatic);
-  const output = includesSecrets ? encrypted : plain;
   await syncFile(output);
   await moveWorkspacePath(output, path.join(root, id));
   return fileRecord(root, id);

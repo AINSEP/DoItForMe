@@ -1,3 +1,4 @@
+import { revisionBinding } from '@difm/commands';
 import { z } from 'zod';
 import type { AppValues } from './app-values.ts';
 import { command, type DesktopRegistry } from './commands/service.ts';
@@ -33,6 +34,7 @@ export function registerLocalAccess({ registry, values, changed, host }: {
   }));
   registry.register(command({
     id: 'settings.local_access.set', description: 'Lock local access or allow all local programs to use the API.',
+    approvalBinding: revisionBinding('1', 'settings.local_access.set', setting, () => localAccess),
     risk: 'local-reversible', input: setting, example: { localAccess: 'locked' }, output: status,
     riskFor: ({ localAccess: mode }) => mode === 'open' ? 'external' : 'local-reversible',
     approval: () => ({ title: 'Unlock local access?', detail: 'Any local program can call the API without a token.', confirmLabel: 'Unlock' }),

@@ -5,11 +5,10 @@ import { createAgentPluginLayout, createAgentPluginLifecycle, parseAgentPluginMc
 import { createNodeAgentPluginEffects } from '@jini-ai/node-adapters/agent-plugins';
 import { writeJsonFileAtomicAsync } from '@jini-ai/platform/fs';
 import { readBootIdentity, withFileLock } from '@jini-ai/platform/fs/file-lock';
-import { readPluginArchive } from '@jini-ai/plugins/host/node';
 import type { PluginOAuth } from '@difm/contracts';
 import type { InstalledPackage } from '@difm/contracts';
 import { mcpSourceInput } from '@difm/contracts';
-import { archiveReader } from './archive.ts';
+import { agentZipReader, readPluginArchive } from './archive.ts';
 import { readPluginContributions } from './contributions.ts';
 import { readBundledStdio, type PluginServerRecord } from './bundled-stdio.ts';
 import { declaresBearerKey, pluginCredentialCards } from './credential-declarations.ts';
@@ -27,14 +26,14 @@ export function bindAgentPackages({ userData }: { userData: string }) {
     fetch: unbound, outboundGuard: { assertAllowed: unbound },
     mcpProvisioning: { provision: unbound, setEnabled: unbound, remove: unbound, notifyRosterChanged: unbound },
   });
-  const reader = ({ bundled }: { bundled: boolean }) => bundled ? lifecycle.createBundledSourceArchiveReader({}) : archiveReader;
+  const bundledReader = lifecycle.createBundledSourceArchiveReader({});
   return {
     rank: lifecycle.rankInstalledAgentPlugins,
     pack: ({ sourceDir }: { sourceDir: string }, options: PackAgentPluginDirectoryOptional = { allowPaths: ['plugin.json', 'skills'] }) =>
       lifecycle.packAgentPluginDirectory({ sourceDir }, options),
-    files: ({ bytes, bundled }: { bytes: Uint8Array; bundled: boolean }) => readPluginArchive({ archive: bytes, reader: reader({ bundled }) }),
+    files: ({ bytes, bundled }: { bytes: Uint8Array; bundled: boolean }) => readPluginArchive({ archive: bytes }, { reader: bundled ? bundledReader : undefined }),
     load: ({ bytes, bundled, previewOnly }: { bytes: Uint8Array; bundled: boolean; previewOnly: boolean }) => lifecycle.installAgentPlugin({
-      archive: bytes, expectedSha256: createHash('sha256').update(bytes).digest('hex'), archiveReader: reader({ bundled }), layout, workspaceId,
+      archive: bytes, expectedSha256: createHash('sha256').update(bytes).digest('hex'), archiveReader: bundled ? bundledReader : agentZipReader, layout, workspaceId,
     }, { previewOnly, pruneSupersededRevisions: false }),
     remove: ({ id }: { id: string }) => lifecycle.uninstallAgentPlugin({ layout, workspaceId, pluginId: id }),
   };

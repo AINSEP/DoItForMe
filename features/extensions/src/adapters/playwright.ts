@@ -3,7 +3,7 @@ import { chromium } from 'playwright-core';
 
 /** The host supplies its existing browser path. This adapter never installs a browser. */
 export function launchChromium(options: { executablePath?: string; timeout?: number; headless?: boolean }) {
-  return chromium.launch(options);
+  return chromium.launch({ ...options, executablePath: process.env['DIFM_CHROMIUM_PATH'] || options.executablePath });
 }
 
 export function builtInChromiumPath(executablePath = chromium.executablePath()) {

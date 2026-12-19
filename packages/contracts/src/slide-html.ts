@@ -4,6 +4,7 @@ const policy = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; fo
 const pixel = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const token = /LIB:([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\b/giu;
 
+// Slide exports use decimal entities, including for ampersands and double quotes.
 export function escapeHtml(value: string) {
   return value.replace(/[&<>"']/gu, (char) => `&#${char.charCodeAt(0)};`);
 }
