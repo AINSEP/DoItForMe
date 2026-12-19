@@ -18,6 +18,7 @@ import { type SchedulePower } from '@difm/tasks/tools';
 
 export type ServicePorts = {
   localAccess?: import('../local-access.ts').LocalAccessHost;
+  bindEvalWorkspace?: (workspace: import('./eval-workspace.ts').EvalWorkspace) => void;
   startupPhase?: (phase: string) => void;
   backupConditions?: () => { idleSeconds: number; onBattery: boolean };
   memoryMetrics?: import('./diagnostics/memory.ts').MemoryHostMetrics;

@@ -7,9 +7,11 @@ import { orFallback } from '@jini-ai/core/errors/idioms';
 import { isAgentExecutorSupported } from '@jini-ai/daemon';
 import type { SetupEngine } from '@difm/contracts';
 import type { DesktopAgentSummary } from '@difm/contracts';
-import { chatEngineIds } from '@difm/contracts';
+import { chatEngineIds, externalDriverEngineId } from '@difm/contracts';
 
-const mainAgents = chatEngineIds;
+const mainAgents = process.env['JINI_EXTERNAL_DRIVER'] === '1'
+  ? [externalDriverEngineId]
+  : chatEngineIds;
 
 type ModelProbe = Pick<ProbedAgentModels, 'models' | 'catalog' | 'defaultModelResolution'>;
 type AgentRuntimePorts = Parameters<typeof summarizeAgent>[0]['ports'];
