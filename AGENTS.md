@@ -27,6 +27,7 @@ pnpm workspaces are declared in `pnpm-workspace.yaml`. Use Node 24 or newer and 
 - Can't be tested in the cloud: macOS/Windows packaging and signing, the Chrome native host, real engine logins (Claude Code, Codex, agy), and anything that needs the owner's accounts.
 
 ## Rules
+- Before adding a connector or integration, file reader, spreadsheet/CSV code, scheduler, plugin host or RPC server, MCP bridge, chart, voice code or UI primitive, check the `@jini-ai/*` capability index and package READMEs. If Jini has it, use it. If it's missing and generic, don't build it here: add `JINI GAP: <one-line spec>` to the PR body. An app-local copy needs an allowlist entry with a reason and the gap.
 - Before every push, run `pnpm run check:quick` (Oxlint + tsrs on changed files, about 300 MB, a few seconds). Never run full lint, typecheck or gates on the owner's Mac; CI runs them.
 - 5 Whys (owner rule, 2026-12-08): before fixing any AI test failure, repeat bug, or bug seen in more than one app, keep asking "why?" until you reach a structural cause, backing each why with evidence (log, tool call, file:line). "The model made a mistake" is never the root. Name the layer: app, Jini or template. Fix Jini or shared causes once, there.
 - Put the 5 Whys and its `Root + Layer` in each Tovu bug-inbox entry, and one `Root: …` line in the fix commit message. The full rule is `/Users/la/Programming/Tovu/docs/ai-app-template.md` §12b.
