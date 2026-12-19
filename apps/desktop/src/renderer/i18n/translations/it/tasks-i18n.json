@@ -66,5 +66,17 @@
   "Back to tasks": {
     "text": "Torna alle attività",
     "source": "f94dc68f394256c3"
+  },
+  "Move to Trash": {
+    "text": "Sposta nel cestino",
+    "source": "9adcdf33dce13da7"
+  },
+  "Soon": {
+    "text": "Presto",
+    "source": "cf0ee3547a4e51a5"
+  },
+  "Cancel": {
+    "text": "Annulla",
+    "source": "19766ed6ccb2f4a3"
   }
 }

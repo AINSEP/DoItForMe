@@ -1,0 +1,18 @@
+{
+  "Stop": {
+    "text": "Arresta",
+    "source": "cae7d57bc067a514"
+  },
+  "Time": {
+    "text": "Ora",
+    "source": "33b93476cf597a33"
+  },
+  "Outcome": {
+    "text": "Esito",
+    "source": "4e80abb5b14656d4"
+  },
+  "Failed": {
+    "text": "Non riuscito",
+    "source": "031a8f0f659df890"
+  }
+}

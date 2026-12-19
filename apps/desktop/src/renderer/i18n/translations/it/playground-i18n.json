@@ -38,5 +38,37 @@
   "Value": {
     "text": "Valore",
     "source": "8e37953d23daca5f"
+  },
+  "Canvas": {
+    "text": "Tela",
+    "source": "3824a9f4dafe92c6"
+  },
+  "Remove from canvas": {
+    "text": "Rimuovi dall'area di lavoro",
+    "source": "3e4656c48e2a2332"
+  },
+  "Save": {
+    "text": "Salva",
+    "source": "1509f561f2416598"
+  },
+  "Name": {
+    "text": "Nome",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Description": {
+    "text": "Descrizione",
+    "source": "526e0087cc3f254d"
+  },
+  "Notes": {
+    "text": "Note",
+    "source": "8a7525b1492fb848"
+  },
+  "Dismiss": {
+    "text": "Chiudi",
+    "source": "48845bff334a50a5"
+  },
+  "Move to Trash": {
+    "text": "Sposta nel cestino",
+    "source": "9adcdf33dce13da7"
   }
 }
