@@ -53,13 +53,26 @@ const reminderCreate = z.strictObject({
   at: z.union([z.number().int().min(1).max(8_640_000_000_000_000), z.iso.datetime({ offset: true })]),
   severity: scheduleInput.shape.severity,
 });
-const scheduleCreate = z.union([z.strictObject({ input: z.strictObject({ ...scheduleInput.shape, timezone: scheduleInput.shape.timezone.optional() }) }), reminderCreate]);
+const createTiming = z.union([scheduleInput.shape.timing, scheduleInput.shape.timing.options[0].partial()]).optional()
+  .describe('Prompt runs default to once. Supply at in epoch milliseconds for a one-time run. Specify recurring timing only when requested.');
+const createScheduleInput = z.strictObject({
+  ...scheduleInput.shape, timezone: scheduleInput.shape.timezone.optional(), timing: createTiming,
+});
+const scheduleCreate = z.union([z.strictObject({ input: createScheduleInput }), reminderCreate]);
+
+function resolveCreateTiming(input: z.output<typeof createScheduleInput>) {
+  const { job, timing } = input;
+  if (job.handler !== 'run-prompt') return timing;
+  if (timing?.kind && timing.kind !== 'once') return timing;
+  if (timing?.at === undefined) throw new CommandRefusal('INPUT', 'What local date and time should this prompt run once?');
+  return { kind: 'once', at: timing.at };
+}
 
 function scheduleToSave(request: z.output<typeof scheduleCreate>, timeZone?: string) {
   const timezone = timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   if ('input' in request) {
     if (request.input.recipe) throw new CommandRefusal('INPUT', 'Use schedule.previewRecipe and schedule.createFromRecipe for recipes.');
-    return scheduleInput.parse({ ...request.input, timezone: request.input.timezone ?? timezone });
+    return scheduleInput.parse({ ...request.input, timing: resolveCreateTiming(request.input), timezone: request.input.timezone ?? timezone });
   }
   return scheduleInput.parse({
     name: request.name ?? request.text.slice(0, 120), timezone, severity: request.severity,
@@ -80,7 +93,7 @@ function checkScheduleAccess({ input, previous }: { input: DesktopScheduleInput;
 }
 
 function registerScheduleCreate(registry: DesktopRegistry, schedules: Schedules) {
-  registry.register(command({ output: jsonOutput, id: 'schedule.create', description: 'Save a new schedule or update a matching one. For a new one-time desktop reminder with a known message and time, pass text and at directly (ISO date-time with offset or epoch milliseconds). Look up existing schedules with schedule.overview when asked to change one and use schedule.update with its ID. For prompt jobs, one-time or recurring, use input with timing (timing.kind once with at in epoch milliseconds runs it once), job and limits from schedule.context. Use job.input.skill for a user-approved skill from skill.learned and job.input.documentTitle to save the output as an Office Doc. Prompt jobs need a total token budget, including input context and engine overhead. If the user gives no budget, allow 80000 tokens for Codex prompt runs. Time zone defaults to the workspace. Optionally set notification severity to critical, high, normal or low. For prompt jobs use read-only access by default or none. Use work.setBrowserAccess for wider access.',
+  registry.register(command({ output: jsonOutput, id: 'schedule.create', description: 'Save a new schedule or update a matching one. For a new one-time desktop reminder with a known message and time, pass text and at directly (ISO date-time with offset or epoch milliseconds). Look up existing schedules with schedule.overview when asked to change one and use schedule.update with its ID. For prompt jobs, use input with job and limits from schedule.context. A new prompt runs once by default. Pass timing.at in epoch milliseconds using the user\'s local date, time and time zone. Ask for any missing date or time. Supply recurring timing only when the user asks for a repeat (for example, daily for every morning). Use job.input.skill for a user-approved skill from skill.learned and job.input.documentTitle to save the output as an Office Doc. Prompt jobs need a total token budget, including input context and engine overhead. If the user gives no budget, allow 80000 tokens for Codex prompt runs. Time zone defaults to the workspace. Optionally set notification severity to critical, high, normal or low. For prompt jobs use read-only access by default or none. Use work.setBrowserAccess for wider access.',
     input: scheduleCreate, example: { text: 'Water the herbs', at: '2030-05-12T09:00:00-07:00' },
     risk: 'local-reversible', background: true, apply: (request, { timeZone, actor }) => {
       const input = scheduleToSave(request, timeZone);
