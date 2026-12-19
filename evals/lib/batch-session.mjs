@@ -13,6 +13,7 @@ import { createComputerState } from '../fixtures/fake-computer.mjs';
 import { publishFeed } from '../fixtures/fake-feed.mjs';
 import { captureBaseline, resetSession } from './batches.mjs';
 
+// The app resolves its data dir with realpath; the Codex session filter compares against it.
 async function makeDataDir(dir) {
   await mkdir(dir, { recursive: true });
   return realpath(dir);
@@ -25,6 +26,7 @@ async function openBrowserFixture({ r, directory, prepareAinsep, headed, cloud, 
   try {
     const companion = await openAinsep({ build, site, c: r.c, caseDir: directory, headed,
       captureDir: cloud ? path.join(directory, 'capture-ainsep') : undefined, log });
+    // Keep setup navigation out of the scenario's request/submission log.
     site.records.length = 0;
     return { ...site, now, companion, mode: 'ainsep', facts: { ...site.facts, origin: site.origin, upload: companion.upload },
       audit: path.join(directory, 'ainsep-audit.jsonl'), close: async () => {

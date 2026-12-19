@@ -69,6 +69,13 @@ async function restoreSession({ host, app, clock, plugins, profile }) {
   return renderer;
 }
 
+// Restoring and checking a batch baseline replaces this legacy bridge reset:
+/**
+ * Best-effort clean slate between cases without restarting the server (--shared-data only): removes to-dos and other
+ * tasks, schedules and memories, and restores English, light theme and the dock button. Trash, docs,
+ * sheets, decks and Library files stay (emptying Trash needs a confirm), so those checks only count
+ * items touched during the case (`fresh`).
+ */
 export async function resetSession(session) {
   const { host, app, plugins, browserFixture } = session;
   const leftovers = [];

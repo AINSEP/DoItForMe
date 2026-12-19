@@ -7,6 +7,36 @@
 // Between cases, reset and verify tasks, schedules, memory, Office, Library, action
 // items, reviews, plugin enablement, chats/drafts, approvals, goals and fixture state.
 // See evals/README.md for filters, cloud runtime selection and recovery behavior.
+// --keep-open waits for Enter or 60 seconds between cases. Browser cases use a
+// disposable AINSEP profile on the local fixture origin.
+
+// Previous usage notes document why verified batch resets replaced bridge-only cleanup.
+// The current mode and authorization rules are above.
+
+/* Current browser cases require --suite ainsep [--ainsep-repo DIR], Claude or Codex, and a disposable
+   AINSEP profile. The browser-case line in the usage note below describes the former DIFM companion. */
+// DIFM AI evals: real prompts to the in-app assistant, graded on outcomes.
+// Usage: pnpm run evals [--page todos] [--engine claude|codex|agy] [--quick | --stress | --holdout] [--repeat 3] [--case id,id]
+//                         [--port 5231] [--data-root DIR] [--judge claude|codex] [--headed [--keep-open] [--new-window-per-case]] [--shared-data] [--list]
+// --keep-open waits at each finished case for Enter or 60 seconds before continuing.
+// Browser cases use only a disposable DIFM companion tab on the local fixture origin.
+// Every case gets a fresh data dir and a fresh app host by default; --shared-data keeps one data dir
+// for the whole run and resets it through the bridge between cases (faster, but leaks docs, Library
+// files, action items and plugin states from case to case).
+// Runs ONLY when the owner or the coordinator asks. Never in CI, in Codex Cloud, or automatically.
+
+// Historical usage before the watch-window mode was added.
+
+// DIFM AI evals: real prompts to the in-app assistant, graded on outcomes.
+// Usage: pnpm run evals [--page todos] [--engine claude|codex|agy] [--quick | --stress | --holdout] [--repeat 3] [--case id,id]
+//                         [--port 5231] [--data-root DIR] [--judge claude|codex] [--headed [--keep-open]] [--shared-data] [--list]
+// --keep-open waits at each finished case for Enter or 60 seconds before closing its window.
+// Browser cases use only a disposable DIFM companion tab on the local fixture origin.
+// Every case gets a fresh data dir and a fresh app host by default; --shared-data keeps one data dir
+// for the whole run and resets it through the bridge between cases (faster, but leaks docs, Library
+// files, action items and plugin states from case to case).
+// Runs ONLY when the owner or the coordinator asks. Never in CI, in Codex Cloud, or automatically.
+
 import { captureChromeSite, captureManifest, cloudChromium, cloudLabel, initCloud, scriptedErrors, unavailableChrome } from './lib/demo/cloud.mjs';
 import { captureDocArtifacts, captureReminderControls, captureWorkbookControls } from './lib/demo/cloud-supplement.mjs';
 import { createDemoFixture } from './lib/demo-fixture.mjs';
@@ -300,6 +330,7 @@ async function enableComputerFixture(page) {
 }
 
 async function seedCaseFixtures({ cc, page, dataDir, demo, vars }) {
+  // Fixture steps call the app bridge; `as` names a result so later inputs can say "$name.id".
   await demo?.seed();
   for (const f of cc.fixture) {
     const input = resolveFixtureValue(f.input, vars);
@@ -473,7 +504,9 @@ async function setupCase({ page, cc, dataDir, browserFixture, clock, state, engi
   const vars = {};
   const route = await chooseCaseRoute(page, dataDir, cc, vars);
   if (cc.calendarWrites && !cc.keepJobApplications) {
-    // The job-application task type makes external writes read-only.
+    // Keep the Calendar fixture's plugin set stable. The original reason below was specific to external writes.
+    /* The job-application task type intentionally makes external tools read-only.
+     * Turn it off in Calendar write scenarios against the isolated fake provider. */
     await bridge({ page, call: 'plugins.toggle', input: { id: 'apply-to-jobs', enabled: false } });
   }
   if (cc.computerFixture) await enableComputerFixture(page);

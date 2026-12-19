@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { captureSettings, cloudLabel, startCapture } from './demo/cloud.mjs';
 
+// Before watch-window reuse, every case opened a context. Reuse clears browser storage instead.
 async function parkRenderer({ page, context, origin }) {
   for (const other of context.pages()) if (other !== page) await other.close();
   const probe = origin + '/__difm_eval_reset__';
@@ -37,6 +38,8 @@ async function configureContext({ context, url, reminder, captureDir }) {
   }
 }
 
+/* Opens the app in a new browser context (fresh localStorage) and skips first-run screens. */
+/** Opens the app in a clean browsing session and skips first-run screens. */
 export async function openApp({ browser, url, clock, reminder, captureDir, settle, log }) {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
@@ -48,6 +51,7 @@ export async function openApp({ browser, url, clock, reminder, captureDir, settl
     const page = await context.newPage();
     const app = bindApp({ context, page, url, clock, captureDir });
     await app.load();
+    // A fresh data dir scans the installed engines on start; wait until Claude Code or Codex is listed.
     await page.waitForFunction(async () => (await window.difm.chat.listAgents()).some((a) => a.available),
       null, { timeout: 90_000, polling: 1000 }).catch(() => log('  no engine listed yet'));
     await settle({ page });
@@ -73,6 +77,7 @@ function bindApp({ context, page, url, clock, captureDir }) {
         const { identifier } = await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: clock.init });
         clockScript = { cdp, identifier };
       }
+      // The first load of a fresh host compiles the renderer through Vite; under load that can take minutes.
       await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 180_000 });
       await page.waitForFunction(() => Boolean(window.difm), null, { timeout: 180_000 });
     },

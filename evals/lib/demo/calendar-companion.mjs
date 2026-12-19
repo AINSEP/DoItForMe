@@ -37,7 +37,12 @@ export async function openDisabledCalendar({ profileDir, repo, profile, makeData
   const start = (calendarDisabled) => startHost({ repo, port, dataDir, clock: clock.launch, trace: true,
     chromiumPath: executable, batchReset: batchReset && calendarDisabled, hostFixtures: { calendarDisabled },
     logFile: path.join(profileDir, calendarDisabled ? 'disabled.log' : 'seed.log'), log });
-  // Run the ordinary migration once so the cold disabled host can read a profile with Calendar tables.
+  // Previously, the comparison prepared its disposable profile in this order:
+
+  // Migrate and seed first, then cold-start the same clean data with the bundle absent.
+
+  // The batch still migrates the profile with Calendar present so the cold disabled
+  // host has the Calendar tables. compareCalendar seeds those tables for each case.
   await stopHost({ host: await start(false), port, log });
   const host = await start(true);
   try {

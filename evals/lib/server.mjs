@@ -107,7 +107,8 @@ function hostReady(text, { port, trace, clock }) {
   return true;
 }
 
-/** Starts the built browser host with a disposable profile. */
+/** Starts the built web host (dist/web/web-host) with `dataDir` on `port`; returns its PID and URL. */
+/* Batch sessions use a disposable profile and also get health and IPC controls. */
 export async function startHost({ repo, port, dataDir, logFile, hostFixtures = {}, clock, chromiumPath, batchReset = false, trace = false, timeoutMs = 300_000, log = () => {} }) {
   await requireEvalPort(port);
   const settings = hostLaunch({ repo, port, dataDir, hostFixtures, clock, chromiumPath, batchReset, trace });
