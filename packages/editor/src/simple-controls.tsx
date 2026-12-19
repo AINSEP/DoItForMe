@@ -169,7 +169,13 @@ async function readImageChunks(body: ReadableStream<Uint8Array>, limit: number) 
       if (received > limit) throw new Error('The image is larger than 2 MB.');
       chunks.push(new Uint8Array(value));
     }
-  } finally { await reader.cancel().catch(() => {}); }
+  } catch (error) {
+    // Preserve the read failure if cancelling an already-failed stream also rejects.
+    await Promise.allSettled([reader.cancel(error)]);
+    throw error;
+  } finally {
+    reader.releaseLock();
+  }
   return chunks;
 }
 
