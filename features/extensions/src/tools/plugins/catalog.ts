@@ -48,14 +48,14 @@ function registerPluginReads({ registry, packages, setup }: Pick<CatalogPorts, '
       return { ...entry, setup: issues, servers: canRead ? record.mcpServers.map(({ name }) => name) : [],
         files: canRead ? record.files.filter((file) => /\.(?:md|txt|json)$/iu.test(file)).slice(0, 150) : [] };
     } }));
-  registry.register(command({ output: jsonOutput, id: 'plugin.prepareInstall', description: 'Stage an available plugin. Pass the returned package details to plugin.install for approval.',
+  registry.register(command({ output: jsonOutput, id: 'plugin.prepareInstall', description: 'Stage a catalog plugin for installation or update. Pass the returned package details to plugin.install for approval.',
     input: packageId, risk: 'local-reversible', apply: async (id, caller) => {
       await packages.ready;
       const { update, token, files = [], ...preview } = await packages.previewBundled(id);
       // The person reads file contents in the review modal; the agent gets the file names only.
       const forAgent = { installRequestId: token, files: files.slice(0, 100).map(({ relativePath }) => relativePath), fileCount: files.length };
       // The agent gets a staged package reference, not a credential. Preserve the renderer's upload contract.
-      return caller.actor === 'user' ? { ...preview, token, update, files } : { ...preview, ...forAgent };
+      return caller.actor === 'user' ? { ...preview, token, update, files } : { ...preview, update, ...forAgent };
     } }));
 }
 
@@ -70,7 +70,7 @@ export function registerPluginCatalog({ registry, packages, mcp, changed, setup,
     }
     return revision + ':' + staged.digest;
   };
-  registry.register(command({ output: jsonOutput, id: 'plugin.install', description: 'Install the exact staged plugin archive. Newly installed plugins start disabled.',
+  registry.register(command({ output: jsonOutput, id: 'plugin.install', description: 'Install or update from the exact staged plugin archive. Updates keep local improvements. Newly installed plugins start disabled.',
     input: catalogInstall, risk: 'external', revision: installRevision, apply: async (input) => {
       installRevision(input);
       const result = await packages.install({ token: input.installRequestId });

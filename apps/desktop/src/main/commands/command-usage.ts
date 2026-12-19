@@ -216,11 +216,12 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'plugin.prepareInstall': 'Stage a bundled package before requesting installation. Keep the returned request ID and package details.',
   'plugin.install': 'Request approval to install the exact package from plugin.prepareInstall. New installations start disabled.',
   'plugin.enable': 'Request approval to turn an installed plugin on or off. Install an available package first.',
-  'plugin.remove': 'Disable and trash an installed package. Use plugin.enable to switch it off temporarily.',
+  'plugin.remove': 'Uninstall a non-bundled package. Tasks, notes, and local improvements are kept.',
   'plugin.load': 'Load task guidance for the current run using the plugin ID from plugin.searchLocal. Specify a skill or file to narrow the request.',
   'plugin.readFile': 'Read effective text from an enabled plugin. Check truncated before relying on the entire file.',
   'plugin.saveNotes': 'Save plugin-wide notes for an enabled plugin. Limit content to 16,000 characters.',
   'plugin.saveImprovement': 'Save a file-specific improvement for an enabled plugin. Skill changes require owner review in Skills.',
+  'plugin.trashData': 'Move tasks and saved answers to Trash after the owner explicitly asks to remove plugin data.',
   'plugin.removeImprovement': 'Request approval to remove a single file improvement while keeping the plugin installed.',
 
   'integration.check': 'Request approval to check a configured MCP server. Use integration.list to find its ID.',

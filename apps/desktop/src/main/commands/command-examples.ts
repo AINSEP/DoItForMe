@@ -140,6 +140,7 @@ export const authoredCommandExamples: Readonly<Record<string, unknown>> = {
   "plugin.load": {"pluginId":"Example"},
   "plugin.prepareInstall": {"id":"example"},
   "plugin.remove": {"id":"example"},
+  "plugin.trashData": {"id":"example"},
   "plugin.removeImprovement": {"id":"example","file":"Example"},
   "plugin.saveImprovement": {"id":"example","file":"Example","content":"Example"},
   "plugin.saveNotes": {"id":"example","content":"Example"},
