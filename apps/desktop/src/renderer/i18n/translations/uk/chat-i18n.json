@@ -14,5 +14,13 @@
   "Approve": {
     "text": "Схвалити",
     "source": "6007acbe30b2cd98"
+  },
+  "Details": {
+    "text": "Деталі",
+    "source": "45989de49fb7f66d"
+  },
+  "Retry": {
+    "text": "Повторити",
+    "source": "942087cc2d41e013"
   }
 }
