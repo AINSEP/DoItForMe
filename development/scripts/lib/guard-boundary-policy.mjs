@@ -9,7 +9,7 @@ const legacyFeature = /^apps\/desktop\/src\/features\/([^/]+)\/([^/]+)\//u;
 const composition = `${appRoot}/src/main/composition`;
 const allowedExports = new Set(['.', './adapters', './tools', './react', './testing']);
 const driver = /^(?:electron(?:[-/]|$)|@jini-ai\/(?:node-adapters|desktop-host|agent-runtime|daemon|db|infra)(?:\/|$)|(?:sharp|playwright(?:-core)?|better-sqlite3|sqlite3|ws|pg|undici|node-fetch)(?:\/|$))/u;
-const pureKernelEntry = /^(?:@difm\/(?:contracts|commands|memory|sortable-nav)|@jini-ai\/(?:core|protocol|registry)|zod)(?:\/|$)/u;
+const pureKernelEntry = /^(?:@difm\/(?:contracts|commands|memory)|@jini-ai\/(?:core|protocol|registry)|zod)(?:\/|$)/u;
 const adapterLayer = /(?:^|\/)(?:adapters?|drivers?)(?:\/|\.[cm]?[jt]sx?$)/u;
 const localCore = /\/src\/(?:core|rules|ports)(?:\/|\.[cm]?[jt]sx?$)/u;
 const electron = /^(?:electron(?:[-/]|$)|@electron\/)/u;
@@ -163,11 +163,12 @@ const rules = [
   ['core-to-driver', coreDriver],
   ['core-to-feature-ui-or-tools', ({ source, target, fromLayer, toLayer }) =>
     fromLayer === 'core' && source === target && ['react', 'tools', 'testing'].includes(toLayer)],
+  // Jini's sortable order entry is DOM-free and shared by the sidebar renderer and command registry.
   ['contracts-impure', ({ source, target, from, to, specifier }) =>
     (source?.name === '@difm/contracts' || from.startsWith(`${appRoot}/src/contracts/`)) &&
     (target?.kind === 'feature' || target?.kind === 'plugin' || ((source !== target && target?.kind === 'app') || (to && legacyFeature.test(to)) ||
         (to && /^apps\/desktop\/src\/(?:main|renderer|preload|web-host)\//u.test(to))) ||
-      react.test(specifier) || driver.test(specifier) || isBuiltin(specifier))],
+      (specifier !== '@jini-ai/ui/sortable' && react.test(specifier)) || driver.test(specifier) || isBuiltin(specifier))],
   ['core-to-plugin', ({ source, target, from, to, kind }) =>
     target?.kind === 'plugin' && source?.kind !== 'plugin' && kind !== 'plugin-loader' &&
     !from.startsWith(`${appRoot}/scripts/`) && !nonproduction.test(from) && Boolean(to || target.name)],

@@ -24,7 +24,7 @@
     "typecheck:quick": "node scripts/typecheck-quick.mjs",
     "check:quick": "pnpm run lint:quick && pnpm run typecheck:quick && node development/scripts/check-guards.mjs --changed",
     "build": "pnpm --filter difm-desktop run build",
-    "build:workspaces": "pnpm --filter @difm/notifications --filter @difm/sortable-nav --filter @difm/editor --filter @difm/memory --filter @difm/mcp-oauth --filter @difm/scheduler --filter @difm/pdf --filter @difm/sheets run build && tsc -b tsconfig.workspaces.json && node development/scripts/copy-feature-assets.mjs",
+    "build:workspaces": "pnpm --filter @difm/notifications --filter @difm/editor --filter @difm/memory --filter @difm/mcp-oauth --filter @difm/scheduler --filter @difm/pdf --filter @difm/sheets run build && tsc -b tsconfig.workspaces.json && node development/scripts/copy-feature-assets.mjs",
     "parity": "pnpm run build:workspaces && node --conditions=@difm/source --import tsx development/scripts/check-route-tool-parity.ts",
     "evals": "node --import tsx --disable-warning=ExperimentalWarning evals/run.mjs",
     "test-library:fetch": "node development/scripts/fetch-test-library.mjs",

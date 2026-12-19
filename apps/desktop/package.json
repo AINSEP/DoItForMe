@@ -19,7 +19,7 @@
     "package": "pnpm run build && electron-builder",
     "gates": "pnpm run typecheck && pnpm run build",
     "prebuild:main": "pnpm --workspace-root run build:workspaces && pnpm --filter @difm/pdf run build && pnpm --filter @difm/mcp-oauth run build && pnpm --filter @difm/memory run build && pnpm --filter @difm/sheets run build && pnpm --filter @difm/scheduler run build",
-    "pretypecheck": "pnpm --workspace-root run build:workspaces && pnpm --filter @difm/pdf run build && pnpm --filter @difm/mcp-oauth run build && pnpm --filter @difm/memory run build && pnpm --filter @difm/sheets run typecheck:types && pnpm --filter @difm/sheets run build && pnpm --filter @difm/scheduler run build && pnpm --filter @difm/sortable-nav run typecheck:types"
+    "pretypecheck": "pnpm --workspace-root run build:workspaces && pnpm --filter @difm/pdf run build && pnpm --filter @difm/mcp-oauth run build && pnpm --filter @difm/memory run build && pnpm --filter @difm/sheets run typecheck:types && pnpm --filter @difm/sheets run build && pnpm --filter @difm/scheduler run build"
   },
   "engines": {
     "node": ">=24"
@@ -79,7 +79,6 @@
     "@difm/pdf": "workspace:*",
     "@difm/scheduler": "workspace:*",
     "@difm/sheets": "workspace:*",
-    "@difm/sortable-nav": "workspace:*",
     "@difm/tasks": "workspace:*",
     "@dnd-kit/core": "6.3.1",
     "@dnd-kit/sortable": "10.0.0",

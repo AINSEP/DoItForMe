@@ -8,11 +8,7 @@ const desktop = (name) => `apps/desktop/tsconfig.${name}.json`;
 function configsFor(file) {
   const workspace = /^(features\/[^/]+|packages\/[^/]+|plugins\/agent\/[^/]+)\//u.exec(file)?.[1];
   const config = workspace && `${workspace}/tsconfig.json`;
-  if (config && existsSync(path.join(root, config))) {
-    return /^packages\/sortable-nav\/src\/(?:core\/|index\.ts$)/u.test(file)
-      ? [config, 'packages/sortable-nav/tsconfig.core.json']
-      : [config];
-  }
+  if (config && existsSync(path.join(root, config))) return [config];
 
   // Plugins without their own project use the desktop configs that consume them.
   if (/^plugins\/agent\/[^/]+\/src\/react\//u.test(file)) return [desktop('renderer')];

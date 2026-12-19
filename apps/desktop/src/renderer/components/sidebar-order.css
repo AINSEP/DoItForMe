@@ -13,18 +13,18 @@
 .cms-nav.is-rail .difm-sidebar-footer { flex-direction: column; justify-content: center; }
 .cms-nav.is-rail .difm-sidebar-footer .cms-rail-toggle { margin-inline-start: 0; }
 
-/* @difm/sortable-nav themed with DIFM's tokens (the menu and drag preview are portaled, so :root). */
+/* @jini-ai/ui/sortable themed with DIFM's tokens (the menu and drag preview are portaled, so :root). */
 :root {
-  --jini-sortable-accent: var(--link);
-  --jini-sortable-surface: var(--surface);
-  --jini-sortable-text: var(--fg);
-  --jini-sortable-muted: var(--muted);
-  --jini-sortable-hover: var(--surface-2);
-  --jini-sortable-border: var(--border);
-  --jini-sortable-radius: var(--r-md);
-  --jini-sortable-shadow: var(--shadow-md);
-  --jini-sortable-menu-inset: calc(var(--space-3) + 4px);
-  --jini-sortable-header-menu-inset: calc(var(--space-3) + 26px);
+  --jini-ui-sortable-accent: var(--link);
+  --jini-ui-sortable-surface: var(--surface);
+  --jini-ui-sortable-text: var(--fg);
+  --jini-ui-sortable-muted: var(--muted);
+  --jini-ui-sortable-hover: var(--surface-2);
+  --jini-ui-sortable-border: var(--border);
+  --jini-ui-sortable-radius: var(--r-md);
+  --jini-ui-sortable-shadow: var(--shadow-md);
+  --jini-ui-sortable-menu-inset: calc(var(--space-3) + 4px);
+  --jini-ui-sortable-header-menu-inset: calc(var(--space-3) + 26px);
 }
 
 .difm-sidebar-scroll { position: relative; }
