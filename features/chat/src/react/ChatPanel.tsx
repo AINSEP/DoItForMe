@@ -61,6 +61,7 @@ export type ChatPanelUi<B extends ChatBridge, R> = PanelRoom & {
   useMeetingReview: (input: { review?: R; conversationId?: string; ready: boolean; composer: React.RefObject<ChatPaneComposerHandle | null> }) => string | null;
   createTransport: (input: Omit<Parameters<typeof createChatTransport>[0], 'bridge' | 'answer'> & { bridge: B }) => Transport;
   ChatReferencePicker: ComponentType<{ bridge: ChatFilesBridge; conversationId: string; close: () => void }>;
+  ChatMemoryReceipt?: ComponentType<{ messages: Session['messages'] }>;
   ChatSkillMark: ComponentType<{ messages: Session['messages']; conversationId?: string; busy: boolean }>;
   AssistantHeader: ComponentType<HeaderProps>;
   ChatHistory: ComponentType<{ session: Session; busy: boolean; open: boolean; overlay: boolean; history?: ConversationBridge; close: () => void }>;
@@ -165,6 +166,7 @@ function AssistantPane<B extends ChatBridge, R>({ ui, useDiscovery, useCompose, 
         {voice.status}
         {meeting?.message}
         <ChatTurnStatus ui={ui} transport={transport} busy={busy} />
+        {ui.ChatMemoryReceipt && <ui.ChatMemoryReceipt messages={session.messages} />}
         <ui.ChatQueueFooter busy={busy} />
         <ChatNotices ui={ui} notices={[reviewError, inventory.error, session.error, picker.saveError ? t('Could not save your agent selection.') : null]} />
       </div>}
