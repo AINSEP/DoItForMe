@@ -7,6 +7,10 @@ export const installUrl = 'https://github.com/AINSEP/ainsep-in-browsers/blob/mai
 export const minimumBridge = 14;
 import type { Launch } from './run-config.mjs';
 
+// Jini's launch-mcp.mjs starts a child process at module load. DIFM needs a
+// discovery API that reports installation and bridge compatibility and returns
+// a validated launch descriptor for the host to bind to a run.
+
 // The upstream installer owns this file and the referenced executable. Never search PATH or run a shell.
 function discoveryPath(platform: NodeJS.Platform, home: string, localAppData?: string) {
   if (platform === 'win32') return path.win32.join(localAppData || path.win32.join(home, 'AppData', 'Local'), 'ainsep', 'companion.json');
