@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
-import { exclusiveTransaction } from '@difm/storage/transaction';
+import { withOwnedKernelTransaction } from '@jini-ai/db/kernel';
+import { sqliteKernel } from '@jini-ai/db/kernel/sqlite';
+import { sqliteClient } from '../../../sqlite-client.ts';
 import type { AiTraceSink } from '@jini-ai/core/contracts/ai-trace';
 import type { ObservabilityPort } from '@jini-ai/core/contracts/observability';
 import { createPluginContributionCapture, createPluginContributionRegistry, createPluginProviderHost,
@@ -11,11 +13,12 @@ type Statement = { sql: string; params?: readonly (string | number | bigint | nu
 
 export function openTraceConnection({ path }: { path: string }) {
   const db = new DatabaseSync(path, { timeout: 2000 });
+  const kernel = sqliteKernel({ source: sqliteClient({ db, file: path }) });
   return {
     exec: ({ sql }: Statement) => db.exec(sql),
     run: ({ sql, params = [] }: Statement) => Number(db.prepare(sql).run(...params).changes),
     query: ({ sql, params = [] }: Statement) => db.prepare(sql).all(...params),
-    transaction: <T>({ work }: { work: () => T | Promise<T> }) => exclusiveTransaction(db, work),
+    transaction: <T>({ work }: { work: () => T | Promise<T> }) => withOwnedKernelTransaction({ kernel, work: async () => work() }),
     close: () => { if (db.isOpen) db.close(); },
   };
 }
