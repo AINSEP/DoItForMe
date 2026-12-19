@@ -277,7 +277,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'settings.local_access.set': 'Use localAccess locked to require credentials immediately. Opening access to every local process requires owner approval.',
   'settings.get': 'Read stored display preferences. Use get_page_context for the effective layout.',
   'settings.set': 'Patch display or guidance preferences. Use sidebar.move for ordering.',
-  'workspace.backup.schedule': 'Set automatic backups to daily, weekly or off. Use workspace.backup.createLocal for an immediate backup.',
+  'workspace.backup.schedule': 'Set automatic backups to daily, weekly or off with interval, or pass retention with daily or weekly counts. Read the current values with workspace.backup.list. Use workspace.backup.createLocal for an immediate manual backup.',
 
   'activity.list': 'Audit recent tool attempts in interactive chat. Set changesOnly to focus on changes.',
   'undo.apply': 'Reverse available operations from the latest mutating chat turn. Preview with undo.target first.',

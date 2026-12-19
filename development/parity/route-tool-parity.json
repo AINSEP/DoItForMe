@@ -3339,7 +3339,7 @@
       ]
     },
     "route /settings?tab=workspace": {
-      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "note": "Open workspace settings, read or change backup frequency and daily or weekly retention, or create a manual backup.",
       "tools": [
         "workspace_select_section",
         "workspace.backup.list",
