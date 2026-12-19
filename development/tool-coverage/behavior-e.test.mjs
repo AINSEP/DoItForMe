@@ -256,6 +256,20 @@ test('Memory proposes for review, recalls only accepted entries, pins and trashe
     assert.deepEqual(await search(), [{ text: decoyText, kind: 'preference', pinned: false }]);
   }));
 
+test('Memory summary publishes a strict read command with usage guidance', ['memory.summary'], () => fixture.turn(async ({ call, callRaw }) => {
+  const toolId = 'memory.summary';
+  const description = await call('describe_tool', { id: toolId });
+  assert.equal(description.readOnly, true);
+  assert.deepEqual(description.inputExample, {});
+  assert.match(description.usageNotes ?? '', /memory\.search/u);
+  const execute = 'execute_readonly_delegated_tool';
+  const invalid = await callRaw(execute, { toolId, input: { unexpected: true } });
+  assert.equal(invalid.isError, true);
+  assert.match(JSON.stringify(invalid), /invalid_command_arguments/u);
+  const summary = await call(execute, { toolId, input: {} });
+  assert.deepEqual(summary, await browser(() => window.difm.commands.invoke({ id: 'memory.summary', input: {} })));
+}));
+
 test('Learning applies a safe memory at once, undoes it, edits it, and holds a risky one for the owner to accept',
   ['learning.feed', 'learning.get', 'learning.undo', 'learning.edit', 'learning.decide', 'learning.settings.get', 'learning.settings.set', 'memory.edit'],
   () => fixture.turn(async (turn) => {

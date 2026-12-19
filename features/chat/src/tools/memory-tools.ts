@@ -1,7 +1,7 @@
 import type { Command } from '@difm/commands';
 import type { ChatRunCaller } from '@difm/contracts';
 import { chatRun, command, jsonOutput } from './scoped.js';
-import { MemoryInputError, type Memory } from '@difm/memory';
+import { MemoryCredentialError, MemoryInputError, type Memory } from '@difm/memory';
 import { ToolInputError } from '@jini-ai/core';
 import { z } from 'zod';
 import { memoryDraftInput, memorySearchInput } from './memory-schemas.js';
@@ -9,6 +9,7 @@ import { memoryDraftInput, memorySearchInput } from './memory-schemas.js';
 const memoryProposalInput = memoryDraftInput.extend({ kind: memoryDraftInput.shape.kind.default('fact'), scope: z.enum(['everywhere', 'this-chat']).optional() });
 
 function forMemoryCommand(error: unknown) {
+  if (error instanceof MemoryCredentialError) return new ToolInputError({ message: error.userMessage });
   if (error instanceof MemoryInputError) return new ToolInputError({ message: error.message });
   return error;
 }

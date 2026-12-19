@@ -1,6 +1,6 @@
 import type { LearningTrigger } from '@difm/contracts/learning';
 import { classifyMemory, planApplies } from '../core/policy.js';
-import { recordEvent, type Draft, type LearningContext, type LearningMemory } from './context.js';
+import { isCredentialError, memoryWriteMessage, recordEvent, type Draft, type LearningContext, type LearningMemory } from './context.js';
 
 export type ProposalResult = { status: 'applied' | 'pending' | 'duplicate' | 'blocked'; id?: string; learningId?: string; reason?: string };
 
@@ -10,10 +10,10 @@ function accepted(memory: LearningMemory, id: string) {
 
 function blocked(ctx: LearningContext, { error, runId, trigger }: { error: unknown; runId: string; trigger: LearningTrigger }): ProposalResult {
   // A blocked row keeps only the reason, never the text that was refused.
-  const credential = error instanceof Error && 'code' in error && error.code === 'memory-credential';
+  const credential = isCredentialError(error);
   const event = recordEvent(ctx, { action: 'blocked', targetKey: '', status: 'rejected', trigger, risk: 'risky', riskReasons: [credential ? 'credentials' : 'write-policy'], sourceRunId: runId });
   ctx.changed();
-  return { status: 'blocked', learningId: event.id, reason: error instanceof Error ? error.message : 'Not allowed by the memory write policy.' };
+  return { status: 'blocked', learningId: event.id, reason: memoryWriteMessage(error, 'Not allowed by the memory write policy.') };
 }
 
 export function applyProposal(ctx: LearningContext, { draft, runId, trigger = 'ai', alreadyApplied }: { draft: Draft; runId: string; trigger?: LearningTrigger; alreadyApplied?: number }): ProposalResult {

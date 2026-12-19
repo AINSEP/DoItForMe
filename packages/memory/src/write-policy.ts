@@ -19,12 +19,14 @@ const credentialAssignment = /\b(?:password|passwd|secret|api[ _-]?key|access[ _
 
 export class MemoryCredentialError extends MemoryInputError {
   readonly code = 'memory-credential';
-  constructor() { super('Memory appears to contain a credential. Store credentials in Secrets.'); }
+  readonly userMessage = 'Memory appears to contain a credential. Store credentials in Secrets.';
+  constructor() { super('Memory appears to contain a credential. Store credentials in the encrypted vault.'); }
 }
 
 function containsCredential(text: string) {
-  return credentialAssignment.test(text) || scanTextForSecrets({ text }).length > 0 ||
-    redactSecrets({ input: text }, { redactPii: false }) !== text;
+  const normalized = text.normalize('NFKC');
+  return credentialAssignment.test(normalized) || scanTextForSecrets({ text: normalized }).length > 0 ||
+    redactSecrets({ input: normalized }, { redactPii: false }) !== normalized;
 }
 
 const privateTopic = /\b(?:passwords?|passcodes?|pin code|api key|tokens?|credentials?|accounts?|passport|ssn|social security|tax id|diagnos\w*|medications?|prescriptions?|medical|health|salary|invoices?|iban|credit card|debit card|bank|payment|budget|lawsuit|attorney)\b/iu;
@@ -33,7 +35,7 @@ const contactDetail = /[\w.+-]+@[\w-]+\.[\w.-]+|\+?\d[\d\s().-]{7,}\d/u;
 export function canPreviewMemory(text: string) {
   const normalized = text.normalize('NFKC');
   return !privateTopic.test(normalized) && !contactDetail.test(normalized) &&
-    !containsCredential(normalized) && redactSecrets({ input: normalized }) === normalized && !looksLikeInjection({ text: normalized });
+    !containsCredential(text) && redactSecrets({ input: normalized }) === normalized && !looksLikeInjection({ text: normalized });
 }
 
 function looksLikeInjection({ text }: { text: string }) {
@@ -54,6 +56,6 @@ export function validateDraft({ text, kind, conversationId = '' }: MemoryDraft):
   }
   const normalized = cleaned.normalize('NFKC');
   if (looksLikeInjection({ text: normalized })) throw new MemoryInputError('Memory matches a prompt injection or exfiltration pattern.');
-  if (containsCredential(normalized)) throw new MemoryCredentialError();
+  if (containsCredential(cleaned)) throw new MemoryCredentialError();
   return { text: cleaned, kind, conversationId };
 }
