@@ -2,5 +2,9 @@
   "Start": {
     "text": "Démarrer",
     "source": "e4bb9f1ece9af926"
+  },
+  "Send test notification": {
+    "text": "Envoyer une notification de test",
+    "source": "d0ef86e220fc4cc2"
   }
 }

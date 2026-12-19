@@ -14,5 +14,13 @@
   "Approve": {
     "text": "Approuver",
     "source": "6007acbe30b2cd98"
+  },
+  "Details": {
+    "text": "Détails",
+    "source": "45989de49fb7f66d"
+  },
+  "Retry": {
+    "text": "Réessayer",
+    "source": "942087cc2d41e013"
   }
 }

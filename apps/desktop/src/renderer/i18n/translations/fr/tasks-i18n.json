@@ -66,5 +66,17 @@
   "Back to tasks": {
     "text": "Retour aux tâches",
     "source": "f94dc68f394256c3"
+  },
+  "Move to Trash": {
+    "text": "Mettre à la corbeille",
+    "source": "9adcdf33dce13da7"
+  },
+  "Soon": {
+    "text": "Bientôt",
+    "source": "cf0ee3547a4e51a5"
+  },
+  "Cancel": {
+    "text": "Annuler",
+    "source": "19766ed6ccb2f4a3"
   }
 }
