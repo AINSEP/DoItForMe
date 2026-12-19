@@ -242,9 +242,6 @@ importers:
       csv-parse:
         specifier: 7.0.3
         version: 7.0.3
-      html-to-pdfmake:
-        specifier: ^2.6.0
-        version: 2.6.0
       html2canvas-pro:
         specifier: 2.6.6
         version: 2.6.6
