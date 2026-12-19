@@ -80,7 +80,7 @@ it('lets chat yield width to its history panel while keeping the heading on one 
   const conversation = style('.difm-chat-conversation');
   assert.equal(conversation.flexBasis, '360px');
   assert.equal(conversation.minWidth, '0px');
-  assert.equal(conversation.minInlineSize, '');
+  assert.ok(['', '0', '0px'].includes(conversation.minInlineSize), `transcript keeps no hard minimum: ${conversation.minInlineSize}`);
   assert.equal(style('.difm-chat-history').minInlineSize, 'min(232px, 100%)');
   assert.equal(style('h2').textOverflow, 'ellipsis');
 });
