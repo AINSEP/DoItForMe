@@ -102,5 +102,21 @@
   "Could not save interface preferences.": {
     "text": "Nie udało się zapisać ustawień interfejsu.",
     "source": "baedd48bc9e67852"
+  },
+  "Your CLIs": {
+    "text": "Twoje CLI",
+    "source": "1b5d9165a04242aa"
+  },
+  "Ready": {
+    "text": "Gotowe",
+    "source": "5fa7aac5375c5815"
+  },
+  "Connected": {
+    "text": "Połączono",
+    "source": "22965568d22a14ee"
+  },
+  "About": {
+    "text": "Informacje",
+    "source": "4efca0d10c5feb8e"
   }
 }
