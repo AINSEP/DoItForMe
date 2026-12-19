@@ -13,18 +13,27 @@ const credentialsSchema = z.object({
     refreshToken: z.string().nullable(), scopes: z.array(z.string()), tokenType: z.string() }),
 });
 
+const unreadableCredentials = 'Stored MCP OAuth credentials could not be read.';
+
+function parseLegacyJson(value: string): unknown {
+  try {
+    return JSON.parse(value);
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    // A syntax error can include part of the decrypted credential data.
+    throw new Error(unreadableCredentials);
+  }
+}
+
 /** Open the original DIFM payload with its existing binding and without rewriting the row. */
 async function readLegacyCredentials({ envelope, sealer, aad }: {
   envelope: string; sealer: SecretSealerPort; aad: ReturnType<typeof buildVaultAad>;
 }): Promise<McpOAuthCredentials> {
-  try {
-    const sealed = JSON.parse(envelope) as SealedSecret;
-    const plaintext = await sealer.open({ sealed }, { aad });
-    return credentialsSchema.parse(JSON.parse(plaintext));
-  } catch {
-    // JSON and validation errors can contain decrypted credential data.
-    throw new Error('Stored MCP OAuth credentials could not be read.');
-  }
+  const sealed = parseLegacyJson(envelope) as SealedSecret;
+  const plaintext = await sealer.open({ sealed }, { aad });
+  const result = credentialsSchema.safeParse(parseLegacyJson(plaintext));
+  if (!result.success) throw new Error(unreadableCredentials);
+  return result.data;
 }
 
 export function createSqliteMcpOAuthVault({ db, sealer, keyring, workspaceId }: {
