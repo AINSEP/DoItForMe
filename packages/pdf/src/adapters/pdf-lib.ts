@@ -1,7 +1,7 @@
 import { findSignatureWidgets, removeBlankSignatureWidgets, renderSignedCopy } from './pdf-lib-signing.js';
 import type { PdfSignatureFont } from '../signing.js';
 import fontkit from '@pdf-lib/fontkit';
-import { PDFDocument, PDFName, StandardFonts, degrees, type PDFFont, type PDFForm, type PDFObject } from 'pdf-lib';
+import { PDFDocument, PDFName, StandardFonts, degrees, type PDFFont, type PDFForm, type PDFObject, type PDFPage } from 'pdf-lib';
 import { unsupported, type PdfBytes, type PdfEditPort, type PdfFailure, type PdfFillInput,
   type PdfImageInput, type PdfPageInput, type PdfResult, type PdfSplitInput } from '../index.js';
 import { allPages, invalid, pageSelection, validRange } from './pages.js';
@@ -63,7 +63,7 @@ async function flattenForm({ doc, loadFont }: { doc: PDFDocument; loadFont?: Fon
   flattenAppearances({ doc, form });
 }
 
-function flattenAppearances({ doc, form }: { doc: PDFDocument; form: PDFForm }) {
+function fieldWidgets(doc: PDFDocument, form: PDFForm) {
   const widgets = new Set<PDFObject>();
   for (const field of form.getFields()) {
     for (const { dict } of field.acroField.getWidgets()) {
@@ -72,15 +72,22 @@ function flattenAppearances({ doc, form }: { doc: PDFDocument; form: PDFForm }) 
       if (ref) widgets.add(ref);
     }
   }
+  return widgets;
+}
+
+function removeWidgetAnnotations(page: PDFPage, widgets: Set<PDFObject>) {
+  const annotations = page.node.Annots();
+  if (!annotations) return;
+  for (let index = annotations.size() - 1; index >= 0; index--) {
+    if (widgets.has(annotations.get(index))) annotations.remove(index);
+  }
+}
+
+function flattenAppearances({ doc, form }: { doc: PDFDocument; form: PDFForm }) {
+  const widgets = fieldWidgets(doc, form);
   form.flatten({ updateFieldAppearances: false });
   // pdf-lib removes the fields but can leave their separate widget references on the pages.
-  for (const { node } of doc.getPages()) {
-    const annotations = node.Annots();
-    if (!annotations) continue;
-    for (let index = annotations.size() - 1; index >= 0; index--) {
-      if (widgets.has(annotations.get(index))) annotations.remove(index);
-    }
-  }
+  for (const page of doc.getPages()) removeWidgetAnnotations(page, widgets);
 }
 
 function applyValues({ form, values }: { form: NonNullable<ReturnType<typeof documentForm>>; values: PdfFillInput['values'] }): PdfResult<ChoiceWrite[]> {
