@@ -1250,34 +1250,6 @@
     },
     {
       "rule": "lint/difm/theme-values",
-      "file": "packages/editor/src/editor.css",
-      "key": "<css>:font:Use a theme token for font families.:1b624e2a372d9fb88f94",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/theme-values",
-      "file": "packages/editor/src/editor.css",
-      "key": "<css>:font:Use a theme token for font families.:26d2c7a8e217cf2f1f38",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/theme-values",
-      "file": "packages/editor/src/editor.css",
-      "key": "<css>:font:Use a theme token for font families.:dc2484fdfd23076d2ea6",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/theme-values",
-      "file": "packages/editor/src/editor.css",
-      "key": "<css>:font:Use a theme token for font families.:faf211b811c3109cad93",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/theme-values",
       "file": "packages/editor/src/simple-controls.tsx",
       "key": "ColorTools:color:Use a theme token for hex colors.:042546c9c11cf2e1d889",
       "related": [],
