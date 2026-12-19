@@ -1,0 +1,18 @@
+{
+  "Move to Trash": {
+    "text": "نقل إلى سلة المهملات",
+    "source": "9adcdf33dce13da7"
+  },
+  "Rename": {
+    "text": "إعادة التسمية",
+    "source": "3064d79a295cefe4"
+  },
+  "Cancel": {
+    "text": "إلغاء",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Name": {
+    "text": "الاسم",
+    "source": "dcd1d5223f73b3a9"
+  }
+}
