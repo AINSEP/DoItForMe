@@ -14,5 +14,13 @@
   "Approve": {
     "text": "स्वीकृत करें",
     "source": "6007acbe30b2cd98"
+  },
+  "Details": {
+    "text": "ब्यौरा",
+    "source": "45989de49fb7f66d"
+  },
+  "Retry": {
+    "text": "फिर प्रयास करें",
+    "source": "942087cc2d41e013"
   }
 }
