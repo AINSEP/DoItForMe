@@ -92,7 +92,7 @@ export async function openBatch({ r, profile, options, directory }) {
     const disabled = await openComparison({ profile, directory, repo, openApp, executable, batchReset, cloud, cleanup, log });
     return { ...primary, close: cleanup.close, directory, browserFixture, disabled };
   } catch (error) {
-    await cleanup.close().catch(() => {});
+    await cleanup.close().catch((cleanupError) => log('  could not close failed batch: ' + cleanupError.message));
     throw error;
   }
 }

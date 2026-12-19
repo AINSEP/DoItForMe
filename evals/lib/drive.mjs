@@ -99,7 +99,7 @@ async function pickCliEngine({ page, sec, engine }) {
   await page.waitForTimeout(400);
   await page.getByText(ENGINE_LABEL[engine], { exact: true }).last().click();
   await page.waitForTimeout(500);
-  await page.keyboard.press('Escape').catch(() => {});
+  await page.keyboard.press('Escape').catch((error) => console.warn(catalogCleanupFailure('dismiss the engine picker', error)));
 }
 
 async function pickModel({ page, sec, model }) {
