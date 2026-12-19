@@ -13,6 +13,13 @@ on:
       branch: { required: true }
       mode: { description: "new or fix", default: "new" }
 
+# One run per target branch. Dispatches always run on main, so the group is keyed on
+# inputs.branch, not the ref. A paid Savant run in progress is never cancelled; a newer
+# dispatch for the same branch replaces only one that is still waiting.
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.branch }}
+  cancel-in-progress: false
+
 permissions:
   contents: write
 

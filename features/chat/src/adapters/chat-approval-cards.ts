@@ -12,6 +12,7 @@ import { approvalFormMeta, approvalTool, approvalUriPrefix, type ApprovalAnswer,
 import { browserAccessDetail, browserAccessOptions, redactData, type ChatChoice } from '@difm/contracts';
 import type { QuestionForm } from '@jini-ai/chat/core';
 import { approvalKey, chatApprovalGrants } from './chat-approval-grants.js';
+import { approvalReviewMs } from './chat-approval-timing.js';
 import type { ChatAgUiTurn as Turn } from './chat-ag-ui-turn.ts';
 type ChatAgUiTurn = Pick<Turn, 'approvalOpened' | 'messageId' | 'approvalClosed' | 'terminal' | 'lifetime' | 'owner' | 'threadId' | 'runId'>;
 
@@ -178,7 +179,7 @@ async function offerRetry({ turn, proposal, record }: Ask, { pending, changed, t
 
 async function requestDecision({ turn, proposal, record }: Ask, ports: Ports) {
   const { grants, pending } = ports;
-  const { timeoutMs = 90_000 } = proposal;
+  const { timeoutMs = approvalReviewMs } = proposal;
   const remember = approvalRemember(proposal, turn, grants);
   if (hasDuplicateTargets(proposal)) return false;
   const selection = selectionHandler(proposal, turn.threadId, grants);
@@ -350,7 +351,7 @@ export function createChatApprovalCards({ changed = () => {}, locale = () => 'en
   const surfaceExchanges = createSurfaceExchangeStore({
     clock: createSystemClock(), scheduler: createTimeoutScheduler({}),
     idGenerator: { newId: randomUUID }, defaultChannel: 'mcp-ui',
-  }, { idleTtlMs: 90_000, maxLifetimeMs: 90_000 });
+  }, { idleTtlMs: approvalReviewMs, maxLifetimeMs: approvalReviewMs });
   const pending = new Map<string, Pending>();
   const ports = { grants: chatApprovalGrants(), pending, surfaceExchanges, changed, locale, t };
   const pendingNotice = () => {

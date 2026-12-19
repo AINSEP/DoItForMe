@@ -46,6 +46,22 @@
   --jini-chart-5: #d5b65b; --jini-chart-6: #ed8cba; --jini-chart-7: #7bc2ee; --jini-chart-8: #abc66b;
 }
 
+/* Univer injects its own :root rules when a workbook mounts. These scoped aliases
+ * keep the ribbon, formula bar and portaled menus on DIFM's theme surfaces. */
+:root[data-admin-theme='difm'][data-color-scheme='light'] {
+  --univer-gray-0: var(--surface);
+  --univer-gray-50: var(--surface);
+  --univer-gray-100: var(--surface-2);
+  --univer-gray-200: var(--border);
+}
+
+:root[data-admin-theme='difm'][data-color-scheme='dark'] {
+  --univer-gray-0: var(--fg);
+  --univer-gray-800: var(--surface-2);
+  --univer-gray-900: var(--surface);
+  --univer-gray-1000: var(--surface);
+}
+
 /* Shape (both schemes): rounded cards and rows like Open Marketing, hairline borders, no heavy shadows. */
 :root[data-admin-theme='difm'] {
   --jini-radius-xs: 4px; --jini-radius-sm: 8px; --jini-radius-md: 12px; --jini-radius-lg: 16px;
