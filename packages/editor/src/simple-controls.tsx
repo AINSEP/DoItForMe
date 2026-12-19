@@ -157,16 +157,8 @@ function ColorTools({ editor, Glyph }: { editor: Editor; Glyph: EditorIcon }) {
   </ToolMenu>;
 }
 
-async function readPublicImage(source: string) {
-  const url = new URL(source);
-  if (url.protocol !== 'https:' || url.username || url.password) throw new Error('Choose a public HTTPS image URL.');
-  const response = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000) });
-  const type = response.headers.get('content-type')?.split(';')[0] ?? '';
-  const limit = 2_000_000;
-  if (!response.ok || !/^image\/(?:png|jpeg|gif|webp)$/u.test(type) || Number(response.headers.get('content-length')) > limit || !response.body) {
-    throw new Error('Choose a PNG, JPEG, GIF, or WebP image up to 2 MB.');
-  }
-  const reader = response.body.getReader();
+async function readImageChunks(body: ReadableStream<Uint8Array>, limit: number) {
+  const reader = body.getReader();
   const chunks: Uint8Array<ArrayBuffer>[] = [];
   let received = 0;
   try {
@@ -178,6 +170,19 @@ async function readPublicImage(source: string) {
       chunks.push(new Uint8Array(value));
     }
   } finally { await reader.cancel().catch(() => {}); }
+  return chunks;
+}
+
+async function readPublicImage(source: string) {
+  const url = new URL(source);
+  if (url.protocol !== 'https:' || url.username || url.password) throw new Error('Choose a public HTTPS image URL.');
+  const response = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000) });
+  const type = response.headers.get('content-type')?.split(';')[0] ?? '';
+  const limit = 2_000_000;
+  if (!response.ok || !/^image\/(?:png|jpeg|gif|webp)$/u.test(type) || Number(response.headers.get('content-length')) > limit || !response.body) {
+    throw new Error('Choose a PNG, JPEG, GIF, or WebP image up to 2 MB.');
+  }
+  const chunks = await readImageChunks(response.body, limit);
   return new Blob(chunks, { type });
 }
 
