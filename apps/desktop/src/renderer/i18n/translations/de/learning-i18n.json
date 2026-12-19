@@ -1,0 +1,30 @@
+{
+  "Text": {
+    "text": "Text",
+    "source": "71988c4d8e0803ba"
+  },
+  "Save": {
+    "text": "Speichern",
+    "source": "1509f561f2416598"
+  },
+  "Cancel": {
+    "text": "Abbrechen",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Discard": {
+    "text": "Verwerfen",
+    "source": "eb1a70e39274bb76"
+  },
+  "Edit": {
+    "text": "Bearbeiten",
+    "source": "464c4ffd019e1e96"
+  },
+  "Details": {
+    "text": "Details",
+    "source": "45989de49fb7f66d"
+  },
+  "Loading…": {
+    "text": "Wird geladen…",
+    "source": "ba3bbbe10d8bef66"
+  }
+}
