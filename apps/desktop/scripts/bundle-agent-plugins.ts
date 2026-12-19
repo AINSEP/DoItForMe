@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { buildSync, transformSync } from 'esbuild';
 import { build } from 'vite';
 
@@ -141,6 +142,13 @@ for (const entry of readdirSync(source, { withFileTypes: true })) {
     cpSync(path.join(source, entry.name), path.join(output, entry.name), { recursive: true });
   } else if (entry.isDirectory()) await copyPlugin(entry.name);
 }
+
+const higgsfield = path.dirname(fileURLToPath(import.meta.resolve('@jini-ai/agent-plugins/higgsfield-media')));
+const higgsfieldTarget = path.join(output, 'higgsfield');
+// Keep the existing desktop skill and its saved path.
+cpSync(higgsfield, higgsfieldTarget, { recursive: true,
+  filter: (file) => file !== path.join(higgsfield, 'skills/higgsfield-media') });
+checkScripts(higgsfieldTarget);
 
 const engineAdapters = path.join(output, 'engine-adapters');
 mkdirSync(engineAdapters);
