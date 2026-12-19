@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
+import { pdfStylesUrl } from '@difm/documents/testing';
+import { viewerSheetStylesUrl } from '@difm/library-media/testing';
 import { chromium } from 'playwright-core';
 
-const featureStyles = [
-  '../../../../features/documents/src/react/pdf/pdf.css',
-  '../../../../features/library-media/src/react/files/viewer-sheet.css',
-].map((path) => fileURLToPath(new URL(path, import.meta.url)));
+const featureStyles = [pdfStylesUrl, viewerSheetStylesUrl].map((url) => fileURLToPath(url));
 
 test('the signing sheet preserves PDF width and both page edges are reachable at 125% and 150%', async (t) => {
   const browser = await chromium.launch({ executablePath: process.env.DIFM_TEST_CHROMIUM || chromium.executablePath() });
