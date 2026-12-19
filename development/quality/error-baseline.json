@@ -77,7 +77,6 @@
     {"rule":"errors/catch-uses-error","file":"apps/desktop/src/renderer/page-history.ts","key":"stepPageHistory/result.committed.catch:b1f7303dc5ce75f2b496:5fa8c711247d70f5c653","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"apps/desktop/src/renderer/page-history.ts","key":"stepPageHistory/result.finished.catch:b1f7303dc5ce75f2b496:5fa8c711247d70f5c653","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"apps/desktop/src/renderer/shared/ShellChrome.tsx","key":"3bc57217c896f68a1378:5fa8c711247d70f5c653","related":[],"value":1},
-    {"rule":"errors/catch-uses-error","file":"apps/desktop/src/renderer/shared/WorkspaceDialog.tsx","key":"WorkspaceConfirmation/confirm:c25155667f89f41cd47a","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"apps/desktop/src/renderer/shared/notes.ts","key":"906da48ca807cd899284:1193b7f146e455598bb4","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"apps/desktop/src/renderer/shared/notes.ts","key":"copySource:cdc7d6b2e525f7325225","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"apps/desktop/src/renderer/views/rebase-canvas.ts","key":"rebaseCanvas:52c6420249e597136961","related":[],"value":1},
