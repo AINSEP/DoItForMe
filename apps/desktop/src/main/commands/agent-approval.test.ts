@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
-import { CHANGED, CommandRegistry, defineCommand, type Caller, type Target } from '@difm/commands';
+import { CHANGED, CommandRefusal, CommandRegistry, defineCommand, type Caller, type Target } from '@difm/commands';
 import { z } from 'zod';
 
 const command = defineCommand<Caller>();
@@ -165,3 +165,25 @@ for (const failAfterAcceptance of [false, true]) {
     assert.equal(prompted, failAfterAcceptance);
   });
 }
+
+test('a command refusal survives the initial snapshot, while the same refusal after approval is CHANGED', async () => {
+  const refusal = new CommandRefusal('HUMAN_REQUIRED');
+  let blocked = true;
+  let prompts = 0;
+  const registry = registryWithApproval(async () => {
+    prompts++;
+    blocked = true;
+    return true;
+  });
+  registry.register(boundCommand(async () => {
+    if (blocked) throw refusal;
+    return [{ kind: 'sample', id: 'reviewed', version: '1' }];
+  }, () => assert.fail('A refused command cannot apply.')));
+  const input = { a: 1, b: 2 };
+
+  await assert.rejects(registry.invoke('sample.bound', input, agent), (error) => error === refusal);
+  assert.equal(prompts, 0);
+  blocked = false;
+  await assert.rejects(registry.invoke('sample.bound', input, { ...agent, turn: 'retry' }), { code: CHANGED });
+  assert.equal(prompts, 1);
+});

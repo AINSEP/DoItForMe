@@ -1,9 +1,10 @@
+import { ToolInputError } from '@jini-ai/core';
 import { z } from 'zod';
 import { ApprovalChanged, CHANGED, canonical, freezeApproval, revalidateApproval, validateApprovalBinding, type ApprovalBinding, type Target } from './freshness.js';
 export { CHANGED, type ApprovalBinding, type Target } from './freshness.js';
 export { revisionBinding } from './revision-reader.js';
-import { CommandRefusal, type RunCommandOperation } from './failures.js';
-export { CommandRefusal, type CommandCallerLabels, type CommandRefusalCode, type RunCommandOperation } from './failures.js';
+import { CommandPreflightRefusal, CommandRefusal, type RunCommandOperation } from './failures.js';
+export { CommandPreflightRefusal, CommandRefusal, type CommandCallerLabels, type CommandRefusalCode, type RunCommandOperation } from './failures.js';
 import { minimalExample } from './examples.js';
 export { jsonResult, jsonOutput, withCommandUndo, recordedInverse } from './output.js';
 
@@ -255,6 +256,19 @@ function approvalBindingFor<C extends Caller>(command: Command<C>, readQuoteTarg
     [...await freshness.readRevision(actor, inputJson), ...await readQuoteTargets()] } };
 }
 
+async function freezeInitialApproval<C>(binding: ApprovalBinding<C>, invocation: Parameters<typeof freezeApproval<C>>[1]) {
+  try {
+    return await freezeApproval(binding, invocation);
+  } catch (error) {
+    // A deliberate refusal while building the review is still the command's outcome.
+    // Revalidation after acceptance treats any read failure as stale consent.
+    if (error instanceof ApprovalChanged && (error.cause instanceof CommandPreflightRefusal || error.cause instanceof ToolInputError)) {
+      throw error.cause;
+    }
+    throw error;
+  }
+}
+
 export class CommandRegistry<C extends Caller> {
   readonly #commands = new Map<string, Command<C>>();
   readonly #turnCalls = new Map<string, Promise<unknown>>();
@@ -408,7 +422,7 @@ export class CommandRegistry<C extends Caller> {
       input,
     });
     const binding = () => approvalBindingFor(command, readQuoteTargets);
-    const reviewed = await freezeApproval(binding(), invocation());
+    const reviewed = await freezeInitialApproval(binding(), invocation());
     const review = approvalPayload(quoted, details, input);
     const preview = await approval?.();
     let browserAccess: BrowserAccess | undefined;

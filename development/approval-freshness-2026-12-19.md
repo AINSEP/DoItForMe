@@ -15,3 +15,13 @@ On `origin/main` at `d0eab15c`, `prepareCommand` still defaulted a missing revis
 The missing-binding regression went from **0 passed / 1 failed** before R2b to **1 passed / 0 failed** after it. The focused desktop run passed **64 of 64**. It covered registration, sorted and deduplicated targets, definition drift, retry after a changed target, read failures, Files approval, downloads, approval interruption, route aliases, and PDF approval cards.
 
 Jini follow-up scope includes an atomic recheck inside the same transaction as the write and undo receipts.
+
+## R2c CI regressions
+
+`origin/main` at `d0eab15c` predates the binding snapshot introduced in `8a40402d`. That snapshot runs before the approval card exists. It wraps reader errors as `ApprovalChanged`, so the registry reported `CHANGED` when a command deliberately refused its original request. The registry now preserves typed command refusals and Jini's `ToolInputError` during the first snapshot. Revalidation still reports `CHANGED` for any read failure or fingerprint mismatch after acceptance. An unexpected error while building the review still blocks execution.
+
+The reminder regression used a schedule service fixture that exposed the delivery retry but omitted the new revision reader. The fixture now supplies both from the production delivery adapter. Its decline, receipt and scheduler assertions are unchanged.
+
+At `8a40402d`, GitHub CI reported **117 passed / 7 failed** in tool coverage and **14 passed / 1 failed** in `pnpm test` before it stopped in the first regression group. Gates passed. The new synthetic regression went from **0 passed / 1 failed** to **1 passed / 0 failed**. It uses the same refusal before review and after acceptance to check both outcomes.
+
+Cloud `pnpm test` passed **376 of 376**, including **294 desktop tests**. `pnpm run gates` and `pnpm run check:quick` passed. The browser checks use the installed Chromium because the pinned browser download was blocked in Cloud. The tool-coverage run passed the transcription, PDF autofill, and desktop-background cases before the signing group's browser host hit the fixture startup timeout. The PR's CI run supplies the full tool-coverage result.

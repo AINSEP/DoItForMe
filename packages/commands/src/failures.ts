@@ -2,7 +2,10 @@ import type { CHANGED } from './freshness.js';
 
 export type CommandRefusalCode = 'INPUT' | 'UNAVAILABLE' | 'HUMAN_REQUIRED' | 'BUSY' | typeof CHANGED;
 
-export class CommandRefusal extends Error {
+/** A deliberate refusal that can be reported when establishing whether a command is reviewable. */
+export class CommandPreflightRefusal extends Error {}
+
+export class CommandRefusal extends CommandPreflightRefusal {
   constructor(readonly code: CommandRefusalCode, readonly reason?: string, options?: ErrorOptions) {
     super(reason ? `[${code}] ${reason}` : code, options);
   }
