@@ -59,17 +59,17 @@ function dependencyNotices(inputs: readonly string[]) {
   }).join('\n\n');
 }
 
-function buildPluginScripts({ from, to, imageServer }: { from: string; to: string; imageServer: boolean }) {
-  if (!imageServer) transpileModules(from, to);
+function bundlePackage({ from, to }: { from: string; to: string }) {
   const manifest = path.join(from, 'package.json');
-  if (!imageServer && !existsSync(manifest)) return;
-  const main = imageServer ? 'server.mjs' : (JSON.parse(readFileSync(manifest, 'utf8')) as { main?: string }).main;
+  if (!existsSync(manifest)) return;
+  const { main } = JSON.parse(readFileSync(manifest, 'utf8')) as { main?: string };
   if (!main || !/^[\w-]+\.mjs$/u.test(main)) throw new Error('Declare the plugin bundle entry in package.json.');
-  const entry = path.join(from, imageServer ? 'server.mts' : main);
+  const jsEntry = path.join(from, main);
+  const entry = existsSync(jsEntry) ? jsEntry : jsEntry.replace(/\.mjs$/u, '.mts');
   const { metafile } = buildSync({ absWorkingDir: desktop, entryPoints: [entry], outfile: path.join(to, main),
     bundle: true, platform: 'node', target: 'node22', format: 'esm', metafile: true,
-    // The media barrel exposes optional SQLite stores. This plugin uses dispatch only.
-    ...(imageServer ? { external: ['better-sqlite3'] } : {}),
+    // Jini's media barrel exposes an optional native SQLite driver. The video server uses no SQLite store.
+    external: ['better-sqlite3'],
     banner: { js: "import { createRequire as bundleRequire } from 'node:module'; const require = bundleRequire(import.meta.url);" },
   });
   const notices = dependencyNotices(Object.keys(metafile!.inputs));
@@ -96,7 +96,8 @@ async function copyPlugin(name: string) {
   checkScripts(directory);
   cpSync(directory, target, { recursive: true, filter: (file) => path.basename(file) !== 'node_modules'
     && !file.endsWith('.mts') && (!file.endsWith('.tsx') || !file.startsWith(path.join(directory, 'ui') + path.sep)) });
-  buildPluginScripts({ from: directory, to: target, imageServer: name === 'image-gen' });
+  transpileModules(directory, target);
+  bundlePackage({ from: directory, to: target });
   const manifestFile = path.join(target, 'plugin.json');
   const manifest = JSON.parse(readFileSync(manifestFile, 'utf8')) as Manifest;
   const ui = manifest.extensions?.difm?.ui;
