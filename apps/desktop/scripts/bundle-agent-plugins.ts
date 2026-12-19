@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { buildSync, transformSync } from 'esbuild';
 import { build } from 'vite';
 
@@ -58,14 +59,17 @@ function dependencyNotices(inputs: readonly string[]) {
   }).join('\n\n');
 }
 
-function bundlePackage({ from, to }: { from: string; to: string }) {
+function buildPluginScripts({ from, to, imageServer }: { from: string; to: string; imageServer: boolean }) {
+  if (!imageServer) transpileModules(from, to);
   const manifest = path.join(from, 'package.json');
-  if (!existsSync(manifest)) return;
-  const { main } = JSON.parse(readFileSync(manifest, 'utf8')) as { main?: string };
+  if (!imageServer && !existsSync(manifest)) return;
+  const main = imageServer ? 'server.mjs' : (JSON.parse(readFileSync(manifest, 'utf8')) as { main?: string }).main;
   if (!main || !/^[\w-]+\.mjs$/u.test(main)) throw new Error('Declare the plugin bundle entry in package.json.');
-  const entry = path.join(from, main);
+  const entry = path.join(from, imageServer ? 'server.mts' : main);
   const { metafile } = buildSync({ absWorkingDir: desktop, entryPoints: [entry], outfile: path.join(to, main),
     bundle: true, platform: 'node', target: 'node22', format: 'esm', metafile: true,
+    // The media barrel exposes optional SQLite stores. This plugin uses dispatch only.
+    ...(imageServer ? { external: ['better-sqlite3'] } : {}),
     banner: { js: "import { createRequire as bundleRequire } from 'node:module'; const require = bundleRequire(import.meta.url);" },
   });
   const notices = dependencyNotices(Object.keys(metafile!.inputs));
@@ -92,8 +96,7 @@ async function copyPlugin(name: string) {
   checkScripts(directory);
   cpSync(directory, target, { recursive: true, filter: (file) => path.basename(file) !== 'node_modules'
     && !file.endsWith('.mts') && (!file.endsWith('.tsx') || !file.startsWith(path.join(directory, 'ui') + path.sep)) });
-  transpileModules(directory, target);
-  bundlePackage({ from: directory, to: target });
+  buildPluginScripts({ from: directory, to: target, imageServer: name === 'image-gen' });
   const manifestFile = path.join(target, 'plugin.json');
   const manifest = JSON.parse(readFileSync(manifestFile, 'utf8')) as Manifest;
   const ui = manifest.extensions?.difm?.ui;
@@ -138,6 +141,13 @@ for (const entry of readdirSync(source, { withFileTypes: true })) {
     cpSync(path.join(source, entry.name), path.join(output, entry.name), { recursive: true });
   } else if (entry.isDirectory()) await copyPlugin(entry.name);
 }
+
+const higgsfield = path.dirname(fileURLToPath(import.meta.resolve('@jini-ai/agent-plugins/higgsfield-media')));
+const higgsfieldTarget = path.join(output, 'higgsfield');
+// Keep the existing desktop skill and its saved path.
+cpSync(higgsfield, higgsfieldTarget, { recursive: true,
+  filter: (file) => file !== path.join(higgsfield, 'skills/higgsfield-media') });
+checkScripts(higgsfieldTarget);
 
 const engineAdapters = path.join(output, 'engine-adapters');
 mkdirSync(engineAdapters);

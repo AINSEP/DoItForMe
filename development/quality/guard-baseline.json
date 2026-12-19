@@ -87,13 +87,6 @@
       "value": 1
     },
     {
-      "rule": "boundary/unmodeled-loader",
-      "file": "plugins/agent/higgsfield/server.mjs",
-      "key": "dynamic:federation",
-      "related": [],
-      "value": 1
-    },
-    {
       "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/components/AppSidebar.tsx",
       "key": "[\"AppSidebar\",\"useNarrowWindow\",\"e9fa7875c57f4171ba45\"]",
