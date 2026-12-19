@@ -1,4 +1,6 @@
-export type CommandRefusalCode = 'INPUT' | 'UNAVAILABLE' | 'HUMAN_REQUIRED' | 'BUSY' | 'CHANGED';
+import type { CHANGED } from './freshness.js';
+
+export type CommandRefusalCode = 'INPUT' | 'UNAVAILABLE' | 'HUMAN_REQUIRED' | 'BUSY' | typeof CHANGED;
 
 export class CommandRefusal extends Error {
   constructor(readonly code: CommandRefusalCode, readonly reason?: string, options?: ErrorOptions) {

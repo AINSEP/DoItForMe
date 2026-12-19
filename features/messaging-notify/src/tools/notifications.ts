@@ -1,4 +1,4 @@
-import { CommandRefusal } from '@difm/commands';
+import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { defineCommand, jsonOutput } from '@difm/commands';
 import { notificationRequest, testNotificationInput, type ChatRunCaller } from '@difm/contracts';
 import { z } from 'zod';
@@ -41,7 +41,7 @@ export function bindNotificationCommands(notifications: ReturnType<typeof create
     risk: 'local-reversible', apply: ({ id }) => { if (service.markRead({ channel, id })) changed(); } }),
     command({ output: jsonOutput, id: 'notification.retry', description: 'Retry a failed desktop notification delivery.',
     approvalCopy: { title: 'Retry delivery', summary: 'Review the details before allowing this action.', actionVerb: 'Retry delivery' }, input: retry.omit({ action: true }),
-    risk: 'external', revision: ({ id }) => JSON.stringify(service.find({ channel, id }) ?? null), apply: ({ id }) => { if (service.retry({ channel, id })) { changed(); wake(); } } }),
+    risk: 'external', approvalBinding: revisionBinding('1', 'notification.retry', retry.omit({ action: true }), ({ id }) => JSON.stringify(service.find({ channel, id }) ?? null)), apply: ({ id }) => { if (service.retry({ channel, id })) { changed(); wake(); } } }),
     command({ output: jsonOutput, id: 'notification.acknowledge', description: 'Acknowledge a desktop notification navigation request.',
     input: acknowledge, risk: 'local-reversible', uiOnly: true, apply: navigation.acknowledge }),
     command({ output: jsonOutput, id: 'notification.permission', description: 'Read desktop notification support and permission when available. Electron can report support. Unknown permission means the operating system settings must be checked.',

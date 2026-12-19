@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
-import { CommandRefusal as RegistryRefusal, CommandRegistry, jsonResult } from '@difm/commands';
+import { revisionBinding, CommandRefusal as RegistryRefusal, CommandRegistry, jsonResult } from '@difm/commands';
 import { z } from 'zod';
 import { registerActivityHistory } from '@difm/admin/tools';
 import { authoredCommandExamples } from './command-examples.ts';
@@ -38,7 +38,7 @@ function harness(run?: ReturnType<typeof createDispatcher>) {
     allowCommand: (id) => id !== 'sample.write' || visible });
   registry.register(command({
     id: 'sample.write', description: 'Update the sample value', risk: 'external',
-    revision: () => value,
+    approvalBinding: revisionBinding('1', 'sample.write', z.strictObject({ target: z.strictObject({ text: z.string() }) }), () => value),
     input: z.strictObject({ target: z.strictObject({ text: z.string() }) }), output: z.string(),
     example: { target: { text: 'replacement' } },
     inverse: () => { const start = value; return () => () => { value = start; }; },
@@ -124,6 +124,7 @@ test('the shared command surface validates before dispatch and retains approval,
 test('describe_tool keeps the catalog instructions alongside the goal approval requirement', async () => {
   const { call, registry } = harness();
   registry.register(command({ id: 'goal.markDone', description: 'Confirm a goal check.', risk: 'local-reversible', agentNeedsPerson: true,
+    approvalBinding: { definitionVersion: '1', freshness: { kind: 'stateless', reason: 'The fixture only returns a fixed value.' } },
     input: z.strictObject({ goalId: z.uuid(), checkIndex: z.number() }), output: z.null(), apply: () => null }));
   const reply = await call('describe_tool', { id: 'goal.markDone' });
   const description = z.object({ usageNotes: z.string() }).parse(JSON.parse(z.string().parse(reply.content)));
@@ -133,6 +134,7 @@ test('describe_tool keeps the catalog instructions alongside the goal approval r
 test('the tool catalog adds a person-approval note to a flagged command’s usage notes', async () => {
   const { call, registry } = harness();
   registry.register(command({ id: 'sample.confirm', description: 'Confirm a sample.', risk: 'local-reversible', agentNeedsPerson: true,
+    approvalBinding: { definitionVersion: '1', freshness: { kind: 'stateless', reason: 'The fixture only returns a fixed value.' } },
     usageNotes: 'Read the sample first.', input: z.strictObject({}), output: z.null(), apply: () => null }));
   const flagged = await call('describe_tool', { id: 'sample.confirm' });
   assert.notEqual(flagged.isError, true);

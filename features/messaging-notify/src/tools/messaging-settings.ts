@@ -1,4 +1,4 @@
-import { defineCommand, jsonOutput } from '@difm/commands';
+import { revisionBinding, defineCommand, jsonOutput } from '@difm/commands';
 import { messagingRequest, type ChatRunCaller, type MessagingRequest } from '@difm/contracts';
 import { z } from 'zod';
 import type { startDesktopMessaging } from '../adapters/messaging.ts';
@@ -37,7 +37,7 @@ export function bindMessagingSettingsCommands({ settings }: ReturnType<typeof st
     command({ id: 'messaging.unpair', input: unpair, output: jsonOutput, description: description.unpair,
       risk: 'local-reversible', apply: (input, caller) => configure(input, caller.actor) }),
     command({ id: 'messaging.disconnect', input: disconnect, output: jsonOutput, description: description.disconnect,
-    revision: ({ id }) => settings.disconnectRevision(id),
+    approvalBinding: revisionBinding('1', 'messaging.disconnect', disconnect, ({ id }) => settings.disconnectRevision(id)),
       risk: 'local-reversible', riskFor: (_, caller) => caller.actor === 'agent' ? 'destructive' : 'local-reversible',
       approval: ({ id }) => ({ title: 'Disconnect messaging channel?', detail: id, confirmLabel: 'Disconnect' }),
       apply: (input, caller) => configure(input, caller.actor) }),

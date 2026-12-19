@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { desktopFilesTransaction, prepareDesktopFilesStorage } from '../composition/bridges/library-files-storage.ts';
 import { registerSidebarCommands } from './sidebar.ts';
 import { command, type CommandCaller } from './service.ts';
-import { CommandRegistry, jsonOutput, type Approval } from '@difm/commands';
+import { CHANGED, CommandRegistry, jsonOutput, type Approval } from '@difm/commands';
 import { wireFiles } from '@difm/library-media/adapters';
 import { z } from 'zod';
 
@@ -114,7 +114,7 @@ for (const change of ['rename', 'multi-target rename', 'delete'] as const) {
     if (change === 'delete') state.names.delete(a);
     else await state.registry.invoke('files.rename', { key: a, name: 'New A.pdf' }, user);
     accept();
-    await assert.rejects(result, { code: 'CHANGED' });
+    await assert.rejects(result, { code: CHANGED });
     assert.deepEqual(state.applied, []);
     assert.equal(state.names.get(b), 'B.pdf');
   });
@@ -127,7 +127,7 @@ test('Only the approval with a changed target is refused', async (t) => {
   await state.registry.invoke('files.rename', { key: a, name: 'New A.pdf' }, user);
   first.accept();
   second.accept();
-  await Promise.all([assert.rejects(first.result, { code: 'CHANGED' }), second.result]);
+  await Promise.all([assert.rejects(first.result, { code: CHANGED }), second.result]);
   assert.deepEqual(state.applied, [b]);
 });
 

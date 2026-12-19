@@ -1,4 +1,4 @@
-import { CommandRefusal } from '@difm/commands';
+import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { ToolInputError } from '@jini-ai/core';
 import { jsonOutput, command, nativeOutput } from '../command.js';
 import { type CommandCaller, type DesktopRegistry } from '../command.js';
@@ -95,7 +95,7 @@ export function registerPdfCommands(ports: PdfCommandPorts) {
   registry.register(command({ ...nativeOutput, id: 'pdf.readLocal', description: 'Open a PDF in the user’s PDF viewer.', input: pdfFileInput, risk: 'read', apply: methods.read }));
   registry.register(command({ ...nativeOutput, id: 'pdf.preview', description: 'Preview PDF edits in the user’s viewer.', input: pdfEdits, risk: 'read', apply: methods.preview }));
   registry.register(command({ ...nativeOutput, id: 'pdf.export', description: 'Save a PDF copy to a location selected by the user.',
-    revision: ({ id }) => JSON.stringify(ports.library.entry({ id }) ?? null),
+    approvalBinding: revisionBinding('1', 'pdf.export', pdfEdits, ({ id }) => JSON.stringify(ports.library.entry({ id }) ?? null)),
     input: pdfEdits, risk: 'external', humanStep: { reason: 'human-decision', hint: 'Use Download in the PDF viewer to choose where to save the PDF.', assistedBy: 'pdf.open' }, apply: methods.save }));
   registry.register(command({ ...nativeOutput, id: 'pdf.viewerAsset', description: 'Load a PDF viewer asset.',
     input: z.strictObject({ kind: z.enum(['cMapUrl', 'standardFontDataUrl', 'wasmUrl']), filename: z.string().max(100) }),

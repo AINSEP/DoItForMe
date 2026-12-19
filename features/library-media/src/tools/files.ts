@@ -1,5 +1,5 @@
 import { statSync } from 'node:fs';
-import { CommandRefusal } from '@difm/commands';
+import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { jsonOutput, type Caller, type defineCommand } from '@difm/commands';
 import { ToolInputError } from '@jini-ai/core';
 import type { FilesRegistry, FilesReporter, FilesTurnScope } from '../adapters/files/ports.js';
@@ -122,7 +122,7 @@ function registerFolderCommands<C extends Caller>({ registry, command, service }
   registry.register(command({ output: jsonOutput, id: 'files.folder.delete', risk: 'local-reversible', riskFor: agentDestructive,
     description: 'Move folders (and their subfolders) to Trash. Their items stay available in their source apps.',
     input: z.strictObject({ ids: z.array(id).min(1).max(200) }),
-    serialize: service.serialize, revision: ({ ids }) => folderDeleteRevision(service, ids),
+    serialize: service.serialize, approvalBinding: revisionBinding('1', 'files.folder.delete', z.strictObject({ ids: z.array(id).min(1).max(200) }), ({ ids }) => folderDeleteRevision(service, ids)),
     approval: ({ ids }) => ({ title: 'Move folders to Trash?', confirmLabel: 'Move to Trash',
       detail: ids.map((folder) => folderPath(service.folders.list(), folder) || folder).join('\n') }),
     apply: ({ ids }, caller) => { service.folders.remove(ids, caller); return { trashed: ids.length }; } }));
@@ -169,7 +169,7 @@ function registerItemCommands<C extends Caller>({ registry, command, service, pr
   registry.register(command({ output: jsonOutput, id: 'files.delete', risk: 'local-reversible', riskFor: agentDestructive,
     description: 'Move files to Trash (Docs and Sheets go to Office Trash). Restore them from Trash.',
     input: z.strictObject({ keys: keys.max(200) }),
-    serialize: service.serialize, revision: ({ keys }) => JSON.stringify(keys.map((key) => itemState(service, key))),
+    serialize: service.serialize, approvalBinding: revisionBinding('1', 'files.delete', z.strictObject({ keys: keys.max(200) }), ({ keys }) => keys.map((key) => itemTarget(service, key))),
     approval: ({ keys: items }) => ({ title: 'Move files to Trash?', confirmLabel: 'Move to Trash',
       detail: items.map((key) => reviewName(service, key, report)).join('\n') }),
     apply: ({ keys: items }, caller) => service.remove(items, caller) }));
@@ -261,6 +261,10 @@ function itemState(service: FilesService, key: string, includeSharing = false) {
   return includeSharing ? { ...metadata, shared } : metadata;
 }
 
+function itemTarget(service: FilesService, key: string, includeSharing = false) {
+  return { kind: 'file', id: key, version: JSON.stringify(itemState(service, key, includeSharing)) };
+}
+
 function folderState(folders: readonly FileFolder[], id: string) {
   const folder = folders.find((entry) => entry.id === id);
   return folder && [id, folderPath(folders, id), folder.parentId, folder.created];
@@ -285,9 +289,14 @@ function folderDeleteRevision(service: FilesService, ids: readonly string[]) {
   const placements = service.folders.placements(folders);
   const members = [...placements.keys()].sort().flatMap((key) => {
     const references = placements.get(key)!.map(({ folderId }) => folderId).filter((id) => id && inside.has(id)).sort();
-    return references.length ? [[key, references, itemState(service, key) !== null]] : [];
+    return references.length ? [{
+      kind: 'file-folder-membership', id: key, version: JSON.stringify([references, itemState(service, key) !== null]),
+    }] : [];
   });
-  return JSON.stringify([tree.map((id) => folderState(folders, id)), members]);
+  return [
+    ...tree.map((id) => ({ kind: 'file-folder', id, version: JSON.stringify(folderState(folders, id) ?? null) })),
+    ...members,
+  ];
 }
 
 function pathResolution(folders: readonly FileFolder[], value: string) {
@@ -306,14 +315,14 @@ function organizeRevision(service: FilesService, input: z.output<typeof organize
   const folders = service.folders.list();
   const placements = service.folders.placements(folders);
   const targets = new Set(input.folders.flatMap(({ keys }) => keys));
-  return JSON.stringify([
-    input.folders.map(({ path }) => pathResolution(folders, path)),
-    [...targets].map((key) => {
+  return [
+    ...input.folders.map(({ path }) => ({ kind: 'file-folder-path', id: path, version: JSON.stringify(pathResolution(folders, path)) })),
+    ...[...targets].map((key) => {
       const item = itemState(service, key);
       const references = item && placements.get(item.key)?.map(({ folderId }) => folderId).sort();
-      return [item, references];
+      return { kind: 'file', id: key, version: JSON.stringify([item, references]) };
     }),
-  ]);
+  ];
 }
 
 function pathState(path: string) {
@@ -328,7 +337,10 @@ function pathState(path: string) {
 }
 
 function importRevision(service: FilesService, { paths, folderId }: { paths: string[]; folderId?: string | null }) {
-  return JSON.stringify([paths.map(pathState), folderId && folderState(service.folders.list(), folderId)]);
+  return [
+    ...paths.map((id) => ({ kind: 'local-file', id, version: JSON.stringify(pathState(id)) })),
+    ...(folderId ? [{ kind: 'file-folder', id: folderId, version: JSON.stringify(folderState(service.folders.list(), folderId) ?? null) }] : []),
+  ];
 }
 
 function reviewName(service: FilesService, key: string, report?: FilesReporter) {
@@ -350,7 +362,7 @@ function organizePreview(service: FilesService, { folders, summary }: z.output<t
 function registerOrganize<C extends Caller>({ registry, command, service, report }: FilesCommandPorts<C>) {
   registry.register(command({ output: jsonOutput, id: 'files.organize', risk: 'bulk', riskFor: agentDestructive,
     description: 'Sort many files into folders in one step: give a plan of folder paths, each with item keys. Missing folders are created. The user approves the whole plan once. Nothing is deleted.',
-    input: organizeInput, serialize: service.serialize, revision: (input) => organizeRevision(service, input),
+    input: organizeInput, serialize: service.serialize, approvalBinding: revisionBinding('1', 'files.organize', organizeInput, (input) => organizeRevision(service, input)),
     approval: (input) => organizePreview(service, input, report),
     apply: ({ folders }) => {
       const moved = folders.map(({ path: value, keys: items }) => {
@@ -375,7 +387,7 @@ function registerFileDetails<C extends Caller>({ registry, command, service, vie
     description: 'Remove one label from a folder or item.',
     apply: async ({ target, label }) => ({ target, labels: await service.label(target, label, false) }) }));
   registry.register(command({ output: jsonOutput, id: 'files.view', risk: 'local-reversible', input: filesViewInput,
-    riskFor: (input) => (Object.keys(input).length ? 'local-reversible' : 'read'),
+    localRiskFor: (input) => (Object.keys(input).length ? 'local-reversible' : 'read'),
     description: 'Read or set the Folders sort or the Library/Media picker. For a non-PDF in Files Viewer, use inspector to expand the single bottom sheet to Details, Labels (tags), or Actions, or collapse it with hidden. Use sheetHeight to resize. For PDFs, use pdf.view_state and pdf.set_view.', apply: view }));
 }
 
@@ -388,7 +400,7 @@ function registerFileTransfers<C extends Caller>({ registry, command, service, d
   registry.register(command({ output: jsonOutput, id: 'files.share', risk: 'local-reversible', riskFor: agentDestructive,
     input: itemKeyInput.extend({ shared: z.boolean() }),
     description: 'Share a Library file with the assistant or make it private. Sharing changes initiated by the assistant need owner approval.',
-    serialize: service.serialize, revision: ({ key }) => JSON.stringify(itemState(service, key, true)),
+    serialize: service.serialize, approvalBinding: revisionBinding('1', 'files.share', itemKeyInput.extend({ shared: z.boolean() }), ({ key }) => [itemTarget(service, key, true)]),
     approval: ({ key, shared }) => ({
       title: shared ? 'Share this file with the assistant?' : 'Stop sharing this file with the assistant?',
       confirmLabel: shared ? 'Share file' : 'Stop sharing', detail: service.find(key).name,
@@ -396,14 +408,14 @@ function registerFileTransfers<C extends Caller>({ registry, command, service, d
     apply: ({ key, shared }) => service.share({ id: libraryId(key), shared }) }));
   registry.register(command({ output: jsonOutput, id: 'files.download', risk: 'external', input: itemKeyInput, oncePerAgentTurn: true,
     description: 'Download the original Library file to Downloads after one approval. Renderer downloads can choose a destination.',
-    revision: ({ key }) => JSON.stringify(itemState(service, key)),
+    approvalBinding: revisionBinding('1', 'files.download', itemKeyInput, ({ key }) => [itemTarget(service, key)]),
     approval: ({ key }) => ({ title: 'Download file?', confirmLabel: 'Download', detail: service.find(key).name }),
     apply: ({ key }, caller) => download(libraryId(key), caller.actor === 'agent') }));
   registry.register(command({ output: jsonOutput, id: 'files.import', risk: 'destructive', riskFor: agentDestructive,
     example: { paths: ['/Documents/example.txt'] },
     description: 'Import user-requested local files by absolute path. The user approves the exact paths. Optionally file them in an existing folder.',
     input: z.strictObject({ paths: z.array(z.string().max(4096).refine(absolutePath, 'Use an absolute file path.')).min(1).max(20), folderId: parent.optional() }),
-    serialize: service.serialize, revision: (input) => importRevision(service, input),
+    serialize: service.serialize, approvalBinding: revisionBinding('1', 'files.import', z.strictObject({ paths: z.array(z.string().max(4096).refine(absolutePath, 'Use an absolute file path.')).min(1).max(20), folderId: parent.optional() }), (input) => importRevision(service, input)),
     approval: ({ paths }) => ({ title: 'Import these files?', confirmLabel: 'Import files', detail: paths.join('\n') }),
     apply: async ({ paths, folderId }, caller) => {
       if (folderId) service.folders.folder(folderId);

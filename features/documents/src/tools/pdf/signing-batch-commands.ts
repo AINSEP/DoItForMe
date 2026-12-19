@@ -1,4 +1,4 @@
-import { CommandRefusal, recordedInverse, withCommandUndo } from '@difm/commands';
+import { revisionBinding, CommandRefusal, recordedInverse, withCommandUndo } from '@difm/commands';
 import type { PdfSigningDraft, PdfSigningTarget } from '@difm/contracts';
 import { appearanceKey, signingReviewRows } from '../../adapters/pdf/signing-fields.js';
 import { signingFinishBlocker, type SigningBatch, type SigningBatchPlan } from '../../core/pdf-signing-service.js';
@@ -79,7 +79,7 @@ export function registerSigningBatchCommands(ports: PdfSigningCommands) {
     example: { id: '00000000-0000-4000-8000-000000000001', revision: 1,
       values: [{ fieldId: '00000000-0000-4000-8000-000000000002', value: 'Sam Rivera' }] },
     description: 'Fill all known non-signature values with one approval. Use pdf.signing_state for existing field IDs and revision. For flat PDFs, use pdf.find_text and supply placements with blankId, kind and value to place and fill atomically. Dates accept clear formats and use today when omitted from a date placement. Checkboxes take true or false. Undo is available before Finish. For fill and sign in one approval use pdf.fill_and_sign.',
-    revision: (input, caller) => fill(input, caller).revisionKey,
+    approvalBinding: revisionBinding('1', 'pdf.fill_fields', fillSigningFields, (input, caller) => fill(input, caller).revisionKey),
     approval: (input, caller) => {
       const { document, rows } = fill(input, caller);
       return { title: 'Fill signing fields', confirmLabel: 'Fill fields', detail: `Fill the listed fields in ${document}.`, rows };
@@ -89,7 +89,7 @@ export function registerSigningBatchCommands(ports: PdfSigningCommands) {
   registry.register(command({ output: jsonOutput,
     id: 'pdf.apply_saved_signature', input: applySavedSignature, risk: 'external', requiresRendererApproval: true,
     description: 'Apply the owner’s saved signature and initials to batch-eligible pending fields in one approval. Read pdf.signing_state first. If any field names another signer, unassigned marks need an explicit fieldId. Ask the user which line is theirs if it is unclear. If no saved mark exists, offer to create it once with pdf.create_signature. Never invent a mark.',
-    revision: (input, caller) => marks(input, caller).revisionKey,
+    approvalBinding: revisionBinding('1', 'pdf.apply_saved_signature', applySavedSignature, (input, caller) => marks(input, caller).revisionKey),
     approval: (input, caller) => {
       const { document, rows } = marks(input, caller);
       return { title: 'Apply saved signature', confirmLabel: 'Apply saved marks', detail: `Apply the listed saved marks in ${document}.`, rows };
@@ -99,7 +99,7 @@ export function registerSigningBatchCommands(ports: PdfSigningCommands) {
   registry.register(command({ output: jsonOutput,
     id: 'pdf.fill_and_sign', input: fillAndSign, risk: 'external', requiresRendererApproval: true,
     description: 'Use for a request to fill and sign or sign and finish: in one approval review the new values, apply batch-eligible saved owner marks and save a separate signed copy. Include placements with blankId from pdf.find_text for flat forms, formValues for AcroForm fields, optional formLabels when the PDF lacks a readable label, and includeCertificate only when requested. Keeps the original. Read pdf.signing_state first. If another signer is named, unassigned marks need an explicit fieldId. Ask which line is the owner’s if unclear. Pass values: [] when no values need filling. Do not split the combined request into separate calls.',
-    revision: (input, caller) => combined(input, caller).revisionKey,
+    approvalBinding: revisionBinding('1', 'pdf.fill_and_sign', fillAndSign, (input, caller) => combined(input, caller).revisionKey),
     approval: async (input, caller) => {
       const { document, rows } = combined(input, caller);
       if (input.formValues && Object.keys(input.formValues).length) {
