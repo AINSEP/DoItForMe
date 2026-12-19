@@ -19,8 +19,10 @@ export interface HistoryControls {
 type Session = ReturnType<typeof useSessionChats>;
 const historyId = 'difm-chat-history';
 
-function ChatPageActions({ create, disabled, history }: { create: () => void; disabled: boolean; history: HistoryControls }) {
-  const t = useT();
+function ChatPageActions({ create, disabled, history, useTHook = useT }: {
+  create: () => void; disabled: boolean; history: HistoryControls; useTHook?: typeof useT;
+}) {
+  const t = useTHook();
   return <div className="difm-chat-head-actions">
     {!history.open && <IconButton label={t('New chat')} icon="chat-new-line" onClick={create} disabled={disabled} />}
     <IconButton label={t(history.open ? 'Hide conversations' : 'Show conversations')} icon="layout-right-line"
@@ -28,10 +30,10 @@ function ChatPageActions({ create, disabled, history }: { create: () => void; di
   </div>;
 }
 
-function DockChatActions({ dock, session, busy, createDisabled, search }: {
-  dock: DockControls; session: Session; busy: boolean; createDisabled: boolean; search?: ConversationBridge['search'];
+function DockChatActions({ dock, session, busy, createDisabled, search, useTHook = useT }: {
+  dock: DockControls; session: Session; busy: boolean; createDisabled: boolean; search?: ConversationBridge['search']; useTHook?: typeof useT;
 }) {
-  const t = useT();
+  const t = useTHook();
   return <div className="difm-chat-head-actions">
     <IconButton label={t('New chat')} icon="chat-new-line" onClick={session.create} disabled={createDisabled} />
     <DockPastChats session={session} busy={busy} search={search} />
@@ -40,25 +42,25 @@ function DockChatActions({ dock, session, busy, createDisabled, search }: {
   </div>;
 }
 
-export function AssistantHeader({ session, busy, dock, history, search }: {
-  session: Session; busy: boolean; dock?: DockControls; history?: HistoryControls; search?: ConversationBridge['search'];
+export function AssistantHeader({ session, busy, dock, history, search, useTHook = useT }: {
+  session: Session; busy: boolean; dock?: DockControls; history?: HistoryControls; search?: ConversationBridge['search']; useTHook?: typeof useT;
 }) {
-  const t = useT();
+  const t = useTHook();
   const { active, create, rename } = session;
   const blocked = busy || session.loading;
   const createDisabled = blocked || active?.messageCount === 0;
   return <header className="difm-chat-head">
     <div className="difm-chat-title">{active && <ConversationTitle key={active.id} title={active.title} displayTitle={active.title ?? t('New chat')}
       onRename={(title) => rename({ id: active.id, title })} />}</div>
-    {history && <ChatPageActions history={history} create={create} disabled={createDisabled} />}
-    {dock && <DockChatActions dock={dock} session={session} busy={busy} createDisabled={createDisabled} search={search} />}
+    {history && <ChatPageActions history={history} create={create} disabled={createDisabled} useTHook={useTHook} />}
+    {dock && <DockChatActions dock={dock} session={session} busy={busy} createDisabled={createDisabled} search={search} useTHook={useTHook} />}
   </header>;
 }
 
-export function ChatHistory({ session, busy, open, overlay, history, close }: {
-  session: Session; busy: boolean; open: boolean; overlay: boolean; history?: ConversationBridge; close: () => void;
+export function ChatHistory({ session, busy, open, overlay, history, close, useTHook = useT }: {
+  session: Session; busy: boolean; open: boolean; overlay: boolean; history?: ConversationBridge; close: () => void; useTHook?: typeof useT;
 }) {
-  const t = useT();
+  const t = useTHook();
   return <>
     {open && overlay && <button type="button" className="difm-chat-history-backdrop" tabIndex={-1} aria-label={t('Hide conversations')} onClick={close} />}
     <aside className="difm-chat-history" id={historyId} aria-label={t('Conversations')} hidden={!open}
