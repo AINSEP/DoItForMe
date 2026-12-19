@@ -89,16 +89,20 @@ function TaskMetadata({ ui, task, type }: { task: Task; type: ListedTaskType } &
 }
 
 function TaskRemoval({ ui, detail, onClose }: { detail: TaskDetail; onClose: () => void } & { ui: TaskUi }) {
-  const { IconButton, useT, useTaskAction } = ui;
+  const { ConfirmDialog, IconButton, useT, useTaskAction } = ui;
   const t = useT();
   const removal = useTaskAction();
+  const [confirming, setConfirming] = useState(false);
   const { id, title } = detail.task;
+  const locked = ['running', 'waiting'].includes(detail.execution?.attempt?.state ?? '');
   return <>
     <IconButton className="difm-button" label={t('Move to Trash')} icon="delete-bin-line"
-      disabled={removal.busy || ['running', 'waiting'].includes(detail.execution?.attempt?.state ?? '')}
-      onClick={() => {
-        if (!window.confirm(t('Move “{title}” to Trash?', { title }))) return;
-        removal.run({ work: async () => { await ui.invoke('task.delete', { id }); onClose(); } });
+      disabled={removal.busy || locked} onClick={() => setConfirming(true)} />
+    <ConfirmDialog open={confirming} title={t('Move “{title}” to Trash?', { title })}
+      confirmLabel={t('Move to Trash')} cancelLabel={t('Cancel')} pending={removal.busy}
+      onCancel={() => setConfirming(false)} onConfirm={() => {
+        setConfirming(false);
+        if (!locked) removal.run({ work: async () => { await ui.invoke('task.delete', { id }); onClose(); } });
       }} />
     {removal.error && <p role="alert">{t(removal.error)}</p>}
   </>;

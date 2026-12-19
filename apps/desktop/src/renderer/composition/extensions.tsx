@@ -1,5 +1,6 @@
 import { createElement, type ReactElement } from 'react';
 import { useI18n, useT } from '@jini-ai/ui';
+import { ConfirmDialog } from '@jini-ai/ui-kit/react';
 import { useZipDrop } from '@jini-ai/admin/shell/components/InstallTabCard/use-zip-drop.hooks';
 import * as views from '@difm/extensions/react';
 import { bindExtensionActions, readBridge, invoke, bindSkillReviewActions } from '../bridge.ts';
@@ -20,7 +21,7 @@ const ui: views.ExtensionUi = {
   ainsepStatus: () => invoke('browser.ainsep_status', {}),
   usePageTab, useFormats, useI18n, usePluginText, useT, useZipDrop,
   ChannelSetupHelp, DialogX, EmptyState, Glyph, InlinePageTabs, PageHeading, TabBar, TabPanel,
-  ToggleSwitch, VaultSecretInput, WorkspaceConfirmation, WorkspaceDialog,
+  ConfirmDialog, ToggleSwitch, VaultSecretInput, WorkspaceConfirmation, WorkspaceDialog,
 };
 
 function bind<Props extends { ui: views.ExtensionUi }>(View: (props: Props) => ReactElement | null) {
