@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SURFACE_EXCHANGE_ID_PARAM } from '@jini-ai/core';
 import { approvalAnswer, approvalFormMeta, type ApprovalProposal } from '@difm/contracts';
-import { parseUIResource } from '@jini-ai/protocol/mcp-ui';
+import { parseUIResource, readExpiresAt } from '@jini-ai/protocol/mcp-ui';
 import { ChatAgUiTurn } from './chat-ag-ui-turn.ts';
 import { createChatApprovalCards } from './chat-approval-cards.ts';
 
@@ -98,6 +98,19 @@ test('Allow for this chat remains bound to the selected browser profile', async 
   const otherProfile = second.ask({ ...proposal, rememberKey: 'ainsep:chrome:spare' });
   answer('remember-chat', exchange((await second.resource()).resource.text), { decision: 'cancel' });
   assert.equal(await otherProfile, false);
+});
+
+test('desktop approval deadlines allow two minutes unless the caller limits review', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1_000 });
+  const { turn, answer, signal } = setup();
+  for (const timeoutMs of [undefined, 30_000, 180_000]) {
+    const review = turn('review');
+    const result = review.ask({ signal, timeoutMs, descriptor: { id: 'goal.resume' } });
+    const resource = await review.resource();
+    assert.equal(readExpiresAt({ resource }), Date.now() + (timeoutMs === 30_000 ? 30_000 : 120_000));
+    answer('review', exchange(resource.resource.text), { decision: 'cancel' });
+    assert.equal(await result, false);
+  }
 });
 
 test('Run again replaces an expired card with a fresh human review of the same action', { timeout: 2000 }, async () => {

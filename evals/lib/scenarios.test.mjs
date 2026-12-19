@@ -74,6 +74,17 @@ test('load and select the new scenarios from the on-disk suite', async () => {
   assert.equal(demo.find(({ c }) => c.id === 'demo-script-todo-ambiguous').c.turns[0].endOnChoice, true);
 });
 
+test('opencode runs the Codex variant of each case with the Codex budget', async () => {
+  const cases = await loadScenarios({ dir: path.resolve(import.meta.dirname, '../scenarios') });
+  const codex = selectRuns({ cases, suite: 'nav-matrix', engine: 'codex', repeat: 1 });
+  const opencode = selectRuns({ cases, suite: 'nav-matrix', engine: 'opencode', repeat: 1 });
+  assert.ok(codex.length > 100);
+  assert.deepEqual(opencode.map(({ c }) => c.id), codex.map(({ c }) => c.id));
+  assert.ok(opencode.every(({ c, engine }) => engine === 'opencode' && c.budget.opencode === c.budget.codex));
+  const claudeOnly = [{ id: 'claude-only', suite: 'nav-matrix', engines: ['claude'], budget: { claude: 10, codex: 20 }, tier: 'core' }];
+  assert.deepEqual(selectRuns({ cases: claudeOnly, suite: 'nav-matrix', engine: 'opencode', repeat: 1 }), []);
+});
+
 test('PDF autofill cases run on both chat surfaces outside the demo suite', async () => {
   const cases = await loadScenarios({ dir: path.resolve(import.meta.dirname, '../scenarios') });
   const jobs = selectRuns({ cases, engine: 'codex', repeat: 1,

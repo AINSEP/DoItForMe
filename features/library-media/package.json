@@ -7,6 +7,9 @@
   "engines": {
     "node": ">=24"
   },
+  "scripts": {
+    "test:layout": "node --test src/testing/viewer-sheet-layout.test.ts"
+  },
   "exports": {
     ".": {
       "@difm/source": "./src/core/index.ts",
@@ -68,6 +71,7 @@
     "@types/node": "24.13.3",
     "@types/react": "^19.2.18",
     "jsdom": "29.1.1",
+    "playwright-core": "1.65.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "@types/react-dom": "^19.2.4"

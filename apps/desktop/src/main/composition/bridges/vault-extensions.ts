@@ -10,7 +10,8 @@ import { assertBearerToken, mcpTokenForm } from '../../external-mcp-elicitation.
 import { type ExternalMcp, type PluginControlStore, type ScopedControls, bindPluginSetup, type PluginPackages } from './extensions-adapters.ts';
 import { DEFAULT_PROVIDER_PRESETS } from '@jini-ai/integrations/media-providers/catalog';
 import { configureApiKeyProviders } from '@difm/secrets-vault';
-import { probePublicHttps } from '../../adapters/public-web.ts';
+import { createNodeGuardedHttpPorts } from '@jini-ai/platform/http/guarded';
+import { bindPublicHttpsProbe } from '../../adapters/public-web.ts';
 import { pluginKeyDeclarations } from './vault-plugin-declarations.ts';
 import type { DatabaseSync } from 'node:sqlite';
 
@@ -24,7 +25,7 @@ export function bindWorkspaceCredentials(ports: {
 }) {
   const { mcp, packages, report } = ports;
   const apiKeys = bindApiKeys<InstalledPackage>({
-    ...ports, providers: apiKeyProviders, probePublicHttps, assertBearerToken,
+    ...ports, providers: apiKeyProviders, probePublicHttps: bindPublicHttpsProbe(createNodeGuardedHttpPorts({})), assertBearerToken,
     packages: { list: packages.list, get: (input) => ({ root: packages.get(input).root }),
       declarations: (plugins) => pluginKeyDeclarations(packages, report, plugins) },
     mcp: {

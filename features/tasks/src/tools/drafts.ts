@@ -16,7 +16,8 @@ export function registerTaskDraftCommands({ registry, tasks }: { registry: Deskt
       draft(input, caller);
       tasks.editDraft(input);
     } }));
-  registry.register(command({ output: jsonOutput, id: 'task.approveDraft', description: 'Approve the exact saved artifact identified by its draft ID from task.get. Requires confirmation from a person when called by an agent.',
+  registry.register(command({ output: jsonOutput, id: 'task.approveDraft',
+    description: 'Mark the exact saved artifact identified by its draft ID from task.get as approved. This does not send or publish it. Agents need confirmation from a person.',
     input: taskIdInput, risk: 'local-reversible', agentNeedsPerson: true,
     revision: (input, caller) => JSON.stringify(draft(input, caller)),
     approval: (input, caller) => {

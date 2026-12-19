@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { test, type TestContext } from 'node:test';
-import { CommandRegistry, defineCommand, type Caller } from '@difm/commands';
+import { CommandRegistry, defineCommand, type Caller, type Operation } from '@difm/commands';
 import type { TaskArtifact } from '@difm/contracts';
 import { registerTaskDraftCommands } from '@difm/tasks/tools';
 import { z } from 'zod';
@@ -79,6 +79,29 @@ test('a command that always handles approval does not prompt twice', async () =>
   registry.register(command({ ...sample, id: 'sample.delegated', risk: 'external', handlesApproval: true }));
   await registry.invoke('sample.delegated', {}, agent);
   assert.deepEqual(events, ['apply']);
+});
+
+test('an unrelated write during review leaves consent valid and consent is logged before apply', async () => {
+  const operations: Operation[] = [];
+  const registry = new CommandRegistry<Caller>({
+    newId: randomUUID, now: Date.now, log: (operation) => operations.push(operation),
+    approve: async () => {
+      await registry.invoke('sample.unrelated', {}, person);
+      return true;
+    },
+  });
+  const sample = { input: z.strictObject({}), output: z.null(), risk: 'local-reversible' } as const;
+  registry.register(command({ ...sample, id: 'sample.unrelated', description: 'Update an unrelated item.', apply: () => null }));
+  registry.register(command({ ...sample, id: 'sample.reviewed', description: 'Update the reviewed item.',
+    agentNeedsPerson: true, revision: () => 'reviewed-item-revision',
+    apply: () => {
+      const reviewed = operations.findLast(({ command: id }) => id === 'sample.reviewed');
+      assert.equal(reviewed?.state, 'started');
+      assert.equal(reviewed?.approvalDecision, 'approved');
+      return null;
+    },
+  }));
+  assert.equal(await registry.invoke('sample.reviewed', {}, agent), null);
 });
 
 test('approval decisions persist separately from the initiator and preserve existing operation rows', async (t) => {

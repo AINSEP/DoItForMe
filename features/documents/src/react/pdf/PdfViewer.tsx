@@ -268,23 +268,25 @@ function PdfPageStage({ ui, doc, overlay, pageSizes, formOverlay, interactiveFor
   const { stage, pages, onScroll, window } = continuous;
   const [editingPage, setEditingPage] = useState<number>();
   return <div ref={stage} className="difm-pdf-stage" onScroll={onScroll} style={{ '--pdf-scale': zoom / 100 } as CSSProperties}>
-    {Array.from({ length: doc.pageCount }, (_, i) => {
-      const page = i + 1;
-      const render = (page >= window.start && page <= window.end) || page === editingPage;
-      const size = pageSizes?.[i];
-      const highlights = pageHighlights(matches, page);
-      return <div key={page} className="difm-pdf-paper" ref={(element) => { pages.current[page] = element; }}
-        style={size && { aspectRatio: size.width + ' / ' + size.height }}
-        onFocusCapture={() => setEditingPage(page)} onBlurCapture={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) setEditingPage((editing) => editing === page ? undefined : editing);
-        }}>
-        {render && <PdfCanvas ui={ui} doc={doc} page={page} interactiveForms={interactiveForms}>
-          {highlights && <FindHighlights items={highlights} />}
-          {formOverlay?.(page)}
-          {overlay?.(page)}
-        </PdfCanvas>}
-      </div>;
-    })}
+    <div className="difm-pdf-pages">
+      {Array.from({ length: doc.pageCount }, (_, i) => {
+        const page = i + 1;
+        const render = (page >= window.start && page <= window.end) || page === editingPage;
+        const size = pageSizes?.[i];
+        const highlights = pageHighlights(matches, page);
+        return <div key={page} className="difm-pdf-paper" ref={(element) => { pages.current[page] = element; }}
+          style={size && { aspectRatio: size.width + ' / ' + size.height }}
+          onFocusCapture={() => setEditingPage(page)} onBlurCapture={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setEditingPage((editing) => editing === page ? undefined : editing);
+          }}>
+          {render && <PdfCanvas ui={ui} doc={doc} page={page} interactiveForms={interactiveForms}>
+            {highlights && <FindHighlights items={highlights} />}
+            {formOverlay?.(page)}
+            {overlay?.(page)}
+          </PdfCanvas>}
+        </div>;
+      })}
+    </div>
   </div>;
 }
 
