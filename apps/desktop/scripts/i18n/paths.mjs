@@ -2,9 +2,9 @@ import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-export const root = fileURLToPath(new URL('../../../../', import.meta.url));
+export const root = path.dirname(fileURLToPath(new URL('../../../../package.json', import.meta.url)));
 export const translationsRoot = path.join(root, 'apps/desktop/src/renderer/i18n/translations');
-export { localeCodes } from '../../../../packages/contracts/src/i18n/locales.ts';
+export { localeCodes } from '@difm/contracts';
 
 export function filesIn(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {

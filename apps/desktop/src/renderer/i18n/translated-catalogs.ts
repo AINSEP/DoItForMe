@@ -1905,7 +1905,6 @@ export const translatedCatalogs: Record<string, Record<string, string>> = {
     ["Wrap lines"]: "Ajustar líneas",
     ["Unwrap lines"]: "Desactivar ajuste de líneas",
     ["preview"]: "vista previa",
-    ["Something went wrong."]: "Algo salió mal.",
     ["This preview could not be loaded."]: "No se pudo cargar esta vista previa.",
     ["Available"]: "Disponible",
     ["Unversioned"]: "Sin versión",
