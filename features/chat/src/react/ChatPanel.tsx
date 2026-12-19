@@ -1,3 +1,4 @@
+import { useComposerVoiceInput } from '@jini-ai/voice/react';
 import type { useI18n, useT } from '@jini-ai/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComposerDiscoveryGroup, ComposerDiscoverySelection } from '@jini-ai/chat/react';
@@ -129,8 +130,8 @@ function localSelection(selection: Picker['selection'], agents: Inventory['agent
   return resolveChatPaneSelection({ agents, requested: requested ?? defaultAgentSelection });
 }
 
-function AssistantPane<B extends ChatBridge, R>({ ui, useDiscovery, useCompose, session, inventory, picker, transport, header, onActivityChange, busy, files, audio, audioSettings, hidden, listen, agentPluginsMode, meetingReview, meeting }: Audio & {
-  ui: ChatPanelUi<B, R>; useDiscovery: typeof useChatDiscovery; useCompose: typeof useComposeRequests;
+function AssistantPane<B extends ChatBridge, R>({ ui, useDiscovery, useCompose, useComposerVoice, session, inventory, picker, transport, header, onActivityChange, busy, files, audio, audioSettings, hidden, listen, agentPluginsMode, meetingReview, meeting }: Audio & {
+  ui: ChatPanelUi<B, R>; useDiscovery: typeof useChatDiscovery; useCompose: typeof useComposeRequests; useComposerVoice: typeof useComposerVoiceInput;
   session: Session; inventory: Inventory; picker: Picker; transport: Transport; agentPluginsMode: AgentPluginsMode; meetingReview?: R;
   meeting?: MeetingComposer;
   listen: ReplyListener; files?: ChatBridge['files']; header: React.ReactNode; busy: boolean; onActivityChange: (activity: ChatPaneActivity) => void;
@@ -143,9 +144,9 @@ function AssistantPane<B extends ChatBridge, R>({ ui, useDiscovery, useCompose, 
   }, [session]);
   const fileAccess = ui.useAttachmentAccess({ bridge: files, conversationId });
   const agents = inventory.agents.filter(isPickerEngine);
-  const composer = useRef<ChatPaneComposerHandle | null>(null);
+  const { composerHandle: composer, insertTranscript } = useComposerVoice<ChatPaneComposerHandle>();
   const voice = ui.useChatAudio({ bridge: audio, settings: audioSettings, active: !hidden && !session.loading,
-    conversationId, listen, insert: (text) => composer.current?.insertText(text) });
+    conversationId, listen, insert: insertTranscript });
   const reviewError = ui.useMeetingReview({ review: meetingReview, conversationId, ready: !busy, composer });
   useCompose(composer);
   return <>
@@ -284,7 +285,7 @@ function AssistantChat<B extends ChatBridge, R>({ ui, useHistory, useLink, useSa
           else next.delete(chatId);
           return next;
         })}>
-          <AssistantPane ui={ui} useDiscovery={useChatDiscovery} useCompose={useComposeRequests} session={session} inventory={inventory} picker={picker} busy={busy}
+          <AssistantPane ui={ui} useDiscovery={useChatDiscovery} useCompose={useComposeRequests} useComposerVoice={useComposerVoiceInput} session={session} inventory={inventory} picker={picker} busy={busy}
             transport={transport} header={header} onActivityChange={setActivity} files={bridge.files} listen={listen} {...audio}
             agentPluginsMode={agentPluginsMode} meetingReview={meetingReview} meeting={meeting} />
         </ui.ChatQueueBoundary>

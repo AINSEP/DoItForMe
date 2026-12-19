@@ -1,0 +1,9 @@
+{
+  "name": "difm-image-gen-plugin",
+  "private": true,
+  "main": "server.mjs",
+  "dependencies": {
+    "@jini-ai/agent-plugins": "0.7.31",
+    "@jini-ai/integrations": "0.7.31"
+  }
+}
