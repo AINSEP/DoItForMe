@@ -13,3 +13,9 @@
 .difm-memory-editor { max-width: 680px; }
 .difm-memory-meta { margin: 0; color: var(--muted); font-size: var(--text-xs); }
 .difm-memory-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.difm-memory-summary > summary { cursor: pointer; font-weight: var(--weight-medium); }
+.difm-memory-summary :is(p, ul, nav) { margin-block: var(--space-2) 0; }
+.difm-memory-summary li { overflow-wrap: anywhere; }
+.difm-memory-summary nav { gap: var(--space-4); }
+#memory-results { display: grid; gap: var(--space-4); }
