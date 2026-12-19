@@ -14,7 +14,17 @@ const backgroundWork = [
   ['schedule runs', "SELECT id FROM scheduler_runs WHERE status = 'running'"],
 ] as const;
 
-export function bindEvalWorkspace({ chat, commands, db, chatDb }: { chat: ChatAgUi; commands: DesktopCommands; db: DatabaseSync; chatDb: DatabaseSync }): EvalWorkspace {
+// Only the pause and cleanup controls the eval reset needs, so this file stays free of the scheduler and outbox wiring.
+type EvalSchedules = {
+  suspend: () => void;
+  resume: () => void;
+  proposals: { list: () => readonly { id: string }[]; dismiss: (input: { id: string }) => unknown };
+};
+type EvalNotifications = { pause: () => Promise<void>; resume: () => void };
+
+export function bindEvalWorkspace({ chat, commands, db, chatDb, schedules, notifications }: {
+  chat: ChatAgUi; commands: DesktopCommands; db: DatabaseSync; chatDb: DatabaseSync; schedules: EvalSchedules; notifications: EvalNotifications;
+}): EvalWorkspace {
   const activeWork = () => [
     ...backgroundWork.flatMap(([label, sql]) => db.prepare(sql).all().map(({ id }) => `${label}: ${id}`)),
     ...chatDb.prepare("SELECT id FROM phone_runs WHERE status = 'running'").all().map(({ id }) => `phone run: ${id}`),
