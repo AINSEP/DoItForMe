@@ -22,8 +22,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@jini-ai/core": "0.7.17",
-    "@jini-ai/diagnostics": "0.7.12",
+    "@jini-ai/core": "0.7.28",
+    "@jini-ai/diagnostics": "0.7.20",
     "@jini-ai/memory": "0.7.12"
   },
   "devDependencies": {
