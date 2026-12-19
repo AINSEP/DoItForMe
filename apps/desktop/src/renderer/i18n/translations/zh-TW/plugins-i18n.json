@@ -62,5 +62,9 @@
   "Available": {
     "text": "可用",
     "source": "e674447337e83c13"
+  },
+  "Not installed": {
+    "text": "尚未安裝",
+    "source": "d177cdc09a4ea3f3"
   }
 }

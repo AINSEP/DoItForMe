@@ -38,5 +38,37 @@
   "Value": {
     "text": "值",
     "source": "8e37953d23daca5f"
+  },
+  "Canvas": {
+    "text": "畫布",
+    "source": "3824a9f4dafe92c6"
+  },
+  "Remove from canvas": {
+    "text": "從畫布移除",
+    "source": "3e4656c48e2a2332"
+  },
+  "Save": {
+    "text": "儲存",
+    "source": "1509f561f2416598"
+  },
+  "Name": {
+    "text": "名稱",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Description": {
+    "text": "描述",
+    "source": "526e0087cc3f254d"
+  },
+  "Notes": {
+    "text": "筆記",
+    "source": "8a7525b1492fb848"
+  },
+  "Dismiss": {
+    "text": "關閉",
+    "source": "48845bff334a50a5"
+  },
+  "Move to Trash": {
+    "text": "移至垃圾桶",
+    "source": "9adcdf33dce13da7"
   }
 }

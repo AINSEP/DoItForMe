@@ -2,5 +2,9 @@
   "Start": {
     "text": "啟動",
     "source": "e4bb9f1ece9af926"
+  },
+  "Send test notification": {
+    "text": "傳送測試通知",
+    "source": "d0ef86e220fc4cc2"
   }
 }

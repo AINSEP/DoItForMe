@@ -26,5 +26,13 @@
   "failed": {
     "text": "失敗",
     "source": "5d28a90f4498a814"
+  },
+  "Running": {
+    "text": "執行中",
+    "source": "f4ccae29e1bb0c20"
+  },
+  "Done": {
+    "text": "完成",
+    "source": "11a6767d5674c7e4"
   }
 }
