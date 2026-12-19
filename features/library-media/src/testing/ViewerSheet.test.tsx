@@ -49,12 +49,12 @@ test('the one sheet expands from the header or handle, changes tabs, resizes and
     assert.match(sheet.querySelector('[role=tabpanel]')?.textContent ?? '', /actions content/u);
     const key = (key: string) => act(async () => { handle.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key, bubbles: true })); });
     await key('ArrowUp');
-    assert.equal(sheet.style.getPropertyValue('--viewer-sheet-size'), '45%');
+    assert.equal(sheet.parentElement?.style.getPropertyValue('--viewer-sheet-size'), '45%');
     await key('Escape');
     assert.equal(sheet.dataset.open, 'false');
     await click(handle);
     assert.equal(sheet.dataset.open, 'true');
-    assert.equal(sheet.style.getPropertyValue('--viewer-sheet-size'), '45%');
+    assert.equal(sheet.parentElement?.style.getPropertyValue('--viewer-sheet-size'), '45%');
     assert.match(sheet.querySelector('[role=tabpanel]')?.textContent ?? '', /actions content/u);
     await key('Escape');
     assert.equal(dom.window.document.activeElement, handle);
@@ -77,6 +77,6 @@ async function dragSheet({ dom, sheet, handle }: { dom: JSDOM; sheet: HTMLElemen
   await pointer('pointermove', 300);
   assert.equal(sheet.dataset.open, 'true');
   await pointer('pointerup', 300);
-  assert.equal(sheet.style.getPropertyValue('--viewer-sheet-size'), '46%');
+  assert.equal(sheet.parentElement?.style.getPropertyValue('--viewer-sheet-size'), '46%');
   assert.equal(sheet.dataset.open, 'true');
 }
