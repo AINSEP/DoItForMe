@@ -35,6 +35,7 @@
     "guards": "node development/scripts/check-guards.mjs",
     "guards:prepare": "node development/scripts/check-guards.mjs --prepare",
     "guards:capture": "node development/scripts/check-guards.mjs --capture",
+    "why:reword": "node development/scripts/why-reword.mjs",
     "guards:fixtures": "node development/scripts/guard-negative-fixtures.mjs",
     "transport:check": "node --import tsx development/scripts/check-transport-contracts.ts",
     "features:check": "node development/scripts/check-feature-packages.mjs"
