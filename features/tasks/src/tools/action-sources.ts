@@ -63,7 +63,7 @@ export function buildActionTools({ read, review, allowed, enabled, weekly, scope
         return { ...result, href: actionItemRoute, items: result.items.map((item) => ({ ...item, href: actionItemHref(item.id) })) };
       } }),
     scopedRecordCommand({ id: 'actionItems.weeklyTasks', input: weeklyInput, risk: 'read',
-      description: 'Read tasks completed in an inclusive UTC date range, tasks waiting on the user, and pending Action Items with source and review links. Null owners and due dates are unresolved. Omit both dates for the last seven UTC dates.',
+      description: 'Read tasks completed in an inclusive UTC date range, tasks waiting on the user, and pending Action Items with source and review links. Null owners and due dates are unresolved. Provide both since and until (YYYY-MM-DD) for a custom range, or omit both for the last seven UTC dates.',
       run: ({ data, runId }) => {
         if (!enabled() || !scopeOf({ runId })?.libraryChatId) throw new CommandRefusal('INPUT', 'Weekly review needs the Action Items plugin turned on and a regular chat. '
           + 'Ask the owner, or turn it on with invoke {"command": "plugin.enable", "input": {"id": "action-items", "enabled": true}}, which they approve.');
