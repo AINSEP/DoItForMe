@@ -14,5 +14,13 @@
   "Approve": {
     "text": "অনুমোদন করুন",
     "source": "6007acbe30b2cd98"
+  },
+  "Details": {
+    "text": "বিস্তারিত",
+    "source": "45989de49fb7f66d"
+  },
+  "Retry": {
+    "text": "আবার চেষ্টা করুন",
+    "source": "942087cc2d41e013"
   }
 }

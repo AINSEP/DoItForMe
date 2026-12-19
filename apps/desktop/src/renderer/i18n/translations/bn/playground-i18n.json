@@ -38,5 +38,37 @@
   "Value": {
     "text": "মান",
     "source": "8e37953d23daca5f"
+  },
+  "Canvas": {
+    "text": "ক্যানভাস",
+    "source": "3824a9f4dafe92c6"
+  },
+  "Remove from canvas": {
+    "text": "ক্যানভাস থেকে সরান",
+    "source": "3e4656c48e2a2332"
+  },
+  "Save": {
+    "text": "সংরক্ষণ করুন",
+    "source": "1509f561f2416598"
+  },
+  "Name": {
+    "text": "নাম",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Description": {
+    "text": "বিবরণ",
+    "source": "526e0087cc3f254d"
+  },
+  "Notes": {
+    "text": "নোট",
+    "source": "8a7525b1492fb848"
+  },
+  "Dismiss": {
+    "text": "বন্ধ করুন",
+    "source": "48845bff334a50a5"
+  },
+  "Move to Trash": {
+    "text": "ট্র্যাশে সরান",
+    "source": "9adcdf33dce13da7"
   }
 }

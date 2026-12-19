@@ -1,0 +1,18 @@
+{
+  "Stop": {
+    "text": "বন্ধ",
+    "source": "cae7d57bc067a514"
+  },
+  "Time": {
+    "text": "সময়",
+    "source": "33b93476cf597a33"
+  },
+  "Outcome": {
+    "text": "ফলাফল",
+    "source": "4e80abb5b14656d4"
+  },
+  "Failed": {
+    "text": "ব্যর্থ",
+    "source": "031a8f0f659df890"
+  }
+}
