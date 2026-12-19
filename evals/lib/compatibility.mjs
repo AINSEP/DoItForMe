@@ -31,20 +31,20 @@ export function hostReadiness({ status } = {}) {
   return { ok: true, stage: 'host', status };
 }
 
-function providerModel(id) {
-  return Boolean(id && /^[^/\s]+\/[^\s]+$/u.test(id) && !/(?:-free$|\/beam[- ]free)/iu.test(id));
+const supportedEngines = new Set(['codex', 'claude', 'agy', 'opencode']);
+
+function configuredProviderModel(model, configuredModels) {
+  return typeof model === 'string' && /^[^/\s]+\/[^/\s]+$/u.test(model)
+    && !/(?:-free$|\/beam[- ]free)/iu.test(model)
+    && Array.isArray(configuredModels) && configuredModels.includes(model);
 }
 
 export function policyAdmission({ allowed, engine, model, configuredModels } = {}) {
-  if (allowed !== true) return { ok: false, stage: 'policy', reason: bounded(reasonCodes.policyDenied, `${engine ?? 'engine'} is not allowed`) };
-  if (typeof engine !== 'string' || !engine.trim() || engine !== engine.trim() || engine !== engine.toLowerCase()) {
-    return { ok: false, stage: 'policy', reason: bounded(reasonCodes.policyDenied, `${engine ?? 'engine'} is not a canonical engine`) };
+  if (allowed !== true || !supportedEngines.has(engine)) {
+    return { ok: false, stage: 'policy', reason: bounded(reasonCodes.policyDenied, 'engine is unsupported or disallowed') };
   }
-  if (engine === 'opencode') {
-    const configured = Array.isArray(configuredModels) && configuredModels.includes(model);
-    if (typeof model !== 'string' || !providerModel(model) || !/^[^/\s]+\/[^/\s]+$/u.test(model) || !configured) {
-      return { ok: false, stage: 'policy', reason: bounded(reasonCodes.modelUnconfigured, 'opencode needs a configured provider model') };
-    }
+  if (engine === 'opencode' && !configuredProviderModel(model, configuredModels)) {
+    return { ok: false, stage: 'policy', reason: bounded(reasonCodes.modelUnconfigured, 'opencode needs a configured provider model') };
   }
   return { ok: true, stage: 'policy' };
 }
@@ -65,7 +65,7 @@ function modelArguments(argv) {
     if (typeof value !== 'string') continue;
     if (value === '--model' || value === '-m') {
       const next = argv[index + 1];
-      if (typeof next === 'string' && next !== '--' && !next.startsWith('-')) { values.push(next); index++; }
+      if (typeof next === 'string' && !next.startsWith('-')) { values.push(next); index++; }
       else values.push('');
     } else if (value.startsWith('--model=')) {
       values.push(value.slice('--model='.length));
@@ -87,26 +87,40 @@ export function dispatchEvidence({ intent = {}, observed } = {}) {
   const cliVersion = typeof observed.cliVersion === 'string' ? observed.cliVersion.trim() : '';
   const spawn = observed.spawn === 'observed' ? 'observed' : 'missing';
   const exit = observed.exit === 'observed' ? 'observed' : 'missing';
-  const stop = observed.stop === 'observed' ? 'observed' : observed.stop === 'not-requested' ? 'not-requested' : 'unverified';
+  const stop = observedStop(observed.stop);
   const base = { requested, executableFamily, observedModel, cliVersion, spawn, exit, stop };
-  if (typeof executableFamily !== 'string' || !executableFamily.trim() ||
-    typeof requested.executableFamily !== 'string' || !requested.executableFamily.trim() ||
-    executableFamily !== requested.executableFamily) {
-    return { ...base, status: 'missing', settlement: 'missing', reason: bounded(reasonCodes.dispatchMissing, `wrong executable family ${executableFamily ?? 'unknown'}`) };
+  return { ...base, ...dispatchSettlement(base, models) };
+}
+
+function observedStop(stop) {
+  return stop === 'observed' || stop === 'not-requested' ? stop : 'unverified';
+}
+
+function invocationIssue({ executableFamily, requested, cliVersion, spawn }) {
+  if (!positive(executableFamily) || !sameId(executableFamily, requested.executableFamily)) {
+    return `wrong executable family ${executableFamily ?? 'unknown'}`;
   }
-  if (!cliVersion) return { ...base, status: 'missing', settlement: 'missing', reason: bounded(reasonCodes.dispatchMissing, 'installed CLI version not observed') };
-  if (spawn !== 'observed') return { ...base, status: 'missing', settlement: 'missing', reason: bounded(reasonCodes.dispatchMissing, 'no child spawn') };
-  const requestedModel = typeof requested.model === 'string' ? requested.model : '';
-  if (models.length !== 1 || !observedModel.trim() || !requestedModel.trim() || observedModel !== requestedModel) {
-    const detail = models.length > 1 ? `${models.length} model flags`
-      : models.length === 0 ? 'no requested model flag'
-      : !observedModel.trim() ? 'blank requested model'
-      : `requested model ${observedModel} is not ${requestedModel || 'specified'}`;
-    return { ...base, status: 'incomplete', settlement: exit === 'observed' ? 'exited' : 'running', reason: bounded(reasonCodes.dispatchIncomplete, detail) };
-  }
-  if (exit !== 'observed') return { ...base, status: 'incomplete', settlement: 'running', reason: bounded(reasonCodes.dispatchIncomplete, 'child has not exited') };
-  if (stop === 'unverified') return { ...base, status: 'observed', settlement: 'unverified', reason: bounded(reasonCodes.dispatchIncomplete, 'stop is unverified') };
-  return { ...base, status: 'observed', settlement: 'verified' };
+  if (!cliVersion) return 'installed CLI version not observed';
+  if (spawn !== 'observed') return 'no child spawn';
+}
+
+function modelIssue(models, requestedModel) {
+  if (models.length > 1) return `${models.length} model flags`;
+  if (!models.length) return 'no requested model flag';
+  const [model] = models;
+  if (!positive(model)) return 'blank requested model';
+  if (!sameId(model, requestedModel)) return 'observed model differs from requested model';
+}
+
+function dispatchSettlement(base, models) {
+  const issue = invocationIssue(base);
+  if (issue) return { status: 'missing', settlement: 'missing', reason: bounded(reasonCodes.dispatchMissing, issue) };
+  const mismatch = modelIssue(models, base.requested.model);
+  const exited = base.exit === 'observed';
+  if (mismatch) return { status: 'incomplete', settlement: exited ? 'exited' : 'running', reason: bounded(reasonCodes.dispatchIncomplete, mismatch) };
+  if (!exited) return { status: 'incomplete', settlement: 'running', reason: bounded(reasonCodes.dispatchIncomplete, 'child has not exited') };
+  if (base.stop === 'unverified') return { status: 'observed', settlement: 'unverified', reason: bounded(reasonCodes.dispatchIncomplete, 'stop is unverified') };
+  return { status: 'observed', settlement: 'verified' };
 }
 
 function positive(output) {
@@ -132,20 +146,28 @@ function dedupe(rows) {
 export function classifyReceipt({ expected = {}, requested = {}, receipts = [], approvedSources } = {}) {
   const approved = Array.isArray(approvedSources)
     ? approvedSources.filter((source) => typeof source === 'string' && source.trim()) : [];
-  if (!approved.length || approved.length !== approvedSources.length) {
+  if (approved.length === 0 || approved.length !== approvedSources.length) {
     return { status: 'missing', reason: bounded(reasonCodes.receiptMissing, 'approved receipt sources are not configured') };
   }
+  const eligible = scopedReceipts(receipts, expected);
+  if (typeof eligible === 'string') return { status: 'missing', reason: bounded(reasonCodes.receiptMissing, eligible) };
+  return trustedReceipt(eligible, approved, requested);
+}
+
+function scopedReceipts(receipts, expected) {
   const all = Array.isArray(receipts) ? receipts.filter((row) => row && typeof row === 'object') : [];
   const byRun = all.filter((row) => sameId(row.appRunId, expected.appRunId) && sameId(row.turnId, expected.turnId));
   const bySession = byRun.filter((row) => sameId(row.nativeSessionId, expected.nativeSessionId));
   const eligible = bySession.filter((row) => sameId(row.userParentId, expected.userParentId));
-  if (!eligible.length) {
-    const sameSession = all.some((row) => sameId(row.nativeSessionId, expected.nativeSessionId));
-    const why = !byRun.length
-      ? sameSession ? 'only an earlier turn receipt on this session' : 'no receipt for this app run and turn'
-      : !bySession.length ? 'receipt is for another native session' : 'receipt has a stale or wrong user parent';
-    return { status: 'missing', reason: bounded(reasonCodes.receiptMissing, why) };
-  }
+  if (eligible.length) return eligible;
+  const sameSession = all.some((row) => sameId(row.nativeSessionId, expected.nativeSessionId));
+  const why = !byRun.length
+    ? sameSession ? 'only an earlier turn receipt on this session' : 'no receipt for this app run and turn'
+    : !bySession.length ? 'receipt is for another native session' : 'receipt has a stale or wrong user parent';
+  return why;
+}
+
+function trustedReceipt(eligible, approved, requested) {
   // Only trusted, nonblank sources are evidence; filter before dedupe so untrusted duplicates or
   // competing finals cannot merge with or outvote trusted receipts.
   const trusted = eligible.filter((row) => typeof row.source === 'string' && row.source.trim() && approved.includes(row.source));
@@ -158,7 +180,10 @@ export function classifyReceipt({ expected = {}, requested = {}, receipts = [], 
   if (candidates.length > 1) {
     return { status: 'ambiguous', reason: bounded(reasonCodes.receiptAmbiguous, `${candidates.length} competing final receipts`) };
   }
-  const [{ row, sources }] = candidates;
+  return completeReceipt(candidates[0], requested);
+}
+
+function completeReceipt({ row, sources }, requested) {
   const provenance = [...sources].filter(Boolean).sort();
   if (row.completed !== true) return { status: 'missing', provenance, reason: bounded(reasonCodes.receiptMissing, 'assistant response is not completed') };
   if (!positive(row.output)) return { status: 'missing', provenance, reason: bounded(reasonCodes.receiptMissing, 'no positive output') };
@@ -173,8 +198,15 @@ export function classifyReceipt({ expected = {}, requested = {}, receipts = [], 
 
 export function behaviorVerdict({ assertion, completedOutput } = {}) {
   if (!positive(completedOutput)) return { status: 'unobserved', pass: undefined };
-  if (typeof assertion !== 'function') throw new Error('A completed reply needs an explicit assertion.');
-  const pass = Boolean(assertion(completedOutput));
+  const pass = typeof assertion === 'function' ? assertion(completedOutput) : undefined;
+  if (typeof pass !== 'boolean') {
+    // Observe rejected asynchronous callbacks even though they cannot grade a reply.
+    const error = Object.assign(new Error('A completed reply requires an assertion that returns a boolean synchronously.'), {
+      code: 'invalid_behavior_assertion',
+    });
+    if (pass instanceof Promise) void pass.catch((cause) => { error.cause = cause; });
+    throw error;
+  }
   return { status: pass ? 'pass' : 'fail', pass };
 }
 
@@ -184,20 +216,27 @@ export function turnRecord({ host, policy, dispatch, receipt, behavior } = {}) {
     return { admission: { ok: false, stage: gate.stage, reason: gate.reason },
       dispatch: 'unobserved', receipt: 'unobserved', behavior: 'unobserved', compatibility: 'blocked', reason: gate.reason };
   }
-  const dispatchStatus = dispatch?.status ?? 'missing';
-  const receiptStatus = dispatchStatus === 'observed' && dispatch?.settlement === 'verified' ? receipt?.status ?? 'missing' : 'unobserved';
-  const behaviorStatus = behavior?.status ?? 'unobserved';
-  const compatibility = receiptStatus === 'exact' ? 'exact'
-    : receiptStatus === 'mismatched' ? 'mismatched'
-      : receiptStatus === 'ambiguous' ? 'ambiguous' : 'missing';
+  return admittedTurn(dispatch ?? {}, receipt, behavior);
+}
+
+const receiptGrades = new Set(['exact', 'mismatched', 'ambiguous']);
+
+function verifiedReceiptStatus(dispatch, receipt) {
+  if (dispatch?.status === 'observed' && dispatch.settlement === 'verified') return receipt?.status ?? 'missing';
+  return 'unobserved';
+}
+
+function admittedTurn(dispatch, receipt, behavior) {
+  const receiptStatus = verifiedReceiptStatus(dispatch, receipt);
+  const reason = dispatch.reason ?? receipt?.reason;
   return {
     admission: { ok: true },
-    dispatch: dispatchStatus,
+    dispatch: dispatch.status ?? 'missing',
     receipt: receiptStatus,
-    behavior: behaviorStatus,
-    compatibility,
-    ...(dispatch?.settlement ? { settlement: dispatch.settlement } : {}),
-    ...(dispatch?.reason ? { reason: dispatch.reason } : receipt?.reason ? { reason: receipt.reason } : {}),
+    behavior: behavior?.status ?? 'unobserved',
+    compatibility: receiptGrades.has(receiptStatus) ? receiptStatus : 'missing',
+    ...(dispatch.settlement ? { settlement: dispatch.settlement } : {}),
+    ...(reason ? { reason } : {}),
   };
 }
 
