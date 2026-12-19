@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { chromium } from 'playwright-core';
 
 test('both PDF page edges are reachable at 125% and 150%', async (t) => {
-  const browser = await chromium.launch({ executablePath: process.env.DIFM_TEST_CHROMIUM || chromium.executablePath() });
+  const browser = await chromium.launch({ executablePath: process.env.DIFM_CHROMIUM_PATH || process.env.DIFM_TEST_CHROMIUM || chromium.executablePath() });
   t.after(() => browser.close());
   const page = await browser.newPage();
 

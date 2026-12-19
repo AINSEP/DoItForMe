@@ -30,7 +30,7 @@ test('built-in Chromium keeps tab refs, reviews a form, isolates turns and stops
   const url = `http://127.0.0.1:${server.address().port}`;
   const errors = [];
   const browser = bindPlaywrightBrowser({
-    launch: () => chromium.launch({ executablePath: process.env.DIFM_TEST_CHROMIUM || chromium.executablePath(), headless: true }),
+    launch: () => chromium.launch({ executablePath: process.env.DIFM_CHROMIUM_PATH || process.env.DIFM_TEST_CHROMIUM || chromium.executablePath(), headless: true }),
     onError: (error) => errors.push(error),
   });
   t.after(() => browser.close());
