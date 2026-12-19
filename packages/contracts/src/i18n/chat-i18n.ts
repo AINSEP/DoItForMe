@@ -1,5 +1,6 @@
 export const chatEs = {
   'Another approval is waiting in chat.': 'Hay otra aprobación pendiente en el chat.',
+  'Another approval is waiting in chat. Answer the open card first.': 'Hay otra aprobación pendiente en el chat. Responde primero a la tarjeta abierta.',
   'Approval waiting in chat': 'Aprobación pendiente en el chat',
   'Open the approval in chat': 'Abrir la aprobación en el chat',
   'Run again': 'Volver a ejecutar',
@@ -8,6 +9,7 @@ export const chatEs = {
   'Approval declined.': 'Solicitud rechazada.',
   'Choose a configured OpenCode model.': 'Elige un modelo configurado de OpenCode.',
   'This approval is no longer available.': 'Esta aprobación ya no está disponible.',
+  'This approval is no longer available. Ask the assistant for a new card.': 'Esta aprobación ya no está disponible. Pide al asistente una tarjeta nueva.',
   'This choice is no longer available.': 'Esta opción ya no está disponible.',
   'Response received.': 'Respuesta recibida.',
   'Could not send your approval.': 'No se pudo enviar tu respuesta.',

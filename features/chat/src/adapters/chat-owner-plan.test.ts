@@ -122,7 +122,7 @@ test('a second request in the same chat reports the open card instead of declini
   const first = chat.ask({ descriptor: { id: 'files.download' }, input: { id: 'first' }, signal });
   const id = exchange((await chat.resource()).resource.text);
   await assert.rejects(chat.ask({ descriptor: { id: 'files.download' }, input: { id: 'second' }, signal }),
-    /Another approval is waiting in chat/u);
+    { code: 'CHAT_CARD_BUSY', message: /Another approval is waiting in chat/u });
   answer('busy-chat', id, { decision: 'cancel' });
   assert.equal(await first, false);
 });
