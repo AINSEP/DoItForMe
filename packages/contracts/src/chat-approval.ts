@@ -5,6 +5,8 @@ import { z } from 'zod';
 export const approvalFormMeta = 'difm/approval-question-form';
 export const approvalTool = 'chat.answerApproval';
 export const approvalUriPrefix = 'ui://difm/approval/';
+/** Time to answer a DIFM approval prompt. */
+export const approvalLifetimeMs = 120_000;
 export const approvalChannels = {
   answer: 'difm:chat:answer-approval',
   pending: 'difm:chat:pending-approval',

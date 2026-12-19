@@ -1,4 +1,4 @@
-import { redactData, redactSecrets } from '@difm/contracts';
+import { approvalLifetimeMs, redactData, redactSecrets } from '@difm/contracts';
 import type { FederationDeps } from '@jini-ai/mcp/federation';
 import type { ToolDescriptor } from '@jini-ai/core';
 
@@ -42,13 +42,18 @@ export function bindExternalConfirmation({ reviewInWindow, approve, t = (key) =>
     const detail = `${redactSecrets({ input: request.remoteName })}\n\n${review}`;
     const title = redactSecrets({ input: `Confirm ${label} request` });
     const message = redactSecrets({ input: confirmation });
-    const deadline = AbortSignal.timeout(120_000);
+    let deadline: AbortSignal | undefined;
     let approved = false;
     try {
       report?.({ pending: true });
-      const signal = AbortSignal.any([context.signal, deadline]);
-      const proposal = externalProposal(request, { signal, label, confirmation, t });
-      const local = approve?.({ daemonRunId: context.run?.id, title, message, detail, signal, proposal });
+      // The chat card owns its expiry, so the parent can still offer Run again.
+      const proposal = externalProposal(request, { signal: context.signal, label, confirmation, t });
+      const local = approve?.({ daemonRunId: context.run?.id, title, message, detail, signal: context.signal, proposal });
+      let signal = context.signal;
+      if (local === undefined) {
+        deadline = AbortSignal.timeout(approvalLifetimeMs);
+        signal = AbortSignal.any([signal, deadline]);
+      }
       approved = await (local ?? reviewInWindow({ title, message, detail, signal, reviewLength: review.length }));
       return approved && !signal.aborted ? { confirmed: true } : { confirmed: false, result: { cancelled: true } };
     } finally {
@@ -57,9 +62,9 @@ export function bindExternalConfirmation({ reviewInWindow, approve, t = (key) =>
   };
 }
 
-function approvalDecision(approved: boolean, signal: AbortSignal, deadline: AbortSignal) {
+function approvalDecision(approved: boolean, signal: AbortSignal, deadline?: AbortSignal) {
   if (signal.aborted) return 'abandoned';
-  return approved ? 'approved' : deadline.aborted ? 'expired' : 'declined';
+  return approved ? 'approved' : deadline?.aborted ? 'expired' : 'declined';
 }
 
 function formatArguments({ args }: { args: Readonly<Record<string, unknown>> }) {

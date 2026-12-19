@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { redactData, redactError } from '../../contracts/redaction.ts';
 import { defineCommand, type CommandRegistry } from '@difm/commands';
 import type { BrowserWindow, Dialog } from 'electron';
-import type { ApprovalProposal, AskChatApproval, BrowserTurnGrant, ChatFailureReporter, ChatScopeReader, CommandCaller, CommandRegistrar } from '@difm/contracts';
+import { approvalLifetimeMs, type ApprovalProposal, type AskChatApproval, type BrowserTurnGrant, type ChatFailureReporter, type ChatScopeReader, type CommandCaller, type CommandRegistrar } from '@difm/contracts';
 import { type PluginPackages, bindBrowserSelection } from '../composition/bridges/extensions-adapters.ts';
 import { browserOperations, type BrowserProvider, type BrowserStep } from '../../contracts/browser-provider.ts';
 import type { ActionModes } from '../action-modes/wiring.ts';
@@ -99,7 +99,7 @@ function approveShare({ dialog, window, focus }: { dialog: Pick<Dialog, 'showMes
   return async ({ origin, signal: lifetime }: { origin: string; signal: AbortSignal }) => {
     const parent = window();
     if (!parent || parent.isDestroyed() || lifetime.aborted) return false;
-    const signal = AbortSignal.any([lifetime, AbortSignal.timeout(120_000)]);
+    const signal = AbortSignal.any([lifetime, AbortSignal.timeout(approvalLifetimeMs)]);
     focus();
     const { response } = await dialog.showMessageBox(parent, {
       type: 'question', title: 'Share Chrome tab', message: 'Let AI assist in this Chrome tab?',

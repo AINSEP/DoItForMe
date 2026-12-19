@@ -8,7 +8,7 @@ import { createSystemClock } from '@jini-ai/platform/system';
 import type { UIResource, UIResourceUri } from '@jini-ai/protocol/mcp-ui';
 import { askChoice } from '@jini-ai/mcp/tools/ask-choice';
 import { buildConfirmationSurface, buildFormSurface, buildOutcomeSurface, toolApprovalConfirmation } from '@jini-ai/ui/mcp-ui/surfaces';
-import { approvalFormMeta, approvalTool, approvalUriPrefix, type ApprovalAnswer, type ApprovalNotice, type ApprovalProposal } from '@difm/contracts';
+import { approvalFormMeta, approvalLifetimeMs, approvalTool, approvalUriPrefix, type ApprovalAnswer, type ApprovalNotice, type ApprovalProposal } from '@difm/contracts';
 import { browserAccessDetail, browserAccessOptions, redactData, type ChatChoice } from '@difm/contracts';
 import type { QuestionForm } from '@jini-ai/chat/core';
 import { approvalKey, chatApprovalGrants } from './chat-approval-grants.js';
@@ -178,7 +178,7 @@ async function offerRetry({ turn, proposal, record }: Ask, { pending, changed, t
 
 async function requestDecision({ turn, proposal, record }: Ask, ports: Ports) {
   const { grants, pending } = ports;
-  const { timeoutMs = 90_000 } = proposal;
+  const { timeoutMs = approvalLifetimeMs } = proposal;
   const remember = approvalRemember(proposal, turn, grants);
   if (hasDuplicateTargets(proposal)) return false;
   const selection = selectionHandler(proposal, turn.threadId, grants);
@@ -299,7 +299,7 @@ function submittedChoice(answer: Awaited<ReturnType<typeof askChoice>>, options:
 }
 
 async function choose({ turn, proposal, record }: Choose, { t, locale, changed, surfaceExchanges, pending }: Ports) {
-  const signal = AbortSignal.any([proposal.signal, turn.lifetime, AbortSignal.timeout(90_000)]);
+  const signal = AbortSignal.any([proposal.signal, turn.lifetime, AbortSignal.timeout(approvalLifetimeMs)]);
   const notice = choiceNotice(turn, signal, pending);
   if (!notice) return;
   const uri: UIResourceUri = `${approvalUriPrefix}${notice.cardId}`;
@@ -350,7 +350,7 @@ export function createChatApprovalCards({ changed = () => {}, locale = () => 'en
   const surfaceExchanges = createSurfaceExchangeStore({
     clock: createSystemClock(), scheduler: createTimeoutScheduler({}),
     idGenerator: { newId: randomUUID }, defaultChannel: 'mcp-ui',
-  }, { idleTtlMs: 90_000, maxLifetimeMs: 90_000 });
+  }, { idleTtlMs: approvalLifetimeMs, maxLifetimeMs: approvalLifetimeMs });
   const pending = new Map<string, Pending>();
   const ports = { grants: chatApprovalGrants(), pending, surfaceExchanges, changed, locale, t };
   const pendingNotice = () => {
