@@ -185,9 +185,6 @@ importers:
       '@fullcalendar/core':
         specifier: 6.1.22
         version: 6.1.22
-      '@fullcalendar/react':
-        specifier: 6.1.22
-        version: 6.1.22(@fullcalendar/core@6.1.22)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fullcalendar/timegrid':
         specifier: 6.1.22
         version: 6.1.22(@fullcalendar/core@6.1.22)
