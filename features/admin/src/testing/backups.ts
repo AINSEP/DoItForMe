@@ -17,7 +17,7 @@ const passKey = (passphrase: string | undefined) => passphrase === undefined ? u
 export function createMemoryBackups(): BackupPort {
   const backups = new Map<string, { record: BackupRecord; key?: string }>();
   const downloads = new Map<string, { record: BackupRecord; key?: string }>();
-  let settings = { ...nextBackup('daily'), retention: defaultBackupRetention };
+  let settings: ReturnType<typeof updateBackupSchedule> = { ...nextBackup('daily'), retention: { ...defaultBackupRetention } };
   let pendingRestore = false;
   const find = (id: string) => {
     const saved = backups.get(id);
