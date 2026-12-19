@@ -62,5 +62,9 @@
   "Available": {
     "text": "Tersedia",
     "source": "e674447337e83c13"
+  },
+  "Not installed": {
+    "text": "Belum terinstal",
+    "source": "d177cdc09a4ea3f3"
   }
 }

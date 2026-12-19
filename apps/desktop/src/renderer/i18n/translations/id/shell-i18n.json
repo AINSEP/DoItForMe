@@ -298,5 +298,13 @@
   "D": {
     "text": "D",
     "source": "3f39d5c348e5b79d"
+  },
+  "Move up": {
+    "text": "Pindahkan ke atas",
+    "source": "c66feb5eb8f217c7"
+  },
+  "Move down": {
+    "text": "Pindahkan ke bawah",
+    "source": "40bb50da160cdc21"
   }
 }
