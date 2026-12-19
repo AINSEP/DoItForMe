@@ -78,6 +78,12 @@ type SessionPorts<Deck, Format extends string> = {
   report?: ChatFailureReporter;
 };
 type Address = { runId: string; owner: string };
+type ConversationAddress = Address & { threadId: string };
+const maxCompletedRuns = 32;
+
+function replayKey({ owner, threadId, runId }: ConversationAddress) {
+  return JSON.stringify([owner, threadId, runId]);
+}
 
 export class ChatSession<Deck, Format extends string> implements ChatDelivery, ChatContinuation {
   readonly #ports: SessionPorts<Deck, Format>;
@@ -85,7 +91,7 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
   readonly #cards: ChatApprovalCards;
   readonly #stopped = new Set<string>();
   readonly #active = new Map<string, ActiveRun<ChatAgUiTurn<Deck, Format>>>();
-  #last?: ChatAgUiTurn<Deck, Format>;
+  readonly #completed = new Map<string, ChatAgUiTurn<Deck, Format>>();
 
   constructor({ ports, approvals, cards = createChatApprovalCards() }: { ports: SessionPorts<Deck, Format>; approvals: ChatAgUiApprovals; cards?: ChatApprovalCards }) {
     this.#ports = ports;
@@ -101,8 +107,18 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
     for (const active of this.#active.values()) if (active.turn === turn) return active;
   }
 
-  #find({ runId, owner }: Address) {
-    return [...this.#turns(), this.#last].find((turn) => turn?.runId === runId && turn.owner === owner);
+  #findActive({ runId, owner }: Address) {
+    return this.#turns().find((turn) => turn.runId === runId && turn.owner === owner);
+  }
+
+  #findForConversation(address: ConversationAddress, active = this.#findActive(address)) {
+    if (active?.threadId === address.threadId) return active;
+    return this.#completed.get(replayKey(address));
+  }
+
+  #remember(turn: ChatAgUiTurn<Deck, Format>) {
+    if (this.#completed.size >= maxCompletedRuns) this.#completed.delete(this.#completed.keys().next().value!);
+    this.#completed.set(replayKey(turn), turn);
   }
 
   #start({ input, owner }: { input: RunAgentInput; owner: string }) {
@@ -126,7 +142,7 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
         ...(error instanceof Error ? { message: redactSecrets({ input: error.message }) } : {}) };
     }).then((result) => {
       ports.runs?.unprotect?.({ requestId: launch.requestId });
-      this.#last = turn;
+      this.#remember(turn);
       this.#active.delete(launch.conversationId);
       turn.finish(result);
     });
@@ -137,13 +153,16 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
     const parsed = RunAgentInputSchema.parse(raw) as RunAgentInput;
     if (parsed.resume?.length) return this.#approvals.resume({ input: parsed, owner }).follow({ sink, replay: false });
     if (parsed.parentRunId) {
-      const found = this.#find({ runId: parsed.parentRunId, owner });
-      if (!found || found.threadId !== parsed.threadId) throw new Error('This reply is no longer available.');
+      const found = this.#findForConversation({ runId: parsed.parentRunId, owner, threadId: parsed.threadId });
+      if (!found) throw new Error('This reply is no longer available.');
       return found.follow({ sink, replay: true });
     }
-    const turn = this.#find({ runId: parsed.runId, owner }) ?? this.#start({ input: parsed, owner });
-    if (turn.threadId !== parsed.threadId) throw new Error('The run belongs to another conversation.');
-    return turn.follow({ sink, replay: true });
+    const address = { runId: parsed.runId, owner, threadId: parsed.threadId };
+    const active = this.#findActive(address);
+    const found = this.#findForConversation(address, active);
+    if (found) return found.follow({ sink, replay: true });
+    if (active) throw new Error('The run belongs to another conversation.');
+    return this.#start({ input: parsed, owner }).follow({ sink, replay: true });
   }
 
   liveDocument(raw: unknown) {
@@ -156,16 +175,17 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
   }
 
   async stop({ runId, owner }: Address) {
-    const turn = this.#find({ runId, owner });
+    const turn = this.#findActive({ runId, owner });
     const active = this.#running(turn);
     if (active) {
       active.cancel.abort();
       return active.turn.settled;
     }
-    if (!turn) {
-      if (this.#stopped.size >= 32) this.#stopped.delete(this.#stopped.values().next().value!);
-      this.#stopped.add(owner + ':' + runId);
+    for (const completed of this.#completed.values()) {
+      if (completed.runId === runId && completed.owner === owner) return;
     }
+    if (this.#stopped.size >= 32) this.#stopped.delete(this.#stopped.values().next().value!);
+    this.#stopped.add(owner + ':' + runId);
   }
 
   async load({ conversationId }: { conversationId: string }): Promise<ChatMessage[]> {

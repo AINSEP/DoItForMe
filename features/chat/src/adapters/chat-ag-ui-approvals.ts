@@ -11,7 +11,7 @@ type ResumeRegistry = ReturnType<typeof createAgUiResumeRegistry<Pause>>;
 
 function approvalRegistry() {
   return createAgUiResumeRegistry<Pause>({
-    caps: { global: 1, perScope: 1 }, nowMs: Date.now,
+    caps: { global: 32, perScope: 1 }, nowMs: Date.now,
     schedule: ({ delayMs, callback }) => {
       const timer = setTimeout(callback, delayMs);
       return () => clearTimeout(timer);
@@ -24,42 +24,50 @@ function approvalRegistry() {
   });
 }
 
+function approvalCapacityError() {
+  return Object.assign(new Error('All available external approval slots for this request are occupied. Try again after a pending approval ends.'), {
+    code: 'CHAT_APPROVAL_CAPACITY',
+  });
+}
+
 export function createChatAgUiApprovals() {
   const registry = approvalRegistry();
   function request(action: Request): Promise<boolean> {
     const { turn, title, message, detail } = action;
     const signal = AbortSignal.any([action.signal, turn.lifetime]);
     if (signal.aborted || turn.terminal) return Promise.resolve(false);
-    return new Promise<boolean>((resolve) => {
+    return new Promise<boolean>((resolve, reject) => {
       const interruptId = randomUUID();
       const expiresAtMs = Date.now() + 120_000;
       const retryId = randomUUID();
       const retryUntilMs = expiresAtMs + 300_000;
       let parked = interruptId;
       const abort = () => registry.abandon({ interruptId: parked, reason: 'stopped' });
+      const detachAbort = () => signal.removeEventListener('abort', abort);
       const finish = (allow: boolean) => {
-        signal.removeEventListener('abort', abort);
+        detachAbort();
         resolve(allow && !signal.aborted);
       };
+      const rejectCapacity = () => {
+        detachAbort();
+        reject(approvalCapacityError());
+      };
       const { owner: ownerKey, threadId, segmentId: parentRunId } = turn;
-      const address = { ownerKey, scopeKey: ownerKey, threadId, parentRunId };
+      const address = { ownerKey, scopeKey: JSON.stringify([ownerKey, threadId]), threadId, parentRunId };
       // Only the separate retry token survives expiry. Redeeming it parks a new
       // confirmation for the held invocation and cannot grant the old one.
       const expire = () => {
         parked = retryId;
         const retry = (again: boolean) => {
-          signal.removeEventListener('abort', abort);
+          detachAbort();
           resolve(again ? request(action) : false);
         };
         if (!registry.park({ ...address, interruptId: retryId, expiresAtMs: retryUntilMs, state: { turn, finish: retry } })) {
           if (!turn.terminal) turn.beginSegment({ runId: randomUUID() });
-          finish(false);
+          rejectCapacity();
         }
       };
-      if (!registry.park({ ...address, interruptId, expiresAtMs, state: { turn, finish, expire } })) {
-        finish(false);
-        return;
-      }
+      if (!registry.park({ ...address, interruptId, expiresAtMs, state: { turn, finish, expire } })) return rejectCapacity();
       signal.addEventListener('abort', abort, { once: true });
       turn.closeMessage();
       turn.emit({ type: EventType.STATE_DELTA, delta: [{ op: 'replace', path: '/status', value: 'awaiting-approval' }] });
