@@ -58,6 +58,24 @@ test('dismissing a choice card returns no answer', async () => {
   assert.equal(s.cards.pending(), undefined);
 });
 
+test('a choice card in one chat does not block another chat', { timeout: 2000 }, async () => {
+  const s = setup();
+  const first = s.cards.choose({ turn: s.turn, record: s.record, proposal: { title: 'First', prompt: 'One', signal: s.signal } });
+  const { id: firstId } = await s.exchangeFromCard();
+  const opened = Promise.withResolvers<unknown>();
+  const other = { ...s.turn, threadId: 'other-chat', approvalOpened: opened.resolve };
+  const second = s.cards.choose({ turn: other, record: s.record, proposal: { title: 'Second', prompt: 'Two', signal: s.signal } });
+  const markup = parseUIResource({ value: await opened.promise })?.resource.text;
+  assert.ok(markup);
+  assert.match(markup, /Second/u);
+  const secondId = new RegExp(`"${SURFACE_EXCHANGE_ID_PARAM}":"([a-f0-9-]+)"`, 'u').exec(markup)?.[1];
+  assert.ok(secondId);
+  s.answer(secondId, { [SURFACE_TYPED_ANSWER_PARAM]: 'two' }, 'other-chat');
+  assert.deepEqual(await second, { text: 'two' });
+  s.answer(firstId, { [SURFACE_TYPED_ANSWER_PARAM]: 'one' });
+  assert.deepEqual(await first, { text: 'one' });
+});
+
 test('a terminal turn cannot open a choice card', async () => {
   const s = setup();
   let opened = false;

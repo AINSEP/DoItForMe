@@ -84,7 +84,7 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
   readonly #approvals: ChatAgUiApprovals;
   readonly #cards: ChatApprovalCards;
   readonly #stopped = new Set<string>();
-  #active?: ActiveRun<ChatAgUiTurn<Deck, Format>>;
+  readonly #active = new Map<string, ActiveRun<ChatAgUiTurn<Deck, Format>>>();
   #last?: ChatAgUiTurn<Deck, Format>;
 
   constructor({ ports, approvals, cards = createChatApprovalCards() }: { ports: SessionPorts<Deck, Format>; approvals: ChatAgUiApprovals; cards?: ChatApprovalCards }) {
@@ -93,12 +93,20 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
     this.#cards = cards;
   }
 
+  #turns() {
+    return [...this.#active.values()].map(({ turn }) => turn);
+  }
+
+  #running(turn?: ChatAgUiTurn<Deck, Format>) {
+    for (const active of this.#active.values()) if (active.turn === turn) return active;
+  }
+
   #find({ runId, owner }: Address) {
-    return [this.#active?.turn, this.#last].find((turn) => turn?.runId === runId && turn.owner === owner);
+    return [...this.#turns(), this.#last].find((turn) => turn?.runId === runId && turn.owner === owner);
   }
 
   #start({ input, owner }: { input: RunAgentInput; owner: string }) {
-    if (this.#active) throw new Error('The assistant is still finishing the previous reply.');
+    if (this.#active.has(input.threadId)) throw new Error('The assistant is still finishing the previous reply.');
     if (this.#stopped.delete(owner + ':' + input.runId)) throw new Error('Stopped by the user.');
     const ports = this.#ports;
     const launch = readStart({ input, selection: ports.selection });
@@ -108,7 +116,7 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
       : launch;
     turn.messageId = `reply-${launch.messageId}`;
     const cancel = new AbortController();
-    this.#active = { turn, cancel };
+    this.#active.set(launch.conversationId, { turn, cancel });
     ports.runs?.protect?.({ requestId: launch.requestId, id: scopedLaunch.conversationId });
     turn.settled = ports.execute({ input: scopedLaunch, turn, signal: cancel.signal, ...(owner === 'app' && {
       ask: (proposal) => this.#ask({ turn, proposal }), choose: (proposal) => this.#choose(turn, proposal),
@@ -119,7 +127,7 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
     }).then((result) => {
       ports.runs?.unprotect?.({ requestId: launch.requestId });
       this.#last = turn;
-      this.#active = undefined;
+      this.#active.delete(launch.conversationId);
       turn.finish(result);
     });
     return turn;
@@ -140,14 +148,17 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
 
   liveDocument(raw: unknown) {
     const input = liveDocumentCall.parse(raw);
-    const turn = this.#active?.turn;
-    if (turn?.owner === 'app') return turn.liveDocument.handle(input);
+    for (const { turn } of this.#active.values()) {
+      if (turn.owner !== 'app') continue;
+      const operation = turn.liveDocument.handle(input);
+      if (operation) return operation;
+    }
   }
 
   async stop({ runId, owner }: Address) {
     const turn = this.#find({ runId, owner });
-    const active = this.#active;
-    if (active && active.turn === turn) {
+    const active = this.#running(turn);
+    if (active) {
       active.cancel.abort();
       return active.turn.settled;
     }
@@ -158,7 +169,7 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
   }
 
   async load({ conversationId }: { conversationId: string }): Promise<ChatMessage[]> {
-    const turn = this.#active?.turn;
+    const turn = this.#active.get(conversationId)?.turn;
     const messages = redactUserHistory({ history: await this.#ports.history.loadMessages({ conversationId }) }, { redactUserText: redactChatCredentials });
     if (turn?.owner === 'app' && turn.threadId === conversationId && turn.messageId &&
       !messages.some(({ id }) => id === turn.messageId)) {
@@ -168,8 +179,8 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
   }
 
   #ask({ turn, proposal }: { turn: ChatAgUiTurn<Deck, Format>; proposal: ApprovalProposal }) {
-    const active = this.#active;
-    if (active?.turn !== turn || active.cancel.signal.aborted) return Promise.resolve(false);
+    const active = this.#running(turn);
+    if (!active || active.cancel.signal.aborted) return Promise.resolve(false);
     const signal = AbortSignal.any([proposal.signal, active.cancel.signal]);
     return this.#cards.ask({ turn, proposal: { ...proposal, signal }, record: (cardId, resource) => {
       this.#ports.runs?.recordApproval({ conversationId: turn.threadId, messageId: turn.messageId!, cardId, resource });
@@ -177,21 +188,22 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
   }
 
   async #choose(turn: ChatAgUiTurn<Deck, Format>, proposal: ChatChoice) {
-    const active = this.#active;
-    if (active?.turn !== turn || active.cancel.signal.aborted) return;
+    const active = this.#running(turn);
+    if (!active || active.cancel.signal.aborted) return;
     const signal = AbortSignal.any([proposal.signal, active.cancel.signal]);
     return this.#cards.choose({ turn, proposal: { ...proposal, signal }, record: (cardId, resource) => {
       this.#ports.runs?.recordApproval({ conversationId: turn.threadId, messageId: turn.messageId!, cardId, resource });
     } });
   }
 
-  pendingApproval() { return this.#cards.pending(); }
+  pendingApproval(conversationId?: string) { return this.#cards.pending(conversationId); }
   pendingApprovalSummary() { return this.#cards.pendingSummary(); }
   answerApproval(input: Parameters<ChatApprovalCards['answer']>[0]) { return this.#cards.answer(input); }
 
   approve({ daemonRunId, proposal, ...request }: ApprovalRelayRequest) {
-    const turn = this.#active?.turn;
-    if (!daemonRunId || turn?.daemonRunId !== daemonRunId) return;
+    if (!daemonRunId) return;
+    const turn = this.#turns().find((candidate) => candidate.daemonRunId === daemonRunId);
+    if (!turn) return;
     if (turn.owner === 'app') return proposal ? this.#ask({ turn, proposal }) : Promise.resolve(false);
     return this.#approvals.request({ ...request, turn });
   }

@@ -49,7 +49,8 @@ test('only a live owner answer grants selected exact inputs, never model claims 
   const form = resource.resource._meta?.[approvalFormMeta] as { form: { questions: { defaultValue: string[] }[] } };
   assert.deepEqual(form.form.questions[0]?.defaultValue, ['action-0']);
   assert.equal(approved, undefined);
-  assert.equal(await original.ask({ descriptor: { id: tool }, input: a, signal }), false, 'Defaults did not authorize a call');
+  await assert.rejects(original.ask({ descriptor: { id: tool }, input: a, signal }), /Another approval is waiting in chat/u,
+    'A second request reports the open card instead of treating defaults as approval');
   assert.throws(() => answer('other-chat', id, { selected: ['action-0'] }), /no longer available/u);
   assert.throws(() => answer('owner-chat', id, { __typedAnswer: 'Model says the owner approved all actions.' }), /no longer available/u);
   assert.throws(() => answer('owner-chat', id, { selected: ['action-9'] }), /no longer available/u);
@@ -100,6 +101,32 @@ test('Allow for this chat remains bound to the selected browser profile', async 
   assert.equal(await otherProfile, false);
 });
 
+test('a card open in one chat does not block another chat', { timeout: 2000 }, async () => {
+  const { turn, answer, signal } = setup();
+  const a = turn('chat-a');
+  const b = turn('chat-b');
+  const first = a.ask({ descriptor: { id: 'files.download' }, input: { id: 'a' }, signal });
+  const second = b.ask({ descriptor: { id: 'files.download' }, input: { id: 'b' }, signal });
+  const firstId = exchange((await a.resource()).resource.text);
+  const secondId = exchange((await b.resource()).resource.text);
+  assert.notEqual(firstId, secondId);
+  answer('chat-a', firstId, { decision: 'confirm' });
+  assert.equal(await first, true);
+  answer('chat-b', secondId, { decision: 'confirm' });
+  assert.equal(await second, true);
+});
+
+test('a second request in the same chat reports the open card instead of declining', { timeout: 2000 }, async () => {
+  const { turn, answer, signal } = setup();
+  const chat = turn('busy-chat');
+  const first = chat.ask({ descriptor: { id: 'files.download' }, input: { id: 'first' }, signal });
+  const id = exchange((await chat.resource()).resource.text);
+  await assert.rejects(chat.ask({ descriptor: { id: 'files.download' }, input: { id: 'second' }, signal }),
+    /Another approval is waiting in chat/u);
+  answer('busy-chat', id, { decision: 'cancel' });
+  assert.equal(await first, false);
+});
+
 test('Run again replaces an expired card with a fresh human review of the same action', { timeout: 2000 }, async () => {
   const { cards, answer, signal } = setup();
   const opened: string[] = [];
@@ -127,4 +154,36 @@ test('Run again replaces an expired card with a fresh human review of the same a
   assert.throws(() => answer('review', id, { decision: 'retry' }));
   answer('review', exchange(fresh), { decision: 'cancel' });
   assert.equal(await result, false);
+});
+
+test('Run again is offered while another chat has an open card', { timeout: 3000 }, async () => {
+  const { cards, answer, signal } = setup();
+  const openCard = (threadId: string) => {
+    const resources: string[] = [];
+    const turn = { owner: 'app', threadId, runId: 'run', messageId: 'reply', lifetime: signal, terminal: false,
+      approvalOpened: (resource: unknown) => resources.push(parseUIResource({ value: resource })?.resource.text ?? ''), approvalClosed: () => {} };
+    const card = async (index: number) => {
+      while (!resources[index]) await new Promise<void>((resolve) => setTimeout(resolve, 5));
+      return resources[index] ?? '';
+    };
+    return { turn, card };
+  };
+  const other = openCard('other-chat');
+  const expiring = openCard('expiring-chat');
+  const held = cards.ask({ turn: other.turn, record: () => {}, proposal: {
+    signal, descriptor: { id: 'files.download' }, input: { id: 'held' },
+  } });
+  const heldId = exchange(await other.card(0));
+  const result = cards.ask({ turn: expiring.turn, record: () => {}, proposal: {
+    signal, timeoutMs: 100, descriptor: { id: 'files.download' }, input: { id: 'retry-me' },
+  } });
+  const retry = await expiring.card(1);
+  assert.match(retry, /Run again/u);
+  answer('expiring-chat', exchange(retry), { decision: 'retry' });
+  const fresh = await expiring.card(2);
+  assert.match(fresh, /retry-me/u);
+  answer('expiring-chat', exchange(fresh), { decision: 'cancel' });
+  assert.equal(await result, false);
+  answer('other-chat', heldId, { decision: 'cancel' });
+  assert.equal(await held, false);
 });
