@@ -4,12 +4,18 @@ import { request } from 'node:http';
 import { execFileSync } from 'node:child_process';
 import { mkdir, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { bundledChromium } from '../browser.mjs';
 
 export const cloudLabel = 'harness/fixture check, not an AI pass';
 
+export function cloudChromium() {
+  const executable = process.env.DIFM_CLOUD_CHROMIUM ?? bundledChromium();
+  assert.match(execFileSync(executable, ['--version'], { encoding: 'utf8' }), /^(?:Chromium|Google Chrome for Testing|Chrome for Testing) /u);
+  return executable;
+}
+
 export async function initCloud({ runDir, repo }) {
-  const chromium = process.env.DIFM_CLOUD_CHROMIUM ?? '/usr/bin/chromium';
-  assert.match(execFileSync(chromium, ['--version'], { encoding: 'utf8' }), /^Chromium /u);
+  const chromium = cloudChromium();
   const home = path.join(runDir, 'home');
   const bin = path.join(home, 'bin');
   const browsers = process.env.PLAYWRIGHT_BROWSERS_PATH;

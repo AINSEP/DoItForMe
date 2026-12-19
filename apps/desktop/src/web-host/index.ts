@@ -35,8 +35,8 @@ async function closeServer({ server }: { server: Server }) {
   });
 }
 
-type HostOverrides = Pick<Parameters<typeof startServices>[0],
-  'observeEvalEvent' | 'observeToolCatalog' | 'feedReader' | 'computerProvider' | 'computerControls' | 'transcriptionFixture' | 'evalBrowser'> & { diagnosticPorts?: DiagnosticPorts };
+type HostOverrides = Partial<Pick<Parameters<typeof startServices>[0], 'bundledDir'>> & Pick<Parameters<typeof startServices>[0],
+  'bindEvalWorkspace' | 'observeEvalEvent' | 'observeToolCatalog' | 'feedReader' | 'computerProvider' | 'computerControls' | 'transcriptionFixture' | 'evalBrowser'> & { diagnosticPorts?: DiagnosticPorts };
 
 function bindLocalAccess(local: ReturnType<typeof createLocalAccess>, clients: ReturnType<typeof createBrowserClients>,
   ipc: ReturnType<typeof createIpcAdapter>): import('../main/local-access.ts').LocalAccessHost {

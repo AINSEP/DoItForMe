@@ -94,12 +94,15 @@ export async function newChat({ sec, page, required = false }) {
   }
 }
 
-export async function pickEngine({ page, sec, engine, model }) {
+async function pickCliEngine({ page, sec, engine }) {
   await sec.locator('button.jini-runtime-trigger').first().click();
   await page.waitForTimeout(400);
   await page.getByText(ENGINE_LABEL[engine], { exact: true }).last().click();
   await page.waitForTimeout(500);
   await page.keyboard.press('Escape').catch(() => {});
+}
+
+async function pickModel({ page, sec, model }) {
   if (model) {
     await sec.getByRole('button', { name: /^Model:/ }).click();
     await page.waitForTimeout(300);
@@ -114,12 +117,26 @@ export async function pickEngine({ page, sec, engine, model }) {
     await page.getByRole('menuitemradio', { name: new RegExp(effort, 'i') }).first().click({ timeout: 5000 });
     await page.waitForTimeout(300);
   }
+}
+
+export async function pickEngine({ page, sec, engine, model }) {
+  if (engine === 'external-driver') {
+    const agents = await bridge({ page, call: 'chat.listAgents', confirmDialogs: false });
+    if (!agents?.some(({ id, available }) => id === engine && available)) {
+      throw new Error('external-driver is installed but unavailable; start the Jini external driver for this run.');
+    }
+    await bridge({ page, call: 'chat.saveSelection', input: { agentId: engine }, confirmDialogs: false });
+    await page.waitForFunction(async () => (await window.difm.chat.readSelection())?.agentId === 'external-driver');
+    return engine;
+  }
+  await pickCliEngine({ page, sec, engine });
+  await pickModel({ page, sec, model });
   const labels = await sec.locator('button.jini-runtime-dropup-trigger').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')).filter(Boolean))
     .catch((error) => ({ unread: error.name }));
   if (!Array.isArray(labels)) return `? (${labels.unread})`;
   return labels.length ? labels.join(' | ') : '?';
 }
-
+ 
 /** Finds legacy non-MCP approval controls. Chat cards are matched by pending card ID. */
 async function findButtons({ page, pattern }) {
   const parentButtons = await page.evaluate((source) => {
