@@ -389,3 +389,5 @@ export async function populateDemoProfile(userData: string, now: Date) {
     return { docs, sheets, pdfs, decks, views, media, archiveFiles, calendarEvents };
   } finally { db.close(); }
 }
+
+export { seedArchive, seedWork };
