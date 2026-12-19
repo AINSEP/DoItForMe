@@ -62,5 +62,9 @@
   "Available": {
     "text": "در دسترس",
     "source": "e674447337e83c13"
+  },
+  "Not installed": {
+    "text": "نصب‌نشده",
+    "source": "d177cdc09a4ea3f3"
   }
 }
