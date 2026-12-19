@@ -4,10 +4,10 @@ import path from 'node:path';
 import { stagePlugin } from './plugins.mjs';
 import { audit, catalogName, diagnoseTranslation, hashSource, readTranslations } from './audit.mjs';
 import { localeCodes, root, sourceCatalogs, translationsRoot } from './catalogs.mjs';
+import { writeRuntimeCatalogs } from './runtime-catalogs.mjs';
 
 const args = process.argv.slice(2);
 const argument = (name) => args[args.indexOf(name) + 1];
-const catalogs = sourceCatalogs();
 
 function exportPacket() {
   const locale = argument('--locale');
@@ -23,15 +23,17 @@ function importPacket() {
   const packet = JSON.parse(readFileSync(argument('--import'), 'utf8'));
   if (!Array.isArray(packet.entries) || packet.version !== 1 || !localeCodes.includes(packet.locale) || packet.locale === 'en') throw new Error('Invalid packet locale/version.');
   const staged = new Map();
-  for (const entry of packet.entries) stageEntry(packet.locale, entry, staged);
+  const catalogs = sourceCatalogs();
+  for (const entry of packet.entries) stageEntry(packet.locale, entry, staged, catalogs);
   for (const [file, entries] of staged) {
     mkdirSync(path.dirname(file), { recursive: true });
     writeFileSync(file, `${JSON.stringify(entries, null, 2)}\n`);
   }
+  writeRuntimeCatalogs();
   console.log(`Imported ${packet.entries.length} reviewed entries for ${packet.locale}.`);
 }
 
-function stageEntry(locale, entry, staged) {
+function stageEntry(locale, entry, staged, catalogs) {
   const source = catalogs.find(({ file }) => catalogName(file) === entry.catalog);
   if (!source || !Object.hasOwn(source.messages, entry.key)) throw new Error(`Unknown source: ${entry.catalog}: ${entry.key}`);
   const issue = diagnoseTranslation(locale, entry.key, entry);
@@ -58,4 +60,5 @@ function report() {
 
 if (args.includes('--export')) exportPacket();
 else if (args.includes('--import')) importPacket();
+else if (args.includes('--generate')) writeRuntimeCatalogs();
 else report();
