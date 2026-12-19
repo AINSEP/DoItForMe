@@ -228,6 +228,18 @@ function seedDecks({ decks }: Services, imageIds: string[]) {
   }));
 }
 
+function seedPhoneRuns(phone: ReturnType<typeof createPhoneRunStore>, now: Date, minutes: { id: string; name: string }, scanId: string) {
+  for (const [index, title] of ['Moonpool route question', 'Lantern crate count from the desk', 'Tideglass accessibility update', 'East Ramp gate change'].entries()) {
+    const id = randomUUID();
+    phone.create({ id, title, at: now.getTime() - (index + 1) * 215_000, pairingId: 'demo-desk-relay', thread: 'demo-moonpool-thread',
+      channel: 'Moonpool Demo Desk', prompt: `Check the notes for ${title.toLowerCase()} before the next shift.` });
+    phone.activity(id, 'Demo relay', 'Sample request received from the fictional Moonpool desk.');
+    phone.file(id, minutes.id, minutes.name);
+    if (index === 1) phone.file(id, scanId, 'Moonpool Receiving Scan.pdf');
+    phone.finish(id, index === 3 ? 'failed' : 'completed', index === 3 ? 'The training relay was offline.' : 'The handoff notes are attached for the next shift lead.');
+  }
+}
+
 async function seedWork({ saveFile, tasks, review, folders }: Services, phone: ReturnType<typeof createPhoneRunStore>, tree: FolderTree, date: DateFor, now: Date, scanId: string) {
   const priorities = ['high', 'normal', 'low'] as const;
   const statuses: TaskStatus[] = ['new', 'in-progress', 'waiting-on-you', 'done', 'follow-up'];
@@ -254,15 +266,7 @@ async function seedWork({ saveFile, tasks, review, folders }: Services, phone: R
       fields: { meeting: 'Moonpool Shift Handoff', 'source-reference': `LIB:${minutes.id}`, 'source-location': `Line ${items.length + 4 + index}`,
         'source-quote': quote } }) });
   }
-  for (const [index, title] of ['Moonpool route question', 'Lantern crate count from the desk', 'Tideglass accessibility update', 'East Ramp gate change'].entries()) {
-    const id = randomUUID();
-    phone.create({ id, title, at: now.getTime() - (index + 1) * 215_000, pairingId: 'demo-desk-relay', thread: 'demo-moonpool-thread',
-      channel: 'Moonpool Demo Desk', prompt: `Check the notes for ${title.toLowerCase()} before the next shift.` });
-    phone.activity(id, 'Demo relay', 'Sample request received from the fictional Moonpool desk.');
-    phone.file(id, minutes.id, minutes.name);
-    if (index === 1) phone.file(id, scanId, 'Moonpool Receiving Scan.pdf');
-    phone.finish(id, index === 3 ? 'failed' : 'completed', index === 3 ? 'The training relay was offline.' : 'The handoff notes are attached for the next shift lead.');
-  }
+  seedPhoneRuns(phone, now, minutes, scanId);
 }
 
 async function seedSchedules(db: DatabaseSync, now: Date) {
