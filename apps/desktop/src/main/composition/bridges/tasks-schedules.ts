@@ -2,6 +2,7 @@ import { bindChatRetention, bindScheduledEngine as bindEngine, createDesktopSche
 import type { ChatFailureReporter } from '@difm/contracts';
 import type { DatabaseSync } from 'node:sqlite';
 import type { ChatDatabasePorts } from '../../chat-database.ts';
+import { createNodeGuardedHttpPorts } from '@jini-ai/platform/http/guarded';
 import { bindPublicWeb } from '../../adapters/public-web.ts';
 import { chatOwner, streamChatRun } from './chat-adapters.ts';
 import type { ExternalMcp } from './extensions-adapters.ts';
@@ -18,7 +19,7 @@ type Ports = Omit<Parameters<typeof createSchedules>[0], 'trash' | 'chats' | 'cr
 /** The app binds the protected chat history, notification outbox, public web and Trash policies. */
 export function createDesktopSchedules({ chats, trash, notifications, protectedChat, ...ports }: Ports): ReturnType<typeof createSchedules> {
   const { db } = ports;
-  return createSchedules({ ...ports, readWeb: bindPublicWeb({}), createDelivery: () => bindScheduleDelivery({ db, notifications }),
+  return createSchedules({ ...ports, readWeb: bindPublicWeb(createNodeGuardedHttpPorts({})), createDelivery: () => bindScheduleDelivery({ db, notifications }),
     chats: {
       pinning: { list: chats.pinning.list, setPinned: async (input) => Boolean(await chats.pinning.setPinned(input)) },
       retention: (runId) => bindDesktopChatRetention({ db: chats.db, protectedChat, trash, runId }),
