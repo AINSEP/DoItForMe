@@ -5,6 +5,8 @@ import { z } from 'zod';
 export const approvalFormMeta = 'difm/approval-question-form';
 export const approvalTool = 'chat.answerApproval';
 export const approvalUriPrefix = 'ui://difm/approval/';
+/** One lifetime for every layer of an approval card: AG-UI interrupt, MCP-UI exchange and command queue. */
+export const approvalLifetimeMs = 90_000;
 export const approvalChannels = {
   answer: 'difm:chat:answer-approval',
   pending: 'difm:chat:pending-approval',

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { EventType, type RunAgentInput } from '@ag-ui/core';
 import { confirmationInterrupt, createAgUiResumeRegistry } from '@jini-ai/chat/server/ag-ui/resume';
-import { approvalEventName, type ChatApproval } from '@difm/contracts';
+import { approvalEventName, approvalLifetimeMs, type ChatApproval } from '@difm/contracts';
 import type { ChatAgUiTurn as Turn } from './chat-ag-ui-turn.ts';
 type ChatAgUiTurn = Pick<Turn, 'emit' | 'follow' | 'closeMessage' | 'beginSegment' | 'segmentId' | 'owner' | 'threadId' | 'runId' | 'terminal' | 'lifetime'>;
 
@@ -32,7 +32,7 @@ export function createChatAgUiApprovals() {
     if (signal.aborted || turn.terminal) return Promise.resolve(false);
     return new Promise<boolean>((resolve) => {
       const interruptId = randomUUID();
-      const expiresAtMs = Date.now() + 120_000;
+      const expiresAtMs = Date.now() + approvalLifetimeMs;
       const retryId = randomUUID();
       const retryUntilMs = expiresAtMs + 300_000;
       let parked = interruptId;

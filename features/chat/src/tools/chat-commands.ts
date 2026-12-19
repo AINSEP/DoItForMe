@@ -46,7 +46,7 @@ type Ports = {
   chat: {
     answerApproval(input: z.output<typeof approvalAnswer>): unknown;
     load(input: { conversationId: string }): Promise<ChatMessage[]>;
-    pendingApproval(): ApprovalNotice | null | undefined;
+    pendingApproval(conversationId?: string): ApprovalNotice | null | undefined;
   };
   trashChat?: (id: string, caller: CommandCaller) => void;
   openApproval?: (notice: ApprovalNotice) => void;
@@ -54,7 +54,7 @@ type Ports = {
 
 function registerApprovals({ registry, chat, openApproval }: Ports) {
   const readPending = ({ actor, scope }: CommandCaller) => {
-    const request = chat.pendingApproval();
+    const request = chat.pendingApproval(actor === 'agent' ? scope : undefined);
     return actor === 'user' || request?.conversationId === scope ? request ?? null : null;
   };
   registry.register(command({ output: jsonOutput, id: approvalTool, input: approvalAnswer, risk: 'local-reversible', uiOnly: true,

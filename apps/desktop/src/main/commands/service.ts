@@ -1,7 +1,7 @@
 import { CommandRefusal } from '@difm/commands';
 import { addressableCommand } from './route-addresses.ts';
 import type { RouteAddresses } from '../route-addresses.ts';
-import { browserAccessInput } from '@difm/contracts';
+import { approvalLifetimeMs, browserAccessInput } from '@difm/contracts';
 import type { BrowserAccess, ApprovalProposal, ApprovalRelay, ApprovalRelayRequest, CommandCaller } from '@difm/contracts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
@@ -84,7 +84,7 @@ function approvalQueue(changed: () => void) {
   const queue = (proposal: Approval, caller: CommandCaller) => new Promise<boolean>((resolve) => {
     if (caller.signal?.aborted) { resolve(false); return; }
     const expire = () => finish(false, 'expired');
-    const timer = setTimeout(expire, 90_000);
+    const timer = setTimeout(expire, approvalLifetimeMs);
     timer.unref();
     const report = caller.tool?.options?.onApprovalStateChange;
     const finish = (approved: boolean, decision: 'approved' | 'declined' | 'expired' | 'abandoned' = approved ? 'approved' as const : 'declined' as const) => {
