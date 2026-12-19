@@ -296,7 +296,7 @@ function useSlashMenuPosition(editor: Editor, showing: boolean, from: number | u
   return position;
 }
 
-function SlashMenu({ editor }: { editor: Editor }) {
+function SlashMenu({ editor, usePosition }: { editor: Editor; usePosition: typeof useSlashMenuPosition }) {
   const context = useEditorState({ editor, selector: ({ editor }) => slashMatch(editor) });
   const [dismissed, dismiss] = useState('');
   const [index, setIndex] = useState(0);
@@ -311,7 +311,7 @@ function SlashMenu({ editor }: { editor: Editor }) {
     dismiss(key);
   };
   useEffect(() => { setIndex(0); }, [key]);
-  const position = useSlashMenuPosition(editor, showing, from, key, dismiss);
+  const position = usePosition(editor, showing, from, key, dismiss);
   useEffect(() => {
     if (!showing) return;
     const handle = (event: KeyboardEvent) => {
@@ -341,6 +341,6 @@ export function SimpleMenus({ editor }: { editor: Editor }) {
       <Toolbar variant="floating" aria-label="Selection formatting"><MarkButtons editor={editor} bubble />
         <ToolMenu label="Selection link" icon={<LinkIcon />}><LinkFields editor={editor} /></ToolMenu></Toolbar>
     </EditorBubbleMenu>
-    <SlashMenu editor={editor} />
+    <SlashMenu editor={editor} usePosition={useSlashMenuPosition} />
   </>;
 }

@@ -37,6 +37,7 @@ type Selection = { from: number; to: number; text: string };
 type Props = {
   html: string; readOnly?: boolean; label: string; imageSource?: EditorImageSource; Glyph: EditorIcon;
   handle?: Ref<WordProcessorHandle | null>;
+  useWordEditorHook?: typeof useWordEditor;
   allowLocalLink?: (href: string) => boolean;
   onChange: (html: string) => void; onSelection: (selection: Selection | null) => void;
 };
@@ -154,13 +155,13 @@ function useWordEditor({ html, label, imageSource, allowLocalLink, onChange, onS
   return editor;
 }
 
-export function WordProcessor({ html, label, readOnly, imageSource, Glyph, handle, allowLocalLink, onChange, onSelection }: Props) {
+export function WordProcessor({ html, label, readOnly, imageSource, Glyph, handle, allowLocalLink, onChange, onSelection, useWordEditorHook = useWordEditor }: Props) {
   const [paged, setPaged] = useState(true);
   const [zoom, setZoom] = useState(100);
   const [spellcheck, setSpellcheck] = useState(true);
   const upload = useRef<HTMLInputElement>(null);
   const revision = useRef(0);
-  const editor = useWordEditor({ html, label, imageSource, allowLocalLink, onChange, onSelection, revision });
+  const editor = useWordEditorHook({ html, label, imageSource, allowLocalLink, onChange, onSelection, revision });
   useDocumentHandle(handle, editor, revision);
   useEffect(() => { editor?.setEditable(!readOnly, false); }, [editor, readOnly]);
   const signalSelection = useRef(onSelection);
