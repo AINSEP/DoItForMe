@@ -41,7 +41,7 @@ import { runChecks, secretCheck } from './lib/checks.mjs';
 import { hasApprovalReceipt, hasSettledReply, officeDocumentReference, query, repliesSince } from './lib/db.mjs';
 import { readLocalCalendar } from './lib/local-calendar.mjs';
 import { bridge, goto, runTurns } from './lib/drive.mjs';
-import { hasFailingOutcome, passRate, writeReport } from './lib/report.mjs';
+import { browserRecordSummaries, hasFailingOutcome, passRate, reportAttempt, writeReport } from './lib/report.mjs';
 import { demoRoutes, fill, loadScenarios, SUITES, selectRuns } from './lib/scenarios.mjs';
 import { dropFiles } from './lib/drop-files.mjs';
 import { feedUrl, publishFeed } from './fixtures/fake-feed.mjs';
@@ -55,7 +55,7 @@ import { measureEfficiency } from './lib/efficiency.mjs';
 import { DEMO_CASE_COUNT } from './lib/demo-metadata.mjs';
 import { catalogCleanupFailure, catalogFixtureCheckpointFailure, catalogFixtureRequirementFailure } from './lib/failure.mjs';
 import { measureInvokes, summaryLines } from './lib/invoke-metrics.mjs';
-import { failureAttempt, FAIL, gradeChecks, harnessError, HARNESS_ERROR, mergeCaptureOutcome, PASS, preflightError, summaryLine } from './lib/outcome.mjs';
+import { errorMessage, failureAttempt, FAIL, gradeChecks, harnessError, HARNESS_ERROR, mergeCaptureOutcome, PASS, preflightError, redactEvalText, safeDiagnostic, summaryLine } from './lib/outcome.mjs';
 import { preflight, verifiedCalendarSeed } from './lib/preflight.mjs';
 
 const repo = path.resolve(import.meta.dirname, '..');
@@ -84,7 +84,7 @@ const { values: opt } = parseArgs({
   },
 });
 
-const log = (...a) => console.log(...a);
+const log = (...args) => console.log(...args.map((value) => typeof value === 'string' ? redactEvalText(value) : value));
 const home = (p) => p.replace(os.homedir(), '~');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // The old collector documented its reuse and grading policy in these two notes.
@@ -117,7 +117,7 @@ function recordPageError(buffer, error) {
     buffer.overflow++;
     return;
   }
-  buffer.messages.push(String(error?.message ?? error).slice(0, PAGE_ERROR_LENGTH).split('\n', 1)[0]);
+  buffer.messages.push(safeDiagnostic(errorMessage(error).split('\n', 1)[0], PAGE_ERROR_LENGTH));
 }
 
 const cloud = opt['cloud-fixture'];
@@ -341,7 +341,7 @@ async function installMicrophoneFixture(page) {
  */
 async function resetState({ page }) {
   const problems = [];
-  const step = async (name, fn) => { try { await fn(); } catch (e) { problems.push(`${name}: ${e.message.split('\n')[0]}`); } };
+  const step = async (name, fn) => { try { await fn(); } catch (e) { problems.push(`${name}: ${errorMessage(e)}`); } };
   const call = (c, input) => bridge({ page, call: c, input });
   await step('display', () => call('appData.saveDisplay', { locale: 'en', theme: 'light', hideAssistantButton: false }));
   await step('tasks', async () => { for (const t of await call('tasks.list', {})) await call('tasks.remove', { id: t.id }); });
@@ -740,7 +740,7 @@ async function checkCase(context, { drive, t0 }) {
   const status = graded.status === PASS && state.fixtureEvidence?.some((x) => x.status === 'owner-required') ? 'owner-required' : graded.status;
   const reason = status === 'owner-required' ? 'Native evidence still required.' : graded.reason;
   const efficiency = await efficiencyFor({ dataDir, since, drive, steps: turns, seconds, failures });
-  for (const x of checks) log(`  ${x.pass ? 'ok  ' : 'FAIL'} ${x.name}: ${x.detail.slice(0, 240)}`);
+  for (const x of checks) log(`  ${x.pass ? 'ok  ' : 'FAIL'} ${x.name}: ${safeDiagnostic(x.detail, 240)}`);
   return {
     ...base, status, reason, seconds, efficiency, invokeMetrics, navigation, fixtureEvidence: state.fixtureEvidence, knownRed: cc.knownRed, turnTimes: drive.turnTimes, model: drive.model, failedTools: failures.total, known404: failures.known404, failedDetail: failures,
     approvals: drive.approvals, checks, reply: (replies.at(-1) ?? '').slice(0, 1500), shots: drive.shots.map(home),
@@ -865,6 +865,13 @@ function caseBrowserEvidence(browserFixture) {
   return { browserRecords: browserFixture?.records, browserMode: browserFixture?.mode };
 }
 
+function reportRunFailure(error) {
+  const failure = failureAttempt(error, { phase: 'setup' });
+  const summary = `[${failure.code}] ${failure.reason}`;
+  console.error(`Run aborted: ${summary}`);
+  return summary;
+}
+
 if (runAsMain) {
 let exitCode = 0;
 let runError;
@@ -960,13 +967,13 @@ try {
         }) : undefined, ...r });
       } catch (e) {
         outcome = await failed({ page, r, e, dataDir, state, browserFixture });
-        if (cloud && activeSite && !companion && /Loading of unpacked extensions is disabled by the administrator/u.test(e.message)) {
+        if (cloud && activeSite && !companion && /Loading of unpacked extensions is disabled by the administrator/u.test(errorMessage(e))) {
           try {
             const fixtureEvidence = await captureChromeSite({ browser: chromium.browser, site: activeSite, caseId: r.c.id,
               dir: path.join(caseDir, 'capture-seed-pages') });
             outcome = unavailableChrome(outcome, fixtureEvidence);
           } catch (error) {
-            outcome = mergeCaptureOutcome(outcome, error.message, 'The unavailable-Chrome capture failed.');
+            outcome = mergeCaptureOutcome(outcome, errorMessage(error), 'The unavailable-Chrome capture failed.');
           }
         }
       } finally {
@@ -986,16 +993,16 @@ try {
         await keepCaseOpen(page, r, outcome);
         if (cloud && closeApp) {
           try { await closeApp(); }
-          catch (error) { outcome = mergeCaptureOutcome(outcome, error.message, 'Closing the capture window failed.'); exitCode ||= 1; }
+          catch (error) { outcome = mergeCaptureOutcome(outcome, errorMessage(error), 'Closing the capture window failed.'); exitCode ||= 1; }
         } else if (reuseCase) await closeApp?.();
         else await closeApp?.().catch((error) => log(catalogCleanupFailure('close the case window', error)));
         await stopHost({ host, port });
         host = undefined;
-        await companion?.close().catch((error) => { log(`  AINSEP cleanup failed: ${error.message}`); exitCode ||= 1; });
+        await companion?.close().catch((error) => { log(catalogCleanupFailure('close the AINSEP companion', error)); exitCode ||= 1; });
         activeCompanion = undefined;
         if (browserFixture) {
           await browserFixture.close();
-          await writeFile(path.join(caseDir, 'browser-records.json'), JSON.stringify(browserFixture.records, null, 2), { mode: 0o600 });
+          await writeFile(path.join(caseDir, 'browser-records.json'), JSON.stringify(browserRecordSummaries(browserFixture.records), null, 2), { mode: 0o600 });
         }
         activeSite = undefined;
       }
@@ -1010,24 +1017,22 @@ try {
         if (!outcome.captures.some(({ file }) => file.endsWith('.webm')) || !outcome.captures.some(({ file }) => file.endsWith('.zip'))) {
           outcome = mergeCaptureOutcome(outcome, 'Missing Playwright video or trace.', 'The cloud capture is incomplete.');
         }
-        await writeFile(path.join(caseDir, 'result.json'), JSON.stringify(outcome, null, 2));
+        await writeFile(path.join(caseDir, 'result.json'), JSON.stringify(reportAttempt(outcome), null, 2));
       }
       attempts.push(outcome);
     }
   }
 } catch (e) {
-  const failure = failureAttempt(e, { phase: 'setup' });
-  runError = `[${failure.code}] ${failure.reason}`;
-  console.error(`Run aborted: ${runError}`);
+  runError = reportRunFailure(e);
   exitCode = 1;
 } finally {
   await stop();
 }
 
-await writeFile(path.join(runDir, 'attempts.json'), JSON.stringify(attempts, null, 2));
+await writeFile(path.join(runDir, 'attempts.json'), JSON.stringify(attempts.map(reportAttempt), null, 2));
 if (cloud && hasFailingOutcome({ attempts, failIndividualAttempts: true })) exitCode ||= 1;
 if (!cloud && (attempts.length || runError)) {
-  const report = await writeReport({ repo, startedAt, options: process.argv.slice(2).join(' ') || '(full suite)',
+  const report = await writeReport({ repo, startedAt, options: process.argv.slice(2).filter((argument) => argument.startsWith('--')).map((argument) => argument.split('=', 1)[0]).join(' ') || '(full suite)',
     tier: opt.suite ? `${opt.suite}-${tier}` : tier, attempts, runDir: home(runDir), globalError: runError });
   log(`\nReport: ${report.file}`);
   for (const r of report.rows) log(`${r.status.toUpperCase().padEnd(7)} ${r.id} (${r.engine}) ${passRate(r)} ${r.seconds}s failed-tools ${r.failedTools}`);

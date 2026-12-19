@@ -1,3 +1,4 @@
+import { redactValue } from '@jini-ai/core/redaction';
 // Aggregates attempts into pass / fail / flaky per (case, engine), writes development/evals/<date>.md
 // plus a JSON twin, and diffs against the previous run so regressions show.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -6,7 +7,7 @@ import path from 'node:path';
 import { summaryLines } from './invoke-metrics.mjs';
 import { gapLines } from './trace.mjs';
 import { efficiencyLabel } from './efficiency.mjs';
-import { FAIL, HARNESS_ERROR, PASS, tally } from './outcome.mjs';
+import { FAIL, HARNESS_ERROR, PASS, safeDiagnostic, tally } from './outcome.mjs';
 
 const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor((s.length - 1) / 2)] : 0; };
 const esc = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
@@ -115,7 +116,43 @@ function diff({ prev, rows }) {
   return { lines: lines.length ? lines : ['No status changes.'], regressions };
 }
 
-export async function writeReport({ repo, startedAt, options, tier, attempts, runDir, globalError }) {
+function summarizeCheck({ name, pass, detail }) {
+  return { name, pass, detail: safeDiagnostic(detail, 240) };
+}
+
+function summarizeFixture({ id, status, instructions, detail }) {
+  return { id, status, instructions, detail: typeof detail === 'string' ? safeDiagnostic(detail, 240) : undefined };
+}
+
+export function reportAttempt(attempt) {
+  const { id, page, engine, command, attempt: number, status, code, reason, error, captureError, captureCode, supplementError,
+    skip, seconds, efficiency, invokeMetrics, navigation, failedTools, known404, approvals = [], checks = [],
+    fixtureEvidence = [], turnTimes, trace, gaps, knownRed, shots, browserMode, pageErrorCount, pageErrorOverflow,
+    label, aiStatus, fixtureErrors, captures } = attempt;
+  return redactValue({ value: {
+    id, page, engine, command, attempt: number, status, code, reason, error, captureError, captureCode, supplementError,
+    skip, seconds, efficiency, invokeMetrics, navigation, failedTools, known404, turnTimes, trace, gaps, knownRed,
+    shots, browserMode, pageErrorCount, pageErrorOverflow, label, aiStatus, captures,
+    fixtureErrors: fixtureErrors?.map((error) => safeDiagnostic(error)),
+    approvals: approvals.map(({ kind, via, matched }) => ({ kind, via, matched })),
+    checks: checks.map(summarizeCheck),
+    fixtureEvidence: fixtureEvidence.map(summarizeFixture),
+  } }, { redactPii: true });
+}
+
+export function browserRecordSummaries(records) {
+  return records.map(({ kind, route, result, fields, query }) => ({
+    kind,
+    route: safeDiagnostic(route, 120),
+    result: safeDiagnostic(result, 120),
+    fieldCount: Object.keys(fields ?? {}).length,
+    queryCount: Object.keys(query ?? {}).length,
+  }));
+}
+
+export async function writeReport({ repo, startedAt, options, tier, attempts: rawAttempts, runDir, globalError }) {
+  const attempts = rawAttempts.map(reportAttempt);
+  const diagnostic = globalError && safeDiagnostic(globalError);
   const dir = path.join(repo, 'development', 'evals');
   await mkdir(dir, { recursive: true });
   const rows = aggregate(attempts);
@@ -131,11 +168,11 @@ export async function writeReport({ repo, startedAt, options, tier, attempts, ru
   const md = [
     `# AI evals ${date} (${tier} tier)`,
     '',
-    `Run started ${startedAt}. Options: \`${options}\`. Artifacts (screenshots, logs, data dir): \`${runDir}\`.`,
+    `Run started ${startedAt}. Options: \`${safeDiagnostic(options)}\`. Artifacts: \`${safeDiagnostic(runDir)}\`.`,
     '',
     `**${rows.length} case/engine pairs from ${counts.total} attempts: ${counts.pass} pass, ${counts.fail} fail, ${counts.harnessError} harness-error, ${counts.skipped} skipped, ${counts.ownerRequired} owner-required.**`,
     '',
-    ...(globalError ? ['## Run aborted', '', globalError, ''] : []),
+    ...(diagnostic ? ['## Run aborted', '', diagnostic, ''] : []),
     '| Case | Page | Engine | Result | Pass rate | Time (s, median) | Failed tools | Efficiency | Known 404 | Approvals | Notes |',
     '|---|---|---|---|---|---|---|---|---|---|---|',
     ...rows.map((r) => `| ${r.id} | ${esc(r.page)} | ${r.engine} | ${r.status.toUpperCase()} | ${passRate(r)} | ${r.seconds} | ${r.failedTools} | ${esc(r.efficiency)} | ${r.known404} | ${r.approvals} | ${esc(r.note).slice(0, 400)} |`),
@@ -165,7 +202,7 @@ export async function writeReport({ repo, startedAt, options, tier, attempts, ru
       `### Fixture and owner evidence · ${id} · ${engine} · Attempt ${attempt}`, '',
       ...(knownRed ? [`Known red (still graded): ${esc(knownRed.issue)} — ${esc(knownRed.reason)}`, ''] : []),
       ...fixtureEvidence.map(({ id: name, instructions, status, detail }) =>
-        `- **${esc(status)}** ${esc(name)}${instructions ? ` — ${esc(instructions)}` : ''}. ${esc(typeof detail === 'string' ? detail : JSON.stringify(detail))}`),
+        `- **${esc(status)}** ${esc(name)}${instructions ? ` — ${esc(instructions)}` : ''}. ${esc(detail)}`),
       '',
     ]),
     '## Flaky',
@@ -174,6 +211,6 @@ export async function writeReport({ repo, startedAt, options, tier, attempts, ru
     '',
   ].join('\n');
   await writeFile(path.join(dir, `${base}.md`), md);
-  await writeFile(path.join(dir, `${base}.json`), `${JSON.stringify({ startedAt, options, tier, tally: counts, globalError, rows, attempts: attempts.map(({ transcript, ...a }) => a) }, null, 2)}\n`);
+  await writeFile(path.join(dir, `${base}.json`), `${JSON.stringify({ startedAt, options: safeDiagnostic(options), tier, tally: counts, globalError: diagnostic, rows, attempts }, null, 2)}\n`);
   return { file: path.join(dir, `${base}.md`), rows, regressions: d.regressions };
 }

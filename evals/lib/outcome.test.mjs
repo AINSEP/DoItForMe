@@ -135,3 +135,20 @@ test('mixed grading shows the app failure and counts only behavior attempts in i
   assert.equal(row.note, 'wrong page');
   assert.equal(passRate(row), '1/2');
 });
+
+test('E01 keeps sensitive information out of eval diagnostics and reports', async (t) => {
+  const { mkdtemp, readFile, rm } = await import('node:fs/promises');
+  const { writeReport } = await import('./report.mjs');
+  const { failureAttempt } = await import('./outcome.mjs');
+  const repo = await mkdtemp('.eval-report-');
+  t.after(() => rm(repo, { recursive: true, force: true }));
+  const synthetic = ['eval-fixture', 'example.test'].join('@');
+  const failure = failureAttempt(new Error(`Synthetic diagnostic for ${synthetic}`));
+  const { file } = await writeReport({ repo, tier: 'case', startedAt: '2026-12-19T12:00:00Z', options: '--summary',
+    globalError: failure.error, attempts: [attempt(failure.status, { ...failure, reply: 'synthetic raw reply' })] });
+  const outputs = await Promise.all([readFile(file, 'utf8'), readFile(file.replace(/\.md$/u, '.json'), 'utf8')]);
+  assert.equal([failure.error, ...outputs].some((output) => output.includes(synthetic)), false);
+  const report = JSON.parse(outputs[1]);
+  assert.equal(report.attempts[0].code, 'EVAL_UNEXPECTED_FAILURE');
+  assert.equal(Object.hasOwn(report.attempts[0], 'reply'), false);
+});

@@ -1,3 +1,6 @@
+import { redactSecrets } from '@jini-ai/core/redaction';
+import { sanitizeUntrustedText } from '@jini-ai/core/text';
+
 // One graded outcome per attempt: pass, fail (the app behaved badly) or harness-error (the
 // harness, host, fixture or model access stopped the case). Only fail counts against the app.
 // Skipped and owner-required stay dispositions, outside the three grades.
@@ -41,9 +44,17 @@ const short = (text, max = 300) => {
   return value.length > max ? value.slice(0, max - 1) + '…' : value;
 };
 
+export function redactEvalText(text) {
+  return redactSecrets({ input: text }, { redactPii: true });
+}
+
+export function safeDiagnostic(text, maxLength = 300) {
+  return sanitizeUntrustedText({ text: redactEvalText(String(text ?? '')) }, { maxLength });
+}
+
 export function errorMessage(error) {
-  if (error instanceof Error) return error.message || error.name;
-  if (typeof error === 'string') return error;
+  if (error instanceof Error) return safeDiagnostic(error.message || error.name);
+  if (typeof error === 'string') return safeDiagnostic(error);
   return 'The eval operation rejected with a non-Error value.';
 }
 
@@ -83,12 +94,12 @@ export function failureAttempt(error, context = {}) {
 }
 
 function classifyFailure(error, message, { phase = 'turn', pageErrors = [], provenFailure }) {
-  if (provenFailure) return { status: FAIL, reason: short(`${provenFailure} Later error: ${message}`) };
+  if (provenFailure) return { status: FAIL, reason: safeDiagnostic(`${provenFailure} Later error: ${message}`) };
   if (isHarnessError(error)) return { status: HARNESS_ERROR, reason: message };
   if (phase === 'setup') return { status: HARNESS_ERROR, reason: message };
   if (APP_BEHAVIOR.some((pattern) => pattern.test(message))) return { status: FAIL, reason: message };
   if (pageErrors.length) {
-    return { status: FAIL, reason: short(`${message} Page error: ${pageErrors.join('; ')}`) };
+    return { status: FAIL, reason: safeDiagnostic(`${message} Page error: ${pageErrors[0]}`) };
   }
   return { status: HARNESS_ERROR, reason: message };
 }
@@ -98,13 +109,13 @@ function classifyFailure(error, message, { phase = 'turn', pageErrors = [], prov
  * behavior failure stays a fail; anything else becomes a harness error.
  */
 export function mergeCaptureOutcome(outcome, captureError, reason = 'Capture failed after the case ran.') {
-  const message = short(captureError);
-  const capture = { captureError: message };
+  const message = safeDiagnostic(captureError);
+  const capture = { captureError: message, captureCode: 'EVAL_CAPTURE_FAILED' };
   if (outcome?.status === FAIL) {
-    return { ...outcome, ...capture, reason: short(`${outcome.reason ?? 'Observed app failure.'} ${reason} ${message}`) };
+    return { ...outcome, ...capture, reason: safeDiagnostic(`${outcome.reason ?? 'Observed app failure.'} ${reason} ${message}`) };
   }
-  if (outcome?.status === HARNESS_ERROR) return { ...outcome, ...capture, reason: short(`${outcome.reason ?? 'Harness error.'} ${message}`) };
-  return { ...(outcome ?? {}), status: HARNESS_ERROR, ...capture, reason: short(`${reason} ${message}`) };
+  if (outcome?.status === HARNESS_ERROR) return { ...outcome, ...capture, reason: safeDiagnostic(`${outcome.reason ?? 'Harness error.'} ${message}`) };
+  return { ...(outcome ?? {}), status: HARNESS_ERROR, ...capture, reason: safeDiagnostic(`${reason} ${message}`) };
 }
 
 /** Grades a finished case's checks. A bare turn timeout is inconclusive, not an app failure. */
@@ -118,9 +129,9 @@ export function gradeChecks({ checks, timedOut = false } = {}) {
   const inconclusive = ({ name, detail: text }) =>
     (timedOut && name === 'time') || (typeof text === 'string' && text.startsWith('check error:'));
   if (failed.every(inconclusive)) {
-    return { status: HARNESS_ERROR, reason: short(`No app outcome was proven; checks did not complete: ${detail}`) };
+    return { status: HARNESS_ERROR, reason: safeDiagnostic(`No app outcome was proven; checks did not complete: ${detail}`) };
   }
-  return { status: FAIL, reason: short(detail) };
+  return { status: FAIL, reason: safeDiagnostic(detail) };
 }
 
 /** Attempt-level totals: the three grades separately, dispositions kept apart. */

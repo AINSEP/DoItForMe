@@ -270,7 +270,7 @@ async function answerPendingCard(options, state, { pending, readPending, card, c
   const decisionAt = civilNow();
   const deliver = (answer) => deliverCardDecision(page, pending, answer);
   const via = await submitDecision({ clickable, control, pending, readPending, fallback, deliver, answer });
-  log(`  ${kind} via ${via}: ${button} | ${card.text.slice(0, 120)}`);
+  log(`  ${kind} via ${via}: ${button}`);
   approvals.push({ kind, matched: true, button, text: card.text.slice(0, 300), ...pending, via, decisionAt });
   waiting.answered = true;
   state.handled = true;
