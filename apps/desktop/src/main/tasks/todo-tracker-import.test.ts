@@ -119,3 +119,54 @@ test('a To-do CSV confirms a skipped row that carries a reason', async () => {
     db.close();
   }
 });
+
+async function previewTodo(source: Parameters<ReturnType<typeof fixture>['tracker']['preview']>[0]['source']) {
+  const { db, tracker } = fixture();
+  try {
+    const scope = 'agent:chat';
+    const preview = await tracker.preview({ typeId: todoTypeId, scope, source });
+    return tracker.review({ token: preview.token, scope });
+  } finally {
+    db.close();
+  }
+}
+
+test('Markdown preserves a trailing escaped pipe in a cell without an outer border', async () => {
+  const { rows } = await previewTodo({ markdown: 'Title | Notes\n--- | ---\nSample | Ends with \\|' });
+  assert.equal(rows[0]?.fields?.notes, 'Ends with |');
+});
+
+test('Markdown rows keep their physical lines after a preamble and delimiter', async () => {
+  const { rows } = await previewTodo({ markdown: 'Tasks\n\nTitle | Status\n--- | ---\nSample | new' });
+  assert.equal(rows[0]?.line, 5);
+});
+
+test('Markdown status errors use the physical line after the delimiter', async () => {
+  await assert.rejects(previewTodo({ markdown: 'Title | Status\n--- | ---\nSample | someday' }),
+    /Line 3: unknown status "someday"/u);
+});
+
+test('CSV rows keep their starting lines after blanks and multiline cells', async () => {
+  const { rows } = await previewTodo({ csv: 'Title,Notes\r\n\r\nFirst,"one\r\ntwo"\r\n\r\nSecond,three' });
+  assert.deepEqual(rows.map(({ line }) => line), [3, 6]);
+});
+
+test('CSV status errors use the physical line after blanks', async () => {
+  await assert.rejects(previewTodo({ csv: 'Title,Status\n\nSample,someday' }),
+    /Line 3: unknown status "someday"/u);
+});
+
+test('Markdown accepts short aligned delimiters after the header', async () => {
+  const { rows } = await previewTodo({ markdown: '| Title | Notes |\n| :- | -: |\n| Sample | Note |' });
+  assert.deepEqual(rows.map(({ title }) => title), ['Sample']);
+});
+
+test('Markdown preserves a literal dash row after the first data row', async () => {
+  const { rows } = await previewTodo({ markdown: '| Title | Notes |\n| --- | --- |\n| Sample | Note |\n| --- | --- |' });
+  assert.deepEqual(rows.map(({ title }) => title), ['Sample', '---']);
+});
+
+test('CSV rejects unknown statuses even when another row is valid', async () => {
+  await assert.rejects(previewTodo({ csv: 'Title,Status\nFirst,new\nSecond,constructor' }),
+    { code: 'TRACKER_UNKNOWN_STATUS', message: /Line 3: unknown status "constructor"/u });
+});
