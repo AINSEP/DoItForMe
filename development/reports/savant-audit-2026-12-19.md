@@ -1,116 +1,138 @@
-# Savant audit · 2026-12-19
-
-The two merged changes have no verified defect on the audited main revision. The highest priority on the open heads is to protect diagnostic output (#58) and bound remote catalog processing (#69). The approval work overlaps. Apply the shared fixes once.
+# Savant audit · 19 December 2026
 
 ## Verdicts
 
-| PR | Reviewed commit | Verdict | Reason |
+| PR | Revision reviewed | Verdict | Reason |
 |---|---|---|---|
-| #93 | 7fb63d7c | KEEP | Sidebar imports resolve and the dialog and switch adapters match the current consumers. |
-| #94 | 7fb63d7c | KEEP | Subsequent bumps replaced the original pins. The current trace import, declaration and installed provider agree on 0.7.31. |
-| #58 | 09859ea5 | FIX | The new grading and preflight checks help, but reporting can expose sensitive text and misgrade evidence. |
-| #60 | 600109e8 | FIX | The grant change correctly re-prompts after denial. Its new unit tests miss the normal CI run. |
-| #61 | 5d0ad8fc | FIX | Concurrent chat runs still compete for a single external confirmation slot. |
-| #62 | 1d2662d9 | FIX | A fresh retry can be reported as expired and the deadline test misses that boundary. |
-| #63 | ccb90bb5 | FIX | A root folder can silently win an ambiguous name lookup. |
-| #64 | ded69cc0 | KEEP | The renderer tests exercise the real components and check translated controls. |
-| #65 | c1612923 | FIX | The new suites need CI discovery, deterministic cleanup and a stronger vault assertion. |
-| #66 | b2a3a511 | FIX | The injected hook reaches the viewer, but the regression test is outside the default suite. |
-| #67 | 8f2d7d3c | KEEP | Discovery includes feature and package tests and propagates child failures. |
-| #68 | 05ed9589 | FIX | The JSONC reader loses valid provider data on carriage-return line endings. |
-| #69 | 41079910 | FIX | Large catalogs now reach quadratic processing without a practical bound. |
-| #70 | b19893ee | KEEP | Signed copies use the existing same-chat check, with positive and cross-chat tests. |
-| #71 | 113ec308 | FIX | Markdown parsing loses content and row diagnostics can point at the wrong line. |
-| #72 | afc08a24 | FIX | The document override outlives runs and can supersede newer navigation. |
-| #92 | f5144391 | FIX | Tab escaped the preview in Chromium and drop failures disappear. |
+| #93 | main `7fb63d7c` | FIX | A task can lock while its trash confirmation remains actionable. |
+| #94 | main `7fb63d7c` | KEEP | Later bumps supersede the pins. The current trace declaration and runtime import agree. |
+| #58 | `09859ea5` | FIX | Keep the grading split, correct false verdicts and fixture checks, and bound diagnostic storage. |
+| #60 | `600109e8` | FIX | Denial clears the grant but the new regression suite misses CI. |
+| #61 | `5d0ad8fc` | FIX | Concurrent conversations still share one completed turn and one external approval slot. |
+| #62 | `1d2662d9` | FIX | A stale deadline mislabels a fresh decision and the native timeout assertion misses that behavior. |
+| #63 | `ccb90bb5` | FIX | Bare names silently prefer a root folder over a nested namesake. |
+| #64 | `ded69cc0` | KEEP | Injected hooks reach the rendered controls and the tests check translated text and tab selection. |
+| #65 | `c1612923` | FIX | The test job misses the new suites and two editor tests exceed the complexity limit. |
+| #66 | `b2a3a511` | FIX | The viewer forwards the hook correctly but its regression test misses the default suite. |
+| #67 | `8f2d7d3c` | KEEP | Discovery covers feature and package tests and propagates child failures. |
+| #68 | `05ed9589` | FIX | The JSONC reader loses providers after a carriage-return line ending. |
+| #69 | `41079910` | REWRITE | Uncontrolled resource consumption. |
+| #70 | `b19893ee` | KEEP | Signed copies retain the chat-link check and the tests cover both outcomes. |
+| #71 | `113ec308` | FIX | The importer can create a separator task and silently discard an invalid row. |
+| #72 | `afc08a24` | FIX | The office override outlives the active document and can outlive the run. |
+| #92 | `f5144391` | FIX | The keyboard trap depends on listener timing and the drop adapter loses read errors. |
 
-## Evidence and limits
+Reviewed all 17 `gh pr diff` outputs. Locations below use the revisions above. For #93 and #94 I checked the surviving files on main, including the trace entry and lockfile. The old switch component and stylesheet are deleted. Open heads were assessed independently, so #67 does not count as installed on #65 or #66.
 
-Read all 17 GitHub diffs with `gh pr diff`. Checked the two merged file sets against `origin/main` at `7fb63d7c` and the others at the individual GitHub pull refs above. Locations below are relative to those revisions. KEEP means no verified finding in scope. A historical FIX does not recommend restoring retired functionality.
+I checked installed Jini README and CAPABILITIES files where present, plus the published hook and registry implementations at the versions used by #92 and #61. No additional duplicate implementation was verified. I ran 35 isolated #58 compatibility, preflight and outcome tests from Git objects in Node 24. All passed. Separate probes exposed cases below. No live engines or full desktop suite ran. Complexity uses ESLint's classic rule with a maximum of 10, including optional chains. Counts cover changed functions, with inherited complexity identified separately.
 
-Checked installed `@jini-ai` package READMEs and searched for CAPABILITIES.md (none found in the installed package trees). No independent duplicate implementation was verified. The installed UI README documents sortable navigation and file transfer. The core README documents redaction. For version-sensitive behavior I also inspected the published chat 0.7.16 and UI 0.7.12 implementations pinned on the respective heads.
+## Findings
 
-Cloud ran the #58 compatibility and preflight unit suites from Git blobs in memory (20 and 4 passed), targeted negative probes, module resolution checks and ESLint 10.8 classic complexity with the TypeScript parser. The keyboard probe used the #92 handlers and pinned hook with immediate effect registration in an isolated Chromium page. No live engine, account, full application build or full suite was used. The frozen dependency install linked packages but pnpm rejected recent releases under its minimum release age policy. That later dependency state is excluded from the #94 findings.
+### Merged code
 
-## Verified findings
+**T04 · P2 · #93** — `features/tasks/src/react/board/TaskDetails.tsx:101-105`. Only the trigger reflects the execution lock. Open Trash on an idle task, then refresh the detail with a running attempt. Confirm still looks available, closes the dialog and silently skips deletion. Disable confirmation on lock and announce why, or dismiss with a specific coded explanation. Keep the final guard.
 
-### Evaluation and diagnostics
+### Evaluation harness
 
-- **E01 · P1 · #58** — `evals/run.mjs:85,646,820–821`, `evals/lib/outcome.mjs:64–65`, `evals/lib/report.mjs:120,123,159`. The new report carries arbitrary page exception text and global failures into Markdown and JSON. A page error containing a credential-bearing URL followed by a turn timeout copies the URL into the failure reason. A startup error also goes straight to the console and global report. Truncation leaves short values intact. Map exceptions to safe, coded descriptions before logging or persistence, use Jini redaction and omit arbitrary payloads from public fields.
-- **E02 · P2 · #58** — `evals/lib/outcome.mjs:31–33`, `evals/run.mjs:639,667,821`. A thrown string has no message to call replace on. The fallback serializer itself threw TypeError for a BigInt in a direct probe and also fails on cyclic values. Normalize unknown throws once with a nonthrowing, redacted fallback and use it in both catch paths.
-- **E03 · P2 · #58** — `evals/lib/compatibility.mjs:174–178`. An async assertion resolving to false produced pass because its Promise is truthy. The helper currently has test callers only. Require a boolean result and reject unsupported return types with a code, or await the assertion throughout the API.
-- **E04 · P2 · #58** — `evals/lib/drop-files.mjs:41–49`, `evals/lib/preflight.mjs:21–24`, `evals/run.mjs:361–362`. With two same-name seeds, missing returned IDs and only one new matching item, both lookups select it. Deduplication then leaves just one expectation and the first specification supplies both sets of tags. Consume each new ID once, match specifications by index and reject a missing second item.
-- **E05 · P3 · #58** — `evals/run.mjs:80–87,422,691`. Every error on a reused page stays in one array. Advancing the start index retains all earlier strings while the page is live. A repeating page fault grows memory throughout a shared-data run. Keep bounded per-case samples and a count, resetting on case changes.
-- **E06 · P3 · #58** — `evals/lib/outcome.mjs:17–24`, `evals/lib/server.mjs:63,70`, `evals/lib/drive.mjs:250`, `evals/lib/compatibility.mjs:176`. A failed preflight, failed host spawn, unresponsive control or missing assertion yields text without a stable error code. An optional upstream code in a string cannot identify these cases reliably. Give each failure a domain code, specific safe text and a separate cause, and carry the code through grading.
+**E07 · P2 · #58** — `evals/lib/compatibility.mjs:38-49`. Lowercase spelling is treated as engine membership. The probe with permission true and engine `unknown` returned success, while the runner rejects it at `evals/run.mjs:506-508`. Check membership in an explicit supported set before applying per-engine model rules.
 
-### Approval and test coverage
+**E03 · P2 · #58** — `evals/lib/compatibility.mjs:176-178`. Boolean coercion grades a Promise as success. An async assertion returning false produced pass for an incorrect reply. Require an actual boolean or await the result. Give missing or unsupported assertions a stable error code.
 
-- **A01 · P2 · #61** — `features/chat/src/adapters/chat-session.ts:119,203–208`, `features/chat/src/adapters/chat-ag-ui-approvals.ts:14,45,59–61`. Two external threads can run at once. While A has a parked approval, B's park returns undefined at the global limit of one and B resolves false without an interrupt. Both also share the owner scope. Use an owner-and-thread scope, a bounded concurrent registry and an explicit capacity error.
-- **A02 · P3 · #61 and #62** — `features/chat/src/adapters/chat-approval-cards.ts:161,232,254,300,323` on both heads and `features/chat/src/adapters/chat-session.ts:109` on #61. Asking twice in the same thread, answering an expired exchange or starting a second reply throws an ordinary Error. Callers cannot distinguish busy from stale by code. Preserve the specific translated explanations and expose separate stable codes.
-- **A03 · P2 · #62** — `features/extensions/src/adapters/external-mcp-confirmation.ts:45,51–58,63–65`, `features/chat/src/adapters/chat-approval-cards.ts:148–151`. The original 90-second timer still classifies the entire chat interaction. After expiry, choose Run again and decline the fresh card. The operation correctly stops but the final event says expired because the original timer has fired. Use the active card's decision and reserve the window deadline for native review.
-- **A04 · P3 · #62** — `features/extensions/src/adapters/external-mcp-confirmation.test.ts:28–46`. Removing the timeout and composing only the parent into a new signal still satisfies the identity and parent-abort assertions. Test expiry independently with an un-aborted parent, then test cancellation separately.
-- **T01 · P3 · #60, #61, #62, #63, #65, #66, #69** — `package.json:19–20` and `apps/desktop/package.json:18` on each head. Normal pnpm test selects explicit regressions, four goal files and desktop tests. A failing assertion in any example below goes unseen by this command. Reuse #67 discovery once and preserve current layout tests. This is a shared integration gap in the new coverage.
+**E08 · P2 · #58** — `evals/lib/preflight.mjs:52-59`. Greedy matching consumes the first eligible event. With two meetings of the same title, a title-only expectation followed by one requiring the first ID falsely reports that ID missing. Use one-to-one matching that can reassign earlier matches.
 
-| PR | Example excluded assertion suite |
-|---|---|
-| #60 | `features/chat/src/adapters/chat-approval-grants.test.ts:10` |
-| #61, #62 | `features/chat/src/adapters/chat-choice.test.ts:61` |
-| #63 | `features/library-media/src/tools/files.test.ts:37` |
-| #65 | `features/learning/src/adapters/service.test.ts:43` |
-| #66 | `features/library-media/src/testing/ViewerPage.test.tsx:58` |
-| #69 | `features/extensions/src/adapters/external-mcp.test.ts:36` |
+**E09 · P2 · #58** — `evals/run.mjs:352-356` and `evals/run.mjs:369`. Seed verification omits the end time twice, although the calendar reader supplies it and preflight supports it. An event ending an hour early passes with unchanged ID, title and start. Verify the returned end against storage and carry it into the second check.
 
-- **T02 · P3 · #65** — `packages/mcp-oauth/test/sqlite.test.ts:19–24,34–40`. The test claiming sealing returns plaintext in its fake envelope and checks only a round trip. A vault storing raw credentials and reading them back without invoking either port passes this case. Use an opaque fake envelope, check the port calls and associated data, and inspect the stored row for plaintext.
-- **T03 · P3 · #65** — `features/learning/src/adapters/service.test.ts:10`, `packages/mcp-oauth/test/sqlite.test.ts:14`, `packages/memory/test/sqlite.test.ts:14,75`. Each setup opens an in-memory database with no explicit close. Repeating tests in one process leaves native databases open until collection or exit, including on assertion failure. Register test teardown immediately after allocation.
+**E04 · P2 · #58** — `evals/lib/drop-files.mjs:42-49` and `evals/run.mjs:361`. Two same-name drops without returned IDs can both claim the same new item. The recorder then collapses the duplicate ID, so one missing seed passes. Consume matched IDs once per batch, pair specs by index and require one item per expected file.
 
-### Files, providers and workspace state
+**E05 · P3 · #58** — `evals/run.mjs:83-87` and `evals/run.mjs:422`. A long-lived shared page retains every first-line error, including arbitrarily long lines. Repeated renderer exceptions keep growing the array after each case. Reset the case buffer and cap both count and message length, retaining an overflow count.
 
-- **F01 · P2 · #63** — `features/library-media/src/tools/files.ts:69–73,144`. An exact root path wins before the uniqueness check. With Reports and Team/Reports, bare Reports silently selects the root. Conversely /Reports can resolve to Team/Reports when the root is absent because slash removal erases the explicit path. Detect path syntax before normalization and compare bare names across all parents.
-- **F02 · P2 · #68** — `features/chat/src/adapters/desktop-agent-runtime.ts:91,96,119,132`. The line-comment pattern stops only at LF. A valid JSONC comment followed by a lone carriage return and a provider object consumed the rest of the document in the probe, causing the reader to discard the file. Use a JSONC parser or handle CR and LF independently in any retained reader.
-- **F03 · P1 · #69** — `features/extensions/src/adapters/external-mcp-connection.ts:8`, `features/extensions/src/adapters/external-mcp.ts:23–28,71`, `plugins/agent/ainsep/catalog.mts:30,49`. Remote tool counts now control the effective limit. For 10,000 admitted unique tools the nested filter performs 100 million name comparisons synchronously. Full descriptions also cross into the displayed catalog. This can stall the host during discovery. Enforce count and aggregate byte budgets before admission, count names in one pass and return a coded limit error. Preserve support for the 300-tool fixture.
-- **F04 · P2 · #71** — `features/tasks/src/adapters/tasks/tracker.ts:80–83`. A Markdown notes cell ending in an escaped pipe loses the pipe because the last character is stripped before unescaping. A single-column task titled `---` also disappeared in the probe because every divider-shaped row is skipped. Parse escaped delimiters and recognize only the header separator.
-- **F05 · P2 · #71** — `features/tasks/src/adapters/tasks/tracker.ts:75–83,126,179,252`. Row numbers are rebuilt after removing lines. An unknown status on line 3 after a Markdown header and separator reports line 2. Blank CSV lines produce the same offset. Carry source positions through both parsers into preview and validation.
-- **F06 · P2 · #72** — `apps/desktop/src/main/composition/bridges/views-chat.ts:22–27,40`, `apps/desktop/src/main/composition/bridges/views-embedded-tools.ts:48`. Each run that opens a document adds a map entry. Deletion requires another lookup after the scope disappears. Finish successive runs without further lookups and every ID remains. Bind the override to the run lifetime and release it on completion, cancellation and failure.
-- **F07 · P2 · #72** — `apps/desktop/src/main/composition/bridges/views-chat.ts:16,27,45`, `apps/desktop/src/main/desktop-agent-turn-policy.ts:38–45`. After opening A, a later workspace navigation can set the active document to B or clear it. The cached A overrides either newer value on the next read. Use one authoritative workspace state or invalidate the override on later navigation.
-- **F08 · P2 · #92** — `apps/desktop/src/renderer/components/workspace-overlay-focus.ts:24–35`. The tracker queues a microtask to clear the ref before the separate Jini listener reads it. In Chromium, pressing Tab on the final preview button focused the next outside button. Bind the trap to a mounted modal ref for its whole open lifetime and deactivate on close.
-- **F09 · P2 · #92** — `apps/desktop/src/renderer/components/FileDrop.tsx:12–16,34–43`. UI 0.7.12 recursively expands directories and reports a filesystem read failure through dropReadError. The adapter ignores this field. Dropping an unreadable folder clears the highlight without delivering files or explaining why. Preserve native-file semantics or surface a coded read failure and clear it on retry.
+**E02 · P2 · #58** — `evals/lib/outcome.mjs:31-33` and `evals/run.mjs:639`. The new classifier throws while serializing a rejection containing a BigInt or cycle. The caller also dereferences `message.replace` before classification, so a string rejection aborts the run. Normalize unknown failures once to bounded, coded, safe text and use it throughout failure reporting.
 
-### Cyclomatic complexity
+**E06 · P3 · #58** — `evals/lib/outcome.mjs:17-24`, `evals/lib/server.mjs:63,70`, `evals/lib/failure.mjs:7-9` and `evals/lib/drive.mjs:250`. A click timeout without a string code produces an uncoded generic Error. Preflight and host startup failures also lack domain codes. Assign stable codes by operation and preserve the original cause.
 
-Each row is a P3 finding. Running the classic ESLint complexity rule with maximum 10 on the indicated function fails at the stated score. The table groups related failures by fix. Counts include optional chains, logical operators and defaults. Only functions edited or added in scope are included. For existing functions the numbers measure the resulting body, not the increase.
+### Conversation and file handling
 
-| ID | PR | Location and failing score | Fix |
+**A05 · P2 · #61** — `features/chat/src/adapters/chat-session.ts:105`, `features/chat/src/adapters/chat-session.ts:129-145`. If A and B overlap and finish in that order, B replaces A as the sole replay candidate. Reconnecting to A by parent ID throws, and resending its original input can start it again. Retain bounded recent completions keyed by owner, conversation and run. Consult them before starting work.
+
+**A01 · P2 · #61** — `features/chat/src/adapters/chat-session.ts:205-208` and `features/chat/src/adapters/chat-ag-ui-approvals.ts:14,59-60`. Two external conversations can run concurrently but the shared resume registry admits one interrupt globally. While A waits, B resolves false without showing its prompt. Give each conversation a separate slot under a finite global limit and report capacity explicitly.
+
+**A03 · P2 · #62** — `features/extensions/src/adapters/external-mcp-confirmation.ts:45-58,63-65`. After the first 90 seconds, a user can request another review and decline it immediately. The observer records expired because the original native timer is still consulted. Track the actual chat outcome separately from the native deadline.
+
+**A04 · P3 · #62** — `features/extensions/src/adapters/external-mcp-confirmation.test.ts:42-46`. The test checks signal identity and then aborts the parent. A composite containing only the parent passes even if the native deadline is removed. Advance an injected deadline while the parent remains live and assert expiry independently.
+
+**F01 · P2 · #63** — `features/library-media/src/tools/files.ts:70-73,144`. With both Archive and Projects/Archive, bare Archive resolves to the root before the uniqueness check. Even /Missing/ can fall back to a nested Missing because separators are stripped first. Preserve explicit path intent, check all bare-name matches, and offer an absolute path or ID for disambiguation.
+
+**A02 · P3 · #61, #62** — `features/chat/src/adapters/chat-approval-cards.ts:161,232,254,300,323` on both heads and `features/chat/src/adapters/chat-session.ts:109` for a duplicate run on #61. A second same-thread prompt and an answer to a closed exchange throw plain translated Errors without a stable code. Give busy and expired exchanges distinct codes and actionable messages so clients can distinguish waiting from requesting a fresh card.
+
+### Tests and adapters
+
+**T01 · P3 · #60, #61, #62, #63, #65, #66, #69** — `package.json:19-20` and `apps/desktop/package.json:18` on each head. Excluded tests include #60 `features/chat/src/adapters/chat-approval-grants.test.ts:10`, #61 and #62 `features/chat/src/adapters/chat-choice.test.ts:61`, #63 `features/library-media/src/tools/files.test.ts:37`, #69 `features/extensions/src/adapters/external-mcp.test.ts:36`, #65 `features/learning/src/adapters/service.test.ts:43` and #66 `features/library-media/src/testing/ViewerPage.test.tsx:58`. The default test job runs selected regressions, task goals and desktop tests. Breaking any of these assertions leaves that job green. Use #67's discovery and ensure TSX runs with the renderer loader.
+
+**T02 · P3 · #65** — `packages/mcp-oauth/test/sqlite.test.ts:19-24,34-40`. The fake sealer returns its input in the envelope. A round-trip assertion alone cannot verify that the two expected calls occurred. Use an opaque test envelope and independently assert the stored value, call counts and binding context.
+
+**T03 · P3 · #65** — `features/learning/src/adapters/service.test.ts:10`, `packages/mcp-oauth/test/sqlite.test.ts:14`, `packages/memory/test/sqlite.test.ts:14,75`. The in-memory SQLite fixtures never close their connections. Repeated setups retain native resources until garbage collection or process exit. Register teardown at allocation, including for failed assertions.
+
+**F02 · P2 · #68** — `features/chat/src/adapters/desktop-agent-runtime.ts:91-97,119`. A JSONC line comment consumes everything up to LF. In a CR-only file a valid provider after the comment disappears, parsing fails and the picker gets no IDs. End line comments at either CR or LF, preserving quoted text.
+
+**F04 · P2 · #71** — `features/tasks/src/adapters/tasks/tracker.ts:80-81`. A final notes cell ending in an escaped pipe with no outer border loses the pipe and retains a backslash. Recognize escapes before stripping table borders.
+
+**F05 · P2 · #71** — `features/tasks/src/adapters/tasks/tracker.ts:75-83,126,179,252`. After a Markdown header and separator, a bad status on line 3 is reported on line 2. Skipping CSV blank lines also shifts diagnostics. Preserve physical source lines through parsing.
+
+**I01 · P2 · #71** — `features/tasks/src/adapters/tasks/tracker.ts:80-83`. A valid two-column Markdown delimiter with a single dash in each cell becomes a row titled `-`. The parser probe returned three rows for a header, delimiter and one task. Recognize short and aligned delimiters in the header position only.
+
+**I02 · P2 · #71** — `features/tasks/src/adapters/tasks/tracker.ts:70,125-127,42-45`. The alias lookup accepts inherited properties. An unknown status matching an inherited method resolves to a function, bypasses the unknown-status error and is later dropped by schema validation when another row is valid. Use a Map or own-key check and surface the line-specific validation error.
+
+**F07 · P2 · #72** — `apps/desktop/src/main/composition/bridges/views-chat.ts:22-27,40`. The last opened ID overrides a newer workspace selection. Open A, update the live workspace to B and request the current document. The bridge still supplies A. Invalidate the override on a newer workspace change and preserve the snapshot-only case.
+
+**F06 · P3 · #72** — `apps/desktop/src/main/composition/bridges/views-chat.ts:22-25,40`. An entry is removed only on another lookup after scope loss. Runs ending after opening a document leave one entry each indefinitely. Bind storage to the run lifetime and release it on completion or cancellation.
+
+**F08 · P1 · #92** — `apps/desktop/src/renderer/components/workspace-overlay-focus.ts:25-35`. The first document listener queues a ref reset. For native keyboard input a microtask checkpoint can run before Jini 0.7.12's next listener reads the ref. Tab at the last preview control then escapes. A synchronous synthetic dispatch can mask this. Attach the trap to a stable mounted modal ref for the entire open interval.
+
+**F09 · P2 · #92** — `apps/desktop/src/renderer/components/FileDrop.tsx:12-19,42`. Jini 0.7.12 expands directories asynchronously and exposes a failed read as `dropReadError`. The adapter returns only hover state and handlers. An unreadable folder produces neither an import nor an explanation. Surface a coded read error with reset, or use the current Jini native-files mode for the original native-only behavior.
+
+### Complexity above 10
+
+Each row is a P3 finding. The indicated functions fail a maximum-10 check on their heads. The scenarios identify the branches to preserve when splitting them. Scores in parentheses are measured values.
+
+| ID | PR | Location and score | Scenario and fix |
 |---|---|---|---|
-| C01 | #58 | `evals/lib/compatibility.mjs:38` policyAdmission 15, `:77` dispatchEvidence 31, `:132` classifyReceipt 24, `:181` turnRecord 21 | Separate policy, argument checks, provenance selection and status reduction. |
-| C02 | #58 | `evals/lib/drive.mjs:167` waitTurn 78 | Extract polling, decision delivery and timeout handling. |
-| C03 | #58 | `evals/lib/drop-files.mjs:24` dropFiles 28, `evals/run.mjs:336` seedLocalCalendar 13, `:374` casePreflight 16 | Separate seed lookup, live verification and host readiness. |
-| C04 | #58 | `evals/lib/outcome.mjs:58` classifyError 11, `evals/lib/report.mjs:26` aggregation callback 13, `:81` diff 13 | Split classification and regression predicates from display formatting. |
-| C05 | #58 | `evals/run.mjs:226` openApp 13, `:638` failed 33 | Extract page setup and independent evidence collectors. |
-| C06 | #58 | `evals/run.mjs:407` runOne 99, `:553` beforeTurn 15 | Divide setup, turn handlers and capture into separate operations. |
-| C07 | #65 | `packages/editor/test/word-extensions.test.ts:17` paragraph callback 21, `:30` page callback 12 | Require the attributes once and split cases by property without losing assertions. |
+| C01 | #58 | `evals/lib/compatibility.mjs:38` policyAdmission (15), `evals/lib/compatibility.mjs:77` dispatchEvidence (31), `evals/lib/compatibility.mjs:132` classifyReceipt (24), `evals/lib/compatibility.mjs:181` turnRecord (21) | A model mismatch with duplicate receipts crosses several gates. Separate policy, invocation, provenance and settlement checks. |
+| C03 | #58 | `evals/lib/drop-files.mjs:24` dropFiles (23 → 28), `evals/run.mjs:336` seedLocalCalendar (13), `evals/run.mjs:374` casePreflight (16) | A later batch fails after earlier seeds succeeded. Separate batch import, fixture verification and host checks. |
+| C04 | #58 | `evals/lib/outcome.mjs:58` classifyError (11), `evals/lib/report.mjs:26` group callback (13), `evals/lib/report.mjs:81` diff (11 → 13) | A group combines a pass, a harness error and an app failure. Extract grade precedence and regression ranking. |
+| C06 | #58 | `evals/run.mjs:407` runOne (90 → 99), `evals/run.mjs:553` beforeTurn (15, inherited) | A calendar edit occurs between turns before capture fails. Extract setup, turn preparation, checks and capture stages. |
+| C05 | #58 | `evals/run.mjs:638` failed (27 → 33), `evals/run.mjs:226` openApp (13, inherited) | A reused page fails during setup. Separate page lifecycle, failure evidence and metric collection. |
+| C02 | #58 | `evals/lib/drive.mjs:167` waitTurn (78, inherited) | A click times out after delivery. Isolate approval polling, fallback and terminal-state decisions. |
+| C07 | #65 | `packages/editor/test/word-extensions.test.ts:17` (21), `:30` (12) | Missing attribute hooks take repeated optional branches. Assert required hooks once in a helper and separate parse and render cases. |
+
+### Security
+
+| ID | Severity | PR | Location | Class |
+|---|---|---|---|---|
+| E01 | P1 | #58 | `evals/run.mjs:85,646,820-821`, `evals/lib/outcome.mjs:64-65`, `evals/lib/report.mjs:120,123,159` | Sensitive information in logs and reports |
+| F03 | P1 | #69 | `features/extensions/src/adapters/external-mcp-connection.ts:8`, `features/extensions/src/adapters/external-mcp.ts:23-28,71`, `plugins/agent/ainsep/catalog.mts:30,49` | Uncontrolled resource consumption |
 
 ## Sol fix jobs
 
-Budgets cover additions plus deletions including tests. File names within a row use the directories of the corresponding findings unless a path is given. For every C finding require ESLint classic complexity at most 10 on each listed function and extracted helper. Run each acceptance case against the cited head first. Keep the historical provider work separate from current engine support.
+Security work is excluded from the public job descriptions. Budgets are ceilings for additions plus deletions, including tests. File names in the same row share the stated directory unless qualified. For every C finding, run the classic complexity rule on the listed functions and their replacements. Assert a maximum of 10 alongside the behavior checks. Use synthetic inputs throughout.
 
-| Branch | Budget | IDs | Files | Acceptance tests |
-|---|---:|---|---|---|
-| `fix/savant-safe-reports-1219` | 270 | E01, E02, E06 | evals/run.mjs, evals/lib/{failure,outcome,server,drive,compatibility,report,outcome.test}.mjs | Inject a synthetic credential marker into page and startup errors. Assert absence in console, JSON and Markdown. Throw a string, BigInt and cycle. Require a graded result and stable domain codes for all four E06 cases. |
-| `fix/savant-evidence-1219` | 490 | E03, C01 | evals/lib/{compatibility,compatibility.test}.mjs | Async false must never pass. Check missing assertion code, duplicate model flags and competing trusted receipts alongside C01. |
-| `fix/savant-fixtures-1219` | 410 | E04, C03 | evals/run.mjs, evals/lib/{drop-files,preflight,preflight.test}.mjs | Two identical names and one new ID must fail. Two IDs must receive their own tags. Check redirect and missing calendar row plus C03. |
-| `fix/savant-page-errors-1219` | 350 | E05, C05 | evals/run.mjs, evals/lib/{outcome,outcome.test}.mjs | Emit 10,000 page faults on one page. Retain a bounded sample, the exact count and zero old faults in the next case. Check C05. |
-| `fix/savant-turn-wait-1219` | 480 | C02 | evals/lib/{drive,drive.test}.mjs | Enforce C02 and simulate a click timeout with and without a recorded receipt. Never deliver the same approval twice. |
-| `fix/savant-grades-1219` | 250 | C04 | evals/lib/{outcome,report,outcome.test}.mjs | Enforce C04. Exercise mixed pass, fail and infrastructure attempts with the correct behavior denominator. |
-| `fix/savant-case-phases-1219` | 580 | C06 | evals/run.mjs, evals/lib/{case-phases,case-phases.test}.mjs | Enforce C06. Use synthetic ports to check setup failure, calendar-only step and capture failure after a failed checkpoint. |
-| `fix/savant-approval-scope-1219` | 330 | A01, A02 | features/chat/src/adapters/{chat-session,chat-ag-ui-approvals,chat-approval-cards,chat-session.test,chat-owner-plan.test}.ts | Park two external threads, resolve in reverse order and verify independent results. Require distinct busy, capacity and stale codes on both card implementations. |
-| `fix/savant-retry-1219` | 200 | A03, A04 | features/extensions/src/adapters/{external-mcp-confirmation,external-mcp-confirmation.test}.ts | Advance a controlled deadline, retry and decline. Expect declined. Let native review time out with its parent live. Expect expiry and cancellation even if the parent never aborts. |
-| `fix/savant-test-discovery-1219` | 220 | T01 | package.json, development/scripts/{lib/test-suites,run-feature-tests,lib/test-suites.test}.mjs | Check discovery of each T01 example on its head. A failing feature fixture must make the ordinary test command exit nonzero. Keep layout and goals covered. |
-| `fix/savant-storage-tests-1219` | 260 | T02, T03 | packages/{memory,mcp-oauth}/test/sqlite.test.ts, features/learning/src/adapters/service.test.ts | A plaintext bypass must fail the vault test. Count opened and closed databases after success and forced failure, requiring zero outstanding. |
-| `fix/savant-editor-tests-1219` | 120 | C07 | packages/editor/test/word-extensions.test.ts | Enforce C07. Missing attributes and invalid indent clamping must still fail. |
-| `fix/savant-folder-paths-1219` | 130 | F01 | features/library-media/src/tools/{files,files.test}.ts | Require ambiguity for Reports with root and nested matches. /Reports selects only the root and fails when absent. |
-| `fix/savant-jsonc-1219` | 100 | F02 | features/chat/src/adapters/desktop-agent-runtime.ts, apps/desktop/src/main/desktop-agent-opencode-providers.test.ts | Parse the same synthetic provider after CR, LF and CRLF comments. Preserve comment markers inside strings. No engine invocation. |
-| `fix/savant-catalog-budget-1219` | 380 | F03 | features/extensions/src/adapters/{external-mcp-connection,external-mcp,external-mcp.test}.ts, plugins/agent/ainsep/catalog.mts, apps/desktop/src/main/ainsep/catalog-approval.test.ts | Reject over-budget count and bytes before registration. Count name reads for linear duplicate filtering. Keep the 300-tool grant checks. |
-| `fix/savant-tracker-rows-1219` | 260 | F04, F05 | features/tasks/src/adapters/tasks/tracker.ts, apps/desktop/src/main/tasks/todo-tracker-import.test.ts | Preserve a final escaped pipe and a divider-shaped title. Require physical line 3 for invalid status after a separator or blank CSV line. |
-| `fix/savant-office-scope-1219` | 260 | F06, F07 | apps/desktop/src/main/composition/bridges/{views-chat,views-embedded-tools,views-embedded-tools.test}.ts, apps/desktop/src/main/desktop-agent-turn-policy.ts | End 1,000 runs without later reads and require zero retained overrides. Open A, navigate to B, then leave Office. Require B and then no active document. |
-| `fix/savant-modal-focus-1219` | 210 | F08 | apps/desktop/src/renderer/components/{workspace-overlay-focus.ts,workspace-overlay-focus.test.ts}, apps/desktop/src/renderer/App.tsx | Use real keyboard events with an outside button. Check wrapping in both directions and focus restoration after close. |
-| `fix/savant-drop-errors-1219` | 190 | F09 | apps/desktop/src/renderer/components/{FileDrop.tsx,FileDrop.test.ts}, features/documents/src/react/ports.ts, features/library-media/src/react/LibraryPage.tsx | Simulate a read failure. Require a visible coded refusal and no upload. A subsequent valid file must arrive exactly once and clear the error. |
+| Branch | IDs | Files | Lines | Acceptance tests |
+|---|---|---|---:|---|
+| `fix/savant-task-lock-1219` | T04 | `features/tasks/src/react/board/TaskDetails.tsx` and `TaskDetails.test.tsx` | 140 | Open Trash, refresh to waiting, then running. Verify an explanation and no actionable confirmation. Unlock and verify a fresh confirmation deletes once. |
+| `fix/savant-evidence-1219` | E07, E03, C01 | `evals/lib/compatibility.mjs` and `compatibility.test.mjs` | 470 | Reject unknown lowercase engines. An async false assertion cannot pass. Competing finals stay ambiguous and unverified stops cannot establish identity. |
+| `fix/savant-seeds-1219` | E08, E09, E04, C03 | `evals/lib/preflight.mjs`, `preflight.test.mjs`, `drop-files.mjs`, `evals/run.mjs` | 450 | Reverse the two meeting expectations and require success both ways. Change just the stored end and require failure. Two identical names with one new ID must fail, including across batches. |
+| `fix/savant-grades-1219` | E02, C04 | `evals/lib/outcome.mjs`, `outcome.test.mjs`, `report.mjs`, `evals/run.mjs` | 320 | Feed string, BigInt and circular rejections through failure reporting. Require a coded attempt and a next case. A mixed group must retain its app failure and exclude harness errors from the pass denominator. |
+| `fix/savant-turn-stages-1219` | C06 | `evals/run.mjs`, `evals/lib/run-stages.test.mjs` | 590 | Exercise setup refusal, a mid-turn calendar change and trace failure after a failed check. Verify phase, one edit and preserved fail. Enforce the function limit after the seed job. |
+| `fix/savant-page-errors-1219` | E05, C05 | `evals/run.mjs`, `evals/lib/page-errors.test.mjs` | 360 | Reuse a page for successive cases. Assert storage caps, one listener, a clean next case and retained current-case failure evidence. |
+| `fix/savant-approval-click-1219` | E06, C02 | `evals/lib/drive.mjs`, `failure.mjs`, `server.mjs`, `outcome.mjs`, `approval-click.test.mjs` | 460 | Require distinct preflight and spawn codes. Simulate an uncoded timeout with the same card pending and require the stable code. When delivery already succeeded, require zero resubmissions. |
+| `fix/savant-chat-replay-1219` | A05, A01 | `features/chat/src/adapters/chat-session.ts`, `chat-ag-ui-approvals.ts`, `chat-session.test.ts` | 450 | Finish A then B and replay A by parent and original ID with no new execution. Park two external chats, answer in reverse order and verify both receive exactly their own decision. |
+| `fix/savant-card-errors-1219` | A02 | `features/chat/src/adapters/chat-approval-cards.ts`, `chat-choice.test.ts`, `chat-owner-plan.test.ts`, `chat-session.ts`, `chat-session.test.ts` | 190 | Check distinct stable codes for a duplicate run, a second prompt and a stale answer in two locales. Keep the original pending exchange answerable. Apply once to the shared card changes. |
+| `fix/savant-review-clock-1219` | A03, A04 | `features/extensions/src/adapters/external-mcp-confirmation.ts`, `external-mcp-confirmation.test.ts` | 220 | Advance a fake clock through expiry, retry and decline. Require declined. Independently expire native review at 90 seconds with a live parent and require expired. Removing the timeout must fail the test. |
+| `fix/savant-folder-choice-1219` | F01 | `features/library-media/src/tools/files.ts`, `files.test.ts` | 130 | Bare Archive must report both candidates. Explicit /Archive selects the root. /Missing cannot select a nested folder. |
+| `fix/savant-suite-discovery-1219` | T01 | `package.json`, `development/scripts/lib/test-suites.mjs`, `development/scripts/run-feature-tests.mjs`, `test-suites.test.mjs` | 230 | Reuse #67. Assert default selection includes every T01 suite exactly once. A failing fixture in either workspace must make the parent exit nonzero. |
+| `fix/savant-editor-tests-1219` | C07 | `packages/editor/test/word-extensions.test.ts` | 130 | Check the limit on each test callback. Missing parser or renderer must fail, as must an invalid indent clamp or orientation fallback. |
+| `fix/savant-jsonc-lines-1219` | F02 | `features/chat/src/adapters/desktop-agent-runtime.ts`, `apps/desktop/src/main/desktop-agent-opencode-providers.test.ts` | 100 | Read equivalent CR, LF and CRLF fixtures with a line comment before provider data. Expect identical IDs and intact quoted comment markers. |
+| `fix/savant-tracker-rows-1219` | F04, F05, I01, I02 | `features/tasks/src/adapters/tasks/tracker.ts`, `apps/desktop/src/main/tasks/todo-tracker-import.test.ts` | 320 | Preserve a trailing escaped pipe and verify physical line numbers after blank lines and separators. Short aligned delimiters produce only the data task. A later literal dash row survives. A valid row followed by an inherited method name as status must raise the line-3 error. |
+| `fix/savant-office-scope-1219` | F07, F06 | `apps/desktop/src/main/composition/bridges/views-chat.ts`, `views-embedded-tools.ts`, `views-embedded-tools.test.ts` | 280 | Open A on a snapshot and read A. Switch live scope to B and read B. End or cancel without a final lookup and verify zero retained overrides. |
+| `fix/savant-modal-tab-1219` | F08 | `apps/desktop/src/renderer/components/workspace-overlay-focus.ts`, `apps/desktop/src/renderer/App.tsx`, `workspace-overlay-focus.test.ts` | 230 | Use browser keyboard input at each end of a preview. Require wrap in both directions, respect a consumed Tab and restore normal navigation on close. |
+| `fix/savant-drop-feedback-1219` | F09 | `apps/desktop/src/renderer/components/FileDrop.tsx`, `FileDrop.test.tsx`, `features/documents/src/react/ports.ts`, `features/library-media/src/react/LibraryPage.tsx` | 240 | Simulate a failed directory read and require visible coded feedback or native-only delivery without traversal. Verify recovery on the next file and no delivery while disabled. |
+| `fix/savant-storage-tests-1219` | T02, T03 | `packages/memory/test/sqlite.test.ts`, `packages/mcp-oauth/test/sqlite.test.ts`, `features/learning/src/adapters/service.test.ts` | 230 | Assert opaque storage and one call per operation. Missing calls must fail. Verify every allocated connection closes after success and forced assertion failure. |
