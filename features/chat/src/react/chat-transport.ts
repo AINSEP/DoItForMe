@@ -1,3 +1,4 @@
+import { interpolate } from '@jini-ai/core/text';
 import { pageReloadEvent, renderRecoveryEvent } from '@difm/contracts';
 import { isAgentPageDestination } from '@difm/contracts';
 import { createChatProgress } from './chat-progress.js';
@@ -15,7 +16,12 @@ import { MAX_CHAT_PROMPT_LENGTH, type ChatRendererDelivery } from '@difm/contrac
 import type { I18nContextValue } from '@jini-ai/ui';
 type Translate = I18nContextValue['t'];
 
-const english: Translate = (key, vars) => key.replace(/\{(\w+)\}/gu, (match, name: string) => String(vars?.[name] ?? match));
+const english: Translate = (key, vars) => vars ? interpolate({
+  template: key, vars: new Proxy({}, {
+    has: () => true,
+    get: (_target, name) => Reflect.get(vars, name) ?? `{${String(name)}}`,
+  }),
+}) : key;
 
 type Copy = { t: Translate; locale: string };
 type Reader = (input: { wire: RunAgentInput; signal: AbortSignal; receive: (event: AGUIEvent) => void }) => Promise<void>;
