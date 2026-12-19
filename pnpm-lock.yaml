@@ -239,9 +239,6 @@ importers:
       '@mcp-ui/client':
         specifier: 7.1.1
         version: 7.1.1(@cfworker/json-schema@4.1.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@tanstack/react-virtual':
-        specifier: 3.13.12
-        version: 3.13.12(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       csv-parse:
         specifier: 7.0.3
         version: 7.0.3

@@ -107,7 +107,6 @@
     "@jini-ai/ui": "0.7.23",
     "@jini-ai/ui-kit": "0.7.12",
     "@mcp-ui/client": "7.1.1",
-    "@tanstack/react-virtual": "3.13.12",
     "csv-parse": "7.0.3",
     "fflate": "0.8.2",
     "html-to-docx": "^2.0.0",
