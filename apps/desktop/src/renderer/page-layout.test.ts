@@ -21,6 +21,7 @@ before(async () => {
     await import('./styles/base.css');
     await import('./components/assistant.css');
     await import('./pages/pages.css');
+    await import('./components/assistant.css');
     await import('./examples/examples.css');
     await import('@difm/admin/react');
     await import('@difm/tasks/react');
@@ -83,6 +84,19 @@ it('limits prose inside full-width task and file cards', () => {
   const { style } = layout('<div class="difm-card difm-task-section"><p></p></div><div class="difm-file-viewer-text"><pre></pre></div>');
   assert.equal(style('p').maxInlineSize, '72ch');
   assert.equal(style('pre').maxInlineSize, '72ch');
+});
+
+it('lets chat yield width to its history panel while keeping the heading on one line', () => {
+  const { style } = layout(`<section class="difm-chat" data-view="page">
+    <div class="difm-chat-conversation"></div>
+    <aside class="difm-chat-history"><header class="difm-past-chats-head"><h2>Chats</h2></header></aside>
+  </section>`);
+  const conversation = style('.difm-chat-conversation');
+  assert.equal(conversation.flexBasis, '360px');
+  assert.equal(conversation.minWidth, '0px');
+  assert.ok(['', '0', '0px'].includes(conversation.minInlineSize), `transcript keeps no hard minimum: ${conversation.minInlineSize}`);
+  assert.equal(style('.difm-chat-history').minInlineSize, 'min(232px, 100%)');
+  assert.equal(style('h2').textOverflow, 'ellipsis');
 });
 
 it('shares density-aware gutters, section gaps and card insets across page layouts', () => {

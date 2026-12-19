@@ -97,6 +97,7 @@ function bindImportedInstall({ registry, agent, regular, taskData, exclusive }: 
   return ({ sourceDir, imported }: { sourceDir: string; imported: ImportedSkill }) => exclusive({ work: async () => {
     const { bytes } = await agent.pack({ sourceDir }, { allowPaths: ['plugin.json', 'skills', 'LICENSE', 'SKILL-LICENSE'] });
     const draft = await previewPackage({ agent, regular, input: { family: 'agent', bytes, bundledArchive: true } });
+    if (registry.reserved(draft)) throw new CommandRefusal('INPUT', 'This plugin ID is in Trash or awaiting file cleanup.');
     const installed = registry.get(draft);
     if (installed) {
       if (installed.importedSkill?.source !== imported.source || installed.importedSkill.name !== imported.name) {

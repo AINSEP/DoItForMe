@@ -14,7 +14,10 @@
 .difm-embedded-editor > p { margin: 0; padding: var(--space-2) var(--space-4); }
 .difm-embedded-document { min-width: 0; }
 .difm-embedded-document[data-suggested='true'] { border-inline-start: 3px solid var(--accent); }
-.difm-sheet-actions { justify-content: flex-end; padding: var(--space-1) var(--space-3); }
+.difm-sheet-actions {
+  justify-content: flex-end; padding: var(--space-1) var(--space-3);
+  background: var(--surface); border-block-end: 1px solid var(--border);
+}
 .difm-native-workbook { position: relative; }
 .difm-native-grid { position: relative; isolation: isolate; width: 100%; height: clamp(410px, 60vh, 680px); background: var(--surface); }
 .difm-univer-surface { position: absolute; inset: 0; min-width: 0; overflow: hidden; }

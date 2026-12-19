@@ -23,14 +23,18 @@ async function startRenderer({ port, standalone }: { port: number; standalone: b
   catch (error) { await server.close(); throw error; }
 }
 
+function buildMain() {
+  const pnpm = process.env['npm_execpath'];
+  if (!pnpm) throw new Error('Start DIFM through pnpm.');
+  return launchChild({ command: process.execPath, args: [pnpm, 'run', 'build:main'], cwd: appRoot, env: process.env });
+}
+
 async function runElectron({ url, close }: { url: string; close: () => Promise<void> }) {
   try {
     const command = devElectronPath(appRoot);
-    const pnpm = process.env['npm_execpath'];
-    if (!pnpm) throw new Error('Start DIFM through pnpm.');
     return await watchDesktopMain({ appRoot,
-      launch: () => launchChild({ command, args: ['.'], cwd: appRoot, env: { ...process.env, DIFM_RENDERER_URL: url }, graceful: true }),
-      build: () => launchChild({ command: process.execPath, args: [pnpm, 'run', 'build:main'], cwd: appRoot, env: process.env }),
+      launch: () => launchChild({ command, args: ['.'], cwd: appRoot, env: { ...process.env, DIFM_RENDERER_URL: url } }),
+      build: buildMain,
     });
   } finally {
     await close();
@@ -59,4 +63,5 @@ async function main({ port, env }: { port: number; env: NodeJS.ProcessEnv }) {
   }
 }
 
-process.exitCode = await main({ port: Number(process.env['DIFM_DEV_PORT'] ?? 5178), env: process.env });
+const build = await buildMain().exited;
+process.exitCode = build || await main({ port: Number(process.env['DIFM_DEV_PORT'] ?? 5178), env: process.env });

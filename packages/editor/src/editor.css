@@ -1,7 +1,9 @@
+@import "./editor-defaults.css";
+
 .difm-editor { display: grid; gap: var(--space-2, 8px); min-width: 0; }
 .difm-editor :is(button, select, input, textarea) { font: inherit; color: inherit; }
 .difm-editor :is(button, select, input) {
-  border: var(--border-width) solid var(--border-strong);
+  border: var(--border-width, 1px) solid var(--border-strong, color-mix(in srgb, currentColor 22%, transparent));
   border-radius: var(--r-sm, 6px);
   background-color: var(--surface, transparent);
   padding-block: 4px;
@@ -10,12 +12,12 @@
 .difm-editor :is(select, input) { min-height: 30px; }
 .difm-editor :is(button, select):enabled { cursor: pointer; }
 .difm-editor :is(button, select, input, textarea, .tiptap):focus-visible {
-  outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 2px;
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring, currentColor); outline-offset: 2px;
 }
-.difm-editor button:hover:not(:disabled) { background: var(--hover-bg); }
+.difm-editor button:hover:not(:disabled) { background: var(--hover-bg, color-mix(in srgb, currentColor 7%, transparent)); }
 .difm-editor button:is([aria-pressed="true"], [aria-expanded="true"]) {
-  background: var(--selected-bg);
-  color: var(--selected-text);
+  background: var(--selected-bg, color-mix(in srgb, currentColor 12%, transparent));
+  color: var(--selected-text, inherit);
 }
 .difm-editor button:disabled { opacity: .45; }
 .difm-editor-toolbar {
@@ -33,16 +35,16 @@
   display: grid; place-items: center; width: var(--icon-button-size); height: var(--icon-button-size); padding: 0;
   border-color: transparent; background: transparent; color: var(--muted); font-size: var(--icon-size); line-height: 1;
 }
-.difm-editor button.difm-editor-icon:enabled:hover { background: var(--hover-bg); color: var(--fg); }
+.difm-editor button.difm-editor-icon:enabled:hover { background: var(--hover-bg, color-mix(in srgb, currentColor 7%, transparent)); color: var(--fg, inherit); }
 .difm-editor button.difm-editor-icon:is([aria-pressed="true"], [aria-expanded="true"]) {
-  background: var(--selected-bg);
-  border-color: var(--border);
+  background: var(--selected-bg, color-mix(in srgb, currentColor 12%, transparent));
+  border-color: var(--border, color-mix(in srgb, currentColor 22%, transparent));
 }
 .difm-editor-link {
   position: absolute; z-index: 1; inset: calc(100% + 4px) 0 auto;
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px;
-  border: var(--border-width) solid var(--border); border-radius: var(--r-md);
-  background: var(--surface); box-shadow: var(--shadow-md);
+  border: var(--border-width, 1px) solid var(--border, currentColor); border-radius: var(--r-md, 8px);
+  background: var(--surface, var(--difm-editor-default-canvas)); box-shadow: var(--shadow-md, 0 4px 12px color-mix(in srgb, var(--difm-editor-default-canvas-text) 13%, transparent));
 }
 .difm-editor-link[hidden] { display: none; }
 .difm-editor-link input { flex: 1 1 12rem; min-width: 0; }
@@ -75,50 +77,50 @@
   min-height: 900px;
   margin: 16px auto;
   padding: clamp(20px, 7%, 72px);
-  background: var(--paper);
-  color: var(--paper-ink);
-  border: var(--border-width) solid var(--border);
+  background: var(--paper, var(--difm-editor-default-canvas));
+  color: var(--paper-ink, var(--difm-editor-default-canvas-text));
+  border: var(--border-width, 1px) solid var(--border, var(--difm-editor-default-button-border));
 }
 
 /* Simple Editor toolbar and groups, adapted from Tiptap UI Components. */
-.difm-word-processor { margin: 0; display: block; min-width: 0; background: var(--surface); }
-.tiptap-toolbar { display: flex; align-items: center; gap: 4px; color: var(--fg-2); }
+.difm-word-processor { margin: 0; display: block; min-width: 0; background: var(--surface, var(--difm-editor-default-canvas)); }
+.tiptap-toolbar { display: flex; align-items: center; gap: 4px; color: var(--fg-2, var(--difm-editor-default-canvas-text)); }
 .tiptap-toolbar[data-variant='fixed'] {
-  flex-wrap: wrap; min-height: 46px; padding: 6px 12px; background: var(--surface); border-bottom: var(--border-width) solid var(--border);
+  flex-wrap: wrap; min-height: 46px; padding: 6px 12px; background: var(--surface, var(--difm-editor-default-canvas)); border-bottom: var(--border-width, 1px) solid var(--border, color-mix(in srgb, var(--difm-editor-default-canvas-text) 14%, transparent));
 }
 .tiptap-toolbar-group { display: flex; align-items: center; gap: 2px; }
-.tiptap-toolbar-group + .tiptap-toolbar-group { border-inline-start: var(--border-width) solid var(--border); padding-inline-start: 5px; }
+.tiptap-toolbar-group + .tiptap-toolbar-group { border-inline-start: var(--border-width, 1px) solid var(--border, color-mix(in srgb, var(--difm-editor-default-canvas-text) 14%, transparent)); padding-inline-start: 5px; }
 .tiptap-toolbar[data-variant='floating'], .difm-slash-menu {
-  padding: 4px; border: var(--border-width) solid var(--border); border-radius: var(--r-md, 10px);
-  background: var(--surface); box-shadow: var(--shadow-md);
+  padding: 4px; border: var(--border-width, 1px) solid var(--border, color-mix(in srgb, var(--difm-editor-default-canvas-text) 14%, transparent)); border-radius: var(--r-md, 10px);
+  background: var(--surface, var(--difm-editor-default-canvas)); box-shadow: var(--shadow-md, 0 4px 14px color-mix(in srgb, var(--difm-editor-default-canvas-text) 13%, transparent));
 }
-.difm-simple-tool { display: inline-flex; align-items: center; justify-content: center; gap: 1px; min-width: var(--icon-button-size); height: var(--icon-button-size);
-  border: 1px solid transparent; border-radius: var(--r-sm); background: transparent; color: var(--muted); cursor: pointer; padding: 0 5px; font: inherit; }
+.difm-simple-tool { display: inline-flex; align-items: center; justify-content: center; gap: 1px; min-width: var(--icon-button-size, 32px); height: var(--icon-button-size, 32px);
+  border: 1px solid transparent; border-radius: var(--r-sm, 6px); background: transparent; color: var(--muted, var(--difm-editor-default-canvas-text)); cursor: pointer; padding: 0 5px; font: inherit; }
 .difm-simple-tool > svg, .difm-simple-menu-panel button > svg { width: 17px; height: 17px; }
 .difm-simple-tool > .difm-menu-chevron { width: 10px; height: 10px; opacity: .68; }
-.difm-simple-tool:hover:not(:disabled), .difm-simple-menu-panel button:hover, .difm-slash-menu [aria-selected='true'] { background: var(--hover-bg); color: var(--fg); }
-.difm-simple-tool[aria-pressed='true'], .difm-simple-tool[aria-expanded='true'] { background: var(--selected-bg); color: var(--selected-text); }
+.difm-simple-tool:hover:not(:disabled), .difm-simple-menu-panel button:hover, .difm-slash-menu [aria-selected='true'] { background: var(--hover-bg); color: var(--fg, var(--difm-editor-default-canvas-text)); }
+.difm-simple-tool[aria-pressed='true'], .difm-simple-tool[aria-expanded='true'] { background: var(--selected-bg); color: var(--selected-text, var(--difm-editor-default-highlight-text)); }
 .difm-simple-tool:disabled { opacity: .35; cursor: default; }
-.difm-font-icon { font: var(--weight-semibold) var(--text-md)/1 var(--font-ui); }
+.difm-font-icon { font: var(--weight-semibold, 600) var(--text-md, var(--difm-editor-default-icon-text-size))/1 var(--font-ui); }
 .difm-simple-menu { position: relative; }
 .difm-simple-menu-panel, .difm-slash-menu { display: grid; min-width: 170px; padding: 5px; max-height: 20rem; overflow: auto; }
 .difm-slash-menu { z-index: 40; width: 240px; max-height: 296px; }
 .difm-simple-menu-panel { position: absolute; z-index: 30; inset-block-start: calc(100% + 5px); inset-inline-start: 0;
-  border: var(--border-width) solid var(--border); border-radius: var(--r-md, 10px); background: var(--surface);
-  box-shadow: var(--shadow-md); }
-.difm-simple-menu-panel button, .difm-slash-menu button { text-align: start; border: 0; background: transparent; color: var(--fg);
-  border-radius: var(--r-sm, 6px); font: inherit; font-size: var(--text-sm); padding: 7px 9px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
-.difm-simple-menu-panel > span, .difm-slash-menu > span { font-size: var(--text-sm); padding: 7px 9px; }
-.difm-simple-fields { display: grid; gap: 7px; padding: 6px; min-width: 205px; font-size: var(--text-sm); color: var(--fg); }
+  border: var(--border-width, 1px) solid var(--border, color-mix(in srgb, var(--difm-editor-default-canvas-text) 14%, transparent)); border-radius: var(--r-md, 10px); background: var(--surface, var(--difm-editor-default-canvas));
+  box-shadow: var(--shadow-md, 0 4px 14px color-mix(in srgb, var(--difm-editor-default-canvas-text) 13%, transparent)); }
+.difm-simple-menu-panel button, .difm-slash-menu button { text-align: start; border: 0; background: transparent; color: var(--fg, var(--difm-editor-default-canvas-text));
+  border-radius: var(--r-sm, 6px); font: inherit; font-size: var(--text-sm, var(--difm-editor-default-menu-text-size)); padding: 7px 9px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+.difm-simple-menu-panel > span, .difm-slash-menu > span { font-size: var(--text-sm, var(--difm-editor-default-hint-text-size)); padding: 7px 9px; }
+.difm-simple-fields { display: grid; gap: 7px; padding: 6px; min-width: 205px; font-size: var(--text-sm, var(--difm-editor-default-hint-text-size)); color: var(--fg, var(--difm-editor-default-canvas-text)); }
 .difm-simple-fields label { display: grid; align-items: center; gap: 3px; }
-.difm-simple-fields input, .difm-simple-fields select { border: var(--border-width) solid var(--border-strong); border-radius: var(--r-sm, 6px);
-  background: var(--surface); color: var(--fg); min-height: 30px; padding: 3px 7px; font: inherit; }
+.difm-simple-fields input, .difm-simple-fields select { border: var(--border-width, 1px) solid var(--border-strong, color-mix(in srgb, var(--difm-editor-default-canvas-text) 22%, transparent)); border-radius: var(--r-sm, 6px);
+  background: var(--surface, var(--difm-editor-default-field)); color: var(--fg, var(--difm-editor-default-field-text)); min-height: 30px; padding: 3px 7px; font: inherit; }
 .difm-simple-fields > div { display: flex; gap: 3px; flex-wrap: wrap; }
-.difm-word-canvas { background: var(--bg); padding: clamp(14px, 3vw, 33px); min-width: 0; }
+.difm-word-canvas { background: var(--bg, var(--difm-editor-default-canvas)); padding: clamp(14px, 3vw, 33px); min-width: 0; }
 .difm-word-processor .tiptap.ProseMirror {
   width: min(100%, 790px); min-height: 420px; box-sizing: border-box; margin: 0 auto;
-  border-radius: var(--r-xs); border: var(--border-width) solid var(--border); background: var(--surface); color: var(--fg);
-  padding: clamp(22px, 5%, 62px); font: var(--text-lg)/var(--leading-relaxed) var(--font-ui); box-shadow: var(--shadow-sm);
+  border-radius: var(--r-xs, 3px); border: var(--border-width, 1px) solid var(--border, color-mix(in srgb, var(--difm-editor-default-canvas-text) 14%, transparent)); background: var(--surface, var(--difm-editor-default-canvas)); color: var(--fg, var(--difm-editor-default-canvas-text));
+  padding: clamp(22px, 5%, 62px); font: var(--text-lg, var(--difm-editor-default-body-text-size))/var(--leading-relaxed, 1.68) var(--font-ui); box-shadow: var(--shadow-sm);
 }
 .difm-word-processor[data-paged='false'] .tiptap.ProseMirror { width: 100%; padding: 12px; box-shadow: none; border-color: transparent; }
 .difm-word-processor .tiptap.ProseMirror h1 { font-size: 2em; }
@@ -127,12 +129,12 @@
 .difm-word-processor .tiptap.ProseMirror :is(h1,h2,h3,h4,h5,h6) { line-height: 1.22; margin: 1.18em 0 .45em; font-family: var(--font-display); }
 .difm-word-processor .tiptap.ProseMirror > :first-child { margin-top: 0; }
 .difm-word-processor .tiptap.ProseMirror p { margin: .5em 0; }
-.difm-word-processor .tiptap.ProseMirror blockquote { margin-inline: 0; padding-inline-start: 1em; border-inline-start: 3px solid var(--accent); }
+.difm-word-processor .tiptap.ProseMirror blockquote { margin-inline: 0; padding-inline-start: 1em; border-inline-start: 3px solid var(--accent, var(--difm-editor-default-highlight)); }
 .difm-word-processor .tiptap.ProseMirror img { max-width: 100%; }
 .difm-word-processor .tiptap.ProseMirror table { table-layout: fixed; width: 100%; border-collapse: collapse; }
-.difm-word-processor .tiptap.ProseMirror th, .difm-word-processor .tiptap.ProseMirror td { border: var(--border-width) solid var(--border-strong); padding: 6px; }
+.difm-word-processor .tiptap.ProseMirror th, .difm-word-processor .tiptap.ProseMirror td { border: var(--border-width, 1px) solid var(--border-strong, color-mix(in srgb, var(--difm-editor-default-canvas-text) 22%, transparent)); padding: 6px; }
 .difm-word-status { display: flex; align-items: center; justify-content: flex-end; gap: 9px; padding: 2px 12px;
-  border-top: var(--border-width) solid var(--border); color: var(--muted); font: var(--text-xs)/var(--leading-normal) var(--font-ui); }
+  border-top: var(--border-width, 1px) solid var(--border, color-mix(in srgb, var(--difm-editor-default-canvas-text) 14%, transparent)); color: var(--muted, var(--difm-editor-default-gray-text)); font: var(--text-xs)/var(--leading-normal) var(--font-ui); }
 
 .difm-word-tools { min-width: 0; }
 .difm-tool-overflow { display: grid; gap: 6px; padding: 3px; }
