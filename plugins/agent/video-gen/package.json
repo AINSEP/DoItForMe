@@ -1,0 +1,8 @@
+{
+  "name": "difm-video-gen-plugin",
+  "private": true,
+  "main": "server.mjs",
+  "dependencies": {
+    "@jini-ai/integrations": "0.7.20"
+  }
+}
