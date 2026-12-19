@@ -1,5 +1,5 @@
 /** Owns the Electron process and its Vite server, unless using a standalone DIFM renderer. */
-import { launchChild } from './dev-process.ts';
+import { devStopSignals, launchChild, onDevStop } from './dev-process.ts';
 import { watchDesktopMain } from './dev-restart.ts';
 import path from 'node:path';
 import { createServer } from 'vite';
@@ -53,8 +53,7 @@ async function main({ port, env }: { port: number; env: NodeJS.ProcessEnv }) {
     if (!standalone) return await runElectron({ url, close: () => server.close() });
     console.info(`DIFM desktop renderer listening at ${url} (PID ${process.pid})`);
     const stop = () => { void server.close().then(() => process.exit(0)); };
-    process.once('SIGTERM', stop);
-    process.once('SIGINT', stop);
+    for (const signal of devStopSignals) process.once(signal, stop);
     return 0;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE' && !/Port \d+ is already in use/u.test(String(error))) throw error;
@@ -63,5 +62,16 @@ async function main({ port, env }: { port: number; env: NodeJS.ProcessEnv }) {
   }
 }
 
-const build = await buildMain().exited;
-process.exitCode = build || await main({ port: Number(process.env['DIFM_DEV_PORT'] ?? 5178), env: process.env });
+async function startDesktop() {
+  const build = buildMain();
+  let stopped = false;
+  const stop = () => { stopped = true; build.stop(); };
+  const offStop = onDevStop(stop);
+  let code: number;
+  try { code = await build.exited; }
+  finally { offStop(); }
+  if (stopped) return 0;
+  return code || await main({ port: Number(process.env['DIFM_DEV_PORT'] ?? 5178), env: process.env });
+}
+
+process.exitCode = await startDesktop();
