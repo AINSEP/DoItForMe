@@ -297,7 +297,7 @@ function OpenViewer({ useTHook, useLibraryActionHook, useViewerLibraryItemHook, 
 export function ViewerPage({ session, editors, back, useTHook = useT, ...props }: Props & { useTHook?: typeof useT }) {
   const t = useTHook();
   const entry = session.file?.entry;
-  if (entry) return <OpenViewer useTHook={useT} useLibraryActionHook={useLibraryAction} useViewerLibraryItemHook={useViewerLibraryItem} useFilesViewHook={useFilesView} useSignedCopyHook={useSignedCopy} useFileSelectionHook={useFileSelection} file={{ ...props, entry }} session={session} editors={editors} key={entry.key} />;
+  if (entry) return <OpenViewer useTHook={useTHook} useLibraryActionHook={useLibraryAction} useViewerLibraryItemHook={useViewerLibraryItem} useFilesViewHook={useFilesView} useSignedCopyHook={useSignedCopy} useFileSelectionHook={useFileSelection} file={{ ...props, entry }} session={session} editors={editors} key={entry.key} />;
   return <div className="difm-file-viewer-notice">
     {!session.route ? <p>{t('Open an item from a folder, Library, or Media.')}</p>
       : session.file?.error ? <p role="alert">{t(session.file.error)}</p>
