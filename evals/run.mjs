@@ -56,7 +56,7 @@ import { DEMO_CASE_COUNT } from './lib/demo-metadata.mjs';
 import { catalogCleanupFailure, catalogFixtureCheckpointFailure, catalogFixtureRequirementFailure } from './lib/failure.mjs';
 import { measureInvokes, summaryLines } from './lib/invoke-metrics.mjs';
 import { classifyError, FAIL, gradeChecks, harnessError, HARNESS_ERROR, mergeCaptureOutcome, PASS, summaryLine } from './lib/outcome.mjs';
-import { preflight, sameInstant } from './lib/preflight.mjs';
+import { preflight, verifiedCalendarSeed } from './lib/preflight.mjs';
 
 const repo = path.resolve(import.meta.dirname, '..');
 const { values: opt } = parseArgs({
@@ -348,12 +348,7 @@ async function seedLocalCalendar({ page, dataDir, seed }) {
   }
   // Verify the live table right after the write: a bridge success alone would let later checks
   // grade the app against a fixture it never actually had.
-  const rows = readLocalCalendar(dataDir).filter(({ id }) => id === saved?.id);
-  if (rows.length !== 1 || (saved.title !== undefined && rows[0].title !== saved.title) ||
-    (saved.start !== undefined && !sameInstant(rows[0].start, saved.start))) {
-    throw harnessError(`The local Calendar seed ${input.title ?? existingTitle ?? ''} was not saved as returned${saved?.id ? ` (${saved.id})` : ''}. Live rows: ${rows.map(({ id, title, start }) => `${id} ${title} ${start}`).join('; ') || 'none'}.`);
-  }
-  return rows[0];
+  return verifiedCalendarSeed(saved, readLocalCalendar(dataDir));
 }
 
 // Expected fixture identities are re-checked by the preflight before the first model turn.
@@ -366,42 +361,48 @@ function rememberCalendar(state, row, replace = false) {
   const list = state.fixtureExpected.calendar;
   // Only an edit replaces its target. Two creates that return one ID must stay two expectations.
   const index = replace ? list.findIndex(({ id }) => id === row.id) : -1;
-  const entry = { id: row.id, title: row.title, start: row.start };
+  const entry = { id: row.id, title: row.title, start: row.start, end: row.end };
   if (index < 0) list.push(entry); else list[index] = entry;
   return row;
 }
 
 async function casePreflight({ page, serverUrl, dataDir, expected }) {
+  const reason = await rendererHostProblem(serverUrl);
+  if (reason) return { ok: false, problems: [reason], reason };
+  const pageAttached = Boolean(page && !page.isClosed());
+  const library = expected.library.length ? query({ dataDir, sql: 'SELECT id, name FROM library_items' }) : [];
+  const calendar = expected.calendar.length ? readLocalCalendar(dataDir) : [];
+  return preflight({
+    serverAnswered: true, pageAttached,
+    library: { expected: expected.library, actual: library },
+    calendar: { expected: expected.calendar, actual: calendar },
+  });
+}
+
+function rendererOrigin(url) {
+  if (!URL.canParse(url)) return undefined;
+  const origin = new URL(url);
+  if (origin.protocol === 'http:' && origin.hostname === 'localhost' && !origin.username && !origin.password) return origin;
+}
+
+async function rendererHostProblem(serverUrl) {
   // The host serves the renderer document at / on the exact origin the runner started. A direct
   // GET must succeed without a redirect: only this localhost origin is contacted, never another
   // host, and localhost keeps its port instead of being rewritten to 127.0.0.1.
-  const origin = URL.canParse(serverUrl) ? new URL(serverUrl) : undefined;
-  if (!origin || origin.protocol !== 'http:' || origin.hostname !== 'localhost' || origin.username || origin.password) {
-    const reason = 'The app server URL is missing or is not a local http://localhost origin.';
-    return { ok: false, problems: [reason], reason };
-  }
+  const origin = rendererOrigin(serverUrl);
+  if (!origin) return 'The app server URL is missing or is not a local http://localhost origin.';
   const host = origin.host.slice(0, 100);
-  let serverAnswered = false;
   let reason;
   try {
     const response = await fetch(new URL('/', origin), { redirect: 'error', signal: AbortSignal.timeout(5000) });
-    serverAnswered = response.ok;
-    if (!serverAnswered) reason = `The app server at ${host} answered HTTP ${response.status} for its renderer document.`;
+    if (!response.ok) reason = `The app server at ${host} answered HTTP ${response.status} for its renderer document.`;
     if (response.body) await response.body.cancel().catch((error) => log(catalogCleanupFailure('cancel the renderer document response', error)));
   } catch (error) {
     reason = error?.name === 'TimeoutError'
       ? `The app server at ${host} did not answer within 5s with its renderer document.`
       : `The app server at ${host} is not answering with its renderer document.`;
   }
-  if (!serverAnswered) return { ok: false, problems: [reason], reason };
-  const pageAttached = Boolean(page && !page.isClosed());
-  const library = expected.library.length ? query({ dataDir, sql: 'SELECT id, name FROM library_items' }) : [];
-  const calendar = expected.calendar.length ? readLocalCalendar(dataDir) : [];
-  return preflight({
-    serverAnswered, pageAttached,
-    library: { expected: expected.library, actual: library },
-    calendar: { expected: expected.calendar, actual: calendar },
-  });
+  return reason;
 }
 
 async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFixture, clock, disabledCompanion, serverUrl, pageErrors = [] }) {

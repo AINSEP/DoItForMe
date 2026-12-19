@@ -39,3 +39,32 @@ test('two Calendar seeds with one title must match two distinct live rows', () =
   assert.deepEqual(calendarProblems({ expected: [{ title: 'Standup', start: winter.start }, { title: 'Standup', start: winter.start }], actual: [winter] }),
     ['The seeded Calendar event Standup at 2026-12-09T09:00:00-08:00 is missing from the live Calendar.']);
 });
+
+test('a broad Calendar expectation can be reassigned to leave room for an exact ID', () => {
+  const actual = [{ id: 'first', title: 'Meeting' }, { id: 'second', title: 'Meeting' }];
+  const expected = [{ title: 'Meeting' }, { id: 'first', title: 'Meeting' }];
+  assert.deepEqual(calendarProblems({ expected: [...expected].reverse(), actual }), []);
+  assert.deepEqual(calendarProblems({ expected, actual }), []);
+});
+
+for (const count of [2, 21]) {
+  test(`${count} identical drops cannot share one new Library item`, async () => {
+    const { dropFiles } = await import('./drop-files.mjs');
+    const item = { id: 'only', name: 'Meeting.txt' };
+    let batches = 0;
+    const page = { evaluate: async (_evaluate, args) => {
+      if (args.files) { batches++; return {}; }
+      return { items: batches ? [item] : [] };
+    } };
+    const drop = Array.from({ length: count }, () => ({ name: item.name, text: 'synthetic' }));
+    await assert.rejects(dropFiles({ page, step: { drop } }), { code: 'EVAL_SEED_FILE_MISSING' });
+  });
+}
+
+test('the saved Calendar receipt requires the stored end to match', async () => {
+  const { verifiedCalendarSeed } = await import('./preflight.mjs');
+  const saved = { id: 'first', title: 'Meeting', start: '2026-12-19T14:00Z', end: '2026-12-19T16:00Z' };
+  assert.deepEqual(verifiedCalendarSeed(saved, [saved]), saved);
+  assert.throws(() => verifiedCalendarSeed(saved, [{ ...saved, end: '2026-12-19T15:00Z' }]),
+    { code: 'EVAL_SEED_CALENDAR_MISMATCH' });
+});
