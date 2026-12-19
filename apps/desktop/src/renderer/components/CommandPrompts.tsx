@@ -48,21 +48,23 @@ function useCommandState(bridge: CommandBridge | undefined, showAssistant: (acti
   return state;
 }
 
-export function CommandPrompts({ bridge, logins, showAssistant }: {
-  bridge: CommandBridge | undefined; logins?: LoginsBridge; showAssistant: (action: AssistantAction) => void;
+export function CommandPrompts({ bridge, logins, showAssistant, useTHook = useT }: {
+  bridge: CommandBridge | undefined; logins?: LoginsBridge; showAssistant: (action: AssistantAction) => void; useTHook?: typeof useT;
 }) {
   const { approvals, download } = useCommandState(bridge, showAssistant);
   const proposal = approvals[0];
   return <>
     {/* The queue serves page actions and runs without an inline chat. */}
-    {bridge && proposal && <CommandApproval key={proposal.id} proposal={proposal} />}
+    {bridge && proposal && <CommandApproval key={proposal.id} proposal={proposal} useTHook={useTHook} />}
     <LoginApprovalPrompt bridge={logins} />
     {bridge && download && <DownloadNotice key={download.id} download={download} />}
   </>;
 }
 
-function CommandApproval({ proposal, invokeCommand = invoke }: { proposal: CommandUiState['approvals'][number]; invokeCommand?: typeof invoke }) {
-  const t = useT();
+function CommandApproval({ proposal, invokeCommand = invoke, useTHook = useT }: {
+  proposal: CommandUiState['approvals'][number]; invokeCommand?: typeof invoke; useTHook?: typeof useT;
+}) {
+  const t = useTHook();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [browserAccess, setBrowserAccess] = useState(proposal.preview?.browserAccess);
@@ -76,15 +78,17 @@ function CommandApproval({ proposal, invokeCommand = invoke }: { proposal: Comma
   };
   return isMeetingApproval(proposal.command)
     ? <MeetingApproval proposal={proposal} error={error} pending={busy} answer={answer} />
-    : <DefaultApproval proposal={proposal} error={error} pending={busy} answer={answer} browserAccess={browserAccess} setBrowserAccess={setBrowserAccess} />;
+    : <DefaultApproval proposal={proposal} error={error} pending={busy} answer={answer} browserAccess={browserAccess} setBrowserAccess={setBrowserAccess} useTHook={useTHook} />;
 }
 
 type ApprovalProps = {
   proposal: CommandUiState['approvals'][number]; error: string; pending: boolean; answer: (approved: boolean) => Promise<void>;
 };
 
-function DefaultApproval({ proposal, error, pending, answer, browserAccess, setBrowserAccess }: ApprovalProps & { browserAccess?: BrowserAccess; setBrowserAccess(value: BrowserAccess): void }) {
-  const t = useT();
+function DefaultApproval({ proposal, error, pending, answer, browserAccess, setBrowserAccess, useTHook = useT }: ApprovalProps & {
+  browserAccess?: BrowserAccess; setBrowserAccess(value: BrowserAccess): void; useTHook?: typeof useT;
+}) {
+  const t = useTHook();
   const preview = proposal.preview;
   const title = t(preview?.title ?? 'Approve command');
   const confirm = t(preview?.confirmLabel ?? 'Approve');
