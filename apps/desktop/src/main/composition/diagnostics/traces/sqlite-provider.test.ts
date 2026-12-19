@@ -9,7 +9,7 @@ import { createInMemoryEventLog } from '@jini-ai/daemon';
 import { readTraceTimeline } from '@jini-ai/provider-plugins/observability-sqlite-trace/reader';
 import { createDiagnostics } from '../index.ts';
 import { priorFailure } from '../dispatcher.ts';
-import { openTraceConnection, verifyTraceEntry } from './sqlite-provider.ts';
+import { openSqliteProvider, openTraceConnection, verifyTraceEntry } from './sqlite-provider.ts';
 
 const manifestUrl = new URL(import.meta.resolve('@jini-ai/provider-plugins/observability-sqlite-trace'));
 
@@ -22,6 +22,17 @@ test('the published trace entry matches the catalog and manifest, and changed by
   verifyTraceEntry(manifest, bytes);
   throws(() => verifyTraceEntry(manifest, Buffer.concat([bytes, Buffer.from(' ')])), /integrity mismatch/u);
   throws(() => verifyTraceEntry({ ...manifest, integrity: {} }, bytes), /integrity mismatch/u);
+});
+
+test('opens the SQLite trace provider advertised by the installed manifest', async () => {
+  const provider = await openSqliteProvider({
+    path: ':memory:', scenario: 'fixture', commit: 'fixture', exactSecrets: [],
+    onFailure: ({ error }) => { throw error; },
+  });
+  try {
+    strictEqual(typeof provider.sink.record, 'function');
+    strictEqual(typeof provider.port.trackOperation, 'function');
+  } finally { await provider.close(); }
 });
 
 test('committed run events and a failed command share a tagged timeline and CLI readback', async (t) => {
