@@ -1,3 +1,5 @@
+import type { UpdateCheck } from '@difm/contracts/renderer-command';
+import { invoke } from '../bridge.ts';
 import { MemoryMenuEntry, MemoryUsage } from '@difm/admin/react';
 import { adminUi } from '../composition/admin-ui.ts';
 import { useAppMemory } from '../composition/admin-memory.ts';
@@ -53,6 +55,7 @@ export function SettingsMenu({ theme, font, locale, onThemeChange, onFontChange,
       </div>
       <MenuLanguage ui={adminUi} panelId={panelId} locale={locale} onLocaleChange={onLocaleChange} />
       <MemoryMenuEntry ui={adminUi} snapshot={memory} open={openMemory} />
+      <UpdateMenuEntry t={t} />
       <a className="difm-settings-all" href="#/settings" onClick={() => setOpen(false)}>
         {t('All settings')}<Glyph name="arrow-right-s-line" size={16} />
       </a>
@@ -60,6 +63,39 @@ export function SettingsMenu({ theme, font, locale, onThemeChange, onFontChange,
   </div>
     {memoryOpen && <MemoryUsage ui={adminUi} snapshot={memory} close={() => { setMemoryOpen(false); trigger.current?.focus(); }} />}
   </>;
+}
+
+function UpdateMenuEntry({ t }: { t: ReturnType<typeof useT> }) {
+  const [checking, setChecking] = useState(false);
+  const [result, setResult] = useState<UpdateCheck>();
+  const [failed, setFailed] = useState(false);
+  const check = async () => {
+    if (checking) return;
+    setChecking(true);
+    setResult(undefined);
+    setFailed(false);
+    try { setResult(await invoke('app.checkUpdates', {})); }
+    catch { setFailed(true); }
+    finally { setChecking(false); }
+  };
+  const openRelease = () => {
+    void invoke('chat.openPublicLink', { url: 'https://github.com/AINSEP/DoItForMe/releases/latest' })
+      .catch(() => setFailed(true));
+  };
+  return <div className="difm-settings-update">
+    <button className="difm-settings-all" type="button" aria-disabled={checking} onClick={() => { void check(); }}>
+      {checking ? t('Checking for updates…') : t('Check for updates…')}<Glyph name="refresh-line" size={16} />
+    </button>
+    <div role="status">
+      {result?.status === 'current' && t('Version {version} is up to date.', { version: result.installed })}
+      {result?.status === 'available' && result.latest && <button type="button" className="jini-btn" onClick={openRelease}>
+        {t('View version {version} on GitHub', { version: result.latest })}
+      </button>}
+      {result?.status === 'unpublished' && t('No releases have been published yet.')}
+      {result?.status === 'limited' && t('GitHub is limiting requests. Try again later.')}
+      {(result?.status === 'unavailable' || failed) && t('Could not reach the release page. Try again later.')}
+    </div>
+  </div>;
 }
 
 function MenuLanguage({ ui, panelId, locale, onLocaleChange }: {

@@ -10,6 +10,45 @@ import scenario from '../scenarios/calendar-plain-chat.json' with { type: 'json'
 import { runChecks } from './checks.mjs';
 import { fill } from './scenarios.mjs';
 
+function commandsFor(db) {
+  const commands = new Map();
+  registerCalendar({ registry: { register: (cmd) => commands.set(cmd.id, cmd) }, command: (cmd) => cmd,
+    store: calendarStore(db, () => 'event'), changed() {}, refuse: (code) => new Error(code) });
+  return commands;
+}
+
+function createSchema(db) {
+  db.exec(`CREATE TABLE difm_calendar_events(id, title, start, end, all_day, time_zone, location, notes, updated, deleted DEFAULT 0);
+    CREATE TABLE difm_calendar_visibility(source TEXT PRIMARY KEY, visible INTEGER NOT NULL) STRICT;
+    CREATE TABLE command_operations(id, command, actor, risk, state, at)`);
+}
+
+test('Calendar persists individual source overrides and clears only a hidden selection', () => {
+  const db = new DatabaseSync(':memory:');
+  try {
+    createSchema(db);
+    const commands = commandsFor(db);
+    const apply = (name, input = {}) => {
+      const cmd = commands.get('calendar.' + name);
+      return cmd.apply(cmd.input.parse(input), {});
+    };
+    assert.deepEqual(apply('context').visibility, { task: true, event: true, schedule: false });
+    apply('select', { id: 'event:dentist' });
+    apply('tab', { tab: 'sources', visibility: { source: 'task', visible: false } });
+    assert.equal(apply('context').selected, 'event:dentist');
+    apply('tab', { tab: 'sources', visibility: { source: 'event', visible: false } });
+    assert.equal(apply('context').selected, null);
+    apply('tab', { tab: 'sources', visibility: { source: 'event', visible: true } });
+    apply('tab', { tab: 'sources', visibility: { source: 'schedule', visible: true } });
+    apply('tab', { tab: 'events' });
+    const expected = { task: false, event: true, schedule: true };
+    assert.deepEqual(apply('context').visibility, expected);
+    assert.deepEqual(commandsFor(db).get('calendar.context').apply({}).visibility, expected);
+  } finally {
+    db.close();
+  }
+});
+
 test('tomorrow at 3pm survives a spring clock change and a Calendar reopen', async (t) => {
   const previous = process.env.TZ;
   process.env.TZ = 'America/New_York';
@@ -20,11 +59,8 @@ test('tomorrow at 3pm survives a spring clock change and a Calendar reopen', asy
   assert.deepEqual(c.turns[1], { reload: true });
   const file = join(dataDir, 'app.db');
   const db = new DatabaseSync(file);
-  db.exec(`CREATE TABLE difm_calendar_events(id, title, start, end, all_day, time_zone, location, notes, updated, deleted DEFAULT 0);
-    CREATE TABLE command_operations(id, command, actor, risk, state, at)`);
-  const commands = new Map();
-  registerCalendar({ registry: { register: (cmd) => commands.set(cmd.id, cmd) }, command: (cmd) => cmd,
-    store: calendarStore(db, () => 'event'), changed() {}, refuse: (code) => new Error(code) });
+  createSchema(db);
+  const commands = commandsFor(db);
   const cmd = commands.get('calendar.create');
   const saved = cmd.apply(cmd.input.parse({ title: 'Dentist', start: '2026-03-08T15:00' }), {});
   assert.equal(saved.start, '2026-03-08T19:00:00.000Z');

@@ -23,7 +23,10 @@ export type CalendarRead = {
   bounds: Bounds | null; entries: CalendarEntry[];
   canCreate: boolean; canUpdate: boolean;
 };
+export type CalendarSource = CalendarEntry['source'];
+export type SourceVisibilityChange = { source: CalendarSource; visible: boolean };
 export type CalendarContext = {
+  visibility: Record<CalendarSource, boolean>;
   range: VisibleRange | null; selected: string | null; tab: PanelTab;
   navigation: (Navigation & { token: string }) | null;
 };
@@ -55,7 +58,7 @@ export type CalendarActions = {
   read: [ReadInput, CalendarRead];
   refresh: [ReadInput, CalendarRead];
   select: [{ id: string | null }, void];
-  tab: [{ tab: PanelTab }, void];
+  tab: [{ tab: PanelTab; visibility?: SourceVisibilityChange }, void];
   create: [Pick<Span, 'start'> & Partial<Pick<Span, 'end'>> & EventEdit & { title: string }, LocalEvent];
   update: [EventTarget & EventEdit & Partial<Span> & { title?: string }, LocalEvent];
   delete: [EventTarget, { trashId: string }];

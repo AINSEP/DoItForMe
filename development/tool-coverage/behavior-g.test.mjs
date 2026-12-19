@@ -55,6 +55,15 @@ async function turnEvents(work, context) {
   } finally { await fixture.page.evaluate(() => window.restoreCoverageFetch()); }
 }
 
+test('Check the installed app against the synthetic stable release',
+  ['execute_delegated_tool', 'app.checkUpdates'],
+  () => fixture.turn(async (turn) => {
+    const { version } = JSON.parse(await readFile(new URL('../../apps/desktop/package.json', import.meta.url), 'utf8'));
+    assert.deepEqual(await subject(turn).get('app.checkUpdates'), {
+      status: 'available', installed: version, latest: '99.10.2',
+    });
+  }));
+
 test('Find the intended note and follow its link, then persist append, rename and full revision edits',
   ['execute_delegated_tool', 'note.create', 'note.get', 'note.search', 'note.list', 'note.links', 'note.backlinks', 'note.append', 'note.rename', 'note.update'],
   () => fixture.turn(async (turn) => {

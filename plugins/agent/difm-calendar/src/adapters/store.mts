@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { CalendarEventFields } from '@difm/contracts';
-import type { Bounds, LocalEvent } from '@difm/contracts/calendar';
+import type { Bounds, CalendarSource, LocalEvent } from '@difm/contracts/calendar';
 import { dayBounds } from '../core/sources.mts';
 
 export const collection = 'calendarEvent';
@@ -33,9 +33,18 @@ export function calendarStore(db: DatabaseSync, newId: () => string) {
   const drop = db.prepare('UPDATE difm_calendar_events SET deleted = 1, updated = ? WHERE id = ?');
   const restore = db.prepare('UPDATE difm_calendar_events SET deleted = 0, updated = ? WHERE id = ?');
   const discard = db.prepare('DELETE FROM difm_calendar_events WHERE id = ?');
+  const visibility = db.prepare('SELECT source, visible FROM difm_calendar_visibility');
+  const setVisibility = db.prepare(`INSERT INTO difm_calendar_visibility (source, visible) VALUES (?, ?)
+    ON CONFLICT(source) DO UPDATE SET visible = excluded.visible`);
   const get = (id: string) => byId.get(id) as Row | undefined;
   return {
     get,
+    visibility: () => {
+      const flags: Record<CalendarSource, boolean> = { task: true, event: true, schedule: false };
+      for (const row of visibility.all()) flags[row.source as CalendarSource] = Boolean(row.visible);
+      return flags;
+    },
+    setVisibility: (source: CalendarSource, visible: boolean) => { setVisibility.run(source, Number(visible)); },
     list: (bounds: Bounds) => {
       const [start, end] = dayBounds(bounds);
       return active.all(end, start, bounds.end, bounds.start) as Row[];
