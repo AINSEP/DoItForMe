@@ -18,7 +18,14 @@ function openWorkspaceTarget(scope: DesktopRunScope | null, route: string, fallb
 }
 
 export function bindChatPages({ scopeOf, library, views }: { scopeOf: ScopeOf; library: DesktopLibrary; views: ChatPages }) {
-  const scopeForRun = (runId: string) => scopeOf({ runId }) ?? undefined;
+  // The run scope is a snapshot from turn start, so an item opened mid-run is kept here too.
+  const openedOffice = new Map<string, string>();
+  const scopeForRun = (runId: string) => {
+    const scope = scopeOf({ runId });
+    if (!scope) { openedOffice.delete(runId); return; }
+    const opened = openedOffice.get(runId);
+    return opened && opened !== scope.activeOfficeId ? { ...scope, activeOfficeId: opened } : scope;
+  };
   const chatForRun = (runId: string) => scopeForRun(runId)?.libraryChatId;
   const visible = (runId: string, reference: string) => {
     const scope = scopeForRun(runId);
@@ -30,6 +37,7 @@ export function bindChatPages({ scopeOf, library, views }: { scopeOf: ScopeOf; l
     }
   };
   return { ...views, scopeForRun, chatForRun,
+    registerOfficeOpen: (runId: string, id: string) => { openedOffice.set(runId, id); },
     activeViewForRun: (runId: string) => scopeForRun(runId)?.activeViewId,
     allowedImage: (runId: string, reference: string) => visible(runId, reference)?.kind === 'image',
     allowedSource: (runId: string, reference: string) => reference.startsWith('DOC:')
