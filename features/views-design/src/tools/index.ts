@@ -5,3 +5,4 @@ export { bindViewInspection } from './views/inspect.ts';
 export * from './views/live-document.ts';
 export * from './views/embedded-tools.ts';
 export { savedChartActions } from './views/saved-charts.ts';
+export * from './turn-guidance.js';

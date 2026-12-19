@@ -1,5 +1,5 @@
 import type { AdminNavGroup, AdminNavItem } from '@jini-ai/core/contracts/site/nav';
-import { applySortableCommand, mergeSortableOrder, type SortableCommand, type SortableLayout } from '@difm/sortable-nav';
+import { applySortableCommand, mergeSortableOrder, type SortableCommand, type SortableLayout } from '@jini-ai/ui/sortable';
 import { sidebarSection, sidebarSectionByLabel, type SidebarMove, type SidebarOrder, type SidebarRequest, type SidebarSection } from '../sidebar.ts';
 
 export type NamedGroup = AdminNavGroup & { section: SidebarSection; label: string };

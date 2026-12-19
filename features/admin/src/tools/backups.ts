@@ -1,12 +1,12 @@
 import { z } from 'zod';
 import { defineCommand, type Caller, type CommandRegistry } from '@difm/commands';
-import { backupCreate, backupInterval, backupRestore, backupId } from '@difm/contracts';
+import { backupCreate, backupInterval, backupRestore, backupId, backupRetention, backupScheduleUpdate } from '@difm/contracts';
 import type { BackupPort } from '../core/index.ts';
 import { emptyInput } from './input.ts';
 
 const backupRecord = z.strictObject({ id: backupId, createdAt: z.string(), bytes: z.number().int(), encrypted: z.boolean() });
 const backupIndex = z.strictObject({
-  backups: z.array(backupRecord), pendingRestore: z.boolean(), restoreFailed: z.boolean(),
+  backups: z.array(backupRecord), pendingRestore: z.boolean(), restoreFailed: z.boolean(), retention: backupRetention,
   schedule: z.strictObject({ interval: backupInterval, nextAt: z.string().optional(), failed: z.literal(true).optional() }),
 });
 
@@ -16,16 +16,16 @@ export function registerBackupCommands<C extends Caller>({ registry, backups, sa
   saveFile: (id: string) => Promise<string | undefined>; pickFile: () => Promise<string | undefined>;
 }) {
   const command = defineCommand<C>();
-  registry.register(command({ id: 'workspace.backup.list', description: 'Read the backup archive list, schedule and staged restore.',
+  registry.register(command({ id: 'workspace.backup.list', description: 'Read the backup archive list, schedule, daily and weekly retention counts, and staged restore.',
     input: emptyInput, output: backupIndex, risk: 'read', apply: backups.list }));
   registry.register(command({ id: 'workspace.backup.create', description: 'Create a workspace archive with optional passphrase encryption.',
     input: backupCreate, output: backupRecord, uiOnly: true, risk: 'secret',
     apply: ({ passphrase }) => backups.create(passphrase) }));
   registry.register(command({ id: 'workspace.backup.createLocal', description: 'Create a local workspace backup now without saved credentials. Use workspace.backup.list to check existing backups. For an encrypted backup with credentials, the owner enters a passphrase in Settings.',
     input: emptyInput, output: backupRecord, risk: 'local-reversible', apply: () => backups.create() }));
-  registry.register(command({ id: 'workspace.backup.schedule', description: 'Set the frequency of automatic workspace backups.',
-    input: z.strictObject({ interval: backupInterval }), output: z.void(), outputSchema: {}, risk: 'local-reversible',
-    example: { interval: 'weekly' }, apply: ({ interval }) => backups.schedule(interval) }));
+  registry.register(command({ id: 'workspace.backup.schedule', description: 'Set the automatic backup frequency or the daily and weekly retention counts. Retention takes effect after the next successful automatic backup.',
+    input: backupScheduleUpdate, output: z.void(), outputSchema: {}, risk: 'local-reversible',
+    example: { interval: 'weekly' }, apply: (input) => backups.schedule(input) }));
   registry.register(command({ id: 'workspace.backup.cancelRestore', description: 'Cancel the staged workspace restore.',
     input: emptyInput, output: z.void(), outputSchema: {}, uiOnly: true, risk: 'local-reversible', apply: backups.cancelRestore }));
   registry.register(command({ id: 'workspace.backup.download', description: 'Save a workspace backup to the location chosen by the user.',

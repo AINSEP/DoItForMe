@@ -1,4 +1,4 @@
-import { addDefaultIds, SORTABLE_ORDER_VERSION, type SortableOrder } from '@difm/sortable-nav';
+import { addDefaultIds, SORTABLE_ORDER_VERSION, type SortableOrder } from '@jini-ai/ui/sortable';
 import { z } from 'zod';
 
 export const sidebarSectionLabels = {
@@ -14,6 +14,7 @@ const itemId = z.string().min(1).max(200);
 const sectionIds = Object.keys(sidebarSectionLabels) as SidebarSection[];
 
 /** The stored sidebar order: the versioned `@difm/sortable-nav` format, with sections as groups. */
+// `@difm/sortable-nav` now ships as `@jini-ai/ui/sortable`; the stored format and its version are unchanged.
 export const versionedSidebarOrder = z.strictObject({
   version: z.literal(SORTABLE_ORDER_VERSION),
   groups: z.array(z.strictObject({ id: itemId, items: z.array(itemId) })),

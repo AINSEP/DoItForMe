@@ -1,3 +1,4 @@
+import { collectTurnGuidance } from './composition/turn-guidance.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { taskTurnPlan } from '@difm/tasks/tools';
@@ -13,7 +14,7 @@ const tasks = {
 } as unknown as Parameters<typeof allowExternalWrites>[0]['tasks'];
 
 test('plain chat keeps external writes even with a read-only task type enabled; task runs stay read-only', () => {
-  const policy = bindDesktopTurnPolicy({ readPath: () => undefined, taskTurnPlan, allowExternalWrites: allowExternalWrites({ tasks }) });
+  const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(), readPath: () => undefined, taskTurnPlan, allowExternalWrites: allowExternalWrites({ tasks }) });
   const snapshot = (scope: object) => policy.snapshotScope({ scope: { externalWritesAllowed: false, libraryChatId: 'c', toolProfile: 'full', ...scope } as never });
   assert.equal(snapshot({})?.externalWritesAllowed, true, 'plain chat');
   assert.equal(snapshot({ task: { id: 'job', attemptId: 'a' } })?.externalWritesAllowed, false, 'Apply to Jobs task run');

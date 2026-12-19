@@ -1,13 +1,13 @@
 import { constants } from 'node:fs';
 import { copyFile, lstat, mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
-import { backupId, maxBackupBytes, type BackupIndex, type BackupInterval, type BackupRecord } from '@difm/contracts';
+import { backupId, maxBackupBytes, type AutomaticBackupInterval, type BackupIndex, type BackupRecord } from '@difm/contracts';
 import { backupFileName, verifyArchive, writeArchive } from './archive.ts';
 import { moveWorkspacePath, syncFile } from './disk.ts';
 import { decryptArchive, encryptArchive } from './encryption.ts';
 import { exists, publishRestore, restorePaths } from './restore.ts';
 import { expiredBackups } from './retention.ts';
-import { canStartAutomaticBackup, type BackupConditions, nextBackup, readBackupSchedule, saveBackupSchedule } from './schedule.ts';
+import { canStartAutomaticBackup, type BackupConditions, nextBackup, readBackupSchedule, saveBackupSchedule, updateBackupSchedule } from './schedule.ts';
 import { captureWorkspace, verifyCapturedData, verifyWorkspace } from './snapshot.ts';
 
 import type { AdminFailure, BackupPort } from '../../core/index.ts';
@@ -22,7 +22,7 @@ async function fileRecord(root: string, id: string): Promise<BackupRecord> {
   return { id, bytes: info.size, createdAt, encrypted: id.endsWith('-encrypted.difmbackup') };
 }
 
-async function createArchive(ports: Context, root: string, staging: string, automatic: boolean, passphrase?: string) {
+async function createArchive(ports: Context, root: string, staging: string, automatic?: AutomaticBackupInterval, passphrase?: string) {
   const createdAt = new Date().toISOString();
   const includesSecrets = passphrase !== undefined;
   const plain = path.join(staging, 'workspace');
@@ -63,8 +63,9 @@ async function listBackups(root: string, pending: string): Promise<BackupIndex> 
   const names = (await readdir(root, { withFileTypes: true })).filter((entry) => entry.isFile() && backupId.safeParse(entry.name).success);
   const backups = await Promise.all(names.map(({ name }) => fileRecord(root, name)));
   backups.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const { retention, ...schedule } = await readBackupSchedule(root);
   return {
-    backups, schedule: await readBackupSchedule(root), pendingRestore: await exists(pending),
+    backups, schedule, retention, pendingRestore: await exists(pending),
     restoreFailed: await exists(path.join(pending, '.restore-failed')),
   };
 }
@@ -96,14 +97,14 @@ async function inWorkingDirectory<T>(root: string, work: (directory: string) => 
 async function pruneBackups(root: string, pending: string, latest: BackupRecord) {
   const index = await listBackups(root, pending);
   if (index.pendingRestore) return;
-  for (const id of expiredBackups(index.backups, latest)) {
+  for (const id of expiredBackups(index.backups, latest, index.retention)) {
     if (await exists(pending)) return;
     await rm(path.join(root, id));
   }
 }
 
 function startAutomaticBackups({ root, pending, create, work, backupConditions, changed, report }: {
-  root: string; pending: string; create: () => Promise<BackupRecord>; work: ReturnType<typeof exclusiveWork>;
+  root: string; pending: string; create: (interval: AutomaticBackupInterval) => Promise<BackupRecord>; work: ReturnType<typeof exclusiveWork>;
   backupConditions?: BackupConditions; changed: () => void; report?: AdminFailure;
 }) {
   const tick = async () => {
@@ -111,14 +112,14 @@ function startAutomaticBackups({ root, pending, create, work, backupConditions, 
     const { nextAt } = await readBackupSchedule(root);
     if (!nextAt || Date.parse(nextAt) > Date.now() || work.busy()) return;
     await work.run(async () => {
-      const { interval, nextAt } = await readBackupSchedule(root);
+      const { interval, nextAt, retention } = await readBackupSchedule(root);
       if (interval === 'off' || !nextAt || Date.parse(nextAt) > Date.now()) return;
       if (!await canStartAutomaticBackup(pending, backupConditions)) return;
-      const latest = await create().catch((error: unknown) => {
+      const latest = await create(interval).catch((error: unknown) => {
         report?.({ operation: 'admin.backup.automatic', error });
         return undefined;
       });
-      await saveBackupSchedule(root, nextBackup(interval, latest ? undefined : true));
+      await saveBackupSchedule(root, { ...nextBackup(interval, latest ? undefined : true), retention });
       // Cleanup errors must not turn a verified, published backup into a failed run.
       if (latest) await pruneBackups(root, pending, latest).catch((error: unknown) => {
         report?.({ operation: 'admin.backup.retention', error });
@@ -140,17 +141,17 @@ export async function startWorkspaceBackups(ports: BackupPorts): Promise<BackupP
   const created = await mkdir(root, { recursive: true, mode: 0o700 });
   if (created) await saveBackupSchedule(root, nextBackup('daily'));
   const work = exclusiveWork(ports.report);
-  const create = (automatic: boolean, passphrase?: string) => inWorkingDirectory(root, (staging) => createArchive(ports, root, staging, automatic, passphrase));
-  const stop = startAutomaticBackups({ ...ports, root, pending, work, create: () => create(true) });
+  const create = (automatic?: AutomaticBackupInterval, passphrase?: string) => inWorkingDirectory(root, (staging) => createArchive(ports, root, staging, automatic, passphrase));
+  const stop = startAutomaticBackups({ ...ports, root, pending, work, create });
   return {
     list: () => listBackups(root, pending),
     create: (passphrase?: string) => work.run(async () => {
-      const record = await create(false, passphrase);
+      const record = await create(undefined, passphrase);
       ports.changed();
       return record;
     }),
-    schedule: (interval: BackupInterval) => work.run(async () => {
-      await saveBackupSchedule(root, nextBackup(interval));
+    schedule: (input) => work.run(async () => {
+      await saveBackupSchedule(root, updateBackupSchedule(await readBackupSchedule(root), input));
       ports.changed();
     }),
     download: async (id: string, target: string) => {
