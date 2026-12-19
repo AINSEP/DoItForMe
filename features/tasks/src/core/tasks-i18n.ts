@@ -90,6 +90,7 @@ export const tasksEs = {
   'Imported {count} tasks.': 'Se importaron {count} tareas.',
   '{count} already tracked.': '{count} ya registradas.',
   '{imported} to import · {tracked} already tracked · {ignored} unreadable or incomplete': '{imported} por importar · {tracked} ya registradas · {ignored} ilegibles o incompletas',
+  'Ignored columns: {columns}.': 'Columnas ignoradas: {columns}.',
   'Task pages': 'Páginas de tareas',
   'Tasks {first}–{last}': 'Tareas {first}–{last}',
   'Priority': 'Prioridad',
