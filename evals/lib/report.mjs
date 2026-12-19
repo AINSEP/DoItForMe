@@ -29,15 +29,8 @@ export function aggregate(attempts) {
     const ownerRequired = ran.filter((a) => a.status === 'owner-required').length;
     const failures = ran.filter((a) => a.status === FAIL).length;
     const harnessErrors = ran.filter((a) => a.status === HARNESS_ERROR || a.status === 'error').length;
-    // App failures dominate a group; a group of only harness errors says nothing about the app.
-    const status = !ran.length ? 'skipped' : passed === ran.length ? PASS
-      : passed + ownerRequired === ran.length ? 'owner-required'
-      : passed === 0 ? (failures ? FAIL : HARNESS_ERROR)
-      : failures ? 'flaky' : HARNESS_ERROR;
-    const firstBad = ran.find((a) => a.status !== PASS && a.status !== 'owner-required');
-    const note = !ran.length ? list[0].skip
-      : firstBad ? (firstBad.reason ?? firstBad.error ?? firstBad.checks.filter((c) => !c.pass).map((c) => `${c.name}: ${c.detail}`).join(' / '))
-      : ownerRequired ? 'Native evidence still required.' : '';
+    const status = groupStatus({ runs: ran.length, passed, ownerRequired, failures });
+    const note = groupNote(list, ran, ownerRequired);
     return {
       id: list[0].id, page: list[0].page, engine: list[0].engine, status, passed, ownerRequired, harnessErrors, runs: ran.length, behaviorRuns: passed + failures,
       seconds: median(ran.map((a) => a.seconds)), failedTools: Math.max(0, ...ran.map((a) => a.failedTools ?? 0)),
@@ -46,6 +39,27 @@ export function aggregate(attempts) {
       approvals: Math.max(0, ...ran.map((a) => a.approvals?.length ?? 0)), note,
     };
   });
+}
+
+// App failures dominate a group; a group of only harness errors says nothing about the app.
+function groupStatus({ runs, passed, ownerRequired, failures }) {
+  if (!runs) return 'skipped';
+  if (passed === runs) return PASS;
+  if (passed + ownerRequired === runs) return 'owner-required';
+  if (!failures) return HARNESS_ERROR;
+  return passed ? 'flaky' : FAIL;
+}
+
+function groupNote(list, ran, ownerRequired) {
+  if (!ran.length) return list[0].skip;
+  const bad = ran.find(({ status }) => status === FAIL) ??
+    ran.find(({ status }) => status !== PASS && status !== 'owner-required');
+  if (!bad) return ownerRequired ? 'Native evidence still required.' : '';
+  return bad.reason ?? bad.error ?? failedChecksNote(bad.checks);
+}
+
+function failedChecksNote(checks = []) {
+  return checks.filter(({ pass }) => !pass).map(({ name, detail }) => `${name}: ${detail}`).join(' / ');
 }
 
 /** Pass rate over attempts that actually exercised app behavior: harness errors and owner-required are excluded. */
@@ -78,18 +92,22 @@ function previousRun({ dir, startedAt, tier }) {
   return runs.at(-1) ?? null;
 }
 
+const rank = { pass: 4, 'owner-required': 3, flaky: 2, fail: 1, skipped: 0 };
+
+function isRegression(before, after) {
+  return after !== 'skipped' && rank[after] < rank[before];
+}
+
 function diff({ prev, rows }) {
   if (!prev) return { lines: ['No previous run to compare with.'], regressions: 0 };
   const before = new Map(prev.rows.map((r) => [`${r.id}|${r.engine}`, r]));
   const lines = [];
   let regressions = 0;
-  const rank = { pass: 4, 'owner-required': 3, flaky: 2, fail: 1, 'harness-error': 1, error: 1, skipped: 0 };
   for (const r of rows) {
     const p = before.get(`${r.id}|${r.engine}`);
     if (!p) { lines.push(`- NEW ${r.id} (${r.engine}): ${r.status}`); continue; }
     if (p.status === r.status) continue;
-    const worse = rank[r.status] < rank[p.status] && r.status !== 'skipped' &&
-      !['harness-error', 'error'].includes(r.status) && !['harness-error', 'error'].includes(p.status);
+    const worse = isRegression(p.status, r.status);
     if (worse) regressions++;
     lines.push(`- ${worse ? 'REGRESSION' : 'CHANGED'} ${r.id} (${r.engine}): ${p.status} -> ${r.status}`);
   }

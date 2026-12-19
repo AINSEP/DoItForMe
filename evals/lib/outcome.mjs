@@ -30,7 +30,8 @@ const short = (text, max = 300) => {
 
 export function errorMessage(error) {
   if (error instanceof Error) return error.message || error.name;
-  return typeof error === 'string' ? error : JSON.stringify(error);
+  if (typeof error === 'string') return error;
+  return 'The eval operation rejected with a non-Error value.';
 }
 
 // Errors that prove the live app misbehaved: a card or consent boundary the scenario did not
@@ -48,6 +49,10 @@ const APP_BEHAVIOR = [
   /Download failed/i,
 ];
 
+function isHarnessError(error) {
+  return error instanceof HarnessError || error?.harness === true;
+}
+
 /**
  * Maps a thrown error to a graded outcome. `phase` is where it happened: setup (before the
  * first prompt), turn (during the model turn) or capture (after the case ran). A selector
@@ -56,9 +61,17 @@ const APP_BEHAVIOR = [
  * own crash is an app failure, not a harness fault.
  */
 export function classifyError(error, { phase = 'turn', pageErrors = [], provenFailure } = {}) {
+  return classifyFailure(error, short(errorMessage(error)), { phase, pageErrors, provenFailure });
+}
+
+export function failureAttempt(error, context = {}) {
   const message = short(errorMessage(error));
+  return { ...classifyFailure(error, message, context), error: message, code: 'EVAL_UNEXPECTED_FAILURE' };
+}
+
+function classifyFailure(error, message, { phase = 'turn', pageErrors = [], provenFailure }) {
   if (provenFailure) return { status: FAIL, reason: short(`${provenFailure} Later error: ${message}`) };
-  if (error instanceof HarnessError || error?.harness === true) return { status: HARNESS_ERROR, reason: message };
+  if (isHarnessError(error)) return { status: HARNESS_ERROR, reason: message };
   if (phase === 'setup') return { status: HARNESS_ERROR, reason: message };
   if (APP_BEHAVIOR.some((pattern) => pattern.test(message))) return { status: FAIL, reason: message };
   if (pageErrors.length) {

@@ -55,7 +55,7 @@ import { measureEfficiency } from './lib/efficiency.mjs';
 import { DEMO_CASE_COUNT } from './lib/demo-metadata.mjs';
 import { catalogCleanupFailure, catalogFixtureCheckpointFailure, catalogFixtureRequirementFailure } from './lib/failure.mjs';
 import { measureInvokes, summaryLines } from './lib/invoke-metrics.mjs';
-import { classifyError, FAIL, gradeChecks, harnessError, HARNESS_ERROR, mergeCaptureOutcome, PASS, summaryLine } from './lib/outcome.mjs';
+import { failureAttempt, FAIL, gradeChecks, harnessError, HARNESS_ERROR, mergeCaptureOutcome, PASS, summaryLine } from './lib/outcome.mjs';
 import { preflight, verifiedCalendarSeed } from './lib/preflight.mjs';
 
 const repo = path.resolve(import.meta.dirname, '..');
@@ -637,17 +637,17 @@ async function efficiencyFor(options) {
 }
 
 async function failed({ page, r, e, dataDir, state, browserFixture }) {
-  log(`  ERROR ${e.message.replace(/\s+/g, ' ').slice(0, 600)}`);
   const shot = path.join(shotsDir, `${r.c.id}-${r.engine}-${r.attempt}-error.png`);
   await page?.screenshot({ path: shot }).catch(() => {});
   const { since } = state;
   // Failed checkpoints already prove app behavior unless the check itself errored.
   const provenFailure = (state.drive?.checkpoints ?? []).filter(({ pass, detail }) => !pass && !/^check error:/u.test(detail ?? ''))
     .map(({ name, detail }) => `${name}: ${detail}`).join(' / ') || undefined;
-  const grade = classifyError(e, { phase: state.phase ?? 'setup', pageErrors: (state.pageErrors ?? []).slice(state.pageErrorStart ?? 0), provenFailure });
+  const grade = failureAttempt(e, { phase: state.phase ?? 'setup', pageErrors: (state.pageErrors ?? []).slice(state.pageErrorStart ?? 0), provenFailure });
+  log(`  ERROR [${grade.code}] ${grade.error}`);
   const drive = state.toCivil ? { ...state.drive, realSince: state.realSince, toCivil: state.toCivil } : state.drive;
   const trace = dataDir && await writeTrace({ directory: path.join(runDir, 'traces', `${r.c.id}-${r.engine}-${r.attempt}`),
-    dataDir, since: since ?? Date.now(), engine: r.engine, c: r.c, error: e.message, drive,
+    dataDir, since: since ?? Date.now(), engine: r.engine, c: r.c, error: grade.error, drive,
     replies: since ? repliesSince({ dataDir, since }).map(({ content }) => content) : [] }).catch(() => undefined);
   const invokeMetrics = dataDir && since !== undefined && ['nav-matrix', 'first-call'].includes(r.c.suite)
     ? await measureInvokes({ dataDir, since, command: r.c.command }).catch((error) => {
@@ -664,8 +664,8 @@ async function failed({ page, r, e, dataDir, state, browserFixture }) {
       return undefined;
     }) }) : { unavailable: true };
   return { invokeMetrics, efficiency, navigation, trace: trace && home(trace.file), gaps: trace?.gaps ?? [{ code: 'f', category: 'Engine or harness problem', evidence: 'Trace unavailable after harness error.', fix: 'Check the host and trace setup logs.' }],
-    command: r.c.command, id: r.c.id, page: r.c.page, engine: r.engine, attempt: r.attempt, status: grade.status, reason: grade.reason,
-    error: e.message.replace(/\s+/g, ' ').slice(0, 600), checks: drive?.checkpoints ?? [], fixtureEvidence: state.fixtureEvidence, knownRed: r.c.knownRed, seconds, approvals: drive?.approvals ?? [], shots: [home(shot)], browserRecords: browserFixture?.records, browserMode: browserFixture?.mode };
+    command: r.c.command, id: r.c.id, page: r.c.page, engine: r.engine, attempt: r.attempt, ...grade,
+    checks: drive?.checkpoints ?? [], fixtureEvidence: state.fixtureEvidence, knownRed: r.c.knownRed, seconds, approvals: drive?.approvals ?? [], shots: [home(shot)], browserRecords: browserFixture?.records, browserMode: browserFixture?.mode };
 }
 
 let exitCode = 0;
@@ -818,8 +818,9 @@ try {
     }
   }
 } catch (e) {
-  console.error(`Run aborted: ${e.message}`);
-  runError = e.message.replace(/\s+/g, ' ').slice(0, 600);
+  const failure = failureAttempt(e, { phase: 'setup' });
+  runError = `[${failure.code}] ${failure.reason}`;
+  console.error(`Run aborted: ${runError}`);
   exitCode = 1;
 } finally {
   await stop();
