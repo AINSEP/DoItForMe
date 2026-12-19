@@ -1,0 +1,165 @@
+import assert from 'node:assert/strict';
+import { test, type TestContext } from 'node:test';
+import { JSDOM } from 'jsdom';
+import type { AudioBridge, AudioProvider } from '@difm/contracts/audio';
+import { selectMicrophoneSource, stopPlaybackOnCapture } from '../react/audio/microphone-source.ts';
+import { bindVoiceShortcut } from '../react/audio/voice-shortcut.ts';
+
+
+const provider = {
+  id: 'chosen-provider', name: 'Chosen', kind: 'server', enabled: true, transcribe: true, synthesize: false,
+} satisfies AudioProvider;
+const bridge = Object.create(null) as AudioBridge;
+
+test('server capture stays bound to the selected settings ID and vault requirement', async () => {
+  const chosen: string[] = [];
+  const source = {
+    async isAvailable() { return { available: true }; },
+    createCapture: () => assert.fail('Source selection must not acquire a microphone'),
+  };
+  const ports = {
+    browserProvider: () => undefined,
+    createServerSource: ({ provider: id }: { provider: string }) => { chosen.push(id); return source; },
+  };
+  assert.equal(selectMicrophoneSource({ provider, bridge, ports }), source);
+  assert.equal((await selectMicrophoneSource({ provider: { ...provider, credentialLabel: 'Key' }, bridge, ports }).isAvailable()).available, false);
+  assert.deepEqual(chosen, ['chosen-provider']);
+});
+
+test('browser settings select the same installed capture and starting it stops spoken replies', async () => {
+  const calls: string[] = [];
+  const source = selectMicrophoneSource({
+    provider: { ...provider, kind: 'browser' },
+    bridge,
+    ports: {
+      browserProvider: (selected) => {
+        assert.equal(selected?.id, provider.id);
+        return { capture: ({ signal }) => {
+          assert.equal(signal.aborted, false);
+          calls.push('microphone');
+          return { stop: () => calls.push('release'), result: Promise.resolve('  hello  ') };
+        } };
+      },
+      createServerSource: () => assert.fail('Browser voice must use the browser provider'),
+    },
+  });
+  const capture = stopPlaybackOnCapture(source, () => calls.push('playback stopped')).createCapture();
+  await capture.start();
+  assert.deepEqual(calls, ['microphone', 'playback stopped']);
+  assert.equal((await capture.stopAndTranscribe()).text, 'hello');
+  assert.deepEqual(calls, ['microphone', 'playback stopped', 'release']);
+});
+
+function installProperty(t: TestContext, target: object, key: string, value: unknown) {
+  const previous = Object.getOwnPropertyDescriptor(target, key);
+  Object.defineProperty(target, key, { configurable: true, value });
+  t.after(() => {
+    if (previous) Object.defineProperty(target, key, previous);
+    else Reflect.deleteProperty(target, key);
+  });
+}
+
+test('Alt+Shift+V holds and releases with a modifier, ignores repeats and respects modal dialogs', (t) => {
+  const { window } = new JSDOM();
+  let unbind: (() => void) | undefined;
+  t.after(() => {
+    unbind?.();
+    window.close();
+  });
+  installProperty(t, globalThis, 'window', window);
+  installProperty(t, globalThis, 'document', window.document);
+  const calls: string[] = [];
+  unbind = bindVoiceShortcut({ startHold: () => calls.push('start'), endHold: () => calls.push('stop'), cancelHold: () => calls.push('cancel') });
+  const press = (repeat = false) => window.dispatchEvent(new window.KeyboardEvent('keydown', {
+    code: 'KeyV', key: 'V', altKey: true, shiftKey: true, repeat, cancelable: true,
+  }));
+  assert.equal(press(), false);
+  press(true);
+  window.dispatchEvent(new window.KeyboardEvent('keyup', { key: 'Alt' }));
+  window.dispatchEvent(new window.KeyboardEvent('keyup', { code: 'KeyV' }));
+  const dialog = window.document.createElement('dialog');
+  dialog.open = true;
+  window.document.body.append(dialog);
+  assert.equal(press(), true);
+  assert.deepEqual(calls, ['start', 'stop']);
+});
+
+async function mountVoiceComposer(t: TestContext) {
+  const { window } = new JSDOM('<main></main>');
+  let unmount: (() => Promise<void>) | undefined;
+  t.after(async () => {
+    await unmount?.();
+    window.close();
+  });
+  installProperty(t, globalThis, 'window', window);
+  installProperty(t, globalThis, 'document', window.document);
+  installProperty(t, globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
+  const React = await import('react');
+  const { act, createElement: element } = React;
+  installProperty(t, globalThis, 'React', React);
+  const { createRoot } = await import('react-dom/client');
+  const { useChatAudio } = await import('../react/audio/ChatAudio.tsx');
+  const start = t.mock.fn();
+  const source = {
+    async isAvailable() { return { available: true as const }; },
+    createCapture() {
+      return {
+        async start() { start(); },
+        async stopAndTranscribe() { return { text: 'dictated', elapsedMs: 1 }; },
+        async cancel() {},
+      };
+    },
+  };
+  const insert = t.mock.fn();
+  function Composer({ useAudio }: { useAudio: typeof useChatAudio }) {
+    const audio = useAudio({
+      bridge, active: true, insert, listen: { current: null },
+      settings: { providers: [provider], preferences: { microphone: provider.id, replies: null, voiceNotes: null, voice: '', speed: 1 } },
+      ui: { useT: () => (key) => key, IconButton: () => null },
+      voicePorts: { browserProvider: noBrowser, createServerSource: serverSource, speakViaServer: async () => {} },
+    });
+    return element('div', { className: 'jini-composer' },
+      element('textarea', { className: 'jini-composer-input' }), audio.controls);
+  }
+  function noBrowser() { return undefined; }
+  function serverSource() { return source; }
+  const parent = window.document.querySelector('main');
+  assert.ok(parent);
+  const root = createRoot(parent);
+  unmount = async () => act(async () => root.unmount());
+  await act(async () => root.render(element(Composer, { useAudio: useChatAudio })));
+  const textarea = parent.querySelector('textarea');
+  assert.ok(textarea);
+  const space = (type: 'keydown' | 'keyup', options: KeyboardEventInit = {}) =>
+    textarea.dispatchEvent(new window.KeyboardEvent(type, { key: ' ', code: 'Space', bubbles: true, cancelable: true, ...options }));
+  return { act, textarea, space, start, insert };
+}
+
+test('an empty composer handles Space hold through Jini and inserts only after release', async (t) => {
+  const { act, textarea, space, start, insert } = await mountVoiceComposer(t);
+  const waitForHold = () => new Promise<void>((resolve) => setTimeout(resolve, 470));
+
+  assert.equal(space('keydown'), true);
+  space('keyup');
+  await act(waitForHold);
+  assert.equal(start.mock.callCount(), 0);
+
+  textarea.value = 'Existing draft';
+  space('keydown');
+  await act(waitForHold);
+  space('keyup');
+  assert.equal(start.mock.callCount(), 0);
+
+  textarea.value = '';
+  space('keydown', { isComposing: true });
+  await act(waitForHold);
+  space('keyup');
+  assert.equal(start.mock.callCount(), 0);
+
+  assert.equal(space('keydown'), true);
+  await act(waitForHold);
+  assert.equal(start.mock.callCount(), 1);
+  assert.equal(insert.mock.callCount(), 0);
+  await act(async () => { space('keyup'); });
+  assert.deepEqual(insert.mock.calls[0]?.arguments, ['dictated']);
+});
