@@ -129,6 +129,8 @@ function FileResults({ documents, library, ...props }: ItemList & { documents: b
 }
 
 type FormatImport = (result: LibraryImport, t: ReturnType<typeof useT>, locale: string) => string;
+type DropReadError = { code: 'FILE_DROP_READ_FAILED'; message: string };
+
 export type LibraryPagePorts = {
   usePageHash: () => string;
   StickySearch?: ComponentType<{ query: string; children: (showEmpty: boolean) => ReactNode }>;
@@ -138,9 +140,9 @@ export type LibraryPagePorts = {
   pageLibraryFilters: (filters: FilterSnapshot) => Record<string, string>;
   importMessage: FormatImport;
   useFileDrop: (receive: (files: File[]) => void, disabled?: boolean) => {
-    over: boolean; handlers: Partial<Record<'onDragEnterCapture' | 'onDragOverCapture' | 'onDragLeaveCapture' | 'onDropCapture', DragEventHandler>> & { 'data-file-drag'?: boolean };
+    over: boolean; readError?: DropReadError; handlers: Partial<Record<'onDragEnterCapture' | 'onDragOverCapture' | 'onDragLeaveCapture' | 'onDropCapture', DragEventHandler>> & { 'data-file-drag'?: boolean };
   };
-  FileDropHint: ComponentType<{ label: string; over?: boolean; busy?: boolean }>;
+  FileDropHint: ComponentType<{ label: string; over?: boolean; busy?: boolean; readError?: DropReadError }>;
   TabBar: ComponentType<{ tabs: readonly { id: string; label: string; icon: ReactNode }[]; active: string;
     select: (id: string) => void; group: string; label: string }>;
   TabPanel: ComponentType<{ group: string; active: string; children: ReactNode }>;
@@ -195,7 +197,7 @@ export function LibraryPage({ library, actions, usePageHash, useFileDrop, naviga
   })} {...drop.handlers}>
     <PageHeading title={route.tab.id === 'media' ? t('Media') : t('Library')} actions={<button className="difm-button is-primary" disabled={action.busy}
       onClick={() => void pick()}>{t('Import files')}</button>} />
-    <FileDropHint label={t('Drop files here to import them.')} over={drop.over} busy={action.busy} />
+    <FileDropHint label={t('Drop files here to import them.')} over={drop.over} busy={action.busy} readError={drop.readError} />
     {action.error && <p role="alert">{t(action.error)}</p>}
     {action.status && <p role="status">{action.status}</p>}
     <TabBar tabs={tabs} active={route.tab.id} select={(id) => select(tabs.find((tab) => tab.id === id) ?? tabs[0])}

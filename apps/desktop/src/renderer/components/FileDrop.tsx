@@ -5,6 +5,8 @@ import type { DragEvent } from 'react';
 import { Glyph } from '../shared/IconButton.tsx';
 import './file-drop.css';
 
+type DropReadError = { code: 'FILE_DROP_READ_FAILED'; message: string };
+
 /** Capture native file drops before an editor consumes them. Internal drags can still reach the editor. */
 export function useFileDrop(receive: (files: File[]) => void, disabled = false) {
   const disabledRef = useRef(disabled);
@@ -14,8 +16,12 @@ export function useFileDrop(receive: (files: File[]) => void, disabled = false) 
   });
   const accepts = (event: DragEvent) => event.dataTransfer.types.includes('Files');
   const over = target.draggingFiles && !disabled;
+  const readError: DropReadError | undefined = target.dropReadError
+    ? { code: 'FILE_DROP_READ_FAILED', message: target.dropReadError }
+    : undefined;
   return {
     over,
+    readError,
     handlers: {
       'data-file-drag': over || undefined,
       onDragEnterCapture: (event: DragEvent) => {
@@ -45,10 +51,15 @@ export function useFileDrop(receive: (files: File[]) => void, disabled = false) 
   };
 }
 
-export function FileDropHint({ label, over, busy }: { label: string; over?: boolean; busy?: boolean }) {
+export function FileDropHint({ label, over, busy, readError }: {
+  label: string; over?: boolean; busy?: boolean; readError?: DropReadError;
+}) {
   const t = useT();
-  return <p className="difm-file-drop-hint" data-over={over || undefined} role="status">
-    <Glyph name="file-upload-line" size={17} />
-    {busy ? t('Importing files…') : over ? t('Release to import files') : label}
-  </p>;
+  return <>
+    <p className="difm-file-drop-hint" data-over={over || undefined} role="status">
+      <Glyph name="file-upload-line" size={17} />
+      {busy ? t('Importing files…') : over ? t('Release to import files') : label}
+    </p>
+    {readError && <p role="alert" data-error-code={readError.code}>{t(readError.message)}</p>}
+  </>;
 }
