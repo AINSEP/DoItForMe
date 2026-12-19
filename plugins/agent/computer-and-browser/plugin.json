@@ -3,12 +3,23 @@
   "name": "computer-and-browser",
   "version": "1.0.0",
   "description": "Choose and use browser or computer agents, handle approvals, and verify the result.",
-  "keywords": ["browser", "computer use", "CUA", "AINSEP", "handoff", "navegador", "control del equipo"],
+  "keywords": [
+    "browser",
+    "computer use",
+    "CUA",
+    "AINSEP",
+    "handoff",
+    "navegador",
+    "control del equipo"
+  ],
   "extensions": {
     "difm": {
       "enabledByDefault": true,
       "displayName": "Computer & browser agents",
-      "provides": ["browser-agent-guidance", "computer-use-guidance"],
+      "provides": [
+        "browser-agent-guidance",
+        "computer-use-guidance"
+      ],
       "i18n": {
         "es": {
           "Computer & browser agents": "Agentes de equipo y navegador",

@@ -1,0 +1,10 @@
+{
+  "es": {
+    "Receive messages from your Slack account in DMs and selected channels. DIFM replies in the originating thread.": "02f890ad67f17894",
+    "Paste one-line JSON with appToken, botToken, and channelIds (an array of channel IDs, or [] for DMs only).": "9bd33d74030f6e35",
+    "Slack Socket Mode credentials": "cf0d2c89e9deaeb5",
+    "Slack app": "d01baad846473c1e",
+    "Send this command to {account} in a DM or a selected private channel": "c41219e19c4b77d3",
+    "Slack Socket Mode setup": "1c47236558c90537"
+  }
+}

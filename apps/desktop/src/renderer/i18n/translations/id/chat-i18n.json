@@ -1,0 +1,26 @@
+{
+  "Value": {
+    "text": "Nilai",
+    "source": "8e37953d23daca5f"
+  },
+  "API key": {
+    "text": "Kunci API",
+    "source": "16f0ee47f993d627"
+  },
+  "Save key": {
+    "text": "Simpan kunci",
+    "source": "b6e0aef2a9f1eda5"
+  },
+  "Approve": {
+    "text": "Setujui",
+    "source": "6007acbe30b2cd98"
+  },
+  "Details": {
+    "text": "Detail",
+    "source": "45989de49fb7f66d"
+  },
+  "Retry": {
+    "text": "Coba lagi",
+    "source": "942087cc2d41e013"
+  }
+}

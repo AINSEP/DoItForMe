@@ -1,0 +1,118 @@
+{
+  "Close": {
+    "text": "Chiudi",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Cancel": {
+    "text": "Annulla",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Close preview": {
+    "text": "Chiudi anteprima",
+    "source": "7d8ab368210c5ae8"
+  },
+  "Package files": {
+    "text": "File del pacchetto",
+    "source": "0ae7e5128ad41af5"
+  },
+  "Fullscreen": {
+    "text": "Schermo intero",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Exit fullscreen": {
+    "text": "Esci da schermo intero",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Label": {
+    "text": "Etichetta",
+    "source": "0e66373f45dcf3dd"
+  },
+  "Delete": {
+    "text": "Elimina",
+    "source": "e2d0a54968ead24e"
+  },
+  "Pin": {
+    "text": "Fissa",
+    "source": "ff1cee74414621d8"
+  },
+  "Unpin": {
+    "text": "Rimuovi fissaggio",
+    "source": "ee3c716130546a45"
+  },
+  "Save changes": {
+    "text": "Salva modifiche",
+    "source": "dd0ae7a5cbcf2339"
+  },
+  "Name": {
+    "text": "Nome",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Enabled": {
+    "text": "Abilitato",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Title": {
+    "text": "Titolo",
+    "source": "7e8cd2056da73a7f"
+  },
+  "Type": {
+    "text": "Tipo",
+    "source": "baaddf70fb5d432b"
+  },
+  "Status": {
+    "text": "Stato",
+    "source": "920e413c7d411b61"
+  },
+  "Approve": {
+    "text": "Approva",
+    "source": "6007acbe30b2cd98"
+  },
+  "API key": {
+    "text": "Chiave API",
+    "source": "16f0ee47f993d627"
+  },
+  "Save": {
+    "text": "Salva",
+    "source": "1509f561f2416598"
+  },
+  "Remove": {
+    "text": "Rimuovi",
+    "source": "c3812fc4acb861d5"
+  },
+  "Add your API keys": {
+    "text": "Aggiungi le tue chiavi API",
+    "source": "cc1ffa6974de9947"
+  },
+  "Paste a key or sign in to connect a provider or plugin.": {
+    "text": "Incolla una chiave o accedi per collegare un fornitore o un plugin.",
+    "source": "f0e0dc15ffc2e37b"
+  },
+  "AI model providers": {
+    "text": "Fornitori di modelli IA",
+    "source": "8b38cbfb21b4e9c0"
+  },
+  "Custom keys": {
+    "text": "Chiavi personalizzate",
+    "source": "eef6e3f53420b93e"
+  },
+  "Paste your key": {
+    "text": "Incolla la tua chiave",
+    "source": "e3c28a4d426ddf87"
+  },
+  "Manage all secrets": {
+    "text": "Gestisci tutti i segreti",
+    "source": "fc39a7a705b1ad5a"
+  },
+  "Keys are stored in your sealed vault.": {
+    "text": "Le chiavi sono conservate nella tua cassaforte protetta.",
+    "source": "2855869f54cb914a"
+  },
+  "New task": {
+    "text": "Nuova attività",
+    "source": "3e992276b2298a1f"
+  },
+  "Create task": {
+    "text": "Crea attività",
+    "source": "6f541e1b25319db5"
+  }
+}

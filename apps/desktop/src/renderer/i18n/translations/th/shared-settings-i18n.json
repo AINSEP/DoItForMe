@@ -1,0 +1,1030 @@
+{
+  "Folders ({count})": {
+    "text": "โฟลเดอร์ ({count})",
+    "source": "614fb733a881ab16"
+  },
+  "Copy folder path: {path}": {
+    "text": "คัดลอกพาธโฟลเดอร์: {path}",
+    "source": "e5d90af8034c8d3f"
+  },
+  "Remove folder: {path}": {
+    "text": "นำโฟลเดอร์ออก: {path}",
+    "source": "63a757e5648164c8"
+  },
+  "I removed what looked like a key from your message. If it was real, rotate it. Use the secure form to save it.": {
+    "text": "ฉันลบข้อความที่ดูเหมือนคีย์ออกจากข้อความของคุณแล้ว หากเป็นคีย์จริง ให้เปลี่ยนคีย์ใหม่ ใช้แบบฟอร์มที่ปลอดภัยเพื่อบันทึก",
+    "source": "db941c54ab836bc8"
+  },
+  "Use the secure form to save keys, tokens, passwords, and secrets. Chat answers are sent to the assistant.": {
+    "text": "ใช้แบบฟอร์มที่ปลอดภัยเพื่อบันทึกคีย์ โทเค็น รหัสผ่าน และข้อมูลลับ คำตอบในแชตจะถูกส่งไปยังผู้ช่วย",
+    "source": "78feaf83f3571119"
+  },
+  "# My skill\n\n1. Explain the workflow.\n2. Describe the inputs and outputs.": {
+    "text": "# ทักษะของฉัน\n\n1. อธิบายขั้นตอนการทำงาน\n2. อธิบายข้อมูลนำเข้าและผลลัพธ์",
+    "source": "9311b3cd6cc7e933"
+  },
+  "A custom path override did not work, so this used the automatically detected binary instead.": {
+    "text": "การกำหนดพาธที่กำหนดเองไม่สำเร็จ จึงใช้ไบนารีที่ตรวจพบโดยอัตโนมัติแทน",
+    "source": "c88eca588f443041"
+  },
+  "API key": {
+    "text": "คีย์ API",
+    "source": "16f0ee47f993d627"
+  },
+  "About": {
+    "text": "เกี่ยวกับ",
+    "source": "4efca0d10c5feb8e"
+  },
+  "Accent color": {
+    "text": "สีเน้น",
+    "source": "baeefbad50a33e7c"
+  },
+  "Account": {
+    "text": "บัญชี",
+    "source": "7e1b0d5641f2640c"
+  },
+  "Advanced": {
+    "text": "ขั้นสูง",
+    "source": "9f088dbebd6c3c70"
+  },
+  "Advanced: proxy & custom paths": {
+    "text": "ขั้นสูง: พร็อกซีและพาธที่กำหนดเอง",
+    "source": "36a2965186bded73"
+  },
+  "Agent check failed": {
+    "text": "ตรวจสอบเอเจนต์ไม่สำเร็จ",
+    "source": "6c1d07ef6bbfe66d"
+  },
+  "Agent is ready.": {
+    "text": "เอเจนต์พร้อมใช้งานแล้ว",
+    "source": "f752d87ac26e9381"
+  },
+  "All": {
+    "text": "ทั้งหมด",
+    "source": "a52ace420f2175d0"
+  },
+  "An anonymous id used to group your shared data.": {
+    "text": "รหัสนิรนามที่ใช้จัดกลุ่มข้อมูลที่คุณแชร์",
+    "source": "5c0133806dfc5c66"
+  },
+  "Anonymous metrics": {
+    "text": "ข้อมูลเมตริกแบบนิรนาม",
+    "source": "9d336ff66d5dcfb9"
+  },
+  "Appearance": {
+    "text": "รูปลักษณ์",
+    "source": "3907fa7f80722a6f"
+  },
+  "Auth status unknown": {
+    "text": "ไม่ทราบสถานะการยืนยันตัวตน",
+    "source": "ad02707468045c11"
+  },
+  "Authentication required": {
+    "text": "ต้องยืนยันตัวตน",
+    "source": "0fcfb12dfad07ba0"
+  },
+  "Authorization in progress": {
+    "text": "กำลังดำเนินการให้สิทธิ์",
+    "source": "3e95783893062b26"
+  },
+  "Authorization in progress. It should finish shortly.": {
+    "text": "กำลังดำเนินการให้สิทธิ์ ซึ่งจะเสร็จสิ้นในไม่ช้า",
+    "source": "107c000d071589ad"
+  },
+  "Authorization pending": {
+    "text": "รอการให้สิทธิ์",
+    "source": "8a955053c89e9a75"
+  },
+  "BYOK": {
+    "text": "BYOK",
+    "source": "5f3435ac78a09eb5"
+  },
+  "Base URL": {
+    "text": "URL หลัก",
+    "source": "70589413a3c97933"
+  },
+  "Body": {
+    "text": "เนื้อหา",
+    "source": "6ccaa6415b5ee449"
+  },
+  "Body is required.": {
+    "text": "ต้องระบุเนื้อหา",
+    "source": "52e741350c327568"
+  },
+  "Build the server first.": {
+    "text": "โปรดสร้างเซิร์ฟเวอร์ก่อน",
+    "source": "ec898c36b2750515"
+  },
+  "Built-in list": {
+    "text": "รายการในตัว",
+    "source": "3742641b9f272192"
+  },
+  "Cancel": {
+    "text": "ยกเลิก",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Cancel authorization": {
+    "text": "ยกเลิกการให้สิทธิ์",
+    "source": "00d20bc4b4ffe135"
+  },
+  "Cap on the response length. Leave blank to use the model default.": {
+    "text": "จำกัดความยาวของคำตอบ เว้นว่างไว้เพื่อใช้ค่าเริ่มต้นของโมเดล",
+    "source": "29be256cb6ddd084"
+  },
+  "Category": {
+    "text": "หมวดหมู่",
+    "source": "292c06f0045a45d0"
+  },
+  "Choose what you share. You can change this anytime.": {
+    "text": "เลือกสิ่งที่จะแชร์ คุณสามารถเปลี่ยนแปลงได้ทุกเมื่อ",
+    "source": "f0a1cd762ab3ece2"
+  },
+  "Clear": {
+    "text": "ล้าง",
+    "source": "83b12c2216efb4fd"
+  },
+  "Clear custom path": {
+    "text": "ล้างพาธที่กำหนดเอง",
+    "source": "44e84c21b090291e"
+  },
+  "Clear search": {
+    "text": "ล้างการค้นหา",
+    "source": "3b7ea51793e9d906"
+  },
+  "Close": {
+    "text": "ปิด",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Collapse": {
+    "text": "ย่อ",
+    "source": "be6eb1fc3b05bf9d"
+  },
+  "Collapse settings sidebar": {
+    "text": "ย่อแถบด้านข้างการตั้งค่า",
+    "source": "97856d26c1b114da"
+  },
+  "Completion sound": {
+    "text": "เสียงเมื่อเสร็จสิ้น",
+    "source": "e421de94c218275e"
+  },
+  "Configured": {
+    "text": "กำหนดค่าแล้ว",
+    "source": "84aebc69a1bf739a"
+  },
+  "Confirm delete": {
+    "text": "ยืนยันการลบ",
+    "source": "da00fa968bd87b3d"
+  },
+  "Connect": {
+    "text": "เชื่อมต่อ",
+    "source": "1a2303ede07493ac"
+  },
+  "Connect third-party tools and services.": {
+    "text": "เชื่อมต่อเครื่องมือและบริการของบุคคลที่สาม",
+    "source": "0c709e01208b5bf1"
+  },
+  "Connection succeeded": {
+    "text": "เชื่อมต่อสำเร็จ",
+    "source": "7e61fdd53a974093"
+  },
+  "Connector provider": {
+    "text": "ผู้ให้บริการตัวเชื่อมต่อ",
+    "source": "20d3e260f392aa10"
+  },
+  "Connectors": {
+    "text": "ตัวเชื่อมต่อ",
+    "source": "c3d2e79ebdd046c6"
+  },
+  "Continue in browser": {
+    "text": "ดำเนินการต่อในเบราว์เซอร์",
+    "source": "d8631d8aaebe5f92"
+  },
+  "Conversation and tool content": {
+    "text": "เนื้อหาบทสนทนาและเครื่องมือ",
+    "source": "682e3305f1c53ac0"
+  },
+  "Copied": {
+    "text": "คัดลอกแล้ว",
+    "source": "8d525e5f158b9afe"
+  },
+  "Copy": {
+    "text": "คัดลอก",
+    "source": "e21f935f11d7e966"
+  },
+  "Copy to clipboard": {
+    "text": "คัดลอกไปยังคลิปบอร์ด",
+    "source": "b749e205302cc219"
+  },
+  "Could not load live models: {message}": {
+    "text": "ไม่สามารถโหลดโมเดลแบบเรียลไทม์ได้: {message}",
+    "source": "609bf8cb4d64fd3f"
+  },
+  "No API key saved. Save one to test the connection.": {
+    "text": "ยังไม่ได้บันทึกคีย์ API บันทึกคีย์ก่อนเพื่อทดสอบการเชื่อมต่อ",
+    "source": "69181c6b2020ae00"
+  },
+  "No API key saved. Save one to load models.": {
+    "text": "ยังไม่ได้บันทึกคีย์ API บันทึกคีย์ก่อนเพื่อโหลดโมเดล",
+    "source": "e9abd300eb437619"
+  },
+  "Could not load skills: {error}": {
+    "text": "ไม่สามารถโหลดทักษะได้: {error}",
+    "source": "b01370800ec560e8"
+  },
+  "Could not reach the daemon: {error}": {
+    "text": "ไม่สามารถติดต่อดีมอนได้: {error}",
+    "source": "3c8e3f90931956e5"
+  },
+  "Could not reach the server. Showing local changes only.": {
+    "text": "ไม่สามารถติดต่อเซิร์ฟเวอร์ได้ กำลังแสดงเฉพาะการเปลี่ยนแปลงในเครื่อง",
+    "source": "ffff4c0e4514fe9e"
+  },
+  "Could not resolve install paths.": {
+    "text": "ไม่สามารถระบุพาธการติดตั้งได้",
+    "source": "2998e75b8bb8e6fd"
+  },
+  "Could not save media providers.": {
+    "text": "ไม่สามารถบันทึกผู้ให้บริการสื่อได้",
+    "source": "406415d2213ef6dc"
+  },
+  "Could not send a test notification.": {
+    "text": "ไม่สามารถส่งการแจ้งเตือนทดสอบได้",
+    "source": "6a4e32822e974751"
+  },
+  "Couldn't cancel authorization. Try again.": {
+    "text": "ไม่สามารถยกเลิกการให้สิทธิ์ได้ โปรดลองอีกครั้ง",
+    "source": "890f3d5b878f3571"
+  },
+  "Create": {
+    "text": "สร้าง",
+    "source": "4759498ac2a719c6"
+  },
+  "Create override": {
+    "text": "สร้างการแทนที่",
+    "source": "fcd7bfc4de8a19b9"
+  },
+  "Credentials this host uses to generate images and video.": {
+    "text": "ข้อมูลรับรองที่โฮสต์นี้ใช้สร้างภาพและวิดีโอ",
+    "source": "2d737f30f07056d3"
+  },
+  "Custom accent color": {
+    "text": "สีเน้นที่กำหนดเอง",
+    "source": "7f703ce8604424ba"
+  },
+  "Custom endpoint": {
+    "text": "เอนด์พอยต์ที่กำหนดเอง",
+    "source": "5fb0795eaf2ee446"
+  },
+  "Custom instructions": {
+    "text": "คำสั่งที่กำหนดเอง",
+    "source": "60d5d5b0b9ab69ab"
+  },
+  "Custom model id": {
+    "text": "รหัสโมเดลที่กำหนดเอง",
+    "source": "0b001714b04f4dd9"
+  },
+  "Custom…": {
+    "text": "กำหนดเอง…",
+    "source": "c4e69d543a4475d6"
+  },
+  "Charcoal": {
+    "text": "ถ่าน",
+    "source": "2632c885aa43c30f"
+  },
+  "Clay": {
+    "text": "ดินเผา",
+    "source": "05947b7bdbad0f30"
+  },
+  "Violet": {
+    "text": "ม่วง",
+    "source": "2a36428839a37e68"
+  },
+  "Green": {
+    "text": "เขียว",
+    "source": "d486dfbd5fb57834"
+  },
+  "Red": {
+    "text": "แดง",
+    "source": "ba19e9c3d5f49882"
+  },
+  "Amber": {
+    "text": "อำพัน",
+    "source": "a5cccbcead7dcd65"
+  },
+  "Teal": {
+    "text": "เขียวน้ำทะเล",
+    "source": "fa15a5c1d6101055"
+  },
+  "Pink": {
+    "text": "ชมพู",
+    "source": "bd38ed7732402b1a"
+  },
+  "Default accent color": {
+    "text": "สีเน้นเริ่มต้น",
+    "source": "a58abefe0b6abc50"
+  },
+  "Default endpoint. Usually no need to change this.": {
+    "text": "เอนด์พอยต์เริ่มต้น โดยปกติไม่จำเป็นต้องเปลี่ยนค่านี้",
+    "source": "c6e5943e8ab23f0c"
+  },
+  "Default model": {
+    "text": "โมเดลเริ่มต้น",
+    "source": "3840d9d29421c46c"
+  },
+  "Delete": {
+    "text": "ลบ",
+    "source": "e2d0a54968ead24e"
+  },
+  "Delete my data": {
+    "text": "ลบข้อมูลของฉัน",
+    "source": "5c4653236b30f9f0"
+  },
+  "Description": {
+    "text": "คำอธิบาย",
+    "source": "526e0087cc3f254d"
+  },
+  "Desktop notifications": {
+    "text": "การแจ้งเตือนบนเดสก์ท็อป",
+    "source": "04c55b3101186345"
+  },
+  "Desktop notifications are blocked. Enable them in your browser settings.": {
+    "text": "การแจ้งเตือนบนเดสก์ท็อปถูกบล็อก โปรดเปิดใช้งานในการตั้งค่าเบราว์เซอร์ของคุณ",
+    "source": "f851721dd5b5b4fc"
+  },
+  "Desktop notifications are not supported in this browser.": {
+    "text": "เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือนบนเดสก์ท็อป",
+    "source": "6bbef6e0765a0508"
+  },
+  "Details": {
+    "text": "รายละเอียด",
+    "source": "45989de49fb7f66d"
+  },
+  "Disconnect": {
+    "text": "ยกเลิกการเชื่อมต่อ",
+    "source": "acfc5be785a9bb3d"
+  },
+  "Docs": {
+    "text": "เอกสารประกอบ",
+    "source": "7af023c43013b9a5"
+  },
+  "Don't share": {
+    "text": "ไม่แชร์",
+    "source": "8e68964be889930d"
+  },
+  "Edit": {
+    "text": "แก้ไข",
+    "source": "464c4ffd019e1e96"
+  },
+  "Enabled": {
+    "text": "เปิดใช้งาน",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Enter an absolute http(s) URL.": {
+    "text": "ป้อน URL http(s) แบบสัมบูรณ์",
+    "source": "4b3648e8cc6dd121"
+  },
+  "Environment variables passed to this CLI when it runs.": {
+    "text": "ตัวแปรสภาพแวดล้อมที่ส่งให้ CLI นี้เมื่อรันงาน",
+    "source": "de17f0bc952a7a74"
+  },
+  "Error": {
+    "text": "ข้อผิดพลาด",
+    "source": "54a0e8c17ebb21a1"
+  },
+  "Execution mode": {
+    "text": "โหมดการทำงาน",
+    "source": "c21e7c7c38e7f923"
+  },
+  "Exit fullscreen": {
+    "text": "ออกจากโหมดเต็มหน้าจอ",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Expand": {
+    "text": "ขยาย",
+    "source": "07548c2c6511d4d1"
+  },
+  "Expand settings sidebar": {
+    "text": "ขยายแถบด้านข้างการตั้งค่า",
+    "source": "cf0b599dc87b93d9"
+  },
+  "Extra instructions applied to every conversation, in addition to any per-project instructions.": {
+    "text": "คำสั่งเพิ่มเติมที่ใช้กับทุกบทสนทนา นอกเหนือจากคำสั่งเฉพาะโปรเจ็กต์ใด ๆ",
+    "source": "decbe0ce8d0b0d05"
+  },
+  "Failure sound": {
+    "text": "เสียงเมื่อล้มเหลว",
+    "source": "eb8461606836d21d"
+  },
+  "Feature usage and performance data, with no personal content.": {
+    "text": "ข้อมูลการใช้งานฟีเจอร์และประสิทธิภาพ โดยไม่มีเนื้อหาส่วนบุคคล",
+    "source": "669ed5271b4536a9"
+  },
+  "Files": {
+    "text": "ไฟล์",
+    "source": "abc7e9892806b047"
+  },
+  "Fullscreen": {
+    "text": "เต็มหน้าจอ",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Gateways": {
+    "text": "เกตเวย์",
+    "source": "9e4635769f0aaf0d"
+  },
+  "Get key": {
+    "text": "รับคีย์",
+    "source": "e0beec38b8847ca5"
+  },
+  "Get started": {
+    "text": "เริ่มต้นใช้งาน",
+    "source": "61e8d44ad423a4a0"
+  },
+  "Help improve this product": {
+    "text": "ช่วยปรับปรุงผลิตภัณฑ์นี้",
+    "source": "fe0a7c80b68cf9f9"
+  },
+  "Helps improve model quality. Off by default.": {
+    "text": "ช่วยปรับปรุงคุณภาพของโมเดล ปิดใช้งานเป็นค่าเริ่มต้น",
+    "source": "103eaebcb4b2d8af"
+  },
+  "Hide": {
+    "text": "ซ่อน",
+    "source": "ac20a57bfde0bbc4"
+  },
+  "Install": {
+    "text": "ติดตั้ง",
+    "source": "569ca49f4aaf7846"
+  },
+  "Install failed: {error}": {
+    "text": "ติดตั้งไม่สำเร็จ: {error}",
+    "source": "d0cffe1702f82294"
+  },
+  "Installation ID": {
+    "text": "รหัสการติดตั้ง",
+    "source": "a20e85bba3cf890f"
+  },
+  "Installed": {
+    "text": "ติดตั้งแล้ว",
+    "source": "f8b32f4e92bd84ce"
+  },
+  "Language": {
+    "text": "ภาษา",
+    "source": "a4fe65264ef7dbb3"
+  },
+  "Live from CLI": {
+    "text": "แบบเรียลไทม์จาก CLI",
+    "source": "cb6d53558d7b8dea"
+  },
+  "Load more tools": {
+    "text": "โหลดเครื่องมือเพิ่มเติม",
+    "source": "44edff2aa2f98fd1"
+  },
+  "Loading install paths…": {
+    "text": "กำลังโหลดพาธการติดตั้ง…",
+    "source": "a185822273f651ec"
+  },
+  "Loading tools…": {
+    "text": "กำลังโหลดเครื่องมือ…",
+    "source": "ff20973001c13ece"
+  },
+  "Loading…": {
+    "text": "กำลังโหลด…",
+    "source": "ba3bbbe10d8bef66"
+  },
+  "Local CLI": {
+    "text": "CLI ในเครื่อง",
+    "source": "dcebb4200f6e0e38"
+  },
+  "MCP server installed.": {
+    "text": "ติดตั้งเซิร์ฟเวอร์ MCP แล้ว",
+    "source": "20c7af53b813ebca"
+  },
+  "MCP server uninstalled.": {
+    "text": "ถอนการติดตั้งเซิร์ฟเวอร์ MCP แล้ว",
+    "source": "75467fbb0ce93550"
+  },
+  "Max tokens (optional)": {
+    "text": "จำนวนโทเคนสูงสุด (ไม่บังคับ)",
+    "source": "d9fccd4ad9159822"
+  },
+  "Media providers": {
+    "text": "ผู้ให้บริการสื่อ",
+    "source": "04cdf3f4a8586ce4"
+  },
+  "Model": {
+    "text": "โมเดล",
+    "source": "5e2c614c23f02239"
+  },
+  "Model list comes from this CLI. Default uses the CLI's own config.": {
+    "text": "รายการโมเดลมาจาก CLI นี้ ค่าเริ่มต้นจะใช้การกำหนดค่าของ CLI เอง",
+    "source": "2992f49a830adc6c"
+  },
+  "Most MCP clients only pick up new servers on restart.": {
+    "text": "ไคลเอนต์ MCP ส่วนใหญ่จะตรวจพบเซิร์ฟเวอร์ใหม่เมื่อรีสตาร์ตเท่านั้น",
+    "source": "ade9525007cc654c"
+  },
+  "Name": {
+    "text": "ชื่อ",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Name is required.": {
+    "text": "ต้องระบุชื่อ",
+    "source": "f83a4bc1f3f469ca"
+  },
+  "New skill": {
+    "text": "ทักษะใหม่",
+    "source": "9bf06a86c934b7de"
+  },
+  "No agent CLIs detected.": {
+    "text": "ไม่พบ CLI ของเอเจนต์",
+    "source": "7bdab60b37117fb3"
+  },
+  "No connectors match \"{query}\"": {
+    "text": "ไม่มีตัวเชื่อมต่อที่ตรงกับ \"{query}\"",
+    "source": "47ab49f6d470b2c2"
+  },
+  "No files.": {
+    "text": "ไม่มีไฟล์",
+    "source": "e2dd6edb1a0d1b23"
+  },
+  "No media providers configured yet.": {
+    "text": "ยังไม่มีการกำหนดค่าผู้ให้บริการสื่อ",
+    "source": "88441c8dbc6fa372"
+  },
+  "No skills match these filters.": {
+    "text": "ไม่มีทักษะที่ตรงกับตัวกรองเหล่านี้",
+    "source": "40436c35c4774845"
+  },
+  "No tools available": {
+    "text": "ไม่มีเครื่องมือที่ใช้งานได้",
+    "source": "0ec9813e343bb4e3"
+  },
+  "Node.js was not found.": {
+    "text": "ไม่พบ Node.js",
+    "source": "b196804c41062363"
+  },
+  "Not available for this daemon.": {
+    "text": "ใช้ไม่ได้กับดีมอนนี้",
+    "source": "21c364749b4f7c3f"
+  },
+  "Not configured": {
+    "text": "ยังไม่ได้กำหนดค่า",
+    "source": "dd1841d295024256"
+  },
+  "Not installed": {
+    "text": "ยังไม่ได้ติดตั้ง",
+    "source": "d177cdc09a4ea3f3"
+  },
+  "Show {count} not installed": {
+    "text": "แสดงที่ยังไม่ได้ติดตั้ง {count} รายการ",
+    "source": "0fc501cbffc4cb3c"
+  },
+  "Hide not installed": {
+    "text": "ซ่อนที่ยังไม่ได้ติดตั้ง",
+    "source": "89d0bdde5af66e73"
+  },
+  "Show not-installed CLIs": {
+    "text": "แสดง CLI ที่ยังไม่ได้ติดตั้ง",
+    "source": "b9f9775cb3dddb4c"
+  },
+  "Not sharing": {
+    "text": "ไม่ได้แชร์",
+    "source": "e64d43ff030ce5e4"
+  },
+  "Nothing is shared unless you opt in.": {
+    "text": "จะไม่มีการแชร์สิ่งใดจนกว่าคุณจะเปิดใช้งานเอง",
+    "source": "0796773deb2f1663"
+  },
+  "Off": {
+    "text": "ปิด",
+    "source": "ca7981b46ecf2c17"
+  },
+  "On": {
+    "text": "เปิด",
+    "source": "130011756125313c"
+  },
+  "One-click install": {
+    "text": "ติดตั้งด้วยคลิกเดียว",
+    "source": "21983083214e2a44"
+  },
+  "Open details for {name}": {
+    "text": "เปิดรายละเอียดของ {name}",
+    "source": "3c34c035e10571ba"
+  },
+  "Paste your API key": {
+    "text": "วางคีย์ API ของคุณ",
+    "source": "e35b296bc80433d2"
+  },
+  "Pick the CLI that runs your prompts.": {
+    "text": "เลือก CLI ที่จะรันพรอมป์ของคุณ",
+    "source": "e3c557c55bc333e2"
+  },
+  "Play a sound when a task finishes.": {
+    "text": "เล่นเสียงเมื่องานเสร็จสิ้น",
+    "source": "2dcc66ccaf0a8695"
+  },
+  "Protocols": {
+    "text": "โพรโทคอล",
+    "source": "1019490835bd3d49"
+  },
+  "Provider": {
+    "text": "ผู้ให้บริการ",
+    "source": "472590ae974d4c1f"
+  },
+  "Pull context into the conversation": {
+    "text": "ดึงบริบทเข้าสู่บทสนทนา",
+    "source": "9ce8bf6b6a88f155"
+  },
+  "Read your project files": {
+    "text": "อ่านไฟล์โปรเจ็กต์ของคุณ",
+    "source": "735caed7c4f96c01"
+  },
+  "Reasoning effort": {
+    "text": "ระดับการใช้เหตุผล",
+    "source": "3236aeec43e563ca"
+  },
+  "Reload": {
+    "text": "โหลดใหม่",
+    "source": "bdc090ec61e3fcfc"
+  },
+  "Reloading…": {
+    "text": "กำลังโหลดใหม่…",
+    "source": "ea456dcf3d908b4e"
+  },
+  "Rescan": {
+    "text": "สแกนซ้ำ",
+    "source": "ec4b3ecb7ae2ed8f"
+  },
+  "Restart your client after installing.": {
+    "text": "รีสตาร์ตไคลเอนต์ของคุณหลังการติดตั้ง",
+    "source": "35df8c57402efc12"
+  },
+  "Run an agent installed on this machine": {
+    "text": "รันเอเจนต์ที่ติดตั้งอยู่บนเครื่องนี้",
+    "source": "c63d3a7d8d427843"
+  },
+  "Runs a code-agent CLI detected by the host.": {
+    "text": "รัน CLI ของเอเจนต์เขียนโค้ดที่โฮสต์ตรวจพบ",
+    "source": "eb74b2937559e319"
+  },
+  "SKILL.md": {
+    "text": "SKILL.md",
+    "source": "0e95f5a3666031d6"
+  },
+  "Save": {
+    "text": "บันทึก",
+    "source": "1509f561f2416598"
+  },
+  "Save as override": {
+    "text": "บันทึกเป็นการแทนที่",
+    "source": "68fcdaf66a1aba82"
+  },
+  "Save changes": {
+    "text": "บันทึกการเปลี่ยนแปลง",
+    "source": "dd0ae7a5cbcf2339"
+  },
+  "Saved ({mask})": {
+    "text": "บันทึกแล้ว ({mask})",
+    "source": "28cfb74f508036bb"
+  },
+  "Saved.": {
+    "text": "บันทึกแล้ว",
+    "source": "fca046ccd586c67f"
+  },
+  "Saving…": {
+    "text": "กำลังบันทึก…",
+    "source": "23e39291d6135814"
+  },
+  "Scanning for installed agents…": {
+    "text": "กำลังค้นหาเอเจนต์ที่ติดตั้งไว้…",
+    "source": "5571782ef36e7a7d"
+  },
+  "Scanning…": {
+    "text": "กำลังสแกน…",
+    "source": "38d96da6e8b253d2"
+  },
+  "Search connectors": {
+    "text": "ค้นหาตัวเชื่อมต่อ",
+    "source": "706a6068c6a0dcbe"
+  },
+  "Search models": {
+    "text": "ค้นหาโมเดล",
+    "source": "10421935232f54e0"
+  },
+  "Search skills…": {
+    "text": "ค้นหาทักษะ…",
+    "source": "fc11a0ccf1c6b0b6"
+  },
+  "See your host application for build instructions.": {
+    "text": "ดูคำแนะนำการบิลด์ได้จากแอปพลิเคชันโฮสต์ของคุณ",
+    "source": "91aeecab8b14dff8"
+  },
+  "Send test notification": {
+    "text": "ส่งการแจ้งเตือนทดสอบ",
+    "source": "d0ef86e220fc4cc2"
+  },
+  "Set up your preferences before you begin.": {
+    "text": "ตั้งค่าความต้องการของคุณก่อนเริ่มต้น",
+    "source": "71fed59cde52b961"
+  },
+  "Settings": {
+    "text": "การตั้งค่า",
+    "source": "74a883a037bc227f"
+  },
+  "Settings sections": {
+    "text": "หมวดการตั้งค่า",
+    "source": "e26d51d36781ba17"
+  },
+  "Share usage": {
+    "text": "แชร์ข้อมูลการใช้งาน",
+    "source": "0aaa849b4f9663cf"
+  },
+  "Show": {
+    "text": "แสดง",
+    "source": "0df6f1cad36c49da"
+  },
+  "Show a system notification when a task finishes.": {
+    "text": "แสดงการแจ้งเตือนของระบบเมื่องานเสร็จสิ้น",
+    "source": "002e905c04eeda44"
+  },
+  "Showing built-in defaults. Click Rescan to pull live models from the CLI.": {
+    "text": "กำลังแสดงค่าเริ่มต้นในตัว คลิก \"สแกนซ้ำ\" เพื่อดึงโมเดลแบบเรียลไทม์จาก CLI",
+    "source": "35a4a677ebf80942"
+  },
+  "Source": {
+    "text": "แหล่งที่มา",
+    "source": "0e570ca6fabe24f9"
+  },
+  "Status": {
+    "text": "สถานะ",
+    "source": "920e413c7d411b61"
+  },
+  "Stored only by this host.": {
+    "text": "จัดเก็บโดยโฮสต์นี้เท่านั้น",
+    "source": "7741d2bc31481f99"
+  },
+  "Success sound": {
+    "text": "เสียงเมื่อสำเร็จ",
+    "source": "fea4ae6a3bfc98c4"
+  },
+  "Test": {
+    "text": "ทดสอบ",
+    "source": "532eaabd9574880d"
+  },
+  "Test connection": {
+    "text": "ทดสอบการเชื่อมต่อ",
+    "source": "5bcf311b19d80c56"
+  },
+  "Test notification sent.": {
+    "text": "ส่งการแจ้งเตือนทดสอบแล้ว",
+    "source": "4aee53af21cd555e"
+  },
+  "Test successful": {
+    "text": "ทดสอบสำเร็จ",
+    "source": "cbcd1622e8309a53"
+  },
+  "Testing…": {
+    "text": "กำลังทดสอบ…",
+    "source": "407b7a04662f2aab"
+  },
+  "This is shorter than any provider API key — check that the whole key was pasted. You can still save and test it.": {
+    "text": "สิ่งนี้สั้นกว่าคีย์ API ของผู้ให้บริการรายใด ๆ — โปรดตรวจสอบว่าได้วางคีย์ทั้งหมดแล้ว คุณยังสามารถบันทึกและทดสอบได้",
+    "source": "61b3a48ed628ca3f"
+  },
+  "This is what a completion notification looks like.": {
+    "text": "นี่คือลักษณะของการแจ้งเตือนเมื่องานเสร็จสิ้น",
+    "source": "15d9827906357ee6"
+  },
+  "This looks like an API key for {vendor}, not {provider}. You can still save and test it.": {
+    "text": "ดูเหมือนว่านี่คือคีย์ API ของ {vendor} ไม่ใช่ {provider} คุณยังสามารถบันทึกและทดสอบได้",
+    "source": "bdeab2ad4e0dee6b"
+  },
+  "This skill ships with the host. Editing it creates your own copy — the original is unaffected.": {
+    "text": "ทักษะนี้มาพร้อมกับโฮสต์ การแก้ไขจะสร้างสำเนาของคุณเอง — ต้นฉบับจะไม่ได้รับผลกระทบ",
+    "source": "209363839843c04b"
+  },
+  "Tool details unavailable ({count})": {
+    "text": "ไม่มีรายละเอียดเครื่องมือ ({count})",
+    "source": "f2f8c6b874f224b5"
+  },
+  "Tools": {
+    "text": "เครื่องมือ",
+    "source": "ea93d6a262ecb87a"
+  },
+  "Triggers": {
+    "text": "ทริกเกอร์",
+    "source": "e62f2148a64d96bb"
+  },
+  "Try a different search term.": {
+    "text": "ลองใช้คำค้นหาอื่น",
+    "source": "36b89662c2f6a001"
+  },
+  "Type": {
+    "text": "ประเภท",
+    "source": "baaddf70fb5d432b"
+  },
+  "Uninstall": {
+    "text": "ถอนการติดตั้ง",
+    "source": "fe199528850a4e24"
+  },
+  "Unsaved": {
+    "text": "ยังไม่ได้บันทึก",
+    "source": "6250d5725dda6d9f"
+  },
+  "Use default, safe tool permissions": {
+    "text": "ใช้สิทธิ์เครื่องมือที่ปลอดภัยตามค่าเริ่มต้น",
+    "source": "ba45e8337d95cf16"
+  },
+  "Use detected path": {
+    "text": "ใช้พาธที่ตรวจพบ",
+    "source": "d30bb5880fb12950"
+  },
+  "Use your own API credentials": {
+    "text": "ใช้ข้อมูลรับรอง API ของคุณเอง",
+    "source": "895b6a8b47d5135a"
+  },
+  "Uses {url} by default.": {
+    "text": "ใช้ {url} เป็นค่าเริ่มต้น",
+    "source": "56a427bbdedc23da"
+  },
+  "Welcome": {
+    "text": "ยินดีต้อนรับ",
+    "source": "0e2226b5235f0ff9"
+  },
+  "What does this skill do? When should it be used?": {
+    "text": "ทักษะนี้ทำอะไรได้บ้าง ควรใช้เมื่อใด",
+    "source": "160cffd0907eba44"
+  },
+  "What this server can do": {
+    "text": "สิ่งที่เซิร์ฟเวอร์นี้ทำได้",
+    "source": "5fd9e54b0a042196"
+  },
+  "Working…": {
+    "text": "กำลังดำเนินการ…",
+    "source": "5474eef8d0f179c7"
+  },
+  "Your CLIs": {
+    "text": "CLI ของคุณ",
+    "source": "1b5d9165a04242aa"
+  },
+  "Your editor will ask you to approve the install.": {
+    "text": "เอดิเตอร์ของคุณจะขอให้คุณอนุมัติการติดตั้ง",
+    "source": "9dbd54b335d72269"
+  },
+  "e.g. Always respond concisely and avoid unnecessary caveats.": {
+    "text": "เช่น ตอบกลับอย่างกระชับเสมอและหลีกเลี่ยงข้อแม้ที่ไม่จำเป็น",
+    "source": "b400f55e3b8db7dc"
+  },
+  "e.g. my-fine-tuned-model": {
+    "text": "เช่น my-fine-tuned-model",
+    "source": "bc4322da3802c4b1"
+  },
+  "https://api.example.com": {
+    "text": "https://api.example.com",
+    "source": "137b9e5e4e13211c"
+  },
+  "my-skill": {
+    "text": "my-skill",
+    "source": "830fad2258ad7faa"
+  },
+  "search the web, summarize": {
+    "text": "ค้นหาเว็บ, สรุปเนื้อหา",
+    "source": "4374e9917ac95ce5"
+  },
+  "user": {
+    "text": "ผู้ใช้",
+    "source": "04f8996da763b7a9"
+  },
+  "↻ Rescan": {
+    "text": "↻ สแกนซ้ำ",
+    "source": "309f6f4b2474d719"
+  },
+  "System": {
+    "text": "ตามระบบ",
+    "source": "6725e7bbcd28f3a8"
+  },
+  "Light": {
+    "text": "สว่าง",
+    "source": "dbcd5e7bb7a0f538"
+  },
+  "Dark": {
+    "text": "มืด",
+    "source": "60acc53f13a5d1bf"
+  },
+  "Claude Code": {
+    "text": "Claude Code",
+    "source": "246ef8c1130d56f5"
+  },
+  "Codex": {
+    "text": "Codex",
+    "source": "616efbe96852d8c9"
+  },
+  "Cursor": {
+    "text": "Cursor",
+    "source": "2c014f8f8986f1b2"
+  },
+  "VS Code": {
+    "text": "VS Code",
+    "source": "af437cf8caed3e51"
+  },
+  "Antigravity": {
+    "text": "Antigravity",
+    "source": "4da276f5f11d050f"
+  },
+  "Zed": {
+    "text": "Zed",
+    "source": "a90e4dc685583c72"
+  },
+  "Windsurf": {
+    "text": "Windsurf",
+    "source": "da30d04dca8e2ba1"
+  },
+  "CLI command": {
+    "text": "คำสั่ง CLI",
+    "source": "7873e5bb204f8866"
+  },
+  "TOML config": {
+    "text": "การกำหนดค่า TOML",
+    "source": "23b5e442f28e2a3e"
+  },
+  "JSON config": {
+    "text": "การกำหนดค่า JSON",
+    "source": "9c58f49981e466de"
+  },
+  "Run this command in your terminal.": {
+    "text": "รันคำสั่งนี้ในเทอร์มินัลของคุณ",
+    "source": "6e6ec2ff1e67a6b9"
+  },
+  "Paste this into {path}.": {
+    "text": "วางข้อความนี้ลงใน {path}",
+    "source": "a47fa8bdc8e2ea84"
+  },
+  "Paste this into {path}, or use one-click install below.": {
+    "text": "วางข้อความนี้ลงใน {path} หรือใช้การติดตั้งด้วยคลิกเดียวด้านล่าง",
+    "source": "b0dde8a7a58b6c4b"
+  },
+  "Open the command palette ({shortcut}), run \"MCP: Add Server\", and paste this.": {
+    "text": "เปิดพาเลตคำสั่ง ({shortcut}) รัน \"MCP: Add Server\" แล้ววางข้อความนี้",
+    "source": "3726ee6e6baa3941"
+  },
+  "Add this to your MCP server configuration.": {
+    "text": "เพิ่มข้อความนี้ลงในการกำหนดค่าเซิร์ฟเวอร์ MCP ของคุณ",
+    "source": "90448ad3c5a57f10"
+  },
+  "Open settings ({shortcut}) and paste this into your context servers.": {
+    "text": "เปิดการตั้งค่า ({shortcut}) แล้ววางข้อความนี้ลงในคอนเท็กซ์เซิร์ฟเวอร์ของคุณ",
+    "source": "1173e5d733cf5aaa"
+  },
+  "No tools": {
+    "text": "ไม่มีเครื่องมือ",
+    "source": "a77bd5462a4fec62"
+  },
+  "1 tool": {
+    "text": "1 เครื่องมือ",
+    "source": "a9ba045d76a1f76a"
+  },
+  "{count} tools": {
+    "text": "{count} เครื่องมือ",
+    "source": "8967f65fd94c3169"
+  },
+  "Available": {
+    "text": "พร้อมใช้งาน",
+    "source": "e674447337e83c13"
+  },
+  "Connected": {
+    "text": "เชื่อมต่อแล้ว",
+    "source": "22965568d22a14ee"
+  },
+  "Disabled": {
+    "text": "ปิดใช้งาน",
+    "source": "75081b593d15cf6e"
+  },
+  "notifications.sound.ding": {
+    "text": "ดิ๊ง",
+    "source": "96d857fe185e23c0"
+  },
+  "notifications.sound.chime": {
+    "text": "ระฆังไล่โทน",
+    "source": "9519c88e513f3dd3"
+  },
+  "notifications.sound.twoToneUp": {
+    "text": "สองโทนไล่ขึ้น",
+    "source": "344edd1b2095529a"
+  },
+  "notifications.sound.pluck": {
+    "text": "ดีดสาย",
+    "source": "0be0a33be90f6265"
+  },
+  "notifications.sound.buzz": {
+    "text": "เสียงหึ่ง",
+    "source": "bd59f1d6cdeb179a"
+  },
+  "notifications.sound.twoToneDown": {
+    "text": "สองโทนไล่ลง",
+    "source": "3a0bdf08da468881"
+  },
+  "notifications.sound.thud": {
+    "text": "เสียงตุบ",
+    "source": "68e5c5d395673107"
+  }
+}

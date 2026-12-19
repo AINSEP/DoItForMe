@@ -1,0 +1,142 @@
+{
+  "Calendar": {
+    "text": "Calendario",
+    "source": "d5d0a30b517e3bea"
+  },
+  "Calendar sidebar": {
+    "text": "Panel del calendario",
+    "source": "fbb3da43e275e818"
+  },
+  "Previous period": {
+    "text": "Periodo anterior",
+    "source": "6d23071bcd0cd538"
+  },
+  "Next period": {
+    "text": "Periodo siguiente",
+    "source": "f447f70e380cb8fd"
+  },
+  "Today": {
+    "text": "Hoy",
+    "source": "2b065c7c9ce466e5"
+  },
+  "Go to today": {
+    "text": "Ir a hoy",
+    "source": "75d83f7682f56a52"
+  },
+  "Month": {
+    "text": "Mes",
+    "source": "310ca503ef36f177"
+  },
+  "Week": {
+    "text": "Semana",
+    "source": "e78041ab51a818a2"
+  },
+  "Day": {
+    "text": "Día",
+    "source": "8f2364e11b8be3ff"
+  },
+  "List": {
+    "text": "Lista",
+    "source": "6f202f54a7b2d8fe"
+  },
+  "Events": {
+    "text": "Eventos",
+    "source": "8d14f6e72de8f18a"
+  },
+  "Sources": {
+    "text": "Fuentes",
+    "source": "caf85b0888d78f1f"
+  },
+  "Task due": {
+    "text": "Vencimiento de tarea",
+    "source": "3a71ed2e73cfa5cb"
+  },
+  "Schedule": {
+    "text": "Programación",
+    "source": "f4830a1dae298044"
+  },
+  "Runs every hour": {
+    "text": "Se ejecuta cada hora",
+    "source": "9abb59ca85a19ad0"
+  },
+  "Runs more than once within six hours": {
+    "text": "Se ejecuta más de una vez en seis horas",
+    "source": "dd92a3983f8e5f3c"
+  },
+  "{event} · {recurrence}": {
+    "text": "{event} · {recurrence}",
+    "source": "1ff3695862bf5e24"
+  },
+  "No entries in this range.": {
+    "text": "No hay elementos en este periodo.",
+    "source": "dc89c9ecc75de560"
+  },
+  "Refresh calendar": {
+    "text": "Actualizar calendario",
+    "source": "5949d12e105a4d5e"
+  },
+  "Refreshing calendar…": {
+    "text": "Actualizando calendario…",
+    "source": "9d9819097b3e2739"
+  },
+  "New event": {
+    "text": "Nuevo evento",
+    "source": "7cdc2e276045a2ec"
+  },
+  "Edit event": {
+    "text": "Editar evento",
+    "source": "a5eca6bbab4665eb"
+  },
+  "End date (exclusive)": {
+    "text": "Fecha de fin (no incluida)",
+    "source": "b7db4a93bd1195a2"
+  },
+  "Enter a title and an end after the start.": {
+    "text": "Introduce un título y una fecha de fin posterior al inicio.",
+    "source": "6f6126cc49872466"
+  },
+  "Clear selection": {
+    "text": "Borrar selección",
+    "source": "cea4d2e010b8fd52"
+  },
+  "Move task due date": {
+    "text": "Cambiar la fecha límite de la tarea",
+    "source": "d460cec18e0abfcc"
+  },
+  "Calendar saved.": {
+    "text": "Se guardaron los cambios en el calendario.",
+    "source": "5e6aa685473cb61b"
+  },
+  "The event has changed. List it again and review the latest details before updating.": {
+    "text": "El evento ha cambiado. Actualiza el calendario y revisa los detalles antes de editarlo.",
+    "source": "fac510bc8fd50a6d"
+  },
+  "{source}: {title}": {
+    "text": "{source}: {title}",
+    "source": "48b6deb562ebe899"
+  },
+  "Start": {
+    "text": "Inicio",
+    "source": "e4bb9f1ece9af926"
+  },
+  "End": {
+    "text": "Fin",
+    "source": "f4db1e48476f6075"
+  },
+  "Calendar events": {
+    "text": "Eventos del calendario",
+    "source": "a0aa616c67ee5198"
+  },
+  "Calendar event": {
+    "text": "Evento del calendario",
+    "source": "f74c0be05e823b85"
+  },
+  "Move to Trash": {
+    "text": "Mover a la papelera",
+    "source": "9adcdf33dce13da7"
+  },
+  "Time zone": {
+    "text": "Zona horaria",
+    "source": "b9fe1464783e1c0d"
+  }
+}

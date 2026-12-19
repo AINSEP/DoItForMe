@@ -1,0 +1,74 @@
+{
+  "Text": {
+    "text": "Tekst",
+    "source": "71988c4d8e0803ba"
+  },
+  "Label": {
+    "text": "Etykieta",
+    "source": "0e66373f45dcf3dd"
+  },
+  "Widget": {
+    "text": "Widżet",
+    "source": "7dd7a28c2ff9e308"
+  },
+  "Unpin": {
+    "text": "Odepnij",
+    "source": "ee3c716130546a45"
+  },
+  "Pinned": {
+    "text": "Przypięty",
+    "source": "f20c879465551f0d"
+  },
+  "Canvas": {
+    "text": "Płótno",
+    "source": "3824a9f4dafe92c6"
+  },
+  "Nothing drawn yet — ask the assistant.": {
+    "text": "Nic jeszcze nie narysowano — zapytaj asystenta.",
+    "source": "3e3a4424b797ca11"
+  },
+  "Widget content": {
+    "text": "Zawartość widżetu",
+    "source": "e8f3c1d16ed48890"
+  },
+  "Grid": {
+    "text": "Siatka",
+    "source": "0d7d12ac624c66e6"
+  },
+  "Form": {
+    "text": "Formularz",
+    "source": "2e0e960ab3204127"
+  },
+  "Timeline": {
+    "text": "Oś czasu",
+    "source": "9dcff98e275f0cb9"
+  },
+  "Actions": {
+    "text": "Akcje",
+    "source": "ff8059dc6752afdd"
+  },
+  "Page title": {
+    "text": "Tytuł strony",
+    "source": "02660ffe391c0147"
+  },
+  "Trash is empty.": {
+    "text": "Kosz jest pusty.",
+    "source": "4ff140671613ca58"
+  },
+  "Loading template…": {
+    "text": "Ładowanie szablonu…",
+    "source": "6f02c69b6f149347"
+  },
+  "Custom": {
+    "text": "Niestandardowe",
+    "source": "494ca78f7374e46f"
+  },
+  "Page": {
+    "text": "Strona",
+    "source": "0a30a815d67d7dd2"
+  },
+  "Unsaved changes": {
+    "text": "Niezapisane zmiany",
+    "source": "a710c2b90913b537"
+  }
+}

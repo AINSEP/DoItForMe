@@ -1,0 +1,54 @@
+{
+  "Deleted by": {
+    "text": "Usunięte przez",
+    "source": "fe6b105f6211e7df"
+  },
+  "Days left": {
+    "text": "Pozostałe dni",
+    "source": "e939c6c656dad5f0"
+  },
+  "Refreshing…": {
+    "text": "Odświeżanie…",
+    "source": "1c0def7be0607b96"
+  },
+  "Restore": {
+    "text": "Przywróć",
+    "source": "a76e13b9839270eb"
+  },
+  "Delete permanently": {
+    "text": "Usuń trwale",
+    "source": "280b10c89cc41d57"
+  },
+  "The Trash is empty.": {
+    "text": "Kosz jest pusty.",
+    "source": "a57414fb58e5eeae"
+  },
+  "{count} selected": {
+    "text": "Wybrano: {count}",
+    "source": "529aacfdfd2b17bf"
+  },
+  "Loading Trash…": {
+    "text": "Wczytywanie kosza…",
+    "source": "c2756ae34c10f34a"
+  },
+  "Trash retention": {
+    "text": "Czas przechowywania w koszu",
+    "source": "01e7118d71594c7d"
+  },
+  "Empty Trash": {
+    "text": "Opróżnij kosz",
+    "source": "b85cf0888f791b8d"
+  },
+  "{days} days": {
+    "text": "{days} dni",
+    "source": "a2246fbc2542d1dd"
+  },
+  "Automatically delete after": {
+    "text": "Automatycznie usuwaj po",
+    "source": "4be5fea8524fd1c5"
+  },
+  "New items stay in Trash until you delete them permanently.": {
+    "text": "Nowe elementy pozostają w koszu do czasu ich trwałego usunięcia.",
+    "source": "d23435d7917e447a"
+  }
+}

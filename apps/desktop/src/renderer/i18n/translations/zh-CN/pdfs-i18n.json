@@ -1,0 +1,18 @@
+{
+  "Move to Trash": {
+    "text": "移到回收站",
+    "source": "9adcdf33dce13da7"
+  },
+  "Rename": {
+    "text": "重命名",
+    "source": "3064d79a295cefe4"
+  },
+  "Cancel": {
+    "text": "取消",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Name": {
+    "text": "名称",
+    "source": "dcd1d5223f73b3a9"
+  }
+}

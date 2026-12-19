@@ -1,0 +1,74 @@
+{
+  "Saved": {
+    "text": "Salvo",
+    "source": "b5c120b316c237a0"
+  },
+  "Collection": {
+    "text": "Coleção",
+    "source": "7b790708ff1b1713"
+  },
+  "Line": {
+    "text": "Linha",
+    "source": "d7852cd0d2453e8c"
+  },
+  "Open {title}": {
+    "text": "Abrir {title}",
+    "source": "7944e5ee09b9de0d"
+  },
+  "Rename": {
+    "text": "Renomear",
+    "source": "3064d79a295cefe4"
+  },
+  "Cancel": {
+    "text": "Cancelar",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Duplicate": {
+    "text": "Duplicar",
+    "source": "02cdaabfca805d6a"
+  },
+  "Trash": {
+    "text": "Lixeira",
+    "source": "c560122ac4706dcb"
+  },
+  "Retry": {
+    "text": "Tentar novamente",
+    "source": "942087cc2d41e013"
+  },
+  "Value": {
+    "text": "Valor",
+    "source": "8e37953d23daca5f"
+  },
+  "Canvas": {
+    "text": "Tela",
+    "source": "3824a9f4dafe92c6"
+  },
+  "Remove from canvas": {
+    "text": "Remover da tela",
+    "source": "3e4656c48e2a2332"
+  },
+  "Save": {
+    "text": "Salvar",
+    "source": "1509f561f2416598"
+  },
+  "Name": {
+    "text": "Nome",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Description": {
+    "text": "Descrição",
+    "source": "526e0087cc3f254d"
+  },
+  "Notes": {
+    "text": "Notas",
+    "source": "8a7525b1492fb848"
+  },
+  "Dismiss": {
+    "text": "Dispensar",
+    "source": "48845bff334a50a5"
+  },
+  "Move to Trash": {
+    "text": "Mover para a lixeira",
+    "source": "9adcdf33dce13da7"
+  }
+}

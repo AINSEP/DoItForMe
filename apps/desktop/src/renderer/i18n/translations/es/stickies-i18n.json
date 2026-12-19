@@ -1,0 +1,162 @@
+{
+  "Stickies": {
+    "text": "Notas adhesivas",
+    "source": "dcd5fc98ce7417ff"
+  },
+  "Sticky": {
+    "text": "Nota adhesiva",
+    "source": "8747176853dbc234"
+  },
+  "Task views": {
+    "text": "Vistas de tareas",
+    "source": "eb704b639c466c9b"
+  },
+  "New sticky": {
+    "text": "Nueva nota adhesiva",
+    "source": "8de1c71a9bf72d7b"
+  },
+  "Loading stickies…": {
+    "text": "Cargando notas adhesivas…",
+    "source": "62629cb7923fbd96"
+  },
+  "No stickies yet": {
+    "text": "Aún no hay notas adhesivas",
+    "source": "38ac7686ecf4bc44"
+  },
+  "Add a sticky for something you want to remember.": {
+    "text": "Añade una nota para recordar algo.",
+    "source": "5d52234810bd47a4"
+  },
+  "Matching stickies": {
+    "text": "Notas adhesivas encontradas",
+    "source": "71af9ca333ebf618"
+  },
+  "Untitled sticky": {
+    "text": "Nota adhesiva sin título",
+    "source": "28f10e1b9f64a768"
+  },
+  "Sticky text": {
+    "text": "Texto de la nota adhesiva",
+    "source": "8223e2372d025cf0"
+  },
+  "Write a quick reminder…": {
+    "text": "Escribe un recordatorio…",
+    "source": "2534a51e6ae4880e"
+  },
+  "Sticky color": {
+    "text": "Color de la nota adhesiva",
+    "source": "a838ed1d5c3297ed"
+  },
+  "Yellow": {
+    "text": "Amarillo",
+    "source": "19dd83f117525b93"
+  },
+  "Green": {
+    "text": "Verde",
+    "source": "d486dfbd5fb57834"
+  },
+  "Blue": {
+    "text": "Azul",
+    "source": "ec7d56a01607001e"
+  },
+  "Pink": {
+    "text": "Rosa",
+    "source": "bd38ed7732402b1a"
+  },
+  "Gray": {
+    "text": "Gris",
+    "source": "0d5adda3cdccf937"
+  },
+  "Save sticky text": {
+    "text": "Guardar el texto de la nota",
+    "source": "f2e67ebe51fd502c"
+  },
+  "Discard unsaved changes": {
+    "text": "Descartar los cambios sin guardar",
+    "source": "b68d92df747f25a3"
+  },
+  "This sticky changed elsewhere. Discard your draft to load the latest text.": {
+    "text": "Esta nota cambió en otra ventana. Descarta el borrador para cargar el texto actualizado.",
+    "source": "b61210acb7378218"
+  },
+  "This note changed or was removed. Reopen it to see the current version.": {
+    "text": "La nota cambió o se eliminó. Vuelve a abrirla para ver la versión actual.",
+    "source": "00dbb74dce1a2dab"
+  },
+  "This sticky is unavailable.": {
+    "text": "Esta nota adhesiva no está disponible.",
+    "source": "a9a90758a98772df"
+  },
+  "Pinning is available in Electron.": {
+    "text": "Puedes fijar notas en la aplicación de escritorio.",
+    "source": "c715a652e06935cd"
+  },
+  "Write something before converting this sticky.": {
+    "text": "Escribe algo antes de convertir esta nota.",
+    "source": "fa84fa90855556b7"
+  },
+  "Choose a position on the Stickies board.": {
+    "text": "Elige una posición en el tablero de notas adhesivas.",
+    "source": "8bc5a4fec2878cfb"
+  },
+  "Pin sticky to desktop": {
+    "text": "Fijar la nota al escritorio",
+    "source": "7e964454fc596a09"
+  },
+  "Unpin sticky": {
+    "text": "Desfijar la nota",
+    "source": "7450f73905fda89a"
+  },
+  "Pinned sticky": {
+    "text": "Nota adhesiva fijada",
+    "source": "e626e119ac344d7b"
+  },
+  "Close and unpin sticky": {
+    "text": "Cerrar y desfijar la nota",
+    "source": "83818bd2654f6fe3"
+  },
+  "Convert sticky to To-do": {
+    "text": "Convertir la nota en tarea pendiente",
+    "source": "64cc171dba2db0b7"
+  },
+  "Move sticky to Trash": {
+    "text": "Mover la nota a la papelera",
+    "source": "b7ca2d2bd242e566"
+  },
+  "Move sticky to Trash?": {
+    "text": "¿Mover la nota a la papelera?",
+    "source": "180a09a35b802b94"
+  },
+  "You can restore it from Trash.": {
+    "text": "Puedes restaurarla desde la papelera.",
+    "source": "dc72492b86ef858c"
+  },
+  "Reorder sticky": {
+    "text": "Reordenar la nota",
+    "source": "76ca1016b1a3c28f"
+  },
+  "Sortable sticky": {
+    "text": "Nota adhesiva reordenable",
+    "source": "e95ef3659b2a47a8"
+  },
+  "Press Space to pick up a sticky, arrow keys to move it, Space to drop it, or Escape to cancel.": {
+    "text": "Pulsa Espacio para recoger la nota, las flechas para moverla, Espacio para soltarla o Escape para cancelar.",
+    "source": "8a9291c425e56329"
+  },
+  "Sticky picked up.": {
+    "text": "Nota recogida.",
+    "source": "52a2443460afda47"
+  },
+  "Position {position}": {
+    "text": "Posición {position}",
+    "source": "0d2e397de6ffd168"
+  },
+  "Sticky dropped.": {
+    "text": "Nota colocada.",
+    "source": "a4cfc85a12c6a168"
+  },
+  "Reorder canceled.": {
+    "text": "Se canceló la reordenación.",
+    "source": "b8afac40bcf15033"
+  }
+}

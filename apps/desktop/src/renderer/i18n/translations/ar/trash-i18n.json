@@ -1,0 +1,54 @@
+{
+  "Deleted by": {
+    "text": "حذف بواسطة",
+    "source": "fe6b105f6211e7df"
+  },
+  "Days left": {
+    "text": "الأيام المتبقية",
+    "source": "e939c6c656dad5f0"
+  },
+  "Refreshing…": {
+    "text": "جارٍ التحديث…",
+    "source": "1c0def7be0607b96"
+  },
+  "Restore": {
+    "text": "استعادة",
+    "source": "a76e13b9839270eb"
+  },
+  "Delete permanently": {
+    "text": "حذف نهائي",
+    "source": "280b10c89cc41d57"
+  },
+  "The Trash is empty.": {
+    "text": "سلة المهملات فارغة.",
+    "source": "a57414fb58e5eeae"
+  },
+  "{count} selected": {
+    "text": "تم تحديد {count}",
+    "source": "529aacfdfd2b17bf"
+  },
+  "Loading Trash…": {
+    "text": "جارٍ تحميل سلة المهملات…",
+    "source": "c2756ae34c10f34a"
+  },
+  "Trash retention": {
+    "text": "مدة الاحتفاظ بالمهملات",
+    "source": "01e7118d71594c7d"
+  },
+  "Empty Trash": {
+    "text": "إفراغ سلة المهملات",
+    "source": "b85cf0888f791b8d"
+  },
+  "{days} days": {
+    "text": "{days} يومًا",
+    "source": "a2246fbc2542d1dd"
+  },
+  "Automatically delete after": {
+    "text": "الحذف التلقائي بعد",
+    "source": "4be5fea8524fd1c5"
+  },
+  "New items stay in Trash until you delete them permanently.": {
+    "text": "تبقى العناصر الجديدة في سلة المهملات حتى تحذفها نهائيًا.",
+    "source": "d23435d7917e447a"
+  }
+}

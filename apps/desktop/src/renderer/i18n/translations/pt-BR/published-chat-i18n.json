@@ -1,0 +1,150 @@
+{
+  "Running {name}…": {
+    "text": "Executando {name}…",
+    "source": "5215b5abee61fdd7"
+  },
+  "Used 1 tool": {
+    "text": "Usou 1 ferramenta",
+    "source": "74f10f8cf0fd552d"
+  },
+  "Used {count} tools": {
+    "text": "Usou {count} ferramentas",
+    "source": "90c580b04254f8c5"
+  },
+  "{count} failed": {
+    "text": "{count} com falha",
+    "source": "cd8f5051cba3686a"
+  },
+  "Loading…": {
+    "text": "Carregando…",
+    "source": "ba3bbbe10d8bef66"
+  },
+  "File": {
+    "text": "Arquivo",
+    "source": "50009ce1da4d15e1"
+  },
+  "Size": {
+    "text": "Tamanho",
+    "source": "1af851907331c0ed"
+  },
+  "Remove {name}": {
+    "text": "Remover {name}",
+    "source": "e6a3c4a1250a6ad3"
+  },
+  "Uploading…": {
+    "text": "Enviando…",
+    "source": "5ce44dd77dae789f"
+  },
+  "Set": {
+    "text": "Definida",
+    "source": "b6f6f3ad07b3c05f"
+  },
+  "Delete \"{title}\"? This cannot be undone.": {
+    "text": "Excluir \"{title}\"? Isso não pode ser desfeito.",
+    "source": "92d2655cde89b465"
+  },
+  "No conversations match": {
+    "text": "Nenhuma conversa corresponde",
+    "source": "aca92ab94cd7b6c3"
+  },
+  "Delete conversation": {
+    "text": "Excluir conversa",
+    "source": "f60b953e65120998"
+  },
+  "Copied": {
+    "text": "Copiado",
+    "source": "8d525e5f158b9afe"
+  },
+  "Copy folder path: {path}": {
+    "text": "Copiar caminho da pasta: {path}",
+    "source": "e5d90af8034c8d3f"
+  },
+  "Remove folder: {path}": {
+    "text": "Remover pasta: {path}",
+    "source": "63a757e5648164c8"
+  },
+  "Folders ({count})": {
+    "text": "Pastas ({count})",
+    "source": "614fb733a881ab16"
+  },
+  "none": {
+    "text": "nenhum",
+    "source": "140bedbf9c3f6d56"
+  },
+  "Expires in {time}": {
+    "text": "Expira em {time}",
+    "source": "43315d79d02c7823"
+  },
+  "Thinking": {
+    "text": "Raciocínio",
+    "source": "a20d12c5e9c428c3"
+  },
+  "required": {
+    "text": "obrigatório",
+    "source": "d0a3630555bbec7f"
+  },
+  "Show": {
+    "text": "Mostrar",
+    "source": "0df6f1cad36c49da"
+  },
+  "Hide": {
+    "text": "Ocultar",
+    "source": "ac20a57bfde0bbc4"
+  },
+  "Remove from canvas": {
+    "text": "Remover da tela",
+    "source": "3e4656c48e2a2332"
+  },
+  "Search tools": {
+    "text": "Buscar ferramentas",
+    "source": "fbd165231fa1ce0d"
+  },
+  "Open": {
+    "text": "Abrir",
+    "source": "ed077f3d8125d60d"
+  },
+  "Error": {
+    "text": "Erro",
+    "source": "54a0e8c17ebb21a1"
+  },
+  "Running": {
+    "text": "Em execução",
+    "source": "f4ccae29e1bb0c20"
+  },
+  "This question expired": {
+    "text": "Esta pergunta expirou",
+    "source": "35382998dfac8bb1"
+  },
+  "Using:": {
+    "text": "Em uso:",
+    "source": "8c916e49f09e7e00"
+  },
+  "Stop using": {
+    "text": "Parar de usar",
+    "source": "ef22ba68c9e447df"
+  },
+  "Stops future use in this chat. Guidance already loaded stays in the current context.": {
+    "text": "Interrompe o uso futuro neste chat. As orientações já carregadas permanecem no contexto atual.",
+    "source": "66a65178d7ee7623"
+  },
+  "Workspace chat": {
+    "text": "Chat do espaço de trabalho",
+    "source": "3c2a93ed62ca7fab"
+  },
+  "Retry": {
+    "text": "Tentar novamente",
+    "source": "942087cc2d41e013"
+  },
+  "active": {
+    "text": "ativo",
+    "source": "96879611650f80a8"
+  },
+  "Model": {
+    "text": "Modelo",
+    "source": "5e2c614c23f02239"
+  },
+  "Search models": {
+    "text": "Buscar modelos",
+    "source": "10421935232f54e0"
+  }
+}

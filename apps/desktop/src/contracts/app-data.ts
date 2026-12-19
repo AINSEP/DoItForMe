@@ -1,3 +1,4 @@
+import { localeCodes } from '@difm/contracts';
 import { z } from 'zod';
 import type { ChartChange, ChartSpec, SavedChart } from '@difm/contracts';
 import { sidebarOrder, sidebarSection, type SidebarRequest } from './sidebar.ts';
@@ -10,7 +11,7 @@ export type InterfaceFont = z.infer<typeof interfaceFont>;
 export const defaultInterfaceFont: InterfaceFont = 'inter';
 
 export const displaySettings = z.object({
-  locale: z.enum(['system', 'en', 'es']),
+  locale: z.enum(['system', ...localeCodes]),
   theme: z.enum(['light', 'dark', 'system']),
   font: interfaceFont,
   aiErrorDetails: z.boolean().optional(),

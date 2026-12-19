@@ -1,0 +1,46 @@
+{
+  "Required": {
+    "text": "Obligatoire",
+    "source": "4850b174b713d88c"
+  },
+  "Remove field": {
+    "text": "Supprimer le champ",
+    "source": "7afbf56864f2313d"
+  },
+  "Optional": {
+    "text": "Facultatif",
+    "source": "59be71333c960fd0"
+  },
+  "Clear": {
+    "text": "Effacer",
+    "source": "83b12c2216efb4fd"
+  },
+  "Start": {
+    "text": "Démarrer",
+    "source": "e4bb9f1ece9af926"
+  },
+  "Date": {
+    "text": "Date",
+    "source": "99c40ab405926cb5"
+  },
+  "Name": {
+    "text": "Nom",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Upload": {
+    "text": "Téléverser",
+    "source": "865e89de78d94c74"
+  },
+  "required": {
+    "text": "obligatoire",
+    "source": "d0a3630555bbec7f"
+  },
+  "optional": {
+    "text": "Facultatifs",
+    "source": "ec91fdd9256cb75a"
+  },
+  "Type": {
+    "text": "Type",
+    "source": "baaddf70fb5d432b"
+  }
+}

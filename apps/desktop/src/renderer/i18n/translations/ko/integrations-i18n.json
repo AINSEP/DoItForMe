@@ -1,0 +1,34 @@
+{
+  "Name": {
+    "text": "이름",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "URL": {
+    "text": "URL",
+    "source": "e7a241debad56609"
+  },
+  "None": {
+    "text": "없음",
+    "source": "dc937b59892604f5"
+  },
+  "Ready": {
+    "text": "준비됨",
+    "source": "5fa7aac5375c5815"
+  },
+  "External MCP": {
+    "text": "외부 MCP",
+    "source": "c098711cc3f35809"
+  },
+  "Always allow": {
+    "text": "항상 허용",
+    "source": "977618bd8bc7eef4"
+  },
+  "MCP Server": {
+    "text": "MCP 서버",
+    "source": "960e444e99771619"
+  },
+  "Webhooks": {
+    "text": "Webhook",
+    "source": "45808d75bf8911fa"
+  }
+}

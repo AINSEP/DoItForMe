@@ -1,0 +1,34 @@
+{
+  "Add memory": {
+    "text": "Anı ekle",
+    "source": "a1d1a4171a64f24b"
+  },
+  "Kind": {
+    "text": "Tür",
+    "source": "f5387f9bb6ed7031"
+  },
+  "Confirm delete": {
+    "text": "Silmeyi onayla",
+    "source": "da00fa968bd87b3d"
+  },
+  "Edit": {
+    "text": "Düzenle",
+    "source": "464c4ffd019e1e96"
+  },
+  "Pin": {
+    "text": "Sabitle",
+    "source": "ff1cee74414621d8"
+  },
+  "Created": {
+    "text": "Oluşturulma",
+    "source": "d70b9e24bca26b40"
+  },
+  "Saved": {
+    "text": "Kaydedildi",
+    "source": "b5c120b316c237a0"
+  },
+  "Created {date}": {
+    "text": "Oluşturulma {date}",
+    "source": "e0c0a13ea2c2b42f"
+  }
+}

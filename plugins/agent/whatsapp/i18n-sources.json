@@ -1,0 +1,11 @@
+{
+  "es": {
+    "Receive owner messages and send approved messages through WhatsApp Business Cloud API.": "1fbff46088568f26",
+    "Send owner messages to DIFM from a paired private chat and approve outbound sends in the desktop app.": "ab874df8ab4595f4",
+    "Read the WhatsApp channel-setup skill. Paste a one-line JSON object with phoneNumberId, accessToken, appSecret, and verifyToken.": "52c6d7adfec73883",
+    "WhatsApp Cloud API credentials": "106fd3a7a2d8c4c2",
+    "business number": "95ac3489646bef35",
+    "Send this command in a private WhatsApp message to {account}": "d33a50ba210cf8a4",
+    "channel-setup": "0db5ae7d4bed168b"
+  }
+}

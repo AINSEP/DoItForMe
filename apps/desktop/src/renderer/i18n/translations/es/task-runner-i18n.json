@@ -1,0 +1,102 @@
+{
+  "Edit drafts": {
+    "text": "Editar borradores",
+    "source": "0326896ea5e74d3a"
+  },
+  "Save edits and continue": {
+    "text": "Guardar cambios y continuar",
+    "source": "82e61f1f27e35f52"
+  },
+  "Continue": {
+    "text": "Continuar",
+    "source": "31fbef162594de01"
+  },
+  "Approve and continue": {
+    "text": "Aprobar y continuar",
+    "source": "e94a790bb9a85f35"
+  },
+  "Cancel edits": {
+    "text": "Cancelar edición",
+    "source": "ee38c2ce9f3c8c86"
+  },
+  "Edit and continue": {
+    "text": "Editar y continuar",
+    "source": "7b98f72d596a33f2"
+  },
+  "Refresh review": {
+    "text": "Actualizar revisión",
+    "source": "962d33506a8f27b2"
+  },
+  "Review task": {
+    "text": "Revisar tarea",
+    "source": "170da5e1b5d187e3"
+  },
+  "This request expired. Refresh it to review the current task.": {
+    "text": "Esta solicitud ha caducado. Actualízala para revisar la tarea actual.",
+    "source": "73580f28775c1bbf"
+  },
+  "Review the task and its drafts before continuing. Expires {v1}.": {
+    "text": "Revisa la tarea y sus borradores antes de continuar. Caduca el {v1}.",
+    "source": "7c3e9be10195f62f"
+  },
+  "Review reference": {
+    "text": "Referencia de revisión",
+    "source": "c62438744f83a879"
+  },
+  "External action receipts": {
+    "text": "Comprobantes de acciones externas",
+    "source": "37fa88642414b16e"
+  },
+  "Run again": {
+    "text": "Ejecutar de nuevo",
+    "source": "3e310b75051c78a3"
+  },
+  "Run": {
+    "text": "Ejecutar",
+    "source": "00d60e31a4e6b834"
+  },
+  "Uses the engine selected in the assistant picker.": {
+    "text": "Usa el motor seleccionado en el selector del asistente.",
+    "source": "933be56460ea188e"
+  },
+  "Agent running": {
+    "text": "Agente en ejecución",
+    "source": "261f61ec6eec4d14"
+  },
+  "Waiting on you": {
+    "text": "Esperando tu intervención",
+    "source": "57dccc5db9b09617"
+  },
+  "Ready for you to finish": {
+    "text": "Lista para que la finalices",
+    "source": "a98d208969543528"
+  },
+  "Run completed": {
+    "text": "Ejecución completada",
+    "source": "93429628fa8ddcb8"
+  },
+  "Task skipped": {
+    "text": "Tarea omitida",
+    "source": "ff79d43f27696933"
+  },
+  "Run failed": {
+    "text": "Error en la ejecución",
+    "source": "97fddf2d43e8dfc8"
+  },
+  "Run interrupted": {
+    "text": "Ejecución interrumpida",
+    "source": "6d527bebbeb51b15"
+  },
+  "Review rejected": {
+    "text": "Revisión rechazada",
+    "source": "42babb1c50fc1058"
+  },
+  "Codex": {
+    "text": "Codex",
+    "source": "616efbe96852d8c9"
+  },
+  "Claude": {
+    "text": "Claude",
+    "source": "0615570f9ea13694"
+  }
+}

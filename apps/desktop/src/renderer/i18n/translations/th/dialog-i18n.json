@@ -1,0 +1,118 @@
+{
+  "Close": {
+    "text": "ปิด",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Cancel": {
+    "text": "ยกเลิก",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Close preview": {
+    "text": "ปิดตัวอย่าง",
+    "source": "7d8ab368210c5ae8"
+  },
+  "Package files": {
+    "text": "ไฟล์แพ็กเกจ",
+    "source": "0ae7e5128ad41af5"
+  },
+  "Fullscreen": {
+    "text": "เต็มหน้าจอ",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Exit fullscreen": {
+    "text": "ออกจากโหมดเต็มหน้าจอ",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Label": {
+    "text": "ป้ายกำกับ",
+    "source": "0e66373f45dcf3dd"
+  },
+  "Delete": {
+    "text": "ลบ",
+    "source": "e2d0a54968ead24e"
+  },
+  "Pin": {
+    "text": "ปักหมุด",
+    "source": "ff1cee74414621d8"
+  },
+  "Unpin": {
+    "text": "เลิกปักหมุด",
+    "source": "ee3c716130546a45"
+  },
+  "Save changes": {
+    "text": "บันทึกการเปลี่ยนแปลง",
+    "source": "dd0ae7a5cbcf2339"
+  },
+  "Name": {
+    "text": "ชื่อ",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Enabled": {
+    "text": "เปิดใช้งาน",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Title": {
+    "text": "ชื่อเรื่อง",
+    "source": "7e8cd2056da73a7f"
+  },
+  "Type": {
+    "text": "ประเภท",
+    "source": "baaddf70fb5d432b"
+  },
+  "Status": {
+    "text": "สถานะ",
+    "source": "920e413c7d411b61"
+  },
+  "Approve": {
+    "text": "อนุมัติ",
+    "source": "6007acbe30b2cd98"
+  },
+  "API key": {
+    "text": "คีย์ API",
+    "source": "16f0ee47f993d627"
+  },
+  "Save": {
+    "text": "บันทึก",
+    "source": "1509f561f2416598"
+  },
+  "Remove": {
+    "text": "นำออก",
+    "source": "c3812fc4acb861d5"
+  },
+  "Add your API keys": {
+    "text": "เพิ่มคีย์ API ของคุณ",
+    "source": "cc1ffa6974de9947"
+  },
+  "Paste a key or sign in to connect a provider or plugin.": {
+    "text": "วางคีย์หรือลงชื่อเข้าใช้เพื่อเชื่อมต่อผู้ให้บริการหรือปลั๊กอิน",
+    "source": "f0e0dc15ffc2e37b"
+  },
+  "AI model providers": {
+    "text": "ผู้ให้บริการโมเดล AI",
+    "source": "8b38cbfb21b4e9c0"
+  },
+  "Custom keys": {
+    "text": "คีย์ที่กำหนดเอง",
+    "source": "eef6e3f53420b93e"
+  },
+  "Paste your key": {
+    "text": "วางคีย์ของคุณ",
+    "source": "e3c28a4d426ddf87"
+  },
+  "Manage all secrets": {
+    "text": "จัดการข้อมูลลับทั้งหมด",
+    "source": "fc39a7a705b1ad5a"
+  },
+  "Keys are stored in your sealed vault.": {
+    "text": "คีย์จะเก็บไว้ในคลังที่ปลอดภัยของคุณ",
+    "source": "2855869f54cb914a"
+  },
+  "New task": {
+    "text": "งานใหม่",
+    "source": "3e992276b2298a1f"
+  },
+  "Create task": {
+    "text": "สร้างงาน",
+    "source": "6f541e1b25319db5"
+  }
+}

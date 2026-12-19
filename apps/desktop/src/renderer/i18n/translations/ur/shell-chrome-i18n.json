@@ -1,0 +1,14 @@
+{
+  "Collapse the {section} section": {
+    "text": "{section} سیکشن سمیٹیں",
+    "source": "f6d40f5d95a2ca84"
+  },
+  "Expand the {section} section": {
+    "text": "{section} سیکشن پھیلائیں",
+    "source": "9c8b82498d9f9c8b"
+  },
+  "Reload this page": {
+    "text": "یہ صفحہ دوبارہ لوڈ کریں",
+    "source": "9e0c11b7a0f7351a"
+  }
+}

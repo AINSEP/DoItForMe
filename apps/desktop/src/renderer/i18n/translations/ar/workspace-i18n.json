@@ -1,0 +1,26 @@
+{
+  "Not installed": {
+    "text": "غير مثبَّت",
+    "source": "d177cdc09a4ea3f3"
+  },
+  "API key": {
+    "text": "مفتاح API",
+    "source": "16f0ee47f993d627"
+  },
+  "Back": {
+    "text": "رجوع",
+    "source": "76900f1bfd16c8d4"
+  },
+  "Restore…": {
+    "text": "استعادة…",
+    "source": "8ff03437c77a3264"
+  },
+  "Off": {
+    "text": "إيقاف",
+    "source": "ca7981b46ecf2c17"
+  },
+  "Download": {
+    "text": "تنزيل",
+    "source": "d6eafe8235910042"
+  }
+}

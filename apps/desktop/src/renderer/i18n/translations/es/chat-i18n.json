@@ -1,0 +1,694 @@
+{
+  "Chat is unavailable.": {
+    "text": "El chat no está disponible.",
+    "source": "94ee2fdd8c2e4906"
+  },
+  "The chat endpoint is unavailable.": {
+    "text": "El punto de conexión del chat no está disponible.",
+    "source": "ac43bcf237cffc14"
+  },
+  "Enter a message first.": {
+    "text": "Escribe un mensaje primero.",
+    "source": "6ec8c38cc25eeb2e"
+  },
+  "Messages are limited to 32,000 characters.": {
+    "text": "Los mensajes no pueden superar los 32.000 caracteres.",
+    "source": "030c641920f5fd08"
+  },
+  "Choose an installed agent.": {
+    "text": "Elige un agente instalado.",
+    "source": "2e13429694e4f0d9"
+  },
+  "Review the attached files.": {
+    "text": "Revisa los archivos adjuntos.",
+    "source": "0fd790e459529517"
+  },
+  "This approval expired.": {
+    "text": "Esta aprobación ha caducado.",
+    "source": "fa2410f1ef690587"
+  },
+  "Could not send your approval.": {
+    "text": "No se pudo enviar tu aprobación.",
+    "source": "4f67bc0ebb818ab4"
+  },
+  "Decline": {
+    "text": "Rechazar",
+    "source": "a2d285b352873457"
+  },
+  "Confirm this request": {
+    "text": "Confirmar esta solicitud",
+    "source": "2282c094fae9dd96"
+  },
+  "This confirmation is no longer available.": {
+    "text": "Esta confirmación ya no está disponible.",
+    "source": "6950a89088169eff"
+  },
+  "Pie charts need nonnegative values and a positive total.": {
+    "text": "Los gráficos circulares necesitan valores no negativos y un total positivo.",
+    "source": "b241c31a683c8a15"
+  },
+  "Value": {
+    "text": "Valor",
+    "source": "8e37953d23daca5f"
+  },
+  "Could not open this link.": {
+    "text": "No se pudo abrir este enlace.",
+    "source": "23a817150296dde8"
+  },
+  "Copied. Paste the values into chat when ready.": {
+    "text": "Valores copiados. Pégalos en el chat cuando quieras.",
+    "source": "2b48120f8b2bdedf"
+  },
+  "Could not copy the values.": {
+    "text": "No se pudieron copiar los valores.",
+    "source": "03f8f0c3ced3bb94"
+  },
+  "Copy form values": {
+    "text": "Copiar valores del formulario",
+    "source": "1e1469cc3b28bee1"
+  },
+  "· Preview unavailable": {
+    "text": "· Vista previa no disponible",
+    "source": "bd69cfcc6b5845d3"
+  },
+  "This data card could not be displayed.": {
+    "text": "No se pudo mostrar esta tarjeta de datos.",
+    "source": "034616808c1c0302"
+  },
+  "Assistant data": {
+    "text": "Datos del asistente",
+    "source": "37c3417cc3ae4ea3"
+  },
+  "Yes": {
+    "text": "Sí",
+    "source": "85a39ab345d672ff"
+  },
+  "interactive data": {
+    "text": "datos interactivos",
+    "source": "4932f09faf6024ae"
+  },
+  "Pie chart": {
+    "text": "Gráfico circular",
+    "source": "9899e8baa953e351"
+  },
+  "Library file": {
+    "text": "Archivo de la biblioteca",
+    "source": "19e38ce563635b03"
+  },
+  "This request has closed or the key is invalid.": {
+    "text": "Esta solicitud se ha cerrado o la clave no es válida.",
+    "source": "72515cf7f70db61e"
+  },
+  "API key": {
+    "text": "Clave de API",
+    "source": "16f0ee47f993d627"
+  },
+  "Save key": {
+    "text": "Guardar clave",
+    "source": "b6e0aef2a9f1eda5"
+  },
+  "Submitting…": {
+    "text": "Enviando…",
+    "source": "49195f559e4a9f5b"
+  },
+  "MCP credential request": {
+    "text": "Solicitud de credenciales MCP",
+    "source": "5257e12d9e482103"
+  },
+  "Key saved.": {
+    "text": "Clave guardada.",
+    "source": "ab7f74a324af8a8f"
+  },
+  "Credential request closed.": {
+    "text": "Solicitud de credenciales cerrada.",
+    "source": "6acb32cb5d960d02"
+  },
+  "Could not save the key. Check the value and vault settings.": {
+    "text": "No se pudo guardar la clave. Revisa el valor y la configuración de la bóveda.",
+    "source": "a6be48db5126234b"
+  },
+  "Could not save this chart.": {
+    "text": "No se pudo guardar este gráfico.",
+    "source": "3b17c8874d7afc71"
+  },
+  "Open in Playground": {
+    "text": "Abrir en la zona de pruebas",
+    "source": "bfe8cac174c62627"
+  },
+  "pie chart": {
+    "text": "gráfico circular",
+    "source": "f78aabb5462595d0"
+  },
+  "This proposal is no longer available.": {
+    "text": "Esta propuesta ya no está disponible.",
+    "source": "62bd352a12c7ab2d"
+  },
+  "Approve command": {
+    "text": "Aprobar comando",
+    "source": "627fbbfbaff54f49"
+  },
+  "· revision": {
+    "text": "· revisión",
+    "source": "c281c642339e1eb5"
+  },
+  "Approve": {
+    "text": "Aprobar",
+    "source": "6007acbe30b2cd98"
+  },
+  "Attach up to 12 files and 48 MiB at a time.": {
+    "text": "Adjunta hasta 12 archivos con un máximo de 48 MiB en total.",
+    "source": "9ae1523641a94aa3"
+  },
+  "Could not load your chats.": {
+    "text": "No se pudieron cargar tus chats.",
+    "source": "53262c0cd61a2da8"
+  },
+  "Could not open the conversation.": {
+    "text": "No se pudo abrir la conversación.",
+    "source": "237c385666b7e059"
+  },
+  "Could not rename the conversation.": {
+    "text": "No se pudo cambiar el nombre de la conversación.",
+    "source": "2bfc9c89d7408ce6"
+  },
+  "No": {
+    "text": "No",
+    "source": "1ea442a134b2a184"
+  },
+  "No matching references.": {
+    "text": "No hay referencias que coincidan.",
+    "source": "7f10e46689d181c1"
+  },
+  "Library files and notes": {
+    "text": "Archivos y notas de la biblioteca",
+    "source": "57aeb3e7078270b2"
+  },
+  "References for this chat": {
+    "text": "Referencias de este chat",
+    "source": "07ef79095ac089a9"
+  },
+  "Give this conversation access to selected files and notes. Edit the selection here at any time.": {
+    "text": "Da a esta conversación acceso a los archivos y notas seleccionados. Puedes editar la selección aquí en cualquier momento.",
+    "source": "6adcd9fc16b90b6c"
+  },
+  "Search files and notes": {
+    "text": "Buscar archivos y notas",
+    "source": "aaee92a0b0e9810b"
+  },
+  "Save references": {
+    "text": "Guardar referencias",
+    "source": "5d1db93e6986f1a7"
+  },
+  "Open Library": {
+    "text": "Abrir biblioteca",
+    "source": "11e9037f6de21cf3"
+  },
+  "Choose chat references": {
+    "text": "Elegir referencias para el chat",
+    "source": "994ed3c07444e5e3"
+  },
+  "{command} · revision {revision}": {
+    "text": "{command} · revisión {revision}",
+    "source": "16fc9d62d95b07f4"
+  },
+  "Confirm {name} request": {
+    "text": "Confirmar solicitud de {name}",
+    "source": "f749dd35b0519007"
+  },
+  "plugin": {
+    "text": "plugin",
+    "source": "5e689e2b01672bf3"
+  },
+  "action item review": {
+    "text": "revisión de acciones pendientes",
+    "source": "5581e267e095b491"
+  },
+  "external message": {
+    "text": "mensaje externo",
+    "source": "2efa270287710fbf"
+  },
+  "Change the enabled state of this installed plugin?": {
+    "text": "¿Cambiar el estado de activación de este plugin instalado?",
+    "source": "a3249847971307ad"
+  },
+  "Review the external action and its exact arguments.": {
+    "text": "Revisa la acción externa y sus argumentos exactos.",
+    "source": "66a4378def224c78"
+  },
+  "Confirm this decision for the pending Action Item.": {
+    "text": "Confirma esta decisión para la acción pendiente.",
+    "source": "5756ab465a3e6e2d"
+  },
+  "Send this exact message to the paired recipient?": {
+    "text": "¿Enviar este mensaje exacto al destinatario vinculado?",
+    "source": "927f2a42f295b022"
+  },
+  "Review the exact arguments for this protected tool call.": {
+    "text": "Revisa los argumentos exactos de esta llamada a una herramienta protegida.",
+    "source": "5426981618327141"
+  },
+  "This request takes an action outside Do It For Me.": {
+    "text": "Esta solicitud realiza una acción fuera de Do It For Me.",
+    "source": "bb20fdd0d05b2cd1"
+  },
+  "Messages are limited to {limit} characters.": {
+    "text": "Los mensajes no pueden superar los {limit} caracteres.",
+    "source": "7cb5f3c1b372d6f8"
+  },
+  "Attach up to {files} files and {size} at a time.": {
+    "text": "Adjunta hasta {files} archivos con un máximo de {size} en total.",
+    "source": "2af2ac2d95a21715"
+  },
+  "Choose up to 20 local files at a time.": {
+    "text": "Elige hasta 20 archivos locales a la vez.",
+    "source": "92d6ab786b83389c"
+  },
+  "Could not stop the assistant reply.": {
+    "text": "No se pudo detener la respuesta del asistente.",
+    "source": "fbc998b173ce1e75"
+  },
+  "Invalid link.": {
+    "text": "El enlace no es válido.",
+    "source": "b2c586b993fb29ae"
+  },
+  "Move chat to Trash": {
+    "text": "Mover el chat a la papelera",
+    "source": "cf68c6e4b3dcccbd"
+  },
+  "Move {value1} to Trash": {
+    "text": "Mover {value1} a la papelera",
+    "source": "116f952360b0fde1"
+  },
+  "Could not search chat history.": {
+    "text": "No se pudo buscar en el historial de chats.",
+    "source": "5a88904f7bc24538"
+  },
+  "No matching messages.": {
+    "text": "No se encontraron mensajes.",
+    "source": "572c0db02e178562"
+  },
+  "Search chat messages": {
+    "text": "Buscar mensajes del chat",
+    "source": "eac909e26ad48499"
+  },
+  "Use": {
+    "text": "Usar",
+    "source": "c36d819e7bc6d2b7"
+  },
+  "Open Skills": {
+    "text": "Abrir Habilidades",
+    "source": "7aebbafca025c898"
+  },
+  "Retry skill review": {
+    "text": "Volver a intentar la revisión de la habilidad",
+    "source": "2d355e0e07c851cc"
+  },
+  "Mark successful": {
+    "text": "Marcar como exitosa",
+    "source": "7fe03fe2dae7d2e6"
+  },
+  "Reply": {
+    "text": "Responder",
+    "source": "c253f451bdd56431"
+  },
+  "Manage credentials": {
+    "text": "Gestionar credenciales",
+    "source": "9bf52eb48b1acde0"
+  },
+  "Open API Keys": {
+    "text": "Abrir Claves de API",
+    "source": "53c52cc5f24c2e3f"
+  },
+  "Open Secrets": {
+    "text": "Abrir Secretos",
+    "source": "88f5a8fac17eb7a1"
+  },
+  "Credential request": {
+    "text": "Solicitud de credenciales",
+    "source": "7122d850877a5a0f"
+  },
+  "Another approval is waiting in chat.": {
+    "text": "Hay otra aprobación pendiente en el chat.",
+    "source": "c82ed951e54edb38"
+  },
+  "Approval waiting in chat": {
+    "text": "Aprobación pendiente en el chat",
+    "source": "a04467f078588d78"
+  },
+  "Open the approval in chat": {
+    "text": "Abrir la aprobación en el chat",
+    "source": "ee91e2c0ad46322f"
+  },
+  "Run again": {
+    "text": "Volver a ejecutar",
+    "source": "3e310b75051c78a3"
+  },
+  "Approval expired.": {
+    "text": "La aprobación ha caducado.",
+    "source": "d30e3725972344ae"
+  },
+  "Approval granted.": {
+    "text": "Solicitud aprobada.",
+    "source": "efbc20df0a025c2e"
+  },
+  "Approval declined.": {
+    "text": "Solicitud rechazada.",
+    "source": "574611f83231a70f"
+  },
+  "Choose a configured OpenCode model.": {
+    "text": "Elige un modelo configurado de OpenCode.",
+    "source": "9d2f459f6e054418"
+  },
+  "This approval is no longer available.": {
+    "text": "Esta aprobación ya no está disponible.",
+    "source": "e0a9b2da8d393579"
+  },
+  "This choice is no longer available.": {
+    "text": "Esta opción ya no está disponible.",
+    "source": "258d8fc792c4d8cf"
+  },
+  "Response received.": {
+    "text": "Respuesta recibida.",
+    "source": "bf5ada8a8a4fb844"
+  },
+  "Review the details before allowing this action.": {
+    "text": "Revisa los detalles antes de permitir esta acción.",
+    "source": "2927ba05bd07eb34"
+  },
+  "Review": {
+    "text": "Revisión",
+    "source": "aff0766a5290e117"
+  },
+  "Details": {
+    "text": "Detalles",
+    "source": "45989de49fb7f66d"
+  },
+  "Allow a request to {connection}?": {
+    "text": "¿Permitir una solicitud a {connection}?",
+    "source": "8dcbc9ba9c607fe8"
+  },
+  "Use Agent Plugin guidance?": {
+    "text": "¿Usar las instrucciones de los complementos de agente?",
+    "source": "75d3c369117ac8fb"
+  },
+  "Use guidance": {
+    "text": "Usar instrucciones",
+    "source": "823d9b5982e25c48"
+  },
+  "Load guidance from these Agent Plugins for this reply. Decline to answer without it.": {
+    "text": "Carga las instrucciones de estos complementos de agente para esta respuesta. Rechaza la solicitud para responder sin ellas.",
+    "source": "12588778afa9c7aa"
+  },
+  "Call an external integration": {
+    "text": "Llamar a una integración externa",
+    "source": "90606c1d8dcaa23a"
+  },
+  "Allow this integration to run the requested action.": {
+    "text": "Permite que esta integración ejecute la acción solicitada.",
+    "source": "f5b3beba57981a9a"
+  },
+  "Allow request": {
+    "text": "Permitir solicitud",
+    "source": "cedc620babc4bb8c"
+  },
+  "Change plugin availability": {
+    "text": "Cambiar la disponibilidad del complemento",
+    "source": "893128feb3794148"
+  },
+  "Change whether this installed plugin is enabled.": {
+    "text": "Cambia si este complemento instalado está habilitado.",
+    "source": "bf230a35201f20e8"
+  },
+  "Apply change": {
+    "text": "Aplicar cambio",
+    "source": "594c44e38834445f"
+  },
+  "Apply this exact control request to the target?": {
+    "text": "¿Aplicar esta solicitud de control exacta al destino?",
+    "source": "46ef2e68ae350a42"
+  },
+  "Allow this first control request for the target? Future requests still require its control grant.": {
+    "text": "¿Permitir esta primera solicitud de control para el destino? Las solicitudes futuras seguirán requiriendo el permiso de control.",
+    "source": "ff3ccdad7913912c"
+  },
+  "Create a schedule": {
+    "text": "Crear una programación",
+    "source": "97165229cf6729b2"
+  },
+  "Save a schedule": {
+    "text": "Guardar una programación",
+    "source": "965073497634048e"
+  },
+  "Save schedule": {
+    "text": "Guardar programación",
+    "source": "387f355f83e2679c"
+  },
+  "Several schedules match this request. Choose an existing schedule to update.": {
+    "text": "Varias programaciones coinciden con la solicitud. Elige una programación existente para actualizarla.",
+    "source": "70d903472b64aa29"
+  },
+  "Save this schedule with the timing, job and delivery shown below.": {
+    "text": "Guarda esta programación con el horario, la tarea y la entrega que se muestran abajo.",
+    "source": "ef1945476678c501"
+  },
+  "Create schedule": {
+    "text": "Crear programación",
+    "source": "5b08f3c71912d5e6"
+  },
+  "Change the schedule": {
+    "text": "Cambiar la programación",
+    "source": "105b2a38c946e643"
+  },
+  "Save these changes to the existing schedule.": {
+    "text": "Guarda estos cambios en la programación existente.",
+    "source": "7b6bb8ec6acdeb6e"
+  },
+  "Resume the schedule": {
+    "text": "Reanudar la programación",
+    "source": "79d51d9b51e7c939"
+  },
+  "Allow this schedule to run again.": {
+    "text": "Permite que esta programación vuelva a ejecutarse.",
+    "source": "0d9dd09e9e03e28b"
+  },
+  "Resume schedule": {
+    "text": "Reanudar programación",
+    "source": "635c6b027cf925df"
+  },
+  "Run the schedule now": {
+    "text": "Ejecutar la programación ahora",
+    "source": "32ff85b3ad026292"
+  },
+  "Start one run of this schedule immediately.": {
+    "text": "Inicia una ejecución de esta programación de inmediato.",
+    "source": "1a821d136340c837"
+  },
+  "Allow this action mode?": {
+    "text": "¿Permitir este modo de acción?",
+    "source": "8bf24baa326fe793"
+  },
+  "Allow the AI to use this action mode for this target.": {
+    "text": "Permite que la IA use este modo de acción en el destino indicado.",
+    "source": "5cfe64c56fe60559"
+  },
+  "Action mode": {
+    "text": "Modo de acción",
+    "source": "c60131fe91aced2b"
+  },
+  "Target": {
+    "text": "Destino",
+    "source": "978354db0c00fc78"
+  },
+  "The system clipboard may contain text copied from another app. Check its contents before sharing.": {
+    "text": "El portapapeles del sistema puede contener texto copiado de otra aplicación. Revisa su contenido antes de compartirlo.",
+    "source": "1b7faa45cda3098a"
+  },
+  "Share the current system clipboard text with the assistant?": {
+    "text": "¿Compartir con el asistente el texto actual del portapapeles?",
+    "source": "bacb4e37109ec65c"
+  },
+  "Share once": {
+    "text": "Compartir una vez",
+    "source": "5e36788f37cd723b"
+  },
+  "Allow saved sign-in?": {
+    "text": "¿Permitir el inicio de sesión guardado?",
+    "source": "c7f88de9355dd51e"
+  },
+  "Allow the assistant to fill this sign-in form with the saved login.": {
+    "text": "Permite que el asistente rellene este formulario con el inicio de sesión guardado.",
+    "source": "13fb1efb628e4be2"
+  },
+  "Allow the assistant to fill and submit this sign-in form with the saved login.": {
+    "text": "Permite que el asistente rellene y envíe este formulario con el inicio de sesión guardado.",
+    "source": "0aaedaa20033b8c3"
+  },
+  "Allow once": {
+    "text": "Permitir una vez",
+    "source": "168511d24d9ee031"
+  },
+  "Allow for this site": {
+    "text": "Permitir para este sitio",
+    "source": "57432d8afe5b09e0"
+  },
+  "No response yet. You can keep waiting, or choose Stop and try again.": {
+    "text": "Todavía no hay respuesta. Puedes seguir esperando o elegir Detener y volver a intentarlo.",
+    "source": "27af0486b010eb32"
+  },
+  "Preparing your reply…": {
+    "text": "Preparando la respuesta…",
+    "source": "2586af3b45e5e9b5"
+  },
+  "Reading doc…": {
+    "text": "Leyendo el documento…",
+    "source": "9f15beff8f3e578f"
+  },
+  "Writing section…": {
+    "text": "Escribiendo la sección…",
+    "source": "18578abc9cf00492"
+  },
+  "Writing selection…": {
+    "text": "Editando la selección…",
+    "source": "97ccc72f562cb5bc"
+  },
+  "Replacing text…": {
+    "text": "Reemplazando el texto…",
+    "source": "b039887b1d44ab93"
+  },
+  "Formatting doc…": {
+    "text": "Dando formato al documento…",
+    "source": "89e39a5d14933185"
+  },
+  "Reading spreadsheet…": {
+    "text": "Leyendo la hoja de cálculo…",
+    "source": "9ef5bf1a563c04d0"
+  },
+  "Writing spreadsheet…": {
+    "text": "Escribiendo en la hoja de cálculo…",
+    "source": "7d9026e25e9e2867"
+  },
+  "Reading slides…": {
+    "text": "Leyendo las diapositivas…",
+    "source": "d5fa3b4c5e1071c6"
+  },
+  "Writing slides…": {
+    "text": "Escribiendo las diapositivas…",
+    "source": "b519157ec2afda17"
+  },
+  "Reading page…": {
+    "text": "Leyendo la página…",
+    "source": "f65f680abf678a7b"
+  },
+  "Updating page…": {
+    "text": "Actualizando la página…",
+    "source": "99e81dc3e2a1d6f4"
+  },
+  "Retry": {
+    "text": "Reintentar",
+    "source": "942087cc2d41e013"
+  },
+  "The assistant stopped responding. You can retry your message.": {
+    "text": "El asistente dejó de responder. Puedes volver a enviar el mensaje.",
+    "source": "d3b43164a7731c97"
+  },
+  "The assistant took too long. You can retry your message.": {
+    "text": "El asistente tardó demasiado. Puedes volver a enviar el mensaje.",
+    "source": "a226cb279f7f7757"
+  },
+  "The engine stopped before finishing the reply. You can retry your message.": {
+    "text": "El motor se detuvo antes de completar la respuesta. Puedes volver a enviar el mensaje.",
+    "source": "3525eb6deca29240"
+  },
+  "Add to canvas": {
+    "text": "Añadir al lienzo",
+    "source": "f648741ebcfcc760"
+  },
+  "Could not add this chart to the canvas.": {
+    "text": "No se pudo añadir este gráfico al lienzo.",
+    "source": "e912574959bd517a"
+  },
+  "Chat name": {
+    "text": "Nombre del chat",
+    "source": "09c3e4caec5cfb04"
+  },
+  "Save name": {
+    "text": "Guardar nombre",
+    "source": "b7297226fd1f4681"
+  },
+  "Move “{title}” to Trash?": {
+    "text": "¿Mover «{title}» a la Papelera?",
+    "source": "8c3127ba95753ff2"
+  },
+  "Rename {title}": {
+    "text": "Cambiar el nombre de {title}",
+    "source": "a968cd7ac8f31e76"
+  },
+  "Move {title} to Trash": {
+    "text": "Mover {title} a la Papelera",
+    "source": "bfb077bd1c2f3d1d"
+  },
+  "Matching messages": {
+    "text": "Mensajes que coinciden",
+    "source": "f4e37cf39d52b896"
+  },
+  "In messages": {
+    "text": "En los mensajes",
+    "source": "8d847ba21aee70a6"
+  },
+  "No chat names match.": {
+    "text": "Ningún nombre de chat coincide.",
+    "source": "f3f74b88c451aac8"
+  },
+  "No chats yet.": {
+    "text": "Aún no hay chats.",
+    "source": "c1c018b8a81c8d20"
+  },
+  "Search chats": {
+    "text": "Buscar chats",
+    "source": "02a39c4adce06d99"
+  },
+  "Past chats": {
+    "text": "Chats anteriores",
+    "source": "9742ae670568a6c0"
+  },
+  "Mark the last reply successful": {
+    "text": "Marcar la última respuesta como exitosa",
+    "source": "a8e15bd96c81de2b"
+  },
+  "A skill proposal is ready. Open Skills": {
+    "text": "Hay una propuesta de habilidad lista. Abrir Habilidades",
+    "source": "a098533c77599225"
+  },
+  "Marked successful. Looking for a reusable skill…": {
+    "text": "Marcada como exitosa. Buscando una habilidad reutilizable…",
+    "source": "b3e49912e09014b8"
+  },
+  "Marked successful. A skill proposal is ready.": {
+    "text": "Marcada como exitosa. Hay una propuesta de habilidad lista.",
+    "source": "8335e8bf07419348"
+  },
+  "Marked successful. The assistant found no skill to propose.": {
+    "text": "Marcada como exitosa. El asistente no encontró ninguna habilidad que proponer.",
+    "source": "3dd3801d55a184ba"
+  },
+  "Marked successful. The skill review could not finish.": {
+    "text": "Marcada como exitosa. La revisión de la habilidad no pudo terminar.",
+    "source": "6e3f237d519155bb"
+  },
+  "Marked successful. The proposed skill was accepted.": {
+    "text": "Marcada como exitosa. Se aceptó la habilidad propuesta.",
+    "source": "0c77e7c687968d7b"
+  },
+  "Marked successful. The proposed skill was rejected.": {
+    "text": "Marcada como exitosa. Se rechazó la habilidad propuesta.",
+    "source": "e940270bc37e5e7d"
+  },
+  "Could not mark this run successful.": {
+    "text": "No se pudo marcar esta ejecución como exitosa.",
+    "source": "ebe8ec25d25504b6"
+  },
+  "Load guidance from the matching Agent Plugins for this reply? Decline to answer without it.": {
+    "text": "¿Cargar la guía de los complementos de agente adecuados para esta respuesta? Rechaza para responder sin ella.",
+    "source": "557f3c101d77911b"
+  }
+}

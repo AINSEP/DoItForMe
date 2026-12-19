@@ -1,0 +1,18 @@
+{
+  "Stop": {
+    "text": "रोकें",
+    "source": "cae7d57bc067a514"
+  },
+  "Time": {
+    "text": "समय",
+    "source": "33b93476cf597a33"
+  },
+  "Outcome": {
+    "text": "परिणाम",
+    "source": "4e80abb5b14656d4"
+  },
+  "Failed": {
+    "text": "विफल",
+    "source": "031a8f0f659df890"
+  }
+}

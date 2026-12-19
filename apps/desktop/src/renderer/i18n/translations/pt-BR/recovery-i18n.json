@@ -1,0 +1,42 @@
+{
+  "Page recovery": {
+    "text": "Recuperação da página",
+    "source": "778b42b1cba53bcb"
+  },
+  "DIFM could not open the workspace. Reload to try again.": {
+    "text": "O DIFM não conseguiu abrir o espaço de trabalho. Recarregue a página para tentar novamente.",
+    "source": "d17703cee6c4d4e9"
+  },
+  "This page stopped rendering. Reload the page to try again.": {
+    "text": "Esta página parou de ser exibida. Recarregue a página para tentar novamente.",
+    "source": "6e33823ed6e21eb4"
+  },
+  "Error ID": {
+    "text": "ID do erro",
+    "source": "19deca1cf82fe2a5"
+  },
+  "Reload page": {
+    "text": "Recarregar página",
+    "source": "437d0d63bfbd9732"
+  },
+  "Copy details": {
+    "text": "Copiar detalhes",
+    "source": "ec7ee2826c849564"
+  },
+  "Error ID copied.": {
+    "text": "ID do erro copiado.",
+    "source": "ba0d660ac9e14b46"
+  },
+  "Keep this ID. DIFM could not save it to the local error log.": {
+    "text": "Guarde este ID. O DIFM não conseguiu salvá-lo no registro de erros local.",
+    "source": "16e9171c53f8a295"
+  },
+  "Select the error ID to copy it.": {
+    "text": "Selecione o ID do erro para copiá-lo.",
+    "source": "a4506086fa419cc5"
+  },
+  "Clipboard permission was denied. Select the error ID to copy it.": {
+    "text": "O acesso à área de transferência foi negado. Selecione o ID do erro para copiá-lo.",
+    "source": "49d2f9d5a4f5a067"
+  }
+}

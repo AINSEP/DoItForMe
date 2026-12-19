@@ -1,0 +1,11 @@
+{
+  "es": {
+    "Send notifications and receive approval replies in a paired private chat.": "be5a33f3961b61d1",
+    "Get DIFM notifications in one private chat while the app is running. Reply to a review message to approve or reject it.": "d7040cbf35a7c228",
+    "Create a bot with @BotFather in Telegram and dedicate it to this DIFM installation.": "ceb04072251118fc",
+    "Bot token": "5bb9aecca02143b5",
+    "bot": "9d74932bdb6f21dc",
+    "Send this command in a private message to {account}": "61cba62463aead82",
+    "channel-setup": "0db5ae7d4bed168b"
+  }
+}

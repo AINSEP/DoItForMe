@@ -1,0 +1,42 @@
+{
+  "Page recovery": {
+    "text": "Seitenwiederherstellung",
+    "source": "778b42b1cba53bcb"
+  },
+  "DIFM could not open the workspace. Reload to try again.": {
+    "text": "DIFM konnte den Arbeitsbereich nicht öffnen. Lade die Seite neu, um es erneut zu versuchen.",
+    "source": "d17703cee6c4d4e9"
+  },
+  "This page stopped rendering. Reload the page to try again.": {
+    "text": "Diese Seite wird nicht mehr angezeigt. Lade sie neu, um es erneut zu versuchen.",
+    "source": "6e33823ed6e21eb4"
+  },
+  "Error ID": {
+    "text": "Fehler-ID",
+    "source": "19deca1cf82fe2a5"
+  },
+  "Reload page": {
+    "text": "Seite neu laden",
+    "source": "437d0d63bfbd9732"
+  },
+  "Copy details": {
+    "text": "Details kopieren",
+    "source": "ec7ee2826c849564"
+  },
+  "Error ID copied.": {
+    "text": "Fehler-ID kopiert.",
+    "source": "ba0d660ac9e14b46"
+  },
+  "Keep this ID. DIFM could not save it to the local error log.": {
+    "text": "Bewahre diese ID auf. DIFM konnte sie nicht im lokalen Fehlerprotokoll speichern.",
+    "source": "16e9171c53f8a295"
+  },
+  "Select the error ID to copy it.": {
+    "text": "Wähle die Fehler-ID aus, um sie zu kopieren.",
+    "source": "a4506086fa419cc5"
+  },
+  "Clipboard permission was denied. Select the error ID to copy it.": {
+    "text": "Der Zugriff auf die Zwischenablage wurde verweigert. Wähle die Fehler-ID aus, um sie zu kopieren.",
+    "source": "49d2f9d5a4f5a067"
+  }
+}

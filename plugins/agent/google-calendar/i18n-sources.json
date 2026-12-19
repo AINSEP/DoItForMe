@@ -1,0 +1,19 @@
+{
+  "es": {
+    "Find meeting times, plan a day around calendar events, and draft or review calendar changes.": "230773a1175c3eb6",
+    "Connect Google Calendar": "c04f9d6a937ed0cb",
+    "Save your Desktop app OAuth client using the two Google Calendar credential cards, then sign in to your Google account in the browser.": "5e2603ad3be126c5",
+    "Save the Google Calendar OAuth client ID": "99f48a8497c099cc",
+    "Google OAuth client ID": "0ef2200f83a4e813",
+    "Use the Desktop app OAuth client from a Google Cloud project with the Google Calendar API enabled.": "aa9c2b61024e2708",
+    "Enter the Client ID from Google Auth Platform → Clients. Use the same Desktop app client for both credential cards.": "85b4ba9ed8f63d11",
+    "Manage OAuth clients": "e51940086627e2d2",
+    "Save the Google Calendar OAuth client secret": "a16ed123cb797ffd",
+    "Google OAuth client secret": "e75784ba010c0eee",
+    "Use the Client Secret for the Desktop app OAuth client whose ID you saved.": "f8eb6758885fb6f3",
+    "Enter the Client Secret in this card, keeping it out of chat and project files.": "9d705efe0f1005de",
+    "This will change a Google Calendar event and may notify guests. Review the calendar, event details, and notification setting.": "55f0de90d680c847",
+    "plan-my-day": "318b0fba9dd09117",
+    "find-a-meeting-time": "afbf2a5f2d6bbd74"
+  }
+}

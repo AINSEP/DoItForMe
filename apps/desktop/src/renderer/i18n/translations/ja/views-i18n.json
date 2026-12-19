@@ -1,0 +1,74 @@
+{
+  "Text": {
+    "text": "テキスト",
+    "source": "71988c4d8e0803ba"
+  },
+  "Label": {
+    "text": "ラベル",
+    "source": "0e66373f45dcf3dd"
+  },
+  "Widget": {
+    "text": "ウィジェット",
+    "source": "7dd7a28c2ff9e308"
+  },
+  "Unpin": {
+    "text": "ピン留めを解除",
+    "source": "ee3c716130546a45"
+  },
+  "Pinned": {
+    "text": "ピン留め",
+    "source": "f20c879465551f0d"
+  },
+  "Canvas": {
+    "text": "キャンバス",
+    "source": "3824a9f4dafe92c6"
+  },
+  "Nothing drawn yet — ask the assistant.": {
+    "text": "まだ何も描かれていません。アシスタントに頼んでください。",
+    "source": "3e3a4424b797ca11"
+  },
+  "Widget content": {
+    "text": "ウィジェットの内容",
+    "source": "e8f3c1d16ed48890"
+  },
+  "Grid": {
+    "text": "グリッド",
+    "source": "0d7d12ac624c66e6"
+  },
+  "Form": {
+    "text": "フォーム",
+    "source": "2e0e960ab3204127"
+  },
+  "Timeline": {
+    "text": "タイムライン",
+    "source": "9dcff98e275f0cb9"
+  },
+  "Actions": {
+    "text": "操作",
+    "source": "ff8059dc6752afdd"
+  },
+  "Page title": {
+    "text": "ページタイトル",
+    "source": "02660ffe391c0147"
+  },
+  "Trash is empty.": {
+    "text": "ゴミ箱は空です。",
+    "source": "4ff140671613ca58"
+  },
+  "Loading template…": {
+    "text": "テンプレートを読み込み中…",
+    "source": "6f02c69b6f149347"
+  },
+  "Custom": {
+    "text": "カスタム",
+    "source": "494ca78f7374e46f"
+  },
+  "Page": {
+    "text": "ページ",
+    "source": "0a30a815d67d7dd2"
+  },
+  "Unsaved changes": {
+    "text": "未保存の変更",
+    "source": "a710c2b90913b537"
+  }
+}

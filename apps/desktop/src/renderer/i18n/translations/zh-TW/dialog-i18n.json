@@ -1,0 +1,118 @@
+{
+  "Close": {
+    "text": "關閉",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Cancel": {
+    "text": "取消",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Close preview": {
+    "text": "關閉預覽",
+    "source": "7d8ab368210c5ae8"
+  },
+  "Package files": {
+    "text": "套件檔案",
+    "source": "0ae7e5128ad41af5"
+  },
+  "Fullscreen": {
+    "text": "全螢幕",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Exit fullscreen": {
+    "text": "結束全螢幕",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Label": {
+    "text": "標籤",
+    "source": "0e66373f45dcf3dd"
+  },
+  "Delete": {
+    "text": "刪除",
+    "source": "e2d0a54968ead24e"
+  },
+  "Pin": {
+    "text": "置頂",
+    "source": "ff1cee74414621d8"
+  },
+  "Unpin": {
+    "text": "取消置頂",
+    "source": "ee3c716130546a45"
+  },
+  "Save changes": {
+    "text": "儲存變更",
+    "source": "dd0ae7a5cbcf2339"
+  },
+  "Name": {
+    "text": "名稱",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Enabled": {
+    "text": "已啟用",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Title": {
+    "text": "標題",
+    "source": "7e8cd2056da73a7f"
+  },
+  "Type": {
+    "text": "類型",
+    "source": "baaddf70fb5d432b"
+  },
+  "Status": {
+    "text": "狀態",
+    "source": "920e413c7d411b61"
+  },
+  "Approve": {
+    "text": "核准",
+    "source": "6007acbe30b2cd98"
+  },
+  "API key": {
+    "text": "API 金鑰",
+    "source": "16f0ee47f993d627"
+  },
+  "Save": {
+    "text": "儲存",
+    "source": "1509f561f2416598"
+  },
+  "Remove": {
+    "text": "移除",
+    "source": "c3812fc4acb861d5"
+  },
+  "Add your API keys": {
+    "text": "新增 API 金鑰",
+    "source": "cc1ffa6974de9947"
+  },
+  "Paste a key or sign in to connect a provider or plugin.": {
+    "text": "貼上金鑰或登入以連接服務供應商或外掛程式。",
+    "source": "f0e0dc15ffc2e37b"
+  },
+  "AI model providers": {
+    "text": "AI 模型供應商",
+    "source": "8b38cbfb21b4e9c0"
+  },
+  "Custom keys": {
+    "text": "自訂金鑰",
+    "source": "eef6e3f53420b93e"
+  },
+  "Paste your key": {
+    "text": "貼上金鑰",
+    "source": "e3c28a4d426ddf87"
+  },
+  "Manage all secrets": {
+    "text": "管理所有機密",
+    "source": "fc39a7a705b1ad5a"
+  },
+  "Keys are stored in your sealed vault.": {
+    "text": "金鑰儲存在您的加密保管庫中。",
+    "source": "2855869f54cb914a"
+  },
+  "New task": {
+    "text": "新增任務",
+    "source": "3e992276b2298a1f"
+  },
+  "Create task": {
+    "text": "建立任務",
+    "source": "6f541e1b25319db5"
+  }
+}

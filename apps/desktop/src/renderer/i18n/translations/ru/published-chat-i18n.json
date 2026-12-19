@@ -1,0 +1,150 @@
+{
+  "Running {name}…": {
+    "text": "Выполняется {name}…",
+    "source": "5215b5abee61fdd7"
+  },
+  "Used 1 tool": {
+    "text": "Использован 1 инструмент",
+    "source": "74f10f8cf0fd552d"
+  },
+  "Used {count} tools": {
+    "text": "Использовано инструментов: {count}",
+    "source": "90c580b04254f8c5"
+  },
+  "{count} failed": {
+    "text": "С ошибкой: {count}",
+    "source": "cd8f5051cba3686a"
+  },
+  "Loading…": {
+    "text": "Загрузка…",
+    "source": "ba3bbbe10d8bef66"
+  },
+  "File": {
+    "text": "Файл",
+    "source": "50009ce1da4d15e1"
+  },
+  "Size": {
+    "text": "Размер",
+    "source": "1af851907331c0ed"
+  },
+  "Remove {name}": {
+    "text": "Удалить {name}",
+    "source": "e6a3c4a1250a6ad3"
+  },
+  "Uploading…": {
+    "text": "Загрузка…",
+    "source": "5ce44dd77dae789f"
+  },
+  "Set": {
+    "text": "Задана",
+    "source": "b6f6f3ad07b3c05f"
+  },
+  "Delete \"{title}\"? This cannot be undone.": {
+    "text": "Удалить «{title}»? Это действие нельзя отменить.",
+    "source": "92d2655cde89b465"
+  },
+  "No conversations match": {
+    "text": "Нет подходящих бесед",
+    "source": "aca92ab94cd7b6c3"
+  },
+  "Delete conversation": {
+    "text": "Удалить беседу",
+    "source": "f60b953e65120998"
+  },
+  "Copied": {
+    "text": "Скопировано",
+    "source": "8d525e5f158b9afe"
+  },
+  "Copy folder path: {path}": {
+    "text": "Копировать путь папки: {path}",
+    "source": "e5d90af8034c8d3f"
+  },
+  "Remove folder: {path}": {
+    "text": "Убрать папку: {path}",
+    "source": "63a757e5648164c8"
+  },
+  "Folders ({count})": {
+    "text": "Папки ({count})",
+    "source": "614fb733a881ab16"
+  },
+  "none": {
+    "text": "нет",
+    "source": "140bedbf9c3f6d56"
+  },
+  "Expires in {time}": {
+    "text": "Истекает через {time}",
+    "source": "43315d79d02c7823"
+  },
+  "Thinking": {
+    "text": "Рассуждения",
+    "source": "a20d12c5e9c428c3"
+  },
+  "required": {
+    "text": "обязательно",
+    "source": "d0a3630555bbec7f"
+  },
+  "Show": {
+    "text": "Показать",
+    "source": "0df6f1cad36c49da"
+  },
+  "Hide": {
+    "text": "Скрыть",
+    "source": "ac20a57bfde0bbc4"
+  },
+  "Remove from canvas": {
+    "text": "Удалить с холста",
+    "source": "3e4656c48e2a2332"
+  },
+  "Search tools": {
+    "text": "Поиск инструментов",
+    "source": "fbd165231fa1ce0d"
+  },
+  "Open": {
+    "text": "Открыть",
+    "source": "ed077f3d8125d60d"
+  },
+  "Error": {
+    "text": "Ошибка",
+    "source": "54a0e8c17ebb21a1"
+  },
+  "Running": {
+    "text": "Работает",
+    "source": "f4ccae29e1bb0c20"
+  },
+  "This question expired": {
+    "text": "Срок ответа на этот вопрос истёк",
+    "source": "35382998dfac8bb1"
+  },
+  "Using:": {
+    "text": "Используются:",
+    "source": "8c916e49f09e7e00"
+  },
+  "Stop using": {
+    "text": "Прекратить использование",
+    "source": "ef22ba68c9e447df"
+  },
+  "Stops future use in this chat. Guidance already loaded stays in the current context.": {
+    "text": "Прекращает дальнейшее использование в этом чате. Уже загруженные инструкции остаются в текущем контексте.",
+    "source": "66a65178d7ee7623"
+  },
+  "Workspace chat": {
+    "text": "Чат рабочего пространства",
+    "source": "3c2a93ed62ca7fab"
+  },
+  "Retry": {
+    "text": "Повторить",
+    "source": "942087cc2d41e013"
+  },
+  "active": {
+    "text": "активен",
+    "source": "96879611650f80a8"
+  },
+  "Model": {
+    "text": "Модель",
+    "source": "5e2c614c23f02239"
+  },
+  "Search models": {
+    "text": "Поиск моделей",
+    "source": "10421935232f54e0"
+  }
+}

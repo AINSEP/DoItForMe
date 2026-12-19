@@ -11,6 +11,7 @@ export type AdminUi = {
   useI18n: () => I18nContextValue;
   useFormats: () => {
     t: Translate; locale: string;
+    plural: (count: number, messages: { one?: string; other: string }) => string;
     number: (value: number, options?: Intl.NumberFormatOptions) => string;
     date: (value: Date | number, options?: Intl.DateTimeFormatOptions) => string;
   };

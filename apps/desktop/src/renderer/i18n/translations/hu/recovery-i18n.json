@@ -1,0 +1,42 @@
+{
+  "Page recovery": {
+    "text": "Oldal helyreállítása",
+    "source": "778b42b1cba53bcb"
+  },
+  "DIFM could not open the workspace. Reload to try again.": {
+    "text": "A DIFM nem tudta megnyitni a munkaterületet. Az újrapróbálkozáshoz töltsd újra az oldalt.",
+    "source": "d17703cee6c4d4e9"
+  },
+  "This page stopped rendering. Reload the page to try again.": {
+    "text": "Az oldal megjelenítése leállt. Az újrapróbálkozáshoz töltsd újra az oldalt.",
+    "source": "6e33823ed6e21eb4"
+  },
+  "Error ID": {
+    "text": "Hibaazonosító",
+    "source": "19deca1cf82fe2a5"
+  },
+  "Reload page": {
+    "text": "Oldal újratöltése",
+    "source": "437d0d63bfbd9732"
+  },
+  "Copy details": {
+    "text": "Részletek másolása",
+    "source": "ec7ee2826c849564"
+  },
+  "Error ID copied.": {
+    "text": "A hibaazonosító a vágólapra került.",
+    "source": "ba0d660ac9e14b46"
+  },
+  "Keep this ID. DIFM could not save it to the local error log.": {
+    "text": "Őrizd meg ezt az azonosítót. A DIFM nem tudta menteni a helyi hibanaplóba.",
+    "source": "16e9171c53f8a295"
+  },
+  "Select the error ID to copy it.": {
+    "text": "A másoláshoz jelöld ki a hibaazonosítót.",
+    "source": "a4506086fa419cc5"
+  },
+  "Clipboard permission was denied. Select the error ID to copy it.": {
+    "text": "Nincs hozzáférés a vágólaphoz. A másoláshoz jelöld ki a hibaazonosítót.",
+    "source": "49d2f9d5a4f5a067"
+  }
+}

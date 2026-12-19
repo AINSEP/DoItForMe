@@ -1,3 +1,4 @@
+import type { LocalePreference } from '@difm/contracts';
 import type { AdminUi } from './ports.ts';
 import { useState, type ReactNode } from 'react';
 import { WorkspaceSettings, type BackupControls } from './WorkspaceSettings.tsx';
@@ -6,7 +7,7 @@ import './settings.css';
 
 export type InterfaceFont = 'inter' | 'geist';
 type Preferences = {
-  locale: 'system' | 'en' | 'es'; theme: 'system' | 'light' | 'dark'; font: InterfaceFont;
+  locale: LocalePreference; theme: 'system' | 'light' | 'dark'; font: InterfaceFont;
   aiErrorDetails?: boolean; wrapTabs: boolean; hideAssistantButton: boolean; agentPlugins?: 'auto' | 'ask' | 'off';
 };
 export type SettingsSection = { id: string; label: string; subtitle?: string; icon?: ReactNode; panel: ReactNode };

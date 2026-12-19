@@ -1,0 +1,42 @@
+{
+  "Tool": {
+    "text": "Strumento",
+    "source": "2e53bdcd0740867b"
+  },
+  "Outcome": {
+    "text": "Esito",
+    "source": "4e80abb5b14656d4"
+  },
+  "Apply filters": {
+    "text": "Applica filtri",
+    "source": "d80ab19b7edb8272"
+  },
+  "Refresh": {
+    "text": "Aggiorna",
+    "source": "0e91610117029a62"
+  },
+  "Attempts": {
+    "text": "Tentativi",
+    "source": "06e70139fcf5e5c7"
+  },
+  "Time": {
+    "text": "Ora",
+    "source": "33b93476cf597a33"
+  },
+  "Destructive": {
+    "text": "Distruttivo",
+    "source": "c3e58a73609d1094"
+  },
+  "Required": {
+    "text": "Obbligatorio",
+    "source": "4850b174b713d88c"
+  },
+  "Unknown": {
+    "text": "Sconosciuto",
+    "source": "b764cdc0eab71374"
+  },
+  "Failed": {
+    "text": "Non riuscito",
+    "source": "031a8f0f659df890"
+  }
+}

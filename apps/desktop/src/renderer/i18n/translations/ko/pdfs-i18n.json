@@ -1,0 +1,18 @@
+{
+  "Move to Trash": {
+    "text": "휴지통으로 이동",
+    "source": "9adcdf33dce13da7"
+  },
+  "Rename": {
+    "text": "이름 바꾸기",
+    "source": "3064d79a295cefe4"
+  },
+  "Cancel": {
+    "text": "취소",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Name": {
+    "text": "이름",
+    "source": "dcd1d5223f73b3a9"
+  }
+}
