@@ -94,5 +94,93 @@
   "Choose different start and end times.": {
     "text": "Elige horas de inicio y fin distintas.",
     "source": "fac7bf2f0e39daf7"
+  },
+  "This notification has no link for that post.": {
+    "text": "Esta notificación no incluye un enlace para esa publicación.",
+    "source": "8f572e5296628aff"
+  },
+  "Desktop banners": {
+    "text": "Avisos de escritorio",
+    "source": "84863f4872b92d1f"
+  },
+  "Browser notifications are allowed.": {
+    "text": "Las notificaciones del navegador están permitidas.",
+    "source": "ef8539341864b475"
+  },
+  "Allow notifications in your browser to see banners.": {
+    "text": "Permite las notificaciones en el navegador para ver los avisos.",
+    "source": "531dae028e862bec"
+  },
+  "Allow notifications for Do It For Me in system settings.": {
+    "text": "Permite las notificaciones de Do It For Me en la configuración del sistema.",
+    "source": "6dd04b0357f561cf"
+  },
+  "Desktop banners are unavailable on this system.": {
+    "text": "Los avisos de escritorio no están disponibles en este sistema.",
+    "source": "5fc3ba0afba10271"
+  },
+  "Open system notification settings": {
+    "text": "Abrir configuración de notificaciones del sistema",
+    "source": "7ded122757f1323f"
+  },
+  "Enable browser notifications": {
+    "text": "Activar notificaciones del navegador",
+    "source": "6df29e4419d0eb00"
+  },
+  "Turn on Allow Notifications for Do It For Me in the pane that opened.": {
+    "text": "Activa Permitir notificaciones para Do It For Me en el panel que se abrió.",
+    "source": "50035af15dda116f"
+  },
+  "Notification severity": {
+    "text": "Gravedad de la notificación",
+    "source": "2d2ea7a155c28060"
+  },
+  "Critical": {
+    "text": "Crítica",
+    "source": "427dd2969bd140be"
+  },
+  "High": {
+    "text": "Alta",
+    "source": "c4ebc6d4a5832cd9"
+  },
+  "Normal": {
+    "text": "Normal",
+    "source": "a7248eeb45eb1ce2"
+  },
+  "Low": {
+    "text": "Baja",
+    "source": "f793de205ead5ac3"
+  },
+  "Close notifications": {
+    "text": "Cerrar notificaciones",
+    "source": "25c57a5641632b2d"
+  },
+  "Notification not found.": {
+    "text": "No se encontró la notificación.",
+    "source": "ebd6aab95c820b60"
+  },
+  "Open link at {host}": {
+    "text": "Abrir enlace en {host}",
+    "source": "0a85e73f187b877d"
+  },
+  "Available in the notification inbox": {
+    "text": "Disponible en la bandeja de notificaciones",
+    "source": "1baff38b9acc3514"
+  },
+  "Send test notification": {
+    "text": "Enviar notificación de prueba",
+    "source": "d0ef86e220fc4cc2"
+  },
+  "Test notification": {
+    "text": "Notificación de prueba",
+    "source": "16e136a5f46cfcaf"
+  },
+  "This is what a notification looks like.": {
+    "text": "Así se muestra una notificación.",
+    "source": "42198a14a9f8f550"
+  },
+  "Test notification added to the bell.": {
+    "text": "Notificación de prueba añadida a la campana.",
+    "source": "8df788f0b98deaa7"
   }
 }

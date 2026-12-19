@@ -330,5 +330,185 @@
   "Could not save the deck title.": {
     "text": "No se pudo guardar el título de la presentación.",
     "source": "0ba251431880dec5"
+  },
+  "Presenter view": {
+    "text": "Vista del presentador",
+    "source": "ad53f79d6a64d94d"
+  },
+  "Audience view": {
+    "text": "Vista del público",
+    "source": "7d110f5e374014f5"
+  },
+  "Elapsed time": {
+    "text": "Tiempo transcurrido",
+    "source": "4bbe728339ef4a3d"
+  },
+  "Presenter notes": {
+    "text": "Notas del presentador",
+    "source": "461af760914c12f1"
+  },
+  "Export is unavailable while you have unsaved edits. Choose Save slide to export your changes.": {
+    "text": "No puedes exportar mientras haya cambios sin guardar. Elige Guardar diapositiva para exportar los cambios.",
+    "source": "acd2486feee308c9"
+  },
+  "No decks yet": {
+    "text": "Todavía no hay presentaciones",
+    "source": "ef85053341b513b4"
+  },
+  "Designed HTML": {
+    "text": "HTML personalizado",
+    "source": "cc87d0f7b1033089"
+  },
+  "Export slide PNG": {
+    "text": "Exportar diapositiva a PNG",
+    "source": "46fdef4b361f519b"
+  },
+  "Slide {position} · {title}": {
+    "text": "Diapositiva {position} · {title}",
+    "source": "314b5f00da061d93"
+  },
+  "Duplicate slide": {
+    "text": "Duplicar diapositiva",
+    "source": "ab7940817995064d"
+  },
+  "Slide HTML": {
+    "text": "HTML de la diapositiva",
+    "source": "84bd69a63e2d4405"
+  },
+  "Section": {
+    "text": "Sección",
+    "source": "dfca5da56b8cdb62"
+  },
+  "Source line": {
+    "text": "Línea de fuente",
+    "source": "ee749230b1623d62"
+  },
+  "Show deck header and footer": {
+    "text": "Mostrar el encabezado y el pie de la presentación",
+    "source": "19a3a7a28eb19841"
+  },
+  "Rendering slide…": {
+    "text": "Renderizando diapositiva…",
+    "source": "8d0a7103fc8cd553"
+  },
+  "Could not render this slide.": {
+    "text": "No se pudo renderizar esta diapositiva.",
+    "source": "013d91916d2fd16b"
+  },
+  "Deck style guide": {
+    "text": "Guía de estilo de la presentación",
+    "source": "3ce3d2ab05d8d312"
+  },
+  "Header HTML": {
+    "text": "HTML del encabezado",
+    "source": "c7ac3bb808ec4423"
+  },
+  "Footer HTML": {
+    "text": "HTML del pie",
+    "source": "01ae130ce1c306e7"
+  },
+  "Header and footer placeholders include page, total, deck, title, section and source. Set data-section on a navigation item to highlight the active section.": {
+    "text": "Los marcadores del encabezado y el pie incluyen page, total, deck, title, section y source. Usa data-section en un elemento de navegación para destacar la sección activa.",
+    "source": "818ba50a5c5aa5ec"
+  },
+  "Restyling slides…": {
+    "text": "Actualizando el estilo de las diapositivas…",
+    "source": "c9cb36b63653d2e1"
+  },
+  "Mark up slide": {
+    "text": "Anotar diapositiva",
+    "source": "a60f787ec157d116"
+  },
+  "Mark up slide {position}": {
+    "text": "Anotar diapositiva {position}",
+    "source": "373b962bd56ec401"
+  },
+  "Draw on the slide first.": {
+    "text": "Dibuja primero sobre la diapositiva.",
+    "source": "e1011dd36dbb45a7"
+  },
+  "Draw, box or type on the slide, add a note, then send it to the assistant.": {
+    "text": "Dibuja, marca un recuadro o escribe en la diapositiva, añade una nota y envíala al asistente.",
+    "source": "ae6446b58937f94b"
+  },
+  "Revise slide {position} of the \"{deck}\" deck using my markup. Read the latest revision with deck.get, then use deck.capture (id {deckId}, slideId {slideId}, markup true) and deck.update_slide.": {
+    "text": "Revisa la diapositiva {position} de «{deck}» con mis anotaciones. Lee la última revisión con deck.get y luego usa deck.capture (id {deckId}, slideId {slideId}, markup true) y deck.update_slide.",
+    "source": "9e145f5bacf5d636"
+  },
+  "Could not save the markup.": {
+    "text": "No se pudieron guardar las anotaciones.",
+    "source": "7e1a8f9f299d6594"
+  },
+  "Style guide": {
+    "text": "Guía de estilo",
+    "source": "ffbe1bf10800ae12"
+  },
+  "Colors": {
+    "text": "Colores",
+    "source": "88c45d9e526c08dd"
+  },
+  "Primary": {
+    "text": "Principal",
+    "source": "efe10c80ec8a9f38"
+  },
+  "Accent": {
+    "text": "Acento",
+    "source": "a5c6fb18c9af89b2"
+  },
+  "Background": {
+    "text": "Fondo",
+    "source": "ea2b8a878841df59"
+  },
+  "Surface": {
+    "text": "Superficie",
+    "source": "0905f7f59021c2a8"
+  },
+  "Text": {
+    "text": "Texto",
+    "source": "71988c4d8e0803ba"
+  },
+  "Muted text": {
+    "text": "Texto atenuado",
+    "source": "fbde6572515df432"
+  },
+  "Borders": {
+    "text": "Bordes",
+    "source": "0de9f358ad567339"
+  },
+  "Heading font": {
+    "text": "Fuente de títulos",
+    "source": "20d26b0c69b952bf"
+  },
+  "Body font": {
+    "text": "Fuente del texto",
+    "source": "2448d20d8bd95e80"
+  },
+  "Corner radius": {
+    "text": "Radio de esquinas",
+    "source": "76a6d9f3d7a7172c"
+  },
+  "Spacing unit": {
+    "text": "Unidad de espaciado",
+    "source": "7da75dd07f6fe138"
+  },
+  "Voice and tone": {
+    "text": "Voz y tono",
+    "source": "13cac1a508afaaaa"
+  },
+  "Check the style guide values.": {
+    "text": "Revisa los valores de la guía de estilo.",
+    "source": "4b66034a5e3bc948"
+  },
+  "Could not save the style guide.": {
+    "text": "No se pudo guardar la guía de estilo.",
+    "source": "85e0b19c54c67aa1"
+  },
+  "Save and restyle": {
+    "text": "Guardar y aplicar estilo",
+    "source": "719e22f0707ec32a"
+  },
+  "Could not read the marked-up image.": {
+    "text": "No se pudo leer la imagen marcada.",
+    "source": "f387ae8afa386c0a"
   }
 }

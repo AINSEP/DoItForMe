@@ -650,5 +650,129 @@
   "Application files": {
     "text": "Archivos de aplicación",
     "source": "03e30c3aec7a12d7"
+  },
+  "More options": {
+    "text": "Más opciones",
+    "source": "bc79cdffbaa8df09"
+  },
+  "Page history": {
+    "text": "Historial de páginas",
+    "source": "0ab115a5c8c0feee"
+  },
+  "Go back": {
+    "text": "Retroceder",
+    "source": "6aadac2f2b7a6b8e"
+  },
+  "Go forward": {
+    "text": "Avanzar",
+    "source": "8121136d7ccfe5df"
+  },
+  "Reset sidebar order": {
+    "text": "Restablecer el orden de la barra lateral",
+    "source": "4e96cf07e0283e16"
+  },
+  "Sidebar order reset.": {
+    "text": "Se restableció el orden de la barra lateral.",
+    "source": "e9571f246f6722a1"
+  },
+  "Could not save sidebar order.": {
+    "text": "No se pudo guardar el orden de la barra lateral.",
+    "source": "9547e7892acf7710"
+  },
+  "Moved {name}.": {
+    "text": "Se movió {name}.",
+    "source": "db86e770ce208730"
+  },
+  "Moved {name} to {section}.": {
+    "text": "Se movió {name} a {section}.",
+    "source": "d49499a30909a9cd"
+  },
+  "Move up": {
+    "text": "Subir",
+    "source": "c66feb5eb8f217c7"
+  },
+  "Move down": {
+    "text": "Bajar",
+    "source": "40bb50da160cdc21"
+  },
+  "Move to section": {
+    "text": "Mover a la sección",
+    "source": "5c9a6c10602b6ac2"
+  },
+  "{name} options": {
+    "text": "Opciones de {name}",
+    "source": "27d84202a7c4e796"
+  },
+  "More options for {name}": {
+    "text": "Más opciones para {name}",
+    "source": "62bd5d1f57c5461d"
+  },
+  "Sidebar links": {
+    "text": "Enlaces de la barra lateral",
+    "source": "07b040860e784414"
+  },
+  "Sidebar sections": {
+    "text": "Secciones de la barra lateral",
+    "source": "ea52e54e45b03915"
+  },
+  "Picked up {name}.": {
+    "text": "Se tomó {name}.",
+    "source": "e6bf5411aafda4fe"
+  },
+  "{name} is over {target}.": {
+    "text": "{name} está sobre {target}.",
+    "source": "3c10318e141ebb84"
+  },
+  "{name} is no longer over a drop target.": {
+    "text": "{name} ya no está sobre un destino.",
+    "source": "62f4679727f740b4"
+  },
+  "Dropped {name}.": {
+    "text": "Se soltó {name}.",
+    "source": "1e94349718ab1c59"
+  },
+  "Stopped moving {name}.": {
+    "text": "Se dejó de mover {name}.",
+    "source": "eb71fa6f4329b070"
+  },
+  "To move this, press Space, then use the arrow keys. Press Space again to drop it, or Escape to cancel. Shift+F10 opens more move options.": {
+    "text": "Para moverlo, presiona Espacio y usa las flechas. Presiona Espacio de nuevo para soltarlo, o Escape para cancelar. Mayús+F10 abre más opciones para moverlo.",
+    "source": "80503775de6d2777"
+  },
+  "Sidebar order": {
+    "text": "Orden de la barra lateral",
+    "source": "10c0792e9d141098"
+  },
+  "Drag sections and pages in the sidebar to reorder them. This puts everything back in its original place.": {
+    "text": "Arrastra secciones y páginas en la barra lateral para reordenarlas. Esto devuelve todo a su lugar original.",
+    "source": "ae52562c4ef39afa"
+  },
+  "Scheduled Jobs": {
+    "text": "Trabajos programados",
+    "source": "63df3f1df2c16660"
+  },
+  "Quick settings": {
+    "text": "Ajustes rápidos",
+    "source": "6bed1f88d2397d68"
+  },
+  "Close settings": {
+    "text": "Cerrar configuración",
+    "source": "0ccfef82895026e2"
+  },
+  "All settings": {
+    "text": "Toda la configuración",
+    "source": "04d2e8f940a5c79c"
+  },
+  "To-dos the AI spotted in your documents. Approve to add them.": {
+    "text": "Pendientes que la IA encontró en tus documentos. Apruébalos para añadirlos.",
+    "source": "f53143f735ac1003"
+  },
+  "What the AI remembers about you: facts, preferences and how-to instructions it uses in every chat.": {
+    "text": "Lo que la IA recuerda de ti: datos, preferencias e instrucciones prácticas que usa en cada chat.",
+    "source": "33ace8e340723532"
+  },
+  "Browse tasks across all types. The Needs you tab lists tasks waiting on you or ready to submit.": {
+    "text": "Explora tareas de todos los tipos. La pestaña Te necesita muestra las tareas que esperan tu respuesta o están listas para enviar.",
+    "source": "08fab51abf426f92"
   }
 }

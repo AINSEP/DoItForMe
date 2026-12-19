@@ -122,5 +122,13 @@
   "Loading voice settings…": {
     "text": "Cargando ajustes de voz…",
     "source": "dd9f9011190ac113"
+  },
+  "Listening… release to transcribe or press Esc to cancel": {
+    "text": "Escuchando… suelta para transcribir o pulsa Esc para cancelar",
+    "source": "786b485e6cf4f71c"
+  },
+  "Transcribing…": {
+    "text": "Transcribiendo…",
+    "source": "47c6addbf1cc699a"
   }
 }

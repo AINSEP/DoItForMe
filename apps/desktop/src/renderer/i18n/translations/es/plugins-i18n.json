@@ -462,5 +462,153 @@
   "Enable or disable an installed plugin.": {
     "text": "Activar o desactivar un plugin instalado.",
     "source": "1371795b21e49824"
+  },
+  "Needs setup": {
+    "text": "Requiere configuración",
+    "source": "b6df2441064f1416"
+  },
+  "Connect the account in Messaging.": {
+    "text": "Conecta la cuenta en Mensajería.",
+    "source": "7f196e6692d95fe0"
+  },
+  "Sign in from the plugin’s connection card.": {
+    "text": "Inicia sesión desde la tarjeta de conexión del plugin.",
+    "source": "72e50bea0036c713"
+  },
+  "Add the credential in API Keys.": {
+    "text": "Añade la credencial en Claves de API.",
+    "source": "bff0bf59893d6d41"
+  },
+  "This server’s connection setup is unavailable in Do It For Me.": {
+    "text": "La configuración de la conexión de este servidor no está disponible en Do It For Me.",
+    "source": "58158f98e6e07bdd"
+  },
+  "Connect the server from Agent Plugins.": {
+    "text": "Conecta el servidor desde Plugins del agente.",
+    "source": "4a2c44a3c4f6b688"
+  },
+  "Add the server URL and access token in the plugin’s Settings tab.": {
+    "text": "Añade la URL del servidor y el token de acceso en la pestaña Configuración del plugin.",
+    "source": "6eb84e792764d468"
+  },
+  "Select a saved credential in Voice settings.": {
+    "text": "Selecciona una credencial guardada en la configuración de Voz.",
+    "source": "b5ef26974640cae8"
+  },
+  "Use the desktop app to set up computer control.": {
+    "text": "Usa la aplicación de escritorio para configurar el control del equipo.",
+    "source": "b8e06660bc0e4f4d"
+  },
+  "Turn on computer control in Action Modes.": {
+    "text": "Activa el control del equipo en Modos de acción.",
+    "source": "4e4611bedc9ef317"
+  },
+  "Select a working provider in Computer Use settings.": {
+    "text": "Selecciona un proveedor disponible en la configuración de Control del equipo.",
+    "source": "086eb794350f17d3"
+  },
+  "Allow Cua Driver in Accessibility and Screen Recording, then start a session in Computer Use settings.": {
+    "text": "Autoriza Cua Driver en Accesibilidad y Grabación de pantalla. Luego inicia una sesión en la configuración de Control del equipo.",
+    "source": "6ca7575cae28ff87"
+  },
+  "Allow Cua Driver in Accessibility and Screen Recording in System Settings.": {
+    "text": "Autoriza Cua Driver en Accesibilidad y Grabación de pantalla en Ajustes del Sistema.",
+    "source": "f419986e8c3245dd"
+  },
+  "Start a session and choose the allowed apps in Computer Use settings.": {
+    "text": "Inicia una sesión y elige las aplicaciones permitidas en la configuración de Control del equipo.",
+    "source": "ceadf1900d0248d9"
+  },
+  "Uninstall plugin?": {
+    "text": "¿Desinstalar el plugin?",
+    "source": "c203bc6ec0b7e703"
+  },
+  "This removes the plugin package and its connections. Your tasks, notes, and local improvements will be kept.": {
+    "text": "Se eliminarán el paquete del plugin y sus conexiones. Se conservarán tus tareas, notas y mejoras locales.",
+    "source": "882aa11a818b6d1e"
+  },
+  "Choose one ZIP package or one plugin folder, up to 32 MiB.": {
+    "text": "Elige un paquete ZIP o una carpeta de plugin, de hasta 32 MiB.",
+    "source": "7ef4c5570f9cb474"
+  },
+  "Drop a plugin folder or .zip package. You review its files before anything is installed, and new plugins start switched off.": {
+    "text": "Suelta una carpeta de plugin o un paquete .zip. Revisarás sus archivos antes de instalar nada, y los plugins nuevos empiezan desactivados.",
+    "source": "08616f353ebd5894"
+  },
+  "Drop a plugin folder or .zip package here": {
+    "text": "Suelta aquí una carpeta de plugin o un paquete .zip",
+    "source": "ca6cd0f25fff1cd8"
+  },
+  "Choose a folder": {
+    "text": "Elegir una carpeta",
+    "source": "5c71b8cd7822a418"
+  },
+  "Upload a plugin folder": {
+    "text": "Subir una carpeta de plugin",
+    "source": "0db137e6a64d7357"
+  },
+  "Review {v1}": {
+    "text": "Revisar {v1}",
+    "source": "b91ac9f14aac9f94"
+  },
+  "Installing replaces the current version. Your notes and data stay.": {
+    "text": "La instalación reemplaza la versión actual. Tus notas y datos se conservan.",
+    "source": "38b99c21088a8b48"
+  },
+  "New plugins start switched off.": {
+    "text": "Los plugins nuevos empiezan desactivados.",
+    "source": "43b253ccbe400065"
+  },
+  "Not installed": {
+    "text": "No instalado",
+    "source": "d177cdc09a4ea3f3"
+  },
+  "Downloaded plugins": {
+    "text": "Plugins descargados",
+    "source": "ba2aaab60812f5d1"
+  },
+  "Search downloaded plugins": {
+    "text": "Buscar plugins descargados",
+    "source": "308b0d0ccb7cfbd2"
+  },
+  "These plugins come with Do It For Me. Review one to read its files, then install it. New plugins start switched off.": {
+    "text": "Estos plugins vienen con Do It For Me. Revisa uno para leer sus archivos y luego instálalo. Los plugins nuevos empiezan desactivados.",
+    "source": "e282da39f19d11d5"
+  },
+  "Every downloaded plugin is installed": {
+    "text": "Todos los plugins descargados están instalados",
+    "source": "002ea85fdcc1cdc9"
+  },
+  "Find them on the Installed tab.": {
+    "text": "Están en la pestaña Instalados.",
+    "source": "e4217270ff37efbd"
+  },
+  "Binary file": {
+    "text": "Archivo binario",
+    "source": "2c7ccf98f8b3278c"
+  },
+  "Too large to preview": {
+    "text": "Demasiado grande para la vista previa",
+    "source": "72f273ca11e1da71"
+  },
+  "Showing the first {v1}. Search to find a specific plugin.": {
+    "text": "Se muestran los primeros {v1}. Busca para encontrar un plugin concreto.",
+    "source": "903bfda3d56c1460"
+  },
+  "This plugin is no longer available in Do It For Me.": {
+    "text": "Este plugin ya no está disponible en Do It For Me.",
+    "source": "a40b9343f13dd0b5"
+  },
+  "A different plugin already uses this skill package ID.": {
+    "text": "Otro plugin ya utiliza este ID de paquete de habilidades.",
+    "source": "6993d7ba55867907"
+  },
+  "This plugin ID is in Trash or awaiting file cleanup.": {
+    "text": "Este ID de plugin está en la papelera o pendiente de limpieza de archivos.",
+    "source": "6a87070ad87c43b7"
+  },
+  "This plugin ID is in Trash or awaiting file cleanup. Restore it or finish deleting it first.": {
+    "text": "Este ID de plugin está en la papelera o pendiente de limpieza de archivos. Restáuralo o termina de eliminarlo primero.",
+    "source": "f3361fcc42d00ba9"
   }
 }

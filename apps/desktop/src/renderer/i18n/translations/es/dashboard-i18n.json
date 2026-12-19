@@ -1,0 +1,110 @@
+{
+  "Dashboard": {
+    "text": "Panel",
+    "source": "67b696468610b879"
+  },
+  "See urgent notifications and work waiting on you.": {
+    "text": "Consulta las notificaciones urgentes y el trabajo que requiere tu atención.",
+    "source": "f46a1d9a018a245c"
+  },
+  "Mark read": {
+    "text": "Marcar como leída",
+    "source": "b49c9b6cdf43b308"
+  },
+  "Open": {
+    "text": "Abrir",
+    "source": "ed077f3d8125d60d"
+  },
+  "Review": {
+    "text": "Revisar",
+    "source": "aff0766a5290e117"
+  },
+  "Sign": {
+    "text": "Firmar",
+    "source": "0c9618e9849a62c6"
+  },
+  "Showing {v1} of {v2}": {
+    "text": "Mostrando {v1} de {v2}",
+    "source": "789cd15d9af122db"
+  },
+  "{v1} things need you now": {
+    "text": "{v1} cosas requieren tu atención ahora",
+    "source": "4fa38e8ce2c3ad1a"
+  },
+  "All caught up. Nothing needs you right now.": {
+    "text": "Todo al día. Nada requiere tu atención ahora.",
+    "source": "f263b38bea669380"
+  },
+  "Loading dashboard…": {
+    "text": "Cargando panel…",
+    "source": "88585a23b84075fd"
+  },
+  "Could not load the Dashboard. It will retry automatically.": {
+    "text": "No se pudo cargar el panel. Se volverá a intentar automáticamente.",
+    "source": "7e43479c219ec998"
+  },
+  "Urgent notifications": {
+    "text": "Notificaciones urgentes",
+    "source": "3550f0e894ebe143"
+  },
+  "No urgent unread notifications.": {
+    "text": "No hay notificaciones urgentes sin leer.",
+    "source": "ddec75cdc5411ba9"
+  },
+  "Approvals waiting": {
+    "text": "Aprobaciones pendientes",
+    "source": "3082b13fb92bce28"
+  },
+  "No approvals waiting.": {
+    "text": "No hay aprobaciones pendientes.",
+    "source": "a8a29001d07339be"
+  },
+  "Overdue to-dos": {
+    "text": "Tareas vencidas",
+    "source": "ed8193121fd8ddf8"
+  },
+  "No overdue to-dos.": {
+    "text": "No hay tareas vencidas.",
+    "source": "bdaf2388f001697c"
+  },
+  "To-dos due today": {
+    "text": "Tareas que vencen hoy",
+    "source": "21b59ed833d897ca"
+  },
+  "No to-dos due today.": {
+    "text": "No hay tareas que venzan hoy.",
+    "source": "5ed4a56e67671a4b"
+  },
+  "Today’s calendar": {
+    "text": "Calendario de hoy",
+    "source": "d0bdd463bf7125d1"
+  },
+  "No calendar events or tasks today.": {
+    "text": "No hay eventos ni tareas en el calendario de hoy.",
+    "source": "51f0c3241e13a8c0"
+  },
+  "Schedule errors in the last 24 hours": {
+    "text": "Errores de programación en las últimas 24 horas",
+    "source": "649f23f8e64b5ac9"
+  },
+  "No schedule errors in the last 24 hours.": {
+    "text": "No hay errores de programación en las últimas 24 horas.",
+    "source": "0645d193a8002a1f"
+  },
+  "PDFs waiting for signing": {
+    "text": "PDF pendientes de firma",
+    "source": "78882509e211f472"
+  },
+  "No PDFs waiting for signing.": {
+    "text": "No hay PDF pendientes de firma.",
+    "source": "967d86647e20b0e2"
+  },
+  "Needs you": {
+    "text": "Te necesita",
+    "source": "74b6abdf59690fdf"
+  },
+  "Nothing is waiting on you.": {
+    "text": "No hay nada que espere tu respuesta.",
+    "source": "966f3dee73a2e757"
+  }
+}

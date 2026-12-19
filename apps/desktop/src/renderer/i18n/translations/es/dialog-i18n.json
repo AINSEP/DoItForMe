@@ -618,5 +618,41 @@
   "Allow {name} to request {access} when selected in chat. DIFM asks you to approve each operation.": {
     "text": "Permite que {name} solicite {access} al seleccionarlo en el chat. DIFM te pide que apruebes cada operación.",
     "source": "f9641c991d441683"
+  },
+  "Download saved": {
+    "text": "Descarga guardada",
+    "source": "6b62707138e69232"
+  },
+  "Open folder": {
+    "text": "Abrir carpeta",
+    "source": "6a9084025c4bf3e1"
+  },
+  "The download folder is unavailable.": {
+    "text": "La carpeta de descargas no está disponible.",
+    "source": "7ca30599b5736473"
+  },
+  "Rename, duplicate, pin, trash or restore a Playground chart.": {
+    "text": "Cambia el nombre, duplica, fija, envía a la papelera o restaura un gráfico del Laboratorio.",
+    "source": "38b0a456a84d2d09"
+  },
+  "Remove a link from a Library item.": {
+    "text": "Quita un vínculo de un elemento de la Biblioteca.",
+    "source": "7795dc30d62d5b10"
+  },
+  "Move a plugin file’s local improvement to Trash.": {
+    "text": "Envía a la papelera la mejora local de un archivo del complemento.",
+    "source": "0bc9bd64ce84b1fd"
+  },
+  "Restore the previous revision of a saved view.": {
+    "text": "Restaura la revisión anterior de una vista guardada.",
+    "source": "2bb1a31fb867c7ad"
+  },
+  "Preview or apply a template upgrade to a saved view. Preview with apply false, then use the returned digest to apply.": {
+    "text": "Previsualiza o aplica una actualización de plantilla a una vista guardada. Usa apply false para previsualizarla y luego usa el resumen criptográfico devuelto para aplicarla.",
+    "source": "4c840f15e41b82f4"
+  },
+  "This changes access and can be undone.": {
+    "text": "Esto cambia el acceso y se puede deshacer.",
+    "source": "02aab87df3848211"
   }
 }

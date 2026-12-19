@@ -586,5 +586,9 @@
   "Choose agent": {
     "text": "Elegir agente",
     "source": "f7c0bf69c3cf5ad9"
+  },
+  "The assistant could not finish the reply. You can retry your message.": {
+    "text": "El asistente no pudo terminar la respuesta. Puedes volver a enviar el mensaje.",
+    "source": "fb55e73b0ee60f27"
   }
 }

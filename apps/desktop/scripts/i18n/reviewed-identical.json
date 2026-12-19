@@ -126,7 +126,20 @@
     "{name}: {message}",
     "{title} ({kind})",
     "{v1} MB",
-    "{value1} ms"
+    "{value1} ms",
+    "{value} GB",
+    "{value} MB",
+    "PID",
+    "CPU",
+    "Experimental",
+    "Inter",
+    "Geist",
+    "Audio",
+    "Manual",
+    "{size} MB",
+    "Normal",
+    "{event} · {recurrence}",
+    "{source}: {title}"
   ],
   "fa": [
     "Antigravity",

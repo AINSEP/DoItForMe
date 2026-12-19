@@ -650,5 +650,437 @@
   "Retry delivery": {
     "text": "Reintentar entrega",
     "source": "a9e1b443d1646885"
+  },
+  "Change browser access": {
+    "text": "Cambiar el acceso al navegador",
+    "source": "2fbb22e2ba20a600"
+  },
+  "From a recipe": {
+    "text": "Desde una receta",
+    "source": "316b2391cd56bd4d"
+  },
+  "Back to recipes": {
+    "text": "Volver a las recetas",
+    "source": "c1e639e36649eb8a"
+  },
+  "From recipe: {title}": {
+    "text": "De la receta: {title}",
+    "source": "f28b2d1985611bbb"
+  },
+  "Built-in": {
+    "text": "Integrada",
+    "source": "1f43948106d1d47f"
+  },
+  "Top stories": {
+    "text": "Noticias destacadas",
+    "source": "bfa7ad49ce5a1ab5"
+  },
+  "Summarize the top stories from a public site.": {
+    "text": "Resume las noticias destacadas de un sitio público.",
+    "source": "e8b99675d1c4f4af"
+  },
+  "Site URL": {
+    "text": "URL del sitio",
+    "source": "0f2d62a92588cf66"
+  },
+  "Number of stories": {
+    "text": "Número de noticias",
+    "source": "8c92e602e3f8bd80"
+  },
+  "Daily task digest": {
+    "text": "Resumen diario de tareas",
+    "source": "750c5403a19ca522"
+  },
+  "See open, due-today and overdue tasks.": {
+    "text": "Consulta las tareas abiertas, las que vencen hoy y las atrasadas.",
+    "source": "784fa5eb3320a579"
+  },
+  "Weekly review": {
+    "text": "Revisión semanal",
+    "source": "42b3a2a6794f7027"
+  },
+  "Review what got done and what needs attention next week.": {
+    "text": "Revisa qué se completó y qué requiere atención la próxima semana.",
+    "source": "60ff51b792b9e615"
+  },
+  "Turn on {plugin} to use this recipe.": {
+    "text": "Activa {plugin} para usar esta receta.",
+    "source": "c4aca64dd373b241"
+  },
+  "Connect {plugin} and grant its required read tools.": {
+    "text": "Conecta {plugin} y concede acceso a las herramientas de lectura requeridas.",
+    "source": "ecbefc9ac331f284"
+  },
+  "Once · {date} at {time}": {
+    "text": "Una vez · {date} a las {time}",
+    "source": "f73fd174173c0b68"
+  },
+  "Reads {host}": {
+    "text": "Lee {host}",
+    "source": "bdf54de705a3f613"
+  },
+  "Read-only browser": {
+    "text": "Navegador de solo lectura",
+    "source": "2f50f2b78e67be15"
+  },
+  "Full browser access": {
+    "text": "Acceso completo al navegador",
+    "source": "854fe44d2cf11b01"
+  },
+  "No browser access": {
+    "text": "Sin acceso al navegador",
+    "source": "05366450d8b4a71b"
+  },
+  "This recipe changed since the preview. Preview it again.": {
+    "text": "La receta cambió desde la vista previa. Vuelve a previsualizarla.",
+    "source": "760b15d0ac6374b9"
+  },
+  "This recipe preview expired or was already reviewed.": {
+    "text": "La vista previa caducó o ya se revisó.",
+    "source": "3dc91afbc12b7295"
+  },
+  "This recipe is unavailable.": {
+    "text": "Esta receta no está disponible.",
+    "source": "7f413896635d933f"
+  },
+  "Schedule views": {
+    "text": "Vistas de programaciones",
+    "source": "1e46001ee49c3837"
+  },
+  "Watches": {
+    "text": "Seguimientos",
+    "source": "0da94d9f2c64a161"
+  },
+  "New watch": {
+    "text": "Nuevo seguimiento",
+    "source": "c2f96c04c06d157c"
+  },
+  "Edit watch": {
+    "text": "Editar seguimiento",
+    "source": "2ed30187744bf37c"
+  },
+  "Create watch": {
+    "text": "Crear seguimiento",
+    "source": "a36ff2dc9714a307"
+  },
+  "Feed or page URL": {
+    "text": "URL de la fuente o página",
+    "source": "dfa973b7a2eb4f7c"
+  },
+  "Check every": {
+    "text": "Revisar cada",
+    "source": "a0b9aa23865d3a8f"
+  },
+  "Urgent": {
+    "text": "Urgente",
+    "source": "1b015904cc17649e"
+  },
+  "Keywords (optional)": {
+    "text": "Palabras clave (opcional)",
+    "source": "0d13d7be1bf79a40"
+  },
+  "Separate with commas. A post can match any keyword.": {
+    "text": "Sepáralas con comas. Basta con que una publicación coincida con una palabra clave.",
+    "source": "741fe278f12ffd56"
+  },
+  "Run now and notify me about current posts": {
+    "text": "Revisar ahora y avisarme de las publicaciones actuales",
+    "source": "fe9dd0a4fdcb6593"
+  },
+  "More options": {
+    "text": "Más opciones",
+    "source": "bc79cdffbaa8df09"
+  },
+  "Name (optional)": {
+    "text": "Nombre (opcional)",
+    "source": "e09b37bcc4f301f4"
+  },
+  "Fallback URLs (optional)": {
+    "text": "URL alternativas (opcional)",
+    "source": "0add8bcc83479a21"
+  },
+  "One URL per line, in the order to try them.": {
+    "text": "Una URL por línea, en el orden de consulta.",
+    "source": "04845bc8ab4faf6d"
+  },
+  "Use up to 12 keywords, each at most 100 characters.": {
+    "text": "Usa hasta 12 palabras clave de 100 caracteres como máximo.",
+    "source": "aad2c6b9df7e66d9"
+  },
+  "Enter a public HTTP or HTTPS source and up to three valid fallback URLs.": {
+    "text": "Escribe una fuente HTTP o HTTPS pública y hasta tres URL alternativas válidas.",
+    "source": "0af079f50a960125"
+  },
+  "Every {interval}": {
+    "text": "Cada {interval}",
+    "source": "75e50448029db8a5"
+  },
+  "Show watch history": {
+    "text": "Mostrar historial del seguimiento",
+    "source": "81a311ec588fe1d2"
+  },
+  "Move watch to Trash?": {
+    "text": "¿Enviar el seguimiento a la papelera?",
+    "source": "b419b8b9f1b1dfa5"
+  },
+  "Watch history": {
+    "text": "Historial del seguimiento",
+    "source": "8c3fa3f49322d546"
+  },
+  "Open a run to view its details.": {
+    "text": "Abre una ejecución para ver sus detalles.",
+    "source": "6a00dec2d13eb1af"
+  },
+  "Get alerts when watched sources publish new posts.": {
+    "text": "Recibe avisos cuando las fuentes que sigues publiquen novedades.",
+    "source": "4d4f3ad926f3b503"
+  },
+  "Loading watches…": {
+    "text": "Cargando seguimientos…",
+    "source": "c5ba4a687cb287f4"
+  },
+  "No watches yet.": {
+    "text": "Aún no hay seguimientos.",
+    "source": "bea7fe51e082170c"
+  },
+  "Saved watches": {
+    "text": "Seguimientos guardados",
+    "source": "1ae02db911c9aa09"
+  },
+  "New posts found.": {
+    "text": "Se encontraron publicaciones nuevas.",
+    "source": "e4227bec9e6ef07b"
+  },
+  "Watch baseline saved.": {
+    "text": "Se guardó la referencia inicial del seguimiento.",
+    "source": "3428dba22e5a93b4"
+  },
+  "No new matching posts.": {
+    "text": "No hay publicaciones nuevas que coincidan.",
+    "source": "14134b52a78da0e7"
+  },
+  "Could not read this feed. Retry with its RSS or Atom URL, or read the page in your shared Chrome tab.": {
+    "text": "No se pudo leer esta fuente. Reintenta con su URL RSS o Atom, o lee la página en la pestaña de Chrome compartida.",
+    "source": "a9d0903262eadefb"
+  },
+  "The watch could not start. Try again from Watches.": {
+    "text": "No se pudo iniciar el seguimiento. Reintenta en Seguimientos.",
+    "source": "b779da9a40f87c5b"
+  },
+  "This watch is unavailable.": {
+    "text": "Este seguimiento no está disponible.",
+    "source": "5bc2c03dea15c0d2"
+  },
+  "Check this source on schedule and notify you about new matching posts.": {
+    "text": "Revisa esta fuente según el horario y avísame de publicaciones nuevas que coincidan.",
+    "source": "6d299e194ee5a369"
+  },
+  "Update this watch’s source, timing, or alerts.": {
+    "text": "Actualiza la fuente, la frecuencia o los avisos del seguimiento.",
+    "source": "e818f68e84986bf6"
+  },
+  "Resume watch": {
+    "text": "Reanudar seguimiento",
+    "source": "b817889546e2b002"
+  },
+  "Resume checking this source for new posts.": {
+    "text": "Reanuda la revisión de publicaciones nuevas de esta fuente.",
+    "source": "d1dac5564ee9be72"
+  },
+  "Run watch now": {
+    "text": "Ejecutar seguimiento ahora",
+    "source": "0d47da32c10bb291"
+  },
+  "Check this source immediately for new posts.": {
+    "text": "Revisa ahora si hay publicaciones nuevas en esta fuente.",
+    "source": "1a990ad6e7dcaef1"
+  },
+  "Background preferences are available in the desktop app.": {
+    "text": "Las preferencias de segundo plano están disponibles en la aplicación de escritorio.",
+    "source": "c6b48858148caafd"
+  },
+  "Catch up once after wake or relaunch": {
+    "text": "Recuperar una vez al reactivar el equipo o reiniciar la aplicación",
+    "source": "6bbf717cd5aacaf5"
+  },
+  "Catch-up": {
+    "text": "Recuperación",
+    "source": "1c2d0f8e6b923cd0"
+  },
+  "Change background settings?": {
+    "text": "¿Cambiar la configuración de segundo plano?",
+    "source": "ebb9639352430001"
+  },
+  "Choose whether DIFM stays open in the background or starts at login.": {
+    "text": "Elige si DIFM sigue abierto en segundo plano y si se abre al iniciar sesión.",
+    "source": "b3dfb69bf6f08798"
+  },
+  "Check result": {
+    "text": "Revisar resultado",
+    "source": "6a9d007303c194e4"
+  },
+  "Completed": {
+    "text": "Completada",
+    "source": "22a970d2e5b1cc23"
+  },
+  "Daily · {time}": {
+    "text": "A diario · {time}",
+    "source": "1f92e103a09da81e"
+  },
+  "Keep automatic startup off": {
+    "text": "Mantener desactivado el inicio automático",
+    "source": "ad1e84319fc527d5"
+  },
+  "Keep running after the window closes": {
+    "text": "Seguir ejecutando al cerrar la ventana",
+    "source": "a43de3336aa63832"
+  },
+  "Limit reached": {
+    "text": "Límite alcanzado",
+    "source": "6a1ca519b73035ae"
+  },
+  "Loading run history…": {
+    "text": "Cargando historial de ejecuciones…",
+    "source": "6f03c4b06c308d22"
+  },
+  "Once": {
+    "text": "Una vez",
+    "source": "d88f6d8372f4d54e"
+  },
+  "Page {page}": {
+    "text": "Página {page}",
+    "source": "7b2478a95138b0b2"
+  },
+  "Quit when the window closes": {
+    "text": "Salir al cerrar la ventana",
+    "source": "8f2715e18a460839"
+  },
+  "Reminder": {
+    "text": "Recordatorio",
+    "source": "31757bbfa17e6e3d"
+  },
+  "Review schedule proposal": {
+    "text": "Revisar propuesta de programación",
+    "source": "ee25f3a018501ae6"
+  },
+  "Running": {
+    "text": "En ejecución",
+    "source": "f4ccae29e1bb0c20"
+  },
+  "Schedule details": {
+    "text": "Detalles de programaciones",
+    "source": "cd3b1cbbbae93320"
+  },
+  "Schedules pause when DIFM quits.": {
+    "text": "Las programaciones se ponen en pausa al salir de DIFM.",
+    "source": "53b9fc1259b2e690"
+  },
+  "Show schedule history": {
+    "text": "Mostrar historial de la programación",
+    "source": "5055ac2b0f0134e9"
+  },
+  "Skipped": {
+    "text": "Omitida",
+    "source": "12698ce1ea5cd4ab"
+  },
+  "The app closed before this run finished.": {
+    "text": "La aplicación se cerró antes de que terminara esta ejecución.",
+    "source": "fda9260d75d24335"
+  },
+  "The app closed during this run.": {
+    "text": "La aplicación se cerró durante esta ejecución.",
+    "source": "3c2e85c02f50c819"
+  },
+  "This run was interrupted. Check its destination or run log for any changes it made.": {
+    "text": "La ejecución se interrumpió. Revisa su destino o su registro para comprobar si hizo cambios.",
+    "source": "8a43c4c0dbf6a826"
+  },
+  "This schedule proposal expired.": {
+    "text": "La propuesta de programación caducó.",
+    "source": "e219340fd506dc3b"
+  },
+  "This schedule is set to skip missed runs.": {
+    "text": "Esta programación omite las ejecuciones pendientes.",
+    "source": "99ba84531e867b3d"
+  },
+  "Weekdays · {time}": {
+    "text": "Días laborables · {time}",
+    "source": "2e8f501f2e0bf0c1"
+  },
+  "{first}–{last} of {total}": {
+    "text": "{first}–{last} de {total}",
+    "source": "064f204669580161"
+  },
+  "Saved skill (optional)": {
+    "text": "Habilidad guardada (opcional)",
+    "source": "9a51b9b347acc3e0"
+  },
+  "No saved skill": {
+    "text": "Sin habilidad guardada",
+    "source": "c0e3654de1283a2c"
+  },
+  "Office document title (optional)": {
+    "text": "Título del documento de Office (opcional)",
+    "source": "c4a497d4430e2b51"
+  },
+  "Use saved skill {name}": {
+    "text": "Usar la habilidad guardada {name}",
+    "source": "a88c15cd2e87e648"
+  },
+  "Save output as {title} in Office Docs": {
+    "text": "Guardar el resultado como {title} en Documentos de Office",
+    "source": "bd7abc194689d9e7"
+  },
+  "Run at (local time)": {
+    "text": "Ejecutar a las (hora local)",
+    "source": "d3b6151b7ceca3b5"
+  },
+  "Daily or weekly": {
+    "text": "A diario o por semana",
+    "source": "4d73775db772132c"
+  },
+  "Choose a local time.": {
+    "text": "Elige una hora local.",
+    "source": "879838da9a1df8f9"
+  },
+  "Timezone": {
+    "text": "Zona horaria",
+    "source": "4ceca1d52cede44d"
+  },
+  "Weekday": {
+    "text": "Día de la semana",
+    "source": "6ff81986ead18583"
+  },
+  "Sun": {
+    "text": "Dom",
+    "source": "db18f17fe5320076"
+  },
+  "Mon": {
+    "text": "Lun",
+    "source": "f40d7f51f69edfaf"
+  },
+  "Tue": {
+    "text": "Mar",
+    "source": "d1eb39b09bf52b68"
+  },
+  "Wed": {
+    "text": "Mié",
+    "source": "58339f45df960408"
+  },
+  "Thu": {
+    "text": "Jue",
+    "source": "7da11212ed340ea7"
+  },
+  "Fri": {
+    "text": "Vie",
+    "source": "66dab40cea1dea5c"
+  },
+  "Sat": {
+    "text": "Sáb",
+    "source": "fdeb71b569e0034d"
+  },
+  "Done": {
+    "text": "Listo",
+    "source": "11a6767d5674c7e4"
   }
 }

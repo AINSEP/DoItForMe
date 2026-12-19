@@ -546,5 +546,301 @@
   "Save a PDF copy to a location selected by the user.": {
     "text": "Guardar una copia del PDF en la ubicación elegida por el usuario.",
     "source": "1cfea50a5c413c06"
+  },
+  "Applied": {
+    "text": "Aplicada",
+    "source": "0c79a9c222840ed0"
+  },
+  "You": {
+    "text": "Tú",
+    "source": "08b041935798fbf6"
+  },
+  "Field settings": {
+    "text": "Configuración del campo",
+    "source": "249040d29c347e03"
+  },
+  "Click the page to place the field.": {
+    "text": "Haz clic en la página para colocar el campo.",
+    "source": "72ca3cd25a366ca1"
+  },
+  "Apply saved signature": {
+    "text": "Aplicar firma guardada",
+    "source": "6f0c815874ca5ddb"
+  },
+  "Apply saved signature?": {
+    "text": "¿Aplicar la firma guardada?",
+    "source": "4769f9a3b9082c90"
+  },
+  "Choose a signature or initials field.": {
+    "text": "Elige un campo de firma o iniciales.",
+    "source": "72a52aece520ea97"
+  },
+  "Set a signer for this field.": {
+    "text": "Asigna un firmante a este campo.",
+    "source": "42db1537007a648d"
+  },
+  "Signature applied.": {
+    "text": "Firma aplicada.",
+    "source": "6033247a564ad3ed"
+  },
+  "Create signature": {
+    "text": "Crear firma",
+    "source": "52045e4c83d42799"
+  },
+  "Use a different signature": {
+    "text": "Usar otra firma",
+    "source": "c428e04a954856d9"
+  },
+  "Save signature for reuse": {
+    "text": "Guardar la firma para volver a usarla",
+    "source": "35be601e2fe42a1f"
+  },
+  "Add a field": {
+    "text": "Añadir un campo",
+    "source": "72d29bb1105c81fa"
+  },
+  "Place in center": {
+    "text": "Colocar en el centro",
+    "source": "e3398477b5e170ad"
+  },
+  "Fields": {
+    "text": "Campos",
+    "source": "616f48c1db195b6f"
+  },
+  "Signers": {
+    "text": "Firmantes",
+    "source": "00b80b7412a2855e"
+  },
+  "Sign": {
+    "text": "Firmar",
+    "source": "0c9618e9849a62c6"
+  },
+  "Signing tools": {
+    "text": "Herramientas de firma",
+    "source": "5f4d5e7345fe28df"
+  },
+  "Show signing tools": {
+    "text": "Mostrar herramientas de firma",
+    "source": "40c1f191ce24b5e8"
+  },
+  "Close signing tools": {
+    "text": "Cerrar herramientas de firma",
+    "source": "48c303ed397bc4e2"
+  },
+  "Create your signature once": {
+    "text": "Crea tu firma una sola vez",
+    "source": "b805067ac5d60c1a"
+  },
+  "Save signature and continue": {
+    "text": "Guardar firma y continuar",
+    "source": "f51091d0bca76c37"
+  },
+  "Enter the name used for your signing field: {signer}": {
+    "text": "Escribe el nombre asignado a tu campo de firma: {signer}",
+    "source": "547dfaf7821919cd"
+  },
+  "Enter the name assigned to your signing field.": {
+    "text": "Escribe el nombre asignado a tu campo de firma.",
+    "source": "2ff091c09fffabf0"
+  },
+  "Date format": {
+    "text": "Formato de fecha",
+    "source": "43123f5ccaa8e956"
+  },
+  "Email": {
+    "text": "Correo electrónico",
+    "source": "969ccbd3cf6300ec"
+  },
+  "Unchecked": {
+    "text": "Sin marcar",
+    "source": "33fddd0ed6c0d8f0"
+  },
+  "Signing field value": {
+    "text": "Valor del campo de firma",
+    "source": "6a020a855471498d"
+  },
+  "No saved signature": {
+    "text": "No hay una firma guardada",
+    "source": "e8ebb17c1953a35f"
+  },
+  "Stop signing": {
+    "text": "Detener la firma",
+    "source": "f971f3db49c1574b"
+  },
+  "No answer was submitted.": {
+    "text": "No se envió ninguna respuesta.",
+    "source": "e64caa0c5769d128"
+  },
+  "Choose an option": {
+    "text": "Elige una opción",
+    "source": "aef4076f194a6de6"
+  },
+  "Fill signing fields": {
+    "text": "Rellenar campos de firma",
+    "source": "e0920546cf5339d6"
+  },
+  "Fill fields": {
+    "text": "Rellenar campos",
+    "source": "2e7d66a9627a4331"
+  },
+  "Apply saved marks": {
+    "text": "Aplicar las marcas guardadas",
+    "source": "38d68c7d9ac3cfc3"
+  },
+  "Fill and sign PDF": {
+    "text": "Rellenar y firmar el PDF",
+    "source": "08dcbb3ba8e12e90"
+  },
+  "Fields on this page": {
+    "text": "Campos de esta página",
+    "source": "92f783b019f8bd6e"
+  },
+  "Set signer": {
+    "text": "Establecer firmante",
+    "source": "7e9b33d6f59cc705"
+  },
+  "Signing as {signer}": {
+    "text": "Firmando como {signer}",
+    "source": "ee6e7170250acd9e"
+  },
+  "Start signing": {
+    "text": "Empezar a firmar",
+    "source": "00e87d2f13b6ae03"
+  },
+  "Next field": {
+    "text": "Siguiente campo",
+    "source": "a5d54f4f7d070b6d"
+  },
+  "{complete} of {total} done": {
+    "text": "{complete} de {total} completados",
+    "source": "503450fcbc2ec542"
+  },
+  "Finish": {
+    "text": "Finalizar",
+    "source": "a6c7a84baa6750fc"
+  },
+  "Page {page}": {
+    "text": "Página {page}",
+    "source": "7b2478a95138b0b2"
+  },
+  "Fields with no page location": {
+    "text": "Campos sin ubicación en la página",
+    "source": "b5b5948a72b044e4"
+  },
+  "Next signing field": {
+    "text": "Siguiente campo de firma",
+    "source": "e769505c1748e8f2"
+  },
+  "No pending fields for this signer.": {
+    "text": "No hay campos pendientes para este firmante.",
+    "source": "4d169196bc5c4c39"
+  },
+  "This field is assigned to {signer}. Switch signers on the Signers tab.": {
+    "text": "Este campo está asignado a {signer}. Cambia de firmante en la pestaña Firmantes.",
+    "source": "fcf6f2d7434bc5cd"
+  },
+  "PDF viewer tools": {
+    "text": "Herramientas del visor de PDF",
+    "source": "67fd979d0c0b7e0f"
+  },
+  "Previous page": {
+    "text": "Página anterior",
+    "source": "1208ec01f223c616"
+  },
+  "Next page": {
+    "text": "Página siguiente",
+    "source": "c08ac736a5e29c29"
+  },
+  "Zoom out": {
+    "text": "Alejar",
+    "source": "bc7b631a689b45ca"
+  },
+  "Zoom in": {
+    "text": "Acercar",
+    "source": "0e47f09a748fa132"
+  },
+  "Fit to width": {
+    "text": "Ajustar al ancho",
+    "source": "953eba677de43bc8"
+  },
+  "Open in PDFs": {
+    "text": "Abrir en PDFs",
+    "source": "c18714a29eb507e2"
+  },
+  "No form fields are available.": {
+    "text": "No hay campos de formulario disponibles.",
+    "source": "8282af1793fe6d88"
+  },
+  "Signing is unavailable for this PDF.": {
+    "text": "No se puede firmar este PDF.",
+    "source": "4dfd0e9c25b262f2"
+  },
+  "Open edited copy": {
+    "text": "Abrir copia editada",
+    "source": "f5e300448691bf79"
+  },
+  "PDF draft saved. The original was kept.": {
+    "text": "Se guardó el borrador del PDF. Se conservó el original.",
+    "source": "66ee03fb348275d3"
+  },
+  "Arrange pages": {
+    "text": "Organizar páginas",
+    "source": "b2a1c01b9ab6df1e"
+  },
+  "Rotate this page clockwise (saves a copy)": {
+    "text": "Girar esta página a la derecha (guarda una copia)",
+    "source": "f0bd4b512e8cc4ef"
+  },
+  "Move this page earlier (saves a copy)": {
+    "text": "Mover esta página antes (guarda una copia)",
+    "source": "42296bad01e8b947"
+  },
+  "Move this page later (saves a copy)": {
+    "text": "Mover esta página después (guarda una copia)",
+    "source": "ee9bf5b584997069"
+  },
+  "Some scanned pages were not searched. Search again to read more.": {
+    "text": "No se buscó en algunas páginas escaneadas. Busca de nuevo para leer más.",
+    "source": "fa497056d277520f"
+  },
+  "A new PDF with flattened fields will be saved to your Library. The original PDF will be kept.": {
+    "text": "Se guardará un PDF nuevo con campos aplanados en tu biblioteca. Se conservará el PDF original.",
+    "source": "89f1ac5bc62bd7f0"
+  },
+  "The signed copy will include a signing certificate page.": {
+    "text": "La copia firmada incluirá una página con el certificado de firma.",
+    "source": "1bf66afcdd070128"
+  },
+  "Add signing certificate page": {
+    "text": "Añadir página de certificado de firma",
+    "source": "acc432b2a5ef01c3"
+  },
+  "Undo field removal": {
+    "text": "Deshacer eliminación del campo",
+    "source": "00917e2380a0a255"
+  },
+  "Local date format": {
+    "text": "Formato de fecha local",
+    "source": "ccfeb106d1acdea7"
+  },
+  "Detect signing fields": {
+    "text": "Detectar campos de firma",
+    "source": "96e88fd1f9d1fd33"
+  },
+  "Review detected signing fields": {
+    "text": "Revisar los campos de firma detectados",
+    "source": "f40a8a421866285f"
+  },
+  "Set a signer to add a detected date field.": {
+    "text": "Asigna un firmante para añadir un campo de fecha detectado.",
+    "source": "ea765f1f5a7b16ac"
+  },
+  "Signed copy with flattened fields.": {
+    "text": "Copia firmada con campos aplanados.",
+    "source": "239ab070584b2600"
+  },
+  "No new signing fields were detected.": {
+    "text": "No se detectaron campos de firma nuevos.",
+    "source": "c1f47e91db0eb6a8"
   }
 }

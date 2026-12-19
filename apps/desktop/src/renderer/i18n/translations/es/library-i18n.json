@@ -582,5 +582,37 @@
   "Loading scan tools…": {
     "text": "Cargando herramientas de escaneo…",
     "source": "2c97e42f45384a86"
+  },
+  "Release to import files": {
+    "text": "Suelta para importar los archivos",
+    "source": "665f18f52719b0c9"
+  },
+  "Drop files to add them to this folder": {
+    "text": "Suelta archivos para añadirlos a esta carpeta",
+    "source": "f6488f4cdcafb0bd"
+  },
+  "Drop files to import them to Library": {
+    "text": "Suelta archivos para importarlos a la Biblioteca",
+    "source": "86876a6e00bbf91f"
+  },
+  "Files imported to Library.": {
+    "text": "Archivos importados a la Biblioteca.",
+    "source": "f7664fb1f67b4511"
+  },
+  "Drop PowerPoint (.pptx) files": {
+    "text": "Suelta archivos de PowerPoint (.pptx)",
+    "source": "e0476dd52dfa8b09"
+  },
+  "Imported presentations": {
+    "text": "Presentaciones importadas",
+    "source": "c649988d46253417"
+  },
+  "Drop an image to add a slide": {
+    "text": "Suelta una imagen para añadir una diapositiva",
+    "source": "83fd6a6f946f24b9"
+  },
+  "This deck already has the maximum number of slides.": {
+    "text": "Esta presentación ya tiene el número máximo de diapositivas.",
+    "source": "8e8c0740b75fc8b2"
   }
 }

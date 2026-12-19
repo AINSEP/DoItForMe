@@ -5,6 +5,9 @@
     "Gmail OAuth client": "f7e402b14e36de41",
     "Add your Google Desktop OAuth client under Gmail OAuth client in Secrets, then sign in to the Gmail account you want to use. Sending requires approval.": "5467df67cf9fae78",
     "inbox-triage": "51cc9f50c8576031",
-    "draft-reply": "b706ba8bb514d407"
+    "draft-reply": "b706ba8bb514d407",
+    "Gmail inbox digest": "56e8325a12cd7140",
+    "Summarize unread Gmail conversations without changing them.": "5595d5f445fb0ee8",
+    "Time": "33b93476cf597a33"
   }
 }

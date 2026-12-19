@@ -178,5 +178,253 @@
   "Manage saved keys in Secrets": {
     "text": "Gestionar las claves guardadas en Secretos",
     "source": "9732e016e4999030"
+  },
+  "AI access to recent error details": {
+    "text": "Acceso de la IA a los detalles de errores recientes",
+    "source": "6456e234557a0893"
+  },
+  "Stop the AI from reading recent error details": {
+    "text": "Impedir que la IA lea los detalles de errores recientes",
+    "source": "67e5af07612cbb60"
+  },
+  "Allow access": {
+    "text": "Permitir el acceso",
+    "source": "e87c3e4e43160f9d"
+  },
+  "Turn off access": {
+    "text": "Desactivar el acceso",
+    "source": "be104b9de2e9ec09"
+  },
+  "Let the AI read recent error details": {
+    "text": "Permitir que la IA lea los detalles de errores recientes",
+    "source": "c26feffedbd66eb5"
+  },
+  "Includes the error ID, operation, tool, failed step, cause and time.": {
+    "text": "Incluye el ID del error, la operación, la herramienta, el paso que falló, la causa y la hora.",
+    "source": "facda9e668ecd5c8"
+  },
+  "Local access": {
+    "text": "Acceso local",
+    "source": "52956997f7b372d4"
+  },
+  "Locked": {
+    "text": "Bloqueado",
+    "source": "a424e33d90931d1e"
+  },
+  "Could not update local access.": {
+    "text": "No se pudo actualizar el acceso local.",
+    "source": "b9deb518892b48ea"
+  },
+  "Local clients need a token. The browser uses a private cookie.": {
+    "text": "Los clientes locales necesitan un token. El navegador usa una cookie privada.",
+    "source": "c793d2a41dbad1b4"
+  },
+  "Any program on this computer can call the API. Other websites are blocked.": {
+    "text": "Cualquier programa de este equipo puede usar la API. Se bloquean otros sitios web.",
+    "source": "6600226c5ed5adf2"
+  },
+  "Allow all local programs": {
+    "text": "Permitir todos los programas locales",
+    "source": "a3451fce132d9554"
+  },
+  "Lock local access": {
+    "text": "Bloquear acceso local",
+    "source": "ff74cda04489078e"
+  },
+  "MCP bearer token for this launch": {
+    "text": "Token de acceso MCP de esta sesión",
+    "source": "64d5f6e4be8fddd6"
+  },
+  "Open browser Settings for the MCP token.": {
+    "text": "Abre Ajustes en el navegador para ver el token MCP.",
+    "source": "a10b5631ea233fe8"
+  },
+  "Your CLIs": {
+    "text": "Tus agentes locales",
+    "source": "1b5d9165a04242aa"
+  },
+  "Local agents run on the computer hosting this workspace.": {
+    "text": "Los agentes locales se ejecutan en el equipo que aloja este espacio de trabajo.",
+    "source": "8c0c93202df4dbbc"
+  },
+  "Ready": {
+    "text": "Listo",
+    "source": "5fa7aac5375c5815"
+  },
+  "Sign in": {
+    "text": "Iniciar sesión",
+    "source": "bfd402b2f6f38125"
+  },
+  "Not found": {
+    "text": "No encontrado",
+    "source": "e3ebaa16dd9d9b9f"
+  },
+  "Checking…": {
+    "text": "Comprobando…",
+    "source": "ec963ffc911b8401"
+  },
+  "Waiting for approval…": {
+    "text": "Esperando aprobación…",
+    "source": "209d60ad4a224fc0"
+  },
+  "Connected": {
+    "text": "Conectado",
+    "source": "22965568d22a14ee"
+  },
+  "Setup required": {
+    "text": "Requiere configuración",
+    "source": "1a367c79441e13b7"
+  },
+  "Not connected": {
+    "text": "Sin conexión",
+    "source": "0303e18246708180"
+  },
+  "Set up": {
+    "text": "Configurar",
+    "source": "4da10f1fbb17cac2"
+  },
+  "Set up Gemini tools": {
+    "text": "Configurar las herramientas de Gemini",
+    "source": "08dbaf394829831a"
+  },
+  "Setup help": {
+    "text": "Ayuda de configuración",
+    "source": "5a8f7b27dd94b9a6"
+  },
+  "Setup help for {name}": {
+    "text": "Ayuda de configuración para {name}",
+    "source": "1ae18cf668a5b30c"
+  },
+  "Install {name}, make sure {command} is on PATH, then select Rescan PATH.": {
+    "text": "Instala {name}, asegúrate de que {command} esté en PATH y vuelve a buscar en PATH.",
+    "source": "58dcc73ad3214738"
+  },
+  "Run {command} in a terminal and follow its sign-in prompts, then select Rescan PATH.": {
+    "text": "Ejecuta {command} en un terminal, sigue los pasos para iniciar sesión y vuelve a buscar en PATH.",
+    "source": "a20b84d21313f206"
+  },
+  "Select for chat": {
+    "text": "Elegir para el chat",
+    "source": "8e86d62d20f33ceb"
+  },
+  "Select {name} for chat": {
+    "text": "Elegir para el chat: {name}",
+    "source": "88eccca87666b346"
+  },
+  "Selected for chat": {
+    "text": "Elegido para el chat",
+    "source": "28145c101088cd93"
+  },
+  "Could not check CLI sign-in. Rescan PATH to try again.": {
+    "text": "No se pudo comprobar el inicio de sesión de las CLI. Vuelve a buscar en PATH para reintentar.",
+    "source": "e39fda4facfdad11"
+  },
+  "Could not change the chat engine. Try again.": {
+    "text": "No se pudo cambiar el motor del chat. Inténtalo de nuevo.",
+    "source": "3dc0e968a5ee97f1"
+  },
+  "Could not open API keys.": {
+    "text": "No se pudieron abrir las claves de API.",
+    "source": "a082decc6fa9ec5f"
+  },
+  "Local CLI settings are unavailable.": {
+    "text": "No está disponible la configuración de la CLI local.",
+    "source": "b17c2496d550a487"
+  },
+  "Gemini app tools": {
+    "text": "Herramientas de la aplicación para Gemini",
+    "source": "a619e533fc99be59"
+  },
+  "Gemini tools are connected": {
+    "text": "Las herramientas de Gemini están conectadas",
+    "source": "524e2ab8b7222189"
+  },
+  "Gemini tools were not connected.": {
+    "text": "No se conectaron las herramientas de Gemini.",
+    "source": "93d4bc55ab1c14db"
+  },
+  "Let Gemini use Do It For Me tools": {
+    "text": "Permitir que Gemini use las herramientas de Do It For Me",
+    "source": "e5af6bd208e702dd"
+  },
+  "One-time setup for the Antigravity CLI.": {
+    "text": "Configuración inicial para la CLI de Antigravity.",
+    "source": "b791594186fe006f"
+  },
+  "Checking Gemini tool setup…": {
+    "text": "Comprobando la configuración de herramientas de Gemini…",
+    "source": "fc0a758532b27d41"
+  },
+  "Disable other Antigravity MCP servers and hooks to connect Gemini tools.": {
+    "text": "Desactiva los otros servidores MCP y scripts de Antigravity para conectar las herramientas de Gemini.",
+    "source": "c8c3af2a98fea25c"
+  },
+  "Set Antigravity to Request Review and remove automatic command grants.": {
+    "text": "Configura Antigravity para solicitar revisión y quita los permisos automáticos para comandos.",
+    "source": "102051587aa760fd"
+  },
+  "Could not read Antigravity tool settings.": {
+    "text": "No se pudo leer la configuración de herramientas de Antigravity.",
+    "source": "4476644bea0bdd1d"
+  },
+  "Register the Do It For Me bridge in your Antigravity settings. Each Gemini run gets its own temporary key.": {
+    "text": "Registra el conector de Do It For Me en la configuración de Antigravity. Cada ejecución de Gemini recibe su propia clave temporal.",
+    "source": "821974eaf1399b2f"
+  },
+  "Allow Gemini tools": {
+    "text": "Permitir herramientas de Gemini",
+    "source": "149d3bfe376e426f"
+  },
+  "Adds the Jini bridge to ~/.gemini/config/mcp_config.json and grants that bridge permission for headless Gemini. No run key is saved.": {
+    "text": "Agrega el conector Jini a ~/.gemini/config/mcp_config.json y le permite funcionar con Gemini sin interfaz. No se guarda ninguna clave de ejecución.",
+    "source": "3655f160174baa82"
+  },
+  "Talk and notify": {
+    "text": "Hablar y avisos",
+    "source": "1eb3f108669a0a58"
+  },
+  "App": {
+    "text": "Aplicación",
+    "source": "0d04bfeb7d64b71c"
+  },
+  "About": {
+    "text": "Acerca de",
+    "source": "4efca0d10c5feb8e"
+  },
+  "Experimental": {
+    "text": "Experimental",
+    "source": "3dc9f569422dcfda"
+  },
+  "Interface font": {
+    "text": "Fuente de la interfaz",
+    "source": "ad55b73eb9e0ae7e"
+  },
+  "Compare the two interface fonts. Saved on this computer only.": {
+    "text": "Compara las dos fuentes de la interfaz. Solo se guarda en este equipo.",
+    "source": "9284f6d766bc7b94"
+  },
+  "Inter": {
+    "text": "Inter",
+    "source": "30a4a5bca8f4056c"
+  },
+  "Geist": {
+    "text": "Geist",
+    "source": "21b9a3fc4c993ebd"
+  },
+  "Agent Plugin guidance": {
+    "text": "Guía de los complementos de agente",
+    "source": "b059bf5f9a07de98"
+  },
+  "Load the matching Agent Plugin's guidance when a request fits it, such as designing screens, making slides or generating images.": {
+    "text": "Carga la guía del complemento de agente adecuado cuando una solicitud encaja con él, como diseñar pantallas, crear diapositivas o generar imágenes.",
+    "source": "3b4195da10be896f"
+  },
+  "Automatic": {
+    "text": "Automático",
+    "source": "d461a493a3753877"
+  },
+  "Ask first": {
+    "text": "Preguntar antes",
+    "source": "4a9e8cf39abb59f1"
   }
 }

@@ -154,5 +154,9 @@
   "Accepted entries are available to assistant engines within their scope.": {
     "text": "Las entradas aceptadas están disponibles para los motores del asistente dentro de su ámbito.",
     "source": "950ae1daa8d1a991"
+  },
+  "Say \"Remember …\" in any chat. Once you accept it here, every chat uses it.": {
+    "text": "Di «Recuerda…» en cualquier chat. Cuando lo aceptes aquí, todos los chats lo usarán.",
+    "source": "1305459bd0d29261"
   }
 }

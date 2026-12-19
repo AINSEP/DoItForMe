@@ -202,5 +202,13 @@
   "Remove credential?": {
     "text": "¿Eliminar la credencial?",
     "source": "3e0bae9d4f240ba9"
+  },
+  "Filter providers and plugins": {
+    "text": "Filtrar proveedores y plugins",
+    "source": "449d01b2a4806a5d"
+  },
+  "No providers or plugins match.": {
+    "text": "Ningún proveedor ni plugin coincide.",
+    "source": "3d082aaa664ad7b7"
   }
 }

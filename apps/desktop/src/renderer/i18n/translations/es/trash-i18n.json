@@ -166,5 +166,9 @@
   "The Trash action could not be completed.": {
     "text": "No se pudo completar la acción en la papelera.",
     "source": "adf59a56ed3cea38"
+  },
+  "Technical details": {
+    "text": "Detalles técnicos",
+    "source": "890ab358a55d7fce"
   }
 }

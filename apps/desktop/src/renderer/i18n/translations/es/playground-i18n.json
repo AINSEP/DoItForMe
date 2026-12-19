@@ -294,5 +294,141 @@
   "Pie and donut charts need nonnegative values and a finite, positive total.": {
     "text": "Los gráficos circulares y de anillo requieren valores no negativos y un total positivo y finito.",
     "source": "e20e9efea2723e7d"
+  },
+  "Could not open this chart on the canvas.": {
+    "text": "No se pudo abrir este gráfico en el lienzo.",
+    "source": "0259a2cfe08492eb"
+  },
+  "Canvas": {
+    "text": "Lienzo",
+    "source": "3824a9f4dafe92c6"
+  },
+  "Manual": {
+    "text": "Manual",
+    "source": "b0b9fe24ffa96291"
+  },
+  "Add to canvas": {
+    "text": "Añadir al lienzo",
+    "source": "f648741ebcfcc760"
+  },
+  "Ask the assistant to chart your data. It can put the chart on the canvas for you, or use Add to canvas under the chart.": {
+    "text": "Pídele al asistente que grafique tus datos. Puede ponerlo en el lienzo por ti, o pulsa Añadir al lienzo debajo del gráfico.",
+    "source": "b040890de39dbde0"
+  },
+  "Could not add this chart to the canvas.": {
+    "text": "No se pudo añadir este gráfico al lienzo.",
+    "source": "e912574959bd517a"
+  },
+  "Move {title}. Arrow keys move it, Shift and arrow keys resize it.": {
+    "text": "Mover {title}. Las flechas lo mueven; Mayús y las flechas cambian su tamaño.",
+    "source": "34826ca42c709515"
+  },
+  "Drag to move": {
+    "text": "Arrastra para mover",
+    "source": "f9408bf8e7a86e7d"
+  },
+  "Drag to resize": {
+    "text": "Arrastra para cambiar el tamaño",
+    "source": "31b2f1cdb2e93ebb"
+  },
+  "Update saved chart": {
+    "text": "Actualizar gráfico guardado",
+    "source": "1b3829964ccc6785"
+  },
+  "Remove from canvas": {
+    "text": "Quitar del lienzo",
+    "source": "3e4656c48e2a2332"
+  },
+  "Could not move this chart.": {
+    "text": "No se pudo mover este gráfico.",
+    "source": "34095918a3ca9e1f"
+  },
+  "Chart removed from the canvas.": {
+    "text": "Gráfico quitado del lienzo.",
+    "source": "b628396cabd68eba"
+  },
+  "Could not remove this chart.": {
+    "text": "No se pudo quitar este gráfico.",
+    "source": "440c7cc4faeb195a"
+  },
+  "Saved as {name}.": {
+    "text": "Guardado como {name}.",
+    "source": "cf3217b461202ba1"
+  },
+  "Could not load the canvas.": {
+    "text": "No se pudo cargar el lienzo.",
+    "source": "2e9516b7bd69ffb6"
+  },
+  "Loading the canvas…": {
+    "text": "Cargando el lienzo…",
+    "source": "1b080682ee07b287"
+  },
+  "The canvas is empty": {
+    "text": "El lienzo está vacío",
+    "source": "7d2fcbfdaba44bea"
+  },
+  "Make a chart": {
+    "text": "Crear un gráfico",
+    "source": "6e9f093854511fcd"
+  },
+  "Save": {
+    "text": "Guardar",
+    "source": "1509f561f2416598"
+  },
+  "Name": {
+    "text": "Nombre",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Description": {
+    "text": "Descripción",
+    "source": "526e0087cc3f254d"
+  },
+  "Notes": {
+    "text": "Notas",
+    "source": "8a7525b1492fb848"
+  },
+  "Dismiss": {
+    "text": "Descartar",
+    "source": "48845bff334a50a5"
+  },
+  "Search looks through the name, description and notes.": {
+    "text": "La búsqueda revisa el nombre, la descripción y las notas.",
+    "source": "2146c0c9ac6d44f6"
+  },
+  "Open on canvas": {
+    "text": "Abrir en el lienzo",
+    "source": "41c4341007bcc22d"
+  },
+  "Edit name and notes": {
+    "text": "Editar nombre y notas",
+    "source": "0b1e3ed2075a2787"
+  },
+  "Move to Trash": {
+    "text": "Mover a la papelera",
+    "source": "9adcdf33dce13da7"
+  },
+  "Could not search saved charts.": {
+    "text": "No se pudieron buscar los gráficos guardados.",
+    "source": "0ad3a72a65c98881"
+  },
+  "Searching…": {
+    "text": "Buscando…",
+    "source": "c31723ab330289fe"
+  },
+  "No saved charts match.": {
+    "text": "Ningún gráfico guardado coincide.",
+    "source": "dda61d5d39fe9fd5"
+  },
+  "Go to the canvas": {
+    "text": "Ir al lienzo",
+    "source": "b6e2de6e0e05d180"
+  },
+  "Search saved charts": {
+    "text": "Buscar gráficos guardados",
+    "source": "a24c53decaea9c5f"
+  },
+  "Search names, descriptions and notes": {
+    "text": "Busca en nombres, descripciones y notas",
+    "source": "e174b225b2893e99"
   }
 }

@@ -198,5 +198,13 @@
   "Cancelled": {
     "text": "Cancelado",
     "source": "d353a99eb4556847"
+  },
+  "Some assistant tools were unavailable at startup.": {
+    "text": "Algunas herramientas del asistente no estaban disponibles al iniciar la aplicación.",
+    "source": "1e47c7896f585a8d"
+  },
+  "Filters": {
+    "text": "Filtros",
+    "source": "546ebb8eb993ea56"
   }
 }

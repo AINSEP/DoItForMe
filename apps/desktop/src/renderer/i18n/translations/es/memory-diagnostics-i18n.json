@@ -1,0 +1,106 @@
+{
+  "Open memory breakdown": {
+    "text": "Ver desglose de memoria",
+    "source": "8b3d5e4a618089de"
+  },
+  "App memory": {
+    "text": "Memoria de la aplicación",
+    "source": "842d4a6d719fab6d"
+  },
+  "App memory and CPU": {
+    "text": "Memoria y CPU de la aplicación",
+    "source": "6971683a5876e93e"
+  },
+  "App process resources": {
+    "text": "Recursos de los procesos de la aplicación",
+    "source": "8c975cf79979b7ce"
+  },
+  "Total app memory": {
+    "text": "Memoria total de la aplicación",
+    "source": "3292b57e611862f4"
+  },
+  "High memory": {
+    "text": "Uso elevado de memoria",
+    "source": "5e644c364e57f069"
+  },
+  "Sustained high CPU": {
+    "text": "Uso elevado y sostenido de CPU",
+    "source": "96b583c84c97908b"
+  },
+  "Main process": {
+    "text": "Proceso principal",
+    "source": "8d1a09cfd347526f"
+  },
+  "Renderer": {
+    "text": "Proceso de renderizado",
+    "source": "9deb780b4331c60e"
+  },
+  "GPU process": {
+    "text": "Proceso de GPU",
+    "source": "c11b562c86ea8c6a"
+  },
+  "App helper": {
+    "text": "Proceso auxiliar",
+    "source": "feee4fd5819d9806"
+  },
+  "Browser host": {
+    "text": "Servidor del modo navegador",
+    "source": "94a52e64f1608530"
+  },
+  "Agent engine": {
+    "text": "Motor del agente",
+    "source": "6ba6f4e1fc8ca0b7"
+  },
+  "Child process": {
+    "text": "Proceso secundario",
+    "source": "5312865a4eab04f9"
+  },
+  "Child processes": {
+    "text": "Procesos secundarios",
+    "source": "f48c0cb42bb3570e"
+  },
+  "Unnamed process": {
+    "text": "Proceso sin nombre",
+    "source": "2bac4be2e6e2d402"
+  },
+  "Process readings are unavailable.": {
+    "text": "Las mediciones de los procesos no están disponibles.",
+    "source": "096826ad38c0d029"
+  },
+  "Only this app and its child processes are included. Browser mode does not count your browser. RSS can count shared memory more than once.": {
+    "text": "Solo se incluyen esta aplicación y sus procesos secundarios. El modo navegador no cuenta tu navegador. RSS puede contar la memoria compartida más de una vez.",
+    "source": "cd58e956b778675a"
+  },
+  "CPU is measured across samples. 100% is one fully used CPU core.": {
+    "text": "La CPU se mide entre muestras. El 100 % equivale a un núcleo de CPU en uso completo.",
+    "source": "0800b0f8f5325f84"
+  },
+  "Could not mark the notification read.": {
+    "text": "No se pudo marcar la notificación como leída.",
+    "source": "68f0f6117d7cab65"
+  },
+  "{value} GB": {
+    "text": "{value} GB",
+    "source": "258b210d32e2d003"
+  },
+  "{value} MB": {
+    "text": "{value} MB",
+    "source": "5d688607191d232c"
+  },
+  "{value} approx.": {
+    "text": "{value} aprox.",
+    "source": "97ca565dceffb924"
+  },
+  "Process": {
+    "text": "Proceso",
+    "source": "e083bd83e9d3e97e"
+  },
+  "PID": {
+    "text": "PID",
+    "source": "3f302a2a7158a024"
+  },
+  "CPU": {
+    "text": "CPU",
+    "source": "db9a4c7d4c195ebf"
+  }
+}

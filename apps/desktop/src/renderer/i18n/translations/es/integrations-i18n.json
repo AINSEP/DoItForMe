@@ -266,5 +266,33 @@
   "Move server to Trash": {
     "text": "Mover el servidor a la papelera",
     "source": "7fdce0d49f8a6167"
+  },
+  "The server did not answer within {seconds} seconds. Try Check connection again; a first start can download the server.": {
+    "text": "El servidor no respondió en {seconds} segundos. Vuelve a usar Comprobar conexión; el primer inicio puede descargar el servidor.",
+    "source": "4f0ab51787505bab"
+  },
+  "The command was not found on this computer. Check that it is installed.": {
+    "text": "No se encontró el comando en este equipo. Comprueba que esté instalado.",
+    "source": "9ae482c61e82dbb8"
+  },
+  "The server process stopped while starting. Check the command and its arguments.": {
+    "text": "El proceso del servidor se detuvo al iniciarse. Revisa el comando y sus argumentos.",
+    "source": "e68f9d2eefac76f4"
+  },
+  "The server answered with HTTP {status}.": {
+    "text": "El servidor respondió con HTTP {status}.",
+    "source": "6bb5ea8eff3ab5e2"
+  },
+  "The server sent a reply that is not valid MCP.": {
+    "text": "El servidor envió una respuesta que no es MCP válido.",
+    "source": "eb8e46f292f6c94b"
+  },
+  "The server could not be reached. Check the URL and your connection.": {
+    "text": "No se pudo contactar con el servidor. Revisa la URL y tu conexión.",
+    "source": "c78b8034a04e3ea3"
+  },
+  "The connection failed. Try Check connection again.": {
+    "text": "La conexión falló. Vuelve a usar Comprobar conexión.",
+    "source": "5e6f93738943d132"
   }
 }

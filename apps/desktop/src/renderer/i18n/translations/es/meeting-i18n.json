@@ -1,0 +1,242 @@
+{
+  "Meeting recording": {
+    "text": "Grabación de reunión",
+    "source": "e34f57c2d8494287"
+  },
+  "Record meeting": {
+    "text": "Grabar reunión",
+    "source": "ca7461385a849b05"
+  },
+  "Start microphone recording": {
+    "text": "Iniciar grabación del micrófono",
+    "source": "7435c51bdbe9eec8"
+  },
+  "Start microphone recording?": {
+    "text": "¿Iniciar grabación del micrófono?",
+    "source": "f37d2cba4e988f13"
+  },
+  "Start recording": {
+    "text": "Iniciar grabación",
+    "source": "30756af0134e4bf1"
+  },
+  "Start an explicit local microphone recording (up to 30 minutes), only when the user asks to record.": {
+    "text": "Inicia una grabación local de micrófono de hasta 30 minutos cuando la solicites.",
+    "source": "c9d4a2e63c5743fb"
+  },
+  "Open one app window to start a microphone recording from chat.": {
+    "text": "Abre una sola ventana de la aplicación para grabar desde el chat.",
+    "source": "1765db9de0b97440"
+  },
+  "Waiting for microphone": {
+    "text": "Esperando el micrófono",
+    "source": "171eb1b04cd1e1d1"
+  },
+  "Recording": {
+    "text": "Grabando",
+    "source": "80e8dd1a5a05f707"
+  },
+  "Stop recording": {
+    "text": "Detener grabación",
+    "source": "3d591e826d545919"
+  },
+  "Saving recording": {
+    "text": "Guardando grabación",
+    "source": "f15ef1a2514dc678"
+  },
+  "Recording saved": {
+    "text": "Grabación guardada",
+    "source": "b81274bafb79c42c"
+  },
+  "Discard microphone recording?": {
+    "text": "¿Descartar la grabación del micrófono?",
+    "source": "dfca21a7c569a5e5"
+  },
+  "Discard recording": {
+    "text": "Descartar grabación",
+    "source": "ae9e10026615c184"
+  },
+  "Discard an unfinished microphone recording or move the saved audio to Trash. Use recording.status for the ID.": {
+    "text": "Descarta la grabación en curso o mueve el audio guardado a la Papelera.",
+    "source": "edb599f2961a1861"
+  },
+  "Allow access to a connected microphone, then try recording again.": {
+    "text": "Permite el acceso a un micrófono conectado y vuelve a intentar la grabación.",
+    "source": "5b7c67f4ff3f48a7"
+  },
+  "Could not record microphone audio.": {
+    "text": "No se pudo grabar el audio del micrófono.",
+    "source": "68902acb35531441"
+  },
+  "No microphone audio was captured.": {
+    "text": "No se capturó audio del micrófono.",
+    "source": "ff862247297fb000"
+  },
+  "Could not save the microphone recording to Library.": {
+    "text": "No se pudo guardar la grabación en la Biblioteca.",
+    "source": "dadca50080c80c6c"
+  },
+  "The recording window closed.": {
+    "text": "Se cerró la ventana de grabación.",
+    "source": "ec2bf091cac2a1f1"
+  },
+  "The recording window reloaded.": {
+    "text": "Se recargó la ventana de grabación.",
+    "source": "99dd04fb2e3826b8"
+  },
+  "This microphone recording is unavailable.": {
+    "text": "Esta grabación del micrófono no está disponible.",
+    "source": "ce8cb3f40f86b093"
+  },
+  "This recording or transcript is unavailable.": {
+    "text": "Esta grabación o transcripción no está disponible.",
+    "source": "6a7fcd7e51ffb1b8"
+  },
+  "Open recording in Library": {
+    "text": "Abrir grabación en la Biblioteca",
+    "source": "1a69d286bd278f04"
+  },
+  "Open transcript in Library": {
+    "text": "Abrir transcripción en la Biblioteca",
+    "source": "24c81e5887c7eaa6"
+  },
+  "Transcribe recording": {
+    "text": "Transcribir grabación",
+    "source": "614d0975e5037795"
+  },
+  "Speech-to-text provider": {
+    "text": "Proveedor de voz a texto",
+    "source": "5c61bdcc105ba93d"
+  },
+  "Loading transcription providers…": {
+    "text": "Cargando proveedores de transcripción…",
+    "source": "0663fd4835835ab7"
+  },
+  "Enable and connect a speech-to-text provider in Agent Plugins.": {
+    "text": "Activa y conecta un proveedor de voz a texto en Complementos de agente.",
+    "source": "7c19918bad8d4a72"
+  },
+  "Review the upload destination before sending this recording.": {
+    "text": "Revisa el destino de la carga antes de enviar la grabación.",
+    "source": "34011b592a8cd03c"
+  },
+  "Upload recording for transcription?": {
+    "text": "¿Enviar la grabación para transcribirla?",
+    "source": "07f13a585cd452c3"
+  },
+  "Upload recording": {
+    "text": "Enviar grabación",
+    "source": "f56db16a6a15831d"
+  },
+  "Send the selected Library recording to a speech-to-text provider and save a time-coded transcript.": {
+    "text": "Envía la grabación seleccionada a un servicio de voz a texto y guarda una transcripción con marcas de tiempo.",
+    "source": "b88dd81cbc537aa9"
+  },
+  "Transcript saved in Library.": {
+    "text": "Transcripción guardada en la Biblioteca.",
+    "source": "7a1633cf30bcb5fb"
+  },
+  "No speech was detected in this recording.": {
+    "text": "No se detectó voz en esta grabación.",
+    "source": "75476f8d0e902cb4"
+  },
+  "Command approval was declined or expired.": {
+    "text": "Se rechazó la solicitud o caducó.",
+    "source": "1ee624f7838e2c66"
+  },
+  "Share transcript with this chat and draft a review request": {
+    "text": "Compartir la transcripción con este chat y redactar una solicitud de revisión",
+    "source": "9457d8c96b5f7c73"
+  },
+  "Share transcript with this chat?": {
+    "text": "¿Compartir la transcripción con este chat?",
+    "source": "e50bf9fa859dc038"
+  },
+  "Share transcript": {
+    "text": "Compartir transcripción",
+    "source": "cd882b6b46c54ce4"
+  },
+  "Grant only the current chat access to the selected transcript for timestamped decision and to-do proposals.": {
+    "text": "Da acceso a este chat a la transcripción para proponer decisiones y tareas con marcas de tiempo.",
+    "source": "404be2a756b6171a"
+  },
+  "Review meeting transcript {reference}. Queue confirmed decisions and to-dos with exact timestamped evidence in Action Items for my review.": {
+    "text": "Revisa la transcripción {reference}. Pon las decisiones confirmadas y las tareas pendientes en Elementos de acción con citas exactas y marcas de tiempo para que las revise.",
+    "source": "503824e9fde052ca"
+  },
+  "Remove a chat reference before adding the transcript.": {
+    "text": "Quita una referencia del chat antes de agregar la transcripción.",
+    "source": "b47727e46decc9a6"
+  },
+  "Ask the assistant to extract decisions and to-dos from a meeting transcript or document.": {
+    "text": "Pide al asistente que extraiga decisiones y tareas de una transcripción o un documento.",
+    "source": "f232e561ef5e069f"
+  },
+  "Pending proposals": {
+    "text": "Propuestas pendientes",
+    "source": "fd96ee1d27062674"
+  },
+  "Selected proposal": {
+    "text": "Propuesta seleccionada",
+    "source": "7af52dc77ab04355"
+  },
+  "Proposal view": {
+    "text": "Vista de propuesta",
+    "source": "871cf5fc5e4a8413"
+  },
+  "Evidence": {
+    "text": "Evidencia",
+    "source": "03867aea70acaf4c"
+  },
+  "Decision": {
+    "text": "Decisión",
+    "source": "640ae4baf96061fe"
+  },
+  "Kind": {
+    "text": "Tipo",
+    "source": "f5387f9bb6ed7031"
+  },
+  "Approve and create Meeting Decision": {
+    "text": "Aprobar y crear una decisión de reunión",
+    "source": "8a6ffacc0c9e131c"
+  },
+  "Create Meeting Decision": {
+    "text": "Crear una decisión de reunión",
+    "source": "7721cd313254b235"
+  },
+  "Create To-do": {
+    "text": "Crear tarea",
+    "source": "40e20840bd823522"
+  },
+  "Dismiss Action Item": {
+    "text": "Descartar elemento de acción",
+    "source": "6496df27991b2f9b"
+  },
+  "Approve proposal?": {
+    "text": "¿Aprobar la propuesta?",
+    "source": "ebb76454e2859048"
+  },
+  "Dismiss proposal?": {
+    "text": "¿Descartar la propuesta?",
+    "source": "e16c85e7dea771a4"
+  },
+  "Dismiss proposal": {
+    "text": "Descartar propuesta",
+    "source": "3b72ea19589b3a18"
+  },
+  "Meeting decision created.": {
+    "text": "Se creó la decisión de reunión.",
+    "source": "7973e04018d04882"
+  },
+  "Previous proposals": {
+    "text": "Propuestas anteriores",
+    "source": "7a33d8c3aecd3fd8"
+  },
+  "Next proposals": {
+    "text": "Propuestas siguientes",
+    "source": "1875f56dafc845fb"
+  },
+  "{first}–{last} of {total}": {
+    "text": "{first}–{last} de {total}",
+    "source": "064f204669580161"
+  }
+}

@@ -106,5 +106,41 @@
   "Opening Office…": {
     "text": "Abriendo Office…",
     "source": "936e3a813e69b919"
+  },
+  "Could not read the image.": {
+    "text": "No se pudo leer la imagen.",
+    "source": "39207fea6cffeb4b"
+  },
+  "Drop DOCX, Markdown, text, PDF or image files": {
+    "text": "Suelta archivos DOCX, Markdown, de texto, PDF o imágenes",
+    "source": "f6e227ae380e43dd"
+  },
+  "Drop XLSX or CSV files": {
+    "text": "Suelta archivos XLSX o CSV",
+    "source": "5a88c4afc0dc9d9f"
+  },
+  "Save or review your changes before dropping files here.": {
+    "text": "Guarda o revisa tus cambios antes de soltar archivos aquí.",
+    "source": "ad72e07466f8004a"
+  },
+  "Added {count} file to this document.": {
+    "text": "Se añadió {count} archivo a este documento.",
+    "source": "7d46c94fc8a3b2f5"
+  },
+  "Added {count} files to this document.": {
+    "text": "Se añadieron {count} archivos a este documento.",
+    "source": "c3ad148706dfdd5d"
+  },
+  "Skipped unsupported files.": {
+    "text": "Se omitieron los archivos no compatibles.",
+    "source": "eb9c29308215a7cb"
+  },
+  "The import could not finish.": {
+    "text": "No se pudo completar la importación.",
+    "source": "b21d37d9c5157651"
+  },
+  "Choose DOCX, Markdown, text, PDF or image files. Text documents can be up to 5 MB.": {
+    "text": "Elige archivos DOCX, Markdown, de texto, PDF o imágenes. Los documentos de texto pueden ocupar hasta 5 MB.",
+    "source": "5d321d2a975d6b8a"
   }
 }

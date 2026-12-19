@@ -958,5 +958,109 @@
   "Export JSON": {
     "text": "Exportar JSON",
     "source": "ff25653ee9e47f2a"
+  },
+  "Task results": {
+    "text": "Resultados de tareas",
+    "source": "aa77e9c22958400d"
+  },
+  "The binding path is missing in the source response.": {
+    "text": "La ruta del vínculo no existe en la respuesta de origen.",
+    "source": "b9d7dea0375e2b9d"
+  },
+  "The binding result does not match this component slot.": {
+    "text": "El resultado del vínculo no es compatible con este campo del componente.",
+    "source": "635ec09e07f03cd4"
+  },
+  "No saved views yet": {
+    "text": "Aún no hay vistas guardadas",
+    "source": "861d00de83e6681c"
+  },
+  "Copy a sample, build one in New, or ask the assistant to make one.": {
+    "text": "Copia un ejemplo, crea una en Nuevo o pide al asistente que haga una.",
+    "source": "4f5a089858564b5e"
+  },
+  "A view is a page built from your live app data, like open tasks or today’s calendar, that you can save and pin to the sidebar.": {
+    "text": "Una vista es una página creada con los datos en vivo de la app, como las tareas abiertas o el calendario de hoy, que puedes guardar y fijar en la barra lateral.",
+    "source": "04be0a4e1abab95f"
+  },
+  "Views sections": {
+    "text": "Secciones de Vistas",
+    "source": "1648ef15a90b6afb"
+  },
+  "Samples": {
+    "text": "Ejemplos",
+    "source": "bc228b269ce0d87f"
+  },
+  "Back to saved views": {
+    "text": "Volver a las vistas guardadas",
+    "source": "2410b117c89d3bb2"
+  },
+  "This is an unsaved copy. Change it with Edit canvas, then Save to Views to keep it.": {
+    "text": "Esta es una copia sin guardar. Cámbiala con Editar lienzo y luego usa Guardar en Vistas para conservarla.",
+    "source": "3cdcc7bdc9da5b6c"
+  },
+  "Start from a blank view, or copy a sample and change it.": {
+    "text": "Empieza con una vista en blanco o copia un ejemplo y cámbialo.",
+    "source": "c7433bbe3847a3dc"
+  },
+  "Start a blank view": {
+    "text": "Empezar una vista en blanco",
+    "source": "0cf9fea95e64c263"
+  },
+  "Browse samples": {
+    "text": "Ver ejemplos",
+    "source": "36cfe910fd378fcc"
+  },
+  "View moved to Trash.": {
+    "text": "Vista movida a la papelera.",
+    "source": "48c7c5487ebb9bad"
+  },
+  "Ready-made examples. Using one makes your own copy in New; the sample stays as it is.": {
+    "text": "Ejemplos listos para usar. Al usar uno se crea tu propia copia en Nuevo; el ejemplo no cambia.",
+    "source": "fbc6b805b07d9fe9"
+  },
+  "Use this sample": {
+    "text": "Usar este ejemplo",
+    "source": "e1739508f2a05690"
+  },
+  "Could not copy this sample.": {
+    "text": "No se pudo copiar este ejemplo.",
+    "source": "beaacda7a17b03cf"
+  },
+  "Tasks due this week": {
+    "text": "Tareas que vencen esta semana",
+    "source": "a695f291e72fac96"
+  },
+  "Every open task due this week, soonest first.": {
+    "text": "Todas las tareas abiertas que vencen esta semana, de la más próxima a la más lejana.",
+    "source": "91f969c06f70e0c6"
+  },
+  "Today at a glance": {
+    "text": "Hoy de un vistazo",
+    "source": "fddaedb997f21f8e"
+  },
+  "Today's calendar next to the tasks due today.": {
+    "text": "El calendario de hoy junto a las tareas que vencen hoy.",
+    "source": "55fe009724e83d3c"
+  },
+  "Overdue tasks": {
+    "text": "Tareas vencidas",
+    "source": "f85955213f9f7996"
+  },
+  "Open tasks past their due date, so nothing slips.": {
+    "text": "Tareas abiertas con la fecha de vencimiento pasada, para que nada se escape.",
+    "source": "ce3884c277ec1638"
+  },
+  "Weekly review checklist": {
+    "text": "Lista de revisión semanal",
+    "source": "d397083aa41fca1c"
+  },
+  "A short checklist you tick through every Friday.": {
+    "text": "Una lista breve para repasar cada viernes.",
+    "source": "5e86cd8a95a6d49a"
+  },
+  "No saved pages yet": {
+    "text": "Aún no hay páginas guardadas",
+    "source": "9df0bf37b85df450"
   }
 }
