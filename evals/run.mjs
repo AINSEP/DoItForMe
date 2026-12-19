@@ -87,16 +87,37 @@ const { values: opt } = parseArgs({
 const log = (...a) => console.log(...a);
 const home = (p) => p.replace(os.homedir(), '~');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-// One listener per page, shared by every case that reuses it, so page crashes stay visible.
-// The log is never cleared: each case grades only the entries after its own start index.
+// The old collector documented its reuse and grading policy in these two notes.
+
+/*
+ * One listener per page, shared by every case that reuses it, so page crashes stay visible.
+ * The log is never cleared: each case grades only the entries after its own start index.
+ */
+
+/*
+ * A reused page keeps earlier cases' errors; only this case's own may turn a timeout into a fail.
+ */
+
+// Reuse the listener and replace its buffer when a case starts.
 const pageErrorLogs = new WeakMap();
-function watchPageErrors(page) {
+const PAGE_ERROR_LIMIT = 20;
+const PAGE_ERROR_LENGTH = 240;
+
+export function beginPageErrors(page) {
   if (!pageErrorLogs.has(page)) {
-    const errors = [];
-    pageErrorLogs.set(page, errors);
-    page.on('pageerror', (error) => errors.push(String(error?.message ?? error).split('\n')[0]));
+    page.on('pageerror', (error) => recordPageError(pageErrorLogs.get(page), error));
   }
-  return pageErrorLogs.get(page);
+  const buffer = { messages: [], overflow: 0 };
+  pageErrorLogs.set(page, buffer);
+  return buffer;
+}
+
+function recordPageError(buffer, error) {
+  if (buffer.messages.length >= PAGE_ERROR_LIMIT) {
+    buffer.overflow++;
+    return;
+  }
+  buffer.messages.push(String(error?.message ?? error).slice(0, PAGE_ERROR_LENGTH).split('\n', 1)[0]);
 }
 
 const cloud = opt['cloud-fixture'];
@@ -239,7 +260,7 @@ async function settle({ page }) {
 // Before watch-window reuse, every case opened a context. Reuse clears browser storage instead.
 /* Opens the app in a new browser context (fresh localStorage) and skips first-run screens. */
 /** Opens the app in a clean browsing session and skips first-run screens. */
-async function openApp({ url, clock, reminder, captureDir, reuse = false }) {
+async function openApp({ url, clock, reminder, captureDir, reuse = false, state = {} }) {
   const viewport = { width: 1440, height: 900 };
   let context, page;
   const close = async () => {
@@ -251,32 +272,46 @@ async function openApp({ url, clock, reminder, captureDir, reuse = false }) {
     if (reuse) {
       watchWindow ??= await createWatchWindow({ browser: chromium.browser, viewport });
       ({ context, page } = watchWindow);
+      state.pageErrors = beginPageErrors(page);
       await watchWindow.prepare(url, clock);
     } else {
-      context = await chromium.browser.newContext({ viewport,
-        ...(captureDir ? captureSettings(captureDir) : {}), ...(clock ? { timezoneId: clock.timeZone, locale: 'en-US' } : {}) });
-      if (captureDir) await startCapture(context);
-      if (clock) await context.addInitScript(clock.init);
+      context = await createCaseContext({ viewport, captureDir, clock, url });
+      page = await context.newPage();
+      state.pageErrors = beginPageErrors(page);
     }
     if (reminder) await context.grantPermissions(['notifications'], { origin: new URL(url).origin });
-    if (!reuse) {
-      const host = new URL(url);
-      const localOrigins = new Set([host.origin, `http://127.0.0.1:${host.port}`]);
-      await context.route(/^https?:/iu, (route) => localOrigins.has(new URL(route.request().url()).origin) ? route.continue() : route.abort());
-      page = await context.newPage();
-    }
-    if (captureDir) await cloudBanner(page, process.env.DIFM_CLOUD_DEMO_CASE);
-    // The first load of a fresh host compiles the renderer through Vite; under load that can take minutes.
-    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 180_000 });
-    if (reuse) await page.bringToFront();
-    await page.waitForFunction(() => Boolean(window.difm), null, { timeout: 180_000 });
-    await page.waitForTimeout(1500);
-    await settle({ page });
-    return { page, close, pageErrors: watchPageErrors(page) };
+    await loadCasePage({ page, captureDir, url, reuse });
+    return { page, close };
   } catch (error) {
-    await close();
+    await close().catch((cleanupError) => log(catalogCleanupFailure('close the case window after setup failed', cleanupError)));
     throw error;
   }
+}
+
+async function createCaseContext({ viewport, captureDir, clock, url }) {
+  const context = await chromium.browser.newContext({ viewport,
+    ...(captureDir ? captureSettings(captureDir) : {}), ...(clock ? { timezoneId: clock.timeZone, locale: 'en-US' } : {}) });
+  try {
+    if (captureDir) await startCapture(context);
+    if (clock) await context.addInitScript(clock.init);
+    const host = new URL(url);
+    const localOrigins = new Set([host.origin, `http://127.0.0.1:${host.port}`]);
+    await context.route(/^https?:/iu, (route) => localOrigins.has(new URL(route.request().url()).origin) ? route.continue() : route.abort());
+    return context;
+  } catch (error) {
+    await context.close().catch((cleanupError) => log(catalogCleanupFailure('close the case context after setup failed', cleanupError)));
+    throw error;
+  }
+}
+
+async function loadCasePage({ page, captureDir, url, reuse }) {
+  if (captureDir) await cloudBanner(page, process.env.DIFM_CLOUD_DEMO_CASE);
+  // The first load of a fresh host compiles the renderer through Vite; under load that can take minutes.
+  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 180_000 });
+  if (reuse) await page.bringToFront();
+  await page.waitForFunction(() => Boolean(window.difm), null, { timeout: 180_000 });
+  await page.waitForTimeout(1500);
+  await settle({ page });
 }
 
 // Exercise MediaRecorder with a synthetic input and keep the real microphone out of the eval.
@@ -459,22 +494,19 @@ function filledCase({ c, clock, browserFixture }) {
   return fill({ ...c, fixture: [...seed, ...(c.fixture ?? [])] }, fixtureNow, browserFixture?.facts);
 }
 
-function beginCase({ c, engine, state, clock, browserFixture, pageErrors = [], key }) {
+function beginCase({ c, engine, state, clock, browserFixture, key }) {
   if (clock) process.env.TZ = c.clock.timeZone;
   const civilNow = clock?.now ?? Date.now;
   const nowElapsed = clock ? () => performance.now() : Date.now;
   const cc = filledCase({ c, clock, browserFixture });
   const budget = cc.budget[cloud ? 'codex' : engine];
-  initCaseState(state, { pageErrors, nowElapsed, toCivil: clock?.toCivil });
+  initCaseState(state, { nowElapsed, toCivil: clock?.toCivil });
   log(`\n[${key}] ${cc.title ?? ''}`);
   return { cc, budget, civilNow, nowElapsed };
 }
 
-function initCaseState(state, { pageErrors, nowElapsed, toCivil }) {
+function initCaseState(state, { nowElapsed, toCivil }) {
   // Setup errors before the first prompt are the harness's; later phases can prove app behavior.
-  state.pageErrors = pageErrors;
-  // A reused page keeps earlier cases' errors; only this case's own may turn a timeout into a fail.
-  state.pageErrorStart = pageErrors.length;
   state.fixtureExpected = { library: [], calendar: [] };
   state.startedAt = nowElapsed();
   state.nowElapsed = nowElapsed;
@@ -774,33 +806,63 @@ async function efficiencyFor(options) {
 async function failed({ page, r, e, dataDir, state, browserFixture }) {
   const shot = path.join(shotsDir, `${r.c.id}-${r.engine}-${r.attempt}-error.png`);
   await page?.screenshot({ path: shot }).catch(() => {});
-  const { since } = state;
+  const grade = gradeCaseFailure(e, state);
+  log(`  ERROR [${grade.code}] ${grade.error}`);
+  const drive = state.toCivil ? { ...state.drive, realSince: state.realSince, toCivil: state.toCivil } : state.drive;
+  const trace = await failureTrace({ r, dataDir, since: state.since, drive, error: grade.error });
+  const seconds = state.startedAt ? Math.round((state.nowElapsed() - state.startedAt) / 100) / 10 : 0;
+  const metrics = await failureMetrics({ r, dataDir, state, drive, seconds });
+  const navigation = r.c.suite === 'nav-matrix' ? { reached: false, hash: page && new URL(page.url()).hash } : undefined;
+  return failureResult({ r, state, browserFixture, grade, trace, drive, metrics, seconds, navigation, shot });
+}
+
+function gradeCaseFailure(error, state) {
   // Failed checkpoints already prove app behavior unless the check itself errored.
   const provenFailure = (state.drive?.checkpoints ?? []).filter(({ pass, detail }) => !pass && !/^check error:/u.test(detail ?? ''))
     .map(({ name, detail }) => `${name}: ${detail}`).join(' / ') || undefined;
-  const grade = failureAttempt(e, { phase: state.phase ?? 'setup', pageErrors: (state.pageErrors ?? []).slice(state.pageErrorStart ?? 0), provenFailure });
-  log(`  ERROR [${grade.code}] ${grade.error}`);
-  const drive = state.toCivil ? { ...state.drive, realSince: state.realSince, toCivil: state.toCivil } : state.drive;
-  const trace = dataDir && await writeTrace({ directory: path.join(runDir, 'traces', `${r.c.id}-${r.engine}-${r.attempt}`),
-    dataDir, since: since ?? Date.now(), engine: r.engine, c: r.c, error: grade.error, drive,
-    replies: since ? repliesSince({ dataDir, since }).map(({ content }) => content) : [] }).catch(() => undefined);
-  const invokeMetrics = dataDir && since !== undefined && ['nav-matrix', 'first-call'].includes(r.c.suite)
+  return failureAttempt(error, { phase: state.phase ?? 'setup', pageErrors: state.pageErrors?.messages, provenFailure });
+}
+
+async function failureTrace({ r, dataDir, since, drive, error }) {
+  if (!dataDir) return undefined;
+  try {
+    return await writeTrace({ directory: path.join(runDir, 'traces', `${r.c.id}-${r.engine}-${r.attempt}`),
+      dataDir, since: since ?? Date.now(), engine: r.engine, c: r.c, error, drive,
+      replies: since ? repliesSince({ dataDir, since }).map(({ content }) => content) : [] });
+  } catch (cause) {
+    log(catalogCleanupFailure('write the trace after the case error', cause));
+    return undefined;
+  }
+}
+
+async function failureMetrics({ r, dataDir, state, drive, seconds }) {
+  const { since } = state;
+  if (!dataDir || since === undefined) return { efficiency: { unavailable: true } };
+  const invokeMetrics = ['nav-matrix', 'first-call'].includes(r.c.suite)
     ? await measureInvokes({ dataDir, since, command: r.c.command }).catch((error) => {
       log(catalogCleanupFailure('collect invoke metrics after the case error', error));
       return undefined;
     }) : undefined;
-  const navigation = r.c.suite === 'nav-matrix' ? { reached: false, hash: page && new URL(page.url()).hash } : undefined;
-  const seconds = state.startedAt ? Math.round((state.nowElapsed() - state.startedAt) / 100) / 10 : 0;
-  const efficiency = dataDir && since !== undefined && drive
+  const efficiency = drive
     ? await efficiencyFor({ dataDir, since, drive, steps: r.c.turns, seconds, failures: await collectFailures({
       dataDir, since, realSince: state.realSince, engine: drive.turnWindows?.at(-1)?.engine ?? r.engine,
     }).catch((error) => {
       log(catalogCleanupFailure('collect tool failures for efficiency after the case error', error));
       return undefined;
     }) }) : { unavailable: true };
-  return { invokeMetrics, efficiency, navigation, trace: trace && home(trace.file), gaps: trace?.gaps ?? [{ code: 'f', category: 'Engine or harness problem', evidence: 'Trace unavailable after harness error.', fix: 'Check the host and trace setup logs.' }],
+  return { invokeMetrics, efficiency };
+}
+
+function failureResult({ r, state, browserFixture, grade, trace, drive, metrics, seconds, navigation, shot }) {
+  const pageErrors = state.pageErrors ?? { messages: [], overflow: 0 };
+  return { ...metrics, navigation, trace: trace && home(trace.file), gaps: trace?.gaps ?? [{ code: 'f', category: 'Engine or harness problem', evidence: 'Trace unavailable after harness error.', fix: 'Check the host and trace setup logs.' }],
     command: r.c.command, id: r.c.id, page: r.c.page, engine: r.engine, attempt: r.attempt, ...grade,
-    checks: drive?.checkpoints ?? [], fixtureEvidence: state.fixtureEvidence, knownRed: r.c.knownRed, seconds, approvals: drive?.approvals ?? [], shots: [home(shot)], browserRecords: browserFixture?.records, browserMode: browserFixture?.mode };
+    pageErrorCount: pageErrors.messages.length + pageErrors.overflow, pageErrorOverflow: pageErrors.overflow,
+    checks: drive?.checkpoints ?? [], fixtureEvidence: state.fixtureEvidence, knownRed: r.c.knownRed, seconds, approvals: drive?.approvals ?? [], shots: [home(shot)], ...caseBrowserEvidence(browserFixture) };
+}
+
+function caseBrowserEvidence(browserFixture) {
+  return { browserRecords: browserFixture?.records, browserMode: browserFixture?.mode };
 }
 
 if (runAsMain) {
@@ -817,15 +879,16 @@ try {
     const dataDir = await makeDataDir(path.join(runDir, 'data'));
     host = await startHost({ repo, port, dataDir, trace: true, logFile: path.join(runDir, 'host.log'), log });
     const reuseShared = reuse();
-    let app = opt['keep-open'] || reuseShared ? undefined : await openApp({ url: host.url });
+    let app;
     for (const r of runs) {
       if (r.c.skip) { attempts.push(await runOne({ ...r })); continue; }
       const state = {};
       let outcome;
       try {
-        app ??= await openApp({ url: host.url, reuse: reuseShared });
+        if (app) state.pageErrors = beginPageErrors(app.page);
+        else app = await openApp({ url: host.url, reuse: reuseShared, state });
         await showCaseBanner(app.page, `${r.c.id} · ${r.engine}`, 'Setting up');
-        outcome = await runOne({ page: app.page, dataDir, state, serverUrl: host.url, pageErrors: app.pageErrors, ...r });
+        outcome = await runOne({ page: app.page, dataDir, state, serverUrl: host.url, ...r });
       } catch (e) {
         outcome = await failed({ page: app?.page, r, e, dataDir, state });
         if (!opt['keep-open'] && !reuseShared && app) {
@@ -850,7 +913,6 @@ try {
       const captureDir = cloud ? path.join(caseDir, 'capture-app') : undefined;
       const reuseCase = reuse({ captureDir, browserFixture: r.c.browserFixture, disabledCalendar: r.c.fixtureRequirements === 'today' });
       let page;
-      let pageErrors;
       let dataDir;
       let browserFixture;
       let companion;
@@ -886,10 +948,10 @@ try {
           reminder: r.c.fixtureRequirements === 'reminders' ? r.c.id.split('-').at(-1) : undefined,
           feed: Boolean(r.c.feedFixture), computer: Boolean(r.c.computerFixture), transcription: Boolean(r.c.transcriptionFixture),
         }, clock: clock?.launch, chromiumPath: clock && (cloud ? process.env.DIFM_CLOUD_CHROMIUM : bundledChromium()), trace: true, logFile: path.join(caseDir, 'host.log'), log });
-        ({ page, close: closeApp, pageErrors } = await openApp({ url: host.url, clock, reminder: r.c.fixtureRequirements === 'reminders',
-          reuse: reuseCase, captureDir }));
+        ({ page, close: closeApp } = await openApp({ url: host.url, clock, reminder: r.c.fixtureRequirements === 'reminders',
+          reuse: reuseCase, captureDir, state }));
         await showCaseBanner(page, `${r.c.id} · ${r.engine}`, 'Setting up');
-        outcome = await runOne({ page, dataDir, state, browserFixture, clock, serverUrl: host.url, pageErrors,
+        outcome = await runOne({ page, dataDir, state, browserFixture, clock, serverUrl: host.url,
           disabledCompanion: r.c.fixtureRequirements === 'today' ? (options) => runDisabledCalendar({
           ...options, caseDir, r, repo, makeDataDir,
           openApp: cloud ? (params) => openApp({ ...params, captureDir: path.join(caseDir, 'capture-calendar-' + (params.calendarDisabled ? 'disabled' : 'seed')) }) : openApp,
