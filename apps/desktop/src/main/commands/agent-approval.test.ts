@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { CommandRegistry, defineCommand, type Caller } from '@difm/commands';
+import type { TaskArtifact } from '@difm/contracts';
+import { registerTaskDraftCommands } from '@difm/tasks/tools';
 import { z } from 'zod';
 import { createDesktopCommands } from './service.ts';
 
@@ -106,4 +108,33 @@ test('approval decisions persist separately from the initiator and preserve exis
     { turn: 'denied', actor: 'agent', state: 'failed', approval_decision: 'declined' },
     { turn: 'prior', actor: 'agent', state: 'applied', approval_decision: null },
   ]);
+});
+
+test('draft approval records local risk and asks a person even on a new agent transport', async () => {
+  const id = randomUUID();
+  const taskId = randomUUID();
+  let state: TaskArtifact['state'] = 'draft';
+  let approved = false;
+  const registry = new CommandRegistry<Caller>({
+    newId: randomUUID, now: Date.now, log: () => {},
+    approve: async ({ command, payload, risk, preview }) => {
+      assert.equal(command, 'task.approveDraft');
+      assert.deepEqual(payload, { id });
+      assert.equal(risk, 'local-reversible');
+      assert.equal(preview?.detail, 'Sample task\n\nLetter\n\nDraft text');
+      return approved;
+    },
+  });
+  registerTaskDraftCommands({ registry, tasks: {
+    readDraft: () => ({ id, taskId, taskTitle: 'Sample task', kind: 'Letter', state,
+      content: 'Draft text', fileRef: null, createdAt: '2026-01-01T00:00:00Z' }),
+    approve: (input) => { assert.deepEqual(input, { id }); state = 'approved'; },
+    editDraft: () => assert.fail('Approval should only change the draft state.'),
+  } });
+  const future = { ...agent, origin: 'future' } as unknown as Caller;
+  await assert.rejects(registry.invoke('task.approveDraft', { id }, future), { status: 'declined' });
+  assert.equal(state, 'draft');
+  approved = true;
+  assert.equal(await registry.invoke('task.approveDraft', { id }, future), null);
+  assert.equal(state, 'approved');
 });

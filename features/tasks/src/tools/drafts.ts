@@ -5,7 +5,7 @@ import { redactSecrets } from '@difm/contracts';
 import { taskIdInput } from '@difm/contracts';
 import type { TaskService } from '../adapters/tasks/service.ts';
 
-export function registerTaskDraftCommands({ registry, tasks }: { registry: DesktopRegistry; tasks: TaskService }) {
+export function registerTaskDraftCommands({ registry, tasks }: { registry: DesktopRegistry; tasks: Pick<TaskService, 'readDraft' | 'editDraft' | 'approve'> }) {
   const draft = ({ id }: { id: string }, { actor }: CommandCaller) => {
     const entry = tasks.readDraft({ id, actor });
     if (entry.state !== 'draft') throw new CommandRefusal('INPUT', 'This draft is unavailable or already approved.');
@@ -16,8 +16,8 @@ export function registerTaskDraftCommands({ registry, tasks }: { registry: Deskt
       draft(input, caller);
       tasks.editDraft(input);
     } }));
-  registry.register(command({ output: jsonOutput, id: 'task.approveDraft', description: 'Approve the exact saved artifact identified by its draft ID from task.get. Requires user confirmation when called from chat.',
-    input: taskIdInput, risk: 'external', riskFor: (_, { actor }) => actor === 'user' ? 'local-reversible' : 'external',
+  registry.register(command({ output: jsonOutput, id: 'task.approveDraft', description: 'Approve the exact saved artifact identified by its draft ID from task.get. Requires confirmation from a person when called by an agent.',
+    input: taskIdInput, risk: 'local-reversible', agentNeedsPerson: true,
     revision: (input, caller) => JSON.stringify(draft(input, caller)),
     approval: (input, caller) => {
       const entry = draft(input, caller);

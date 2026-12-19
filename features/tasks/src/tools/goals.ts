@@ -62,6 +62,7 @@ function registerWrites({ registry, engine }: GoalCommandPorts) {
         if (error instanceof GoalRefusal) throw new CommandRefusal('INPUT', error.message);
         throw error;
       }
+      // Extra tries can immediately launch another task engine run with its existing tool access.
       return 'external';
     },
     approvalCopy: { title: 'Give this goal more tries', summary: 'Each extra try runs the task again with its engine, which can act outside the app.', actionVerb: 'Add tries' },
