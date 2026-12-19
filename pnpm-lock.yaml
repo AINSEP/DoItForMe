@@ -1165,6 +1165,9 @@ importers:
 
   packages/editor:
     dependencies:
+      '@jini-ai/core':
+        specifier: 0.7.28
+        version: 0.7.28
       '@tiptap/core':
         specifier: 3.35.1
         version: 3.35.1(@tiptap/pm@3.35.1)

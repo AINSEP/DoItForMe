@@ -7,6 +7,7 @@ import type { PhoneRunStore } from './phone-run-store.js';
 
 const maxBytes = 250 * 1024;
 const maxFiles = 6;
+// Keep the SVG serialization stable at the PNG export boundary.
 function chartText(value: string) {
   return phoneText(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
