@@ -7,7 +7,7 @@
 }
 .difm-notification-inbox {
   position: absolute; inset-inline-end: 0; inset-block-start: calc(100% + var(--space-2)); z-index: var(--z-popover); inline-size: min(380px, calc(100vw - 24px));
-  background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-lg); box-shadow: var(--overlay-shadow); overflow: hidden;
+  background: var(--surface); border: var(--border-width) solid var(--border-strong); border-radius: var(--r-lg); box-shadow: var(--overlay-shadow); overflow: hidden;
 }
 .difm-notification-inbox header {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-3) var(--space-4);
@@ -23,12 +23,12 @@
   font-size: var(--text-sm); line-height: 1.4;
 }
 .difm-notification-item + .difm-notification-item { border-block-start: 1px solid var(--border); }
-.difm-notification-item[data-unread="true"] { background: var(--surface-2); }
+.difm-notification-item[data-unread="true"] { background: var(--selected-bg); }
 .difm-notification-item[data-unread="true"]::before {
   content: ''; position: absolute; inset-inline-start: var(--space-1-5); inset-block-start: calc(var(--space-3) + 6px);
   inline-size: 6px; block-size: 6px; border-radius: var(--r-round); background: var(--accent);
 }
-.difm-notification-item:has(.difm-notification-open):hover { background: var(--surface-3); }
+.difm-notification-item:has(.difm-notification-open):hover { background: var(--hover-bg); }
 /* The title is the item's link; its ::after stretches over the row so the whole row opens it. */
 .difm-notification-title { color: var(--fg); font-weight: var(--weight-semibold); }
 .difm-notification-open { text-decoration: none; }
@@ -47,7 +47,7 @@
   position: relative; z-index: 1; margin-inline-start: auto; padding: 0 var(--space-1-5); border: 0; border-radius: var(--r-sm);
   background: transparent; color: var(--link); font-size: var(--text-xs); font-weight: var(--weight-medium); cursor: pointer;
 }
-.difm-notification-retry:hover { background: var(--surface-3); }
+.difm-notification-retry:hover { background: var(--hover-bg); }
 .difm-notification-permission p, .difm-notification-settings p { max-inline-size: 72ch; }
 .difm-notification-settings { display: grid; gap: var(--card-gap); }
 .difm-notification-preference { display: grid; gap: var(--space-2-5); margin: 0; padding: var(--card-inset); border: 1px solid var(--border); border-radius: var(--r-sm); }
