@@ -26,5 +26,13 @@
   "failed": {
     "text": "ناکام",
     "source": "5d28a90f4498a814"
+  },
+  "Running": {
+    "text": "چل رہی ہے",
+    "source": "f4ccae29e1bb0c20"
+  },
+  "Done": {
+    "text": "ہو گیا",
+    "source": "11a6767d5674c7e4"
   }
 }

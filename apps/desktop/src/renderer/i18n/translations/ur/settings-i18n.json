@@ -102,5 +102,21 @@
   "Could not save interface preferences.": {
     "text": "انٹرفیس ترجیحات محفوظ نہیں ہو سکیں۔",
     "source": "baedd48bc9e67852"
+  },
+  "Your CLIs": {
+    "text": "آپ کی CLIs",
+    "source": "1b5d9165a04242aa"
+  },
+  "Ready": {
+    "text": "تیار",
+    "source": "5fa7aac5375c5815"
+  },
+  "Connected": {
+    "text": "منسلک",
+    "source": "22965568d22a14ee"
+  },
+  "About": {
+    "text": "تعارف",
+    "source": "4efca0d10c5feb8e"
   }
 }
