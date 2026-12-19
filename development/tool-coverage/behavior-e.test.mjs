@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
+import { access, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { after, before } from 'node:test';
@@ -503,7 +503,7 @@ test('Plugin reads and controls stop at the missing account grant without connec
   }));
 
 test('Plugin staging binds the exact archive for approval; enable and removal touch only that package',
-  ['plugin.prepareInstall', 'plugin.install', 'plugin.enable', 'plugin.remove'], () => fixture.turn(async (turn) => {
+  ['plugin.prepareInstall', 'plugin.install', 'plugin.enable', 'plugin.remove', 'plugin.trashData'], () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);
     const available = await read('plugin.list', { status: 'available' });
     const target = available.find(({ id }) => id === 'github-pages');
@@ -528,32 +528,36 @@ test('Plugin staging binds the exact archive for approval; enable and removal to
     await review(act('plugin.enable', { id, enabled: true }), { title: /Change plugin availability/u, detail: new RegExp(id),
       beforeDecision: () => assert.equal(pluginRow(id).enabled, 0) });
     assert.equal(pluginRow(id).enabled, 1);
-    await act('plugin.remove', { id });
-    assert.equal(trash('plugin', id), id);
-    assert.equal(pluginRow(id).enabled, 0);
+    const { root } = JSON.parse(pluginRow(id).payload);
+    await review(act('plugin.trashData', { id }), { detail: new RegExp(id) });
+    assert.equal(pluginRow(id).enabled, 1);
+    await review(act('plugin.remove', { id }), { detail: new RegExp(id) });
+    assert.equal(pluginRow(id), undefined);
+    await assert.rejects(access(root), { code: 'ENOENT' });
     assert.deepEqual(pluginRow('page-builder'), decoy);
   }));
 
-test('A plugin prompt improvement persists, reads back and is moved to Trash without changing another prompt',
+test('A plugin prompt improvement stays active after update and can be moved to Trash',
   ['plugin.saveImprovement', 'plugin.removeImprovement'], async () => {
     const id = 'coverage-e-prompts';
     const upstream = 'Original rehearsal guidance.';
     const decoyText = 'Original backup guidance.';
     const file = 'prompts/rehearsal.md';
     const decoy = 'prompts/backup.md';
-    const archive = zipSync({
+    const archive = (version, prompt) => zipSync({
       'plugin.json': strToU8(JSON.stringify({
         $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',
-        name: id, version: '1.0.0', description: 'Local coverage prompt fixtures.',
+        name: id, version, description: 'Local coverage prompt fixtures.',
       })),
-      [file]: strToU8(upstream), [decoy]: strToU8(decoyText),
+      [file]: strToU8(prompt), [decoy]: strToU8(decoyText),
     });
-    await browser(async ({ id, bytes }) => {
+    const install = (version, prompt) => browser(async (bytes) => {
       const { plugins } = window.difm;
       const { token } = await plugins.preview({ family: 'agent', bytes: new Uint8Array(bytes) });
       await plugins.install({ token });
-      await plugins.toggle({ id, enabled: true });
-    }, { id, bytes: [...archive] });
+    }, [...archive(version, prompt)]);
+    await install('1.0.0', upstream);
+    await browser((id) => window.difm.plugins.toggle({ id, enabled: true }), id);
     await fixture.turn(async (turn) => {
       const { act, read } = commands(turn);
       const target = { id, file };
@@ -561,6 +565,8 @@ test('A plugin prompt improvement persists, reads back and is moved to Trash wit
       assert.equal((await read('plugin.readFile', target)).content, upstream);
       await act('plugin.saveImprovement', { ...target, content: text, expectedUpstream: upstream });
       const saved = () => db('SELECT content, base FROM plugin_overrides WHERE plugin_id=? AND file=?', [id, file]);
+      const updated = 'Updated upstream rehearsal guidance.';
+      await install('1.1.0', updated);
       assert.deepEqual({ ...saved() }, { content: text, base: upstream });
       assert.equal((await read('plugin.readFile', target)).content, text);
       await review(act('plugin.removeImprovement', target), { detail: /prompts\/rehearsal.md/u,
@@ -568,7 +574,7 @@ test('A plugin prompt improvement persists, reads back and is moved to Trash wit
       assert.equal(saved(), undefined);
       const key = JSON.stringify([id, file]);
       assert.equal(trash('pluginOverride', key), key);
-      assert.equal((await read('plugin.readFile', target)).content, upstream);
+      assert.equal((await read('plugin.readFile', target)).content, updated);
       assert.equal((await read('plugin.readFile', { id, file: decoy })).content, decoyText);
     });
   });
