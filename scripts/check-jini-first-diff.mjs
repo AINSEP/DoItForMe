@@ -1,0 +1,100 @@
+// Jini-first diff guard: looks at what this branch ADDS compared with main.
+// The folder guard (check-generic-placement.mjs) only sees new top-level folders; a 12-19 blind test
+// showed generic code also lands inside existing modules, and that an agent can allowlist its own folder.
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+
+const queuedPath = 'development/jini-queued.json';
+const allowlistPath = 'development/app-local-allowlist.json';
+const maxQueuedGrowth = 10;
+
+function git(...args) {
+  return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
+}
+
+function baseRef() {
+  const candidates = [process.env.JINI_FIRST_BASE, process.env.DIFM_GUARD_BASE, process.env.GITHUB_BASE_REF && `origin/${process.env.GITHUB_BASE_REF}`, 'origin/main'];
+  for (const ref of candidates.filter(Boolean)) {
+    try { return git('merge-base', 'HEAD', ref).trim(); } catch { /* try the next candidate */ }
+  }
+  return undefined;
+}
+
+const base = (() => { try { git('rev-parse', '--git-dir'); return baseRef(); } catch { return undefined; } })();
+if (!base) {
+  console.log('check-jini-first-diff: no git base found; skipped.');
+  process.exit(0);
+}
+
+// A commit trailer "Jini-check: ..." must name the Jini entry point used or the JINI GAP sent.
+const trailers = git('log', '--format=%B', `${base}..HEAD`)
+  .split('\n').filter((line) => /^Jini-check:/i.test(line.trim()));
+const acknowledged = trailers.some((line) => /@jini-ai\/|JINI GAP:/.test(line));
+
+const failures = [];
+const fail = (message) => failures.push(message);
+
+// 1. The app-local allowlist may only shrink without owner approval.
+// Pushes to main were already checked on their PR, where the owner's label is visible.
+if (existsSync(allowlistPath) && process.env.GITHUB_EVENT_NAME !== 'push') {
+  // Main has no allowlist yet when this guard itself lands: then the committed list is the baseline.
+  const before = (() => { try { return JSON.parse(git('show', `${base}:${allowlistPath}`)); } catch { return undefined; } })();
+  const known = new Set((before ?? []).map((entry) => entry.path));
+  const added = before ? JSON.parse(readFileSync(allowlistPath, 'utf8')).filter((entry) => !known.has(entry.path)) : [];
+  if (added.length > 0 && process.env.APP_LOCAL_APPROVED !== 'true') {
+    fail(`New app-local exceptions need the owner's OK (PR label "app-local-approved"): ${added.map((entry) => entry.path).join(', ')}. Don't build it here: write the JINI GAP in the PR body and stop.`);
+  }
+}
+
+// Added lines per file, from the diff against main.
+const added = new Map();
+let file;
+for (const line of git('diff', '--unified=0', '--no-color', base, '--', '.', ':(exclude)development/**', ':(exclude)**/*.md', ':(exclude)**/*.test.*').split('\n')) {
+  if (line.startsWith('+++ ')) { file = line.slice(4).replace(/^b\//, ''); continue; }
+  if (!file || file === '/dev/null') continue;
+  if (line.startsWith('+') && !line.startsWith('+++')) {
+    const entry = added.get(file) ?? { plus: 0, minus: 0, lines: [] };
+    entry.plus += 1; entry.lines.push(line.slice(1)); added.set(file, entry);
+  } else if (line.startsWith('-') && !line.startsWith('---')) {
+    const entry = added.get(file) ?? { plus: 0, minus: 0, lines: [] };
+    entry.minus += 1; added.set(file, entry);
+  }
+}
+
+const queued = existsSync(queuedPath) ? JSON.parse(readFileSync(queuedPath, 'utf8')) : { modules: [], signals: [] };
+const matchesPath = (path, pattern) => (pattern.endsWith('/') ? path.startsWith(pattern) : path === pattern || path.startsWith(`${pattern}/`))
+  || (pattern.includes('*') && new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]+')}(/|$)`).test(path));
+
+// 2. Growth inside a module that is queued to swap to (or move into) Jini.
+const growth = new Map();
+for (const [path, entry] of added) {
+  const module = queued.modules.find((candidate) => matchesPath(path, candidate.path));
+  if (!module) continue;
+  const total = growth.get(module) ?? 0;
+  growth.set(module, total + entry.plus - entry.minus);
+}
+for (const [module, net] of growth) {
+  if (net > maxQueuedGrowth && !acknowledged) {
+    fail(`${module.path} grew by ${net} lines, but it is queued for Jini: ${module.jini}. Use that entry point, or send a JINI GAP and add a "Jini-check: JINI GAP: <spec>" commit trailer.`);
+  }
+}
+
+// 3. Generic signals (vendor APIs, spreadsheet/cron/voice libraries, JSON-RPC servers, queued app packages) in added lines.
+for (const [path, entry] of added) {
+  for (const signal of queued.signals) {
+    const pattern = new RegExp(signal.pattern);
+    const hit = entry.lines.find((line) => pattern.test(line));
+    if (hit && !acknowledged) {
+      const appPackage = hit.match(/@difm\/([a-z-]+)/)?.[1];
+      const jini = (appPackage && queued.modules.find((candidate) => candidate.path === `packages/${appPackage}`)?.jini) || signal.jini;
+      fail(`${path}: "${hit.trim().slice(0, 100)}" is generic (${signal.what}). Jini: ${jini}. Use it, or send a JINI GAP and add a "Jini-check: JINI GAP: <spec>" commit trailer.`);
+    }
+  }
+}
+
+if (failures.length > 0) {
+  console.error(`Jini-first check failed (${failures.length}):\n- ${failures.join('\n- ')}`);
+  process.exitCode = 1;
+} else {
+  console.log(`check-jini-first-diff: ok (${added.size} changed files checked against ${base.slice(0, 8)}${acknowledged ? '; Jini-check trailer present' : ''}).`);
+}
