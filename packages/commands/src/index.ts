@@ -89,13 +89,18 @@ function modelInputExample({ uiOnly, example }: { uiOnly?: boolean; example?: un
 
 type ApprovalDelegation<C extends Caller> = true | ((caller: C) => boolean);
 
+type StatelessFreshness = { freshness: 'stateless'; freshnessReason: string };
+type Freshness<I, C> = { revision?: (input: I, caller: C) => string | Promise<string>; freshness?: never; freshnessReason?: never }
+  | (StatelessFreshness & { revision?: never });
+type SerializeCommand = <T>(run: () => Promise<T>) => Promise<T>;
+
 type CommandSpec<C extends Caller, I extends z.ZodType, O extends z.ZodType> = {
   id: string; description: string; risk: Risk;
   input: I; output: O;
   inputSchema?: Schema; outputSchema?: Schema; usageNotes?: string; uiOnly?: boolean; humanStep?: HumanStep; example?: z.input<I>; background?: boolean; guidanceCapabilities?: readonly string[];
   apply: (input: z.output<I>, caller: C) => z.input<O> | Promise<z.input<O>>;
   inverse?: (input: z.output<I>, caller: C) => (output: z.output<O>, raw: z.input<O>) => Inverse | undefined;
-  revision?: (input: z.output<I>, caller: C) => string;
+  serialize?: SerializeCommand;
   approvalCopy?: ApprovalCopy;
   approval?: (input: z.output<I>, caller: C) => ApprovalPreview | Promise<ApprovalPreview>;
   selectBrowserAccess?: (input: z.output<I>, access: BrowserAccess, caller: C) => z.output<I>;
@@ -106,13 +111,15 @@ type CommandSpec<C extends Caller, I extends z.ZodType, O extends z.ZodType> = {
   /** A person must confirm when the AI calls this, whatever its risk. The person's own click needs no card. */
   agentNeedsPerson?: true | ((input: z.output<I>) => boolean);
   handlesApproval?: ApprovalDelegation<C>;
-};
+} & Freshness<z.output<I>, C>;
 
 function prepareCommand<C extends Caller, I extends z.ZodType, O extends z.ZodType>(spec: CommandSpec<C, I, O>, raw: unknown, caller: C): ReturnType<Command<C>['prepare']> {
   let input = parseInput(spec.input, raw);
   return {
     risk: spec.riskFor?.(input, caller) ?? spec.risk,
-    revision: () => spec.revision?.(input, caller) ?? '',
+    revision: spec.revision && (() => spec.revision!(input, caller)),
+    freshnessReason: spec.freshness === 'stateless' ? spec.freshnessReason : undefined,
+    serialize: spec.serialize,
     approvalDetails: spec.approvalDetails ? () => spec.approvalDetails!(input, caller) : undefined,
     selectBrowserAccess: spec.selectBrowserAccess ? (value) => { input = parseInput(spec.input, spec.selectBrowserAccess!(input, value, caller)); } : undefined,
     needsApprovalForInput: typeof spec.agentNeedsPerson === 'function' && spec.agentNeedsPerson(input),
@@ -166,7 +173,9 @@ export type Command<C extends Caller> = {
   inputIssues?: (raw: unknown) => z.ZodError | undefined;
   prepare: (input: unknown, caller: C) => {
     risk: Risk;
-    revision: () => string;
+    revision?: () => string | Promise<string>;
+    freshnessReason?: string;
+    serialize?: SerializeCommand;
     approvalDetails?: () => unknown;
     selectBrowserAccess?: (value: BrowserAccess) => void;
     needsApprovalForInput?: boolean;
@@ -219,6 +228,34 @@ export class CommandApprovalError extends Error {
   constructor(readonly status: 'declined' | 'cancelled') {
     super(status === 'cancelled' ? 'Command approval was cancelled.' : 'Command approval was declined or expired.');
   }
+}
+
+type RevisionReader = () => string | Promise<string> | undefined;
+
+function approvalRevision(id: string, revision?: RevisionReader, reason?: string): RevisionReader {
+  if (revision) return revision;
+  if (!reason?.trim() || /[\r\n]/u.test(reason)) {
+    throw new Error(`Command ${id} requires a revision reader or a one-line stateless freshness reason.`);
+  }
+  return () => undefined;
+}
+
+async function readReviewedRevision(revision: RevisionReader) {
+  try { return await revision(); }
+  catch (error) { throw new CommandRefusal('CHANGED', undefined, { cause: error }); }
+}
+
+function approvalRecheck(revision: RevisionReader, reviewed: string | undefined, input: unknown, payload: string) {
+  return async () => {
+    if (await readReviewedRevision(revision) !== reviewed || canonical(input) !== payload) {
+      throw new CommandRefusal('CHANGED');
+    }
+  };
+}
+
+function approvalPayload(quoted: { payload: unknown } | undefined, details: (() => unknown) | undefined, input: unknown) {
+  if (quoted) return JSON.parse(canonical(quoted.payload));
+  return JSON.parse(canonical(details ? details() : input));
 }
 
 /** Serialize by key so object property order does not affect an approval. JSON payloads only. */
@@ -298,9 +335,13 @@ export class CommandRegistry<C extends Caller> {
     const entry = this.#operation({ command: id, caller, risk: command.info.risk });
     try {
       const { input, prepared } = this.#prepareOperation(command, raw, caller, entry);
-      await this.#verifyApproval(entry, { command, input, prepared, caller });
-      caller.signal?.throwIfAborted();
-      const { output, inverse } = await (id === 'undo.apply' ? prepared.apply() : this.#apply(prepared));
+      const revalidate = await this.#verifyApproval(entry, { command, input, prepared, caller });
+      const apply = async () => {
+        await revalidate?.();
+        caller.signal?.throwIfAborted();
+        return id === 'undo.apply' ? prepared.apply() : this.#apply(prepared);
+      };
+      const { output, inverse } = await (prepared.serialize ? prepared.serialize(apply) : apply());
       this.#completeOperation(entry, inverse);
       return await this.#observe({ id, input, caller, output });
     } catch (error) {
@@ -353,8 +394,10 @@ export class CommandRegistry<C extends Caller> {
     const originCanPrompt = caller.origin === 'ai-run' || prepared.requiresRendererApproval;
     if (!personConfirms && !(reviewableRisk && originCanPrompt)) return;
     const checkTarget = await this.#requireApproval(entry, command.info, input, prepared, caller);
-    if (command.available?.() === false) throw new CommandRefusal('UNAVAILABLE');
-    checkTarget();
+    return async () => {
+      if (command.available?.() === false) throw new CommandRefusal('UNAVAILABLE');
+      await checkTarget();
+    };
   }
 
   #recordApproval(entry: Operation, accepted: boolean, signal?: AbortSignal) {
@@ -364,27 +407,23 @@ export class CommandRegistry<C extends Caller> {
     if (!accepted || signal?.aborted) throw new CommandApprovalError(signal?.aborted ? 'cancelled' : 'declined');
   }
 
-  async #requireApproval(entry: Operation, info: CommandInfo, input: unknown, { revision: revisionOf, approval, approvalDetails: details, selectBrowserAccess, quote, risk }: ReturnType<Command<C>['prepare']>, caller: C) {
+  async #requireApproval(entry: Operation, info: CommandInfo, input: unknown, { revision: revisionOf, freshnessReason, approval, approvalDetails: details, selectBrowserAccess, quote, risk }: ReturnType<Command<C>['prepare']>, caller: C) {
+    const revision = approvalRevision(info.id, revisionOf, freshnessReason);
     const payload = canonical(input);
     const quoted = await quote?.();
     // A quote can discover dependencies such as the credential or source record.
-    const targetRevision = revisionOf();
-    const review = quoted ? canonical(quoted.payload) : details ? canonical(details()) : payload;
-    const checkTarget = () => {
-      if (revisionOf() !== targetRevision || canonical(input) !== payload) {
-        throw new CommandRefusal('CHANGED');
-      }
-    };
+    const checkTarget = approvalRecheck(revision, await revision(), input, payload);
+    const review = approvalPayload(quoted, details, input);
     const preview = await approval?.();
     let browserAccess: BrowserAccess | undefined;
     const accepted = await this.#options.approve({
       id: this.#options.newId(), command: info.id, description: quoted?.description ?? info.description,
-      payload: JSON.parse(review), preview, risk,
+      payload: review, preview, risk,
       ...(selectBrowserAccess && preview?.browserAccess && { chooseBrowserAccess: (value: BrowserAccess) => { browserAccess = value; } }),
     }, caller);
     this.#recordApproval(entry, accepted, caller.signal);
-    return () => {
-      checkTarget();
+    return async () => {
+      await checkTarget();
       if (browserAccess !== undefined) selectBrowserAccess?.(browserAccess);
     };
   }

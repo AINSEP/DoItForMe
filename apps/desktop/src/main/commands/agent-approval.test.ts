@@ -34,7 +34,7 @@ function approvalHarness(accepted: boolean) {
     },
   });
   const sample = {
-    description: 'Update a sample.', input: z.strictObject({}), output: z.null(),
+    description: 'Update a sample.', freshness: 'stateless' as const, freshnessReason: 'The fixture only records calls.', input: z.strictObject({}), output: z.null(),
     apply: () => { events.push('apply'); return null; },
   };
   registry.register(command({ ...sample, id: 'sample.confirm', risk: 'local-reversible', agentNeedsPerson: true }));

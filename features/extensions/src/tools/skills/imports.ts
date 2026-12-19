@@ -25,6 +25,10 @@ export function bindSkillImportCommands(ports: Ports) {
   registry.register(command({ id: 'skill.catalog', description: 'List or search skills from a source such as hermes, including compatibility and installed status.',
     input: skillCatalogQuery, output: z.array(skillCatalogEntry), risk: 'read', apply: async (input) => { await packages.ready; return imports.catalog(input); } }));
   registry.register(command({ output: jsonOutput, id: 'skill.import', input: skillKey, risk: 'external',
+    revision: async (input) => {
+      await packages.ready;
+      return JSON.stringify([imports.load(input), packages.find({ id: importedId(input) })?.digest]);
+    },
     riskFor: (_, caller) => caller.actor === 'agent' ? 'external' : 'local-reversible',
     description: 'Import a selected skill as an agent plugin. Skills requiring terminal or file access stay disabled until the user grants access on the Skills page.',
     apply: async (input) => {

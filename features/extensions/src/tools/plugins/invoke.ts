@@ -116,9 +116,10 @@ export function registerPluginInvocationCommands(ports: PluginToolPorts & {
   registry: DesktopRegistry; router?: ActionRouter; place?: Placement; canWrite: (runId: string) => boolean; requestCredential?: RequestCredential;
 }) {
   const read = bindPluginToolRead(ports);
+  const { riskFor, revision } = reviewMeteredReads(ports);
   ports.registry.register(command({ id: 'plugin.callRead',
     description: 'Invoke a read-only tool declared by an enabled bundled plugin. Read its skill for arguments.',
-    input, output: z.json(), risk: 'read', background: true, ...reviewMeteredReads(ports), apply: async (raw, caller) => {
+    input, output: z.json(), risk: 'read', background: true, riskFor, revision, apply: async (raw, caller) => {
       const request = resolveCall(ports.packages, raw);
       if (!caller.tool || !caller.chatScope?.libraryChatId) throw new CommandRefusal('INPUT', 'This action requires an active chat.');
       const { context, options } = caller.tool;

@@ -73,6 +73,11 @@ export function bindActionModeCommands<C extends CommandCaller>({ registry, mode
     input: actionRoute, output: preview, risk: 'read', apply: (input, caller) => proposedRoute(modes, input, caller),
   }));
   registry.register(command({ id: 'action.settings', description: 'Read or change Settings → How the AI can act. Use action state to read chromeIntegration.claude and action chromeIntegration with enabled true or false to set the Claude in Chrome preference for future runs. Browser-tab is the shared DIFM Chrome tab fallback for Codex. Use browser.ainsep_status for AINSEP availability.',
+    revision: (input) => {
+      if (input.action !== 'toggle') return 'none';
+      const plugin = modes.runtimePlugin(input.mode);
+      return JSON.stringify([modes.state().enabled[input.mode], plugin && modes.pluginEnabled({ id: plugin })]);
+    },
     input: actionModeRequest, output: z.unknown(), risk: 'local-reversible',
     approvalCopy: { title: 'Enable browser access?', summary: 'Allow the DIFM Chrome extension to be used from chat.', actionVerb: 'Enable browser' },
     riskFor: (input) => input.action === 'toggle' && input.enabled ? 'external'

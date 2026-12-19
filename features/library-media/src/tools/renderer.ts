@@ -124,6 +124,7 @@ function libraryNative<C extends Caller>({ library, preview, play, readText, sca
   command({ ...nativeOutput, id: 'library.drop', input: drop, risk: 'bulk',
     description: 'Import local files dropped by the user.', apply: actions.drop }),
   command({ ...nativeOutput, id: 'library.export', input: fileId, risk: 'external',
+    revision: ({ id }) => JSON.stringify(library.get({ id }) ?? null),
     description: 'Save a Library item to a folder chosen by the user.', apply: actions.export }),
   command({ ...nativeOutput, id: 'library.play', input: fileId, risk: 'read',
     description: 'Open a local media stream in the player.', apply: play }),

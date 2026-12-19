@@ -140,7 +140,7 @@ function registerScheduleChanges(registry: DesktopRegistry, schedules: Schedules
     apply: (request) => request.input.recipe ? schedules.recipes.confirm({ previewId: request.id }) : schedules.proposals.confirm(request) }));
   registry.register(command({ output: jsonOutput, id: 'schedule.retryDelivery', description: 'Retry only the failed or denied delivery of a saved run, using the run id (not the schedule id or cursor) from schedule.history. This does not run the schedule again.',
     approvalCopy: { title: 'Retry delivery', summary: 'Retry the original delivery without running the schedule again.', actionVerb: 'Retry delivery' },
-    input: retry.omit({ action: true }), risk: 'external', apply: schedules.retryDelivery }));
+    input: retry.omit({ action: true }), risk: 'external', revision: schedules.deliveryRevision, apply: schedules.retryDelivery }));
   registry.register(command({ output: jsonOutput, id: 'schedule.dismiss', description: 'Dismiss a pending schedule proposal.', input: dismiss,
     risk: 'local-reversible', uiOnly: true, apply: schedules.proposals.dismiss }));
 }

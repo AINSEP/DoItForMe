@@ -1,3 +1,4 @@
+import { statSync } from 'node:fs';
 import { CommandRefusal } from '@difm/commands';
 import { jsonOutput, type Caller, type defineCommand } from '@difm/commands';
 import { ToolInputError } from '@jini-ai/core';
@@ -33,13 +34,20 @@ export type FilesCommandPorts<C extends Caller> = {
 };
 
 /** Finds or creates each folder along a "/"-separated path and returns the last one. */
+function pathSegments(value: string) {
+  return value.split('/').map((part) => part.trim()).filter(Boolean).map((segment) => folderName.parse(segment));
+}
+
+function findChild(folders: readonly FileFolder[], parentId: string | null, name: string) {
+  return folders.find((folder) => folder.parentId === parentId && folder.name.toLowerCase() === name.toLowerCase());
+}
+
 export function ensureFolderPath(service: FilesService, value: string, root: string | null = null, color?: typeof folderColors[number]) {
   let parentId = root;
   let created = false;
-  const segments = value.split('/').map((part) => part.trim()).filter(Boolean);
-  for (const [index, segment] of segments.entries()) {
-    const name = folderName.parse(segment);
-    const existing = service.folders.list().find((folder) => folder.parentId === parentId && folder.name.toLowerCase() === name.toLowerCase());
+  const segments = pathSegments(value);
+  for (const [index, name] of segments.entries()) {
+    const existing = findChild(service.folders.list(), parentId, name);
     const folder = existing ?? service.folders.create({ name, parentId, color: index === segments.length - 1 ? color : undefined });
     created ||= !existing;
     parentId = folder.id;
@@ -94,7 +102,7 @@ function listFiles(service: FilesService, input: z.output<typeof listInput>) {
 }
 
 function registerFolderCommands<C extends Caller>({ registry, command, service }: FilesCommandPorts<C>) {
-  registry.register(command({ output: jsonOutput, id: 'files.folder.create', risk: 'local-reversible', description: 'Create a folder in Folders. Give a name (and optional parentId) or a path such as "Work/Receipts"; an existing folder with that name is reused.',
+  registry.register(command({ output: jsonOutput, id: 'files.folder.create', serialize: service.serialize, risk: 'local-reversible', description: 'Create a folder in Folders. Give a name (and optional parentId) or a path such as "Work/Receipts"; an existing folder with that name is reused.',
     input: z.strictObject({ name: folderName.optional(), path: path.optional(), parentId: parent.optional(), color: z.enum(folderColors).optional() }),
     apply: ({ name, path: value, parentId = null, color }, caller) => {
       if (!name && !value) throw new CommandRefusal('INPUT', 'Name a folder.');
@@ -105,15 +113,16 @@ function registerFolderCommands<C extends Caller>({ registry, command, service }
       const folder = ensureFolderPath(service, value ?? name!, parentId, color);
       return { ...service.folders.folder(folder.id), path: folderPath(service.folders.list(), folder.id), created: folder.created };
     } }));
-  registry.register(command({ output: jsonOutput, id: 'files.folder.rename', risk: 'local-reversible', description: 'Rename a folder.',
+  registry.register(command({ output: jsonOutput, id: 'files.folder.rename', serialize: service.serialize, risk: 'local-reversible', description: 'Rename a folder.',
     input: z.strictObject({ id, name: folderName }), apply: (input) => service.folders.rename(input) }));
-  registry.register(command({ output: jsonOutput, id: 'files.folder.move', risk: 'local-reversible', description: 'Move a whole folder (with its subfolders and items) into another folder, for example "move the Receipts folder into Taxes", or to the top level with parentId null. To move files rather than a folder, use files.move.',
+  registry.register(command({ output: jsonOutput, id: 'files.folder.move', serialize: service.serialize, risk: 'local-reversible', description: 'Move a whole folder (with its subfolders and items) into another folder, for example "move the Receipts folder into Taxes", or to the top level with parentId null. To move files rather than a folder, use files.move.',
     input: z.strictObject({ id, parentId: parent }), apply: (input) => service.folders.move(input) }));
-  registry.register(command({ output: jsonOutput, id: 'files.folder.color', risk: 'local-reversible', description: 'Set or clear a folder color.',
+  registry.register(command({ output: jsonOutput, id: 'files.folder.color', serialize: service.serialize, risk: 'local-reversible', description: 'Set or clear a folder color.',
     input: z.strictObject({ id, color: z.enum(folderColors).nullable() }), apply: (input) => service.folders.color(input) }));
   registry.register(command({ output: jsonOutput, id: 'files.folder.delete', risk: 'local-reversible', riskFor: agentDestructive,
     description: 'Move folders (and their subfolders) to Trash. Their items stay available in their source apps.',
     input: z.strictObject({ ids: z.array(id).min(1).max(200) }),
+    serialize: service.serialize, revision: ({ ids }) => folderDeleteRevision(service, ids),
     approval: ({ ids }) => ({ title: 'Move folders to Trash?', confirmLabel: 'Move to Trash',
       detail: ids.map((folder) => folderPath(service.folders.list(), folder) || folder).join('\n') }),
     apply: ({ ids }, caller) => { service.folders.remove(ids, caller); return { trashed: ids.length }; } }));
@@ -131,22 +140,22 @@ function registerItemCommands<C extends Caller>({ registry, command, service, pr
   registry.register(command({ output: jsonOutput, id: 'files.list', risk: 'read',
     description: 'List the Folders root or a folder by ID or full path. For a folder name without its full path, use files.search. Use sort added for recently added files, ordered by addedAt in that folder. Use everywhere true to enumerate the source catalog, including loose items.',
     input: listInput, apply: (input) => listFiles(service, input) }));
-  registry.register(command({ output: jsonOutput, id: 'files.move', risk: 'local-reversible',
+  registry.register(command({ output: jsonOutput, id: 'files.move', serialize: service.serialize, risk: 'local-reversible',
     description: 'Move item references between folders with fromFolderId and folderId. To retain other references, specify fromFolderId. To file loose items, pass fromFolderId null. If omitted, replace all existing placements.',
     input: z.strictObject({ keys, folderId: parent.optional(), fromFolderId: parent.optional(), path: path.optional() }),
     apply: ({ keys: items, folderId, fromFolderId, path: value }) => {
       if (folderId === undefined && !value) throw new CommandRefusal('INPUT', 'Choose a folder, or pass folderId null to remove a reference.');
       return service.move(items, value ? ensureFolderPath(service, value).id : folderId ?? null, fromFolderId);
     } }));
-  registry.register(command({ output: jsonOutput, id: 'files.item.add', risk: 'local-reversible', input: itemPlacementInput,
+  registry.register(command({ output: jsonOutput, id: 'files.item.add', serialize: service.serialize, risk: 'local-reversible', input: itemPlacementInput,
     description: 'Add existing items to a folder as references. Keep references in any other folders.',
     apply: ({ keys, folderId }) => service.move(keys, folderId, null) }));
-  registry.register(command({ output: jsonOutput, id: 'files.item.remove', risk: 'local-reversible', input: itemPlacementInput,
+  registry.register(command({ output: jsonOutput, id: 'files.item.remove', serialize: service.serialize, risk: 'local-reversible', input: itemPlacementInput,
     description: 'Remove existing item references from this folder. The originals stay in their source apps.',
     apply: ({ keys, folderId }) => service.move(keys, null, folderId) }));
-  registry.register(command({ output: jsonOutput, id: 'files.rename', risk: 'local-reversible', description: 'Rename a file, doc, sheet or deck by its item key. A file keeps its extension: "Invoice March" on invoice.pdf becomes "Invoice March.pdf".',
+  registry.register(command({ output: jsonOutput, id: 'files.rename', serialize: service.serialize, risk: 'local-reversible', description: 'Rename a file, doc, sheet or deck by its item key. A file keeps its extension: "Invoice March" on invoice.pdf becomes "Invoice March.pdf".',
     input: z.strictObject({ key: fileItemKey, name: z.string().trim().min(1).max(200) }), apply: ({ key, name }) => service.rename(key, name) }));
-  registry.register(command({ output: jsonOutput, id: 'files.duplicate', risk: 'local-reversible', description: 'Duplicate a Library file, doc or sheet into the same folder.',
+  registry.register(command({ output: jsonOutput, id: 'files.duplicate', serialize: service.serialize, risk: 'local-reversible', description: 'Duplicate a Library file, doc or sheet into the same folder.',
     input: z.strictObject({ key: fileItemKey }), apply: async ({ key }, caller) => {
       const source = service.find(key);
       const scope = turnScope(caller);
@@ -160,6 +169,7 @@ function registerItemCommands<C extends Caller>({ registry, command, service, pr
   registry.register(command({ output: jsonOutput, id: 'files.delete', risk: 'local-reversible', riskFor: agentDestructive,
     description: 'Move files to Trash (Docs and Sheets go to Office Trash). Restore them from Trash.',
     input: z.strictObject({ keys: keys.max(200) }),
+    serialize: service.serialize, revision: ({ keys }) => JSON.stringify(keys.map((key) => itemState(service, key))),
     approval: ({ keys: items }) => ({ title: 'Move files to Trash?', confirmLabel: 'Move to Trash',
       detail: items.map((key) => reviewName(service, key, report)).join('\n') }),
     apply: ({ keys: items }, caller) => service.remove(items, caller) }));
@@ -244,6 +254,83 @@ function registerNavigation<C extends Caller>({ registry, command, service, navi
     } }));
 }
 
+function itemState(service: FilesService, key: string, includeSharing = false) {
+  const entry = service.itemRevision(key);
+  if (!entry) return null;
+  const { shared, ...metadata } = entry;
+  return includeSharing ? { ...metadata, shared } : metadata;
+}
+
+function folderState(folders: readonly FileFolder[], id: string) {
+  const folder = folders.find((entry) => entry.id === id);
+  return folder && [id, folderPath(folders, id), folder.parentId, folder.created];
+}
+
+function subtreeIds(folders: readonly FileFolder[], ids: readonly string[]) {
+  const children = new Map<string | null, string[]>();
+  for (const { id, parentId } of folders) {
+    const siblings = children.get(parentId) ?? [];
+    siblings.push(id);
+    children.set(parentId, siblings);
+  }
+  const tree = new Set(ids);
+  for (const id of tree) for (const child of children.get(id) ?? []) tree.add(child);
+  return [...tree].sort();
+}
+
+function folderDeleteRevision(service: FilesService, ids: readonly string[]) {
+  const folders = service.folders.list();
+  const tree = subtreeIds(folders, ids);
+  const inside = new Set(tree);
+  const placements = service.folders.placements(folders);
+  const members = [...placements.keys()].sort().flatMap((key) => {
+    const references = placements.get(key)!.map(({ folderId }) => folderId).filter((id) => id && inside.has(id)).sort();
+    return references.length ? [[key, references, itemState(service, key) !== null]] : [];
+  });
+  return JSON.stringify([tree.map((id) => folderState(folders, id)), members]);
+}
+
+function pathResolution(folders: readonly FileFolder[], value: string) {
+  let parentId: string | null = null;
+  const resolved: unknown[] = [];
+  for (const name of pathSegments(value)) {
+    const folder = findChild(folders, parentId, name);
+    if (!folder) break;
+    resolved.push([folder.id, folder.name, folder.created]);
+    parentId = folder.id;
+  }
+  return resolved;
+}
+
+function organizeRevision(service: FilesService, input: z.output<typeof organizeInput>) {
+  const folders = service.folders.list();
+  const placements = service.folders.placements(folders);
+  const targets = new Set(input.folders.flatMap(({ keys }) => keys));
+  return JSON.stringify([
+    input.folders.map(({ path }) => pathResolution(folders, path)),
+    [...targets].map((key) => {
+      const item = itemState(service, key);
+      const references = item && placements.get(item.key)?.map(({ folderId }) => folderId).sort();
+      return [item, references];
+    }),
+  ]);
+}
+
+function pathState(path: string) {
+  try {
+    const stat = statSync(path, { bigint: true });
+    return [stat.dev, stat.ino, stat.size, stat.mtimeNs, stat.ctimeNs].map(String);
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT' || code === 'ENOTDIR') return null;
+    throw error;
+  }
+}
+
+function importRevision(service: FilesService, { paths, folderId }: { paths: string[]; folderId?: string | null }) {
+  return JSON.stringify([paths.map(pathState), folderId && folderState(service.folders.list(), folderId)]);
+}
+
 function reviewName(service: FilesService, key: string, report?: FilesReporter) {
   try { return service.find(key).name; }
   catch (error) { report?.({ operation: 'files.review.name', error }); return key; }
@@ -263,7 +350,8 @@ function organizePreview(service: FilesService, { folders, summary }: z.output<t
 function registerOrganize<C extends Caller>({ registry, command, service, report }: FilesCommandPorts<C>) {
   registry.register(command({ output: jsonOutput, id: 'files.organize', risk: 'bulk', riskFor: agentDestructive,
     description: 'Sort many files into folders in one step: give a plan of folder paths, each with item keys. Missing folders are created. The user approves the whole plan once. Nothing is deleted.',
-    input: organizeInput, approval: (input) => organizePreview(service, input, report),
+    input: organizeInput, serialize: service.serialize, revision: (input) => organizeRevision(service, input),
+    approval: (input) => organizePreview(service, input, report),
     apply: ({ folders }) => {
       const moved = folders.map(({ path: value, keys: items }) => {
         const folder = ensureFolderPath(service, value);
@@ -274,26 +362,33 @@ function registerOrganize<C extends Caller>({ registry, command, service, report
     } }));
 }
 
-function registerFileDetails<C extends Caller>({ registry, command, service, download, importPaths, view, turnScope, absolutePath, basename }: FilesCommandPorts<C>) {
+function registerFileDetails<C extends Caller>({ registry, command, service, view }: FilesCommandPorts<C>) {
+  registry.register(command({ output: jsonOutput, id: 'files.get', risk: 'read', input: getFileInput, description: 'Get file metadata and its viewer link by item key.',
+    apply: ({ key, folderId }) => service.find(key, folderId) }));
+  registry.register(command({ output: jsonOutput, id: 'files.tags', serialize: service.serialize, risk: 'local-reversible', input: itemKeyInput.extend({ tags: fileTags }),
+    description: 'Replace file tags. Pass an empty array to clear them.',
+    apply: async ({ key, tags }) => { await service.setTags(key, tags); return { key, tags }; } }));
+  registry.register(command({ output: jsonOutput, id: 'files.label.add', serialize: service.serialize, risk: 'local-reversible', input: labelInput,
+    description: 'Add one label to a folder or item, preserving its other labels.',
+    apply: async ({ target, label }) => ({ target, labels: await service.label(target, label, true) }) }));
+  registry.register(command({ output: jsonOutput, id: 'files.label.remove', serialize: service.serialize, risk: 'local-reversible', input: labelInput,
+    description: 'Remove one label from a folder or item.',
+    apply: async ({ target, label }) => ({ target, labels: await service.label(target, label, false) }) }));
+  registry.register(command({ output: jsonOutput, id: 'files.view', risk: 'local-reversible', input: filesViewInput,
+    riskFor: (input) => (Object.keys(input).length ? 'local-reversible' : 'read'),
+    description: 'Read or set the Folders sort or the Library/Media picker. For a non-PDF in Files Viewer, use inspector to expand the single bottom sheet to Details, Labels (tags), or Actions, or collapse it with hidden. Use sheetHeight to resize. For PDFs, use pdf.view_state and pdf.set_view.', apply: view }));
+}
+
+function registerFileTransfers<C extends Caller>({ registry, command, service, download, importPaths, turnScope, absolutePath, basename }: FilesCommandPorts<C>) {
   const libraryId = (key: string) => {
     const id = service.find(key).libraryId;
     if (!id) throw new CommandRefusal('INPUT', 'This action requires a Library file.');
     return id;
   };
-  registry.register(command({ output: jsonOutput, id: 'files.get', risk: 'read', input: getFileInput, description: 'Get file metadata and its viewer link by item key.',
-    apply: ({ key, folderId }) => service.find(key, folderId) }));
-  registry.register(command({ output: jsonOutput, id: 'files.tags', risk: 'local-reversible', input: itemKeyInput.extend({ tags: fileTags }),
-    description: 'Replace file tags. Pass an empty array to clear them.',
-    apply: async ({ key, tags }) => { await service.setTags(key, tags); return { key, tags }; } }));
-  registry.register(command({ output: jsonOutput, id: 'files.label.add', risk: 'local-reversible', input: labelInput,
-    description: 'Add one label to a folder or item, preserving its other labels.',
-    apply: async ({ target, label }) => ({ target, labels: await service.label(target, label, true) }) }));
-  registry.register(command({ output: jsonOutput, id: 'files.label.remove', risk: 'local-reversible', input: labelInput,
-    description: 'Remove one label from a folder or item.',
-    apply: async ({ target, label }) => ({ target, labels: await service.label(target, label, false) }) }));
   registry.register(command({ output: jsonOutput, id: 'files.share', risk: 'local-reversible', riskFor: agentDestructive,
     input: itemKeyInput.extend({ shared: z.boolean() }),
     description: 'Share a Library file with the assistant or make it private. Sharing changes initiated by the assistant need owner approval.',
+    serialize: service.serialize, revision: ({ key }) => JSON.stringify(itemState(service, key, true)),
     approval: ({ key, shared }) => ({
       title: shared ? 'Share this file with the assistant?' : 'Stop sharing this file with the assistant?',
       confirmLabel: shared ? 'Share file' : 'Stop sharing', detail: service.find(key).name,
@@ -301,17 +396,14 @@ function registerFileDetails<C extends Caller>({ registry, command, service, dow
     apply: ({ key, shared }) => service.share({ id: libraryId(key), shared }) }));
   registry.register(command({ output: jsonOutput, id: 'files.download', risk: 'external', input: itemKeyInput, oncePerAgentTurn: true,
     description: 'Download the original Library file to Downloads after one approval. Renderer downloads can choose a destination.',
-    revision: ({ key }) => libraryId(key),
+    revision: ({ key }) => JSON.stringify(itemState(service, key)),
     approval: ({ key }) => ({ title: 'Download file?', confirmLabel: 'Download', detail: service.find(key).name }),
     apply: ({ key }, caller) => download(libraryId(key), caller.actor === 'agent') }));
-  // An empty input only reads, so it must not count as a write (a write bumps the registry revision and voids pending approvals).
-  registry.register(command({ output: jsonOutput, id: 'files.view', risk: 'local-reversible', input: filesViewInput,
-    riskFor: (input) => (Object.keys(input).length ? 'local-reversible' : 'read'),
-    description: 'Read or set the Folders sort or the Library/Media picker. For a non-PDF in Files Viewer, use inspector to expand the single bottom sheet to Details, Labels (tags), or Actions, or collapse it with hidden. Use sheetHeight to resize. For PDFs, use pdf.view_state and pdf.set_view.', apply: view }));
   registry.register(command({ output: jsonOutput, id: 'files.import', risk: 'destructive', riskFor: agentDestructive,
     example: { paths: ['/Documents/example.txt'] },
     description: 'Import user-requested local files by absolute path. The user approves the exact paths. Optionally file them in an existing folder.',
     input: z.strictObject({ paths: z.array(z.string().max(4096).refine(absolutePath, 'Use an absolute file path.')).min(1).max(20), folderId: parent.optional() }),
+    serialize: service.serialize, revision: (input) => importRevision(service, input),
     approval: ({ paths }) => ({ title: 'Import these files?', confirmLabel: 'Import files', detail: paths.join('\n') }),
     apply: async ({ paths, folderId }, caller) => {
       if (folderId) service.folders.folder(folderId);
@@ -333,4 +425,5 @@ export function registerFilesCommands<C extends Caller>(ports: FilesCommandPorts
   registerNavigation(ports, openedThisTurn);
   registerOrganize(ports);
   registerFileDetails(ports);
+  registerFileTransfers(ports);
 }

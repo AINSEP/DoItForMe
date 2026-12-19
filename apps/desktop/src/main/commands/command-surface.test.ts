@@ -38,6 +38,7 @@ function harness(run?: ReturnType<typeof createDispatcher>) {
     allowCommand: (id) => id !== 'sample.write' || visible });
   registry.register(command({
     id: 'sample.write', description: 'Update the sample value', risk: 'external',
+    revision: () => value,
     input: z.strictObject({ target: z.strictObject({ text: z.string() }) }), output: z.string(),
     example: { target: { text: 'replacement' } },
     inverse: () => { const start = value; return () => () => { value = start; }; },

@@ -26,6 +26,7 @@ export function registerGeminiToolCommands({ registry, tools, evaluation }: {
     input: emptyInput, output: geminiToolStatus, risk: 'read', apply: status }));
   if (evaluation) return;
   registry.register(command({ id: 'agent.setupGeminiTools', description: approval.summary, input: emptyInput, output: geminiToolStatus,
+    revision: async () => (await status()).state,
     risk: 'external', requiresRendererApproval: true, approvalCopy: approval,
     approval: () => ({ title: approval.title, detail, confirmLabel: approval.actionVerb }),
     apply: async () => {

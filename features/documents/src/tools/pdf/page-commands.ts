@@ -1,4 +1,5 @@
 import { CommandRefusal } from '@difm/commands';
+import { statSync } from 'node:fs';
 import path from 'node:path';
 import type { VisibleDocument } from '../../core/library-ports.js';
 import { z } from 'zod';
@@ -66,6 +67,10 @@ function registerPdfImport({ registry, library, catalog, readPdf, requireAccess 
 }) {
   registry.register(command({ output: jsonOutput,
     id: 'pdf.import', input: importInput, risk: 'local-reversible',
+    revision: ({ path }) => {
+      const stat = path && statSync(path, { bigint: true, throwIfNoEntry: false });
+      return JSON.stringify(stat ? [stat.dev, stat.ino, stat.size, stat.mtimeNs, stat.ctimeNs].map(String) : null);
+    },
     description: 'Add a PDF to the PDFs page from an absolute path on this computer or from a chat attachment. ' +
       'A path import asks the user first and shares the imported PDF with the assistant.',
     riskFor: ({ path: file }, caller) => file && caller.actor !== 'user' ? 'external' : 'local-reversible',

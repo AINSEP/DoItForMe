@@ -154,7 +154,6 @@ function externalRisk(mcp: ExternalMcp) {
       if (target(mcp, input).grant === 'read') return 'read' as const;
       return 'external' as const;
     },
-    revision: (input: z.output<typeof callInput>) => target(mcp, input).revision,
     approvalCopy: { title: 'Call an external integration', summary: 'Allow this integration to run the requested action.', actionVerb: 'Allow request' },
   };
 }
@@ -204,6 +203,7 @@ function callCommand(ports: McpToolPorts & { router?: Pick<ActionRouter, 'perfor
   const definition = command({
     id, description: 'Call one granted external MCP tool. Use the server id, tool name and arguments from integration.listTools.',
     input: callInput, inputSchema: z.toJSONSchema(callInput), output: jsonOutput, risk: 'external', background: true, ...externalRisk(mcp),
+    revision: (input) => target(mcp, input).revision,
     // These callers take per-action confirmation through the federated integration.
     handlesApproval: ({ chatScope }) => Boolean(chatScope?.phone || chatScope?.scheduled || chatScope?.channelMessage),
     apply: (input, caller) => {
@@ -215,9 +215,10 @@ function callCommand(ports: McpToolPorts & { router?: Pick<ActionRouter, 'perfor
   });
   return { ...definition, prepare: (input: unknown, caller: CommandCaller) => {
     const prepared = definition.prepare(input, caller);
-    const expected = prepared.revision();
-    return { ...prepared, apply: () => {
-      if (prepared.revision() !== expected) throw new CommandRefusal('INPUT', 'The external connection or grant changed.');
+    const revision = prepared.revision!;
+    const expected = revision();
+    return { ...prepared, apply: async () => {
+      if (await revision() !== await expected) throw new CommandRefusal('INPUT', 'The external connection or grant changed.');
       return prepared.apply();
     } };
   } };
