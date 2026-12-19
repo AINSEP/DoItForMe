@@ -1,7 +1,9 @@
 /*
  * Base element styles: page defaults and every native form control, so nothing renders as a bare
- * browser control. Rules use :where() (zero specificity), so any page or component class wins.
+ * browser control. Rules use :where() (zero specificity) and sit in @layer host-base, so any page, component
+ * or plugin rule wins; see the layer order in ../styles.css.
  */
+@layer host-base {
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
 body {
@@ -47,9 +49,6 @@ a { color: var(--link); text-decoration: none; }
   border-color: var(--focus-ring);
   box-shadow: 0 0 0 1px var(--focus-ring);
 }
-/* Error state outranks page field rules on purpose (doubled attribute). */
-:is(input, select, textarea)[aria-invalid='true'][aria-invalid] { border-color: var(--danger); }
-:is(input, select, textarea)[aria-invalid='true'][aria-invalid]:focus-visible { box-shadow: 0 0 0 1px var(--danger); }
 :where(input:read-only:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']), textarea:read-only) {
   background-color: var(--surface-2);
 }
@@ -121,6 +120,12 @@ a { color: var(--link); text-decoration: none; }
 }
 
 strong, b, th { font-weight: var(--weight-semibold); }
+} /* @layer host-base */
+
+/* Unlayered on purpose: unlayered rules beat layered ones, and the error state must outrank page field rules
+   (doubled attribute for specificity among unlayered rules). */
+:is(input, select, textarea)[aria-invalid='true'][aria-invalid] { border-color: var(--danger); }
+:is(input, select, textarea)[aria-invalid='true'][aria-invalid]:focus-visible { box-shadow: 0 0 0 1px var(--danger); }
 
 .difm-download-notice {
   position: fixed;
