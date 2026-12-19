@@ -1,0 +1,27 @@
+name: Package smoke
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency: { group: 'package-smoke-${{ github.head_ref || github.ref_name }}', cancel-in-progress: false }
+
+permissions:
+  contents: read
+
+jobs:
+  package-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-ci
+      - name: Build unpacked desktop app
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: pnpm --filter difm-desktop run package --linux --dir --publish never
+      - name: Check packaged runtime dependencies
+        run: node development/scripts/check-asar-deps.mjs apps/desktop/release/linux-unpacked/resources/app.asar
