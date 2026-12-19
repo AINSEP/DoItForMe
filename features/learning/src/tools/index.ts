@@ -1,4 +1,4 @@
-import { CommandRefusal, defineCommand, jsonOutput, type Command } from '@difm/commands';
+import { revisionBinding, CommandRefusal, defineCommand, jsonOutput, type Command } from '@difm/commands';
 import type { CommandCaller } from '@difm/contracts';
 import { learningDecideInput, learningEditInput, learningEventId, learningFeedInput, learningSettingsUpdate, type LearningEvent } from '@difm/contracts/learning';
 import { z } from 'zod';
@@ -43,7 +43,7 @@ export function buildLearningCommands({ service, reviewModel }: LearningCommandP
     command({ output: jsonOutput, id: 'learning.decide', risk: 'external', riskFor: (_, { actor }) => actor === 'user' ? 'local-reversible' : 'external',
       input: learningDecideInput, example: { id: sampleId, accept: true },
       description: 'Accept or reject something waiting in Needs review. Risky learned items (anything about sending, approvals, money or logins) only apply after the user accepts. Chat decisions require user confirmation.',
-      revision: ({ id }) => JSON.stringify(refuse(() => service.get({ id }))),
+      approvalBinding: revisionBinding('1', 'learning.decide', learningDecideInput, ({ id }) => JSON.stringify(refuse(() => service.get({ id })))),
       approval: ({ id, accept }) => {
         const event = refuse(() => service.get({ id }));
         return { title: accept ? 'Let the assistant remember this?' : 'Discard this suggestion?', detail: summary(event), confirmLabel: accept ? 'Remember' : 'Discard' };

@@ -71,6 +71,10 @@ export function bindScheduleDelivery({ db, notifications }: { db: DatabaseSync; 
       notifications.wake();
     },
     status: (run: Run) => status.get(eventId(run)) as Delivery | undefined,
+    revision: ({ id }: { id: string }) => {
+      const event = eventId({ id });
+      return JSON.stringify([route.get(event), status.get(event)]);
+    },
     retry: ({ id }: { id: string }) => {
       const event = eventId({ id });
       const channel = route.get(event)?.['channel'];

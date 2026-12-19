@@ -1,4 +1,4 @@
-import { CommandRefusal } from '@difm/commands';
+import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { stickyTrashPreview } from './stickies.js';
 import { defineCommand, StaleInverseError, type ApprovalPreview, type Caller, type Command } from '@difm/commands';
 import { noteDraft, noteUpdate } from '@difm/contracts';
@@ -70,7 +70,7 @@ function noteRemoval<C extends Caller>({ service, reviewTrash, isSticky }: Ports
   return command({
     id: 'note.remove', description: 'Move a note at its current revision to Trash after approval in chat. Prefer stickies.delete for stickies.',
     input: noteVersion, output: z.null(), risk: 'destructive',
-    revision: (input) => String(currentNote(input).revision),
+    approvalBinding: revisionBinding('1', 'note.remove', noteVersion, (input) => String(currentNote(input).revision)),
     approval: (input) => {
       const note = currentNote(input);
       return isSticky?.(note.id) ? stickyTrashPreview(note) : reviewTrash(note.title);

@@ -1,5 +1,5 @@
 import { registerRecipeCatalog } from './recipes.ts';
-import { CommandRefusal } from '@difm/commands';
+import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { scheduleBrowserAccess } from './browser-access.ts';
 import { z } from 'zod';
 import { command, jsonOutput, type TaskCommandSink as DesktopRegistry } from './shared.ts';
@@ -119,10 +119,10 @@ function registerScheduleChanges(registry: DesktopRegistry, schedules: Schedules
   registry.register(command({ output: jsonOutput, id: 'schedule.setPaused', description: 'Pause or resume a schedule.',
     approvalCopy: { title: 'Resume the schedule', summary: 'Allow this schedule to run again.', actionVerb: 'Resume schedule' },
     input: pause.omit({ action: true }), risk: 'external', riskFor: ({ paused }) => paused ? 'local-reversible' : 'external',
-    revision, background: true, apply: schedules.pause }));
+    approvalBinding: revisionBinding('1', 'schedule.setPaused', pause.omit({ action: true }), revision), background: true, apply: schedules.pause }));
   registry.register(command({ output: jsonOutput, id: 'schedule.run', description: 'Run an existing schedule now. Pass wait true to wait for its settled output, for example when the user asks to generate and save a document now. Do not start another run while this one is running.',
     approvalCopy: { title: 'Run the schedule now', summary: 'Start one run of this schedule immediately.', actionVerb: 'Run now' }, input: run.omit({ action: true }).extend({ wait: z.boolean().optional() }),
-    risk: 'external', revision, apply: async ({ id, wait }) => {
+    risk: 'external', approvalBinding: revisionBinding('1', 'schedule.run', run.omit({ action: true }).extend({ wait: z.boolean().optional() }), revision), apply: async ({ id, wait }) => {
       const started = schedules.runNow({ id });
       if (!started || !wait) return started;
       await schedules.waitForRun({ id });
@@ -140,7 +140,7 @@ function registerScheduleChanges(registry: DesktopRegistry, schedules: Schedules
     apply: (request) => request.input.recipe ? schedules.recipes.confirm({ previewId: request.id }) : schedules.proposals.confirm(request) }));
   registry.register(command({ output: jsonOutput, id: 'schedule.retryDelivery', description: 'Retry only the failed or denied delivery of a saved run, using the run id (not the schedule id or cursor) from schedule.history. This does not run the schedule again.',
     approvalCopy: { title: 'Retry delivery', summary: 'Retry the original delivery without running the schedule again.', actionVerb: 'Retry delivery' },
-    input: retry.omit({ action: true }), risk: 'external', apply: schedules.retryDelivery }));
+    input: retry.omit({ action: true }), risk: 'external', approvalBinding: revisionBinding('1', 'schedule.retryDelivery', retry.omit({ action: true }), schedules.deliveryRevision), apply: schedules.retryDelivery }));
   registry.register(command({ output: jsonOutput, id: 'schedule.dismiss', description: 'Dismiss a pending schedule proposal.', input: dismiss,
     risk: 'local-reversible', uiOnly: true, apply: schedules.proposals.dismiss }));
 }
