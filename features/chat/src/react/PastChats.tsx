@@ -10,7 +10,8 @@ import type { ComponentPropsWithRef, ComponentType, ReactNode } from 'react';
 export type HistoryUi = {
   useT: typeof useT; useI18n: typeof useI18n;
   IconButton: ComponentType<ComponentPropsWithRef<'button'> & { label: string; icon: string }>;
-  confirm: (message: string) => boolean;
+  ConfirmDialog: ComponentType<{ open: boolean; title: string; confirmLabel: string; cancelLabel: string;
+    pending: boolean; onCancel(): void; onConfirm(): void }>;
 };
 
 type Session = ReturnType<typeof useSessionChats>;
@@ -25,6 +26,7 @@ export interface PastChatsProps {
   /** Called after a chat is reopened, so a popover can close itself. */
   onOpened?: () => void;
   onClose?: () => void;
+  onTrashConfirmationChange?: (open: boolean) => void;
   closeControl?: ReactNode;
 }
 
@@ -61,7 +63,9 @@ function RenameChat({ ui, title, save, cancel }: { ui: HistoryUi; title: string;
   </form>;
 }
 
-function ChatRow({ ui, chat, session, blocked, reopen }: { ui: HistoryUi; chat: Chat; session: Session; blocked: boolean; reopen: (id: string) => void }) {
+type ChatRowActions = { reopen: (id: string) => void; requestTrash: (chat: Chat) => void };
+
+function ChatRow({ ui, chat, session, blocked, reopen, requestTrash }: ChatRowActions & { ui: HistoryUi; chat: Chat; session: Session; blocked: boolean }) {
   const { useI18n, IconButton } = ui;
   const { t, locale } = useI18n();
   const [editing, setEditing] = useState(false);
@@ -71,9 +75,6 @@ function ChatRow({ ui, chat, session, blocked, reopen }: { ui: HistoryUi; chat: 
     return <li><RenameChat ui={ui} title={title} cancel={() => setEditing(false)}
       save={(next) => { setEditing(false); void session.rename({ id: chat.id, title: next }); }} /></li>;
   }
-  const trash = () => {
-    if (ui.confirm(t('Move “{title}” to Trash?', { title }))) session.trash?.(chat.id);
-  };
   return <li data-current={current || undefined}>
     <button type="button" className="difm-past-chat-open" title={title} aria-current={current ? 'true' : undefined}
       disabled={blocked} onClick={() => reopen(chat.id)}>
@@ -81,7 +82,7 @@ function ChatRow({ ui, chat, session, blocked, reopen }: { ui: HistoryUi; chat: 
     </button>
     <span className="difm-past-chat-actions">
       <IconButton label={t('Rename {title}', { title })} icon="pencil-line" disabled={blocked} onClick={() => setEditing(true)} />
-      {session.trash && <IconButton label={t('Move {title} to Trash', { title })} icon="delete-bin-line" disabled={blocked} onClick={trash} />}
+      {session.trash && <IconButton label={t('Move {title} to Trash', { title })} icon="delete-bin-line" disabled={blocked} onClick={() => requestTrash(chat)} />}
     </span>
   </li>;
 }
@@ -101,18 +102,23 @@ function MessageMatches({ ui, search, term, blocked, reopen, useSearchHook = use
   </section>;
 }
 
-function ChatList({ ui, chats, session, blocked, reopen, term }: { ui: HistoryUi; chats: readonly Chat[]; session: Session; blocked: boolean; reopen: (id: string) => void; term: string }) {
+function ChatList({ ui, chats, session, blocked, reopen, requestTrash, term }: ChatRowActions & { ui: HistoryUi; chats: readonly Chat[]; session: Session; blocked: boolean; term: string }) {
   const t = ui.useT();
   if (!chats.length) return <p className="difm-past-chats-empty" role="status">{t(term ? 'No chat names match.' : 'No chats yet.')}</p>;
   return <ul className="difm-past-chats-list" aria-label={t('Chats')}>
-    {chats.map((chat) => <ChatRow ui={ui} key={chat.id} chat={chat} session={session} blocked={blocked} reopen={reopen} />)}
+    {chats.map((chat) => <ChatRow ui={ui} key={chat.id} chat={chat} session={session} blocked={blocked} reopen={reopen} requestTrash={requestTrash} />)}
   </ul>;
 }
 
-export function PastChats({ session, busy, search, onOpened, onClose, closeControl, ui }: PastChatsProps) {
-  const { useT, IconButton } = ui;
+export function PastChats({ session, busy, search, onOpened, onClose, onTrashConfirmationChange, closeControl, ui }: PastChatsProps) {
+  const { useT, IconButton, ConfirmDialog } = ui;
   const t = useT();
   const [query, setQuery] = useState('');
+  const [trashCandidate, setTrashCandidate] = useState<Chat>();
+  const requestTrash = (chat?: Chat) => {
+    setTrashCandidate(chat);
+    onTrashConfirmationChange?.(!!chat);
+  };
   const term = query.trim();
   const blocked = busy || session.loading;
   const reopen = (id: string) => {
@@ -132,8 +138,14 @@ export function PastChats({ session, busy, search, onOpened, onClose, closeContr
     <input className="difm-past-chats-search" type="search" value={query} maxLength={chatSearchLimit}
       placeholder={t('Search chats')} aria-label={t('Search chats')} onChange={(event) => setQuery(event.target.value)} />
     <div className="difm-past-chats-scroll">
-      <ChatList ui={ui} chats={chats} session={session} blocked={blocked} reopen={reopen} term={term} />
+      <ChatList ui={ui} chats={chats} session={session} blocked={blocked} reopen={reopen} requestTrash={requestTrash} term={term} />
       {term && search && <MessageMatches ui={ui} search={search} term={term} blocked={blocked} reopen={reopen} />}
     </div>
+    <ConfirmDialog open={!!trashCandidate} title={t('Move “{title}” to Trash?', { title: trashCandidate?.title ?? t('New chat') })}
+      confirmLabel={t('Move to Trash')} cancelLabel={t('Cancel')} pending={blocked} onCancel={() => requestTrash()}
+      onConfirm={() => {
+        requestTrash();
+        if (trashCandidate) session.trash?.(trashCandidate.id);
+      }} />
   </div>;
 }

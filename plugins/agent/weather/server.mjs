@@ -2,13 +2,38 @@ import { serve } from './rpc.mjs';
 
 const geocoder = 'https://geocoding-api.open-meteo.com/v1/search';
 const nws = 'https://api.weather.gov';
+const openMeteo = 'https://api.open-meteo.com/v1/forecast';
+
+class ProviderHttpError extends Error {
+  constructor(status) {
+    super(`HTTP ${status}`);
+    this.status = status;
+  }
+}
+
+function describeFailure(provider, error) {
+  if (error instanceof ProviderHttpError) {
+    return `${provider} returned HTTP ${error.status}. Please try again later.`;
+  }
+  if (error?.name === 'TimeoutError') return `${provider} timed out. Please try again later.`;
+  return `${provider} did not return usable data. Please try again later.`;
+}
+
+async function fromProvider(name, signal, request) {
+  try {
+    return await request();
+  } catch (error) {
+    signal.throwIfAborted();
+    throw new Error(describeFailure(name, error), { cause: error });
+  }
+}
 
 async function read(url, signal) {
   const response = await fetch(url, { redirect: 'error', signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
     headers: { 'User-Agent': 'Do It For Me Weather (https://doitfor.me)', Accept: 'application/geo+json, application/json' } });
   if (!response.ok || !response.body) {
     await response.body?.cancel();
-    throw new Error(`Forecast source returned HTTP ${response.status}.`);
+    throw new ProviderHttpError(response.status);
   }
   const reader = response.body.getReader();
   const chunks = [];
@@ -33,16 +58,40 @@ function temperature({ temperature: value, temperatureUnit: from }, units) {
   return Math.round(units === 'C' ? (value - 32) * 5 / 9 : value * 9 / 5 + 32);
 }
 
-async function forecast({ city, state, days = 5, units = 'F' }, signal) {
-  if (typeof city !== 'string' || city.trim().length < 2 || city.length > 120 ||
-      (state !== undefined && (typeof state !== 'string' || state.length > 60)) ||
-      !Number.isInteger(days) || days < 1 || days > 7 || !['F', 'C'].includes(units)) throw new Error('Invalid forecast arguments.');
+function normalize(value) {
+  return value?.trim().normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+}
+
+function matchesPlace(place, state, countryCode) {
+  if (!Number.isFinite(place.latitude) || !Number.isFinite(place.longitude)) return false;
+  if (!place.name || !place.country_code || (countryCode && place.country_code !== countryCode)) return false;
+  return !state || [place.admin1, place.admin2].some((region) => normalize(region) === state);
+}
+
+function placeLabel(place) {
+  return [place.name, place.admin2, place.admin1, place.country_code].filter(Boolean).join(', ');
+}
+
+async function resolvePlace(city, state, countryCode, signal) {
+  const useLosAngelesAlias = /^LA$/i.test(city) && (!countryCode || countryCode === 'US');
+  const name = useLosAngelesAlias ? 'Los Angeles' : city;
+  const country = useLosAngelesAlias ? 'US' : countryCode;
   const url = new URL(geocoder);
-  url.search = new URLSearchParams({ name: /^LA$/i.test(city.trim()) ? 'Los Angeles' : city, count: '20', countryCode: 'US', language: 'en' });
-  const { results = [] } = await read(url, signal);
-  const place = results.find(({ admin1, latitude, longitude }) => Number.isFinite(latitude) && Number.isFinite(longitude)
-    && (!state || admin1?.toLowerCase() === state.toLowerCase()));
-  if (!place) throw new Error('No matching US city was found. Try the full city and state names.');
+  url.search = new URLSearchParams({ name, count: '20', language: 'en' });
+  if (country) url.searchParams.set('countryCode', country);
+  const { results = [] } = await fromProvider('Open-Meteo location search', signal, () => read(url, signal));
+  const matches = results.filter((place) => matchesPlace(place, normalize(state), country));
+  const exact = matches.filter((place) => normalize(place.name) === normalize(name));
+  const candidates = exact.length ? exact : matches;
+  if (!candidates.length) throw new Error('No matching city was found. Check the spelling and try the full city name with its region or country.');
+  if (candidates.length > 1) {
+    const options = candidates.slice(0, 5).map(placeLabel).join('; ');
+    throw new Error(`Multiple locations match "${city}". Please specify the region or country. Possible matches: ${options}.`);
+  }
+  return candidates[0];
+}
+
+async function usForecast(place, days, units, signal) {
   const { properties } = await read(`${nws}/points/${place.latitude.toFixed(4)},${place.longitude.toFixed(4)}`, signal);
   const source = new URL(properties.forecast);
   if (source.origin !== nws || source.username || source.password || source.search || source.hash
@@ -59,10 +108,80 @@ async function forecast({ city, state, days = 5, units = 'F' }, signal) {
   return { city: place.name, state: place.admin1, timeZone: properties.timeZone, updated, source: source.href, units, days: forecasts };
 }
 
+const weatherConditions = new Map([
+  [0, 'Clear'], [1, 'Mainly clear'], [2, 'Partly cloudy'], [3, 'Overcast'],
+  [45, 'Fog'], [48, 'Depositing rime fog'],
+  [51, 'Light drizzle'], [53, 'Moderate drizzle'], [55, 'Dense drizzle'],
+  [56, 'Light freezing drizzle'], [57, 'Dense freezing drizzle'],
+  [61, 'Light rain'], [63, 'Moderate rain'], [65, 'Heavy rain'],
+  [66, 'Light freezing rain'], [67, 'Heavy freezing rain'],
+  [71, 'Light snowfall'], [73, 'Moderate snowfall'], [75, 'Heavy snowfall'], [77, 'Snow grains'],
+  [80, 'Light rain showers'], [81, 'Moderate rain showers'], [82, 'Heavy rain showers'],
+  [85, 'Light snow showers'], [86, 'Heavy snow showers'],
+  [95, 'Thunderstorm'], [96, 'Thunderstorm with light hail'], [99, 'Thunderstorm with heavy hail'],
+]);
+
+const weekday = new Intl.DateTimeFormat('en', { weekday: 'long', timeZone: 'UTC' });
+
+function roundedOrNull(value) {
+  return Number.isFinite(value) ? Math.round(value) : null;
+}
+
+function internationalDay(date, daily, index) {
+  return {
+    name: weekday.format(new Date(date + 'T00:00:00Z')),
+    date,
+    high: roundedOrNull(daily.temperature_2m_max[index]),
+    low: roundedOrNull(daily.temperature_2m_min[index]),
+    conditions: weatherConditions.get(daily.weather_code[index]) ?? null,
+    rain: roundedOrNull(daily.precipitation_probability_max[index]),
+  };
+}
+
+async function internationalForecast(place, days, units, signal) {
+  const source = new URL(openMeteo);
+  source.search = new URLSearchParams({
+    latitude: String(place.latitude),
+    longitude: String(place.longitude),
+    daily: 'temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max',
+    temperature_unit: units === 'F' ? 'fahrenheit' : 'celsius',
+    timezone: 'auto',
+    forecast_days: String(days),
+  });
+  const { timezone, daily } = await read(source, signal);
+  const forecasts = daily?.time?.slice(0, days).map((date, index) => internationalDay(date, daily, index));
+  if (!forecasts?.length) throw new Error('The forecast source returned no daily data.');
+  return { city: place.name, state: place.admin1, countryCode: place.country_code, timeZone: timezone,
+    source: source.href, units, days: forecasts };
+}
+
+function validateLocation(city, state, countryCode) {
+  if (typeof city !== 'string' || city.trim().length < 2 || city.length > 120 ||
+      (state !== undefined && (typeof state !== 'string' || state.length > 60))) {
+    throw new Error('Provide a city name and, optionally, its full state or region name.');
+  }
+  if (countryCode !== undefined && (typeof countryCode !== 'string' || !/^[a-z]{2}$/i.test(countryCode))) {
+    throw new Error('Provide a two-letter ISO country code, such as US, FR or JP.');
+  }
+}
+
+async function forecast({ city, state, countryCode, days = 5, units = 'F' }, signal) {
+  validateLocation(city, state, countryCode);
+  if (!Number.isInteger(days) || days < 1 || days > 7 || !['F', 'C'].includes(units)) {
+    throw new Error('Choose 1 to 7 forecast days and units F or C.');
+  }
+  const place = await resolvePlace(city.trim(), state, countryCode?.toUpperCase(), signal);
+  if (place.country_code === 'US') {
+    return fromProvider('US National Weather Service forecast', signal, () => usForecast(place, days, units, signal));
+  }
+  return fromProvider('Open-Meteo forecast', signal, () => internationalForecast(place, days, units, signal));
+}
+
 serve({ weather_forecast: {
-  description: 'Get a live US National Weather Service city forecast with highs, lows, and precipitation chance.',
+  description: 'Get a live city forecast with highs, lows, and precipitation chance. Specify the region or country for shared city names.',
   annotations: { readOnlyHint: true },
-  inputSchema: { type: 'object', properties: { city: { type: 'string' }, state: { type: 'string' },
+  inputSchema: { type: 'object', properties: { city: { type: 'string' }, state: { type: 'string', description: 'Full state or region name' },
+    countryCode: { type: 'string', description: 'Two-letter ISO country code, such as US, FR or JP' },
     days: { type: 'integer', minimum: 1, maximum: 7 }, units: { enum: ['F', 'C'] } }, required: ['city'], additionalProperties: false },
   run: forecast,
 } });

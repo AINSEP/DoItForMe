@@ -14,14 +14,17 @@
 .difm-embedded-editor > p { margin: 0; padding: var(--space-2) var(--space-4); }
 .difm-embedded-document { min-width: 0; }
 .difm-embedded-document[data-suggested='true'] { border-inline-start: 3px solid var(--accent); }
-.difm-sheet-actions { justify-content: flex-end; padding: var(--space-1) var(--space-3); }
+.difm-sheet-actions {
+  justify-content: flex-end; padding: var(--space-1) var(--space-3);
+  background: var(--surface); border-block-end: 1px solid var(--border);
+}
 .difm-native-workbook { position: relative; }
 .difm-native-grid { position: relative; isolation: isolate; width: 100%; height: clamp(410px, 60vh, 680px); background: var(--surface); }
 .difm-univer-surface { position: absolute; inset: 0; min-width: 0; overflow: hidden; }
 .difm-sheet-message { margin: 0; padding: var(--space-2) var(--space-4); }
 .difm-embedded-editor[data-office='true'] .difm-native-grid { height: calc(100dvh - 258px); min-height: 430px; }
 .difm-embedded-editor[data-office='true'] .difm-word-processor .tiptap { min-height: 740px; }
-.difm-sheet-charts { display: grid; gap: var(--space-3); padding: var(--space-4); background: var(--bg); }
+.difm-sheet-charts { display: grid; gap: var(--space-3); padding: var(--space-4); background: var(--surface); }
 .difm-embedded-chart { margin: 0; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
 .difm-embedded-chart figcaption { font-weight: var(--weight-medium); }
 .difm-embedded-chart small { font-weight: 400; color: var(--fg-2); }

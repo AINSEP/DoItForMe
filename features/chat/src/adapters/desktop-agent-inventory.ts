@@ -57,6 +57,7 @@ function withPinnedModels<T extends { id: string }>({ agentId, models }: { agent
 }
 
 function discoveredModels(probe?: ModelProbe) {
+  if (probe?.catalog?.source === 'offline-fallback') return [];
   return probe?.catalog?.models ?? probe?.models ?? [];
 }
 
@@ -70,12 +71,11 @@ function inventoryModels({ row, probe }: { row: AgentInventorySummary; probe?: M
 function openCodeModels(probe: ModelProbe | undefined, providers: string[]) {
   const resolution = probe?.defaultModelResolution;
   const preferred = resolution?.status === 'resolved' && resolution.source === 'config-file' ? resolution.id : undefined;
+  // Jini reports recent-model history as config-file too. It can rank an eligible model.
   const configured = new Set(providers);
-  const preferredProvider = preferred?.split('/')[0];
-  if (preferredProvider && isProviderModel(preferred)) configured.add(preferredProvider);
   const models = discoveredModels(probe).flatMap((model) => {
     const provider = model.id.split('/')[0];
-    if (!provider || !configured.has(provider) || !isProviderModel(model.id) || /\bbeam free\b/iu.test(model.label)) return [];
+    if (!provider || !configured.has(provider) || !isProviderModel(model.id) || /\bfree\b/iu.test(model.label)) return [];
     return [{ ...pickerModel(model), label: provider + ' · ' + model.label }];
   });
   models.sort((a, b) => Number(b.id === preferred) - Number(a.id === preferred));
@@ -83,7 +83,9 @@ function openCodeModels(probe: ModelProbe | undefined, providers: string[]) {
 }
 
 export function isProviderModel(id?: string) {
-  return Boolean(id && /^[^/\s]+\/[^\s]+$/u.test(id) && !/(?:-free$|\/beam[- ]free)/iu.test(id));
+  if (!id || !/^[^/\s]+\/[^\s]+$/u.test(id)) return false;
+  const model = id.slice(id.indexOf('/') + 1);
+  return !/(?:^|[/:._-])free(?:$|[/:._-])/iu.test(model);
 }
 
 function pickerModels({ row, def, probe }: { row: AgentInventorySummary; def: RuntimeAgentDef; probe?: ModelProbe }) {

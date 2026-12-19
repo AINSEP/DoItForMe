@@ -34,7 +34,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { parseArgs } from 'node:util';
-import { bundledChromium, launchBrowser } from './lib/browser.mjs';
+import { resolveChromiumExecutable, launchBrowser } from './lib/browser.mjs';
 import { buildAinsep, openAinsep } from './lib/ainsep.mjs';
 import { ainsepTurnControl } from './lib/ainsep-approval.mjs';
 import { runChecks, secretCheck } from './lib/checks.mjs';
@@ -86,14 +86,14 @@ if (opt['keep-open'] && !opt.headed) throw new Error('--keep-open requires --hea
 const demoSuite = opt.suite === 'demo';
 const port = Number(opt.port ?? (demoSuite ? 5233 : 5231));
 if (FORBIDDEN_PORTS.has(port)) { console.error(`Port ${port} is the owner's. Use another port.`); process.exit(2); }
-if (opt.engine && !['claude', 'codex', 'agy'].includes(opt.engine)) { console.error('--engine must be claude, codex or agy.'); process.exit(2); }
+if (opt.engine && !['claude', 'codex', 'agy', 'opencode'].includes(opt.engine)) { console.error('--engine must be claude, codex, agy or opencode.'); process.exit(2); }
 if (opt['real-chrome']) throw new Error('--real-chrome is no longer supported. Evals may use only the disposable browser fixture.');
 if (opt.suite !== undefined && !SUITES.includes(opt.suite)) throw new Error(`Choose --suite ${SUITES.join(', ')}.`);
 if (demoSuite && (opt['shared-data'] || opt.quick || opt.stress || opt.holdout || opt.coverage)) throw new Error(`The demo suite uses all ${DEMO_CASE_COUNT} cases by default and a fresh profile per case.`);
 if (demoSuite && (opt['data-root'] || process.env.DIFM_EVALS_DATA)) throw new Error('The demo suite uses a throwaway system temp root. Unset DIFM_EVALS_DATA and omit --data-root.');
 if (demoSuite) opt.engine ??= 'codex';
 if (cloud) opt.judge = undefined;
-if (['ainsep', 'demo'].includes(opt.suite) && opt.engine === 'agy') throw new Error('The AINSEP suite requires Claude Code or Codex. Gemini cannot enforce per-run browser isolation.');
+if (['ainsep', 'demo'].includes(opt.suite) && opt.engine && !['claude', 'codex'].includes(opt.engine)) throw new Error(`The AINSEP suite requires Claude Code or Codex. ${opt.engine === 'agy' ? 'Gemini' : 'OpenCode'} cannot enforce per-run browser isolation.`);
 if (opt['ainsep-repo'] && !['ainsep', 'demo'].includes(opt.suite)) throw new Error('--ainsep-repo requires --suite ainsep or --suite demo.');
 if ([opt.quick, opt.stress, opt.holdout].filter(Boolean).length > 1) { console.error('Choose one of --quick, --stress or --holdout.'); process.exit(2); }
 // --case runs are spot checks: tier "case", so they never become the baseline for a quick, stress or core diff.
@@ -628,7 +628,7 @@ try {
           reminderRetry: r.c.reminderRetry === true,
           reminder: r.c.fixtureRequirements === 'reminders' ? r.c.id.split('-').at(-1) : undefined,
           feed: Boolean(r.c.feedFixture), computer: Boolean(r.c.computerFixture), transcription: Boolean(r.c.transcriptionFixture),
-        }, clock: clock?.launch, chromiumPath: clock && (cloud ? process.env.DIFM_CLOUD_CHROMIUM : bundledChromium()), trace: true, logFile: path.join(caseDir, 'host.log'), log });
+        }, clock: clock?.launch, chromiumPath: clock && resolveChromiumExecutable(cloud ? process.env.DIFM_CLOUD_CHROMIUM : undefined), trace: true, logFile: path.join(caseDir, 'host.log'), log });
         ({ page, close: closeApp } = await openApp({ url: host.url, clock, reminder: r.c.fixtureRequirements === 'reminders',
           reuse: reuseCase, captureDir }));
         await showCaseBanner(page, `${r.c.id} · ${r.engine}`, 'Setting up');

@@ -6,14 +6,15 @@ import { pageNavigation } from '../shared/page-context-marks.ts';
 import { FILES_PANEL_ID } from '@difm/contracts/files';
 import { LIBRARY_PANEL_ID, MEDIA_PANEL_ID, sidebarGroups, type NamedGroup, DIFM_PANELS } from '@difm/contracts';
 import { useNarrowWindow, RAIL_BELOW } from '../hooks/use-narrow-window.ts';
-import { SortableGroup, SortableGroups, SortableItem, useSortableOrder, type SortableOrderPort, type SortableTranslate } from '@difm/sortable-nav/react';
-import '@difm/sortable-nav/style.css';
+import { SortableGroup, SortableGroups, SortableItem, useSortableOrder, type SortableOrderPort, type SortableTranslate } from '@jini-ai/ui/sortable/react';
+import '@jini-ai/ui/sortable/style.css';
 import { useCallback, useLayoutEffect, useMemo, useRef, type MouseEvent, type RefObject } from 'react';
 import type { useInterfacePreferences } from '../hooks/use-interface-preferences.ts';
 import './sidebar-order.css';
 import type { DisplaySettings } from '../../contracts/app-data.ts';
 import { customPanelId, viewsPanelId } from '../views/routes.ts';
 import type { CalendarBridge } from '@difm/contracts/calendar';
+import { useSidebarDrop } from '../nav/use-sidebar-drop.ts';
 import { SidebarBrand } from '../shared/ShellChrome.tsx';
 
 const builtInIds = new Set([...DIFM_PANELS.map(({ id }) => id), viewsPanelId, customPanelId]);
@@ -96,17 +97,21 @@ function useUniquePanelIds(root: RefObject<HTMLDivElement | null>) {
   });
 }
 
-function SortableSections({ groups, preferences, root }: { groups: readonly AdminNavGroup[]; preferences: SidebarPreferences; root: RefObject<HTMLDivElement | null> }) {
+function SortableSections({ groups, preferences, root, useSidebarDropHook = useSidebarDrop }: {
+  groups: readonly AdminNavGroup[]; preferences: SidebarPreferences; root: RefObject<HTMLDivElement | null>;
+  useSidebarDropHook?: typeof useSidebarDrop;
+}) {
   const t = useT();
   useUniquePanelIds(root);
   const { collapsed: rail } = useSidebar();
   const describeError = useCallback(() => t('Could not save sidebar order.'), [t]);
   const saved = useSortableOrder({ port: preferences.orderPort ?? noPort }, { describeError });
+  const onOrderChange = useSidebarDropHook(root, saved.onOrderChange);
   const { named } = useMemo(() => sidebarGroups(groups), [groups]);
   const translate = useMemo(() => sidebarTranslate(t), [t]);
   if (!saved.ready) return null;
   return <>
-    <SortableGroups order={saved.order} onOrderChange={saved.onOrderChange} label={t('Sidebar sections')} translate={translate}
+    <SortableGroups order={saved.order} onOrderChange={onOrderChange} label={t('Sidebar sections')} translate={translate}
       disabled={rail || !preferences.orderPort}>
       {named.map((group) => sectionGroup({ group, rail, preferences, t }))}
     </SortableGroups>

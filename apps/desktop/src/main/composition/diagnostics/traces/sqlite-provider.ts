@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
-import { exclusiveTransaction } from '@difm/storage/transaction';
+import { withOwnedKernelTransaction } from '@jini-ai/db/kernel';
+import { sqliteKernel } from '@jini-ai/db/kernel/sqlite';
+import { sqliteClient } from '../../../sqlite-client.ts';
 import type { AiTraceSink } from '@jini-ai/core/contracts/ai-trace';
 import type { ObservabilityPort } from '@jini-ai/core/contracts/observability';
 import { createPluginContributionCapture, createPluginContributionRegistry, createPluginProviderHost,
@@ -9,13 +11,15 @@ import { createPluginContributionCapture, createPluginContributionRegistry, crea
 
 type Statement = { sql: string; params?: readonly (string | number | bigint | null | Uint8Array)[] };
 
+/** Only for a privately owned connection whose caller serializes work across awaits. */
 export function openTraceConnection({ path }: { path: string }) {
   const db = new DatabaseSync(path, { timeout: 2000 });
+  const kernel = sqliteKernel({ source: sqliteClient({ db, file: path }) });
   return {
     exec: ({ sql }: Statement) => db.exec(sql),
     run: ({ sql, params = [] }: Statement) => Number(db.prepare(sql).run(...params).changes),
     query: ({ sql, params = [] }: Statement) => db.prepare(sql).all(...params),
-    transaction: <T>({ work }: { work: () => T | Promise<T> }) => exclusiveTransaction(db, work),
+    transaction: <T>({ work }: { work: () => T | Promise<T> }) => withOwnedKernelTransaction({ kernel, work: async () => work() }),
     close: () => { if (db.isOpen) db.close(); },
   };
 }
@@ -30,11 +34,11 @@ async function contributions() {
   const manifest: PluginManifest = JSON.parse(await readFile(new URL(manifestUrl), 'utf8'));
   const entry = new URL('server/index.mjs', manifestUrl);
   // Keep the literal package edge visible to the boundary scanner and verify that exact module.
-  if (entry.href !== import.meta.resolve('@jini-ai/provider-plugins/observability-sqlite-trace/0.7.17/server/index.mjs')) {
+  if (entry.href !== import.meta.resolve('@jini-ai/provider-plugins/observability-sqlite-trace/0.7.31/server/index.mjs')) {
     throw new Error('SQLite trace plugin entry mismatch.');
   }
   verifyTraceEntry(manifest, await readFile(entry));
-  const { default: plugin } = await import('@jini-ai/provider-plugins/observability-sqlite-trace/0.7.17/server/index.mjs');
+  const { default: plugin } = await import('@jini-ai/provider-plugins/observability-sqlite-trace/0.7.31/server/index.mjs');
   const capture = createPluginContributionCapture({ manifest });
   plugin.definition.setup({ providers: capture.providers });
   const registry = createPluginContributionRegistry({});

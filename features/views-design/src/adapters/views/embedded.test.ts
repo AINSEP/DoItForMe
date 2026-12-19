@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import { it } from 'node:test';
+import { DatabaseSync } from 'node:sqlite';
+import type { LibraryItem } from '@difm/contracts';
+import { bindEmbeddedEditors } from './embedded.ts';
+import { exportDocument } from './embedded-exports.ts';
+
+const special = `A & <B> "C" 'D'`;
+const textEntities = `A &amp; &lt;B&gt; "C" 'D'`;
+
+it('embedded editor saves original HTML entity bytes for library image labels', async (test) => {
+  const db = new DatabaseSync(':memory:');
+  test.after(() => db.close());
+  const unused = () => assert.fail('Unexpected port call');
+  const item: LibraryItem = {
+    id: 'image', kind: 'image', name: special, mime: 'image/png', size: 1,
+    sha256: '', tags: [], source: 'test', created: '', shared: false,
+  };
+  const editors = bindEmbeddedEditors({
+    db, changed: () => {}, store: { get: unused, list: unused },
+    files: { read: unused, validateDocx: unused },
+    requireLibraryItem: () => item, findLibraryItem: unused,
+    officeDocuments: { openWorkbook: unused, emptyWorksheet: unused, originalWorkbook: unused },
+    notes: { get: unused, update: unused, changed: unused, text: unused, image: unused },
+    bindOfficeCatalog: () => ({
+      block: () => ({ key: 'image', title: 'Image', reference: 'LIB:image', component: 'Document' }),
+      ensure: unused, get: unused, find: unused, touch: unused, request: unused, createDocument: unused,
+    }),
+  });
+  const { state } = await editors.open({ id: 'image' });
+  const expected = { kind: 'Document', html: `<p><span data-library-image="library-image:image" aria-label="A &amp; &lt;B&gt; &quot;C&quot; 'D'"></span></p>` };
+  assert.deepEqual(state.content, expected);
+  assert.equal(db.prepare('SELECT content FROM embedded_editors').get()?.content, JSON.stringify(expected));
+});
+
+it('embedded HTML export preserves its title entity bytes', async () => {
+  const { bytes } = await exportDocument('<p>Body</p>', special, 'html', async () => undefined);
+  assert.equal(new TextDecoder().decode(bytes),
+    '<!doctype html><meta charset="utf-8"><title>' + textEntities + '</title><style>' +
+    '[data-page-break]{break-after:page}[data-columns="2"]{columns:2}[data-columns="3"]{columns:3}' +
+    '[data-paragraph-style="title"]{font-size:2em;font-weight:bold}[data-paragraph-style="subtitle"]{font-size:1.35em}' +
+    '</style><p>Body</p>');
+});

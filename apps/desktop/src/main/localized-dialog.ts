@@ -1,3 +1,4 @@
+import { interpolate } from '@jini-ai/core/text';
 import { actionModesEs, browserEs, chatEs, confirmationTitle, notificationsEs, schedulesEs, shellEs, workspaceEs } from '@difm/contracts';
 import { libraryEs } from '@difm/library-media';
 import type { BrowserWindow, Dialog, MessageBoxOptions, OpenDialogOptions, SaveDialogOptions } from 'electron';
@@ -16,7 +17,11 @@ export function nativeText(values: AppValues, systemLocale: () => string) {
   return (key: string, vars?: Record<string, string>) => {
     const locale = nativeLocale(values, systemLocale);
     const template = /^es(?:-|$)/iu.test(locale) && Object.hasOwn(spanish, key) ? spanish[key] ?? key : key;
-    return template.replace(/\{(\w+)\}/gu, (match, name: string) => vars?.[name] ?? match);
+    if (!vars) return template;
+    return interpolate({ template, vars: new Proxy({}, {
+      has: () => true,
+      get: (_target, name) => Reflect.get(vars, name) ?? `{${String(name)}}`,
+    }) });
   };
 }
 

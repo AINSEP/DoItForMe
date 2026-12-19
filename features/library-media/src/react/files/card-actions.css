@@ -1,6 +1,6 @@
 /* Edit and Trash on file cards and rows: hidden until hover or keyboard focus; always shown on touch screens. */
 .difm-card-actions { display: inline-flex; align-items: center; gap: 2px; }
-.difm-card-actions .difm-icon-button { opacity: 0; transition: opacity 120ms ease; }
+.difm-card-actions .difm-icon-button { opacity: 0; transition: opacity var(--duration-fast) var(--ease); }
 :is(.difm-library-card, .difm-library-table tr, .difm-folders-row):is(:hover, :focus-within) .difm-card-actions .difm-icon-button,
 .difm-card-actions .difm-icon-button:focus-visible { opacity: 1; }
 @media (hover: none) { .difm-card-actions .difm-icon-button { opacity: 1; } }

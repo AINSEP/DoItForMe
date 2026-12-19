@@ -1,15 +1,17 @@
 import { deepStrictEqual, match, ok, rejects, strictEqual, throws } from 'node:assert';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { test } from 'node:test';
+import { DatabaseSync } from 'node:sqlite';
+import { test, type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { createNoopObservabilityPort, type ErrorReport } from '@jini-ai/core/contracts/observability';
 import { createInMemoryEventLog } from '@jini-ai/daemon';
 import { readTraceTimeline } from '@jini-ai/provider-plugins/observability-sqlite-trace/reader';
 import { createDiagnostics } from '../index.ts';
 import { priorFailure } from '../dispatcher.ts';
-import { openTraceConnection, verifyTraceEntry } from './sqlite-provider.ts';
+import { openSqliteProvider, openTraceConnection, verifyTraceEntry } from './sqlite-provider.ts';
 
 const manifestUrl = new URL(import.meta.resolve('@jini-ai/provider-plugins/observability-sqlite-trace'));
 
@@ -22,6 +24,17 @@ test('the published trace entry matches the catalog and manifest, and changed by
   verifyTraceEntry(manifest, bytes);
   throws(() => verifyTraceEntry(manifest, Buffer.concat([bytes, Buffer.from(' ')])), /integrity mismatch/u);
   throws(() => verifyTraceEntry({ ...manifest, integrity: {} }, bytes), /integrity mismatch/u);
+});
+
+test('opens the SQLite trace provider advertised by the installed manifest', async () => {
+  const provider = await openSqliteProvider({
+    path: ':memory:', scenario: 'fixture', commit: 'fixture', exactSecrets: [],
+    onFailure: ({ error }) => { throw error; },
+  });
+  try {
+    strictEqual(typeof provider.sink.record, 'function');
+    strictEqual(typeof provider.port.trackOperation, 'function');
+  } finally { await provider.close(); }
 });
 
 test('committed run events and a failed command share a tagged timeline and CLI readback', async (t) => {
@@ -62,4 +75,179 @@ test('committed run events and a failed command share a tagged timeline and CLI 
   strictEqual(result.stderr, '');
   match(result.stdout, /draft\.save/u);
   ok(result.stdout.includes(incidentId) && !result.stdout.includes(secret));
+});
+
+test('trace transactions roll back and refuse nested ownership', async () => {
+  const db = openTraceConnection({ path: ':memory:' });
+  try {
+    db.exec({ sql: 'CREATE TABLE events (id INTEGER PRIMARY KEY)' });
+    const append = (id: number) => db.run({ sql: 'INSERT INTO events VALUES (?)', params: [id] });
+    const ids = () => db.query({ sql: 'SELECT id FROM events ORDER BY id' }).map((row) => row['id']);
+
+    await rejects(db.transaction({ work: async () => {
+      append(1);
+      await Promise.resolve();
+      throw new Error('discard batch');
+    } }), /discard batch/u);
+    deepStrictEqual(ids(), []);
+
+    await db.transaction({ work: async () => {
+      append(2);
+      await rejects(db.transaction({ work: () => append(3) }));
+      deepStrictEqual(ids(), [2]);
+    } });
+
+    const order: string[] = [];
+    await Promise.all([
+      db.transaction({ work: async () => {
+        order.push('first start');
+        append(4);
+        await Promise.resolve();
+        order.push('first end');
+      } }),
+      db.transaction({ work: () => {
+        order.push('second start');
+        append(5);
+      } }),
+    ]);
+    deepStrictEqual(order, ['first start', 'first end', 'second start']);
+    deepStrictEqual(ids(), [2, 4, 5]);
+  } finally { db.close(); }
+});
+
+function traceFile(t: TestContext) {
+  const directory = mkdtempSync(path.join(tmpdir(), 'difm-sqlite-provider-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  return path.join(directory, 'trace.sqlite');
+}
+
+async function providerAt(file: string, failures: unknown[]) {
+  return openSqliteProvider({ path: file, scenario: 'fixture', commit: 'fixture', exactSecrets: [],
+    onFailure: ({ error }) => failures.push(error) });
+}
+
+test('a failed provider migration rolls back its DDL and a later write can retry', async (t) => {
+  const file = traceFile(t);
+  using db = new DatabaseSync(file);
+  db.exec('CREATE VIEW errors AS SELECT 1');
+  const failures: unknown[] = [];
+  const provider = await providerAt(file, failures);
+  t.after(provider.close);
+  const report = (incidentId: string) => provider.port.reportError({
+    error: new Error('fixture cause'), context: { operation: 'deck.get', incidentId },
+  });
+
+  // Disposing drains the observability lease, including the rejected migration.
+  report('ERR-AAAA-BBBB-CCCC-DDDD');
+  await provider.close();
+  strictEqual(failures.length, 1);
+  match(String(failures[0]), /views may not be indexed/u);
+  strictEqual(db.prepare('PRAGMA user_version').get()?.['user_version'], 0);
+  deepStrictEqual(db.prepare('SELECT name FROM sqlite_master ORDER BY name').all().map((row) => row['name']), ['errors']);
+
+  db.exec('DROP VIEW errors');
+  const retry = await providerAt(file, failures);
+  try {
+    retry.port.reportError({ error: new Error('retry succeeded'), context: { operation: 'deck.get', incidentId: 'ERR-AAAA-BBBB-CCCC-EEEE' } });
+  } finally { await retry.close(); }
+  strictEqual(failures.length, 1);
+  strictEqual(db.prepare('PRAGMA user_version').get()?.['user_version'], 1);
+  deepStrictEqual(db.prepare('SELECT message FROM errors').all().map((row) => row['message']), ['retry succeeded']);
+});
+
+test('an incident shares its ID with egress and keeps a correlated, redacted local cause', async (t) => {
+  const file = traceFile(t);
+  const secrets = ['sam@example.com', 'sk-abcdefghijklmnopqrstuvwxyz123456', 'fixture-host-secret'];
+  const sent: ErrorReport[] = [];
+  const observability = { ...createNoopObservabilityPort({}), reportError: (report: ErrorReport) => { sent.push(report); return true; } };
+  const diagnostics = await createDiagnostics({ userData: path.dirname(file), version: '0.0.0', ports: { observability }, isPackaged: false,
+    env: { DIFM_AI_TRACE: '1', DIFM_AG_UI_EXTERNAL_TOKEN: secrets[2] } });
+  const { errorId } = diagnostics.record({ operation: 'memory.delete', error: new Error('no such row: ' + secrets.join(' ')) });
+  const trace = diagnostics.incidentSpan(errorId);
+  await diagnostics.closeTraces();
+
+  ok(trace);
+  using db = new DatabaseSync(file, { readOnly: true });
+  const local = db.prepare('SELECT error_id, trace_id, span_id, message, stack FROM errors').get();
+  ok(local);
+  deepStrictEqual([local['error_id'], local['trace_id'], local['span_id']], [errorId, trace.traceId, trace.spanId]);
+  match(String(local['message']), /^no such row:/u);
+  match(String(local['stack']), /sqlite-provider\.test\.ts/u);
+  for (const secret of secrets) {
+    ok(!String(local['message']).includes(secret));
+    ok(!String(local['stack']).includes(secret));
+  }
+  strictEqual(sent.length, 1);
+  strictEqual(sent[0]?.context.incidentId, errorId);
+  const exported = sent[0]?.error;
+  ok(exported instanceof Error);
+  strictEqual(exported.message, 'DIFM diagnostic incident');
+  ok(!exported.stack?.includes('no such row'));
+});
+
+test('shutdown drains spans and causes, releases the WAL and ignores late writes', async (t) => {
+  const file = traceFile(t);
+  const setup = new DatabaseSync(file);
+  try { setup.exec('PRAGMA journal_mode = WAL'); }
+  finally { setup.close(); }
+  const failures: unknown[] = [];
+  const provider = await providerAt(file, failures);
+  t.after(provider.close);
+  const labels = { 'difm.actor': 'agent', 'difm.origin': 'ai-run', 'difm.turn': 'turn-1' };
+  const parent = provider.port.trackOperation({ name: 'deck.create', attributes: labels });
+  const incidentId = 'ERR-AAAA-BBBB-CCCC-EEEE';
+  parent.run(() => {
+    provider.port.trackOutboundCall({ method: 'POST', url: 'https://user:pass@api.example.com/bot123:secret/send?token=x' }).end({ statusCode: 200 });
+    provider.port.trackDbQuery({ system: 'sqlite' }).end({
+      operation: 'SELECT', table: 'office_slide_decks', error: Object.assign(new Error('near "Sam"'), { code: 'ERR_SQLITE_ERROR' }),
+    });
+    provider.port.reportError({ error: new Error('column index out of range'), context: { operation: 'deck.create', incidentId } });
+  });
+  parent.end({ outcome: 'failed', failed: true });
+  parent.end({ outcome: 'completed', failed: false });
+  await Promise.all([provider.close(), provider.close()]);
+  provider.port.trackOperation({ name: 'late' }).end({ outcome: 'completed', failed: false });
+
+  deepStrictEqual(failures, []);
+  strictEqual(existsSync(file + '-wal'), false);
+  using db = new DatabaseSync(file, { readOnly: true });
+  assertSpans(db, labels);
+  const incident = db.prepare('SELECT error_id, trace_id, span_id, message FROM errors').get();
+  deepStrictEqual({ ...incident }, { error_id: incidentId, trace_id: parent.traceIds?.()?.traceId,
+    span_id: parent.traceIds?.()?.spanId, message: 'column index out of range' });
+});
+
+function assertSpans(db: DatabaseSync, labels: Record<string, string>) {
+  const spans = db.prepare('SELECT * FROM spans ORDER BY kind').all();
+  deepStrictEqual(spans.map((row) => row['kind']), ['db.query', 'http.outbound', 'operation']);
+  const [query, outbound, operation] = spans;
+  ok(query && outbound && operation);
+  deepStrictEqual([operation['name'], operation['outcome'], operation['failed']], ['deck.create', 'failed', 1]);
+  deepStrictEqual(JSON.parse(String(operation['attributes'])), labels);
+  for (const child of [query, outbound]) {
+    strictEqual(child['trace_id'], operation['trace_id']);
+    strictEqual(child['parent_span_id'], operation['span_id']);
+  }
+  deepStrictEqual(JSON.parse(String(outbound['attributes'])), {
+    'http.request.method': 'POST', 'url.scheme': 'https', 'server.address': 'api.example.com', 'http.response.status_code': 200,
+  });
+  deepStrictEqual(JSON.parse(String(query['attributes'])), {
+    'db.system': 'sqlite', 'db.operation': 'SELECT', 'db.table': 'office_slide_decks',
+  });
+  deepStrictEqual([query['failed'], query['error_type'], query['error_message']], [1, 'Error', null]);
+}
+
+test('the provider reports corrupt storage without replacing its bytes', async (t) => {
+  const file = traceFile(t);
+  const corrupt = Buffer.from('not a SQLite database'.repeat(400));
+  writeFileSync(file, corrupt);
+  const failures: unknown[] = [];
+  const provider = await providerAt(file, failures);
+  try {
+    provider.port.reportError({ error: new Error('fixture error'), context: { operation: 'deck.get' } });
+  } finally { await provider.close(); }
+
+  strictEqual(failures.length, 1);
+  match(String(failures[0]), /file is not a database/u);
+  deepStrictEqual(readFileSync(file), corrupt);
 });

@@ -127,7 +127,8 @@ export function createPluginPackages({ db, report, resolveUpstream, values, regi
   const base = bindPluginLayers({ layers, get, read: readPackageFile, data: taskData.data });
   const { active, ...reviewed } = bindReviewedFiles({ skills, base, get });
   return {
-    cleanup,
+    cleanup: cleanup.pending,
+    remove: cleanup.remove,
     report,
     catalog: bindPluginSearch({ db, registry, bundledDir }),
     rankAgentPlugins: agent.rank,
@@ -146,10 +147,6 @@ export function createPluginPackages({ db, report, resolveUpstream, values, regi
       return togglePackage({ id, enabled, get, registry, exclusive });
     },
     enableImported: bindImportedEnable({ get, registry, exclusive }),
-    remove: ({ id }: Id, actor: TrashActor) => exclusive({ work: async () => {
-      if (get({ id }).bundled) throw new Error('Use the switch to disable this bundled plugin.');
-      trash.move('plugin', [id], actor);
-    } }),
     trashData: ({ id }: Id, actor: TrashActor) => exclusive({ work: async () => { get({ id }); taskData.trash({ id }, actor); } }),
     file: ({ id, file }: Id & { file: string }) => readPackageFile({ record: get({ id }), file }),
     get: (input: Id) => active(get(input)),
@@ -172,18 +169,35 @@ function bindPackageTrash({ db, trash, changed, agent, regular, exclusive }: Pic
     remove: (id) => { disable.run(id); }, beforePurge: (id) => { queue.run(id); },
   });
   const pending = db.prepare('SELECT id, family FROM trash_plugin_cleanup');
+  const queued = db.prepare('SELECT id, family FROM trash_plugin_cleanup WHERE id = ?');
+  const uninstall = db.prepare(`DELETE FROM plugin_installs WHERE id = ? AND ${trash.live('plugin', 'plugin_installs.id')} RETURNING payload`);
   const done = db.prepare('DELETE FROM trash_plugin_cleanup WHERE id = ?');
-  return async (disconnect: (input: Id) => void) => {
-    const work = pending.all() as (Id & { family: 'agent' | 'regular' })[];
-    if (!work.length) return;
-    await exclusive({ work: async () => {
-      for (const item of work) {
-        try { await (item.family === 'agent' ? agent : regular).remove(item); }
-        catch (error) { if (!(error instanceof AgentPluginNotFoundError)) throw error; }
-        disconnect(item);
-        done.run(item.id);
-      }
-    } });
+  type Job = Id & { family: 'agent' | 'regular' };
+  type Disconnect = (input: Id) => void;
+  const finish = async (item: Job, disconnect: Disconnect) => {
+    disconnect(item);
+    try { await (item.family === 'agent' ? agent : regular).remove(item); }
+    catch (error) { if (!(error instanceof AgentPluginNotFoundError)) throw error; }
+    done.run(item.id);
+  };
+  const enqueue = ({ id }: Id) => sqliteTransaction({ db, work: () => {
+    const job = queued.get(id) as Job | undefined;
+    if (job) return job;
+    queue.run(id);
+    const row = uninstall.get(id) as { payload: string } | undefined;
+    if (!row) throw new Error('This plugin is unavailable.');
+    if ((JSON.parse(row.payload) as PluginRecord).bundled) throw new Error('Use the switch to disable this bundled plugin.');
+    return queued.get(id) as Job;
+  } });
+  return {
+    pending: async (disconnect: Disconnect) => {
+      const jobs = pending.all() as Job[];
+      if (!jobs.length) return;
+      await exclusive({ work: async () => {
+        for (const job of jobs) await finish(job, disconnect);
+      } });
+    },
+    remove: (input: Id, disconnect: Disconnect) => exclusive({ work: () => finish(enqueue(input), disconnect) }),
   };
 }
 

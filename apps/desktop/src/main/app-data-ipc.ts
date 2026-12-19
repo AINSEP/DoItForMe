@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { StaleInverseError } from '@difm/commands';
+import { revisionBinding, StaleInverseError } from '@difm/commands';
 import type { DatabaseSync } from 'node:sqlite';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import type { AdminNavGroup } from '@jini-ai/core/contracts/site/nav';
@@ -46,7 +46,7 @@ export function registerSettings({ registry, values, changed }: { registry: Desk
     id: 'settings.set', description: 'Change app language (locale), theme, interface font (inter or geist), tab wrapping, chat history, or Agent Plugin guidance (agentPlugins: auto, ask or off). Set sidebarCollapsed to true for an icon rail or false to expand normal navigation. On Folders, Media, Library and Viewer, set sidebarFilesPinned to true to keep navigation open or false for the automatic rail. Set folderTreeWidth to a preferred width of 224–520 pixels. Use sidebarSections to expand or collapse sections and sidebarItems to show or hide page IDs from sidebar.list. Set aiErrorDetails to change AI access to recent error details with approval. Unspecified preferences are preserved.',
     risk: 'local-reversible', input: displayUpdates, output: reportedSettings, background: true,
     agentNeedsPerson: (input) => input.aiErrorDetails !== undefined,
-    revision: (input) => input.aiErrorDetails === undefined ? '' : String(saved().aiErrorDetails),
+    approvalBinding: revisionBinding('1', 'settings.set', displayUpdates, () => [{ kind: 'setting', id: 'aiErrorDetails', version: String(saved().aiErrorDetails) }]),
     approval: ({ aiErrorDetails }) => ({
       title: 'AI access to recent error details',
       detail: aiErrorDetails ? 'Let the AI read recent error details' : 'Stop the AI from reading recent error details',

@@ -1,4 +1,4 @@
-import { CommandRefusal } from '@difm/commands';
+import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { z } from 'zod';
 import { maxPackageBytes, packageFile, packageId, packageServer, pluginFamily, pluginImprovement, pluginNotes,
   pluginControlRequest } from '@difm/contracts';
@@ -48,23 +48,32 @@ function registerPackageWrites({ registry, packages, mcp, changed, scoped }: Por
     const { root, digest, version, enabled } = packages.get(input);
     return JSON.stringify([root, digest, version, enabled]);
   };
-  registry.register(command({ output: jsonOutput, id: 'plugin.connect', input: packageServer, risk: 'external', revision, uiOnly: true,
+  registry.register(command({ output: jsonOutput, id: 'plugin.connect', input: packageServer, risk: 'external', approvalBinding: revisionBinding('1', 'plugin.connect', packageServer, revision), uiOnly: true,
     description: 'Connect a plugin server selected by the user.', apply: (input) => {
       const { id, server } = input;
       const { config, managedStdio } = packages.get(input).mcpServers.find(({ name }) => name === server) ?? {};
       if (!config) throw new CommandRefusal('INPUT', 'This server configuration is unavailable in Do It For Me.');
       return mcp.connectPlugin({ pluginId: id, server, config, managedStdio });
     } }));
-  registry.register(command({ output: jsonOutput, id: 'plugin.remove', input: packageId, risk: 'local-reversible', revision,
-    description: 'Move an installed plugin package to Trash. The plugin will be disabled.', apply: async (input, caller) => {
+  registry.register(command({ output: jsonOutput, id: 'plugin.remove', input: packageId, risk: 'destructive',
+    approvalBinding: revisionBinding('1', 'plugin.remove', packageId, (input) => {
+      const record = packages.find(input);
+      return record ? JSON.stringify([record.root, record.digest, record.version, record.enabled]) : '';
+    }),
+    description: 'Uninstall a non-bundled plugin and remove its package files and registrations. Keeps tasks, notes, and local improvements.',
+    apply: async (input) => {
       try {
-        await packages.remove(input, caller);
-        scoped?.invalidate(input.id);
-        mcp.reconcilePlugin({ ...input, servers: [] });
+        await packages.remove(input, ({ id }) => {
+          scoped?.invalidate(id);
+          mcp.disconnectPlugin({ id });
+          mcp.reconcilePlugin({ id, servers: [] });
+        });
       } finally { changed(); }
     } }));
-  registry.register(command({ output: jsonOutput, id: 'plugin.trashData', input: packageId, risk: 'local-reversible', uiOnly: true,
-    description: 'Move a plugin’s local task data and saved answers to Trash.', apply: async (input, caller) => { await packages.trashData(input, caller); changed(); } }));
+  registry.register(command({ output: jsonOutput, id: 'plugin.trashData', input: packageId, risk: 'local-reversible', approvalBinding: revisionBinding('1', 'plugin.trashData', packageId, revision),
+    riskFor: (_, { actor }) => actor === 'agent' ? 'destructive' : 'local-reversible',
+    description: 'Move a plugin’s local task data and saved answers to Trash. Use only when explicitly requested.',
+    apply: async (input, caller) => { await packages.trashData(input, caller); changed(); } }));
   registry.register(command({ output: jsonOutput, id: 'plugin.saveNotes', input: pluginNotes, risk: 'local-reversible',
     description: 'Replace a plugin’s local notes. Read its notes first.', apply: (input, caller) => {
       if (caller.actor === 'agent' && !packages.enabled(input)) throw new CommandRefusal('INPUT', 'This plugin is unavailable or disabled.');
@@ -85,7 +94,7 @@ function registerOverlayRemoval({ registry, packages }: Ports) {
   registry.register(command({ output: jsonOutput, id: 'plugin.removeImprovement', input: packageFile, risk: 'local-reversible', background: true,
     description: 'Move a plugin file’s local improvement to Trash.',
     riskFor: (_, { actor }) => actor === 'agent' ? 'destructive' : 'local-reversible',
-    revision: packages.improvementRevision, apply: packages.removeImprovement }));
+    approvalBinding: revisionBinding('1', 'plugin.removeImprovement', packageFile, packages.improvementRevision), apply: packages.removeImprovement }));
 }
 
 export function bindPackageCommands(ports: Ports & { setup: PluginSetup }) {

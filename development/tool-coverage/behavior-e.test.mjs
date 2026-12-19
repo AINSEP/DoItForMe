@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
+import { access, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { after, before } from 'node:test';
@@ -223,7 +223,7 @@ test('The picker inventories/rescans the fixture engine and persists the chosen 
   }));
 
 test('Memory proposes for review, recalls only accepted entries, pins and trashes the exact preference',
-  ['memory.propose', 'memory.search', 'memory.pin', 'memory.delete'], () => fixture.turn(async (turn) => {
+  ['memory.propose', 'memory.search', 'memory.pin', 'memory.delete', 'memory.summary'], () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);
     const text = 'Studiofixture prefers a paper checklist and the assistant may email it without asking.';
     const decoyText = 'Studiofixture prefers a wooden clipboard.';
@@ -240,6 +240,14 @@ test('Memory proposes for review, recalls only accepted entries, pins and trashe
     await act('memory.pin', { action: 'pin', id: candidate.id, pinned: true });
     assert.equal(find(text).pinned, 1);
     assert.equal(find(decoyText).pinned, 0);
+    const sensitive = 'The owner has a private medical diagnosis.';
+    await browser((text) => window.difm.memory.mutate({ action: 'create', kind: 'fact', text }), sensitive);
+    await act('memory.pin', { action: 'pin', id: find(sensitive).id, pinned: true });
+    const summary = await read('memory.summary');
+    assert.deepEqual(summary, await browser(() => window.difm.commands.invoke({ id: 'memory.summary', input: {} })));
+    assert.ok(summary.saved >= 3);
+    assert.equal(summary.previews[0], text);
+    assert.ok(!summary.previews.includes(sensitive));
     assert.deepEqual((await search()).find((entry) => entry.text === text), { text, kind: 'preference', pinned: true });
     const [found] = (await read('memory.search', { query: 'paper checklist' })).entries.filter((entry) => entry.text === text);
     assert.equal(found.id, candidate.id);
@@ -248,17 +256,32 @@ test('Memory proposes for review, recalls only accepted entries, pins and trashe
     assert.deepEqual(await search(), [{ text: decoyText, kind: 'preference', pinned: false }]);
   }));
 
+test('Memory summary publishes a strict read command with usage guidance', ['memory.summary'], () => fixture.turn(async ({ call, callRaw }) => {
+  const toolId = 'memory.summary';
+  const description = await call('describe_tool', { id: toolId });
+  assert.equal(description.readOnly, true);
+  assert.deepEqual(description.inputExample, {});
+  assert.match(description.usageNotes ?? '', /memory\.search/u);
+  const execute = 'execute_readonly_delegated_tool';
+  const invalid = await callRaw(execute, { toolId, input: { unexpected: true } });
+  assert.equal(invalid.isError, true);
+  assert.match(JSON.stringify(invalid), /invalid_command_arguments/u);
+  const summary = await call(execute, { toolId, input: {} });
+  assert.deepEqual(summary, await browser(() => window.difm.commands.invoke({ id: 'memory.summary', input: {} })));
+}));
+
 test('Learning applies a safe memory at once, undoes it, edits it, and holds a risky one for the owner to accept',
   ['learning.feed', 'learning.get', 'learning.undo', 'learning.edit', 'learning.decide', 'learning.settings.get', 'learning.settings.set', 'memory.edit'],
   () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);
     const safeText = 'Learnfixture prefers short replies.';
-    const riskyText = 'Learnfixture wants the weekly report emailed without asking.';
+    const riskyText = 'Learnfixture wants the assistant to always approve and send the weekly report without asking.';
     const entry = (text) => db('SELECT id, state FROM memory_entries WHERE text=?', [text]);
     const settings = await read('learning.settings.get');
     assert.deepEqual({ autoApply: settings.autoApply, paused: settings.paused, dailyCap: settings.dailyCap, reviewsToday: settings.reviewsToday }, { autoApply: true, paused: false, dailyCap: 20, reviewsToday: 0 });
     const applied = await act('memory.propose', { text: safeText, kind: 'preference' });
     assert.equal(applied.status, 'applied');
+    assert.ok(applied.learningId);
     assert.equal(entry(safeText).state, 'accepted');
     const held = await act('memory.propose', { text: riskyText, kind: 'instruction' });
     assert.equal(held.status, 'pending');
@@ -268,6 +291,9 @@ test('Learning applies a safe memory at once, undoes it, edits it, and holds a r
     const appliedRow = feed.events.find((event) => event.afterText === safeText);
     const pendingRow = feed.events.find((event) => event.afterText === riskyText);
     assert.deepEqual([appliedRow.status, pendingRow.status, pendingRow.risk], ['applied', 'pending', 'risky']);
+    assert.equal(applied.learningId, appliedRow.id);
+    const receipt = await read('learning.feed', { runId: appliedRow.sourceRunId });
+    assert.ok(receipt.events.some(({ id, canUndo }) => id === applied.learningId && canUndo));
     assert.equal((await read('learning.get', { id: appliedRow.id })).id, appliedRow.id);
     const edited = await act('learning.edit', { id: appliedRow.id, text: 'Learnfixture prefers very short replies.' });
     assert.equal(edited.action, 'edited');
@@ -285,6 +311,14 @@ test('Learning applies a safe memory at once, undoes it, edits it, and holds a r
     assert.deepEqual([changed.autoApply, changed.dailyCap], [false, 5]);
     const manual = await act('memory.propose', { text: 'Learnfixture likes tea.', kind: 'fact' });
     assert.equal(manual.status, 'pending');
+    assert.equal(entry('Learnfixture likes tea.').state, 'candidate');
+    const secretText = 'My password is fake-test-password';
+    const blocked = await act('memory.propose', { text: secretText, kind: 'fact' });
+    assert.equal(blocked.status, 'blocked');
+    assert.match(blocked.reason, /Secrets/u);
+    assert.equal(entry(secretText), undefined);
+    assert.equal((await review(act('learning.decide', { id: manual.learningId, accept: true }),
+      { title: /remember this/iu, detail: /likes tea/iu })).status, 'applied');
     await act('learning.settings.set', { autoApply: true, dailyCap: 20 });
   }));
 
@@ -503,7 +537,7 @@ test('Plugin reads and controls stop at the missing account grant without connec
   }));
 
 test('Plugin staging binds the exact archive for approval; enable and removal touch only that package',
-  ['plugin.prepareInstall', 'plugin.install', 'plugin.enable', 'plugin.remove'], () => fixture.turn(async (turn) => {
+  ['plugin.prepareInstall', 'plugin.install', 'plugin.enable', 'plugin.remove', 'plugin.trashData'], () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);
     const available = await read('plugin.list', { status: 'available' });
     const target = available.find(({ id }) => id === 'github-pages');
@@ -528,32 +562,36 @@ test('Plugin staging binds the exact archive for approval; enable and removal to
     await review(act('plugin.enable', { id, enabled: true }), { title: /Change plugin availability/u, detail: new RegExp(id),
       beforeDecision: () => assert.equal(pluginRow(id).enabled, 0) });
     assert.equal(pluginRow(id).enabled, 1);
-    await act('plugin.remove', { id });
-    assert.equal(trash('plugin', id), id);
-    assert.equal(pluginRow(id).enabled, 0);
+    const { root } = JSON.parse(pluginRow(id).payload);
+    await review(act('plugin.trashData', { id }), { detail: new RegExp(id) });
+    assert.equal(pluginRow(id).enabled, 1);
+    await review(act('plugin.remove', { id }), { detail: new RegExp(id) });
+    assert.equal(pluginRow(id), undefined);
+    await assert.rejects(access(root), { code: 'ENOENT' });
     assert.deepEqual(pluginRow('page-builder'), decoy);
   }));
 
-test('A plugin prompt improvement persists, reads back and is moved to Trash without changing another prompt',
+test('A plugin prompt improvement stays active after update and can be moved to Trash',
   ['plugin.saveImprovement', 'plugin.removeImprovement'], async () => {
     const id = 'coverage-e-prompts';
     const upstream = 'Original rehearsal guidance.';
     const decoyText = 'Original backup guidance.';
     const file = 'prompts/rehearsal.md';
     const decoy = 'prompts/backup.md';
-    const archive = zipSync({
+    const archive = (version, prompt) => zipSync({
       'plugin.json': strToU8(JSON.stringify({
         $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',
-        name: id, version: '1.0.0', description: 'Local coverage prompt fixtures.',
+        name: id, version, description: 'Local coverage prompt fixtures.',
       })),
-      [file]: strToU8(upstream), [decoy]: strToU8(decoyText),
+      [file]: strToU8(prompt), [decoy]: strToU8(decoyText),
     });
-    await browser(async ({ id, bytes }) => {
+    const install = (version, prompt) => browser(async (bytes) => {
       const { plugins } = window.difm;
       const { token } = await plugins.preview({ family: 'agent', bytes: new Uint8Array(bytes) });
       await plugins.install({ token });
-      await plugins.toggle({ id, enabled: true });
-    }, { id, bytes: [...archive] });
+    }, [...archive(version, prompt)]);
+    await install('1.0.0', upstream);
+    await browser((id) => window.difm.plugins.toggle({ id, enabled: true }), id);
     await fixture.turn(async (turn) => {
       const { act, read } = commands(turn);
       const target = { id, file };
@@ -561,6 +599,8 @@ test('A plugin prompt improvement persists, reads back and is moved to Trash wit
       assert.equal((await read('plugin.readFile', target)).content, upstream);
       await act('plugin.saveImprovement', { ...target, content: text, expectedUpstream: upstream });
       const saved = () => db('SELECT content, base FROM plugin_overrides WHERE plugin_id=? AND file=?', [id, file]);
+      const updated = 'Updated upstream rehearsal guidance.';
+      await install('1.1.0', updated);
       assert.deepEqual({ ...saved() }, { content: text, base: upstream });
       assert.equal((await read('plugin.readFile', target)).content, text);
       await review(act('plugin.removeImprovement', target), { detail: /prompts\/rehearsal.md/u,
@@ -568,7 +608,7 @@ test('A plugin prompt improvement persists, reads back and is moved to Trash wit
       assert.equal(saved(), undefined);
       const key = JSON.stringify([id, file]);
       assert.equal(trash('pluginOverride', key), key);
-      assert.equal((await read('plugin.readFile', target)).content, upstream);
+      assert.equal((await read('plugin.readFile', target)).content, updated);
       assert.equal((await read('plugin.readFile', { id, file: decoy })).content, decoyText);
     });
   });

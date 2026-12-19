@@ -1,37 +1,58 @@
 import { spawn, type ChildProcess } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
-function killTree({ pid, force }: { pid: number; force: boolean }) {
-  if (process.platform === 'win32') {
-    const child = spawn('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
-    child.on('error', () => {});
-    return;
-  }
-  try { process.kill(-pid, force ? 'SIGKILL' : 'SIGTERM'); }
+import { devStopSignals, type DevStopSignal } from './dev-signals.ts';
+
+export { devStopSignals };
+type StopSignal = DevStopSignal | 'SIGKILL';
+
+export function onDevStop(stop: (signal: DevStopSignal) => void) {
+  for (const signal of devStopSignals) process.once(signal, stop);
+  return () => {
+    for (const signal of devStopSignals) process.removeListener(signal, stop);
+  };
+}
+
+const groupSupervisor = fileURLToPath(new URL('./dev-group.ts', import.meta.url));
+
+function exitStatus(code: number | null, signal: NodeJS.Signals | null) {
+  return code ?? (devStopSignals.some((stop) => stop === signal) ? 0 : 1);
+}
+
+function signalGroup(pid: number, signal: StopSignal) {
+  try { process.kill(-pid, signal); }
   catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ESRCH') throw error; }
 }
 
-type Child = { command: string; args: string[]; cwd: string; env: NodeJS.ProcessEnv; graceful?: boolean };
+function signalChild({ child, group, signal }: { child: ChildProcess; group: boolean; signal: StopSignal }) {
+  if (!child.pid) return;
+  if (process.platform === 'win32') {
+    const taskkill = spawn('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
+    taskkill.on('error', () => {});
+  } else if (group) signalGroup(child.pid, signal);
+  else child.kill(signal);
+}
 
-export function launchChild({ command, args, cwd, env, graceful = false }: Child, { start = spawn } = {}) {
-  const child = start(command, args, { cwd, env, detached: process.platform !== 'win32', stdio: 'inherit' });
+type Child = { command: string; args: string[]; cwd: string; env: NodeJS.ProcessEnv; group?: boolean };
+
+export function launchChild({ command, args, cwd, env, group = false }: Child, { start = spawn } = {}) {
+  const detached = group && process.platform !== 'win32';
+  const child = detached
+    ? start(process.execPath, [groupSupervisor, command, ...args], { cwd, env, detached, stdio: ['inherit', 'inherit', 'inherit', 'ipc'] })
+    : start(command, args, { cwd, env, stdio: 'inherit' });
   const exited = new Promise<number>((resolve, reject) => {
     child.once('error', reject);
-    child.once('exit', (code, signal) => resolve(code ?? (signal === 'SIGINT' || signal === 'SIGTERM' ? 0 : 1)));
+    child.once('exit', (code, signal) => resolve(exitStatus(code, signal)));
   });
   let stopping = false;
-  const stop = () => {
+  const stop = (signal: StopSignal = 'SIGTERM') => {
     if (!child.pid || stopping) return;
     stopping = true;
-    if (graceful && process.platform !== 'win32') child.kill('SIGTERM');
-    else killTree({ pid: child.pid, force: false });
-    const timer = setTimeout(() => { if (child.pid) killTree({ pid: child.pid, force: true }); }, 15_000);
+    signalChild({ child, group, signal });
+    const timer = setTimeout(() => signalChild({ child, group, signal: 'SIGKILL' }), 15_000);
     timer.unref();
     child.once('exit', () => clearTimeout(timer));
   };
-  return { child, exited, stop, reap: () => reapGroup({ child }) };
-}
-
-function reapGroup({ child }: { child: ChildProcess }) {
   // Windows sends the whole tree on stop. After exit its PID may be reused.
-  if (child.pid && process.platform !== 'win32') killTree({ pid: child.pid, force: true });
+  return { child, exited, stop, reap: () => { if (detached && child.pid) signalGroup(child.pid, 'SIGKILL'); } };
 }

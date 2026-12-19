@@ -1,9 +1,10 @@
+import type { ActiveChatApproval } from '@difm/contracts';
 import type { BrowserWindow, Dialog } from 'electron';
 import { bindExternalConfirmation, type NativeReview } from './composition/bridges/extensions-adapters.ts';
 import type { ChatAgUi } from './chat-ipc.ts';
 
-export function bindMcpConfirmation({ dialog, window, approve, t }: {
-  dialog: Pick<Dialog, 'showMessageBox'>; window: () => BrowserWindow | undefined; approve?: ChatAgUi['approve']; t?: (key: string, vars?: Record<string, string>) => string;
+export function bindMcpConfirmation({ dialog, window, approve, approveActive, t }: {
+  dialog: Pick<Dialog, 'showMessageBox'>; window: () => BrowserWindow | undefined; approve?: ChatAgUi['approve']; approveActive?: ActiveChatApproval; t?: (key: string, vars?: Record<string, string>) => string;
 }) {
   let busy = false;
   const reviewInWindow: NativeReview = async ({ title, message, detail, signal, reviewLength }) => {
@@ -19,7 +20,10 @@ export function bindMcpConfirmation({ dialog, window, approve, t }: {
       return response === 1 && !signal.aborted;
     } finally { busy = false; }
   };
-  return bindExternalConfirmation({ reviewInWindow, approve, t });
+  const reviewInChat: ChatAgUi['approve'] = (request) => request.daemonRunId
+    ? approve?.(request)
+    : request.proposal && approveActive?.(request.proposal);
+  return bindExternalConfirmation({ reviewInWindow, approve: reviewInChat, t });
 }
 
 export const bindDesktopConfirmation = bindMcpConfirmation;

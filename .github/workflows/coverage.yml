@@ -3,6 +3,11 @@ name: Coverage
 on:
   workflow_dispatch:
 
+# Manual only. A second dispatch on the same branch replaces the first; main runs never cancel.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.head_ref || github.ref_name }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 permissions:
   contents: read
 

@@ -1293,7 +1293,7 @@
       ]
     },
     "ipc difm:memory:mutate/create": {
-      "note": "Chat proposes a memory for user approval.",
+      "note": "Chat saves a safe proposal immediately when auto-save is on; other proposals wait for review.",
       "tools": [
         "memory_propose"
       ]
@@ -1670,15 +1670,16 @@
       ]
     },
     "ipc difm:plugins:purge": {
-      "reason": "gap",
-      "issue": "DIFM-AI-PLUGINS-PURGE",
-      "note": "Owner controls deletion of plugin data."
+      "tools": [
+        "plugin.trashData"
+      ],
+      "note": "Moves task data and saved answers to Trash with owner approval."
     },
     "ipc difm:plugins:remove": {
       "tools": [
         "plugin.remove"
       ],
-      "note": "Moves non-bundled plugins to Trash."
+      "note": "Uninstalls non-bundled plugins and keeps their user data."
     },
     "ipc difm:plugins:remove-improvement": {
       "tools": [
@@ -2772,6 +2773,9 @@
         "workspace_select_section"
       ]
     },
+    "ipc difm:commands:invoke/memory.summary": {
+      "tools": ["memory.summary"]
+    },
     "ipc difm:commands:invoke/learning.feed": {
       "tools": [
         "learning.feed"
@@ -2936,8 +2940,9 @@
       ]
     },
     "route /memory": {
-      "note": "Acceptance and editing stay in Memory.",
+      "note": "Review candidates in Memory; safe proposals can save immediately.",
       "tools": [
+        "memory.summary",
         "memory_search",
         "memory_propose"
       ]

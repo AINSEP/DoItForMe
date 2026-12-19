@@ -12,6 +12,7 @@ import { keepExtension } from '../../core/file-name.js';
 export type OfficePort = {
   request: (command: OfficeCommand) => Promise<unknown>;
   item: (id: string) => OfficeItem;
+  find: (id: string) => OfficeItem | undefined;
 };
 export type FilesPorts = {
   db: FilesDatabase; transaction: FilesTransaction; library: Library; files: LibraryFileStore; trash: FileFolderTrash; visibility: CatalogVisibility; renames: FileRenames; report?: FilesReporter;
@@ -80,7 +81,7 @@ function takeSnapshot(folders: FileFolders, catalog: FileCatalog, tags: ReturnTy
   const count = (id: string) => counts.set(id, (counts.get(id) ?? 0) + 1);
   for (const folder of listed) if (folder.parentId) count(folder.parentId);
   const savedTags = tags.list();
-  const items = catalog.list().flatMap((entry) => {
+  const items = catalog.list().flatMap(({ revision: _revision, ...entry }) => {
     const placements = placed.get(entry.key) ?? [{ folderId: null }];
     return placements.map(({ folderId, ...placement }) => {
       if (folderId) count(folderId);
@@ -92,10 +93,10 @@ function takeSnapshot(folders: FileFolders, catalog: FileCatalog, tags: ReturnTy
 
 export function createFilesService(ports: FilesPorts) {
   const folders = createFileFolders({ db: ports.db, trash: ports.trash, transaction: ports.transaction, changed: ports.changed });
-  const catalog = createFileCatalog({ db: ports.db, library: ports.library, officeItem: ports.office.item, visibility: ports.visibility, report: ports.report });
+  const catalog = createFileCatalog({ db: ports.db, library: ports.library, officeItem: ports.office.find, visibility: ports.visibility, report: ports.report });
   const tags = bindFileTags(ports);
   const find = (key: string, folderId?: string | null): FileEntry => {
-    const entry = catalog.find(key);
+    const { revision: _revision, ...entry } = catalog.find(key);
     const placements = folders.placements().get(entry.key) ?? [];
     const placement = placements.find((item) => item.folderId === folderId) ?? placements[0] ?? { folderId: null };
     return { ...entry, ...placement, tags: tags.read(entry) };
@@ -104,8 +105,20 @@ export function createFilesService(ports: FilesPorts) {
     folders.place([...new Set(keys)].map((key) => catalog.find(key).key), folderId, fromFolderId);
     return { moved: keys.length, folder: folderId ? folderPath(folders.list(), folderId) || null : null };
   };
+  let pending: Promise<unknown> = Promise.resolve();
+  const serialize = <T>(run: () => Promise<T>) => {
+    const result = pending.then(run, run);
+    pending = result;
+    return result;
+  };
+  const itemRevision = (key: string) => {
+    const entry = catalog.lookup(key);
+    if (!entry) return null;
+    const { key: resolvedKey, id, type, name, size, mime, revision, modified, shared } = entry;
+    return { key: resolvedKey, id, name, size, mime, revision, modified: type === 'library' ? modified : undefined, shared };
+  };
   return {
-    folders, snapshot: () => takeSnapshot(folders, catalog, tags), find, label: bindLabels(folders, find, tags),
+    serialize, itemRevision, folders, snapshot: () => takeSnapshot(folders, catalog, tags), find, label: bindLabels(folders, find, tags),
     share: ports.library.share, setTags: (key: string, values: string[]) => tags.update(find(key).key, () => tags.save(find(key), values)),
     move, libraryEntry, ...bindFileEdits(ports, catalog, folders, find),
   };

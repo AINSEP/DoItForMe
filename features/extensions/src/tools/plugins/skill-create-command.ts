@@ -1,3 +1,4 @@
+import { revisionBinding } from '@difm/commands';
 import { z } from 'zod';
 import { redactSecrets } from '@difm/contracts';
 import { jsonOutput, command } from '../commands.ts';
@@ -36,7 +37,7 @@ export function registerSkillCreate({ registry, skills, changed }: {
     description: 'Save a new reusable skill, for example when asked to "create a skill from this chat" or "make a weekly-review skill". '
       + 'Send the name, a one-line description and the Markdown instructions. The owner approves it first; then it is listed on the Skills page '
       + 'and offered in future chats. Use this instead of writing skill files.',
-    revision: ({ name }) => skills.head(keyOf(name))?.versionId ?? 'new',
+    approvalBinding: revisionBinding('1', 'skill.create', skillCreate, ({ name }) => skills.head(keyOf(name))?.versionId ?? 'new'),
     approval: ({ name, description, instructions }) => ({
       title: `Save the skill "${name}"?`, confirmLabel: 'Save skill',
       detail: `${oneLine(description)}\n\n${redactSecrets({ input: instructions }).slice(0, 1_500)}`,

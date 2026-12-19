@@ -1,5 +1,5 @@
 /** Owns the Electron process and its Vite server, unless using a standalone DIFM renderer. */
-import { launchChild } from './dev-process.ts';
+import { devStopSignals, launchChild, onDevStop } from './dev-process.ts';
 import { watchDesktopMain } from './dev-restart.ts';
 import path from 'node:path';
 import { createServer } from 'vite';
@@ -23,14 +23,18 @@ async function startRenderer({ port, standalone }: { port: number; standalone: b
   catch (error) { await server.close(); throw error; }
 }
 
+function buildMain() {
+  const pnpm = process.env['npm_execpath'];
+  if (!pnpm) throw new Error('Start DIFM through pnpm.');
+  return launchChild({ command: process.execPath, args: [pnpm, 'run', 'build:main'], cwd: appRoot, env: process.env });
+}
+
 async function runElectron({ url, close }: { url: string; close: () => Promise<void> }) {
   try {
     const command = devElectronPath(appRoot);
-    const pnpm = process.env['npm_execpath'];
-    if (!pnpm) throw new Error('Start DIFM through pnpm.');
     return await watchDesktopMain({ appRoot,
-      launch: () => launchChild({ command, args: ['.'], cwd: appRoot, env: { ...process.env, DIFM_RENDERER_URL: url }, graceful: true }),
-      build: () => launchChild({ command: process.execPath, args: [pnpm, 'run', 'build:main'], cwd: appRoot, env: process.env }),
+      launch: () => launchChild({ command, args: ['.'], cwd: appRoot, env: { ...process.env, DIFM_RENDERER_URL: url } }),
+      build: buildMain,
     });
   } finally {
     await close();
@@ -49,8 +53,7 @@ async function main({ port, env }: { port: number; env: NodeJS.ProcessEnv }) {
     if (!standalone) return await runElectron({ url, close: () => server.close() });
     console.info(`DIFM desktop renderer listening at ${url} (PID ${process.pid})`);
     const stop = () => { void server.close().then(() => process.exit(0)); };
-    process.once('SIGTERM', stop);
-    process.once('SIGINT', stop);
+    for (const signal of devStopSignals) process.once(signal, stop);
     return 0;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE' && !/Port \d+ is already in use/u.test(String(error))) throw error;
@@ -59,4 +62,16 @@ async function main({ port, env }: { port: number; env: NodeJS.ProcessEnv }) {
   }
 }
 
-process.exitCode = await main({ port: Number(process.env['DIFM_DEV_PORT'] ?? 5178), env: process.env });
+async function startDesktop() {
+  const build = buildMain();
+  let stopped = false;
+  const stop = () => { stopped = true; build.stop(); };
+  const offStop = onDevStop(stop);
+  let code: number;
+  try { code = await build.exited; }
+  finally { offStop(); }
+  if (stopped) return 0;
+  return code || await main({ port: Number(process.env['DIFM_DEV_PORT'] ?? 5178), env: process.env });
+}
+
+process.exitCode = await startDesktop();

@@ -1,4 +1,4 @@
-import { CommandRefusal } from '@difm/commands';
+import { CHANGED, CommandRefusal } from '@difm/commands';
 import type { ImportedSkill } from '../skills/package.ts';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
@@ -97,6 +97,7 @@ function bindImportedInstall({ registry, agent, regular, taskData, exclusive }: 
   return ({ sourceDir, imported }: { sourceDir: string; imported: ImportedSkill }) => exclusive({ work: async () => {
     const { bytes } = await agent.pack({ sourceDir }, { allowPaths: ['plugin.json', 'skills', 'LICENSE', 'SKILL-LICENSE'] });
     const draft = await previewPackage({ agent, regular, input: { family: 'agent', bytes, bundledArchive: true } });
+    if (registry.reserved(draft)) throw new CommandRefusal('INPUT', 'This plugin ID is in Trash or awaiting file cleanup.');
     const installed = registry.get(draft);
     if (installed) {
       if (installed.importedSkill?.source !== imported.source || installed.importedSkill.name !== imported.name) {
@@ -134,16 +135,16 @@ export function bindPackageInstall({ registry, agent, regular, taskData, bundled
       return { family: 'agent', bytes, bundledArchive: true, namespace: source.namespace };
     } }),
     installDetails: ({ token }: { token: string }) => {
-      if (!selected || selected.token !== token) throw new CommandRefusal('CHANGED', 'Choose and preview the package again.');
+      if (!selected || selected.token !== token) throw new CommandRefusal(CHANGED, 'Choose and preview the package again.');
       const { id, name, version, family, digest, currentRoot } = selected;
       const installed = registry.get({ id });
       return { id, name, version, family, digest, token, revision: JSON.stringify([currentRoot, installed?.root, installed?.digest, installed?.enabled]) };
     },
     install: ({ token }: { token: string }) => exclusive({ work: async () => {
       const draft = selected;
-      if (!draft || draft.token !== token) throw new CommandRefusal('CHANGED', 'Choose and preview the package again.');
+      if (!draft || draft.token !== token) throw new CommandRefusal(CHANGED, 'Choose and preview the package again.');
       if (registry.reserved({ id: draft.id })) throw new CommandRefusal('INPUT', 'This plugin ID is in Trash or awaiting file cleanup.');
-      if (registry.get({ id: draft.id })?.root !== draft.currentRoot) throw new CommandRefusal('CHANGED', 'The package changed. Preview it again.');
+      if (registry.get({ id: draft.id })?.root !== draft.currentRoot) throw new CommandRefusal(CHANGED, 'The package changed. Preview it again.');
       const record = await savePackage({ agent, regular, draft });
       taskData.publish({ record, definitions: draft.definitions });
       selected = undefined;

@@ -87,13 +87,6 @@
       "value": 1
     },
     {
-      "rule": "boundary/unmodeled-loader",
-      "file": "plugins/agent/higgsfield/server.mjs",
-      "key": "dynamic:federation",
-      "related": [],
-      "value": 1
-    },
-    {
       "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/components/AppSidebar.tsx",
       "key": "[\"AppSidebar\",\"useNarrowWindow\",\"e9fa7875c57f4171ba45\"]",
@@ -158,34 +151,6 @@
     },
     {
       "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/AssistantHeader.tsx",
-      "key": "[\"AssistantHeader\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/AssistantHeader.tsx",
-      "key": "[\"ChatHistory\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/AssistantHeader.tsx",
-      "key": "[\"ChatPageActions\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/AssistantHeader.tsx",
-      "key": "[\"DockChatActions\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/components/AssistantLauncher.tsx",
       "key": "[\"AssistantLauncher\",\"useT\",\"8194346b15aa4dd78726\"]",
       "related": [],
@@ -194,21 +159,7 @@
     {
       "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/components/CommandPrompts.tsx",
-      "key": "[\"CommandApproval\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/CommandPrompts.tsx",
       "key": "[\"CommandPrompts\",\"useCommandState\",\"381ecda3ec1a358a3de6\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/components/CommandPrompts.tsx",
-      "key": "[\"DefaultApproval\",\"useT\",\"8194346b15aa4dd78726\"]",
       "related": [],
       "value": 1
     },
@@ -251,20 +202,6 @@
       "rule": "hooks/not-injected",
       "file": "apps/desktop/src/renderer/main.tsx",
       "key": "[\"BrowserReconnect\",\"useT\",\"8194346b15aa4dd78726\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/InlinePageTabs.tsx",
-      "key": "[\"InlinePageTabs\",\"usePageTab\",\"e63147d597c852e79f6f\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "apps/desktop/src/renderer/pages/InlinePageTabs.tsx",
-      "key": "[\"InlinePageTabs\",\"useT\",\"8194346b15aa4dd78726\"]",
       "related": [],
       "value": 1
     },
@@ -1137,13 +1074,6 @@
       "value": 13
     },
     {
-      "rule": "lint/complexity",
-      "file": "packages/memory/src/write-policy.ts",
-      "key": "validateDraft:complex",
-      "related": [],
-      "value": 12
-    },
-    {
       "rule": "lint/difm/icon-button-name",
       "file": "packages/editor/src/document.tsx",
       "key": "WordProcessor:name:Give the icon-only button a translated label, title, or accessible name.:0d1cb87c465a64af1d70",
@@ -1245,48 +1175,6 @@
       "rule": "lint/difm/renderer-effects",
       "file": "apps/desktop/src/renderer/web/browser-files.ts",
       "key": "downloadFile:bypass:Use the typed command port for this effect (download).:b1b1bdb480c61d075300",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/theme-values",
-      "file": "packages/editor/src/editor.css",
-      "key": "<css>:color:Use a theme token for hex colors.:192e5f83fd0816644760",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/theme-values",
-      "file": "packages/editor/src/editor.css",
-      "key": "<css>:color:Use a theme token for hex colors.:a76e1b2adfde3170171e",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/theme-values",
-      "file": "packages/editor/src/editor.css",
-      "key": "<css>:font:Use a theme token for font families.:1b624e2a372d9fb88f94",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/theme-values",
-      "file": "packages/editor/src/editor.css",
-      "key": "<css>:font:Use a theme token for font families.:26d2c7a8e217cf2f1f38",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/theme-values",
-      "file": "packages/editor/src/editor.css",
-      "key": "<css>:font:Use a theme token for font families.:dc2484fdfd23076d2ea6",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "lint/difm/theme-values",
-      "file": "packages/editor/src/editor.css",
-      "key": "<css>:font:Use a theme token for font families.:faf211b811c3109cad93",
       "related": [],
       "value": 1
     },

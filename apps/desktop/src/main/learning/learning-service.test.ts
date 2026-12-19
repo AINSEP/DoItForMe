@@ -55,9 +55,16 @@ test('rejecting a pending item deletes the candidate', () => {
 });
 
 test('auto-apply off sends even a safe memory to review', () => {
-  const { service } = setup();
+  const { service, memory } = setup();
   service.saveSettings({ autoApply: false });
-  assert.equal(service.applyProposal({ draft: preference('The user likes tea.'), runId: 'run-4' }).status, 'pending');
+  const result = service.applyProposal({ draft: preference('The user likes tea.'), runId: 'run-4' });
+  assert.equal(result.status, 'pending');
+  assert.ok(result.id);
+  assert.equal(service.feed({ runId: 'run-4' }).events[0]?.status, 'pending');
+  memory.decide({ id: result.id, accept: true });
+  const [receipt] = service.feed({ runId: 'run-4' }).events;
+  assert.equal(receipt?.status, 'applied');
+  assert.equal(receipt?.canUndo, false);
 });
 
 test('a fourth safe memory in one run waits for review', () => {
@@ -140,6 +147,7 @@ test('the feed filters by text and message and pages', () => {
   service.attachMessage({ runId: 'run-b', conversationId: 'chat-1', messageId: 'msg-1' });
   assert.deepEqual(service.feed({ query: 'cats' }).events.map(({ afterText }) => afterText), ['The user likes cats.']);
   assert.deepEqual(service.feed({ messageId: 'msg-1' }).events.length, 1);
+  assert.deepEqual(service.feed({ runId: 'run-a' }).events.map(({ afterText }) => afterText), ['The user likes tea.']);
   assert.equal(service.feed({ query: '100%_' }).events.length, 0);
 });
 
@@ -207,4 +215,42 @@ test('a fast-API engine and an engine failure never reach the chat', async () =>
   failing.onSettled({ runId: 'r', conversationId: 'c', messageId: 'm', agentId: 'claude', status: 'succeeded' });
   await failing.drain();
   assert.equal(errors.length, 1);
+});
+
+test('a saved proposal can be undone even when storage normalizes its text', () => {
+  const { service, texts } = setup();
+  const result = service.applyProposal({ draft: preference('  The user prefers short answers.\r\nKeep examples brief.  '), runId: 'normalized' });
+  assert.equal(result.status, 'applied');
+  assert.ok(result.learningId);
+  assert.equal(service.get({ id: result.learningId }).canUndo, true);
+  assert.equal(service.undo({ id: result.learningId }).status, 'undone');
+  assert.deepEqual(texts(), []);
+});
+
+test('credential proposals are refused with a pointer to Secrets and no saved text', () => {
+  const { service, texts } = setup();
+  const result = service.applyProposal({ draft: preference('My password is fake-test-password'), runId: 'secret' });
+  assert.equal(result.status, 'blocked');
+  assert.match(result.reason ?? '', /Secrets/u);
+  assert.deepEqual(texts(), []);
+  const [event] = service.feed({}).events;
+  assert.equal(event?.afterText, null);
+  assert.deepEqual(event?.riskReasons, ['credentials']);
+  assert.equal(service.alreadyLearned('secret'), true);
+});
+
+test('the account summary counts all records and previews three safe saved entries in pinned-first order', () => {
+  const { db, memory, service } = setup();
+  const pinned = memory.create(preference('Prefers tea'));
+  memory.pin({ id: pinned.id, pinned: true });
+  service.applyProposal({ draft: preference('Prefers short answers'), runId: 'saved' });
+  service.applyProposal({ draft: { text: 'Send my report every week', kind: 'instruction' }, runId: 'pending' });
+  memory.create(preference('Prefers jazz'));
+  memory.create({ ...preference('Prefers classical music'), conversationId: 'another-chat' });
+  memory.create(preference('Their medical diagnosis is private'));
+  db.prepare('UPDATE memory_entries SET text = ? WHERE text = ?').run('My password is legacy-fixture', 'Their medical diagnosis is private');
+  memory.create(preference('Their passport was renewed'));
+  assert.deepEqual(memory.summary(), {
+    saved: 6, pending: 1, previews: ['Prefers tea', 'Prefers jazz', 'Prefers short answers'],
+  });
 });
