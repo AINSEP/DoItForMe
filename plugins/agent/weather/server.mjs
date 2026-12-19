@@ -4,12 +4,27 @@ const geocoder = 'https://geocoding-api.open-meteo.com/v1/search';
 const nws = 'https://api.weather.gov';
 const openMeteo = 'https://api.open-meteo.com/v1/forecast';
 
+class ProviderHttpError extends Error {
+  constructor(status) {
+    super(`HTTP ${status}`);
+    this.status = status;
+  }
+}
+
+function describeFailure(provider, error) {
+  if (error instanceof ProviderHttpError) {
+    return `${provider} returned HTTP ${error.status}. Please try again later.`;
+  }
+  if (error?.name === 'TimeoutError') return `${provider} timed out. Please try again later.`;
+  return `${provider} did not return usable data. Please try again later.`;
+}
+
 async function fromProvider(name, signal, request) {
   try {
     return await request();
   } catch (error) {
     signal.throwIfAborted();
-    throw new Error(`${name} is unavailable (${error.message}). Please try again later.`, { cause: error });
+    throw new Error(describeFailure(name, error), { cause: error });
   }
 }
 
@@ -18,7 +33,7 @@ async function read(url, signal) {
     headers: { 'User-Agent': 'Do It For Me Weather (https://doitfor.me)', Accept: 'application/geo+json, application/json' } });
   if (!response.ok || !response.body) {
     await response.body?.cancel();
-    throw new Error(`HTTP ${response.status}.`);
+    throw new ProviderHttpError(response.status);
   }
   const reader = response.body.getReader();
   const chunks = [];
