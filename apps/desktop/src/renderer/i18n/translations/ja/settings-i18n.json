@@ -102,5 +102,21 @@
   "Could not save interface preferences.": {
     "text": "表示設定を保存できませんでした。",
     "source": "baedd48bc9e67852"
+  },
+  "Your CLIs": {
+    "text": "使用中のCLI",
+    "source": "1b5d9165a04242aa"
+  },
+  "Ready": {
+    "text": "準備完了",
+    "source": "5fa7aac5375c5815"
+  },
+  "Connected": {
+    "text": "接続済み",
+    "source": "22965568d22a14ee"
+  },
+  "About": {
+    "text": "概要",
+    "source": "4efca0d10c5feb8e"
   }
 }

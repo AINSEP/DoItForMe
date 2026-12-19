@@ -1,0 +1,18 @@
+{
+  "Stop": {
+    "text": "停止",
+    "source": "cae7d57bc067a514"
+  },
+  "Time": {
+    "text": "時刻",
+    "source": "33b93476cf597a33"
+  },
+  "Outcome": {
+    "text": "結果",
+    "source": "4e80abb5b14656d4"
+  },
+  "Failed": {
+    "text": "失敗",
+    "source": "031a8f0f659df890"
+  }
+}
