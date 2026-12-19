@@ -1,6 +1,7 @@
 import type { EvalBrowser } from '../../contracts/ainsep-browser.ts';
 import type { BrowserWindow, Dialog, IpcMain, IpcMainInvokeEvent } from 'electron';
 import type { DatabaseSync } from 'node:sqlite';
+import { approvalLifetimeMs } from '@difm/contracts';
 import { bindActionModeCommands } from '@difm/extensions/tools';
 import { actionModeChannels, actionModeRequest, type RuntimeId } from '../../contracts/action-modes.ts';
 import { userCall, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
@@ -31,7 +32,7 @@ async function installRuntime(id: RuntimeId, runtimes: Awaited<ReturnType<typeof
     const parent = ports.window();
     if (!parent || parent.isDestroyed()) throw new Error('Open Do It For Me to install the runtime.');
     const { response } = await ports.dialog.showMessageBox(parent, { type: 'question', title, message: title, detail: ports.t?.(detail) ?? detail,
-      buttons: ['Cancel', 'Download and install'], cancelId: 0, defaultId: 0, signal: AbortSignal.timeout(120_000) });
+      buttons: ['Cancel', 'Download and install'], cancelId: 0, defaultId: 0, signal: AbortSignal.timeout(approvalLifetimeMs) });
     if (response === 1) await runtime.install();
 }
 
