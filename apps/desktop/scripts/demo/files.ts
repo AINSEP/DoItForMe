@@ -84,6 +84,13 @@ function drawFields(pdf: PDFDocument, page: PDFPage, regular: PDFFont, form: Non
   }
 }
 
+function drawSignatureLines(page: PDFPage, regular: PDFFont) {
+  for (const [x, label] of [[114, 'Tenant signature'], [338, 'Date']] as const) {
+    page.drawLine({ start: { x, y: 252 }, end: { x: x + 152, y: 252 }, thickness: 1, color: ink });
+    page.drawText(label, { x, y: 235, size: 11, font: regular, color: ink });
+  }
+}
+
 async function printedPdf({ pages, form, signature }: PdfSpec) {
   const pdf = await PDFDocument.create();
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -96,12 +103,7 @@ async function printedPdf({ pages, form, signature }: PdfSpec) {
     page.drawText(`${cooperative} | FICTIONAL DEMO`, { x: 44, y: 681, size: 11, color: green, font: bold });
     for (const [number, line] of lines.entries()) page.drawText(line, { x: 44, y: 646 - number * 25, size: 11, font: regular, color: ink });
     page.drawText(`Training sample  |  ${index + 1} / ${pages.length}`, { x: 44, y: 35, size: 10, font: regular, color: green });
-    if (signature && index === 2) {
-      for (const [x, label] of [[114, 'Tenant signature'], [338, 'Date']] as const) {
-        page.drawLine({ start: { x, y: 252 }, end: { x: x + 152, y: 252 }, thickness: 1, color: ink });
-        page.drawText(label, { x, y: 235, size: 11, font: regular, color: ink });
-      }
-    }
+    if (signature && index === 2) drawSignatureLines(page, regular);
     if (form) drawFields(pdf, page, regular, form, index);
   }
   return pdf.save();
