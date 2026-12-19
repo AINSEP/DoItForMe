@@ -90,5 +90,21 @@
   "Could not save interface preferences.": {
     "text": "无法保存界面偏好设置。",
     "source": "baedd48bc9e67852"
+  },
+  "Your CLIs": {
+    "text": "你的 CLI",
+    "source": "1b5d9165a04242aa"
+  },
+  "Ready": {
+    "text": "就绪",
+    "source": "5fa7aac5375c5815"
+  },
+  "Connected": {
+    "text": "已连接",
+    "source": "22965568d22a14ee"
+  },
+  "About": {
+    "text": "关于",
+    "source": "4efca0d10c5feb8e"
   }
 }

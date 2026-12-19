@@ -66,5 +66,17 @@
   "Back to tasks": {
     "text": "返回任务",
     "source": "f94dc68f394256c3"
+  },
+  "Move to Trash": {
+    "text": "移到回收站",
+    "source": "9adcdf33dce13da7"
+  },
+  "Soon": {
+    "text": "即将推出",
+    "source": "cf0ee3547a4e51a5"
+  },
+  "Cancel": {
+    "text": "取消",
+    "source": "19766ed6ccb2f4a3"
   }
 }
