@@ -1,3 +1,4 @@
+import { interpolateSentence } from '@jini-ai/core/errors/sentences';
 import { useI18n, type I18nContextValue } from '@jini-ai/ui';
 import { dictionaries } from './dictionaries.ts';
 import { fallbackLocale } from './locales.ts';
@@ -5,7 +6,7 @@ import { fallbackLocale } from './locales.ts';
 export type Translate = I18nContextValue['t'];
 
 export function interpolate(template: string, values?: Parameters<Translate>[1]) {
-  return template.replace(/\{(\w+)\}/gu, (match, name: string) => String(values?.[name] ?? match));
+  return interpolateSentence({ text: template }, values === undefined ? undefined : { params: values });
 }
 
 // Browser transport events can arrive outside the React tree.

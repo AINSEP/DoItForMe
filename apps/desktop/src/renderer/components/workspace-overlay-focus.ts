@@ -1,31 +1,36 @@
-import { useEffect } from 'react';
+import { useFocusTrap } from '@jini-ai/ui/panel-kit';
+import { useEffect, useRef } from 'react';
 
-const tabbableSelector = 'a[href], button, input, select, textarea, summary, iframe, [contenteditable], [tabindex]';
 const modalSelector = 'dialog:modal, [data-preview-modal-backdrop]';
 
 export function hasWorkspaceModal() {
   return document.querySelector(modalSelector) !== null;
 }
 
-function cycleModalFocus(event: KeyboardEvent) {
-  if (event.key !== 'Tab' || event.defaultPrevented || !(event.target instanceof Element)) return;
-  const modal = event.target.closest(modalSelector);
-  if (!modal) return;
-  const controls = [...modal.querySelectorAll<HTMLElement>(tabbableSelector)].filter((control) =>
-    (control.tabIndex >= 0 || control.isContentEditable) && !control.matches(':disabled') &&
-    !control.closest('[inert]') && control.checkVisibility({ checkVisibilityCSS: true }));
-  const boundary = controls[event.shiftKey ? 0 : controls.length - 1];
-  const next = controls[event.shiftKey ? controls.length - 1 : 0];
-  if (!next) return;
-  if (event.target === boundary || event.target === modal) {
-    event.preventDefault();
-    next.focus();
-  }
+function modalFor(target: EventTarget | null) {
+  const element = target instanceof Element ? target : null;
+  return element?.closest<HTMLElement>(modalSelector) ?? null;
 }
 
 export function useWorkspaceModalFocus() {
+  const containerRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    document.addEventListener('keydown', cycleModalFocus);
-    return () => document.removeEventListener('keydown', cycleModalFocus);
+    const trackActiveModal = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return;
+      if (event.defaultPrevented) {
+        containerRef.current = null;
+        return;
+      }
+      const modal = modalFor(event.target);
+      containerRef.current = modal;
+      if (modal) {
+        queueMicrotask(() => {
+          containerRef.current = null;
+        });
+      }
+    };
+    document.addEventListener('keydown', trackActiveModal);
+    return () => document.removeEventListener('keydown', trackActiveModal);
   }, []);
+  useFocusTrap({ containerRef });
 }
