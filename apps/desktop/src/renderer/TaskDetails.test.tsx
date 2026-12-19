@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { it, type TestContext } from 'node:test';
 import { JSDOM } from 'jsdom';
-import { act, useEffect, useState } from 'react';
+import { act } from 'react';
 import * as React from 'react';
 import type { AttemptState, ListedTaskType, TaskDetail, TasksBridge } from '@difm/contracts';
-import type { TaskUi } from '../react/ui.ts';
-import { TaskDetails } from '../react/board/TaskDetails.tsx';
+import { ConfirmDialog } from '@jini-ai/ui-kit/react';
+import { TasksPage, type TaskUi } from '@difm/tasks/react';
+import { useTaskAction, useTaskQuery } from './shared/task-query.ts';
 
 const id = '11111111-1111-4111-8111-111111111111';
 const date = '2026-12-19T00:00:00.000Z';
@@ -25,20 +26,15 @@ function testUi(deleted: string[], readDetail: () => TaskDetail): TaskUi {
   const ui = {
     useT: () => translate,
     usePluginText: () => translate,
-    useFormats: () => ({ t: translate }),
-    useTaskAction: () => ({ busy: false, error: '', run: ({ work }) => void work() }),
-    useTaskQuery: ({ bridge, read }) => {
-      const [data, setData] = useState<Awaited<ReturnType<typeof read>>>();
-      useEffect(() => {
-        const refresh = () => void read()?.then(setData);
-        refresh();
-        return bridge?.onChanged({ listener: refresh });
-      }, [bridge, read]);
-      return { data, previousData: data, error: '', refresh: () => undefined };
-    },
+    useFormats: () => ({ t: translate, locale: 'en', number: String, date: String }),
+    useTaskAction,
+    useTaskQuery,
+    usePageHash: () => `#/tasks?task=${id}`,
+    useNotificationParameter: () => undefined,
     invoke: async (command: string, input: { id: string }) => {
       if (command === 'task.get') return readDetail();
       if (command === 'goal.get') return undefined;
+      if (command === 'task.open') return { href: '#/tasks' };
       assert.equal(command, 'task.delete');
       deleted.push(input.id);
     },
@@ -46,17 +42,18 @@ function testUi(deleted: string[], readDetail: () => TaskDetail): TaskUi {
     pageEntity: () => ({}),
     RecordBacklinks: () => null,
     IconButton: ({ label, icon: _icon, ...props }) => <button type="button" {...props}>{label}</button>,
-    ConfirmDialog: ({ open, confirmLabel, pending, onConfirm }) => open
-      ? <div role="dialog"><button type="button" disabled={pending} onClick={onConfirm}>{confirmLabel}</button></div>
-      : null,
-  } satisfies Partial<Omit<TaskUi, 'useFormats' | 'invoke'>>;
+    ConfirmDialog,
+  } satisfies Partial<Omit<TaskUi, 'invoke'>> & {
+    invoke: (command: string, input: { id: string }) => Promise<unknown>;
+  };
   return ui as unknown as TaskUi;
 }
 
 async function mountTask(test: TestContext) {
   const { window } = new JSDOM('<main></main>', { url: 'http://localhost' });
   const { document } = window;
-  const globals = { React, window, document, IS_REACT_ACT_ENVIRONMENT: true };
+  const globals = { React, window, document, HTMLElement: window.HTMLElement,
+    Element: window.Element, IS_REACT_ACT_ENVIRONMENT: true };
   Object.assign(globalThis, globals);
   const { createRoot } = await import('react-dom/client');
   const root = createRoot(document.body);
@@ -67,17 +64,17 @@ async function mountTask(test: TestContext) {
   });
 
   const listeners = new Set<() => void>();
-  const bridge = {
+  const bridge: Pick<TasksBridge, 'list' | 'onChanged'> = {
+    list: async () => [],
     onChanged: ({ listener }) => {
       listeners.add(listener);
       return () => { listeners.delete(listener); };
     },
-  } satisfies Pick<TasksBridge, 'onChanged'>;
+  };
   const deleted: string[] = [];
   let details = detail;
   const ui = testUi(deleted, () => details);
-  await act(async () => root.render(<TaskDetails ui={ui} id={id} bridge={bridge as TasksBridge}
-    types={[type]} onClose={() => undefined} />));
+  await act(async () => root.render(<TasksPage ui={ui} bridge={bridge as TasksBridge} types={[type]} inbox={false} typeId={undefined} />));
   const refresh = (state: AttemptState) => act(async () => {
     details = { ...detail, execution: {
       attempt: { id, attemptId: 'attempt', state, engine: 'codex', runId: null, revision: date, at: 0 },
@@ -87,7 +84,8 @@ async function mountTask(test: TestContext) {
   });
   const trigger = () => [...document.querySelectorAll<HTMLButtonElement>('.difm-page-actions > button')]
     .find(({ textContent }) => textContent === 'Move to Trash');
-  const confirmation = () => document.querySelector<HTMLButtonElement>('[role="dialog"] button');
+  const confirmation = () => [...document.querySelectorAll<HTMLButtonElement>('dialog[open] button')]
+    .find(({ textContent }) => textContent === 'Move to Trash');
   return { document, deleted, refresh, trigger, confirmation };
 }
 
