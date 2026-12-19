@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { channel } from 'node:diagnostics_channel';
 import { before, it } from 'node:test';
 import { JSDOM } from 'jsdom';
+import { chromium } from 'playwright-core';
 
 const sheets: string[] = [];
 before(async () => {
@@ -17,6 +18,8 @@ before(async () => {
     // styles through the same public React entries and lazy loaders as the renderer.
     await import('./styles.css');
     await import('./styles/themes.css');
+    await import('./styles/base.css');
+    await import('./components/assistant.css');
     await import('./pages/pages.css');
     await import('./examples/examples.css');
     await import('@difm/admin/react');
@@ -50,7 +53,18 @@ function layout(markup: string) {
     }
     assert.fail(selector);
   };
-  return { style, padding };
+  const declaredIn = (query: string, selector: string, property: string) => {
+    const sheet = window.document.styleSheets[0];
+    assert.ok(sheet);
+    for (const rule of Array.from(sheet.cssRules)) {
+      if (!(rule instanceof window.CSSMediaRule) || rule.conditionText !== query) continue;
+      for (const inner of Array.from(rule.cssRules)) {
+        if (inner instanceof window.CSSStyleRule && inner.selectorText === selector) return inner.style.getPropertyValue(property);
+      }
+    }
+    assert.fail(`${query} ${selector}`);
+  };
+  return { style, padding, declaredIn };
 }
 
 it('lets list, detail and install surfaces use the entire page content box', () => {
@@ -86,4 +100,38 @@ it('shares density-aware gutters, section gaps and card insets across page layou
   assert.equal(padding('.difm-card'), 'var(--card-inset)');
   assert.equal(style('section').gap, 'var(--card-gap)');
   assert.equal(style('.difm-empty-state').padding, '0px');
+});
+
+it('fits conversation history inside a narrow chat column in both inline and drawer layouts', async () => {
+  const markup = `<section class="difm-chat" data-view="page" style="width: min(560px, 100%); height: 400px; overflow: hidden">
+    <div class="difm-chat-conversation"></div>
+    <aside class="difm-chat-history"><div class="difm-past-chats">
+      <header class="difm-past-chats-head"><h2>A very long translated conversation history heading</h2>
+        <div class="difm-past-chats-head-actions"><button class="difm-icon-button">+</button></div>
+      </header>
+    </div></aside>
+  </section>`;
+  const { declaredIn } = layout(markup);
+  assert.equal(declaredIn('(max-width: 759px)', '.difm-chat-history', 'position'), 'absolute');
+
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.setContent(markup);
+    await page.addStyleTag({ content: sheets.join('\n') });
+    for (const [viewport, expectedWidth, expectedConversationWidth] of [[900, 232, 328], [375, 320, 375]] as const) {
+      await page.setViewportSize({ width: viewport, height: 600 });
+      const chat = await page.locator('.difm-chat').boundingBox();
+      const conversation = await page.locator('.difm-chat-conversation').boundingBox();
+      const history = await page.locator('.difm-chat-history').boundingBox();
+      const action = await page.getByRole('button', { name: '+' }).boundingBox();
+      assert.ok(chat && conversation && history && action);
+      assert.equal(history.width, expectedWidth);
+      assert.equal(conversation.width, expectedConversationWidth);
+      assert.equal(history.x + history.width, chat.x + chat.width);
+      assert.ok(action.x + action.width <= chat.x + chat.width);
+    }
+  } finally {
+    await browser.close();
+  }
 });
