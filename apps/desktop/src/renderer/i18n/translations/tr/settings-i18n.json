@@ -1,0 +1,106 @@
+{
+  "Settings sections": {
+    "text": "Ayar bölümleri",
+    "source": "e26d51d36781ba17"
+  },
+  "Language": {
+    "text": "Dil",
+    "source": "a4fe65264ef7dbb3"
+  },
+  "User Interface": {
+    "text": "Kullanıcı Arayüzü",
+    "source": "480a0f132f51e9fd"
+  },
+  "Appearance": {
+    "text": "Görünüm",
+    "source": "3907fa7f80722a6f"
+  },
+  "Color scheme": {
+    "text": "Renk şeması",
+    "source": "10ee94005bb99845"
+  },
+  "System": {
+    "text": "Sistem",
+    "source": "6725e7bbcd28f3a8"
+  },
+  "Light": {
+    "text": "Açık",
+    "source": "dbcd5e7bb7a0f538"
+  },
+  "Dark": {
+    "text": "Koyu",
+    "source": "60acc53f13a5d1bf"
+  },
+  "Wrap tabs instead of scrolling": {
+    "text": "Sekmeleri kaydırmak yerine alt satıra kaydır",
+    "source": "ff5213ccbd19897b"
+  },
+  "AI agent": {
+    "text": "Yapay zekâ ajanı",
+    "source": "92c7d7f84c3ecbd9"
+  },
+  "Choose Local CLI or BYOK.": {
+    "text": "Yerel CLI veya BYOK seçin.",
+    "source": "207d567c2982f063"
+  },
+  "Instructions": {
+    "text": "Talimatlar",
+    "source": "934652dce41d62d3"
+  },
+  "Privacy": {
+    "text": "Gizlilik",
+    "source": "54a57c3147c49f33"
+  },
+  "Workspace": {
+    "text": "Çalışma alanı",
+    "source": "87bb59ba2f92f2a5"
+  },
+  "Info": {
+    "text": "Bilgi",
+    "source": "170322a32f3c35b2"
+  },
+  "No tools": {
+    "text": "Araç yok",
+    "source": "a77bd5462a4fec62"
+  },
+  "Detected on this computer.": {
+    "text": "Bu bilgisayarda algılandı.",
+    "source": "1dac7837b01f1b0a"
+  },
+  "Execution mode": {
+    "text": "Çalıştırma modu",
+    "source": "c21e7c7c38e7f923"
+  },
+  "Local CLI": {
+    "text": "Yerel CLI",
+    "source": "dcebb4200f6e0e38"
+  },
+  "BYOK": {
+    "text": "BYOK",
+    "source": "5f3435ac78a09eb5"
+  },
+  "Interface language": {
+    "text": "Arayüz dili",
+    "source": "8027f432a7fb7c27"
+  },
+  "System language": {
+    "text": "Sistem dili",
+    "source": "6ae0ffc6f1b78e87"
+  },
+  "Choose the language used throughout Do It For Me.": {
+    "text": "Do It For Me genelinde kullanılacak dili seçin.",
+    "source": "b554defc24683a63"
+  },
+  "Choose how Do It For Me looks on this computer.": {
+    "text": "Do It For Me uygulamasının bu bilgisayardaki görünümünü seçin.",
+    "source": "1928b6d4bbc43d8e"
+  },
+  "Could not load saved interface preferences.": {
+    "text": "Kaydedilen arayüz tercihleri yüklenemedi.",
+    "source": "b42661a476566e19"
+  },
+  "Could not save interface preferences.": {
+    "text": "Arayüz tercihleri kaydedilemedi.",
+    "source": "baedd48bc9e67852"
+  }
+}

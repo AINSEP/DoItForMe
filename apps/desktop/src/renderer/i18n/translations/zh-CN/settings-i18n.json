@@ -1,0 +1,94 @@
+{
+  "Settings sections": {
+    "text": "设置分类",
+    "source": "e26d51d36781ba17"
+  },
+  "Language": {
+    "text": "语言",
+    "source": "a4fe65264ef7dbb3"
+  },
+  "User Interface": {
+    "text": "用户界面",
+    "source": "480a0f132f51e9fd"
+  },
+  "Appearance": {
+    "text": "外观",
+    "source": "3907fa7f80722a6f"
+  },
+  "Color scheme": {
+    "text": "配色方案",
+    "source": "10ee94005bb99845"
+  },
+  "System": {
+    "text": "系统",
+    "source": "6725e7bbcd28f3a8"
+  },
+  "Light": {
+    "text": "浅色",
+    "source": "dbcd5e7bb7a0f538"
+  },
+  "Dark": {
+    "text": "深色",
+    "source": "60acc53f13a5d1bf"
+  },
+  "Wrap tabs instead of scrolling": {
+    "text": "标签换行显示而不是横向滚动",
+    "source": "ff5213ccbd19897b"
+  },
+  "AI agent": {
+    "text": "AI 智能体",
+    "source": "92c7d7f84c3ecbd9"
+  },
+  "Workspace": {
+    "text": "工作区",
+    "source": "87bb59ba2f92f2a5"
+  },
+  "Info": {
+    "text": "信息",
+    "source": "170322a32f3c35b2"
+  },
+  "No tools": {
+    "text": "没有工具",
+    "source": "a77bd5462a4fec62"
+  },
+  "Detected on this computer.": {
+    "text": "在这台计算机上检测到。",
+    "source": "1dac7837b01f1b0a"
+  },
+  "Execution mode": {
+    "text": "执行模式",
+    "source": "c21e7c7c38e7f923"
+  },
+  "Local CLI": {
+    "text": "本地 CLI",
+    "source": "dcebb4200f6e0e38"
+  },
+  "BYOK": {
+    "text": "BYOK",
+    "source": "5f3435ac78a09eb5"
+  },
+  "Interface language": {
+    "text": "界面语言",
+    "source": "8027f432a7fb7c27"
+  },
+  "System language": {
+    "text": "系统语言",
+    "source": "6ae0ffc6f1b78e87"
+  },
+  "Choose the language used throughout Do It For Me.": {
+    "text": "选择 Do It For Me 使用的语言。",
+    "source": "b554defc24683a63"
+  },
+  "Choose how Do It For Me looks on this computer.": {
+    "text": "选择 Do It For Me 在此电脑上的外观。",
+    "source": "1928b6d4bbc43d8e"
+  },
+  "Could not load saved interface preferences.": {
+    "text": "无法加载已保存的界面偏好设置。",
+    "source": "b42661a476566e19"
+  },
+  "Could not save interface preferences.": {
+    "text": "无法保存界面偏好设置。",
+    "source": "baedd48bc9e67852"
+  }
+}

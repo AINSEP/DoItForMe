@@ -1,0 +1,74 @@
+{
+  "Text": {
+    "text": "Teks",
+    "source": "71988c4d8e0803ba"
+  },
+  "Label": {
+    "text": "Label",
+    "source": "0e66373f45dcf3dd"
+  },
+  "Widget": {
+    "text": "Widget",
+    "source": "7dd7a28c2ff9e308"
+  },
+  "Unpin": {
+    "text": "Lepas sematan",
+    "source": "ee3c716130546a45"
+  },
+  "Pinned": {
+    "text": "Disematkan",
+    "source": "f20c879465551f0d"
+  },
+  "Canvas": {
+    "text": "Kanvas",
+    "source": "3824a9f4dafe92c6"
+  },
+  "Nothing drawn yet — ask the assistant.": {
+    "text": "Belum ada yang digambar — tanyakan kepada asisten.",
+    "source": "3e3a4424b797ca11"
+  },
+  "Widget content": {
+    "text": "Konten widget",
+    "source": "e8f3c1d16ed48890"
+  },
+  "Grid": {
+    "text": "Kisi",
+    "source": "0d7d12ac624c66e6"
+  },
+  "Form": {
+    "text": "Formulir",
+    "source": "2e0e960ab3204127"
+  },
+  "Timeline": {
+    "text": "Linimasa",
+    "source": "9dcff98e275f0cb9"
+  },
+  "Actions": {
+    "text": "Tindakan",
+    "source": "ff8059dc6752afdd"
+  },
+  "Page title": {
+    "text": "Judul halaman",
+    "source": "02660ffe391c0147"
+  },
+  "Trash is empty.": {
+    "text": "Sampah kosong.",
+    "source": "4ff140671613ca58"
+  },
+  "Loading template…": {
+    "text": "Memuat templat…",
+    "source": "6f02c69b6f149347"
+  },
+  "Custom": {
+    "text": "Kustom",
+    "source": "494ca78f7374e46f"
+  },
+  "Page": {
+    "text": "Halaman",
+    "source": "0a30a815d67d7dd2"
+  },
+  "Unsaved changes": {
+    "text": "Perubahan belum disimpan",
+    "source": "a710c2b90913b537"
+  }
+}

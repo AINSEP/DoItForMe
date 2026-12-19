@@ -1,0 +1,962 @@
+{
+  "The Jini Playground page is missing.": {
+    "text": "Falta la página de la zona de pruebas de Jini.",
+    "source": "1af19cb1373949fc"
+  },
+  "Loading Playground…": {
+    "text": "Cargando la zona de pruebas…",
+    "source": "fa68d4583f0c72c8"
+  },
+  "Could not load saved visualizations.": {
+    "text": "No se pudieron cargar las visualizaciones guardadas.",
+    "source": "7adb30363f61e8ca"
+  },
+  "Saved charts": {
+    "text": "Gráficos guardados",
+    "source": "aadc935a56d4d8cc"
+  },
+  "Open view": {
+    "text": "Abrir vista",
+    "source": "eb58d4dcc09cf5e9"
+  },
+  "Save view": {
+    "text": "Guardar vista",
+    "source": "2115387503f6d98d"
+  },
+  "Pin to sidebar": {
+    "text": "Fijar en la barra lateral",
+    "source": "d5112330c62b1d4f"
+  },
+  "Undo edit": {
+    "text": "Deshacer cambio",
+    "source": "853c87830a81f23e"
+  },
+  "Opening view…": {
+    "text": "Abriendo vista…",
+    "source": "589bcbbf4984c3e9"
+  },
+  "Views are unavailable.": {
+    "text": "Las vistas no están disponibles.",
+    "source": "7a4759461bb1f324"
+  },
+  "Could not update this view.": {
+    "text": "No se pudo actualizar esta vista.",
+    "source": "b30434ffa8721a03"
+  },
+  "editable views": {
+    "text": "vistas editables",
+    "source": "bf49670c774db114"
+  },
+  "View tabs": {
+    "text": "Pestañas de vista",
+    "source": "38809db6c3d84ca9"
+  },
+  "Tab {v1}": {
+    "text": "Pestaña {v1}",
+    "source": "2c7578420a9f212e"
+  },
+  "Waiting for bound data.": {
+    "text": "Esperando datos vinculados.",
+    "source": "28508f9617284a18"
+  },
+  "This component has invalid properties.": {
+    "text": "Este componente contiene propiedades no válidas.",
+    "source": "ad0cc15bb1221a83"
+  },
+  "Refresh data": {
+    "text": "Actualizar datos",
+    "source": "894c866ae13774e4"
+  },
+  "Could not apply the change.": {
+    "text": "No se pudo aplicar el cambio.",
+    "source": "537af5879f1a6f6e"
+  },
+  "Action completed.": {
+    "text": "Acción completada.",
+    "source": "d466be6feb6e54b2"
+  },
+  "Load": {
+    "text": "Cargar",
+    "source": "8a6bdb6b18da586f"
+  },
+  "from": {
+    "text": "desde",
+    "source": "75857a45899985be"
+  },
+  "Untitled view": {
+    "text": "Vista sin título",
+    "source": "c4eea385f3e1c350"
+  },
+  "Total": {
+    "text": "Total",
+    "source": "c9b3c38247f744e1"
+  },
+  "Enter Markdown here.": {
+    "text": "Escribe Markdown aquí.",
+    "source": "58e2d5f2f7d068c1"
+  },
+  "Apply": {
+    "text": "Aplicar",
+    "source": "31e392d1c0378bec"
+  },
+  "First item": {
+    "text": "Primer elemento",
+    "source": "d029c624dafdf711"
+  },
+  "Text": {
+    "text": "Texto",
+    "source": "71988c4d8e0803ba"
+  },
+  "Event": {
+    "text": "Evento",
+    "source": "4e1f49a9c8ae8a15"
+  },
+  "Label": {
+    "text": "Etiqueta",
+    "source": "0e66373f45dcf3dd"
+  },
+  "Widget": {
+    "text": "Widget",
+    "source": "7dd7a28c2ff9e308"
+  },
+  "Component": {
+    "text": "Componente",
+    "source": "ce54f0e22dbb39de"
+  },
+  "Add component": {
+    "text": "Añadir componente",
+    "source": "4aa30e90d01d292a"
+  },
+  "schema": {
+    "text": "esquema",
+    "source": "df0ad6e43880f09c"
+  },
+  "A newer revision is available.": {
+    "text": "Hay una revisión más reciente.",
+    "source": "b002ede324620c89"
+  },
+  "Load latest and discard draft": {
+    "text": "Cargar la última revisión y descartar el borrador",
+    "source": "c5942d8d7b4eb4d1"
+  },
+  "View JSON": {
+    "text": "JSON de la vista",
+    "source": "e1e949a42fd3875e"
+  },
+  "Save edits": {
+    "text": "Guardar cambios",
+    "source": "54dfca8094f16caa"
+  },
+  "Create view": {
+    "text": "Crear vista",
+    "source": "df6f585b07688d56"
+  },
+  "Image description": {
+    "text": "Descripción de la imagen",
+    "source": "42d964c12dfe09ef"
+  },
+  "Example": {
+    "text": "Ejemplo",
+    "source": "d029f87e3d80f8fd"
+  },
+  "Before": {
+    "text": "Antes",
+    "source": "9bb725005055412c"
+  },
+  "After": {
+    "text": "Después",
+    "source": "7b68fe5510851da3"
+  },
+  "Fix the view JSON before adding a component.": {
+    "text": "Corrige el JSON de la vista antes de añadir un componente.",
+    "source": "837ac8b62019a000"
+  },
+  "Could not save the view.": {
+    "text": "No se pudo guardar la vista.",
+    "source": "8d2818e52742e964"
+  },
+  "Choose…": {
+    "text": "Elegir…",
+    "source": "7ca41615c19be38d"
+  },
+  "{v1}, row {v2}": {
+    "text": "{v1}, fila {v2}",
+    "source": "73049edc3f2a30c6"
+  },
+  "Loading view…": {
+    "text": "Cargando vista…",
+    "source": "a91ca23dc6a9986f"
+  },
+  "All views": {
+    "text": "Todas las vistas",
+    "source": "1d1257c402befbd9"
+  },
+  "Edit view": {
+    "text": "Editar vista",
+    "source": "a0e68be64d34cda1"
+  },
+  "Unpin": {
+    "text": "Desfijar",
+    "source": "ee3c716130546a45"
+  },
+  "Reopen the view before saving.": {
+    "text": "Vuelve a abrir la vista antes de guardarla.",
+    "source": "6d6170ec73ccbb75"
+  },
+  "Views": {
+    "text": "Vistas",
+    "source": "69c404591e99d86f"
+  },
+  "New view": {
+    "text": "Nueva vista",
+    "source": "667e1f8903d85a39"
+  },
+  "Pinned": {
+    "text": "Fijadas",
+    "source": "f20c879465551f0d"
+  },
+  "Save a view from chat or create one here.": {
+    "text": "Guarda una vista desde el chat o crea una aquí.",
+    "source": "896140001778dbbe"
+  },
+  "Could not load saved views.": {
+    "text": "No se pudieron cargar las vistas guardadas.",
+    "source": "a4b8049076ff6251"
+  },
+  "Could not update the view.": {
+    "text": "No se pudo actualizar la vista.",
+    "source": "0d192f8b8fd1b35c"
+  },
+  "Could not refresh this slot.": {
+    "text": "No se pudo actualizar esta sección.",
+    "source": "94372957e9c9fcae"
+  },
+  "Could not open the view.": {
+    "text": "No se pudo abrir la vista.",
+    "source": "5318d4ca2c9efd70"
+  },
+  "Ask the assistant to build anything — try “Show a pie chart of my data.”": {
+    "text": "Pide al asistente que cree algo. Por ejemplo, «Muestra un gráfico circular de mis datos».",
+    "source": "6f64ccdfeb51f552"
+  },
+  "Canvas": {
+    "text": "Lienzo",
+    "source": "3824a9f4dafe92c6"
+  },
+  "Nothing drawn yet — ask the assistant.": {
+    "text": "Aún no hay nada en el lienzo. Pídeselo al asistente.",
+    "source": "3e3a4424b797ca11"
+  },
+  "Load {title} from {host}": {
+    "text": "Cargar {title} desde {host}",
+    "source": "8532a4d26e5b1a4c"
+  },
+  "Widget content": {
+    "text": "Contenido del widget",
+    "source": "e8f3c1d16ed48890"
+  },
+  "{component} schema": {
+    "text": "Esquema de {component}",
+    "source": "d183db43921a6ca5"
+  },
+  "Pinned views": {
+    "text": "Vistas fijadas",
+    "source": "911ccc5a3bac7049"
+  },
+  "Saved views": {
+    "text": "Vistas guardadas",
+    "source": "81184cb517eda985"
+  },
+  "Open and edit saved views.": {
+    "text": "Abre y edita vistas guardadas.",
+    "source": "edd00a5a04e10d4a"
+  },
+  "Stack": {
+    "text": "Pila",
+    "source": "e551641242ce7246"
+  },
+  "Grid": {
+    "text": "Cuadrícula",
+    "source": "0d7d12ac624c66e6"
+  },
+  "Tabs": {
+    "text": "Pestañas",
+    "source": "8e5ea509893e6dfd"
+  },
+  "Card": {
+    "text": "Tarjeta",
+    "source": "be3702e3f1af559a"
+  },
+  "Statistic": {
+    "text": "Estadística",
+    "source": "855c126e96f97f40"
+  },
+  "Markdown": {
+    "text": "Markdown",
+    "source": "0e52f6b9d02515c5"
+  },
+  "Data table": {
+    "text": "Tabla de datos",
+    "source": "22c75109af01beb1"
+  },
+  "Chart": {
+    "text": "Gráfico",
+    "source": "3e5b90ae053ff3e7"
+  },
+  "Button": {
+    "text": "Botón",
+    "source": "707eab0c23ecbf6e"
+  },
+  "Form": {
+    "text": "Formulario",
+    "source": "2e0e960ab3204127"
+  },
+  "Date and time": {
+    "text": "Fecha y hora",
+    "source": "a079c3bbe23a4253"
+  },
+  "Timeline": {
+    "text": "Cronología",
+    "source": "9dcff98e275f0cb9"
+  },
+  "Calendar": {
+    "text": "Calendario",
+    "source": "d5d0a30b517e3bea"
+  },
+  "Badge": {
+    "text": "Insignia",
+    "source": "002474e368210827"
+  },
+  "Text comparison": {
+    "text": "Comparación de texto",
+    "source": "0c63b325cb922b9e"
+  },
+  "MCP widget": {
+    "text": "Widget MCP",
+    "source": "4a68efa73f04aadb"
+  },
+  "Bindings": {
+    "text": "Vinculaciones",
+    "source": "7697ab84cd811cc9"
+  },
+  "Use the widget’s declared binding slots.": {
+    "text": "Usa los campos de vinculación declarados por el widget.",
+    "source": "57984927986a472c"
+  },
+  "Bindable slots include {value1}.": {
+    "text": "Entre los campos vinculables están {value1}.",
+    "source": "5d4a3b6a8526971d"
+  },
+  "Configure {component}": {
+    "text": "Configurar {component}",
+    "source": "cbb609b06ebb2c01"
+  },
+  "Component label": {
+    "text": "Etiqueta del componente",
+    "source": "b240e1cad8d4a708"
+  },
+  "Container": {
+    "text": "Contenedor",
+    "source": "0c7823e8c759af7d"
+  },
+  "Editor title": {
+    "text": "Título del editor",
+    "source": "82681ef74bc7d92a"
+  },
+  "Properties": {
+    "text": "Propiedades",
+    "source": "ae43692b2a310b8e"
+  },
+  "Apply component changes": {
+    "text": "Aplicar cambios al componente",
+    "source": "3480849de8da6087"
+  },
+  "Edit {id}": {
+    "text": "Editar {id}",
+    "source": "31bdc86a63e0b839"
+  },
+  "Move block up": {
+    "text": "Subir bloque",
+    "source": "cc6fc79ab665881c"
+  },
+  "Move block down": {
+    "text": "Bajar bloque",
+    "source": "df6c593c35d7f265"
+  },
+  "Remove block": {
+    "text": "Eliminar bloque",
+    "source": "50789882cb44cfc0"
+  },
+  "Open JSON editor": {
+    "text": "Abrir editor de JSON",
+    "source": "5c31d257911c6e7c"
+  },
+  "Save layout": {
+    "text": "Guardar diseño",
+    "source": "26ac39b198ea73b7"
+  },
+  "Cancel editing": {
+    "text": "Cancelar edición",
+    "source": "d07a5a690b140a86"
+  },
+  "Adding to": {
+    "text": "Añadiendo a",
+    "source": "99c2e87331e7037f"
+  },
+  ". Select a component to change the insertion point.": {
+    "text": ". Selecciona un componente para cambiar el punto de inserción.",
+    "source": "7fa9ca9ea184ebc9"
+  },
+  "This page has a newer revision.": {
+    "text": "Hay una versión más reciente de esta página.",
+    "source": "bc0d24f55971c56f"
+  },
+  "Open canvas editor": {
+    "text": "Abrir editor de lienzo",
+    "source": "325ce058947cf8ae"
+  },
+  "Pin to Custom": {
+    "text": "Fijar en Personalizadas",
+    "source": "7cfeb04255481d84"
+  },
+  "Edit row": {
+    "text": "Editar fila",
+    "source": "34d6f3d8029bbe35"
+  },
+  "No records.": {
+    "text": "No hay registros.",
+    "source": "95cafa3e40f5ca21"
+  },
+  "Actions": {
+    "text": "Acciones",
+    "source": "ff8059dc6752afdd"
+  },
+  "Edit record": {
+    "text": "Editar registro",
+    "source": "20d0af43d405945d"
+  },
+  "Save record": {
+    "text": "Guardar registro",
+    "source": "0ad417a9c5159014"
+  },
+  "Undo row change": {
+    "text": "Deshacer cambio en la fila",
+    "source": "ee77559d03cdbb0b"
+  },
+  "Delete row": {
+    "text": "Eliminar fila",
+    "source": "5260f6b2fa9f539a"
+  },
+  "Deleted records (": {
+    "text": "Registros eliminados (",
+    "source": "a5a057107903ee81"
+  },
+  "Record": {
+    "text": "Registro",
+    "source": "bfdd510698ef3ccb"
+  },
+  "Restore record": {
+    "text": "Restaurar registro",
+    "source": "3ea2d740c965a3de"
+  },
+  "Collection records appear after the binding refreshes.": {
+    "text": "Los registros de la colección aparecen al actualizar la vinculación.",
+    "source": "783daaf223a82609"
+  },
+  "Record views": {
+    "text": "Vistas de registros",
+    "source": "4565042d96a0bdc3"
+  },
+  "Showing the first": {
+    "text": "Se muestran los primeros",
+    "source": "7e92a4e10a391dc7"
+  },
+  "records for this query.": {
+    "text": "registros de esta consulta.",
+    "source": "f51952ed7746e855"
+  },
+  "Page title": {
+    "text": "Título de la página",
+    "source": "02660ffe391c0147"
+  },
+  "Save name": {
+    "text": "Guardar nombre",
+    "source": "b7297226fd1f4681"
+  },
+  "Undo move": {
+    "text": "Deshacer traslado",
+    "source": "e9d496c6e4b07b0b"
+  },
+  "Undo trash": {
+    "text": "Deshacer eliminación",
+    "source": "e1bae0e3ccb27370"
+  },
+  "Trash is empty.": {
+    "text": "La papelera está vacía.",
+    "source": "4ff140671613ca58"
+  },
+  "Save a page from chat or add a template to get started.": {
+    "text": "Guarda una página desde el chat o añade una plantilla para empezar.",
+    "source": "d97ccc0518acc8f9"
+  },
+  "Template catalog": {
+    "text": "Catálogo de plantillas",
+    "source": "a6a0ab673d78cff4"
+  },
+  "Search templates": {
+    "text": "Buscar plantillas",
+    "source": "04b9835b977e1fc3"
+  },
+  "No matching templates or plugin pages.": {
+    "text": "No se encontraron plantillas ni páginas de plugins.",
+    "source": "89dfb7bbde771689"
+  },
+  "Editable template": {
+    "text": "Plantilla editable",
+    "source": "a7711575a79a3150"
+  },
+  "Plugin page": {
+    "text": "Página de plugin",
+    "source": "1d0ba36eb37afb9f"
+  },
+  "Requires a newer host": {
+    "text": "Requiere una versión más reciente de la aplicación",
+    "source": "594b4548a238c677"
+  },
+  "Preview template": {
+    "text": "Vista previa de la plantilla",
+    "source": "a17fbd3af7671159"
+  },
+  "Open stub": {
+    "text": "Abrir página provisional",
+    "source": "516980bbd011d662"
+  },
+  " · Adding this template enables its bundled UI package": {
+    "text": " · Al añadir esta plantilla se activa su paquete de interfaz incluido",
+    "source": "dbf7ff954f922812"
+  },
+  "Layout preview": {
+    "text": "Vista previa del diseño",
+    "source": "045d7c37a6df6d3c"
+  },
+  "Components ·": {
+    "text": "Componentes ·",
+    "source": "8dddeb855cf259d0"
+  },
+  "Collection proposal ·": {
+    "text": "Propuesta de colección ·",
+    "source": "6af4ddaed8a2dc46"
+  },
+  " · Required": {
+    "text": " · Obligatorio",
+    "source": "1fbeb5789f10c94f"
+  },
+  " · {value1}": {
+    "text": " · {value1}",
+    "source": "f6b53f9c8ab3ef67"
+  },
+  " · Default {value1}": {
+    "text": " · Valor predeterminado: {value1}",
+    "source": "469fc5c1dd57e3ad"
+  },
+  "Template review": {
+    "text": "Revisión de la plantilla",
+    "source": "21a2a1a2b0c37d3d"
+  },
+  "Back to template catalog": {
+    "text": "Volver al catálogo de plantillas",
+    "source": "e1f968954ec64fc7"
+  },
+  "Loading template…": {
+    "text": "Cargando plantilla…",
+    "source": "6f02c69b6f149347"
+  },
+  "Add to Custom": {
+    "text": "Añadir a Personalizadas",
+    "source": "532a04da1e2ff80b"
+  },
+  "Custom": {
+    "text": "Personalizadas",
+    "source": "494ca78f7374e46f"
+  },
+  "Manage pages": {
+    "text": "Gestionar páginas",
+    "source": "102cd0c01bbdcea6"
+  },
+  "New page": {
+    "text": "Nueva página",
+    "source": "40126b0e9d2e5f2f"
+  },
+  "Import JSON": {
+    "text": "Importar JSON",
+    "source": "12dd2e2eda810d06"
+  },
+  "Custom pages": {
+    "text": "Páginas personalizadas",
+    "source": "ffe911248c62dd97"
+  },
+  "Saved pages": {
+    "text": "Páginas guardadas",
+    "source": "f25f7e99795c3cb7"
+  },
+  "Create page": {
+    "text": "Crear página",
+    "source": "29a809193ae613aa"
+  },
+  "Outcome unknown": {
+    "text": "Resultado desconocido",
+    "source": "164557364fc9e34f"
+  },
+  ". The provider may have accepted the request. This payload is blocked from retry.": {
+    "text": ". Es posible que el proveedor haya aceptado la solicitud. No se puede volver a enviar la misma carga.",
+    "source": "9dda67ed6ac73a23"
+  },
+  "Applied": {
+    "text": "Aplicada",
+    "source": "0c79a9c222840ed0"
+  },
+  ". The simulated provider acknowledged the request.": {
+    "text": ". El proveedor simulado confirmó la solicitud.",
+    "source": "55f204fd28d487c5"
+  },
+  "This is a simulated provider. Approving submits the exact payload below once.": {
+    "text": "Este proveedor es simulado. Al aprobar, enviarás una sola vez los datos exactos que aparecen abajo.",
+    "source": "320f8a292fe4598b"
+  },
+  "Approve page action": {
+    "text": "Aprobar acción de página",
+    "source": "9cad70bc2ecbe402"
+  },
+  "Page action receipt": {
+    "text": "Comprobante de la acción de página",
+    "source": "1791f4e5d16dbf2b"
+  },
+  "Action": {
+    "text": "Acción",
+    "source": "64cff1319d2fd2cb"
+  },
+  "Operator": {
+    "text": "Operador",
+    "source": "291101a07fe980e9"
+  },
+  "Page": {
+    "text": "Página",
+    "source": "0a30a815d67d7dd2"
+  },
+  "Receipt ID": {
+    "text": "ID del comprobante",
+    "source": "2c13d799bfbd9bca"
+  },
+  "Payload digest": {
+    "text": "Huella de los datos",
+    "source": "b72213f1e28244fc"
+  },
+  "Approval expires": {
+    "text": "La aprobación vence",
+    "source": "c1c99fa715f0083c"
+  },
+  "Exact payload": {
+    "text": "Datos exactos",
+    "source": "cf8c306f734f095a"
+  },
+  "Approve and run": {
+    "text": "Aprobar y ejecutar",
+    "source": "354f979ed1b2f730"
+  },
+  "Decline action": {
+    "text": "Rechazar acción",
+    "source": "475b812ef5b88263"
+  },
+  "Close receipt": {
+    "text": "Cerrar comprobante",
+    "source": "927ed4fb2e7352e1"
+  },
+  "Document file actions": {
+    "text": "Acciones del archivo de documento",
+    "source": "ef9262f01e2e86b8"
+  },
+  "Suggestion mode": {
+    "text": "Modo de sugerencias",
+    "source": "b4e91bea1170e9cc"
+  },
+  "Save as suggestion": {
+    "text": "Guardar como sugerencia",
+    "source": "02d49600baf927cf"
+  },
+  "Save document": {
+    "text": "Guardar documento",
+    "source": "b568cdeff403151a"
+  },
+  "Document files": {
+    "text": "Archivos de documento",
+    "source": "9dff4a4b5ef5a370"
+  },
+  "Save or review your changes to use file actions.": {
+    "text": "Guarda o revisa tus cambios para usar las acciones de archivo.",
+    "source": "055d4cdea0f7d45e"
+  },
+  "Choose DOCX": {
+    "text": "Elegir DOCX",
+    "source": "37889475b09e55dd"
+  },
+  " content": {
+    "text": " contenido",
+    "source": "39ea9f12b17eb90a"
+  },
+  "Editor history": {
+    "text": "Historial del editor",
+    "source": "64e40bfd68117b52"
+  },
+  "suggestion": {
+    "text": "sugerencia",
+    "source": "650ffa82126b74c5"
+  },
+  "suggestions": {
+    "text": "sugerencias",
+    "source": "fc7f81681c5aa7c7"
+  },
+  "Accept suggestions": {
+    "text": "Aceptar sugerencias",
+    "source": "cf09d1520740f710"
+  },
+  "Unsaved changes": {
+    "text": "Cambios sin guardar",
+    "source": "a710c2b90913b537"
+  },
+  "Load latest and discard unsaved changes": {
+    "text": "Cargar última versión y descartar cambios sin guardar",
+    "source": "d82441fa4656a495"
+  },
+  "Loading workbook controls…": {
+    "text": "Cargando controles del libro de cálculo…",
+    "source": "843fd1dca53a3f1f"
+  },
+  "Enter numeric values in the second chart column.": {
+    "text": "Introduce valores numéricos en la segunda columna del gráfico.",
+    "source": "afc97aec9245f177"
+  },
+  "Workbook actions": {
+    "text": "Acciones del libro de cálculo",
+    "source": "cdb294698ffde13d"
+  },
+  "AI fill": {
+    "text": "Completar con IA",
+    "source": "c25bd2bdf79917fd"
+  },
+  "Export workbook": {
+    "text": "Exportar libro de cálculo",
+    "source": "f9fce8063236c8ce"
+  },
+  "Wait for the workbook to finish saving.": {
+    "text": "Espera a que termine de guardarse el libro.",
+    "source": "e0de2ff1b0d26906"
+  },
+  "is empty.": {
+    "text": "está vacío.",
+    "source": "9298a94bac808b93"
+  },
+  "Opening workbook…": {
+    "text": "Abriendo libro de cálculo…",
+    "source": "69ed90e101909e51"
+  },
+  "Univer workbook": {
+    "text": "Libro de cálculo de Univer",
+    "source": "e77dd363da636c5f"
+  },
+  "Retry saving workbook": {
+    "text": "Volver a intentar guardar el libro",
+    "source": "4206820cca28fd38"
+  },
+  "Search sources": {
+    "text": "Buscar fuentes",
+    "source": "cad97f05bed4d408"
+  },
+  "Source reference": {
+    "text": "Referencia de origen",
+    "source": "028a758b1cfca596"
+  },
+  "Choose a collection": {
+    "text": "Elige una colección",
+    "source": "1babf4bdbc7d3801"
+  },
+  "Create an empty collection": {
+    "text": "Crear una colección vacía",
+    "source": "151679b80ad63f4a"
+  },
+  "Workspace Library ID": {
+    "text": "ID de la biblioteca del espacio de trabajo",
+    "source": "7da82f96bd1be1eb"
+  },
+  "Workspace connection ID": {
+    "text": "ID de la conexión del espacio de trabajo",
+    "source": "955a3037c16f6d15"
+  },
+  "This page has no workspace dependencies.": {
+    "text": "Esta página no depende de recursos del espacio de trabajo.",
+    "source": "99e2667fe9366ac3"
+  },
+  "Import page": {
+    "text": "Importar página",
+    "source": "6df5e60add258f44"
+  },
+  "Back to JSON": {
+    "text": "Volver al JSON",
+    "source": "6b3faa05d523ca82"
+  },
+  "JSON file": {
+    "text": "Archivo JSON",
+    "source": "125829d7b5018f2f"
+  },
+  "Page JSON": {
+    "text": "JSON de la página",
+    "source": "9c6062dc35d9e44f"
+  },
+  "Review dependencies": {
+    "text": "Revisar dependencias",
+    "source": "5a9e05e6751c6c1f"
+  },
+  "Import page JSON": {
+    "text": "Importar JSON de la página",
+    "source": "04cce63f0dd5bffc"
+  },
+  "Cancel import": {
+    "text": "Cancelar importación",
+    "source": "6dd6cafb0d3f5ef8"
+  },
+  "Opening plugin page…": {
+    "text": "Abriendo página del plugin…",
+    "source": "dc52a3e1dd88e6ab"
+  },
+  "Plugin page unavailable": {
+    "text": "Página del plugin no disponible",
+    "source": "7b66cd6dc89d7ac4"
+  },
+  "Open the catalog to review access for this plugin page.": {
+    "text": "Abre el catálogo para revisar el acceso a esta página del plugin.",
+    "source": "8f0f77b303d080c7"
+  },
+  "Host review required": {
+    "text": "La aplicación requiere una revisión",
+    "source": "d8683bfb40f659c3"
+  },
+  "Open plugin page": {
+    "text": "Abrir página del plugin",
+    "source": "cf1a9a0e906ae298"
+  },
+  "Review access": {
+    "text": "Revisar acceso",
+    "source": "5ddb6f05111539f6"
+  },
+  "{title} access": {
+    "text": "Acceso a {title}",
+    "source": "9442b66efb937f8c"
+  },
+  "· Version": {
+    "text": "· Versión",
+    "source": "c94fbda69529e309"
+  },
+  "· Reviewed sandbox": {
+    "text": "· Entorno aislado revisado",
+    "source": "1392c9b386c5894f"
+  },
+  "Requested access ·": {
+    "text": "Acceso solicitado ·",
+    "source": "c51525b873741b10"
+  },
+  "Enable the plugin in Add-ons": {
+    "text": "Activa el plugin en Complementos",
+    "source": "b8925381124bd757"
+  },
+  "Revoke page access": {
+    "text": "Revocar acceso a la página",
+    "source": "3257611537220663"
+  },
+  "Grant page access": {
+    "text": "Conceder acceso a la página",
+    "source": "b09cfdb3fd157de0"
+  },
+  "Opening widget…": {
+    "text": "Abriendo widget…",
+    "source": "0b5676497b23df59"
+  },
+  "Template ·": {
+    "text": "Plantilla ·",
+    "source": "287370659b2b3e18"
+  },
+  "Check for template update": {
+    "text": "Buscar actualización de la plantilla",
+    "source": "c784aa941e775000"
+  },
+  "The current template version is installed.": {
+    "text": "Está instalada la versión actual de la plantilla.",
+    "source": "f0ec1f0c8613b835"
+  },
+  "Template version {version}": {
+    "text": "Versión de plantilla {version}",
+    "source": "251f238a8b06d86c"
+  },
+  "Apply and keep my edits at conflicts": {
+    "text": "Aplicar y conservar mis cambios si hay conflictos",
+    "source": "fa6565748108fdb4"
+  },
+  "Apply template update": {
+    "text": "Aplicar actualización de la plantilla",
+    "source": "6998ff08e5adab9a"
+  },
+  "Keep my version": {
+    "text": "Conservar mi versión",
+    "source": "9ccbeef14b96373e"
+  },
+  "Install as another page": {
+    "text": "Instalar como otra página",
+    "source": "35019abbcc174461"
+  },
+  "resource": {
+    "text": "recurso",
+    "source": "5de95319f17467ed"
+  },
+  "Opening": {
+    "text": "Abriendo",
+    "source": "f4b13e93df077dc3"
+  },
+  "Widget ·": {
+    "text": "Widget ·",
+    "source": "a1f1f35a016a65aa"
+  },
+  "{label} · ": {
+    "text": "{label} · ",
+    "source": "84427178f5363e8e"
+  },
+  "Choose a deck": {
+    "text": "Elige una presentación",
+    "source": "f43a5327feed436b"
+  },
+  "No decks available": {
+    "text": "No hay presentaciones disponibles",
+    "source": "f11f683d1389b2b6"
+  },
+  "All saved pages": {
+    "text": "Todas las páginas guardadas",
+    "source": "cda5995a00858c75"
+  },
+  "This page is in Trash.": {
+    "text": "Esta página está en la papelera.",
+    "source": "0ad043e8f40ec0c2"
+  },
+  "Restore page": {
+    "text": "Restaurar página",
+    "source": "d9b6a500cb3eeb71"
+  },
+  "Edit canvas": {
+    "text": "Editar lienzo",
+    "source": "aab4922458b14785"
+  },
+  "Save to Views": {
+    "text": "Guardar en Vistas",
+    "source": "09719773158a5dac"
+  },
+  "Export JSON": {
+    "text": "Exportar JSON",
+    "source": "ff25653ee9e47f2a"
+  }
+}

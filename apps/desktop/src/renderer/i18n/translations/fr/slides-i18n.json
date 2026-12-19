@@ -1,0 +1,30 @@
+{
+  "Theme": {
+    "text": "Thème",
+    "source": "efb52e7172b77731"
+  },
+  "Exit full screen": {
+    "text": "Quitter le plein écran",
+    "source": "897e0cf78b808edd"
+  },
+  "Move up": {
+    "text": "Monter",
+    "source": "c66feb5eb8f217c7"
+  },
+  "Move down": {
+    "text": "Descendre",
+    "source": "40bb50da160cdc21"
+  },
+  "Working…": {
+    "text": "Traitement en cours…",
+    "source": "5474eef8d0f179c7"
+  },
+  "Replace": {
+    "text": "Remplacer",
+    "source": "95e154398a4bc009"
+  },
+  "Layout": {
+    "text": "Mise en page",
+    "source": "a511909161e1b84f"
+  }
+}

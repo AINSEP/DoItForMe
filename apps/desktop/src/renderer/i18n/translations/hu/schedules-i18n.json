@@ -1,0 +1,30 @@
+{
+  "Pause": {
+    "text": "Szüneteltetés",
+    "source": "858e4ba7a29fd38b"
+  },
+  "Resume": {
+    "text": "Folytatás",
+    "source": "d640c7421da06661"
+  },
+  "(optional)": {
+    "text": "(nem kötelező)",
+    "source": "0059798b7f7023e4"
+  },
+  "Save changes": {
+    "text": "Módosítások mentése",
+    "source": "dd0ae7a5cbcf2339"
+  },
+  "Copy": {
+    "text": "Másolás",
+    "source": "e21f935f11d7e966"
+  },
+  "Scheduled": {
+    "text": "Ütemezve",
+    "source": "4724f344c1c0e4a1"
+  },
+  "failed": {
+    "text": "sikertelen",
+    "source": "5d28a90f4498a814"
+  }
+}

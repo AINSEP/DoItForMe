@@ -15,6 +15,8 @@
     "tools:unavailable": "node development/tool-coverage/check-unavailable.mjs",
     "tools:check": "node --import tsx development/scripts/check-turn-one-tools.mts",
     "i18n:check": "node development/scripts/check-guards.mjs --i18n",
+    "i18n:translate": "node apps/desktop/scripts/i18n/translate.mjs",
+    "i18n:missing": "node apps/desktop/scripts/i18n/translate.mjs",
     "coverage": "pnpm --filter difm-desktop run build:web && node development/coverage/run.mjs",
     "test": "pnpm run build:workspaces && pnpm run test:demo-regressions && pnpm run test:goals && pnpm --filter difm-desktop run test",
     "test:goals": "node --conditions=@difm/source --import tsx --disable-warning=ExperimentalWarning --test features/tasks/src/adapters/goals/engine.test.ts features/tasks/src/adapters/goals/store.test.ts features/tasks/src/adapters/goals/migration.test.ts features/tasks/src/tools/goals.test.ts",

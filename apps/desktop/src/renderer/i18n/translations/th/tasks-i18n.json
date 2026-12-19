@@ -1,0 +1,70 @@
+{
+  "Type": {
+    "text": "ประเภท",
+    "source": "baaddf70fb5d432b"
+  },
+  "Status": {
+    "text": "สถานะ",
+    "source": "920e413c7d411b61"
+  },
+  "List": {
+    "text": "รายการ",
+    "source": "6f202f54a7b2d8fe"
+  },
+  "Updated": {
+    "text": "อัปเดตแล้ว",
+    "source": "3a5ecca188c0579c"
+  },
+  "Draft": {
+    "text": "ฉบับร่าง",
+    "source": "ebf12ef47cf575b3"
+  },
+  "Activity": {
+    "text": "กิจกรรม",
+    "source": "38da1505ca837328"
+  },
+  "Done": {
+    "text": "เสร็จสิ้น",
+    "source": "11a6767d5674c7e4"
+  },
+  "Failed": {
+    "text": "ล้มเหลว",
+    "source": "031a8f0f659df890"
+  },
+  "Save": {
+    "text": "บันทึก",
+    "source": "1509f561f2416598"
+  },
+  "Category": {
+    "text": "หมวดหมู่",
+    "source": "292c06f0045a45d0"
+  },
+  "New entry": {
+    "text": "รายการใหม่",
+    "source": "a62a7c03d828b67d"
+  },
+  "No tasks waiting for you": {
+    "text": "ไม่มีงานที่รอคุณอยู่",
+    "source": "9a560918eb9ca669"
+  },
+  "No tasks match this view": {
+    "text": "ไม่มีงานที่ตรงกับมุมมองนี้",
+    "source": "1a4645f40aec40a9"
+  },
+  "Loading tasks…": {
+    "text": "กำลังโหลดงาน…",
+    "source": "9ae9f7d835d95a2c"
+  },
+  "New task": {
+    "text": "งานใหม่",
+    "source": "3e992276b2298a1f"
+  },
+  "Create task": {
+    "text": "สร้างงาน",
+    "source": "6f541e1b25319db5"
+  },
+  "Back to tasks": {
+    "text": "กลับไปที่งาน",
+    "source": "f94dc68f394256c3"
+  }
+}

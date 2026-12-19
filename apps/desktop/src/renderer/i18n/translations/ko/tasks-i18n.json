@@ -1,0 +1,70 @@
+{
+  "Type": {
+    "text": "유형",
+    "source": "baaddf70fb5d432b"
+  },
+  "Status": {
+    "text": "상태",
+    "source": "920e413c7d411b61"
+  },
+  "List": {
+    "text": "목록",
+    "source": "6f202f54a7b2d8fe"
+  },
+  "Updated": {
+    "text": "업데이트됨",
+    "source": "3a5ecca188c0579c"
+  },
+  "Draft": {
+    "text": "임시저장",
+    "source": "ebf12ef47cf575b3"
+  },
+  "Activity": {
+    "text": "활동",
+    "source": "38da1505ca837328"
+  },
+  "Done": {
+    "text": "완료",
+    "source": "11a6767d5674c7e4"
+  },
+  "Failed": {
+    "text": "실패",
+    "source": "031a8f0f659df890"
+  },
+  "Save": {
+    "text": "저장",
+    "source": "1509f561f2416598"
+  },
+  "Category": {
+    "text": "카테고리",
+    "source": "292c06f0045a45d0"
+  },
+  "New entry": {
+    "text": "새 항목",
+    "source": "a62a7c03d828b67d"
+  },
+  "No tasks waiting for you": {
+    "text": "처리를 기다리는 작업이 없습니다",
+    "source": "9a560918eb9ca669"
+  },
+  "No tasks match this view": {
+    "text": "이 보기에 일치하는 작업이 없습니다",
+    "source": "1a4645f40aec40a9"
+  },
+  "Loading tasks…": {
+    "text": "작업 불러오는 중…",
+    "source": "9ae9f7d835d95a2c"
+  },
+  "New task": {
+    "text": "새 작업",
+    "source": "3e992276b2298a1f"
+  },
+  "Create task": {
+    "text": "작업 만들기",
+    "source": "6f541e1b25319db5"
+  },
+  "Back to tasks": {
+    "text": "작업으로 돌아가기",
+    "source": "f94dc68f394256c3"
+  }
+}

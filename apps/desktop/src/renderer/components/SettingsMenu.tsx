@@ -5,7 +5,7 @@ import { useId, useRef, useState } from 'react';
 import { useT } from '@jini-ai/ui';
 import type { DisplaySettings } from '../../contracts/app-data.ts';
 import { Glyph, IconButton } from '../shared/IconButton.tsx';
-import { locales } from '../i18n/locales.ts';
+import { localeCodes, locales } from '@difm/contracts';
 import { themeChoices, themeModes } from './ThemePicker.tsx';
 
 const fonts = { inter: 'Inter', geist: 'Geist' } as const satisfies Record<DisplaySettings['font'], string>;
@@ -68,9 +68,10 @@ function MenuLanguage({ ui, panelId, locale, onLocaleChange }: {
   const t = ui.useT();
   return <div className="difm-settings-row">
         <span id={`${panelId}-language`}>{t('Language')}</span>
-        <div className="jini-seg-control" role="group" aria-labelledby={`${panelId}-language`}>
-          {(['system', 'en', 'es'] as const).map((code) => <button key={code} type="button" className="jini-seg-btn"
-            aria-pressed={code === locale} onClick={() => onLocaleChange(code)}>{code === 'system' ? t('System') : locales[code]}</button>)}
-        </div>
+        <select aria-labelledby={`${panelId}-language`} value={locale}
+          onChange={(event) => onLocaleChange(event.currentTarget.value as DisplaySettings['locale'])}>
+          <option value="system">{t('System')}</option>
+          {localeCodes.map((code) => <option key={code} value={code} lang={code}>{locales[code]}</option>)}
+        </select>
       </div>;
 }

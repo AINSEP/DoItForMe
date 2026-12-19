@@ -1,0 +1,17 @@
+{
+  "es": {
+    "Image Generation": "8f4716e674b9f719",
+    "Generate or edit images and save the results in Library Media.": "f819b1b7bb77640f",
+    "Generate or edit images": "1dec6be8b2420d15",
+    "Connect DeepInfra for Image Generation for image generation": "64bebcdf90b051cf",
+    "DeepInfra · Image Generation": "429c626845ef8e74",
+    "Use your DeepInfra API account for image generation.": "91eca7cbded7f22d",
+    "Enter the API key from your DeepInfra account.": "e41c21fd99740955",
+    "Get a DeepInfra API key": "4a0b5805720ed474",
+    "Connect OpenAI Images for Image Generation for image generation": "1f37bc97dfd33df1",
+    "OpenAI Images · Image Generation": "bb73fd40457e1135",
+    "Use your OpenAI Images API account for image generation.": "bd54ca5d45c34bfb",
+    "Enter the API key from your OpenAI Images account.": "95acdedce83961d5",
+    "Get a OpenAI Images API key": "826a3c13e6d17a91"
+  }
+}

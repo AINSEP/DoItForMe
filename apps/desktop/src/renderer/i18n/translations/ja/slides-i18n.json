@@ -1,0 +1,30 @@
+{
+  "Theme": {
+    "text": "テーマ",
+    "source": "efb52e7172b77731"
+  },
+  "Exit full screen": {
+    "text": "全画面表示を終了",
+    "source": "897e0cf78b808edd"
+  },
+  "Move up": {
+    "text": "上へ移動",
+    "source": "c66feb5eb8f217c7"
+  },
+  "Move down": {
+    "text": "下へ移動",
+    "source": "40bb50da160cdc21"
+  },
+  "Working…": {
+    "text": "処理中…",
+    "source": "5474eef8d0f179c7"
+  },
+  "Replace": {
+    "text": "置換",
+    "source": "95e154398a4bc009"
+  },
+  "Layout": {
+    "text": "レイアウト",
+    "source": "a511909161e1b84f"
+  }
+}

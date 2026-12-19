@@ -1,0 +1,206 @@
+{
+  "Add your API keys": {
+    "text": "Añade tus claves de API",
+    "source": "cc1ffa6974de9947"
+  },
+  "Paste a key or sign in to connect a provider or plugin.": {
+    "text": "Pega una clave o inicia sesión para conectar un proveedor o plugin.",
+    "source": "f0e0dc15ffc2e37b"
+  },
+  "AI model providers": {
+    "text": "Proveedores de modelos de IA",
+    "source": "8b38cbfb21b4e9c0"
+  },
+  "Plugins": {
+    "text": "Plugins",
+    "source": "9514b7ff4860ead7"
+  },
+  "Custom keys": {
+    "text": "Claves personalizadas",
+    "source": "eef6e3f53420b93e"
+  },
+  "Close": {
+    "text": "Cerrar",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Loading credentials…": {
+    "text": "Cargando credenciales…",
+    "source": "f95763a4d76c6868"
+  },
+  "Could not load credentials.": {
+    "text": "No se pudieron cargar las credenciales.",
+    "source": "bff6d847fea4629b"
+  },
+  "Try again": {
+    "text": "Volver a intentar",
+    "source": "d8b8392e2c542950"
+  },
+  "Could not save the key. Check the fields and try again.": {
+    "text": "No se pudo guardar la clave. Revisa los campos e inténtalo de nuevo.",
+    "source": "63ee47405193c670"
+  },
+  "Could not connect the account. Check the credential and try again.": {
+    "text": "No se pudo conectar la cuenta. Revisa la credencial e inténtalo de nuevo.",
+    "source": "fc0dcd58fc33fe5e"
+  },
+  "Could not remove this connection. Refresh the list and try again.": {
+    "text": "No se pudo eliminar la conexión. Actualiza la lista e inténtalo de nuevo.",
+    "source": "ee208f4f58d1cad1"
+  },
+  "Sign-in did not complete. Try connecting again.": {
+    "text": "No se completó el inicio de sesión. Intenta conectarte de nuevo.",
+    "source": "1c6330131ae36012"
+  },
+  "The test could not reach the service. Try again later.": {
+    "text": "La prueba no pudo contactar con el servicio. Inténtalo más tarde.",
+    "source": "92de32d9f3241346"
+  },
+  "The service accepted this key.": {
+    "text": "El servicio aceptó esta clave.",
+    "source": "636a5391231ddfd9"
+  },
+  "The service rejected this key.": {
+    "text": "El servicio rechazó esta clave.",
+    "source": "77ef2567c442d18d"
+  },
+  "Missing": {
+    "text": "Falta",
+    "source": "6be36ca49ee85210"
+  },
+  "Key saved": {
+    "text": "Guardada",
+    "source": "a45a97cbb78083f2"
+  },
+  "Connection active": {
+    "text": "Conectado",
+    "source": "b6334b2b87baa339"
+  },
+  "Invalid": {
+    "text": "No válida",
+    "source": "96c34a0719eb565c"
+  },
+  "No key needed": {
+    "text": "No necesita clave",
+    "source": "40adf5189dbcf522"
+  },
+  "Unavailable": {
+    "text": "No disponible",
+    "source": "ca184496974204a0"
+  },
+  "Installed plugins with credential fields appear here.": {
+    "text": "Aquí aparecen los plugins instalados que tienen campos de credenciales.",
+    "source": "b96857bf34d0758f"
+  },
+  "Could not open the help page.": {
+    "text": "No se pudo abrir la página de ayuda.",
+    "source": "fb7dc7c86f84f796"
+  },
+  "Get a key": {
+    "text": "Obtener una clave",
+    "source": "36d2f296e03d65fd"
+  },
+  "Connection help": {
+    "text": "Ayuda para conectarse",
+    "source": "b2814d61bc904d8a"
+  },
+  "This plugin’s sign-in is unavailable in Do It For Me.": {
+    "text": "El inicio de sesión de este plugin no está disponible en Do It For Me.",
+    "source": "4f6a470abfd1d89d"
+  },
+  "Enable this plugin to use its connection.": {
+    "text": "Activa este plugin para usar su conexión.",
+    "source": "cdcda0148328d62b"
+  },
+  "Add key": {
+    "text": "Añadir clave",
+    "source": "12626d65b219dd74"
+  },
+  "Replace key": {
+    "text": "Sustituir clave",
+    "source": "548dca59aca6ba0f"
+  },
+  "Save": {
+    "text": "Guardar",
+    "source": "1509f561f2416598"
+  },
+  "Connect": {
+    "text": "Conectar",
+    "source": "1a2303ede07493ac"
+  },
+  "Reconnect": {
+    "text": "Volver a conectar",
+    "source": "bf8a9eab9e7e141b"
+  },
+  "Test": {
+    "text": "Probar",
+    "source": "532eaabd9574880d"
+  },
+  "Remove": {
+    "text": "Eliminar",
+    "source": "c3812fc4acb861d5"
+  },
+  "Remove this credential from Do It For Me?": {
+    "text": "¿Eliminar esta credencial de Do It For Me?",
+    "source": "e21b1f283c7b44c5"
+  },
+  "Cancel": {
+    "text": "Cancelar",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "API key": {
+    "text": "Clave de API",
+    "source": "16f0ee47f993d627"
+  },
+  "Paste your key": {
+    "text": "Pega tu clave",
+    "source": "e3c28a4d426ddf87"
+  },
+  "Key name": {
+    "text": "Nombre de la clave",
+    "source": "6f245e973f7ecc2b"
+  },
+  "e.g. Project API key": {
+    "text": "P. ej., clave de API del proyecto",
+    "source": "7da31fff2a635e63"
+  },
+  "Works for": {
+    "text": "Compatible con",
+    "source": "dd8110e999575051"
+  },
+  "Choose providers and plugins (optional)": {
+    "text": "Elegir proveedores y plugins (opcional)",
+    "source": "3c6c3037d2b88593"
+  },
+  "Give the key a name and choose where it can be used.": {
+    "text": "Ponle un nombre a la clave y elige dónde se puede usar.",
+    "source": "ac4d9eb9edb3ccd6"
+  },
+  "Manage all secrets": {
+    "text": "Gestionar todos los secretos",
+    "source": "fc39a7a705b1ad5a"
+  },
+  "Keys are stored in your sealed vault.": {
+    "text": "Las claves se guardan en tu bóveda sellada.",
+    "source": "2855869f54cb914a"
+  },
+  "Masked key": {
+    "text": "Clave oculta",
+    "source": "29865a7001779ff0"
+  },
+  "Masked key ending in {last4}": {
+    "text": "Clave oculta terminada en {last4}",
+    "source": "aec793544736bfc3"
+  },
+  "This key looks short. Check that you pasted the whole key.": {
+    "text": "Esta clave parece corta. Comprueba que la has pegado completa.",
+    "source": "c923f59c8fb26381"
+  },
+  "This looks like a key for {vendor}. You can still save and test it.": {
+    "text": "Parece una clave de {vendor}. Aun así puedes guardarla y probarla.",
+    "source": "3aa64dfde44d8708"
+  },
+  "Remove credential?": {
+    "text": "¿Eliminar la credencial?",
+    "source": "3e0bae9d4f240ba9"
+  }
+}

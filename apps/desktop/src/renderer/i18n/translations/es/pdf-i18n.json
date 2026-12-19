@@ -1,0 +1,550 @@
+{
+  "Required": {
+    "text": "Obligatorio",
+    "source": "4850b174b713d88c"
+  },
+  "Form fields": {
+    "text": "Campos del formulario",
+    "source": "84afee7ec5e6a25f"
+  },
+  "Preview updated.": {
+    "text": "Vista previa actualizada.",
+    "source": "e3f22f81a86f6a93"
+  },
+  "PDF copy saved.": {
+    "text": "Copia del PDF guardada.",
+    "source": "907b3ea310a26b07"
+  },
+  "Reading PDF…": {
+    "text": "Leyendo PDF…",
+    "source": "c5c985ebf2f81361"
+  },
+  "Preview changes": {
+    "text": "Previsualizar cambios",
+    "source": "330c32c49a13ad2c"
+  },
+  "Save edited copy": {
+    "text": "Guardar copia editada",
+    "source": "2bfb53d98fbee552"
+  },
+  "The PDF operation failed.": {
+    "text": "Falló la operación con el PDF.",
+    "source": "35e060f97685e414"
+  },
+  "This PDF is encrypted.": {
+    "text": "Este PDF está cifrado.",
+    "source": "f53d205fbc75b536"
+  },
+  "This document uses XFA forms.": {
+    "text": "Este documento usa formularios XFA.",
+    "source": "6134d593af7536a0"
+  },
+  "Draft copies use this PDF’s AcroForm fields.": {
+    "text": "Las copias de borrador usan los campos AcroForm de este PDF.",
+    "source": "1193771378d0a03d"
+  },
+  "This copy is read-only because the PDF has a digital signature.": {
+    "text": "Esta copia es de solo lectura porque el PDF tiene una firma digital.",
+    "source": "44033ce62ebb8dee"
+  },
+  "No searchable text layer was found.": {
+    "text": "No se encontró ninguna capa de texto que permita búsquedas.",
+    "source": "67d6edab593e606b"
+  },
+  "Could not open the PDF viewer.": {
+    "text": "No se pudo abrir el visor de PDF.",
+    "source": "cddc41fcc39dcc97"
+  },
+  "PDF page {v1}": {
+    "text": "Página {v1} del PDF",
+    "source": "e35cd495ee051ee7"
+  },
+  "Searching…": {
+    "text": "Buscando…",
+    "source": "c31723ab330289fe"
+  },
+  "No matches.": {
+    "text": "Sin resultados.",
+    "source": "d6572bd2e77380ce"
+  },
+  "Find text in PDF": {
+    "text": "Buscar texto en el PDF",
+    "source": "7eed4994144da292"
+  },
+  "Find text…": {
+    "text": "Buscar texto…",
+    "source": "e361cca8b3d40b8d"
+  },
+  "Find": {
+    "text": "Buscar",
+    "source": "822b2ae4542bc74b"
+  },
+  "Previous matching page": {
+    "text": "Página anterior con coincidencias",
+    "source": "a1d1dd120d5e1ba9"
+  },
+  "Next matching page": {
+    "text": "Página siguiente con coincidencias",
+    "source": "96922b78a34ef45e"
+  },
+  "Page {v1} · {v2} matches · {v3}": {
+    "text": "Página {v1} · {v2} coincidencias · {v3}",
+    "source": "90b6030b4375f6fd"
+  },
+  "Page navigation": {
+    "text": "Navegación por páginas",
+    "source": "024148d6099b7d63"
+  },
+  "Opening PDF…": {
+    "text": "Abriendo PDF…",
+    "source": "070f6c09cf1bcf34"
+  },
+  "The PDF text engine could not be initialized.": {
+    "text": "No se pudo iniciar el motor de texto PDF.",
+    "source": "c168a5f6a7793957"
+  },
+  "The PDF viewer worker could not be initialized.": {
+    "text": "No se pudo iniciar el proceso del visor de PDF.",
+    "source": "a517fbdbae30cefb"
+  },
+  "The PDF page could not be rendered.": {
+    "text": "No se pudo mostrar la página del PDF.",
+    "source": "85f565cc965893d5"
+  },
+  "Page numbers must be unique.": {
+    "text": "Los números de página deben ser únicos.",
+    "source": "997a00b825ac0e4b"
+  },
+  "Invalid value for form field \"{field}\".": {
+    "text": "El valor del campo «{field}» no es válido.",
+    "source": "3c385e64386a810a"
+  },
+  "Text for form field \"{field}\" must fit within {count} characters.": {
+    "text": "El campo «{field}» admite hasta {count} caracteres.",
+    "source": "51a3f4238db2bfca"
+  },
+  "Form field \"{field}\" is read-only.": {
+    "text": "El campo «{field}» es de solo lectura.",
+    "source": "131e01cf8bd0a8a5"
+  },
+  "Unknown form field \"{field}\".": {
+    "text": "Campo de formulario desconocido: «{field}».",
+    "source": "c8403361070f1ca5"
+  },
+  "Choose a PDF file up to 64 MB.": {
+    "text": "Elige un archivo PDF de hasta 64 MB.",
+    "source": "1d7a134311e7f342"
+  },
+  "Open up to 10 PDFs at a time.": {
+    "text": "Abre hasta 10 archivos PDF a la vez.",
+    "source": "9a487db7ecc24cbc"
+  },
+  "The selected PDF changed while it was being read.": {
+    "text": "El PDF seleccionado cambió mientras se leía.",
+    "source": "393476369afa5899"
+  },
+  "Could not save the PDF copy.": {
+    "text": "No se pudo guardar la copia del PDF.",
+    "source": "d8ba406c24384f1a"
+  },
+  "{label} for {signer}, {value3}{value4}": {
+    "text": "{label} para {signer}, {value3}{value4}",
+    "source": "63f27fed27ae8578"
+  },
+  "Move {label}": {
+    "text": "Mover {label}",
+    "source": "af14619322a74e0f"
+  },
+  "Drag to resize": {
+    "text": "Arrastra para cambiar el tamaño",
+    "source": "31b2f1cdb2e93ebb"
+  },
+  "Resize {label}": {
+    "text": "Cambiar el tamaño de {label}",
+    "source": "94999b4749a39b61"
+  },
+  "Signing fields on page {page}": {
+    "text": "Campos de firma en la página {page}",
+    "source": "600f5d6ecc632f78"
+  },
+  "Finish signing": {
+    "text": "Finalizar la firma",
+    "source": "65d41ecfa9e436d5"
+  },
+  "A new PDF with flattened fields and a signing certificate will be saved to your Library. The original PDF will be kept.": {
+    "text": "Se guardará un PDF nuevo con campos aplanados y un certificado de firma en tu biblioteca. Se conservará el PDF original.",
+    "source": "ae38d007acdb8c46"
+  },
+  "The signed copy will include your current AcroForm edits.": {
+    "text": "La copia firmada incluirá los cambios actuales en el formulario AcroForm.",
+    "source": "ad6da1428caecab5"
+  },
+  "Save signed copy": {
+    "text": "Guardar copia firmada",
+    "source": "7cdfd50e303a7a3d"
+  },
+  "Forget saved signature": {
+    "text": "Olvidar la firma guardada",
+    "source": "c7fec2302d817eb0"
+  },
+  "Remove the reusable signature and initials from this DIFM profile?": {
+    "text": "¿Eliminar la firma y las iniciales reutilizables de este perfil de DIFM?",
+    "source": "47b59c42adacfb2c"
+  },
+  "Forget signature": {
+    "text": "Olvidar firma",
+    "source": "f30acbc8c22fc786"
+  },
+  "Signing field": {
+    "text": "Campo de firma",
+    "source": "af6d034102532aca"
+  },
+  "This field is no longer available.": {
+    "text": "Este campo ya no está disponible.",
+    "source": "687116e79cfb9be7"
+  },
+  "Select the highlighted field to continue.": {
+    "text": "Selecciona el campo resaltado para continuar.",
+    "source": "f04fbc720907a44a"
+  },
+  "No required fields remain for this signer. Page {page}.": {
+    "text": "No quedan campos obligatorios para este firmante. Página {page}.",
+    "source": "44f0b5c65482503f"
+  },
+  "Loading signing draft…": {
+    "text": "Cargando borrador de firma…",
+    "source": "b71627d003c45f3b"
+  },
+  "Signed copy saved to Library as": {
+    "text": "Copia firmada guardada en la biblioteca como",
+    "source": "ce3186c0a92ea1d5"
+  },
+  "Hide signing tools": {
+    "text": "Ocultar herramientas de firma",
+    "source": "cde1d6ce371ddd89"
+  },
+  "Prepare signing": {
+    "text": "Preparar firma",
+    "source": "202c80ae102627ab"
+  },
+  "Download signed copy": {
+    "text": "Descargar copia firmada",
+    "source": "f526a6778e35c895"
+  },
+  "Adopted initials": {
+    "text": "Iniciales adoptadas",
+    "source": "0a3187cb11a30d87"
+  },
+  "Adopted signature": {
+    "text": "Firma adoptada",
+    "source": "db2dd43420087e66"
+  },
+  "Initials": {
+    "text": "Iniciales",
+    "source": "314bf1e4823cbf28"
+  },
+  "Signature style": {
+    "text": "Estilo de firma",
+    "source": "bb8a886461ce1104"
+  },
+  "Adopt signature and initials": {
+    "text": "Adoptar firma e iniciales",
+    "source": "f20ca38bf342e21e"
+  },
+  "Full name": {
+    "text": "Nombre completo",
+    "source": "f13a64ba2fea87ef"
+  },
+  "Signature method": {
+    "text": "Método de firma",
+    "source": "336883cc597317dc"
+  },
+  "Save as my reusable appearance in this DIFM profile": {
+    "text": "Guardar mi firma e iniciales para reutilizarlas en este perfil de DIFM",
+    "source": "4e27a5285953bdb4"
+  },
+  "Adopt": {
+    "text": "Adoptar",
+    "source": "0ed3345cd8bb8e34"
+  },
+  "Signer": {
+    "text": "Firmante",
+    "source": "0297e535f44de507"
+  },
+  "Signer’s full name": {
+    "text": "Nombre completo del firmante",
+    "source": "e08fbe11e4561def"
+  },
+  "Assigned signers": {
+    "text": "Firmantes asignados",
+    "source": "a677d7211526b15e"
+  },
+  "Detect signature fields": {
+    "text": "Detectar campos de firma",
+    "source": "1978f8ac2e1244f9"
+  },
+  "Adopt signature": {
+    "text": "Adoptar firma",
+    "source": "cad4d8b0dbe89746"
+  },
+  "Next required": {
+    "text": "Siguiente campo obligatorio",
+    "source": "2cd2026af1d0b9d1"
+  },
+  "Exit signing": {
+    "text": "Salir de la herramienta de firma",
+    "source": "22123e9fc117b38a"
+  },
+  "Signing field palette": {
+    "text": "Campos de firma",
+    "source": "a18c61a2688306ff"
+  },
+  "Required for new fields": {
+    "text": "Obligatorio para campos nuevos",
+    "source": "bbdfbb7d606a8986"
+  },
+  "Place on this page": {
+    "text": "Colocar en esta página",
+    "source": "0404b0c8c79945d7"
+  },
+  "Cancel placement": {
+    "text": "Cancelar colocación",
+    "source": "378f8bc19b6892ed"
+  },
+  "Drag a field onto the PDF or select a field and click the page.": {
+    "text": "Arrastra un campo al PDF o selecciona un campo y haz clic en la página.",
+    "source": "218653f019e23e4f"
+  },
+  "Enter a signer to place fields.": {
+    "text": "Indica un firmante para colocar campos.",
+    "source": "ab311447aeca66f1"
+  },
+  "Review detected signature fields": {
+    "text": "Revisar los campos de firma detectados",
+    "source": "14054ea191ce8335"
+  },
+  "Signature": {
+    "text": "Firma",
+    "source": "f1a73e2204a11407"
+  },
+  "AcroForm widget": {
+    "text": "Control de formulario AcroForm",
+    "source": "9a08521f5c6eb7db"
+  },
+  "PDF text": {
+    "text": "Texto del PDF",
+    "source": "5eacb12b0a0b12b5"
+  },
+  "Go to page": {
+    "text": "Ir a la página",
+    "source": "7ecbecebed623517"
+  },
+  "Add selected fields": {
+    "text": "Añadir campos seleccionados",
+    "source": "e23c307ed89c83cd"
+  },
+  "Dismiss suggestions": {
+    "text": "Descartar sugerencias",
+    "source": "c9896e150fd92d5b"
+  },
+  "required fields complete.": {
+    "text": "campos obligatorios completados.",
+    "source": "2d97068b6a475c5d"
+  },
+  " Signing as {signer}.": {
+    "text": " Firmando como {signer}.",
+    "source": "d1ad9d1f42182293"
+  },
+  "Position and size": {
+    "text": "Posición y tamaño",
+    "source": "274bbcdeca4fdc01"
+  },
+  " · Page ": {
+    "text": " · Página ",
+    "source": "e85181afe2a39a70"
+  },
+  "Assigned signer": {
+    "text": "Firmante asignado",
+    "source": "2f67a0011e3d8645"
+  },
+  "Clear the applied value to edit or remove this field.": {
+    "text": "Borra el valor aplicado para editar o eliminar este campo.",
+    "source": "d35ed1ee0c290070"
+  },
+  "Clear value": {
+    "text": "Borrar valor",
+    "source": "01ae1c2962e86c18"
+  },
+  "Save field": {
+    "text": "Guardar campo",
+    "source": "a21952bb1f145671"
+  },
+  "Remove field": {
+    "text": "Eliminar campo",
+    "source": "7afbf56864f2313d"
+  },
+  "Checked": {
+    "text": "Marcado",
+    "source": "0efd92a335901ac9"
+  },
+  "(UTC)": {
+    "text": "(UTC)",
+    "source": "ad7185ef7762590b"
+  },
+  "Optional": {
+    "text": "Opcional",
+    "source": "59be71333c960fd0"
+  },
+  "Applying this mark adds it to the signing draft for this PDF.": {
+    "text": "Al aplicar esta marca, se añadirá al borrador de firma de este PDF.",
+    "source": "fe52f5de9f2c8031"
+  },
+  "Clear": {
+    "text": "Borrar",
+    "source": "83b12c2216efb4fd"
+  },
+  " preview": {
+    "text": " vista previa",
+    "source": "0025da04e552dd01"
+  },
+  "Signed copy with flattened fields and a signing certificate.": {
+    "text": "Copia firmada con campos aplanados y certificado de firma.",
+    "source": "c629c44a4b98ade4"
+  },
+  "Start": {
+    "text": "Empezar",
+    "source": "e4bb9f1ece9af926"
+  },
+  "Date": {
+    "text": "Fecha",
+    "source": "99c40ab405926cb5"
+  },
+  "Checkbox": {
+    "text": "Casilla",
+    "source": "d103a1380b8c77c3"
+  },
+  "Check box": {
+    "text": "Casilla",
+    "source": "36d7e4fabfabbfe5"
+  },
+  "Name": {
+    "text": "Nombre",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Drag to move": {
+    "text": "Arrastra para mover",
+    "source": "f9408bf8e7a86e7d"
+  },
+  "Draw": {
+    "text": "Dibujar",
+    "source": "61517c08b3bf84b4"
+  },
+  "Upload": {
+    "text": "Subir",
+    "source": "865e89de78d94c74"
+  },
+  "Type signature": {
+    "text": "Escribir firma",
+    "source": "06eb509edd473e11"
+  },
+  "required": {
+    "text": "obligatorio",
+    "source": "d0a3630555bbec7f"
+  },
+  "optional": {
+    "text": "opcional",
+    "source": "ec91fdd9256cb75a"
+  },
+  ", completed": {
+    "text": ", completado",
+    "source": "2e380050501030b9"
+  },
+  "Left (%)": {
+    "text": "Izquierda (%)",
+    "source": "141f7e270f0c37dc"
+  },
+  "Top (%)": {
+    "text": "Arriba (%)",
+    "source": "99f105d2daccec25"
+  },
+  "Width (%)": {
+    "text": "Ancho (%)",
+    "source": "921891908591c6a9"
+  },
+  "Height (%)": {
+    "text": "Alto (%)",
+    "source": "7930b25253bc5f90"
+  },
+  "Apply signature": {
+    "text": "Aplicar firma",
+    "source": "7e8efa8e59b2d264"
+  },
+  "Apply initials": {
+    "text": "Aplicar iniciales",
+    "source": "e129016a5fafa44a"
+  },
+  "Apply value": {
+    "text": "Aplicar valor",
+    "source": "fa16f91f9d0e7fb0"
+  },
+  "{label} · Page {page}": {
+    "text": "{label} · Página {page}",
+    "source": "2d456ab186937d9c"
+  },
+  "Go to page {page}": {
+    "text": "Ir a la página {page}",
+    "source": "e8f7e31bda03f501"
+  },
+  "{complete} of {total} required fields complete.": {
+    "text": "{complete} de {total} campos obligatorios completados.",
+    "source": "f28b761fa58ffb2c"
+  },
+  "This field is assigned to {signer}. Exit signing to switch signers.": {
+    "text": "Este campo está asignado a {signer}. Sal de la herramienta de firma para cambiar de firmante.",
+    "source": "573bb1e0c152df35"
+  },
+  "Enter the assigned signer’s name, {signer}.": {
+    "text": "Introduce el nombre del firmante asignado, {signer}.",
+    "source": "7342b61f383c5a58"
+  },
+  "Signature and initials adopted.": {
+    "text": "Firma e iniciales adoptadas.",
+    "source": "cb955c7a251d10f2"
+  },
+  "Review the proposed fields and choose which to add.": {
+    "text": "Revisa los campos propuestos y elige cuáles añadir.",
+    "source": "ec5966b7c8d3b096"
+  },
+  "No new signature fields were detected.": {
+    "text": "No se detectaron campos de firma nuevos.",
+    "source": "0383c1353e3acb39"
+  },
+  "Signed copy saved to Library as {name}.": {
+    "text": "La copia firmada se guardó en la biblioteca como {name}.",
+    "source": "98ae944258f35f4b"
+  },
+  "Signed PDF exported.": {
+    "text": "PDF firmado exportado.",
+    "source": "3218f9eefec60be1"
+  },
+  "Type": {
+    "text": "Escribir",
+    "source": "baaddf70fb5d432b"
+  },
+  "Sign here": {
+    "text": "Firma aquí",
+    "source": "aee6760ca427dd06"
+  },
+  "Initial": {
+    "text": "Iniciales",
+    "source": "1f397413e4399207"
+  },
+  "Date signed": {
+    "text": "Fecha de firma",
+    "source": "8b1c80cd1e508148"
+  },
+  "Save a PDF copy to a location selected by the user.": {
+    "text": "Guardar una copia del PDF en la ubicación elegida por el usuario.",
+    "source": "1cfea50a5c413c06"
+  }
+}

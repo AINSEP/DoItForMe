@@ -1,0 +1,82 @@
+{
+  "Formatting": {
+    "text": "서식",
+    "source": "29d4198e41d8221a"
+  },
+  "Insert": {
+    "text": "삽입",
+    "source": "8aa318eb7eaa233a"
+  },
+  "History": {
+    "text": "기록",
+    "source": "0e76960093379060"
+  },
+  "Bold": {
+    "text": "굵게",
+    "source": "94fee62e68e257c0"
+  },
+  "Italic": {
+    "text": "기울임꼴",
+    "source": "9bf37cb58a694456"
+  },
+  "Strikethrough": {
+    "text": "취소선",
+    "source": "9aabbcb2c18def7b"
+  },
+  "Inline code": {
+    "text": "인라인 코드",
+    "source": "e767deee633e3545"
+  },
+  "Bullet list": {
+    "text": "글머리 기호 목록",
+    "source": "a2b5baef0f36f6b9"
+  },
+  "Numbered list": {
+    "text": "번호 매기기 목록",
+    "source": "cc62f6c7b2a82fd1"
+  },
+  "Quote": {
+    "text": "인용",
+    "source": "eb4cdebd82bf1194"
+  },
+  "Code block": {
+    "text": "코드 블록",
+    "source": "7545380a2996b3b3"
+  },
+  "Insert table": {
+    "text": "표 삽입",
+    "source": "67318ec2002d6370"
+  },
+  "Title": {
+    "text": "제목",
+    "source": "7e8cd2056da73a7f"
+  },
+  "Save note": {
+    "text": "메모 저장",
+    "source": "6501e1ced8da0bff"
+  },
+  "Cancel": {
+    "text": "취소",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Move to Trash": {
+    "text": "휴지통으로 이동",
+    "source": "9adcdf33dce13da7"
+  },
+  "Note saved.": {
+    "text": "메모가 저장되었습니다.",
+    "source": "2a4a9548cd5f9090"
+  },
+  "Loading editor…": {
+    "text": "편집기를 불러오는 중…",
+    "source": "fafb50ef95a20680"
+  },
+  "Add link": {
+    "text": "링크 추가",
+    "source": "dfe9ca4d0f96ed0a"
+  },
+  "Note": {
+    "text": "메모",
+    "source": "d8da2c49df39d91d"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "Add a plugin": {
+    "text": "Eklenti ekle",
+    "source": "98bbc50a6300f9ec"
+  },
+  "Choose a file": {
+    "text": "Dosya seç",
+    "source": "3e10c3cd6e0d1448"
+  },
+  "Upload a .zip": {
+    "text": ".zip yükle",
+    "source": "5d4a1d27647f0413"
+  },
+  "Install plugin": {
+    "text": "Eklenti yükle",
+    "source": "2364766974ef175a"
+  },
+  "Installed": {
+    "text": "Yüklendi",
+    "source": "f8b32f4e92bd84ce"
+  },
+  "Downloaded": {
+    "text": "İndirildi",
+    "source": "f0b0738f75b8bcd1"
+  },
+  "Marketplace": {
+    "text": "Pazar yeri",
+    "source": "c608981d8d68fa4f"
+  },
+  "Connect": {
+    "text": "Bağlan",
+    "source": "1a2303ede07493ac"
+  },
+  "Plugin details": {
+    "text": "Eklenti ayrıntıları",
+    "source": "1ac4217fbe606f46"
+  },
+  "Enabled": {
+    "text": "Etkin",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Disabled": {
+    "text": "Devre dışı",
+    "source": "75081b593d15cf6e"
+  },
+  "Package files": {
+    "text": "Paket dosyaları",
+    "source": "0ae7e5128ad41af5"
+  },
+  "Close preview": {
+    "text": "Önizlemeyi kapat",
+    "source": "7d8ab368210c5ae8"
+  },
+  "Fullscreen": {
+    "text": "Tam ekran",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Exit fullscreen": {
+    "text": "Tam ekrandan çık",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Available": {
+    "text": "Kullanılabilir",
+    "source": "e674447337e83c13"
+  }
+}

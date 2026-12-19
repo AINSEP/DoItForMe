@@ -1,0 +1,42 @@
+{
+  "Saved": {
+    "text": "Disimpan",
+    "source": "b5c120b316c237a0"
+  },
+  "Collection": {
+    "text": "Koleksi",
+    "source": "7b790708ff1b1713"
+  },
+  "Line": {
+    "text": "Baris",
+    "source": "d7852cd0d2453e8c"
+  },
+  "Open {title}": {
+    "text": "Buka {title}",
+    "source": "7944e5ee09b9de0d"
+  },
+  "Rename": {
+    "text": "Ganti nama",
+    "source": "3064d79a295cefe4"
+  },
+  "Cancel": {
+    "text": "Batal",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Duplicate": {
+    "text": "Duplikat",
+    "source": "02cdaabfca805d6a"
+  },
+  "Trash": {
+    "text": "Sampah",
+    "source": "c560122ac4706dcb"
+  },
+  "Retry": {
+    "text": "Coba lagi",
+    "source": "942087cc2d41e013"
+  },
+  "Value": {
+    "text": "Nilai",
+    "source": "8e37953d23daca5f"
+  }
+}

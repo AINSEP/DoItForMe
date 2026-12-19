@@ -1,5 +1,6 @@
 import { useI18n, type I18nContextValue } from '@jini-ai/ui';
 import { dictionaries } from './dictionaries.ts';
+import { pluralMessage, type PluralMessages } from './plurals.ts';
 import { fallbackLocale } from './locales.ts';
 
 export type Translate = I18nContextValue['t'];
@@ -19,6 +20,7 @@ export function useFormats() {
   const { locale, t } = useI18n();
   return {
     locale, t,
+    plural: (count: number, messages: PluralMessages) => t(pluralMessage(locale, count, messages), { count: new Intl.NumberFormat(locale).format(count) }),
     number: (value: number, options?: Intl.NumberFormatOptions) => new Intl.NumberFormat(locale, options).format(value),
     date: (value: Date | number, options?: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, options).format(value),
     list: (values: readonly string[]) => new Intl.ListFormat(locale).format(values),

@@ -1,0 +1,622 @@
+{
+  "Close": {
+    "text": "Cerrar",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Cancel": {
+    "text": "Cancelar",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Confirm action": {
+    "text": "Confirmar acción",
+    "source": "b49a9604ce16487e"
+  },
+  "Cannot be undone.": {
+    "text": "No se puede deshacer.",
+    "source": "a3e8748f021d739b"
+  },
+  "The action could not be completed.": {
+    "text": "No se pudo completar la acción.",
+    "source": "218a24ed88ee94b1"
+  },
+  "Close preview": {
+    "text": "Cerrar vista previa",
+    "source": "7d8ab368210c5ae8"
+  },
+  "{title} preview": {
+    "text": "Vista previa de {title}",
+    "source": "74752963b3400751"
+  },
+  "Package files": {
+    "text": "Archivos del paquete",
+    "source": "0ae7e5128ad41af5"
+  },
+  "Local improvements": {
+    "text": "Mejoras locales",
+    "source": "886f49f0c18a4539"
+  },
+  "Data": {
+    "text": "Datos",
+    "source": "cec3a9b89b2e3913"
+  },
+  "Reading file…": {
+    "text": "Leyendo archivo…",
+    "source": "509b5cf60cac007c"
+  },
+  "This package contains no files.": {
+    "text": "Este paquete no contiene archivos.",
+    "source": "e63d4dcbc3efb110"
+  },
+  "Fullscreen": {
+    "text": "Pantalla completa",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Exit fullscreen": {
+    "text": "Salir de pantalla completa",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Add secret": {
+    "text": "Añadir secreto",
+    "source": "f57a23c69b34b6c1"
+  },
+  "Rotate": {
+    "text": "Rotar",
+    "source": "c3613b1704f54c8b"
+  },
+  "Rotate {label}": {
+    "text": "Rotar {label}",
+    "source": "60cc2bbecce0c836"
+  },
+  "New secret value": {
+    "text": "Nuevo valor del secreto",
+    "source": "b3f791f181486db9"
+  },
+  "Secret value": {
+    "text": "Valor del secreto",
+    "source": "6ef47d9880313fd8"
+  },
+  "Show secret value": {
+    "text": "Mostrar valor del secreto",
+    "source": "7e9d11fc8ee353ba"
+  },
+  "Hide secret value": {
+    "text": "Ocultar valor del secreto",
+    "source": "aa61352ecfb9bce9"
+  },
+  "Label": {
+    "text": "Etiqueta",
+    "source": "0e66373f45dcf3dd"
+  },
+  "Save new value": {
+    "text": "Guardar nuevo valor",
+    "source": "40aec0ad358fbf76"
+  },
+  "Save secret": {
+    "text": "Guardar secreto",
+    "source": "159d4d3a2736d659"
+  },
+  "Delete secret": {
+    "text": "Eliminar secreto",
+    "source": "1a48c8c8304349bd"
+  },
+  "Delete secret?": {
+    "text": "¿Eliminar el secreto?",
+    "source": "4a779a67744cb882"
+  },
+  "Delete this secret?": {
+    "text": "¿Eliminar este secreto?",
+    "source": "040d6183fa35ca01"
+  },
+  "Delete this secret and remove it from its connections?": {
+    "text": "¿Eliminar este secreto y quitarlo de sus conexiones?",
+    "source": "096fd6ca08910838"
+  },
+  "Could not list saved secrets.": {
+    "text": "No se pudo mostrar la lista de secretos guardados.",
+    "source": "269d06a88d6ad892"
+  },
+  "Could not update the secret. Check the form and current secret list.": {
+    "text": "No se pudo actualizar el secreto. Revisa el formulario y la lista de secretos.",
+    "source": "32a888bc2bd8f520"
+  },
+  "No saved secrets": {
+    "text": "No hay secretos guardados",
+    "source": "68dfd4bba99bec8c"
+  },
+  "Loading secrets…": {
+    "text": "Cargando secretos…",
+    "source": "3775fb66c3558ca1"
+  },
+  "Delete": {
+    "text": "Eliminar",
+    "source": "e2d0a54968ead24e"
+  },
+  "Edit schedule": {
+    "text": "Editar programación",
+    "source": "559b3708d9b1b2a0"
+  },
+  "Untitled chat": {
+    "text": "Chat sin título",
+    "source": "4d4e126c2185da5e"
+  },
+  "Pin": {
+    "text": "Fijar",
+    "source": "ff1cee74414621d8"
+  },
+  "Unpin": {
+    "text": "Desfijar",
+    "source": "ee3c716130546a45"
+  },
+  "Pin {title}": {
+    "text": "Fijar {title}",
+    "source": "5b4705332ad81e63"
+  },
+  "Unpin {title}": {
+    "text": "Desfijar {title}",
+    "source": "666d81630cd75684"
+  },
+  "Page moved to Trash.": {
+    "text": "Página movida a la papelera.",
+    "source": "6cf8b93bc3fa7031"
+  },
+  "Page restored.": {
+    "text": "Página restaurada.",
+    "source": "94c132a08d1462a6"
+  },
+  "Undo trash": {
+    "text": "Deshacer envío a la papelera",
+    "source": "e1bae0e3ccb27370"
+  },
+  "Save a page from chat or add a template to get started.": {
+    "text": "Guarda una página desde el chat o añade una plantilla para empezar.",
+    "source": "d97ccc0518acc8f9"
+  },
+  "New schedule": {
+    "text": "Nueva programación",
+    "source": "3bfe906202773afa"
+  },
+  "Create schedule": {
+    "text": "Crear programación",
+    "source": "5b08f3c71912d5e6"
+  },
+  "Delete schedule": {
+    "text": "Eliminar programación",
+    "source": "d8d0bd5c51061a9b"
+  },
+  "Delete schedule?": {
+    "text": "¿Eliminar la programación?",
+    "source": "88d3a1fd720491df"
+  },
+  "Delete “{name}”? Its run history will stay available.": {
+    "text": "¿Eliminar «{name}»? Su historial de ejecuciones seguirá disponible.",
+    "source": "3324ee588cab1395"
+  },
+  "Edit task": {
+    "text": "Editar tarea",
+    "source": "cf1368a3d1f60767"
+  },
+  "New task": {
+    "text": "Nueva tarea",
+    "source": "3e992276b2298a1f"
+  },
+  "Create task": {
+    "text": "Crear tarea",
+    "source": "6f541e1b25319db5"
+  },
+  "No task type is available for creation.": {
+    "text": "No hay tipos de tarea disponibles.",
+    "source": "5d92618e9357469c"
+  },
+  "Save changes": {
+    "text": "Guardar cambios",
+    "source": "dd0ae7a5cbcf2339"
+  },
+  "Edit view": {
+    "text": "Editar vista",
+    "source": "a0e68be64d34cda1"
+  },
+  "New view": {
+    "text": "Nueva vista",
+    "source": "667e1f8903d85a39"
+  },
+  "Create view": {
+    "text": "Crear vista",
+    "source": "df6f585b07688d56"
+  },
+  "Save edits": {
+    "text": "Guardar cambios",
+    "source": "54dfca8094f16caa"
+  },
+  "View JSON": {
+    "text": "JSON de la vista",
+    "source": "e1e949a42fd3875e"
+  },
+  "Confirm this request": {
+    "text": "Confirmar esta solicitud",
+    "source": "2282c094fae9dd96"
+  },
+  "Save a copy": {
+    "text": "Guardar una copia",
+    "source": "2c2a765c72f16ad2"
+  },
+  "Export original": {
+    "text": "Exportar original",
+    "source": "d106178565fd61da"
+  },
+  "Share with assistant": {
+    "text": "Compartir con el asistente",
+    "source": "1663a87a7246bcc0"
+  },
+  "Stop sharing": {
+    "text": "Dejar de compartir",
+    "source": "b2c78147ed570bab"
+  },
+  "Copy reference": {
+    "text": "Copiar referencia",
+    "source": "141ae3df92ab5e51"
+  },
+  "Delete note?": {
+    "text": "¿Eliminar la nota?",
+    "source": "eecf978378eac4f8"
+  },
+  "Delete “{title}” from Notes?": {
+    "text": "¿Eliminar «{title}» de Notas?",
+    "source": "c45110855827ba3f"
+  },
+  "Uninstall plugin?": {
+    "text": "¿Desinstalar el plugin?",
+    "source": "c203bc6ec0b7e703"
+  },
+  "Uninstall plugin": {
+    "text": "Desinstalar plugin",
+    "source": "b580940571497ccc"
+  },
+  "Purge task data?": {
+    "text": "¿Borrar los datos de tareas?",
+    "source": "d1a8ae2785334738"
+  },
+  "Purge task data": {
+    "text": "Borrar datos de tareas",
+    "source": "f18593832802cc67"
+  },
+  "Your tasks, notes, and local improvements will be kept.": {
+    "text": "Se conservarán las tareas, las notas y las mejoras locales.",
+    "source": "b17f6e96ec432d1e"
+  },
+  "Permanently delete this plugin’s tasks, drafts, activity, and scoped saved answers?": {
+    "text": "¿Eliminar permanentemente las tareas, los borradores, la actividad y las respuestas guardadas de este plugin?",
+    "source": "2593f5867596ccc1"
+  },
+  "Name": {
+    "text": "Nombre",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Time zone": {
+    "text": "Zona horaria",
+    "source": "b9fe1464783e1c0d"
+  },
+  "Repeat": {
+    "text": "Repetir",
+    "source": "b6b7a0065808a62e"
+  },
+  "Hourly": {
+    "text": "Cada hora",
+    "source": "eab0cd8fdf9bccec"
+  },
+  "Daily": {
+    "text": "Cada día",
+    "source": "b36c2611dcdfa190"
+  },
+  "Weekdays": {
+    "text": "De lunes a viernes",
+    "source": "6f4b602bb52984dc"
+  },
+  "Weekly": {
+    "text": "Cada semana",
+    "source": "2975132481a7a695"
+  },
+  "Advanced cron": {
+    "text": "Cron avanzado",
+    "source": "803d0d852217715a"
+  },
+  "Cron expression": {
+    "text": "Expresión cron",
+    "source": "9e6e7de6b9d693c9"
+  },
+  "Minute, hour, day of month, month, day of week.": {
+    "text": "Minuto, hora, día del mes, mes y día de la semana.",
+    "source": "12c53afa5003a5aa"
+  },
+  "Minute of the hour": {
+    "text": "Minuto de la hora",
+    "source": "637740110efd0a6c"
+  },
+  "Local time": {
+    "text": "Hora local",
+    "source": "2397ec601845e36c"
+  },
+  "Day": {
+    "text": "Día",
+    "source": "8f2364e11b8be3ff"
+  },
+  "Sunday": {
+    "text": "Domingo",
+    "source": "873fef760e5d001b"
+  },
+  "Monday": {
+    "text": "Lunes",
+    "source": "6a00dfc1dc867e84"
+  },
+  "Tuesday": {
+    "text": "Martes",
+    "source": "7d8af1de1262f150"
+  },
+  "Wednesday": {
+    "text": "Miércoles",
+    "source": "c0a6cc829cd08735"
+  },
+  "Thursday": {
+    "text": "Jueves",
+    "source": "fc2662062ffdef96"
+  },
+  "Friday": {
+    "text": "Viernes",
+    "source": "e21f3f372a46d4be"
+  },
+  "Saturday": {
+    "text": "Sábado",
+    "source": "dbe35c7363c2f7ec"
+  },
+  "Public URL": {
+    "text": "URL pública",
+    "source": "f7b60b043d013b13"
+  },
+  "Public URL (optional)": {
+    "text": "URL pública (opcional)",
+    "source": "4993bd4991f2f84f"
+  },
+  "Feed reader": {
+    "text": "Lector de feeds",
+    "source": "849f6f4fdb10ddaa"
+  },
+  "Page content": {
+    "text": "Contenido de la página",
+    "source": "c661980d2edbebfc"
+  },
+  "Reader plugin unavailable": {
+    "text": "Plugin lector no disponible",
+    "source": "8e66eb59dbe682d4"
+  },
+  "Task template (optional)": {
+    "text": "Plantilla de tarea (opcional)",
+    "source": "40b3de5da897c7ed"
+  },
+  "Save to the run log": {
+    "text": "Guardar en el registro de ejecuciones",
+    "source": "a5ca580dce332767"
+  },
+  "Template unavailable": {
+    "text": "Plantilla no disponible",
+    "source": "76e4128619be14d2"
+  },
+  "Draft kind": {
+    "text": "Tipo de borrador",
+    "source": "7ca00b69340581e1"
+  },
+  "Default for this task type": {
+    "text": "Predeterminado para este tipo de tarea",
+    "source": "f51bd0abd95953d3"
+  },
+  "Engine": {
+    "text": "Motor",
+    "source": "8e75ebbdb21505d2"
+  },
+  "Choose an engine": {
+    "text": "Elige un motor",
+    "source": "c9081c613ac0c0fc"
+  },
+  "Engine unavailable": {
+    "text": "Motor no disponible",
+    "source": "3412a741607bb3e5"
+  },
+  "Model (optional)": {
+    "text": "Modelo (opcional)",
+    "source": "caa6106f12068e1e"
+  },
+  "Prompt": {
+    "text": "Instrucción",
+    "source": "5c39123805ffb4e2"
+  },
+  "Reported token budget": {
+    "text": "Límite de tokens declarado",
+    "source": "0cfb18447630d1c0"
+  },
+  "The selected engine uses its own account and may report usage after generation.": {
+    "text": "El motor seleccionado usa su propia cuenta y puede informar del consumo después de generar la respuesta.",
+    "source": "a0cb47c345310ab9"
+  },
+  "Job": {
+    "text": "Trabajo",
+    "source": "ad617a0fdd57e3f4"
+  },
+  "Chat retention": {
+    "text": "Conservación de chats",
+    "source": "b3572fe370845542"
+  },
+  "Run a prompt": {
+    "text": "Ejecutar una instrucción",
+    "source": "be527082ac28a675"
+  },
+  "Watch a URL or feed": {
+    "text": "Supervisar una URL o un feed",
+    "source": "625b7d2fa10e1911"
+  },
+  "Chat database threshold (GB)": {
+    "text": "Límite de la base de datos de chats (GB)",
+    "source": "446c190ff7578b01"
+  },
+  "Permanently removes the oldest unpinned, inactive chats to free space for reuse.": {
+    "text": "Elimina permanentemente los chats inactivos más antiguos que no estén fijados para liberar espacio.",
+    "source": "f133bb58d20ded94"
+  },
+  "Time limit (seconds)": {
+    "text": "Límite de tiempo (segundos)",
+    "source": "cf9965b51940406a"
+  },
+  "Enabled": {
+    "text": "Activado",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Run once on launch after missed runs": {
+    "text": "Ejecutar una vez al iniciar si se omitieron ejecuciones",
+    "source": "e9955675e2aff321"
+  },
+  "Title": {
+    "text": "Título",
+    "source": "7e8cd2056da73a7f"
+  },
+  "Type": {
+    "text": "Tipo",
+    "source": "baaddf70fb5d432b"
+  },
+  "Status": {
+    "text": "Estado",
+    "source": "920e413c7d411b61"
+  },
+  "Source URL": {
+    "text": "URL de origen",
+    "source": "1adf66b33f7971af"
+  },
+  "Reason for skipping": {
+    "text": "Motivo para omitir la tarea",
+    "source": "409361c60aff37af"
+  },
+  "Submission confirmation": {
+    "text": "Confirmación de envío",
+    "source": "d2cb22f99d550ca4"
+  },
+  "Confirmation URL, reference number, or screenshot reference": {
+    "text": "URL de confirmación, número de referencia o referencia a una captura",
+    "source": "64748f902003a50d"
+  },
+  "Decline": {
+    "text": "Rechazar",
+    "source": "a2d285b352873457"
+  },
+  "Approve": {
+    "text": "Aprobar",
+    "source": "6007acbe30b2cd98"
+  },
+  "Approve command": {
+    "text": "Aprobar comando",
+    "source": "627fbbfbaff54f49"
+  },
+  "This confirmation is no longer available.": {
+    "text": "Esta confirmación ya no está disponible.",
+    "source": "6950a89088169eff"
+  },
+  "This proposal is no longer available.": {
+    "text": "Esta propuesta ya no está disponible.",
+    "source": "62bd352a12c7ab2d"
+  },
+  "{command} · revision {revision}": {
+    "text": "{command} · revisión {revision}",
+    "source": "16fc9d62d95b07f4"
+  },
+  "Add your API keys": {
+    "text": "Añadir claves de API",
+    "source": "cc1ffa6974de9947"
+  },
+  "Paste a key or sign in to connect a provider or plugin.": {
+    "text": "Pega una clave o inicia sesión para conectar un proveedor o plugin.",
+    "source": "f0e0dc15ffc2e37b"
+  },
+  "AI model providers": {
+    "text": "Proveedores de modelos de IA",
+    "source": "8b38cbfb21b4e9c0"
+  },
+  "Custom keys": {
+    "text": "Claves personalizadas",
+    "source": "eef6e3f53420b93e"
+  },
+  "Keys are stored in your sealed vault.": {
+    "text": "Las claves se guardan en tu almacén cifrado.",
+    "source": "2855869f54cb914a"
+  },
+  "Manage all secrets": {
+    "text": "Administrar todos los secretos",
+    "source": "fc39a7a705b1ad5a"
+  },
+  "Paste your key": {
+    "text": "Pega tu clave",
+    "source": "e3c28a4d426ddf87"
+  },
+  "API key": {
+    "text": "Clave de API",
+    "source": "16f0ee47f993d627"
+  },
+  "Save": {
+    "text": "Guardar",
+    "source": "1509f561f2416598"
+  },
+  "Remove": {
+    "text": "Quitar",
+    "source": "c3812fc4acb861d5"
+  },
+  "Remove credential?": {
+    "text": "¿Quitar la credencial?",
+    "source": "3e0bae9d4f240ba9"
+  },
+  "Remove this credential from Do It For Me?": {
+    "text": "¿Quitar esta credencial de Do It For Me?",
+    "source": "e21b1f283c7b44c5"
+  },
+  "References for this chat": {
+    "text": "Referencias de este chat",
+    "source": "07ef79095ac089a9"
+  },
+  "Give this conversation access to selected files and notes. Edit the selection here at any time.": {
+    "text": "Da a esta conversación acceso a los archivos y notas seleccionados. Puedes cambiar la selección aquí en cualquier momento.",
+    "source": "6adcd9fc16b90b6c"
+  },
+  "Search files and notes": {
+    "text": "Buscar archivos y notas",
+    "source": "aaee92a0b0e9810b"
+  },
+  "Loading references…": {
+    "text": "Cargando referencias…",
+    "source": "e6bfa8de61c3d2ef"
+  },
+  "Save references": {
+    "text": "Guardar referencias",
+    "source": "5d1db93e6986f1a7"
+  },
+  "No matching references.": {
+    "text": "No hay referencias que coincidan.",
+    "source": "7f10e46689d181c1"
+  },
+  "Library files and notes": {
+    "text": "Archivos y notas de la biblioteca",
+    "source": "57aeb3e7078270b2"
+  },
+  "file access": {
+    "text": "acceso a archivos",
+    "source": "bbc4c2cab17a167c"
+  },
+  "terminal access": {
+    "text": "acceso a la terminal",
+    "source": "bc809161b4ca113a"
+  },
+  "Grant access to {name}": {
+    "text": "Conceder acceso a {name}",
+    "source": "a8162eb927225f5a"
+  },
+  "Grant access and enable": {
+    "text": "Conceder acceso y activar",
+    "source": "eb03dcc5162e0bc8"
+  },
+  "Allow {name} to request {access} when selected in chat. DIFM asks you to approve each operation.": {
+    "text": "Permite que {name} solicite {access} al seleccionarlo en el chat. DIFM te pide que apruebes cada operación.",
+    "source": "f9641c991d441683"
+  }
+}

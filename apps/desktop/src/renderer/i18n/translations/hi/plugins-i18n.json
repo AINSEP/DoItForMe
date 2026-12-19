@@ -1,0 +1,66 @@
+{
+  "Add a plugin": {
+    "text": "प्लगिन जोड़ें",
+    "source": "98bbc50a6300f9ec"
+  },
+  "Choose a file": {
+    "text": "फ़ाइल चुनें",
+    "source": "3e10c3cd6e0d1448"
+  },
+  "Upload a .zip": {
+    "text": ".zip अपलोड करें",
+    "source": "5d4a1d27647f0413"
+  },
+  "Install plugin": {
+    "text": "प्लगइन इंस्टॉल करें",
+    "source": "2364766974ef175a"
+  },
+  "Installed": {
+    "text": "इंस्टॉल किया गया",
+    "source": "f8b32f4e92bd84ce"
+  },
+  "Downloaded": {
+    "text": "डाउनलोड किया गया",
+    "source": "f0b0738f75b8bcd1"
+  },
+  "Marketplace": {
+    "text": "मार्केटप्लेस",
+    "source": "c608981d8d68fa4f"
+  },
+  "Connect": {
+    "text": "कनेक्ट करें",
+    "source": "1a2303ede07493ac"
+  },
+  "Plugin details": {
+    "text": "प्लगइन विवरण",
+    "source": "1ac4217fbe606f46"
+  },
+  "Enabled": {
+    "text": "सक्षम",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Disabled": {
+    "text": "अक्षम",
+    "source": "75081b593d15cf6e"
+  },
+  "Package files": {
+    "text": "पैकेज फ़ाइलें",
+    "source": "0ae7e5128ad41af5"
+  },
+  "Close preview": {
+    "text": "पूर्वावलोकन बंद करें",
+    "source": "7d8ab368210c5ae8"
+  },
+  "Fullscreen": {
+    "text": "फ़ुलस्क्रीन",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Exit fullscreen": {
+    "text": "फ़ुलस्क्रीन से बाहर निकलें",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Available": {
+    "text": "उपलब्ध",
+    "source": "e674447337e83c13"
+  }
+}

@@ -1,0 +1,1030 @@
+{
+  "Folders ({count})": {
+    "text": "文件夹（{count}）",
+    "source": "614fb733a881ab16"
+  },
+  "Copy folder path: {path}": {
+    "text": "复制文件夹路径：{path}",
+    "source": "e5d90af8034c8d3f"
+  },
+  "Remove folder: {path}": {
+    "text": "移除文件夹：{path}",
+    "source": "63a757e5648164c8"
+  },
+  "I removed what looked like a key from your message. If it was real, rotate it. Use the secure form to save it.": {
+    "text": "我已从你的消息中移除疑似密钥的内容。如果是真实密钥，请更换它。请使用安全表单保存。",
+    "source": "db941c54ab836bc8"
+  },
+  "Use the secure form to save keys, tokens, passwords, and secrets. Chat answers are sent to the assistant.": {
+    "text": "请使用安全表单保存密钥、令牌、密码和机密信息。聊天回答会发送给助手。",
+    "source": "78feaf83f3571119"
+  },
+  "# My skill\n\n1. Explain the workflow.\n2. Describe the inputs and outputs.": {
+    "text": "# 我的技能\n\n1. 说明工作流程。\n2. 描述输入和输出。",
+    "source": "9311b3cd6cc7e933"
+  },
+  "A custom path override did not work, so this used the automatically detected binary instead.": {
+    "text": "自定义路径覆盖未生效，因此改用自动检测到的二进制文件。",
+    "source": "c88eca588f443041"
+  },
+  "API key": {
+    "text": "API 密钥",
+    "source": "16f0ee47f993d627"
+  },
+  "About": {
+    "text": "关于",
+    "source": "4efca0d10c5feb8e"
+  },
+  "Accent color": {
+    "text": "强调色",
+    "source": "baeefbad50a33e7c"
+  },
+  "Account": {
+    "text": "账户",
+    "source": "7e1b0d5641f2640c"
+  },
+  "Advanced": {
+    "text": "高级",
+    "source": "9f088dbebd6c3c70"
+  },
+  "Advanced: proxy & custom paths": {
+    "text": "高级：代理与自定义路径",
+    "source": "36a2965186bded73"
+  },
+  "Agent check failed": {
+    "text": "智能体检查失败",
+    "source": "6c1d07ef6bbfe66d"
+  },
+  "Agent is ready.": {
+    "text": "智能体已就绪。",
+    "source": "f752d87ac26e9381"
+  },
+  "All": {
+    "text": "全部",
+    "source": "a52ace420f2175d0"
+  },
+  "An anonymous id used to group your shared data.": {
+    "text": "用于对你共享的数据进行分组的匿名 ID。",
+    "source": "5c0133806dfc5c66"
+  },
+  "Anonymous metrics": {
+    "text": "匿名指标",
+    "source": "9d336ff66d5dcfb9"
+  },
+  "Appearance": {
+    "text": "外观",
+    "source": "3907fa7f80722a6f"
+  },
+  "Auth status unknown": {
+    "text": "身份验证状态未知",
+    "source": "ad02707468045c11"
+  },
+  "Authentication required": {
+    "text": "需要进行身份验证",
+    "source": "0fcfb12dfad07ba0"
+  },
+  "Authorization in progress": {
+    "text": "正在授权",
+    "source": "3e95783893062b26"
+  },
+  "Authorization in progress. It should finish shortly.": {
+    "text": "正在授权，很快就会完成。",
+    "source": "107c000d071589ad"
+  },
+  "Authorization pending": {
+    "text": "授权待处理",
+    "source": "8a955053c89e9a75"
+  },
+  "BYOK": {
+    "text": "BYOK",
+    "source": "5f3435ac78a09eb5"
+  },
+  "Base URL": {
+    "text": "基础 URL",
+    "source": "70589413a3c97933"
+  },
+  "Body": {
+    "text": "正文",
+    "source": "6ccaa6415b5ee449"
+  },
+  "Body is required.": {
+    "text": "必须填写正文。",
+    "source": "52e741350c327568"
+  },
+  "Build the server first.": {
+    "text": "请先构建服务器。",
+    "source": "ec898c36b2750515"
+  },
+  "Built-in list": {
+    "text": "内置列表",
+    "source": "3742641b9f272192"
+  },
+  "Cancel": {
+    "text": "取消",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Cancel authorization": {
+    "text": "取消授权",
+    "source": "00d20bc4b4ffe135"
+  },
+  "Cap on the response length. Leave blank to use the model default.": {
+    "text": "响应长度上限。留空则使用模型的默认值。",
+    "source": "29be256cb6ddd084"
+  },
+  "Category": {
+    "text": "类别",
+    "source": "292c06f0045a45d0"
+  },
+  "Choose what you share. You can change this anytime.": {
+    "text": "选择要共享的内容，随时可以更改。",
+    "source": "f0a1cd762ab3ece2"
+  },
+  "Clear": {
+    "text": "清除",
+    "source": "83b12c2216efb4fd"
+  },
+  "Clear custom path": {
+    "text": "清除自定义路径",
+    "source": "44e84c21b090291e"
+  },
+  "Clear search": {
+    "text": "清除搜索",
+    "source": "3b7ea51793e9d906"
+  },
+  "Close": {
+    "text": "关闭",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Collapse": {
+    "text": "折叠",
+    "source": "be6eb1fc3b05bf9d"
+  },
+  "Collapse settings sidebar": {
+    "text": "折叠设置侧边栏",
+    "source": "97856d26c1b114da"
+  },
+  "Completion sound": {
+    "text": "完成提示音",
+    "source": "e421de94c218275e"
+  },
+  "Configured": {
+    "text": "已配置",
+    "source": "84aebc69a1bf739a"
+  },
+  "Confirm delete": {
+    "text": "确认删除",
+    "source": "da00fa968bd87b3d"
+  },
+  "Connect": {
+    "text": "连接",
+    "source": "1a2303ede07493ac"
+  },
+  "Connect third-party tools and services.": {
+    "text": "连接第三方工具和服务。",
+    "source": "0c709e01208b5bf1"
+  },
+  "Connection succeeded": {
+    "text": "连接成功",
+    "source": "7e61fdd53a974093"
+  },
+  "Connector provider": {
+    "text": "连接器提供方",
+    "source": "20d3e260f392aa10"
+  },
+  "Connectors": {
+    "text": "连接器",
+    "source": "c3d2e79ebdd046c6"
+  },
+  "Continue in browser": {
+    "text": "在浏览器中继续",
+    "source": "d8631d8aaebe5f92"
+  },
+  "Conversation and tool content": {
+    "text": "对话和工具内容",
+    "source": "682e3305f1c53ac0"
+  },
+  "Copied": {
+    "text": "已复制",
+    "source": "8d525e5f158b9afe"
+  },
+  "Copy": {
+    "text": "复制",
+    "source": "e21f935f11d7e966"
+  },
+  "Copy to clipboard": {
+    "text": "复制到剪贴板",
+    "source": "b749e205302cc219"
+  },
+  "Could not load live models: {message}": {
+    "text": "无法加载实时模型列表：{message}",
+    "source": "609bf8cb4d64fd3f"
+  },
+  "No API key saved. Save one to test the connection.": {
+    "text": "未保存 API 密钥。请先保存密钥再测试连接。",
+    "source": "69181c6b2020ae00"
+  },
+  "No API key saved. Save one to load models.": {
+    "text": "未保存 API 密钥。请先保存密钥再加载模型。",
+    "source": "e9abd300eb437619"
+  },
+  "Could not load skills: {error}": {
+    "text": "无法加载技能：{error}",
+    "source": "b01370800ec560e8"
+  },
+  "Could not reach the daemon: {error}": {
+    "text": "无法连接到守护进程：{error}",
+    "source": "3c8e3f90931956e5"
+  },
+  "Could not reach the server. Showing local changes only.": {
+    "text": "无法连接到服务器，仅显示本地更改。",
+    "source": "ffff4c0e4514fe9e"
+  },
+  "Could not resolve install paths.": {
+    "text": "无法解析安装路径。",
+    "source": "2998e75b8bb8e6fd"
+  },
+  "Could not save media providers.": {
+    "text": "无法保存媒体提供方。",
+    "source": "406415d2213ef6dc"
+  },
+  "Could not send a test notification.": {
+    "text": "无法发送测试通知。",
+    "source": "6a4e32822e974751"
+  },
+  "Couldn't cancel authorization. Try again.": {
+    "text": "无法取消授权，请重试。",
+    "source": "890f3d5b878f3571"
+  },
+  "Create": {
+    "text": "创建",
+    "source": "4759498ac2a719c6"
+  },
+  "Create override": {
+    "text": "创建覆盖项",
+    "source": "fcd7bfc4de8a19b9"
+  },
+  "Credentials this host uses to generate images and video.": {
+    "text": "此主机用于生成图像和视频的凭据。",
+    "source": "2d737f30f07056d3"
+  },
+  "Custom accent color": {
+    "text": "自定义强调色",
+    "source": "7f703ce8604424ba"
+  },
+  "Custom endpoint": {
+    "text": "自定义终结点",
+    "source": "5fb0795eaf2ee446"
+  },
+  "Custom instructions": {
+    "text": "自定义指令",
+    "source": "60d5d5b0b9ab69ab"
+  },
+  "Custom model id": {
+    "text": "自定义模型 ID",
+    "source": "0b001714b04f4dd9"
+  },
+  "Custom…": {
+    "text": "自定义…",
+    "source": "c4e69d543a4475d6"
+  },
+  "Charcoal": {
+    "text": "炭灰",
+    "source": "2632c885aa43c30f"
+  },
+  "Clay": {
+    "text": "陶土",
+    "source": "05947b7bdbad0f30"
+  },
+  "Violet": {
+    "text": "紫罗兰",
+    "source": "2a36428839a37e68"
+  },
+  "Green": {
+    "text": "绿色",
+    "source": "d486dfbd5fb57834"
+  },
+  "Red": {
+    "text": "红色",
+    "source": "ba19e9c3d5f49882"
+  },
+  "Amber": {
+    "text": "琥珀色",
+    "source": "a5cccbcead7dcd65"
+  },
+  "Teal": {
+    "text": "青色",
+    "source": "fa15a5c1d6101055"
+  },
+  "Pink": {
+    "text": "粉色",
+    "source": "bd38ed7732402b1a"
+  },
+  "Default accent color": {
+    "text": "默认强调色",
+    "source": "a58abefe0b6abc50"
+  },
+  "Default endpoint. Usually no need to change this.": {
+    "text": "默认终结点，通常无需更改。",
+    "source": "c6e5943e8ab23f0c"
+  },
+  "Default model": {
+    "text": "默认模型",
+    "source": "3840d9d29421c46c"
+  },
+  "Delete": {
+    "text": "删除",
+    "source": "e2d0a54968ead24e"
+  },
+  "Delete my data": {
+    "text": "删除我的数据",
+    "source": "5c4653236b30f9f0"
+  },
+  "Description": {
+    "text": "描述",
+    "source": "526e0087cc3f254d"
+  },
+  "Desktop notifications": {
+    "text": "桌面通知",
+    "source": "04c55b3101186345"
+  },
+  "Desktop notifications are blocked. Enable them in your browser settings.": {
+    "text": "桌面通知已被阻止，请在浏览器设置中启用。",
+    "source": "f851721dd5b5b4fc"
+  },
+  "Desktop notifications are not supported in this browser.": {
+    "text": "此浏览器不支持桌面通知。",
+    "source": "6bbef6e0765a0508"
+  },
+  "Details": {
+    "text": "详细信息",
+    "source": "45989de49fb7f66d"
+  },
+  "Disconnect": {
+    "text": "断开连接",
+    "source": "acfc5be785a9bb3d"
+  },
+  "Docs": {
+    "text": "文档",
+    "source": "7af023c43013b9a5"
+  },
+  "Don't share": {
+    "text": "不共享",
+    "source": "8e68964be889930d"
+  },
+  "Edit": {
+    "text": "编辑",
+    "source": "464c4ffd019e1e96"
+  },
+  "Enabled": {
+    "text": "已启用",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Enter an absolute http(s) URL.": {
+    "text": "请输入绝对的 http(s) URL。",
+    "source": "4b3648e8cc6dd121"
+  },
+  "Environment variables passed to this CLI when it runs.": {
+    "text": "此 CLI 运行时传入的环境变量。",
+    "source": "de17f0bc952a7a74"
+  },
+  "Error": {
+    "text": "错误",
+    "source": "54a0e8c17ebb21a1"
+  },
+  "Execution mode": {
+    "text": "执行模式",
+    "source": "c21e7c7c38e7f923"
+  },
+  "Exit fullscreen": {
+    "text": "退出全屏",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Expand": {
+    "text": "展开",
+    "source": "07548c2c6511d4d1"
+  },
+  "Expand settings sidebar": {
+    "text": "展开设置侧边栏",
+    "source": "cf0b599dc87b93d9"
+  },
+  "Extra instructions applied to every conversation, in addition to any per-project instructions.": {
+    "text": "在每个项目自身指令之外，应用于所有对话的额外指令。",
+    "source": "decbe0ce8d0b0d05"
+  },
+  "Failure sound": {
+    "text": "失败提示音",
+    "source": "eb8461606836d21d"
+  },
+  "Feature usage and performance data, with no personal content.": {
+    "text": "功能使用情况和性能数据，不含任何个人内容。",
+    "source": "669ed5271b4536a9"
+  },
+  "Files": {
+    "text": "文件",
+    "source": "abc7e9892806b047"
+  },
+  "Fullscreen": {
+    "text": "全屏",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Gateways": {
+    "text": "网关",
+    "source": "9e4635769f0aaf0d"
+  },
+  "Get key": {
+    "text": "获取密钥",
+    "source": "e0beec38b8847ca5"
+  },
+  "Get started": {
+    "text": "开始使用",
+    "source": "61e8d44ad423a4a0"
+  },
+  "Help improve this product": {
+    "text": "帮助改进本产品",
+    "source": "fe0a7c80b68cf9f9"
+  },
+  "Helps improve model quality. Off by default.": {
+    "text": "有助于提升模型质量，默认关闭。",
+    "source": "103eaebcb4b2d8af"
+  },
+  "Hide": {
+    "text": "隐藏",
+    "source": "ac20a57bfde0bbc4"
+  },
+  "Install": {
+    "text": "安装",
+    "source": "569ca49f4aaf7846"
+  },
+  "Install failed: {error}": {
+    "text": "安装失败：{error}",
+    "source": "d0cffe1702f82294"
+  },
+  "Installation ID": {
+    "text": "安装 ID",
+    "source": "a20e85bba3cf890f"
+  },
+  "Installed": {
+    "text": "已安装",
+    "source": "f8b32f4e92bd84ce"
+  },
+  "Language": {
+    "text": "语言",
+    "source": "a4fe65264ef7dbb3"
+  },
+  "Live from CLI": {
+    "text": "来自 CLI 的实时数据",
+    "source": "cb6d53558d7b8dea"
+  },
+  "Load more tools": {
+    "text": "加载更多工具",
+    "source": "44edff2aa2f98fd1"
+  },
+  "Loading install paths…": {
+    "text": "正在加载安装路径…",
+    "source": "a185822273f651ec"
+  },
+  "Loading tools…": {
+    "text": "正在加载工具…",
+    "source": "ff20973001c13ece"
+  },
+  "Loading…": {
+    "text": "加载中…",
+    "source": "ba3bbbe10d8bef66"
+  },
+  "Local CLI": {
+    "text": "本地 CLI",
+    "source": "dcebb4200f6e0e38"
+  },
+  "MCP server installed.": {
+    "text": "MCP 服务器已安装。",
+    "source": "20c7af53b813ebca"
+  },
+  "MCP server uninstalled.": {
+    "text": "MCP 服务器已卸载。",
+    "source": "75467fbb0ce93550"
+  },
+  "Max tokens (optional)": {
+    "text": "最大令牌数（可选）",
+    "source": "d9fccd4ad9159822"
+  },
+  "Media providers": {
+    "text": "媒体提供方",
+    "source": "04cdf3f4a8586ce4"
+  },
+  "Model": {
+    "text": "模型",
+    "source": "5e2c614c23f02239"
+  },
+  "Model list comes from this CLI. Default uses the CLI's own config.": {
+    "text": "模型列表来自此 CLI。默认值使用该 CLI 自身的配置。",
+    "source": "2992f49a830adc6c"
+  },
+  "Most MCP clients only pick up new servers on restart.": {
+    "text": "大多数 MCP 客户端只有在重启后才能识别新服务器。",
+    "source": "ade9525007cc654c"
+  },
+  "Name": {
+    "text": "名称",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Name is required.": {
+    "text": "必须填写名称。",
+    "source": "f83a4bc1f3f469ca"
+  },
+  "New skill": {
+    "text": "新建技能",
+    "source": "9bf06a86c934b7de"
+  },
+  "No agent CLIs detected.": {
+    "text": "未检测到任何智能体 CLI。",
+    "source": "7bdab60b37117fb3"
+  },
+  "No connectors match \"{query}\"": {
+    "text": "没有与“{query}”匹配的连接器",
+    "source": "47ab49f6d470b2c2"
+  },
+  "No files.": {
+    "text": "暂无文件。",
+    "source": "e2dd6edb1a0d1b23"
+  },
+  "No media providers configured yet.": {
+    "text": "尚未配置任何媒体提供方。",
+    "source": "88441c8dbc6fa372"
+  },
+  "No skills match these filters.": {
+    "text": "没有符合这些筛选条件的技能。",
+    "source": "40436c35c4774845"
+  },
+  "No tools available": {
+    "text": "暂无可用工具",
+    "source": "0ec9813e343bb4e3"
+  },
+  "Node.js was not found.": {
+    "text": "未找到 Node.js。",
+    "source": "b196804c41062363"
+  },
+  "Not available for this daemon.": {
+    "text": "此守护进程不支持该功能。",
+    "source": "21c364749b4f7c3f"
+  },
+  "Not configured": {
+    "text": "未配置",
+    "source": "dd1841d295024256"
+  },
+  "Not installed": {
+    "text": "未安装",
+    "source": "d177cdc09a4ea3f3"
+  },
+  "Show {count} not installed": {
+    "text": "显示 {count} 个未安装",
+    "source": "0fc501cbffc4cb3c"
+  },
+  "Hide not installed": {
+    "text": "隐藏未安装",
+    "source": "89d0bdde5af66e73"
+  },
+  "Show not-installed CLIs": {
+    "text": "显示未安装的 CLI",
+    "source": "b9f9775cb3dddb4c"
+  },
+  "Not sharing": {
+    "text": "未共享",
+    "source": "e64d43ff030ce5e4"
+  },
+  "Nothing is shared unless you opt in.": {
+    "text": "除非你主动选择，否则不会共享任何内容。",
+    "source": "0796773deb2f1663"
+  },
+  "Off": {
+    "text": "关闭",
+    "source": "ca7981b46ecf2c17"
+  },
+  "On": {
+    "text": "开启",
+    "source": "130011756125313c"
+  },
+  "One-click install": {
+    "text": "一键安装",
+    "source": "21983083214e2a44"
+  },
+  "Open details for {name}": {
+    "text": "打开 {name} 的详细信息",
+    "source": "3c34c035e10571ba"
+  },
+  "Paste your API key": {
+    "text": "粘贴你的 API 密钥",
+    "source": "e35b296bc80433d2"
+  },
+  "Pick the CLI that runs your prompts.": {
+    "text": "选择运行你的提示词的 CLI。",
+    "source": "e3c557c55bc333e2"
+  },
+  "Play a sound when a task finishes.": {
+    "text": "任务完成时播放提示音。",
+    "source": "2dcc66ccaf0a8695"
+  },
+  "Protocols": {
+    "text": "协议",
+    "source": "1019490835bd3d49"
+  },
+  "Provider": {
+    "text": "提供方",
+    "source": "472590ae974d4c1f"
+  },
+  "Pull context into the conversation": {
+    "text": "将上下文引入对话",
+    "source": "9ce8bf6b6a88f155"
+  },
+  "Read your project files": {
+    "text": "读取你的项目文件",
+    "source": "735caed7c4f96c01"
+  },
+  "Reasoning effort": {
+    "text": "推理强度",
+    "source": "3236aeec43e563ca"
+  },
+  "Reload": {
+    "text": "重新加载",
+    "source": "bdc090ec61e3fcfc"
+  },
+  "Reloading…": {
+    "text": "正在重新加载…",
+    "source": "ea456dcf3d908b4e"
+  },
+  "Rescan": {
+    "text": "重新扫描",
+    "source": "ec4b3ecb7ae2ed8f"
+  },
+  "Restart your client after installing.": {
+    "text": "安装后请重启客户端。",
+    "source": "35df8c57402efc12"
+  },
+  "Run an agent installed on this machine": {
+    "text": "运行安装在此计算机上的智能体",
+    "source": "c63d3a7d8d427843"
+  },
+  "Runs a code-agent CLI detected by the host.": {
+    "text": "运行主机检测到的代码智能体 CLI。",
+    "source": "eb74b2937559e319"
+  },
+  "SKILL.md": {
+    "text": "SKILL.md",
+    "source": "0e95f5a3666031d6"
+  },
+  "Save": {
+    "text": "保存",
+    "source": "1509f561f2416598"
+  },
+  "Save as override": {
+    "text": "另存为覆盖项",
+    "source": "68fcdaf66a1aba82"
+  },
+  "Save changes": {
+    "text": "保存更改",
+    "source": "dd0ae7a5cbcf2339"
+  },
+  "Saved ({mask})": {
+    "text": "已保存（{mask}）",
+    "source": "28cfb74f508036bb"
+  },
+  "Saved.": {
+    "text": "已保存。",
+    "source": "fca046ccd586c67f"
+  },
+  "Saving…": {
+    "text": "正在保存…",
+    "source": "23e39291d6135814"
+  },
+  "Scanning for installed agents…": {
+    "text": "正在扫描已安装的智能体…",
+    "source": "5571782ef36e7a7d"
+  },
+  "Scanning…": {
+    "text": "正在扫描…",
+    "source": "38d96da6e8b253d2"
+  },
+  "Search connectors": {
+    "text": "搜索连接器",
+    "source": "706a6068c6a0dcbe"
+  },
+  "Search models": {
+    "text": "搜索模型",
+    "source": "10421935232f54e0"
+  },
+  "Search skills…": {
+    "text": "搜索技能…",
+    "source": "fc11a0ccf1c6b0b6"
+  },
+  "See your host application for build instructions.": {
+    "text": "请查看你的宿主应用以获取构建说明。",
+    "source": "91aeecab8b14dff8"
+  },
+  "Send test notification": {
+    "text": "发送测试通知",
+    "source": "d0ef86e220fc4cc2"
+  },
+  "Set up your preferences before you begin.": {
+    "text": "开始之前，请先设置你的偏好。",
+    "source": "71fed59cde52b961"
+  },
+  "Settings": {
+    "text": "设置",
+    "source": "74a883a037bc227f"
+  },
+  "Settings sections": {
+    "text": "设置分类",
+    "source": "e26d51d36781ba17"
+  },
+  "Share usage": {
+    "text": "共享使用情况",
+    "source": "0aaa849b4f9663cf"
+  },
+  "Show": {
+    "text": "显示",
+    "source": "0df6f1cad36c49da"
+  },
+  "Show a system notification when a task finishes.": {
+    "text": "任务完成时显示系统通知。",
+    "source": "002e905c04eeda44"
+  },
+  "Showing built-in defaults. Click Rescan to pull live models from the CLI.": {
+    "text": "当前显示内置默认值。点击“重新扫描”可从 CLI 获取实时模型。",
+    "source": "35a4a677ebf80942"
+  },
+  "Source": {
+    "text": "来源",
+    "source": "0e570ca6fabe24f9"
+  },
+  "Status": {
+    "text": "状态",
+    "source": "920e413c7d411b61"
+  },
+  "Stored only by this host.": {
+    "text": "仅存储在此主机上。",
+    "source": "7741d2bc31481f99"
+  },
+  "Success sound": {
+    "text": "成功提示音",
+    "source": "fea4ae6a3bfc98c4"
+  },
+  "Test": {
+    "text": "测试",
+    "source": "532eaabd9574880d"
+  },
+  "Test connection": {
+    "text": "测试连接",
+    "source": "5bcf311b19d80c56"
+  },
+  "Test notification sent.": {
+    "text": "测试通知已发送。",
+    "source": "4aee53af21cd555e"
+  },
+  "Test successful": {
+    "text": "测试成功",
+    "source": "cbcd1622e8309a53"
+  },
+  "Testing…": {
+    "text": "正在测试…",
+    "source": "407b7a04662f2aab"
+  },
+  "This is shorter than any provider API key — check that the whole key was pasted. You can still save and test it.": {
+    "text": "这比任何提供商的 API 密钥都短——请检查是否粘贴了完整的密钥。你仍然可以保存并测试它。",
+    "source": "61b3a48ed628ca3f"
+  },
+  "This is what a completion notification looks like.": {
+    "text": "这就是完成通知的样式。",
+    "source": "15d9827906357ee6"
+  },
+  "This looks like an API key for {vendor}, not {provider}. You can still save and test it.": {
+    "text": "这看起来像是 {vendor} 的 API 密钥,而不是 {provider} 的。你仍然可以保存并测试它。",
+    "source": "bdeab2ad4e0dee6b"
+  },
+  "This skill ships with the host. Editing it creates your own copy — the original is unaffected.": {
+    "text": "此技能随宿主一同提供。编辑它会创建你自己的副本——原始版本不受影响。",
+    "source": "209363839843c04b"
+  },
+  "Tool details unavailable ({count})": {
+    "text": "工具详细信息不可用（{count}）",
+    "source": "f2f8c6b874f224b5"
+  },
+  "Tools": {
+    "text": "工具",
+    "source": "ea93d6a262ecb87a"
+  },
+  "Triggers": {
+    "text": "触发器",
+    "source": "e62f2148a64d96bb"
+  },
+  "Try a different search term.": {
+    "text": "请尝试其他搜索词。",
+    "source": "36b89662c2f6a001"
+  },
+  "Type": {
+    "text": "类型",
+    "source": "baaddf70fb5d432b"
+  },
+  "Uninstall": {
+    "text": "卸载",
+    "source": "fe199528850a4e24"
+  },
+  "Unsaved": {
+    "text": "未保存",
+    "source": "6250d5725dda6d9f"
+  },
+  "Use default, safe tool permissions": {
+    "text": "使用默认的安全工具权限",
+    "source": "ba45e8337d95cf16"
+  },
+  "Use detected path": {
+    "text": "使用检测到的路径",
+    "source": "d30bb5880fb12950"
+  },
+  "Use your own API credentials": {
+    "text": "使用你自己的 API 凭据",
+    "source": "895b6a8b47d5135a"
+  },
+  "Uses {url} by default.": {
+    "text": "默认使用 {url}。",
+    "source": "56a427bbdedc23da"
+  },
+  "Welcome": {
+    "text": "欢迎",
+    "source": "0e2226b5235f0ff9"
+  },
+  "What does this skill do? When should it be used?": {
+    "text": "这个技能是做什么的？应该在什么时候使用？",
+    "source": "160cffd0907eba44"
+  },
+  "What this server can do": {
+    "text": "此服务器能做什么",
+    "source": "5fd9e54b0a042196"
+  },
+  "Working…": {
+    "text": "处理中…",
+    "source": "5474eef8d0f179c7"
+  },
+  "Your CLIs": {
+    "text": "你的 CLI",
+    "source": "1b5d9165a04242aa"
+  },
+  "Your editor will ask you to approve the install.": {
+    "text": "你的编辑器会要求你批准安装。",
+    "source": "9dbd54b335d72269"
+  },
+  "e.g. Always respond concisely and avoid unnecessary caveats.": {
+    "text": "例如：始终简明扼要地回复，避免不必要的附加说明。",
+    "source": "b400f55e3b8db7dc"
+  },
+  "e.g. my-fine-tuned-model": {
+    "text": "例如：my-fine-tuned-model",
+    "source": "bc4322da3802c4b1"
+  },
+  "https://api.example.com": {
+    "text": "https://api.example.com",
+    "source": "137b9e5e4e13211c"
+  },
+  "my-skill": {
+    "text": "my-skill",
+    "source": "830fad2258ad7faa"
+  },
+  "search the web, summarize": {
+    "text": "搜索网页、总结内容",
+    "source": "4374e9917ac95ce5"
+  },
+  "user": {
+    "text": "用户",
+    "source": "04f8996da763b7a9"
+  },
+  "↻ Rescan": {
+    "text": "↻ 重新扫描",
+    "source": "309f6f4b2474d719"
+  },
+  "System": {
+    "text": "系统",
+    "source": "6725e7bbcd28f3a8"
+  },
+  "Light": {
+    "text": "浅色",
+    "source": "dbcd5e7bb7a0f538"
+  },
+  "Dark": {
+    "text": "深色",
+    "source": "60acc53f13a5d1bf"
+  },
+  "Claude Code": {
+    "text": "Claude Code",
+    "source": "246ef8c1130d56f5"
+  },
+  "Codex": {
+    "text": "Codex",
+    "source": "616efbe96852d8c9"
+  },
+  "Cursor": {
+    "text": "Cursor",
+    "source": "2c014f8f8986f1b2"
+  },
+  "VS Code": {
+    "text": "VS Code",
+    "source": "af437cf8caed3e51"
+  },
+  "Antigravity": {
+    "text": "Antigravity",
+    "source": "4da276f5f11d050f"
+  },
+  "Zed": {
+    "text": "Zed",
+    "source": "a90e4dc685583c72"
+  },
+  "Windsurf": {
+    "text": "Windsurf",
+    "source": "da30d04dca8e2ba1"
+  },
+  "CLI command": {
+    "text": "CLI 命令",
+    "source": "7873e5bb204f8866"
+  },
+  "TOML config": {
+    "text": "TOML 配置",
+    "source": "23b5e442f28e2a3e"
+  },
+  "JSON config": {
+    "text": "JSON 配置",
+    "source": "9c58f49981e466de"
+  },
+  "Run this command in your terminal.": {
+    "text": "在你的终端中运行此命令。",
+    "source": "6e6ec2ff1e67a6b9"
+  },
+  "Paste this into {path}.": {
+    "text": "将此内容粘贴到 {path}。",
+    "source": "a47fa8bdc8e2ea84"
+  },
+  "Paste this into {path}, or use one-click install below.": {
+    "text": "将此内容粘贴到 {path}，或使用下方的一键安装。",
+    "source": "b0dde8a7a58b6c4b"
+  },
+  "Open the command palette ({shortcut}), run \"MCP: Add Server\", and paste this.": {
+    "text": "打开命令面板（{shortcut}），运行“MCP: Add Server”，然后粘贴此内容。",
+    "source": "3726ee6e6baa3941"
+  },
+  "Add this to your MCP server configuration.": {
+    "text": "将此内容添加到你的 MCP 服务器配置中。",
+    "source": "90448ad3c5a57f10"
+  },
+  "Open settings ({shortcut}) and paste this into your context servers.": {
+    "text": "打开设置（{shortcut}），并将此内容粘贴到你的上下文服务器中。",
+    "source": "1173e5d733cf5aaa"
+  },
+  "No tools": {
+    "text": "没有工具",
+    "source": "a77bd5462a4fec62"
+  },
+  "1 tool": {
+    "text": "1 个工具",
+    "source": "a9ba045d76a1f76a"
+  },
+  "{count} tools": {
+    "text": "{count} 个工具",
+    "source": "8967f65fd94c3169"
+  },
+  "Available": {
+    "text": "可用",
+    "source": "e674447337e83c13"
+  },
+  "Connected": {
+    "text": "已连接",
+    "source": "22965568d22a14ee"
+  },
+  "Disabled": {
+    "text": "已禁用",
+    "source": "75081b593d15cf6e"
+  },
+  "notifications.sound.ding": {
+    "text": "叮",
+    "source": "96d857fe185e23c0"
+  },
+  "notifications.sound.chime": {
+    "text": "钟声",
+    "source": "9519c88e513f3dd3"
+  },
+  "notifications.sound.twoToneUp": {
+    "text": "上扬双音",
+    "source": "344edd1b2095529a"
+  },
+  "notifications.sound.pluck": {
+    "text": "拨弦音",
+    "source": "0be0a33be90f6265"
+  },
+  "notifications.sound.buzz": {
+    "text": "嗡鸣",
+    "source": "bd59f1d6cdeb179a"
+  },
+  "notifications.sound.twoToneDown": {
+    "text": "下沉双音",
+    "source": "3a0bdf08da468881"
+  },
+  "notifications.sound.thud": {
+    "text": "闷响",
+    "source": "68e5c5d395673107"
+  }
+}

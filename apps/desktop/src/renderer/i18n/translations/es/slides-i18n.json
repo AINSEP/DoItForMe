@@ -1,0 +1,334 @@
+{
+  "No matching files. Import a file in Library first.": {
+    "text": "No se encontraron archivos. Importa uno en la biblioteca primero.",
+    "source": "06e0c5b7f561ea44"
+  },
+  "Search Library": {
+    "text": "Buscar en la biblioteca",
+    "source": "561433f6929aed2f"
+  },
+  "File type": {
+    "text": "Tipo de archivo",
+    "source": "ea1df05210c29d1e"
+  },
+  "Excel (.xlsx)": {
+    "text": "Excel (.xlsx)",
+    "source": "45a82a5b34e749f0"
+  },
+  "CSV (.csv)": {
+    "text": "CSV (.csv)",
+    "source": "438f67d00cb99062"
+  },
+  "Previous files": {
+    "text": "Archivos anteriores",
+    "source": "49d103d4808bb5ed"
+  },
+  "More files": {
+    "text": "Más archivos",
+    "source": "59413092d39d57be"
+  },
+  "All decks": {
+    "text": "Todas las presentaciones",
+    "source": "8195b47b3fd32684"
+  },
+  "Theme": {
+    "text": "Tema",
+    "source": "efb52e7172b77731"
+  },
+  "Exit full screen": {
+    "text": "Salir de pantalla completa",
+    "source": "897e0cf78b808edd"
+  },
+  "Full screen": {
+    "text": "Pantalla completa",
+    "source": "674fe2acd0d5f47b"
+  },
+  "Export PPTX": {
+    "text": "Exportar PPTX",
+    "source": "b6726e6a026fa2e1"
+  },
+  "Export PDF": {
+    "text": "Exportar PDF",
+    "source": "7aad9d490352b6a7"
+  },
+  "Present": {
+    "text": "Presentar",
+    "source": "43f9b89c0b9d22d8"
+  },
+  "Deck slides": {
+    "text": "Diapositivas de la presentación",
+    "source": "dca70b01f9d8a4f5"
+  },
+  "Add slide": {
+    "text": "Añadir diapositiva",
+    "source": "1115e5d98afe0332"
+  },
+  "Untitled slide": {
+    "text": "Diapositiva sin título",
+    "source": "1eadae5cbf6429d2"
+  },
+  "Move up": {
+    "text": "Subir",
+    "source": "c66feb5eb8f217c7"
+  },
+  "Move down": {
+    "text": "Bajar",
+    "source": "40bb50da160cdc21"
+  },
+  "Remove slide": {
+    "text": "Eliminar diapositiva",
+    "source": "570533dd81a3eb1e"
+  },
+  "The saved deck changed. Your draft is still visible. Copy any edits you want to keep before loading the latest slide.": {
+    "text": "La presentación guardada cambió. Tu borrador sigue visible. Copia los cambios que quieras conservar antes de cargar la última versión.",
+    "source": "799e87759e1b46a8"
+  },
+  "Save slide": {
+    "text": "Guardar diapositiva",
+    "source": "8ec99b3758bdc24f"
+  },
+  "Load latest slide": {
+    "text": "Cargar la última versión",
+    "source": "cc02a7a16c9253a5"
+  },
+  "Discard edits": {
+    "text": "Descartar cambios",
+    "source": "50d2a807150f48e7"
+  },
+  "Working…": {
+    "text": "Procesando…",
+    "source": "5474eef8d0f179c7"
+  },
+  "Slide canvas": {
+    "text": "Lienzo de la diapositiva",
+    "source": "ea5eeb7a775800ac"
+  },
+  "Slide": {
+    "text": "Diapositiva",
+    "source": "6bb4c1177681ec4e"
+  },
+  "Opening deck…": {
+    "text": "Abriendo presentación…",
+    "source": "def969fff8a16465"
+  },
+  "Slide navigation": {
+    "text": "Navegación de diapositivas",
+    "source": "d470196757543125"
+  },
+  "Open in Slides": {
+    "text": "Abrir en Diapositivas",
+    "source": "06b8f7fb54b408ba"
+  },
+  "Undo deck change": {
+    "text": "Deshacer cambio en la presentación",
+    "source": "04b2a9d2580961c3"
+  },
+  "Slides are unavailable.": {
+    "text": "Diapositivas no está disponible.",
+    "source": "34c3df202bc2e688"
+  },
+  "Slide deck": {
+    "text": "Presentación",
+    "source": "304238ce102b3cc3"
+  },
+  "Deck title": {
+    "text": "Título de la presentación",
+    "source": "36c0c9e9b3c222cd"
+  },
+  "Create deck": {
+    "text": "Crear presentación",
+    "source": "07bcab5dd6c2b3ac"
+  },
+  "Save title": {
+    "text": "Guardar título",
+    "source": "c4ecfe02822e8a40"
+  },
+  "Presenter view · {title}": {
+    "text": "Vista del presentador · {title}",
+    "source": "85f97570aec18309"
+  },
+  "Exit presentation": {
+    "text": "Salir de la presentación",
+    "source": "2ca93a4b53619206"
+  },
+  "Current slide": {
+    "text": "Diapositiva actual",
+    "source": "8d62407a88b6f379"
+  },
+  "Next slide": {
+    "text": "Diapositiva siguiente",
+    "source": "cdc93d1c8fe9a2af"
+  },
+  "End of deck": {
+    "text": "Fin de la presentación",
+    "source": "f2aa427763ff876b"
+  },
+  "Speaker notes": {
+    "text": "Notas del presentador",
+    "source": "29e0947258ccee2a"
+  },
+  "No speaker notes.": {
+    "text": "Sin notas del presentador.",
+    "source": "6a7703181c091551"
+  },
+  "heading": {
+    "text": "encabezado",
+    "source": "5e60ff5ac0ec0f50"
+  },
+  "text": {
+    "text": "texto",
+    "source": "982d9e3eb996f559"
+  },
+  "First worksheet": {
+    "text": "Primera hoja",
+    "source": "8a1cdb63df6fcd3a"
+  },
+  "A1:B8": {
+    "text": "A1:B8",
+    "source": "6a280846d6de21b9"
+  },
+  "Use two adjacent columns, labels then values, with up to 24 rows.": {
+    "text": "Usa dos columnas contiguas, primero las etiquetas y luego los valores, con hasta 24 filas.",
+    "source": "e2d0e92e72331433"
+  },
+  "Replace": {
+    "text": "Sustituir",
+    "source": "95e154398a4bc009"
+  },
+  "Choose": {
+    "text": "Elegir",
+    "source": "c7f937836f5d82d5"
+  },
+  "image": {
+    "text": "imagen",
+    "source": "6105d6cc76af4003"
+  },
+  "spreadsheet": {
+    "text": "hoja de cálculo",
+    "source": "53e54fd268849dff"
+  },
+  "Subtitle": {
+    "text": "Subtítulo",
+    "source": "383cd6c0b871980d"
+  },
+  "Bullets": {
+    "text": "Viñetas",
+    "source": "20c579c3da98e2e5"
+  },
+  "One bullet per line. Up to 8 bullets, 160 characters each.": {
+    "text": "Una viñeta por línea. Hasta 8 viñetas de 160 caracteres cada una.",
+    "source": "beae8ff3d5fb24e5"
+  },
+  "Slide details": {
+    "text": "Detalles de la diapositiva",
+    "source": "9156e7090cd1b439"
+  },
+  "Layout": {
+    "text": "Diseño",
+    "source": "a511909161e1b84f"
+  },
+  "Slide title": {
+    "text": "Título de la diapositiva",
+    "source": "612dadcd27d310e7"
+  },
+  "Loading linked asset…": {
+    "text": "Cargando recurso vinculado…",
+    "source": "2ecd63636ac4fec2"
+  },
+  "slide": {
+    "text": "diapositiva",
+    "source": "b8a7e24e95497806"
+  },
+  "slides": {
+    "text": "diapositivas",
+    "source": "fd2c8f1dc03ce50f"
+  },
+  "Slides": {
+    "text": "Diapositivas",
+    "source": "a0ffe3818444d97b"
+  },
+  "New deck": {
+    "text": "Nueva presentación",
+    "source": "290d7ef26649beef"
+  },
+  "Create a deck or ask the assistant to outline one.": {
+    "text": "Crea una presentación o pide al asistente que prepare un esquema.",
+    "source": "d1031bd0cd8a9177"
+  },
+  "Loading decks…": {
+    "text": "Cargando presentaciones…",
+    "source": "c727ac6b19689edb"
+  },
+  "Loading Slides…": {
+    "text": "Cargando Diapositivas…",
+    "source": "e102a71dda471361"
+  },
+  "{count} slide": {
+    "text": "{count} diapositiva",
+    "source": "053e5b1d265b502e"
+  },
+  "{count} slides": {
+    "text": "{count} diapositivas",
+    "source": "3f42def7e1772712"
+  },
+  "Paper": {
+    "text": "Papel",
+    "source": "35045eff549e30b5"
+  },
+  "Midnight": {
+    "text": "Medianoche",
+    "source": "aa996cf21f0dbc61"
+  },
+  "Fern": {
+    "text": "Helecho",
+    "source": "2a6118aaab29a215"
+  },
+  "Terracotta": {
+    "text": "Terracota",
+    "source": "433d669dcf6e6be8"
+  },
+  "Two columns": {
+    "text": "Dos columnas",
+    "source": "ff4a0135d7733397"
+  },
+  "Sheet chart": {
+    "text": "Gráfico de hoja de cálculo",
+    "source": "1cf43ed1f4c321bf"
+  },
+  "Left column": {
+    "text": "Columna izquierda",
+    "source": "90dad07ee54324a6"
+  },
+  "Right column": {
+    "text": "Columna derecha",
+    "source": "97ab5ed295bd3bea"
+  },
+  "Left heading": {
+    "text": "Encabezado izquierdo",
+    "source": "7dfc6dece2f39926"
+  },
+  "Right heading": {
+    "text": "Encabezado derecho",
+    "source": "7a40722955141dde"
+  },
+  "Left text": {
+    "text": "Texto izquierdo",
+    "source": "97857bee6907ead5"
+  },
+  "Right text": {
+    "text": "Texto derecho",
+    "source": "9bb8cafbb4817006"
+  },
+  "Rename deck": {
+    "text": "Renombrar presentación",
+    "source": "e64f6783a90b515b"
+  },
+  "Enter a deck title between 1 and 120 characters.": {
+    "text": "Introduce un título de entre 1 y 120 caracteres.",
+    "source": "7169f33496f16204"
+  },
+  "Could not save the deck title.": {
+    "text": "No se pudo guardar el título de la presentación.",
+    "source": "0ba251431880dec5"
+  }
+}

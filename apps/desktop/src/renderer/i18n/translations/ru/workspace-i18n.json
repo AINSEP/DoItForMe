@@ -1,0 +1,26 @@
+{
+  "Not installed": {
+    "text": "Не установлено",
+    "source": "d177cdc09a4ea3f3"
+  },
+  "API key": {
+    "text": "Ключ API",
+    "source": "16f0ee47f993d627"
+  },
+  "Back": {
+    "text": "Назад",
+    "source": "76900f1bfd16c8d4"
+  },
+  "Restore…": {
+    "text": "Восстановить…",
+    "source": "8ff03437c77a3264"
+  },
+  "Off": {
+    "text": "Выкл.",
+    "source": "ca7981b46ecf2c17"
+  },
+  "Download": {
+    "text": "Скачать",
+    "source": "d6eafe8235910042"
+  }
+}

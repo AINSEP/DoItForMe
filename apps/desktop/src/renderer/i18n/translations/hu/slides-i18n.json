@@ -1,0 +1,30 @@
+{
+  "Theme": {
+    "text": "Téma",
+    "source": "efb52e7172b77731"
+  },
+  "Exit full screen": {
+    "text": "Kilépés teljes képernyőről",
+    "source": "897e0cf78b808edd"
+  },
+  "Move up": {
+    "text": "Fel",
+    "source": "c66feb5eb8f217c7"
+  },
+  "Move down": {
+    "text": "Le",
+    "source": "40bb50da160cdc21"
+  },
+  "Working…": {
+    "text": "Feldolgozás…",
+    "source": "5474eef8d0f179c7"
+  },
+  "Replace": {
+    "text": "Csere",
+    "source": "95e154398a4bc009"
+  },
+  "Layout": {
+    "text": "Elrendezés",
+    "source": "a511909161e1b84f"
+  }
+}

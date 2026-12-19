@@ -1,0 +1,466 @@
+{
+  "Portable packages that give your assistant skills and tools.": {
+    "text": "Paquetes portátiles que añaden habilidades y herramientas al asistente.",
+    "source": "f032cd8508a2027b"
+  },
+  "Local improvements": {
+    "text": "Mejoras locales",
+    "source": "886f49f0c18a4539"
+  },
+  "Data": {
+    "text": "Datos",
+    "source": "cec3a9b89b2e3913"
+  },
+  "Reading file…": {
+    "text": "Leyendo archivo…",
+    "source": "509b5cf60cac007c"
+  },
+  "This package contains no files.": {
+    "text": "Este paquete no contiene archivos.",
+    "source": "e63d4dcbc3efb110"
+  },
+  "Choose one ZIP package up to 32 MiB.": {
+    "text": "Elige un paquete ZIP de hasta 32 MiB.",
+    "source": "6d2080be875eada8"
+  },
+  "{v1} updated.": {
+    "text": "Se actualizó {v1}.",
+    "source": "870906f248d339c8"
+  },
+  "{v1} installed and switched off.": {
+    "text": "Se instaló y desactivó {v1}.",
+    "source": "41f7c553550d16f2"
+  },
+  "Add an agent plugin": {
+    "text": "Añadir un plugin del agente",
+    "source": "a1aa9aabd6c485f7"
+  },
+  "Add a plugin": {
+    "text": "Añadir un plugin",
+    "source": "98bbc50a6300f9ec"
+  },
+  "Drop a .zip package here": {
+    "text": "Suelta un paquete .zip aquí",
+    "source": "358873130e0bf445"
+  },
+  "Up to 32 MiB": {
+    "text": "Hasta 32 MiB",
+    "source": "e0542c7d7bfd2e02"
+  },
+  "Choose a file": {
+    "text": "Elegir un archivo",
+    "source": "3e10c3cd6e0d1448"
+  },
+  "Upload a .zip": {
+    "text": "Subir un .zip",
+    "source": "5d4a1d27647f0413"
+  },
+  "Reading package…": {
+    "text": "Leyendo paquete…",
+    "source": "a658132dd2717907"
+  },
+  "Update plugin": {
+    "text": "Actualizar plugin",
+    "source": "43c25b3ef46cf65c"
+  },
+  "Install plugin": {
+    "text": "Instalar plugin",
+    "source": "2364766974ef175a"
+  },
+  "The package operation could not finish.": {
+    "text": "No se pudo completar la operación del paquete.",
+    "source": "d201defe822041c5"
+  },
+  "Installed": {
+    "text": "Instalados",
+    "source": "f8b32f4e92bd84ce"
+  },
+  "Downloaded": {
+    "text": "Descargados",
+    "source": "f0b0738f75b8bcd1"
+  },
+  "Marketplace": {
+    "text": "Tienda",
+    "source": "c608981d8d68fa4f"
+  },
+  "Marketplace is coming soon": {
+    "text": "La tienda estará disponible próximamente",
+    "source": "78d81e15bff78138"
+  },
+  "Open Do It For Me in Electron to manage plugins": {
+    "text": "Abre Do It For Me en Electron para gestionar los plugins",
+    "source": "ecacfd905aebe2cc"
+  },
+  "MCP servers": {
+    "text": "Servidores MCP",
+    "source": "22a7559f09bf8f82"
+  },
+  "Manage per-tool grants in Integrations after connecting.": {
+    "text": "Gestiona los permisos de cada herramienta en Integraciones después de conectarla.",
+    "source": "c1b87657bf721f94"
+  },
+  "Enable this plugin to connect its servers.": {
+    "text": "Activa este plugin para conectar sus servidores.",
+    "source": "7891c8059de1f658"
+  },
+  "Run and connect": {
+    "text": "Ejecutar y conectar",
+    "source": "a5a427f7a9289d38"
+  },
+  "Connect": {
+    "text": "Conectar",
+    "source": "1a2303ede07493ac"
+  },
+  "Connection setup is unavailable for this configuration.": {
+    "text": "La conexión no está disponible con esta configuración.",
+    "source": "35f7d89919a148c9"
+  },
+  "· Bundled": {
+    "text": "· Incluido",
+    "source": "8f04ddfd44a18262"
+  },
+  "Details for {v1}": {
+    "text": "Detalles de {v1}",
+    "source": "161eae1383541423"
+  },
+  "Plugin details": {
+    "text": "Detalles del plugin",
+    "source": "1ac4217fbe606f46"
+  },
+  "Enable {v1}": {
+    "text": "Activar {v1}",
+    "source": "3d462cace9f89a59"
+  },
+  "Enabled": {
+    "text": "Activado",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Disabled": {
+    "text": "Desactivado",
+    "source": "75081b593d15cf6e"
+  },
+  "No {v1} {v2} yet": {
+    "text": "Aún no hay {v1} {v2}",
+    "source": "69003c9da0dac4bb"
+  },
+  "Choose a ZIP package in Add a plugin.": {
+    "text": "Elige un paquete ZIP en Añadir un plugin.",
+    "source": "655a53896cb75d27"
+  },
+  "Loading packages…": {
+    "text": "Cargando paquetes…",
+    "source": "2981eae03a7a98a8"
+  },
+  "Agent plugin catalog": {
+    "text": "Catálogo de plugins del agente",
+    "source": "86b856c27f5bb9e3"
+  },
+  "Search agent plugins": {
+    "text": "Buscar plugins del agente",
+    "source": "b785a8cf9c8dd01e"
+  },
+  "Could not load the plugin catalog.": {
+    "text": "No se pudo cargar el catálogo de plugins.",
+    "source": "c070ece56e59c5dc"
+  },
+  "Review plugin": {
+    "text": "Revisar plugin",
+    "source": "433392b5efb71195"
+  },
+  "Reading plugin layers…": {
+    "text": "Leyendo capas del plugin…",
+    "source": "edd70a5606e8f75e"
+  },
+  "This file was removed upstream. Your local copy is retained.": {
+    "text": "Este archivo se eliminó del paquete de origen. Se conserva tu copia local.",
+    "source": "bc225e07911eb9fb"
+  },
+  "The upstream file changed. Your local improvement is still active.": {
+    "text": "El archivo de origen cambió. Tu mejora local sigue activa.",
+    "source": "b888529b56176c27"
+  },
+  "Original package": {
+    "text": "Paquete original",
+    "source": "690382b4ad0ca11b"
+  },
+  "Current package": {
+    "text": "Paquete actual",
+    "source": "4fbfbb84f8369889"
+  },
+  "Local text": {
+    "text": "Texto local",
+    "source": "86eaa4036c6971f1"
+  },
+  "Save improvement": {
+    "text": "Guardar mejora",
+    "source": "e3d014e6f23b6df2"
+  },
+  "Delete local copy": {
+    "text": "Eliminar copia local",
+    "source": "6a6dd3ce6ae2b132"
+  },
+  "Use package version": {
+    "text": "Usar versión del paquete",
+    "source": "8defc4c33837a6c6"
+  },
+  "Skill or prompt": {
+    "text": "Habilidad o instrucción",
+    "source": "15e10f9bdd3e0a39"
+  },
+  "(conflict)": {
+    "text": "(conflicto)",
+    "source": "6af07bd64b3ab355"
+  },
+  "This package has no editable skills or prompts.": {
+    "text": "Este paquete no contiene habilidades ni instrucciones editables.",
+    "source": "4eb52265bc6a90ca"
+  },
+  "Plugin notes": {
+    "text": "Notas del plugin",
+    "source": "09197bcccaa69bf6"
+  },
+  "Save notes": {
+    "text": "Guardar notas",
+    "source": "eb76a6cc99ba6881"
+  },
+  "Uninstall plugin": {
+    "text": "Desinstalar plugin",
+    "source": "b580940571497ccc"
+  },
+  "Purge task data": {
+    "text": "Eliminar datos de tareas",
+    "source": "f18593832802cc67"
+  },
+  "Uninstall this package? Your tasks, notes, and local improvements will be kept.": {
+    "text": "¿Desinstalar este paquete? Se conservarán tus tareas, notas y mejoras locales.",
+    "source": "238f00c219544b9d"
+  },
+  "Permanently delete this plugin’s tasks, drafts, activity, and scoped saved answers?": {
+    "text": "¿Eliminar de forma permanente las tareas, los borradores, la actividad y las respuestas guardadas de este plugin?",
+    "source": "2593f5867596ccc1"
+  },
+  "Confirm uninstall": {
+    "text": "Confirmar desinstalación",
+    "source": "d6c33a825b2d230c"
+  },
+  "Confirm permanent deletion": {
+    "text": "Confirmar eliminación permanente",
+    "source": "623bb7479aa8cb43"
+  },
+  "This plugin has no task data.": {
+    "text": "Este plugin no tiene datos de tareas.",
+    "source": "7f52b30fed0392ca"
+  },
+  "{count} task": {
+    "text": "{count} tarea",
+    "source": "94877f26b64003d1"
+  },
+  "{count} tasks": {
+    "text": "{count} tareas",
+    "source": "1d43774da9d4e2aa"
+  },
+  "Extend what Do It For Me can do.": {
+    "text": "Amplía lo que Do It For Me puede hacer.",
+    "source": "3e8c525d9ecd4ef6"
+  },
+  "Open Do It For Me in Electron to see installed skills": {
+    "text": "Abre Do It For Me en Electron para ver las habilidades instaladas",
+    "source": "98b2def9441ec452"
+  },
+  "Loading skills…": {
+    "text": "Cargando habilidades…",
+    "source": "5546d5d6f57f25bd"
+  },
+  "No skills from enabled plugins": {
+    "text": "No hay habilidades de plugins activos",
+    "source": "e01bf008f098a481"
+  },
+  "Install and enable an agent plugin that contains skills.": {
+    "text": "Instala y activa un plugin del agente que contenga habilidades.",
+    "source": "591c74cd16cec44b"
+  },
+  "Reusable instructions for your assistant.": {
+    "text": "Instrucciones reutilizables para tu asistente.",
+    "source": "79e55828d15373ec"
+  },
+  "Skills sections": {
+    "text": "Secciones de habilidades",
+    "source": "317dd5112a83bb81"
+  },
+  "Add a skill": {
+    "text": "Añadir una habilidad",
+    "source": "132fe030413679f3"
+  },
+  "Add skills through an agent plugin": {
+    "text": "Añadir habilidades mediante un plugin del agente",
+    "source": "c1dbd6ca659bf188"
+  },
+  "Review a package before installing or updating it. New plugins start disabled.": {
+    "text": "Revisa el paquete antes de instalarlo o actualizarlo. Los plugins nuevos se instalan desactivados.",
+    "source": "2b51e7edc997e93d"
+  },
+  "{name} updated.": {
+    "text": "Se actualizó {name}.",
+    "source": "535a92abef88dec9"
+  },
+  "{name} installed and switched off.": {
+    "text": "Se instaló y desactivó {name}.",
+    "source": "ed3670de488469a1"
+  },
+  "No downloaded agent plugins yet": {
+    "text": "Aún no hay plugins del agente descargados",
+    "source": "6372833f2dcfe1b3"
+  },
+  "No downloaded plugins yet": {
+    "text": "Aún no hay plugins descargados",
+    "source": "d234422f6c36a3af"
+  },
+  "No installed agent plugins yet": {
+    "text": "Aún no hay plugins del agente instalados",
+    "source": "e2c19baa7eb4354f"
+  },
+  "No installed plugins yet": {
+    "text": "Aún no hay plugins instalados",
+    "source": "95fdb3aa66881568"
+  },
+  "Package files": {
+    "text": "Archivos del paquete",
+    "source": "0ae7e5128ad41af5"
+  },
+  "Wrap lines": {
+    "text": "Ajustar líneas",
+    "source": "6727132ac799a256"
+  },
+  "Unwrap lines": {
+    "text": "Desactivar ajuste de líneas",
+    "source": "6de95a89b8eef199"
+  },
+  "Close preview": {
+    "text": "Cerrar vista previa",
+    "source": "7d8ab368210c5ae8"
+  },
+  "{title} preview": {
+    "text": "Vista previa de {title}",
+    "source": "74752963b3400751"
+  },
+  "Fullscreen": {
+    "text": "Pantalla completa",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Exit fullscreen": {
+    "text": "Salir de pantalla completa",
+    "source": "37fd4e355ba33fd2"
+  },
+  "preview": {
+    "text": "vista previa",
+    "source": "5975cf1bba432391"
+  },
+  "Something went wrong.": {
+    "text": "Algo salió mal.",
+    "source": "0c953ab32c603ec4"
+  },
+  "This preview could not be loaded.": {
+    "text": "No se pudo cargar esta vista previa.",
+    "source": "7b458066a3893889"
+  },
+  "Available": {
+    "text": "Disponible",
+    "source": "e674447337e83c13"
+  },
+  "Unversioned": {
+    "text": "Sin versión",
+    "source": "a525477fd3b90ad2"
+  },
+  "A different plugin family already uses this ID.": {
+    "text": "Un plugin de otra familia ya utiliza este ID.",
+    "source": "52d856833db759e2"
+  },
+  "This package revision is already installed.": {
+    "text": "Esta revisión del paquete ya está instalada.",
+    "source": "21ab0dd65936d35f"
+  },
+  "Choose a package at least as recent as the installed version.": {
+    "text": "Elige un paquete al menos tan reciente como la versión instalada.",
+    "source": "63a18246f27e6bb4"
+  },
+  "App plugin updates require a new version.": {
+    "text": "Las actualizaciones del plugin de aplicación requieren una versión nueva.",
+    "source": "9a5bd3ed7e53eeca"
+  },
+  "This catalog plugin is unavailable.": {
+    "text": "Este plugin del catálogo no está disponible.",
+    "source": "ceea0568a168fe99"
+  },
+  "Choose and preview the package again.": {
+    "text": "Vuelve a elegir y revisar el paquete.",
+    "source": "afaceb4127caa5f9"
+  },
+  "The package changed. Preview it again.": {
+    "text": "El paquete cambió. Vuelve a revisarlo.",
+    "source": "bea76e39a9d4390d"
+  },
+  "A package operation is already in progress.": {
+    "text": "Ya hay una operación de paquete en curso.",
+    "source": "c5e66c75ff87f1fe"
+  },
+  "This plugin is unavailable.": {
+    "text": "Este plugin no está disponible.",
+    "source": "8b06ed9786158a8a"
+  },
+  "The plugin folder is missing.": {
+    "text": "Falta la carpeta del plugin.",
+    "source": "1d645e724fefea4e"
+  },
+  "Use the switch to disable this bundled plugin.": {
+    "text": "Usa el interruptor para desactivar este plugin incluido.",
+    "source": "2fa5581a73a58a84"
+  },
+  "Put plugin.json and mcp.json at the root of the ZIP.": {
+    "text": "Coloca plugin.json y mcp.json en la raíz del ZIP.",
+    "source": "c2e80d52bcbdffac"
+  },
+  "mcp.json must contain valid JSON.": {
+    "text": "mcp.json debe contener JSON válido.",
+    "source": "ba574e34f87ea8bb"
+  },
+  "Do It For Me accepts declarative tier-1 packages with JSON and text files.": {
+    "text": "Do It For Me admite paquetes declarativos de nivel 1 con archivos de texto y JSON.",
+    "source": "2ab9c9eb2cd5eaa7"
+  },
+  "{id} · {version}": {
+    "text": "{id} · {version}",
+    "source": "7879908af1ccde36"
+  },
+  " · Bundled": {
+    "text": " · Incluido",
+    "source": "639296102b7d9f22"
+  },
+  "Search plugins": {
+    "text": "Buscar plugins",
+    "source": "df08b7498d9a1be7"
+  },
+  "No matching plugins.": {
+    "text": "No se encontraron plugins.",
+    "source": "a78c7366ad44dc8b"
+  },
+  "A1:B20": {
+    "text": "A1:B20",
+    "source": "a74cae6ee5951fd1"
+  },
+  "MiB": {
+    "text": "MiB",
+    "source": "dea6cb8d5e6496df"
+  },
+  "Move plugin to Trash": {
+    "text": "Mover el plugin a la papelera",
+    "source": "b713605b811a23c7"
+  },
+  "Move task data to Trash": {
+    "text": "Mover los datos de tareas a la papelera",
+    "source": "3005abe03fad68ed"
+  },
+  "Enable or disable an installed plugin.": {
+    "text": "Activar o desactivar un plugin instalado.",
+    "source": "1371795b21e49824"
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "Type": {
+    "text": "Typ",
+    "source": "baaddf70fb5d432b"
+  },
+  "Status": {
+    "text": "Stan",
+    "source": "920e413c7d411b61"
+  },
+  "List": {
+    "text": "Lista",
+    "source": "6f202f54a7b2d8fe"
+  },
+  "Updated": {
+    "text": "Zaktualizowano",
+    "source": "3a5ecca188c0579c"
+  },
+  "Draft": {
+    "text": "Szkic",
+    "source": "ebf12ef47cf575b3"
+  },
+  "Activity": {
+    "text": "Aktywność",
+    "source": "38da1505ca837328"
+  },
+  "Done": {
+    "text": "Gotowe",
+    "source": "11a6767d5674c7e4"
+  },
+  "Failed": {
+    "text": "Niepowodzenie",
+    "source": "031a8f0f659df890"
+  },
+  "Save": {
+    "text": "Zapisz",
+    "source": "1509f561f2416598"
+  },
+  "Category": {
+    "text": "Kategoria",
+    "source": "292c06f0045a45d0"
+  },
+  "New entry": {
+    "text": "Nowy wpis",
+    "source": "a62a7c03d828b67d"
+  },
+  "No tasks waiting for you": {
+    "text": "Żadne zadania nie czekają na Ciebie",
+    "source": "9a560918eb9ca669"
+  },
+  "No tasks match this view": {
+    "text": "Brak zadań pasujących do tego widoku",
+    "source": "1a4645f40aec40a9"
+  },
+  "Loading tasks…": {
+    "text": "Wczytywanie zadań…",
+    "source": "9ae9f7d835d95a2c"
+  },
+  "New task": {
+    "text": "Nowe zadanie",
+    "source": "3e992276b2298a1f"
+  },
+  "Create task": {
+    "text": "Utwórz zadanie",
+    "source": "6f541e1b25319db5"
+  },
+  "Back to tasks": {
+    "text": "Wróć do zadań",
+    "source": "f94dc68f394256c3"
+  }
+}

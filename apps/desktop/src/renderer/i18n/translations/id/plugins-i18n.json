@@ -1,0 +1,66 @@
+{
+  "Add a plugin": {
+    "text": "Tambah plugin",
+    "source": "98bbc50a6300f9ec"
+  },
+  "Choose a file": {
+    "text": "Pilih file",
+    "source": "3e10c3cd6e0d1448"
+  },
+  "Upload a .zip": {
+    "text": "Unggah .zip",
+    "source": "5d4a1d27647f0413"
+  },
+  "Install plugin": {
+    "text": "Pasang plugin",
+    "source": "2364766974ef175a"
+  },
+  "Installed": {
+    "text": "Terinstal",
+    "source": "f8b32f4e92bd84ce"
+  },
+  "Downloaded": {
+    "text": "Diunduh",
+    "source": "f0b0738f75b8bcd1"
+  },
+  "Marketplace": {
+    "text": "Marketplace",
+    "source": "c608981d8d68fa4f"
+  },
+  "Connect": {
+    "text": "Hubungkan",
+    "source": "1a2303ede07493ac"
+  },
+  "Plugin details": {
+    "text": "Detail plugin",
+    "source": "1ac4217fbe606f46"
+  },
+  "Enabled": {
+    "text": "Aktif",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Disabled": {
+    "text": "Nonaktif",
+    "source": "75081b593d15cf6e"
+  },
+  "Package files": {
+    "text": "Berkas paket",
+    "source": "0ae7e5128ad41af5"
+  },
+  "Close preview": {
+    "text": "Tutup pratinjau",
+    "source": "7d8ab368210c5ae8"
+  },
+  "Fullscreen": {
+    "text": "Layar penuh",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Exit fullscreen": {
+    "text": "Keluar dari layar penuh",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Available": {
+    "text": "Tersedia",
+    "source": "e674447337e83c13"
+  }
+}

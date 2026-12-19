@@ -1,0 +1,46 @@
+{
+  "Required": {
+    "text": "Zorunlu",
+    "source": "4850b174b713d88c"
+  },
+  "Remove field": {
+    "text": "Alanı kaldır",
+    "source": "7afbf56864f2313d"
+  },
+  "Optional": {
+    "text": "İsteğe bağlı",
+    "source": "59be71333c960fd0"
+  },
+  "Clear": {
+    "text": "Temizle",
+    "source": "83b12c2216efb4fd"
+  },
+  "Start": {
+    "text": "Başlat",
+    "source": "e4bb9f1ece9af926"
+  },
+  "Date": {
+    "text": "Tarih",
+    "source": "99c40ab405926cb5"
+  },
+  "Name": {
+    "text": "Ad",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Upload": {
+    "text": "Yükle",
+    "source": "865e89de78d94c74"
+  },
+  "required": {
+    "text": "zorunlu",
+    "source": "d0a3630555bbec7f"
+  },
+  "optional": {
+    "text": "İsteğe bağlı",
+    "source": "ec91fdd9256cb75a"
+  },
+  "Type": {
+    "text": "Tür",
+    "source": "baaddf70fb5d432b"
+  }
+}

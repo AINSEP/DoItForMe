@@ -1,0 +1,34 @@
+{
+  "Close": {
+    "text": "إغلاق",
+    "source": "7d9eb7acb13e2462"
+  },
+  "All": {
+    "text": "الكل",
+    "source": "a52ace420f2175d0"
+  },
+  "Images": {
+    "text": "الصور",
+    "source": "be7e2f20129365c2"
+  },
+  "Videos": {
+    "text": "مقاطع الفيديو",
+    "source": "c9a9639463c21952"
+  },
+  "Loading preview…": {
+    "text": "جارٍ تحميل المعاينة…",
+    "source": "c4cf2b2ccb5d8dec"
+  },
+  "Details": {
+    "text": "التفاصيل",
+    "source": "45989de49fb7f66d"
+  },
+  "Field": {
+    "text": "الحقل",
+    "source": "f45fc1dfdc96db27"
+  },
+  "Add": {
+    "text": "إضافة",
+    "source": "9fd728c66c9a256b"
+  }
+}

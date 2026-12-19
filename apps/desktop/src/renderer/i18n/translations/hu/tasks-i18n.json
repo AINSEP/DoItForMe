@@ -1,0 +1,70 @@
+{
+  "Type": {
+    "text": "Típus",
+    "source": "baaddf70fb5d432b"
+  },
+  "Status": {
+    "text": "Állapot",
+    "source": "920e413c7d411b61"
+  },
+  "List": {
+    "text": "Lista",
+    "source": "6f202f54a7b2d8fe"
+  },
+  "Updated": {
+    "text": "Frissítve",
+    "source": "3a5ecca188c0579c"
+  },
+  "Draft": {
+    "text": "Piszkozat",
+    "source": "ebf12ef47cf575b3"
+  },
+  "Activity": {
+    "text": "Tevékenység",
+    "source": "38da1505ca837328"
+  },
+  "Done": {
+    "text": "Kész",
+    "source": "11a6767d5674c7e4"
+  },
+  "Failed": {
+    "text": "Sikertelen",
+    "source": "031a8f0f659df890"
+  },
+  "Save": {
+    "text": "Mentés",
+    "source": "1509f561f2416598"
+  },
+  "Category": {
+    "text": "Kategória",
+    "source": "292c06f0045a45d0"
+  },
+  "New entry": {
+    "text": "Új bejegyzés",
+    "source": "a62a7c03d828b67d"
+  },
+  "No tasks waiting for you": {
+    "text": "Nincs Önre váró feladat",
+    "source": "9a560918eb9ca669"
+  },
+  "No tasks match this view": {
+    "text": "Nincs ennek a nézetnek megfelelő feladat",
+    "source": "1a4645f40aec40a9"
+  },
+  "Loading tasks…": {
+    "text": "Feladatok betöltése…",
+    "source": "9ae9f7d835d95a2c"
+  },
+  "New task": {
+    "text": "Új feladat",
+    "source": "3e992276b2298a1f"
+  },
+  "Create task": {
+    "text": "Feladat létrehozása",
+    "source": "6f541e1b25319db5"
+  },
+  "Back to tasks": {
+    "text": "Vissza a feladatokhoz",
+    "source": "f94dc68f394256c3"
+  }
+}

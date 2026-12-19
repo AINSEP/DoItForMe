@@ -1,0 +1,126 @@
+{
+  "Hold to talk ({pushToTalkShortcut})": {
+    "text": "Mantén pulsado para hablar ({pushToTalkShortcut})",
+    "source": "863dacb01a792523"
+  },
+  "Play reply": {
+    "text": "Reproducir respuesta",
+    "source": "adc41b7e65d06c46"
+  },
+  "Stop playback": {
+    "text": "Detener reproducción",
+    "source": "19b81a94eecb0021"
+  },
+  "Voice settings": {
+    "text": "Ajustes de voz",
+    "source": "f2647154b36fd533"
+  },
+  "Select Play reply to allow audio.": {
+    "text": "Selecciona «Reproducir respuesta» para permitir el audio.",
+    "source": "64265207f47da8e9"
+  },
+  "(unavailable)": {
+    "text": "(no disponible)",
+    "source": "db4a103d0d026f38"
+  },
+  "Preparing…": {
+    "text": "Preparando…",
+    "source": "5d1fa38bcf0d88ca"
+  },
+  "Prepare on-device speech": {
+    "text": "Preparar voz en el dispositivo",
+    "source": "36434d997677bfc0"
+  },
+  "Provider default": {
+    "text": "Valor predeterminado del proveedor",
+    "source": "352a25678fb9c8a3"
+  },
+  "Speed": {
+    "text": "Velocidad",
+    "source": "c372fee9b4566b85"
+  },
+  "Replies are sent to the provider to generate an AI voice.": {
+    "text": "Las respuestas se envían al proveedor para generar una voz de IA.",
+    "source": "323077623555a568"
+  },
+  "Provider credentials": {
+    "text": "Credenciales del proveedor",
+    "source": "f7266854fe55fa4e"
+  },
+  "Create or rotate keys in": {
+    "text": "Crea o cambia las claves en",
+    "source": "424361897080ae65"
+  },
+  ", then select a saved key here.": {
+    "text": ", y luego selecciona aquí una clave guardada.",
+    "source": "000a1df1e9be43e5"
+  },
+  "Could not list saved vault secrets.": {
+    "text": "No se pudieron listar los secretos guardados en la bóveda.",
+    "source": "03784ac0e15ca84b"
+  },
+  "No saved key": {
+    "text": "Sin clave guardada",
+    "source": "fc1e42b4251290a2"
+  },
+  "Saved key unavailable": {
+    "text": "Clave guardada no disponible",
+    "source": "aeb70a21c26fce73"
+  },
+  "{label} (…{last4})": {
+    "text": "{label} (…{last4})",
+    "source": "284851e4569a3b0b"
+  },
+  "Manage providers in": {
+    "text": "Gestiona los proveedores en",
+    "source": "ca357e199efaa417"
+  },
+  "Microphone and voice notes": {
+    "text": "Micrófono y notas de voz",
+    "source": "c65cb42d542a2e98"
+  },
+  "Microphone provider": {
+    "text": "Proveedor del micrófono",
+    "source": "8a22da3f45c05724"
+  },
+  "Hold the microphone button or": {
+    "text": "Mantén pulsado el botón del micrófono o",
+    "source": "88fc755871a8b27a"
+  },
+  ", then release to insert the transcript into your draft.": {
+    "text": " y suelta para insertar la transcripción en el borrador.",
+    "source": "27ba5722cba0093f"
+  },
+  "Microphone recordings are sent to the selected provider for transcription.": {
+    "text": "Las grabaciones del micrófono se envían al proveedor seleccionado para su transcripción.",
+    "source": "cc88b22c3a757c2b"
+  },
+  "Voice-note transcription provider": {
+    "text": "Proveedor de transcripción de notas de voz",
+    "source": "e2a4bdb1772fceb2"
+  },
+  "Voice notes from paired messaging accounts are sent to this provider. Their transcripts open in Chat.": {
+    "text": "Las notas de voz de las cuentas vinculadas se envían a este proveedor. Sus transcripciones se abren en Chat.",
+    "source": "2316e37630933a20"
+  },
+  "Spoken replies": {
+    "text": "Respuestas de voz",
+    "source": "9195d3376eaea678"
+  },
+  "Spoken reply provider": {
+    "text": "Proveedor de respuestas de voz",
+    "source": "03e12d68cc70c94b"
+  },
+  "Save voice settings": {
+    "text": "Guardar ajustes de voz",
+    "source": "aa805aa2b19e200f"
+  },
+  "Voice settings are unavailable.": {
+    "text": "Los ajustes de voz no están disponibles.",
+    "source": "16d8f25f7b59afb1"
+  },
+  "Loading voice settings…": {
+    "text": "Cargando ajustes de voz…",
+    "source": "dd9f9011190ac113"
+  }
+}

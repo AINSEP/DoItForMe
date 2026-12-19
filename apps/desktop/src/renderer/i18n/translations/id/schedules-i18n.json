@@ -1,0 +1,30 @@
+{
+  "Pause": {
+    "text": "Jeda",
+    "source": "858e4ba7a29fd38b"
+  },
+  "Resume": {
+    "text": "Lanjutkan",
+    "source": "d640c7421da06661"
+  },
+  "(optional)": {
+    "text": "(opsional)",
+    "source": "0059798b7f7023e4"
+  },
+  "Save changes": {
+    "text": "Simpan perubahan",
+    "source": "dd0ae7a5cbcf2339"
+  },
+  "Copy": {
+    "text": "Salin",
+    "source": "e21f935f11d7e966"
+  },
+  "Scheduled": {
+    "text": "Terjadwal",
+    "source": "4724f344c1c0e4a1"
+  },
+  "failed": {
+    "text": "gagal",
+    "source": "5d28a90f4498a814"
+  }
+}

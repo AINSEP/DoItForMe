@@ -1,0 +1,202 @@
+{
+  "Any": {
+    "text": "Cualquiera",
+    "source": "2b505597daa736f1"
+  },
+  "Tool": {
+    "text": "Herramienta",
+    "source": "2e53bdcd0740867b"
+  },
+  "Principal": {
+    "text": "Identidad",
+    "source": "afc19f1734c1d195"
+  },
+  "Risk": {
+    "text": "Riesgo",
+    "source": "0711a8d636e4c068"
+  },
+  "Approval": {
+    "text": "Aprobación",
+    "source": "147fb813a2515718"
+  },
+  "Outcome": {
+    "text": "Resultado",
+    "source": "4e80abb5b14656d4"
+  },
+  "Apply filters": {
+    "text": "Aplicar filtros",
+    "source": "d80ab19b7edb8272"
+  },
+  "Clear filters": {
+    "text": "Borrar filtros",
+    "source": "7179ea0035fca783"
+  },
+  "Assistant activity": {
+    "text": "Actividad del asistente",
+    "source": "b184262c1358845e"
+  },
+  "{value1} ms": {
+    "text": "{value1} ms",
+    "source": "819244a72d4761db"
+  },
+  "Refresh": {
+    "text": "Actualizar",
+    "source": "0e91610117029a62"
+  },
+  "Newer": {
+    "text": "Más recientes",
+    "source": "718c45696575a3aa"
+  },
+  "Older": {
+    "text": "Más antiguas",
+    "source": "03281c889c2869e0"
+  },
+  "Could not load activity. Refresh to try again.": {
+    "text": "No se pudo cargar la actividad. Actualiza para volver a intentarlo.",
+    "source": "c0829a84586ca76e"
+  },
+  "Loading activity…": {
+    "text": "Cargando actividad…",
+    "source": "a389c395010ec404"
+  },
+  "No matching tool gaps.": {
+    "text": "No se encontraron herramientas faltantes.",
+    "source": "ce564c0be3e3fbeb"
+  },
+  "No matching attempts.": {
+    "text": "No se encontraron intentos.",
+    "source": "31b6817d78c4e23a"
+  },
+  "Review assistant tool attempts and browser or native tool use.": {
+    "text": "Revisa los intentos del asistente y el uso de herramientas del navegador o del sistema.",
+    "source": "4b4eecd4ab0b1a8a"
+  },
+  "Activity view": {
+    "text": "Vista de actividad",
+    "source": "bbf9857741a88c38"
+  },
+  "Attempts": {
+    "text": "Intentos",
+    "source": "06e70139fcf5e5c7"
+  },
+  "Tool gaps": {
+    "text": "Herramientas faltantes",
+    "source": "dccc610f27bc1bee"
+  },
+  "Activity is unavailable.": {
+    "text": "La actividad no está disponible.",
+    "source": "e8b6308656ffb062"
+  },
+  "Time": {
+    "text": "Hora",
+    "source": "33b93476cf597a33"
+  },
+  "Agent and run": {
+    "text": "Agente y ejecución",
+    "source": "6dc4c06b815e7adf"
+  },
+  "Duration": {
+    "text": "Duración",
+    "source": "4fc52a3c4c558b51"
+  },
+  "Input digest": {
+    "text": "Huella de la entrada",
+    "source": "a2d4b2962692016f"
+  },
+  "Chat command": {
+    "text": "Comando de chat",
+    "source": "2d5630e1aca9156d"
+  },
+  "Native tool": {
+    "text": "Herramienta nativa",
+    "source": "6c02fb86baba37de"
+  },
+  "Browser UI": {
+    "text": "Interfaz del navegador",
+    "source": "e6b533c3d930d6af"
+  },
+  "Read": {
+    "text": "Lectura",
+    "source": "9b9a8d05a7ec353b"
+  },
+  "Write": {
+    "text": "Escritura",
+    "source": "3f00927a719345ed"
+  },
+  "Destructive": {
+    "text": "Destructivo",
+    "source": "c3e58a73609d1094"
+  },
+  "Credential": {
+    "text": "Credencial",
+    "source": "b1c42b3ce118093b"
+  },
+  "Unclassified": {
+    "text": "Sin clasificar",
+    "source": "1372a3810da5224a"
+  },
+  "Not required": {
+    "text": "No requerida",
+    "source": "5fe2851c6d173f8d"
+  },
+  "Required": {
+    "text": "Requerida",
+    "source": "4850b174b713d88c"
+  },
+  "Pending": {
+    "text": "Pendiente",
+    "source": "331551b0de4157c9"
+  },
+  "Approved": {
+    "text": "Aprobada",
+    "source": "87b42e40c2a290e0"
+  },
+  "Declined": {
+    "text": "Rechazada",
+    "source": "dce083a2c47ffdc4"
+  },
+  "Expired": {
+    "text": "Vencida",
+    "source": "424a2551d356754c"
+  },
+  "Abandoned": {
+    "text": "Abandonado",
+    "source": "b3b39116c267eca4"
+  },
+  "Unknown": {
+    "text": "Desconocido",
+    "source": "b764cdc0eab71374"
+  },
+  "Completed": {
+    "text": "Completado",
+    "source": "22a970d2e5b1cc23"
+  },
+  "Partial failure": {
+    "text": "Fallo parcial",
+    "source": "458840d675630b10"
+  },
+  "Failed": {
+    "text": "Fallido",
+    "source": "031a8f0f659df890"
+  },
+  "Denied": {
+    "text": "Denegado",
+    "source": "da404deb110f7cc9"
+  },
+  "Invalid input": {
+    "text": "Entrada no válida",
+    "source": "c9bbbe8347222271"
+  },
+  "Unknown command": {
+    "text": "Comando desconocido",
+    "source": "c313cd84637d88df"
+  },
+  "Timed out": {
+    "text": "Tiempo de espera agotado",
+    "source": "9718cc761cfd5810"
+  },
+  "Cancelled": {
+    "text": "Cancelado",
+    "source": "d353a99eb4556847"
+  }
+}

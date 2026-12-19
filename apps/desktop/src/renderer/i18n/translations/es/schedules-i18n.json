@@ -1,0 +1,654 @@
+{
+  "Back to schedules": {
+    "text": "Volver a programaciones",
+    "source": "97525116dfdb375e"
+  },
+  "Loading run…": {
+    "text": "Cargando ejecución…",
+    "source": "ad8b3027693b8553"
+  },
+  "This schedule run is unavailable.": {
+    "text": "Esta ejecución programada no está disponible.",
+    "source": "984d3989e3478156"
+  },
+  "Run history": {
+    "text": "Historial de ejecuciones",
+    "source": "addf321bfa5b8346"
+  },
+  "Paused": {
+    "text": "En pausa",
+    "source": "e159b06187d369a0"
+  },
+  "Next run": {
+    "text": "Próxima ejecución",
+    "source": "b3c0ab96930c9e21"
+  },
+  "Last result": {
+    "text": "Último resultado",
+    "source": "ab9c681a6929b3c5"
+  },
+  "No runs yet": {
+    "text": "Aún no hay ejecuciones",
+    "source": "306b45db20163464"
+  },
+  "Edit this schedule to choose an engine before resuming it.": {
+    "text": "Edita esta programación para elegir un motor antes de reanudarla.",
+    "source": "84ecdb0fb1936ad1"
+  },
+  "Run now": {
+    "text": "Ejecutar ahora",
+    "source": "0991397702fabb40"
+  },
+  "Pause": {
+    "text": "Pausar",
+    "source": "858e4ba7a29fd38b"
+  },
+  "Resume": {
+    "text": "Reanudar",
+    "source": "d640c7421da06661"
+  },
+  "Delete “{v1}”? Its run history will stay available.": {
+    "text": "¿Eliminar «{v1}»? Su historial de ejecuciones seguirá disponible.",
+    "source": "42818207452d6a30"
+  },
+  "Show all run history": {
+    "text": "Mostrar todo el historial de ejecuciones",
+    "source": "f03b97f6a7f89500"
+  },
+  "Run history · {v1}": {
+    "text": "Historial de ejecuciones · {v1}",
+    "source": "948e2a54c78d8b26"
+  },
+  "Schedules run only while Do It For Me is open.": {
+    "text": "Las programaciones solo se ejecutan mientras Do It For Me está abierto.",
+    "source": "879c1e9a5790b91c"
+  },
+  "New schedule": {
+    "text": "Nueva programación",
+    "source": "3bfe906202773afa"
+  },
+  "Saved schedules": {
+    "text": "Programaciones guardadas",
+    "source": "97f381560956766c"
+  },
+  "No schedules yet.": {
+    "text": "Aún no hay programaciones.",
+    "source": "8841ef2b40405adb"
+  },
+  "Chat retention": {
+    "text": "Conservación de chats",
+    "source": "b3572fe370845542"
+  },
+  "URL watch": {
+    "text": "Seguimiento de URL",
+    "source": "2010dabdf067d923"
+  },
+  "Run a prompt": {
+    "text": "Ejecutar una instrucción",
+    "source": "be527082ac28a675"
+  },
+  "Cron expression": {
+    "text": "Expresión cron",
+    "source": "9e6e7de6b9d693c9"
+  },
+  "Minute, hour, day of month, month, day of week.": {
+    "text": "Minuto, hora, día del mes, mes, día de la semana.",
+    "source": "12c53afa5003a5aa"
+  },
+  "Minute of the hour": {
+    "text": "Minuto de la hora",
+    "source": "637740110efd0a6c"
+  },
+  "Local time": {
+    "text": "Hora local",
+    "source": "2397ec601845e36c"
+  },
+  "Repeat": {
+    "text": "Repetir",
+    "source": "b6b7a0065808a62e"
+  },
+  "Hourly": {
+    "text": "Cada hora",
+    "source": "eab0cd8fdf9bccec"
+  },
+  "Daily": {
+    "text": "A diario",
+    "source": "b36c2611dcdfa190"
+  },
+  "Weekdays": {
+    "text": "Días laborables",
+    "source": "6f4b602bb52984dc"
+  },
+  "Weekly": {
+    "text": "Semanalmente",
+    "source": "2975132481a7a695"
+  },
+  "Advanced cron": {
+    "text": "Cron avanzado",
+    "source": "803d0d852217715a"
+  },
+  "Day": {
+    "text": "Día",
+    "source": "8f2364e11b8be3ff"
+  },
+  "Public URL": {
+    "text": "URL pública",
+    "source": "f7b60b043d013b13"
+  },
+  "(optional)": {
+    "text": "(opcional)",
+    "source": "0059798b7f7023e4"
+  },
+  "Feed reader": {
+    "text": "Lector de fuentes",
+    "source": "849f6f4fdb10ddaa"
+  },
+  "Page content": {
+    "text": "Contenido de la página",
+    "source": "c661980d2edbebfc"
+  },
+  "Reader plugin unavailable": {
+    "text": "Plugin de lectura no disponible",
+    "source": "8e66eb59dbe682d4"
+  },
+  "Task template (optional)": {
+    "text": "Plantilla de tarea (opcional)",
+    "source": "40b3de5da897c7ed"
+  },
+  "Save to the run log": {
+    "text": "Guardar en el registro de ejecución",
+    "source": "a5ca580dce332767"
+  },
+  "Template unavailable": {
+    "text": "Plantilla no disponible",
+    "source": "76e4128619be14d2"
+  },
+  "Draft kind": {
+    "text": "Tipo de borrador",
+    "source": "7ca00b69340581e1"
+  },
+  "Default for this task type": {
+    "text": "Valor predeterminado para este tipo de tarea",
+    "source": "f51bd0abd95953d3"
+  },
+  "Engine": {
+    "text": "Motor",
+    "source": "8e75ebbdb21505d2"
+  },
+  "Choose an engine": {
+    "text": "Elegir un motor",
+    "source": "c9081c613ac0c0fc"
+  },
+  "Engine unavailable": {
+    "text": "Motor no disponible",
+    "source": "3412a741607bb3e5"
+  },
+  "Model (optional)": {
+    "text": "Modelo (opcional)",
+    "source": "caa6106f12068e1e"
+  },
+  "Prompt": {
+    "text": "Instrucción",
+    "source": "5c39123805ffb4e2"
+  },
+  "Reported token budget": {
+    "text": "Presupuesto de tokens informado",
+    "source": "0cfb18447630d1c0"
+  },
+  "The selected engine uses its own account and may report usage after generation.": {
+    "text": "El motor seleccionado usa su propia cuenta y puede informar del uso después de generar una respuesta.",
+    "source": "a0cb47c345310ab9"
+  },
+  "Job": {
+    "text": "Trabajo",
+    "source": "ad617a0fdd57e3f4"
+  },
+  "Watch a URL or feed": {
+    "text": "Vigilar una URL o fuente",
+    "source": "625b7d2fa10e1911"
+  },
+  "Chat database threshold (GB)": {
+    "text": "Umbral de la base de datos de chats (GB)",
+    "source": "446c190ff7578b01"
+  },
+  "Permanently removes the oldest unpinned, inactive chats to free space for reuse.": {
+    "text": "Elimina de forma permanente los chats inactivos y sin fijar más antiguos para recuperar espacio.",
+    "source": "f133bb58d20ded94"
+  },
+  "Time limit (seconds)": {
+    "text": "Límite de tiempo (segundos)",
+    "source": "cf9965b51940406a"
+  },
+  "Run once on launch after missed runs": {
+    "text": "Ejecutar una vez al iniciar si se omitieron ejecuciones",
+    "source": "e9955675e2aff321"
+  },
+  "Time zone": {
+    "text": "Zona horaria",
+    "source": "b9fe1464783e1c0d"
+  },
+  "Schedule editor": {
+    "text": "Editor de programaciones",
+    "source": "cfe0e8089ad641bf"
+  },
+  "Edit schedule": {
+    "text": "Editar programación",
+    "source": "559b3708d9b1b2a0"
+  },
+  "Save changes": {
+    "text": "Guardar cambios",
+    "source": "dd0ae7a5cbcf2339"
+  },
+  "Create schedule": {
+    "text": "Crear programación",
+    "source": "5b08f3c71912d5e6"
+  },
+  "Sunday": {
+    "text": "domingo",
+    "source": "873fef760e5d001b"
+  },
+  "Monday": {
+    "text": "lunes",
+    "source": "6a00dfc1dc867e84"
+  },
+  "Tuesday": {
+    "text": "martes",
+    "source": "7d8af1de1262f150"
+  },
+  "Wednesday": {
+    "text": "miércoles",
+    "source": "c0a6cc829cd08735"
+  },
+  "Thursday": {
+    "text": "jueves",
+    "source": "fc2662062ffdef96"
+  },
+  "Friday": {
+    "text": "viernes",
+    "source": "e21f3f372a46d4be"
+  },
+  "Saturday": {
+    "text": "sábado",
+    "source": "dbe35c7363c2f7ec"
+  },
+  "Assistant proposals": {
+    "text": "Propuestas del asistente",
+    "source": "9ff03230b4f46966"
+  },
+  "Catch up once on launch": {
+    "text": "Recuperar una vez al iniciar",
+    "source": "741ecad0d839d4f2"
+  },
+  "Skip missed runs": {
+    "text": "Omitir ejecuciones pendientes",
+    "source": "adac578abae137d6"
+  },
+  "Time limit": {
+    "text": "Límite de tiempo",
+    "source": "e592a9cae0957d20"
+  },
+  " · Reported token budget {v1}": {
+    "text": " · Presupuesto de tokens informado {v1}",
+    "source": "83e1e08cc9eb6768"
+  },
+  "Confirm and create": {
+    "text": "Confirmar y crear",
+    "source": "47a0b3da5db8167d"
+  },
+  "Run when": {
+    "text": "Ejecutar cuando",
+    "source": "5b671bd602402732"
+  },
+  "Watch": {
+    "text": "Vigilar",
+    "source": "a71e757324467ccf"
+  },
+  "changes": {
+    "text": "para detectar cambios",
+    "source": "d0b4ba2311b3e849"
+  },
+  " using {v1}": {
+    "text": " con {v1}",
+    "source": "d4fe380903d62b1d"
+  },
+  "Permanently removes the oldest unpinned, inactive chats above": {
+    "text": "Elimina de forma permanente los chats inactivos y sin fijar más antiguos cuando se superan",
+    "source": "6486a58de0c28379"
+  },
+  "GB occupied.": {
+    "text": "GB ocupados.",
+    "source": "105a4ea057d6dc6f"
+  },
+  "Run with": {
+    "text": "Ejecutar con",
+    "source": "c7da814b2bc747b8"
+  },
+  "Copy": {
+    "text": "Copiar",
+    "source": "e21f935f11d7e966"
+  },
+  ") and save a draft": {
+    "text": ") y guardar un borrador",
+    "source": "f0ad07f601f5b612"
+  },
+  " of kind {v1}": {
+    "text": " de tipo {v1}",
+    "source": "dcf8877e4c6c17ec"
+  },
+  "Protect chats from retention": {
+    "text": "Proteger chats de la eliminación automática",
+    "source": "f5c6c7b58292ca21"
+  },
+  "Find a chat": {
+    "text": "Buscar un chat",
+    "source": "5bd432456a86392b"
+  },
+  "No chats found.": {
+    "text": "No se encontraron chats.",
+    "source": "e74b05b36150300a"
+  },
+  "Untitled chat": {
+    "text": "Chat sin título",
+    "source": "4d4e126c2185da5e"
+  },
+  "Show more chats": {
+    "text": "Mostrar más chats",
+    "source": "01337f2d3a4e17fa"
+  },
+  "Schedule history": {
+    "text": "Historial de programación",
+    "source": "70e0a31dbb095a97"
+  },
+  "No runs recorded.": {
+    "text": "No hay ejecuciones registradas.",
+    "source": "2b481dfbae16995f"
+  },
+  "Launch catch-up": {
+    "text": "Recuperación al iniciar",
+    "source": "e23c1546a19442ad"
+  },
+  "Scheduled": {
+    "text": "Programada",
+    "source": "4724f344c1c0e4a1"
+  },
+  "Scheduled for": {
+    "text": "Programada para",
+    "source": "75ba69e3a8b74760"
+  },
+  "tokens reported": {
+    "text": "tokens informados",
+    "source": "f0701b235cf25838"
+  },
+  "Run log (": {
+    "text": "Registro de ejecución (",
+    "source": "2ec0e8d9c60439d8"
+  },
+  "Load older runs": {
+    "text": "Cargar ejecuciones anteriores",
+    "source": "62c006cd6aedcc11"
+  },
+  "Hourly at minute {v1}": {
+    "text": "Cada hora en el minuto {v1}",
+    "source": "746725f407912413"
+  },
+  "{v1} at {v2}": {
+    "text": "{v1} a las {v2}",
+    "source": "3811ffed95eb3b47"
+  },
+  "Delete “{name}”? Its run history will stay available.": {
+    "text": "¿Eliminar «{name}»? Su historial de ejecuciones seguirá disponible.",
+    "source": "3324ee588cab1395"
+  },
+  "Hourly at minute {minute}": {
+    "text": "Cada hora en el minuto {minute}",
+    "source": "9f9de44cf7ffb029"
+  },
+  "{day} at {time}": {
+    "text": "{day} a las {time}",
+    "source": "d10a2288d770c6b9"
+  },
+  "Daily at {time}": {
+    "text": "A diario a las {time}",
+    "source": "b342dd0e1eefd316"
+  },
+  "Weekdays at {time}": {
+    "text": "Los días laborables a las {time}",
+    "source": "20bcc154db8167cb"
+  },
+  "Time limit: {duration}": {
+    "text": "Límite de tiempo: {duration}",
+    "source": "9d624e757833770a"
+  },
+  "Reported token budget: {count}": {
+    "text": "Presupuesto de tokens informado: {count}",
+    "source": "b94d3ae84a046f91"
+  },
+  "Reader: {reader}": {
+    "text": "Lector: {reader}",
+    "source": "0966dc14c01ba8dc"
+  },
+  "Permanently removes the oldest unpinned, inactive chats above {threshold} occupied.": {
+    "text": "Elimina de forma permanente los chats inactivos y sin fijar más antiguos cuando se superan {threshold} de espacio ocupado.",
+    "source": "e2daa7be9af1c37b"
+  },
+  "Run with {engine}.": {
+    "text": "Ejecutar con {engine}.",
+    "source": "336aa2b549d1b5bf"
+  },
+  "Copy {title} ({type}) and save a draft of kind {kind}.": {
+    "text": "Copiar {title} ({type}) y guardar un borrador de tipo {kind}.",
+    "source": "f2e42f60c5b89a34"
+  },
+  "Copy {title} ({type}) and save a draft.": {
+    "text": "Copiar {title} ({type}) y guardar un borrador.",
+    "source": "315c10b7c1c99017"
+  },
+  "Unpin {title}": {
+    "text": "Desfijar {title}",
+    "source": "666d81630cd75684"
+  },
+  "Pin {title}": {
+    "text": "Fijar {title}",
+    "source": "5b4705332ad81e63"
+  },
+  "Scheduled for {date}": {
+    "text": "Programada para {date}",
+    "source": "59a630c7c928588b"
+  },
+  "{count} tokens reported": {
+    "text": "{count} tokens informados",
+    "source": "bbb4089403d11366"
+  },
+  "Run log ({count})": {
+    "text": "Registro de ejecución ({count})",
+    "source": "9c8936631eb22342"
+  },
+  "Public URL (optional)": {
+    "text": "URL pública (opcional)",
+    "source": "4993bd4991f2f84f"
+  },
+  "Run when {url} changes": {
+    "text": "Ejecutar cuando cambie {url}",
+    "source": "c54292513697fdfc"
+  },
+  "Watch {url}": {
+    "text": "Vigilar {url}",
+    "source": "42fc7f7e644b2b9a"
+  },
+  "running": {
+    "text": "En ejecución",
+    "source": "c071cf5f5ed6f884"
+  },
+  "succeeded": {
+    "text": "Completada",
+    "source": "5dceaeceb6d8a49d"
+  },
+  "failed": {
+    "text": "Con error",
+    "source": "5d28a90f4498a814"
+  },
+  "limited": {
+    "text": "Límite alcanzado",
+    "source": "7b508dace774f8ad"
+  },
+  "interrupted": {
+    "text": "Interrumpida",
+    "source": "d512d96ea31ab0b9"
+  },
+  "skipped": {
+    "text": "Omitida",
+    "source": "389595a44dc9dce7"
+  },
+  "Choose a task template for this draft kind.": {
+    "text": "Elige una plantilla de tarea para este tipo de borrador.",
+    "source": "bb66beffd5477575"
+  },
+  "Set a positive token budget for prompt runs and zero for other schedules.": {
+    "text": "Define un presupuesto de tokens positivo para las instrucciones y cero para las demás programaciones.",
+    "source": "28e082051a291bd8"
+  },
+  "All schedule workers are busy. Try again when a run finishes.": {
+    "text": "Todos los ejecutores de programaciones están ocupados. Inténtalo otra vez cuando termine una ejecución.",
+    "source": "e90ca5af62b01f2c"
+  },
+  "Cost limit reached.": {
+    "text": "Se alcanzó el límite de coste.",
+    "source": "8e3fd5082a4527f8"
+  },
+  "Token limit reached.": {
+    "text": "Se alcanzó el límite de tokens.",
+    "source": "8ada068e7a3c1c25"
+  },
+  "Time limit reached.": {
+    "text": "Se alcanzó el límite de tiempo.",
+    "source": "0ae6f3c31b678a0e"
+  },
+  "Finished": {
+    "text": "Finalizada",
+    "source": "7804f7a79a9eee32"
+  },
+  "Delivery ·": {
+    "text": "Entrega ·",
+    "source": "7c8bb6489bfe1dc6"
+  },
+  "{lastStatus} · {value2}": {
+    "text": "{lastStatus} · {value2}",
+    "source": "4f2d692f4ef082c6"
+  },
+  "Background operation": {
+    "text": "Ejecución en segundo plano",
+    "source": "be46afdbf2d5c5df"
+  },
+  "Keep running in the tray or menu bar after closing the window": {
+    "text": "Seguir ejecutando en la bandeja o barra de menús al cerrar la ventana",
+    "source": "c6ed40221462ab61"
+  },
+  "Start Do It For Me at login": {
+    "text": "Iniciar Do It For Me al iniciar sesión",
+    "source": "2c8a38f8c3ecbb3c"
+  },
+  "Start at login is available for installed desktop builds using the default profile.": {
+    "text": "El inicio automático está disponible en la aplicación de escritorio instalada que usa el perfil predeterminado.",
+    "source": "02ecdbf6291dc0f8"
+  },
+  "s": {
+    "text": "s",
+    "source": "043a718774c572bd"
+  },
+  " changes": {
+    "text": " cambia",
+    "source": "aaaa912b06e2c599"
+  },
+  " as RSS or Atom": {
+    "text": " como RSS o Atom",
+    "source": "76919ebc42d6f583"
+  },
+  "Moves the oldest unpinned, inactive chats to Trash when active chat content exceeds": {
+    "text": "Mueve los chats más antiguos que estén inactivos y sin fijar a la papelera cuando el contenido activo supera",
+    "source": "73acacc7e9f6e4bb"
+  },
+  "GB.": {
+    "text": "GB.",
+    "source": "e1a2816f407a1129"
+  },
+  " · Attempts: ": {
+    "text": " · Intentos: ",
+    "source": "347be3f311f3a2df"
+  },
+  "The send may have reached its destination. Check the destination for the result.": {
+    "text": "Es posible que el envío haya llegado a su destino. Comprueba el resultado allí.",
+    "source": "55001cf1f8fece69"
+  },
+  "Move schedule to Trash?": {
+    "text": "¿Mover la tarea programada a la papelera?",
+    "source": "2ac4707c19879299"
+  },
+  "Move “{name}” and its run history to Trash?": {
+    "text": "¿Mover «{name}» y su historial de ejecuciones a la papelera?",
+    "source": "1b41ec0901f76631"
+  },
+  "Jobs run while DIFM is open. Closing your laptop pauses jobs. Enable the tray or menu bar to keep jobs running after closing the window.": {
+    "text": "Las tareas programadas se ejecutan mientras DIFM está abierto. Al cerrar el portátil se ponen en pausa. Activa la bandeja o barra de menús para que sigan ejecutándose al cerrar la ventana.",
+    "source": "e9f02889ee03c7a1"
+  },
+  "Source format": {
+    "text": "Formato de origen",
+    "source": "1cb2b282812182fd"
+  },
+  "RSS or Atom feed": {
+    "text": "Canal RSS o Atom",
+    "source": "654c90df0e2cf3c1"
+  },
+  "API model": {
+    "text": "Modelo de API",
+    "source": "2ddd6550062da34a"
+  },
+  "One-time reminder": {
+    "text": "Recordatorio único",
+    "source": "121b16a1158738ae"
+  },
+  "Reminder text": {
+    "text": "Texto del recordatorio",
+    "source": "b495c16ea0fa88f2"
+  },
+  "Moves the oldest unpinned, inactive chats to Trash when active chat content exceeds this threshold.": {
+    "text": "Mueve los chats más antiguos que estén inactivos y sin fijar a la papelera cuando el contenido activo supera este límite.",
+    "source": "b0d01e2feb0b4b36"
+  },
+  "Deliver result": {
+    "text": "Entregar resultado",
+    "source": "a0f5de4b7697e05a"
+  },
+  "Run log only": {
+    "text": "Solo registro de ejecución",
+    "source": "eca312d47d6d0cfa"
+  },
+  "Desktop notification": {
+    "text": "Notificación de escritorio",
+    "source": "37e827a13398fe2b"
+  },
+  "Saved channel unavailable": {
+    "text": "Canal guardado no disponible",
+    "source": "00792e09fa8d8eae"
+  },
+  "Remind me at (local time)": {
+    "text": "Recuérdame a las (hora local)",
+    "source": "bb86f85892ca7cf9"
+  },
+  "Once · {date}": {
+    "text": "Una vez · {date}",
+    "source": "2e5cfe798d6648c7"
+  },
+  "Moves the oldest unpinned, inactive chats to Trash when active chat content exceeds {size}.": {
+    "text": "Mueve los chats más antiguos que estén inactivos y sin fijar a la papelera cuando el contenido activo supera {size}.",
+    "source": "da57c3ec0638817a"
+  },
+  "Retain only in the run log": {
+    "text": "Conservar solo en el registro de ejecución",
+    "source": "34f06df9fbb7b319"
+  },
+  "Retry delivery": {
+    "text": "Reintentar entrega",
+    "source": "a9e1b443d1646885"
+  }
+}

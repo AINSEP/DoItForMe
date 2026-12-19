@@ -1,0 +1,30 @@
+{
+  "Pause": {
+    "text": "Приостановить",
+    "source": "858e4ba7a29fd38b"
+  },
+  "Resume": {
+    "text": "Возобновить",
+    "source": "d640c7421da06661"
+  },
+  "(optional)": {
+    "text": "(необязательно)",
+    "source": "0059798b7f7023e4"
+  },
+  "Save changes": {
+    "text": "Сохранить изменения",
+    "source": "dd0ae7a5cbcf2339"
+  },
+  "Copy": {
+    "text": "Копировать",
+    "source": "e21f935f11d7e966"
+  },
+  "Scheduled": {
+    "text": "Запланировано",
+    "source": "4724f344c1c0e4a1"
+  },
+  "failed": {
+    "text": "ошибка",
+    "source": "5d28a90f4498a814"
+  }
+}

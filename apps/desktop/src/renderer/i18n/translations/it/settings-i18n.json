@@ -1,0 +1,106 @@
+{
+  "Settings sections": {
+    "text": "Sezioni delle impostazioni",
+    "source": "e26d51d36781ba17"
+  },
+  "Language": {
+    "text": "Lingua",
+    "source": "a4fe65264ef7dbb3"
+  },
+  "User Interface": {
+    "text": "Interfaccia utente",
+    "source": "480a0f132f51e9fd"
+  },
+  "Appearance": {
+    "text": "Aspetto",
+    "source": "3907fa7f80722a6f"
+  },
+  "Color scheme": {
+    "text": "Schema colori",
+    "source": "10ee94005bb99845"
+  },
+  "System": {
+    "text": "Sistema",
+    "source": "6725e7bbcd28f3a8"
+  },
+  "Light": {
+    "text": "Chiaro",
+    "source": "dbcd5e7bb7a0f538"
+  },
+  "Dark": {
+    "text": "Scuro",
+    "source": "60acc53f13a5d1bf"
+  },
+  "Wrap tabs instead of scrolling": {
+    "text": "Manda a capo le schede invece di scorrerle",
+    "source": "ff5213ccbd19897b"
+  },
+  "AI agent": {
+    "text": "Agente IA",
+    "source": "92c7d7f84c3ecbd9"
+  },
+  "Choose Local CLI or BYOK.": {
+    "text": "Scegli CLI locale o BYOK.",
+    "source": "207d567c2982f063"
+  },
+  "Instructions": {
+    "text": "Istruzioni",
+    "source": "934652dce41d62d3"
+  },
+  "Privacy": {
+    "text": "Privacy",
+    "source": "54a57c3147c49f33"
+  },
+  "Workspace": {
+    "text": "Area di lavoro",
+    "source": "87bb59ba2f92f2a5"
+  },
+  "Info": {
+    "text": "Informazioni",
+    "source": "170322a32f3c35b2"
+  },
+  "No tools": {
+    "text": "Nessuno strumento",
+    "source": "a77bd5462a4fec62"
+  },
+  "Detected on this computer.": {
+    "text": "Rilevato su questo computer.",
+    "source": "1dac7837b01f1b0a"
+  },
+  "Execution mode": {
+    "text": "Modalità di esecuzione",
+    "source": "c21e7c7c38e7f923"
+  },
+  "Local CLI": {
+    "text": "CLI locale",
+    "source": "dcebb4200f6e0e38"
+  },
+  "BYOK": {
+    "text": "BYOK",
+    "source": "5f3435ac78a09eb5"
+  },
+  "Interface language": {
+    "text": "Lingua dell’interfaccia",
+    "source": "8027f432a7fb7c27"
+  },
+  "System language": {
+    "text": "Lingua di sistema",
+    "source": "6ae0ffc6f1b78e87"
+  },
+  "Choose the language used throughout Do It For Me.": {
+    "text": "Scegli la lingua da usare in Do It For Me.",
+    "source": "b554defc24683a63"
+  },
+  "Choose how Do It For Me looks on this computer.": {
+    "text": "Scegli l’aspetto di Do It For Me su questo computer.",
+    "source": "1928b6d4bbc43d8e"
+  },
+  "Could not load saved interface preferences.": {
+    "text": "Impossibile caricare le preferenze dell’interfaccia salvate.",
+    "source": "b42661a476566e19"
+  },
+  "Could not save interface preferences.": {
+    "text": "Impossibile salvare le preferenze dell’interfaccia.",
+    "source": "baedd48bc9e67852"
+  }
+}

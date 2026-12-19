@@ -1,0 +1,30 @@
+{
+  "Theme": {
+    "text": "تھیم",
+    "source": "efb52e7172b77731"
+  },
+  "Exit full screen": {
+    "text": "فل اسکرین سے نکلیں",
+    "source": "897e0cf78b808edd"
+  },
+  "Move up": {
+    "text": "اوپر لے جائیں",
+    "source": "c66feb5eb8f217c7"
+  },
+  "Move down": {
+    "text": "نیچے لے جائیں",
+    "source": "40bb50da160cdc21"
+  },
+  "Working…": {
+    "text": "کام ہو رہا ہے…",
+    "source": "5474eef8d0f179c7"
+  },
+  "Replace": {
+    "text": "تبدیل کریں",
+    "source": "95e154398a4bc009"
+  },
+  "Layout": {
+    "text": "لے آؤٹ",
+    "source": "a511909161e1b84f"
+  }
+}

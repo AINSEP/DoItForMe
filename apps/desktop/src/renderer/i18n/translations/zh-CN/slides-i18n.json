@@ -1,0 +1,30 @@
+{
+  "Theme": {
+    "text": "主题",
+    "source": "efb52e7172b77731"
+  },
+  "Exit full screen": {
+    "text": "退出全屏",
+    "source": "897e0cf78b808edd"
+  },
+  "Move up": {
+    "text": "上移",
+    "source": "c66feb5eb8f217c7"
+  },
+  "Move down": {
+    "text": "下移",
+    "source": "40bb50da160cdc21"
+  },
+  "Working…": {
+    "text": "处理中…",
+    "source": "5474eef8d0f179c7"
+  },
+  "Replace": {
+    "text": "替换",
+    "source": "95e154398a4bc009"
+  },
+  "Layout": {
+    "text": "布局",
+    "source": "a511909161e1b84f"
+  }
+}

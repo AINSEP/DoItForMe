@@ -1,0 +1,30 @@
+{
+  "Pause": {
+    "text": "Suspendre",
+    "source": "858e4ba7a29fd38b"
+  },
+  "Resume": {
+    "text": "Reprendre",
+    "source": "d640c7421da06661"
+  },
+  "(optional)": {
+    "text": "(facultatif)",
+    "source": "0059798b7f7023e4"
+  },
+  "Save changes": {
+    "text": "Enregistrer les modifications",
+    "source": "dd0ae7a5cbcf2339"
+  },
+  "Copy": {
+    "text": "Copier",
+    "source": "e21f935f11d7e966"
+  },
+  "Scheduled": {
+    "text": "Programmé",
+    "source": "4724f344c1c0e4a1"
+  },
+  "failed": {
+    "text": "échec",
+    "source": "5d28a90f4498a814"
+  }
+}

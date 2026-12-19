@@ -1,0 +1,90 @@
+{
+  "Plugins": {
+    "text": "الإضافات",
+    "source": "9514b7ff4860ead7"
+  },
+  "Close": {
+    "text": "إغلاق",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Try again": {
+    "text": "حاول مرة أخرى",
+    "source": "d8b8392e2c542950"
+  },
+  "Save": {
+    "text": "حفظ",
+    "source": "1509f561f2416598"
+  },
+  "Connect": {
+    "text": "اتصال",
+    "source": "1a2303ede07493ac"
+  },
+  "Test": {
+    "text": "اختبار",
+    "source": "532eaabd9574880d"
+  },
+  "Remove": {
+    "text": "إزالة",
+    "source": "c3812fc4acb861d5"
+  },
+  "Cancel": {
+    "text": "إلغاء",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "API key": {
+    "text": "مفتاح API",
+    "source": "16f0ee47f993d627"
+  },
+  "Works for": {
+    "text": "يعمل مع",
+    "source": "dd8110e999575051"
+  },
+  "Add your API keys": {
+    "text": "أضف مفاتيح API",
+    "source": "cc1ffa6974de9947"
+  },
+  "Paste a key or sign in to connect a provider or plugin.": {
+    "text": "الصق مفتاحًا أو سجّل الدخول لتوصيل مزوّد أو إضافة.",
+    "source": "f0e0dc15ffc2e37b"
+  },
+  "AI model providers": {
+    "text": "مزوّدو نماذج الذكاء الاصطناعي",
+    "source": "8b38cbfb21b4e9c0"
+  },
+  "Custom keys": {
+    "text": "مفاتيح مخصّصة",
+    "source": "eef6e3f53420b93e"
+  },
+  "Loading credentials…": {
+    "text": "جارٍ تحميل بيانات الاعتماد…",
+    "source": "f95763a4d76c6868"
+  },
+  "Could not load credentials.": {
+    "text": "تعذّر تحميل بيانات الاعتماد.",
+    "source": "bff6d847fea4629b"
+  },
+  "Add key": {
+    "text": "إضافة مفتاح",
+    "source": "12626d65b219dd74"
+  },
+  "Replace key": {
+    "text": "استبدال المفتاح",
+    "source": "548dca59aca6ba0f"
+  },
+  "Key name": {
+    "text": "اسم المفتاح",
+    "source": "6f245e973f7ecc2b"
+  },
+  "Paste your key": {
+    "text": "الصق مفتاحك",
+    "source": "e3c28a4d426ddf87"
+  },
+  "Manage all secrets": {
+    "text": "إدارة جميع الأسرار",
+    "source": "fc39a7a705b1ad5a"
+  },
+  "Keys are stored in your sealed vault.": {
+    "text": "تُحفظ المفاتيح في خزنتك المحمية.",
+    "source": "2855869f54cb914a"
+  }
+}

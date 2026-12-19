@@ -1,0 +1,26 @@
+{
+  "Not installed": {
+    "text": "Nicht installiert",
+    "source": "d177cdc09a4ea3f3"
+  },
+  "API key": {
+    "text": "API-Schlüssel",
+    "source": "16f0ee47f993d627"
+  },
+  "Back": {
+    "text": "Zurück",
+    "source": "76900f1bfd16c8d4"
+  },
+  "Restore…": {
+    "text": "Wiederherstellen…",
+    "source": "8ff03437c77a3264"
+  },
+  "Off": {
+    "text": "Aus",
+    "source": "ca7981b46ecf2c17"
+  },
+  "Download": {
+    "text": "Herunterladen",
+    "source": "d6eafe8235910042"
+  }
+}

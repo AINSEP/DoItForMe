@@ -1,0 +1,42 @@
+{
+  "Saved": {
+    "text": "已儲存",
+    "source": "b5c120b316c237a0"
+  },
+  "Collection": {
+    "text": "集合",
+    "source": "7b790708ff1b1713"
+  },
+  "Line": {
+    "text": "行",
+    "source": "d7852cd0d2453e8c"
+  },
+  "Open {title}": {
+    "text": "開啟 {title}",
+    "source": "7944e5ee09b9de0d"
+  },
+  "Rename": {
+    "text": "重新命名",
+    "source": "3064d79a295cefe4"
+  },
+  "Cancel": {
+    "text": "取消",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Duplicate": {
+    "text": "複製",
+    "source": "02cdaabfca805d6a"
+  },
+  "Trash": {
+    "text": "資源回收筒",
+    "source": "c560122ac4706dcb"
+  },
+  "Retry": {
+    "text": "重試",
+    "source": "942087cc2d41e013"
+  },
+  "Value": {
+    "text": "值",
+    "source": "8e37953d23daca5f"
+  }
+}

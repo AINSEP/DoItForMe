@@ -1,0 +1,106 @@
+{
+  "Settings sections": {
+    "text": "सेटिंग अनुभाग",
+    "source": "e26d51d36781ba17"
+  },
+  "Language": {
+    "text": "भाषा",
+    "source": "a4fe65264ef7dbb3"
+  },
+  "User Interface": {
+    "text": "यूज़र इंटरफ़ेस",
+    "source": "480a0f132f51e9fd"
+  },
+  "Appearance": {
+    "text": "दिखावट",
+    "source": "3907fa7f80722a6f"
+  },
+  "Color scheme": {
+    "text": "रंग योजना",
+    "source": "10ee94005bb99845"
+  },
+  "System": {
+    "text": "सिस्टम",
+    "source": "6725e7bbcd28f3a8"
+  },
+  "Light": {
+    "text": "लाइट",
+    "source": "dbcd5e7bb7a0f538"
+  },
+  "Dark": {
+    "text": "डार्क",
+    "source": "60acc53f13a5d1bf"
+  },
+  "Wrap tabs instead of scrolling": {
+    "text": "टैब स्क्रॉल करने के बजाय अगली पंक्ति में लपेटें",
+    "source": "ff5213ccbd19897b"
+  },
+  "AI agent": {
+    "text": "AI एजेंट",
+    "source": "92c7d7f84c3ecbd9"
+  },
+  "Choose Local CLI or BYOK.": {
+    "text": "स्थानीय CLI या BYOK चुनें.",
+    "source": "207d567c2982f063"
+  },
+  "Instructions": {
+    "text": "निर्देश",
+    "source": "934652dce41d62d3"
+  },
+  "Privacy": {
+    "text": "गोपनीयता",
+    "source": "54a57c3147c49f33"
+  },
+  "Workspace": {
+    "text": "वर्कस्पेस",
+    "source": "87bb59ba2f92f2a5"
+  },
+  "Info": {
+    "text": "जानकारी",
+    "source": "170322a32f3c35b2"
+  },
+  "No tools": {
+    "text": "कोई टूल नहीं",
+    "source": "a77bd5462a4fec62"
+  },
+  "Detected on this computer.": {
+    "text": "इस कंप्यूटर पर पता लगाया गया।",
+    "source": "1dac7837b01f1b0a"
+  },
+  "Execution mode": {
+    "text": "निष्पादन मोड",
+    "source": "c21e7c7c38e7f923"
+  },
+  "Local CLI": {
+    "text": "लोकल CLI",
+    "source": "dcebb4200f6e0e38"
+  },
+  "BYOK": {
+    "text": "BYOK",
+    "source": "5f3435ac78a09eb5"
+  },
+  "Interface language": {
+    "text": "इंटरफ़ेस की भाषा",
+    "source": "8027f432a7fb7c27"
+  },
+  "System language": {
+    "text": "सिस्टम की भाषा",
+    "source": "6ae0ffc6f1b78e87"
+  },
+  "Choose the language used throughout Do It For Me.": {
+    "text": "Do It For Me में इस्तेमाल होने वाली भाषा चुनें।",
+    "source": "b554defc24683a63"
+  },
+  "Choose how Do It For Me looks on this computer.": {
+    "text": "इस कंप्यूटर पर Do It For Me का रूप चुनें।",
+    "source": "1928b6d4bbc43d8e"
+  },
+  "Could not load saved interface preferences.": {
+    "text": "सहेजी गई इंटरफ़ेस प्राथमिकताएँ लोड नहीं हो सकीं।",
+    "source": "b42661a476566e19"
+  },
+  "Could not save interface preferences.": {
+    "text": "इंटरफ़ेस प्राथमिकताएँ सहेजी नहीं जा सकीं।",
+    "source": "baedd48bc9e67852"
+  }
+}

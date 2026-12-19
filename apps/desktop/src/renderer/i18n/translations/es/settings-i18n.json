@@ -1,0 +1,182 @@
+{
+  "Settings sections": {
+    "text": "Secciones de configuración",
+    "source": "e26d51d36781ba17"
+  },
+  "Language": {
+    "text": "Idioma",
+    "source": "a4fe65264ef7dbb3"
+  },
+  "Interface language": {
+    "text": "Idioma de la interfaz",
+    "source": "8027f432a7fb7c27"
+  },
+  "System language": {
+    "text": "Idioma del sistema",
+    "source": "6ae0ffc6f1b78e87"
+  },
+  "Choose the language used throughout Do It For Me.": {
+    "text": "Elige el idioma de Do It For Me.",
+    "source": "b554defc24683a63"
+  },
+  "User Interface": {
+    "text": "Interfaz",
+    "source": "480a0f132f51e9fd"
+  },
+  "Appearance": {
+    "text": "Apariencia",
+    "source": "3907fa7f80722a6f"
+  },
+  "Color scheme": {
+    "text": "Esquema de colores",
+    "source": "10ee94005bb99845"
+  },
+  "Choose how Do It For Me looks on this computer.": {
+    "text": "Elige la apariencia de Do It For Me en este equipo.",
+    "source": "1928b6d4bbc43d8e"
+  },
+  "System": {
+    "text": "Sistema",
+    "source": "6725e7bbcd28f3a8"
+  },
+  "Light": {
+    "text": "Claro",
+    "source": "dbcd5e7bb7a0f538"
+  },
+  "Dark": {
+    "text": "Oscuro",
+    "source": "60acc53f13a5d1bf"
+  },
+  "Wrap tabs instead of scrolling": {
+    "text": "Ajustar las pestañas en varias filas",
+    "source": "ff5213ccbd19897b"
+  },
+  "On narrow screens, tabs wrap to stay visible.": {
+    "text": "En pantallas estrechas, las pestañas se ajustan para seguir visibles.",
+    "source": "9352506dcfc5e744"
+  },
+  "AI agent": {
+    "text": "Agente de IA",
+    "source": "92c7d7f84c3ecbd9"
+  },
+  "Choose Local CLI or BYOK.": {
+    "text": "Elige CLI local o tu propia clave.",
+    "source": "207d567c2982f063"
+  },
+  "Instructions": {
+    "text": "Instrucciones",
+    "source": "934652dce41d62d3"
+  },
+  "No custom instructions": {
+    "text": "No hay instrucciones personalizadas",
+    "source": "5bcdb2bd8bfb52d6"
+  },
+  "Messaging": {
+    "text": "Mensajería",
+    "source": "eebdbb25cbbc7651"
+  },
+  "Privacy": {
+    "text": "Privacidad",
+    "source": "54a57c3147c49f33"
+  },
+  "Local transcripts": {
+    "text": "Transcripciones locales",
+    "source": "16b0b0ef3902466e"
+  },
+  "Do It For Me saves your chat transcripts on this computer.": {
+    "text": "Do It For Me guarda las transcripciones de tus chats en este equipo.",
+    "source": "ce89156636057f48"
+  },
+  "How controls behave for you.": {
+    "text": "Personaliza el comportamiento de los controles.",
+    "source": "6184426e5708928f"
+  },
+  "No saved memories": {
+    "text": "No hay recuerdos guardados",
+    "source": "bc2a7a9af3cc77bf"
+  },
+  "Workspace": {
+    "text": "Espacio de trabajo",
+    "source": "87bb59ba2f92f2a5"
+  },
+  "Local workspace": {
+    "text": "Espacio de trabajo local",
+    "source": "dfbbec38fc5438ee"
+  },
+  "Info": {
+    "text": "Información",
+    "source": "170322a32f3c35b2"
+  },
+  "Version {version}": {
+    "text": "Versión {version}",
+    "source": "a18745121bb8af6d"
+  },
+  "No tools": {
+    "text": "Sin herramientas",
+    "source": "a77bd5462a4fec62"
+  },
+  "No local agent CLIs detected.": {
+    "text": "No se detectaron agentes de línea de comandos locales.",
+    "source": "dabc1f56f010b868"
+  },
+  "Your CLIs ({count})": {
+    "text": "Tus agentes locales ({count})",
+    "source": "4c23e1783e0a7aaa"
+  },
+  "Local agents available for your prompts.": {
+    "text": "Agentes locales disponibles para tus solicitudes.",
+    "source": "65d27129e1de1d07"
+  },
+  "Rescan PATH": {
+    "text": "Volver a buscar en PATH",
+    "source": "af44e2b8aae9180d"
+  },
+  "Detected on this computer.": {
+    "text": "Detectados en este equipo.",
+    "source": "1dac7837b01f1b0a"
+  },
+  "Scanning for local CLIs…": {
+    "text": "Buscando agentes de línea de comandos locales…",
+    "source": "141021fe998fc5eb"
+  },
+  "Execution mode": {
+    "text": "Modo de ejecución",
+    "source": "c21e7c7c38e7f923"
+  },
+  "Local CLI": {
+    "text": "CLI local",
+    "source": "dcebb4200f6e0e38"
+  },
+  "BYOK is unavailable in this preview": {
+    "text": "El modo con clave propia no está disponible en esta versión preliminar.",
+    "source": "aa5371557258d16f"
+  },
+  "Could not load saved interface preferences.": {
+    "text": "No se pudieron cargar las preferencias de la interfaz.",
+    "source": "b42661a476566e19"
+  },
+  "Could not save interface preferences.": {
+    "text": "No se pudieron guardar las preferencias de la interfaz.",
+    "source": "baedd48bc9e67852"
+  },
+  "BYOK": {
+    "text": "Clave propia",
+    "source": "5f3435ac78a09eb5"
+  },
+  "Voice": {
+    "text": "Voz",
+    "source": "87bf2bc08589f0bd"
+  },
+  "Available in the assistant and schedule engine pickers.": {
+    "text": "Disponible al elegir motores del asistente y de tareas programadas.",
+    "source": "da61177fb6005910"
+  },
+  "Save a provider key to enable the fast engine.": {
+    "text": "Guarda una clave de proveedor para activar el motor rápido.",
+    "source": "f19d45c6896eefb4"
+  },
+  "Manage saved keys in Secrets": {
+    "text": "Gestionar las claves guardadas en Secretos",
+    "source": "9732e016e4999030"
+  }
+}

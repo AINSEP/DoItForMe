@@ -4,6 +4,7 @@
 @import './styles/index.css';
 @import './pages/pages.css';
 @import './components/assistant.css';
+@import './i18n/rtl.css';
 
 .difm-shell { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); height: 100%; overflow: hidden; background: var(--bg); }
 /* Window (--bg) holds the sidebar; the content panel (--surface) floats on it, bounded by a hairline. */

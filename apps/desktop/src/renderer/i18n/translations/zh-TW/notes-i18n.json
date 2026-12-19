@@ -1,0 +1,82 @@
+{
+  "Formatting": {
+    "text": "格式設定",
+    "source": "29d4198e41d8221a"
+  },
+  "Insert": {
+    "text": "插入",
+    "source": "8aa318eb7eaa233a"
+  },
+  "History": {
+    "text": "歷史紀錄",
+    "source": "0e76960093379060"
+  },
+  "Bold": {
+    "text": "粗體",
+    "source": "94fee62e68e257c0"
+  },
+  "Italic": {
+    "text": "斜體",
+    "source": "9bf37cb58a694456"
+  },
+  "Strikethrough": {
+    "text": "刪除線",
+    "source": "9aabbcb2c18def7b"
+  },
+  "Inline code": {
+    "text": "行內程式碼",
+    "source": "e767deee633e3545"
+  },
+  "Bullet list": {
+    "text": "項目符號清單",
+    "source": "a2b5baef0f36f6b9"
+  },
+  "Numbered list": {
+    "text": "編號清單",
+    "source": "cc62f6c7b2a82fd1"
+  },
+  "Quote": {
+    "text": "引言",
+    "source": "eb4cdebd82bf1194"
+  },
+  "Code block": {
+    "text": "程式碼區塊",
+    "source": "7545380a2996b3b3"
+  },
+  "Insert table": {
+    "text": "插入表格",
+    "source": "67318ec2002d6370"
+  },
+  "Title": {
+    "text": "標題",
+    "source": "7e8cd2056da73a7f"
+  },
+  "Save note": {
+    "text": "儲存筆記",
+    "source": "6501e1ced8da0bff"
+  },
+  "Cancel": {
+    "text": "取消",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Move to Trash": {
+    "text": "移至垃圾桶",
+    "source": "9adcdf33dce13da7"
+  },
+  "Note saved.": {
+    "text": "筆記已儲存。",
+    "source": "2a4a9548cd5f9090"
+  },
+  "Loading editor…": {
+    "text": "正在載入編輯器…",
+    "source": "fafb50ef95a20680"
+  },
+  "Add link": {
+    "text": "新增連結",
+    "source": "dfe9ca4d0f96ed0a"
+  },
+  "Note": {
+    "text": "筆記",
+    "source": "d8da2c49df39d91d"
+  }
+}

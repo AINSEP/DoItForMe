@@ -1,0 +1,66 @@
+{
+  "Add a plugin": {
+    "text": "Додати плагін",
+    "source": "98bbc50a6300f9ec"
+  },
+  "Choose a file": {
+    "text": "Вибрати файл",
+    "source": "3e10c3cd6e0d1448"
+  },
+  "Upload a .zip": {
+    "text": "Завантажити .zip",
+    "source": "5d4a1d27647f0413"
+  },
+  "Install plugin": {
+    "text": "Встановити плагін",
+    "source": "2364766974ef175a"
+  },
+  "Installed": {
+    "text": "Встановлено",
+    "source": "f8b32f4e92bd84ce"
+  },
+  "Downloaded": {
+    "text": "Завантажено",
+    "source": "f0b0738f75b8bcd1"
+  },
+  "Marketplace": {
+    "text": "Маркетплейс",
+    "source": "c608981d8d68fa4f"
+  },
+  "Connect": {
+    "text": "Підключити",
+    "source": "1a2303ede07493ac"
+  },
+  "Plugin details": {
+    "text": "Відомості про плагін",
+    "source": "1ac4217fbe606f46"
+  },
+  "Enabled": {
+    "text": "Увімкнено",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Disabled": {
+    "text": "Вимкнено",
+    "source": "75081b593d15cf6e"
+  },
+  "Package files": {
+    "text": "Файли пакета",
+    "source": "0ae7e5128ad41af5"
+  },
+  "Close preview": {
+    "text": "Закрити перегляд",
+    "source": "7d8ab368210c5ae8"
+  },
+  "Fullscreen": {
+    "text": "Повноекранний режим",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Exit fullscreen": {
+    "text": "Вийти з повноекранного режиму",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Available": {
+    "text": "Доступно",
+    "source": "e674447337e83c13"
+  }
+}

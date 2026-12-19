@@ -1,0 +1,30 @@
+{
+  "Pause": {
+    "text": "หยุดชั่วคราว",
+    "source": "858e4ba7a29fd38b"
+  },
+  "Resume": {
+    "text": "ดำเนินการต่อ",
+    "source": "d640c7421da06661"
+  },
+  "(optional)": {
+    "text": "(ไม่บังคับ)",
+    "source": "0059798b7f7023e4"
+  },
+  "Save changes": {
+    "text": "บันทึกการเปลี่ยนแปลง",
+    "source": "dd0ae7a5cbcf2339"
+  },
+  "Copy": {
+    "text": "คัดลอก",
+    "source": "e21f935f11d7e966"
+  },
+  "Scheduled": {
+    "text": "ตั้งเวลาแล้ว",
+    "source": "4724f344c1c0e4a1"
+  },
+  "failed": {
+    "text": "ล้มเหลว",
+    "source": "5d28a90f4498a814"
+  }
+}

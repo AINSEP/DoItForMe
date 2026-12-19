@@ -1,0 +1,302 @@
+{
+  "Skip to content": {
+    "text": "Vai al contenuto",
+    "source": "ac576a66d4563e60"
+  },
+  "Soon": {
+    "text": "Presto",
+    "source": "cf0ee3547a4e51a5"
+  },
+  "Coming soon": {
+    "text": "Prossimamente",
+    "source": "4f7d64017689437e"
+  },
+  "Docs": {
+    "text": "Documentazione",
+    "source": "7af023c43013b9a5"
+  },
+  "Files": {
+    "text": "File",
+    "source": "abc7e9892806b047"
+  },
+  "Studio": {
+    "text": "Studio",
+    "source": "0aa91af2ec4c1fd7"
+  },
+  "Administration": {
+    "text": "Amministrazione",
+    "source": "4b42c6690ebeb867"
+  },
+  "Library": {
+    "text": "Libreria",
+    "source": "dc20b3d5d2cddf82"
+  },
+  "Memory": {
+    "text": "Memoria",
+    "source": "c3963aedaac6c83c"
+  },
+  "Media": {
+    "text": "Media",
+    "source": "d357175cfe8978d3"
+  },
+  "Documents": {
+    "text": "Documenti",
+    "source": "b4e929d8bcfe0418"
+  },
+  "All": {
+    "text": "Tutti",
+    "source": "a52ace420f2175d0"
+  },
+  "Images": {
+    "text": "Immagini",
+    "source": "be7e2f20129365c2"
+  },
+  "Videos": {
+    "text": "Video",
+    "source": "c9a9639463c21952"
+  },
+  "Installed": {
+    "text": "Installato",
+    "source": "f8b32f4e92bd84ce"
+  },
+  "Downloaded": {
+    "text": "Scaricato",
+    "source": "f0b0738f75b8bcd1"
+  },
+  "Add a plugin": {
+    "text": "Aggiungi un plugin",
+    "source": "98bbc50a6300f9ec"
+  },
+  "Marketplace": {
+    "text": "Marketplace",
+    "source": "c608981d8d68fa4f"
+  },
+  "External MCP": {
+    "text": "MCP esterno",
+    "source": "c098711cc3f35809"
+  },
+  "Always allow": {
+    "text": "Consenti sempre",
+    "source": "977618bd8bc7eef4"
+  },
+  "MCP Server": {
+    "text": "Server MCP",
+    "source": "960e444e99771619"
+  },
+  "Webhooks": {
+    "text": "Webhooks",
+    "source": "45808d75bf8911fa"
+  },
+  "Playground": {
+    "text": "Area giochi",
+    "source": "a6273fb551f223ce"
+  },
+  "Plugins": {
+    "text": "Plugin",
+    "source": "9514b7ff4860ead7"
+  },
+  "Agent Plugins": {
+    "text": "Plugin degli agenti",
+    "source": "3ff77eaf8d8f561a"
+  },
+  "Skills": {
+    "text": "Competenze",
+    "source": "66d0f523a379b2de"
+  },
+  "Integrations": {
+    "text": "Integrazioni",
+    "source": "090512d93fcc3c0d"
+  },
+  "Settings": {
+    "text": "Impostazioni",
+    "source": "74a883a037bc227f"
+  },
+  "Secrets": {
+    "text": "Segreti",
+    "source": "d8707d411d997657"
+  },
+  "Assistant": {
+    "text": "Assistente",
+    "source": "391e405152779acc"
+  },
+  "Close assistant": {
+    "text": "Chiudi assistente",
+    "source": "5ff71d6b661cbfa1"
+  },
+  "Conversations": {
+    "text": "Conversazioni",
+    "source": "1d432f58690c2b4a"
+  },
+  "Chats": {
+    "text": "Chat",
+    "source": "ef5b4049bb367b05"
+  },
+  "Rename chat": {
+    "text": "Rinomina chat",
+    "source": "26076241b3226d1d"
+  },
+  "Double-click to rename": {
+    "text": "Fai doppio clic per rinominare",
+    "source": "2836c1fad7764204"
+  },
+  "Search conversations": {
+    "text": "Cerca conversazioni",
+    "source": "8abdf3b226e73179"
+  },
+  "No conversations yet": {
+    "text": "Ancora nessuna conversazione",
+    "source": "0d60084f056eb4cf"
+  },
+  "No matches": {
+    "text": "Nessuna corrispondenza",
+    "source": "2df01a03ff43400b"
+  },
+  "New": {
+    "text": "Nuova",
+    "source": "18fdd549b2ed367a"
+  },
+  "Untitled": {
+    "text": "Senza titolo",
+    "source": "f59ab8d1331b7b16"
+  },
+  "Send": {
+    "text": "Invia",
+    "source": "f6f4688ff23d50c6"
+  },
+  "Discard": {
+    "text": "Scarta",
+    "source": "eb1a70e39274bb76"
+  },
+  "Ask the assistant to do something…": {
+    "text": "Chiedi all'assistente di fare qualcosa…",
+    "source": "e32baaaf5f1be7e5"
+  },
+  "Notifications": {
+    "text": "Notifiche",
+    "source": "788011833a5a0f22"
+  },
+  "Owner": {
+    "text": "Proprietario",
+    "source": "4b1b8aa3608a26da"
+  },
+  "Source": {
+    "text": "Origine",
+    "source": "0e570ca6fabe24f9"
+  },
+  "Dismiss": {
+    "text": "Chiudi",
+    "source": "48845bff334a50a5"
+  },
+  "Loading memory…": {
+    "text": "Caricamento della memoria…",
+    "source": "bdb69c13aae85ef1"
+  },
+  "Loading workspace…": {
+    "text": "Caricamento spazio di lavoro…",
+    "source": "86ffadbbcc8f0e31"
+  },
+  "Show {label}": {
+    "text": "Mostra {label}",
+    "source": "333cda2ed291df7b"
+  },
+  "Hide {label}": {
+    "text": "Nascondi {label}",
+    "source": "466a69d37a669973"
+  },
+  "Main navigation": {
+    "text": "Navigazione principale",
+    "source": "eb355944b92d1058"
+  },
+  "App controls": {
+    "text": "Controlli dell’app",
+    "source": "6d2b371871155ae9"
+  },
+  "Expand sidebar": {
+    "text": "Espandi barra laterale",
+    "source": "37a5d6485e109bf6"
+  },
+  "Collapse sidebar": {
+    "text": "Comprimi barra laterale",
+    "source": "aab31cde23ba9783"
+  },
+  "Work": {
+    "text": "Lavoro",
+    "source": "104ab9213e28e4ff"
+  },
+  "Tasks": {
+    "text": "Attività",
+    "source": "b3a60e61a5233d05"
+  },
+  "All Tasks": {
+    "text": "Tutte le attività",
+    "source": "0799351bbf2c6777"
+  },
+  "Office": {
+    "text": "Ufficio",
+    "source": "9e380d9991e6b742"
+  },
+  "Chat": {
+    "text": "Conversazione",
+    "source": "460b3a7da007b7af"
+  },
+  "Inbox": {
+    "text": "Posta in arrivo",
+    "source": "94835ea2fcf775cd"
+  },
+  "Library Files": {
+    "text": "File della raccolta",
+    "source": "261f6dd3b6cdd65c"
+  },
+  "Notes": {
+    "text": "Note",
+    "source": "8a7525b1492fb848"
+  },
+  "Sheets": {
+    "text": "Fogli di calcolo",
+    "source": "10e78b267d721ec5"
+  },
+  "Schedules": {
+    "text": "Pianificazioni",
+    "source": "221ff19c904c30d0"
+  },
+  "Add-ons": {
+    "text": "Componenti aggiuntivi",
+    "source": "ccfc53fcbd494330"
+  },
+  "Action Items": {
+    "text": "Azioni da svolgere",
+    "source": "20965cdee97a4761"
+  },
+  "New chat": {
+    "text": "Nuova conversazione",
+    "source": "db18382a249e0206"
+  },
+  "Show conversations": {
+    "text": "Mostra conversazioni",
+    "source": "a50e7d6fd1d79071"
+  },
+  "Hide conversations": {
+    "text": "Nascondi conversazioni",
+    "source": "6124c83b03c79bd5"
+  },
+  "What can I help you with?": {
+    "text": "Come posso aiutarti?",
+    "source": "e6ca54f982426dcd"
+  },
+  "Open assistant": {
+    "text": "Apri assistente",
+    "source": "d95e0aaca4773591"
+  },
+  "Hide assistant": {
+    "text": "Nascondi assistente",
+    "source": "ef8be262ba932d30"
+  },
+  "Do It For Me": {
+    "text": "Do It For Me",
+    "source": "92df186300bd0e07"
+  },
+  "D": {
+    "text": "D",
+    "source": "3f39d5c348e5b79d"
+  }
+}

@@ -1,3 +1,4 @@
+import { translatedCatalogs } from './translated-catalogs.ts';
 import { memoryDiagnosticsEs, trashEs, activityEs, settingsEs, dashboardEs } from '@difm/admin';
 import { recoveryEn, recoveryEs } from './recovery-i18n.ts';
 import { actionModesEn, actionModesEs, browserEs, chatEs, notificationsEs, schedulesEs, shellEs, workspaceEs } from '@difm/contracts';
@@ -32,7 +33,7 @@ const calendarHostEs = {
   'Calendar refresh failed. Showing the last available events.': 'No se pudo actualizar el calendario. Se muestran los últimos eventos disponibles.',
 };
 
-export const dictionaries = {
+const baseDictionaries = {
   // Jini fills {name} with the transport wrapper's tool id (often a bare "Invoke"), so the running label drops it.
   en: mergeCatalogs(SETTINGS_DIALOG_DICTIONARIES.en, actionModesEn, recoveryEn, { 'Running {name}…': 'Working…', Stickies: 'Stickies' }),
   es: mergeCatalogs(
@@ -81,4 +82,10 @@ export const dictionaries = {
     dashboardEs,
     memoryDiagnosticsEs,
   ),
+};
+
+export const dictionaries: Record<string, Record<string, string>> & { en: Record<string, string> } = {
+  ...translatedCatalogs,
+  en: baseDictionaries.en,
+  es: mergeCatalogs(translatedCatalogs.es, baseDictionaries.es),
 };

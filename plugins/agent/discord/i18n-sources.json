@@ -1,0 +1,10 @@
+{
+  "es": {
+    "Receive messages from your Discord account in DMs and selected channels. DIFM replies to the originating message.": "e257995f3ff3e0fa",
+    "Paste one-line JSON with botToken and channelIds (an array of channel IDs, or [] for DMs only).": "def1dff43ae35df5",
+    "Discord bot credentials": "5e5168ce5ef4f99e",
+    "Discord bot": "edfc291b97bb99d7",
+    "Send this command to {account} in a DM or a selected private channel": "c41219e19c4b77d3",
+    "Discord bot setup": "e5d6e52649a8c369"
+  }
+}

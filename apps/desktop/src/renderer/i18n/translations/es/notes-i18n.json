@@ -1,0 +1,318 @@
+{
+  "Formatting": {
+    "text": "Formato",
+    "source": "29d4198e41d8221a"
+  },
+  "Text styles": {
+    "text": "Estilos de texto",
+    "source": "77fa0393a3f01f81"
+  },
+  "Block styles": {
+    "text": "Estilos de bloque",
+    "source": "5535b8377610d8a9"
+  },
+  "Insert": {
+    "text": "Insertar",
+    "source": "8aa318eb7eaa233a"
+  },
+  "History": {
+    "text": "Historial",
+    "source": "0e76960093379060"
+  },
+  "Bold": {
+    "text": "Negrita",
+    "source": "94fee62e68e257c0"
+  },
+  "Italic": {
+    "text": "Cursiva",
+    "source": "9bf37cb58a694456"
+  },
+  "Strikethrough": {
+    "text": "Tachado",
+    "source": "9aabbcb2c18def7b"
+  },
+  "Inline code": {
+    "text": "Código en línea",
+    "source": "e767deee633e3545"
+  },
+  "Bullet list": {
+    "text": "Lista con viñetas",
+    "source": "a2b5baef0f36f6b9"
+  },
+  "Numbered list": {
+    "text": "Lista numerada",
+    "source": "cc62f6c7b2a82fd1"
+  },
+  "Checklist": {
+    "text": "Lista de verificación",
+    "source": "7346030400bf2031"
+  },
+  "Quote": {
+    "text": "Cita",
+    "source": "eb4cdebd82bf1194"
+  },
+  "Code block": {
+    "text": "Bloque de código",
+    "source": "7545380a2996b3b3"
+  },
+  "Edit link": {
+    "text": "Editar enlace",
+    "source": "94026ca2d09f5a79"
+  },
+  "Link URL": {
+    "text": "URL del enlace",
+    "source": "9dfd0b9f8f42b404"
+  },
+  "Apply link": {
+    "text": "Aplicar enlace",
+    "source": "e810e30ed767b221"
+  },
+  "Remove link": {
+    "text": "Quitar enlace",
+    "source": "4953f897094826d3"
+  },
+  "Enter an HTTPS, HTTP, or mailto URL.": {
+    "text": "Introduce una URL HTTPS, HTTP o mailto.",
+    "source": "984bd05c09b5bd09"
+  },
+  "Insert table": {
+    "text": "Insertar tabla",
+    "source": "67318ec2002d6370"
+  },
+  "Add row": {
+    "text": "Añadir fila",
+    "source": "1868a8dd78ad9594"
+  },
+  "Add column": {
+    "text": "Añadir columna",
+    "source": "98be79c6ebd053a9"
+  },
+  "Delete table": {
+    "text": "Eliminar tabla",
+    "source": "c34051351939891f"
+  },
+  "Undo": {
+    "text": "Deshacer",
+    "source": "a8283ade31856f71"
+  },
+  "Redo": {
+    "text": "Rehacer",
+    "source": "74273989b0966e23"
+  },
+  "Markdown source": {
+    "text": "Código Markdown",
+    "source": "580118ba398a0c2d"
+  },
+  "Heading style": {
+    "text": "Estilo de encabezado",
+    "source": "c0c25b49311fca61"
+  },
+  "Insert Library image": {
+    "text": "Insertar imagen de la biblioteca",
+    "source": "ed99f65198628e14"
+  },
+  "Paragraph": {
+    "text": "Párrafo",
+    "source": "c3b03dd28595bab2"
+  },
+  "Heading {level}": {
+    "text": "Encabezado {level}",
+    "source": "a6cd260104569e9f"
+  },
+  "Document content": {
+    "text": "Contenido del documento",
+    "source": "e410b1278c393f79"
+  },
+  "Cover letter": {
+    "text": "Carta de presentación",
+    "source": "d9adba2207cb4f8c"
+  },
+  "Cover Letter": {
+    "text": "Carta de presentación",
+    "source": "1120f0ed04fb770f"
+  },
+  "{label} (Markdown)": {
+    "text": "{label} (Markdown)",
+    "source": "25c42cd34b471ca0"
+  },
+  "Search notes": {
+    "text": "Buscar notas",
+    "source": "6e7a2179a38e98d0"
+  },
+  "New note": {
+    "text": "Nueva nota",
+    "source": "76ea482f843e76e4"
+  },
+  "Back to notes": {
+    "text": "Volver a las notas",
+    "source": "2687ec1d6b28c778"
+  },
+  "Title": {
+    "text": "Título",
+    "source": "7e8cd2056da73a7f"
+  },
+  "Tags": {
+    "text": "Etiquetas",
+    "source": "1331275bc537b4c2"
+  },
+  "Separate tags with commas": {
+    "text": "Separa las etiquetas con comas",
+    "source": "6b6f5fd0403d0dbb"
+  },
+  "Save note": {
+    "text": "Guardar nota",
+    "source": "6501e1ced8da0bff"
+  },
+  "Save draft": {
+    "text": "Guardar borrador",
+    "source": "3de100106dd4e52e"
+  },
+  "Cancel": {
+    "text": "Cancelar",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Move to Trash": {
+    "text": "Mover a la papelera",
+    "source": "9adcdf33dce13da7"
+  },
+  "Confirm move to Trash": {
+    "text": "Confirmar traslado a la papelera",
+    "source": "a712c4aecf03e54e"
+  },
+  "Delete note": {
+    "text": "Eliminar nota",
+    "source": "b80e4f44233ee2d0"
+  },
+  "Confirm deletion": {
+    "text": "Confirmar eliminación",
+    "source": "fa57243dc0dd127d"
+  },
+  "Keep note": {
+    "text": "Conservar nota",
+    "source": "a6b004f1eb40c6cf"
+  },
+  "Note saved.": {
+    "text": "Nota guardada.",
+    "source": "2a4a9548cd5f9090"
+  },
+  "This note changed while you were editing. Your draft is still here.": {
+    "text": "Esta nota cambió mientras la editabas. Tu borrador sigue aquí.",
+    "source": "faaebcc56d4f1cca"
+  },
+  "Discard draft and reload": {
+    "text": "Descartar borrador y recargar",
+    "source": "3759666ca062b49f"
+  },
+  "Copy chat reference": {
+    "text": "Copiar referencia para el chat",
+    "source": "b70eca54c0377948"
+  },
+  "Reference copied. Paste it into your chat message.": {
+    "text": "Referencia copiada. Pégala en tu mensaje de chat.",
+    "source": "730e1ff7628751e6"
+  },
+  "Paste this reference into chat: {reference}": {
+    "text": "Pega esta referencia en el chat: {reference}",
+    "source": "20ef8e2d912329da"
+  },
+  "Loading notes…": {
+    "text": "Cargando notas…",
+    "source": "d38fae38cdbf6a2e"
+  },
+  "Loading note…": {
+    "text": "Cargando nota…",
+    "source": "7d2dbf76bf001e4a"
+  },
+  "Loading editor…": {
+    "text": "Cargando el editor…",
+    "source": "fafb50ef95a20680"
+  },
+  "No notes found": {
+    "text": "No se encontraron notas",
+    "source": "6dd41752c6b509e7"
+  },
+  "Showing the first 50 matches. Refine your search to see other notes.": {
+    "text": "Se muestran los primeros 50 resultados. Acota la búsqueda para ver otras notas.",
+    "source": "6dfe28fe2d52d53c"
+  },
+  "Open Do It For Me in Electron to manage notes": {
+    "text": "Abre Do It For Me en Electron para gestionar las notas.",
+    "source": "32d62957ef1c931a"
+  },
+  "Linked records": {
+    "text": "Registros vinculados",
+    "source": "38b56976cc46bad8"
+  },
+  "Find a record to link": {
+    "text": "Buscar un registro para vincular",
+    "source": "f44f3e55ca6ac589"
+  },
+  "Find a note, task, or Library item": {
+    "text": "Busca una nota, una tarea o un elemento de la biblioteca",
+    "source": "22d1121e20ea0ee0"
+  },
+  "Add link": {
+    "text": "Añadir enlace",
+    "source": "dfe9ca4d0f96ed0a"
+  },
+  "Remove link to {title}": {
+    "text": "Quitar enlace a {title}",
+    "source": "d79b872364758eb7"
+  },
+  "Backlinks": {
+    "text": "Enlaces entrantes",
+    "source": "b4278c6aa5a4b3a5"
+  },
+  "Note": {
+    "text": "Nota",
+    "source": "d8da2c49df39d91d"
+  },
+  "Task": {
+    "text": "Tarea",
+    "source": "4bc74b21357c6cf5"
+  },
+  "Document": {
+    "text": "Documento",
+    "source": "d6bd8c0aeee80fed"
+  },
+  "Image": {
+    "text": "Imagen",
+    "source": "1aa4cb0bcca76e92"
+  },
+  "Loading {label}…": {
+    "text": "Cargando {label}…",
+    "source": "28e56f0aa05b7005"
+  },
+  "{label} is unavailable in the Library.": {
+    "text": "{label} no está disponible en la biblioteca.",
+    "source": "40623db742adc6a4"
+  },
+  "The operation could not finish.": {
+    "text": "No se pudo completar la operación.",
+    "source": "d53f4ee5f0aa6bba"
+  },
+  "Open source": {
+    "text": "Abrir origen",
+    "source": "67a0d2e0dab41fca"
+  },
+  "Edit draft": {
+    "text": "Editar borrador",
+    "source": "4452cbdbee0f5f51"
+  },
+  "{title} ({kind})": {
+    "text": "{title} ({kind})",
+    "source": "b78b073194561673"
+  },
+  "{kind} {id}": {
+    "text": "{kind} {id}",
+    "source": "cd2034e17ae6ac68"
+  },
+  "Move note to Trash?": {
+    "text": "¿Mover la nota a la papelera?",
+    "source": "e474747ac2e6feae"
+  },
+  "Move “{title}” to Trash?": {
+    "text": "¿Mover «{title}» a la papelera?",
+    "source": "8c3127ba95753ff2"
+  }
+}

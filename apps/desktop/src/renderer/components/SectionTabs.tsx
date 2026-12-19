@@ -9,9 +9,10 @@ function moveTab({ event, tabs, active, select }: {
   event: KeyboardEvent<HTMLDivElement>; tabs: readonly SectionTab[]; active: string; select: (id: string) => void;
 }) {
   const index = tabs.findIndex(({ id }) => id === active);
+  const step = getComputedStyle(event.currentTarget).direction === 'rtl' ? -1 : 1;
   const keys: Record<string, number> = {
-    ArrowLeft: (index + tabs.length - 1) % tabs.length,
-    ArrowRight: (index + 1) % tabs.length,
+    ArrowLeft: (index + tabs.length - step) % tabs.length,
+    ArrowRight: (index + step + tabs.length) % tabs.length,
     Home: 0,
     End: tabs.length - 1,
   };

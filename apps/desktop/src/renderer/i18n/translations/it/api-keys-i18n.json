@@ -1,0 +1,90 @@
+{
+  "Plugins": {
+    "text": "Plugin",
+    "source": "9514b7ff4860ead7"
+  },
+  "Close": {
+    "text": "Chiudi",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Try again": {
+    "text": "Riprova",
+    "source": "d8b8392e2c542950"
+  },
+  "Save": {
+    "text": "Salva",
+    "source": "1509f561f2416598"
+  },
+  "Connect": {
+    "text": "Connetti",
+    "source": "1a2303ede07493ac"
+  },
+  "Test": {
+    "text": "Prova",
+    "source": "532eaabd9574880d"
+  },
+  "Remove": {
+    "text": "Rimuovi",
+    "source": "c3812fc4acb861d5"
+  },
+  "Cancel": {
+    "text": "Annulla",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "API key": {
+    "text": "Chiave API",
+    "source": "16f0ee47f993d627"
+  },
+  "Works for": {
+    "text": "Compatibile con",
+    "source": "dd8110e999575051"
+  },
+  "Add your API keys": {
+    "text": "Aggiungi le tue chiavi API",
+    "source": "cc1ffa6974de9947"
+  },
+  "Paste a key or sign in to connect a provider or plugin.": {
+    "text": "Incolla una chiave o accedi per collegare un fornitore o un plugin.",
+    "source": "f0e0dc15ffc2e37b"
+  },
+  "AI model providers": {
+    "text": "Fornitori di modelli IA",
+    "source": "8b38cbfb21b4e9c0"
+  },
+  "Custom keys": {
+    "text": "Chiavi personalizzate",
+    "source": "eef6e3f53420b93e"
+  },
+  "Loading credentials…": {
+    "text": "Caricamento delle credenziali…",
+    "source": "f95763a4d76c6868"
+  },
+  "Could not load credentials.": {
+    "text": "Impossibile caricare le credenziali.",
+    "source": "bff6d847fea4629b"
+  },
+  "Add key": {
+    "text": "Aggiungi chiave",
+    "source": "12626d65b219dd74"
+  },
+  "Replace key": {
+    "text": "Sostituisci chiave",
+    "source": "548dca59aca6ba0f"
+  },
+  "Key name": {
+    "text": "Nome della chiave",
+    "source": "6f245e973f7ecc2b"
+  },
+  "Paste your key": {
+    "text": "Incolla la tua chiave",
+    "source": "e3c28a4d426ddf87"
+  },
+  "Manage all secrets": {
+    "text": "Gestisci tutti i segreti",
+    "source": "fc39a7a705b1ad5a"
+  },
+  "Keys are stored in your sealed vault.": {
+    "text": "Le chiavi sono conservate nella tua cassaforte protetta.",
+    "source": "2855869f54cb914a"
+  }
+}

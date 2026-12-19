@@ -186,14 +186,15 @@ function TrashRows({ ui, data, error, actions, selectAudit }: {
   return <TrashTable ui={ui} items={data.items} ids={actions.ids} toggle={actions.toggle} selectAll={actions.selectAll} openAudit={selectAudit} />;
 }
 
-function actionStatus({ action, count }: { action: Action; count: number }) {
-  if (action === 'restore') return count === 1 ? 'Restored {count} item.' : 'Restored {count} items.';
-  return count === 1 ? 'Permanently deleted {count} item.' : 'Permanently deleted {count} items.';
+function actionMessages(action: Action) {
+  return action === 'restore'
+    ? { one: 'Restored {count} item.', other: 'Restored {count} items.' }
+    : { one: 'Permanently deleted {count} item.', other: 'Permanently deleted {count} items.' };
 }
 
 export function Trash({ ui, bridge, useData, useActions }: { bridge?: TrashControls; useData: typeof useTrashData; useActions: typeof useTrashActions } & { ui: AdminUi }) {
   const { useFormats, PageHeading } = ui;
-  const { t, number } = useFormats();
+  const { t, plural } = useFormats();
   const { data, error, refreshing, load } = useData(bridge);
   const items = data?.items ?? [];
   const actions = useActions(bridge, items, load);
@@ -204,7 +205,7 @@ export function Trash({ ui, bridge, useData, useActions }: { bridge?: TrashContr
     <PageHeading kicker={t('Administration')} title={t('Trash')} description={retentionDescription(data?.retention, t)} />
     <TrashToolbar ui={ui} refreshing={refreshing} load={load} count={items.length} actions={actions} />
     {alert && <p role="alert" className="difm-trash-error">{t(alert)}</p>}
-    {actions.status && <p role="status">{t(actionStatus(actions.status), { count: number(actions.status.count) })}</p>}
+    {actions.status && <p role="status">{plural(actions.status.count, actionMessages(actions.status.action))}</p>}
     <TrashRows ui={ui} data={data} error={error} actions={actions} selectAudit={setAudit} />
     {audit && <AuditDialog ui={ui} key={audit.id} item={audit} bridge={bridge} close={() => setAudit(undefined)} />}
   </section>;
