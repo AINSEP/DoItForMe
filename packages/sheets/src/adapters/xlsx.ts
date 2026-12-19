@@ -151,19 +151,27 @@ function putCell(target: ExcelSheet, { row, column, value, formula }: SheetCell)
     cell.value = { ...formulaForCopy({ value: cell.value, formula: formula.slice(1) }), result };
   } else if (cell.formula || scalar({ value: cell.value }) !== value) cell.value = value;
 }
-export async function writeSheetRows({ columns, rows }: {
-  columns: string[]; rows: (SheetValue | Date)[][];
-}) {
+function workbookCellBytes(value: SheetValue | Date) {
+  if (typeof value === 'string' && value.length > sheetLimits.cellChars) throw new Error('A workbook cell is too long.');
+  return typeof value === 'string' ? Buffer.byteLength(value) : 16;
+}
+
+function validateSheetRows(columns: string[], rows: (SheetValue | Date)[][]) {
   checkSheetSize({ rows: rows.length + 1, columns: columns.length });
   let size = 0;
   for (const row of [columns, ...rows]) {
     if (row.length !== columns.length) throw new Error('Every row must match the column count.');
     for (const value of row) {
-      if (typeof value === 'string' && value.length > sheetLimits.cellChars) throw new Error('A workbook cell is too long.');
-      size += typeof value === 'string' ? Buffer.byteLength(value) : 16;
+      size += workbookCellBytes(value);
     }
   }
   if (size > sheetLimits.bytes) throw new Error('The rows exceed the workbook size limit.');
+}
+
+export async function writeSheetRows({ columns, rows }: {
+  columns: string[]; rows: (SheetValue | Date)[][];
+}) {
+  validateSheetRows(columns, rows);
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet('Extracted data');
   sheet.addRow(columns);
