@@ -15,7 +15,7 @@ async function interrupt(t: TestContext, status: Signal, decision?: 'approved' |
   t.after(() => db.close());
   await migrateAppStorage({ db, file: ':memory:' });
   const activity = createToolActivity(db);
-  const audit = bindCommandActivity({ activity, registry: { describe: () => undefined },
+  const audit = bindCommandActivity({ activity, registry: { describe: () => null },
     agentForRun: () => 'agent', resolveCommandId: (id) => id });
   const bridge = bindAssistantBridge(audit, { run: async (_, work) => work(),
     readContext: () => undefined, readRun: () => undefined });
