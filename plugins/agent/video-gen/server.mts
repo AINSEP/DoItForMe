@@ -1,11 +1,11 @@
 import { open, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { DEFAULT_POLL_INTERVAL_MS } from '@jini-ai/integrations/media-providers';
 import { actionContext, checkedFetch, progress, readJson, saveResponse } from './media.mjs';
+import { deepInfraVideoRequest, videoModel as model } from './request.mjs';
 import { serve } from './rpc.mjs';
 
-const model = 'PrunaAI/p-video';
-const endpoint = 'https://api.deepinfra.com/v1/openai/videos';
 const ratios = ['16:9', '9:16', '1:1', '4:3', '3:4', '3:2', '2:3'];
 const parameters = {
   type: 'object', additionalProperties: false, required: ['prompt'],
@@ -23,7 +23,7 @@ function quote(args: Record<string, unknown>) {
   if (Object.keys(args).some((key) => !Object.hasOwn(parameters.properties, key)) ||
       typeof prompt !== 'string' || !prompt.trim() || prompt.length > 4000 ||
       (args['model'] !== undefined && args['model'] !== model) ||
-      (resolution !== '720p' && resolution !== '1080p') || !ratios.some((value) => value === aspectRatio) ||
+      (resolution !== '720p' && resolution !== '1080p') || typeof aspectRatio !== 'string' || !ratios.includes(aspectRatio) ||
       typeof seconds !== 'number' || !Number.isInteger(seconds) || seconds < 1 || seconds > 10 ||
       (seed !== undefined && (typeof seed !== 'number' || !Number.isInteger(seed) || seed < 0 || seed > 2147483647)) ||
       (imageReference !== undefined && (typeof imageReference !== 'string' || !/^LIB:[0-9a-f-]{36}$/u.test(imageReference)))) {
@@ -42,16 +42,30 @@ function jobState(job: unknown) {
   return { id: job.id, status: job.status, percent };
 }
 
+async function verifyVideo(file: string) {
+  const handle = await open(file, 'r');
+  try {
+    const header = Buffer.alloc(12);
+    const { bytesRead } = await handle.read(header);
+    if (bytesRead < 12 || header.toString('ascii', 4, 8) !== 'ftyp') throw new Error('The provider returned an unsupported video format.');
+  } finally { await handle.close(); }
+}
+
+async function readReference(directory: string, imageReference: string | undefined) {
+  if (!imageReference) return undefined;
+  const source = await readFile(path.join(directory, 'input-image'));
+  return `data:${process.env['DIFM_PLUGIN_INPUT_MIME']};base64,${source.toString('base64')}`;
+}
+
 async function generate(args: Record<string, unknown>, requestSignal: AbortSignal) {
   const { arguments: { prompt, resolution, aspectRatio, seconds, seed, imageReference } } = quote(args);
   const { directory, headers } = actionContext();
   const signal = AbortSignal.any([requestSignal, AbortSignal.timeout(255_000)]);
-  const source = imageReference ? await readFile(path.join(directory, 'input-image')) : undefined;
-  const imageUrl = source ? `data:${process.env['DIFM_PLUGIN_INPUT_MIME']};base64,${source.toString('base64')}` : undefined;
+  const imageUrl = await readReference(directory, imageReference);
   await progress(directory, 'Submitting video job…');
-  const body = JSON.stringify({ model, prompt, seconds: String(seconds), size: resolution, aspect_ratio: aspectRatio, seed, image_url: imageUrl });
+  const { body, contentType, endpoint } = deepInfraVideoRequest({ prompt, seconds, resolution, aspectRatio, seed, imageUrl });
   let job = jobState(await readJson(await checkedFetch(endpoint, {
-    method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body, signal,
+    method: 'POST', headers: { ...headers, 'Content-Type': contentType }, body: JSON.stringify(body), signal,
   }), 64 * 1024));
   const { id } = job;
   const url = `${endpoint}/${encodeURIComponent(id)}`;
@@ -60,19 +74,14 @@ async function generate(args: Record<string, unknown>, requestSignal: AbortSigna
       if (!['queued', 'pending', 'in_progress', 'processing', 'running'].includes(job.status)) throw new Error('Video generation ended without a result.');
       const state = job.status === 'queued' || job.status === 'pending' ? 'Queued' : 'Generating video';
       await progress(directory, `${state}${job.percent === undefined ? '…' : ` · ${job.percent}%`}`);
-      await delay(5_000, undefined, { signal });
+      await delay(DEFAULT_POLL_INTERVAL_MS, undefined, { signal });
       job = jobState(await readJson(await checkedFetch(url, { headers, signal }), 64 * 1024));
       if (job.id !== id) throw new Error('The provider returned a different job.');
     }
     await progress(directory, 'Downloading generated video…');
     const file = path.join(directory, 'video');
     await saveResponse(await checkedFetch(url + '/content', { headers, signal }), file, 200 * 1024 * 1024, signal);
-    const handle = await open(file, 'r');
-    try {
-      const header = Buffer.alloc(12);
-      const { bytesRead } = await handle.read(header);
-      if (bytesRead < 12 || header.toString('ascii', 4, 8) !== 'ftyp') throw new Error('The provider returned an unsupported video format.');
-    } finally { await handle.close(); }
+    await verifyVideo(file);
     return { assets: [{ file: 'video', name: 'Generated video.mp4', kind: 'video' }], jobId: id };
   } catch (error) {
     const reason = error instanceof Error && error.name !== 'AbortError' ? error.message : 'Local polling was interrupted.';

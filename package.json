@@ -43,7 +43,7 @@
     "@difm/editor": "workspace:*",
     "@difm/pdf": "workspace:*",
     "@jini-ai/agent-runtime": "0.7.31",
-    "@jini-ai/core": "0.7.31",
+    "@jini-ai/core": "0.7.32",
     "@jini-ai/daemon": "0.7.31",
     "@jini-ai/mcp": "0.7.31",
     "@jini-ai/platform": "0.7.31",

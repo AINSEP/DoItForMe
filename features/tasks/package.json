@@ -45,7 +45,7 @@
     "@difm/scheduler": "workspace:*",
     "@jini-ai/ui": "0.7.31",
     "react": "19.3.1",
-    "@jini-ai/core": "0.7.31",
+    "@jini-ai/core": "0.7.32",
     "@jini-ai/db": "0.7.31",
     "csv-parse": "7.0.3",
     "@jini-ai/platform": "0.7.31",
