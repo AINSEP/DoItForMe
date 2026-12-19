@@ -8,14 +8,14 @@ pnpm workspaces are declared in `pnpm-workspace.yaml`. Use Node 24 or newer and 
 
 ## GitHub Actions
 - CI runs `pnpm run gates`, `pnpm run guards:fixtures`, `pnpm test`, and the deterministic tool-coverage behavior tests with a synthetic engine. See [CI checks](development/ci.md).
-- Never run `pnpm run evals`, demo-script cases, journeys, or anything that needs a real engine login or the owner's accounts in CI.
+- Run AI evals in Codex Cloud or through an explicit CI workflow dispatch at the owner’s or coordinator’s request. Push-triggered CI never runs AI evals or demo-script cases. CI does not run scripted journeys or use real engine logins or the owner’s accounts.
 
 ## Codex Cloud
 - Before every push, run `pnpm run check:quick` (Oxlint + tsrs on changed files, about 300 MB, a few seconds). Never run full lint, typecheck or gates on the owner's Mac; CI runs them.
-- Setup script: `bash scripts/codex-cloud-setup.sh` (apt libs for headless Electron, `corepack enable`, `pnpm install --frozen-lockfile`, `pnpm run build`).
+- Setup script: `bash scripts/codex-cloud-setup.sh` (headless libraries, pinned dependencies and Chromium, and the browser host build).
 - Gates: `pnpm run gates` (lint + typecheck + build).
 - Do NOT run automated test suites (`pnpm test`, vitest, Playwright test runner, e2e). Verify with gates plus a browser-mode hand-check.
-- Exception: the AI evals (`pnpm run evals`) may run, but only when the owner or the coordinator asks. Never in CI, in Codex Cloud, or automatically.
+- Exception: run AI evals in Codex Cloud only when the owner or coordinator asks. Use [the external-driver setup](development/codex-cloud.md) and keep 15–30 compatible multi-turn cases in one batch session.
 - Exception: scripted browser journeys (`pnpm run journeys`) run only when the owner or coordinator asks. Never in CI, in Codex Cloud, or automatically.
 - Hand-check: `pnpm run dev` in browser mode on its own port (never 5176) with a throwaway data dir, base URL `http://localhost:<port>` (127.0.0.1 returns 403). Open every modal, click every button, fill every field. Use Playwright's bundled Chromium, never the owner's Google Chrome.app or `channel: 'chrome'`.
 - Electron in the cloud: wrap launches in `xvfb-run -a`, and always use a temp `--user-data-dir`.
