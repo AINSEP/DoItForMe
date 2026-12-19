@@ -55,7 +55,7 @@ import { measureEfficiency } from './lib/efficiency.mjs';
 import { DEMO_CASE_COUNT } from './lib/demo-metadata.mjs';
 import { catalogCleanupFailure, catalogFixtureCheckpointFailure, catalogFixtureRequirementFailure } from './lib/failure.mjs';
 import { measureInvokes, summaryLines } from './lib/invoke-metrics.mjs';
-import { failureAttempt, FAIL, gradeChecks, harnessError, HARNESS_ERROR, mergeCaptureOutcome, PASS, summaryLine } from './lib/outcome.mjs';
+import { failureAttempt, FAIL, gradeChecks, harnessError, HARNESS_ERROR, mergeCaptureOutcome, PASS, preflightError, summaryLine } from './lib/outcome.mjs';
 import { preflight, verifiedCalendarSeed } from './lib/preflight.mjs';
 
 const repo = path.resolve(import.meta.dirname, '..');
@@ -631,7 +631,7 @@ async function admitCase({ page, dataDir, cc, state, engine, browserFixture, ser
   // Before the first model turn: the case may start only when the server answers, the page is
   // attached and every seeded fixture still verifies in the live data.
   const ready = await casePreflight({ page, serverUrl, dataDir, expected: state.fixtureExpected });
-  if (!ready.ok) throw harnessError(`Preflight failed: ${ready.reason}`);
+  if (!ready.ok) throw preflightError(ready.reason);
   await waitForStartingEngine(page, engine);
   return { turns, since, realSince, checkWith };
 }

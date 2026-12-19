@@ -4,9 +4,10 @@ export function catalogCleanupFailure(operation, error) {
   return `  Could not ${operation}${code}.`;
 }
 
-export function catalogApprovalFailure(error) {
-  const code = typeof error?.code === 'string' && /^[A-Z][A-Z0-9_]{1,30}$/u.test(error.code) ? ` (${error.code})` : '';
-  return `The approval control did not respond. Retry the card or check the app for a stuck approval${code}.`;
+export function catalogApprovalFailure(cause) {
+  return Object.assign(new Error('The approval control did not respond. Retry the card or check the app for a stuck approval.', { cause }), {
+    code: 'EVAL_APPROVAL_CLICK_TIMEOUT',
+  });
 }
 
 export function catalogFixtureRequirementFailure(requirement, error) {

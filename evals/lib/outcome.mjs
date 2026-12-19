@@ -23,6 +23,19 @@ export class HarnessError extends Error {
 
 export const harnessError = (reason, cause) => new HarnessError(reason, cause === undefined ? undefined : { cause });
 
+export function preflightError(reason, cause) {
+  return Object.assign(harnessError(`Preflight failed: ${reason}`, cause), { code: 'EVAL_PREFLIGHT_FAILED' });
+}
+
+const diagnosticCodes = new Set([
+  'EVAL_APPROVAL_CLICK_TIMEOUT', 'EVAL_HOST_SPAWN_FAILED', 'EVAL_HOST_EXITED', 'EVAL_HOST_TIMEOUT',
+  'EVAL_PREFLIGHT_FAILED', 'EVAL_SEED_CALENDAR_MISMATCH', 'EVAL_SEED_IMPORT_FAILED', 'EVAL_SEED_FILE_MISSING', 'EVAL_SEED_DOCUMENT_CONTENT',
+]);
+
+function failureCode(error) {
+  return diagnosticCodes.has(error?.code) ? error.code : 'EVAL_UNEXPECTED_FAILURE';
+}
+
 const short = (text, max = 300) => {
   const value = String(text ?? '').replace(/\s+/gu, ' ').trim();
   return value.length > max ? value.slice(0, max - 1) + '…' : value;
@@ -66,7 +79,7 @@ export function classifyError(error, { phase = 'turn', pageErrors = [], provenFa
 
 export function failureAttempt(error, context = {}) {
   const message = short(errorMessage(error));
-  return { ...classifyFailure(error, message, context), error: message, code: 'EVAL_UNEXPECTED_FAILURE' };
+  return { ...classifyFailure(error, message, context), error: message, code: failureCode(error) };
 }
 
 function classifyFailure(error, message, { phase = 'turn', pageErrors = [], provenFailure }) {
