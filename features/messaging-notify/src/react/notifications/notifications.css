@@ -23,12 +23,12 @@
   font-size: var(--text-sm); line-height: 1.4;
 }
 .difm-notification-item + .difm-notification-item { border-block-start: 1px solid var(--border); }
-.difm-notification-item[data-unread="true"] { background: var(--surface-2); }
+.difm-notification-item[data-unread="true"] { background: var(--surface); }
 .difm-notification-item[data-unread="true"]::before {
   content: ''; position: absolute; inset-inline-start: var(--space-1-5); inset-block-start: calc(var(--space-3) + 6px);
   inline-size: 6px; block-size: 6px; border-radius: var(--r-round); background: var(--accent);
 }
-.difm-notification-item:has(.difm-notification-open):hover { background: var(--surface-3); }
+.difm-notification-item:has(.difm-notification-open):is(:hover, :focus-within) { background: var(--surface-2); }
 /* The title is the item's link; its ::after stretches over the row so the whole row opens it. */
 .difm-notification-title { color: var(--fg); font-weight: var(--weight-semibold); }
 .difm-notification-open { text-decoration: none; }
@@ -41,7 +41,7 @@
 .difm-inline-link:hover { text-decoration-color: currentColor; }
 .difm-notification-item small, .difm-notification-meta { color: var(--muted); font-size: var(--text-xs); }
 .difm-notification-meta { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1) var(--space-2); }
-.difm-notification-status { padding: 0 var(--space-1-5); border-radius: var(--r-pill); background: var(--surface-3); }
+.difm-notification-status { padding: 0 var(--space-1-5); border-radius: var(--r-pill); background: var(--surface-2); }
 .difm-notification-status[data-tone='warning'] { background: var(--warning-soft); color: var(--warning); font-weight: var(--weight-medium); }
 .difm-notification-retry {
   position: relative; z-index: 1; margin-inline-start: auto; padding: 0 var(--space-1-5); border: 0; border-radius: var(--r-sm);
