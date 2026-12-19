@@ -135,3 +135,26 @@ it('fits conversation history inside a narrow chat column in both inline and dra
     await browser.close();
   }
 });
+
+it('applies one density-aware inline gutter to Slides, including in fullscreen', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.setContent(`<main class="difm-page-content">
+      <section class="difm-slides-editor"><header class="difm-slide-toolbar"></header></section>
+    </main>`);
+    await page.addStyleTag({ content: sheets.join('\n') });
+    for (const [gutter, fullscreen] of [[16, false], [24, true]] as const) {
+      const insets = await page.evaluate(([size, full]) => {
+        document.documentElement.style.setProperty('--jini-space-4', `${size}px`);
+        const host = document.querySelector('.difm-page-content')!;
+        const toolbar = document.querySelector('.difm-slide-toolbar')!;
+        toolbar.toggleAttribute('data-fullscreen', full);
+        return [getComputedStyle(host).paddingInlineStart, getComputedStyle(toolbar).paddingInlineStart];
+      }, [gutter, fullscreen] as const);
+      assert.deepEqual(insets, ['0px', `${gutter}px`]);
+    }
+  } finally {
+    await browser.close();
+  }
+});
