@@ -248,9 +248,6 @@ importers:
       jsdom:
         specifier: 29.1.1
         version: 29.1.1(@noble/hashes@1.8.0)
-      mammoth:
-        specifier: ^1.13.0
-        version: 1.13.1
       marked:
         specifier: ^17.0.6
         version: 17.0.6
