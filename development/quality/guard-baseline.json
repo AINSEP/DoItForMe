@@ -1137,13 +1137,6 @@
       "value": 13
     },
     {
-      "rule": "lint/complexity",
-      "file": "packages/memory/src/write-policy.ts",
-      "key": "validateDraft:complex",
-      "related": [],
-      "value": 12
-    },
-    {
       "rule": "lint/difm/icon-button-name",
       "file": "packages/editor/src/document.tsx",
       "key": "WordProcessor:name:Give the icon-only button a translated label, title, or accessible name.:0d1cb87c465a64af1d70",

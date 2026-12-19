@@ -1293,7 +1293,7 @@
       ]
     },
     "ipc difm:memory:mutate/create": {
-      "note": "Chat proposes a memory for user approval.",
+      "note": "Chat saves a safe proposal immediately when auto-save is on; other proposals wait for review.",
       "tools": [
         "memory_propose"
       ]
@@ -2773,6 +2773,9 @@
         "workspace_select_section"
       ]
     },
+    "ipc difm:commands:invoke/memory.summary": {
+      "tools": ["memory.summary"]
+    },
     "ipc difm:commands:invoke/learning.feed": {
       "tools": [
         "learning.feed"
@@ -2937,8 +2940,9 @@
       ]
     },
     "route /memory": {
-      "note": "Acceptance and editing stay in Memory.",
+      "note": "Review candidates in Memory; safe proposals can save immediately.",
       "tools": [
+        "memory.summary",
         "memory_search",
         "memory_propose"
       ]
