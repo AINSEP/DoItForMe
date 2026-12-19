@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 import type { LearningMemory } from './context.js';
 import { learningDdl } from './migration.js';
 import { createLearningStore } from './store.js';
 import { createLearningService } from './service.js';
 
-function setup() {
+function setup(t: TestContext) {
   const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
   db.exec(learningDdl());
   db.exec(`CREATE TABLE memory_entries (
     id TEXT PRIMARY KEY, text TEXT NOT NULL, kind TEXT NOT NULL, state TEXT NOT NULL,
@@ -40,8 +41,8 @@ function setup() {
   return { db, service, store, changed, memoryRow };
 }
 
-test('a safe proposal is applied when auto-apply is on', () => {
-  const { service, memoryRow, changed } = setup();
+test('a safe proposal is applied when auto-apply is on', (t) => {
+  const { service, memoryRow, changed } = setup(t);
   const result = service.applyProposal({ draft: { text: 'Prefers morning meetings', kind: 'preference' }, runId: 'run-1', trigger: 'remember' });
   assert.equal(result.status, 'applied');
   assert.equal(memoryRow(result.id!)?.state, 'accepted');
@@ -51,8 +52,8 @@ test('a safe proposal is applied when auto-apply is on', () => {
   assert.equal(changed.length, 1);
 });
 
-test('a risky proposal waits for review', () => {
-  const { service, memoryRow } = setup();
+test('a risky proposal waits for review', (t) => {
+  const { service, memoryRow } = setup(t);
   const result = service.applyProposal({ draft: { text: 'Send the invoice automatically', kind: 'instruction' }, runId: 'run-2' });
   assert.equal(result.status, 'pending');
   assert.equal(memoryRow(result.id!)?.state, 'candidate');
@@ -61,14 +62,14 @@ test('a risky proposal waits for review', () => {
   assert.equal(event.canUndo, false);
 });
 
-test('a duplicate proposal records nothing', () => {
-  const { service } = setup();
+test('a duplicate proposal records nothing', (t) => {
+  const { service } = setup(t);
   service.applyProposal({ draft: { text: 'Likes tea', kind: 'preference' }, runId: 'run-1' });
   assert.deepEqual(service.applyProposal({ draft: { text: 'Likes tea', kind: 'preference' }, runId: 'run-1' }), { status: 'duplicate' });
 });
 
-test('a write-policy refusal is recorded without the text', () => {
-  const { service } = setup();
+test('a write-policy refusal is recorded without the text', (t) => {
+  const { service } = setup(t);
   const result = service.applyProposal({ draft: { text: '   ', kind: 'fact' }, runId: 'run-1' });
   assert.deepEqual([result.status, result.reason], ['blocked', 'Enter memory text.']);
   const event = service.get({ id: result.learningId! });
@@ -76,14 +77,14 @@ test('a write-policy refusal is recorded without the text', () => {
     ['blocked', 'rejected', '', null, 'risky', ['write-policy']]);
 });
 
-test('only three safe proposals apply per turn', () => {
-  const { service } = setup();
+test('only three safe proposals apply per turn', (t) => {
+  const { service } = setup(t);
   const drafts = Array.from({ length: 4 }, (_, i) => ({ text: `Preference ${i}`, kind: 'preference' as const }));
   assert.deepEqual(drafts.map((draft) => service.applyProposal({ draft, runId: 'run-1' }).status), ['applied', 'applied', 'applied', 'pending']);
 });
 
-test('the feed pages and filters ledger entries', () => {
-  const { service } = setup();
+test('the feed pages and filters ledger entries', (t) => {
+  const { service } = setup(t);
   for (let i = 0; i < 31; i += 1) service.applyProposal({ draft: { text: `Note ${i}`, kind: 'fact' }, runId: `run-${i}` });
   const first = service.feed({});
   assert.equal(first.events.length, 30);
@@ -96,8 +97,8 @@ test('the feed pages and filters ledger entries', () => {
   assert.equal(service.feed({ query: '%' }).events.length, 0);
 });
 
-test('feed backfills memory candidates that predate the ledger', () => {
-  const { db, service } = setup();
+test('feed backfills memory candidates that predate the ledger', (t) => {
+  const { db, service } = setup(t);
   db.prepare(`INSERT INTO memory_entries (id, text, kind, state, source, conversation_id, source_run_id)
     VALUES ('old', 'Old candidate', 'fact', 'candidate', 'assistant', '', 'run-old')`).run();
   const page = service.feed({});
@@ -107,8 +108,8 @@ test('feed backfills memory candidates that predate the ledger', () => {
   assert.equal(service.feed({}).events.length, 1);
 });
 
-test('deciding a pending entry accepts or rejects its candidate', () => {
-  const { service, memoryRow } = setup();
+test('deciding a pending entry accepts or rejects its candidate', (t) => {
+  const { service, memoryRow } = setup(t);
   const proposal = service.applyProposal({ draft: { text: 'Send it', kind: 'instruction' }, runId: 'run-1' });
   assert.equal(service.decide({ id: proposal.learningId!, accept: true }).status, 'applied');
   assert.equal(memoryRow(proposal.id!)?.state, 'accepted');
@@ -118,8 +119,8 @@ test('deciding a pending entry accepts or rejects its candidate', () => {
   assert.throws(() => service.decide({ id: proposal.learningId!, accept: true }), /not waiting for review/u);
 });
 
-test('editing a memory entry updates it and records the edit', () => {
-  const { service, memoryRow } = setup();
+test('editing a memory entry updates it and records the edit', (t) => {
+  const { service, memoryRow } = setup(t);
   const applied = service.applyProposal({ draft: { text: 'Likes tea', kind: 'preference' }, runId: 'run-1' });
   const edited = service.edit({ id: applied.learningId!, text: 'Likes coffee' });
   assert.deepEqual([edited.action, edited.status], ['edited', 'applied']);
@@ -130,8 +131,8 @@ test('editing a memory entry updates it and records the edit', () => {
   assert.throws(() => service.edit({ id: 'missing', text: 'Nope' }), /no longer exists/u);
 });
 
-test('an applied addition can be undone only while the memory is unchanged', () => {
-  const { service, memoryRow } = setup();
+test('an applied addition can be undone only while the memory is unchanged', (t) => {
+  const { service, memoryRow } = setup(t);
   const applied = service.applyProposal({ draft: { text: 'Likes tea', kind: 'preference' }, runId: 'run-1' });
   service.edit({ id: applied.learningId!, text: 'Likes coffee' });
   assert.throws(() => service.undo({ id: applied.learningId! }), /changed since this entry/u);
@@ -142,8 +143,8 @@ test('an applied addition can be undone only while the memory is unchanged', () 
   assert.equal(memoryRow(fresh.id!), undefined);
 });
 
-test('settings, review counts and message attachment persist', () => {
-  const { service } = setup();
+test('settings, review counts and message attachment persist', (t) => {
+  const { service } = setup(t);
   assert.deepEqual(service.settings(), { autoApply: true, paused: false, dailyCap: 20, reviewModel: null, reviewReasoning: null, reviewsToday: 0 });
   service.saveSettings({ paused: true, dailyCap: 5 });
   assert.deepEqual(service.settings(), { autoApply: true, paused: true, dailyCap: 5, reviewModel: null, reviewReasoning: null, reviewsToday: 0 });
@@ -156,10 +157,27 @@ test('settings, review counts and message attachment persist', () => {
   assert.deepEqual([event.sourceConversationId, event.sourceMessageId], ['chat-1', 'msg-1']);
 });
 
-test('a run reports what it already learned', () => {
-  const { service } = setup();
+test('a run reports what it already learned', (t) => {
+  const { service } = setup(t);
   assert.equal(service.alreadyLearned('run-1'), false);
   service.applyProposal({ draft: { text: 'Likes tea', kind: 'preference' }, runId: 'run-1' });
   assert.equal(service.alreadyLearned('run-1'), true);
   assert.equal(service.reviewApplied('run-1'), 1);
 });
+
+for (const outcome of ['success', 'assertion failure'] as const) {
+  test(`the SQLite fixture closes after ${outcome}`, (t) => {
+    const db = setup(t).db;
+    t.after(() => {
+      try {
+        assert.equal(db.isOpen, false, 'The SQLite fixture must close its connection.');
+      } finally {
+        if (db.isOpen) db.close();
+      }
+    });
+    assert.equal(db.isOpen, true);
+    if (outcome === 'assertion failure') {
+      assert.throws(() => assert.fail('Forced fixture assertion failure.'), { code: 'ERR_ASSERTION' });
+    }
+  });
+}
