@@ -43,9 +43,9 @@ Everything from waves 1–3 is on main: command registry, AG-UI chat, key icon +
   - At 1160px the chat-history close button blocks clicks on New chat.
 - [ ] Swappable design systems (Administration → Appearance, like Jenzi; owner confirmed 2026-12-06: themes such as Glide, Mono and Classic, plus color mode, accent and font). Ships as a Jini package in 0.7.9: Appearance page, theme upload, Glide, Mono and Classic, with Jini's theme as the fallback. When it ships, import it and set the default theme in one line. Jenzi will ping us. Trap: never pass AdminShell a `theme` prop, because its inline --jini-* on <html> overrides every app stylesheet. DIFM doesn't pass it today.
 - [ ] White/black/purple design system (ec95a817) was checked only on Chat and To-dos. Sweep every page in both themes for grey fills and hard-coded hex. `--surface-2` is now lavender #f5f3ff, so segmented controls and pills turn lavender: check that is intended.
-- [ ] Font choice (Inter/Geist) persists in saved settings, not sessionStorage (renderer appearance.ts).
+- [x] Font choice (Inter/Geist) persists in saved settings, not sessionStorage (renderer appearance.ts).
 - [ ] Marketing logo (chart with up-arrow): only on Open-Marketing's list. Ask the owner whether to tell that session.
-- [ ] showMessageBox native dialogs still in browser-tab/wiring.ts, action-modes/router.ts, computer-use/native-controls.ts, external-mcp-confirmation.ts. Confirm they are only no-chat fallbacks.
+- [x] Use chat approval cards for attached chats. Native message boxes are reserved for approvals without a chat.
 - [ ] OWNER QUESTIONS (from doitforme-9b handoff, 12-08):
   - OK to keep the feature-to-test coverage map in the refactor plan? It was added to a Codex job without an explicit yes.
   - Dashboard mockup: still wanted?
