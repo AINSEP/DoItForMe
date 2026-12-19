@@ -113,6 +113,11 @@ function bindChannelSettings({ channels, signal, changed }: { channels: ChannelR
       const status = messaging.status();
       return { id: view.id, name: view.name, connected: Boolean(status.account), paired: status.paired, pollingProblem: receiver.problem() };
     }),
+    disconnectRevision: (id: string) => {
+      const channel = channels.find(({ view }) => view.id === id);
+      const status = channel?.messaging.status();
+      return JSON.stringify([channel?.enabled(), status?.account, status?.paired]);
+    },
     configure: async (request: MessagingRequest) => {
       signal.throwIfAborted();
       const channel = channels.find(({ view, enabled }) => view.id === request.id && (enabled() || request.action === 'disconnect'));

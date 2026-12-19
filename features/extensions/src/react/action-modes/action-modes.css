@@ -8,7 +8,7 @@
 .difm-action-permissions, .difm-action-runs { display: grid; list-style: none; gap: var(--space-2); margin: var(--space-2) 0; padding: 0; }
 .difm-action-permissions li, .difm-action-runs li { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); overflow-wrap: anywhere; }
 .difm-action-runs li { justify-content: space-between; }
-.difm-action-banner { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-4); padding: var(--space-1) var(--space-4); background: var(--surface-3); color: var(--fg); }
+.difm-action-banner { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-4); padding: var(--space-1) var(--space-4); background: var(--selected-bg); color: var(--fg); }
 .difm-action-banner[data-mode='browser-tab'] { background: var(--banner-browser-bg); color: var(--banner-browser-ink); }
 .difm-action-banner[data-mode='computer'] { background: var(--banner-computer-bg); color: var(--banner-computer-ink); }
 .difm-action-banner button { margin-inline-start: auto; }

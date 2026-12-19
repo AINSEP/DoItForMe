@@ -1,5 +1,5 @@
 import { registerRecipeCatalog } from './recipes.ts';
-import { CommandRefusal } from '@difm/commands';
+import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { scheduleBrowserAccess } from './browser-access.ts';
 import { z } from 'zod';
 import { command, jsonOutput, type TaskCommandSink as DesktopRegistry } from './shared.ts';
@@ -53,13 +53,26 @@ const reminderCreate = z.strictObject({
   at: z.union([z.number().int().min(1).max(8_640_000_000_000_000), z.iso.datetime({ offset: true })]),
   severity: scheduleInput.shape.severity,
 });
-const scheduleCreate = z.union([z.strictObject({ input: z.strictObject({ ...scheduleInput.shape, timezone: scheduleInput.shape.timezone.optional() }) }), reminderCreate]);
+const createTiming = z.union([scheduleInput.shape.timing, scheduleInput.shape.timing.options[0].partial()]).optional()
+  .describe('Prompt runs default to once. Supply at in epoch milliseconds for a one-time run. Specify recurring timing only when requested.');
+const createScheduleInput = z.strictObject({
+  ...scheduleInput.shape, timezone: scheduleInput.shape.timezone.optional(), timing: createTiming,
+});
+const scheduleCreate = z.union([z.strictObject({ input: createScheduleInput }), reminderCreate]);
+
+function resolveCreateTiming(input: z.output<typeof createScheduleInput>) {
+  const { job, timing } = input;
+  if (job.handler !== 'run-prompt') return timing;
+  if (timing?.kind && timing.kind !== 'once') return timing;
+  if (timing?.at === undefined) throw new CommandRefusal('INPUT', 'What local date and time should this prompt run once?');
+  return { kind: 'once', at: timing.at };
+}
 
 function scheduleToSave(request: z.output<typeof scheduleCreate>, timeZone?: string) {
   const timezone = timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   if ('input' in request) {
     if (request.input.recipe) throw new CommandRefusal('INPUT', 'Use schedule.previewRecipe and schedule.createFromRecipe for recipes.');
-    return scheduleInput.parse({ ...request.input, timezone: request.input.timezone ?? timezone });
+    return scheduleInput.parse({ ...request.input, timing: resolveCreateTiming(request.input), timezone: request.input.timezone ?? timezone });
   }
   return scheduleInput.parse({
     name: request.name ?? request.text.slice(0, 120), timezone, severity: request.severity,
@@ -80,7 +93,7 @@ function checkScheduleAccess({ input, previous }: { input: DesktopScheduleInput;
 }
 
 function registerScheduleCreate(registry: DesktopRegistry, schedules: Schedules) {
-  registry.register(command({ output: jsonOutput, id: 'schedule.create', description: 'Save a new schedule or update a matching one. For a new one-time desktop reminder with a known message and time, pass text and at directly (ISO date-time with offset or epoch milliseconds). Look up existing schedules with schedule.overview when asked to change one and use schedule.update with its ID. For prompt jobs, one-time or recurring, use input with timing (timing.kind once with at in epoch milliseconds runs it once), job and limits from schedule.context. Use job.input.skill for a user-approved skill from skill.learned and job.input.documentTitle to save the output as an Office Doc. Prompt jobs need a total token budget, including input context and engine overhead. If the user gives no budget, allow 80000 tokens for Codex prompt runs. Time zone defaults to the workspace. Optionally set notification severity to critical, high, normal or low. For prompt jobs use read-only access by default or none. Use work.setBrowserAccess for wider access.',
+  registry.register(command({ output: jsonOutput, id: 'schedule.create', description: 'Save a new schedule or update a matching one. For a new one-time desktop reminder with a known message and time, pass text and at directly (ISO date-time with offset or epoch milliseconds). Look up existing schedules with schedule.overview when asked to change one and use schedule.update with its ID. For prompt jobs, use input with job and limits from schedule.context. A new prompt runs once by default. Pass timing.at in epoch milliseconds using the user\'s local date, time and time zone. Ask for any missing date or time. Supply recurring timing only when the user asks for a repeat (for example, daily for every morning). Use job.input.skill for a user-approved skill from skill.learned and job.input.documentTitle to save the output as an Office Doc. Prompt jobs need a total token budget, including input context and engine overhead. If the user gives no budget, allow 80000 tokens for Codex prompt runs. Time zone defaults to the workspace. Optionally set notification severity to critical, high, normal or low. For prompt jobs use read-only access by default or none. Use work.setBrowserAccess for wider access.',
     input: scheduleCreate, example: { text: 'Water the herbs', at: '2030-05-12T09:00:00-07:00' },
     risk: 'local-reversible', background: true, apply: (request, { timeZone, actor }) => {
       const input = scheduleToSave(request, timeZone);
@@ -119,10 +132,10 @@ function registerScheduleChanges(registry: DesktopRegistry, schedules: Schedules
   registry.register(command({ output: jsonOutput, id: 'schedule.setPaused', description: 'Pause or resume a schedule.',
     approvalCopy: { title: 'Resume the schedule', summary: 'Allow this schedule to run again.', actionVerb: 'Resume schedule' },
     input: pause.omit({ action: true }), risk: 'external', riskFor: ({ paused }) => paused ? 'local-reversible' : 'external',
-    revision, background: true, apply: schedules.pause }));
+    approvalBinding: revisionBinding('1', 'schedule.setPaused', pause.omit({ action: true }), revision), background: true, apply: schedules.pause }));
   registry.register(command({ output: jsonOutput, id: 'schedule.run', description: 'Run an existing schedule now. Pass wait true to wait for its settled output, for example when the user asks to generate and save a document now. Do not start another run while this one is running.',
     approvalCopy: { title: 'Run the schedule now', summary: 'Start one run of this schedule immediately.', actionVerb: 'Run now' }, input: run.omit({ action: true }).extend({ wait: z.boolean().optional() }),
-    risk: 'external', revision, apply: async ({ id, wait }) => {
+    risk: 'external', approvalBinding: revisionBinding('1', 'schedule.run', run.omit({ action: true }).extend({ wait: z.boolean().optional() }), revision), apply: async ({ id, wait }) => {
       const started = schedules.runNow({ id });
       if (!started || !wait) return started;
       await schedules.waitForRun({ id });
@@ -140,7 +153,7 @@ function registerScheduleChanges(registry: DesktopRegistry, schedules: Schedules
     apply: (request) => request.input.recipe ? schedules.recipes.confirm({ previewId: request.id }) : schedules.proposals.confirm(request) }));
   registry.register(command({ output: jsonOutput, id: 'schedule.retryDelivery', description: 'Retry only the failed or denied delivery of a saved run, using the run id (not the schedule id or cursor) from schedule.history. This does not run the schedule again.',
     approvalCopy: { title: 'Retry delivery', summary: 'Retry the original delivery without running the schedule again.', actionVerb: 'Retry delivery' },
-    input: retry.omit({ action: true }), risk: 'external', apply: schedules.retryDelivery }));
+    input: retry.omit({ action: true }), risk: 'external', approvalBinding: revisionBinding('1', 'schedule.retryDelivery', retry.omit({ action: true }), schedules.deliveryRevision), apply: schedules.retryDelivery }));
   registry.register(command({ output: jsonOutput, id: 'schedule.dismiss', description: 'Dismiss a pending schedule proposal.', input: dismiss,
     risk: 'local-reversible', uiOnly: true, apply: schedules.proposals.dismiss }));
 }

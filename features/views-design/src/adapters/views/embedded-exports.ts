@@ -95,6 +95,7 @@ export async function exportDocument(html: string, title: string, format: 'docx'
   if (format === 'md') return { mime: 'text/markdown;charset=utf-8', bytes: new TextEncoder().encode(toMarkdown(html)) };
   const resolved = await resolveDocumentImages(html, loadImage);
   if (format === 'html') {
+    // Keep the original entity bytes in downloaded HTML titles.
     const safeTitle = title.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
     const stylesheet = '[data-page-break]{break-after:page}[data-columns="2"]{columns:2}[data-columns="3"]{columns:3}[data-paragraph-style="title"]{font-size:2em;font-weight:bold}[data-paragraph-style="subtitle"]{font-size:1.35em}';
     return { mime: 'text/html;charset=utf-8', bytes: new TextEncoder().encode('<!doctype html><meta charset="utf-8"><title>' + safeTitle + '</title><style>' + stylesheet + '</style>' + resolved) };

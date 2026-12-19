@@ -196,6 +196,7 @@ export type DesktopSchedules = Omit<ReturnType<typeof createScheduler>, 'save' |
     moveToTrash: ScheduleTrashPort['move'];
     report?: ChatFailureReporter;
     deliveryTargets: Ports['deliveryTargets'];
+    deliveryRevision: ScheduleDeliveryPort['revision'];
     retryDelivery: ScheduleDeliveryPort['retry'];
     readFeed: ReturnType<typeof bindFeedWatch>['read'];
     primeFeed: ReturnType<typeof bindFeedWatch>['prime'];
@@ -246,5 +247,5 @@ export function createDesktopSchedules(ports: Ports): DesktopSchedules {
   };
   const history = (input: Parameters<typeof scheduler.history>[0]) => scheduler.history(input).map((run) => ({ ...run, delivery: delivery.status(run) }));
   return { ...scheduler, ...workspace, ...creation, moveToTrash: trash.move, report: ports.report, save, proposals, recipes, pause, history, deliveryTargets: ports.deliveryTargets,
-    retryDelivery: delivery.retry, readFeed: feedWatch.read, primeFeed: feedWatch.prime };
+    retryDelivery: delivery.retry, deliveryRevision: delivery.revision, readFeed: feedWatch.read, primeFeed: feedWatch.prime };
 }

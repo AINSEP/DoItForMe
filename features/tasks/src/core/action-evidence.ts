@@ -1,3 +1,5 @@
+import { escapeRegExp } from '@jini-ai/core/text';
+
 function countLines({ text }: { text: string }) {
   return (text.match(/\r\n|\r|\n/gu)?.length ?? 0) + 1;
 }
@@ -8,7 +10,7 @@ function cueStart({ prefix }: { prefix: string }) {
 }
 
 export function quoteLocation({ text, quote, page, timed }: { text: string; quote: string; page: number | null; timed?: boolean }) {
-  const words = quote.trim().split(/\s+/u).map((word) => word.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&'));
+  const words = quote.trim().split(/\s+/u).map((word) => escapeRegExp({ text: word }));
   const match = new RegExp(words.join('\\s+'), 'u').exec(text);
   if (!match) throw new Error('A proposed quote could not be found in the source. Read the excerpt again and use its wording.');
   const excerpt = match[0].replace(/\s+/gu, ' ');

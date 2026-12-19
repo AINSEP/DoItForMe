@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
+import { strFromU8, unzipSync } from 'fflate';
 import { createNodeSheetCodec, writeSheetRows } from '@difm/sheets/node';
 
 it('writes extracted rows with date formatting, numbers, booleans and empty cells', async () => {
-  const date = new Date('2031-03-01T00:00:00Z');
+  const date = new Date('2031-03-01T14:30:00Z');
   const bytes = await writeSheetRows({ columns: ['Date', 'Number', 'Ready', 'Note'], rows: [[date, 7, true, null]] });
+  const styles = unzipSync(bytes)['xl/styles.xml'];
+  assert.ok(styles);
+  assert.match(strFromU8(styles), /formatCode="yyyy-mm-dd"/u);
   const [sheet] = await createNodeSheetCodec({}).open({ bytes, format: 'xlsx' });
   assert.ok(sheet);
   assert.deepEqual({ name: sheet.name, rows: sheet.rows, columns: sheet.columns }, { name: 'Extracted data', rows: 2, columns: 4 });
@@ -31,4 +35,13 @@ it('rejects the uncompressed UTF-8 row payload past the workbook byte limit', as
   await assert.rejects(writeSheetRows({ columns: ['A'], rows: Array.from({ length: 197 }, () => [text]) }), {
     message: 'The rows exceed the workbook size limit.',
   });
+});
+
+it('round-trips compressible extracted rows that fit the workbook byte limits', async () => {
+  const repeated = '<'.repeat(31_000);
+  const rows = Array.from({ length: 120 }, (_, index) => [repeated + index]);
+  const bytes = await writeSheetRows({ columns: ['Text'], rows });
+  const [sheet] = await createNodeSheetCodec({}).open({ bytes, format: 'xlsx' });
+  assert.ok(sheet);
+  assert.deepEqual(sheet.cells.map(({ value }) => value), ['Text', ...rows.flat()]);
 });
