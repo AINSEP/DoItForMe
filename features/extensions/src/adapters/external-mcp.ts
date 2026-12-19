@@ -1,7 +1,9 @@
 import { type ExtensionReporter } from './failures.ts';
 import { createHash, randomUUID } from 'node:crypto';
 import { McpAuthFailedError, admitRemoteTools, type McpSessionPort, type RemoteToolDescriptor } from '@jini-ai/mcp/federation';
-import type { McpCredentialInput, McpFailure, McpGrantInput, McpSourceInput, McpSourceView } from '@difm/contracts';
+import { assertMcpCatalogBudget, assertMcpCatalogBytes, assertMcpCatalogCount, maxMcpDescriptionLength, McpCatalogBudgetError,
+  uniqueMcpCatalogTools, type McpCredentialInput, type McpFailure,
+  type McpGrantInput, type McpSourceInput, type McpSourceView } from '@difm/contracts';
 import { McpLaunchUnavailableError } from '@jini-ai/mcp/federation/stdio';
 import { mcpFailure } from '../core/mcp-failure.ts';
 import { fingerprintTool, mcpLimits, readEligible, type bindMcpConnection } from './external-mcp-connection.ts';
@@ -16,16 +18,22 @@ type ReadConnection = (source: Source) => Connection;
 const disabled: Connection = { tools: [], status: 'disabled' };
 const empty: Connection = { tools: [], status: 'offline' };
 
+function admittedCatalog(source: Source, advertised: readonly RemoteToolDescriptor[]) {
+  assertMcpCatalogBudget(advertised);
+  const tools = uniqueMcpCatalogTools(advertised);
+  const names = tools.map(({ name }) => name);
+  const config = { ...mcpLimits, connectionId: source.id, label: source.config.label,
+    allowedToolNames: names, writeAllowedToolNames: names };
+  const { admitted } = admitRemoteTools({ tools, config });
+  const validNames = new Set(admitted.map(({ remoteName }) => remoteName));
+  return tools.filter(({ name }) => validNames.has(name));
+}
+
 async function probe({ source, connect, check, report }: { source: Source; connect: Connect; check: Connection; report?: ExtensionReporter }) {
   try {
     const session = await connect(source);
     check.session = session;
-    const advertised = (await session.listTools()).slice(0, mcpLimits.maxTools);
-    const config = { ...mcpLimits, connectionId: source.id, label: source.config.label,
-      allowedToolNames: advertised.map(({ name }) => name), writeAllowedToolNames: advertised.map(({ name }) => name) };
-    const { admitted } = admitRemoteTools({ tools: advertised, config });
-    const validNames = new Set(admitted.map(({ remoteName }) => remoteName));
-    check.tools = advertised.filter(({ name }) => validNames.has(name) && advertised.filter((tool) => tool.name === name).length === 1);
+    check.tools = admittedCatalog(source, await session.listTools());
     if (source.pluginId) {
       const lease = idleSession(Promise.resolve(session), () => {
         delete check.session;
@@ -68,7 +76,7 @@ function toView({ source, read, store, canRead }: {
   return { id, label: config.label, ...(source.pluginId ? { pluginManaged: true } : {}), transport: config.transport, status: connection.status, verifiedAt: connection.verifiedAt,
     ...(connection.status === 'offline' && connection.failure ? { failure: connection.failure } : {}),
     ...(source.managedStdio ? { pluginOAuth: true } : {}),
-    toolsStale: Boolean(connection.verifiedAt && connection.status !== 'ready'), tools: connection.tools.map((tool) => ({ name: tool.name, description: tool.description?.slice(0, 300) ?? '',
+    toolsStale: Boolean(connection.verifiedAt && connection.status !== 'ready'), tools: connection.tools.map((tool) => ({ name: tool.name, description: tool.description ?? '',
       readEligible: canRead({ source, tool }), grant: grantFor({ tool, grants }) })) };
 }
 
@@ -91,8 +99,22 @@ type McpPorts = { report?: ExtensionReporter; store: ExternalMcpStore; connect: 
 
 /** The saved tool catalog with the live status, and the failure reason when the last check failed. */
 function withCatalog({ cached, connection }: { cached: Pick<Connection, 'tools' | 'verifiedAt'>; connection?: Connection }): Connection {
-  if (!connection) return { ...cached, status: 'stale' };
-  return { ...cached, status: connection.status, ...(connection.failure ? { failure: connection.failure } : {}) };
+  try {
+    assertMcpCatalogCount(cached.tools.length);
+    // The previous catalog format stored full descriptions even when the UI showed a preview.
+    const tools = cached.tools.map((tool) => {
+      const { description } = tool;
+      return description && description.length > maxMcpDescriptionLength
+        ? { ...tool, description: description.slice(0, maxMcpDescriptionLength) }
+        : tool;
+    });
+    assertMcpCatalogBytes(tools);
+    return { ...cached, tools, status: connection?.status ?? 'stale',
+      ...(connection?.failure ? { failure: connection.failure } : {}) };
+  } catch (error) {
+    if (!(error instanceof McpCatalogBudgetError)) throw error;
+    return { ...empty, failure: mcpFailure(error) };
+  }
 }
 
 function bindConnections({ store, connect, credentials, pluginEnabled, adapter, report }: McpPorts) {

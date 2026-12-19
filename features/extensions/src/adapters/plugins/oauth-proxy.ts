@@ -1,4 +1,4 @@
-import { rememberSecret } from '@difm/contracts';
+import { assertMcpCatalogBudget, assertMcpCatalogBytes, maxMcpCatalogBytes, rememberSecret } from '@difm/contracts';
 import { McpAuthFailedError, type McpSessionPort } from '@jini-ai/mcp/federation';
 import { z } from 'zod';
 import type { McpConnectionAdapter } from '../external-mcp-adapter.ts';
@@ -12,7 +12,7 @@ const result = z.object({ signInRequired: z.boolean().optional(), value: z.unkno
 const tools = z.array(z.object({
   name: z.string(), description: z.string().optional(), inputSchema: z.unknown(),
   annotations: z.record(z.string(), z.unknown()).optional(),
-})).max(128);
+}));
 const reply = z.object({ content: z.unknown(), structuredContent: z.unknown(), isError: z.boolean().optional() });
 
 function bindProxySession({ call, adapter, source, proxy }: {
@@ -22,12 +22,19 @@ function bindProxySession({ call, adapter, source, proxy }: {
   const controller = new AbortController();
   const bearer = adapter.bearerFor(source);
   const run = async (tool: string, args: Record<string, unknown>, signal = controller.signal) => {
+    const listing = tool === 'proxy_list';
     const combined = signal === controller.signal ? signal : AbortSignal.any([signal, controller.signal]);
     const credential = await bearer?.({ url: endpoint }, { signal: combined });
     if (!credential) throw new McpAuthFailedError({ message: 'Connect the plugin account first.' });
     rememberSecret(credential);
-    const parsed = result.parse(await call({ id, server, tool, args: { ...args, credential }, signal: combined }));
+    // Allow room for the proxy envelope while retaining a finite outer transport budget.
+    const discovery = listing ? { maxResultChars: maxMcpCatalogBytes * 2, maxResultBytes: maxMcpCatalogBytes * 2 } : {};
+    const parsed = result.parse(await call({ id, server, tool, args: { ...args, credential }, signal: combined, ...discovery }));
     if (parsed.signInRequired) throw new McpAuthFailedError({ message: 'Reconnect the plugin account.' });
+    if (listing) {
+      if (Array.isArray(parsed.value)) assertMcpCatalogBudget(parsed.value);
+      else assertMcpCatalogBytes(parsed.value);
+    }
     return scrubCredentialValues({ result: parsed.value, exactSecrets: [credential] });
   };
   return {
