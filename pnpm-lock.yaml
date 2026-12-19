@@ -185,9 +185,6 @@ importers:
       '@fullcalendar/core':
         specifier: 6.1.22
         version: 6.1.22
-      '@fullcalendar/timegrid':
-        specifier: 6.1.22
-        version: 6.1.22(@fullcalendar/core@6.1.22)
       '@jini-ai/agent-plugins':
         specifier: 0.7.24
         version: 0.7.24(@jini-ai/core@0.7.28)(react@19.3.1)
