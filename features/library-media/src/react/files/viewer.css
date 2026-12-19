@@ -1,6 +1,6 @@
 .difm-file-viewer { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .difm-file-viewer-heading {
-  display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-4);
+  display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--difm-compact-page-gutter, var(--jini-space-4));
   border-bottom: 1px solid var(--border); min-width: 0; background: var(--surface);
 }
 .difm-file-viewer-heading > svg { flex: none; color: var(--muted); }
@@ -10,13 +10,13 @@
 }
 .difm-file-viewer-content {
   flex: 1; overflow: auto; min-width: 0; min-height: 0; padding: var(--difm-compact-page-gutter);
-  background: var(--surface-2);
+  background: var(--surface);
 }
 .difm-file-viewer-content:is([data-type='document'], [data-type='sheet'], [data-type='deck'], [data-type='pdf']) {
   padding-inline: 0; padding-block-start: 0; display: flex; flex-direction: column;
 }
 .difm-file-viewer-content[data-type='pdf'] { padding: 0; overflow: hidden; }
-.difm-file-viewer-notice { margin: 0; padding: var(--space-2) var(--space-4); }
+.difm-file-viewer-notice { margin: 0; padding: var(--space-2) var(--difm-compact-page-gutter, var(--jini-space-4)); }
 .difm-file-viewer-sheet-content :is(form, label) { display: grid; align-items: start; gap: var(--space-2); min-width: 0; }
 .difm-file-viewer-sheet-content form { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
 .difm-file-viewer-sheet-content form > button { justify-self: end; }
@@ -24,11 +24,10 @@
 .difm-file-viewer-actions { display: grid; gap: var(--space-3); align-items: start; }
 .difm-file-viewer-actions > button { justify-self: start; }
 .difm-file-viewer-toolbar { display: flex; flex-wrap: wrap; gap: var(--space-1); }
-.difm-file-viewer-toolbar .difm-icon-button { width: 32px; height: 32px; padding: 0; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); }
-.difm-file-viewer-toolbar .difm-icon-button:hover:not(:disabled) { background: var(--surface-2); }
+.difm-file-viewer-toolbar .difm-icon-button { border-radius: var(--r-sm); }
+.difm-file-viewer-toolbar .difm-icon-button:hover:not(:disabled) { background: var(--hover-bg); }
 .difm-file-viewer-toolbar .difm-icon-button[aria-pressed='true'] { background: var(--selected-bg); color: var(--fg); }
 .difm-file-viewer-toolbar .difm-icon-button.is-danger { color: var(--difm-danger); }
-.difm-file-viewer-toolbar .difm-icon-button:disabled { opacity: .45; cursor: default; }
 .difm-file-viewer-confirm p { margin: 0 0 var(--space-2); }
 .difm-file-viewer-meta { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-1-5) var(--space-4); margin: 0 0 var(--space-3); }
 .difm-file-viewer-meta dt { font-size: var(--text-sm); color: var(--muted); }

@@ -1,4 +1,4 @@
-import { CommandRefusal } from '@difm/commands';
+import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { z } from 'zod';
 import { actionMode, actionModeRequest, actionRoute, type ActionChoice, type ActionMode, type ActionModeState, type RuntimeId, type RuntimeStatus } from '@difm/contracts';
 import { defineCommand, type Command } from '@difm/commands';
@@ -73,6 +73,11 @@ export function bindActionModeCommands<C extends CommandCaller>({ registry, mode
     input: actionRoute, output: preview, risk: 'read', apply: (input, caller) => proposedRoute(modes, input, caller),
   }));
   registry.register(command({ id: 'action.settings', description: 'Read or change Settings → How the AI can act. Use action state to read chromeIntegration.claude and action chromeIntegration with enabled true or false to set the Claude in Chrome preference for future runs. Browser-tab is the shared DIFM Chrome tab fallback for Codex. Use browser.ainsep_status for AINSEP availability.',
+    approvalBinding: revisionBinding('1', 'action.settings', actionModeRequest, (input) => {
+      if (input.action !== 'toggle') return 'none';
+      const plugin = modes.runtimePlugin(input.mode);
+      return JSON.stringify([modes.state().enabled[input.mode], plugin && modes.pluginEnabled({ id: plugin })]);
+    }),
     input: actionModeRequest, output: z.unknown(), risk: 'local-reversible',
     approvalCopy: { title: 'Enable browser access?', summary: 'Allow the DIFM Chrome extension to be used from chat.', actionVerb: 'Enable browser' },
     riskFor: (input) => input.action === 'toggle' && input.enabled ? 'external'

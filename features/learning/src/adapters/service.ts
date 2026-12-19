@@ -1,4 +1,4 @@
-import type { LearningFeedPage, LearningSettings } from '@difm/contracts/learning';
+import type { LearningEvent, LearningFeedPage, LearningSettings } from '@difm/contracts/learning';
 import { decideEvent, editEvent, undoEvent, withUndoAvailability } from './changes.js';
 import { eventOf, type LearningContext } from './context.js';
 import { applyProposal, backfill } from './proposals.js';
@@ -6,15 +6,24 @@ import { applyProposal, backfill } from './proposals.js';
 export { LearningError, type LearningMemory } from './context.js';
 export type { ProposalResult } from './proposals.js';
 
+function receiptStatus(ctx: LearningContext, event: LearningEvent): LearningEvent {
+  if (event.status !== 'pending' || event.action !== 'added' || event.kind !== 'memory') return event;
+  // Memory also lets the owner decide directly. Show the current state in chat.
+  const current = ctx.store.memory(event.targetKey);
+  if (current?.state === 'candidate') return event;
+  return { ...event, status: current ? 'applied' : 'rejected', canUndo: false };
+}
+
 export function createLearningService(ctx: LearningContext) {
   const { store, now, changed } = ctx;
   const day = () => new Date(now()).toISOString().slice(0, 10);
   return {
     applyProposal: (input: Parameters<typeof applyProposal>[1]) => applyProposal(ctx, input),
-    feed: (input: { status?: string; kind?: string; query?: string; messageId?: string; offset?: number }): LearningFeedPage => {
+    feed: (input: { status?: string; kind?: string; query?: string; messageId?: string; runId?: string; offset?: number }): LearningFeedPage => {
       backfill(ctx);
       const page = store.feed(input);
-      return { ...page, events: page.events.map((event) => withUndoAvailability(ctx, event)), pendingCount: store.pendingCount() };
+      const events = page.events.map((event) => withUndoAvailability(ctx, event));
+      return { ...page, events: input.runId ? events.map((event) => receiptStatus(ctx, event)) : events, pendingCount: store.pendingCount() };
     },
     undo: (input: { id: string }) => undoEvent(ctx, input),
     decide: (input: { id: string; accept: boolean }) => decideEvent(ctx, input),
@@ -25,7 +34,8 @@ export function createLearningService(ctx: LearningContext) {
     saveSettings: (patch: Partial<LearningSettings>) => { store.saveSettings({ ...store.settings(), ...patch }); changed(); },
     reviewApplied: (runId: string) => store.appliedInRun(runId),
     /** True when the assistant already saved or proposed something in this very turn. */
-    alreadyLearned: (runId: string) => store.addedInRun(runId) > 0,
+    // A refusal also resolves the attempt so background review cannot retry it.
+    alreadyLearned: (runId: string) => store.handledInRun(runId),
     countReview: () => { store.countReview(day()); },
   };
 }

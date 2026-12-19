@@ -4,6 +4,45 @@ import { isPickerEngine } from '@difm/contracts';
 import { providerSelection } from '../core/open-code.ts';
 import { bindAgentScan } from '../adapters/desktop-agent-inventory.ts';
 
+const openCodeModels = [
+  ...['default', 'opencode/beam-free', 'unknown/model', 'configured/beam-free', 'configured/router:free', 'configured/demo']
+    .map((id) => ({ id, label: 'Model', reasoning: [] })),
+  { id: 'configured/trial', label: 'Preview (Free)', reasoning: [] },
+];
+
+async function rejectsOfflineModels() {
+  const models = [{ id: 'configured/demo', label: 'Demo', identityKind: 'concrete' as const }];
+  const scan = bindAgentScan({
+    providers: async () => ['configured'],
+    resolveLaunch: ({ def }) => ({ launchPath: def.id === 'opencode' ? '/test/bin/opencode' : null }),
+    probeModels: async () => ({ models, catalog: {
+      models, source: 'offline-fallback', freshness: 'offline-fallback', coverage: 'configured',
+      launchFingerprint: 'fixture', fetchedAt: '', expiresAt: '', diagnostics: [],
+    } }),
+  });
+  const agents = await scan({ rescan: false });
+  assert.deepEqual(agents[0]?.models, []);
+  assert.equal(agents[0]?.available, false);
+  assert.equal(providerSelection({ agentId: 'opencode' }, agents), undefined);
+}
+
+async function rejectsUnconfiguredRecentModel() {
+  const inventory = bindAgentScan({
+    providers: async () => ['configured'],
+    resolveLaunch: ({ def }) => ({ launchPath: def.id === 'opencode' ? '/test/bin/opencode' : null }),
+    probeModels: async () => ({
+      models: openCodeModels,
+      defaultModelResolution: {
+        status: 'resolved', id: 'unknown/model', selectionId: 'unknown/model',
+        source: 'config-file', resolvedAt: '', launchFingerprint: 'fixture',
+      },
+    }),
+  });
+  const agents = await inventory({ rescan: false });
+  assert.deepEqual(agents[0]?.models.map(({ id }) => id), ['configured/demo']);
+  assert.equal(providerSelection({ agentId: 'opencode' }, agents)?.model, 'configured/demo');
+}
+
 export function registerAgentInventoryFixture() {
   it('lists the supported engines with Jini picker metadata', async () => {
     const installed = new Set(['aider', 'antigravity', 'claude', 'codex', 'opencode', 'goose', 'amp', 'pi', 'hermes']);
@@ -23,7 +62,7 @@ export function registerAgentInventoryFixture() {
       probeModels: async ({ def }) => {
         probed.push(def.id);
         await probeGate;
-        if (def.id === 'opencode') return { models: ['default', 'opencode/beam-free', 'unknown/model', 'configured/beam-free', 'configured/demo'].map((id) => ({ id, label: 'Model', reasoning: [] })) };
+        if (def.id === 'opencode') return { models: openCodeModels };
         return { models: [{ id: `${def.id}-model`, label: 'Discovered model', reasoning: [] }] };
       },
     });
@@ -47,9 +86,10 @@ export function registerAgentInventoryFixture() {
     assert.equal(agents.find(({ id }) => id === 'claude')?.supportsTools, true);
     assert.match(agents.find(({ id }) => id === 'antigravity')?.fullCliAccessNote ?? '', /full access/i);
     assert.deepEqual(agents[0]?.models, [{ id: 'claude-model', label: 'Discovered model', reasoning: [] }]);
-
     installed.delete('claude');
     installed.add('kiro');
     assert.deepEqual((await inventory({ rescan: true })).map(({ id }) => id), ['codex', 'opencode', 'antigravity']);
   });
+  it('offers no OpenCode default when discovery only returns offline guesses', rejectsOfflineModels);
+  it('does not treat an OpenCode recent model as evidence that its provider is configured', rejectsUnconfiguredRecentModel);
 }

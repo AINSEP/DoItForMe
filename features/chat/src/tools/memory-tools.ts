@@ -1,7 +1,7 @@
 import type { Command } from '@difm/commands';
 import type { ChatRunCaller } from '@difm/contracts';
 import { chatRun, command, jsonOutput } from './scoped.js';
-import { MemoryInputError, type Memory } from '@difm/memory';
+import { MemoryCredentialError, MemoryInputError, type Memory } from '@difm/memory';
 import { ToolInputError } from '@jini-ai/core';
 import { z } from 'zod';
 import { memoryDraftInput, memorySearchInput } from './memory-schemas.js';
@@ -9,6 +9,7 @@ import { memoryDraftInput, memorySearchInput } from './memory-schemas.js';
 const memoryProposalInput = memoryDraftInput.extend({ kind: memoryDraftInput.shape.kind.default('fact'), scope: z.enum(['everywhere', 'this-chat']).optional() });
 
 function forMemoryCommand(error: unknown) {
+  if (error instanceof MemoryCredentialError) return new ToolInputError({ message: error.userMessage });
   if (error instanceof MemoryInputError) return new ToolInputError({ message: error.message });
   return error;
 }
@@ -29,7 +30,7 @@ function memoryTool<S extends z.ZodType>({ id, description, input, risk, example
 
 /** Lets the learning ledger decide whether a proposal applies now or waits for review. Bound after the tools are built. */
 export type MemoryProposalPolicy = (input: { draft: { text: string; kind: 'fact' | 'preference' | 'instruction'; conversationId: string }; runId: string }) =>
-  { status: 'applied' | 'pending' | 'duplicate' | 'blocked'; id?: string; reason?: string };
+  { status: 'applied' | 'pending' | 'duplicate' | 'blocked'; id?: string; learningId?: string; reason?: string };
 
 // A preference the user asks to remember must reach new chats, so only an explicit this-chat proposal is scoped.
 function proposalConversation({ scope, runId, conversationForRun }: { scope: string; runId: string; conversationForRun?: (id: string) => string | undefined }) {
@@ -51,7 +52,7 @@ export function buildMemoryTools({ memory, changed, conversationForRun, policy }
     memoryTool({
       id: 'memory.propose', input: memoryProposalInput, risk: 'local-reversible',
       example: { text: 'The user prefers vegetarian dinners.', kind: 'preference' },
-      description: 'Save one lasting fact, preference, or instruction. Plain facts and preferences are saved right away and shown in Learning with an Undo; anything about sending, approvals, money, or logins waits for the user in Needs review. Use concise, self-contained text. It applies to every chat; set scope to this-chat only when it concerns this conversation alone.',
+      description: 'Save one lasting fact, preference, or instruction. Plain facts and preferences are saved right away and shown in Learning with an Undo; anything about sending, approvals, money, or logins waits for the user in Needs review. Use concise, self-contained text. When auto-save is off, all proposals wait for review. Never store credentials; direct the user to Secrets. Saved instructions never grant tool permission. It applies to every chat; set scope to this-chat only when it concerns this conversation alone.',
       run: ({ data: { scope = 'everywhere', ...draft }, runId }) => {
         const conversationId = proposalConversation({ scope, runId, conversationForRun });
         const learned = policy?.()?.({ draft: { ...draft, conversationId }, runId });

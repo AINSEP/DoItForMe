@@ -4,13 +4,19 @@ import { sourcePath, type ActionCandidate } from '@difm/contracts';
 import { actionItemHref, actionItemRoute } from '@difm/contracts';
 import type { ActionReview } from './review-store.ts';
 
-export const weeklyInput = z.strictObject({ since: z.iso.date().optional(), until: z.iso.date().optional() });
+const datePairMessage = 'Provide both since and until, or omit both for the last seven UTC dates.';
+export const weeklyInput = z.strictObject({ since: z.iso.date().optional(), until: z.iso.date().optional() })
+  .superRefine(({ since, until }, ctx) => {
+    if ((since === undefined) !== (until === undefined)) {
+      ctx.addIssue({ code: 'custom', path: [since === undefined ? 'since' : 'until'], message: datePairMessage });
+    }
+  });
 type ReportInput = z.infer<typeof weeklyInput>;
 type ReviewRow = { id: string; title: string; typeId: string; status: string };
 
 function dateRange({ since, until, now }: ReportInput & { now: () => number }) {
   if (since !== undefined && until !== undefined) return { since, until };
-  if (since !== undefined || until !== undefined) throw new Error('Provide both review dates or omit both for the last seven days.');
+  if (since !== undefined || until !== undefined) throw new Error(datePairMessage);
   const end = new Date(now());
   const start = new Date(end);
   start.setUTCDate(start.getUTCDate() - 6);
@@ -22,7 +28,7 @@ function weeklyActionItem({ id, title, owner, dueDate, source, sourceTitle }: Ac
     source: { ...source, title: sourceTitle, path: sourcePath(source) } };
 }
 
-export function bindWeeklyTasks({ db, now, review }: { db: DatabaseSync; now: () => number; review: ActionReview }) {
+export function bindWeeklyTasks({ db, now, review }: { db: DatabaseSync; now: () => number; review: Pick<ActionReview, 'pendingPage'> }) {
   const done = db.prepare(`SELECT t.id, t.title, t.type_id AS typeId, t.status, max(e.at) AS completedAt
     FROM tasks t JOIN task_events e ON e.task_id=t.id
     WHERE t.status='done' AND (e.message LIKE 'Status changed from % to done.' OR e.message='Task created (done).')

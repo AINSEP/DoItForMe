@@ -1,4 +1,4 @@
-import { CommandRefusal } from '@difm/commands';
+import { CHANGED, CommandRefusal } from '@difm/commands';
 import type { AssistantObject, DocumentContent, EditorAddress, EditorSelection, EmbeddedPatch, LiveDocumentOperation, LiveDocumentSnapshot } from '@difm/contracts';
 
 export type RequestLiveDocument = (
@@ -40,4 +40,4 @@ export function isLiveDocumentPatch(patch: EmbeddedPatch): patch is DocPatch {
   return ['doc.insert', 'doc.replace_section', 'doc.rewrite_selection', 'doc.replace_text', 'doc.format'].includes(patch.op);
 }
 
-function changed() { return new CommandRefusal('CHANGED', 'The live document changed. Read it again before editing.'); }
+function changed() { return new CommandRefusal(CHANGED, 'The live document changed. Read it again before editing.'); }

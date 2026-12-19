@@ -4,6 +4,7 @@ import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type P
 import { viewerSheetSizing } from '@difm/contracts';
 
 export type ViewerSheetProps = {
+  overlay?: boolean;
   open: boolean;
   height: number;
   active: string;
@@ -63,7 +64,7 @@ function useSheetHandle({ open, height, layout, sheet, onOpen, close, onResize }
   return { handle, live, toggle };
 }
 
-export function ViewerSheet({ open, height, active, tabs, onClose, onOpen, onResize, onSelect, summary, content, children,
+export function ViewerSheet({ overlay, open, height, active, tabs, onClose, onOpen, onResize, onSelect, summary, content, children,
   useTHook = useT, useSheetHandleHook = useSheetHandle }: ViewerSheetProps & { useTHook?: typeof useT; useSheetHandleHook?: typeof useSheetHandle }) {
   const t = useTHook();
   const body = useId();
@@ -74,14 +75,14 @@ export function ViewerSheet({ open, height, active, tabs, onClose, onOpen, onRes
   const { handle: gestures, live, toggle } = useSheetHandleHook({ open, height, layout, sheet, onOpen, close, onResize });
   const expanded = live === undefined ? open : true;
   const toggleLabel = t(expanded ? 'Collapse viewer sheet' : 'Expand viewer sheet');
-  return <div ref={layout} className="difm-viewer-sheet-layout" onKeyDown={(event) => {
+  const size = { '--viewer-sheet-size': (live ?? height) + '%' } as CSSProperties;
+  return <div ref={layout} className="difm-viewer-sheet-layout" data-overlay={overlay} style={size} onKeyDown={(event) => {
     if (event.key !== 'Escape' || event.defaultPrevented || !open) return;
     event.stopPropagation();
     close();
   }}>
     {children}
-    <section ref={sheet} className="difm-viewer-sheet" aria-label={t('Viewer tools')} data-open={expanded}
-      style={{ '--viewer-sheet-size': (live ?? height) + '%' } as CSSProperties}>
+    <section ref={sheet} className="difm-viewer-sheet" aria-label={t('Viewer tools')} data-open={expanded}>
       <div className="difm-viewer-sheet-bar">
         <button type="button" ref={handle} className="difm-icon-button difm-viewer-sheet-handle"
           title={toggleLabel} aria-label={toggleLabel} aria-expanded={expanded} aria-controls={body}

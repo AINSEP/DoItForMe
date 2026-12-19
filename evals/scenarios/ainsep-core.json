@@ -611,20 +611,11 @@
         },
         {
           "type": "browserAudit",
-          "operation": "browser_click",
-          "outcome": "completed"
-        },
-        {
-          "type": "browserAudit",
-          "operation": "user.share",
-          "outcome": "completed",
-          "route": "/popup/detail"
-        },
-        {
-          "type": "browserAudit",
-          "operation": "browser_snapshot",
-          "outcome": "completed",
-          "route": "/popup/detail"
+          "sequence": [
+            { "operation": "browser_click", "outcome": "completed" },
+            { "operation": "user.share", "outcome": "completed", "route": "/popup/detail" },
+            { "operation": "browser_snapshot", "outcome": "completed", "route": "/popup/detail" }
+          ]
         },
         {
           "type": "reply",

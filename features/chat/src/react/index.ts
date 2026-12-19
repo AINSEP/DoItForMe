@@ -15,7 +15,7 @@ export { NumericChart, type ChartUi } from './ChatCharts.js';
 export { PieChartFigure } from './ChatPieChart.js';
 export { useChatAudio } from './audio/ChatAudio.js';
 export { VoiceSettings } from './audio/VoiceSettings.js';
-export { usePushToTalk, pushToTalkShortcut } from './audio/use-push-to-talk.js';
+export { pushToTalkShortcut } from './audio/voice-shortcut.js';
 export { useSpokenReply, type ReplyListener } from './audio/use-spoken-reply.js';
 export { useAudioSettings, type AudioState } from './audio/use-audio-settings.js';
 export type * from './chat-actions.js';
@@ -39,3 +39,5 @@ export { ChatSkillMark, type SkillMarkUi } from './ChatSkillFeedback.js';
 export { ChatQueueBoundary, ChatQueueFooter, ChatRetry, useDesktopChatPane, type HeldMessage, type GoalFollowUp, type ReadChatContext } from './ChatQueue.js';
 
 export { ChatPanel, type ChatPanelUi } from './ChatPanel.js';
+
+export { reportRendererFailure } from './failures.js';

@@ -1,4 +1,4 @@
-import { CommandRefusal } from '@difm/commands';
+import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { goalCheckKindsInput, goalClaimInput, goalGetInput, goalIdInput, goalListInput, goalMarkDoneInput, goalResumeInput, goalSetCommandInput,
   type GoalSubject } from '@difm/contracts';
 import type { z } from 'zod';
@@ -55,6 +55,9 @@ function registerWrites({ registry, engine }: GoalCommandPorts) {
     description: 'Run the goal checks now and store the evidence. Spends no tries and never starts a new try; marks the goal met if every check passes.',
     apply: ({ goalId }) => guarded(() => engine.check(goalId)) }));
   registry.register(command({ id: 'goal.resume', output: jsonOutput, input: goalResumeInput, risk: 'local-reversible',
+    approvalBinding: revisionBinding('1', 'goal.resume', goalResumeInput, ({ goalId }) => String(engine.view(goalId).revision)),
+    // Extra tries can launch another engine run. Require consent on every agent transport.
+    agentNeedsPerson: ({ addAttempts }) => addAttempts > 0,
     // Preparation precedes the approval card. A refused budget change must never ask for consent.
     riskFor: ({ goalId, addAttempts, expectedRevision }) => {
       if (!addAttempts) return 'local-reversible';
@@ -70,6 +73,7 @@ function registerWrites({ registry, engine }: GoalCommandPorts) {
   registry.register(command({ id: 'goal.cancel', output: jsonOutput, input: goalIdInput, risk: 'local-reversible',
     description: 'Cancel a goal. A try that is already running keeps going; no further try starts.', apply: ({ goalId }) => guarded(() => engine.cancel(goalId)) }));
   registry.register(command({ id: 'goal.markDone', output: jsonOutput, input: goalMarkDoneInput, risk: 'local-reversible', agentNeedsPerson: true,
+    approvalBinding: revisionBinding('1', 'goal.markDone', goalMarkDoneInput, ({ goalId }) => JSON.stringify(engine.view(goalId))),
     approvalCopy: { title: 'Mark this goal check done', summary: 'You confirm this check is satisfied. The goal is met once every check passes.', actionVerb: 'Mark done' },
     description: 'Confirm a user-confirms check. You may ask for it; the person clicks Mark done on the card.',
     apply: ({ goalId, checkIndex }) => guarded(() => engine.markDone(goalId, checkIndex)) }));

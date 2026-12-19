@@ -1,16 +1,14 @@
+import { readWordText } from '@jini-ai/file-processor/read/docx';
 import yauzl from 'yauzl';
 
+import { maxDocumentText } from '../core/document-port.js';
 import type { WordProcess } from '../core/word-process.js';
 
-function validateOle({ bytes }: { bytes: Buffer }) {
-  const invalid = 'The .doc file does not contain a supported Word document.';
-  if (bytes.length < 512 || bytes.subarray(0, 8).toString('hex') !== 'd0cf11e0a1b11ae1') throw new Error(invalid);
-  const shift = bytes.readUInt16LE(30);
-  if (![9, 12].includes(shift) || bytes.readUInt16LE(32) !== 6) throw new Error(invalid);
-  const sectors = Math.floor(bytes.length / (1 << shift));
-  for (const offset of [44, 64, 72]) {
-    if (bytes.readUInt32LE(offset) > sectors) throw new Error(invalid);
-  }
+async function readLegacyWord(bytes: Buffer) {
+  // The Library limit counts UTF-16 units, while the reader bounds UTF-8 bytes.
+  const text = await readWordText({ bytes, format: 'doc', limits: { maxOutputBytes: maxDocumentText * 3 } });
+  if (text.length > maxDocumentText) throw new Error('Document too long.');
+  return text;
 }
 
 export async function validateDocx({ bytes }: { bytes: Buffer }) {
@@ -29,8 +27,8 @@ export async function validateDocx({ bytes }: { bytes: Buffer }) {
 
 export function bindWordReader({ process, worker }: { process: WordProcess; worker: string }) {
   return async ({ bytes, format }: { bytes: Buffer; format: string }) => {
-    if (format === 'doc') validateOle({ bytes });
-    else await validateDocx({ bytes });
+    if (format === 'doc') return readLegacyWord(bytes);
+    await validateDocx({ bytes });
     return runWordProcess({ process, bytes, worker });
   };
 }

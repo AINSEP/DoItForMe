@@ -1,4 +1,4 @@
-import { defineCommand, jsonOutput, type Caller, type CommandRegistry } from '@difm/commands';
+import { revisionBinding, defineCommand, jsonOutput, type Caller, type CommandRegistry } from '@difm/commands';
 import { canvasAdd, canvasCardId, canvasMove, chartChanges, chartOpenInput, chartSaveInput, chartSearchInput, chartSpec } from '@difm/contracts';
 import type { createPlaygroundCanvas } from '../adapters/playground-canvas.ts';
 import type { createSavedCharts } from '../adapters/saved-charts.ts';
@@ -24,7 +24,7 @@ export function registerSavedChartCommands<C extends Caller>(registry: Registry<
     id: 'visualization.change', description: 'Rename, duplicate, pin, trash or restore a saved Playground chart, or edit its name, description and notes.',
     input: chartChanges, risk: 'local-reversible', background: true,
     riskFor: ({ action }, { actor }) => actor === 'agent' && action === 'trash' ? 'destructive' : 'local-reversible',
-    revision: charts.revision, apply: charts.change,
+    approvalBinding: revisionBinding('1', 'visualization.change', chartChanges, charts.revision), apply: charts.change,
   }));
 }
 

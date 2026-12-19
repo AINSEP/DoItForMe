@@ -1,4 +1,4 @@
-import { defineCommand, jsonOutput, type Command, type CommandRegistry } from '@difm/commands';
+import { CommandPreflightRefusal, defineCommand, jsonOutput, type Command, type CommandRegistry } from '@difm/commands';
 import { chatRun, type ChatRunCaller, type WorkspaceContext } from '@difm/contracts';
 import { z } from 'zod';
 
@@ -9,7 +9,7 @@ export const command = defineCommand<TaskCommandCaller>();
 export const emptyInput = z.strictObject({});
 export { chatRun, jsonOutput };
 
-export class TaskCommandRefusal extends Error {
+export class TaskCommandRefusal extends CommandPreflightRefusal {
   readonly code: 'SOURCE_REQUIRED' | 'DESKTOP_REQUIRED' | 'LOGIN_UNAVAILABLE';
   constructor(code: TaskCommandRefusal['code']) {
     super(code);

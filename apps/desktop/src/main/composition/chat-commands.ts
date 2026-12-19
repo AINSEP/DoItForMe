@@ -3,6 +3,7 @@ import { buildWorkspaceSectionTool } from '@difm/chat/tools';
 import { buildChatRenderTool } from '../chat-render-tool.ts';
 import { buildExternalMcpTools } from '../external-mcp-tools.ts';
 import { bindTaskExternalReads } from '@difm/tasks/tools';
+import { createNodeGuardedHttpPorts } from '@jini-ai/platform/http/guarded';
 import { bindPublicWeb } from '../adapters/public-web.ts';
 import { buildWebTools } from '@difm/extensions/tools';
 import { bindViewPlacement } from '@difm/views-design/tools';
@@ -32,7 +33,7 @@ export function bindRunCommands({ integrations, workspace, library, credentialRe
   const { commands: { registry }, tasks, packages, skills, mcp, confirm, cards, secrets } = integrations;
   const { pluginTools, views, notes, memory } = workspace;
   const { messaging, phoneArtifacts } = communication;
-  const read = bindPublicWeb({});
+  const read = bindPublicWeb(createNodeGuardedHttpPorts({}));
   return ({ scopeOf, stop, externalWritesAllowed }) => {
     const pages = bindChatPages({ scopeOf, library, views: { ...views, openPage: (route) => integrations.commands.navigate({ page: route.slice(2) }) } });
     const { chatForRun, allowedImage } = pages;

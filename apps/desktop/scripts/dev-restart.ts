@@ -1,6 +1,6 @@
 import { watch } from 'node:fs';
 import path from 'node:path';
-import { launchChild } from './dev-process.ts';
+import { onDevStop, type launchChild } from './dev-process.ts';
 
 type Launch = () => ReturnType<typeof launchChild>;
 const source = /\.(?:[cm]?tsx?|[cm]?js|json)$/u;
@@ -51,8 +51,7 @@ export async function watchDesktopMain({ appRoot, launch, build }: { appRoot: st
     try { return await current.exited; }
     finally { current.reap(); current = undefined; }
   };
-  process.once('SIGINT', stop);
-  process.once('SIGTERM', stop);
+  const offStop = onDevStop(stop);
   try {
     for (const root of mainSourceRoots(appRoot)) watchers.push(watchMainSource(root, changed, stop));
     let code = await run(launch);
@@ -73,7 +72,6 @@ export async function watchDesktopMain({ appRoot, launch, build }: { appRoot: st
   } finally {
     clearTimeout(debounce);
     for (const watcher of watchers) watcher.close();
-    process.removeListener('SIGINT', stop);
-    process.removeListener('SIGTERM', stop);
+    offStop();
   }
 }

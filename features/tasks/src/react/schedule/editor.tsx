@@ -266,7 +266,7 @@ export function ScheduleEditor({ ui, initial, context, busy, error, onSave, onCl
   };
   const changeHandler = (next: Handler) => {
     setHandler(next);
-    if (next === 'reminder') changeMode('once');
+    if (next === 'reminder' || (!initial && next === 'run-prompt')) changeMode('once');
     else if (mode === 'once' && next !== 'run-prompt') changeMode('timed');
   };
   const t = useT();
@@ -283,7 +283,7 @@ export function ScheduleEditor({ ui, initial, context, busy, error, onSave, onCl
         <label>{t('Name')}<input name="name" required maxLength={120} data-jini-autofocus defaultValue={initial?.name} /></label>
         <JobFields ui={ui} initial={initial} context={context} handler={handler} setHandler={changeHandler} />
         <CadenceFields ui={ui} initial={initial} mode={mode} onModeChange={changeMode} allowsOnce={handler === 'reminder' || handler === 'run-prompt'}
-          timed={timed} onTimedChange={setTimed} />
+          defaultOnce={!initial && handler === 'run-prompt'} timed={timed} onTimedChange={setTimed} />
         <DeliveryField ui={ui} initial={initial} targets={context.deliveryTargets} handler={handler} />
         <SeverityField ui={ui} severity={initial?.severity} />
         <Disclosure defaultOpen={hasCustomOptions(initial)}>
