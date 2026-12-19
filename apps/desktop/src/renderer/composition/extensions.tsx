@@ -1,11 +1,10 @@
 import { createElement, type ReactElement } from 'react';
 import { useI18n, useT } from '@jini-ai/ui';
-import { ConfirmDialog } from '@jini-ai/ui-kit/react';
+import { ConfirmDialog, Switch } from '@jini-ai/ui-kit/react';
 import { useZipDrop } from '@jini-ai/admin/shell/components/InstallTabCard/use-zip-drop.hooks';
 import * as views from '@difm/extensions/react';
 import { bindExtensionActions, readBridge, invoke, bindSkillReviewActions } from '../bridge.ts';
 import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
-import { ToggleSwitch } from '../components/ToggleSwitch.tsx';
 import { VaultSecretInput } from '@difm/secrets-vault/react';
 import { usePageTab } from '../hooks/use-page-tab.ts';
 import { useFormats } from '../i18n/index.ts';
@@ -21,7 +20,11 @@ const ui: views.ExtensionUi = {
   ainsepStatus: () => invoke('browser.ainsep_status', {}),
   usePageTab, useFormats, useI18n, usePluginText, useT, useZipDrop,
   ChannelSetupHelp, DialogX, EmptyState, Glyph, InlinePageTabs, PageHeading, TabBar, TabPanel,
-  ConfirmDialog, ToggleSwitch, VaultSecretInput, WorkspaceConfirmation, WorkspaceDialog,
+  ConfirmDialog, VaultSecretInput, WorkspaceConfirmation, WorkspaceDialog,
+  ToggleSwitch: ({ label, checked, disabled, onChange }) => <span title={label}>
+    <Switch label="" checked={checked} disabled={disabled} agentHandle={false} attrs={{ 'aria-label': label }}
+      onCheckedChange={({ checked }) => onChange(checked)} />
+  </span>,
 };
 
 function bind<Props extends { ui: views.ExtensionUi }>(View: (props: Props) => ReactElement | null) {
