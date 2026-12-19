@@ -1,13 +1,13 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { relative, sep } from 'node:path';
+import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 
 const allowlistPath = 'development/app-local-allowlist.json';
 const agentPlugins = 'plugins/agent';
 const rpcNames = new Set(['rpc.mjs', 'rpc.mts']);
 
-function readEntries(path, recursive = false) {
-  if (!existsSync(path)) return [];
-  return readdirSync(path, { withFileTypes: true, recursive });
+function readEntries(path) {
+  if (!lstatSync(path, { throwIfNoEntry: false })?.isDirectory()) return [];
+  return readdirSync(path, { withFileTypes: true })
+    .filter((entry) => !entry.isSymbolicLink() && entry.name !== 'node_modules');
 }
 
 function topLevelFolders(path) {
@@ -16,18 +16,21 @@ function topLevelFolders(path) {
     .map((entry) => `${path}/${entry.name}`);
 }
 
-function pluginRpcFiles() {
-  return readEntries(agentPlugins, true)
-    .filter((entry) => rpcNames.has(entry.name) && !entry.isDirectory())
-    .map((entry) => `${relative('.', entry.parentPath).split(sep).join('/')}/${entry.name}`);
+function* pluginRpcFiles(directory) {
+  for (const entry of readEntries(directory)) {
+    const path = `${directory}/${entry.name}`;
+    if (entry.isDirectory()) yield* pluginRpcFiles(path);
+    else if (entry.isFile() && rpcNames.has(entry.name)) yield path;
+  }
 }
 
 const allowlist = JSON.parse(readFileSync(allowlistPath, 'utf8'));
 const allowedPaths = new Set(allowlist.map((entry) => entry.path));
+const hasAgentRoot = lstatSync('plugins', { throwIfNoEntry: false })?.isDirectory();
 const guardedPaths = new Set([
   ...topLevelFolders('packages'),
-  ...topLevelFolders(agentPlugins),
-  ...pluginRpcFiles(),
+  ...(hasAgentRoot ? topLevelFolders(agentPlugins) : []),
+  ...(hasAgentRoot ? pluginRpcFiles(agentPlugins) : []),
 ]);
 
 function fail(message) {

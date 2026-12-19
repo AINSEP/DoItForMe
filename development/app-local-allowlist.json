@@ -165,16 +165,6 @@
     "jiniGap": ""
   },
   {
-    "path": "plugins/agent/higgsfield",
-    "reason": "pre-12-19, queued for Jini (see audit)",
-    "jiniGap": ""
-  },
-  {
-    "path": "plugins/agent/higgsfield/rpc.mjs",
-    "reason": "pre-12-19, queued for Jini (see audit)",
-    "jiniGap": ""
-  },
-  {
     "path": "plugins/agent/home-assistant",
     "reason": "pre-12-19, queued for Jini (see audit)",
     "jiniGap": ""
@@ -186,11 +176,6 @@
   },
   {
     "path": "plugins/agent/image-gen",
-    "reason": "pre-12-19, queued for Jini (see audit)",
-    "jiniGap": ""
-  },
-  {
-    "path": "plugins/agent/image-gen/rpc.mts",
     "reason": "pre-12-19, queued for Jini (see audit)",
     "jiniGap": ""
   },

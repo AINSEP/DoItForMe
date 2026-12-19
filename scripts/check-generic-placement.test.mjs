@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -67,4 +67,16 @@ test('rejects allowlist entries for removed folders and RPC files', (t) => {
   assert.equal(result.status, 1);
   assert.match(result.stderr, /Stale allowlist entry: packages\/existing/);
   assert.match(result.stderr, /Stale allowlist entry: plugins\/agent\/existing\/rpc\.mjs/);
+});
+
+
+test('ignores a symlinked dependency directory and its installed RPC file', (t) => {
+  const root = fixture(t);
+  const dependency = join(root, 'plugins/agent/existing/node_modules/@jini-ai/example');
+  mkdirSync(dependency, { recursive: true });
+  writeFileSync(join(dependency, 'rpc.mjs'), '');
+  symlinkSync(dependency, join(root, 'plugins/agent/existing/nested/dependency'), 'junction');
+
+  const result = runGuard(root);
+  assert.equal(result.status, 0, result.stderr);
 });
