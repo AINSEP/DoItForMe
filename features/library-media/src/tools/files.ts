@@ -68,8 +68,9 @@ const listInput = z.strictObject({
 /** Folders matching a full path, or a bare folder name, case-insensitively. A path with a slash must match in full. */
 function matchingFolders(folders: readonly FileFolder[], value: string) {
   const wanted = value.replace(/^\/+|\/+$/gu, '').toLowerCase();
-  const byPath = folders.filter((folder) => folderPath(folders, folder.id).toLowerCase() === wanted);
-  if (byPath.length || wanted.includes('/')) return byPath;
+  if (value.includes('/')) {
+    return folders.filter((folder) => folderPath(folders, folder.id).toLowerCase() === wanted);
+  }
   return folders.filter((folder) => folder.name.toLowerCase() === wanted);
 }
 
@@ -78,10 +79,10 @@ function resolveFolder(service: FilesService, input: { folderId?: string | null;
   if (!input.path) return null;
   const folders = service.folders.list();
   const [match, ...rest] = matchingFolders(folders, input.path);
-  if (!match) throw new CommandRefusal('INPUT', 'This folder is unavailable.');
+  if (!match) throw new CommandRefusal('INPUT', `Folder "${input.path}" is unavailable.`);
   if (rest.length) {
-    const paths = [match, ...rest].map((folder) => folderPath(folders, folder.id)).join(', ');
-    throw new CommandRefusal('INPUT', `Several folders match "${input.path}": ${paths}. Use the full path.`);
+    const paths = [match, ...rest].map((folder) => `/${folderPath(folders, folder.id)}`).join(', ');
+    throw new CommandRefusal('INPUT', `Several folders match "${input.path}": ${paths}. Use an absolute folder path or pass folderId.`);
   }
   return match.id;
 }
@@ -141,7 +142,7 @@ function registerItemCommands<C extends Caller>({ registry, command, service, pr
   registry.register(command({ output: jsonOutput, id: 'files.snapshot', risk: 'read', uiOnly: true, description: 'Read all folders and source items for the Folders workspace.',
     input: emptyInput, apply: () => service.snapshot() }));
   registry.register(command({ output: jsonOutput, id: 'files.list', risk: 'read',
-    description: 'List the Folders root or a folder by ID, full path or unique folder name. When several folders share a name, pass the full path. Use sort added for recently added files, ordered by addedAt in that folder. Use everywhere true to enumerate the source catalog, including loose items.',
+    description: 'List the Folders root or a folder by ID, full path or unique folder name. When several folders share a name, pass an absolute path such as "/Archive" or use folderId. Use sort added for recently added files, ordered by addedAt in that folder. Use everywhere true to enumerate the source catalog, including loose items.',
     input: listInput, apply: (input) => listFiles(service, input) }));
   registry.register(command({ output: jsonOutput, id: 'files.move', risk: 'local-reversible',
     description: 'Move item references between folders with fromFolderId and folderId. To retain other references, specify fromFolderId. To file loose items, pass fromFolderId null. If omitted, replace all existing placements.',

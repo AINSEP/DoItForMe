@@ -58,3 +58,27 @@ test('files.list resolves a folder by its full path', async () => {
   assert.equal((await list({ path: 'Pilot Workspace/Incoming Handoff' })).folder?.id, 'incoming');
   assert.equal((await list({ path: '/pilot workspace/incoming handoff/' })).folder?.id, 'incoming');
 });
+
+const archives = [
+  folder('root-archive', 'Archive'), folder('projects', 'Projects'),
+  folder('nested-archive', 'Archive', 'projects'),
+];
+
+test('files.list reports root and nested candidates for a bare folder name', async () => {
+  const list = listCommand(archives);
+  await assert.rejects(list({ path: 'archive' }), {
+    code: 'INPUT', reason: /\/Archive, \/Projects\/Archive.*folderId/u,
+  });
+});
+
+test('files.list resolves an explicit root path with a nested namesake', async () => {
+  const list = listCommand(archives);
+  assert.deepEqual((await list({ path: '/Archive' })).folder, { id: 'root-archive', path: 'Archive' });
+});
+
+test('files.list requires a full match for a path with an outer slash', async () => {
+  const list = listCommand([folder('projects', 'Projects'), folder('nested', 'Missing', 'projects')]);
+  for (const path of ['/Missing', '/Missing/', 'Missing/']) {
+    await assert.rejects(list({ path }), { code: 'INPUT', reason: `Folder "${path}" is unavailable.` });
+  }
+});
