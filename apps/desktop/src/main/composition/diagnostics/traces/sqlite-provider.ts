@@ -34,11 +34,11 @@ async function contributions() {
   const manifest: PluginManifest = JSON.parse(await readFile(new URL(manifestUrl), 'utf8'));
   const entry = new URL('server/index.mjs', manifestUrl);
   // Keep the literal package edge visible to the boundary scanner and verify that exact module.
-  if (entry.href !== import.meta.resolve('@jini-ai/provider-plugins/observability-sqlite-trace/0.7.28/server/index.mjs')) {
+  if (entry.href !== import.meta.resolve('@jini-ai/provider-plugins/observability-sqlite-trace/0.7.29/server/index.mjs')) {
     throw new Error('SQLite trace plugin entry mismatch.');
   }
   verifyTraceEntry(manifest, await readFile(entry));
-  const { default: plugin } = await import('@jini-ai/provider-plugins/observability-sqlite-trace/0.7.28/server/index.mjs');
+  const { default: plugin } = await import('@jini-ai/provider-plugins/observability-sqlite-trace/0.7.29/server/index.mjs');
   const capture = createPluginContributionCapture({ manifest });
   plugin.definition.setup({ providers: capture.providers });
   const registry = createPluginContributionRegistry({});

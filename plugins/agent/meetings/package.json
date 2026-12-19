@@ -6,8 +6,8 @@
   "dependencies": {
     "@difm/commands": "workspace:*",
     "@difm/contracts": "workspace:*",
-    "@jini-ai/chat": "0.7.28",
-    "@jini-ai/ui": "0.7.23",
+    "@jini-ai/chat": "0.7.30",
+    "@jini-ai/ui": "0.7.30",
     "react": "19.3.1",
     "zod": "4.6.7"
   },
