@@ -102,5 +102,21 @@
   "Could not save interface preferences.": {
     "text": "인터페이스 설정을 저장하지 못했습니다.",
     "source": "baedd48bc9e67852"
+  },
+  "Your CLIs": {
+    "text": "내 CLI",
+    "source": "1b5d9165a04242aa"
+  },
+  "Ready": {
+    "text": "준비됨",
+    "source": "5fa7aac5375c5815"
+  },
+  "Connected": {
+    "text": "연결됨",
+    "source": "22965568d22a14ee"
+  },
+  "About": {
+    "text": "정보",
+    "source": "4efca0d10c5feb8e"
   }
 }

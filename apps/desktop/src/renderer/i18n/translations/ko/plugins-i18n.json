@@ -62,5 +62,9 @@
   "Available": {
     "text": "사용 가능",
     "source": "e674447337e83c13"
+  },
+  "Not installed": {
+    "text": "설치되지 않음",
+    "source": "d177cdc09a4ea3f3"
   }
 }
