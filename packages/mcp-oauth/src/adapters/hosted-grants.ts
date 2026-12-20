@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import type { KeyringPort, SecretSealerPort } from '@jini-ai/core/contracts/vault';
 import {
   createHostedGrantFence, createTransactionalHostedGrantWriter, migrateGrant, refreshSealedOAuthGrant,
-  type GrantKey, type GrantVersion, type IssuanceV2,
+  type GrantCutover, type GrantKey, type GrantVersion, type IssuanceV2,
 } from '@jini-ai/integrations/api-connections';
 import { formatAad } from '@jini-ai/platform/secrets';
 import { buildVaultAad } from '@jini-ai/platform/secrets/credential-sets';
@@ -58,38 +58,55 @@ function bindPayload({ sealer, keyring, workspaceId }: Crypto) {
 type Legacy = Pick<McpOAuthVault, 'read' | 'save'>;
 type Rows = ReturnType<typeof createGrantRows>;
 
+function migrationPath(result: GrantCutover | 'retry'): 'current' | 'legacy' {
+  if (result === 'reauthorize') throw reauthorize();
+  if (result === 'conflict') throw changed();
+  return result === 'retry' ? 'legacy' : 'current';
+}
+
+function retryDiscovery(error: unknown): 'retry' {
+  if (error instanceof Error && 'code' in error && error.code === 'OAUTH_GRANT_DISCOVERY_UNAVAILABLE') return 'retry';
+  throw error;
+}
+
 function bindCutover({ store, codec, legacy }: {
   store: ReturnType<typeof createHostedGrantFence>; codec: ReturnType<typeof bindPayload>; legacy: Legacy;
 }) {
-  return async (key: GrantKey): Promise<'legacy' | 'current' | 'empty'> => {
+  return async (key: GrantKey, discovery: GrantUse['discovery']): Promise<'legacy' | 'current' | 'empty'> => {
     const row = await store.read(key);
     if (row.kind === 'empty') return 'empty';
     if (row.kind !== 'sealed') throw unavailable();
     if (row.state !== 'usable') throw reauthorize();
     if (row.schema === 2) return 'current';
-    const evidence = await codec.openLegacy(key.server, row.envelope);
-    // Old DIFM rows omitted this evidence. Leave that envelope and its login untouched.
-    if (!evidence?.issuance?.issuer) return 'legacy';
+    if (!discovery) {
+      const evidence = await codec.openLegacy(key.server, row.envelope);
+      // Old DIFM rows omitted this evidence. Leave that envelope and its login untouched.
+      if (!evidence?.issuance?.issuer) return 'legacy';
+    }
+
     const result = await migrateGrant(key, {
-      store,
+      store, discovery,
       openCurrent: async (identity, prior) => (await codec.open(identity, prior)).issuance,
       source: { verified: async (identity, prior) => {
         const { issuance } = await codec.openLegacy(identity.server, prior.sealedOAuth);
         const stored = await legacy.read({ binding: identity.server });
-        if (!issuance || !stored) return null;
-        const { client, tokenEndpoint, resource } = stored.credentials;
-        return isDeepStrictEqual(issuance.client, client) && issuance.tokenEndpoint === tokenEndpoint &&
-          issuance.resource === (resource ?? null) ? issuance : null;
+        if (!stored) return null;
+        const { client, tokenEndpoint, resource, tokens } = stored.credentials;
+        if (issuance?.issuer) {
+          return isDeepStrictEqual(issuance.client, client) && issuance.tokenEndpoint === tokenEndpoint &&
+            issuance.resource === (resource ?? null) ? issuance : null;
+        }
+        return discovery && resource !== undefined
+          ? { kind: 'legacy-dynamic', key: identity, client, tokenEndpoint, resource, scopes: tokens.scopes }
+          : null;
       } },
       reseal: async (_prior, issuance) => {
         const stored = await legacy.read({ binding: key.server });
         if (!stored) throw changed();
         return codec.seal(key, { issuance, tokens: stored.credentials.tokens });
       },
-    });
-    if (result === 'reauthorize') throw reauthorize();
-    if (result === 'conflict') throw changed();
-    return 'current';
+    }).catch(retryDiscovery);
+    return migrationPath(result);
   };
 }
 
@@ -123,10 +140,10 @@ export function bindHostedGrants({ rows, legacy, crypto }: { rows: Rows; legacy:
   const cutover = bindCutover({ store, codec, legacy });
   const pending = new Map<string, Promise<GrantResult>>();
 
-  const use = async ({ binding, signal, isDue, checkEgress, redeem }: GrantUse): Promise<GrantResult> => {
+  const use = async ({ binding, signal, discovery, isDue, checkEgress, redeem }: GrantUse): Promise<GrantResult> => {
     const key = keyFor(binding);
     signal.throwIfAborted();
-    const path = await cutover(key);
+    const path = await cutover(key, discovery);
     if (path !== 'current') return { kind: path };
     const tokens = await refreshSealedOAuthGrant(key, {
       store, isDue, open: codec.open, checkEgress, redeem,

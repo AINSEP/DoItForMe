@@ -99,12 +99,14 @@ async function refreshLegacy({ ports, binding, signal }: { ports: SessionPorts; 
 }
 
 async function refresh({ ports, binding, signal }: { ports: SessionPorts; binding: string; signal: AbortSignal }) {
+  const fetchFn = abortableFetch({ fetchFn: ports.fetchFn, signal });
+  const discovery = 'resourceUrl' in ports && !ports.registration ? { guard: ports.guard, fetchFn } : undefined;
   const result = await ports.vault.useGrant({
-    binding, signal,
+    binding, signal, discovery,
     isDue: (tokens) => isTokenDueForRefresh({ tokens, nowIso: nowIso({ clock: ports.clock }), skewMs: 30_000 }),
     checkEgress: async ({ tokenEndpoint }) => { ports.guard.assertSafeUrl({ raw: tokenEndpoint, label: 'token endpoint' }); },
     redeem: ({ issuance, refreshToken }) => refreshAccessToken({
-      fetchFn: abortableFetch({ fetchFn: ports.fetchFn, signal }), guard: ports.guard, clock: ports.clock,
+      fetchFn, guard: ports.guard, clock: ports.clock,
       tokenEndpoint: issuance.tokenEndpoint, client: issuance.client, refreshToken,
     }, { resource: issuance.resource ?? undefined }),
   });
