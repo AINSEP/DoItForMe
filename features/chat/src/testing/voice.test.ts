@@ -84,6 +84,14 @@ test('Alt+Shift+V holds and releases with a modifier, ignores repeats and respec
   assert.deepEqual(calls, ['start', 'stop']);
 });
 
+function installVoiceDom(t: TestContext, window: JSDOM['window']) {
+  installProperty(t, globalThis, 'window', window);
+  installProperty(t, globalThis, 'document', window.document);
+  installProperty(t, globalThis, 'MutationObserver', window.MutationObserver);
+  installProperty(t, globalThis, 'Event', window.Event);
+  installProperty(t, globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
+}
+
 async function mountVoiceComposer(t: TestContext) {
   const { window } = new JSDOM('<main></main>');
   let unmount: (() => Promise<void>) | undefined;
@@ -91,11 +99,7 @@ async function mountVoiceComposer(t: TestContext) {
     await unmount?.();
     window.close();
   });
-  installProperty(t, globalThis, 'window', window);
-  installProperty(t, globalThis, 'document', window.document);
-  installProperty(t, globalThis, 'MutationObserver', window.MutationObserver);
-  installProperty(t, globalThis, 'Event', window.Event);
-  installProperty(t, globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
+  installVoiceDom(t, window);
   const React = await import('react');
   const { act, createElement: element } = React;
   installProperty(t, globalThis, 'React', React);
