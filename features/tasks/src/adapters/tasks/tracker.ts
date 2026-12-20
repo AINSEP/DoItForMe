@@ -4,7 +4,7 @@ import type { TaskService } from './service.ts';
 import type { TaskPlugins, TaskPluginCall, TrackerContribution } from '../../core/ports.ts';
 import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { parse } from 'csv-parse/sync';
+import { parse, type InfoRecord } from 'csv-parse/sync';
 import { maxTrackerBytes, maxTrackerRows, statusLabels, taskStatuses, todoTypeId, trackerSource, trackerTask,
   type TrackerPreview, type TrackerSource, type TrackerTask } from '@difm/contracts';
 import type { Task } from '@difm/contracts';
@@ -67,20 +67,28 @@ const isDate = (value: string) => {
 function todoStatus(text: string) {
   const value = normalizeColumn(text);
   const match = taskStatuses.find((status) => normalizeColumn(status) === value || normalizeColumn(statusLabels[status]) === value);
-  return match ?? todoStatusAliases[value];
+  return match ?? (Object.hasOwn(todoStatusAliases, value) ? todoStatusAliases[value] : undefined);
 }
 
+type SourceRow = { record: readonly string[]; line: number };
+const lineBreak = /\r\n|\r|\n/u;
+
 function markdownTableRows(markdown: string) {
-  const rows: string[][] = [];
-  for (const line of markdown.split(/\r?\n/u)) {
+  const rows: SourceRow[] = [];
+  for (const [offset, line] of markdown.split(lineBreak).entries()) {
     if (!line.includes('|')) {
       if (rows.length) break;
       continue;
     }
-    const cells = line.trim().replace(/^\|/u, '').replace(/\|$/u, '').split(/(?<!\\)\|/u)
+    const record = line.trim().replace(/^\|/u, '').replace(/(?<!\\)\|$/u, '').split(/(?<!\\)\|/u)
       .map((cell) => cell.replaceAll('\\|', '|').trim());
-    if (cells.every((cell) => /^:?-{3,}:?$/u.test(cell))) continue;
-    rows.push(cells);
+    rows.push({ record, line: offset + 1 });
+  }
+
+  const [header, delimiter] = rows;
+  if (header && delimiter && delimiter.record.length === header.record.length
+    && delimiter.record.every((cell) => /^:?-+:?$/u.test(cell))) {
+    rows.splice(1, 1);
   }
   return rows;
 }
@@ -123,7 +131,8 @@ function todoFields({ notes, due, line }: { notes: string; due: string; line: nu
 function todoStatusValue({ statusText, line }: { statusText: string; line: number }) {
   if (!statusText) return undefined;
   const status = todoStatus(statusText);
-  if (!status) throw new ToolInputError({ message: `Line ${line}: unknown status "${statusText}". Use one of: ${taskStatuses.join(', ')}.` });
+  if (!status) throw Object.assign(new ToolInputError({ message: `Line ${line}: unknown status "${statusText}". Use one of: ${taskStatuses.join(', ')}.` }),
+    { code: 'TRACKER_UNKNOWN_STATUS' });
   return status;
 }
 
@@ -168,23 +177,44 @@ function todoRow({ record, line, columns }: { record: readonly string[]; line: n
 
 /** To-do import: the header row names title, notes, due, status, reason and evidence. Other columns are reported, not imported. */
 export function parseTodoTracker({ rows }: { rows: readonly (readonly string[])[] }): { rows: TrackerTask[]; ignored: number; unknownColumns: string[] } {
-  const [headings = [], ...records] = rows;
-  const { columns, unknownColumns } = todoColumnIndex({ headings });
+  return parseTodoRows(rows.map((record, offset) => ({ record, line: offset + 1 })));
+}
+
+function parseTodoRows([header, ...records]: readonly SourceRow[]) {
+  const { columns, unknownColumns } = todoColumnIndex({ headings: header?.record ?? [] });
   const title = columns.get('title');
   if (title === undefined) throw new ToolInputError({ message: 'To-do import needs a title column. Use a header row with title, notes, due and status.' });
   const imported: TrackerTask[] = [];
   let ignored = 0;
-  records.forEach((record, offset) => {
+  records.forEach(({ record, line }) => {
     if (!(record[title] ?? '').trim()) { ignored++; return; }
-    imported.push(todoRow({ record, line: offset + 2, columns }));
+    imported.push(todoRow({ record, line, columns }));
   });
   return { rows: imported, ignored, unknownColumns };
 }
 
-function todoTrackerValue(args: ReturnType<typeof trackerArgs>) {
-  return parseTodoTracker({ rows: args.csvRows ?? markdownTableRows(args.markdown ?? '') });
+function todoTrackerValue({ args, csvRows }: ReturnType<typeof trackerArgs>) {
+  return parseTodoRows(csvRows ?? markdownTableRows(args.markdown ?? ''));
 }
 
+function csvSourceRows(csv: string): SourceRow[] {
+  const bytes = Buffer.from(csv);
+  // The sync overload types plain records even when info mode wraps them.
+  const records = parse(bytes, {
+    bom: true, info: true, skip_empty_lines: true, relax_column_count: true,
+  }) as unknown as { record: string[]; info: InfoRecord }[];
+  let offset = 0;
+  let line = 1;
+  return records.map(({ record, info }) => {
+    // Each byte span includes any skipped blank lines before the record.
+    const span = bytes.toString('utf8', offset, info.bytes);
+    const skipped = /^(?:\uFEFF)?(?:\r\n|\r|\n)*/u.exec(span)?.[0] ?? '';
+    const start = line + skipped.split(lineBreak).length - 1;
+    line += span.split(lineBreak).length - 1;
+    offset = info.bytes;
+    return { record, line: start };
+  });
+}
 
 export function bindTrackerImport({ tasks, packages, call }: { tasks: TaskService; packages: TaskPlugins; call: TaskPluginCall }) {
   const controller = new AbortController();
@@ -246,15 +276,15 @@ function trackerArgs(source: TrackerSource) {
   if (!content.trim() || Buffer.byteLength(content, 'utf8') > maxTrackerBytes) {
     throw new Error('Choose a Markdown or CSV tracker up to 1 MiB.');
   }
-  if (!('csv' in source)) return { markdown: source.markdown };
-  let csvRows: string[][];
+  if (!('csv' in source)) return { args: { markdown: source.markdown } };
+  let csvRows: SourceRow[];
   try {
-    csvRows = parse(source.csv, { bom: true, skip_empty_lines: true, relax_column_count: true }) as string[][];
+    csvRows = csvSourceRows(source.csv);
   } catch (cause) {
     throw new Error(catalogTaskCopy('csv'), { cause });
   }
   if (csvRows.length > maxTrackerRows + 1) throw new Error('Choose a CSV tracker with up to 500 rows.');
-  return { csvRows };
+  return { args: { csvRows: csvRows.map(({ record }) => record) }, csvRows };
 }
 
 function bindPreview({ tasks, call, controller, requireTracker, stage }: {
@@ -267,10 +297,10 @@ function bindPreview({ tasks, call, controller, requireTracker, stage }: {
     requests.set(scope, request);
     const active = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
     try {
-      const args = trackerArgs(source);
+      const input = trackerArgs(source);
       const { pluginId: id, config } = requireTracker(typeId);
-      const local = config.builtin ? todoTrackerValue(args) : undefined;
-      const value = local ?? await call({ id, server: config.server, tool: config.tool, args, signal: active, maxResultChars: 3_000_000 });
+      const local = config.builtin ? todoTrackerValue(input) : undefined;
+      const value = local ?? await call({ id, server: config.server, tool: config.tool, args: input.args, signal: active, maxResultChars: 3_000_000 });
       active.throwIfAborted();
       if (requests.get(scope) !== request) throw new Error('The tracker preview was replaced.');
       if (JSON.stringify(requireTracker(typeId).config) !== JSON.stringify(config)) throw new Error('The tracker configuration changed. Preview it again.');
