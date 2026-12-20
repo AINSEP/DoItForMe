@@ -3,7 +3,7 @@
   "private": true,
   "main": "server.mjs",
   "dependencies": {
-    "@jini-ai/agent-plugins": "0.7.38",
-    "@jini-ai/integrations": "0.7.38"
+    "@jini-ai/agent-plugins": "0.7.39",
+    "@jini-ai/integrations": "0.7.39"
   }
 }

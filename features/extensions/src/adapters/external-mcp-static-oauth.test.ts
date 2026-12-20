@@ -112,10 +112,18 @@ test('uses the legacy static login when discovery is unavailable and retries on 
   assert.deepEqual(requests, [resourceMetadata, resourceMetadata, issuerMetadata]);
 });
 
-test('preserves a legacy static grant with no stored resource', async (t) => {
-  const { oauth, requests, row, bearer } = await fixture(t, metadata, false);
+test('preserves a legacy static grant when the host has no discovery URL or stored resource', async (t) => {
+  const { vault, oauth, requests, row } = await fixture(t, metadata, false);
   const original = row();
-  assert.equal(await bearer(), tokens.accessToken);
+  const result = await vault.useGrant({
+    binding: endpoint,
+    signal: new AbortController().signal,
+    isDue: () => assert.fail('legacy grant must use compatible refresh'),
+    checkEgress: async () => assert.fail('unexpected egress'),
+    redeem: async () => assert.fail('unexpected redemption'),
+  });
+  assert.deepEqual(result, { kind: 'legacy' });
+  assert.equal((await vault.read({ binding: endpoint }))?.credentials.tokens.accessToken, tokens.accessToken);
   assert.equal(oauth.configured?.(source(endpoint)), true);
   assert.ok(original && original.envelope === row()?.envelope, 'the resource-less envelope must be retained');
   assert.deepEqual(requests, []);

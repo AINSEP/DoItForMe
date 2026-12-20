@@ -17,6 +17,7 @@ type Registration = Extract<SessionPorts, { resourceUrl: string }>;
 type SessionPorts = ({
   identity: Identity; resourceUrl: string; registration?: Provider;
 } | { binding: string; provider: Provider }) & {
+  discoveryUrl?: string;
   guard: OAuthUrlGuard; fetchFn: OAuthFetch; clock: Clock; randomBytesFn: OAuthRandomBytes;
   listen: typeof startLoopbackAuthorizationReceiver; vault: McpOAuthVault;
   openBrowser: (input: { url: string }) => Promise<void>;
@@ -101,7 +102,8 @@ async function refreshLegacy({ ports, binding, signal }: { ports: SessionPorts; 
 async function refresh({ ports, binding, signal }: { ports: SessionPorts; binding: string; signal: AbortSignal }) {
   const fetchFn = abortableFetch({ fetchFn: ports.fetchFn, signal });
   const discovery = 'resourceUrl' in ports ? {
-    guard: ports.guard, fetchFn, ...(ports.registration && { legacyClientKind: 'static' as const }),
+    guard: ports.guard, fetchFn, discoveryUrl: ports.discoveryUrl,
+    ...(ports.registration && { legacyClientKind: 'static' as const }),
   } : undefined;
   const result = await ports.vault.useGrant({
     binding, signal, discovery,

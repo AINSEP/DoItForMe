@@ -70,9 +70,11 @@ function retryDiscovery(error: unknown): 'retry' {
   throw error;
 }
 
-function needsCompatibleRead(evidence: LegacyEvidence, discovery: GrantUse['discovery']) {
-  if (evidence?.issuance?.issuer) return false;
-  return !discovery || (discovery.legacyClientKind === 'static' && evidence?.resource === undefined);
+async function needsCompatibleRead(discovery: GrantUse['discovery'], openLegacy: () => Promise<LegacyEvidence>) {
+  if (discovery?.discoveryUrl || (discovery && discovery.legacyClientKind !== 'static')) return false;
+  const evidence = await openLegacy();
+  // Old DIFM rows omitted this evidence. Leave that envelope and its login untouched.
+  return !evidence?.issuance?.issuer && (!discovery || evidence?.resource === undefined);
 }
 
 function bindCutover({ store, codec, legacy }: {
@@ -84,15 +86,11 @@ function bindCutover({ store, codec, legacy }: {
     if (row.kind !== 'sealed') throw unavailable();
     if (row.state !== 'usable') throw reauthorize();
     if (row.schema === 2) return 'current';
-    if (!discovery || discovery.legacyClientKind === 'static') {
-      const evidence = await codec.openLegacy(key.server, row.envelope);
-      // Old DIFM rows omitted this evidence. Leave that envelope and its login untouched.
-      if (needsCompatibleRead(evidence, discovery)) return 'legacy';
-    }
+    const isStatic = discovery?.legacyClientKind === 'static';
+    if (await needsCompatibleRead(discovery, () => codec.openLegacy(key.server, row.envelope))) return 'legacy';
 
-    const kind = discovery?.legacyClientKind === 'static' ? 'legacy-static' : 'legacy-dynamic';
     const result = await migrateGrant(key, {
-      store, discovery,
+      store, discovery, discoveryUrl: discovery?.discoveryUrl,
       openCurrent: async (identity, prior) => (await codec.open(identity, prior)).issuance,
       source: { verified: async (identity, prior) => {
         const { issuance } = await codec.openLegacy(identity.server, prior.sealedOAuth);
@@ -103,9 +101,9 @@ function bindCutover({ store, codec, legacy }: {
           return isDeepStrictEqual(issuance.client, client) && issuance.tokenEndpoint === tokenEndpoint &&
             issuance.resource === (resource ?? null) ? issuance : null;
         }
-        return discovery && resource !== undefined
-          ? { kind, key: identity, client, tokenEndpoint, resource, scopes: tokens.scopes }
-          : null;
+        const evidence = { key: identity, client, tokenEndpoint, scopes: tokens.scopes };
+        if (isStatic) return { kind: 'legacy-static', ...evidence, resource };
+        return resource === undefined ? null : { kind: 'legacy-dynamic', ...evidence, resource };
       } },
       reseal: async (_prior, issuance) => {
         const stored = await legacy.read({ binding: key.server });
