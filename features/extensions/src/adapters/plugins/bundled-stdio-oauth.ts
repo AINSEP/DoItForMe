@@ -57,8 +57,12 @@ function createConnection({ source, client, vault, fetch, openBrowser }: Omit<Po
     const endpoint = `${url.origin}${url.pathname}`;
     if (endpoint !== authorizationEndpoint && endpoint !== tokenEndpoint) throw new Error('Unexpected OAuth endpoint.');
   } });
+  const issuerDiscoveryGuard = issuer ? createOAuthUrlGuard({ assertAllowed: ({ url }) => {
+    if (url.origin !== new URL(issuer).origin) throw new Error('Unexpected OAuth metadata origin.');
+  } }) : undefined;
   return createOAuthSession({ binding: `stdio:${source.id}`, provider: { issuer, authorizationEndpoint, tokenEndpoint, scopes, authorizationParameters, client },
-    guard, fetchFn: ({ url }, options) => fetch(url, { ...options, redirect: 'error' }), vault, openBrowser,
+    guard, issuerDiscoveryGuard, fetchFn: ({ url }, options) =>
+      fetch(url, { ...options, redirect: options?.redirect === 'manual' ? 'manual' : 'error' }), vault, openBrowser,
     clock: createSystemClock(), randomBytesFn: ({ byteLength }) => randomBytes(byteLength), listen: startLoopbackAuthorizationReceiver });
 }
 

@@ -16,8 +16,7 @@ type Identity = { clientDisplayName: string; softwareId: string };
 type Registration = Extract<SessionPorts, { resourceUrl: string }>;
 type SessionPorts = ({
   identity: Identity; resourceUrl: string; registration?: Provider;
-} | { binding: string; provider: Provider }) & {
-  discoveryUrl?: string;
+} | { binding: string; provider: Provider; issuerDiscoveryGuard?: OAuthUrlGuard }) & {
   guard: OAuthUrlGuard; fetchFn: OAuthFetch; clock: Clock; randomBytesFn: OAuthRandomBytes;
   listen: typeof startLoopbackAuthorizationReceiver; vault: McpOAuthVault;
   openBrowser: (input: { url: string }) => Promise<void>;
@@ -99,14 +98,22 @@ async function refreshLegacy({ ports, binding, signal }: { ports: SessionPorts; 
   return next.accessToken;
 }
 
+function legacyDiscovery(ports: SessionPorts, fetchFn: OAuthFetch): Parameters<McpOAuthVault['useGrant']>[0]['discovery'] {
+  if ('resourceUrl' in ports) {
+    return { guard: ports.guard, fetchFn,
+      ...(ports.registration && { discoveryUrl: ports.resourceUrl, legacyClientKind: 'static' }),
+    };
+  }
+  const { issuerDiscoveryGuard, provider } = ports;
+  if (issuerDiscoveryGuard && provider.issuer && provider.resource === undefined) {
+    return { guard: issuerDiscoveryGuard, fetchFn, configuredIssuer: provider.issuer, legacyClientKind: 'static' };
+  }
+}
+
 async function refresh({ ports, binding, signal }: { ports: SessionPorts; binding: string; signal: AbortSignal }) {
   const fetchFn = abortableFetch({ fetchFn: ports.fetchFn, signal });
-  const discovery = 'resourceUrl' in ports ? {
-    guard: ports.guard, fetchFn, discoveryUrl: ports.discoveryUrl,
-    ...(ports.registration && { legacyClientKind: 'static' as const }),
-  } : undefined;
   const result = await ports.vault.useGrant({
-    binding, signal, discovery,
+    binding, signal, discovery: legacyDiscovery(ports, fetchFn),
     isDue: (tokens) => isTokenDueForRefresh({ tokens, nowIso: nowIso({ clock: ports.clock }), skewMs: 30_000 }),
     checkEgress: async ({ tokenEndpoint }) => { ports.guard.assertSafeUrl({ raw: tokenEndpoint, label: 'token endpoint' }); },
     redeem: ({ issuance, refreshToken }) => refreshAccessToken({
