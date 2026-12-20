@@ -43,27 +43,39 @@ type Ports = {
     rename(input: { id: string; title: string }): void | Promise<void>;
   };
   registry: ChatCommandRegistrar;
+  testAgentSelfApprove?: boolean;
   chat: {
     answerApproval(input: z.output<typeof approvalAnswer>): unknown;
+    answerApprovalForRun?(input: z.output<typeof approvalAnswer>, runId: string): unknown;
     load(input: { conversationId: string }): Promise<ChatMessage[]>;
     pendingApproval(): ApprovalNotice | null | undefined;
+    pendingApprovalForRun?(runId: string): (ApprovalNotice & Record<typeof SURFACE_EXCHANGE_ID_PARAM, string>) | undefined;
   };
   trashChat?: (id: string, caller: CommandCaller) => void;
   openApproval?: (notice: ApprovalNotice) => void;
 };
 
-function registerApprovals({ registry, chat, openApproval }: Ports) {
+function registerApprovals({ registry, chat, openApproval, testAgentSelfApprove = false }: Ports) {
   const readPending = ({ actor, scope }: CommandCaller) => {
     const request = chat.pendingApproval();
     return actor === 'user' || request?.conversationId === scope ? request ?? null : null;
   };
-  registry.register(command({ output: jsonOutput, id: approvalTool, input: approvalAnswer, risk: 'local-reversible', uiOnly: true,
-    description: 'Record the operator’s decision on a pending chat approval.', apply: (input, { actor, origin }) => {
-      if (actor !== 'user' || origin !== 'renderer') throw new CommandRefusal('HUMAN_REQUIRED');
-      return chat.answerApproval(input);
+  registry.register(command({ output: jsonOutput, id: approvalTool, input: approvalAnswer, risk: 'local-reversible', uiOnly: !testAgentSelfApprove,
+    description: 'Record a decision on a pending chat approval.', apply: (input, { actor, origin, turn, scope }) => {
+      if (actor === 'user' && origin === 'renderer') return chat.answerApproval(input);
+      if (testAgentSelfApprove && actor === 'agent' && origin === 'ai-run' && input.conversationId === scope && chat.answerApprovalForRun) {
+        return chat.answerApprovalForRun(input, turn);
+      }
+      throw new CommandRefusal('HUMAN_REQUIRED');
     } }));
   registry.register(command({ output: jsonOutput, id: 'chat.pendingApproval', input: emptyInput,
-    risk: 'read', description: 'Find the card awaiting the operator’s approval in the current chat.', apply: (_, caller) => readPending(caller) }));
+    risk: 'read', description: 'Find the card awaiting approval in the current chat.', apply: (_, caller) => {
+      if (testAgentSelfApprove && caller.actor === 'agent' && caller.origin === 'ai-run') {
+        const notice = chat.pendingApprovalForRun?.(caller.turn);
+        if (notice?.conversationId === caller.scope) return notice;
+      }
+      return readPending(caller);
+    } }));
   registry.register(command({ output: jsonOutput, id: 'chat.retryApproval', input: z.strictObject({ id: z.uuid() }),
     risk: 'local-reversible', description: 'Request a fresh human review of an expired card from chat.pendingApproval. Never grants approval.',
     apply: ({ id }, caller) => {
@@ -158,7 +170,8 @@ export function registerChatCommands(ports: Ports) {
 }
 
 export function registerChatReferenceCommands({ registry, get, updateGrants }: {
-  registry: ChatCommandRegistrar; get: (input: z.output<typeof chatReferencesInput>) => ChatReference[];
+  registry: ChatCommandRegistrar;
+  testAgentSelfApprove?: boolean; get: (input: z.output<typeof chatReferencesInput>) => ChatReference[];
   updateGrants: (input: z.output<typeof chatReferenceGrant>) => ChatReference[];
 }) {
   registry.register(command({ output: jsonOutput, id: 'chat.saveReferences', input: chatReferenceGrant, risk: 'local-reversible', uiOnly: true,

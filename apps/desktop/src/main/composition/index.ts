@@ -86,7 +86,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const learning = slices.extensions.wireSkillLearning({ ipcMain, assertSender, registry, skills, packages, conversations, runs,
     eventLog: historyReady, chat: () => ready, publishChange, pluginsChanged: pluginsUpdated });
   const { chat, detachReaders } = approval.bindChat({ turnSettled: goals.chatSettled, canonicalPage: commands.canonicalPage, credentialRequests, openApproval: (notice) => navigate(chatApprovalHref(notice)),
-    ipcMain, assertSender, ready, registry, conversations, runs, historyReady, report: diagnostics.record, search: chats.search, selection,
+    ipcMain, assertSender, ready, registry, conversations, runs, historyReady, testAgentSelfApprove: ports.env['DIFM_TEST_AGENT_SELF_APPROVE'] === '1', report: diagnostics.record, search: chats.search, selection,
     fastModelAvailable: fastApi.supports, files: chatFiles, references, trashChat: (id, caller) => { trash.move('chat', [id], caller); },
   }, integrations);
   slices.admin.mountDashboard({ commands, db, chatDb: chats.db, tasks, notifications, calendar, actionItems: notes.actionItems, pendingChat: () => chat.pendingApprovalSummary(), report: diagnostics.record });

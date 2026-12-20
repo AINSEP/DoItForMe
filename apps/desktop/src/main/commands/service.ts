@@ -80,7 +80,7 @@ async function trackApproval(approval: Promise<boolean>, caller: CommandCaller) 
 }
 
 function approvalQueue(changed: () => void) {
-  const pending = new Map<string, { proposal: Approval; finish: (approved: boolean) => void }>();
+  const pending = new Map<string, { proposal: Approval; turn: string; finish: (approved: boolean) => void }>();
   const queue = (proposal: Approval, caller: CommandCaller) => new Promise<boolean>((resolve) => {
     if (caller.signal?.aborted) { resolve(false); return; }
     const expire = () => finish(false, 'expired');
@@ -95,7 +95,7 @@ function approvalQueue(changed: () => void) {
       resolve(approved);
       changed();
     };
-    pending.set(proposal.id, { proposal, finish });
+    pending.set(proposal.id, { proposal, turn: caller.turn, finish });
     report?.({ pending: true });
     caller.signal?.addEventListener('abort', expire, { once: true });
     changed();
@@ -103,9 +103,11 @@ function approvalQueue(changed: () => void) {
   return {
     queue,
     list: () => [...pending.values()].map(({ proposal: { chooseBrowserAccess: _chooseBrowserAccess, ...proposal } }) => redactData(proposal)),
-    answer: ({ id, approved, browserAccess }: { id: string; approved: boolean; browserAccess?: BrowserAccess }) => {
+    forRun: (turn: string) => [...pending.values()].filter((entry) => entry.turn === turn)
+      .map(({ proposal }) => ({ id: proposal.id, command: redactSecrets({ input: proposal.command }) })),
+    answer: ({ id, approved, browserAccess }: { id: string; approved: boolean; browserAccess?: BrowserAccess }, turn?: string) => {
       const request = pending.get(id);
-      if (!request) throw new CommandRefusal('INPUT', 'This command proposal has expired.');
+      if (!request || (turn !== undefined && request.turn !== turn)) throw new CommandRefusal('INPUT', 'This command proposal is unavailable.');
       if (approved && browserAccess) {
         if (!request.proposal.chooseBrowserAccess) throw new CommandRefusal('INPUT', 'This approval does not set browser access.');
         request.proposal.chooseBrowserAccess(browserAccess);
@@ -156,8 +158,8 @@ function rendererRelay<T>({ changed, navigationTarget }: {
   };
 }
 
-export function createDesktopCommands({ db, changed, approve, navigationTarget, runOperation }: {
-  db: DatabaseSync; changed: () => void; runOperation?: RunCommandOperation; approve?: ApprovalRelay; navigationTarget?: () => WebContents | undefined;
+export function createDesktopCommands({ db, changed, approve, navigationTarget, runOperation, testAgentSelfApprove = false }: {
+  db: DatabaseSync; changed: () => void; testAgentSelfApprove?: boolean; runOperation?: RunCommandOperation; approve?: ApprovalRelay; navigationTarget?: () => WebContents | undefined;
 }) {
   const approvals = approvalQueue(changed);
   let addresses: RouteAddresses | undefined;
@@ -168,9 +170,18 @@ export function createDesktopCommands({ db, changed, approve, navigationTarget, 
       relayApproval(approve, proposal, caller, registry.describe(proposal.command)) ?? approvals.queue(proposal, caller),
   });
   registry.register(command({
-    id: 'commands.answer', description: 'Record the owner’s explicit approval or refusal of a command.', uiOnly: true,
+    id: 'commands.answer', description: 'Record a decision on a pending workspace approval.', uiOnly: !testAgentSelfApprove,
     input: z.strictObject({ id: z.uuid(), approved: z.boolean(), browserAccess: browserAccessInput.optional() }), output: z.void(), outputSchema: {}, risk: 'local-reversible',
-    apply: approvals.answer,
+    apply: (input, { actor, origin, turn }) => {
+      if (actor === 'user' && origin === 'renderer') return approvals.answer(input);
+      if (testAgentSelfApprove && actor === 'agent' && origin === 'ai-run' && turn) return approvals.answer(input, turn);
+      throw new CommandRefusal('HUMAN_REQUIRED');
+    },
+  }));
+  if (testAgentSelfApprove) registry.register(command({
+    id: 'commands.pendingApproval', description: 'Find workspace approvals pending for the current test run.',
+    input: z.strictObject({}), output: z.array(z.object({ id: z.uuid(), command: z.string() })), risk: 'read',
+    apply: (_, { turn }) => turn ? approvals.forRun(turn) : [],
   }));
   const navigation = rendererRelay<PageNavigation>({ changed, navigationTarget });
   let readDownload: (() => CommandUiState['download']) | undefined;
