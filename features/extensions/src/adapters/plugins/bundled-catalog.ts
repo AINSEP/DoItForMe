@@ -16,8 +16,8 @@ type Entry = { sourceDir: string; localDirectory?: string; id?: string; name?: s
 const reviews = z.record(pluginId, z.record(z.string(), z.hash('sha256')));
 /** catalog.json: explicit entries for bundled local or upstream plugins. */
 const dependencies = z.record(pluginId, z.union([
-  z.string().max(120).transform((name) => ({ name, enabledByDefault: false, source: 'upstream' as const })),
-  z.strictObject({ name: z.string().max(120), enabledByDefault: z.boolean().default(false), source: z.enum(['local', 'upstream']).default('upstream') }),
+  z.string().max(120).transform((name) => ({ name, enabledByDefault: true, source: 'upstream' as const })),
+  z.object({ name: z.string().max(120), enabledByDefault: z.boolean().default(true), source: z.enum(['local', 'upstream']).default('upstream') }),
 ]));
 
 async function entries({ bundledDir, resolveUpstream }: { bundledDir: string; resolveUpstream: (id: string) => string }): Promise<Entry[]> {

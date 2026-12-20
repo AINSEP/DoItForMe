@@ -1,3 +1,5 @@
+Plugins and tools are unrestricted, and features default on. Require approval cards before spending, posting or publishing, sending, and deleting. Obtain consent before tracking or telemetry and keep secrets private. Preserve owner-route authentication, credential isolation from agent child processes, path-traversal and symlink-escape checks, SSRF and private-address blocks, redaction, and downloaded-code signature or integrity checks.
+
 # Browser checks in Codex Cloud
 
 Run `bash scripts/install-cloud-chromium.sh` before any browser check. From

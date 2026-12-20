@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
-import { createDuckDbAnalysis } from '@difm/sheets/node';
+import { createSheets } from '@difm/sheets';
+import { createDuckDbAnalysis, createNodeSheetCodec } from '@difm/sheets/node';
 
 type Query = Parameters<ReturnType<typeof createDuckDbAnalysis>['query']>[0];
 
@@ -59,4 +60,15 @@ it('rejects column names that exceed the response budget before returning any ro
 it('rejects a cancelled query with the caller’s reason', async () => {
   const reason = new Error('Workbook closed');
   await assert.rejects(query('SELECT * FROM sheet', 100, { signal: AbortSignal.abort(reason) }), (error) => error === reason);
+});
+
+it('a saved query includes rows beyond the former 1,000-row cap', async () => {
+  const sheets = createSheets({ analysis: createDuckDbAnalysis({}), codec: createNodeSheetCodec({}) });
+  const result = await sheets.query({
+    format: 'csv', bytes: Buffer.from('value\n1\n'), signal: new AbortController().signal,
+    sql: "SELECT range AS id, repeat('x', 1100) AS value FROM range(1001) ORDER BY range",
+  }, { save: true });
+  assert.equal(result.truncated, false);
+  assert.equal(result.rows.length, 1001);
+  assert.deepEqual(result.rows.at(-1), [1000, 'x'.repeat(1100)]);
 });

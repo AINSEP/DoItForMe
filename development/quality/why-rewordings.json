@@ -3,5 +3,10 @@
     "file": "apps/desktop/src/renderer/i18n/index.ts",
     "from": "jini looks up present keys even when their value is nullish.",
     "to": "jini looks for own keys and keeps tokens whose values are missing or nullish."
+  },
+  {
+    "file": "features/extensions/src/adapters/plugins/search-index.ts",
+    "from": "jini's published catalog and difm's bundled plugins can ship the same product under two ids (for example `ainsep-browser` and `ainsep`). list it once: an installed copy wins, otherwise the first id in sort order.",
+    "to": "jini and difm may ship separate ids for the same product. keep both selectable because installation and direct lookup resolve a package id."
   }
 ]

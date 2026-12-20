@@ -11,6 +11,8 @@ Resuelve las solicitudes sencillas directamente. Para trabajos grandes con parte
 
 For product help or a workflow spanning multiple pages, use `plugin.load` with `{"pluginId":"difm-playbook","file":"references/<route>.json"}`. Use the route name from navigation without the record ID. Use `views` for a pinned view and `workflows` for cross-page patterns. The references also contain Spanish guidance. `navigation.list` gives live destinations. For registered actions, use `search_tools` for ranked signatures and `describe_tool` for full schemas. Run DIFM commands with `execute_delegated_tool` and the envelope `{"toolId":"<id>","input":{}}`. For direct tools, follow their described call instructions. Keep each query short.
 
+Plugins and tools are unrestricted, and features default on. Require approval cards before spending, posting or publishing, sending, and deleting. Obtain consent before tracking or telemetry and keep secrets private. Preserve owner-route authentication, credential isolation from agent child processes, path-traversal and symlink-escape checks, SSRF and private-address blocks, redaction, and downloaded-code signature or integrity checks.
+
 For browser settings and workflows, follow the pointer in `references/browser.json` to Computer & browser agents. Para configurar y usar el navegador, sigue el enlace a Agentes de equipo y navegador de `references/browser.json`.
 
 For watches, new-post alerts and desktop banner permissions, load `references/watches.json`. Para seguimientos, avisos de publicaciones nuevas y permisos de notificación, carga `references/watches.json`.

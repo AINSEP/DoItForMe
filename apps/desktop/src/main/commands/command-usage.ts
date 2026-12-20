@@ -113,7 +113,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'sheet.read_range': 'Read editor cells and the workbook revision before making changes. Use sheet.inspect for a library file.',
   'sheet.inspect': 'Check columns and types before querying a library spreadsheet. Formula values come from the saved Excel cache.',
   'sheet.query': 'Run read-only SQL against table sheet using columns from sheet.inspect. Check for truncation at 100 rows.',
-  'sheet.saveResult': 'Save a query against table sheet as a chat library CSV. The result is limited to 1,000 rows.',
+  'sheet.saveResult': 'Save a query against table sheet as a chat library CSV. The result is limited to 10,000 rows.',
   'sheet.setRange': 'Save cell edits as a new library copy. Use a shared or attached spreadsheet ID.',
   'office.export': 'Export a specific editor revision to the active chat. The owner must review pending suggestions first.',
 

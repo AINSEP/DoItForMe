@@ -8,7 +8,7 @@ export const sheetLimits = {
   cellChars: 32_767,
   formulaChars: 8_192,
   queryRows: 100,
-  saveRows: 1_000,
+  saveRows: 10_000,
   sqlChars: 8_000,
 } as const;
 

@@ -17,7 +17,7 @@ function decode({ row }: { row: Row }): PluginRecord {
 export function createPluginRegistry({ db, trash }: { db: DatabaseSync; trash: TrashStorage }) {
   trash.initialize(db);
   db.exec(`CREATE TABLE IF NOT EXISTS plugin_installs (
-    id TEXT PRIMARY KEY, payload TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 0 CHECK (enabled IN (0, 1))
+    id TEXT PRIMARY KEY, payload TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0, 1))
   ) STRICT`);
   const list = db.prepare(`SELECT payload, enabled FROM plugin_installs WHERE id <> ? AND ${trash.live('plugin', 'plugin_installs.id')} ORDER BY rowid`);
   const select = db.prepare(`SELECT payload, enabled FROM plugin_installs WHERE id = ? AND id <> ? AND ${trash.live('plugin', 'plugin_installs.id')}`);
@@ -35,7 +35,7 @@ export function createPluginRegistry({ db, trash }: { db: DatabaseSync; trash: T
       return row && decode({ row });
     },
     reserved: ({ id }: { id: string }) => Boolean(reserved.get(id, id)),
-    publish: (record: Omit<PluginRecord, 'enabled'>, { enabledOnInstall = false } = {}) => {
+    publish: (record: Omit<PluginRecord, 'enabled'>, { enabledOnInstall = true } = {}) => {
       insert.run(record.id, JSON.stringify(record), Number(enabledOnInstall));
     },
     enablementRevision: ({ id }: { id: string }) => enablement.get(id),

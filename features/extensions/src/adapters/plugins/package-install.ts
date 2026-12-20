@@ -107,7 +107,6 @@ function bindImportedInstall({ registry, agent, regular, taskData, exclusive }: 
     }
     const record = await savePackage({ agent, regular, draft });
     taskData.publish({ record: { ...record, importedSkill: imported }, definitions: [] });
-    registry.toggle({ id: record.id, enabled: imported.capabilities.length === 0 });
     return { id: record.id };
   } });
 }

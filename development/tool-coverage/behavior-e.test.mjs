@@ -647,10 +647,10 @@ test('The skill catalog identifies compatibility and imports only the approved s
     assert.equal(initial.status, 'needs capability');
     const result = await review(act('skill.import', { source, skill }), { detail: /systematic-debugging/u });
     assert.equal(result.id, 'skill-hermes-systematic-debugging');
-    assert.equal(result.enabled, false);
+    assert.equal(result.enabled, true);
     const [installed] = await catalog();
     assert.equal(installed.installed, true);
-    assert.equal(installed.enabled, false);
+    assert.equal(installed.enabled, true);
     const row = JSON.parse(pluginRow(result.id).payload);
     assert.equal(row.importedSkill.source, source);
     assert.deepEqual(row.importedSkill.grants, []);

@@ -56,7 +56,7 @@ export function buildSheetTools(ports: SheetToolPorts) {
       description: 'Run one bounded read-only DuckDB query (including GROUP BY, SUMMARIZE or PIVOT) over the selected worksheet as table sheet. Use quoted identifiers from sheet_inspect. Returns up to 100 rows and a truncated flag.',
       run: ({ data, source, signal }) => sheets.api.query({ ...source, sheet: data.sheet, sql: data.sql, signal }) }),
     tool({ id: 'sheet.saveResult', input: save, risk: 'local-reversible',
-      description: 'Run a read-only query on a shared worksheet and save the complete bounded result (up to 1,000 rows) as a new CSV in the Library linked to this chat.',
+      description: 'Run a read-only query on a shared worksheet and save the complete bounded result (up to 10,000 rows) as a new CSV in the Library linked to this chat.',
       run: async ({ data, source, signal, chatId, validate }) => {
         const result = await sheets.api.query({ ...source, sheet: data.sheet, sql: data.sql, signal }, { save: true });
         validate();
