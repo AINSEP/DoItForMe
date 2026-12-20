@@ -8,6 +8,10 @@ export function stickyTrashPreview(note: { title: string }) {
 }
 
 export function stickyCommands<C extends Caller>(stickies: Stickies) {
+  return [...stickyBoardCommands<C>(stickies), ...stickyWindowCommands<C>(stickies)];
+}
+
+function stickyBoardCommands<C extends Caller>(stickies: Stickies) {
   const command = defineCommand<C>();
   return [
   command({ output: stickiesPage,
@@ -35,6 +39,12 @@ export function stickyCommands<C extends Caller>(stickies: Stickies) {
     description: 'Reorder a sticky note to a 1-based position on the full Stickies board.\nUse when: Moving a sticky up or down in the Stickies board order after reading current positions with stickies.list.\nDon\'t use when: Moving a sticky window on the desktop screen — use stickies.pin with bounds instead; changing sticky text or color — use stickies.update instead.\nArguments: id (required sticky UUID from stickies.list) and position (required 1-based positive integer up to total sticky count).\nReturns: Updated StickyNote with its new 0-based order.\nSide effects: Recomputes and saves board order for affected stickies and notifies listeners.\nFails when: Throws CommandRefusal with code INPUT on invalid UUID or position < 1, Error ("Choose a position on the Stickies board.") if id is missing or position exceeds board length, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: reorder sticky, move sticky first, change sticky order. Examples: "Move my grocery sticky note to the top of the board"; "Put that pink sticky in position 2".',
     input: stickyMoveInput, risk: 'local-reversible', apply: stickies.move,
   }),
+  ];
+}
+
+function stickyWindowCommands<C extends Caller>(stickies: Stickies) {
+  const command = defineCommand<C>();
+  return [
   command({ output: stickyNote,
     id: 'stickies.pin',
     description: 'Pin a sticky note into an always-on-top floating window in the desktop app.\nUse when: Floating a sticky note on the desktop screen (check desktopAvailable from stickies.list; in browser mode explain that pinning requires the desktop app).\nDon\'t use when: Closing a pinned sticky window — use stickies.unpin instead; pinning a Playground chart — use visualization.change instead.\nArguments: id (required sticky UUID from stickies.create or stickies.list) and optional bounds ({ x, y, width, height } integers; omit for default placement).\nReturns: Updated StickyNote with pinned: true and saved bounds.\nSide effects: Opens an always-on-top desktop window for the sticky, marks it pinned, and saves bounds.\nFails when: Throws CommandRefusal with code UNAVAILABLE if not running in the desktop app (desktopAvailable is false), INPUT on invalid UUID/bounds, Error ("This sticky is unavailable.") if id is missing, or BUSY while undoing.\nKeywords: pin sticky, float sticky window, always on top note, pop out sticky. Examples: "Pin my keys sticky note so it stays on top"; "Pop out that sticky note as a floating window".',
