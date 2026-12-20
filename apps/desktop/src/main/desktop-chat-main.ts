@@ -98,10 +98,6 @@ type ToolPorts = {
 type ToolAvailability = { name: string; available: boolean };
 export type ObserveToolCatalog = (inventory: { unavailable: ReturnType<typeof startupGaps>['unavailable']; commands: ToolAvailability[]; mcp: ToolAvailability[]; invalidExamples: string[]; ranking?: Awaited<ReturnType<ReturnType<typeof bindCommandSurface>['inspectRanking']>>; conformance?: Awaited<ReturnType<ReturnType<typeof bindCommandSurface>['inspect']>> }) => void;
 
-const externalEvalCommands = new Set(['integration.call', 'plugin.callRead', 'plugin.prepareInstall', 'plugin.install']);
-const allowAinsepEvalCommand = (id: string) =>
-  !/^(web|weather|feed|watch|tab|logins|messaging)\./u.test(id) && !externalEvalCommands.has(id);
-
 function bindDesktopCommandMount(ports: ToolPorts & { audit: CommandActivitySink }, scopeOf: ScopeOf) {
   if (!ports.evalBrowser) registerBrowserStatus(ports.registry);
   registerBatchReview(ports.registry);
@@ -115,7 +111,6 @@ function bindDesktopCommandMount(ports: ToolPorts & { audit: CommandActivitySink
   const surface = bindCommandSurface({ registry: ports.registry, scopeOf, guidance, keywords,
     observe: ({ name, runId }) => ports.audit.observeSearch?.({ attemptId: randomUUID(), executionId: null, workspaceId: 'difm',
       runId, toolId: name, principalId: 'desktop-operator', phase: 'completed', at: new Date().toISOString() }),
-    allowCommand: ports.evalBrowser?.ainsep ? allowAinsepEvalCommand : undefined,
     ...(process.env.DIFM_COMMAND_RANKER !== 'memory' && { catalog: (source, revision, vocabulary) => rankDesktopCommands(source, vocabulary, revision) }),
   });
   return { surface, registrations: [...ports.taskRuns.scopeTools({ scopeOf, tools: [render] }), surface.bridge,
@@ -134,7 +129,6 @@ function scopedBrowserPlugin(scope: DesktopRunScope | null) {
 }
 
 function bindScopedCatalog(ports: ToolPorts, toolsInScope: (scope: DesktopRunScope | null) => readonly string[], surface: ReturnType<typeof bindCommandSurface>, gaps: ReturnType<typeof startupGaps>): DesktopTools['catalogFor'] {
-  const allowCommand = ports.evalBrowser?.ainsep ? allowAinsepEvalCommand : undefined;
   return async ({ registry, scope, runId }) => {
     const available = new Set(toolsInScope(scope));
     const browserPlugin = scopedBrowserPlugin(scope);
@@ -142,11 +136,11 @@ function bindScopedCatalog(ports: ToolPorts, toolsInScope: (scope: DesktopRunSco
       (browserPlugin !== undefined && metadata?.mcpSource?.pluginId === browserPlugin);
     ports.observeToolCatalog?.({
       unavailable: gaps.unavailable,
-      ...(process.env.DIFM_COMMAND_RANKING_AUDIT && { ranking: await surface.inspectRanking(runId, scope) }),
+      ...(process.env.DIFM_COMMAND_RANKING_AUDIT && { ranking: await surface.inspectRanking(runId) }),
       ...(process.env.DIFM_COMMAND_CONFORMANCE && { conformance: await surface.inspect() }),
       invalidExamples: ports.registry.list().filter(({ id, example, uiOnly }) =>
         !uiOnly && (example === undefined || ports.registry.inputIssues(id, example))).map(({ id }) => id),
-      commands: listCommandAvailability(ports.registry, scope, allowCommand),
+      commands: listCommandAvailability(ports.registry, scope),
       mcp: registry.list({}).map((tool) => ({ name: tool.id, available: visible(tool) })),
     });
     return rankDesktopCommands(() => registry.list({}).filter(visible), () => ({}));

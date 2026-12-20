@@ -29,12 +29,11 @@ export function isInteractiveChat(scope: ScopedCommandContext | null) {
 }
 
 // Active runs share the same registry. Each handler resolves the state it needs when called.
-const commandAvailable = (scope: ScopedCommandContext | null, info: CommandInfo, allowCommand?: (id: string) => boolean) =>
-  Boolean(scope) && !info.uiOnly && allowCommand?.(info.id) !== false;
+const commandAvailable = (scope: ScopedCommandContext | null, info: CommandInfo) => Boolean(scope) && !info.uiOnly;
 
 /** Metadata-only, unpaginated view of the same command access policy used by the chat tools. */
-export function listCommandAvailability(registry: DesktopRegistry, scope: ScopedCommandContext | null, allowCommand?: (id: string) => boolean) {
-  return registry.list().map((info) => ({ name: info.id, available: commandAvailable(scope, info, allowCommand) }));
+export function listCommandAvailability(registry: DesktopRegistry, scope: ScopedCommandContext | null) {
+  return registry.list().map((info) => ({ name: info.id, available: commandAvailable(scope, info) }));
 }
 
 /** Agent-plugin guidance for a command whose info lists guidanceCapabilities. Fail-open: no guidance on error. */
@@ -47,14 +46,14 @@ async function withGuidance(result: unknown, guidance: () => Promise<string>) {
   return output && typeof output === 'object' && !Array.isArray(output) ? { ...output, agentPluginGuidance: text } : { result: output, agentPluginGuidance: text };
 }
 
-function session({ scopeOf, registry, context, options, guidance, allowCommand }: {
+function session({ scopeOf, registry, context, options, guidance }: {
   scopeOf: Scope; registry: DesktopRegistry; context: ToolExecutionContext; options?: ToolExecutionOptions;
-  guidance?: CommandGuidance; allowCommand?: (id: string) => boolean;
+  guidance?: CommandGuidance;
 }) {
   const scope = scopeOf({ runId: context.run.id });
   const permitted = (id: string) => {
     const info = registry.describe(id);
-    return Boolean(info && commandAvailable(scopeOf({ runId: context.run.id }), info, allowCommand));
+    return Boolean(info && commandAvailable(scopeOf({ runId: context.run.id }), info));
   };
   const caller: CommandCaller = {
     actor: 'agent', origin: 'ai-run', scope: scope?.libraryChatId ?? context.run.id, turn: context.run.id,
@@ -160,7 +159,7 @@ const record = z.record(z.string(), z.unknown());
 export const commandDispatchId = 'difm_command_dispatch';
 const commitInput = z.strictObject({ token: z.uuid(), toolId: z.string(), input: record });
 type CommandBinding = { runId: string; commit: (input: z.input<typeof commitInput>, signal?: AbortSignal) => Promise<unknown>; forward?: (input: { toolId: string; input: unknown; readOnly: boolean }, signal?: AbortSignal) => Promise<unknown> };
-export type SurfaceContext = CommandBinding & { scope: ScopedCommandContext | null; raw?: unknown; inspect?: boolean };
+export type SurfaceContext = CommandBinding & { raw?: unknown };
 
 function usageFor(info: CommandInfo) {
   // Human steps already carry the instructions for handing control back to the user.
@@ -187,14 +186,6 @@ function describeHumanStep(info: CommandInfo) {
     message: hint.hint + (hint.assistedBy ? ` The assisting command is ${hint.assistedBy}.` : '') });
 }
 
-function admission(context: SurfaceContext, info: CommandInfo, allowCommand?: (id: string) => boolean) {
-  const { scope } = context;
-  if (info.uiOnly && info.humanStep) {
-    return Boolean(scope) && allowCommand?.(info.id) !== false;
-  }
-  return commandAvailable(scope, info, allowCommand);
-}
-
 type DispatchReply = { ok: true; output?: unknown } | { ok: false; code: string; message: string };
 function dispatchRefusal(error: unknown): DispatchReply {
   const failure = priorFailure(error);
@@ -202,8 +193,8 @@ function dispatchRefusal(error: unknown): DispatchReply {
   const code = error instanceof CommandApprovalError ? error.status : error instanceof RegistryRefusal ? error.code : 'command_failed';
   return { ok: false, code, message: error instanceof Error ? error.message : 'The command failed.' };
 }
-function makeDispatchBridge({ registry, scopeOf, guidance, allowCommand }: {
-  registry: DesktopRegistry; scopeOf: Scope; guidance?: CommandGuidance; allowCommand?: (id: string) => boolean;
+function makeDispatchBridge({ registry, scopeOf, guidance }: {
+  registry: DesktopRegistry; scopeOf: Scope; guidance?: CommandGuidance;
 }) {
   const pending = new Map<string, { runId: string; id: string }>();
   const tool: ToolRegistration = {
@@ -216,7 +207,7 @@ function makeDispatchBridge({ registry, scopeOf, guidance, allowCommand }: {
       if (ticket?.runId !== context.run.id || ticket.id !== toolId) return { ok: false, code: 'unavailable', message: 'Command unavailable.' };
       pending.delete(token);
       try {
-        return { ok: true, output: await session({ registry, scopeOf, context, options, guidance, allowCommand })(toolId, input) };
+        return { ok: true, output: await session({ registry, scopeOf, context, options, guidance })(toolId, input) };
       } catch (error) { return dispatchRefusal(error); }
     },
   };
@@ -236,16 +227,18 @@ function makeDispatchBridge({ registry, scopeOf, guidance, allowCommand }: {
   return { tool, dispatch };
 }
 
-function federatedCommandEntries(descriptors: readonly ToolDescriptor[]) {
-  return descriptors.map(({ id, description, inputSchema, inputExample, usageNotes, readOnly }) => ({
-    id, description: description ?? id, input: inputSchema ?? { type: 'object', additionalProperties: false },
-    example: inputExample ?? jsonRecord.safeParse(authoredCommandExamples[id]).data,
-    usageNotes: usageNotes ?? commandUsage[id], readOnly: readOnly === true,
+function federatedCommandEntries(descriptors: readonly ToolDescriptor[]): ToolDescriptor[] {
+  return descriptors.map((descriptor) => ({
+    ...descriptor,
+    description: descriptor.description ?? descriptor.id,
+    inputSchema: descriptor.inputSchema ?? { type: 'object', additionalProperties: false },
+    inputExample: descriptor.inputExample ?? jsonRecord.safeParse(authoredCommandExamples[descriptor.id]).data,
+    usageNotes: descriptor.usageNotes ?? commandUsage[descriptor.id],
   }));
 }
 
 async function inspectCommands(registry: DesktopRegistry, call: ReturnType<typeof createCommandSurface<SurfaceContext>>['call']) {
-    const context: SurfaceContext = { runId: 'conformance', scope: null, inspect: true,
+    const context: SurfaceContext = { runId: 'conformance',
       commit: async () => { throw new Error('Conformance must not dispatch.'); } };
     const commands = commandCatalogEntries(registry);
     const uiOnly = new Set(commands.filter((info) => info.uiOnly).map(({ id }) => id));
@@ -287,46 +280,39 @@ function liveCommands(registry: DesktopRegistry, keywords: () => Record<string, 
   const revision = () => `${registry.revision()}:${pluginRevision}:${vocabularyRevision}`;
   const list = () => [...commandCatalogEntries(registry, rankingVocabulary(vocabulary)),
     ...federatedCommandEntries(pluginList())];
-  const listRanked = () => [...registry.allInfos().map(({ id, description, inputSchema }) => ({ id, description, inputSchema })), ...pluginList()];
-  function federatedFor(id: string, runId: string) {
-    const own = plugins.get(runId)?.find((descriptor) => descriptor.id === id);
-    const indexed = pluginList().find((descriptor) => descriptor.id === id);
-    return !!own && !!indexed && JSON.stringify(own.inputSchema) === JSON.stringify(indexed.inputSchema) && own.readOnly === indexed.readOnly;
-  }
+  const listRanked = () => [
+    ...commandCatalogEntries(registry).map(({ id, description, inputSchema }) => ({ id, description, inputSchema })),
+    ...pluginList(),
+  ];
   function publishPlugins(runId: string, descriptors: readonly ToolDescriptor[]) {
     plugins.set(runId, descriptors);
     pluginRevision++;
     return () => { if (plugins.delete(runId)) pluginRevision++; };
   }
-  return { revision, list, listRanked, refresh, federatedFor, publishPlugins, vocabulary: () => vocabulary };
+  return { revision, list, listRanked, refresh, publishPlugins, vocabulary: () => vocabulary };
 }
 
 async function inspectRanking(call: ReturnType<typeof createCommandSurface<SurfaceContext>>['call'],
-  context: SurfaceContext, rankedIds: readonly string[], surfaceIds: readonly string[], admit: (id: string) => boolean) {
-  const admitted = await Promise.all(surfaceIds.map(async (id) => {
+  context: SurfaceContext, rankedIds: readonly string[], surfaceIds: readonly string[]) {
+  const described = await Promise.all(surfaceIds.map(async (id) => {
     const result = await call({ name: META_TOOLS.describe, input: { id } }, { context });
     return result.isError ? [] : [id];
   }));
-  return { sqlite: rankedIds.filter(admit).sort(), admitted: admitted.flat().sort() };
+  return { sqlite: [...rankedIds].sort(), described: described.flat().sort() };
 }
 
-export function bindCommandSurface({ registry, scopeOf, guidance, allowCommand, keywords, catalog, observe }: {
-  registry: DesktopRegistry; scopeOf: Scope; guidance?: CommandGuidance; allowCommand?: (id: string) => boolean;
+export function bindCommandSurface({ registry, scopeOf, guidance, keywords, catalog, observe }: {
+  registry: DesktopRegistry; scopeOf: Scope; guidance?: CommandGuidance;
   keywords: () => Record<string, string>;
   catalog?: (source: () => readonly ToolDescriptor[], revision: () => string, vocabulary: () => Record<string, string>) => ReturnType<typeof import('./catalog.ts').rankDesktopCommands>;
   observe?: (event: { name: string; runId: string }) => void;
 }) {
-  const bridge = makeDispatchBridge({ registry, scopeOf, guidance, allowCommand });
+  const bridge = makeDispatchBridge({ registry, scopeOf, guidance });
   const live = liveCommands(registry, keywords);
   const ranker = catalog?.(live.listRanked, live.revision, live.vocabulary);
-  const admit = (context: SurfaceContext, id: string) => {
-    const info = registry.describe(id);
-    return info ? admission(context, info, allowCommand) : live.federatedFor(id, context.runId);
-  };
   const surface = createCommandSurface<SurfaceContext, ReturnType<typeof live.list>[number]>({
     commands: live,
     ...(ranker && { catalog: ranker }),
-    admit: ({ toolId, context }) => context.inspect === true || admit(context, toolId),
     dispatch: (call) => {
       const info = registry.describe(call.toolId);
       if (info) {
@@ -338,12 +324,12 @@ export function bindCommandSurface({ registry, scopeOf, guidance, allowCommand, 
     },
     observe: ({ call }) => observe?.({ name: call.name, runId: call.context.runId }),
   });
-  const contextOf = (binding: CommandBinding, raw?: unknown): SurfaceContext => ({ ...binding, scope: scopeOf(binding), raw });
+  const contextOf = (binding: CommandBinding, raw?: unknown): SurfaceContext => ({ ...binding, raw });
   return {
     surface, refresh: live.refresh, inspect: () => inspectCommands(registry, surface.call), bridge: bridge.tool,
-    inspectRanking: (runId: string, scope: ScopedCommandContext | null) => {
-      const context = { runId, scope, commit: async () => { throw new Error('Ranking inspection must not dispatch.'); } };
-      return ranker && inspectRanking(surface.call, context, ranker.ids(), live.list().map(({ id }) => id), (id) => admit(context, id));
+    inspectRanking: (runId: string) => {
+      const context = { runId, commit: async () => { throw new Error('Ranking inspection must not dispatch.'); } };
+      return ranker && inspectRanking(surface.call, context, ranker.ids(), live.list().map(({ id }) => id));
     },
     publishPlugins: live.publishPlugins,
     mcp: (binding: CommandBinding): McpToolDef[] => surface.toolsFor({ context: contextOf(binding) }).map((tool, index) => ({

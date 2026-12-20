@@ -1,4 +1,4 @@
-import { AGENT_DEFS, probeAgentAuthStatus, runtimeSupportsExternalTools, type ProbedAgentModels } from '@jini-ai/agent-runtime';
+import { AGENT_DEFS, detectAgents, runtimeSupportsExternalTools, type ProbedAgentModels } from '@jini-ai/agent-runtime';
 import { summarizeAgent } from '@jini-ai/agent-runtime/inventory';
 import { concreteModelOptions } from '@jini-ai/agent-runtime/model-selection';
 import type { RuntimeAgentDef } from '@jini-ai/core/contracts/agents';
@@ -153,14 +153,16 @@ export function bindAgentScan(ports: InventoryPorts): ScanAgents {
   };
 }
 
-export async function scanSetupEngines({ resolveLaunch, env, engineId }: Pick<InventoryPorts, 'resolveLaunch'> & {
-  env: NodeJS.ProcessEnv; engineId?: string;
+export async function scanSetupEngines({ env, engineId, state }: Pick<NonNullable<Parameters<typeof detectAgents>[1]>, 'env' | 'state'> & {
+  engineId?: string;
 }): Promise<SetupEngine[]> {
-  return Promise.all(desktopDefs.filter(({ id }) => !engineId || engineId === id).map(async (def) => {
-    const { id, name, bin: command } = def;
-    const { launchPath } = resolveLaunch({ def });
-    if (!launchPath) return { id, name, command, status: 'missing-cli' };
-    const auth = await probeAgentAuthStatus({ def, resolvedBin: launchPath, env }, { hostName: 'Do It For Me' });
-    return { id, name, command, launchPath, status: auth?.status ?? 'unknown' };
-  }));
+  const defs = desktopDefs.filter(({ id }) => !engineId || engineId === id);
+  if (!defs.length) return [];
+  const detected = await detectAgents({ agentIds: defs.map(({ id }) => id) }, { env, state, authOnly: {} });
+  const byId = new Map(detected.map((agent) => [agent.id, agent]));
+  return defs.map(({ id, name, bin: command }) => {
+    const agent = byId.get(id);
+    if (!agent?.available || !agent.path) return { id, name, command, status: 'missing-cli' };
+    return { id, name, command, launchPath: agent.path, status: agent.authStatus ?? 'unknown' };
+  });
 }
