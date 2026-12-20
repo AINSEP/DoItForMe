@@ -145,7 +145,10 @@ test('fill_fields rejects invalid dates before showing approval or changing any 
 
 test('fill_fields rejects a revision conflict while waiting and refuses a completed field', async (t) => {
   const s = await setup(t, [{ kind: 'text' }, { kind: 'text' }]);
-  const failed = assert.rejects(s.fill(['100 Example St']), /draft changed/u);
+  const failed = assert.rejects(s.fill(['100 Example St']), {
+    code: 'CHANGED',
+    message: '[CHANGED] The signing draft changed. Reload it and try again.',
+  });
   await s.review.promise;
   const first = s.draft.fields[0]!;
   const changed = await s.signing.update({ ...s.target, change: { action: 'apply', fieldId: first.id, text: 'Existing value' } });

@@ -25,3 +25,9 @@ The reminder regression used a schedule service fixture that exposed the deliver
 At `8a40402d`, GitHub CI reported **117 passed / 7 failed** in tool coverage and **14 passed / 1 failed** in `pnpm test` before it stopped in the first regression group. Gates passed. The new synthetic regression went from **0 passed / 1 failed** to **1 passed / 0 failed**. It uses the same refusal before review and after acceptance to check both outcomes.
 
 Cloud `pnpm test` passed **376 of 376**, including **294 desktop tests**. `pnpm run gates` and `pnpm run check:quick` passed. The browser checks use the installed Chromium because the pinned browser download was blocked in Cloud. The tool-coverage run passed the transcription, PDF autofill, and desktop-background cases before the signing group's browser host hit the fixture startup timeout. The PR's CI run supplies the full tool-coverage result.
+
+## Signing draft conflict after approval
+
+On `origin/main` at `77ac28e3`, editing the draft while the approval card was open made the signing revision reader refuse the original request with reload guidance. The snapshot wrapped that refusal as `ApprovalChanged` to invalidate consent. The registry replaced the refusal's reason with the wrapper's generic message as it mapped the error to `CHANGED`. The registry now carries an explicit command refusal reason into that translation and keeps the `CHANGED` code so a once-per-turn invocation can request fresh approval.
+
+The signing autofill and desktop agent and Files approval suites went from 56 passed and 1 failed to 57 passed and 0 failed. The strengthened existing signing assertion failed against the base build and passed with the fix. `pnpm run check:quick` passed. `pnpm run gates` stopped on both revisions at the stale `packages/sortable-nav` app-local allowlist entry.
