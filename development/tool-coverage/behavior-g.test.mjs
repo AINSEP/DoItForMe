@@ -938,7 +938,7 @@ test('Check a real loopback integration, grant one read, call only that tool and
         const find = async (id) => (await records()).find((row) => row.id === id);
         const decoyBefore = await find(decoy);
         assert.equal((await find(target)).label, 'Coverage receipts');
-        assert.ok(!(await get('integration.listTools')).sources.some(({ id }) => id === target));
+        assert.deepEqual(server.receipts, []);
         await approvalCall(invoke('integration.check', { id: target }), 'confirm', (card) => {
           assert.ok(card.includes(target));
           assert.ok(!card.includes(decoy));
