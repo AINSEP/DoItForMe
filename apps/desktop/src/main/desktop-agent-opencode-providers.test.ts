@@ -41,6 +41,15 @@ it('lists providers from auth.json and the OpenCode config files', async (test) 
   assert.doesNotMatch(JSON.stringify(opencode), /sk-secret|internal\.example/u);
 });
 
+for (const [name, lineEnding] of Object.entries({ CR: '\r', LF: '\n', CRLF: '\r\n' })) {
+  it(`lists JSONC providers after a ${name} line comment and preserves quoted markers`, async (test) => {
+    const { env, config } = await openCodeHome(test);
+    const source = ['{', '  // Provider config', '  "provider": { "demo//provider": {}, "demo/*provider*/": {} }', '}'];
+    await writeFile(join(config, 'opencode.jsonc'), source.join(lineEnding));
+    assert.deepEqual(await openCodeProviderIds(env), ['demo//provider', 'demo/*provider*/']);
+  });
+}
+
 it('keeps providers from valid sources when an OpenCode config is malformed', async (test) => {
   const { env, config, data } = await openCodeHome(test);
   assert.deepEqual(await openCodeProviderIds(env), []);
