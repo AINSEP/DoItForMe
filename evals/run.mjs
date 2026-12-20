@@ -34,7 +34,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { parseArgs } from 'node:util';
-import { bundledChromium, launchBrowser } from './lib/browser.mjs';
+import { resolveChromiumExecutable, launchBrowser } from './lib/browser.mjs';
 import { buildAinsep, openAinsep } from './lib/ainsep.mjs';
 import { ainsepTurnControl } from './lib/ainsep-approval.mjs';
 import { runChecks, secretCheck } from './lib/checks.mjs';
@@ -628,7 +628,7 @@ try {
           reminderRetry: r.c.reminderRetry === true,
           reminder: r.c.fixtureRequirements === 'reminders' ? r.c.id.split('-').at(-1) : undefined,
           feed: Boolean(r.c.feedFixture), computer: Boolean(r.c.computerFixture), transcription: Boolean(r.c.transcriptionFixture),
-        }, clock: clock?.launch, chromiumPath: clock && (cloud ? process.env.DIFM_CLOUD_CHROMIUM : bundledChromium()), trace: true, logFile: path.join(caseDir, 'host.log'), log });
+        }, clock: clock?.launch, chromiumPath: clock && resolveChromiumExecutable(cloud ? process.env.DIFM_CLOUD_CHROMIUM : undefined), trace: true, logFile: path.join(caseDir, 'host.log'), log });
         ({ page, close: closeApp } = await openApp({ url: host.url, clock, reminder: r.c.fixtureRequirements === 'reminders',
           reuse: reuseCase, captureDir }));
         await showCaseBanner(page, `${r.c.id} · ${r.engine}`, 'Setting up');

@@ -1,10 +1,12 @@
 import type { LearningEvent } from '@difm/contracts/learning';
 import { eventOf, guarded, LearningError, recordEvent, type LearningContext } from './context.js';
 
+const originalText = (text: string | null) => text?.replace(/\r\n?/gu, '\n').trim();
+
 function undoPlan(ctx: LearningContext, event: LearningEvent) {
   if (event.status !== 'applied' || event.kind !== 'memory') return { refusal: 'Only an applied memory change can be undone.' };
   const current = ctx.store.memory(event.targetKey);
-  if (!current || current.state !== 'accepted' || current.text !== event.afterText || ctx.store.hasLaterEdit(event.id)) {
+  if (!current || current.state !== 'accepted' || current.text !== originalText(event.afterText) || ctx.store.hasLaterEdit(event.id)) {
     return { refusal: 'This memory has changed since this entry. You can edit the current memory.' };
   }
   if (event.action === 'added') return { apply: () => guarded(() => ctx.memory.delete({ id: current.id })) };

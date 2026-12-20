@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
+import { CommandRegistry, type Caller } from '@difm/commands';
 import { createGoalChecks, type CheckPorts } from './checks.ts';
 import { createGoalEngine, GoalRefusal, type EnginePorts } from './engine.ts';
 import { registerGoalCommands } from '../../tools/goals.ts';
@@ -190,4 +192,29 @@ test('only current blocked or exhausted goals ask for approval to add tries', ()
       else assert.throws(() => prepare(revision), /finished/u);
     }
   } } });
+});
+
+test('adding tries to an exhausted task goal requests external approval before launching the engine', async (t) => {
+  const { db, engine, launches } = setup();
+  t.after(() => db.close());
+  const { id } = engine.set(spec({ maxAttempts: 1 }), { caller: 'agent', scope: 's' });
+  const view = await engine.evaluate(id, { attemptNo: 1 });
+  assert.equal(view.state, 'exhausted');
+  let approved = false;
+  const registry = new CommandRegistry<Caller>({ newId: randomUUID, now: Date.now, log: () => {},
+    approve: async ({ command, risk }) => {
+      assert.equal(command, 'goal.resume');
+      assert.equal(risk, 'external');
+      assert.deepEqual(launches, []);
+      return approved;
+    } });
+  registerGoalCommands({ registry, engine, readCommands: () => [] });
+  const caller = { actor: 'agent', origin: 'ai-run', scope: 's', turn: 'resume' } as const;
+  const input = { goalId: id, expectedRevision: view.revision, addAttempts: 1 };
+  await assert.rejects(registry.invoke('goal.resume', input, caller), { status: 'declined' });
+  assert.deepEqual(engine.view(id), view);
+  assert.deepEqual(launches, []);
+  approved = true;
+  await registry.invoke('goal.resume', input, caller);
+  assert.deepEqual(launches.map(({ attemptNo }) => attemptNo), [2]);
 });

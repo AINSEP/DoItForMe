@@ -1,4 +1,4 @@
-import { CommandRefusal } from '@difm/commands';
+import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { catalogTaskCopy } from '../core/failure-copy.ts';
 import { command, jsonOutput, type TaskCommandSink as DesktopRegistry } from './shared.ts';
 import type { ApprovalPreview } from '@difm/commands';
@@ -65,7 +65,7 @@ function registerWatchReads(registry: DesktopRegistry, schedules: Schedules, all
 
 function registerWatchUpdate(registry: DesktopRegistry, schedules: Schedules,
   get: (id: string) => FeedWatchSchedule, revision: (input: { id: string }) => string) {
-  registry.register(command({ output: jsonOutput, id: 'watch.update', input: updateWatch, risk: 'external', revision,
+  registry.register(command({ output: jsonOutput, id: 'watch.update', input: updateWatch, risk: 'external', approvalBinding: revisionBinding('1', 'watch.update', updateWatch, revision),
     description: 'Edit a watch from watch.list. Supply its id and only the fields to change. Use empty keywords or fallbackUrls to clear them. A new source URL starts a baseline. Returning to a previous URL preserves its seen items.',
     approvalCopy: { title: 'Edit watch', summary: 'Update this watch’s source, timing, or alerts.', actionVerb: 'Save changes' },
     apply: ({ id, ...changes }) => {
@@ -103,7 +103,7 @@ function registerWatchCreate(registry: DesktopRegistry, schedules: Schedules, al
     description: 'Save a recurring watch for new posts and deliver desktop alerts with their titles and links. First use watch.list. Pass the public feed or page URL, everyMinutes, and optional name, fallbackUrls, keywords (any match) and severity (normal or urgent). Set runNow true when the user asks to run it now. On save without runNow, silently mark the current posts as seen so the first later check can alert only on new posts. The watch is saved before reading, so failed reads are retried at the next check. If the source is site-specific, load difm-playbook references/watches.json before choosing its URL.',
     approvalCopy: { title: 'Create watch', summary: 'Check this source on schedule and notify you about new matching posts.', actionVerb: 'Create watch' },
     example: { url: 'https://example.com/feed.xml', everyMinutes: 30, runNow: true },
-    revision: (request, { timeZone }) => JSON.stringify(equivalent(request, timeZone) ?? null),
+    approvalBinding: revisionBinding('1', 'watch.create', createWatch, (request, { timeZone }) => JSON.stringify(equivalent(request, timeZone) ?? null)),
     apply: async (request, { timeZone, actor, signal }) => {
       const input = watchSchedule(request, timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
       const watch = equivalent(request, timeZone) ?? schedules.save({ input });
@@ -134,16 +134,16 @@ export function registerWatchCommands(registry: DesktopRegistry, schedules: Sche
   registerWatchReads(registry, schedules, all);
   registerWatchCreate(registry, schedules, all, runNow);
   registerWatchUpdate(registry, schedules, get, revision);
-  registry.register(command({ output: jsonOutput, id: 'watch.pause', input: pauseWatch, risk: 'external', revision,
+  registry.register(command({ output: jsonOutput, id: 'watch.pause', input: pauseWatch, risk: 'external', approvalBinding: revisionBinding('1', 'watch.pause', pauseWatch, revision),
     riskFor: ({ paused }) => paused ? 'local-reversible' : 'external',
     description: 'Pause or resume a watch by ID. Set paused to false to resume.',
     approvalCopy: { title: 'Resume watch', summary: 'Resume checking this source for new posts.', actionVerb: 'Resume' },
     apply: ({ id, paused }) => schedules.pause({ id: get(id).id, paused }) }));
-  registry.register(command({ output: jsonOutput, id: 'watch.delete', input: watchId, risk: 'destructive', revision,
+  registry.register(command({ output: jsonOutput, id: 'watch.delete', input: watchId, risk: 'destructive', approvalBinding: revisionBinding('1', 'watch.delete', watchId, revision),
     description: 'Move a watch and its run history to Trash by ID after approval in chat.',
     approval: ({ id }) => previewTrash(get(id).name),
     apply: ({ id }, caller) => { schedules.moveToTrash(get(id).id, caller); } }));
-  registry.register(command({ output: jsonOutput, id: 'watch.run_now', input: watchId, risk: 'external', revision,
+  registry.register(command({ output: jsonOutput, id: 'watch.run_now', input: watchId, risk: 'external', approvalBinding: revisionBinding('1', 'watch.run_now', watchId, revision),
     description: 'Run this watch immediately and return the completed check. The first manual check can notify with current posts. Later checks only notify for unseen matching posts.',
     approvalCopy: { title: 'Run watch now', summary: 'Check this source immediately for new posts.', actionVerb: 'Run now' },
     apply: ({ id }, { actor }) => runNow({ id: get(id).id, wait: actor === 'agent' }) }));

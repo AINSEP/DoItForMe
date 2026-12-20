@@ -21,7 +21,7 @@ function filesFixture(download: (id: string, automatic: boolean) => Promise<bool
   const scope = {};
   registerFilesCommands({
     registry, command, navigate: (href) => { calls.push(href); }, backInHistory: (fallback) => { calls.push('history:' + fallback); },
-    turnScope: () => scope, service: { find: () => ({ id, key, folderId: id, name: 'Agreement.pdf', libraryId: id }),
+    turnScope: () => scope, service: { itemRevision: () => ({ id, name: 'Agreement.pdf' }), find: () => ({ id, key, folderId: id, name: 'Agreement.pdf', libraryId: id }),
       folders: { list: () => [{ id }] } } as never,
     view: () => ({} as never), read: async () => undefined, preview: async () => ({}), absolutePath: path.isAbsolute, basename: path.basename,
     importPaths: async () => ({ imported: 0, failed: [] }), download,
