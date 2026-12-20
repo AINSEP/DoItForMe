@@ -12,7 +12,12 @@ grant continues to omit the resource on refresh. A mismatch retains the row and 
 sign-in for that binding. A transient discovery failure preserves the compatible login and
 retries on the next use.
 
-Compatible storage also serves usable schema 1 grants without sealed issuer evidence when
-the host lacks a discovery transport, or when static evidence lacks both a stored resource
-and a host discovery URL. This includes the bundled managed stdio configuration, which has
-OAuth endpoints and a local command. Complete sealed issuance still supports direct cutover.
+For managed stdio, the bundled declaration supplies the trusted issuer. Jini verifies the
+exact issuer and sealed token endpoint against its authorization-server metadata, with an
+OIDC metadata fallback when the first document is missing. The migrated grant continues
+to omit the resource on refresh. The same per-binding mismatch and retry behavior applies.
+
+Compatible storage serves usable schema 1 grants deferred by
+`OAUTH_GRANT_DISCOVERY_UNAVAILABLE` and usable schema 1 grants without sealed issuer
+evidence when no discovery transport exists, or when static evidence has no resource,
+discovery URL, or configured issuer. Complete sealed issuance still supports direct cutover.

@@ -32,7 +32,7 @@ function bindOAuthSessions({ vault, fetch, openBrowser, resolveClientField }: Po
       fetchFn: ({ url }, options) => fetch(url, { ...options, redirect: options?.redirect === 'manual' ? 'manual' : 'error' }),
       clock: createSystemClock(), randomBytesFn: ({ byteLength }) => randomBytes(byteLength),
       listen: startLoopbackAuthorizationReceiver, vault, openBrowser,
-      ...(registration && { discoveryUrl: endpoint, registration: {
+      ...(registration && { registration: {
         issuer: registration.issuer, authorizationEndpoint: registration.authorizationEndpoint, tokenEndpoint: registration.tokenEndpoint, scopes: registration.scopes,
         client: async () => {
           const { clientIdTarget, clientSecretTarget, authMethod } = registration;

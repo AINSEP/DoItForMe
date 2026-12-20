@@ -71,10 +71,11 @@ function retryDiscovery(error: unknown): 'retry' {
 }
 
 async function needsCompatibleRead(discovery: GrantUse['discovery'], openLegacy: () => Promise<LegacyEvidence>) {
-  if (discovery?.discoveryUrl || (discovery && discovery.legacyClientKind !== 'static')) return false;
-  const evidence = await openLegacy();
+  const { configuredIssuer, discoveryUrl, legacyClientKind } = discovery ?? {};
+  if (configuredIssuer || discoveryUrl || (discovery && legacyClientKind !== 'static')) return false;
+  const { issuance, resource } = (await openLegacy()) ?? {};
   // Old DIFM rows omitted this evidence. Leave that envelope and its login untouched.
-  return !evidence?.issuance?.issuer && (!discovery || evidence?.resource === undefined);
+  return !issuance?.issuer && (!discovery || resource === undefined);
 }
 
 function bindCutover({ store, codec, legacy }: {
@@ -86,11 +87,11 @@ function bindCutover({ store, codec, legacy }: {
     if (row.kind !== 'sealed') throw unavailable();
     if (row.state !== 'usable') throw reauthorize();
     if (row.schema === 2) return 'current';
-    const isStatic = discovery?.legacyClientKind === 'static';
     if (await needsCompatibleRead(discovery, () => codec.openLegacy(key.server, row.envelope))) return 'legacy';
 
+    const { configuredIssuer, discoveryUrl, legacyClientKind } = discovery ?? {};
     const result = await migrateGrant(key, {
-      store, discovery, discoveryUrl: discovery?.discoveryUrl,
+      store, discovery, configuredIssuer, discoveryUrl,
       openCurrent: async (identity, prior) => (await codec.open(identity, prior)).issuance,
       source: { verified: async (identity, prior) => {
         const { issuance } = await codec.openLegacy(identity.server, prior.sealedOAuth);
@@ -102,7 +103,7 @@ function bindCutover({ store, codec, legacy }: {
             issuance.resource === (resource ?? null) ? issuance : null;
         }
         const evidence = { key: identity, client, tokenEndpoint, scopes: tokens.scopes };
-        if (isStatic) return { kind: 'legacy-static', ...evidence, resource };
+        if (legacyClientKind === 'static') return { kind: 'legacy-static', ...evidence, resource };
         return resource === undefined ? null : { kind: 'legacy-dynamic', ...evidence, resource };
       } },
       reseal: async (_prior, issuance) => {
