@@ -45,6 +45,7 @@ async function verifiedManifestPath() {
 export type TraceOptions = { path: string; scenario: string; commit: string; exactSecrets: readonly string[]; onFailure: (input: SqliteTraceDiagnostic) => void };
 
 export async function openSqliteProvider({ path, scenario, commit, exactSecrets, onFailure }: TraceOptions) {
+  // The provider-only capture has no route or tool handlers that need SDK capabilities.
   const { aiTrace, observability, close } = await openSqliteTrace({
     settings: { path, app: 'DoItForMe', scenario, commit },
     // The default opener sets WAL before checking the schema. Refused trace files must stay byte-for-byte intact.
