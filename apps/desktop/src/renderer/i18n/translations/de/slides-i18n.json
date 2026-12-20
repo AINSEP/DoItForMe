@@ -30,5 +30,425 @@
   "Text": {
     "text": "Text",
     "source": "71988c4d8e0803ba"
+  },
+  "Presenter view": {
+    "text": "Referentenansicht",
+    "source": "ad53f79d6a64d94d"
+  },
+  "Audience view": {
+    "text": "Publikumsansicht",
+    "source": "7d110f5e374014f5"
+  },
+  "Elapsed time": {
+    "text": "Verstrichene Zeit",
+    "source": "4bbe728339ef4a3d"
+  },
+  "Presenter notes": {
+    "text": "Referentennotizen",
+    "source": "461af760914c12f1"
+  },
+  "No matching files. Import a file in Library first.": {
+    "text": "Keine passenden Dateien. Importiere zuerst eine Datei in der Bibliothek.",
+    "source": "06e0c5b7f561ea44"
+  },
+  "Search Library": {
+    "text": "Bibliothek durchsuchen",
+    "source": "561433f6929aed2f"
+  },
+  "File type": {
+    "text": "Dateityp",
+    "source": "ea1df05210c29d1e"
+  },
+  "Previous files": {
+    "text": "Vorherige Dateien",
+    "source": "49d103d4808bb5ed"
+  },
+  "More files": {
+    "text": "Weitere Dateien",
+    "source": "59413092d39d57be"
+  },
+  "All decks": {
+    "text": "Alle Präsentationen",
+    "source": "8195b47b3fd32684"
+  },
+  "Full screen": {
+    "text": "Vollbild",
+    "source": "674fe2acd0d5f47b"
+  },
+  "Export PPTX": {
+    "text": "PPTX exportieren",
+    "source": "b6726e6a026fa2e1"
+  },
+  "Export PDF": {
+    "text": "PDF exportieren",
+    "source": "7aad9d490352b6a7"
+  },
+  "Present": {
+    "text": "Präsentieren",
+    "source": "43f9b89c0b9d22d8"
+  },
+  "Deck slides": {
+    "text": "Folien der Präsentation",
+    "source": "dca70b01f9d8a4f5"
+  },
+  "Add slide": {
+    "text": "Folie hinzufügen",
+    "source": "1115e5d98afe0332"
+  },
+  "Untitled slide": {
+    "text": "Folie ohne Titel",
+    "source": "1eadae5cbf6429d2"
+  },
+  "Remove slide": {
+    "text": "Folie entfernen",
+    "source": "570533dd81a3eb1e"
+  },
+  "The saved deck changed. Your draft is still visible. Copy any edits you want to keep before loading the latest slide.": {
+    "text": "Die gespeicherte Präsentation wurde geändert. Dein Entwurf ist weiterhin sichtbar. Kopiere alle Änderungen, die du behalten möchtest, bevor du die neueste Folie lädst.",
+    "source": "799e87759e1b46a8"
+  },
+  "Export is unavailable while you have unsaved edits. Choose Save slide to export your changes.": {
+    "text": "Exportieren ist nicht möglich, solange du ungespeicherte Änderungen hast. Wähle Folie speichern, um deine Änderungen zu exportieren.",
+    "source": "acd2486feee308c9"
+  },
+  "Save slide": {
+    "text": "Folie speichern",
+    "source": "8ec99b3758bdc24f"
+  },
+  "Load latest slide": {
+    "text": "Neueste Folie laden",
+    "source": "cc02a7a16c9253a5"
+  },
+  "Discard edits": {
+    "text": "Änderungen verwerfen",
+    "source": "50d2a807150f48e7"
+  },
+  "Slide canvas": {
+    "text": "Folien-Canvas",
+    "source": "ea5eeb7a775800ac"
+  },
+  "Slide": {
+    "text": "Folie",
+    "source": "6bb4c1177681ec4e"
+  },
+  "Opening deck…": {
+    "text": "Präsentation wird geöffnet…",
+    "source": "def969fff8a16465"
+  },
+  "Slide navigation": {
+    "text": "Foliennavigation",
+    "source": "d470196757543125"
+  },
+  "Open in Slides": {
+    "text": "In Slides öffnen",
+    "source": "06b8f7fb54b408ba"
+  },
+  "Undo deck change": {
+    "text": "Präsentationsänderung rückgängig machen",
+    "source": "04b2a9d2580961c3"
+  },
+  "Slides are unavailable.": {
+    "text": "Folien sind nicht verfügbar.",
+    "source": "34c3df202bc2e688"
+  },
+  "Slide deck": {
+    "text": "Präsentation",
+    "source": "304238ce102b3cc3"
+  },
+  "Deck title": {
+    "text": "Titel der Präsentation",
+    "source": "36c0c9e9b3c222cd"
+  },
+  "Create deck": {
+    "text": "Präsentation erstellen",
+    "source": "07bcab5dd6c2b3ac"
+  },
+  "Save title": {
+    "text": "Titel speichern",
+    "source": "c4ecfe02822e8a40"
+  },
+  "Presenter view · {title}": {
+    "text": "Referentenansicht · {title}",
+    "source": "85f97570aec18309"
+  },
+  "Exit presentation": {
+    "text": "Präsentation beenden",
+    "source": "2ca93a4b53619206"
+  },
+  "Current slide": {
+    "text": "Aktuelle Folie",
+    "source": "8d62407a88b6f379"
+  },
+  "Next slide": {
+    "text": "Nächste Folie",
+    "source": "cdc93d1c8fe9a2af"
+  },
+  "End of deck": {
+    "text": "Ende der Präsentation",
+    "source": "f2aa427763ff876b"
+  },
+  "Speaker notes": {
+    "text": "Referentennotizen",
+    "source": "29e0947258ccee2a"
+  },
+  "No speaker notes.": {
+    "text": "Keine Referentennotizen.",
+    "source": "6a7703181c091551"
+  },
+  "heading": {
+    "text": "Überschrift",
+    "source": "5e60ff5ac0ec0f50"
+  },
+  "text": {
+    "text": "Text",
+    "source": "982d9e3eb996f559"
+  },
+  "First worksheet": {
+    "text": "Erstes Arbeitsblatt",
+    "source": "8a1cdb63df6fcd3a"
+  },
+  "Use two adjacent columns, labels then values, with up to 24 rows.": {
+    "text": "Verwende zwei benachbarte Spalten, zuerst Beschriftungen, dann Werte, mit bis zu 24 Zeilen.",
+    "source": "e2d0e92e72331433"
+  },
+  "Choose": {
+    "text": "Auswählen",
+    "source": "c7f937836f5d82d5"
+  },
+  "image": {
+    "text": "Bild",
+    "source": "6105d6cc76af4003"
+  },
+  "spreadsheet": {
+    "text": "Tabelle",
+    "source": "53e54fd268849dff"
+  },
+  "Subtitle": {
+    "text": "Untertitel",
+    "source": "383cd6c0b871980d"
+  },
+  "Bullets": {
+    "text": "Aufzählungspunkte",
+    "source": "20c579c3da98e2e5"
+  },
+  "One bullet per line. Up to 8 bullets, 160 characters each.": {
+    "text": "Ein Aufzählungspunkt pro Zeile. Bis zu 8 Aufzählungspunkte mit je 160 Zeichen.",
+    "source": "beae8ff3d5fb24e5"
+  },
+  "Slide details": {
+    "text": "Folien-Details",
+    "source": "9156e7090cd1b439"
+  },
+  "Slide title": {
+    "text": "Folientitel",
+    "source": "612dadcd27d310e7"
+  },
+  "Loading linked asset…": {
+    "text": "Verknüpftes Element wird geladen…",
+    "source": "2ecd63636ac4fec2"
+  },
+  "slide": {
+    "text": "Folie",
+    "source": "b8a7e24e95497806"
+  },
+  "slides": {
+    "text": "Folien",
+    "source": "fd2c8f1dc03ce50f"
+  },
+  "Slides": {
+    "text": "Folien",
+    "source": "a0ffe3818444d97b"
+  },
+  "New deck": {
+    "text": "Neue Präsentation",
+    "source": "290d7ef26649beef"
+  },
+  "No decks yet": {
+    "text": "Noch keine Präsentationen",
+    "source": "ef85053341b513b4"
+  },
+  "Create a deck or ask the assistant to outline one.": {
+    "text": "Erstelle eine Präsentation oder bitte den Assistenten, eine Gliederung zu erstellen.",
+    "source": "d1031bd0cd8a9177"
+  },
+  "Loading decks…": {
+    "text": "Präsentationen werden geladen…",
+    "source": "c727ac6b19689edb"
+  },
+  "Loading Slides…": {
+    "text": "Folien werden geladen…",
+    "source": "e102a71dda471361"
+  },
+  "{count} slide": {
+    "text": "{count} Folie",
+    "source": "053e5b1d265b502e"
+  },
+  "{count} slides": {
+    "text": "{count} Folien",
+    "source": "3f42def7e1772712"
+  },
+  "Paper": {
+    "text": "Papier",
+    "source": "35045eff549e30b5"
+  },
+  "Midnight": {
+    "text": "Mitternacht",
+    "source": "aa996cf21f0dbc61"
+  },
+  "Fern": {
+    "text": "Farn",
+    "source": "2a6118aaab29a215"
+  },
+  "Terracotta": {
+    "text": "Terrakotta",
+    "source": "433d669dcf6e6be8"
+  },
+  "Two columns": {
+    "text": "Zwei Spalten",
+    "source": "ff4a0135d7733397"
+  },
+  "Sheet chart": {
+    "text": "Tabellendiagramm",
+    "source": "1cf43ed1f4c321bf"
+  },
+  "Left column": {
+    "text": "Linke Spalte",
+    "source": "90dad07ee54324a6"
+  },
+  "Right column": {
+    "text": "Rechte Spalte",
+    "source": "97ab5ed295bd3bea"
+  },
+  "Left heading": {
+    "text": "Linke Überschrift",
+    "source": "7dfc6dece2f39926"
+  },
+  "Right heading": {
+    "text": "Rechte Überschrift",
+    "source": "7a40722955141dde"
+  },
+  "Left text": {
+    "text": "Linker Text",
+    "source": "97857bee6907ead5"
+  },
+  "Right text": {
+    "text": "Rechter Text",
+    "source": "9bb8cafbb4817006"
+  },
+  "Rename deck": {
+    "text": "Präsentation umbenennen",
+    "source": "e64f6783a90b515b"
+  },
+  "Enter a deck title between 1 and 120 characters.": {
+    "text": "Gib einen Präsentationstitel mit 1 bis 120 Zeichen ein.",
+    "source": "7169f33496f16204"
+  },
+  "Could not save the deck title.": {
+    "text": "Der Präsentationstitel konnte nicht gespeichert werden.",
+    "source": "0ba251431880dec5"
+  },
+  "Designed HTML": {
+    "text": "Gestaltetes HTML",
+    "source": "cc87d0f7b1033089"
+  },
+  "Export slide PNG": {
+    "text": "Folie als PNG exportieren",
+    "source": "46fdef4b361f519b"
+  },
+  "Slide {position} · {title}": {
+    "text": "Folie {position} · {title}",
+    "source": "314b5f00da061d93"
+  },
+  "Duplicate slide": {
+    "text": "Folie duplizieren",
+    "source": "ab7940817995064d"
+  },
+  "Slide HTML": {
+    "text": "Folien-HTML",
+    "source": "84bd69a63e2d4405"
+  },
+  "Section": {
+    "text": "Abschnitt",
+    "source": "dfca5da56b8cdb62"
+  },
+  "Source line": {
+    "text": "Quellenzeile",
+    "source": "ee749230b1623d62"
+  },
+  "Show deck header and footer": {
+    "text": "Kopf- und Fußzeile der Präsentation anzeigen",
+    "source": "19a3a7a28eb19841"
+  },
+  "Rendering slide…": {
+    "text": "Folie wird gerendert…",
+    "source": "8d0a7103fc8cd553"
+  },
+  "Could not render this slide.": {
+    "text": "Diese Folie konnte nicht gerendert werden.",
+    "source": "013d91916d2fd16b"
+  },
+  "Deck style guide": {
+    "text": "Styleguide der Präsentation",
+    "source": "3ce3d2ab05d8d312"
+  },
+  "Header HTML": {
+    "text": "HTML der Kopfzeile",
+    "source": "c7ac3bb808ec4423"
+  },
+  "Footer HTML": {
+    "text": "HTML der Fußzeile",
+    "source": "01ae130ce1c306e7"
+  },
+  "Header and footer placeholders include page, total, deck, title, section and source. Set data-section on a navigation item to highlight the active section.": {
+    "text": "Die Platzhalter von Kopf- und Fußzeile umfassen page, total, deck, title, section und source. Setze data-section auf ein Navigationselement, um den aktiven Abschnitt hervorzuheben.",
+    "source": "818ba50a5c5aa5ec"
+  },
+  "Restyling slides…": {
+    "text": "Folien werden neu gestaltet…",
+    "source": "c9cb36b63653d2e1"
+  },
+  "Mark up slide": {
+    "text": "Folie markieren",
+    "source": "a60f787ec157d116"
+  },
+  "Mark up slide {position}": {
+    "text": "Folie {position} markieren",
+    "source": "373b962bd56ec401"
+  },
+  "Draw on the slide first.": {
+    "text": "Zeichne zuerst auf der Folie.",
+    "source": "e1011dd36dbb45a7"
+  },
+  "Draw, box or type on the slide, add a note, then send it to the assistant.": {
+    "text": "Zeichne, ziehe einen Rahmen oder schreibe auf der Folie, füge eine Notiz hinzu und sende sie an den Assistenten.",
+    "source": "ae6446b58937f94b"
+  },
+  "Revise slide {position} of the \"{deck}\" deck using my markup. Read the latest revision with deck.get, then use deck.capture (id {deckId}, slideId {slideId}, markup true) and deck.update_slide.": {
+    "text": "Überarbeite Folie {position} der Präsentation „{deck}“ anhand meiner Markierungen. Lies die neueste Revision mit deck.get und verwende dann deck.capture (id {deckId}, slideId {slideId}, markup true) und deck.update_slide.",
+    "source": "9e145f5bacf5d636"
+  },
+  "Could not save the markup.": {
+    "text": "Die Markierungen konnten nicht gespeichert werden.",
+    "source": "7e1a8f9f299d6594"
+  },
+  "Style guide": {
+    "text": "Styleguide",
+    "source": "ffbe1bf10800ae12"
+  },
+  "Colors": {
+    "text": "Farben",
+    "source": "88c45d9e526c08dd"
+  },
+  "Primary": {
+    "text": "Primär",
+    "source": "efe10c80ec8a9f38"
+  },
+  "Accent": {
+    "text": "Akzent",
+    "source": "a5c6fb18c9af89b2"
+  },
+  "Background": {
+    "text": "Hintergrund",
+    "source": "ea2b8a878841df59"
   }
 }

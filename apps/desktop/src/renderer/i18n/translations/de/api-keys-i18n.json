@@ -86,5 +86,129 @@
   "Keys are stored in your sealed vault.": {
     "text": "Schlüssel werden in Ihrem verschlossenen Tresor gespeichert.",
     "source": "2855869f54cb914a"
+  },
+  "Could not save the key. Check the fields and try again.": {
+    "text": "Der Schlüssel konnte nicht gespeichert werden. Prüfe die Felder und versuche es erneut.",
+    "source": "63ee47405193c670"
+  },
+  "Could not connect the account. Check the credential and try again.": {
+    "text": "Das Konto konnte nicht verbunden werden. Prüfe die Zugangsdaten und versuche es erneut.",
+    "source": "fc0dcd58fc33fe5e"
+  },
+  "Could not remove this connection. Refresh the list and try again.": {
+    "text": "Diese Verbindung konnte nicht entfernt werden. Aktualisiere die Liste und versuche es erneut.",
+    "source": "ee208f4f58d1cad1"
+  },
+  "Sign-in did not complete. Try connecting again.": {
+    "text": "Die Anmeldung wurde nicht abgeschlossen. Versuche, erneut zu verbinden.",
+    "source": "1c6330131ae36012"
+  },
+  "The test could not reach the service. Try again later.": {
+    "text": "Der Test konnte den Dienst nicht erreichen. Versuche es später erneut.",
+    "source": "92de32d9f3241346"
+  },
+  "The service accepted this key.": {
+    "text": "Der Dienst hat diesen Schlüssel akzeptiert.",
+    "source": "636a5391231ddfd9"
+  },
+  "The service rejected this key.": {
+    "text": "Der Dienst hat diesen Schlüssel abgelehnt.",
+    "source": "77ef2567c442d18d"
+  },
+  "Missing": {
+    "text": "Fehlt",
+    "source": "6be36ca49ee85210"
+  },
+  "Key saved": {
+    "text": "Schlüssel gespeichert",
+    "source": "a45a97cbb78083f2"
+  },
+  "Connection active": {
+    "text": "Verbindung aktiv",
+    "source": "b6334b2b87baa339"
+  },
+  "Invalid": {
+    "text": "Ungültig",
+    "source": "96c34a0719eb565c"
+  },
+  "No key needed": {
+    "text": "Kein Schlüssel erforderlich",
+    "source": "40adf5189dbcf522"
+  },
+  "Unavailable": {
+    "text": "Nicht verfügbar",
+    "source": "ca184496974204a0"
+  },
+  "Installed plugins with credential fields appear here.": {
+    "text": "Installierte Plugins mit Zugangsdatenfeldern erscheinen hier.",
+    "source": "b96857bf34d0758f"
+  },
+  "Could not open the help page.": {
+    "text": "Die Hilfeseite konnte nicht geöffnet werden.",
+    "source": "fb7dc7c86f84f796"
+  },
+  "Get a key": {
+    "text": "Schlüssel erhalten",
+    "source": "36d2f296e03d65fd"
+  },
+  "Connection help": {
+    "text": "Hilfe zur Verbindung",
+    "source": "b2814d61bc904d8a"
+  },
+  "This plugin’s sign-in is unavailable in Do It For Me.": {
+    "text": "Die Anmeldung dieses Plugins ist in Do It For Me nicht verfügbar.",
+    "source": "4f6a470abfd1d89d"
+  },
+  "Enable this plugin to use its connection.": {
+    "text": "Aktiviere dieses Plugin, um seine Verbindung zu nutzen.",
+    "source": "cdcda0148328d62b"
+  },
+  "Reconnect": {
+    "text": "Erneut verbinden",
+    "source": "bf8a9eab9e7e141b"
+  },
+  "Remove this credential from Do It For Me?": {
+    "text": "Diese Zugangsdaten aus Do It For Me entfernen?",
+    "source": "e21b1f283c7b44c5"
+  },
+  "e.g. Project API key": {
+    "text": "z. B. Projekt-API-Schlüssel",
+    "source": "7da31fff2a635e63"
+  },
+  "Filter providers and plugins": {
+    "text": "Anbieter und Plugins filtern",
+    "source": "449d01b2a4806a5d"
+  },
+  "No providers or plugins match.": {
+    "text": "Keine Anbieter oder Plugins passen.",
+    "source": "3d082aaa664ad7b7"
+  },
+  "Choose providers and plugins (optional)": {
+    "text": "Anbieter und Plugins auswählen (optional)",
+    "source": "3c6c3037d2b88593"
+  },
+  "Give the key a name and choose where it can be used.": {
+    "text": "Gib dem Schlüssel einen Namen und wähle, wo er verwendet werden kann.",
+    "source": "ac4d9eb9edb3ccd6"
+  },
+  "Masked key": {
+    "text": "Maskierter Schlüssel",
+    "source": "29865a7001779ff0"
+  },
+  "Masked key ending in {last4}": {
+    "text": "Maskierter Schlüssel mit Endung {last4}",
+    "source": "aec793544736bfc3"
+  },
+  "This key looks short. Check that you pasted the whole key.": {
+    "text": "Dieser Schlüssel scheint kurz zu sein. Prüfe, ob du den gesamten Schlüssel eingefügt hast.",
+    "source": "c923f59c8fb26381"
+  },
+  "This looks like a key for {vendor}. You can still save and test it.": {
+    "text": "Dies sieht wie ein Schlüssel für {vendor} aus. Du kannst ihn trotzdem speichern und testen.",
+    "source": "3aa64dfde44d8708"
+  },
+  "Remove credential?": {
+    "text": "Zugangsdaten entfernen?",
+    "source": "3e0bae9d4f240ba9"
   }
 }

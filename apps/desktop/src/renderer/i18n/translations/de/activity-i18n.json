@@ -78,5 +78,93 @@
   "Older": {
     "text": "Älter",
     "source": "03281c889c2869e0"
+  },
+  "Duration": {
+    "text": "Dauer",
+    "source": "4fc52a3c4c558b51"
+  },
+  "Input digest": {
+    "text": "Eingabe-Digest",
+    "source": "a2d4b2962692016f"
+  },
+  "Chat command": {
+    "text": "Chat-Befehl",
+    "source": "2d5630e1aca9156d"
+  },
+  "Native tool": {
+    "text": "Natives Werkzeug",
+    "source": "6c02fb86baba37de"
+  },
+  "Browser UI": {
+    "text": "Browser-Oberfläche",
+    "source": "e6b533c3d930d6af"
+  },
+  "Read": {
+    "text": "Lesen",
+    "source": "9b9a8d05a7ec353b"
+  },
+  "Write": {
+    "text": "Schreiben",
+    "source": "3f00927a719345ed"
+  },
+  "Credential": {
+    "text": "Anmeldedaten",
+    "source": "b1c42b3ce118093b"
+  },
+  "Unclassified": {
+    "text": "Nicht klassifiziert",
+    "source": "1372a3810da5224a"
+  },
+  "Not required": {
+    "text": "Nicht erforderlich",
+    "source": "5fe2851c6d173f8d"
+  },
+  "Pending": {
+    "text": "Ausstehend",
+    "source": "331551b0de4157c9"
+  },
+  "Approved": {
+    "text": "Genehmigt",
+    "source": "87b42e40c2a290e0"
+  },
+  "Declined": {
+    "text": "Abgelehnt",
+    "source": "dce083a2c47ffdc4"
+  },
+  "Expired": {
+    "text": "Abgelaufen",
+    "source": "424a2551d356754c"
+  },
+  "Abandoned": {
+    "text": "Aufgegeben",
+    "source": "b3b39116c267eca4"
+  },
+  "Completed": {
+    "text": "Abgeschlossen",
+    "source": "22a970d2e5b1cc23"
+  },
+  "Partial failure": {
+    "text": "Teilweiser Fehler",
+    "source": "458840d675630b10"
+  },
+  "Denied": {
+    "text": "Verweigert",
+    "source": "da404deb110f7cc9"
+  },
+  "Invalid input": {
+    "text": "Ungültige Eingabe",
+    "source": "c9bbbe8347222271"
+  },
+  "Unknown command": {
+    "text": "Unbekannter Befehl",
+    "source": "c313cd84637d88df"
+  },
+  "Timed out": {
+    "text": "Zeitüberschreitung",
+    "source": "9718cc761cfd5810"
+  },
+  "Cancelled": {
+    "text": "Abgebrochen",
+    "source": "d353a99eb4556847"
   }
 }

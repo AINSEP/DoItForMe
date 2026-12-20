@@ -14,5 +14,97 @@
   "Name": {
     "text": "Name",
     "source": "dcd1d5223f73b3a9"
+  },
+  "Rename PDF": {
+    "text": "PDF umbenennen",
+    "source": "3fb0e9391ba9eb74"
+  },
+  "Rename {name}": {
+    "text": "{name} umbenennen",
+    "source": "e84e258ef7217296"
+  },
+  "Renamed to {name}.": {
+    "text": "In {name} umbenannt.",
+    "source": "b93f484a00c125ff"
+  },
+  "Saved a copy of {name}.": {
+    "text": "Eine Kopie von {name} gespeichert.",
+    "source": "a4da42ca9bd69fb5"
+  },
+  "Search PDFs": {
+    "text": "PDFs durchsuchen",
+    "source": "56f505c338864b73"
+  },
+  "Search by name": {
+    "text": "Nach Namen suchen",
+    "source": "4ae2b33364bca975"
+  },
+  "Share {name} with the assistant": {
+    "text": "{name} mit dem Assistenten teilen",
+    "source": "2d1f518bd54724cd"
+  },
+  "Stop sharing {name} with the assistant": {
+    "text": "Freigabe von {name} für den Assistenten beenden",
+    "source": "f2a392ab0a15c921"
+  },
+  "Shared with the assistant": {
+    "text": "Mit dem Assistenten geteilt",
+    "source": "beefafd352363a77"
+  },
+  "Signed copy": {
+    "text": "Signierte Kopie",
+    "source": "5b2b4c76b6cf1de7"
+  },
+  "Signed": {
+    "text": "Signiert",
+    "source": "08251562b3407a16"
+  },
+  "The assistant can now use {name}.": {
+    "text": "Der Assistent kann {name} jetzt verwenden.",
+    "source": "aedf9b473b46d166"
+  },
+  "{name} is private again.": {
+    "text": "{name} ist wieder privat.",
+    "source": "fba6f420779b95d1"
+  },
+  "Try another name.": {
+    "text": "Versuche einen anderen Namen.",
+    "source": "eebbcab349b8bfab"
+  },
+  "or click to choose files. Up to 10 at a time, 64 MB each.": {
+    "text": "oder klicke, um Dateien auszuwählen. Bis zu 10 auf einmal, je 64 MB.",
+    "source": "fcbb6cea27895acc"
+  },
+  "{count} field to sign": {
+    "text": "{count} Feld zum Signieren",
+    "source": "bbef21c30195736c"
+  },
+  "{count} fields to sign": {
+    "text": "{count} Felder zum Signieren",
+    "source": "5336b757c20a576d"
+  },
+  "{count} page": {
+    "text": "{count} Seite",
+    "source": "49bd2f7a647f9f6c"
+  },
+  "{count} pages": {
+    "text": "{count} Seiten",
+    "source": "d46e57d6ac42cf6a"
+  },
+  "Skipped {count} file that is not a PDF.": {
+    "text": "{count} Datei übersprungen, die kein PDF ist.",
+    "source": "093d59927698b11d"
+  },
+  "Skipped {count} files that are not PDFs.": {
+    "text": "{count} Dateien übersprungen, die keine PDFs sind.",
+    "source": "1dc09ce1a3e54743"
+  },
+  "Imported {count} PDF.": {
+    "text": "{count} PDF importiert.",
+    "source": "7fb0113bd4b2113b"
+  },
+  "Imported {count} PDFs.": {
+    "text": "{count} PDFs importiert.",
+    "source": "14e9a2db9c520733"
   }
 }

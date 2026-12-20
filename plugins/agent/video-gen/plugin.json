@@ -66,6 +66,16 @@
           "Use your DeepInfra API account for video generation.": "Usa tu cuenta de API de DeepInfra para generar vídeos.",
           "Enter the API key from your DeepInfra account.": "Introduce la clave de API de tu cuenta de DeepInfra.",
           "Get a DeepInfra API key": "Obtener una clave de API de DeepInfra"
+        },
+        "de": {
+          "Video Generation": "Videogenerierung",
+          "Generate videos from a prompt or starting image and save them in Library Media.": "Erstelle Videos aus einer Eingabeaufforderung oder einem Startbild und speichere sie in der Bibliothek unter Medien.",
+          "Generate a video from text or a starting image": "Video aus Text oder einem Startbild generieren",
+          "Connect DeepInfra for Video Generation for video generation": "DeepInfra für die Videogenerierung verbinden",
+          "DeepInfra · Video Generation": "DeepInfra · Videogenerierung",
+          "Use your DeepInfra API account for video generation.": "Nutze dein DeepInfra-API-Konto für die Videogenerierung.",
+          "Enter the API key from your DeepInfra account.": "Gib den API-Schlüssel deines DeepInfra-Kontos ein.",
+          "Get a DeepInfra API key": "DeepInfra-API-Schlüssel abrufen"
         }
       },
       "provides": [

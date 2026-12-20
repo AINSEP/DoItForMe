@@ -146,5 +146,333 @@
   "Search models": {
     "text": "Modelle durchsuchen",
     "source": "10421935232f54e0"
+  },
+  "Submit your answers": {
+    "text": "Antworten absenden",
+    "source": "9be4f1feefc8a8cf"
+  },
+  "Answer the required questions first": {
+    "text": "Beantworte zuerst die Pflichtfragen",
+    "source": "0b96218b6eaea32f"
+  },
+  "Something else": {
+    "text": "Etwas anderes",
+    "source": "cc72843144841a6f"
+  },
+  "Type your own answer": {
+    "text": "Eigene Antwort eingeben",
+    "source": "55919e2f60c16e21"
+  },
+  "Choose one": {
+    "text": "Eine auswählen",
+    "source": "0b24aed53ab654ea"
+  },
+  "Selected": {
+    "text": "Ausgewählt",
+    "source": "57fd7a0cf33f2666"
+  },
+  "The quick brown fox": {
+    "text": "Franz jagt im komplett verwahrlosten Taxi quer durch Bayern",
+    "source": "5cac4f980fedc3d3"
+  },
+  "References:": {
+    "text": "Referenzen:",
+    "source": "0933110bae7fed93"
+  },
+  "Still generating…": {
+    "text": "Wird noch generiert…",
+    "source": "3e104d19127c570a"
+  },
+  "Skip": {
+    "text": "Überspringen",
+    "source": "28d03596d24eeb4e"
+  },
+  "Collapse todos": {
+    "text": "Aufgaben einklappen",
+    "source": "e319a6d86a769c60"
+  },
+  "Expand todos": {
+    "text": "Aufgaben ausklappen",
+    "source": "4a3708a5c575b78d"
+  },
+  "Todos": {
+    "text": "Aufgaben",
+    "source": "bd02b9a7d71dac67"
+  },
+  "A step failed": {
+    "text": "Ein Schritt ist fehlgeschlagen",
+    "source": "7058133a8690eac6"
+  },
+  "Tool call": {
+    "text": "Werkzeugaufruf",
+    "source": "17011048725fe0aa"
+  },
+  "Describe tool": {
+    "text": "Werkzeug beschreiben",
+    "source": "9a1bd96d5fb92b50"
+  },
+  "Open {name} in a tab": {
+    "text": "{name} in einem Tab öffnen",
+    "source": "1cff1f56bd903f81"
+  },
+  "Write": {
+    "text": "Schreiben",
+    "source": "3f00927a719345ed"
+  },
+  "{n} lines": {
+    "text": "{n} Zeilen",
+    "source": "2f37d7f854c77657"
+  },
+  "change": {
+    "text": "Änderung",
+    "source": "12ea12eace7d655f"
+  },
+  "Read": {
+    "text": "Lesen",
+    "source": "9b9a8d05a7ec353b"
+  },
+  "Search files": {
+    "text": "Dateien suchen",
+    "source": "179fed85ec50a433"
+  },
+  "Search content": {
+    "text": "Inhalt suchen",
+    "source": "e93651a4848e4499"
+  },
+  "Fetch": {
+    "text": "Abrufen",
+    "source": "cd7d61bf7e38c7c2"
+  },
+  "Search": {
+    "text": "Suchen",
+    "source": "49c266baaaa70981"
+  },
+  "Retried": {
+    "text": "Erneut versucht",
+    "source": "2146f24a9115d375"
+  },
+  "Cancelled": {
+    "text": "Abgebrochen",
+    "source": "d353a99eb4556847"
+  },
+  "Choose model": {
+    "text": "Modell auswählen",
+    "source": "f6e05dcfcfa80baf"
+  },
+  "Cached": {
+    "text": "Im Cache",
+    "source": "a251c18205f10e5c"
+  },
+  "Offline fallback": {
+    "text": "Offline-Ersatzmodus",
+    "source": "3de8243f9c3cfdcd"
+  },
+  "Choose AI runtime": {
+    "text": "KI-Laufzeit auswählen",
+    "source": "cb2d2455b6817bad"
+  },
+  "Code agent": {
+    "text": "Code-Agent",
+    "source": "681f220bbe520a18"
+  },
+  "Select working directory": {
+    "text": "Arbeitsverzeichnis auswählen",
+    "source": "325057dc917ce812"
+  },
+  "Drop files to attach": {
+    "text": "Dateien zum Anhängen ablegen",
+    "source": "1ab1b095c1ed143e"
+  },
+  "New thread": {
+    "text": "Neuer Thread",
+    "source": "73d023a30e4e7b50"
+  },
+  "Example prompts": {
+    "text": "Beispiel-Prompts",
+    "source": "8be077001804cf47"
+  },
+  "No usable CLI is selected.": {
+    "text": "Keine nutzbare CLI ausgewählt.",
+    "source": "fda2136396d0f3d6"
+  },
+  "No usable CLI is selected — switch to BYOK to use your own API key.": {
+    "text": "Keine nutzbare CLI ausgewählt — wechsle zu BYOK, um deinen eigenen API-Schlüssel zu verwenden.",
+    "source": "5db46e25d95069f4"
+  },
+  "Switch to BYOK": {
+    "text": "Zu BYOK wechseln",
+    "source": "9789c65c76f98ee3"
+  },
+  "Connecting to the assistant…": {
+    "text": "Verbinde mit dem Assistenten…",
+    "source": "e590d527d1a0d9e7"
+  },
+  "Loading available CLIs": {
+    "text": "Verfügbare CLIs werden geladen",
+    "source": "b15d65e4e14ae9dd"
+  },
+  "Checking working directory…": {
+    "text": "Arbeitsverzeichnis wird geprüft…",
+    "source": "bda6efeaecd6b659"
+  },
+  "Working directory is unavailable.": {
+    "text": "Das Arbeitsverzeichnis ist nicht verfügbar.",
+    "source": "c17e9d64f869e292"
+  },
+  "Not sent:": {
+    "text": "Nicht gesendet:",
+    "source": "7ea6cecd6da2b5ee"
+  },
+  "Full computer access": {
+    "text": "Vollständiger Computerzugriff",
+    "source": "3910b5ed5803bd25"
+  },
+  "Agent permissions required": {
+    "text": "Agent-Berechtigungen erforderlich",
+    "source": "b28cdade29439055"
+  },
+  "Use Local CLI": {
+    "text": "Lokale CLI verwenden",
+    "source": "6b3810befadb0c09"
+  },
+  "offline": {
+    "text": "ohne Verbindung",
+    "source": "8e2c7ac508139a02"
+  },
+  "Use API · BYOK": {
+    "text": "API · BYOK verwenden",
+    "source": "7fe0575d44d39571"
+  },
+  "not configured": {
+    "text": "nicht konfiguriert",
+    "source": "9f33f06843e745c0"
+  },
+  "No available code agents": {
+    "text": "Keine Code-Agenten verfügbar",
+    "source": "60864b276952182d"
+  },
+  "This CLI has no MCP support, so it cannot use this app's tools.": {
+    "text": "Diese CLI unterstützt kein MCP und kann daher die Werkzeuge dieser App nicht verwenden.",
+    "source": "a16667ffb2595fe8"
+  },
+  "selected": {
+    "text": "ausgewählt",
+    "source": "d7cbbb688b2e506c"
+  },
+  "Reasoning": {
+    "text": "Schlussfolgerung",
+    "source": "d8211e24e83d1600"
+  },
+  "No model configured": {
+    "text": "Kein Modell konfiguriert",
+    "source": "1f0a5246c4816006"
+  },
+  "Set a model in the BYOK settings before sending a message.": {
+    "text": "Lege vor dem Senden einer Nachricht ein Modell in den BYOK-Einstellungen fest.",
+    "source": "e0dc829865ac4c5a"
+  },
+  "Scanning PATH…": {
+    "text": "PATH wird durchsucht…",
+    "source": "27048f1e95a20f6d"
+  },
+  "No agent selected": {
+    "text": "Kein Agent ausgewählt",
+    "source": "e3a63ea1caf4ef99"
+  },
+  "Choose agent": {
+    "text": "Agent auswählen",
+    "source": "f7c0bf69c3cf5ad9"
+  },
+  "Working directory": {
+    "text": "Arbeitsverzeichnis",
+    "source": "865e85c6fbf9d3b2"
+  },
+  "Working directory path": {
+    "text": "Pfad des Arbeitsverzeichnisses",
+    "source": "9b9ab6703f31bdde"
+  },
+  "New desktop chat": {
+    "text": "Neuer Desktop-Chat",
+    "source": "9c4e536c4d3311a6"
+  },
+  "New site chat": {
+    "text": "Neuer Website-Chat",
+    "source": "7282e14503e87a08"
+  },
+  "Select": {
+    "text": "Auswählen",
+    "source": "2a78025de6aae5e7"
+  },
+  "Copied to clipboard": {
+    "text": "In die Zwischenablage kopiert",
+    "source": "d37078fe6a1faa15"
+  },
+  "Copy code": {
+    "text": "Code kopieren",
+    "source": "49a0053f3b0d5045"
+  },
+  "A confirmation is pending human response: \"{title}\". Buttons: {actions}.": {
+    "text": "Eine Bestätigung wartet auf eine menschliche Antwort: „{title}“. Schaltflächen: {actions}.",
+    "source": "a3d676aff221f984"
+  },
+  "Answered": {
+    "text": "Beantwortet",
+    "source": "665590354e719bcf"
+  },
+  "Declined": {
+    "text": "Abgelehnt",
+    "source": "dce083a2c47ffdc4"
+  },
+  "This MCP-UI event carried no renderable resource.": {
+    "text": "Dieses MCP-UI-Ereignis enthielt keine darstellbare Ressource.",
+    "source": "5bc82f439f81fb81"
+  },
+  "Jump to latest": {
+    "text": "Zum Neuesten springen",
+    "source": "867524581f012f0b"
+  },
+  "Jump to top": {
+    "text": "Nach oben springen",
+    "source": "dca71e742c7e5912"
+  },
+  "Message queued — not yet sent, will send once the current run finishes": {
+    "text": "Nachricht in der Warteschlange – noch nicht gesendet, wird gesendet, sobald der aktuelle Lauf abgeschlossen ist",
+    "source": "a0e70d5b6708c8cb"
+  },
+  "Queued — sends when this reply finishes": {
+    "text": "In der Warteschlange – wird gesendet, wenn diese Antwort abgeschlossen ist",
+    "source": "ad44ab29773f859e"
+  },
+  "Cancel queued message": {
+    "text": "Nachricht in der Warteschlange abbrechen",
+    "source": "6437c87da46ccc5f"
+  },
+  "Copy message": {
+    "text": "Nachricht kopieren",
+    "source": "457efe538b254dfb"
+  },
+  "Sending…": {
+    "text": "Wird gesendet…",
+    "source": "b8ed5279e897be5d"
+  },
+  "{n} output tokens": {
+    "text": "{n} Ausgabe-Tokens",
+    "source": "7c7d9e4633fa92cf"
+  },
+  "Queued — read after the current step": {
+    "text": "In der Warteschlange – wird nach dem aktuellen Schritt gelesen",
+    "source": "e33b3b52fead63f7"
+  },
+  "You answered this": {
+    "text": "Du hast dies beantwortet",
+    "source": "ae0096135c2d6f93"
+  },
+  "A newer message answered this": {
+    "text": "Eine neuere Nachricht hat darauf geantwortet",
+    "source": "e7060d0bfad01a9a"
+  },
+  "Answer above, then continue": {
+    "text": "Antworte oben und fahre dann fort",
+    "source": "e38b18934c0ec159"
   }
 }

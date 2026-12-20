@@ -14,5 +14,109 @@
   "New skill": {
     "text": "Neue Skill",
     "source": "9bf06a86c934b7de"
+  },
+  "Works · Enabled": {
+    "text": "Funktioniert · Aktiviert",
+    "source": "11a2c7a0aed07472"
+  },
+  "Loading Hermes skills…": {
+    "text": "Hermes-Fähigkeiten werden geladen…",
+    "source": "5309c85001172edf"
+  },
+  "Skill import is unavailable.": {
+    "text": "Der Import von Fähigkeiten ist nicht verfügbar.",
+    "source": "d8bc017b71f80691"
+  },
+  "Search Hermes skills": {
+    "text": "Hermes-Fähigkeiten suchen",
+    "source": "8a0f149bb6ecb30a"
+  },
+  "No matching skills.": {
+    "text": "Keine passenden Fähigkeiten gefunden.",
+    "source": "18f3ee30c2ff2bf6"
+  },
+  "Loading skill…": {
+    "text": "Fähigkeit wird geladen…",
+    "source": "5c57e60fe4ca906b"
+  },
+  "SKILL.md changes": {
+    "text": "Änderungen an SKILL.md",
+    "source": "f0423c3ee1e18920"
+  },
+  "Review {name}": {
+    "text": "{name} überprüfen",
+    "source": "fd3726f0ef6951d4"
+  },
+  "Review skill proposal": {
+    "text": "Vorschlag für eine Fähigkeit überprüfen",
+    "source": "c209fefe4d8f729d"
+  },
+  "New SKILL.md": {
+    "text": "Neue SKILL.md",
+    "source": "99c223882ce7e634"
+  },
+  "Changes to SKILL.md": {
+    "text": "Änderungen an SKILL.md",
+    "source": "705ab6463f529461"
+  },
+  "Archived": {
+    "text": "Archiviert",
+    "source": "bdb86505f8062d15"
+  },
+  "Loading version…": {
+    "text": "Version wird geladen…",
+    "source": "103571907030c83d"
+  },
+  "Roll back to this version": {
+    "text": "Auf diese Version zurücksetzen",
+    "source": "77dac77f1a273f12"
+  },
+  "Archive": {
+    "text": "Archivieren",
+    "source": "66f4804ee23ddc09"
+  },
+  "Loading skill history…": {
+    "text": "Verlauf der Fähigkeit wird geladen…",
+    "source": "b0c343c7dd96350b"
+  },
+  "Skill proposals": {
+    "text": "Vorschläge für Fähigkeiten",
+    "source": "e3980dcf57baa6d6"
+  },
+  "Proposed edit": {
+    "text": "Vorgeschlagene Änderung",
+    "source": "edd0ace4862384db"
+  },
+  "Review": {
+    "text": "Überprüfen",
+    "source": "aff0766a5290e117"
+  },
+  "Versioned skills": {
+    "text": "Fähigkeiten mit Versionsverlauf",
+    "source": "e4fb5fff8538f3b9"
+  },
+  "Learned skills": {
+    "text": "Gelernte Fähigkeiten",
+    "source": "875d017caf9307f5"
+  },
+  "Archived · ": {
+    "text": "Archiviert · ",
+    "source": "ab5247ef9417e0b5"
+  },
+  "use": {
+    "text": "Nutzung",
+    "source": "a3b142af6e97cfc3"
+  },
+  "uses": {
+    "text": "Nutzungen",
+    "source": "f480ffb2979d1888"
+  },
+  "Import from Hermes": {
+    "text": "Aus Hermes importieren",
+    "source": "e403467732d6d10e"
+  },
+  "Choose workflows to add to your assistant.": {
+    "text": "Wähle Workflows aus, die du deinem Assistenten hinzufügen möchtest.",
+    "source": "2a6322f2815c7d64"
   }
 }

@@ -26,5 +26,229 @@
   "Loading…": {
     "text": "Wird geladen…",
     "source": "ba3bbbe10d8bef66"
+  },
+  "You asked it to remember": {
+    "text": "Du hast es gebeten, sich das zu merken",
+    "source": "b97378e6b46eada2"
+  },
+  "Routine review": {
+    "text": "Routineprüfung",
+    "source": "966635ff6a1fb646"
+  },
+  "Tidy-up": {
+    "text": "Aufräumen",
+    "source": "1cb8bac67406dacf"
+  },
+  "You made this change": {
+    "text": "Du hast diese Änderung vorgenommen",
+    "source": "cd1fd955c41a8e7c"
+  },
+  "The assistant suggested it": {
+    "text": "Der Assistent hat es vorgeschlagen",
+    "source": "bd55325fa9ef6c0d"
+  },
+  "Could send or change something outside the app": {
+    "text": "Könnte etwas außerhalb der App senden oder ändern",
+    "source": "9da9cbc4775f3f72"
+  },
+  "Changes when the assistant asks you first": {
+    "text": "Änderungen, wenn der Assistent dich zuerst fragt",
+    "source": "fa4d298fe108036d"
+  },
+  "Mentions logins or keys": {
+    "text": "Erwähnt Zugänge oder Schlüssel",
+    "source": "a675b4c1369ed171"
+  },
+  "Mentions money": {
+    "text": "Erwähnt Geld",
+    "source": "d68771519d66a3e0"
+  },
+  "Contains contact details": {
+    "text": "Enthält Kontaktdaten",
+    "source": "9ae35d24e0c5ec98"
+  },
+  "Mentions sensitive personal details": {
+    "text": "Erwähnt sensible persönliche Daten",
+    "source": "26b5e69c3dfb359d"
+  },
+  "Not allowed by the memory rules": {
+    "text": "Von den Speicherregeln nicht erlaubt",
+    "source": "e3c95f91823b3166"
+  },
+  "Why": {
+    "text": "Warum",
+    "source": "d3ae14a50bfe463f"
+  },
+  "When": {
+    "text": "Wann",
+    "source": "cf9c7aa24a26aac4"
+  },
+  "Needs your OK because": {
+    "text": "Braucht deine Zustimmung, weil",
+    "source": "d922846c2cfcb7dc"
+  },
+  "Before": {
+    "text": "Vorher",
+    "source": "9bb725005055412c"
+  },
+  "Accept": {
+    "text": "Annehmen",
+    "source": "89713b9c9c1b8f65"
+  },
+  "Undo": {
+    "text": "Rückgängig",
+    "source": "a8283ade31856f71"
+  },
+  "This memory has changed since this entry. You can edit the current memory.": {
+    "text": "Diese Erinnerung hat sich seit diesem Eintrag geändert. Du kannst die aktuelle Erinnerung bearbeiten.",
+    "source": "3f22d92fb463eec3"
+  },
+  "Only an applied memory change can be undone.": {
+    "text": "Nur eine angewendete Änderung an einer Erinnerung kann rückgängig gemacht werden.",
+    "source": "e2edda5adf5dd0e9"
+  },
+  "This entry cannot be undone.": {
+    "text": "Dieser Eintrag kann nicht rückgängig gemacht werden.",
+    "source": "74b6c842ac32955a"
+  },
+  "Learning details": {
+    "text": "Details zum Lernen",
+    "source": "5320289fd46e1e1a"
+  },
+  "Close details": {
+    "text": "Details schließen",
+    "source": "edc82d69e76d6286"
+  },
+  "Feed": {
+    "text": "Verlauf",
+    "source": "396c3cb18f811a18"
+  },
+  "Learning view": {
+    "text": "Lernansicht",
+    "source": "df631b3facf330b6"
+  },
+  "Save safe things right away": {
+    "text": "Unbedenkliche Dinge sofort speichern",
+    "source": "571e4d780cdfc369"
+  },
+  "Pause background learning": {
+    "text": "Lernen im Hintergrund pausieren",
+    "source": "eef9b94428dcef79"
+  },
+  "Reviews today: {used} of {cap}": {
+    "text": "Überprüfungen heute: {used} von {cap}",
+    "source": "e0cf63c89aa28f4c"
+  },
+  "Previous": {
+    "text": "Vorherige",
+    "source": "a57b08a480b822a0"
+  },
+  "Next": {
+    "text": "Weiter",
+    "source": "1ff57a29d7c9d11b"
+  },
+  "Learning results": {
+    "text": "Lernergebnisse",
+    "source": "d9ba1fc286066b2d"
+  },
+  "What the assistant learned from your chats. Undo or edit anything; risky things wait here for your OK.": {
+    "text": "Was der Assistent aus deinen Chats gelernt hat. Mach alles rückgängig oder bearbeite es; riskante Dinge warten hier auf deine Zustimmung.",
+    "source": "773e586e3d46b682"
+  },
+  "Search learning": {
+    "text": "Lerninhalte durchsuchen",
+    "source": "4b7548ff0898d44e"
+  },
+  "Memory suggestions and skill proposals that need your decision.": {
+    "text": "Vorschläge für Erinnerungen und Fähigkeiten, die deine Entscheidung erfordern.",
+    "source": "83261c9358529f38"
+  },
+  "Open Memory": {
+    "text": "Erinnerungen öffnen",
+    "source": "373a15f8eed5ce8b"
+  },
+  "Open Skills": {
+    "text": "Fähigkeiten öffnen",
+    "source": "7aebbafca025c898"
+  },
+  "Nothing matches": {
+    "text": "Keine Treffer",
+    "source": "965b516df3baab79"
+  },
+  "Nothing needs your review": {
+    "text": "Nichts muss überprüft werden",
+    "source": "33d67bc2cced8c6d"
+  },
+  "Nothing learned yet": {
+    "text": "Noch nichts gelernt",
+    "source": "037789c4ab8daad2"
+  },
+  "Learned 1 thing": {
+    "text": "1 Sache gelernt",
+    "source": "3f140bfef256a2c7"
+  },
+  "Learned {count} things": {
+    "text": "{count} Dinge gelernt",
+    "source": "3fb4a9c547bea6af"
+  },
+  "See what was learned": {
+    "text": "Ansehen, was gelernt wurde",
+    "source": "5817e386679602a1"
+  },
+  "Open Do It For Me in Electron to see what the assistant learned": {
+    "text": "Öffne Do It For Me in Electron, um zu sehen, was der Assistent gelernt hat",
+    "source": "c20b32dfba4ae830"
+  },
+  "Learning": {
+    "text": "Lernen",
+    "source": "8b45bb20e0775c30"
+  },
+  "Applied": {
+    "text": "Angewendet",
+    "source": "0c79a9c222840ed0"
+  },
+  "Needs review": {
+    "text": "Zu prüfen",
+    "source": "07297fa94a997d0f"
+  },
+  "Not saved": {
+    "text": "Nicht gespeichert",
+    "source": "22b3467c1ba90e48"
+  },
+  "Undone": {
+    "text": "Rückgängig gemacht",
+    "source": "dcccf568dff915d9"
+  },
+  "Learned": {
+    "text": "Gelernt",
+    "source": "04b2612f6be2d119"
+  },
+  "Edited": {
+    "text": "Bearbeitet",
+    "source": "7117f0807129493f"
+  },
+  "Archived": {
+    "text": "Archiviert",
+    "source": "bdb86505f8062d15"
+  },
+  "Restored": {
+    "text": "Wiederhergestellt",
+    "source": "5d561a1e3f1707d6"
+  },
+  "Blocked": {
+    "text": "Blockiert",
+    "source": "18f2a0947f9d6523"
+  },
+  "Blocked by the memory rules": {
+    "text": "Von den Gedächtnisregeln blockiert",
+    "source": "3db7c06f750850d3"
+  },
+  "You liked a reply": {
+    "text": "Dir hat eine Antwort gefallen",
+    "source": "cb47f08c45c4b819"
+  },
+  "You corrected the assistant": {
+    "text": "Du hast den Assistenten korrigiert",
+    "source": "432880261977af4f"
   }
 }

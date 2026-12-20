@@ -10,5 +10,17 @@
     "Precipitation (%)": "8cdccdec937c1414",
     "National Weather Service forecast": "2927606476187c5c",
     "us-forecast": "eea60696b0ccc98a"
+  },
+  "de": {
+    "Weather": "a0bba63812466406",
+    "Live weather forecasts, presented as tables and charts.": "45a47abd8da9e15b",
+    "Day": "8f2364e11b8be3ff",
+    "Date": "99c40ab405926cb5",
+    "High": "c4ebc6d4a5832cd9",
+    "Low": "f793de205ead5ac3",
+    "Conditions": "97d4be8960698f97",
+    "Precipitation (%)": "8cdccdec937c1414",
+    "Forecast source": "6bf291a1320889dc",
+    "us-forecast": "eea60696b0ccc98a"
   }
 }

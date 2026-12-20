@@ -2,5 +2,145 @@
   "Create": {
     "text": "Erstellen",
     "source": "4759498ac2a719c6"
+  },
+  "Could not read the image.": {
+    "text": "Das Bild konnte nicht gelesen werden.",
+    "source": "39207fea6cffeb4b"
+  },
+  "Drop DOCX, Markdown, text, PDF or image files": {
+    "text": "DOCX-, Markdown-, Text-, PDF- oder Bilddateien ablegen",
+    "source": "f6e227ae380e43dd"
+  },
+  "Drop XLSX or CSV files": {
+    "text": "XLSX- oder CSV-Dateien ablegen",
+    "source": "5a88c4afc0dc9d9f"
+  },
+  "Save or review your changes before dropping files here.": {
+    "text": "Speichere oder prüfe deine Änderungen, bevor du Dateien hier ablegst.",
+    "source": "ad72e07466f8004a"
+  },
+  "Added {count} file to this document.": {
+    "text": "{count} Datei zu diesem Dokument hinzugefügt.",
+    "source": "7d46c94fc8a3b2f5"
+  },
+  "Added {count} files to this document.": {
+    "text": "{count} Dateien zu diesem Dokument hinzugefügt.",
+    "source": "c3ad148706dfdd5d"
+  },
+  "Skipped unsupported files.": {
+    "text": "Nicht unterstützte Dateien übersprungen.",
+    "source": "eb9c29308215a7cb"
+  },
+  "The import could not finish.": {
+    "text": "Der Import konnte nicht abgeschlossen werden.",
+    "source": "b21d37d9c5157651"
+  },
+  "Choose DOCX, Markdown, text, PDF or image files. Text documents can be up to 5 MB.": {
+    "text": "Wähle DOCX-, Markdown-, Text-, PDF- oder Bilddateien. Textdokumente können bis zu 5 MB groß sein.",
+    "source": "5d321d2a975d6b8a"
+  },
+  "Move “": {
+    "text": "Verschiebe „",
+    "source": "11aad16d990c8c32"
+  },
+  "” to Office Trash?": {
+    "text": "“ in den Office-Papierkorb?",
+    "source": "812eece48376cc2f"
+  },
+  "Quick note": {
+    "text": "Schnellnotiz",
+    "source": "b7fc47179f675d16"
+  },
+  "Workbook": {
+    "text": "Arbeitsmappe",
+    "source": "26b91175df9d2ec0"
+  },
+  "Restore {title}": {
+    "text": "{title} wiederherstellen",
+    "source": "81e206f7f3722a95"
+  },
+  "Rename {title}": {
+    "text": "{title} umbenennen",
+    "source": "a968cd7ac8f31e76"
+  },
+  "Duplicate {title}": {
+    "text": "{title} duplizieren",
+    "source": "af8a6bbe3068c51f"
+  },
+  "Trash {title}": {
+    "text": "{title} in den Papierkorb verschieben",
+    "source": "ff73a8c4be28692e"
+  },
+  "Open Office files": {
+    "text": "Office-Dateien öffnen",
+    "source": "e2b664d714355982"
+  },
+  "Close {title}": {
+    "text": "{title} schließen",
+    "source": "6301612e18a5625c"
+  },
+  "Opening Office file…": {
+    "text": "Office-Datei wird geöffnet…",
+    "source": "f2b75fa9e6d7876e"
+  },
+  "Opening editor…": {
+    "text": "Editor wird geöffnet…",
+    "source": "f470db58978fe9c9"
+  },
+  "New document": {
+    "text": "Neues Dokument",
+    "source": "1b26844054631e28"
+  },
+  "New workbook": {
+    "text": "Neue Arbeitsmappe",
+    "source": "e3077e26a0093638"
+  },
+  "Office list": {
+    "text": "Office-Liste",
+    "source": "59bfd2d40b6b2d1e"
+  },
+  "All files": {
+    "text": "Alle Dateien",
+    "source": "866956901fd15362"
+  },
+  "Recent": {
+    "text": "Zuletzt",
+    "source": "690dbe9dc0993c42"
+  },
+  "Search Office": {
+    "text": "Office durchsuchen",
+    "source": "76c662a302e4f4b5"
+  },
+  "Search by name": {
+    "text": "Nach Namen suchen",
+    "source": "4ae2b33364bca975"
+  },
+  "Loading Office files…": {
+    "text": "Office-Dateien werden geladen…",
+    "source": "d3352e3cd9a8568e"
+  },
+  "Trash is empty": {
+    "text": "Papierkorb ist leer",
+    "source": "52a78027bdd9684e"
+  },
+  "Create a file or change your search.": {
+    "text": "Erstelle eine Datei oder ändere die Suche.",
+    "source": "5b4370e8e49e110b"
+  },
+  "Note links and tags": {
+    "text": "Notizlinks und -tags",
+    "source": "ff349d1bd5d17288"
+  },
+  "Opening note details…": {
+    "text": "Notizdetails werden geöffnet…",
+    "source": "0b71e7c665854def"
+  },
+  "Save details": {
+    "text": "Details speichern",
+    "source": "bb76faabfd0b8e65"
+  },
+  "Opening Office…": {
+    "text": "Office wird geöffnet…",
+    "source": "936e3a813e69b919"
   }
 }

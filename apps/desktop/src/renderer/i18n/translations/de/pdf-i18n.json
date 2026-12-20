@@ -42,5 +42,533 @@
   "Type": {
     "text": "Typ",
     "source": "baaddf70fb5d432b"
+  },
+  "Applied": {
+    "text": "Angewendet",
+    "source": "0c79a9c222840ed0"
+  },
+  "You": {
+    "text": "Du",
+    "source": "08b041935798fbf6"
+  },
+  "Field settings": {
+    "text": "Feldeinstellungen",
+    "source": "249040d29c347e03"
+  },
+  "Click the page to place the field.": {
+    "text": "Klicke auf die Seite, um das Feld zu platzieren.",
+    "source": "72ca3cd25a366ca1"
+  },
+  "Apply saved signature": {
+    "text": "Gespeicherte Signatur anwenden",
+    "source": "6f0c815874ca5ddb"
+  },
+  "Apply saved signature?": {
+    "text": "Gespeicherte Signatur anwenden?",
+    "source": "4769f9a3b9082c90"
+  },
+  "Choose a signature or initials field.": {
+    "text": "Wähle ein Signatur- oder Initialenfeld.",
+    "source": "72a52aece520ea97"
+  },
+  "Set a signer for this field.": {
+    "text": "Lege einen Unterzeichner für dieses Feld fest.",
+    "source": "42db1537007a648d"
+  },
+  "Signature applied.": {
+    "text": "Signatur angewendet.",
+    "source": "6033247a564ad3ed"
+  },
+  "Create signature": {
+    "text": "Signatur erstellen",
+    "source": "52045e4c83d42799"
+  },
+  "Use a different signature": {
+    "text": "Andere Signatur verwenden",
+    "source": "c428e04a954856d9"
+  },
+  "Save signature for reuse": {
+    "text": "Signatur zur Wiederverwendung speichern",
+    "source": "35be601e2fe42a1f"
+  },
+  "Add a field": {
+    "text": "Feld hinzufügen",
+    "source": "72d29bb1105c81fa"
+  },
+  "Place in center": {
+    "text": "In der Mitte platzieren",
+    "source": "e3398477b5e170ad"
+  },
+  "Fields": {
+    "text": "Felder",
+    "source": "616f48c1db195b6f"
+  },
+  "Signers": {
+    "text": "Unterzeichner",
+    "source": "00b80b7412a2855e"
+  },
+  "Sign": {
+    "text": "Unterschreiben",
+    "source": "0c9618e9849a62c6"
+  },
+  "Signing tools": {
+    "text": "Signierwerkzeuge",
+    "source": "5f4d5e7345fe28df"
+  },
+  "The selected PDF changed while it was being read.": {
+    "text": "Die ausgewählte PDF-Datei wurde während des Lesens geändert.",
+    "source": "393476369afa5899"
+  },
+  "Could not save the PDF copy.": {
+    "text": "Die PDF-Kopie konnte nicht gespeichert werden.",
+    "source": "d8ba406c24384f1a"
+  },
+  "{label} for {signer}, {value3}{value4}": {
+    "text": "{label} für {signer}, {value3}{value4}",
+    "source": "63f27fed27ae8578"
+  },
+  "Move {label}": {
+    "text": "{label} verschieben",
+    "source": "af14619322a74e0f"
+  },
+  "Drag to resize": {
+    "text": "Ziehen zum Ändern der Größe",
+    "source": "31b2f1cdb2e93ebb"
+  },
+  "Resize {label}": {
+    "text": "Größe von {label} ändern",
+    "source": "94999b4749a39b61"
+  },
+  "Signing fields on page {page}": {
+    "text": "Signaturfelder auf Seite {page}",
+    "source": "600f5d6ecc632f78"
+  },
+  "Finish signing": {
+    "text": "Signieren abschließen",
+    "source": "65d41ecfa9e436d5"
+  },
+  "A new PDF with flattened fields will be saved to your Library. The original PDF will be kept.": {
+    "text": "Ein neues PDF mit abgeflachten Feldern wird in deiner Bibliothek gespeichert. Das ursprüngliche PDF bleibt erhalten.",
+    "source": "89f1ac5bc62bd7f0"
+  },
+  "The signed copy will include a signing certificate page.": {
+    "text": "Die signierte Kopie enthält eine Seite mit dem Signaturzertifikat.",
+    "source": "1bf66afcdd070128"
+  },
+  "Add signing certificate page": {
+    "text": "Signaturzertifikatseite hinzufügen",
+    "source": "acc432b2a5ef01c3"
+  },
+  "Undo field removal": {
+    "text": "Entfernen des Feldes rückgängig machen",
+    "source": "00917e2380a0a255"
+  },
+  "Local date format": {
+    "text": "Lokales Datumsformat",
+    "source": "ccfeb106d1acdea7"
+  },
+  "The signed copy will include your current AcroForm edits.": {
+    "text": "Die signierte Kopie enthält deine aktuellen AcroForm-Änderungen.",
+    "source": "ad6da1428caecab5"
+  },
+  "Save signed copy": {
+    "text": "Signierte Kopie speichern",
+    "source": "7cdfd50e303a7a3d"
+  },
+  "Forget saved signature": {
+    "text": "Gespeicherte Signatur verwerfen",
+    "source": "c7fec2302d817eb0"
+  },
+  "Remove the reusable signature and initials from this DIFM profile?": {
+    "text": "Die wiederverwendbare Signatur und Initialen aus diesem DIFM-Profil entfernen?",
+    "source": "47b59c42adacfb2c"
+  },
+  "Forget signature": {
+    "text": "Signatur verwerfen",
+    "source": "f30acbc8c22fc786"
+  },
+  "Signing field": {
+    "text": "Signaturfeld",
+    "source": "af6d034102532aca"
+  },
+  "This field is no longer available.": {
+    "text": "Dieses Feld ist nicht mehr verfügbar.",
+    "source": "687116e79cfb9be7"
+  },
+  "No required fields remain for this signer. Page {page}.": {
+    "text": "Für diesen Unterzeichner sind keine Pflichtfelder mehr vorhanden. Seite {page}.",
+    "source": "44f0b5c65482503f"
+  },
+  "Loading signing draft…": {
+    "text": "Signierentwurf wird geladen…",
+    "source": "b71627d003c45f3b"
+  },
+  "Signed copy saved to Library as": {
+    "text": "Signierte Kopie in der Bibliothek gespeichert als",
+    "source": "ce3186c0a92ea1d5"
+  },
+  "Hide signing tools": {
+    "text": "Signaturwerkzeuge ausblenden",
+    "source": "cde1d6ce371ddd89"
+  },
+  "Prepare signing": {
+    "text": "Signieren vorbereiten",
+    "source": "202c80ae102627ab"
+  },
+  "Download signed copy": {
+    "text": "Signierte Kopie herunterladen",
+    "source": "f526a6778e35c895"
+  },
+  "Adopted initials": {
+    "text": "Übernommene Initialen",
+    "source": "0a3187cb11a30d87"
+  },
+  "Adopted signature": {
+    "text": "Übernommene Signatur",
+    "source": "db2dd43420087e66"
+  },
+  "Initials": {
+    "text": "Initialen",
+    "source": "314bf1e4823cbf28"
+  },
+  "Signature style": {
+    "text": "Signaturstil",
+    "source": "bb8a886461ce1104"
+  },
+  "Adopt signature and initials": {
+    "text": "Signatur und Initialen übernehmen",
+    "source": "f20ca38bf342e21e"
+  },
+  "Full name": {
+    "text": "Vollständiger Name",
+    "source": "f13a64ba2fea87ef"
+  },
+  "Signature method": {
+    "text": "Signaturmethode",
+    "source": "336883cc597317dc"
+  },
+  "Save as my reusable appearance in this DIFM profile": {
+    "text": "Als meine wiederverwendbare Darstellung in diesem DIFM-Profil speichern",
+    "source": "4e27a5285953bdb4"
+  },
+  "Adopt": {
+    "text": "Übernehmen",
+    "source": "0ed3345cd8bb8e34"
+  },
+  "Signer": {
+    "text": "Unterzeichner",
+    "source": "0297e535f44de507"
+  },
+  "Signer’s full name": {
+    "text": "Vollständiger Name des Unterzeichners",
+    "source": "e08fbe11e4561def"
+  },
+  "Assigned signers": {
+    "text": "Zugewiesene Unterzeichner",
+    "source": "a677d7211526b15e"
+  },
+  "Detect signing fields": {
+    "text": "Signaturfelder erkennen",
+    "source": "96e88fd1f9d1fd33"
+  },
+  "Adopt signature": {
+    "text": "Signatur übernehmen",
+    "source": "cad4d8b0dbe89746"
+  },
+  "Next required": {
+    "text": "Nächstes Pflichtfeld",
+    "source": "2cd2026af1d0b9d1"
+  },
+  "Exit signing": {
+    "text": "Signieren beenden",
+    "source": "22123e9fc117b38a"
+  },
+  "Signing field palette": {
+    "text": "Signaturfeld-Palette",
+    "source": "a18c61a2688306ff"
+  },
+  "Required for new fields": {
+    "text": "Für neue Felder erforderlich",
+    "source": "bbdfbb7d606a8986"
+  },
+  "Place on this page": {
+    "text": "Auf dieser Seite platzieren",
+    "source": "0404b0c8c79945d7"
+  },
+  "Cancel placement": {
+    "text": "Platzierung abbrechen",
+    "source": "378f8bc19b6892ed"
+  },
+  "Drag a field onto the PDF or select a field and click the page.": {
+    "text": "Ziehe ein Feld auf das PDF oder wähle ein Feld aus und klicke auf die Seite.",
+    "source": "218653f019e23e4f"
+  },
+  "Enter a signer to place fields.": {
+    "text": "Gib einen Unterzeichner an, um Felder zu platzieren.",
+    "source": "ab311447aeca66f1"
+  },
+  "Review detected signing fields": {
+    "text": "Erkannte Signaturfelder prüfen",
+    "source": "f40a8a421866285f"
+  },
+  "Set a signer to add a detected date field.": {
+    "text": "Weise einen Unterzeichner zu, um ein erkanntes Datumsfeld hinzuzufügen.",
+    "source": "ea765f1f5a7b16ac"
+  },
+  "Signature": {
+    "text": "Signatur",
+    "source": "f1a73e2204a11407"
+  },
+  "Go to page": {
+    "text": "Zu Seite",
+    "source": "7ecbecebed623517"
+  },
+  "Add selected fields": {
+    "text": "Ausgewählte Felder hinzufügen",
+    "source": "e23c307ed89c83cd"
+  },
+  "Dismiss suggestions": {
+    "text": "Vorschläge verwerfen",
+    "source": "c9896e150fd92d5b"
+  },
+  "required fields complete.": {
+    "text": "Pflichtfelder ausgefüllt.",
+    "source": "2d97068b6a475c5d"
+  },
+  " Signing as {signer}.": {
+    "text": " Signieren als {signer}.",
+    "source": "d1ad9d1f42182293"
+  },
+  "Position and size": {
+    "text": "Position und Größe",
+    "source": "274bbcdeca4fdc01"
+  },
+  " · Page ": {
+    "text": " · Seite ",
+    "source": "e85181afe2a39a70"
+  },
+  "Assigned signer": {
+    "text": "Zugewiesener Unterzeichner",
+    "source": "2f67a0011e3d8645"
+  },
+  "Clear the applied value to edit or remove this field.": {
+    "text": "Lösche den angewendeten Wert, um dieses Feld zu bearbeiten oder zu entfernen.",
+    "source": "d35ed1ee0c290070"
+  },
+  "Clear value": {
+    "text": "Wert löschen",
+    "source": "01ae1c2962e86c18"
+  },
+  "Save field": {
+    "text": "Feld speichern",
+    "source": "a21952bb1f145671"
+  },
+  "Checked": {
+    "text": "Markiert",
+    "source": "0efd92a335901ac9"
+  },
+  "Applying this mark adds it to the signing draft for this PDF.": {
+    "text": "Wenn du diese Markierung anwendest, wird sie dem Signierentwurf für dieses PDF hinzugefügt.",
+    "source": "fe52f5de9f2c8031"
+  },
+  " preview": {
+    "text": " Vorschau",
+    "source": "0025da04e552dd01"
+  },
+  "Signed copy with flattened fields.": {
+    "text": "Signierte Kopie mit abgeflachten Feldern.",
+    "source": "239ab070584b2600"
+  },
+  "Checkbox": {
+    "text": "Kontrollkästchen",
+    "source": "d103a1380b8c77c3"
+  },
+  "Check box": {
+    "text": "Kontrollkästchen",
+    "source": "36d7e4fabfabbfe5"
+  },
+  "Drag to move": {
+    "text": "Ziehen zum Verschieben",
+    "source": "f9408bf8e7a86e7d"
+  },
+  "Draw": {
+    "text": "Zeichnen",
+    "source": "61517c08b3bf84b4"
+  },
+  "Type signature": {
+    "text": "Signatur eingeben",
+    "source": "06eb509edd473e11"
+  },
+  ", completed": {
+    "text": ", abgeschlossen",
+    "source": "2e380050501030b9"
+  },
+  "Left (%)": {
+    "text": "Links (%)",
+    "source": "141f7e270f0c37dc"
+  },
+  "Top (%)": {
+    "text": "Oben (%)",
+    "source": "99f105d2daccec25"
+  },
+  "Width (%)": {
+    "text": "Breite (%)",
+    "source": "921891908591c6a9"
+  },
+  "Height (%)": {
+    "text": "Höhe (%)",
+    "source": "7930b25253bc5f90"
+  },
+  "Apply signature": {
+    "text": "Signatur anwenden",
+    "source": "7e8efa8e59b2d264"
+  },
+  "Apply initials": {
+    "text": "Initialen anwenden",
+    "source": "e129016a5fafa44a"
+  },
+  "Apply value": {
+    "text": "Wert anwenden",
+    "source": "fa16f91f9d0e7fb0"
+  },
+  "{label} · Page {page}": {
+    "text": "{label} · Seite {page}",
+    "source": "2d456ab186937d9c"
+  },
+  "Show signing tools": {
+    "text": "Signaturwerkzeuge anzeigen",
+    "source": "40c1f191ce24b5e8"
+  },
+  "Close signing tools": {
+    "text": "Signaturwerkzeuge schließen",
+    "source": "48c303ed397bc4e2"
+  },
+  "Create your signature once": {
+    "text": "Erstelle deine Signatur einmal",
+    "source": "b805067ac5d60c1a"
+  },
+  "Save signature and continue": {
+    "text": "Signatur speichern und fortfahren",
+    "source": "f51091d0bca76c37"
+  },
+  "Enter the name used for your signing field: {signer}": {
+    "text": "Gib den Namen ein, der deinem Signaturfeld zugewiesen ist: {signer}",
+    "source": "547dfaf7821919cd"
+  },
+  "Enter the name assigned to your signing field.": {
+    "text": "Gib den Namen ein, der deinem Signaturfeld zugewiesen ist.",
+    "source": "2ff091c09fffabf0"
+  },
+  "Date format": {
+    "text": "Datumsformat",
+    "source": "43123f5ccaa8e956"
+  },
+  "Email": {
+    "text": "E-Mail",
+    "source": "969ccbd3cf6300ec"
+  },
+  "Unchecked": {
+    "text": "Nicht markiert",
+    "source": "33fddd0ed6c0d8f0"
+  },
+  "Signing field value": {
+    "text": "Wert des Signaturfelds",
+    "source": "6a020a855471498d"
+  },
+  "No saved signature": {
+    "text": "Keine gespeicherte Signatur",
+    "source": "e8ebb17c1953a35f"
+  },
+  "Stop signing": {
+    "text": "Signieren beenden",
+    "source": "f971f3db49c1574b"
+  },
+  "No answer was submitted.": {
+    "text": "Es wurde keine Antwort übermittelt.",
+    "source": "e64caa0c5769d128"
+  },
+  "Choose an option": {
+    "text": "Wähle eine Option",
+    "source": "aef4076f194a6de6"
+  },
+  "PDF page {v1}": {
+    "text": "PDF-Seite {v1}",
+    "source": "e35cd495ee051ee7"
+  },
+  "Arrange pages": {
+    "text": "Seiten anordnen",
+    "source": "b2a1c01b9ab6df1e"
+  },
+  "Rotate this page clockwise (saves a copy)": {
+    "text": "Diese Seite im Uhrzeigersinn drehen (speichert eine Kopie)",
+    "source": "f0bd4b512e8cc4ef"
+  },
+  "Move this page earlier (saves a copy)": {
+    "text": "Diese Seite nach vorne verschieben (speichert eine Kopie)",
+    "source": "42296bad01e8b947"
+  },
+  "Move this page later (saves a copy)": {
+    "text": "Diese Seite nach hinten verschieben (speichert eine Kopie)",
+    "source": "ee9bf5b584997069"
+  },
+  "Some scanned pages were not searched. Search again to read more.": {
+    "text": "Einige gescannte Seiten wurden nicht durchsucht. Erneut suchen, um mehr zu lesen.",
+    "source": "fa497056d277520f"
+  },
+  "Searching…": {
+    "text": "Suche läuft…",
+    "source": "c31723ab330289fe"
+  },
+  "No matches.": {
+    "text": "Keine Treffer.",
+    "source": "d6572bd2e77380ce"
+  },
+  "Find text in PDF": {
+    "text": "Text im PDF suchen",
+    "source": "7eed4994144da292"
+  },
+  "Find text…": {
+    "text": "Text suchen…",
+    "source": "e361cca8b3d40b8d"
+  },
+  "Find": {
+    "text": "Suchen",
+    "source": "822b2ae4542bc74b"
+  },
+  "Previous matching page": {
+    "text": "Vorherige Trefferseite",
+    "source": "a1d1dd120d5e1ba9"
+  },
+  "Next matching page": {
+    "text": "Nächste Trefferseite",
+    "source": "96922b78a34ef45e"
+  },
+  "Page {v1} · {v2} matches · {v3}": {
+    "text": "Seite {v1} · {v2} Treffer · {v3}",
+    "source": "90b6030b4375f6fd"
+  },
+  "Page navigation": {
+    "text": "Seitennavigation",
+    "source": "024148d6099b7d63"
+  },
+  "Opening PDF…": {
+    "text": "PDF wird geöffnet…",
+    "source": "070f6c09cf1bcf34"
+  },
+  "The PDF text engine could not be initialized.": {
+    "text": "Die PDF-Textengine konnte nicht initialisiert werden.",
+    "source": "c168a5f6a7793957"
+  },
+  "The PDF viewer worker could not be initialized.": {
+    "text": "Der Worker des PDF-Viewers konnte nicht initialisiert werden.",
+    "source": "a517fbdbae30cefb"
+  },
+  "The PDF page could not be rendered.": {
+    "text": "Die PDF-Seite konnte nicht gerendert werden.",
+    "source": "85f565cc965893d5"
+  },
+  "Page numbers must be unique.": {
+    "text": "Seitenzahlen müssen eindeutig sein.",
+    "source": "997a00b825ac0e4b"
   }
 }

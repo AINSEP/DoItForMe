@@ -570,5 +570,21 @@
   "Loading scan tools…": {
     "text": "Scan-Werkzeuge werden geladen…",
     "source": "2c97e42f45384a86"
+  },
+  "Release to import files": {
+    "text": "Loslassen, um Dateien zu importieren",
+    "source": "665f18f52719b0c9"
+  },
+  "Drop files to add them to this folder": {
+    "text": "Dateien ablegen, um sie diesem Ordner hinzuzufügen",
+    "source": "f6488f4cdcafb0bd"
+  },
+  "Drop files to import them to Library": {
+    "text": "Dateien ablegen, um sie in die Bibliothek zu importieren",
+    "source": "86876a6e00bbf91f"
+  },
+  "Files imported to Library.": {
+    "text": "Dateien in die Bibliothek importiert.",
+    "source": "f7664fb1f67b4511"
   }
 }

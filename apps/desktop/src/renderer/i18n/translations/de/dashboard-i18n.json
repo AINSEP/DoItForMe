@@ -2,5 +2,77 @@
   "Open": {
     "text": "Öffnen",
     "source": "ed077f3d8125d60d"
+  },
+  "Dashboard": {
+    "text": "Übersicht",
+    "source": "67b696468610b879"
+  },
+  "See urgent notifications and work waiting on you.": {
+    "text": "Dringende Benachrichtigungen und Arbeit, die auf dich wartet, anzeigen.",
+    "source": "f46a1d9a018a245c"
+  },
+  "Mark read": {
+    "text": "Als gelesen markieren",
+    "source": "b49c9b6cdf43b308"
+  },
+  "Review": {
+    "text": "Prüfen",
+    "source": "aff0766a5290e117"
+  },
+  "Sign": {
+    "text": "Signieren",
+    "source": "0c9618e9849a62c6"
+  },
+  "Showing {v1} of {v2}": {
+    "text": "Angezeigt: {v1} von {v2}",
+    "source": "789cd15d9af122db"
+  },
+  "{v1} things need you now": {
+    "text": "{v1} Dinge brauchen dich jetzt",
+    "source": "4fa38e8ce2c3ad1a"
+  },
+  "All caught up. Nothing needs you right now.": {
+    "text": "Alles erledigt. Nichts braucht dich gerade.",
+    "source": "f263b38bea669380"
+  },
+  "Loading dashboard…": {
+    "text": "Übersicht wird geladen…",
+    "source": "88585a23b84075fd"
+  },
+  "Could not load the Dashboard. It will retry automatically.": {
+    "text": "Die Übersicht konnte nicht geladen werden. Es wird automatisch erneut versucht.",
+    "source": "7e43479c219ec998"
+  },
+  "Urgent notifications": {
+    "text": "Dringende Benachrichtigungen",
+    "source": "3550f0e894ebe143"
+  },
+  "No urgent unread notifications.": {
+    "text": "Keine dringenden ungelesenen Benachrichtigungen.",
+    "source": "ddec75cdc5411ba9"
+  },
+  "Approvals waiting": {
+    "text": "Wartende Genehmigungen",
+    "source": "3082b13fb92bce28"
+  },
+  "No approvals waiting.": {
+    "text": "Keine wartenden Genehmigungen.",
+    "source": "a8a29001d07339be"
+  },
+  "Overdue to-dos": {
+    "text": "Überfällige Aufgaben",
+    "source": "ed8193121fd8ddf8"
+  },
+  "No overdue to-dos.": {
+    "text": "Keine überfälligen Aufgaben.",
+    "source": "bdaf2388f001697c"
+  },
+  "To-dos due today": {
+    "text": "Heute fällige Aufgaben",
+    "source": "21b59ed833d897ca"
+  },
+  "No to-dos due today.": {
+    "text": "Keine heute fälligen Aufgaben.",
+    "source": "5ed4a56e67671a4b"
   }
 }

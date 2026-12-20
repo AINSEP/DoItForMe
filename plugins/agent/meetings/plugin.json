@@ -33,6 +33,18 @@
           "Source quote": "Cita de la fuente",
           "Recorded": "Registrada",
           "meeting-notes": "Notas de reuniones"
+        },
+        "de": {
+          "Meetings": "Besprechungen",
+          "Turn a recording or transcript into a summary and queue decisions and to-dos for review.": "Erstelle aus einer Aufnahme oder einem Transkript eine Zusammenfassung und stelle Entscheidungen und To-dos zur Prüfung bereit.",
+          "Meeting Decision": "Besprechungsentscheidung",
+          "Meeting Decisions": "Besprechungsentscheidungen",
+          "Meeting": "Besprechung",
+          "Source": "Quelle",
+          "Source location": "Fundstelle",
+          "Source quote": "Quellenzitat",
+          "Recorded": "Aufgezeichnet",
+          "meeting-notes": "Besprechungsnotizen"
         }
       },
       "desktopGuidance": "For a recap, decision log, or follow-up from a meeting recording or transcript, read the meeting-notes skill. Use Action Items review for decisions and To-dos. Record the microphone only on explicit request.",

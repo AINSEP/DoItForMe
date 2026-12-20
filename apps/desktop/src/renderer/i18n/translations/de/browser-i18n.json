@@ -2,5 +2,73 @@
   "None": {
     "text": "Keiner",
     "source": "dc937b59892604f5"
+  },
+  "Browser access": {
+    "text": "Browserzugriff",
+    "source": "b089a545c0bb2a05"
+  },
+  "Read-only": {
+    "text": "Schreibgeschützt",
+    "source": "72bb90897ab1eadc"
+  },
+  "Full access": {
+    "text": "Vollzugriff",
+    "source": "f19611c61ca5f369"
+  },
+  "This job can read web pages in your Chrome. It cannot click, type, post or download.": {
+    "text": "Dieser Job kann Webseiten in deinem Chrome lesen. Er kann nicht klicken, tippen, posten oder herunterladen.",
+    "source": "8995cac2243e91e5"
+  },
+  "This job can act in your Chrome without individual approvals. Sign-in, passwords and payments still require you.": {
+    "text": "Dieser Job kann in deinem Chrome ohne einzelne Genehmigungen agieren. Anmeldung, Passwörter und Zahlungen erfordern weiterhin dich.",
+    "source": "49484869798f07b6"
+  },
+  "Cannot use the browser.": {
+    "text": "Kann den Browser nicht verwenden.",
+    "source": "01dc27b8a5aaf1d4"
+  },
+  "Can open and read web pages without clicking, typing, or downloading.": {
+    "text": "Kann Webseiten öffnen und lesen, ohne zu klicken, zu tippen oder herunterzuladen.",
+    "source": "ecf3fca7b619d7a6"
+  },
+  "Can act in the browser without individual approvals. Sign-in, passwords, and payments still require you.": {
+    "text": "Kann im Browser ohne einzelne Genehmigungen agieren. Anmeldung, Passwörter und Zahlungen erfordern weiterhin dich.",
+    "source": "e753dc31f35ad418"
+  },
+  "Notification": {
+    "text": "Benachrichtigung",
+    "source": "7d31b83313991d4c"
+  },
+  "Open Do It For Me for details.": {
+    "text": "Öffne Do It For Me für Details.",
+    "source": "f855fbbdc22ae15e"
+  },
+  "Select OK to {v1}.": {
+    "text": "Wähle OK für {v1}.",
+    "source": "7fff26c7f1c1b7ca"
+  },
+  "Select OK to {action}.": {
+    "text": "Wähle OK für {action}.",
+    "source": "125795b6be53d934"
+  },
+  "The local DIFM connection closed. Reload if the browser host restarted.": {
+    "text": "Die lokale DIFM-Verbindung wurde geschlossen. Lade die Seite neu, wenn der Browser-Host neu gestartet wurde.",
+    "source": "a74a94fddfcfc0d1"
+  },
+  "The local DIFM connection is unavailable. Reload the page and try again.": {
+    "text": "Die lokale DIFM-Verbindung ist nicht verfügbar. Lade die Seite neu und versuche es erneut.",
+    "source": "de44351cfd53de0b"
+  },
+  "The local DIFM host returned an unexpected response.": {
+    "text": "Der lokale DIFM-Host hat eine unerwartete Antwort zurückgegeben.",
+    "source": "1ce831509b2e2497"
+  },
+  "The local DIFM host restarted. Reload to reconnect.": {
+    "text": "Der lokale DIFM-Host wurde neu gestartet. Lade neu, um die Verbindung wiederherzustellen.",
+    "source": "60c097b6dd21cdc8"
+  },
+  "Reload DIFM": {
+    "text": "DIFM neu laden",
+    "source": "fc0a69f1725dc52b"
   }
 }

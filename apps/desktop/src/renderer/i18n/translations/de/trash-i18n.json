@@ -50,5 +50,121 @@
   "New items stay in Trash until you delete them permanently.": {
     "text": "Neue Elemente bleiben im Papierkorb, bis Sie sie endgültig löschen.",
     "source": "d23435d7917e447a"
+  },
+  "Select all items": {
+    "text": "Alle Elemente auswählen",
+    "source": "afc54263a06dccc4"
+  },
+  "Trash items": {
+    "text": "Papierkorb-Elemente",
+    "source": "bac20d732bfc2719"
+  },
+  "Deleted at": {
+    "text": "Gelöscht am",
+    "source": "7584dfb14678af95"
+  },
+  "Select {title}": {
+    "text": "{title} auswählen",
+    "source": "feaae900731e9dde"
+  },
+  "View deletion audit entry": {
+    "text": "Löschprotokolleintrag anzeigen",
+    "source": "0727358951de082c"
+  },
+  "Never": {
+    "text": "Nie",
+    "source": "6300ef800bb88429"
+  },
+  "Purge date: {value1}": {
+    "text": "Endgültiges Löschdatum: {value1}",
+    "source": "486da11884ae64ec"
+  },
+  "Deletion audit": {
+    "text": "Löschprotokoll",
+    "source": "3d894778ddbf8d27"
+  },
+  "This audit entry is unavailable.": {
+    "text": "Dieser Protokolleintrag ist nicht verfügbar.",
+    "source": "51f7266ce2ddd458"
+  },
+  "Loading audit entry…": {
+    "text": "Audit-Eintrag wird geladen…",
+    "source": "6b08dfd1b246ce65"
+  },
+  "Technical details": {
+    "text": "Technische Details",
+    "source": "890ab358a55d7fce"
+  },
+  "Audit ID": {
+    "text": "Audit-ID",
+    "source": "88dde6adee8e8249"
+  },
+  "Item ID": {
+    "text": "Element-ID",
+    "source": "2e5ffe2ca6851003"
+  },
+  "AI run ID": {
+    "text": "KI-Lauf-ID",
+    "source": "71f051a6bf3e6cd8"
+  },
+  "Command operation ID": {
+    "text": "ID der Befehlsoperation",
+    "source": "d5d1ade41339ff82"
+  },
+  "Trash is unavailable.": {
+    "text": "Der Papierkorb ist nicht verfügbar.",
+    "source": "1e345a3884d70f69"
+  },
+  "Trash retention is unavailable.": {
+    "text": "Die Aufbewahrung für den Papierkorb ist nicht verfügbar.",
+    "source": "85b086049d1a389b"
+  },
+  "Changes apply to newly deleted items. Existing items keep their purge dates.": {
+    "text": "Änderungen gelten für neu gelöschte Elemente. Bestehende Elemente behalten ihr endgültiges Löschdatum.",
+    "source": "eb43b4996107417b"
+  },
+  "Trash retention saved.": {
+    "text": "Aufbewahrung für den Papierkorb gespeichert.",
+    "source": "f8e90a90affc5956"
+  },
+  "You": {
+    "text": "Du",
+    "source": "08b041935798fbf6"
+  },
+  "AI run": {
+    "text": "KI-Lauf",
+    "source": "a19c0c93ddb211f2"
+  },
+  "Background job": {
+    "text": "Hintergrundaufgabe",
+    "source": "aba36067563d6c44"
+  },
+  "New items are permanently deleted after {days} days. Each item keeps its original purge date.": {
+    "text": "Neue Elemente werden nach {days} Tagen endgültig gelöscht. Jedes Element behält sein ursprüngliches endgültiges Löschdatum.",
+    "source": "6f99333864c562ad"
+  },
+  "Restored {count} item.": {
+    "text": "{count} Element wiederhergestellt.",
+    "source": "fe1a5ae36db49490"
+  },
+  "Restored {count} items.": {
+    "text": "{count} Elemente wiederhergestellt.",
+    "source": "d9ff685176dedcfb"
+  },
+  "Permanently deleted {count} item.": {
+    "text": "{count} Element endgültig gelöscht.",
+    "source": "a0032a5aa7d18f21"
+  },
+  "Permanently deleted {count} items.": {
+    "text": "{count} Elemente endgültig gelöscht.",
+    "source": "bb841f8b0a92ba37"
+  },
+  "Could not load Trash.": {
+    "text": "Papierkorb konnte nicht geladen werden.",
+    "source": "ad39ed99c4bcfb10"
+  },
+  "Could not save Trash retention.": {
+    "text": "Aufbewahrung für den Papierkorb konnte nicht gespeichert werden.",
+    "source": "2275fa41af3f38ff"
   }
 }

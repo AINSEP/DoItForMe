@@ -94,7 +94,16 @@
           "Image Generation": "Bildgenerierung",
           "Generate or edit images and save the results in Library Media.": "Generiere oder bearbeite Bilder und speichere die Ergebnisse in Bibliotheksmedien.",
           "Generate or edit images": "Bilder generieren oder bearbeiten",
-          "Connect DeepInfra for Image Generation for image generation": "DeepInfra für die Bildgenerierung verbinden"
+          "Connect DeepInfra for Image Generation for image generation": "DeepInfra für die Bildgenerierung verbinden",
+          "DeepInfra · Image Generation": "DeepInfra · Bilderzeugung",
+          "Use your DeepInfra API account for image generation.": "Nutze dein DeepInfra-API-Konto für die Bilderzeugung.",
+          "Enter the API key from your DeepInfra account.": "Gib den API-Schlüssel deines DeepInfra-Kontos ein.",
+          "Get a DeepInfra API key": "DeepInfra-API-Schlüssel abrufen",
+          "Connect OpenAI Images for Image Generation for image generation": "OpenAI Images für die Bilderzeugung verbinden",
+          "OpenAI Images · Image Generation": "OpenAI Images · Bilderzeugung",
+          "Use your OpenAI Images API account for image generation.": "Nutze dein OpenAI Images-API-Konto für die Bilderzeugung.",
+          "Enter the API key from your OpenAI Images account.": "Gib den API-Schlüssel deines OpenAI Images-Kontos ein.",
+          "Get a OpenAI Images API key": "OpenAI Images-API-Schlüssel abrufen"
         }
       },
       "provides": [

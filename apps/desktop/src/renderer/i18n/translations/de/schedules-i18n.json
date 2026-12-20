@@ -34,5 +34,881 @@
   "Done": {
     "text": "Fertig",
     "source": "11a6767d5674c7e4"
+  },
+  "Change browser access": {
+    "text": "Browserzugriff ändern",
+    "source": "2fbb22e2ba20a600"
+  },
+  "From a recipe": {
+    "text": "Aus einem Rezept",
+    "source": "316b2391cd56bd4d"
+  },
+  "Back to recipes": {
+    "text": "Zurück zu den Rezepten",
+    "source": "c1e639e36649eb8a"
+  },
+  "From recipe: {title}": {
+    "text": "Aus Rezept: {title}",
+    "source": "f28b2d1985611bbb"
+  },
+  "Built-in": {
+    "text": "Integriert",
+    "source": "1f43948106d1d47f"
+  },
+  "Top stories": {
+    "text": "Top-Meldungen",
+    "source": "bfa7ad49ce5a1ab5"
+  },
+  "Summarize the top stories from a public site.": {
+    "text": "Fasse die Top-Meldungen einer öffentlichen Website zusammen.",
+    "source": "e8b99675d1c4f4af"
+  },
+  "Site URL": {
+    "text": "Website-URL",
+    "source": "0f2d62a92588cf66"
+  },
+  "Number of stories": {
+    "text": "Anzahl der Meldungen",
+    "source": "8c92e602e3f8bd80"
+  },
+  "Daily task digest": {
+    "text": "Tägliche Aufgabenübersicht",
+    "source": "750c5403a19ca522"
+  },
+  "See open, due-today and overdue tasks.": {
+    "text": "Sieh dir offene, heute fällige und überfällige Aufgaben an.",
+    "source": "784fa5eb3320a579"
+  },
+  "Weekly review": {
+    "text": "Wochenrückblick",
+    "source": "42b3a2a6794f7027"
+  },
+  "Review what got done and what needs attention next week.": {
+    "text": "Überprüfe, was erledigt wurde und was nächste Woche Aufmerksamkeit braucht.",
+    "source": "60ff51b792b9e615"
+  },
+  "Turn on {plugin} to use this recipe.": {
+    "text": "Aktiviere {plugin}, um dieses Rezept zu verwenden.",
+    "source": "c4aca64dd373b241"
+  },
+  "Connect {plugin} and grant its required read tools.": {
+    "text": "Verbinde {plugin} und gewähre die erforderlichen Lesewerkzeuge.",
+    "source": "ecbefc9ac331f284"
+  },
+  "Once · {date} at {time}": {
+    "text": "Einmalig · {date} um {time}",
+    "source": "f73fd174173c0b68"
+  },
+  "Reads {host}": {
+    "text": "Liest {host}",
+    "source": "bdf54de705a3f613"
+  },
+  "Read-only browser": {
+    "text": "Browser mit Lesezugriff",
+    "source": "2f50f2b78e67be15"
+  },
+  "Full browser access": {
+    "text": "Voller Browserzugriff",
+    "source": "854fe44d2cf11b01"
+  },
+  "No browser access": {
+    "text": "Kein Browserzugriff",
+    "source": "05366450d8b4a71b"
+  },
+  "This recipe changed since the preview. Preview it again.": {
+    "text": "Dieses Rezept hat sich seit der Vorschau geändert. Zeige die Vorschau erneut an.",
+    "source": "760b15d0ac6374b9"
+  },
+  "This recipe preview expired or was already reviewed.": {
+    "text": "Diese Rezeptvorschau ist abgelaufen oder wurde bereits überprüft.",
+    "source": "3dc91afbc12b7295"
+  },
+  "This recipe is unavailable.": {
+    "text": "Dieses Rezept ist nicht verfügbar.",
+    "source": "7f413896635d933f"
+  },
+  "Schedule views": {
+    "text": "Zeitplan-Ansichten",
+    "source": "1e46001ee49c3837"
+  },
+  "Watches": {
+    "text": "Überwachungen",
+    "source": "0da94d9f2c64a161"
+  },
+  "New watch": {
+    "text": "Neue Überwachung",
+    "source": "c2f96c04c06d157c"
+  },
+  "Edit watch": {
+    "text": "Überwachung bearbeiten",
+    "source": "2ed30187744bf37c"
+  },
+  "Create watch": {
+    "text": "Überwachung erstellen",
+    "source": "a36ff2dc9714a307"
+  },
+  "Feed or page URL": {
+    "text": "Feed- oder Seiten-URL",
+    "source": "dfa973b7a2eb4f7c"
+  },
+  "Check every": {
+    "text": "Prüfen alle",
+    "source": "a0b9aa23865d3a8f"
+  },
+  "Urgent": {
+    "text": "Dringend",
+    "source": "1b015904cc17649e"
+  },
+  "Keywords (optional)": {
+    "text": "Schlüsselwörter (optional)",
+    "source": "0d13d7be1bf79a40"
+  },
+  "Separate with commas. A post can match any keyword.": {
+    "text": "Mit Kommas trennen. Ein Beitrag kann auf jedes beliebige Schlüsselwort passen.",
+    "source": "741fe278f12ffd56"
+  },
+  "Run now and notify me about current posts": {
+    "text": "Jetzt ausführen und mich über aktuelle Beiträge benachrichtigen",
+    "source": "fe9dd0a4fdcb6593"
+  },
+  "More options": {
+    "text": "Weitere Optionen",
+    "source": "bc79cdffbaa8df09"
+  },
+  "Fallback URLs (optional)": {
+    "text": "Ersatz-URLs (optional)",
+    "source": "0add8bcc83479a21"
+  },
+  "One URL per line, in the order to try them.": {
+    "text": "Eine URL pro Zeile, in der Reihenfolge, in der sie versucht werden.",
+    "source": "04845bc8ab4faf6d"
+  },
+  "Use up to 12 keywords, each at most 100 characters.": {
+    "text": "Verwende bis zu 12 Schlüsselwörter mit jeweils höchstens 100 Zeichen.",
+    "source": "aad2c6b9df7e66d9"
+  },
+  "Enter a public HTTP or HTTPS source and up to three valid fallback URLs.": {
+    "text": "Gib eine öffentliche HTTP- oder HTTPS-Quelle und bis zu drei gültige Ersatz-URLs ein.",
+    "source": "0af079f50a960125"
+  },
+  "Every {interval}": {
+    "text": "Alle {interval}",
+    "source": "75e50448029db8a5"
+  },
+  "Show watch history": {
+    "text": "Überwachungsverlauf anzeigen",
+    "source": "81a311ec588fe1d2"
+  },
+  "Move watch to Trash?": {
+    "text": "Überwachung in den Papierkorb verschieben?",
+    "source": "b419b8b9f1b1dfa5"
+  },
+  "Watch history": {
+    "text": "Überwachungsverlauf",
+    "source": "8c3fa3f49322d546"
+  },
+  "Open a run to view its details.": {
+    "text": "Öffne einen Lauf, um die Details anzuzeigen.",
+    "source": "6a00dec2d13eb1af"
+  },
+  "Get alerts when watched sources publish new posts.": {
+    "text": "Erhalte Benachrichtigungen, wenn überwachte Quellen neue Beiträge veröffentlichen.",
+    "source": "4d4f3ad926f3b503"
+  },
+  "Loading watches…": {
+    "text": "Überwachungen werden geladen…",
+    "source": "c5ba4a687cb287f4"
+  },
+  "No watches yet.": {
+    "text": "Noch keine Überwachungen.",
+    "source": "bea7fe51e082170c"
+  },
+  "Saved watches": {
+    "text": "Gespeicherte Überwachungen",
+    "source": "1ae02db911c9aa09"
+  },
+  "New posts found.": {
+    "text": "Neue Beiträge gefunden.",
+    "source": "e4227bec9e6ef07b"
+  },
+  "Watch baseline saved.": {
+    "text": "Referenzstand der Überwachung gespeichert.",
+    "source": "3428dba22e5a93b4"
+  },
+  "No new matching posts.": {
+    "text": "Keine neuen passenden Beiträge.",
+    "source": "14134b52a78da0e7"
+  },
+  "Could not read this feed. Retry with its RSS or Atom URL, or read the page in your shared Chrome tab.": {
+    "text": "Dieser Feed konnte nicht gelesen werden. Versuche es erneut mit seiner RSS- oder Atom-URL oder lies die Seite in deinem geteilten Chrome-Tab.",
+    "source": "a9d0903262eadefb"
+  },
+  "The watch could not start. Try again from Watches.": {
+    "text": "Die Überwachung konnte nicht gestartet werden. Versuche es erneut unter Überwachungen.",
+    "source": "b779da9a40f87c5b"
+  },
+  "This watch is unavailable.": {
+    "text": "Diese Überwachung ist nicht verfügbar.",
+    "source": "5bc2c03dea15c0d2"
+  },
+  "Check this source on schedule and notify you about new matching posts.": {
+    "text": "Prüfe diese Quelle planmäßig und benachrichtige dich über neue passende Beiträge.",
+    "source": "6d299e194ee5a369"
+  },
+  "Update this watch’s source, timing, or alerts.": {
+    "text": "Aktualisiere Quelle, Zeitplan oder Benachrichtigungen dieser Überwachung.",
+    "source": "e818f68e84986bf6"
+  },
+  "Resume watch": {
+    "text": "Überwachung fortsetzen",
+    "source": "b817889546e2b002"
+  },
+  "Resume checking this source for new posts.": {
+    "text": "Setze die Prüfung dieser Quelle auf neue Beiträge fort.",
+    "source": "d1dac5564ee9be72"
+  },
+  "Run watch now": {
+    "text": "Überwachung jetzt ausführen",
+    "source": "0d47da32c10bb291"
+  },
+  "Check this source immediately for new posts.": {
+    "text": "Prüfe diese Quelle sofort auf neue Beiträge.",
+    "source": "1a990ad6e7dcaef1"
+  },
+  "Background preferences are available in the desktop app.": {
+    "text": "Hintergrundeinstellungen sind in der Desktop-App verfügbar.",
+    "source": "c6b48858148caafd"
+  },
+  "Catch up once after wake or relaunch": {
+    "text": "Einmal nach dem Aufwachen oder Neustart nachholen",
+    "source": "6bbf717cd5aacaf5"
+  },
+  "Catch-up": {
+    "text": "Nachholen",
+    "source": "1c2d0f8e6b923cd0"
+  },
+  "Change background settings?": {
+    "text": "Hintergrundeinstellungen ändern?",
+    "source": "ebb9639352430001"
+  },
+  "Choose whether DIFM stays open in the background or starts at login.": {
+    "text": "Wähle, ob DIFM im Hintergrund geöffnet bleibt oder bei der Anmeldung startet.",
+    "source": "b3dfb69bf6f08798"
+  },
+  "Check result": {
+    "text": "Prüfergebnis",
+    "source": "6a9d007303c194e4"
+  },
+  "Completed": {
+    "text": "Abgeschlossen",
+    "source": "22a970d2e5b1cc23"
+  },
+  "Daily · {time}": {
+    "text": "Täglich · {time}",
+    "source": "1f92e103a09da81e"
+  },
+  "Keep automatic startup off": {
+    "text": "Automatischen Start deaktiviert lassen",
+    "source": "ad1e84319fc527d5"
+  },
+  "Keep running after the window closes": {
+    "text": "Nach dem Schließen des Fensters weiterlaufen",
+    "source": "a43de3336aa63832"
+  },
+  "Limit reached": {
+    "text": "Limit erreicht",
+    "source": "6a1ca519b73035ae"
+  },
+  "Loading run history…": {
+    "text": "Ausführungsverlauf wird geladen…",
+    "source": "6f03c4b06c308d22"
+  },
+  "Once": {
+    "text": "Einmal",
+    "source": "d88f6d8372f4d54e"
+  },
+  "Page {page}": {
+    "text": "Seite {page}",
+    "source": "7b2478a95138b0b2"
+  },
+  "Quit when the window closes": {
+    "text": "Beim Schließen des Fensters beenden",
+    "source": "8f2715e18a460839"
+  },
+  "Reminder": {
+    "text": "Erinnerung",
+    "source": "31757bbfa17e6e3d"
+  },
+  "Review schedule proposal": {
+    "text": "Zeitplanvorschlag prüfen",
+    "source": "ee25f3a018501ae6"
+  },
+  "Schedule details": {
+    "text": "Zeitplan-Details",
+    "source": "cd3b1cbbbae93320"
+  },
+  "Schedules pause when DIFM quits.": {
+    "text": "Zeitpläne werden pausiert, wenn DIFM beendet wird.",
+    "source": "53b9fc1259b2e690"
+  },
+  "Show schedule history": {
+    "text": "Zeitplanverlauf anzeigen",
+    "source": "5055ac2b0f0134e9"
+  },
+  "Skipped": {
+    "text": "Übersprungen",
+    "source": "12698ce1ea5cd4ab"
+  },
+  "The app closed before this run finished.": {
+    "text": "Die App wurde geschlossen, bevor dieser Lauf beendet war.",
+    "source": "fda9260d75d24335"
+  },
+  "The app closed during this run.": {
+    "text": "Die App wurde während dieses Laufs geschlossen.",
+    "source": "3c2e85c02f50c819"
+  },
+  "This run was interrupted. Check its destination or run log for any changes it made.": {
+    "text": "Dieser Lauf wurde unterbrochen. Prüfe das Ziel oder das Laufprotokoll auf vorgenommene Änderungen.",
+    "source": "8a43c4c0dbf6a826"
+  },
+  "This schedule proposal expired.": {
+    "text": "Dieser Zeitplanvorschlag ist abgelaufen.",
+    "source": "e219340fd506dc3b"
+  },
+  "This schedule is set to skip missed runs.": {
+    "text": "Dieser Zeitplan überspringt verpasste Läufe.",
+    "source": "99ba84531e867b3d"
+  },
+  "Weekdays · {time}": {
+    "text": "Wochentage · {time}",
+    "source": "2e8f501f2e0bf0c1"
+  },
+  "{first}–{last} of {total}": {
+    "text": "{first}–{last} von {total}",
+    "source": "064f204669580161"
+  },
+  "Back to schedules": {
+    "text": "Zurück zu den Zeitplänen",
+    "source": "97525116dfdb375e"
+  },
+  "Loading run…": {
+    "text": "Lauf wird geladen…",
+    "source": "ad8b3027693b8553"
+  },
+  "This schedule run is unavailable.": {
+    "text": "Dieser geplante Lauf ist nicht verfügbar.",
+    "source": "984d3989e3478156"
+  },
+  "Run history": {
+    "text": "Laufverlauf",
+    "source": "addf321bfa5b8346"
+  },
+  "Paused": {
+    "text": "Pausiert",
+    "source": "e159b06187d369a0"
+  },
+  "Next run": {
+    "text": "Nächster Lauf",
+    "source": "b3c0ab96930c9e21"
+  },
+  "Last result": {
+    "text": "Letztes Ergebnis",
+    "source": "ab9c681a6929b3c5"
+  },
+  "No runs yet": {
+    "text": "Noch keine Ausführungen",
+    "source": "306b45db20163464"
+  },
+  "Edit this schedule to choose an engine before resuming it.": {
+    "text": "Bearbeite diesen Zeitplan, um vor dem Fortsetzen eine Engine auszuwählen.",
+    "source": "84ecdb0fb1936ad1"
+  },
+  "Run now": {
+    "text": "Jetzt ausführen",
+    "source": "0991397702fabb40"
+  },
+  "Delete “{v1}”? Its run history will stay available.": {
+    "text": "„{v1}“ löschen? Der Ausführungsverlauf bleibt verfügbar.",
+    "source": "42818207452d6a30"
+  },
+  "Show all run history": {
+    "text": "Gesamten Ausführungsverlauf anzeigen",
+    "source": "f03b97f6a7f89500"
+  },
+  "Run history · {v1}": {
+    "text": "Ausführungsverlauf · {v1}",
+    "source": "948e2a54c78d8b26"
+  },
+  "Schedules run only while Do It For Me is open.": {
+    "text": "Zeitpläne werden nur ausgeführt, während Do It For Me geöffnet ist.",
+    "source": "879c1e9a5790b91c"
+  },
+  "New schedule": {
+    "text": "Neuer Zeitplan",
+    "source": "3bfe906202773afa"
+  },
+  "Saved schedules": {
+    "text": "Gespeicherte Zeitpläne",
+    "source": "97f381560956766c"
+  },
+  "No schedules yet.": {
+    "text": "Noch keine Zeitpläne.",
+    "source": "8841ef2b40405adb"
+  },
+  "Chat retention": {
+    "text": "Chat-Aufbewahrung",
+    "source": "b3572fe370845542"
+  },
+  "URL watch": {
+    "text": "URL-Überwachung",
+    "source": "2010dabdf067d923"
+  },
+  "Run a prompt": {
+    "text": "Prompt ausführen",
+    "source": "be527082ac28a675"
+  },
+  "Cron expression": {
+    "text": "Cron-Ausdruck",
+    "source": "9e6e7de6b9d693c9"
+  },
+  "Minute, hour, day of month, month, day of week.": {
+    "text": "Minute, Stunde, Tag des Monats, Monat, Wochentag.",
+    "source": "12c53afa5003a5aa"
+  },
+  "Minute of the hour": {
+    "text": "Minute der Stunde",
+    "source": "637740110efd0a6c"
+  },
+  "Local time": {
+    "text": "Ortszeit",
+    "source": "2397ec601845e36c"
+  },
+  "Repeat": {
+    "text": "Wiederholen",
+    "source": "b6b7a0065808a62e"
+  },
+  "Hourly": {
+    "text": "Stündlich",
+    "source": "eab0cd8fdf9bccec"
+  },
+  "Daily": {
+    "text": "Täglich",
+    "source": "b36c2611dcdfa190"
+  },
+  "Weekdays": {
+    "text": "Wochentage",
+    "source": "6f4b602bb52984dc"
+  },
+  "Weekly": {
+    "text": "Wöchentlich",
+    "source": "2975132481a7a695"
+  },
+  "Advanced cron": {
+    "text": "Erweiterter Cron",
+    "source": "803d0d852217715a"
+  },
+  "Day": {
+    "text": "Tag",
+    "source": "8f2364e11b8be3ff"
+  },
+  "Public URL": {
+    "text": "Öffentliche URL",
+    "source": "f7b60b043d013b13"
+  },
+  "Feed reader": {
+    "text": "Feed-Reader",
+    "source": "849f6f4fdb10ddaa"
+  },
+  "Page content": {
+    "text": "Seiteninhalt",
+    "source": "c661980d2edbebfc"
+  },
+  "Reader plugin unavailable": {
+    "text": "Reader-Plugin nicht verfügbar",
+    "source": "8e66eb59dbe682d4"
+  },
+  "Saved skill (optional)": {
+    "text": "Gespeicherte Fähigkeit (optional)",
+    "source": "9a51b9b347acc3e0"
+  },
+  "No saved skill": {
+    "text": "Keine gespeicherte Fähigkeit",
+    "source": "c0e3654de1283a2c"
+  },
+  "Office document title (optional)": {
+    "text": "Titel des Office-Dokuments (optional)",
+    "source": "c4a497d4430e2b51"
+  },
+  "Use saved skill {name}": {
+    "text": "Gespeicherte Fähigkeit {name} verwenden",
+    "source": "a88c15cd2e87e648"
+  },
+  "Save output as {title} in Office Docs": {
+    "text": "Ausgabe als {title} in Office-Dokumenten speichern",
+    "source": "bd7abc194689d9e7"
+  },
+  "Task template (optional)": {
+    "text": "Aufgabenvorlage (optional)",
+    "source": "40b3de5da897c7ed"
+  },
+  "Save to the run log": {
+    "text": "Im Ausführungsprotokoll speichern",
+    "source": "a5ca580dce332767"
+  },
+  "Template unavailable": {
+    "text": "Vorlage nicht verfügbar",
+    "source": "76e4128619be14d2"
+  },
+  "Draft kind": {
+    "text": "Entwurfsart",
+    "source": "7ca00b69340581e1"
+  },
+  "Default for this task type": {
+    "text": "Standard für diesen Aufgabentyp",
+    "source": "f51bd0abd95953d3"
+  },
+  "Choose an engine": {
+    "text": "Engine auswählen",
+    "source": "c9081c613ac0c0fc"
+  },
+  "Engine unavailable": {
+    "text": "Engine nicht verfügbar",
+    "source": "3412a741607bb3e5"
+  },
+  "Model (optional)": {
+    "text": "Modell (optional)",
+    "source": "caa6106f12068e1e"
+  },
+  "Prompt": {
+    "text": "Anweisung",
+    "source": "5c39123805ffb4e2"
+  },
+  "Reported token budget": {
+    "text": "Gemeldetes Token-Budget",
+    "source": "0cfb18447630d1c0"
+  },
+  "The selected engine uses its own account and may report usage after generation.": {
+    "text": "Die ausgewählte Engine verwendet ein eigenes Konto und meldet die Nutzung möglicherweise erst nach der Generierung.",
+    "source": "a0cb47c345310ab9"
+  },
+  "Job": {
+    "text": "Auftrag",
+    "source": "ad617a0fdd57e3f4"
+  },
+  "Watch a URL or feed": {
+    "text": "URL oder Feed überwachen",
+    "source": "625b7d2fa10e1911"
+  },
+  "Chat database threshold (GB)": {
+    "text": "Schwellenwert der Chat-Datenbank (GB)",
+    "source": "446c190ff7578b01"
+  },
+  "Permanently removes the oldest unpinned, inactive chats to free space for reuse.": {
+    "text": "Entfernt dauerhaft die ältesten nicht angehefteten, inaktiven Chats, um Speicherplatz für die Wiederverwendung freizugeben.",
+    "source": "f133bb58d20ded94"
+  },
+  "Time limit (seconds)": {
+    "text": "Zeitlimit (Sekunden)",
+    "source": "cf9965b51940406a"
+  },
+  "Run once on launch after missed runs": {
+    "text": "Einmal beim Start ausführen, wenn Ausführungen verpasst wurden",
+    "source": "e9955675e2aff321"
+  },
+  "Time zone": {
+    "text": "Zeitzone",
+    "source": "b9fe1464783e1c0d"
+  },
+  "Schedule editor": {
+    "text": "Zeitplan-Editor",
+    "source": "cfe0e8089ad641bf"
+  },
+  "Edit schedule": {
+    "text": "Zeitplan bearbeiten",
+    "source": "559b3708d9b1b2a0"
+  },
+  "Create schedule": {
+    "text": "Zeitplan erstellen",
+    "source": "5b08f3c71912d5e6"
+  },
+  "Sunday": {
+    "text": "Sonntag",
+    "source": "873fef760e5d001b"
+  },
+  "Monday": {
+    "text": "Montag",
+    "source": "6a00dfc1dc867e84"
+  },
+  "Tuesday": {
+    "text": "Dienstag",
+    "source": "7d8af1de1262f150"
+  },
+  "Wednesday": {
+    "text": "Mittwoch",
+    "source": "c0a6cc829cd08735"
+  },
+  "Thursday": {
+    "text": "Donnerstag",
+    "source": "fc2662062ffdef96"
+  },
+  "Friday": {
+    "text": "Freitag",
+    "source": "e21f3f372a46d4be"
+  },
+  "Saturday": {
+    "text": "Samstag",
+    "source": "dbe35c7363c2f7ec"
+  },
+  "Assistant proposals": {
+    "text": "Vorschläge des Assistenten",
+    "source": "9ff03230b4f46966"
+  },
+  "Catch up once on launch": {
+    "text": "Beim Start einmal nachholen",
+    "source": "741ecad0d839d4f2"
+  },
+  "Skip missed runs": {
+    "text": "Verpasste Ausführungen überspringen",
+    "source": "adac578abae137d6"
+  },
+  "Time limit": {
+    "text": "Zeitlimit",
+    "source": "e592a9cae0957d20"
+  },
+  " · Reported token budget {v1}": {
+    "text": " · Gemeldetes Token-Budget {v1}",
+    "source": "83e1e08cc9eb6768"
+  },
+  "Confirm and create": {
+    "text": "Bestätigen und erstellen",
+    "source": "47a0b3da5db8167d"
+  },
+  "Run when": {
+    "text": "Ausführen wenn",
+    "source": "5b671bd602402732"
+  },
+  "Watch": {
+    "text": "Überwachen",
+    "source": "a71e757324467ccf"
+  },
+  "changes": {
+    "text": "auf Änderungen",
+    "source": "d0b4ba2311b3e849"
+  },
+  " using {v1}": {
+    "text": " mit {v1}",
+    "source": "d4fe380903d62b1d"
+  },
+  "Permanently removes the oldest unpinned, inactive chats above": {
+    "text": "Entfernt dauerhaft die ältesten nicht angehefteten, inaktiven Chats, wenn mehr als",
+    "source": "6486a58de0c28379"
+  },
+  "GB occupied.": {
+    "text": "GB belegt.",
+    "source": "105a4ea057d6dc6f"
+  },
+  "Run with": {
+    "text": "Ausführen mit",
+    "source": "c7da814b2bc747b8"
+  },
+  ") and save a draft": {
+    "text": ") und einen Entwurf speichern",
+    "source": "f0ad07f601f5b612"
+  },
+  " of kind {v1}": {
+    "text": " vom Typ {v1}",
+    "source": "dcf8877e4c6c17ec"
+  },
+  "Protect chats from retention": {
+    "text": "Chats vor automatischer Löschung schützen",
+    "source": "f5c6c7b58292ca21"
+  },
+  "Find a chat": {
+    "text": "Chat suchen",
+    "source": "5bd432456a86392b"
+  },
+  "No chats found.": {
+    "text": "Keine Chats gefunden.",
+    "source": "e74b05b36150300a"
+  },
+  "Untitled chat": {
+    "text": "Unbenannter Chat",
+    "source": "4d4e126c2185da5e"
+  },
+  "Show more chats": {
+    "text": "Mehr Chats anzeigen",
+    "source": "01337f2d3a4e17fa"
+  },
+  "Schedule history": {
+    "text": "Zeitplanverlauf",
+    "source": "70e0a31dbb095a97"
+  },
+  "No runs recorded.": {
+    "text": "Keine Läufe aufgezeichnet.",
+    "source": "2b481dfbae16995f"
+  },
+  "Launch catch-up": {
+    "text": "Aufholen beim Start",
+    "source": "e23c1546a19442ad"
+  },
+  "Scheduled for": {
+    "text": "Geplant für",
+    "source": "75ba69e3a8b74760"
+  },
+  "tokens reported": {
+    "text": "gemeldete Tokens",
+    "source": "f0701b235cf25838"
+  },
+  "Run log (": {
+    "text": "Laufprotokoll (",
+    "source": "2ec0e8d9c60439d8"
+  },
+  "Load older runs": {
+    "text": "Ältere Läufe laden",
+    "source": "62c006cd6aedcc11"
+  },
+  "Hourly at minute {v1}": {
+    "text": "Stündlich zur Minute {v1}",
+    "source": "746725f407912413"
+  },
+  "{v1} at {v2}": {
+    "text": "{v1} um {v2}",
+    "source": "3811ffed95eb3b47"
+  },
+  "Delete “{name}”? Its run history will stay available.": {
+    "text": "„{name}“ löschen? Der Ausführungsverlauf bleibt verfügbar.",
+    "source": "3324ee588cab1395"
+  },
+  "Hourly at minute {minute}": {
+    "text": "Stündlich zur Minute {minute}",
+    "source": "9f9de44cf7ffb029"
+  },
+  "{day} at {time}": {
+    "text": "{day} um {time}",
+    "source": "d10a2288d770c6b9"
+  },
+  "Daily at {time}": {
+    "text": "Täglich um {time}",
+    "source": "b342dd0e1eefd316"
+  },
+  "Weekdays at {time}": {
+    "text": "Werktags um {time}",
+    "source": "20bcc154db8167cb"
+  },
+  "Time limit: {duration}": {
+    "text": "Zeitlimit: {duration}",
+    "source": "9d624e757833770a"
+  },
+  "Reported token budget: {count}": {
+    "text": "Gemeldetes Token-Budget: {count}",
+    "source": "b94d3ae84a046f91"
+  },
+  "Reader: {reader}": {
+    "text": "Leser: {reader}",
+    "source": "0966dc14c01ba8dc"
+  },
+  "Permanently removes the oldest unpinned, inactive chats above {threshold} occupied.": {
+    "text": "Entfernt dauerhaft die ältesten nicht angehefteten, inaktiven Chats, sobald mehr als {threshold} belegt sind.",
+    "source": "e2daa7be9af1c37b"
+  },
+  "Run with {engine}.": {
+    "text": "Mit {engine} ausführen.",
+    "source": "336aa2b549d1b5bf"
+  },
+  "Copy {title} ({type}) and save a draft of kind {kind}.": {
+    "text": "Kopiere {title} ({type}) und speichere einen Entwurf vom Typ {kind}.",
+    "source": "f2e42f60c5b89a34"
+  },
+  "Copy {title} ({type}) and save a draft.": {
+    "text": "Kopiere {title} ({type}) und speichere einen Entwurf.",
+    "source": "315c10b7c1c99017"
+  },
+  "Unpin {title}": {
+    "text": "{title} lösen",
+    "source": "666d81630cd75684"
+  },
+  "Pin {title}": {
+    "text": "{title} anheften",
+    "source": "5b4705332ad81e63"
+  },
+  "Scheduled for {date}": {
+    "text": "Geplant für {date}",
+    "source": "59a630c7c928588b"
+  },
+  "{count} tokens reported": {
+    "text": "{count} Tokens gemeldet",
+    "source": "bbb4089403d11366"
+  },
+  "Run log ({count})": {
+    "text": "Ausführungsprotokoll ({count})",
+    "source": "9c8936631eb22342"
+  },
+  "Public URL (optional)": {
+    "text": "Öffentliche URL (optional)",
+    "source": "4993bd4991f2f84f"
+  },
+  "Run when {url} changes": {
+    "text": "Ausführen, wenn sich {url} ändert",
+    "source": "c54292513697fdfc"
+  },
+  "Watch {url}": {
+    "text": "{url} überwachen",
+    "source": "42fc7f7e644b2b9a"
+  },
+  "running": {
+    "text": "Läuft",
+    "source": "c071cf5f5ed6f884"
+  },
+  "succeeded": {
+    "text": "Erfolgreich",
+    "source": "5dceaeceb6d8a49d"
+  },
+  "limited": {
+    "text": "Limit erreicht",
+    "source": "7b508dace774f8ad"
+  },
+  "interrupted": {
+    "text": "Unterbrochen",
+    "source": "d512d96ea31ab0b9"
+  },
+  "skipped": {
+    "text": "Übersprungen",
+    "source": "389595a44dc9dce7"
+  },
+  "Choose a task template for this draft kind.": {
+    "text": "Wähle eine Aufgabenvorlage für diesen Entwurfstyp.",
+    "source": "bb66beffd5477575"
+  },
+  "Set a positive token budget for prompt runs and zero for other schedules.": {
+    "text": "Lege ein positives Token-Budget für Prompt-Ausführungen und null für andere Zeitpläne fest.",
+    "source": "28e082051a291bd8"
+  },
+  "All schedule workers are busy. Try again when a run finishes.": {
+    "text": "Alle Zeitplan-Worker sind ausgelastet. Versuche es erneut, wenn eine Ausführung endet.",
+    "source": "e90ca5af62b01f2c"
+  },
+  "Cost limit reached.": {
+    "text": "Kostenlimit erreicht.",
+    "source": "8e3fd5082a4527f8"
+  },
+  "Tue": {
+    "text": "Di",
+    "source": "d1eb39b09bf52b68"
+  },
+  "Wed": {
+    "text": "Mi",
+    "source": "58339f45df960408"
+  },
+  "Thu": {
+    "text": "Do",
+    "source": "7da11212ed340ea7"
+  },
+  "Fri": {
+    "text": "Fr",
+    "source": "66dab40cea1dea5c"
+  },
+  "Sat": {
+    "text": "Sa",
+    "source": "fdeb71b569e0034d"
   }
 }
