@@ -17,7 +17,7 @@ export function phoneArtifactCommand({ save, runFor }: {
   runFor: (id: string) => { id: string; signal: AbortSignal } | undefined;
 }): Command<ChatRunCaller> {
   return command({
-    id: 'phone.saveAttachment', description: 'Create a result attachment for this phone task. Formats: PDF text, CSV rows, or PNG bar chart.',
+    id: 'phone.saveAttachment', description: 'Create and save a PDF, CSV, or PNG bar-chart attachment for the active phone task run.\nUse when: delivering a structured file result (text PDF, tabular CSV, or PNG bar chart) to attach to a paired phone run.\nDon\'t use when: editing existing desktop spreadsheets — use sheet.setRange instead; or working outside an active phone run (this tool only works during a phone run).\nArguments: Discriminated by format: {format: "pdf", name, text (1-20,000 chars)}, {format: "csv", name, rows (1-200 rows of 1-30 cells up to 1,000 chars)}, or {format: "png", name, title (<=70 chars), bars (1-12 {label, value})}; name must be 1-100 letters/digits/space/._-.\nReturns: Saved attachment metadata including {name}.\nSide effects: Generates and saves the attachment on the active phone task run; does not modify Library files.\nFails when: Called outside an active phone run (ToolInputError), input/format fails validation (INPUT), or undo is running (BUSY).\nKeywords: phone attachment, save PDF result, create chart attachment. Examples: "Attach a CSV summary to this phone task"; "Generate a PNG bar chart attachment for my phone reply."',
     input: phoneArtifactInput, inputSchema: z.toJSONSchema(phoneArtifactInput), risk: 'local-reversible', output: jsonOutput,
     apply: (input, caller) => {
       const { runId, signal } = chatRun(caller);

@@ -70,7 +70,7 @@ export function pluginCommands({ packages, skills, autoPlugins, scopeOf }: {
   packages: ReturnType<typeof createPluginPackages>; skills: Parameters<typeof buildLearnedSkillTool>[0]['skills'];
   autoPlugins: ReturnType<typeof createDesktopAutoPlugins>; scopeOf: ChatScopeReader<PluginDiscoveryGrant>;
 }) {
-  return [buildPluginTool({ packages, scopeOf }), ...buildAutoPluginTools({ auto: autoPlugins, scopeOf }),
+  return [buildPluginTool({ packages }), ...buildAutoPluginTools({ auto: autoPlugins, scopeOf }),
     ...buildPluginLayerTools({ packages }), buildLearnedSkillTool({ skills })];
 }
 

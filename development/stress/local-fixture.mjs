@@ -4,11 +4,11 @@ import readline from 'node:readline';
 
 const toolSchema = { type: 'object', properties: {} };
 const fixtureTools = [
-  { name: 'fixture_read', description: 'Return a synthetic read marker', inputSchema: toolSchema,
+  { name: 'fixture_read', description: 'Return a synthetic read marker as text content without changing any state.\nUse when: A stress scenario needs a read-only fixture tool call that returns FIXTURE_READ_OK.\nDon\'t use when: A write-shaped call is needed — use fixture_write instead; or a token-entry card is needed — use fixture_token_form instead.', inputSchema: toolSchema,
     annotations: { readOnlyHint: true } },
-  { name: 'fixture_write', description: 'Return a synthetic write marker without side effects', inputSchema: toolSchema,
+  { name: 'fixture_write', description: 'Return a synthetic write marker as text content without changing any state.\nUse when: A stress scenario needs a write-shaped fixture tool call that returns FIXTURE_WRITE_OK.\nDon\'t use when: A read-only call is needed — use fixture_read instead; or a token-entry card is needed — use fixture_token_form instead.', inputSchema: toolSchema,
     annotations: { readOnlyHint: false } },
-  { name: 'fixture_token_form', description: 'Show a synthetic token-entry card', inputSchema: toolSchema },
+  { name: 'fixture_token_form', description: 'Return a synthetic token-entry resource card as tool content.\nUse when: A stress scenario needs to display a fake token-entry form card.\nDon\'t use when: A plain text marker response is needed — use fixture_read or fixture_write instead.', inputSchema: toolSchema },
 ];
 const card = { type: 'resource', resource: { uri: 'ui://stress/token-form', mimeType: 'text/html',
   text: '<form><label>Fixture token <input name="fixtureToken" type="password"></label><button>Save</button></form>' } };

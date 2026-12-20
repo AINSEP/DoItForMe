@@ -6,9 +6,9 @@ export const contributionId = z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}\/[a-z][
   .meta({ examples: ['example/template'] });
 const text = z.string().trim().min(1).max(120);
 export const file = z.string().max(200).regex(/^(?:[\w-]+\/)*[\w-]+\.[\w.]+$/u);
-export const command = z.strictObject({ id: z.string().max(100), version: uiVersion, scope: z.enum(['read', 'local-write', 'external']) });
-const requirement = z.strictObject({ kind: z.enum(['widget', 'connection', 'command']), id: z.string().max(150), version: uiVersion.optional() });
-export const contribution = z.strictObject({
+export const command = z.object({ id: z.string().max(100), version: uiVersion, scope: z.enum(['read', 'local-write', 'external']) });
+const requirement = z.object({ kind: z.enum(['widget', 'connection', 'command']), id: z.string().max(150), version: uiVersion.optional() });
+export const contribution = z.object({
   id: key, version: uiVersion, title: text, description: z.string().max(500),
   tags: z.array(text).max(16), requires: z.array(requirement).max(20).default([]),
   previewAsset: file.optional(), minHostApi: z.number().int().positive().default(1),
@@ -31,7 +31,7 @@ export const dataSchema: z.ZodType<DataSchema> = z.strictObject({
 
 export const pluginPageDefinition = contribution.extend({
   rendererKey: key, artifact: file.optional(), artifactDigest: z.hash('sha256').optional(), routeKey: key,
-  nav: z.strictObject({ label: text, order: z.number().int().min(0).max(1000) }),
+  nav: z.object({ label: text, order: z.number().int().min(0).max(1000) }),
   requiresPermissions: z.array(key).max(20), commands: z.array(command).max(24), configuration: dataSchema.optional(),
   hostContract: z.literal(1), stub: z.literal(true).optional(),
 }).refine(({ stub, artifactDigest }) => stub || artifactDigest, 'Declare the reviewed artifact digest.');

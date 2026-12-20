@@ -1,33 +1,21 @@
 import { ToolInputError, type ToolRegistration } from '@jini-ai/core';
-import { claudeChromeRunOptions, commandToolIds, type ChatFailureReporter, type ChatScopeReader, type TaskInvocationScope, type TaskRunCancel } from '@difm/contracts';
+import { claudeChromeRunOptions, type ChatFailureReporter, type ChatScopeReader, type TaskInvocationScope, type TaskRunCancel } from '@difm/contracts';
 import { taskSystemPrompt } from '../adapters/task-runner-context.ts';
 import type { TaskRunner } from '../adapters/task-runner-storage.ts';
 
-const taskTools = commandToolIds;
-
-export function visibleDesktopTools({ scope, toolIds }: { scope: Pick<TaskInvocationScope, 'task'> | null; toolIds: readonly string[] }) {
-  if (!scope) return [];
-  return scope.task ? taskTools : toolIds;
-}
-
 type ScopeOf = ChatScopeReader<TaskInvocationScope>;
 
-export function scopeDesktopTools({ tools, scopeOf, phoneToolAllowed }: {
-  tools: readonly ToolRegistration[]; scopeOf: ScopeOf; phoneToolAllowed: (id: string) => boolean;
+export function scopeDesktopTools({ tools, scopeOf }: {
+  tools: readonly ToolRegistration[]; scopeOf: ScopeOf;
 }) {
   return tools.map((tool): ToolRegistration => ({
     ...tool,
     handler: async (context, options) => {
       const scope = scopeOf({ runId: context.run.id });
-      if (!scope || scope.task || scope.ocrVision) {
+      if (!scope || scope.ocrVision) {
         throw new ToolInputError({ message: 'This tool is unavailable in the current run.' });
       }
-      if (scope.phone) {
-        if (!phoneToolAllowed(tool.descriptor.id)) {
-          throw new ToolInputError({ message: 'This tool is unavailable in phone runs.' });
-        }
-        scope.phone.check();
-      }
+      scope.phone?.check();
       return tool.handler(context, options);
     },
   }));
@@ -73,7 +61,7 @@ export function taskTurnPlan({ input, workDir, path }: {
       permissionMode: 'restricted' as const, nativeToolAccess: false, chromeIntegration,
       nativeCapabilities: { shell: false, fileWrite: false, subagents: false, web: false, userMcp: false, userSettings: false, workflows: false },
       ...(path === undefined ? {} : { credentialEnv: { PATH: path } }),
-      allowedTools: [...taskTools, 'read_tool_result'].map((id) => `mcp__jini__${id}`),
+      allowedTools: ['mcp__jini__*'],
       disallowedTools: ['Read', 'Glob', 'Grep', ...browserDenies, 'Computer'],
       systemPromptOverlay: taskSystemPrompt,
     },

@@ -40,10 +40,10 @@
   "dependencies": {
     "@difm/commands": "workspace:*",
     "@difm/contracts": "workspace:*",
-    "@jini-ai/core": "0.7.33",
-    "@jini-ai/db": "0.7.33",
-    "@jini-ai/ui": "0.7.33",
-    "@jini-ai/ui-kit": "0.7.33",
+    "@jini-ai/core": "0.7.38",
+    "@jini-ai/db": "0.7.38",
+    "@jini-ai/ui": "0.7.38",
+    "@jini-ai/ui-kit": "0.7.38",
     "zod": "4.6.7"
   },
   "devDependencies": {

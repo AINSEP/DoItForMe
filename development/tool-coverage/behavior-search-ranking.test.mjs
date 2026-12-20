@@ -63,8 +63,8 @@ test('compare SQLite and in-memory ranking in both chat layouts', ['search_tools
           if (ranker === 'sqlite') {
             assert.ok(top1 >= 27 && top3 === 29, `${surface}: ${top1}/29 top-1, ${top3}/29 top-3`);
             const { ranking } = await inventory();
-            assert.ok(ranking.admitted.length > 0);
-            assert.deepEqual(ranking.sqlite, ranking.admitted, 'SQLite has exactly the admitted command IDs');
+            assert.ok(ranking.described.length > 0);
+            assert.deepEqual(ranking.sqlite, ranking.described, 'SQLite has exactly the described command IDs');
           }
           const descriptor = await call('describe_tool', { id: 'calendar.create' });
           assert.doesNotMatch(JSON.stringify(descriptor), /\[\[DIFM search\]\]|dentist lunch meeting event/u);

@@ -15,10 +15,15 @@ const inputs = (label: typeof labelText) => z.union([
   z.strictObject({ mcpId: identifier }), z.strictObject({ label }), z.strictObject({ target }),
 ]);
 
-export const credentialToolDescription = 'Open the secure in-chat credential card whenever a key, token or OAuth client credential is needed or the user asks to save one. ' +
-  'Use {provider} for a BYOK ID (openai, anthropic, google-gemini, deepinfra, openrouter), {pluginId,target} for a declared plugin credential, ' +
-  '{mcpId} for a configured external MCP server, or {label} for a custom named key. Only pass public identifiers or a label. ' +
-  'The user enters the value in the card. Never request or repeat credentials in chat, tool arguments, files, or logs.';
+export const credentialToolDescription =
+  'Open a secure in-chat credential card so the user can enter and save an API key, token, or OAuth client credential directly to the encrypted vault.\n' +
+  'Use when: A key, token, or OAuth client credential is missing or the user asks to save, update, or replace one for a provider, plugin, MCP server, or custom label.\n' +
+  'Don\'t use when: Saving a website username/password login — use logins.save instead; connecting an OAuth browser sign-in flow — use ui.open_keys instead; checking what keys are already saved — use secrets.list instead.\n' +
+  'Arguments: Pass exactly one shape: { provider } (BYOK ID like openai, anthropic, google-gemini, deepinfra, openrouter), { pluginId, target } (declared plugin credential), { mcpId } (configured external MCP server ID), { target } (declared target ID), or { label } (public custom label, 1-120 chars). Never pass secret values.\n' +
+  'Returns: Secure card completion result indicating whether the user saved, closed, or failed the credential card.\n' +
+  'Side effects: Displays a secure credential form card in chat and, when submitted by the user, saves or replaces the encrypted secret in the vault. Does not expose the secret to the assistant.\n' +
+  'Fails when: Throws CommandRefusal with code INPUT on invalid arguments, ToolInputError if the target is unavailable or requires browser OAuth sign-in instead of a key card, BUSY while undoing, or UNAVAILABLE if disabled.\n' +
+  'Keywords: save api key, enter token, credential card, add secret. Examples: "I want to save my OpenAI API key"; "Let me enter a token for my Notion MCP server".';
 
 type Input = z.infer<ReturnType<typeof inputs>>;
 type CardContext = { context: ToolExecutionContext; options?: ToolExecutionOptions };

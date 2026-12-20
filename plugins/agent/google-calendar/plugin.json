@@ -115,6 +115,7 @@
           "confirmation": "This will change a Google Calendar event and may notify guests. Review the calendar, event details, and notification setting.",
           "proxyServer": "local-proxy",
           "registration": {
+            "issuer": "https://accounts.google.com",
             "authorizationEndpoint": "https://accounts.google.com/o/oauth2/v2/auth?access_type=offline&prompt=consent",
             "tokenEndpoint": "https://oauth2.googleapis.com/token",
             "scopes": [

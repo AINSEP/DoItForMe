@@ -176,7 +176,8 @@ test('Browser status selects connected AINSEP and does not confuse an absent com
         { connectionId: 'ainsep-browser', tool: 'list_connected_browsers', remoteReportedError: false });
       assert.match(result.untrusted, /"structuredContent":\{"browsers":\[\{"browser":"chrome"\}\]\}/u);
       const rows = await turn.catalog();
-      assert.equal(rows.find(({ name }) => name === 'tab.navigate')?.available, false);
+      // Owner rule (12-20): tools are never hidden by caller or by another browser being selected.
+      assert.equal(rows.find(({ name }) => name === 'tab.navigate')?.available, true);
     });
     const decoy = await createFixture(directory, 'browser-without-companion', { withCompanion: false });
     try {

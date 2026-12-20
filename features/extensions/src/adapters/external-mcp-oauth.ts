@@ -29,11 +29,11 @@ function bindOAuthSessions({ vault, fetch, openBrowser, resolveClientField }: Po
     } });
     const oauth = createOAuthSession({
       identity: { clientDisplayName: 'Do It For Me', softwareId: 'ai.difm.desktop' }, resourceUrl: endpoint, guard,
-      fetchFn: ({ url }, options) => fetch(url, { ...options, redirect: 'error' }),
+      fetchFn: ({ url }, options) => fetch(url, { ...options, redirect: options?.redirect === 'manual' ? 'manual' : 'error' }),
       clock: createSystemClock(), randomBytesFn: ({ byteLength }) => randomBytes(byteLength),
       listen: startLoopbackAuthorizationReceiver, vault, openBrowser,
       ...(registration && { registration: {
-        authorizationEndpoint: registration.authorizationEndpoint, tokenEndpoint: registration.tokenEndpoint, scopes: registration.scopes,
+        issuer: registration.issuer, authorizationEndpoint: registration.authorizationEndpoint, tokenEndpoint: registration.tokenEndpoint, scopes: registration.scopes,
         client: async () => {
           const { clientIdTarget, clientSecretTarget, authMethod } = registration;
           const clientId = (await resolveClientField({ pluginId, target: clientIdTarget }))?.trim();

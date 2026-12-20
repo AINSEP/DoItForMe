@@ -1,4 +1,5 @@
 import { writeFileSync } from 'node:fs';
+import { cp, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { runBrowserHost } from '../../apps/desktop/dist/web/web-host/index.js';
 
@@ -9,6 +10,29 @@ globalThis.fetch = (resource, init) => {
   if (!['localhost', '127.0.0.1'].includes(url.hostname)) throw new Error('Non-loopback request in tool coverage fixture');
   return fetchLocal(resource, init);
 };
+// Keep the real bundled Telegram adapter and use a loopback transport only in
+// the disposable copy. Its stdio process has its own fetch implementation.
+async function telegramBundle(origin) {
+  const target = new URL(origin);
+  if (target.protocol !== 'http:' || target.hostname !== '127.0.0.1') throw new Error('Expected loopback Telegram fixture');
+  const bundle = join(process.env.TOOL_COVERAGE_FIXTURE, 'agent-plugins');
+  await cp(join(process.cwd(), 'dist', 'agent-plugins'), bundle, { recursive: true });
+  const server = join(bundle, 'telegram', 'server.mjs');
+  const source = await readFile(server, 'utf8');
+  const transport = `const fixtureFetch = (url, init) => {
+    const request = new URL(url);
+    if (request.origin !== 'https://api.telegram.org') throw new Error('Unexpected Telegram fixture request');
+    return fetch(${JSON.stringify(target.origin)} + request.pathname, init);
+  };
+`;
+  const adapter = 'createTelegramAdapter({ fetch,';
+  if (!source.includes(adapter)) throw new Error('Telegram fixture lost its fetch port');
+  await writeFile(server, transport + source.replace(adapter, 'createTelegramAdapter({ fetch: fixtureFetch,'));
+  return { bundledDir: bundle };
+}
+
+const telegram = process.env.TOOL_COVERAGE_TELEGRAM_ORIGIN;
 await runBrowserHost({ env: process.env, appRoot: process.cwd(),
+  ...(telegram && await telegramBundle(telegram)),
   observeToolCatalog: (rows) => writeFileSync(join(process.env.TOOL_COVERAGE_FIXTURE, 'registry.json'), JSON.stringify(rows)),
 });

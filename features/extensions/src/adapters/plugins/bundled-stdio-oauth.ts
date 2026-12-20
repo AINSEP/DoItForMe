@@ -52,12 +52,12 @@ async function resolveSourceClient({ ports, source }: { ports: Ports; source: Ma
 function createConnection({ source, client, vault, fetch, openBrowser }: Omit<Ports, 'secrets'> & {
   source: ManagedSource; client: () => Promise<OAuthClient>;
 }) {
-  const { authorizationEndpoint, tokenEndpoint, scopes, authorizationParameters } = source.managedStdio.oauth;
+  const { issuer, authorizationEndpoint, tokenEndpoint, scopes, authorizationParameters } = source.managedStdio.oauth;
   const guard = createOAuthUrlGuard({ assertAllowed: ({ url }) => {
     const endpoint = `${url.origin}${url.pathname}`;
     if (endpoint !== authorizationEndpoint && endpoint !== tokenEndpoint) throw new Error('Unexpected OAuth endpoint.');
   } });
-  return createOAuthSession({ binding: `stdio:${source.id}`, provider: { authorizationEndpoint, tokenEndpoint, scopes, authorizationParameters, client },
+  return createOAuthSession({ binding: `stdio:${source.id}`, provider: { issuer, authorizationEndpoint, tokenEndpoint, scopes, authorizationParameters, client },
     guard, fetchFn: ({ url }, options) => fetch(url, { ...options, redirect: 'error' }), vault, openBrowser,
     clock: createSystemClock(), randomBytesFn: ({ byteLength }) => randomBytes(byteLength), listen: startLoopbackAuthorizationReceiver });
 }

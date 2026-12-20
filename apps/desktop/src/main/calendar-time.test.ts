@@ -160,7 +160,7 @@ it('reports missing local Calendar explicitly and never dispatches possible subs
     }));
   }
   for (const id of ['calendar.create', 'calendar.update']) {
-    await assert.rejects(call(id, {}), /unavailable/u);
+    await assert.rejects(call(id, {}), /Command not found\. Use search_tools to find a registered command\./u);
   }
   assert.deepEqual(log, []);
 });

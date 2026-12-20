@@ -1,1 +1,1 @@
-export type { McpOAuthCredentials, McpOAuthVault } from './ports.js';
+export type { McpOAuthCredentials, McpOAuthVault, McpOAuthIssuance } from './ports.js';

@@ -14,7 +14,7 @@ export function officeExportAction<T>({
 }) {
   return {
     id: 'office.export',
-    description: 'Export a document or spreadsheet at its saved revision. Get officeId and revision from doc.read or sheet.read_range, then pass officeId as id. Saves the accepted revision in Library from chat. Pending suggestions block export. Ask the owner to review them in the editor.',
+    description: 'Export an Office Document or Spreadsheet at its saved revision into Library.\nUse when: Exporting a saved spreadsheet or document by officeId and saved revision (obtained from doc.read or sheet.read_range). Pending suggestions block export and must be reviewed by the owner in the editor.\nDon\'t use when: Exporting the currently open document as PDF/DOCX with automatic draft save — use doc.export instead; saving edits without exporting — use doc.save instead.\nArguments: id (required officeId UUID from doc.read or sheet.read_range), revision (saved revision integer), format, and optional node for an embedded editor.\nReturns: Saved Library export metadata object with pendingSuggestions: 0 (or raw file bytes for user callers).\nSide effects: Saves the exported file into Library for the active chat. Does not accept pending suggestions.\nFails when: Throws CommandRefusal with code INPUT outside an active chat or on invalid input, ToolInputError if pending suggestions exist, or UNAVAILABLE if disabled.\nKeywords: export office file, export spreadsheet, save sheet to library, export saved revision. Examples: "Export my Budget spreadsheet to Library"; "Save a copy of this Office file to my Library".',
     input: editorExportInput,
     risk: 'local-reversible' as const,
     apply: async (input: ExportInput, caller: ExportCaller) => {

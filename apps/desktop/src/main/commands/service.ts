@@ -40,7 +40,6 @@ function commandCard(proposal: Approval, signal: AbortSignal, info: ReturnType<D
   const metadata: Partial<ApprovalCopy> = info?.approvalCopy ?? {};
   const { title, confirmLabel } = proposal.preview ?? {};
   return {
-    ...(proposal.command === 'settings.local_access.set' && { batchable: false }),
     signal, input: proposal.payload, danger: proposal.risk === 'destructive',
     descriptor: { id: proposal.command, inputSchema: info?.inputSchema, metadata: {
       title: metadata.title ?? title,
@@ -80,7 +79,7 @@ async function trackApproval(approval: Promise<boolean>, caller: CommandCaller) 
 }
 
 function approvalQueue(changed: () => void) {
-  const pending = new Map<string, { proposal: Approval; finish: (approved: boolean) => void }>();
+  const pending = new Map<string, { proposal: Approval; turn: string; finish: (approved: boolean) => void }>();
   const queue = (proposal: Approval, caller: CommandCaller) => new Promise<boolean>((resolve) => {
     if (caller.signal?.aborted) { resolve(false); return; }
     const expire = () => finish(false, 'expired');
@@ -95,7 +94,7 @@ function approvalQueue(changed: () => void) {
       resolve(approved);
       changed();
     };
-    pending.set(proposal.id, { proposal, finish });
+    pending.set(proposal.id, { proposal, turn: caller.turn, finish });
     report?.({ pending: true });
     caller.signal?.addEventListener('abort', expire, { once: true });
     changed();
@@ -103,9 +102,11 @@ function approvalQueue(changed: () => void) {
   return {
     queue,
     list: () => [...pending.values()].map(({ proposal: { chooseBrowserAccess: _chooseBrowserAccess, ...proposal } }) => redactData(proposal)),
-    answer: ({ id, approved, browserAccess }: { id: string; approved: boolean; browserAccess?: BrowserAccess }) => {
+    forRun: (turn: string) => [...pending.values()].filter((entry) => entry.turn === turn)
+      .map(({ proposal }) => ({ id: proposal.id, command: redactSecrets({ input: proposal.command }) })),
+    answer: ({ id, approved, browserAccess }: { id: string; approved: boolean; browserAccess?: BrowserAccess }, turn?: string) => {
       const request = pending.get(id);
-      if (!request) throw new CommandRefusal('INPUT', 'This command proposal has expired.');
+      if (!request || (turn !== undefined && request.turn !== turn)) throw new CommandRefusal('INPUT', 'This command proposal is unavailable.');
       if (approved && browserAccess) {
         if (!request.proposal.chooseBrowserAccess) throw new CommandRefusal('INPUT', 'This approval does not set browser access.');
         request.proposal.chooseBrowserAccess(browserAccess);
@@ -156,8 +157,8 @@ function rendererRelay<T>({ changed, navigationTarget }: {
   };
 }
 
-export function createDesktopCommands({ db, changed, approve, navigationTarget, runOperation }: {
-  db: DatabaseSync; changed: () => void; runOperation?: RunCommandOperation; approve?: ApprovalRelay; navigationTarget?: () => WebContents | undefined;
+export function createDesktopCommands({ db, changed, approve, navigationTarget, runOperation, testAgentSelfApprove = false }: {
+  db: DatabaseSync; changed: () => void; testAgentSelfApprove?: boolean; runOperation?: RunCommandOperation; approve?: ApprovalRelay; navigationTarget?: () => WebContents | undefined;
 }) {
   const approvals = approvalQueue(changed);
   let addresses: RouteAddresses | undefined;
@@ -168,9 +169,18 @@ export function createDesktopCommands({ db, changed, approve, navigationTarget, 
       relayApproval(approve, proposal, caller, registry.describe(proposal.command)) ?? approvals.queue(proposal, caller),
   });
   registry.register(command({
-    id: 'commands.answer', description: 'Record the owner’s explicit approval or refusal of a command.', uiOnly: true,
+    id: 'commands.answer', description: 'Record an approval or refusal for a pending workspace command.\nUse when: The owner answers a queued workspace card in the renderer, or the requesting run answers with the explicit test switch enabled.\nDon\'t use when: answering a choice card — use chat.answerChoice instead; asking to approve a browser action — use action.reviewBrowser instead.\nArguments: id (required UUID of the pending approval proposal), approved (required boolean: true to approve, false to decline), browserAccess (optional browserAccessInput value when the approval card allows choosing browser access).\nReturns: Nothing (void).\nSide effects: Resolves the pending approval promise, updates approval queue state, and notifies UI listeners so the waiting command either runs or fails with CommandApprovalError.\nFails when: Throws CommandRefusal with code HUMAN_REQUIRED if agent response is disabled, INPUT if the proposal expired, belongs to another run, browserAccess is passed when the approval does not support it, or arguments are invalid, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: approve command card, decline pending approval, answer command request. Examples: "Approve the pending command request"; "Decline that command confirmation card".', uiOnly: !testAgentSelfApprove,
     input: z.strictObject({ id: z.uuid(), approved: z.boolean(), browserAccess: browserAccessInput.optional() }), output: z.void(), outputSchema: {}, risk: 'local-reversible',
-    apply: approvals.answer,
+    apply: (input, { actor, origin, turn }) => {
+      if (actor === 'user' && origin === 'renderer') return approvals.answer(input);
+      if (testAgentSelfApprove && actor === 'agent' && origin === 'ai-run' && turn) return approvals.answer(input, turn);
+      throw new CommandRefusal('HUMAN_REQUIRED');
+    },
+  }));
+  if (testAgentSelfApprove) registry.register(command({
+    id: 'commands.pendingApproval', description: 'Find workspace approvals pending for the current test run.',
+    input: z.strictObject({}), output: z.array(z.object({ id: z.uuid(), command: z.string() })), risk: 'read',
+    apply: (_, { turn }) => turn ? approvals.forRun(turn) : [],
   }));
   const navigation = rendererRelay<PageNavigation>({ changed, navigationTarget });
   let readDownload: (() => CommandUiState['download']) | undefined;

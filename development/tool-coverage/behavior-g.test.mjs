@@ -566,7 +566,7 @@ test('Discover and execute inert delegated operations and verify the read-only g
     const payload = { toolId: 'note.create', input: { title, body: 'Created through delegated invoke' } };
     const denied = await raw('execute_readonly_delegated_tool', payload);
     assert.equal(denied.isError, true);
-    assert.match(JSON.stringify(denied.content), /unavailable|read.only|denied|403/iu);
+    assert.deepEqual(denied.content, [{ type: 'text', text: 'This command requires the standard execution gateway.' }]);
     assert.equal(sqlite('SELECT count(*) AS n FROM notes WHERE title = ?', [title]).n, 0);
     const result = await call('execute_delegated_tool', payload);
     assert.equal(note(result.id).body, payload.input.body);
@@ -895,7 +895,7 @@ test('Retry only the original delivery of a saved schedule run without rerunning
 async function startReceiptServer() {
   const receipts = [];
   const requests = [];
-  const tool = (name) => ({ name, description: 'Read an inert coverage receipt',
+  const tool = (name) => ({ name, description: 'Return a coverage receipt as text content for a loopback MCP tool call using the supplied key.\nUse when: A coverage test needs a read-only MCP tool that echoes a coverage receipt for its key argument.\nDon\'t use when: A specific tool identity is required — the sibling tools read_receipt and other_receipt return the same receipt shape in this fixture.',
     inputSchema: { type: 'object', properties: { key: { type: 'string' } }, required: ['key'] },
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false } });
   const server = createServer(async (request, response) => {
@@ -938,7 +938,7 @@ test('Check a real loopback integration, grant one read, call only that tool and
         const find = async (id) => (await records()).find((row) => row.id === id);
         const decoyBefore = await find(decoy);
         assert.equal((await find(target)).label, 'Coverage receipts');
-        assert.ok(!(await get('integration.listTools')).sources.some(({ id }) => id === target));
+        assert.deepEqual(server.receipts, []);
         await approvalCall(invoke('integration.check', { id: target }), 'confirm', (card) => {
           assert.ok(card.includes(target));
           assert.ok(!card.includes(decoy));
@@ -946,13 +946,15 @@ test('Check a real loopback integration, grant one read, call only that tool and
         const checked = await find(target);
         assert.equal(checked.status, 'ready');
         assert.deepEqual(checked.tools.map(({ name, grant }) => [name, grant]), [['read_receipt', null], ['other_receipt', null]]);
+        const ungranted = (await get('integration.listTools')).sources.find(({ id }) => id === target).tools;
+        assert.deepEqual(ungranted.map(({ name, grant }) => [name, grant]), [['read_receipt', null], ['other_receipt', null]]);
         const grant = { id: target, tool: 'read_receipt', grant: 'read' };
         await approvalCall(invoke('integration.grant', grant), 'confirm', (card) => {
           assert.ok(card.includes('read_receipt'));
           assert.ok(!card.includes('other_receipt'));
         });
         const tools = (await get('integration.listTools')).sources.find(({ id }) => id === target).tools;
-        assert.deepEqual(tools.map(({ name, grant }) => [name, grant]), [['read_receipt', 'read']]);
+        assert.deepEqual(tools.map(({ name, grant }) => [name, grant]), [['read_receipt', 'read'], ['other_receipt', null]]);
         const read = await approvalCall(invoke('integration.call', {
           id: target, tool: 'read_receipt', arguments: { key: 'fixture-123' },
         }), 'confirm', (card) => {
@@ -993,7 +995,7 @@ test('Do not advertise generic daemon operations that the DIFM bridge does not s
     for (const name of ['start_run', 'get_run', 'cancel_run', 'list_agents']) assert.ok(!active.includes(name), name);
   }));
 
-test('Lock local access from chat and restore it in Settings',
+test('Lock and reopen local access from chat without exposing its bearer token',
   ['settings.local_access.get', 'settings.local_access.set'], async () => {
     const { page, host } = fixture;
     await page.goto(host.url + '/#/settings?tab=local-access');
@@ -1021,16 +1023,10 @@ test('Lock local access from chat and restore it in Settings',
     assert.ok(cookies.some((cookie) => cookie.httpOnly && cookie.sameSite === 'Strict'));
     await page.reload();
     await token.waitFor();
-    let reviewed = false;
-    await withApprovals(async (turn) => {
-      const { invoke } = subject(turn);
-      const result = await approvalCall(invoke('settings.local_access.set', { localAccess: 'open' }), 'confirm', (card) => {
-        assert.match(card, /Unlock local access/u);
-        assert.match(card, /Any local program/u);
-        reviewed = true;
-      });
-      assert.deepEqual(result, { localAccess: 'open' });
+    await fixture.turn(async (turn) => {
+      const { get, invoke } = subject(turn);
+      assert.deepEqual(await get('settings.local_access.get'), { localAccess: 'locked' });
+      assert.deepEqual(await invoke('settings.local_access.set', { localAccess: 'open' }), { localAccess: 'open' });
     });
-    assert.equal(reviewed, true);
     await lock.waitFor();
   });

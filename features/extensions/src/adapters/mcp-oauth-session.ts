@@ -5,12 +5,12 @@ import {
   type OAuthClient, type OAuthFetch, type OAuthProviderDescriptor, type OAuthRandomBytes, type OAuthUrlGuard,
   type startLoopbackAuthorizationReceiver,
 } from '@jini-ai/oauth';
-import type { McpOAuthVault } from '@difm/mcp-oauth';
+import type { McpOAuthIssuance, McpOAuthVault } from '@difm/mcp-oauth';
 
 type Provider = {
-  authorizationEndpoint: string; tokenEndpoint: string; scopes: readonly string[]; resource?: string;
+  issuer?: string; authorizationEndpoint: string; tokenEndpoint: string; scopes: readonly string[]; resource?: string;
   authorizationParameters?: Readonly<Record<string, string>>;
-  client: (input: { redirectUri: string }) => Promise<OAuthClient>;
+  client: (input: { redirectUri: string }) => Promise<OAuthClient | { client: OAuthClient; registration: McpOAuthIssuance['registration'] }>;
 };
 type Identity = { clientDisplayName: string; softwareId: string };
 type Registration = Extract<SessionPorts, { resourceUrl: string }>;
@@ -33,16 +33,19 @@ function abortableFetch({ fetchFn, signal }: { fetchFn: OAuthFetch; signal: Abor
 async function discoverProvider({ ports, fetchFn }: { ports: Registration; fetchFn: OAuthFetch }): Promise<Provider> {
   const { identity, guard, resourceUrl } = ports;
   const { server, resource, resourceScopes } = await discoverAuthorizationServer({ fetchFn, guard, resourceUrl });
-  const { authorizationEndpoint, tokenEndpoint, registrationEndpoint, tokenEndpointAuthMethodsSupported } = server;
+  const { issuer, authorizationEndpoint, tokenEndpoint, registrationEndpoint, tokenEndpointAuthMethodsSupported } = server;
   if (!authorizationEndpoint) throw new Error('The server does not offer browser sign-in.');
-  return { authorizationEndpoint, tokenEndpoint, resource: resource ?? resourceUrl, scopes: resourceScopes,
+  return { issuer, authorizationEndpoint, tokenEndpoint, resource: resource ?? resourceUrl, scopes: resourceScopes,
     client: async ({ redirectUri }) => {
       if (!registrationEndpoint) throw new Error('The server does not offer client registration.');
-      const client = await registerOAuthClientDynamically({
+      const registered = await registerOAuthClientDynamically({
         fetchFn, guard, registrationEndpoint, options: { ...identity, redirectUris: [redirectUri] }, scopes: resourceScopes,
       }, { tokenEndpointAuthMethod: 'none', authMethodsSupported: tokenEndpointAuthMethodsSupported,
         grantTypes: ['authorization_code', 'refresh_token'], responseTypes: ['code'] });
-      return { clientId: client.clientId, clientSecret: client.clientSecret ?? undefined, authMethod: client.tokenEndpointAuthMethod };
+      return {
+        client: { clientId: registered.clientId, clientSecret: registered.clientSecret ?? undefined, authMethod: registered.tokenEndpointAuthMethod },
+        registration: { kind: 'dynamic', endpoint: registrationEndpoint, registered },
+      };
     } };
 }
 
@@ -50,12 +53,17 @@ async function authorize({ ports, binding, signal }: { ports: SessionPorts; bind
   const fetchFn = abortableFetch({ fetchFn: ports.fetchFn, signal });
   const { clock, randomBytesFn } = ports;
   const config = 'provider' in ports ? ports.provider : ports.registration ?? await discoverProvider({ ports, fetchFn });
-  const { authorizationEndpoint, tokenEndpoint, scopes, resource, authorizationParameters } = config;
+  const { issuer, authorizationEndpoint, tokenEndpoint, scopes, resource, authorizationParameters } = config;
   ports.guard.assertSafeUrl({ raw: authorizationEndpoint, label: 'authorization endpoint' });
   ports.guard.assertSafeUrl({ raw: tokenEndpoint, label: 'token endpoint' });
   const receiver = await ports.listen({}, { signal, timeoutMs: callbackTimeoutMs });
   const { redirectUri } = receiver;
-  const client = await config.client({ redirectUri });
+  const registrationResult = await config.client({ redirectUri });
+  if (!issuer) throw new Error('This OAuth provider does not declare an issuer.');
+  const { client, registration } = 'client' in registrationResult ? registrationResult : {
+    client: registrationResult,
+    registration: { kind: 'static' as const, revision: JSON.stringify([issuer, authorizationEndpoint, tokenEndpoint, scopes]) },
+  };
   const provider: OAuthProviderDescriptor = { providerId: 'desktop-mcp', label: 'MCP', supportedGrants: ['authorization_code'],
     authorizationEndpoint, tokenEndpoint, defaultScopes: scopes, usesPkce: true, clientAuth: client.authMethod };
   const pending = createPendingAuthorizationStore({ clock, randomBytesFn }, { ttlMs: callbackTimeoutMs });
@@ -71,10 +79,10 @@ async function authorize({ ports, binding, signal }: { ports: SessionPorts; bind
   const tokens = await completeAuthorizationCode({
     provider, pending, fetchFn, guard: ports.guard, clock, ownerKey: binding, client, params: { code, state },
   });
-  return { client, tokenEndpoint, resource, tokens };
+  return { issuance: { issuer, client, registration, tokenEndpoint, resource: resource ?? null, scopes }, tokens };
 }
 
-async function refresh({ ports, binding, signal }: { ports: SessionPorts; binding: string; signal: AbortSignal }) {
+async function refreshLegacy({ ports, binding, signal }: { ports: SessionPorts; binding: string; signal: AbortSignal }) {
   const row = await ports.vault.read({ binding });
   signal.throwIfAborted();
   if (!row) return;
@@ -88,6 +96,24 @@ async function refresh({ ports, binding, signal }: { ports: SessionPorts; bindin
   }, { resource });
   await ports.vault.save({ binding, credentials: { ...credentials, tokens: next }, expectedRevision: revision, signal });
   return next.accessToken;
+}
+
+async function refresh({ ports, binding, signal }: { ports: SessionPorts; binding: string; signal: AbortSignal }) {
+  const fetchFn = abortableFetch({ fetchFn: ports.fetchFn, signal });
+  const discovery = 'resourceUrl' in ports ? {
+    guard: ports.guard, fetchFn, ...(ports.registration && { legacyClientKind: 'static' as const }),
+  } : undefined;
+  const result = await ports.vault.useGrant({
+    binding, signal, discovery,
+    isDue: (tokens) => isTokenDueForRefresh({ tokens, nowIso: nowIso({ clock: ports.clock }), skewMs: 30_000 }),
+    checkEgress: async ({ tokenEndpoint }) => { ports.guard.assertSafeUrl({ raw: tokenEndpoint, label: 'token endpoint' }); },
+    redeem: ({ issuance, refreshToken }) => refreshAccessToken({
+      fetchFn, guard: ports.guard, clock: ports.clock,
+      tokenEndpoint: issuance.tokenEndpoint, client: issuance.client, refreshToken,
+    }, { resource: issuance.resource ?? undefined }),
+  });
+  if (result.kind === 'legacy') return refreshLegacy({ ports, binding, signal });
+  if (result.kind === 'verified') return result.tokens.accessToken;
 }
 
 export function createOAuthSession(ports: SessionPorts) {
@@ -107,9 +133,9 @@ export function createOAuthSession(ports: SessionPorts) {
       cancel();
       const current = attempt;
       signIn = (async () => {
-        const existing = await ports.vault.read({ binding });
-        const credentials = await authorize({ ports, binding, signal: current.signal });
-        await ports.vault.save({ binding, credentials, expectedRevision: existing?.revision ?? null, signal: current.signal });
+        const expectedRevision = ports.vault.grantRevision({ binding });
+        const grant = await authorize({ ports, binding, signal: current.signal });
+        await ports.vault.installGrant({ ...grant, binding, expectedRevision, signal: current.signal });
       })().finally(() => {
         current.abort();
         if (attempt === current) attempt = new AbortController();
