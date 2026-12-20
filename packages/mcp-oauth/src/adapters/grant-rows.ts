@@ -29,7 +29,8 @@ function readEnvelope(row: SqlRow | undefined, runtime: Runtime | undefined, rev
   try {
     return { kind: 'sealed', envelope: JSON.parse(row.envelope) as SealedSecret,
       schema: runtime?.schema ?? 1, state: runtime?.state ?? 'usable', revision };
-  } catch {
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
     return { kind: 'corrupt', revision };
   }
 }

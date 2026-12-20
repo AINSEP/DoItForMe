@@ -11,7 +11,12 @@ import type { GrantResult, GrantUse, McpOAuthVault } from '../ports.js';
 import type { createGrantRows } from './grant-rows.js';
 
 export const ownerKey = 'desktop-mcp-oauth';
-const unavailable = () => new Error('Stored MCP OAuth credentials could not be read.');
+const unavailable = (error?: unknown) => Object.assign(new Error('Stored MCP OAuth credentials could not be read.'), {
+  code: error instanceof SyntaxError ? 'OAUTH_GRANT_MALFORMED' : 'OAUTH_GRANT_UNAVAILABLE',
+});
+const sealFailure = (error?: unknown) => Object.assign(new Error('OAuth credentials could not be verified.'), {
+  code: error === undefined ? 'OAUTH_GRANT_SEAL_MISMATCH' : 'OAUTH_GRANT_SEAL_FAILED',
+});
 const changed = () => new Error('OAuth credentials changed during the operation.');
 const reauthorize = () => new Error('This MCP server needs a new browser sign-in.');
 const grantAad = ({ owner, server, incarnation, grant }: GrantKey) =>
@@ -24,16 +29,16 @@ function bindPayload({ sealer, keyring, workspaceId }: Crypto) {
   const open = async (key: GrantKey, prior: GrantVersion): Promise<Payload> => {
     try {
       return JSON.parse(await sealer.open({ sealed: prior.sealedOAuth }, { aad: grantAad(key) }));
-    } catch {
-      throw unavailable();
+    } catch (error) {
+      throw unavailable(error);
     }
   };
   const openLegacy = async (binding: string, sealed: GrantVersion['sealedOAuth']): Promise<{ issuance?: IssuanceV2 }> => {
     const aad = buildVaultAad({ workspaceId, kind: 'mcp-auth', ownerKey, principalId: null, id: binding, binding });
     try {
       return JSON.parse(await sealer.open({ sealed }, { aad }));
-    } catch {
-      throw unavailable();
+    } catch (error) {
+      throw unavailable(error);
     }
   };
   const seal = async (key: GrantKey, payload: Payload) => {
@@ -42,10 +47,10 @@ function bindPayload({ sealer, keyring, workspaceId }: Crypto) {
       const plaintext = JSON.stringify(payload);
       const sealed = await sealer.seal({ plaintext, key: await keyring.activeKey({}), aad });
       if (await sealer.open({ sealed }, { aad }) === plaintext) return sealed;
-    } catch {
-      throw new Error('OAuth credentials could not be verified.');
+    } catch (error) {
+      throw sealFailure(error);
     }
-    throw new Error('OAuth credentials could not be verified.');
+    throw sealFailure();
   };
   return { open, openLegacy, seal };
 }
