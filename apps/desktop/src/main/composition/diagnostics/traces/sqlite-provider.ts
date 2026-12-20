@@ -4,6 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { withOwnedKernelTransaction } from '@jini-ai/db/kernel';
 import { sqliteKernel } from '@jini-ai/db/kernel/sqlite';
 import { sqliteClient } from '../../../sqlite-client.ts';
+import type { SqliteTraceDiagnostic } from '@jini-ai/provider-plugins/observability-sqlite-trace/server';
 import type { AiTraceSink } from '@jini-ai/core/contracts/ai-trace';
 import type { ObservabilityPort } from '@jini-ai/core/contracts/observability';
 import { createPluginContributionCapture, createPluginContributionRegistry, createPluginProviderHost,
@@ -34,11 +35,11 @@ async function contributions() {
   const manifest: PluginManifest = JSON.parse(await readFile(new URL(manifestUrl), 'utf8'));
   const entry = new URL('server/index.mjs', manifestUrl);
   // Keep the literal package edge visible to the boundary scanner and verify that exact module.
-  if (entry.href !== import.meta.resolve('@jini-ai/provider-plugins/observability-sqlite-trace/0.7.31/server/index.mjs')) {
+  if (entry.href !== import.meta.resolve('@jini-ai/provider-plugins/observability-sqlite-trace/server')) {
     throw new Error('SQLite trace plugin entry mismatch.');
   }
   verifyTraceEntry(manifest, await readFile(entry));
-  const { default: plugin } = await import('@jini-ai/provider-plugins/observability-sqlite-trace/0.7.31/server/index.mjs');
+  const { default: plugin } = await import('@jini-ai/provider-plugins/observability-sqlite-trace/server');
   const capture = createPluginContributionCapture({ manifest });
   plugin.definition.setup({ providers: capture.providers });
   const registry = createPluginContributionRegistry({});
@@ -56,7 +57,7 @@ function validateMethods(...methods: string[]) {
   };
 }
 
-export type TraceOptions = { path: string; scenario: string; commit: string; exactSecrets: readonly string[]; onFailure: (input: { error: unknown }) => void };
+export type TraceOptions = { path: string; scenario: string; commit: string; exactSecrets: readonly string[]; onFailure: (input: SqliteTraceDiagnostic) => void };
 
 export async function openSqliteProvider({ path, scenario, commit, exactSecrets, onFailure }: TraceOptions) {
   const host = createPluginProviderHost({ contributions: await contributions(), contracts: [

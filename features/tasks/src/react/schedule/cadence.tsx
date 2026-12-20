@@ -5,10 +5,10 @@ import type { TaskUi } from '../ui.ts';
 import './cadence.css';
 
 export type CadenceMode = 'once' | 'hourly' | 'timed' | 'cron';
-type Timed = Exclude<ComponentProps<typeof RecurringSchedulePicker>['value'], { kind: 'hourly' }>;
+type Timed = Extract<ComponentProps<typeof RecurringSchedulePicker>['value'], { time: string }>;
 type ScheduleCadence = Pick<DesktopScheduleInput, 'timing' | 'timezone'>;
 
-const timedKinds = DEFAULT_SCHEDULE_KINDS.filter(({ kind }) => kind !== 'hourly');
+const timedKinds = DEFAULT_SCHEDULE_KINDS.filter(({ kind }) => kind === 'daily' || kind === 'weekdays' || kind === 'weekly');
 const localZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const knownTimezones = Intl.supportedValuesOf('timeZone');
 
@@ -92,7 +92,7 @@ export function CadenceFields({ ui, mode, onModeChange, allowsOnce, timed, onTim
     </select></label>
     {mode === 'timed' ? <div className="difm-timed-cadence" onKeyDown={keepPopoverKeys}>
       <RecurringSchedulePicker value={timed} kinds={timedKinds} timezones={timezones} useTHook={useT}
-        onChange={(value) => { if (value.kind !== 'hourly') onTimedChange(value); }} />
+        onChange={(value) => { if ('time' in value) onTimedChange(value); }} />
       {!timed.time && <p role="status">{t('Choose a local time.')}</p>}
     </div> : <SpecialCadenceFields key={mode} defaultOnce={defaultOnce} ui={ui} mode={mode} initial={initial} timezone={timed.timezone}
       onTimezoneChange={(timezone) => onTimedChange({ ...timed, timezone })} />}

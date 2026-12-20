@@ -8,6 +8,7 @@ import { test, type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createNoopObservabilityPort, type ErrorReport } from '@jini-ai/core/contracts/observability';
 import { createInMemoryEventLog } from '@jini-ai/daemon';
+import type { SqliteTraceDiagnostic } from '@jini-ai/provider-plugins/observability-sqlite-trace/server';
 import { readTraceTimeline } from '@jini-ai/provider-plugins/observability-sqlite-trace/reader';
 import { createDiagnostics } from '../index.ts';
 import { priorFailure } from '../dispatcher.ts';
@@ -121,16 +122,16 @@ function traceFile(t: TestContext) {
   return path.join(directory, 'trace.sqlite');
 }
 
-async function providerAt(file: string, failures: unknown[]) {
+async function providerAt(file: string, failures: SqliteTraceDiagnostic[]) {
   return openSqliteProvider({ path: file, scenario: 'fixture', commit: 'fixture', exactSecrets: [],
-    onFailure: ({ error }) => failures.push(error) });
+    onFailure: (failure) => failures.push(failure) });
 }
 
 test('a failed provider migration rolls back its DDL and a later write can retry', async (t) => {
   const file = traceFile(t);
   using db = new DatabaseSync(file);
   db.exec('CREATE VIEW errors AS SELECT 1');
-  const failures: unknown[] = [];
+  const failures: SqliteTraceDiagnostic[] = [];
   const provider = await providerAt(file, failures);
   t.after(provider.close);
   const report = (incidentId: string) => provider.port.reportError({
@@ -141,7 +142,10 @@ test('a failed provider migration rolls back its DDL and a later write can retry
   report('ERR-AAAA-BBBB-CCCC-DDDD');
   await provider.close();
   strictEqual(failures.length, 1);
-  match(String(failures[0]), /views may not be indexed/u);
+  const failure = failures[0]!;
+  deepStrictEqual([failure.kind, failure['db.sqlite.error_code']], ['migration_failed', 1]);
+  strictEqual(String(failure.error),
+    'Error: SQLite trace could not prepare the schema: schema migration failed (code 1). The batch was dropped.');
   strictEqual(db.prepare('PRAGMA user_version').get()?.['user_version'], 0);
   deepStrictEqual(db.prepare('SELECT name FROM sqlite_master ORDER BY name').all().map((row) => row['name']), ['errors']);
 
@@ -151,7 +155,8 @@ test('a failed provider migration rolls back its DDL and a later write can retry
     retry.port.reportError({ error: new Error('retry succeeded'), context: { operation: 'deck.get', incidentId: 'ERR-AAAA-BBBB-CCCC-EEEE' } });
   } finally { await retry.close(); }
   strictEqual(failures.length, 1);
-  strictEqual(db.prepare('PRAGMA user_version').get()?.['user_version'], 1);
+  strictEqual(db.prepare('PRAGMA user_version').get()?.['user_version'], 5);
+  strictEqual(db.prepare("SELECT strict FROM pragma_table_list WHERE name = 'errors'").get()?.['strict'], 1);
   deepStrictEqual(db.prepare('SELECT message FROM errors').all().map((row) => row['message']), ['retry succeeded']);
 });
 
@@ -190,7 +195,7 @@ test('shutdown drains spans and causes, releases the WAL and ignores late writes
   const setup = new DatabaseSync(file);
   try { setup.exec('PRAGMA journal_mode = WAL'); }
   finally { setup.close(); }
-  const failures: unknown[] = [];
+  const failures: SqliteTraceDiagnostic[] = [];
   const provider = await providerAt(file, failures);
   t.after(provider.close);
   const labels = { 'difm.actor': 'agent', 'difm.origin': 'ai-run', 'difm.turn': 'turn-1' };
@@ -232,7 +237,7 @@ function assertSpans(db: DatabaseSync, labels: Record<string, string>) {
     'http.request.method': 'POST', 'url.scheme': 'https', 'server.address': 'api.example.com', 'http.response.status_code': 200,
   });
   deepStrictEqual(JSON.parse(String(query['attributes'])), {
-    'db.system': 'sqlite', 'db.operation': 'SELECT', 'db.table': 'office_slide_decks',
+    'db.system': 'sqlite', 'db.operation': 'SELECT', 'db.table': 'office_slide_decks', 'db.sqlite.error_code': 'ERR_SQLITE_ERROR',
   });
   deepStrictEqual([query['failed'], query['error_type'], query['error_message']], [1, 'Error', null]);
 }
@@ -241,13 +246,57 @@ test('the provider reports corrupt storage without replacing its bytes', async (
   const file = traceFile(t);
   const corrupt = Buffer.from('not a SQLite database'.repeat(400));
   writeFileSync(file, corrupt);
-  const failures: unknown[] = [];
+  const failures: SqliteTraceDiagnostic[] = [];
   const provider = await providerAt(file, failures);
   try {
     provider.port.reportError({ error: new Error('fixture error'), context: { operation: 'deck.get' } });
   } finally { await provider.close(); }
 
   strictEqual(failures.length, 1);
-  match(String(failures[0]), /file is not a database/u);
+  const failure = failures[0]!;
+  deepStrictEqual([failure.kind, failure['db.sqlite.error_code']], ['database_corrupt', 26]);
+  match(String(failure.error), /trace database is corrupt or is not a SQLite database \(code 26\)/u);
   deepStrictEqual(readFileSync(file), corrupt);
+});
+
+test('a real trace cause replaces a placeholder once per incident', async (t) => {
+  const file = traceFile(t);
+  const failures: SqliteTraceDiagnostic[] = [];
+  const incidentId = 'ERR-AAAA-BBBB-CCCC-DDDD';
+  const placeholder = await providerAt(file, failures);
+  try {
+    placeholder.port.reportError({ error: new Error('placeholder'), context: { operation: 'deck.get', incidentId, synthetic: true } });
+  } finally { await placeholder.close(); }
+
+  using db = new DatabaseSync(file, { readOnly: true });
+  const storedCause = db.prepare('SELECT message, synthetic FROM errors WHERE error_id = ?');
+  deepStrictEqual(storedCause.all(incidentId).map((row) => [row['message'], row['synthetic']]), [['placeholder', 1]]);
+
+  const provider = await providerAt(file, failures);
+  try {
+    provider.port.reportError({ error: new Error('first cause'), context: { operation: 'deck.get', incidentId } });
+    provider.port.reportError({ error: new Error('second cause'), context: { operation: 'deck.get', incidentId } });
+  } finally { await provider.close(); }
+
+  deepStrictEqual(failures, []);
+  deepStrictEqual(storedCause.all(incidentId).map((row) => [row['message'], row['synthetic']]), [['first cause', 0]]);
+});
+
+test('a schema newer than the provider reports a structured migration failure', async (t) => {
+  const file = traceFile(t);
+  {
+    using db = new DatabaseSync(file);
+    db.exec('PRAGMA user_version = 999');
+  }
+  const original = readFileSync(file);
+  const failures: SqliteTraceDiagnostic[] = [];
+  const provider = await providerAt(file, failures);
+  try {
+    provider.port.reportError({ error: new Error('fixture error'), context: { operation: 'deck.get' } });
+  } finally { await provider.close(); }
+
+  strictEqual(failures.length, 1);
+  const failure = failures[0]!;
+  deepStrictEqual([failure.kind, failure['db.sqlite.error_code']], ['migration_failed', 'sqlite_trace_unsupported_schema']);
+  deepStrictEqual(readFileSync(file), original);
 });

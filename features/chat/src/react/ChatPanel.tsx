@@ -124,7 +124,14 @@ function canChooseChatReferences(busy: boolean, loading: boolean) {
   return !busy && !loading;
 }
 
-function localSelection(selection: Picker['selection'], agents: Inventory['agents']) {
+function chatPaneAgent({ modelCatalog, ...agent }: Inventory['agents'][number]) {
+  if (!modelCatalog) return agent;
+  // The pane's older source enum needs a cache label for previously observed CLI models.
+  const source = modelCatalog.source === 'history' ? 'cli-cache' : modelCatalog.source;
+  return { ...agent, modelCatalog: { ...modelCatalog, source } };
+}
+
+function localSelection(selection: Picker['selection'], agents: ReturnType<typeof chatPaneAgent>[]) {
   const requested = selection && isPickerEngine({ id: selection.agentId }) ? providerSelection(selection, agents) : undefined;
   // ChatPane reports automatic corrections through the same callback as user picks.
   // Resolve against each inventory snapshot here so temporary fallbacks stay display-only.
@@ -144,7 +151,7 @@ function AssistantPane<B extends ChatBridge, R>({ ui, useDiscovery, useCompose, 
     if (session.sample) session.clearSample();
   }, [session]);
   const fileAccess = ui.useAttachmentAccess({ bridge: files, conversationId });
-  const agents = inventory.agents.filter(isPickerEngine);
+  const agents = inventory.agents.filter(isPickerEngine).map(chatPaneAgent);
   const { composerHandle: composer, insertTranscript } = useComposerVoice<ChatPaneComposerHandle>();
   const voice = ui.useChatAudio({ bridge: audio, settings: audioSettings, active: !hidden && !session.loading,
     conversationId, listen, insert: insertTranscript });
