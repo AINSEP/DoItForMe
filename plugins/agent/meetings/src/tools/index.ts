@@ -1,4 +1,4 @@
-import { defineCommand, type Caller, type CommandRegistry } from '@difm/commands';
+import { CHANGED, CommandRefusal, revisionBinding, defineCommand, type Caller, type CommandRegistry } from '@difm/commands';
 import { z } from 'zod';
 import {
   recordingFile, recordingReference, type recordingRendererRequest, type recordingRequest,
@@ -51,9 +51,17 @@ function registerCaptureCommands<C extends RecordingCaller, Client extends objec
     description: 'Start an explicit local microphone recording (up to 30 minutes), only when the user asks to record.',
     input: empty, output: recordingStatus, risk: 'local-reversible',
     riskFor: (_, caller) => caller.actor === 'agent' ? 'destructive' : 'local-reversible',
-    revision: (_, caller) => JSON.stringify([clients.target(caller)?.[1], recorder.status()]),
+    approvalBinding: revisionBinding('1', 'recording.start', empty, (_, caller) => {
+      const client = clients.target(caller);
+      if (!client) throw new Error('The recording window is unavailable.');
+      return [{ kind: 'recording-window', id: client[1], version: JSON.stringify(recorder.status()) }];
+    }),
     approval: () => ({ title: 'Start microphone recording?', confirmLabel: 'Start recording', detail: '' }),
-    apply: (_, caller) => recorder.start(clients.target(caller)?.[0], caller.chatScope?.libraryChatId),
+    apply: (_, caller, reviewed) => {
+      const client = clients.target(caller);
+      if (reviewed && reviewed[0]?.id !== client?.[1]) throw new CommandRefusal(CHANGED);
+      return recorder.start(client?.[0], caller.chatScope?.libraryChatId);
+    },
   }));
   registry.register(command({ id: 'recording.status',
     description: 'Read microphone recording status, the active recording ID or the most recent saved Library file.',
@@ -67,7 +75,7 @@ function registerCaptureCommands<C extends RecordingCaller, Client extends objec
   registry.register(command({ id: 'recording.discard',
     description: 'Discard an unfinished microphone recording or move the saved audio to Trash. Use recording.status for the ID.',
     input: recordingTarget, output: recordingStatus, risk: 'destructive',
-    revision: ({ id }) => recorder.discardRevision(id),
+    approvalBinding: revisionBinding('1', 'recording.discard', recordingTarget, ({ id }) => recorder.discardRevision(id)),
     approval: () => ({ title: 'Discard microphone recording?', confirmLabel: 'Discard recording', detail: '' }),
     apply: ({ id }, caller) => recorder.discard(id, (file) => trash(file, caller)),
   }));
@@ -95,7 +103,7 @@ function registerFileCommands<C extends RecordingCaller>({ registry, get, open, 
     description: 'Grant only the current chat access to the selected transcript for timestamped decision and to-do proposals.',
     input: recordingReference, output: recordingFile, risk: 'local-reversible',
     riskFor: (_, caller) => caller.actor === 'agent' ? 'destructive' : 'local-reversible',
-    revision: ({ reference }, caller) => JSON.stringify(reviewTarget(reference, caller)),
+    approvalBinding: revisionBinding('1', 'recording.prepareReview', recordingReference, ({ reference }, caller) => JSON.stringify(reviewTarget(reference, caller))),
     approval: ({ reference }, caller) => ({ title: 'Share transcript with this chat?', confirmLabel: 'Share transcript',
       detail: reviewTarget(reference, caller).file.name }),
     apply: ({ reference }, caller) => {

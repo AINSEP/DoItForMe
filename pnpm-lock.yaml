@@ -270,21 +270,12 @@ importers:
       '@mcp-ui/client':
         specifier: 7.1.1
         version: 7.1.1(@cfworker/json-schema@4.1.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@tanstack/react-virtual':
-        specifier: 3.13.12
-        version: 3.13.12(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       csv-parse:
         specifier: 7.0.3
         version: 7.0.3
       fflate:
         specifier: 0.8.2
         version: 0.8.2
-      html-to-docx:
-        specifier: ^2.0.0
-        version: 2.0.0
-      html-to-pdfmake:
-        specifier: ^2.6.0
-        version: 2.6.0
       html2canvas-pro:
         specifier: 2.6.6
         version: 2.6.6
@@ -294,54 +285,27 @@ importers:
       jsdom:
         specifier: 29.1.1
         version: 29.1.1(@noble/hashes@1.8.0)
-      mammoth:
-        specifier: ^1.13.0
-        version: 1.13.1
-      marked:
-        specifier: ^17.0.6
-        version: 17.0.6
       parse5:
         specifier: 8.0.1
         version: 8.0.1
       pdf-lib:
         specifier: 1.17.1
         version: 1.17.1
-      pdfmake:
-        specifier: ^0.2.20
-        version: 0.2.23
       playwright-core:
         specifier: 1.65.2
         version: 1.65.2
-      pptxgenjs:
-        specifier: 4.0.1
-        version: 4.0.1
       react:
         specifier: 19.3.1
         version: 19.3.1
       react-dom:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
-      recharts:
-        specifier: 3.8.1
-        version: 3.8.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react-is@19.3.1)(react@19.3.1)(redux@5.0.1)
-      sanitize-html:
-        specifier: ^2.18.2
-        version: 2.18.2
-      saxes:
-        specifier: 6.0.0
-        version: 6.0.0
-      turndown:
-        specifier: ^7.2.5
-        version: 7.2.5
       word-extractor:
         specifier: 1.0.4
         version: 1.0.4
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
-      yauzl:
-        specifier: 3.4.0
-        version: 3.4.0
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -361,39 +325,21 @@ importers:
       '@types/busboy':
         specifier: ^1.5.5
         version: 1.5.5
-      '@types/html-to-docx':
-        specifier: ^1.8.1
-        version: 1.8.1
-      '@types/html-to-pdfmake':
-        specifier: ^2.5.0
-        version: 2.5.0
       '@types/jsdom':
         specifier: 28.0.3
         version: 28.0.3
       '@types/node':
         specifier: ^24.13.3
         version: 24.13.3
-      '@types/pdfmake':
-        specifier: ^0.2.12
-        version: 0.2.13
       '@types/react':
         specifier: ^19.2.18
         version: 19.3.3
       '@types/react-dom':
         specifier: ^19.2.4
         version: 19.3.0(@types/react@19.3.3)
-      '@types/sanitize-html':
-        specifier: ^2.16.2
-        version: 2.16.2
-      '@types/turndown':
-        specifier: ^5.0.6
-        version: 5.0.6
       '@types/ws':
         specifier: ^8.18.2
         version: 8.18.2
-      '@types/yauzl':
-        specifier: 3.4.0
-        version: 3.4.0
       '@typescript-eslint/parser':
         specifier: 8.65.0
         version: 8.65.0(eslint@10.8.0(jiti@2.7.0))(typescript@5.9.3)
@@ -1099,9 +1045,6 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@types/html-to-docx':
-        specifier: ^1.8.1
-        version: 1.8.1
       '@types/html-to-pdfmake':
         specifier: ^2.5.0
         version: 2.5.0
@@ -1126,6 +1069,9 @@ importers:
 
   packages/commands:
     dependencies:
+      '@jini-ai/core':
+        specifier: 0.7.32
+        version: 0.7.32
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -1184,6 +1130,9 @@ importers:
 
   packages/editor:
     dependencies:
+      '@jini-ai/core':
+        specifier: 0.7.32
+        version: 0.7.32
       '@tiptap/core':
         specifier: 3.35.1
         version: 3.35.1(@tiptap/pm@3.35.1)
@@ -2398,6 +2347,9 @@ packages:
         optional: true
       react-dom:
         optional: true
+
+  '@jini-ai/core@0.7.28':
+    resolution: {integrity: sha512-j1ufYStYL8EfVNy7tyLIHkIOaPeVmtF1YNkEFkI+EYpz7GOhb8Vqnw/4+ZZD87Aomr5dhwiQzg1kPOh2Jzxfqw==}
 
   '@jini-ai/core@0.7.32':
     resolution: {integrity: sha512-csh3kIqzlQKntYZfEAtxZYfY3tbwpheaf40jGTQF7wYYZ3RKGoTBRD/d4FCYAIZsZ6n8EUU0wGMto1aZMcO1rw==}
@@ -4427,9 +4379,6 @@ packages:
 
   '@types/hast@3.0.5':
     resolution: {integrity: sha512-rp/ezSWaD1m44dPKICGhiskI13nVr7qTloFwDa/IYkhhf5nzwP+zIQcIJh3WIFSBOy/H1PzB40jPjMDksN4F+g==}
-
-  '@types/html-to-docx@1.8.1':
-    resolution: {integrity: sha512-gFe8KiIWmSnyij5VmnR0C/6yM0LlXRw2GG+ztEfoEnDAZvNTrhdACjrhMdTwa/WXeBzN8gia9Wz3FJKpPsW/Ig==}
 
   '@types/html-to-pdfmake@2.5.0':
     resolution: {integrity: sha512-QiSWoYNI0EAq3N7vCI28uTKn0QO9Bsj+eV6WHlvbKa4aJb4K9idM4j0ieEezpEl4u74NrchvV57Zb4SiY6MVEQ==}
@@ -9386,6 +9335,8 @@ snapshots:
       - supports-color
       - typescript
 
+  '@jini-ai/core@0.7.28': {}
+
   '@jini-ai/core@0.7.32': {}
 
   '@jini-ai/daemon@0.7.31(express@5.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3)':
@@ -11212,10 +11163,6 @@ snapshots:
   '@types/hast@3.0.5':
     dependencies:
       '@types/unist': 3.0.3
-
-  '@types/html-to-docx@1.8.1':
-    dependencies:
-      '@types/node': 24.13.3
 
   '@types/html-to-pdfmake@2.5.0':
     dependencies:

@@ -141,6 +141,7 @@ export function registerChatFileCommands(registry: Ports['registry'], files: Fil
   registry.register(command({ ...nativeOutput, id: 'chat.readReferences', input: chatReferencesInput, risk: 'read',
     description: 'Read a conversation’s file and note references for the user.', apply: files.references }));
   registry.register(command({ ...nativeOutput, id: 'chat.openPublicLink', input: z.object({ url: z.unknown() }), risk: 'external',
+    approvalBinding: { definitionVersion: '1', freshness: { kind: 'stateless', reason: 'The reviewed URL is the complete request and resolves in the browser.' } },
     description: 'Open the HTTP or HTTPS link selected by the user.', apply: ({ url }) => files.openPublicLink(url) }));
 }
 

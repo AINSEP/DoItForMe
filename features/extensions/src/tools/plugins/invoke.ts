@@ -1,6 +1,6 @@
 import { ToolInputError, type SurfaceEmitter, type ToolRegistration } from '@jini-ai/core';
 import { z } from 'zod';
-import { CommandRefusal, jsonResult } from '@difm/commands';
+import { revisionBinding, CommandRefusal, jsonResult } from '@difm/commands';
 import { command, type CommandCaller, type DesktopRegistry } from '../commands.ts';
 import { pluginTarget, resolvePluginId } from '@difm/contracts';
 import type { PluginSecretRefs } from '../../core/ports.ts';
@@ -116,9 +116,10 @@ export function registerPluginInvocationCommands(ports: PluginToolPorts & {
   registry: DesktopRegistry; router?: ActionRouter; place?: Placement; canWrite: (runId: string) => boolean; requestCredential?: RequestCredential;
 }) {
   const read = bindPluginToolRead(ports);
+  const { riskFor, revision } = reviewMeteredReads(ports);
   ports.registry.register(command({ id: 'plugin.callRead',
     description: 'Invoke a read-only tool declared by an enabled bundled plugin. Read its skill for arguments.',
-    input, output: z.json(), risk: 'read', background: true, ...reviewMeteredReads(ports), apply: async (raw, caller) => {
+    input, output: z.json(), risk: 'read', background: true, riskFor, approvalBinding: revisionBinding('1', 'plugin.callRead', input, revision), apply: async (raw, caller) => {
       const request = resolveCall(ports.packages, raw);
       if (!caller.tool || !caller.chatScope?.libraryChatId) throw new CommandRefusal('INPUT', 'This action requires an active chat.');
       const { context, options } = caller.tool;
@@ -152,7 +153,8 @@ function reviewMeteredReads({ packages, credentials }: PluginToolPorts) {
     revision: (raw: z.output<typeof input>) => {
       const request = resolveCall(packages, raw);
       const target = targetFor(request);
-      return target ? JSON.stringify([packages.get(request).digest, credentials.pluginRefs.get(target)]) : '';
+      if (!target) throw new Error('The reviewed plugin credential is unavailable.');
+      return JSON.stringify([packages.get(request).digest, credentials.pluginRefs.get(target)]);
     },
   };
 }

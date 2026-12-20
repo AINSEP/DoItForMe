@@ -23,3 +23,24 @@
 .difm-viewer-sheet-body > .jini-ui-tab-bar { overflow-x: auto; flex: none; flex-wrap: nowrap; margin: 0; }
 .difm-viewer-sheet-body > .jini-ui-tab-bar > * { white-space: nowrap; }
 .difm-viewer-sheet-tab { flex: 1; min-height: 0; overflow: auto; padding: var(--space-3); }
+
+.difm-viewer-sheet-layout[data-overlay='true'] {
+  position: relative; isolation: isolate;
+  --viewer-overlay-offset: calc(var(--viewer-sheet-bar) + var(--jini-space-4));
+}
+.difm-viewer-sheet-layout[data-overlay='true']:has(> .difm-viewer-sheet[data-open='true']) {
+  --viewer-overlay-scroll-room: calc(var(--viewer-sheet-size) + var(--jini-space-4));
+}
+.difm-viewer-sheet-layout[data-overlay='true'] .difm-viewer-sheet {
+  flex-basis: var(--viewer-sheet-bar);
+}
+.difm-viewer-sheet-layout[data-overlay='true'] .difm-viewer-sheet-body {
+  position: absolute; z-index: 1;
+  inset-block-end: var(--viewer-overlay-offset); inset-inline-end: var(--jini-space-4);
+  inline-size: min(calc(24 * var(--jini-space-4)), calc(100% - 2 * var(--jini-space-4)));
+  block-size: max(0px, calc(var(--viewer-sheet-size) - var(--viewer-sheet-bar)));
+  max-block-size: calc(100% - var(--viewer-overlay-offset) - var(--jini-space-4));
+  box-sizing: border-box; overflow: hidden;
+  background: var(--surface); border: var(--border-width) solid var(--border);
+  border-radius: var(--r-md); box-shadow: var(--shadow-md);
+}

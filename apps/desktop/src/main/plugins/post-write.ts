@@ -138,7 +138,7 @@ export function registerPluginInspection({ registry, packages, call }: Ports & {
         example: { content: 'Example text' }, inputExample: { content: 'Example text' }, outputSchema: {}, risk: 'read', undoable: false, background: true },
       prepare: (raw, caller: CommandCaller) => {
         const args = schema.parse(raw);
-        return { risk: 'read', revision: () => '', apply: async () => {
+        return { risk: 'read', apply: async () => {
           if (!caller.signal || !available()) throw new Error('The plugin is unavailable.');
           const configuration = await packages.effectiveFile({ id: plugin.id, file: settingsFile });
           const output = findings.parse(await call({ id: plugin.id, server, tool, args: { ...args, configuration },

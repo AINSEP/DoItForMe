@@ -150,7 +150,7 @@ async function signing(page, id, shot) {
   assert.match((await download).suggestedFilename(), /\.pdf$/u);
 }
 
-const browser = await chromium.launch({executablePath: process.env.HOME+'/Library/Caches/ms-playwright/chromium_headless_shell-1228/chrome-headless-shell-mac-x64/chrome-headless-shell'});
+const browser = await chromium.launch({executablePath: process.env.DIFM_CHROMIUM_PATH || process.env.HOME+'/Library/Caches/ms-playwright/chromium_headless_shell-1228/chrome-headless-shell-mac-x64/chrome-headless-shell'});
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
   await go(page, '');

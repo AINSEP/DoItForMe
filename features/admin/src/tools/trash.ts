@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { defineCommand, jsonOutput, type CommandRegistry } from '@difm/commands';
+import { revisionBinding, defineCommand, jsonOutput, type CommandRegistry } from '@difm/commands';
 import type { TrashItem } from '@difm/contracts';
 import type { AdminCaller, AdminValues } from '../core/index.ts';
 import type { TrashService } from '../adapters/trash/service.ts';
@@ -38,7 +38,7 @@ export function registerTrashCommands<C extends AdminCaller>({ registry, trash, 
     const selected = new Set(ids);
     return trash.list().filter(({ id }) => selected.has(id));
   };
-  const revision = (ids: string[]) => JSON.stringify(matching(ids).map(({ id }) => id).sort());
+  const targets = (items: TrashItem[]) => items.map((item) => ({ kind: 'trash-item', id: item.id, version: JSON.stringify(item) }));
   const purge = async (ids: string[]) => {
     const result = trash.purge(ids);
     await cleanup();
@@ -49,9 +49,10 @@ export function registerTrashCommands<C extends AdminCaller>({ registry, trash, 
   registry.register(command({ output: jsonOutput, id: 'trash.restore', description: 'Restore one or more deleted records using Trash item IDs from trash.list.',
     input: selected, risk: 'local-reversible', apply: ({ ids }, caller) => trash.restore(ids, caller.actor) }));
   registry.register(command({ output: jsonOutput, id: 'trash.purge', description: 'Permanently delete the selected items from Trash.',
-    input: selected, risk: 'destructive', revision: ({ ids }) => revision(ids), approval: ({ ids }) => purgePreview(matching(ids)), apply: ({ ids }) => purge(ids) }));
+    input: selected, risk: 'destructive', approvalBinding: revisionBinding('1', 'trash.purge', selected, ({ ids }) => targets(matching(ids))), approval: ({ ids }) => purgePreview(matching(ids)), apply: ({ ids }) => purge(ids) }));
   registry.register(command({ output: jsonOutput, id: 'trash.empty', description: 'Permanently delete every item currently in Trash.',
-    input: emptyInput, risk: 'destructive', revision: () => JSON.stringify(allIds()), approval: () => purgePreview(trash.list()), apply: () => purge(allIds()) }));
+    input: emptyInput, risk: 'destructive', approvalBinding: revisionBinding('1', 'trash.empty', emptyInput, () => targets(trash.list())), approval: () => purgePreview(trash.list()),
+    apply: (_, __, reviewed) => purge(reviewed?.map(({ id }) => id) ?? allIds()) }));
   registry.register(command({ output: jsonOutput, id: 'trash.audit', description: 'View the deletion audit entry for a Trash item.', input: z.strictObject({ id }),
     risk: 'read', apply: ({ id }) => trash.audit(id) }));
   registry.register(command({ output: jsonOutput, id: 'trash.retention', description: 'Read the current Trash retention policy.',

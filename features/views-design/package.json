@@ -61,7 +61,6 @@
   "devDependencies": {
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.18",
-    "@types/html-to-docx": "^1.8.1",
     "@types/html-to-pdfmake": "^2.5.0",
     "@types/jsdom": "28.0.3",
     "@types/pdfmake": "^0.2.12",

@@ -1,4 +1,4 @@
-import type { ApprovalRelay, CommandContribution } from '@difm/contracts';
+import type { ActiveChatApproval, ApprovalRelay, CommandContribution } from '@difm/contracts';
 import { approvalChannels } from '../../../contracts/chat-approval.ts';
 import { createChatApprovalCards, type ChatApprovalCards, createChatRunStore, createChatAgUiApprovals } from '../bridges/chat-adapters.ts';
 import { type DesktopCommands, type CommandCaller } from '../../commands/service.ts';
@@ -50,8 +50,9 @@ export function bindChatApproval({ publishChange, diagnostics }: Pick<ServicePor
     if (ask) return request.proposal ? ask(request.proposal) : Promise.resolve(false);
     return chat?.approve(request);
   };
+  const approveActive: ActiveChatApproval = (proposal) => chat?.approveActive(proposal);
   return {
-    request,
+    request, approveActive,
     bindChat: (ports: Parameters<typeof bindChat>[0], { locale, t, commands }: { locale: () => string; t: ReturnType<typeof nativeText>; commands: DesktopCommands }) => {
       void ports.ready.then((service) => { scopeOf = service.scopeOf; })
         .catch((error: unknown) => diagnostics?.record({ operation: 'chat.initialize', error }));

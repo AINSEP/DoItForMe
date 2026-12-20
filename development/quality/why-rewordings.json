@@ -1,0 +1,7 @@
+[
+  {
+    "file": "apps/desktop/src/renderer/i18n/index.ts",
+    "from": "jini looks up present keys even when their value is nullish.",
+    "to": "jini looks for own keys and keeps tokens whose values are missing or nullish."
+  }
+]
