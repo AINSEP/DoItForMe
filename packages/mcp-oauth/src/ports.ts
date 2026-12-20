@@ -21,6 +21,6 @@ export type McpOAuthIssuance = Omit<IssuanceV2, 'schema' | 'key'>;
 export type GrantUse = Pick<SealedGrantRefreshDeps, 'isDue' | 'checkEgress' | 'redeem'> & {
   binding: string;
   signal: AbortSignal;
-  discovery?: OAuthHttpPorts & { legacyClientKind?: 'static' };
+  discovery?: OAuthHttpPorts & { legacyClientKind?: 'static'; discoveryUrl?: string };
 };
 export type GrantResult = { kind: 'legacy' } | { kind: 'empty' } | { kind: 'verified'; tokens: OAuthTokenSet };
