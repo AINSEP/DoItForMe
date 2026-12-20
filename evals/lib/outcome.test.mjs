@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { classifyError, gradeChecks, harnessError, mergeCaptureOutcome, tally } from './outcome.mjs';
-import { aggregate, hasFailingOutcome } from './report.mjs';
+import { aggregate, hasFailingOutcome, passRate } from './report.mjs';
 
 test('setup, fixture, browser and model stops are harness errors', () => {
   for (const [error, phase] of [
@@ -116,4 +116,39 @@ test('mixed attempts keep the distinct causes and never exit clean', () => {
   assert.equal(hasFailingOutcome({ attempts: [attempt('pass')], rows: aggregate([attempt('pass')]), failIndividualAttempts: true }), false);
   assert.equal(aggregate([attempt('pass'), attempt('fail')])[0].status, 'flaky');
   assert.equal(aggregate([attempt('fail'), attempt('harness-error')])[0].status, 'fail');
+});
+
+test('unknown rejections produce coded attempts and allow subsequent cases', async () => {
+  const { failureAttempt } = await import('./outcome.mjs');
+  const circular = {};
+  circular.self = circular;
+  const attempts = ['synthetic rejection', 42n, circular].map((error) => failureAttempt(error));
+  assert.deepEqual(attempts.map(({ status }) => status), Array(3).fill('harness-error'));
+  assert.deepEqual(attempts.map(({ code }) => code), Array(3).fill('EVAL_UNEXPECTED_FAILURE'));
+  assert.doesNotThrow(() => JSON.stringify(attempts));
+});
+
+test('mixed grading shows the app failure and counts only behavior attempts in its rate', () => {
+  const [row] = aggregate([attempt('harness-error', { reason: 'host stopped' }), attempt('pass'),
+    attempt('fail', { reason: 'wrong page' })]);
+  assert.equal(row.status, 'flaky');
+  assert.equal(row.note, 'wrong page');
+  assert.equal(passRate(row), '1/2');
+});
+
+test('E01 keeps sensitive information out of eval diagnostics and reports', async (t) => {
+  const { mkdtemp, readFile, rm } = await import('node:fs/promises');
+  const { writeReport } = await import('./report.mjs');
+  const { failureAttempt } = await import('./outcome.mjs');
+  const repo = await mkdtemp('.eval-report-');
+  t.after(() => rm(repo, { recursive: true, force: true }));
+  const synthetic = ['eval-fixture', 'example.test'].join('@');
+  const failure = failureAttempt(new Error(`Synthetic diagnostic for ${synthetic}`));
+  const { file } = await writeReport({ repo, tier: 'case', startedAt: '2026-12-19T12:00:00Z', options: '--summary',
+    globalError: failure.error, attempts: [attempt(failure.status, { ...failure, reply: 'synthetic raw reply' })] });
+  const outputs = await Promise.all([readFile(file, 'utf8'), readFile(file.replace(/\.md$/u, '.json'), 'utf8')]);
+  assert.equal([failure.error, ...outputs].some((output) => output.includes(synthetic)), false);
+  const report = JSON.parse(outputs[1]);
+  assert.equal(report.attempts[0].code, 'EVAL_UNEXPECTED_FAILURE');
+  assert.equal(Object.hasOwn(report.attempts[0], 'reply'), false);
 });

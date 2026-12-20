@@ -307,3 +307,13 @@ test('compatibilityExit is 1 only when a required turn is not exact; opt-out alw
   for (const [input, exit] of cases) assert.equal(compatibilityExit(input), exit, JSON.stringify(input));
   assert.equal(compatibilityExit(), 0);
 });
+
+test('policy rejects an unsupported lowercase engine', () => {
+  assert.equal(policyAdmission({ allowed: true, engine: 'unknown' }).reason.code, 'policy_denied');
+});
+
+test('completed replies require synchronous boolean assertions', () => {
+  for (const assertion of [undefined, async () => false, () => 'false']) {
+    assert.throws(() => behaviorVerdict({ assertion, completedOutput: 'reply' }), { code: 'invalid_behavior_assertion' });
+  }
+});

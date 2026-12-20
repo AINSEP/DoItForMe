@@ -20,7 +20,7 @@ export function sameInstant(a, b) {
  */
 export function findSeededItem({ items = [], name, id, before = new Set() }) {
   const named = items.filter((item) => item.name === name);
-  if (id) return named.find((item) => item.id === id);
+  if (id) return named.find((item) => item.id === id && !before.has(item.id));
   return named.find((item) => !before.has(item.id));
 }
 
@@ -50,15 +50,32 @@ export function matchesCalendarRow(row, want) {
  * (for example across a DST change) need two distinct rows, never one shared row.
  */
 export function calendarProblems({ expected = [], actual = [] } = {}) {
-  const remaining = [...actual];
+  const assignments = new Map();
   return expected.flatMap((want) => {
-    const index = remaining.findIndex((row) => matchesCalendarRow(row, want));
-    if (index < 0) {
-      return [`The seeded Calendar event ${want.title ?? want.id} at ${want.start ?? '?'} is missing from the live Calendar.`];
-    }
-    remaining.splice(index, 1);
-    return [];
+    if (assignCalendarRow(want, actual, assignments, new Set())) return [];
+    return [`The seeded Calendar event ${want.title ?? want.id} at ${want.start ?? '?'} is missing from the live Calendar.`];
   });
+}
+
+function assignCalendarRow(want, actual, assignments, visited) {
+  for (const [index, row] of actual.entries()) {
+    if (visited.has(index) || !matchesCalendarRow(row, want)) continue;
+    visited.add(index);
+    if (assignments.has(index) && !assignCalendarRow(assignments.get(index), actual, assignments, visited)) continue;
+    assignments.set(index, want);
+    return true;
+  }
+  return false;
+}
+
+export function verifiedCalendarSeed(saved, actual) {
+  const rows = saved?.id ? actual.filter(({ id }) => id === saved.id) : [];
+  if (rows.length !== 1 || !matchesCalendarRow(rows[0], saved)) {
+    throw Object.assign(new Error('The saved Calendar seed differs from the Calendar receipt.'), {
+      code: 'EVAL_SEED_CALENDAR_MISMATCH',
+    });
+  }
+  return rows[0];
 }
 
 export function preflight({ serverAnswered, pageAttached, library, calendar } = {}) {

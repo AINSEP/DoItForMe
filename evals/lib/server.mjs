@@ -45,43 +45,45 @@ export async function stopTree({ pid, log = () => {} }) {
   for (const p of tree.filter(alive)) { try { process.kill(p, 'SIGKILL'); } catch { /* gone */ } }
 }
 
-async function waitFor({ child, test, timeoutMs, logFile, what, log, allowCleanExit = false }) {
+async function waitFor({ child, test, timeoutMs, what, log, allowCleanExit = false }) {
   let text = '';
   child.stdout.on('data', (d) => { text += d; });
   child.stderr.on('data', (d) => { text += d; });
   const started = Date.now();
-  const failure = () => {
-    if (child.startupError) return `${what} could not start: ${child.startupError}. See ${logFile}.`;
-    if (child.signalCode !== null) return `${what} was killed by ${child.signalCode}. See ${logFile}.`;
-    if (child.exitCode !== null && !(allowCleanExit && child.exitCode === 0)) {
-      return `${what} exited early (code ${child.exitCode}). See ${logFile}.`;
-    }
-    return undefined;
-  };
   while (Date.now() - started < timeoutMs) {
-    const problem = failure();
-    if (problem) throw new Error(problem);
+    const problem = earlyExit({ child, allowCleanExit, what });
+    if (problem) throw problem;
     if (allowCleanExit && child.exitCode === 0) return;
     if (test({ text, child })) return;
     await sleep(500);
   }
   // One last look so a startup failure at the timeout boundary is not masked by the timeout.
-  const problem = failure();
-  if (problem) throw new Error(problem);
+  const problem = earlyExit({ child, allowCleanExit, what });
+  if (problem) throw problem;
   await stopTree({ pid: child.pid, log });
-  throw new Error(`${what} did not finish within ${timeoutMs / 1000}s. See ${logFile}.`);
+  throw hostError('EVAL_HOST_TIMEOUT', `${what} did not finish within ${timeoutMs / 1000}s. Check the build or host log.`);
+}
+
+function hostError(code, message, cause) {
+  return Object.assign(new Error(message, { cause }), { code });
+}
+
+function earlyExit({ child, allowCleanExit, what }) {
+  if (child.startupError) {
+    return hostError('EVAL_HOST_SPAWN_FAILED', `${what} could not start. Check the command and working directory.`, child.startupError);
+  }
+  if (child.signalCode !== null) return hostError('EVAL_HOST_EXITED', `${what} stopped after receiving a signal. Check the build or host log.`);
+  if (child.exitCode !== null && !(allowCleanExit && child.exitCode === 0)) {
+    return hostError('EVAL_HOST_EXITED', `${what} exited early with code ${child.exitCode}. Check the build or host log.`);
+  }
 }
 
 function launch({ command, args, cwd, env, logFile }) {
   const out = createWriteStream(logFile);
   const child = spawn(command, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
   // Capture the first spawn error synchronously: it can arrive before waitFor starts polling.
-  child.once('error', (error) => {
-    if (child.startupError) return;
-    const reason = String(error?.message ?? error)
-      .replace(/[\u0000-\u001f\u007f]+/gu, ' ').replace(/\s+/gu, ' ').trim().slice(0, 200);
-    child.startupError = reason || 'the app host reported no reason. Check the host command, working directory, environment and log, then retry';
-  });
+  child.once('error', (error) => { child.startupError = error; });
+  child.once('close', () => out.end());
   child.stdout.pipe(out);
   child.stderr.pipe(out);
   return child;
@@ -91,7 +93,7 @@ function launch({ command, args, cwd, env, logFile }) {
 export async function buildApp({ repo, logFile, timeoutMs = 900_000, log = () => {} }) {
   const child = launch({ command: 'pnpm', args: ['--filter', 'difm-desktop', 'run', 'build:web'], cwd: repo, env: process.env, logFile });
   log(`building the app (PID ${child.pid}), log ${logFile}`);
-  await waitFor({ child, test: ({ child: c }) => c.exitCode === 0, timeoutMs, logFile, what: 'The build', log, allowCleanExit: true });
+  await waitFor({ child, test: ({ child: c }) => c.exitCode === 0, timeoutMs, what: 'The build', log, allowCleanExit: true });
 }
 
 /** Starts the built web host (dist/web/web-host) with `dataDir` on `port`; returns its PID and URL. */

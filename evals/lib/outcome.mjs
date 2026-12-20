@@ -1,3 +1,6 @@
+import { redactSecrets } from '@jini-ai/core/redaction';
+import { sanitizeUntrustedText } from '@jini-ai/core/text';
+
 // One graded outcome per attempt: pass, fail (the app behaved badly) or harness-error (the
 // harness, host, fixture or model access stopped the case). Only fail counts against the app.
 // Skipped and owner-required stay dispositions, outside the three grades.
@@ -23,14 +26,36 @@ export class HarnessError extends Error {
 
 export const harnessError = (reason, cause) => new HarnessError(reason, cause === undefined ? undefined : { cause });
 
+export function preflightError(reason, cause) {
+  return Object.assign(harnessError(`Preflight failed: ${reason}`, cause), { code: 'EVAL_PREFLIGHT_FAILED' });
+}
+
+const diagnosticCodes = new Set([
+  'EVAL_APPROVAL_CLICK_TIMEOUT', 'EVAL_HOST_SPAWN_FAILED', 'EVAL_HOST_EXITED', 'EVAL_HOST_TIMEOUT',
+  'EVAL_PREFLIGHT_FAILED', 'EVAL_SEED_CALENDAR_MISMATCH', 'EVAL_SEED_IMPORT_FAILED', 'EVAL_SEED_FILE_MISSING', 'EVAL_SEED_DOCUMENT_CONTENT',
+]);
+
+function failureCode(error) {
+  return diagnosticCodes.has(error?.code) ? error.code : 'EVAL_UNEXPECTED_FAILURE';
+}
+
 const short = (text, max = 300) => {
   const value = String(text ?? '').replace(/\s+/gu, ' ').trim();
   return value.length > max ? value.slice(0, max - 1) + '…' : value;
 };
 
+export function redactEvalText(text) {
+  return redactSecrets({ input: text }, { redactPii: true });
+}
+
+export function safeDiagnostic(text, maxLength = 300) {
+  return sanitizeUntrustedText({ text: redactEvalText(String(text ?? '')) }, { maxLength });
+}
+
 export function errorMessage(error) {
-  if (error instanceof Error) return error.message || error.name;
-  return typeof error === 'string' ? error : JSON.stringify(error);
+  if (error instanceof Error) return safeDiagnostic(error.message || error.name);
+  if (typeof error === 'string') return safeDiagnostic(error);
+  return 'The eval operation rejected with a non-Error value.';
 }
 
 // Errors that prove the live app misbehaved: a card or consent boundary the scenario did not
@@ -48,6 +73,10 @@ const APP_BEHAVIOR = [
   /Download failed/i,
 ];
 
+function isHarnessError(error) {
+  return error instanceof HarnessError || error?.harness === true;
+}
+
 /**
  * Maps a thrown error to a graded outcome. `phase` is where it happened: setup (before the
  * first prompt), turn (during the model turn) or capture (after the case ran). A selector
@@ -56,13 +85,21 @@ const APP_BEHAVIOR = [
  * own crash is an app failure, not a harness fault.
  */
 export function classifyError(error, { phase = 'turn', pageErrors = [], provenFailure } = {}) {
+  return classifyFailure(error, short(errorMessage(error)), { phase, pageErrors, provenFailure });
+}
+
+export function failureAttempt(error, context = {}) {
   const message = short(errorMessage(error));
-  if (provenFailure) return { status: FAIL, reason: short(`${provenFailure} Later error: ${message}`) };
-  if (error instanceof HarnessError || error?.harness === true) return { status: HARNESS_ERROR, reason: message };
+  return { ...classifyFailure(error, message, context), error: message, code: failureCode(error) };
+}
+
+function classifyFailure(error, message, { phase = 'turn', pageErrors = [], provenFailure }) {
+  if (provenFailure) return { status: FAIL, reason: safeDiagnostic(`${provenFailure} Later error: ${message}`) };
+  if (isHarnessError(error)) return { status: HARNESS_ERROR, reason: message };
   if (phase === 'setup') return { status: HARNESS_ERROR, reason: message };
   if (APP_BEHAVIOR.some((pattern) => pattern.test(message))) return { status: FAIL, reason: message };
   if (pageErrors.length) {
-    return { status: FAIL, reason: short(`${message} Page error: ${pageErrors.join('; ')}`) };
+    return { status: FAIL, reason: safeDiagnostic(`${message} Page error: ${pageErrors[0]}`) };
   }
   return { status: HARNESS_ERROR, reason: message };
 }
@@ -72,13 +109,13 @@ export function classifyError(error, { phase = 'turn', pageErrors = [], provenFa
  * behavior failure stays a fail; anything else becomes a harness error.
  */
 export function mergeCaptureOutcome(outcome, captureError, reason = 'Capture failed after the case ran.') {
-  const message = short(captureError);
-  const capture = { captureError: message };
+  const message = safeDiagnostic(captureError);
+  const capture = { captureError: message, captureCode: 'EVAL_CAPTURE_FAILED' };
   if (outcome?.status === FAIL) {
-    return { ...outcome, ...capture, reason: short(`${outcome.reason ?? 'Observed app failure.'} ${reason} ${message}`) };
+    return { ...outcome, ...capture, reason: safeDiagnostic(`${outcome.reason ?? 'Observed app failure.'} ${reason} ${message}`) };
   }
-  if (outcome?.status === HARNESS_ERROR) return { ...outcome, ...capture, reason: short(`${outcome.reason ?? 'Harness error.'} ${message}`) };
-  return { ...(outcome ?? {}), status: HARNESS_ERROR, ...capture, reason: short(`${reason} ${message}`) };
+  if (outcome?.status === HARNESS_ERROR) return { ...outcome, ...capture, reason: safeDiagnostic(`${outcome.reason ?? 'Harness error.'} ${message}`) };
+  return { ...(outcome ?? {}), status: HARNESS_ERROR, ...capture, reason: safeDiagnostic(`${reason} ${message}`) };
 }
 
 /** Grades a finished case's checks. A bare turn timeout is inconclusive, not an app failure. */
@@ -92,9 +129,9 @@ export function gradeChecks({ checks, timedOut = false } = {}) {
   const inconclusive = ({ name, detail: text }) =>
     (timedOut && name === 'time') || (typeof text === 'string' && text.startsWith('check error:'));
   if (failed.every(inconclusive)) {
-    return { status: HARNESS_ERROR, reason: short(`No app outcome was proven; checks did not complete: ${detail}`) };
+    return { status: HARNESS_ERROR, reason: safeDiagnostic(`No app outcome was proven; checks did not complete: ${detail}`) };
   }
-  return { status: FAIL, reason: short(detail) };
+  return { status: FAIL, reason: safeDiagnostic(detail) };
 }
 
 /** Attempt-level totals: the three grades separately, dispositions kept apart. */
