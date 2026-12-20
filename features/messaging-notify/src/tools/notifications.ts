@@ -16,7 +16,7 @@ export function bindNotificationCommands(notifications: Notifications) {
 
 function notificationViewCommands(notifications: Notifications) {
   const { service, navigation, wake, changed } = notifications;
-  const [, preferences, save] = notificationRequest.options;
+  const [, preferences, save, , retry] = notificationRequest.options;
   return [
     command({ output: jsonOutput, id: 'notification.inbox',
       description: 'Read the desktop notification inbox (up to 30 recent items) and unread count.\nUse when: Checking recent alerts, unread desktop notifications, or finding a notification id before calling notification.open, notification.read, or notification.retry.\nDon\'t use when: Reading notification trigger settings or quiet hours — use notification.preferences instead; reading the urgent dashboard summary — use dashboard.get instead.\nArguments: None (empty object {}).\nReturns: Object with entries (array of desktop notification records with id, title, body, target, severity, read/delivery state) and unread count (plus open navigation request for user callers).\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code INPUT on unexpected fields, or UNAVAILABLE if disabled.\nKeywords: notification inbox, alerts, unread notifications, bell list. Examples: "Show me my recent notifications"; "Do I have any unread alerts?".',
@@ -53,7 +53,7 @@ function notificationViewCommands(notifications: Notifications) {
 }
 
 function notificationDeliveryCommands(notifications: Notifications) {
-  const { service, navigation, changed } = notifications;
+  const { service, navigation, wake, changed } = notifications;
   const [, , , read, retry, acknowledge] = notificationRequest.options;
   return [
     command({ output: jsonOutput, id: 'notification.read',
