@@ -37,10 +37,10 @@ for (const file of tests.filter(file => file.startsWith(tools))) measure('.', [f
 
 await new Report({
   tempDirectory, reportsDirectory: output, reporter: ['lcovonly', 'json-summary', 'text-summary'],
-  // Include untouched modules so a new workspace cannot disappear from the denominator.
+  // Include untouched sources in the denominator and apply exclusions after source-map remapping.
   all: true, extension: ['.js', '.jsx', '.ts', '.tsx', '.mjs', '.mts', '.cjs', '.cts'],
   exclude: ['**/dist/**', '**/*.d.ts', '**/*.test.*', regressions],
-  excludeNodeModules: true,
+  excludeAfterRemap: true, excludeNodeModules: true,
 }).run();
 
 // Istanbul uses absolute keys. Keep the uploaded summary portable.
