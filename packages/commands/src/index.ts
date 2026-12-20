@@ -349,7 +349,11 @@ export class CommandRegistry<C extends Caller> {
       return await this.#observe({ id, input, caller, output });
     } catch (error) {
       this.#options.log({ ...entry, state: 'failed' });
-      if (error instanceof ApprovalChanged) throw new CommandRefusal(CHANGED, error.message, { cause: error });
+      if (error instanceof ApprovalChanged) {
+        // Keep stale consent retryable and surface deliberate command guidance.
+        const reason = error.cause instanceof CommandRefusal ? error.cause.reason : undefined;
+        throw new CommandRefusal(CHANGED, reason || error.message, { cause: error });
+      }
       throw error;
     }
   }
