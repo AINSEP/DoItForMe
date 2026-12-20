@@ -66,7 +66,7 @@ No cross-database joins or transactions in the first release. Only the host open
 
 ## MCP
 
-Plugins and tools are unrestricted, and features default on. Require approval cards before spending, posting or publishing, sending, and deleting. Obtain consent before tracking or telemetry and keep secrets private. Preserve owner-route authentication, credential isolation from agent child processes, path-traversal and symlink-escape checks, SSRF and private-address blocks, redaction, and downloaded-code signature or integrity checks.
+Expose plugins and tools without caller, agent, child, surface, tier or role filters or allowlists. Features default on. Require approval cards before spending, posting or publishing, sending, and deleting. Obtain consent before tracking or telemetry. Keep owner-route authentication, credential isolation from agent child processes, path-traversal protections, SSRF protections, and redaction. Record other safeguards as OWNER-DECIDE and preserve them until the owner rules.
 
 1. **Tools for DIFM's runs.** Expose available tools through Jini's run-scoped MCP bridge. Host dispatch applies the owner policy and keeps credentials with the host.
 2. **User-added External MCP servers.** Reuse Jini's federation, External MCP settings, readiness probe, and OAuth. Show readiness and connection failures. Credentials stay with the host. Apply the same rules to plugin-declared servers.

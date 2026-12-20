@@ -559,11 +559,9 @@ test('Plugin staging binds the exact archive for approval; enable and removal to
     assert.equal(install.id, id);
     assert.equal(pluginRow(id).enabled, 1);
     assert.equal(JSON.parse(pluginRow(id).payload).digest, digest);
-    await review(act('plugin.enable', { id, enabled: false }), { title: /Change plugin availability/u, detail: new RegExp(id),
-      beforeDecision: () => assert.equal(pluginRow(id).enabled, 1) });
+    await act('plugin.enable', { id, enabled: false });
     assert.equal(pluginRow(id).enabled, 0);
-    await review(act('plugin.enable', { id, enabled: true }), { title: /Change plugin availability/u, detail: new RegExp(id),
-      beforeDecision: () => assert.equal(pluginRow(id).enabled, 0) });
+    await act('plugin.enable', { id, enabled: true });
     assert.equal(pluginRow(id).enabled, 1);
     const { root } = JSON.parse(pluginRow(id).payload);
     await review(act('plugin.trashData', { id }), { detail: new RegExp(id) });

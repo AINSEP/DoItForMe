@@ -53,7 +53,7 @@ export function buildSheetTools(ports: SheetToolPorts) {
       description: 'Inspect a shared CSV or XLSX in the Library. Lists worksheet names, columns, inferred types, row count and a short sample. Row 1 supplies headers. Formula values come from the saved Excel cache.',
       run: ({ data, source }) => sheets.api.inspect({ ...source, sheet: data.sheet }) }),
     tool({ id: 'sheet.query', input: query, risk: 'read',
-      description: 'Run one bounded read-only DuckDB query (including GROUP BY, SUMMARIZE or PIVOT) over the selected worksheet as table sheet. Use quoted identifiers from sheet_inspect. Returns up to 100 rows and a truncated flag.',
+      description: 'Run one bounded read-only DuckDB query (including GROUP BY, SUMMARIZE or PIVOT) over the selected worksheet as table sheet. Use quoted identifiers from sheet_inspect. Returns up to 10,000 rows or 10 MB and a truncated flag.',
       run: ({ data, source, signal }) => sheets.api.query({ ...source, sheet: data.sheet, sql: data.sql, signal }) }),
     tool({ id: 'sheet.saveResult', input: save, risk: 'local-reversible',
       description: 'Run a read-only query on a shared worksheet and save the complete bounded result (up to 10,000 rows) as a new CSV in the Library linked to this chat.',

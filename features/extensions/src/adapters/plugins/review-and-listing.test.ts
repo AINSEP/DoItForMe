@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readBundledStdio } from './bundled-stdio.ts';
-import { readPluginContributions } from './contributions.ts';
+import { readPackageFile } from './package-file.ts';
+import { hashUiFiles, readPluginContributions } from './contributions.ts';
 import { createPluginRegistry } from './registry.ts';
 import { reviewFiles } from './package-install.ts';
 import { DatabaseSync } from 'node:sqlite';
@@ -95,4 +96,32 @@ test('an installed plugin reports the shipped version only when it differs', () 
     assert.deepEqual(latestVersion({ source, version: '1.0.0' }), {}, 'not installed: no update to offer');
     assert.deepEqual(latestVersion({ record: { root }, source, version: '1.0.0' }), {}, 'installed in place');
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('a package resource larger than 256 KiB can be hashed', () => {
+  const sha256 = 'a'.repeat(64);
+  const bytes = Buffer.alloc(257 * 1024, 'x');
+  const files = new Map([
+    ['plugin.json', Buffer.from(JSON.stringify({ extensions: { difm: { ui: { version: 1, widgets: [{
+      id: 'sample', version: '1.0.0', title: 'Sample', description: 'Sample widget', tags: [],
+      runtime: { kind: 'sandbox', entry: 'index.html', sha256 },
+      propsSchema: { type: 'object' }, bindingSlots: {}, events: {}, contexts: ['page'],
+    }] } } } }))],
+    ['index.html', bytes],
+  ]);
+  const ui = readPluginContributions({ files })?.ui;
+  assert.match(hashUiFiles(files, ui)?.['index.html'] ?? '', /^[a-f0-9]{64}$/u);
+});
+
+test('a package file larger than 256 KiB can be read', async (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'difm-package-file-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const file = 'large.txt';
+  const content = 'x'.repeat(257 * 1024);
+  writeFileSync(path.join(root, file), content);
+  const record = {
+    id: 'fixture', name: 'Fixture', version: '1.0.0', family: 'agent' as const,
+    root, description: '', files: [file], skills: [], mcpServers: [], enabled: true,
+  };
+  assert.equal(await readPackageFile({ record, file }), content);
 });

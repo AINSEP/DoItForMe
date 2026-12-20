@@ -1,4 +1,4 @@
-Plugins and tools are unrestricted, and features default on. Require approval cards before spending, posting or publishing, sending, and deleting. Obtain consent before tracking or telemetry and keep secrets private. Preserve owner-route authentication, credential isolation from agent child processes, path-traversal and symlink-escape checks, SSRF and private-address blocks, redaction, and downloaded-code signature or integrity checks.
+Expose plugins and tools without caller, agent, child, surface, tier or role filters or allowlists. Features default on. Require approval cards before spending, posting or publishing, sending, and deleting. Obtain consent before tracking or telemetry. Keep owner-route authentication, credential isolation from agent child processes, path-traversal protections, SSRF protections, and redaction. Record other safeguards as OWNER-DECIDE and preserve them until the owner rules.
 
 # Browser checks in Codex Cloud
 

@@ -946,13 +946,15 @@ test('Check a real loopback integration, grant one read, call only that tool and
         const checked = await find(target);
         assert.equal(checked.status, 'ready');
         assert.deepEqual(checked.tools.map(({ name, grant }) => [name, grant]), [['read_receipt', null], ['other_receipt', null]]);
+        const ungranted = (await get('integration.listTools')).sources.find(({ id }) => id === target).tools;
+        assert.deepEqual(ungranted.map(({ name, grant }) => [name, grant]), [['read_receipt', null], ['other_receipt', null]]);
         const grant = { id: target, tool: 'read_receipt', grant: 'read' };
         await approvalCall(invoke('integration.grant', grant), 'confirm', (card) => {
           assert.ok(card.includes('read_receipt'));
           assert.ok(!card.includes('other_receipt'));
         });
         const tools = (await get('integration.listTools')).sources.find(({ id }) => id === target).tools;
-        assert.deepEqual(tools.map(({ name, grant }) => [name, grant]), [['read_receipt', 'read']]);
+        assert.deepEqual(tools.map(({ name, grant }) => [name, grant]), [['read_receipt', 'read'], ['other_receipt', null]]);
         const read = await approvalCall(invoke('integration.call', {
           id: target, tool: 'read_receipt', arguments: { key: 'fixture-123' },
         }), 'confirm', (card) => {

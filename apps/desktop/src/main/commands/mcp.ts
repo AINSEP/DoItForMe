@@ -13,22 +13,11 @@ import { rankingVocabulary } from './catalog.ts';
 import { commandUsage } from './command-usage.ts';
 import { authoredCommandExamples } from './command-examples.ts';
 
-import { commandToolIds, usesDifmTabTools, type ScopedCommandContext } from '@difm/contracts';
+import { commandToolIds, type ScopedCommandContext } from '@difm/contracts';
 export { commandToolIds };
 type Scope = (input: { runId: string }) => ScopedCommandContext | null;
 const aliases = new Map(Object.entries(legacyAliases));
 export const resolveCommandId = (id: string) => aliases.get(id) ?? id;
-
-const taskTurnCommands = new Set([
-  'taskRun.progress', 'taskRun.skill', 'taskRun.references', 'taskRun.draft', 'taskRun.complete', 'integration.call', 'integration.listTools',
-]);
-const phoneCommands = new Set(['web.fetch', 'integration.listTools', 'integration.call', 'phone.saveAttachment']);
-
-const pluginReads = new Set(['plugin.search', 'plugin.describe', 'plugin.readFile', 'plugin.readNotes', 'plugin.load', 'plugin.searchLocal', 'skill.read']);
-const backgroundReads = new Set([...pluginReads, 'library.search', 'library.get']);
-const scheduledScheduleCommands = new Set(['schedule.history', 'schedule.openRun']);
-const notificationInboxCommands = new Set(['notification.inbox', 'notification.open', 'notification.read', 'notification.retry', 'notification.setOpen']);
-const historyCommands = new Set(['activity.list', 'undo.target', 'undo.apply']);
 
 function isBackground(scope: ScopedCommandContext) {
   return Boolean(scope.scheduled || scope.channelMessage);
@@ -39,67 +28,9 @@ export function isInteractiveChat(scope: ScopedCommandContext | null) {
     && !scope.skillLearning && !scope.ocrVision && !isBackground(scope));
 }
 
-function phoneAllowed(id: string, info: CommandInfo) {
-  return phoneCommands.has(id) || info.background === true || pluginReads.has(id);
-}
-
-function backgroundAllowed(scope: ScopedCommandContext, id: string, info: CommandInfo) {
-  if (scope.toolProfile !== 'full') return false;
-  if (scope.scheduled && id.startsWith('schedule.') && !scheduledScheduleCommands.has(id)) return false;
-  if (scope.scheduled && id === 'task.list') return info.risk === 'read';
-  return info.background === true || backgroundReads.has(id);
-}
-
-// Task, phone and background runs each have a closed allowlist.
-function restrictedRun(scope: ScopedCommandContext, id: string, info: CommandInfo) {
-  if (historyCommands.has(id)) return isInteractiveChat(scope);
-  if (scope.task) return taskTurnCommands.has(id);
-  if (scope.phone) return phoneAllowed(id, info);
-  return isBackground(scope) ? backgroundAllowed(scope, id, info) : undefined;
-}
-
-const restrictedToOtherRuns = (id: string) => id === 'phone.saveAttachment' || (id.startsWith('taskRun.') && taskTurnCommands.has(id));
-
-const pageControls = new Set(['get_page_context', 'page.find_elements', 'page.click', 'page.fill', 'page.select_option', 'page.scroll_to', 'page.highlight']);
-pageControls.add('page.context');
-
-function desktopContextAvailable(scope: ScopedCommandContext, id: string) {
-  if (notificationInboxCommands.has(id)) return Boolean(scope.pageControl && isInteractiveChat(scope));
-  return !pageControls.has(id) || Boolean(scope.pageControl);
-}
-
-function browserCommand(scope: ScopedCommandContext, id: string) {
-  if (id.startsWith('tab.')) return usesDifmTabTools(scope.browserControl);
-  if (id === 'browser.control_status') return scope.browserChat === true;
-  if (id.startsWith('logins.')) return scope.browserChat === true;
-  return undefined;
-}
-
-function turnCanUseCommands(scope: ScopedCommandContext | null): scope is ScopedCommandContext {
-  return !!scope && !scope.skillLearning && !scope.ocrVision;
-}
-
-function foregroundCommand(scope: ScopedCommandContext, id: string) {
-  const browser = browserCommand(scope, id);
-  if (browser !== undefined) return browser;
-  if (restrictedToOtherRuns(id)) return false;
-  if (scope.toolProfile === 'skills') return id === 'skill.read' || id === 'plugin.readFile';
-  if (scope.toolProfile === 'memory') return /^(memory|library|pdf|sheet|web|weather)\./u.test(id);
-  return scope.toolProfile === 'full' && desktopContextAvailable(scope, id);
-}
-
-function backgroundTabCommand(scope: ScopedCommandContext, id: string) {
-  if (!(scope.task || scope.scheduled) || !scope.browserAccess || !id.startsWith('tab.')) return undefined;
-  return !scope.channelMessage && !scope.phone && scope.browserAccess !== 'none' && scope.browserControl === 'playwright';
-}
-
-function allowed(scope: ScopedCommandContext | null, id: string, info: CommandInfo) {
-  if (!turnCanUseCommands(scope) || info.uiOnly) return false;
-  return backgroundTabCommand(scope, id) ?? restrictedRun(scope, id, info) ?? foregroundCommand(scope, id);
-}
-
+// Active runs share the same registry. Each handler resolves the state it needs when called.
 const commandAvailable = (scope: ScopedCommandContext | null, info: CommandInfo, allowCommand?: (id: string) => boolean) =>
-  allowCommand?.(info.id) !== false && allowed(scope, info.id, info);
+  Boolean(scope) && !info.uiOnly && allowCommand?.(info.id) !== false;
 
 /** Metadata-only, unpaginated view of the same command access policy used by the chat tools. */
 export function listCommandAvailability(registry: DesktopRegistry, scope: ScopedCommandContext | null, allowCommand?: (id: string) => boolean) {
@@ -259,7 +190,7 @@ function describeHumanStep(info: CommandInfo) {
 function admission(context: SurfaceContext, info: CommandInfo, allowCommand?: (id: string) => boolean) {
   const { scope } = context;
   if (info.uiOnly && info.humanStep) {
-    return allowCommand?.(info.id) !== false && scope?.toolProfile === 'full' && restrictedRun(scope, info.id, info) === undefined;
+    return Boolean(scope) && allowCommand?.(info.id) !== false;
   }
   return commandAvailable(scope, info, allowCommand);
 }

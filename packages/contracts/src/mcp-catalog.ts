@@ -1,6 +1,6 @@
-export const maxMcpCatalogTools = 512;
-export const maxMcpDescriptionLength = 2048;
-export const maxMcpCatalogBytes = 1_048_576;
+export const maxMcpCatalogTools = 10_000;
+export const maxMcpDescriptionLength = 16_384;
+export const maxMcpCatalogBytes = 10 * 1024 * 1024;
 const maxCatalogDepth = 64;
 const encoder = new TextEncoder();
 

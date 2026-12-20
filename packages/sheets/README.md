@@ -17,7 +17,7 @@ cache and asks Excel to recalculate on load.
 
 Open up to 12 MiB, with a 48 MiB XLSX expansion limit, 20 worksheets, 50,000 rows and
 256 columns per worksheet, and 200,000 cells across the workbook. Query previews return
-up to 100 rows or 96 KB. Saving a query accepts up to 10,000 rows or 10 MB and rejects partial
+up to 10,000 rows or 10 MB. Saving a query accepts up to 10,000 rows or 10 MB and rejects partial
 results. DuckDB runs in memory with external access and extension loading disabled, a
 five-second analysis deadline, and a buffer-manager memory cap. File decoding precedes
 the analysis deadline.

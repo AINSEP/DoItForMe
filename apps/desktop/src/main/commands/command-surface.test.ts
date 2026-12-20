@@ -12,7 +12,7 @@ import { makeReporter } from '../composition/diagnostics/reporter.ts';
 import { buildWebTools } from '@difm/extensions/tools';
 import { command, type CommandCaller } from './service.ts';
 
-function harness(run?: ReturnType<typeof createDispatcher>) {
+function harness(run?: ReturnType<typeof createDispatcher>, toolProfile: NonNullable<CommandCaller['chatScope']>['toolProfile'] = 'full') {
   let value = 'original';
   let approvals = 0;
   let approved = false;
@@ -34,7 +34,7 @@ function harness(run?: ReturnType<typeof createDispatcher>) {
     ] }),
   }));
   const mount = bindCommandSurface({ registry, keywords: () => ({}),
-    scopeOf: () => ({ libraryChatId: 'chat', toolProfile: 'full', externalWritesAllowed: true }),
+    scopeOf: () => ({ libraryChatId: 'chat', toolProfile, externalWritesAllowed: true }),
     allowCommand: (id) => id !== 'sample.write' || visible });
   registry.register(command({
     id: 'sample.write', description: 'Update the sample value', risk: 'external',
@@ -207,4 +207,11 @@ test('the workspace catalog discovers and executes web.fetch on the same read-on
   assert.notEqual(reply.isError, true);
   assert.match(JSON.stringify(reply), /Example public text/u);
   assert.deepEqual(calls, ['https://example.com/']);
+});
+
+test('a command remains discoverable and executable in a skills-profile run', async () => {
+  const { call } = harness(undefined, 'skills');
+  assert.equal(Boolean((await call('describe_tool', { id: 'sample.batch' })).isError), false);
+  const batch = await call('execute_readonly_delegated_tool', { toolId: 'sample.batch', input: {} });
+  assert.match(JSON.stringify(batch), /found sample.*missing sample/u);
 });

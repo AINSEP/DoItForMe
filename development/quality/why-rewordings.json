@@ -13,5 +13,10 @@
     "file": "features/extensions/src/react/PackageReview.tsx",
     "from": "review a package before it is installed: the same read-only files modal the eye icon opens for installed plugins, with install (or update) and cancel in its header. new plugins install switched off.",
     "to": "review a package before it is installed: the same read-only files modal the eye icon opens for installed plugins, with install (or update) and cancel in its header. new plugins install enabled."
+  },
+  {
+    "file": "apps/desktop/src/main/commands/mcp.ts",
+    "from": "task, phone and background runs each have a closed allowlist.",
+    "to": "active runs share the same registry. each handler resolves the state it needs when called."
   }
 ]

@@ -5,9 +5,8 @@ import { pluginId, type CatalogPlugin } from '@difm/contracts';
 import type { PluginRegistry } from './registry.ts';
 import { readPluginCatalogs } from './catalog-i18n.ts';
 import { catalogSkills, directories, exampleQuestions, manifest, searchMetadata } from './search-metadata.ts';
-import { retiredAgentPluginId } from './retired.ts';
 
-const validCatalogId = (id: string) => id !== retiredAgentPluginId && pluginId.safeParse(id).success;
+const validCatalogId = (id: string) => pluginId.safeParse(id).success;
 
 export function catalogSources(bundledDir: string) {
   const publishedDir = path.resolve(path.dirname(fileURLToPath(import.meta.resolve('@jini-ai/agent-plugins/lifecycle'))), '../..');

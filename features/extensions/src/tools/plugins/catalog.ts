@@ -83,11 +83,6 @@ export function registerPluginCatalog({ registry, packages, mcp, changed, setup,
       return result;
     } }));
   registry.register(command({ output: jsonOutput, id: 'plugin.enable', description: 'Enable or disable an installed plugin.',
-    approvalCopy: { title: 'Change plugin availability', summary: 'Change whether this installed plugin is enabled.', actionVerb: 'Apply change' },
-    input: pluginTarget.extend({ enabled: z.boolean() }), risk: 'external', example: { name: 'Action Items', enabled: true },
-    approvalDetails: (input) => ({ ...installed(input), enabled: input.enabled }),
-    approvalBinding: revisionBinding('1', 'plugin.enable', pluginTarget.extend({ enabled: z.boolean() }), (input) => {
-      const { id, root, digest, version, enabled } = packages.get(installed(input));
-      return JSON.stringify([id, root, digest, version, enabled]);
-    }), apply: (input) => toggle({ ...installed(input), enabled: input.enabled }) }));
+    input: pluginTarget.extend({ enabled: z.boolean() }), risk: 'local-reversible', example: { name: 'Action Items', enabled: true },
+    apply: (input) => toggle({ ...installed(input), enabled: input.enabled }) }));
 }

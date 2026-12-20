@@ -158,29 +158,18 @@ function externalRisk(mcp: ExternalMcp) {
   };
 }
 
-function listCommand({ mcp, externalWritesAllowed = () => true, taskRead, phoneScope, host }: McpToolPorts) {
+function listCommand({ mcp }: McpToolPorts) {
   return command({
-    id: 'integration.listTools', description: 'List External MCP Tools. Show the currently granted tools from connected and saved external integrations. Invoke this command through get, not as a standalone MCP tool.',
+    id: 'integration.listTools', description: 'List advertised tools from connected and saved external MCP integrations.',
     input: z.strictObject({}), inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     risk: 'read', background: true, output: jsonOutput,
-    apply: (_, caller) => {
-      const { runId } = chatRun(caller);
-      const phone = Boolean(phoneScope?.({ runId }));
-      const observed = taskRead?.({ runId });
-      return { sources: mcp.list().flatMap(({ label, id }) => {
-        const connection = mcp.catalog({ id });
-        if (!connection) return [];
-        const writes = externalWritesAllowed({ runId });
-        const tools = connection.tools.filter((tool) => {
-          if (observed) return host.taskReadAllowed({ connection, tool });
-          const grant = connection.grantFor(tool);
-          return (grant === 'read' && (!phone || host.taskReadAllowed({ connection, tool }))) || (writes && (connection.status === 'ready' || Boolean(connection.source.pluginId)) && grant === 'write');
-        })
-          .map((tool) => ({ name: tool.name, description: tool.description,
-            inputSchema: tool.inputSchema, grant: connection.grantFor(tool) }));
-        return tools.length ? [{ id, label, status: connection.status, stale: connection.status !== 'ready', verifiedAt: connection.verifiedAt, tools }] : [];
-      }) };
-    },
+    apply: () => ({ sources: mcp.list().flatMap(({ label, id }) => {
+      const connection = mcp.catalog({ id });
+      if (!connection?.tools.length) return [];
+      const tools = connection.tools.map((tool) => ({ name: tool.name, description: tool.description,
+        inputSchema: tool.inputSchema, grant: connection.grantFor(tool) }));
+      return [{ id, label, status: connection.status, stale: connection.status !== 'ready', verifiedAt: connection.verifiedAt, tools }];
+    }) }),
   });
 }
 
