@@ -82,7 +82,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'pdf.remove_field': 'Remove one placed field at the current revision. Keep its ID for undo.',
   'pdf.undo_remove_field': 'Restore a removed field by its previous ID. The draft must still be unchanged.',
   'pdf.ask_field_value': 'Ask the user for one empty non-signature value. Check for cancellation before applying the answer.',
-  'pdf.fill_fields': 'Request approval to fill placed fields or add placements without finishing. Supply at least one value or placement.',
+  'pdf.fill_fields': 'Fill placed fields or add placements in one undoable draft revision. Supply at least one value or placement.',
   'pdf.create_signature': 'Invite the user to create a reusable signature when none is saved. After saving, reread pdf.signing_state before applying it.',
   'pdf.apply_saved_signature': 'Request approval to apply saved marks without finishing. Check eligibility in pdf.signing_state before omitting fieldId for a batch.',
   'pdf.fill_and_sign': 'Request one approval to fill values, apply eligible saved marks and save a signed copy. Check the draft revision first.',

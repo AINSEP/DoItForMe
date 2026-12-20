@@ -82,9 +82,11 @@ async function setup(t: TestContext, fieldList: Field[], wrapSignCopy?: (signCop
   const review = Promise.withResolvers<Approval>();
   const decision = Promise.withResolvers<boolean>();
   const applied: string[] = [];
+  const approvals: Approval[] = [];
   const registry = new CommandRegistry<CommandCaller>({ newId: randomUUID, now: Date.now, log: (entry) => {
     if (entry.state === 'applied') applied.push(entry.command);
   }, approve: async (approval) => {
+    approvals.push(approval);
     review.resolve(approval);
     return decision.promise;
   } });
@@ -98,65 +100,103 @@ async function setup(t: TestContext, fieldList: Field[], wrapSignCopy?: (signCop
   const target = { id, revision: draft.revision };
   const fill = (values: (string | boolean)[], name = 'pdf.fill_fields') => registry.invoke(name, { ...target,
     values: values.map((value, i) => ({ fieldId: draft.fields[i]!.id, value })) }, agent);
-  return { api, db, source, files, originalHash: hash(original), registry, signing, state, draft, target, fill, review, decision, shown, view, applied };
+  return { api, db, source, files, originalHash: hash(original), registry, signing, state, draft, target, fill, review, decision, shown, view, applied, approvals };
 }
 
-test('fill_fields reviews normalized values once, writes nothing before approval, and undoes the whole draft revision', async (t) => {
+async function withoutApproval<T>(run: Promise<T>, s: Awaited<ReturnType<typeof setup>>) {
+  const result = await Promise.race([run, s.review.promise]);
+  assert.deepEqual(s.approvals, []);
+  return result;
+}
+
+async function undoFill(s: Awaited<ReturnType<typeof setup>>) {
+  const revision = s.state().revision;
+  assert.deepEqual((await s.registry.undo({ ...agent, turn: 'undo' })).undone, ['pdf.fill_fields']);
+  assert.deepEqual(s.state().fields, s.draft.fields);
+  assert.equal(s.state().revision, revision + 1);
+}
+
+test('fill_fields normalizes values without a card and undoes the whole draft revision', async (t) => {
   const s = await setup(t, [{ kind: 'text', label: 'Address' }, { kind: 'date', dateFormat: 'DD/MM/YYYY' }, { kind: 'name' },
     { kind: 'email' }, { kind: 'checkbox', required: false }, { kind: 'date' }]);
-  const run = s.fill(['100 Example St', '2024-02-29', signer, 'sam@example.com', false, '2026-12-09']);
-  const { preview } = await s.review.promise;
-  assert.deepEqual(preview?.rows?.map(({ value }) => value), ['100 Example St', '29/02/2024', signer, 'sam@example.com', 'Unchecked', '12/09/2026']);
-  assert.match(preview?.rows?.[0]?.label ?? '', /Address.*Page 1/u);
-  assert.deepEqual(s.state(), s.draft);
-  s.decision.resolve(true);
-  await run;
+  await withoutApproval(s.fill(['100 Example St', '2024-02-29', signer, 'sam@example.com', false, '2026-12-09']), s);
   assert.equal(s.state().revision, s.draft.revision + 1);
   assert.deepEqual(s.state().fields.map(({ value }) => value?.kind === 'text' ? value.text : value?.kind === 'checkbox' && value.checked),
     ['100 Example St', '29/02/2024', signer, 'sam@example.com', false, '12/09/2026']);
-  assert.deepEqual((await s.registry.undo({ ...agent, turn: 'undo' })).undone, ['pdf.fill_fields']);
-  assert.deepEqual(s.state().fields, s.draft.fields);
+  assert.equal(s.state().fields[0]?.label, 'Address');
+  assert.equal(s.state().fields[0]?.page, 1);
+  assert.equal(hash(s.source.bytes), s.originalHash);
+  await undoFill(s);
 });
 
-test('fill_fields decline makes no change', async (t) => {
+test('fill_fields applies directly even when an approval would be declined', async (t) => {
   const s = await setup(t, [{ kind: 'text' }]);
-  const rejected = assert.rejects(s.fill(['100 Example St']), /declined/u);
-  await s.review.promise;
   s.decision.resolve(false);
-  await rejected;
-  assert.deepEqual(s.state(), s.draft);
+  await withoutApproval(s.fill(['100 Example St']), s);
+  const value = s.state().fields[0]?.value;
+  assert.equal(value?.kind, 'text');
+  assert.equal(value.text, '100 Example St');
+  await undoFill(s);
 });
 
 test('fill_fields rejects invalid dates before showing approval or changing any fields', async (t) => {
   const s = await setup(t, [{ kind: 'text' }, { kind: 'date' }]);
-  let reviewed = false;
-  void s.review.promise.then(() => { reviewed = true; });
   for (const date of ['2025-02-29', '2026-04-31', '2026-13-01', 'today']) {
-    await assert.rejects(s.fill(['100 Example St', date]), /valid calendar date/u);
+    await assert.rejects(withoutApproval(s.fill(['100 Example St', date]), s), /valid calendar date/u);
   }
-  assert.equal(reviewed, false);
+  assert.deepEqual(s.approvals, []);
   assert.deepEqual(s.state(), s.draft);
-  const corrected = s.fill(['100 Example St', '12/09/2026']);
-  assert.equal((await s.review.promise).preview?.rows?.[1]?.value, formatPdfSigningDate('2026-12-09'));
-  s.decision.resolve(true);
-  await corrected;
-  assert.equal(s.state().fields[1]?.value?.kind, 'text');
+  await withoutApproval(s.fill(['100 Example St', '12/09/2026']), s);
+  const value = s.state().fields[1]?.value;
+  assert.equal(value?.kind, 'text');
+  assert.equal(value.text, formatPdfSigningDate('2026-12-09'));
+  await undoFill(s);
 });
 
-test('fill_fields rejects a revision conflict while waiting and refuses a completed field', async (t) => {
+test('fill_fields rejects a stale revision and refuses a completed field without a card', async (t) => {
   const s = await setup(t, [{ kind: 'text' }, { kind: 'text' }]);
-  const failed = assert.rejects(s.fill(['100 Example St']), {
-    code: 'CHANGED',
-    message: '[CHANGED] The signing draft changed. Reload it and try again.',
-  });
-  await s.review.promise;
   const first = s.draft.fields[0]!;
   const changed = await s.signing.update({ ...s.target, change: { action: 'apply', fieldId: first.id, text: 'Existing value' } });
-  s.decision.resolve(true);
-  await failed;
-  await assert.rejects(s.registry.invoke('pdf.fill_fields', { ...s.target, revision: changed.revision,
-    values: [{ fieldId: s.draft.fields[1]!.id, value: 'Another value' }, { fieldId: first.id, value: 'Overwrite' }] }, agent), /already completed/u);
+  await assert.rejects(withoutApproval(s.fill(['100 Example St']), s), {
+    code: 'INPUT',
+    message: '[INPUT] The signing draft changed. Reload it and try again.',
+  });
+  await assert.rejects(withoutApproval(s.registry.invoke('pdf.fill_fields', { ...s.target, revision: changed.revision,
+    values: [{ fieldId: s.draft.fields[1]!.id, value: 'Another value' }, { fieldId: first.id, value: 'Overwrite' }] }, agent), s), /already completed/u);
   assert.deepEqual(s.state(), changed);
+  await withoutApproval(s.registry.invoke('pdf.fill_fields', { ...s.target, revision: changed.revision,
+    values: [{ fieldId: s.draft.fields[1]!.id, value: 'Another value' }] }, agent), s);
+  const value = s.state().fields[1]?.value;
+  assert.equal(value?.kind, 'text');
+  assert.equal(value.text, 'Another value');
+  assert.deepEqual((await s.registry.undo(agent)).undone, ['pdf.fill_fields']);
+  assert.deepEqual(s.state().fields, changed.fields);
+});
+
+test('apply_saved_signature requests approval before applying a mark', async (t) => {
+  const s = await setup(t, [{ kind: 'signature' }]);
+  s.signing.adopt({ appearance: saved });
+  const run = s.registry.invoke('pdf.apply_saved_signature', s.target, agent);
+  const review = await Promise.race([s.review.promise, run]) as Approval;
+  assert.equal(review.preview?.title, 'Apply saved signature');
+  assert.deepEqual(s.state(), s.draft);
+  s.decision.resolve(false);
+  await assert.rejects(run, /declined/u);
+  assert.deepEqual(s.state(), s.draft);
+});
+
+test('finish_signing requests approval before creating a signed copy', async (t) => {
+  const s = await setup(t, [{ kind: 'signature' }]);
+  s.signing.adopt({ appearance: saved });
+  const draft = await s.signing.update({ ...s.target, change: { action: 'apply', fieldId: s.draft.fields[0]!.id } });
+  const run = s.registry.invoke('pdf.finish_signing', { ...s.target, revision: draft.revision }, agent);
+  const review = await Promise.race([s.review.promise, run]) as Approval;
+  assert.equal(review.preview?.title, 'Finish signing');
+  assert.equal(s.files.size, 1);
+  s.decision.resolve(true);
+  await run;
+  assert.ok(s.state().signedCopy);
+  assert.equal(s.files.size, 2);
 });
 
 test('saved marks are batched, limited to eligible fields, and bound to the approved appearance', async (t) => {
@@ -476,7 +516,7 @@ test('the sheet remembers its resized height without carrying an open tab to a n
   assert.equal(createViews(() => {}, preference).read('two').sheetHeight, 62);
 });
 
-test('flat agreement places and fills the known blanks in one approval without applying the signature', async (t) => {
+test('flat agreement places and fills the known blanks without a card or a signature', async (t) => {
   const s = await setup(t, [{ kind: 'signature' }]);
   s.signing.adopt({ appearance: saved });
   const find = await s.registry.invoke('pdf.find_text', { id: s.target.id }, agent) as { blankId?: string; bounds: { y: number } }[];
@@ -491,12 +531,8 @@ test('flat agreement places and fills the known blanks in one approval without a
     { kind: 'checkbox', label: 'Accept terms', value: true },
   ];
   const placements = values.map((value, index) => ({ ...value, blankId: blanks[index]!.blankId, signer }));
-  const run = s.registry.invoke('pdf.fill_fields', { ...s.target, placements }, agent);
-  const review = await s.review.promise;
-  assert.equal(review.preview?.rows?.length, 6);
   assert.equal(s.state().fields.length, 1);
-  s.decision.resolve(true);
-  await run;
+  await withoutApproval(s.registry.invoke('pdf.fill_fields', { ...s.target, placements }, agent), s);
   const { fields } = s.state();
   assert.equal(fields[0]?.value, undefined);
   assert.equal(fields.length, 7);
@@ -730,13 +766,11 @@ test('a text run with an underscore guide leaves the adjacent printed words alon
   const found = await s.registry.invoke('pdf.find_text', { id: s.target.id }, agent) as { blankId?: string }[];
   const blankId = found.find((entry) => entry.blankId)?.blankId;
   assert.ok(blankId);
-  const filled = s.registry.invoke('pdf.fill_fields', { ...s.target,
-    placements: [{ blankId, kind: 'date', value: '2026-12-09', signer }] }, agent);
-  await s.review.promise;
-  s.decision.resolve(true);
-  await filled;
+  await withoutApproval(s.registry.invoke('pdf.fill_fields', { ...s.target,
+    placements: [{ blankId, kind: 'date', value: '2026-12-09', signer }] }, agent), s);
   assert.equal(s.state().fields.length, 1);
   assert.ok(boxes.every((box) => !intersects(s.state().fields[0]!, box)));
+  await undoFill(s);
 });
 
 test('batch refusal distinguishes stale and signed revisions and the AI can start a fresh draft', async (t) => {
