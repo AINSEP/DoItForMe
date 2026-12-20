@@ -33,7 +33,7 @@ function bindOAuthSessions({ vault, fetch, openBrowser, resolveClientField }: Po
       clock: createSystemClock(), randomBytesFn: ({ byteLength }) => randomBytes(byteLength),
       listen: startLoopbackAuthorizationReceiver, vault, openBrowser,
       ...(registration && { registration: {
-        authorizationEndpoint: registration.authorizationEndpoint, tokenEndpoint: registration.tokenEndpoint, scopes: registration.scopes,
+        issuer: registration.issuer, authorizationEndpoint: registration.authorizationEndpoint, tokenEndpoint: registration.tokenEndpoint, scopes: registration.scopes,
         client: async () => {
           const { clientIdTarget, clientSecretTarget, authMethod } = registration;
           const clientId = (await resolveClientField({ pluginId, target: clientIdTarget }))?.trim();

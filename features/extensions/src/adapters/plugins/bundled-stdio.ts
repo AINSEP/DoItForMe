@@ -11,6 +11,7 @@ const endpoint = z.url({ protocol: /^https$/ }).max(2048).refine((value) => {
 });
 const descriptor = z.object({
   oauth: z.object({
+    issuer: endpoint.optional(),
     authorizationEndpoint: endpoint,
     tokenEndpoint: endpoint,
     scopes: z.array(z.string().min(1).max(256).regex(/^\S+$/)).min(1).max(20),
