@@ -259,3 +259,23 @@ Capture the registered tool IDs, input schemas, output projections, IPC payloads
 | PDF | 9,087 | Hard | `office/pdf` + pdf.js/pdf-lib adapters | U10–U12 | Revision-bound signer interaction and atomic signed-copy publication |
 | office.export | 159 | Medium | `office/export` | U13 | Stale output published after export rendered |
 | Notes and stickies | 1,533 | Medium | `office/notes`, `office/stickies` | U14–U15 | Link and quick-note revision parity, native pin/restore behavior |
+
+## Second opinion and amendments
+
+Second opinion: Gemini (Gemini Neon High), from a different pool than the author (Codex), returned AGREE-WITH-CHANGES. The coordinator (Claude) adopted these changes. Where they conflict with an earlier section, they take precedence.
+
+1. **Artifact port.** Replace the `validate: () => void` closure in `OfficeArtifacts.save` and `saveBatch` with explicit preconditions (`expectedRevision`, source and destination `ifMatch`). These are checked inside publication and can cross an RPC boundary. Move `download()` to a separate host `FileDelivery` port. A browser or desktop save dialog is not persistence.
+2. **Split the wide ports.** Split `PdfPort` into `PdfDocumentPort` (list, inspect, find, layout, pageImage, editPages, export), `PdfSigningPort` (signingState, detectFields, editDraft, applyBatch, adoptAppearance, finishSigning) and a page-local `PdfViewerState` (open, setView). Split `DeckPort` the same way: the presenter state (`present`) goes into a page-local `DeckPresenterState`.
+3. **Storage.** Keep `RevisionedStore<Row>` as the per-entity CAS primitive. Add a shared SQLite unit of work, so one transaction covers several entities: a doc plus its note writeback, `notes` plus `notes_links`, and PDF signing's draft plus appearance plus audit. Each domain has its own repository port on top of that unit of work.
+4. **Refs.** Jini ports take opaque typed refs. The `NOTE:`, `DOC:`, `LIB:` and `OFFICE:` prefix resolution stays in the DIFM adapter.
+5. **Order: vertical slice first.** U1 ships its core contracts and the memory fixture first (U1a). The SQLite and object-store adapter (U1b) follows. U2 is then proven end to end with the docs slice (U3 → U4 → U5a) before the deck, workbook and PDF lines start in parallel.
+6. **Order: export is a dispatcher.** U13 becomes an early, pluggable `office.export` dispatcher. It lands right after U2. Each format registers its exporter in the unit that ships it (U4, U6, U8, U10), so U13 no longer waits on all four. Its revision, race and late-validation fixtures stay in U13.
+7. **Order: notes.** U14 depends on a small source-writeback port defined in U1a, not on U5. Notes and docs then proceed independently.
+8. **Smaller units.**
+   - U10 → U10a (core plus pdf-lib) and U10b (pdf.js browser/node, raster, layout, corpus fixtures).
+   - U12 → U12a (viewer page plus viewer tools) and U12b (signing UI, signer gesture, signing tools).
+   - U5 → U5a (TipTap adapter plus page) and U5b (live-editor bridge, suggestion review, doc tools).
+   - U7 → U7a (editor plus chat embed) and U7b (presenter/audience pages plus deck tools).
+9. **Plugin overlap.** `@jini-ai/agent-plugins/office` reuses `spreadsheets` (analysis and DuckDB) and `slide-design` (guidance) as dependencies and does not fork them. The Office plugin manifest registers each piece as its own sub-page and tool group, so a host can drop any piece. Retiring the older `spreadsheets` page is a later Jini decision, not part of this extraction.
+10. **Electron capture.** This moves into Jini as the optional adapter `@jini-ai/office/deck/capture-electron`, behind the existing `SlideCapture` port, together with the browser capture adapter. It replaces the UNSURE keep under Deck. DIFM keeps only the window lifecycle binding.
+11. **Stickies stay in the Jini extraction, by owner order.** Gemini suggested keeping stickies out of `@jini-ai/office`. The owner's order names notes and stickies, so they stay in scope under their own `/stickies` subpath. Task creation (`toTask`) and native windows remain host ports, as already specified.
