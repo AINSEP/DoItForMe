@@ -10,6 +10,7 @@ import { it } from 'node:test';
 import type { ChatMessage } from '@jini-ai/chat';
 import type { RunProtocolEvent } from '@jini-ai/protocol';
 import { CHAT_CHANNELS } from '../contracts/bridge.ts';
+import { approvalLifetimeMs } from '@difm/contracts';
 import { CommandRefusal, CommandRegistry } from '@difm/commands';
 import { randomUUID } from 'node:crypto';
 import type { IpcMain, WebContents } from 'electron';
@@ -333,13 +334,14 @@ it('an expired AG-UI interrupt can only request another confirmation for its ori
     turn.follow({ sink: (event) => events.push(event), replay: false });
     const event = events.find((item) => item.type === EventType.CUSTOM);
     assert.ok(event?.type === EventType.CUSTOM);
-    return event.value as { exchangeId: string; retryId: string; detail: string };
+    return event.value as { exchangeId: string; retryId: string; detail: string; expiresAtMs: number };
   };
   const resume = (interruptId: string, owner = 'relay') => approvals.resume({ owner, input: {
     ...runInput, messages: [], runId: randomUUID(), parentRunId: turn.segmentId, resume: [{ interruptId, status: 'resolved', payload: 'allow' }],
   } });
   const first = card();
-  t.mock.timers.tick(120_001);
+  assert.equal(first.expiresAtMs, Date.now() + approvalLifetimeMs, 'the card expires when the command queue does');
+  t.mock.timers.tick(approvalLifetimeMs + 1);
   assert.throws(() => resume(first.exchangeId));
   assert.throws(() => resume(first.retryId, 'other'));
   resume(first.retryId);

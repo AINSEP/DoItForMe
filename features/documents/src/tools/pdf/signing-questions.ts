@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { CommandRefusal } from '@difm/commands';
-import type { PdfSignatureResponse } from '@difm/contracts';
+import { approvalLifetimeMs, type PdfSignatureResponse } from '@difm/contracts';
 import { pdfSigningLabels } from '@difm/pdf';
 import { z } from 'zod';
 import { isMark, sameSigner } from '../../adapters/pdf/signing-fields.js';
@@ -84,7 +84,7 @@ function waitForSignature({ ports: { signing, views, show }, input, caller, curr
   ports: Ports; input: Target; caller: CommandCaller; current: ReturnType<typeof readDraft>; pending: PendingRequests; signers: string[]; signal: AbortSignal;
 }) {
   const { id } = input;
-  const lifetime = AbortSignal.any([signal, AbortSignal.timeout(120_000)]);
+  const lifetime = AbortSignal.any([signal, AbortSignal.timeout(approvalLifetimeMs)]);
   const requestId = randomUUID();
   return new Promise<boolean>((resolve, reject) => {
     const stop = () => finish(false);

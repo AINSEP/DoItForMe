@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { redactData, redactError } from '../../contracts/redaction.ts';
 import { defineCommand, type CommandRegistry } from '@difm/commands';
 import type { BrowserWindow, Dialog } from 'electron';
-import type { ActiveChatApproval, ApprovalProposal, AskChatApproval, BrowserTurnGrant, ChatFailureReporter, ChatScopeReader, CommandCaller, CommandRegistrar } from '@difm/contracts';
+import { approvalLifetimeMs, type ActiveChatApproval, type ApprovalProposal, type AskChatApproval, type BrowserTurnGrant, type ChatFailureReporter, type ChatScopeReader, type CommandCaller, type CommandRegistrar } from '@difm/contracts';
 import { type PluginPackages, bindBrowserSelection } from '../composition/bridges/extensions-adapters.ts';
 import { browserOperations, type BrowserProvider, type BrowserStep } from '../../contracts/browser-provider.ts';
 import type { ActionModes } from '../action-modes/wiring.ts';
@@ -100,7 +100,7 @@ export function approveShare({ dialog, window, focus, approveActive }: {
 }) {
   return async ({ origin, signal: lifetime }: { origin: string; signal: AbortSignal }) => {
     if (lifetime.aborted) return false;
-    const signal = AbortSignal.any([lifetime, AbortSignal.timeout(120_000)]);
+    const signal = AbortSignal.any([lifetime, AbortSignal.timeout(approvalLifetimeMs)]);
     const summary = 'The AI can read the page and perform supported actions in this tab. Use Stop in Chrome to revoke access.';
     const approval = approveActive({
       signal, descriptor: { id: 'browser.shareTab', metadata: {

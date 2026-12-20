@@ -2,6 +2,7 @@ import type { ActiveChatApproval } from '@difm/contracts';
 import type { EvalBrowser } from '../../contracts/ainsep-browser.ts';
 import type { BrowserWindow, Dialog, IpcMain, IpcMainInvokeEvent } from 'electron';
 import type { DatabaseSync } from 'node:sqlite';
+import { approvalLifetimeMs } from '@difm/contracts';
 import { bindActionModeCommands } from '@difm/extensions/tools';
 import { actionModeChannels, actionModeRequest, type RuntimeId } from '../../contracts/action-modes.ts';
 import { userCall, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
@@ -34,7 +35,7 @@ type RuntimeApprovalPorts = Pick<Ports, 'window' | 'dialog' | 't' | 'approveActi
 
 async function approveRuntimeInstall(id: RuntimeId, { window, dialog, t, approveActive }: RuntimeApprovalPorts) {
   const [title, detail] = installDetails[id];
-  const signal = AbortSignal.timeout(120_000);
+  const signal = AbortSignal.timeout(approvalLifetimeMs);
   const actionVerb = 'Download and install';
   const approval = approveActive({
     signal, descriptor: { id: 'action.installRuntime', metadata: { title, summary: detail, actionVerb } },
