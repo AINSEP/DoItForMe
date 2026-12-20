@@ -111,7 +111,7 @@ for (const id of ['claude', 'codex', 'antigravity']) {
       const url = new URL(String(request));
       const toolId = decodeURIComponent(url.pathname.split('/').at(-1) ?? '');
       assert.ok(startupToolIds.includes(toolId), `unexpected descriptor fetch: ${toolId}`);
-      return Response.json({ id: toolId, description: 'Static gate descriptor', inputSchema: { type: 'object', properties: {} } });
+      return Response.json({ id: toolId, description: 'Stand in for any startup tool descriptor fetched during the turn-one gate.\nUse when: The turn-one gate assembles the bridge manifest with in-memory descriptors instead of live tools.\nDon\'t use when: A real tool invocation is needed — this test response has no handler; call the actual startup tool such as doc.read instead.', inputSchema: { type: 'object', properties: {} } });
     },
   });
   const canonical = new Set<string>(Object.values(META_TOOLS));

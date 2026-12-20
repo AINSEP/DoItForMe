@@ -18,7 +18,7 @@ export function bindMessageTools({ messaging, approveSend, externalWritesAllowed
 }) {
   return [command({
     id: 'messaging.send', input: sendInput, risk: 'external', handlesApproval: true, background: true, output: jsonOutput,
-    description: 'Send a message to the paired conversation on an enabled messaging channel. Use the channel plugin ID. Each send requires desktop approval. Treat an unknown outcome as possibly sent and do not retry it.',
+    description: 'Send a text message to the paired recipient on an enabled messaging channel after desktop approval.\nUse when: Delivering a message to the user\'s paired phone or chat channel (for example Telegram) using a plugin ID from messaging.connections.\nDon\'t use when: Checking delivery status of a message already sent — use messaging.receipt instead; showing a local desktop bell alert — use notification.test instead.\nArguments: channel (required plugin ID from messaging.connections) and text (required non-empty string, max 512 chars, no NUL characters).\nReturns: Object with status ("sent" or provider confirmation, "declined", "not_sent", "unknown", or "rate_limited") and optional messageId (use with messaging.receipt). Treat status "unknown" as possibly sent and do not retry.\nSide effects: Prompts for desktop approval, transmits an external message to the paired recipient if approved, and persists the delivery receipt.\nFails when: Throws CommandRefusal with code INPUT on invalid channel/text, ToolInputError if external sends are disallowed in this run or the channel is not enabled/connected/paired, or UNAVAILABLE if disabled.\nKeywords: send message, text phone, send telegram, message paired chat. Examples: "Send a message to my phone saying the report is ready"; "Text my paired Telegram chat with a quick summary".',
     apply: async ({ channel, text }, caller) => {
       const { context: { run }, signal, options } = chatRun(caller);
       const canSend = () => !signal.aborted && externalWritesAllowed({ runId: run.id });
@@ -35,7 +35,7 @@ export function bindMessageTools({ messaging, approveSend, externalWritesAllowed
     },
   }), command({
     id: 'messaging.receipt', input: statusInput, risk: 'read', background: true, output: jsonOutput,
-    description: 'Look up the latest receipt for an approved message_send using its channel and returned message ID.',
+    description: 'Look up the latest delivery receipt for a previously approved messaging.send call.\nUse when: Checking whether a sent message was delivered or what state was recorded for a returned messageId.\nDon\'t use when: Sending a new message — use messaging.send instead; checking overall channel connection health — use messaging.connections or messaging.status instead.\nArguments: channel (required messaging plugin ID) and messageId (required string, 1-128 chars; returned by messaging.send).\nReturns: Stored delivery receipt object for the paired recipient and messageId, or { state: "unavailable" } if none is found or the channel is not paired.\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code INPUT on invalid arguments or outside a chat run, or UNAVAILABLE if disabled.\nKeywords: message receipt, delivery status, did message send, check sent text. Examples: "Check if my last message to my phone was delivered"; "Look up the delivery receipt for that message".',
     apply: ({ channel, messageId }, caller) => {
       chatRun(caller);
       return messaging.receipt({ id: channel, messageId });
