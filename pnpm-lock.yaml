@@ -1176,15 +1176,15 @@ importers:
       '@jini-ai/core':
         specifier: 0.7.36
         version: 0.7.36
+      '@jini-ai/integrations':
+        specifier: 0.7.36
+        version: 0.7.36(kysely@0.29.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3)
       '@jini-ai/oauth':
         specifier: 0.7.36
         version: 0.7.36
       '@jini-ai/platform':
         specifier: 0.7.36
         version: 0.7.36(kysely@0.29.9)
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7
     devDependencies:
       '@types/node':
         specifier: 24.13.3

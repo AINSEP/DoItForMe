@@ -15,7 +15,7 @@ const credentials = {
   tokens: { accessToken: 'fixture-access', refreshToken: 'fixture-refresh', expiresAt: null, scopes: ['read'], tokenType: 'Bearer' },
 };
 
-async function legacyVault(t: TestContext, plaintext = JSON.stringify(credentials)) {
+async function legacyVault(t: TestContext, plaintext = JSON.stringify(credentials), open?: AesGcmSecretSealer['open']) {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
   db.exec(`CREATE TABLE mcp_oauth_vault (
@@ -30,7 +30,7 @@ async function legacyVault(t: TestContext, plaintext = JSON.stringify(credential
   const sealed = await sealer.seal({ plaintext, key: await keyring.activeKey({}), aad });
   const envelope = JSON.stringify(sealed);
   db.prepare('INSERT INTO mcp_oauth_vault VALUES (?, ?, ?)').run(binding, envelope, 7);
-  return { db, envelope, vault: createSqliteMcpOAuthVault({ db, sealer, keyring, workspaceId }) };
+  return { db, envelope, vault: createSqliteMcpOAuthVault({ db, sealer: { seal: sealer.seal.bind(sealer), open: open ?? sealer.open.bind(sealer) }, keyring, workspaceId }) };
 }
 
 test('reads a sealed legacy MCP row in place with its client and grant intact', async (t) => {
@@ -70,4 +70,13 @@ test('reports malformed sealed legacy payloads without including plaintext in th
   const sanitized = await vault.read({ binding }).then(() => false, (error: unknown) =>
     error instanceof Error && error.message === 'Stored MCP OAuth credentials could not be read.' && error.cause === undefined);
   assert.ok(sanitized, 'legacy read must reject with a secret-free error');
+});
+
+test('reports sealer read failures with a secret-free error', async (t) => {
+  const { vault } = await legacyVault(t, undefined, async () => {
+    throw new Error('synthetic-sensitive-sealer-error');
+  });
+  const sanitized = await vault.read({ binding }).then(() => false, (error: unknown) =>
+    error instanceof Error && error.message === 'Stored MCP OAuth credentials could not be read.' && error.cause === undefined);
+  assert.ok(sanitized, 'sealer read errors must be sanitized');
 });
