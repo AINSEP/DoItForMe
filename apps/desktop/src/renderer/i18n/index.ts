@@ -1,3 +1,4 @@
+import { interpolate as interpolateText } from '@jini-ai/core/text';
 import { useI18n, type I18nContextValue } from '@jini-ai/ui';
 import { dictionaries } from './dictionaries.ts';
 import { pluralMessage, type PluralMessages } from './plurals.ts';
@@ -6,7 +7,8 @@ import { fallbackLocale } from './locales.ts';
 export type Translate = I18nContextValue['t'];
 
 export function interpolate(template: string, values?: Parameters<Translate>[1]) {
-  return template.replace(/\{(\w+)\}/gu, (match, name: string) => String(values?.[name] ?? match));
+  // Jini looks for own keys and keeps tokens whose values are missing or nullish.
+  return interpolateText({ template, vars: values });
 }
 
 // Browser transport events can arrive outside the React tree.

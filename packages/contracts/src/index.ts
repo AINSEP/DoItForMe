@@ -84,6 +84,7 @@ export * from './browser-control.js';
 export * from './browser-access.js';
 export * from './computer-use.js';
 export * from './external-mcp.js';
+export * from './mcp-catalog.js';
 export * from './mcp-ui-sandbox.js';
 export * from './plugin-contributions.js';
 export { pluginUi, type PluginUi, type WidgetDefinition, type TemplateDefinition, type WidgetEntry, type TemplateEntry, type CatalogMatch, type PluginTemplateReview, type WidgetMount, widgetFramePath, widgetFrameScheme, catalogSearch, templateSelection, widgetAction } from './plugin-ui.js';

@@ -4,6 +4,7 @@ import { createToolRegistry, createToolRegistrationScope, ToolInputError } from 
 import { createToolExecutor } from '@jini-ai/daemon';
 import { buildFederatedMcpRegistrations, defaultFederationMessages, type FederationDeps, type McpSessionPort } from '@jini-ai/mcp/federation';
 import type { PrepareRunTools } from '@jini-ai/daemon/host';
+import { assertMcpCatalogBudget, assertMcpCatalogBytes, McpCatalogBudgetError, uniqueMcpCatalogTools } from '@difm/contracts';
 import type { AskChatApproval, BrowserAccess, BrowserTurnGrant, CommandCaller, CommandRegistrar } from '@difm/contracts';
 import { redactData } from '../../contracts/redaction.ts';
 import { defineCommand } from '@difm/commands';
@@ -24,8 +25,9 @@ type Companion = {
 type Prepare = PrepareRunTools<BrowserTurnGrant>;
 type Confirm = NonNullable<FederationDeps['confirmCall']>;
 const jini = { ToolInputError, createToolRegistry, createToolRegistrationScope, createToolExecutor, buildFederatedMcpRegistrations, defaultFederationMessages };
+const catalogBudget = { assertMcpCatalogBudget, assertMcpCatalogBytes, uniqueMcpCatalogTools };
 type Catalog = { prepareBrowserCatalog: (input: { session: McpSessionPort; runId: string; access?: BrowserAccess; isEnabled: () => boolean;
-  limits: typeof mcpLimits; maySend: (input: unknown) => boolean; confirmCall: (rememberKey: () => string | undefined, permits: (name: string, args: unknown) => boolean) => Confirm; jini: typeof jini }) => Promise<NonNullable<Awaited<ReturnType<Prepare>>>> };
+  limits: typeof mcpLimits; catalogBudget: typeof catalogBudget; maySend: (input: unknown) => boolean; confirmCall: (rememberKey: () => string | undefined, permits: (name: string, args: unknown) => boolean) => Confirm; jini: typeof jini }) => Promise<NonNullable<Awaited<ReturnType<Prepare>>>> };
 const command = defineCommand<CommandCaller>();
 const id = 'ainsep';
 
@@ -101,16 +103,18 @@ function bindPrepareRun({ companion, catalog, enabled, connect }: {
     let session: McpSessionPort | undefined;
     try {
       const { launch } = await (await companion()).readCompanion();
-      if (!launch || optional?.signal?.aborted) return;
+      if (!launch) return;
+      optional?.signal?.throwIfAborted();
       const connection = session = await connect(launch);
       const { prepareBrowserCatalog } = await catalog();
       const prepared = await prepareBrowserCatalog({ session: connection, runId, isEnabled: enabled, limits: mcpLimits,
-        maySend, jini, access: scope.browserAccess,
+        maySend, jini, catalogBudget, access: scope.browserAccess,
         confirmCall: (rememberKey, permits) => confirmThroughChat(scope.approveInChat, rememberKey, permits, scope.browserAccess) });
       return { ...prepared, release: () => connection.close({}) };
-    } catch {
-      // Browser unavailability does not prevent a workspace-only chat.
+    } catch (error) {
       await session?.close({}).catch(() => {});
+      if (error instanceof McpCatalogBudgetError) throw error;
+      // Browser unavailability does not prevent a workspace-only chat.
     }
   };
 }

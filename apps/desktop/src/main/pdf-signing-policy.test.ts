@@ -1,10 +1,11 @@
+import { collectTurnGuidance } from './composition/turn-guidance.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { taskTurnPlan } from '@difm/tasks/tools';
 import { bindDesktopTurnPolicy } from './desktop-agent-turn-policy.ts';
 
 test('PDF guidance surfaces invalid dates and rules out silent retries', async () => {
-  const policy = bindDesktopTurnPolicy({ readPath: () => undefined, taskTurnPlan });
+  const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(), readPath: () => undefined, taskTurnPlan });
   const scope = policy.snapshotScope({ scope: {
     externalWritesAllowed: false, libraryChatId: 'pdf-test-chat', toolProfile: 'full',
     workspace: { page: 'pdfs', timeZone: 'UTC' },

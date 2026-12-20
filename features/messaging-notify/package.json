@@ -41,12 +41,12 @@
     "@difm/commands": "workspace:*",
     "@difm/contracts": "workspace:*",
     "@difm/notifications": "workspace:*",
-    "@jini-ai/core": "0.7.28",
-    "@jini-ai/infra": "0.7.12",
-    "@jini-ai/platform": "0.7.12",
+    "@jini-ai/core": "0.7.33",
+    "@jini-ai/infra": "0.7.33",
+    "@jini-ai/platform": "0.7.33",
     "marked": "^17.0.6",
     "zod": "4.6.7",
-    "@jini-ai/ui": "0.7.23"
+    "@jini-ai/ui": "0.7.33"
   },
   "devDependencies": {
     "@types/node": "^24.13.3",

@@ -1,5 +1,6 @@
 import { agentHandle } from '@jini-ai/core/agent-handles';
 import { useT } from '@jini-ai/ui';
+import { resolveTabBarKeyTarget } from '@jini-ai/ui/tab-strip';
 import type { KeyboardEvent, ReactNode } from 'react';
 import './section-tabs.css';
 
@@ -8,19 +9,16 @@ type SectionTab = { id: string; label: string; icon?: ReactNode; tag?: string; h
 function moveTab({ event, tabs, active, select }: {
   event: KeyboardEvent<HTMLDivElement>; tabs: readonly SectionTab[]; active: string; select: (id: string) => void;
 }) {
-  const index = tabs.findIndex(({ id }) => id === active);
-  const step = getComputedStyle(event.currentTarget).direction === 'rtl' ? -1 : 1;
-  const keys: Record<string, number> = {
-    ArrowLeft: (index + tabs.length - step) % tabs.length,
-    ArrowRight: (index + step + tabs.length) % tabs.length,
-    Home: 0,
-    End: tabs.length - 1,
-  };
-  const next = keys[event.key];
-  if (next === undefined || !tabs[next]) return;
+  // Jini's resolver is left-to-right only; mirror the arrow keys in right-to-left layouts.
+  const rtl = getComputedStyle(event.currentTarget).direction === 'rtl';
+  const mirrored: Record<string, string> = { ArrowLeft: 'ArrowRight', ArrowRight: 'ArrowLeft' };
+  const key = rtl ? mirrored[event.key] ?? event.key : event.key;
+  const next = resolveTabBarKeyTarget({ tabs, activeId: active, key });
+  const target = next === null ? undefined : tabs[next];
+  if (next === null || !target) return;
   event.preventDefault();
   event.currentTarget.querySelectorAll('button')[next]?.focus();
-  select(tabs[next].id);
+  select(target.id);
 }
 
 export function TabBar({ tabs, active, select, group, label }: {

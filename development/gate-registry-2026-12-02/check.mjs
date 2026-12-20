@@ -146,7 +146,7 @@ async function signing(page, id, shot) {
   assert.match((await download).suggestedFilename(), /\.pdf$/u);
 }
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.DIFM_CHROMIUM_PATH });
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
   await go(page, '');

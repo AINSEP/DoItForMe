@@ -9,3 +9,4 @@ export { registerMemoryActions } from './memory-actions.js';
 export { registerAgentPickerCommands } from './agent-picker.js';
 export { registerPhoneRunCommands } from './phone-commands.js';
 export { phoneArtifactCommand } from './phone-artifact.js';
+export * from './turn-guidance.js';

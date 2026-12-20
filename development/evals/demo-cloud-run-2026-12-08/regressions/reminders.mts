@@ -12,14 +12,15 @@ const caller = { actor: 'agent', origin: 'ai-run', scope: randomUUID(), turn: ra
 
 function catalog(
   approve: (proposal: { risk?: string; payload: unknown }) => Promise<boolean>,
-  retryDelivery: Ports[0]['retryDelivery'] = () => assert.fail('No delivery should run in this registry-only test'),
+  delivery?: Pick<ReturnType<typeof bindScheduleDelivery>, 'retry' | 'revision'>,
   create: Ports[0]['create'] = () => assert.fail('This test must not create a reminder'),
 ) {
   const operations: Operation[] = [];
   const registry = new CommandRegistry<Caller>({ newId: randomUUID, now: Date.now, log: (row) => operations.push({ ...row }), approve });
   const service = {
     equivalent: () => undefined, list: () => [], proposals: { list: () => [] },
-    retryDelivery,
+    retryDelivery: delivery?.retry ?? (() => assert.fail('No delivery should run in this registry-only test')),
+    deliveryRevision: delivery?.revision ?? (() => assert.fail('No delivery approval should run in this registry-only test')),
     runNow: () => assert.fail('Retry must not start a scheduler run'),
     create,
   } as unknown as Ports[0];
@@ -77,7 +78,7 @@ test('owner approval retries only the original delivery receipt and does not cre
     assert.deepEqual(payload, { id: runId });
     assert.deepEqual(getDelivery.get(event(runId)), target);
     return accepted;
-  }, delivery.retry);
+  }, delivery);
   await assert.rejects(registry.invoke('schedule.retryDelivery', { id: runId }, caller), /approval was declined/);
   assert.deepEqual(getDelivery.get(event(runId)), target);
   assert.equal(wakes, 0);

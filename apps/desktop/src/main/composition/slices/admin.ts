@@ -54,7 +54,8 @@ export async function bindAdmin(ports: ServicePorts, assertSender: (input: { eve
       if (action === 'create' && backupCreate.parse(input ?? {}).passphrase === undefined) {
         return registry.invoke('workspace.backup.createLocal', {}, userCall());
       }
-      return registry.invoke('workspace.backup.' + action, action === 'schedule' ? { interval: input } : input ?? {}, userCall());
+      const args = action === 'schedule' && typeof input === 'string' ? { interval: input } : input ?? {};
+      return registry.invoke('workspace.backup.' + action, args, userCall());
     });
   }
   return backups.close;

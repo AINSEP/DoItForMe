@@ -10,10 +10,12 @@ type Props = { route: string; label: string; kicker: string; tabs: readonly [Set
   /** Section names mapped to tab ids: renders a grouped left list instead of a tab bar. */
   groups?: readonly { label: string; ids: readonly string[] }[] };
 
-export function InlinePageTabs({ route, label, kicker, tabs, groups }: Props) {
+export function InlinePageTabs({ route, label, kicker, tabs, groups, useTHook = useT, usePageTabHook = usePageTab }: Props & {
+  useTHook?: typeof useT; usePageTabHook?: typeof usePageTab;
+}) {
   const group = useId();
-  const t = useT();
-  const { tab, onTabChange } = usePageTab({ route, ids: tabs.map(({ id }) => id), fallback: tabs[0].id });
+  const t = useTHook();
+  const { tab, onTabChange } = usePageTabHook({ route, ids: tabs.map(({ id }) => id), fallback: tabs[0].id });
   const active = tabs.find(({ id }) => id === tab) ?? tabs[0];
   const heading = <PageHeading title={t(active.title ?? active.label)} kicker={t(kicker)} description={active.subtitle} />;
   return <section className={`difm-page difm-inline-tabs difm-inline-${route}`}>

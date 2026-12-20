@@ -1,3 +1,4 @@
+import { escapeXml } from '@jini-ai/core/text';
 import type { Notification } from 'electron';
 import type { NotificationChannel } from '@difm/notifications';
 import type { ChatFailureReporter, DesktopNotification } from '@difm/contracts';
@@ -24,13 +25,9 @@ export function notificationSink(host: NotificationHost, t?: NativeNotificationP
     bind: ({ open }) => bindDesktopNotificationChannel({ ...native, t, open, report }) };
 }
 
-function escapedXml({ value }: { value: string }) {
-  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-}
-
 function windowsToast({ id, title, body }: { id: string; title: string; body: string }) {
   return `<toast launch="type=click&amp;tag=${id}"><visual><binding template="ToastGeneric">
-    <text>${escapedXml({ value: title })}</text><text>${escapedXml({ value: body })}</text></binding></visual></toast>`;
+    <text>${escapeXml({ text: title })}</text><text>${escapeXml({ text: body })}</text></binding></visual></toast>`;
 }
 
 function showNative({ toast, release, fallback, report }: { toast: Notification; release: () => void; fallback: boolean; report?: ChatFailureReporter }): Promise<DesktopDispatch> {

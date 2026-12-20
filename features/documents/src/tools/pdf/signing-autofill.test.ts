@@ -3,13 +3,15 @@ import { createHash, randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { test, type TestContext } from 'node:test';
 import { CommandRegistry, type Approval } from '@difm/commands';
-import type { LibraryItem, PdfViewState } from '@difm/contracts';
+import { ToolInputError } from '@jini-ai/core';
+import type { LibraryItem, PdfListEntry, PdfViewState } from '@difm/contracts';
 import { formatPdfSigningDate } from '@difm/pdf';
 import type { PdfApi, PdfSignatureAppearance, PdfSigningFieldInput, PdfSigningRect, PdfSigningSuggestion } from '@difm/pdf';
 import { createNodePdf } from '@difm/pdf/node';
 import { PDFDocument, PDFName, PDFString, StandardFonts } from 'pdf-lib';
 import { createPdfSigning } from '../../adapters/pdf/signing.js';
-import type { PdfLibrary, PdfLibraryFile } from '../../core/pdf-library.js';
+import { pdfSignedSource, type PdfLibrary, type PdfLibraryFile } from '../../core/pdf-library.js';
+import type { VisibleDocument } from '../../core/library-ports.js';
 import type { CommandCaller } from '../command.js';
 import { registerPdfCommands } from './viewer-tools.js';
 import { createViews } from './view-commands.js';
@@ -39,6 +41,29 @@ async function agreementFixture(pages: number) {
   return doc.save();
 }
 
+function signingLibrary(source: PdfLibraryFile) {
+  const files = new Map<string, PdfLibraryFile>([[source.id, source]]);
+  const signedLinks = new Map<string, { chatId: string; item: LibraryItem }>();
+  const visible: VisibleDocument = ({ reference, chatId }) => {
+    const linked = signedLinks.get(reference);
+    if (!linked || linked.chatId !== chatId) throw new ToolInputError({ message: 'Library item is unavailable in this chat.' });
+    return linked.item;
+  };
+  const library = {
+    entry: ({ id }: { id: string }) => files.get(id), read: async ({ id }: { id: string }) => files.get(id),
+    isShared: (input: { id: string }) => input.id === source.id,
+    addSigned: async ({ id, file, link, onInsert }: Parameters<PdfLibrary['addSigned']>[0]) => {
+      const copy = { id, ...file, status: 'local', signed: true } as const;
+      const item = { id, name: file.name, sha256: hash(file.bytes), source: pdfSignedSource } as LibraryItem;
+      onInsert(item);
+      if (link?.kind === 'chat') signedLinks.set(`LIB:${id}`, { chatId: link.targetId, item });
+      files.set(id, copy);
+      return copy;
+    },
+  } as PdfLibrary;
+  return { files, library, visible };
+}
+
 async function setup(t: TestContext, fieldList: Field[], wrapSignCopy?: (signCopy: PdfApi['signCopy']) => PdfApi['signCopy'], pages = 1, supplied?: Uint8Array) {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
@@ -47,17 +72,7 @@ async function setup(t: TestContext, fieldList: Field[], wrapSignCopy?: (signCop
   db.prepare('INSERT INTO library_items VALUES (?)').run(id);
   const original = supplied ?? await agreementFixture(pages);
   const source = { id, name: 'Agreement.pdf', status: 'local', bytes: original } satisfies PdfLibraryFile;
-  const files = new Map<string, PdfLibraryFile>([[id, source]]);
-  const library = {
-    entry: ({ id }: { id: string }) => files.get(id), read: async ({ id }: { id: string }) => files.get(id),
-    isShared: (input: { id: string }) => input.id === id,
-    addSigned: async ({ id, file, onInsert }: Parameters<PdfLibrary['addSigned']>[0]) => {
-      const copy = { id, ...file, status: 'local', signed: true } as const;
-      onInsert({ id, name: file.name, sha256: hash(file.bytes) } as LibraryItem);
-      files.set(id, copy);
-      return copy;
-    },
-  } as PdfLibrary;
+  const { files, library, visible } = signingLibrary(source);
   const api = createNodePdf();
   if (wrapSignCopy) api.signCopy = wrapSignCopy(api.signCopy);
   const signing = createPdfSigning({ db, library, api, changed: () => {}, dateLocale: () => 'en-US' });
@@ -75,7 +90,7 @@ async function setup(t: TestContext, fieldList: Field[], wrapSignCopy?: (signCop
   } });
   const shown: string[] = [];
   const view = Promise.withResolvers<void>();
-  registerPdfCommands({ registry, signing, library, api,
+  registerPdfCommands({ registry, signing, library, api, visible,
     importPdfs: async () => [], exportPdf: async () => false, loadAsset: async () => new Uint8Array(),
     readPdf: async () => source, invokeAsUser: (key, input) => registry.invoke(key, input, owner),
     navigate: (page) => { shown.push(page); }, changed: () => view.resolve() });
@@ -130,7 +145,10 @@ test('fill_fields rejects invalid dates before showing approval or changing any 
 
 test('fill_fields rejects a revision conflict while waiting and refuses a completed field', async (t) => {
   const s = await setup(t, [{ kind: 'text' }, { kind: 'text' }]);
-  const failed = assert.rejects(s.fill(['100 Example St']), /draft changed/u);
+  const failed = assert.rejects(s.fill(['100 Example St']), {
+    code: 'CHANGED',
+    message: '[CHANGED] The signing draft changed. Reload it and try again.',
+  });
   await s.review.promise;
   const first = s.draft.fields[0]!;
   const changed = await s.signing.update({ ...s.target, change: { action: 'apply', fieldId: first.id, text: 'Existing value' } });
@@ -254,6 +272,29 @@ test('replacing the saved signature during approval invalidates the entire batch
   s.decision.resolve(true);
   await failed;
   assert.deepEqual(s.state(), s.draft);
+});
+
+test('pdf.open reopens a just-saved signed copy by ID or reference in the signing chat', async (t) => {
+  const s = await setup(t, [{ kind: 'signature' }]);
+  s.signing.adopt({ appearance: saved });
+  const caller = { ...agent, chatScope: { libraryChatId: 'signing-chat' } };
+  const run = s.registry.invoke('pdf.fill_and_sign', { ...s.target, values: [] }, caller);
+  await s.review.promise;
+  s.decision.resolve(true);
+  const { signedCopy } = await run as { signedCopy: { id: string; name: string } };
+  const route = `pdfs/${signedCopy.id}`;
+  const references = [signedCopy.id, `PDF:${signedCopy.id}`, `LIB:${signedCopy.id}`, `library:${signedCopy.id}`];
+  for (const id of references) {
+    const { opened } = await s.registry.invoke('pdf.open', { id }, caller) as { opened: PdfListEntry };
+    assert.equal(opened.id, signedCopy.id);
+    assert.equal(opened.name, signedCopy.name);
+    assert.equal(opened.signed, true);
+    assert.equal(opened.pages, 1);
+  }
+  assert.deepEqual(s.shown, references.map(() => route));
+  await assert.rejects(s.registry.invoke('pdf.open', { id: references[2] },
+    { ...caller, chatScope: { libraryChatId: 'other-chat' } }), /made available in this conversation/u);
+  assert.deepEqual(s.shown, references.map(() => route));
 });
 
 test('fill_and_sign approves one plan, saves a real signed copy, and leaves original bytes intact', async (t) => {

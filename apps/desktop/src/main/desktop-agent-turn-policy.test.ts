@@ -1,3 +1,4 @@
+import { collectTurnGuidance } from './composition/turn-guidance.ts';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
@@ -5,7 +6,7 @@ import { askChoiceToolId } from '@difm/contracts';
 import { bindDesktopTurnPolicy, type DesktopRunScope } from './desktop-agent-turn-policy.ts';
 
 test('fresh and resumed desktop turns retain Trash and choice-card guidance', async () => {
-  const policy = bindDesktopTurnPolicy({ readPath: () => undefined, taskTurnPlan: () => { throw new Error('Not a task runner turn'); }, toolIds: [askChoiceToolId] });
+  const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(), readPath: () => undefined, taskTurnPlan: () => { throw new Error('Not a task runner turn'); }, toolIds: [askChoiceToolId] });
   const scope: DesktopRunScope = { externalWritesAllowed: false, toolProfile: 'full', libraryChatId: 'chat',
     approveInChat: async () => false, liveDocument: async () => { throw new Error('No live document needed'); } };
   const args = { input: { agentId: 'codex', prompt: 'Remove my appointment.' }, signals: null, workDir: '/tmp', runId: 'run' };

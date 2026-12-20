@@ -1,4 +1,5 @@
-import { CommandRefusal } from '@difm/commands';
+import { revisionBinding, CommandRefusal } from '@difm/commands';
+import { statSync } from 'node:fs';
 import path from 'node:path';
 import type { VisibleDocument } from '../../core/library-ports.js';
 import { z } from 'zod';
@@ -20,6 +21,11 @@ type Ports = {
 };
 
 const listInput = z.strictObject({ query: z.string().max(240).optional().describe('Only PDFs whose name contains this text.') });
+const openInput = z.strictObject({
+  id: z.string().regex(new RegExp(`^(?:PDF:|LIB:|library:)?${pdfFileIdPattern}$`, 'u'),
+    'Use a PDF library UUID or a PDF:, LIB:, or library: reference.')
+    .transform((id) => id.replace(/^(?:PDF:|LIB:|library:)/u, '')),
+});
 const renameInput = pdfFileInput.extend({ name: z.string().trim().min(1).max(240).describe('The new file name. .pdf is added when missing.') });
 const importInput = z.strictObject({
   path: z.string().min(2).max(4096).optional().describe('Absolute path of a .pdf file on this computer. The user approves each path import.'),
@@ -40,8 +46,8 @@ export function registerPdfPageCommands({ registry, library, catalog, visible, r
     apply: ({ query }, caller) => catalog.list({ query, include: ({ id }) => mayUse(caller, id) }),
   }));
   registry.register(command({ output: jsonOutput,
-    id: 'pdf.open', input: pdfFileInput, risk: 'local-reversible',
-    description: 'Open a shared or chat-approved PDF in the PDFs page viewer. Use the exact id from pdf.list, not a file name or Folders key. Read pdf.signing_state before modifying a signing draft.',
+    id: 'pdf.open', input: openInput, risk: 'local-reversible',
+    description: 'Open a shared or chat-approved PDF in the PDFs page viewer. Use the ID returned for the signed copy, an ID from pdf.list, or a PDF or Library reference. Read pdf.signing_state before modifying a signing draft.',
     apply: async ({ id }, caller) => {
       requireAccess(id, caller);
       show(caller, pdfPageRoute(id));
@@ -61,6 +67,10 @@ function registerPdfImport({ registry, library, catalog, readPdf, requireAccess 
 }) {
   registry.register(command({ output: jsonOutput,
     id: 'pdf.import', input: importInput, risk: 'local-reversible',
+    approvalBinding: revisionBinding('1', 'pdf.import', importInput, ({ path }) => {
+      const stat = path && statSync(path, { bigint: true, throwIfNoEntry: false });
+      return JSON.stringify(stat ? [stat.dev, stat.ino, stat.size, stat.mtimeNs, stat.ctimeNs].map(String) : null);
+    }),
     description: 'Add a PDF to the PDFs page from an absolute path on this computer or from a chat attachment. ' +
       'A path import asks the user first and shares the imported PDF with the assistant.',
     riskFor: ({ path: file }, caller) => file && caller.actor !== 'user' ? 'external' : 'local-reversible',

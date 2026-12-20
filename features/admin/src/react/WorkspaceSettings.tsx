@@ -1,6 +1,6 @@
 import type { AdminUi } from './ports.ts';
 import { useEffect, useState } from 'react';
-import type { BackupBridge, BackupIndex, BackupInterval, BackupRecord, BackupSchedule } from '@difm/contracts';
+import { backupRetention, type BackupBridge, type BackupIndex, type BackupInterval, type BackupRecord, type BackupRetention, type BackupSchedule, type BackupScheduleUpdate } from '@difm/contracts';
 import { CreateBackupDialog, RestoreBackupDialog } from './BackupDialogs.tsx';
 import './workspace.css';
 
@@ -50,14 +50,26 @@ function useBackupIndex(bridge: BackupControls) {
   return { data, busy, error, modalError, clearModalError: () => setModalError(''), run };
 }
 
-function ScheduleForm({ ui, schedule, save, busy }: { schedule: BackupSchedule; save: (interval: BackupInterval) => void; busy: boolean } & { ui: AdminUi }) {
+function ScheduleForm({ ui, schedule, retention, save, busy }: {
+  schedule: BackupSchedule; retention: BackupRetention; save: (input: BackupScheduleUpdate) => void; busy: boolean;
+} & { ui: AdminUi }) {
   const { useFormats } = ui;
   const { t, date } = useFormats();
   const [interval, setInterval] = useState(schedule.interval);
-  return <form className="difm-card difm-workspace-fields difm-backup-schedule" onSubmit={(event) => { event.preventDefault(); save(interval); }}>
+  const [daily, setDaily] = useState(retention.daily);
+  const [weekly, setWeekly] = useState(retention.weekly);
+  const counts = backupRetention.safeParse({ daily, weekly });
+  const frequencyChanged = interval !== schedule.interval;
+  const retentionChanged = daily !== retention.daily || weekly !== retention.weekly;
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!counts.success || busy) return;
+    save({ ...(frequencyChanged && { interval }), ...(retentionChanged && { retention: counts.data }) });
+  };
+  return <form className="difm-card difm-workspace-fields difm-backup-schedule" onSubmit={submit}>
     <h3>{t('Automatic backups')}</h3>
     <p>{t('Automatic backups exclude saved secrets and run after 3 minutes of inactivity while the app is open. On desktop, they wait for external power.')}</p>
-    <p>{t('After each successful automatic backup, we keep the latest automatic copy and those closest to 1, 2, 5, 14 and 30 days old. We keep all manual and passphrase backups.')}</p>
+    <p>{t('After a successful automatic backup, we keep the most recent copies up to each limit. Manual backups and older backups without a recorded frequency are kept.')}</p>
     <label className="difm-workspace-field">{t('Frequency')}
       <select value={interval} onChange={(event) => setInterval(event.currentTarget.value as BackupInterval)} disabled={busy}>
         <option value="off">{t('Off')}</option>
@@ -65,9 +77,17 @@ function ScheduleForm({ ui, schedule, save, busy }: { schedule: BackupSchedule; 
         <option value="weekly">{t('Weekly')}</option>
       </select>
     </label>
+    <label className="difm-workspace-field">{t('Daily backups to keep')}
+      <input type="number" required min={1} step={1} value={Number.isNaN(daily) ? '' : daily}
+        onChange={(event) => setDaily(event.currentTarget.valueAsNumber)} disabled={busy} />
+    </label>
+    <label className="difm-workspace-field">{t('Weekly backups to keep')}
+      <input type="number" required min={1} step={1} value={Number.isNaN(weekly) ? '' : weekly}
+        onChange={(event) => setWeekly(event.currentTarget.valueAsNumber)} disabled={busy} />
+    </label>
     {schedule.failed && <p role="status">{t('The last automatic backup failed. It will retry when due.')}</p>}
     {schedule.nextAt && <p className="difm-workspace-meta">{t('Next backup due {date}', { date: date(new Date(schedule.nextAt), { dateStyle: 'medium', timeStyle: 'short' }) })}</p>}
-    <button className="difm-button" type="submit" disabled={busy || interval === schedule.interval}>{t('Save frequency')}</button>
+    <button className="difm-button" type="submit" disabled={busy || !counts.success || !(frequencyChanged || retentionChanged)}>{t('Save backup settings')}</button>
   </form>;
 }
 
@@ -134,8 +154,8 @@ function BackupSettings({ ui, bridge, useIndex = useBackupIndex }: { bridge: Bac
     <PendingRestore ui={ui} pending={pending} failed={data?.restoreFailed} busy={busy} cancel={() => run(bridge.runCancelRestore)} />
     {!data && !error && <p role="status">{t('Loading workspace backups…')}</p>}
     {data && <>
-      <ScheduleForm ui={ui} key={data.schedule.interval} schedule={data.schedule} busy={busy}
-        save={(interval) => run(() => bridge.runSchedule(interval))} />
+      <ScheduleForm ui={ui} key={`${data.schedule.interval}:${data.retention.daily}:${data.retention.weekly}`}
+        schedule={data.schedule} retention={data.retention} busy={busy} save={(input) => run(() => bridge.runSchedule(input))} />
       <BackupList ui={ui} backups={data.backups} pending={pending} busy={busy}
         download={({ id }) => run(async () => { await bridge.runDownload({ id }); })}
         restore={(backup) => setDialog({ type: 'restore', backup })} />

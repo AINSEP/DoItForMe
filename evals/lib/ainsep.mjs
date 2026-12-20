@@ -2,12 +2,12 @@ import { catalogCleanupFailure } from './failure.mjs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
-import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
-import { bundledChromium } from './browser.mjs';
+import { resolveChromiumExecutable } from './browser.mjs';
 import { fixtureURL } from './ainsep-mcp.mjs';
 import { captureSettings, finishCapture, startCapture } from './demo/cloud.mjs';
 import { uploadBytes } from './ainsep-sites/pages.mjs';
@@ -20,7 +20,7 @@ export async function buildAinsep({ directory = defaultAinsepRepo, executable: r
   if (!['darwin', 'linux'].includes(process.platform)) throw new Error('AINSEP native messaging requires macOS or Linux.');
   const repo = await realpath(directory);
   if ((await json(path.join(repo, 'package.json'))).name !== 'ainsep-in-browsers') throw new Error('Choose the AINSEP in Browsers source checkout.');
-  const executable = await realpath(requestedExecutable ?? bundledChromium());
+  const executable = await realpath(resolveChromiumExecutable(requestedExecutable));
   const product = execFileSync(executable, ['--version'], { encoding: 'utf8', timeout: 10_000 }).trim();
   const browser = /^Google Chrome for Testing\b/u.test(product) ? 'chrome-for-testing' : /^Chromium\b/u.test(product) ? 'chromium' : null;
   if (!browser || executable.includes('/Google Chrome.app/')) throw new Error('Refusing anything other than Chrome for Testing or Chromium.');
@@ -270,10 +270,26 @@ export async function openAinsep({ build, site, c, caseDir, headed, captureDir, 
       control('user.release', '/share', { tabId });
       return tabId;
     };
+    const reset = async (routes) => {
+      if (!connected) throw new Error('AINSEP companion was disconnected.');
+      if (await panel.locator('#reviews article, #requests button, #handoffs button').count()) {
+        throw new Error('AINSEP companion has pending reviews, requests or handoffs.');
+      }
+      for (const page of context.pages()) if (page !== panel) await page.close();
+      const session = await context.newCDPSession(panel);
+      try { await session.send('Storage.clearDataForOrigin', { origin: site.origin, storageTypes: 'all' }); }
+      finally { await session.detach(); }
+      for (const file of await readdir(downloads)) await rm(path.join(downloads, file), { recursive: true, force: true });
+      await rm(audit, { force: true });
+      site.reset();
+      for (const route of routes ?? []) await openPage(route);
+      site.records.length = 0;
+      await assertIsolated();
+    };
     await assertIsolated();
     log(`  verified AINSEP ${manifest.version} in ${build.browser} on ${site.origin}`);
     return { close, root, downloads, browser: build.browser, isConnected: () => connected, assertIsolated, duringTurn, setConnected, auditRows, demoTabId, revokeDemoGrant,
-      pages: () => context.pages().filter((page) => page !== panel), upload };
+      pages: () => context.pages().filter((page) => page !== panel), reset, upload };
   } catch (error) {
     await close().catch((cleanupError) => log(catalogCleanupFailure('close the isolated AINSEP profile', cleanupError)));
     throw error;

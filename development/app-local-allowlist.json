@@ -1,0 +1,297 @@
+[
+  {
+    "path": "packages/commands",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "packages/contracts",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "packages/editor",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "packages/mcp-oauth",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "packages/memory",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "packages/notifications",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "packages/pdf",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "packages/scheduler",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "packages/sheets",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "packages/storage",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/action-items",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/ainsep",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/antigravity",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/apply-to-jobs",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/apply-to-jobs/rpc.mjs",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/browser-speech",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/browser-tab",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/codex",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/computer-and-browser",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/computer-use",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/deepgram-transcription",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/difm-calendar",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/difm-playbook",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/discord",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/discord/rpc.mjs",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/email",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/email/rpc.mjs",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/fast-api",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/gmail",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/google-calendar",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/google-calendar/rpc.mjs",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/hermes-skills",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/home-assistant",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/home-assistant/rpc.mjs",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/image-gen",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/image-prompting",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/meetings",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/openai-voice",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/openai-voice/rpc.mjs",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/page-builder",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/scan-templates",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/security-guidance",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/security-guidance/rpc.mts",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/signal",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/signal/rpc.mjs",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/skill-sources",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/slack",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/slack/rpc.mjs",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/telegram",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/telegram/rpc.mjs",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/video-gen",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/video-gen/rpc.mts",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/weather",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/weather/rpc.mjs",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/web-search",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/web-search/rpc.mjs",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/whatsapp",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/whatsapp/rpc.mjs",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  },
+  {
+    "path": "plugins/agent/workspace-starter",
+    "reason": "pre-12-19, queued for Jini (see audit)",
+    "jiniGap": ""
+  }
+]

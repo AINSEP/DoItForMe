@@ -52,6 +52,7 @@ function AddMcpSource({ ui, bridge, busy, run }: { bridge: IntegrationActions; b
 
 function McpFailureNote({ ui, failure }: { failure: NonNullable<McpSourceView['failure']> } & { ui: ExtensionUi }) {
   const t = ui.useT();
+  if (failure.reason === 'catalog-budget') return <p className="difm-mcp-failure" role="status">{failure.message}</p>;
   const { reason, seconds = 0, status = 0 } = failure;
   const text = {
     timeout: t('The server did not answer within {seconds} seconds. Try Check connection again; a first start can download the server.', { seconds }),

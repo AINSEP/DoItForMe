@@ -7,8 +7,10 @@ import { bindTaskRuns } from './bridges/tasks-run.ts';
 import { createDesktopChat } from '../desktop-chat-main.ts';
 import type { ServicePorts } from './ports.ts';
 import { slices } from './manifest.ts';
+import { collectTurnGuidance, type CalendarTurnRouting } from './turn-guidance.ts';
 
-type ChatStagePorts = RunCommandResources & { ports: ServicePorts; diagnostics: Pick<Diagnostics, 'reporter' | 'dispatch' | 'bindToolLookup' | 'traceEvents'> };
+type ChatStagePorts = RunCommandResources & { ports: ServicePorts; calendarRouting?: CalendarTurnRouting;
+  diagnostics: Pick<Diagnostics, 'reporter' | 'dispatch' | 'bindToolLookup' | 'traceEvents'> };
 
 export function stageChat(resources: ChatStagePorts) {
   const { ports, integrations, workspace } = resources;
@@ -22,7 +24,7 @@ export function stageChat(resources: ChatStagePorts) {
     const autoPlugins = slices.extensions.bindAutoPlugins({ db, packages, values, publishChange });
     return createDesktopChat({
       registry: commands.registry, diagnostics: resources.diagnostics, userData, appVersion, readyRuntime, conversations, eventLog: historyReady, packages, tasks, taskRuns: bindTaskRuns(),
-      isPdfShared: pdf.library.isShared, memory, evalBrowser, observeToolCatalog,
+      isPdfShared: pdf.library.isShared, memory, evalBrowser, observeToolCatalog, routing: collectTurnGuidance(resources.calendarRouting),
       bindActivity: bindChatActivity({ activity, registry: commands.registry, reporter: resources.diagnostics.reporter, observeEvalEvent }),
       agentPluginGuidance: bindTurnGuidance({ auto: autoPlugins, activity }),
       fastApi, skills, browser, postWrite, autoPlugins, featureGuidance: { prompt: filesGuidance, keywords: filesKeywords },

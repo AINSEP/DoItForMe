@@ -1,4 +1,4 @@
-import { CommandRefusal } from '@difm/commands';
+import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { browserAccessInput, defaultBrowserAccess, scheduleInput, type BrowserAccess, type DesktopScheduleInput } from '@difm/contracts';
 import { z } from 'zod';
 import type { createDesktopSchedules } from '../adapters/schedule/service.ts';
@@ -22,7 +22,7 @@ export function registerWorkBrowserAccess(registry: TaskCommandSink, tasks: Task
     id: 'work.setBrowserAccess', risk: 'external', input, output: input, requiresRendererApproval: true,
     description: 'Set the saved browser access for an existing task (task.get) or prompt schedule (schedule.overview). The owner chooses Read-only, Full access, or None in the approval. Sign-in, payments and passwords stay human-only.',
     example: { kind: 'task', id: '00000000-0000-4000-8000-000000000001', browserAccess: 'read-only' },
-    revision: (request) => JSON.stringify(target(request)),
+    approvalBinding: revisionBinding('1', 'work.setBrowserAccess', input, (request) => JSON.stringify(target(request))),
     selectBrowserAccess: (request, browserAccess) => ({ ...request, browserAccess }),
     approval: (request) => {
       const item = target(request);

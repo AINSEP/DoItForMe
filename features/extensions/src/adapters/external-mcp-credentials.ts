@@ -1,6 +1,6 @@
 import { describeFailure } from './failures.ts';
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { redactData, redactSecrets, rememberSecret } from '@difm/contracts';
+import { assertMcpCatalogBudget, redactData, redactSecrets, rememberSecret } from '@difm/contracts';
 import type { Logger } from '@jini-ai/core/primitives';
 import type { McpSessionPort } from '@jini-ai/mcp/federation';
 import type { McpCredentials } from './external-mcp-store.ts';
@@ -65,7 +65,11 @@ export function createMcpResponseGuard() {
   const guard = ({ session, token }: { session: McpSessionPort; token?: string }): McpSessionPort => ({
     listTools: () => {
       const exactSecrets = token === undefined ? [] : [token];
-      return active.run(exactSecrets, async () => redactData(await session.listTools(), { exactSecrets, policy: 'exact-only' }));
+      return active.run(exactSecrets, async () => {
+        const tools = await session.listTools();
+        assertMcpCatalogBudget(tools);
+        return redactData(tools, { exactSecrets, policy: 'exact-only' });
+      });
     },
     callTool: guardToolCall({ session, active, token }),
     close: (input) => session.close(input),

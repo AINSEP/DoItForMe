@@ -59,9 +59,9 @@ async function waitFor({ child, test, timeoutMs, logFile, what, log }) {
   throw new Error(`${what} did not finish within ${timeoutMs / 1000}s. See ${logFile}.`);
 }
 
-function launch({ command, args, cwd, env, logFile }) {
+function launch({ command, args, cwd, env, logFile, ipc = false }) {
   const out = createWriteStream(logFile);
-  const child = spawn(command, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(command, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe', ...(ipc ? ['ipc'] : [])] });
   child.stdout.pipe(out);
   child.stderr.pipe(out);
   return child;
@@ -74,40 +74,74 @@ export async function buildApp({ repo, logFile, timeoutMs = 900_000, log = () =>
   await waitFor({ child, test: ({ child: c }) => c.exitCode === 0, timeoutMs, logFile, what: 'The build', log });
 }
 
-/** Starts the built web host (dist/web/web-host) with `dataDir` on `port`; returns its PID and URL. */
-export async function startHost({ repo, port, dataDir, logFile, hostFixtures = {}, clock, chromiumPath, trace = false, timeoutMs = 300_000, log = () => {} }) {
+async function requireEvalPort(port) {
   if (!Number.isInteger(port) || port < 1024 || port > 65535 || FORBIDDEN_PORTS.has(port)) throw new Error(`Choose an unreserved port (received ${port}).`);
   if (await portBusy(port)) throw new Error(`Port ${port} is already in use. Stop whatever runs there first; the evals never kill unknown processes.`);
+}
+
+function hostLaunch({ repo, port, dataDir, hostFixtures, clock, chromiumPath, batchReset, trace }) {
   const env = { ...process.env, DIFM_USER_DATA_DIR: dataDir, DIFM_DEV_PORT: String(port), DIFM_DEV_OPEN: '0', DIFM_REUSE_RENDERER: '0' };
   if (trace) env.DIFM_EVAL_FIXTURES = JSON.stringify(hostFixtures);
+  env.DIFM_EVAL_BATCH_RESET = batchReset ? '1' : '0';
+  if (chromiumPath) env.DIFM_CHROMIUM_PATH = chromiumPath;
   delete env.DIFM_EVAL_AINSEP_COMPANION;
   delete env.DIFM_EVAL_CLOCK;
   const preload = [];
   if (clock) {
     if (!trace) throw new Error('Demo civil time requires the isolated local eval host.');
     env.TZ = clock.timeZone;
-    if (chromiumPath) env.DIFM_CHROMIUM_PATH = chromiumPath;
     env.DIFM_EVAL_CLOCK = JSON.stringify(clock);
     preload.push('--import', path.join(repo, 'evals/fixtures/demo-clock-preload.mjs'));
   }
   if (trace && hostFixtures.ainsep) env.DIFM_EVAL_AINSEP_COMPANION = path.join(hostFixtures.ainsep.root, 'companion.json');
   const entry = trace ? path.join(repo, 'evals/fixtures/eval-host.mjs') : 'dist/web/web-host/index.js';
-  const child = launch({ command: process.execPath, args: [...preload, '--disable-warning=ExperimentalWarning', entry], cwd: path.join(repo, 'apps', 'desktop'), env, logFile });
+  return { env, args: [...preload, '--disable-warning=ExperimentalWarning', entry], cwd: path.join(repo, 'apps', 'desktop') };
+}
+
+function hostReady(text, { port, trace, clock }) {
+  if (!text.includes(`listening at http://localhost:${port}`)) return false;
+  if (trace && !text.includes('[difm] Eval browser isolation active')) {
+    throw new Error('Eval host did not confirm browser isolation. Build the current app before running evals.');
+  }
+  if (clock && !text.includes('[difm] Eval civil clock active')) throw new Error('Eval host did not install its civil clock.');
+  return true;
+}
+
+/** Starts the built web host (dist/web/web-host) with `dataDir` on `port`; returns its PID and URL. */
+/* Batch sessions use a disposable profile and also get health and IPC controls. */
+export async function startHost({ repo, port, dataDir, logFile, hostFixtures = {}, clock, chromiumPath, batchReset = false, trace = false, timeoutMs = 300_000, log = () => {} }) {
+  await requireEvalPort(port);
+  const settings = hostLaunch({ repo, port, dataDir, hostFixtures, clock, chromiumPath, batchReset, trace });
+  const child = launch({ command: process.execPath, ...settings, logFile, ipc: batchReset });
   log(`  app host PID ${child.pid}, data ${dataDir}`);
   try {
-    await waitFor({ child, timeoutMs, logFile, what: 'The app host', log, test: ({ text }) => {
-      if (!text.includes(`listening at http://localhost:${port}`)) return false;
-      if (trace && !text.includes('[difm] Eval browser isolation active')) {
-        throw new Error('Eval host did not confirm browser isolation. Build the current app before running evals.');
-      }
-      if (clock && !text.includes('[difm] Eval civil clock active')) throw new Error('Eval host did not install its civil clock.');
-      return true;
-    } });
+    await waitFor({ child, timeoutMs, logFile, what: 'The app host', log, test: ({ text }) => hostReady(text, { port, trace, clock }) });
   } catch (error) {
     await stopTree({ pid: child.pid, log });
     throw error;
   }
-  return { pid: child.pid, url: `http://localhost:${port}` };
+  return { pid: child.pid, url: `http://localhost:${port}`, alive: () => child.exitCode === null && child.signalCode === null,
+    command: (name) => hostCommand(child, name) };
+}
+
+function hostCommand(child, name) {
+  return new Promise((resolve, reject) => {
+    const finish = (error, result) => {
+      clearTimeout(timer);
+      child.off('message', reply);
+      child.off('exit', dead);
+      if (error) reject(error);
+      else resolve(result);
+    };
+    const reply = ({ command, result, error }) => {
+      if (command === name) finish(error && new Error(error), result);
+    };
+    const dead = () => finish(new Error('The eval host exited during ' + name));
+    const timer = setTimeout(() => finish(new Error('The eval host timed out during ' + name)), 15_000);
+    child.once('exit', dead);
+    child.on('message', reply);
+    child.send(name, (error) => { if (error) finish(error); });
+  });
 }
 
 /** Stops a host and waits until its port is free again, so the next case can start on it. */

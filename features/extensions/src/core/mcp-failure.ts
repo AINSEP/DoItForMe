@@ -1,4 +1,4 @@
-import type { McpFailure } from '@difm/contracts';
+import { McpCatalogBudgetError, type McpFailure } from '@difm/contracts';
 
 function messages(error: unknown) {
   const found: string[] = [];
@@ -21,6 +21,7 @@ const patterns: readonly [RegExp, (match: RegExpMatchArray) => McpFailure][] = [
 
 /** Map a connection error to a fixed, person-readable reason. The raw text stays out of the view. */
 export function mcpFailure(error: unknown, { launchUnavailable = false } = {}): McpFailure {
+  if (error instanceof McpCatalogBudgetError) return { reason: 'catalog-budget', code: error.code, message: error.message };
   if (launchUnavailable) return { reason: 'not-found' };
   const text = messages(error);
   for (const [pattern, build] of patterns) {
