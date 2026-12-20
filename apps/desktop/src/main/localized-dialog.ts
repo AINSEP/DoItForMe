@@ -17,11 +17,7 @@ export function nativeText(values: AppValues, systemLocale: () => string) {
   return (key: string, vars?: Record<string, string>) => {
     const locale = nativeLocale(values, systemLocale);
     const template = /^es(?:-|$)/iu.test(locale) && Object.hasOwn(spanish, key) ? spanish[key] ?? key : key;
-    if (!vars) return template;
-    return interpolate({ template, vars: new Proxy({}, {
-      has: () => true,
-      get: (_target, name) => Reflect.get(vars, name) ?? `{${String(name)}}`,
-    }) });
+    return interpolate({ template, vars });
   };
 }
 

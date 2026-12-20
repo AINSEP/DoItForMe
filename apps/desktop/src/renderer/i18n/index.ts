@@ -6,13 +6,8 @@ import { fallbackLocale } from './locales.ts';
 export type Translate = I18nContextValue['t'];
 
 export function interpolate(template: string, values?: Parameters<Translate>[1]) {
-  if (!values) return template;
-  // Jini looks up present keys even when their value is nullish.
-  const vars = new Proxy({}, {
-    has: () => true,
-    get: (_target, name) => Reflect.get(values, name) ?? `{${String(name)}}`,
-  });
-  return interpolateText({ template, vars });
+  // Jini looks for own keys and keeps tokens whose values are missing or nullish.
+  return interpolateText({ template, vars: values });
 }
 
 // Browser transport events can arrive outside the React tree.

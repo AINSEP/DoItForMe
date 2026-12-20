@@ -1070,8 +1070,8 @@ importers:
   packages/commands:
     dependencies:
       '@jini-ai/core':
-        specifier: 0.7.28
-        version: 0.7.28
+        specifier: 0.7.32
+        version: 0.7.32
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -1131,8 +1131,8 @@ importers:
   packages/editor:
     dependencies:
       '@jini-ai/core':
-        specifier: 0.7.28
-        version: 0.7.28
+        specifier: 0.7.32
+        version: 0.7.32
       '@tiptap/core':
         specifier: 3.35.1
         version: 3.35.1(@tiptap/pm@3.35.1)

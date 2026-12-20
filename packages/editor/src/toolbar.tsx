@@ -7,12 +7,7 @@ import type { EditorTranslate } from './presentation-types.js';
 export type { EditorTranslate } from './presentation-types.js';
 export type EditorIcon = (props: { name: string }) => ReactNode;
 
-export const english: EditorTranslate = (key, vars) => vars ? interpolate({
-  template: key, vars: new Proxy({}, {
-    has: () => true,
-    get: (_target, name) => Reflect.get(vars, name) ?? `{${String(name)}}`,
-  }),
-}) : key;
+export const english: EditorTranslate = (key, vars) => interpolate({ template: key, vars });
 
 type Presentation = { t: EditorTranslate; Icon?: EditorIcon };
 

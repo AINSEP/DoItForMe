@@ -16,12 +16,7 @@ import { MAX_CHAT_PROMPT_LENGTH, type ChatRendererDelivery } from '@difm/contrac
 import type { I18nContextValue } from '@jini-ai/ui';
 type Translate = I18nContextValue['t'];
 
-const english: Translate = (key, vars) => vars ? interpolate({
-  template: key, vars: new Proxy({}, {
-    has: () => true,
-    get: (_target, name) => Reflect.get(vars, name) ?? `{${String(name)}}`,
-  }),
-}) : key;
+const english: Translate = (key, vars) => interpolate({ template: key, vars });
 
 type Copy = { t: Translate; locale: string };
 type Reader = (input: { wire: RunAgentInput; signal: AbortSignal; receive: (event: AGUIEvent) => void }) => Promise<void>;
