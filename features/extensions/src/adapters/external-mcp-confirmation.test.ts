@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 import { bindExternalConfirmation } from './external-mcp-confirmation.ts';
 
 const request = { arguments: { id: 'file-1' }, remoteName: 'Remote tools' };
@@ -44,4 +44,70 @@ test('the native dialog keeps its own deadline and still cancels with the parent
   assert.equal(dialog.aborted, true);
   assert.deepEqual(await result, { confirmed: false, result: { cancelled: true } });
   assert.deepEqual(decisions, ['abandoned']);
+});
+
+function useReviewClock({ mock }: TestContext) {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  mock.method(AbortSignal, 'timeout', (delay: number) => {
+    const deadline = new AbortController();
+    setTimeout(() => deadline.abort(), delay);
+    return deadline.signal;
+  });
+}
+
+test('A03 records the chat review decision', async (testContext) => {
+  useReviewClock(testContext);
+  const parent = new AbortController();
+  const decisions: string[] = [];
+  const firstReview = AbortSignal.timeout(90_000);
+  const retry = Promise.withResolvers<void>();
+  const secondReview = Promise.withResolvers<boolean>();
+  const confirm = bindExternalConfirmation({
+    reviewInWindow: async () => assert.fail('Expected a chat review.'),
+    approve: async ({ signal }) => {
+      await retry.promise;
+      assert.equal(firstReview.aborted, true);
+      assert.equal(signal.aborted, false);
+      const deadline = AbortSignal.timeout(90_000);
+      const approved = await secondReview.promise;
+      assert.equal(deadline.aborted, false);
+      return approved;
+    },
+  })({ label: 'remote', confirmation: 'Allow this request?' });
+  const result = confirm({ context: { signal: parent.signal,
+    onApprovalStateChange: (state) => { if (!state.pending) decisions.push(state.decision); } }, request });
+
+  testContext.mock.timers.tick(90_000);
+  assert.equal(firstReview.aborted, true);
+  retry.resolve();
+  secondReview.resolve(false);
+
+  assert.deepEqual(await result, { confirmed: false, result: { cancelled: true } });
+  assert.deepEqual(decisions, ['declined']);
+});
+
+test('A04 expires native review at its deadline', async (testContext) => {
+  useReviewClock(testContext);
+  const parent = new AbortController();
+  const decisions: string[] = [];
+  let dialog: AbortSignal | undefined;
+  const confirm = bindExternalConfirmation({
+    reviewInWindow: ({ signal }) => {
+      dialog = signal;
+      return new Promise<boolean>((resolve) => {
+        signal.addEventListener('abort', () => resolve(false), { once: true });
+      });
+    },
+  })({ label: 'remote', confirmation: 'Allow this request?' });
+  const result = confirm({ context: { signal: parent.signal,
+    onApprovalStateChange: (state) => { if (!state.pending) decisions.push(state.decision); } }, request });
+
+  assert.ok(dialog);
+  testContext.mock.timers.tick(89_999);
+  assert.equal(dialog.aborted, false);
+  testContext.mock.timers.tick(1);
+  assert.equal(dialog.aborted, true);
+  assert.equal(parent.signal.aborted, false);
+  assert.deepEqual(await result, { confirmed: false, result: { cancelled: true } });
+  assert.deepEqual(decisions, ['expired']);
 });

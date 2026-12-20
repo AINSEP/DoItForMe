@@ -42,7 +42,7 @@ export function bindExternalConfirmation({ reviewInWindow, approve, t = (key) =>
     const detail = `${redactSecrets({ input: request.remoteName })}\n\n${review}`;
     const title = redactSecrets({ input: `Confirm ${label} request` });
     const message = redactSecrets({ input: confirmation });
-    const deadline = AbortSignal.timeout(approvalLifetimeMs);
+    let nativeDeadline: AbortSignal | undefined;
     let approved = false;
     try {
       report?.({ pending: true });
@@ -50,19 +50,23 @@ export function bindExternalConfirmation({ reviewInWindow, approve, t = (key) =>
       // Aborting the parent here would close the retry before Run again can be offered.
       const proposal = externalProposal(request, { signal: context.signal, label, confirmation, t });
       const local = approve?.({ daemonRunId: context.run?.id, title, message, detail, signal: context.signal, proposal });
-      approved = local
-        ? await local
-        : await reviewInWindow({ title, message, detail, signal: AbortSignal.any([context.signal, deadline]), reviewLength: review.length });
+      if (local) {
+        approved = await local;
+      } else {
+        nativeDeadline = AbortSignal.timeout(approvalLifetimeMs);
+        const signal = AbortSignal.any([context.signal, nativeDeadline]);
+        approved = await reviewInWindow({ title, message, detail, signal, reviewLength: review.length });
+      }
       return approved && !context.signal.aborted ? { confirmed: true } : { confirmed: false, result: { cancelled: true } };
     } finally {
-      report?.({ pending: false, decision: approvalDecision(approved, context.signal, deadline) });
+      report?.({ pending: false, decision: approvalDecision(approved, context.signal, nativeDeadline) });
     }
   };
 }
 
-function approvalDecision(approved: boolean, signal: AbortSignal, deadline: AbortSignal) {
+function approvalDecision(approved: boolean, signal: AbortSignal, nativeDeadline?: AbortSignal) {
   if (signal.aborted) return 'abandoned';
-  return approved ? 'approved' : deadline.aborted ? 'expired' : 'declined';
+  return approved ? 'approved' : nativeDeadline?.aborted ? 'expired' : 'declined';
 }
 
 function formatArguments({ args }: { args: Readonly<Record<string, unknown>> }) {
