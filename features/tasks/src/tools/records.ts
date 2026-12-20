@@ -19,7 +19,7 @@ export function registerTaskRecords<C extends TaskCommandCaller>({ registry, tas
     apply: (_, { actor }) => tasks.types.list().filter(({ enabled }) => actor === 'user' || enabled).map((type) =>
       tracker.available({ typeId: type.id, pluginId: type.pluginId }) ? { ...type, trackerImport: true } : type) }));
   registry.register(command({ id: 'task.list',
-    description: 'List tasks by text in the title (query), type, status, inbox or due date. Returns rows and the total matching count before pagination. Use limit and offset to page (100 by default in chat). Use status open to omit completed tasks. Due accepts an ISO date, a range, or a relative window. Sort by due or due-asc for earliest first.',
+    description: 'List tasks by text in the title or notes (query), type, status, inbox or due date. Returns rows and the total matching count before pagination. Use limit and offset to page (100 by default in chat). Use status open to omit completed tasks. Due accepts an ISO date, a range, or a relative window. Sort by due or due-asc for earliest first.',
     input: taskQueryInput, output: z.strictObject({ rows: z.array(taskRecord), total: z.number().int().nonnegative() }),
     risk: 'read', example: { query: 'stamps', status: 'open', due: 'this-week', sort: 'due-asc' },
     apply: (input, caller) => caller.actor === 'user' ? queryTasks(input, caller)
