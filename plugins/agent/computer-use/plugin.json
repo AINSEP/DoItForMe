@@ -48,6 +48,10 @@
         "es": {
           "Computer Use": "Control del equipo",
           "Operate granted desktop apps through a host-controlled computer-use session.": "Usa aplicaciones de escritorio autorizadas en una sesión controlada por el anfitrión."
+        },
+        "de": {
+          "Computer Use": "Computernutzung",
+          "Operate granted desktop apps through a host-controlled computer-use session.": "Bediene freigegebene Desktop-Apps in einer vom Host gesteuerten Computernutzungssitzung."
         }
       },
       "provides": [

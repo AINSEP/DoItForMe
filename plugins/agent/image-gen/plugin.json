@@ -89,6 +89,12 @@
           "Use your OpenAI Images API account for image generation.": "Usa tu cuenta de API de OpenAI Images para generar imágenes.",
           "Enter the API key from your OpenAI Images account.": "Introduce la clave de API de tu cuenta de OpenAI Images.",
           "Get a OpenAI Images API key": "Obtener una clave de API de OpenAI Images"
+        },
+        "de": {
+          "Image Generation": "Bildgenerierung",
+          "Generate or edit images and save the results in Library Media.": "Generiere oder bearbeite Bilder und speichere die Ergebnisse in Bibliotheksmedien.",
+          "Generate or edit images": "Bilder generieren oder bearbeiten",
+          "Connect DeepInfra for Image Generation for image generation": "DeepInfra für die Bildgenerierung verbinden"
         }
       },
       "provides": [

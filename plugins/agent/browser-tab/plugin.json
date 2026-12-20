@@ -27,6 +27,9 @@
       "i18n": {
         "es": {
           "Use tab.* only when the turn selects the shared DIFM Chrome tab for Codex or the DIFM built-in browser.": "Usa tab.* solo cuando el turno seleccione la pestaña de DIFM compartida para Codex o el navegador integrado de DIFM."
+        },
+        "de": {
+          "Use tab.* only when the turn selects the shared DIFM Chrome tab for Codex or the DIFM built-in browser.": "Verwende tab.* nur, wenn der Turn den gemeinsamen DIFM-Chrome-Tab für Codex oder den integrierten DIFM-Browser auswählt."
         }
       }
     }

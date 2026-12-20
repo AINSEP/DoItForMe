@@ -13,5 +13,11 @@
     "Use your OpenAI Images API account for image generation.": "bd54ca5d45c34bfb",
     "Enter the API key from your OpenAI Images account.": "95acdedce83961d5",
     "Get a OpenAI Images API key": "826a3c13e6d17a91"
+  },
+  "de": {
+    "Image Generation": "8f4716e674b9f719",
+    "Generate or edit images and save the results in Library Media.": "f819b1b7bb77640f",
+    "Generate or edit images": "1dec6be8b2420d15",
+    "Connect DeepInfra for Image Generation for image generation": "64bebcdf90b051cf"
   }
 }

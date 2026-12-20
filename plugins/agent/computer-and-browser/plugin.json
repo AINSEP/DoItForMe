@@ -25,6 +25,11 @@
           "Computer & browser agents": "Agentes de equipo y navegador",
           "Choose and use browser or computer agents, handle approvals, and verify the result.": "Elige y usa agentes de navegador o de equipo, gestiona las aprobaciones y verifica el resultado.",
           "Choose a browser or computer agent and learn sharing, handoffs, approvals, and verification.": "Elige un agente de navegador o de equipo y aprende a compartir, ceder el control, aprobar y verificar."
+        },
+        "de": {
+          "Computer & browser agents": "Computer- und Browser-Agenten",
+          "Choose and use browser or computer agents, handle approvals, and verify the result.": "Browser- oder Computer-Agenten auswählen und verwenden, Genehmigungen bearbeiten und das Ergebnis prüfen.",
+          "Choose a browser or computer agent and learn sharing, handoffs, approvals, and verification.": "Wähle einen Browser- oder Computer-Agenten und erfahre mehr über Teilen, Übergaben, Genehmigungen und Prüfung."
         }
       }
     }

@@ -114,5 +114,545 @@
   "Create task": {
     "text": "Aufgabe erstellen",
     "source": "6f541e1b25319db5"
+  },
+  "Your tasks, notes, and local improvements will be kept.": {
+    "text": "Deine Aufgaben, Notizen und lokalen Verbesserungen bleiben erhalten.",
+    "source": "b17f6e96ec432d1e"
+  },
+  "Permanently delete this plugin’s tasks, drafts, activity, and scoped saved answers?": {
+    "text": "Aufgaben, Entwürfe, Aktivität und gespeicherte Antworten dieses Plugins endgültig löschen?",
+    "source": "2593f5867596ccc1"
+  },
+  "Time zone": {
+    "text": "Zeitzone",
+    "source": "b9fe1464783e1c0d"
+  },
+  "Repeat": {
+    "text": "Wiederholen",
+    "source": "b6b7a0065808a62e"
+  },
+  "Hourly": {
+    "text": "Stündlich",
+    "source": "eab0cd8fdf9bccec"
+  },
+  "Daily": {
+    "text": "Täglich",
+    "source": "b36c2611dcdfa190"
+  },
+  "Weekdays": {
+    "text": "Werktags",
+    "source": "6f4b602bb52984dc"
+  },
+  "Weekly": {
+    "text": "Wöchentlich",
+    "source": "2975132481a7a695"
+  },
+  "Advanced cron": {
+    "text": "Erweitertes Cron",
+    "source": "803d0d852217715a"
+  },
+  "Cron expression": {
+    "text": "Cron-Ausdruck",
+    "source": "9e6e7de6b9d693c9"
+  },
+  "Minute, hour, day of month, month, day of week.": {
+    "text": "Minute, Stunde, Tag des Monats, Monat, Wochentag.",
+    "source": "12c53afa5003a5aa"
+  },
+  "Minute of the hour": {
+    "text": "Minute der Stunde",
+    "source": "637740110efd0a6c"
+  },
+  "Local time": {
+    "text": "Ortszeit",
+    "source": "2397ec601845e36c"
+  },
+  "Day": {
+    "text": "Tag",
+    "source": "8f2364e11b8be3ff"
+  },
+  "Sunday": {
+    "text": "Sonntag",
+    "source": "873fef760e5d001b"
+  },
+  "Monday": {
+    "text": "Montag",
+    "source": "6a00dfc1dc867e84"
+  },
+  "Tuesday": {
+    "text": "Dienstag",
+    "source": "7d8af1de1262f150"
+  },
+  "Wednesday": {
+    "text": "Mittwoch",
+    "source": "c0a6cc829cd08735"
+  },
+  "Thursday": {
+    "text": "Donnerstag",
+    "source": "fc2662062ffdef96"
+  },
+  "Friday": {
+    "text": "Freitag",
+    "source": "e21f3f372a46d4be"
+  },
+  "Saturday": {
+    "text": "Samstag",
+    "source": "dbe35c7363c2f7ec"
+  },
+  "Public URL": {
+    "text": "Öffentliche URL",
+    "source": "f7b60b043d013b13"
+  },
+  "Public URL (optional)": {
+    "text": "Öffentliche URL (optional)",
+    "source": "4993bd4991f2f84f"
+  },
+  "Feed reader": {
+    "text": "Feed-Reader",
+    "source": "849f6f4fdb10ddaa"
+  },
+  "Page content": {
+    "text": "Seiteninhalt",
+    "source": "c661980d2edbebfc"
+  },
+  "Reader plugin unavailable": {
+    "text": "Reader-Plugin nicht verfügbar",
+    "source": "8e66eb59dbe682d4"
+  },
+  "Task template (optional)": {
+    "text": "Aufgabenvorlage (optional)",
+    "source": "40b3de5da897c7ed"
+  },
+  "Save to the run log": {
+    "text": "Im Ausführungsprotokoll speichern",
+    "source": "a5ca580dce332767"
+  },
+  "Template unavailable": {
+    "text": "Vorlage nicht verfügbar",
+    "source": "76e4128619be14d2"
+  },
+  "Draft kind": {
+    "text": "Entwurfsart",
+    "source": "7ca00b69340581e1"
+  },
+  "Default for this task type": {
+    "text": "Standard für diesen Aufgabentyp",
+    "source": "f51bd0abd95953d3"
+  },
+  "Engine": {
+    "text": "KI-Engine",
+    "source": "8e75ebbdb21505d2"
+  },
+  "Choose an engine": {
+    "text": "KI-Engine auswählen",
+    "source": "c9081c613ac0c0fc"
+  },
+  "Engine unavailable": {
+    "text": "KI-Engine nicht verfügbar",
+    "source": "3412a741607bb3e5"
+  },
+  "Model (optional)": {
+    "text": "Modell (optional)",
+    "source": "caa6106f12068e1e"
+  },
+  "Prompt": {
+    "text": "Anweisung",
+    "source": "5c39123805ffb4e2"
+  },
+  "Reported token budget": {
+    "text": "Gemeldetes Token-Budget",
+    "source": "0cfb18447630d1c0"
+  },
+  "The selected engine uses its own account and may report usage after generation.": {
+    "text": "Die ausgewählte KI-Engine nutzt ihr eigenes Konto und meldet die Nutzung möglicherweise erst nach der Generierung.",
+    "source": "a0cb47c345310ab9"
+  },
+  "Job": {
+    "text": "Auftrag",
+    "source": "ad617a0fdd57e3f4"
+  },
+  "Chat retention": {
+    "text": "Chat-Aufbewahrung",
+    "source": "b3572fe370845542"
+  },
+  "Run a prompt": {
+    "text": "Eine Anweisung ausführen",
+    "source": "be527082ac28a675"
+  },
+  "Watch a URL or feed": {
+    "text": "Eine URL oder einen Feed überwachen",
+    "source": "625b7d2fa10e1911"
+  },
+  "Chat database threshold (GB)": {
+    "text": "Schwellenwert der Chat-Datenbank (GB)",
+    "source": "446c190ff7578b01"
+  },
+  "Permanently removes the oldest unpinned, inactive chats to free space for reuse.": {
+    "text": "Entfernt dauerhaft die ältesten nicht angehefteten, inaktiven Chats, um Speicherplatz freizugeben.",
+    "source": "f133bb58d20ded94"
+  },
+  "Time limit (seconds)": {
+    "text": "Zeitlimit (Sekunden)",
+    "source": "cf9965b51940406a"
+  },
+  "Run once on launch after missed runs": {
+    "text": "Beim Start einmal ausführen, wenn Läufe verpasst wurden",
+    "source": "e9955675e2aff321"
+  },
+  "Source URL": {
+    "text": "Quell-URL",
+    "source": "1adf66b33f7971af"
+  },
+  "Reason for skipping": {
+    "text": "Grund für das Überspringen",
+    "source": "409361c60aff37af"
+  },
+  "Submission confirmation": {
+    "text": "Übermittlungsbestätigung",
+    "source": "d2cb22f99d550ca4"
+  },
+  "Confirmation URL, reference number, or screenshot reference": {
+    "text": "Bestätigungs-URL, Referenznummer oder Verweis auf einen Screenshot",
+    "source": "64748f902003a50d"
+  },
+  "Decline": {
+    "text": "Ablehnen",
+    "source": "a2d285b352873457"
+  },
+  "Approve command": {
+    "text": "Befehl genehmigen",
+    "source": "627fbbfbaff54f49"
+  },
+  "This confirmation is no longer available.": {
+    "text": "Diese Bestätigung ist nicht mehr verfügbar.",
+    "source": "6950a89088169eff"
+  },
+  "This proposal is no longer available.": {
+    "text": "Dieser Vorschlag ist nicht mehr verfügbar.",
+    "source": "62bd352a12c7ab2d"
+  },
+  "{command} · revision {revision}": {
+    "text": "{command} · Revision {revision}",
+    "source": "16fc9d62d95b07f4"
+  },
+  "Remove credential?": {
+    "text": "Anmeldedaten entfernen?",
+    "source": "3e0bae9d4f240ba9"
+  },
+  "Remove this credential from Do It For Me?": {
+    "text": "Diese Anmeldedaten aus Do It For Me entfernen?",
+    "source": "e21b1f283c7b44c5"
+  },
+  "References for this chat": {
+    "text": "Referenzen für diesen Chat",
+    "source": "07ef79095ac089a9"
+  },
+  "Give this conversation access to selected files and notes. Edit the selection here at any time.": {
+    "text": "Gib dieser Unterhaltung Zugriff auf ausgewählte Dateien und Notizen. Du kannst die Auswahl hier jederzeit ändern.",
+    "source": "6adcd9fc16b90b6c"
+  },
+  "Search files and notes": {
+    "text": "Dateien und Notizen durchsuchen",
+    "source": "aaee92a0b0e9810b"
+  },
+  "Loading references…": {
+    "text": "Referenzen werden geladen…",
+    "source": "e6bfa8de61c3d2ef"
+  },
+  "Save references": {
+    "text": "Referenzen speichern",
+    "source": "5d1db93e6986f1a7"
+  },
+  "No matching references.": {
+    "text": "Keine passenden Referenzen.",
+    "source": "7f10e46689d181c1"
+  },
+  "Library files and notes": {
+    "text": "Dateien und Notizen der Bibliothek",
+    "source": "57aeb3e7078270b2"
+  },
+  "file access": {
+    "text": "Dateizugriff",
+    "source": "bbc4c2cab17a167c"
+  },
+  "terminal access": {
+    "text": "Terminalzugriff",
+    "source": "bc809161b4ca113a"
+  },
+  "Grant access to {name}": {
+    "text": "Zugriff für {name} gewähren",
+    "source": "a8162eb927225f5a"
+  },
+  "Grant access and enable": {
+    "text": "Zugriff gewähren und aktivieren",
+    "source": "eb03dcc5162e0bc8"
+  },
+  "Allow {name} to request {access} when selected in chat. DIFM asks you to approve each operation.": {
+    "text": "Erlaube {name}, {access} anzufordern, wenn es im Chat ausgewählt wird. DIFM bittet dich, jeden Vorgang zu genehmigen.",
+    "source": "f9641c991d441683"
+  },
+  "Download saved": {
+    "text": "Download gespeichert",
+    "source": "6b62707138e69232"
+  },
+  "Open folder": {
+    "text": "Ordner öffnen",
+    "source": "6a9084025c4bf3e1"
+  },
+  "The download folder is unavailable.": {
+    "text": "Der Download-Ordner ist nicht verfügbar.",
+    "source": "7ca30599b5736473"
+  },
+  "Confirm action": {
+    "text": "Aktion bestätigen",
+    "source": "b49a9604ce16487e"
+  },
+  "Rename, duplicate, pin, trash or restore a Playground chart.": {
+    "text": "Benenne ein Playground-Diagramm um, dupliziere es, hefte es an, verschiebe es in den Papierkorb oder stelle es wieder her.",
+    "source": "38b0a456a84d2d09"
+  },
+  "Remove a link from a Library item.": {
+    "text": "Entferne einen Link aus einem Bibliothekselement.",
+    "source": "7795dc30d62d5b10"
+  },
+  "Move a plugin file’s local improvement to Trash.": {
+    "text": "Verschiebe die lokale Verbesserung einer Plugin-Datei in den Papierkorb.",
+    "source": "0bc9bd64ce84b1fd"
+  },
+  "Restore the previous revision of a saved view.": {
+    "text": "Stelle die vorherige Version einer gespeicherten Ansicht wieder her.",
+    "source": "2bb1a31fb867c7ad"
+  },
+  "Preview or apply a template upgrade to a saved view. Preview with apply false, then use the returned digest to apply.": {
+    "text": "Zeige eine Vorlagenaktualisierung für eine gespeicherte Ansicht in der Vorschau an oder wende sie an. Zeige sie mit apply false in der Vorschau an und verwende dann den zurückgegebenen Digest, um sie anzuwenden.",
+    "source": "4c840f15e41b82f4"
+  },
+  "This changes access and can be undone.": {
+    "text": "Dies ändert den Zugriff und kann rückgängig gemacht werden.",
+    "source": "02aab87df3848211"
+  },
+  "Cannot be undone.": {
+    "text": "Kann nicht rückgängig gemacht werden.",
+    "source": "a3e8748f021d739b"
+  },
+  "The action could not be completed.": {
+    "text": "Die Aktion konnte nicht abgeschlossen werden.",
+    "source": "218a24ed88ee94b1"
+  },
+  "{title} preview": {
+    "text": "Vorschau von {title}",
+    "source": "74752963b3400751"
+  },
+  "Local improvements": {
+    "text": "Lokale Verbesserungen",
+    "source": "886f49f0c18a4539"
+  },
+  "Data": {
+    "text": "Daten",
+    "source": "cec3a9b89b2e3913"
+  },
+  "Reading file…": {
+    "text": "Datei wird gelesen…",
+    "source": "509b5cf60cac007c"
+  },
+  "This package contains no files.": {
+    "text": "Dieses Paket enthält keine Dateien.",
+    "source": "e63d4dcbc3efb110"
+  },
+  "Add secret": {
+    "text": "Geheimnis hinzufügen",
+    "source": "f57a23c69b34b6c1"
+  },
+  "Rotate": {
+    "text": "Rotieren",
+    "source": "c3613b1704f54c8b"
+  },
+  "Rotate {label}": {
+    "text": "{label} rotieren",
+    "source": "60cc2bbecce0c836"
+  },
+  "New secret value": {
+    "text": "Neuer Geheimniswert",
+    "source": "b3f791f181486db9"
+  },
+  "Secret value": {
+    "text": "Geheimniswert",
+    "source": "6ef47d9880313fd8"
+  },
+  "Show secret value": {
+    "text": "Geheimniswert anzeigen",
+    "source": "7e9d11fc8ee353ba"
+  },
+  "Hide secret value": {
+    "text": "Geheimniswert ausblenden",
+    "source": "aa61352ecfb9bce9"
+  },
+  "Save new value": {
+    "text": "Neuen Wert speichern",
+    "source": "40aec0ad358fbf76"
+  },
+  "Save secret": {
+    "text": "Geheimnis speichern",
+    "source": "159d4d3a2736d659"
+  },
+  "Delete secret": {
+    "text": "Geheimnis löschen",
+    "source": "1a48c8c8304349bd"
+  },
+  "Delete secret?": {
+    "text": "Geheimnis löschen?",
+    "source": "4a779a67744cb882"
+  },
+  "Delete this secret?": {
+    "text": "Dieses Geheimnis löschen?",
+    "source": "040d6183fa35ca01"
+  },
+  "Delete this secret and remove it from its connections?": {
+    "text": "Dieses Geheimnis löschen und aus seinen Verbindungen entfernen?",
+    "source": "096fd6ca08910838"
+  },
+  "Could not list saved secrets.": {
+    "text": "Gespeicherte Geheimnisse konnten nicht aufgelistet werden.",
+    "source": "269d06a88d6ad892"
+  },
+  "Could not update the secret. Check the form and current secret list.": {
+    "text": "Das Geheimnis konnte nicht aktualisiert werden. Prüfe das Formular und die aktuelle Geheimnisliste.",
+    "source": "32a888bc2bd8f520"
+  },
+  "No saved secrets": {
+    "text": "Keine gespeicherten Geheimnisse",
+    "source": "68dfd4bba99bec8c"
+  },
+  "Loading secrets…": {
+    "text": "Geheimnisse werden geladen…",
+    "source": "3775fb66c3558ca1"
+  },
+  "Edit schedule": {
+    "text": "Zeitplan bearbeiten",
+    "source": "559b3708d9b1b2a0"
+  },
+  "Untitled chat": {
+    "text": "Unbenannter Chat",
+    "source": "4d4e126c2185da5e"
+  },
+  "Pin {title}": {
+    "text": "{title} anheften",
+    "source": "5b4705332ad81e63"
+  },
+  "Unpin {title}": {
+    "text": "{title} nicht mehr anheften",
+    "source": "666d81630cd75684"
+  },
+  "Page moved to Trash.": {
+    "text": "Seite in den Papierkorb verschoben.",
+    "source": "6cf8b93bc3fa7031"
+  },
+  "Page restored.": {
+    "text": "Seite wiederhergestellt.",
+    "source": "94c132a08d1462a6"
+  },
+  "Undo trash": {
+    "text": "Verschieben in den Papierkorb rückgängig machen",
+    "source": "e1bae0e3ccb27370"
+  },
+  "Save a page from chat or add a template to get started.": {
+    "text": "Speichere eine Seite aus dem Chat oder füge eine Vorlage hinzu, um zu beginnen.",
+    "source": "d97ccc0518acc8f9"
+  },
+  "New schedule": {
+    "text": "Neuer Zeitplan",
+    "source": "3bfe906202773afa"
+  },
+  "Create schedule": {
+    "text": "Zeitplan erstellen",
+    "source": "5b08f3c71912d5e6"
+  },
+  "Delete schedule": {
+    "text": "Zeitplan löschen",
+    "source": "d8d0bd5c51061a9b"
+  },
+  "Delete schedule?": {
+    "text": "Zeitplan löschen?",
+    "source": "88d3a1fd720491df"
+  },
+  "Delete “{name}”? Its run history will stay available.": {
+    "text": "„{name}“ löschen? Der Ausführungsverlauf bleibt verfügbar.",
+    "source": "3324ee588cab1395"
+  },
+  "Edit task": {
+    "text": "Aufgabe bearbeiten",
+    "source": "cf1368a3d1f60767"
+  },
+  "No task type is available for creation.": {
+    "text": "Für die Erstellung ist kein Aufgabentyp verfügbar.",
+    "source": "5d92618e9357469c"
+  },
+  "Edit view": {
+    "text": "Ansicht bearbeiten",
+    "source": "a0e68be64d34cda1"
+  },
+  "New view": {
+    "text": "Neue Ansicht",
+    "source": "667e1f8903d85a39"
+  },
+  "Create view": {
+    "text": "Ansicht erstellen",
+    "source": "df6f585b07688d56"
+  },
+  "Save edits": {
+    "text": "Änderungen speichern",
+    "source": "54dfca8094f16caa"
+  },
+  "View JSON": {
+    "text": "JSON anzeigen",
+    "source": "e1e949a42fd3875e"
+  },
+  "Confirm this request": {
+    "text": "Diese Anfrage bestätigen",
+    "source": "2282c094fae9dd96"
+  },
+  "Save a copy": {
+    "text": "Kopie speichern",
+    "source": "2c2a765c72f16ad2"
+  },
+  "Export original": {
+    "text": "Original exportieren",
+    "source": "d106178565fd61da"
+  },
+  "Share with assistant": {
+    "text": "Mit dem Assistenten teilen",
+    "source": "1663a87a7246bcc0"
+  },
+  "Stop sharing": {
+    "text": "Teilen beenden",
+    "source": "b2c78147ed570bab"
+  },
+  "Copy reference": {
+    "text": "Referenz kopieren",
+    "source": "141ae3df92ab5e51"
+  },
+  "Delete note?": {
+    "text": "Notiz löschen?",
+    "source": "eecf978378eac4f8"
+  },
+  "Delete “{title}” from Notes?": {
+    "text": "„{title}“ aus Notizen löschen?",
+    "source": "c45110855827ba3f"
+  },
+  "Uninstall plugin?": {
+    "text": "Plugin deinstallieren?",
+    "source": "c203bc6ec0b7e703"
+  },
+  "Uninstall plugin": {
+    "text": "Plugin deinstallieren",
+    "source": "b580940571497ccc"
+  },
+  "Purge task data?": {
+    "text": "Aufgabendaten löschen?",
+    "source": "d1a8ae2785334738"
+  },
+  "Purge task data": {
+    "text": "Aufgabendaten löschen",
+    "source": "f18593832802cc67"
   }
 }

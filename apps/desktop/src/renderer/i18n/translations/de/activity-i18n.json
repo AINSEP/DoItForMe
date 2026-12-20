@@ -38,5 +38,45 @@
   "Failed": {
     "text": "Fehlgeschlagen",
     "source": "031a8f0f659df890"
+  },
+  "Some assistant tools were unavailable at startup.": {
+    "text": "Einige Assistenten-Tools waren beim Start nicht verfügbar.",
+    "source": "1e47c7896f585a8d"
+  },
+  "Filters": {
+    "text": "Filter",
+    "source": "546ebb8eb993ea56"
+  },
+  "Any": {
+    "text": "Beliebig",
+    "source": "2b505597daa736f1"
+  },
+  "Principal": {
+    "text": "Identität",
+    "source": "afc19f1734c1d195"
+  },
+  "Risk": {
+    "text": "Risiko",
+    "source": "0711a8d636e4c068"
+  },
+  "Approval": {
+    "text": "Genehmigung",
+    "source": "147fb813a2515718"
+  },
+  "Clear filters": {
+    "text": "Filter zurücksetzen",
+    "source": "7179ea0035fca783"
+  },
+  "Assistant activity": {
+    "text": "Assistenten-Aktivität",
+    "source": "b184262c1358845e"
+  },
+  "Newer": {
+    "text": "Neuer",
+    "source": "718c45696575a3aa"
+  },
+  "Older": {
+    "text": "Älter",
+    "source": "03281c889c2869e0"
   }
 }

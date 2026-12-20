@@ -30,6 +30,17 @@
           "Add your Google Desktop OAuth client under Gmail OAuth client in Secrets, then sign in to the Gmail account you want to use. Sending requires approval.": "Añade el cliente OAuth de escritorio de Google en Cliente OAuth de Gmail, dentro de Secretos. Después inicia sesión en la cuenta de Gmail que quieras usar. Los envíos requieren aprobación.",
           "inbox-triage": "Organizar la bandeja de entrada",
           "draft-reply": "Redactar una respuesta"
+        },
+        "de": {
+          "Search and triage Gmail, read threads, and prepare or send replies through Do It For Me.": "Durchsuche und sortiere Gmail, lies Threads und bereite Antworten über Do It For Me vor oder sende sie.",
+          "Gmail inbox digest": "Gmail-Posteingangsübersicht",
+          "Summarize unread Gmail conversations without changing them.": "Fasse ungelesene Gmail-Unterhaltungen zusammen, ohne sie zu ändern.",
+          "Time": "Uhrzeit",
+          "Connect Gmail": "Gmail verbinden",
+          "Gmail OAuth client": "Gmail-OAuth-Client",
+          "Add your Google Desktop OAuth client under Gmail OAuth client in Secrets, then sign in to the Gmail account you want to use. Sending requires approval.": "Füge deinen Google-Desktop-OAuth-Client unter Gmail-OAuth-Client in Geheimnisse hinzu und melde dich dann beim gewünschten Gmail-Konto an. Senden erfordert eine Genehmigung.",
+          "inbox-triage": "Posteingang organisieren",
+          "draft-reply": "Antwort entwerfen"
         }
       },
       "scheduleRecipes": [

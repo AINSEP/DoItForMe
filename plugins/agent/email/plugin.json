@@ -43,6 +43,15 @@
           "Email this command as the subject or plain-text body to {account}": "Envía este comando por correo a {account} como asunto o texto sin formato",
           "Email sender authentication setup": "Configurar la autenticación del remitente",
           "Email": "Correo electrónico"
+        },
+        "de": {
+          "Read authenticated mail from one paired sender and send results back in the same email thread.": "Lies authentifizierte E-Mails von einem verknüpften Absender und sende Ergebnisse im selben E-Mail-Thread zurück.",
+          "Paste one-line JSON with address, imap, smtp, and authservId. See the channel-setup skill for the fields and mail server requirements.": "Füge ein einzeiliges JSON mit address, imap, smtp und authservId ein. Die Felder und Anforderungen an den Mailserver findest du im Skill zur Kanaleinrichtung.",
+          "IMAP and SMTP credentials": "IMAP- und SMTP-Zugangsdaten",
+          "mailbox": "Postfach",
+          "Email this command as the subject or plain-text body to {account}": "Sende diesen Befehl als Betreff oder als Nur-Text-Inhalt per E-Mail an {account}",
+          "Email sender authentication setup": "E-Mail-Absenderauthentifizierung einrichten",
+          "Email": "E-Mail"
         }
       },
       "provides": [

@@ -32,7 +32,10 @@
           "Action Items": "করণীয় বিষয়"
         },
         "de": {
-          "Action Items": "Handlungsbedarf"
+          "Action Items": "Handlungsbedarf",
+          "Prepare cited To-dos from Library documents and meeting notes, and write weekly review notes.": "Erstelle mit Quellen belegte Aufgaben aus Bibliotheksdokumenten und Besprechungsnotizen und schreibe Notizen für den Wochenrückblick.",
+          "extract-action-items": "Aufgaben extrahieren",
+          "weekly-review": "Wochenrückblick"
         },
         "fa": {
           "Action Items": "موارد اقدام"

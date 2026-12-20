@@ -21,6 +21,10 @@
         "es": {
           "AINSEP in Browsers": "AINSEP en navegadores",
           "Use the AINSEP companion with your own Chrome or Firefox.": "Usa el conector de AINSEP con tu propio Chrome o Firefox."
+        },
+        "de": {
+          "AINSEP in Browsers": "AINSEP in Browsern",
+          "Use the AINSEP companion with your own Chrome or Firefox.": "Verwende den AINSEP-Begleiter mit deinem eigenen Chrome oder Firefox."
         }
       }
     }
