@@ -11,3 +11,5 @@ Jini check: `@jini-ai/integrations/api-connections` `migrateGrant` and `@jini-ai
 JINI GAP: Verify issuer provenance for authenticated legacy static grants issued without an OAuth resource while preserving resource omission during refresh.
 
 The focused OAuth run on `8ca32ef0` passed 16 and failed 3 of 19 tests. The three regressions passed with the fix, for 19 passed and zero failed. Existing OAuth tests stayed unchanged.
+
+The follow-up adds a synthetic expired legacy static grant. During a discovery outage, it refreshes through compatible storage and keeps both rotated tokens. When discovery recovers, the next use migrates the row with those tokens. The expanded focused run passed 16 and failed 4 of 20 on origin/main, and passed all 20 on the PR branch. The compatibility path already supported the outage, so the follow-up changes only tests and this report.

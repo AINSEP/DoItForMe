@@ -4,6 +4,7 @@ import { test, type TestContext } from 'node:test';
 import { createSqliteMcpOAuthVault } from '@difm/mcp-oauth/sqlite';
 import { AesGcmSecretSealer, FixedRootKeyKeyring } from '@jini-ai/platform/secrets';
 import { buildVaultAad } from '@jini-ai/platform/secrets/credential-sets';
+import type { OAuthTokenSet } from '@jini-ai/oauth';
 import { bindMcpOAuth } from './external-mcp-oauth.ts';
 
 const issuer = 'https://auth.example.test';
@@ -13,10 +14,10 @@ const endpoint = origin + '/mcp';
 const otherEndpoint = origin + '/other';
 const resourceMetadata = origin + '/.well-known/oauth-protected-resource/mcp';
 const issuerMetadata = issuer + '/.well-known/oauth-authorization-server';
-const tokens = { accessToken: 'fixture-access', refreshToken: 'fixture-refresh', expiresAt: null, scopes: ['read'], tokenType: 'Bearer' };
+const tokens: OAuthTokenSet = { accessToken: 'fixture-access', refreshToken: 'fixture-refresh', expiresAt: null, scopes: ['read'], tokenType: 'Bearer' };
 const source = (url: string) => ({ id: url, pluginId: 'fixture', config: { transport: 'http' as const, url, label: 'Fixture' } });
 
-async function fixture(t: TestContext, discover: (url: string) => Response, hasResource = true) {
+async function fixture(t: TestContext, discover: (url: string) => Response, hasResource = true, storedTokens = tokens) {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
   db.exec('CREATE TABLE mcp_oauth_vault (binding TEXT PRIMARY KEY, envelope TEXT NOT NULL, revision INTEGER NOT NULL) STRICT');
@@ -26,7 +27,7 @@ async function fixture(t: TestContext, discover: (url: string) => Response, hasR
   const insert = db.prepare('INSERT INTO mcp_oauth_vault VALUES (?, ?, 1)');
   for (const binding of [endpoint, otherEndpoint]) {
     const plaintext = JSON.stringify({
-      client: { clientId: 'fixture-client', clientSecret: 'fixture-secret', authMethod: 'client_secret_post' }, tokenEndpoint, resource: hasResource ? binding : undefined, tokens,
+      client: { clientId: 'fixture-client', clientSecret: 'fixture-secret', authMethod: 'client_secret_post' }, tokenEndpoint, resource: hasResource ? binding : undefined, tokens: storedTokens,
     });
     const aad = buildVaultAad({
       workspaceId: 'fixture', ownerKey: 'desktop-mcp-oauth', kind: 'mcp-auth', principalId: null, id: binding, binding,
@@ -118,4 +119,33 @@ test('preserves a legacy static grant with no stored resource', async (t) => {
   assert.equal(oauth.configured?.(source(endpoint)), true);
   assert.ok(original && original.envelope === row()?.envelope, 'the resource-less envelope must be retained');
   assert.deepEqual(requests, []);
+});
+
+test('refreshes an expired legacy static grant during a discovery outage and migrates the rotated tokens on retry', async (t) => {
+  const expired = { ...tokens, expiresAt: '2000-01-01T00:00:00Z' };
+  let unavailable = true;
+  const { vault, oauth, requests, row, bearer } = await fixture(t, (url) => {
+    if (unavailable && url === resourceMetadata) return new Response(null, { status: 503 });
+    if (url === tokenEndpoint) {
+      return Response.json({
+        access_token: 'fixture-rotated-access', refresh_token: 'fixture-rotated-refresh',
+        token_type: 'Bearer', expires_in: 3600, scope: 'read',
+      });
+    }
+    return metadata(url);
+  }, true, expired);
+
+  const original = row();
+  assert.equal(await bearer(), 'fixture-rotated-access');
+  assert.equal(oauth.configured?.(source(endpoint)), true);
+  const compatible = await vault.read({ binding: endpoint });
+  assert.equal(compatible?.credentials.tokens.refreshToken, 'fixture-rotated-refresh');
+  assert.equal(Number(row()?.revision), Number(original?.revision) + 1);
+  assert.deepEqual(requests, [resourceMetadata, tokenEndpoint]);
+
+  unavailable = false;
+  assert.equal(await bearer(), 'fixture-rotated-access');
+  assert.equal(Number(row()?.revision), Number(compatible?.revision) + 1);
+  assert.equal(await bearer(), 'fixture-rotated-access');
+  assert.deepEqual(requests, [resourceMetadata, tokenEndpoint, resourceMetadata, issuerMetadata]);
 });
