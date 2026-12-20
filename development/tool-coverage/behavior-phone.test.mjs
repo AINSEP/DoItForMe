@@ -50,9 +50,7 @@ async function verifyPhoneAttachment() {
   }, credential);
   assert.equal(account.label, 'tool_coverage_bot');
   telegram.send('/pair ' + challenge.code);
-  await (await phone.page.waitForFunction(async () =>
-    (await window.difm.messaging.request({ id: 'telegram', action: 'status' })).paired,
-  null, { polling: 250, timeout: 15000 })).dispose();
+  await waitForPairing();
 
   const name = 'Harbor seats.csv';
   await phone.phoneTurn(telegram.send, async (turn) => {
@@ -65,4 +63,15 @@ async function verifyPhoneAttachment() {
   assert.deepEqual(telegram.attachments, [
     { chatId: '81', name, mime: 'text/csv', content: '"Session","Seats"\r\n"Morning","4"\r\n' },
   ]);
+}
+
+async function waitForPairing() {
+  // Wait for the status RPC itself. A Promise returned to Playwright's
+  // waitForFunction can resolve false after already satisfying its truthiness check.
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const status = await phone.page.evaluate(() => window.difm.messaging.request({ id: 'telegram', action: 'status' }));
+    if (status.paired) return;
+    await delay(250);
+  }
+  assert.fail('The loopback Telegram chat did not pair');
 }
