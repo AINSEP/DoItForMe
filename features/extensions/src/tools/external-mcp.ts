@@ -1,4 +1,4 @@
-import { CommandRefusal } from '@difm/commands';
+import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { ToolInputError, type ToolExecutionContext, type ToolExecutionOptions } from '@jini-ai/core';
 import { buildFederatedMcpRegistrations, defaultFederationMessages, federatedToolId, type McpSessionPort, type RemoteToolResult } from '@jini-ai/mcp/federation';
 import { z } from 'zod';
@@ -154,34 +154,22 @@ function externalRisk(mcp: ExternalMcp) {
       if (target(mcp, input).grant === 'read') return 'read' as const;
       return 'external' as const;
     },
-    revision: (input: z.output<typeof callInput>) => target(mcp, input).revision,
     approvalCopy: { title: 'Call an external integration', summary: 'Allow this integration to run the requested action.', actionVerb: 'Allow request' },
   };
 }
 
-function listCommand({ mcp, externalWritesAllowed = () => true, taskRead, phoneScope, host }: McpToolPorts) {
+function listCommand({ mcp }: McpToolPorts) {
   return command({
-    id: 'integration.listTools', description: 'List External MCP Tools. Show the currently granted tools from connected and saved external integrations. Invoke this command through get, not as a standalone MCP tool.',
+    id: 'integration.listTools', description: 'List advertised tools and input schemas from connected and saved external MCP integrations.\nUse when: Finding the exact server id, tool name, grant status ("read", "write", or null), and inputSchema before calling integration.call.\nDon\'t use when: Inspecting connection setup or offline failures — use integration.list instead; calling a remote tool — use integration.call instead.\nArguments: None (empty object {}).\nReturns: Object { sources: [{ id, label, status, stale, verifiedAt?, tools: [{ name, description, inputSchema, grant }] }] }.\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code INPUT on unexpected arguments, or UNAVAILABLE if disabled.\nKeywords: list integration tools, external mcp schemas, advertised remote tools. Examples: "Which external integration tools can I call right now?"; "Show the arguments for my connected MCP tools".',
     input: z.strictObject({}), inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     risk: 'read', background: true, output: jsonOutput,
-    apply: (_, caller) => {
-      const { runId } = chatRun(caller);
-      const phone = Boolean(phoneScope?.({ runId }));
-      const observed = taskRead?.({ runId });
-      return { sources: mcp.list().flatMap(({ label, id }) => {
-        const connection = mcp.catalog({ id });
-        if (!connection) return [];
-        const writes = externalWritesAllowed({ runId });
-        const tools = connection.tools.filter((tool) => {
-          if (observed) return host.taskReadAllowed({ connection, tool });
-          const grant = connection.grantFor(tool);
-          return (grant === 'read' && (!phone || host.taskReadAllowed({ connection, tool }))) || (writes && (connection.status === 'ready' || Boolean(connection.source.pluginId)) && grant === 'write');
-        })
-          .map((tool) => ({ name: tool.name, description: tool.description,
-            inputSchema: tool.inputSchema, grant: connection.grantFor(tool) }));
-        return tools.length ? [{ id, label, status: connection.status, stale: connection.status !== 'ready', verifiedAt: connection.verifiedAt, tools }] : [];
-      }) };
-    },
+    apply: () => ({ sources: mcp.list().flatMap(({ label, id }) => {
+      const connection = mcp.catalog({ id });
+      if (!connection?.tools.length) return [];
+      const tools = connection.tools.map((tool) => ({ name: tool.name, description: tool.description,
+        inputSchema: tool.inputSchema, grant: connection.grantFor(tool) }));
+      return [{ id, label, status: connection.status, stale: connection.status !== 'ready', verifiedAt: connection.verifiedAt, tools }];
+    }) }),
   });
 }
 
@@ -202,8 +190,9 @@ function callCommand(ports: McpToolPorts & { router?: Pick<ActionRouter, 'perfor
   const { mcp, router } = ports;
   const id = 'integration.call';
   const definition = command({
-    id, description: 'Call one granted external MCP tool. Use the server id, tool name and arguments from integration.listTools.',
+    id, description: 'Invoke one granted tool on a connected external MCP integration.\nUse when: Executing a specific read or write tool exposed by an external MCP server after reading its server id, tool name, and inputSchema from integration.listTools.\nDon\'t use when: Listing available granted tools or schemas — use integration.listTools instead; managing integration permissions or connections — use integration.grant or integration.check instead.\nArguments: id (required server identifier from integration.listTools), tool (required remote tool name from integration.listTools), arguments (required object matching the remote tool’s inputSchema).\nReturns: Remote MCP tool result payload.\nSide effects: Read-granted tools run as read-only (refreshes granted read session if needed); write-granted tools mutate external systems and require owner approval in chat (external risk with revision-bound consent, or per-action confirmation on phone/scheduled/channel runs).\nFails when: Throws ToolInputError if the server is unavailable, the tool has no current grant, external writes are disallowed by a task plugin, phone runs lack explicit read-only metadata, credential changed, or principal is unauthorized; CommandRefusal with code INPUT if arguments are invalid or connection/grant changed; CHANGED if approval state drifted; CommandApprovalError if declined/cancelled; EXTERNAL_MCP_REFUSED on federation refusal; BUSY while undoing; or UNAVAILABLE if disabled.\nKeywords: call integration tool, run external mcp, invoke connected service. Examples: "Call the list_issues tool on my GitHub integration"; "Run that connected MCP integration action".',
     input: callInput, inputSchema: z.toJSONSchema(callInput), output: jsonOutput, risk: 'external', background: true, ...externalRisk(mcp),
+    approvalBinding: revisionBinding('1', id, callInput, (input) => target(mcp, input).revision),
     // These callers take per-action confirmation through the federated integration.
     handlesApproval: ({ chatScope }) => Boolean(chatScope?.phone || chatScope?.scheduled || chatScope?.channelMessage),
     apply: (input, caller) => {
@@ -215,10 +204,11 @@ function callCommand(ports: McpToolPorts & { router?: Pick<ActionRouter, 'perfor
   });
   return { ...definition, prepare: (input: unknown, caller: CommandCaller) => {
     const prepared = definition.prepare(input, caller);
-    const expected = prepared.revision();
-    return { ...prepared, apply: () => {
-      if (prepared.revision() !== expected) throw new CommandRefusal('INPUT', 'The external connection or grant changed.');
-      return prepared.apply();
+    const request = callInput.parse(input);
+    const expected = target(mcp, request).revision;
+    return { ...prepared, apply: async (reviewedTargets?: Parameters<typeof prepared.apply>[0]) => {
+      if (target(mcp, request).revision !== expected) throw new CommandRefusal('INPUT', 'The external connection or grant changed.');
+      return prepared.apply(reviewedTargets);
     } };
   } };
 }

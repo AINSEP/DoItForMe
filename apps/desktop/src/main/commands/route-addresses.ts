@@ -168,9 +168,10 @@ export function addressableCommand(command: Command<CommandCaller>, addresses: (
     info: describeInfo(command.info, rule),
     inputIssues: (raw) => command.inputIssues?.(input(raw)),
     prepare: (raw, caller) => {
-      const operation = command.prepare(input(raw), caller);
-      return { ...operation, apply: async () => {
-        const result = await operation.apply();
+      const approvalInput = input(raw);
+      const operation = command.prepare(approvalInput, caller);
+      return { ...operation, approvalInput, apply: async (reviewedTargets) => {
+        const result = await operation.apply(reviewedTargets);
         const routes = addresses();
         return routes && caller.actor === 'agent'
           ? { ...result, output: describeOutput(result.output, routes, rule.family, rule.containers) } : result;

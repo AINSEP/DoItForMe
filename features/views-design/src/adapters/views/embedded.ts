@@ -97,6 +97,7 @@ async function loadDocument({ notes, requireLibraryItem, files }: Sources, { ref
   return { kind: 'Document', html: await documentFileHtml(files, item) };
 }
 
+// Library labels are persisted as HTML, including the original apostrophe bytes.
 const escapeHtml = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
 async function documentFileHtml(files: DocumentFiles, item: LibraryItem) {

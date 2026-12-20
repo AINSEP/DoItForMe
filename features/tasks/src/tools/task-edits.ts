@@ -1,4 +1,4 @@
-import { CommandRefusal } from '@difm/commands';
+import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { command, jsonOutput, type TaskCommandSink as DesktopRegistry } from './shared.ts';
 import { z } from 'zod';
 import { taskIdInput, taskRecord, taskStatus, taskUpdateInput } from '@difm/contracts';
@@ -6,7 +6,7 @@ import type { TaskService } from '../adapters/tasks/service.ts';
 
 export function registerTaskEdit({ registry, tasks }: { registry: DesktopRegistry; tasks: TaskService }) {
   registry.register(command({
-    id: 'task.update', description: 'Update a task, including its status. Fields are merged. For a status listed in task.types humanStatuses, use task.confirmStatus for an owner-reviewed status-only change. Submitted must be recorded by the owner in the app.',
+    id: 'task.update', description: 'Update fields or status on an existing task.\nUse when: Editing a task\'s title, fields, sourceUrl, reason, evidence, or non-human-gated status (fields are merged with existing values).\nDon\'t use when: Setting a status listed in task.types humanStatuses — use task.confirmStatus instead; recording "submitted" (owner-only in the app); updating a checklist step — use task.setStep instead; creating a new task — use task.create instead.\nArguments: Required id (task UUID from task.list or task.get), plus any optional fields to merge: title (1-120 chars), status, fields (key-value map), sourceUrl (HTTP/HTTPS URL or null), reason (text or null), and evidence (text or null).\nReturns: Updated taskRecord with id, typeId, title, status, fields, sourceUrl, reason, evidence, browserAccess, createdAt, and updatedAt.\nSide effects: Persists the merged task update in the local database (undoable via inverse restore). Does not run task steps or perform external actions.\nFails when: Throws CommandRefusal with code INPUT if the task or type is unavailable, status requires human confirmation or is "submitted", or fields are invalid; StaleInverseError if undo detects a later change; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: edit task, update to-do, change task status. Examples: "Mark my buy stamps to-do as done"; "Update the due date and notes on that task".',
     input: taskUpdateInput, output: taskRecord, risk: 'local-reversible',
     apply: (input, { actor }) => tasks.update({ input, actor }),
     inverse: (input, { actor }) => {
@@ -23,9 +23,9 @@ export function registerTaskEdit({ registry, tasks }: { registry: DesktopRegistr
     return { task, before: type.statuses[task.status] ?? task.status, after: type.statuses[input.status] ?? input.status };
   };
   registry.register(command({
-    id: 'task.confirmStatus', description: 'Ask the owner to confirm a status-only update to a task. Use task.types for status IDs and display names. This never performs an external action or records Submitted.',
+    id: 'task.confirmStatus', description: 'Request owner confirmation for a status-only update to a human-gated task status.\nUse when: Moving a task into a status listed in task.types humanStatuses (excluding "submitted") that requires explicit owner approval.\nDon\'t use when: Changing a status that does not require owner review or editing task fields — use task.update instead; recording "submitted" (must be done by the owner in the app).\nArguments: Required id (task UUID from task.list or task.get) and status (a taskStatus in the task type\'s humanStatuses, never "submitted").\nReturns: Updated taskRecord with the confirmed status and updatedAt timestamp.\nSide effects: Prompts the owner with before/after status labels and updates only the task status upon approval. Never performs external actions or sets "submitted".\nFails when: Throws CommandRefusal with code INPUT if status is not in humanStatuses, task is already in a human-confirmed/submitted status, or id/status is invalid; CHANGED if the task changed during approval; CommandApprovalError if declined or cancelled; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: confirm task status, approve status change, gated task status. Examples: "Ask me to confirm moving this application to ready to submit"; "Confirm the status change on that task".',
     input: statusInput, output: taskRecord, risk: 'external',
-    revision: (input, caller) => JSON.stringify(target(input, caller)),
+    approvalBinding: revisionBinding('1', 'task.confirmStatus', statusInput, (input, caller) => JSON.stringify(target(input, caller))),
     approval: (input, caller) => {
       const { task, before, after } = target(input, caller);
       return { title: 'Confirm task status?', detail: task.title + '\n' + before + ' → ' + after, confirmLabel: 'Confirm' };

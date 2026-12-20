@@ -9,6 +9,7 @@ import { gapListDescriptor } from '../../apps/desktop/src/main/composition/bridg
 import { commandToolIds } from '../../apps/desktop/src/main/commands/mcp.ts';
 import { renderUiToolId } from '../../apps/desktop/src/contracts/chat-chart.ts';
 import { bindDesktopTurnPolicy } from '../../apps/desktop/src/main/desktop-agent-turn-policy.ts';
+import { collectTurnGuidance } from '../../apps/desktop/src/main/composition/turn-guidance.ts';
 
 import { describeBrowserControl, exposesTabTool } from '../../apps/desktop/src/main/desktop-browser-policy.ts';
 
@@ -21,7 +22,8 @@ const catalogOnly = ['mcp__ainsep-browser__browser_snapshot', 'tab.snapshot', 'b
 assert.deepEqual([...projectionIds].sort(), [...desktopStartupIds].sort());
 const startupToolIds = desktopStartupToolIds([...projectionIds, ...catalogOnly]);
 assert.deepEqual(startupToolIds, [...desktopStartupIds]);
-const turnPorts = { readPath: () => undefined, toolIds: [...startupToolIds, ...commandToolIds] };
+const turnPorts = { readPath: () => undefined, toolIds: [...startupToolIds, ...commandToolIds], routing: collectTurnGuidance(),
+  taskTurnPlan: () => assert.fail('A startup browser check should plan a chat turn.') };
 const policy = bindDesktopTurnPolicy(turnPorts);
 async function plannedTurn({ policy, id, browserChat = true }: { policy: ReturnType<typeof bindDesktopTurnPolicy>; id: string; browserChat?: boolean }) {
   const scope = policy.snapshotScope({ scope: { externalWritesAllowed: true, browserChat: browserChat ? true : undefined,
@@ -109,7 +111,7 @@ for (const id of ['claude', 'codex', 'antigravity']) {
       const url = new URL(String(request));
       const toolId = decodeURIComponent(url.pathname.split('/').at(-1) ?? '');
       assert.ok(startupToolIds.includes(toolId), `unexpected descriptor fetch: ${toolId}`);
-      return Response.json({ id: toolId, description: 'Static gate descriptor', inputSchema: { type: 'object', properties: {} } });
+      return Response.json({ id: toolId, description: 'Stand in for any startup tool descriptor fetched during the turn-one gate.\nUse when: The turn-one gate assembles the bridge manifest with in-memory descriptors instead of live tools.\nDon\'t use when: A real tool invocation is needed — this test response has no handler; call the actual startup tool such as doc.read instead.', inputSchema: { type: 'object', properties: {} } });
     },
   });
   const canonical = new Set<string>(Object.values(META_TOOLS));

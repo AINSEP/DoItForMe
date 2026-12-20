@@ -13,20 +13,22 @@ pnpm workspaces are declared in `pnpm-workspace.yaml`. Use Node 24 or newer and 
   3. Don't run the same checks twice. Trigger on `pull_request` plus `push` to `main` only, never on pushes to every branch. Heavy jobs (desktop builds, e2e, nightly) run only on a ready PR or on `main`.
   Keep the required check names (`gates`, `tool-coverage`, `test`) when you edit a workflow.
 - CI runs `pnpm run gates`, `pnpm run guards:fixtures`, `pnpm test`, and the deterministic tool-coverage behavior tests with a synthetic engine. See [CI checks](development/ci.md).
-- Never run `pnpm run evals`, demo-script cases, journeys, or anything that needs a real engine login or the owner's accounts in CI.
+- Run AI evals in Codex Cloud or through an explicit CI workflow dispatch at the owner’s or coordinator’s request. Push-triggered CI never runs AI evals or demo-script cases. CI does not run scripted journeys or use real engine logins or the owner’s accounts.
 
 ## Codex Cloud
 - Before every push, run `pnpm run check:quick` (Oxlint + tsrs on changed files, about 300 MB, a few seconds). Never run full lint, typecheck or gates on the owner's Mac; CI runs them.
-- Setup script: `bash scripts/codex-cloud-setup.sh` (apt libs for headless Electron, `corepack enable`, `pnpm install --frozen-lockfile`, `pnpm run build`).
+- Setup script: `bash scripts/codex-cloud-setup.sh` (headless libraries, pinned dependencies and Chromium, and the browser host build).
 - Gates: `pnpm run gates` (lint + typecheck + build).
 - Do NOT run automated test suites (`pnpm test`, vitest, Playwright test runner, e2e). Verify with gates plus a browser-mode hand-check.
-- Exception: the AI evals (`pnpm run evals`) may run, but only when the owner or the coordinator asks. Never in CI, in Codex Cloud, or automatically.
+- Exception: run AI evals in Codex Cloud only when the owner or coordinator asks. Use [the external-driver setup](development/codex-cloud.md) and keep 15–30 compatible multi-turn cases in one batch session.
 - Exception: scripted browser journeys (`pnpm run journeys`) run only when the owner or coordinator asks. Never in CI, in Codex Cloud, or automatically.
 - Hand-check: `pnpm run dev` in browser mode on its own port (never 5176) with a throwaway data dir, base URL `http://localhost:<port>` (127.0.0.1 returns 403). Open every modal, click every button, fill every field. Use Playwright's bundled Chromium, never the owner's Google Chrome.app or `channel: 'chrome'`.
 - Electron in the cloud: wrap launches in `xvfb-run -a`, and always use a temp `--user-data-dir`.
 - Can't be tested in the cloud: macOS/Windows packaging and signing, the Chrome native host, real engine logins (Claude Code, Codex, agy), and anything that needs the owner's accounts.
 
 ## Rules
+- Expose plugins and tools without caller, agent, child, surface, tier or role filters or allowlists. Features default on. Require approval cards before spending, posting or publishing, sending, and deleting. Obtain consent before tracking or telemetry. Keep owner-route authentication, credential isolation from agent child processes, path-traversal protections, SSRF protections, and redaction. Record other safeguards as OWNER-DECIDE and preserve them until the owner rules.
+- Jini first (owner rule, 2026-12-19): before adding a connector or integration, file reader, spreadsheet/CSV code, scheduler, plugin host or RPC server, MCP bridge, chart, voice or push-to-talk code, or a UI primitive, check the `@jini-ai/*` capability index and package READMEs, and `development/jini-queued.json`. If Jini has it, use that entry point, even when an app copy already exists; the app copies listed in `jini-queued.json` are being replaced, so don't extend or build on them. If Jini lacks it, don't build it here: put `JINI GAP: <one-line spec>` in the PR body and stop on that item. Never add your own entry to `development/app-local-allowlist.json`; only the owner approves one (PR label `app-local-approved`). Every PR body has a `Jini check: <entry used, JINI GAP sent, or n/a>` line. `scripts/check-jini-first-diff.mjs` (in gates and check:quick) fails on growth in queued modules and on generic signals unless a commit has a `Jini-check: <@jini-ai entry or JINI GAP: spec>` trailer.
 - Before every push, run `pnpm run check:quick` (Oxlint + tsrs on changed files, about 300 MB, a few seconds). Never run full lint, typecheck or gates on the owner's Mac; CI runs them.
 - 5 Whys (owner rule, 2026-12-08): before fixing any AI test failure, repeat bug, or bug seen in more than one app, keep asking "why?" until you reach a structural cause, backing each why with evidence (log, tool call, file:line). "The model made a mistake" is never the root. Name the layer: app, Jini or template. Fix Jini or shared causes once, there.
 - Put the 5 Whys and its `Root + Layer` in each Tovu bug-inbox entry, and one `Root: …` line in the fix commit message. The full rule is `/Users/la/Programming/Tovu/docs/ai-app-template.md` §12b.

@@ -1,11 +1,11 @@
 import { open, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { DEFAULT_POLL_INTERVAL_MS } from '@jini-ai/integrations/media-providers';
 import { actionContext, checkedFetch, progress, readJson, saveResponse } from './media.mjs';
+import { deepInfraVideoRequest, videoModel as model } from './request.mjs';
 import { serve } from './rpc.mjs';
 
-const model = 'PrunaAI/p-video';
-const endpoint = 'https://api.deepinfra.com/v1/openai/videos';
 const ratios = ['16:9', '9:16', '1:1', '4:3', '3:4', '3:2', '2:3'];
 const parameters = {
   type: 'object', additionalProperties: false, required: ['prompt'],
@@ -23,7 +23,7 @@ function quote(args: Record<string, unknown>) {
   if (Object.keys(args).some((key) => !Object.hasOwn(parameters.properties, key)) ||
       typeof prompt !== 'string' || !prompt.trim() || prompt.length > 4000 ||
       (args['model'] !== undefined && args['model'] !== model) ||
-      (resolution !== '720p' && resolution !== '1080p') || !ratios.some((value) => value === aspectRatio) ||
+      (resolution !== '720p' && resolution !== '1080p') || typeof aspectRatio !== 'string' || !ratios.includes(aspectRatio) ||
       typeof seconds !== 'number' || !Number.isInteger(seconds) || seconds < 1 || seconds > 10 ||
       (seed !== undefined && (typeof seed !== 'number' || !Number.isInteger(seed) || seed < 0 || seed > 2147483647)) ||
       (imageReference !== undefined && (typeof imageReference !== 'string' || !/^LIB:[0-9a-f-]{36}$/u.test(imageReference)))) {
@@ -42,16 +42,30 @@ function jobState(job: unknown) {
   return { id: job.id, status: job.status, percent };
 }
 
+async function verifyVideo(file: string) {
+  const handle = await open(file, 'r');
+  try {
+    const header = Buffer.alloc(12);
+    const { bytesRead } = await handle.read(header);
+    if (bytesRead < 12 || header.toString('ascii', 4, 8) !== 'ftyp') throw new Error('The provider returned an unsupported video format.');
+  } finally { await handle.close(); }
+}
+
+async function readReference(directory: string, imageReference: string | undefined) {
+  if (!imageReference) return undefined;
+  const source = await readFile(path.join(directory, 'input-image'));
+  return `data:${process.env['DIFM_PLUGIN_INPUT_MIME']};base64,${source.toString('base64')}`;
+}
+
 async function generate(args: Record<string, unknown>, requestSignal: AbortSignal) {
   const { arguments: { prompt, resolution, aspectRatio, seconds, seed, imageReference } } = quote(args);
   const { directory, headers } = actionContext();
   const signal = AbortSignal.any([requestSignal, AbortSignal.timeout(255_000)]);
-  const source = imageReference ? await readFile(path.join(directory, 'input-image')) : undefined;
-  const imageUrl = source ? `data:${process.env['DIFM_PLUGIN_INPUT_MIME']};base64,${source.toString('base64')}` : undefined;
+  const imageUrl = await readReference(directory, imageReference);
   await progress(directory, 'Submitting video job…');
-  const body = JSON.stringify({ model, prompt, seconds: String(seconds), size: resolution, aspect_ratio: aspectRatio, seed, image_url: imageUrl });
+  const { body, contentType, endpoint } = deepInfraVideoRequest({ prompt, seconds, resolution, aspectRatio, seed, imageUrl });
   let job = jobState(await readJson(await checkedFetch(endpoint, {
-    method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body, signal,
+    method: 'POST', headers: { ...headers, 'Content-Type': contentType }, body: JSON.stringify(body), signal,
   }), 64 * 1024));
   const { id } = job;
   const url = `${endpoint}/${encodeURIComponent(id)}`;
@@ -60,19 +74,14 @@ async function generate(args: Record<string, unknown>, requestSignal: AbortSigna
       if (!['queued', 'pending', 'in_progress', 'processing', 'running'].includes(job.status)) throw new Error('Video generation ended without a result.');
       const state = job.status === 'queued' || job.status === 'pending' ? 'Queued' : 'Generating video';
       await progress(directory, `${state}${job.percent === undefined ? '…' : ` · ${job.percent}%`}`);
-      await delay(5_000, undefined, { signal });
+      await delay(DEFAULT_POLL_INTERVAL_MS, undefined, { signal });
       job = jobState(await readJson(await checkedFetch(url, { headers, signal }), 64 * 1024));
       if (job.id !== id) throw new Error('The provider returned a different job.');
     }
     await progress(directory, 'Downloading generated video…');
     const file = path.join(directory, 'video');
     await saveResponse(await checkedFetch(url + '/content', { headers, signal }), file, 200 * 1024 * 1024, signal);
-    const handle = await open(file, 'r');
-    try {
-      const header = Buffer.alloc(12);
-      const { bytesRead } = await handle.read(header);
-      if (bytesRead < 12 || header.toString('ascii', 4, 8) !== 'ftyp') throw new Error('The provider returned an unsupported video format.');
-    } finally { await handle.close(); }
+    await verifyVideo(file);
     return { assets: [{ file: 'video', name: 'Generated video.mp4', kind: 'video' }], jobId: id };
   } catch (error) {
     const reason = error instanceof Error && error.name !== 'AbortError' ? error.message : 'Local polling was interrupted.';
@@ -81,6 +90,6 @@ async function generate(args: Record<string, unknown>, requestSignal: AbortSigna
 }
 
 serve({
-  'video.quote': { description: 'Estimate the cost of a video request.', inputSchema: parameters, run: quote },
-  'video.generate': { description: 'Submit, poll and download a video after host approval.', inputSchema: parameters, run: generate },
+  'video.quote': { description: 'Estimate the USD cost and normalize parameters for a DeepInfra video generation or image-animation request.\nUse when: calculating estimated price and validating options before invoking video.generate.\nDon\'t use when: submitting and downloading an actual video — use video.generate instead; estimating image generation — use image.quote instead.\nArguments: prompt (required, 1-4000 chars), optional model (must be PrunaAI/p-video), optional seconds (1-10, default 5), optional resolution (720p default at $0.02/s, or 1080p at $0.04/s), optional aspectRatio (16:9 default, 9:16, 1:1, 4:3, 3:4, 3:2, 2:3), optional seed (0-2147483647), optional imageReference (LIB:<uuid> starting frame to animate).\nReturns: object with credential ("deepinfra"), estimatedUsd (number), label ("Animate image" or "Generate video"), and normalized arguments.\nSide effects: none (read-only local estimate); does NOT submit a provider job, spend credits, or write files.\nFails when: any argument is invalid, unknown properties are included, model differs from PrunaAI/p-video, or imageReference is not LIB:<uuid> (throws validation Error).\nKeywords: video cost estimate, quote video generation, animation price. Example requests: "How much will a 5-second 1080p video cost?"; "Estimate the price to animate this picture".', inputSchema: parameters, run: quote },
+  'video.generate': { description: 'Submit a DeepInfra video generation or image-animation job, poll until ready, and download the MP4.\nUse when: the user asks to generate a short video clip from text or animate a starting LIB image.\nDon\'t use when: only checking estimated cost — use video.quote instead; creating still images — use image.generate instead.\nArguments: prompt (required, 1-4000 chars), optional model (PrunaAI/p-video), optional seconds (1-10, default 5), optional resolution (720p default, or 1080p), optional aspectRatio (16:9 default, 9:16, 1:1, 4:3, 3:4, 3:2, 2:3), optional seed (0-2147483647), optional imageReference (LIB:<uuid> starting image).\nReturns: object with assets ([{ file: "video", name: "Generated video.mp4", kind: "video" }]) and jobId (provider job ID).\nSide effects: submits a paid job to DeepInfra, polls up to 255 s writing progress.txt updates, and downloads up to 200 MB MP4 to DIFM_PLUGIN_OUTPUT_DIR; does NOT modify the input imageReference.\nFails when: parameters fail quote validation, DIFM_PLUGIN_API_KEY or DIFM_PLUGIN_OUTPUT_DIR is missing, provider HTTP/JSON requests fail, job ID or status is invalid/failed ("Video generation ended without a result."), file exceeds 200 MB or lacks MP4 ftyp header, or polling is interrupted/timed out (throws Error citing Provider job ID).\nKeywords: generate video, animate image, make video clip. Example requests: "Create a 5-second video of waves hitting a cliff"; "Animate this product photo into a short clip".', inputSchema: parameters, run: generate },
 });

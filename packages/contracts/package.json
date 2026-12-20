@@ -53,13 +53,13 @@
     "@difm/commands": "workspace:*",
     "@difm/memory": "workspace:*",
     "@difm/notifications": "workspace:*",
-    "@difm/sortable-nav": "workspace:*",
     "@difm/scheduler": "workspace:*",
-    "@jini-ai/admin": "0.7.28",
-    "@jini-ai/chat": "0.7.28",
-    "@jini-ai/core": "0.7.28",
-    "@jini-ai/diagnostics": "0.7.20",
-    "@jini-ai/protocol": "0.7.20",
+    "@jini-ai/admin": "0.7.36",
+    "@jini-ai/chat": "0.7.36",
+    "@jini-ai/core": "0.7.36",
+    "@jini-ai/diagnostics": "0.7.36",
+    "@jini-ai/protocol": "0.7.36",
+    "@jini-ai/ui": "0.7.36",
     "zod": "4.6.7"
   }
 }

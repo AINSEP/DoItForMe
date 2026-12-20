@@ -8,7 +8,7 @@
         "apps/desktop/scripts/**/*.{ts,tsx,cts,mts}",
         "apps/desktop/vite.config.mts",
         "{packages,features}/*/src/**/*.{js,jsx,cjs,mjs,ts,tsx,cts,mts}",
-        "packages/{library,mcp-oauth,messaging,notifications,pdf,scheduler,sheets,sortable-nav,tasks}/fixtures/**/*.mjs"
+        "packages/{library,mcp-oauth,messaging,notifications,pdf,scheduler,sheets,tasks}/fixtures/**/*.mjs"
       ],
       "rules": {
         "complexity": ["error", { "max": 10 }],

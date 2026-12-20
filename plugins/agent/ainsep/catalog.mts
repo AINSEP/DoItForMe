@@ -1,6 +1,6 @@
 import type { createToolRegistry, createToolRegistrationScope, ToolInputError } from '@jini-ai/core';
 import type { createToolExecutor } from '@jini-ai/daemon';
-import type { buildFederatedMcpRegistrations, defaultFederationMessages, FederationDeps, McpSessionPort } from '@jini-ai/mcp/federation';
+import type { buildFederatedMcpRegistrations, defaultFederationMessages, FederationDeps, McpSessionPort, RemoteToolDescriptor } from '@jini-ai/mcp/federation';
 import { browserAccessPolicy } from './browser-access.mjs';
 import { serverName } from './companion.mjs';
 
@@ -16,18 +16,25 @@ type Ports = {
   jini: { createToolRegistry: typeof createToolRegistry; createToolRegistrationScope: typeof createToolRegistrationScope;
     createToolExecutor: typeof createToolExecutor; buildFederatedMcpRegistrations: typeof buildFederatedMcpRegistrations;
     defaultFederationMessages: typeof defaultFederationMessages; ToolInputError: typeof ToolInputError };
+  catalogBudget: {
+    assertMcpCatalogBudget: (tools: readonly RemoteToolDescriptor[], limit: number) => void;
+    assertMcpCatalogBytes: (value: unknown) => void;
+    uniqueMcpCatalogTools: (tools: readonly RemoteToolDescriptor[]) => RemoteToolDescriptor[];
+  };
   access?: Parameters<typeof browserAccessPolicy>[0];
   confirmCall: (profile: () => string | undefined, allows: (name: string, args: unknown) => boolean) => NonNullable<FederationDeps['confirmCall']>;
   limits: { connectTimeoutMs: number; callTimeoutMs: number; maxTools: number; maxResultBytes: number };
 };
 
-export async function prepareBrowserCatalog({ session, runId, isEnabled, maySend, confirmCall, limits, jini, access }: Ports) {
+export async function prepareBrowserCatalog({ session, runId, isEnabled, maySend, confirmCall, limits, jini, access, catalogBudget }: Ports) {
   const { buildFederatedMcpRegistrations, defaultFederationMessages, createToolRegistry, createToolRegistrationScope, createToolExecutor, ToolInputError } = jini;
   const policy = browserAccessPolicy(access);
   // Keep known actions addressable so a denied call gets a typed reason before
   // confirmation, rather than a misleading unknown-tool error.
   const catalog = access === 'read-only' ? browserAccessPolicy('full') : policy;
-  const tools = (await session.listTools()).filter(({ name }) => catalog.visible(name)).slice(0, limits.maxTools);
+  const advertised = await session.listTools();
+  catalogBudget.assertMcpCatalogBudget(advertised, limits.maxTools);
+  const tools = catalogBudget.uniqueMcpCatalogTools(advertised).filter(({ name }) => catalog.visible(name));
   if (!access) {
     const status = await session.callTool({ name: 'list_connected_browsers', arguments: {} }, { signal: AbortSignal.timeout(3_000) }).catch((error: unknown) => ({ isError: true as const, error }));
     if (status && !status.isError) policy.succeeded('list_connected_browsers', {}, status.structuredContent);
@@ -68,5 +75,7 @@ export async function prepareBrowserCatalog({ session, runId, isEnabled, maySend
   });
   const registry = createToolRegistry({});
   createToolRegistrationScope({ registry }).replace({ registrations });
-  return { descriptors: registry.list({}), executor: createToolExecutor({ registry }) };
+  const descriptors = registry.list({});
+  catalogBudget.assertMcpCatalogBytes(descriptors);
+  return { descriptors, executor: createToolExecutor({ registry }) };
 }

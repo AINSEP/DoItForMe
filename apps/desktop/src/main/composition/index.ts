@@ -17,6 +17,7 @@ import { bindHostFileReader } from './bridges/library-reader.ts';
 import { bindHostWordReader } from './bridges/notes-word.ts';
 import { scheduleChangedChannel } from '../../contracts/schedules.ts';
 import { bindRecipeToolAvailability, bindScheduledEngine } from './bridges/tasks-schedules.ts';
+import { bindEvalWorkspace } from './eval-workspace.ts';
 import type { ServicePorts } from './ports.ts';
 import { bindWorkspaceCredentials } from './bridges/vault-extensions.ts';
 import { bindDownloadCommands } from '../commands/downloads.ts';
@@ -51,7 +52,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const ports = { ...input, diagnostics, ipcMain: dispatchIpc({ ipcMain: input.ipcMain, dispatch: diagnostics.dispatch }) };
   const { userData, publishChange, word, ipcMain, logger, startupPhase } = ports;
   const approval = slices.chat.bindChatApproval(ports);
-  const integrations = await createDesktopIntegrations({ ...ports, approve: approval.request }).then(startupMilestone('integrationsReady', startupPhase));
+  const integrations = await createDesktopIntegrations({ ...ports, approve: approval.request, approveActive: approval.approveActive }).then(startupMilestone('integrationsReady', startupPhase));
   const { db, file, values, trash, trashChanged, tasks, packages, skills, mcp, secrets, fastApi, cards, mcpRefs, pluginRefs, pluginsChanged, controlStore, scoped } = integrations;
   const selection = createAgentSelectionStore({ userData, values });
   const library = await slices.libraryMedia.startDesktopLibrary({ db, file, userData, changed: libraryDocumentChanged({ publishChange }),
@@ -71,9 +72,9 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
     trash, packages, recipeToolAvailable: bindRecipeToolAvailability(mcp), call: mcp.callPlugin, notifications, feedReader: ports.feedReader, deliveryTargets: messaging.deliveryTargets, background: ports.background?.(values), engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready, report: diagnostics.record }),
     report: diagnostics.record, changed: () => publishChange({ channel: scheduleChangedChannel }) }, { registry, t: integrations.t, schedulePower: ports.schedulePower });
   slices.libraryMedia.registerTranscriptionCommands({ registry, ...library, ...pluginTools, fixture: ports.transcriptionFixture });
-  const calendar = await slices.calendar.bindCalendar({ ports, assertSender, commands, integrations, schedules });
+  const { binding: calendar, routing: calendarRouting } = await slices.calendar.bindCalendar({ ports, assertSender, commands, integrations, schedules });
   const { references, recording } = await slices.meeting.wireRecording({ ...ports, registry, commands, assertSender, library, notes, chats, trash });
-  const { ready, startChat } = stageChat({ ports, integrations, workspace, communication, library, credentialRequests, schedules, diagnostics });
+  const { ready, startChat } = stageChat({ ports, integrations, workspace, communication, library, credentialRequests, schedules, diagnostics, calendarRouting });
   const chatFiles = bindChatFiles({ ...ports, library, conversations, references, registry });
   wireAppData({ db, ipcMain, assertSender, values, registry, views, publishChange, commands, tasks, library, trash, calendar, report: diagnostics.record, dialogs: { dialog: integrations.dialog, getWindow: ports.window, downloads: ports.downloads } });
   const closeBackups = await slices.admin.wireWorkspaceManagement({ ...ports, dialog: integrations.dialog }, assertSender, registry, values, readyRuntime);
@@ -85,7 +86,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const learning = slices.extensions.wireSkillLearning({ ipcMain, assertSender, registry, skills, packages, conversations, runs,
     eventLog: historyReady, chat: () => ready, publishChange, pluginsChanged: pluginsUpdated });
   const { chat, detachReaders } = approval.bindChat({ turnSettled: goals.chatSettled, canonicalPage: commands.canonicalPage, credentialRequests, openApproval: (notice) => navigate(chatApprovalHref(notice)),
-    ipcMain, assertSender, ready, registry, conversations, runs, historyReady, report: diagnostics.record, search: chats.search, selection,
+    ipcMain, assertSender, ready, registry, conversations, runs, historyReady, testAgentSelfApprove: ports.env['DIFM_TEST_AGENT_SELF_APPROVE'] === '1', report: diagnostics.record, search: chats.search, selection,
     fastModelAvailable: fastApi.supports, files: chatFiles, references, trashChat: (id, caller) => { trash.move('chat', [id], caller); },
   }, integrations);
   slices.admin.mountDashboard({ commands, db, chatDb: chats.db, tasks, notifications, calendar, actionItems: notes.actionItems, pendingChat: () => chat.pendingApprovalSummary(), report: diagnostics.record });
@@ -94,7 +95,13 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   { registry, ipcMain, assertSender, trash, values, changed: trashChanged, cleanup, logger, historyReady, report: diagnostics.record },
   [audio.stop, detachReaders, () => recording?.close(), commands.close, closeLogins, () => computer.close(), () => integrations.modes.close()]);
   await startWorkspaceChat(startChat, { db, file, chatDb: chats.db, chatFile: path.join(userData, 'chats.db'), commands, ipcMain, assertSender, pendingApproval: () => chat.pendingApproval() });
-  return { chat, closeWindow: bindWindowClose(audio.closeWindow, recording), stickyDesktop: bindStickyDesktop(notes.stickies, integrations.locale, registry), widgetFrame: views.widgetFrame, close };
+  return publishServices(ports, { chat, commands, db, chatDb: chats.db, schedules, notifications }, { closeWindow: bindWindowClose(audio.closeWindow, recording), stickyDesktop: bindStickyDesktop(notes.stickies, integrations.locale, registry), widgetFrame: views.widgetFrame, close });
+}
+
+function publishServices(ports: Pick<ServicePorts, 'bindEvalWorkspace'>, workspace: Parameters<typeof bindEvalWorkspace>[0],
+  services: Omit<CompositionServices, 'chat'>): CompositionServices {
+  ports.bindEvalWorkspace?.(bindEvalWorkspace(workspace));
+  return { chat: workspace.chat, ...services };
 }
 
 async function startWorkspaceChat(startChat: () => void, routes: Parameters<typeof wireRouteAddresses>[0]) {

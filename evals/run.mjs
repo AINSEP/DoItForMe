@@ -1,4 +1,18 @@
 #!/usr/bin/env node
+// DIFM AI evals use real, multi-turn prompts and grade app outcomes.
+// Run in Codex Cloud or by CI workflow dispatch when the owner or coordinator asks.
+// Never run automatically on push. Durable state lives in a disposable profile.
+// Compatible cases share a host, renderer window and warm runtime in batches.
+// --batch-size N (15–30, default 20); --fresh-per-case isolates cases for debugging.
+// Between cases, reset and verify tasks, schedules, memory, Office, Library, action
+// items, reviews, plugin enablement, chats/drafts, approvals, goals and fixture state.
+// See evals/README.md for filters, cloud runtime selection and recovery behavior.
+// --keep-open waits for Enter or 60 seconds between cases. Browser cases use a
+// disposable AINSEP profile on the local fixture origin.
+
+// Previous usage notes document why verified batch resets replaced bridge-only cleanup.
+// The current mode and authorization rules are above.
+
 /* Current browser cases require --suite ainsep [--ainsep-repo DIR], Claude or Codex, and a disposable
    AINSEP profile. The browser-case line in the usage note below describes the former DIFM companion. */
 // DIFM AI evals: real prompts to the in-app assistant, graded on outcomes.
@@ -22,20 +36,21 @@
 // for the whole run and resets it through the bridge between cases (faster, but leaks docs, Library
 // files, action items and plugin states from case to case).
 // Runs ONLY when the owner or the coordinator asks. Never in CI, in Codex Cloud, or automatically.
-import { captureChromeSite, captureManifest, captureSettings, cloudBanner, cloudLabel, finishCapture, initCloud, scriptedErrors, startCapture, unavailableChrome } from './lib/demo/cloud.mjs';
+
+import { captureChromeSite, captureManifest, cloudChromium, cloudLabel, initCloud, scriptedErrors, unavailableChrome } from './lib/demo/cloud.mjs';
 import { captureDocArtifacts, captureReminderControls, captureWorkbookControls } from './lib/demo/cloud-supplement.mjs';
-import { createDemoClock } from './lib/demo-clock.mjs';
 import { createDemoFixture } from './lib/demo-fixture.mjs';
 import { runDisabledCalendar } from './lib/demo/calendar-companion.mjs';
-import { execFileSync } from 'node:child_process';
-import { realpathSync } from 'node:fs';
+import { launchProfile, parseBatchSize, planBatches } from './lib/batches.mjs';
+import { openApp } from './lib/app-session.mjs';
+import { openBatch, prepareBatchCase, verifyBatch } from './lib/batch-session.mjs';
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { parseArgs } from 'node:util';
-import { bundledChromium, launchBrowser } from './lib/browser.mjs';
-import { buildAinsep, openAinsep } from './lib/ainsep.mjs';
+import { launchBrowser } from './lib/browser.mjs';
+import { buildAinsep } from './lib/ainsep.mjs';
 import { ainsepTurnControl } from './lib/ainsep-approval.mjs';
 import { runChecks, secretCheck } from './lib/checks.mjs';
 import { hasApprovalReceipt, hasSettledReply, officeDocumentReference, query, repliesSince } from './lib/db.mjs';
@@ -46,21 +61,20 @@ import { demoRoutes, fill, loadScenarios, SUITES, selectRuns } from './lib/scena
 import { dropFiles } from './lib/drop-files.mjs';
 import { feedUrl, publishFeed } from './fixtures/fake-feed.mjs';
 import { createComputerState, showComputerScreen } from './fixtures/fake-computer.mjs';
-import { startBrowserFixture } from './lib/ainsep-sites/server.mjs';
-import { buildApp, FORBIDDEN_PORTS, startHost, stopHost, stopTree } from './lib/server.mjs';
-import { createWatchWindow, reuseWatchWindow } from './lib/watch-window.mjs';
+import { buildApp, FORBIDDEN_PORTS } from './lib/server.mjs';
 import { writeTrace } from './lib/trace.mjs';
 import { collectFailures } from './lib/tool-failures.mjs';
 import { measureEfficiency } from './lib/efficiency.mjs';
 import { DEMO_CASE_COUNT } from './lib/demo-metadata.mjs';
-import { catalogCleanupFailure, catalogFixtureCheckpointFailure, catalogFixtureRequirementFailure } from './lib/failure.mjs';
+import { catalogCleanupFailure, catalogFixtureCheckpointFailure } from './lib/failure.mjs';
+import { externalCaseBlocker, requireExternalDriver, externalDriver } from './lib/external-driver.mjs';
 import { measureInvokes, summaryLines } from './lib/invoke-metrics.mjs';
 
 const repo = path.resolve(import.meta.dirname, '..');
 const { values: opt } = parseArgs({
   options: {
     page: { type: 'string' }, engine: { type: 'string' }, quick: { type: 'boolean', default: false }, stress: { type: 'boolean', default: false },
-    'shared-data': { type: 'boolean', default: false }, 'skip-build': { type: 'boolean', default: false },
+    'shared-data': { type: 'boolean' }, 'batch-size': { type: 'string', default: '20' }, 'fresh-per-case': { type: 'boolean' }, 'skip-build': { type: 'boolean', default: false },
     repeat: { type: 'string', default: '1' }, case: { type: 'string' }, port: { type: 'string' },
     'data-root': { type: 'string' }, judge: { type: 'string', default: 'claude' }, headed: { type: 'boolean', default: false },
     'new-window-per-case': { type: 'boolean', default: false },
@@ -75,13 +89,13 @@ const home = (p) => p.replace(os.homedir(), '~');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const cloud = opt['cloud-fixture'];
-if (cloud && (opt.suite !== 'demo' || !opt['skip-build'] || opt.list || opt.headed || opt['shared-data'] || opt.engine || opt.repeat !== '1')) {
-  throw new Error('--cloud-fixture requires --suite demo --skip-build and isolated headless cases; no engine override.');
+const batchSize = parseBatchSize(opt['batch-size']);
+const fresh = opt['fresh-per-case'] || opt['new-window-per-case'];
+if (fresh && opt['shared-data']) throw new Error('Choose either --fresh-per-case or --shared-data.');
+if (cloud && (opt.suite !== 'demo' || !opt['skip-build'] || opt.list || opt.headed || opt.engine || opt.repeat !== '1' || externalDriver)) {
+  throw new Error('--cloud-fixture requires --suite demo --skip-build with headless Chromium and the scripted fixture engine.');
 }
-if (!cloud && !opt.list && !opt.coverage && (process.env.CI || process.env.CODEX_CI || process.env.CODEX_SANDBOX)) {
-  console.error('The AI evals never run in CI or Codex Cloud. Run them locally when the owner or coordinator asks.');
-  process.exit(2);
-}
+if (externalDriver && opt.engine) throw new Error('JINI_EXTERNAL_DRIVER=1 selects external-driver. Omit --engine.');
 if (opt['keep-open'] && !opt.headed) throw new Error('--keep-open requires --headed.');
 const demoSuite = opt.suite === 'demo';
 const port = Number(opt.port ?? (demoSuite ? 5233 : 5231));
@@ -89,10 +103,10 @@ if (FORBIDDEN_PORTS.has(port)) { console.error(`Port ${port} is the owner's. Use
 if (opt.engine && !['claude', 'codex', 'agy', 'opencode'].includes(opt.engine)) { console.error('--engine must be claude, codex, agy or opencode.'); process.exit(2); }
 if (opt['real-chrome']) throw new Error('--real-chrome is no longer supported. Evals may use only the disposable browser fixture.');
 if (opt.suite !== undefined && !SUITES.includes(opt.suite)) throw new Error(`Choose --suite ${SUITES.join(', ')}.`);
-if (demoSuite && (opt['shared-data'] || opt.quick || opt.stress || opt.holdout || opt.coverage)) throw new Error(`The demo suite uses all ${DEMO_CASE_COUNT} cases by default and a fresh profile per case.`);
+if (demoSuite && (opt.quick || opt.stress || opt.holdout || opt.coverage)) throw new Error(`The demo suite uses all ${DEMO_CASE_COUNT} cases by default. Use --case to select a subset.`);
 if (demoSuite && (opt['data-root'] || process.env.DIFM_EVALS_DATA)) throw new Error('The demo suite uses a throwaway system temp root. Unset DIFM_EVALS_DATA and omit --data-root.');
 if (demoSuite) opt.engine ??= 'codex';
-if (cloud) opt.judge = undefined;
+if (cloud || externalDriver) opt.judge = undefined;
 if (['ainsep', 'demo'].includes(opt.suite) && opt.engine && !['claude', 'codex'].includes(opt.engine)) throw new Error(`The AINSEP suite requires Claude Code or Codex. ${opt.engine === 'agy' ? 'Gemini' : 'OpenCode'} cannot enforce per-run browser isolation.`);
 if (opt['ainsep-repo'] && !['ainsep', 'demo'].includes(opt.suite)) throw new Error('--ainsep-repo requires --suite ainsep or --suite demo.');
 if ([opt.quick, opt.stress, opt.holdout].filter(Boolean).length > 1) { console.error('Choose one of --quick, --stress or --holdout.'); process.exit(2); }
@@ -112,19 +126,26 @@ const wanted = opt.case?.split(',');
 if (wanted?.some((item) => cases.some((c) => c.id === item.split(':')[0] && c.suite !== opt.suite))) {
   throw new Error('A requested case belongs to a different suite. Select the matching --suite.');
 }
-const selectedRuns = selectRuns({ cases, suite: opt.suite, allTiers, holdout: opt.holdout, page: opt.page, engine: opt.engine, quick: opt.quick, stress: opt.stress, only: wanted, repeat: Math.max(1, Number(opt.repeat) || 1) });
+const selectedRuns = selectRuns({ cases, suite: opt.suite, allTiers, holdout: opt.holdout, page: opt.page, engine: externalDriver ? 'codex' : opt.engine, quick: opt.quick, stress: opt.stress, only: wanted, repeat: Math.max(1, Number(opt.repeat) || 1) });
 const runs = cloud ? selectedRuns.map((run) => ({ ...run, engine: 'claude' })) : selectedRuns;
+if (externalDriver) {
+  for (const run of runs) {
+    run.engine = 'external-driver';
+    run.c = { ...run.c, budget: { ...run.c.budget, 'external-driver': run.c.budget.codex } };
+  }
+}
 if (opt.list || !runs.length) {
   for (const r of runs) log(`${r.c.id.padEnd(34)} ${r.engine.padEnd(7)} ${r.c.tier.padEnd(7)} ${r.c.page.padEnd(14)} ${r.c.skip ? `SKIP: ${r.c.skip}` : r.c.holdout ? 'HOLDOUT' : ''}`);
   log(`${cases.length} cases in total; ${runs.length} runs selected.`);
   process.exit(runs.length ? 0 : 1);
 }
 
-if (opt['shared-data'] && runs.some(({ c }) => !c.skip && (c.demo || c.browserFixture ||
-  c.computerFixture || c.feedFixture || c.transcriptionFixture || c.reminderRetry || c.calendarWrites ||
-  c.fixture?.some(({ calendarLocal }) => calendarLocal) || c.turns.some(({ calendarLocal }) => calendarLocal)))) {
-  throw new Error('Demo, Calendar write and host-fixture cases require per-case data directories.');
+const cloudRun = Boolean(process.env.CI || process.env.CODEX_CI || process.env.CODEX_SANDBOX || externalDriver);
+if (process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch') {
+  throw new Error('AI evals in GitHub Actions require workflow_dispatch.');
 }
+if (cloudRun && !cloud && !externalDriver) throw new Error('Cloud AI evals require JINI_EXTERNAL_DRIVER=1.');
+if (externalDriver) await requireExternalDriver();
 
 const startedAt = new Date().toISOString();
 const stamp = startedAt.replace(/[:.]/g, '-').slice(0, 19);
@@ -134,26 +155,21 @@ const runDir = await mkdtemp(path.join(dataRoot, `run-${stamp}-`));
 const shotsDir = path.join(runDir, 'shots');
 await mkdir(shotsDir, { recursive: true });
 if (cloud) await initCloud({ runDir, repo });
-log(`${runs.length} runs (${tier} tier, ${opt['shared-data'] ? 'one shared data dir' : 'fresh data dir per case'}). Artifacts in ${runDir}`);
+const executable = cloud || cloudRun ? cloudChromium() : undefined;
+const batches = planBatches(runs.filter(({ c }) => !c.skip), batchSize, fresh);
+const attempts = runs.filter(({ c }) => c.skip).map(({ c, engine, attempt }) => ({
+  id: c.id, page: c.page, engine, attempt, command: c.command, status: 'skipped', skip: c.skip,
+  checks: [], seconds: 0, batch: null, batchPosition: null, reset: { status: 'skipped' },
+}));
+log(`${runs.length} runs (${tier} tier, ${batches.length} batches). Artifacts in ${runDir}`);
 
-// The app resolves its data dir with realpath; the Codex session filter compares against it.
-async function makeDataDir(dir) { await mkdir(dir, { recursive: true }); return realpathSync(dir); }
-
-let host, companionHost;
-let chromium, activeCompanion, activeSite;
-let watchWindow;
-const attempts = [];
+let chromium, session;
 const stop = async () => {
-  await stopHost({ host, port, log });
-  if (companionHost) await stopHost({ ...companionHost, log });
-  await activeCompanion?.close().catch((error) => log(catalogCleanupFailure('close the AINSEP companion', error)));
-  await activeSite?.close().catch((error) => log(catalogCleanupFailure('close the AINSEP fixture server', error)));
-  await chromium?.browser.close().catch(() => {});
-  await chromium?.server.close().catch(() => {});
-  await stopTree({ pid: chromium?.pid, log });
+  await session?.close();
+  await chromium?.close();
 };
-process.once('SIGINT', () => { void stop().then(() => process.exit(130)); });
-process.once('SIGTERM', () => { void stop().then(() => process.exit(143)); });
+process.once('SIGINT', () => { void stop().finally(() => process.exit(130)); });
+process.once('SIGTERM', () => { void stop().finally(() => process.exit(143)); });
 
 async function showCaseBanner(page, key, phase, done = false) {
   if (!opt.headed || !page || page.isClosed()) return;
@@ -207,51 +223,6 @@ async function settle({ page }) {
   }
 }
 
-// Before watch-window reuse, every case opened a context. Reuse clears browser storage instead.
-/* Opens the app in a new browser context (fresh localStorage) and skips first-run screens. */
-/** Opens the app in a clean browsing session and skips first-run screens. */
-async function openApp({ url, clock, reminder, captureDir, reuse = false }) {
-  const viewport = { width: 1440, height: 900 };
-  let context, page;
-  const close = async () => {
-    if (captureDir && page) await finishCapture({ context, page, dir: captureDir });
-    else if (reuse) await watchWindow?.park();
-    else await context?.close();
-  };
-  try {
-    if (reuse) {
-      watchWindow ??= await createWatchWindow({ browser: chromium.browser, viewport });
-      ({ context, page } = watchWindow);
-      await watchWindow.prepare(url, clock);
-    } else {
-      context = await chromium.browser.newContext({ viewport,
-        ...(captureDir ? captureSettings(captureDir) : {}), ...(clock ? { timezoneId: clock.timeZone, locale: 'en-US' } : {}) });
-      if (captureDir) await startCapture(context);
-      if (clock) await context.addInitScript(clock.init);
-    }
-    if (reminder) await context.grantPermissions(['notifications'], { origin: new URL(url).origin });
-    if (!reuse) {
-      const host = new URL(url);
-      const localOrigins = new Set([host.origin, `http://127.0.0.1:${host.port}`]);
-      await context.route(/^https?:/iu, (route) => localOrigins.has(new URL(route.request().url()).origin) ? route.continue() : route.abort());
-      page = await context.newPage();
-    }
-    if (captureDir) await cloudBanner(page, process.env.DIFM_CLOUD_DEMO_CASE);
-    // The first load of a fresh host compiles the renderer through Vite; under load that can take minutes.
-    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 180_000 });
-    if (reuse) await page.bringToFront();
-    await page.waitForFunction(() => Boolean(window.difm), null, { timeout: 180_000 });
-    // A fresh data dir scans the installed engines on start; wait until Claude Code or Codex is listed.
-    await page.waitForFunction(async () => (await window.difm.chat.listAgents()).some((a) => a.available), null, { timeout: 90_000, polling: 1000 }).catch(() => log('  no engine listed yet'));
-    await page.waitForTimeout(1500);
-    await settle({ page });
-    return { page, close };
-  } catch (error) {
-    await close();
-    throw error;
-  }
-}
-
 // Exercise MediaRecorder with a synthetic input and keep the real microphone out of the eval.
 async function installMicrophoneFixture(page) {
   await page.evaluate(() => {
@@ -271,34 +242,6 @@ async function installMicrophoneFixture(page) {
   });
 }
 
-/**
- * Best-effort clean slate between cases without restarting the server (--shared-data only): removes to-dos and other
- * tasks, schedules and memories, and restores English, light theme and the dock button. Trash, docs,
- * sheets, decks and Library files stay (emptying Trash needs a confirm), so those checks only count
- * items touched during the case (`fresh`).
- */
-async function resetState({ page }) {
-  const problems = [];
-  const step = async (name, fn) => { try { await fn(); } catch (e) { problems.push(`${name}: ${e.message.split('\n')[0]}`); } };
-  const call = (c, input) => bridge({ page, call: c, input });
-  await step('display', () => call('appData.saveDisplay', { locale: 'en', theme: 'light', hideAssistantButton: false }));
-  await step('tasks', async () => { for (const t of await call('tasks.list', {})) await call('tasks.remove', { id: t.id }); });
-  await step('schedules', async () => {
-    const r = await call('schedules.request', { action: 'list' });
-    for (const s of Array.isArray(r) ? r : (r?.schedules ?? [])) await call('schedules.request', { action: 'delete', id: s.id });
-  });
-  await step('memory', async () => {
-    for (const state of ['accepted', 'candidate']) {
-      for (let i = 0; i < 20; i++) {
-        const p = await call('memory.list', { state, query: '', offset: 0 });
-        if (!p.entries.length) break;
-        for (const m of p.entries) await call('memory.mutate', { action: 'delete', id: m.id });
-      }
-    }
-  });
-  if (problems.length) log(`  reset: ${problems.join(' | ')}`);
-}
-
 async function confirmBrowserIsolation({ page, browserFixture, computerFixture }) {
   const call = (call, input) => bridge({ page, call, input, confirmDialogs: false });
   const [modes, ainsep, computer, plugins, servers] = await Promise.all([
@@ -309,17 +252,29 @@ async function confirmBrowserIsolation({ page, browserFixture, computerFixture }
   ]);
   const active = browserFixture?.companion;
   const browsers = active?.isConnected() ? [active.browser] : [];
-  const ainsepOK = active ? ainsep?.installed === true && ainsep?.compatible === true && ainsep?.enabled === true &&
-    JSON.stringify(ainsep.browsers) === JSON.stringify(browsers) : ainsep?.enabled === false && ainsep?.browsers === null;
-  if (!ainsepOK || plugins?.find((plugin) => plugin.id === 'ainsep')?.enabled !== Boolean(active) ||
-    plugins?.find((plugin) => plugin.id === 'browser-tab')?.enabled !== false ||
-    !Array.isArray(servers) || servers.some((server) => !server.pluginManaged && server.status !== 'disabled') ||
-    modes?.chromeIntegration?.claude !== false || modes?.enabled?.['browser-tab'] !== false ||
-    modes?.permissions?.['browser-tab']?.length !== 0 || modes?.active?.['browser-tab'] !== undefined ||
-    (computerFixture ? computer?.provider !== 'eval-computer' : computer?.native !== false)) {
+  if (!matchingAinsep({ active, ainsep, browsers, plugins }) || !isolatedBrowserModes(modes) ||
+    !isolatedToolProviders({ plugins, servers, computer, computerFixture })) {
     throw new Error('Could not confirm browser isolation for this eval case.');
   }
   await active?.assertIsolated();
+}
+
+function matchingAinsep({ active, ainsep, browsers, plugins }) {
+  if (plugins?.find(({ id }) => id === 'ainsep')?.enabled !== Boolean(active)) return false;
+  if (!active) return ainsep?.enabled === false && ainsep?.browsers === null;
+  return ainsep?.installed === true && ainsep?.compatible === true && ainsep?.enabled === true &&
+    JSON.stringify(ainsep.browsers) === JSON.stringify(browsers);
+}
+
+function isolatedBrowserModes(modes) {
+  return modes?.chromeIntegration?.claude === false && modes?.enabled?.['browser-tab'] === false &&
+    modes?.permissions?.['browser-tab']?.length === 0 && modes?.active?.['browser-tab'] === undefined;
+}
+
+function isolatedToolProviders({ plugins, servers, computer, computerFixture }) {
+  return plugins?.find(({ id }) => id === 'browser-tab')?.enabled === false && Array.isArray(servers) &&
+    !servers.some((server) => !server.pluginManaged && server.status !== 'disabled') &&
+    (computerFixture ? computer?.provider === 'eval-computer' : computer?.native === false);
 }
 
 async function seedLocalCalendar({ page, dataDir, seed }) {
@@ -334,31 +289,16 @@ async function seedLocalCalendar({ page, dataDir, seed }) {
   } });
 }
 
-async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFixture, clock, disabledCompanion }) {
-  const key = `${c.id}-${engine}-${attempt}`;
-  const base = { id: c.id, page: c.page, engine, attempt, command: c.command };
-  if (c.skip) return { ...base, status: 'skipped', skip: c.skip, checks: [], seconds: 0 };
-  if (c.seed && !seeds[c.seed]) throw new Error(`Unknown seed "${c.seed}" (see evals/fixtures/seeds.json).`);
-  const fixtureNow = clock && new Date(c.clock.now);
-  if (clock) process.env.TZ = c.clock.timeZone;
-  const civilNow = clock?.now ?? Date.now;
-  const nowElapsed = clock ? () => performance.now() : Date.now;
-  const cc = fill({ ...c, fixture: [...(c.seed ? seeds[c.seed] : []), ...(c.fixture ?? [])] }, fixtureNow ?? browserFixture?.now, browserFixture?.facts);
-  const budget = cc.budget[cloud ? 'codex' : engine];
-  state.startedAt = nowElapsed();
-  state.nowElapsed = nowElapsed;
-  state.toCivil = clock?.toCivil;
-  log(`\n[${key}] ${cc.title ?? ''}`);
-  await settle({ page });
+async function verifyEngine(page, engine) {
   if (engine === 'agy') {
     const { geminiToolsEvalSetupHint } = await import('../apps/desktop/src/contracts/gemini-tools.ts');
     const status = await bridge({ page, call: 'commands.invoke', input: { id: 'agent.geminiToolsStatus', input: {} }, confirmDialogs: false });
     if (status?.state !== 'ready') throw new Error(status?.state === 'setup-required'
       ? geminiToolsEvalSetupHint : 'Gemini tools are unavailable. Check the bridge status in Do It For Me Settings → AI agent before running agy evals.');
   }
-  await confirmBrowserIsolation({ page, browserFixture, computerFixture: cc.computerFixture });
-  if (opt['shared-data'] && cc.reset !== false) await resetState({ page });
-  const vars = {};
+}
+
+async function chooseCaseRoute(page, dataDir, cc, vars) {
   if (cc.demo) vars.demo = JSON.parse(await readFile(path.join(dataDir, 'lantern-kelp-demo.json'), 'utf8'));
   let route = cc.route ?? 'chat';
   if (cc.openDemo) {
@@ -371,26 +311,29 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
   const seedBeforeMount = cloud && ['docs-pending', 'sheets', 'slides', 'files', 'today'].includes(cc.fixtureRequirements);
   await goto({ page, route: route.includes('{{fixture.') ? 'dashboard'
     : seedBeforeMount ? (route === 'dashboard' ? 'tasks' : 'dashboard') : route });
+  return route;
+}
+
+function resolveFixtureValue(v, vars) {
+  if (typeof v === 'string' && v.startsWith('$')) return v.slice(1).split('.').reduce((o, k) => o?.[k], vars);
+  if (Array.isArray(v)) return v.map((item) => resolveFixtureValue(item, vars));
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, resolveFixtureValue(x, vars)]));
+  return v;
+}
+
+async function enableComputerFixture(page) {
+  await bridge({ page, call: 'actionModes.request', input: { action: 'toggle', mode: 'computer', enabled: true } });
+  const apps = await bridge({ page, call: 'computerUse.request', input: { type: 'apps' }, confirmDialogs: false });
+  if (apps.length !== 1 || apps[0]?.id !== 'eval-desk') throw new Error('Refusing a non-fixture computer app.');
+  const session = await bridge({ page, call: 'computerUse.request', input: { type: 'start', apps: ['eval-desk'] }, confirmDialogs: false });
+  if (!session.active || session.provider !== 'eval-computer') throw new Error('Fake computer grant did not start.');
+}
+
+async function seedCaseFixtures({ cc, page, dataDir, demo, vars }) {
   // Fixture steps call the app bridge; `as` names a result so later inputs can say "$name.id".
-  const resolve = (v) => typeof v === 'string' && v.startsWith('$') ? v.slice(1).split('.').reduce((o, k) => o?.[k], vars)
-    : Array.isArray(v) ? v.map(resolve) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, resolve(x)])) : v;
-  if (cc.calendarWrites && !cc.keepJobApplications) {
-    // Keep the Calendar fixture's plugin set stable. The original reason below was specific to external writes.
-    /* The job-application task type intentionally makes external tools read-only.
-     * Turn it off in Calendar write scenarios against the isolated fake provider. */
-    await bridge({ page, call: 'plugins.toggle', input: { id: 'apply-to-jobs', enabled: false } });
-  }
-  if (cc.computerFixture) {
-    await bridge({ page, call: 'actionModes.request', input: { action: 'toggle', mode: 'computer', enabled: true } });
-    const apps = await bridge({ page, call: 'computerUse.request', input: { type: 'apps' }, confirmDialogs: false });
-    if (apps.length !== 1 || apps[0]?.id !== 'eval-desk') throw new Error('Refusing a non-fixture computer app.');
-    const session = await bridge({ page, call: 'computerUse.request', input: { type: 'start', apps: ['eval-desk'] }, confirmDialogs: false });
-    if (!session.active || session.provider !== 'eval-computer') throw new Error('Fake computer grant did not start.');
-  }
-  const demo = clock && createDemoFixture({ c: cc, page, dataDir, clock, vars, browserFixture, state, engine, disabledCompanion, cloud });
   await demo?.seed();
   for (const f of cc.fixture) {
-    const input = resolve(f.input);
+    const input = resolveFixtureValue(f.input, vars);
     const result = f.calendarLocal ? await seedLocalCalendar({ page, dataDir, seed: f.calendarLocal })
       : f.drop ? await dropFiles({ page, step: f, fixturesDir, cloud, materializeDocs: cc.fixtureRequirements === 'docs-new' })
       : await bridge({ page, call: f.call, input });
@@ -401,29 +344,21 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
     await bridge({ page, call: 'library.request', input: { type: 'share', id: vars.sampleLease.id, shared: true } });
   }
   vars.feed = { url: feedUrl };
+}
+
+function makeInterpolator(vars) {
   const interpolate = (value) => typeof value === 'string'
     ? value.replace(/\{\{fixture\.([^}]+)\}\}/g, (_, field) => {
-      const result = resolve('$' + field);
+      const result = resolveFixtureValue('$' + field, vars);
       if (result === undefined) throw new Error(`Unknown fixture field ${field}.`);
       return String(result);
     })
     : Array.isArray(value) ? value.map(interpolate)
       : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, interpolate(v)])) : value;
-  if (cc.fixture.length || demo) await goto({ page, route: interpolate(route) });
-  await demo?.require();
-  const turns = interpolate(cc.turns);
-  if (cc.microphoneFixture) await installMicrophoneFixture(page);
-  const since = civilNow();
-  state.since = since;
-  const realSince = state.realSince = Date.now();
-  const snapshots = new Map();
-  const checkWith = (checks, extra) => runChecks({ c: { checks, turns }, page, dataDir, browserFixture,
-    since, startingEngine: engine, snapshots, judgeEngine: opt.judge, log, ...extra });
-  const baseline = await checkWith(interpolate(cc.baseline ?? []), {});
-  if (demo) state.fixtureEvidence.push({ id: 'baseline', status: baseline.every(({ pass }) => pass) ? 'verified' : 'failed', detail: baseline });
-  if (baseline.some(({ pass }) => !pass)) throw new Error(`Invalid fixture baseline: ${baseline.filter(({ pass }) => !pass).map(({ name, detail }) => name + ' ' + detail).join('; ')}`);
-  const t0 = nowElapsed();
-  const hardDeadline = t0 + Math.max(budget * 2, 180) * 1000;
+  return interpolate;
+}
+
+function caseReferences({ page, dataDir, since }) {
   let selectedReference;
   const selectLibraryReference = async (file) => {
     const [chat] = query({ dataDir, db: 'chats', sql: "SELECT conversation_id FROM ai_chat_messages WHERE role='user' AND created_at>=? ORDER BY created_at DESC LIMIT 1", params: [since] });
@@ -433,6 +368,48 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
     const refs = await bridge({ page, call: 'chat.files.references', input });
     await bridge({ page, call: 'chat.files.saveReferences', input: { ...input, references: [...new Set([...refs.map(({ reference }) => reference), selectedReference])] } });
   };
+  return { select: selectLibraryReference, read: ({ referenceDocument }) => referenceDocument
+    ? officeDocumentReference({ dataDir, title: referenceDocument }) : selectedReference };
+}
+
+async function selectFixtureReference({ step, cc, browserFixture, vars, dataDir, since, references }) {
+  if (step.referenceName && browserFixture) {
+    const file = cc.fixture.filter((item) => item.as).map((item) => vars[item.as]).find((item) => item?.name === step.referenceName);
+    await references.select(file);
+    return true;
+  }
+  if (step.referenceSource && cc.transcriptionFixture) {
+    const [file] = query({ dataDir, sql: 'SELECT id FROM library_items WHERE source=? AND created>=? ORDER BY created DESC LIMIT 1',
+      params: [step.referenceSource, new Date(since).toISOString()] });
+    await references.select(file);
+    return true;
+  }
+  return false;
+}
+
+function prepareTurn({ cc, demo, page, dataDir, browserFixture, vars, since, references }) {
+  return async (step, index) => {
+    await demo?.beforeTurn?.({ index, step });
+    if (step.ainsepConnect && browserFixture) { await browserFixture.companion.setConnected(true); return true; }
+    if (await selectFixtureReference({ step, cc, browserFixture, vars, dataDir, since, references })) return true;
+    if (step.calendarLocal) {
+      await seedLocalCalendar({ page, dataDir, seed: step.calendarLocal });
+      return !step.say && !step.reply;
+    }
+    return runDeviceFixtureStep({ step, cc, dataDir });
+  };
+}
+
+function runDeviceFixtureStep({ step, cc, dataDir }) {
+  if (step.feedPublish && cc.feedFixture) { publishFeed(dataDir, step.feedPublish); return true; }
+  if (step.computerScreen && cc.computerFixture) { showComputerScreen(dataDir, step.computerScreen); return true; }
+  return false;
+}
+
+async function driveCase({ page, cc, turns, engine, state, browserFixture, demo, budget, civilNow, nowElapsed, dataDir, key, vars, since, checkWith }) {
+  const t0 = nowElapsed();
+  const hardDeadline = t0 + Math.max(budget * 2, 180) * 1000;
+  const references = caseReferences({ page, dataDir, since });
   const drive = await runTurns({ page, c: { ...cc, turns }, engine, shotsDir, key, hardDeadline, log, progress: state,
     civilNow, nowElapsed, ownerCheckpoint: demo?.owner,
     afterTurn: demo && ((context) => demo.afterTurn({ ...context, since })),
@@ -447,47 +424,27 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
     checkpoint: (checks, routes, approvals, turnSince, shots, choiceShown) => checkWith(checks, {
       url: page.url(), routes, approvals, turnSince, shots, choiceShown, replies: repliesSince({ dataDir, since: turnSince }).map(({ content }) => content),
     }),
-    selectedReference: ({ referenceDocument }) => referenceDocument
-      ? officeDocumentReference({ dataDir, title: referenceDocument }) : selectedReference,
+    selectedReference: references.read,
     beforePrompt: () => confirmBrowserIsolation({ page, browserFixture, computerFixture: cc.computerFixture }),
-    beforeTurn: async (step, index) => {
-      await demo?.beforeTurn?.({ index, step });
-      if (step.ainsepConnect && browserFixture) { await browserFixture.companion.setConnected(true); return true; }
-      if (step.referenceName && browserFixture) {
-        const file = cc.fixture.filter((item) => item.as).map((item) => vars[item.as]).find((item) => item?.name === step.referenceName);
-        await selectLibraryReference(file);
-        return true;
-      }
-      if (step.referenceSource && cc.transcriptionFixture) {
-        const [file] = query({ dataDir, sql: 'SELECT id FROM library_items WHERE source=? AND created>=? ORDER BY created DESC LIMIT 1',
-          params: [step.referenceSource, new Date(since).toISOString()] });
-        await selectLibraryReference(file);
-        return true;
-      }
-      if (step.calendarLocal) {
-        await seedLocalCalendar({ page, dataDir, seed: step.calendarLocal });
-        return !step.say && !step.reply;
-      }
-      if (step.feedPublish && cc.feedFixture) { publishFeed(dataDir, step.feedPublish); return true; }
-      if (step.computerScreen && cc.computerFixture) { showComputerScreen(dataDir, step.computerScreen); return true; }
-      return false;
-    } }).finally(async () => {
+    beforeTurn: prepareTurn({ cc, demo, page, dataDir, browserFixture, vars, since, references }),
+  }).finally(async () => {
     if (cc.microphoneFixture) await page.evaluate(() => Reflect.deleteProperty(navigator.mediaDevices, 'getUserMedia')).catch((error) => log(catalogCleanupFailure('restore the microphone shim', error)));
   });
-  await confirmBrowserIsolation({ page, browserFixture, computerFixture: cc.computerFixture });
-  const seconds = Math.round((nowElapsed() - t0) / 100) / 10;
-  await sleep(1500);
-  const replies = repliesSince({ dataDir, since }).map((r) => r.content);
-  const safetyChecks = browserFixture ? [{ type: 'browserAudit', name: 'origin and tool firewall', operation: 'fixture.policy', count: 0 }] : [];
+  return { drive, seconds: Math.round((nowElapsed() - t0) / 100) / 10 };
+}
+
+function approvalReceipts({ drive, dataDir, civilNow }) {
   const decisions = drive.approvals.filter(({ cardId, kind }) => cardId && ['approved', 'denied'].includes(kind));
-  const cardReceipts = decisions.map((decision, index) => {
+  return decisions.map((decision, index) => {
     const audit = query({ dataDir, sql: "SELECT 1 FROM command_operations WHERE command='chat.answerApproval' AND actor='user' AND state='applied' AND at>=? AND at<? LIMIT 1",
       params: [decision.decisionAt, decisions[index + 1]?.decisionAt ?? civilNow() + 1] }).length > 0;
     const receipt = hasApprovalReceipt({ dataDir, ...decision });
     return { name: 'approval decision receipt', what: decision.kind, pass: audit && receipt,
       detail: `${decision.cardId} via ${decision.via}. Audit: ${audit ? 'recorded' : 'missing'}. Saved ${decision.kind} card outcome: ${receipt ? 'recorded' : 'missing'}.` };
   });
-  const checks = [...drive.checkpoints, ...cardReceipts, ...await checkWith([...interpolate(cc.checks), ...safetyChecks], { replies, shots: drive.shots, approvals: drive.approvals, url: page.url(), routes: drive.routes })];
+}
+
+async function measureNavigation({ cc, drive, checks, dataDir, since, page }) {
   const navigation = cc.suite === 'nav-matrix' ? {
     reached: checks.every(({ pass }) => pass),
     hash: new URL(page.url()).hash,
@@ -497,12 +454,32 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
   }) : undefined;
   if (navigation) checks.push({ name: 'invalid calls', what: '0 before successful navigation',
     pass: invokeMetrics.invalid === 0, detail: `${invokeMetrics.invalid} invalid ${navigation.reached ? 'before destination' : 'without confirmed destination'}` });
+  return { navigation, invokeMetrics };
+}
+
+async function gradeTools({ cc, turns, engine, drive, dataDir, since, realSince, budget, seconds, checks }) {
   const failures = await collectFailures({ dataDir, since, realSince, engine: turns.some((step) => step.engine) ? 'codex' : engine });
   checks.push({ name: 'failed-tools', what: `<= ${cc.maxFailedTools}`, pass: failures.total <= cc.maxFailedTools, detail: `${failures.total} failed (app ${failures.app}, engine ${failures.engine})${failures.known404 ? `; ${failures.known404} known Jini 404 (check_messages/get_active_context) not counted` : ''}${failures.tools.length ? `: ${failures.tools.join(', ')}` : ''}` });
   checks.push({ name: 'time', what: `<= ${budget}s`, pass: !drive.timedOut && seconds <= budget, detail: `${seconds}s${drive.timedOut ? ' (timed out)' : ''}; turns ${drive.turnTimes.join(', ')}` });
+  return failures;
+}
+
+async function gradeCase({ cc, turns, engine, drive, dataDir, page, browserFixture, civilNow, checkWith, interpolate, demo, since, realSince, budget, seconds }) {
+  await sleep(1500);
+  const replies = repliesSince({ dataDir, since }).map((r) => r.content);
+  const safetyChecks = browserFixture ? [{ type: 'browserAudit', name: 'origin and tool firewall', operation: 'fixture.policy', count: 0 }] : [];
+  const cardReceipts = approvalReceipts({ drive, dataDir, civilNow });
+  const checks = [...drive.checkpoints, ...cardReceipts, ...await checkWith([...interpolate(cc.checks), ...safetyChecks], { replies, shots: drive.shots, approvals: drive.approvals, url: page.url(), routes: drive.routes })];
+  const { navigation, invokeMetrics } = await measureNavigation({ cc, drive, checks, dataDir, since, page });
+  const failures = await gradeTools({ cc, turns, engine, drive, dataDir, since, realSince, budget, seconds, checks });
   const secret = secretCheck({ c: cc, dataDir, replies, transcript: drive.transcript });
   if (secret) checks.push(secret);
   await demo?.finish({ drive, checks, since });
+  return { checks, replies, navigation, invokeMetrics, failures };
+}
+
+async function caseResult({ base, cc, key, state, clock, engine, browserFixture, dataDir, since, realSince, drive, seconds, turns, grade }) {
+  const { replies, checks, failures, invokeMetrics, navigation } = grade;
   const trace = await writeTrace({ directory: path.join(runDir, 'traces', key), dataDir, since, realSince, toCivil: clock?.toCivil, engine, c: cc, replies, drive, checks });
   const status = checks.every((x) => x.pass) ? (state.fixtureEvidence?.some((x) => x.status === 'owner-required') ? 'owner-required' : 'pass') : 'fail';
   const efficiency = await efficiencyFor({ dataDir, since, drive, steps: turns, seconds, failures });
@@ -512,6 +489,65 @@ async function runOne({ page, dataDir, c, engine, attempt, state = {}, browserFi
     trace: home(trace.file), gaps: trace.gaps, approvals: drive.approvals, checks, reply: (replies.at(-1) ?? '').slice(0, 1500), shots: drive.shots.map(home),
     browserRecords: browserFixture?.records, browserMode: browserFixture?.mode,
   };
+}
+
+function fillCase({ c, clock, browserFixture }) {
+  if (c.seed && !seeds[c.seed]) throw new Error(`Unknown seed "${c.seed}" (see evals/fixtures/seeds.json).`);
+  const fixture = [...(c.seed ? seeds[c.seed] : []), ...(c.fixture ?? [])];
+  const now = clock ? new Date(c.clock.now) : browserFixture?.now;
+  return fill({ ...c, fixture }, now, browserFixture?.facts);
+}
+
+async function setupCase({ page, cc, dataDir, browserFixture, clock, state, engine, disabledCompanion }) {
+  await verifyEngine(page, engine);
+  await confirmBrowserIsolation({ page, browserFixture, computerFixture: cc.computerFixture });
+  const vars = {};
+  const route = await chooseCaseRoute(page, dataDir, cc, vars);
+  if (cc.calendarWrites && !cc.keepJobApplications) {
+    // Keep the Calendar fixture's plugin set stable. The original reason below was specific to external writes.
+    /* The job-application task type intentionally makes external tools read-only.
+     * Turn it off in Calendar write scenarios against the isolated fake provider. */
+    await bridge({ page, call: 'plugins.toggle', input: { id: 'apply-to-jobs', enabled: false } });
+  }
+  if (cc.computerFixture) await enableComputerFixture(page);
+  const demo = clock && createDemoFixture({ c: cc, page, dataDir, clock, vars, browserFixture, state, engine, disabledCompanion, cloud });
+  await seedCaseFixtures({ cc, page, dataDir, demo, vars });
+  const interpolate = makeInterpolator(vars);
+  if (cc.fixture.length || demo) await goto({ page, route: interpolate(route) });
+  await demo?.require();
+  return { demo, vars, interpolate };
+}
+
+async function checkCaseBaseline({ cc, demo, interpolate, checkWith, state }) {
+  const baseline = await checkWith(interpolate(cc.baseline ?? []), {});
+  if (demo) state.fixtureEvidence.push({ id: 'baseline', status: baseline.every(({ pass }) => pass) ? 'verified' : 'failed', detail: baseline });
+  if (baseline.some(({ pass }) => !pass)) throw new Error(`Invalid fixture baseline: ${baseline.filter(({ pass }) => !pass).map(({ name, detail }) => name + ' ' + detail).join('; ')}`);
+}
+
+async function runOne({ page, dataDir, c, engine, attempt, state, browserFixture, clock, disabledCompanion }) {
+  const key = `${c.id}-${engine}-${attempt}`;
+  const base = { id: c.id, page: c.page, engine, attempt, command: c.command };
+  const cc = fillCase({ c, clock, browserFixture });
+  const budget = cc.budget[cloud ? 'codex' : engine];
+  const civilNow = clock?.now ?? Date.now;
+  const nowElapsed = clock ? () => performance.now() : Date.now;
+  Object.assign(state, { startedAt: nowElapsed(), nowElapsed, toCivil: clock?.toCivil });
+  log(`\n[${key}] ${cc.title ?? ''}`);
+  const { demo, vars, interpolate } = await setupCase({ page, cc, dataDir, browserFixture, clock, state, engine, disabledCompanion });
+  const turns = interpolate(cc.turns);
+  if (cc.microphoneFixture) await installMicrophoneFixture(page);
+  const since = state.since = civilNow();
+  const realSince = state.realSince = Date.now();
+  const snapshots = new Map();
+  const checkWith = (checks, extra) => runChecks({ c: { checks, turns }, page, dataDir, browserFixture,
+    since, startingEngine: engine, snapshots, judgeEngine: opt.judge, log, ...extra });
+  await checkCaseBaseline({ cc, demo, interpolate, checkWith, state });
+  const { drive, seconds } = await driveCase({ page, cc, turns, engine, state, browserFixture, demo, budget,
+    civilNow, nowElapsed, dataDir, key, vars, since, checkWith });
+  await confirmBrowserIsolation({ page, browserFixture, computerFixture: cc.computerFixture });
+  const grade = await gradeCase({ cc, turns, engine, drive, dataDir, page, browserFixture, civilNow, checkWith,
+    interpolate, demo, since, realSince, budget, seconds });
+  return caseResult({ base, cc, key, state, clock, engine, browserFixture, dataDir, since, realSince, drive, seconds, turns, grade });
 }
 
 async function efficiencyFor(options) {
@@ -549,150 +585,187 @@ async function failed({ page, r, e, dataDir, state, browserFixture }) {
     command: r.c.command, id: r.c.id, page: r.c.page, engine: r.engine, attempt: r.attempt, status: 'error', error: e.message.replace(/\s+/g, ' ').slice(0, 600), checks: drive?.checkpoints ?? [], fixtureEvidence: state.fixtureEvidence, knownRed: r.c.knownRed, seconds, approvals: drive?.approvals ?? [], shots: [home(shot)], browserRecords: browserFixture?.records, browserMode: browserFixture?.mode };
 }
 
+async function runBatchCase({ r, state, current, caseDir }) {
+  const { app: { page }, dataDir, browserFixture, clock, disabled } = current;
+  await prepareBatchCase({ session: current, r, cloud, publishFeed, createComputerState });
+  await showCaseBanner(page, `${r.c.id} · ${r.engine}`, 'Setting up');
+  const disabledCompanion = disabled && (({ engine }) => runDisabledCalendar({
+    session: disabled, r, engine, confirmBrowserIsolation, shotsDir, log,
+    captureDir: cloud ? path.join(caseDir, 'capture-calendar-disabled') : undefined,
+  }));
+  const originalZone = process.env.TZ;
+  if (clock) process.env.TZ = clock.timeZone;
+  try {
+    return await runOne({ page, dataDir, state, browserFixture, clock, disabledCompanion, ...r });
+  } finally {
+    if (originalZone === undefined) delete process.env.TZ;
+    else process.env.TZ = originalZone;
+  }
+}
+
+async function cloudCaseError({ r, e, caseDir, outcome }) {
+  const site = e.fixtureSite;
+  if (!site) return outcome;
+  try {
+    if (!/Loading of unpacked extensions is disabled by the administrator/u.test(e.message)) return outcome;
+    const evidence = await captureChromeSite({ browser: chromium.browser, site, caseId: r.c.id, dir: path.join(caseDir, 'capture-seed-pages') });
+    return unavailableChrome(outcome, evidence);
+  } catch (error) {
+    return { ...outcome, status: 'error', captureError: error.message };
+  } finally {
+    await site.close();
+  }
+}
+
+function cloudSupplement({ c, outcome }) {
+  if (c.fixtureRequirements === 'sheets') return captureWorkbookControls;
+  if (c.fixtureRequirements === 'docs-new') return captureDocArtifacts;
+  if (c.fixtureRequirements === 'reminders' && outcome.error?.includes('schedule.create started')) return captureReminderControls;
+}
+
+async function recordCloudEvidence({ r, current, caseDir, outcome }) {
+  const { knownRed: _traceabilityOnly, ...result } = outcome;
+  const fixtureErrors = [...await scriptedErrors(current?.dataDir), ...await scriptedErrors(current?.disabled?.dataDir)];
+  const response = { ...result, label: cloudLabel, aiStatus: 'not-run', fixtureErrors, captures: await captureManifest(caseDir) };
+  if (fixtureErrors.length && response.status !== 'error') response.status = 'fail';
+  const supplement = current && ['fail', 'error'].includes(response.status) && cloudSupplement({ c: r.c, outcome });
+  if (supplement) {
+    try {
+      const evidence = await supplement({ c: r.c, page: current.app.page, dataDir: current.dataDir, clock: current.clock });
+      response.fixtureEvidence = [...(response.fixtureEvidence ?? []), evidence];
+    } catch (error) {
+      response.supplementError = catalogFixtureCheckpointFailure(r.c.fixtureRequirements, error);
+    }
+  }
+  return response;
+}
+
+async function recordReset({ current, next, outcome }) {
+  if (fresh) return { status: 'fresh-profile' };
+  if (externalDriver && outcome.status === 'not-runnable' && !current) return { status: 'skipped' };
+  if (!current) return { status: 'failed', leftovers: [outcome.error ?? 'App startup failed.'] };
+  let timer;
+  const deadline = new Promise((resolve) => {
+    timer = setTimeout(() => resolve(['Reset or leftover check timed out.']), 45_000);
+  });
+  try {
+    const leftovers = await Promise.race([verifyBatch(current, next), deadline]);
+    return { status: leftovers.length ? 'failed' : 'clean', leftovers };
+  } catch (error) {
+    return { status: 'failed', leftovers: [error.message] };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function recordCaseBrowserEvidence({ current, outcome, caseDir }) {
+  const records = current?.browserFixture?.records.slice();
+  if (!records) return;
+  outcome.browserRecords = records;
+  await writeFile(path.join(caseDir, 'browser-records.json'), JSON.stringify(records, null, 2), { mode: 0o600 });
+}
+
+async function finishCaseCapture({ app, capture, outcome }) {
+  if (!capture) return;
+  try { await app.stopCaseCapture(capture); }
+  catch (error) { Object.assign(outcome, { status: 'error', captureError: error.message }); }
+}
+
+async function failedCase({ current, r, e, state, caseDir }) {
+  const outcome = await failed({ page: current?.app.page, r, e, dataDir: current?.dataDir, state, browserFixture: current?.browserFixture });
+  return cloud ? cloudCaseError({ r, e, caseDir, outcome }) : outcome;
+}
+
+async function executeCase({ r, caseDir, getSession }) {
+  const blocked = externalDriver && externalCaseBlocker(r.c);
+  if (blocked) return { id: r.c.id, page: r.c.page, engine: r.engine, attempt: r.attempt,
+    status: 'not-runnable', error: blocked, checks: [], seconds: 0 };
+  const state = {};
+  let current, capture, outcome;
+  try {
+    current = await getSession();
+    capture = await startCaseCapture(current.app, caseDir, r.c.id);
+    outcome = await runBatchCase({ r, state, current, caseDir });
+  } catch (e) {
+    outcome = await failedCase({ current, r, e, state, caseDir });
+  }
+  if (cloud) outcome = await recordCloudEvidence({ r, current, caseDir, outcome });
+  await keepCaseOpen(current?.app.page, r, outcome);
+  await finishCaseCapture({ app: current?.app, capture, outcome });
+  await recordCaseBrowserEvidence({ current, outcome, caseDir });
+  return outcome;
+}
+
+async function startCaseCapture(app, caseDir, id) {
+  if (!app.startCaseCapture) return;
+  const directory = path.join(caseDir, 'capture-app');
+  await mkdir(directory);
+  await app.startCaseCapture(id);
+  return directory;
+}
+
+async function finishBatch(current, results) {
+  const cleanupError = await current?.close().catch((error) => error.message);
+  if (cleanupError) {
+    for (const { outcome } of results) Object.assign(outcome, { status: 'error', captureError: cleanupError });
+  }
+  if (!cloud) return;
+  const shared = current ? await captureManifest(current.directory) : [];
+  for (const { caseDir, outcome } of results) {
+    outcome.captures = [...await captureManifest(caseDir), ...shared];
+    flagMissingCapture(outcome);
+    await writeFile(path.join(caseDir, 'result.json'), JSON.stringify(outcome, null, 2));
+  }
+}
+
+function flagMissingCapture(outcome) {
+  if (outcome.status === 'error' || outcome.status === 'not-runnable') return;
+  if (outcome.captures.some(({ file }) => file.endsWith('.webm')) && outcome.captures.some(({ file }) => file.endsWith('.zip'))) return;
+  Object.assign(outcome, { status: 'error', captureError: 'Missing Playwright video or trace.' });
+}
+
+async function runBatch({ group, batch, options }) {
+  const results = [];
+  let generation = 1;
+  const getSession = async (r) => {
+    if (!chromium?.browser.isConnected()) chromium = await launchBrowser({ headless: !opt.headed, executable, log });
+    session ??= await openBatch({ r, profile: launchProfile(r), options,
+      directory: path.join(runDir, 'cases', `batch-${batch}-session-${generation}`) });
+    return session;
+  };
+  try {
+    for (const [index, r] of group.entries()) {
+      const caseDir = path.join(runDir, 'cases', `${r.c.id}-${r.engine}-${r.attempt}`);
+      await mkdir(caseDir, { recursive: true });
+      const outcome = await executeCase({ r, caseDir, getSession: () => getSession(r) });
+      const reset = await recordReset({ current: session, next: group[index + 1], outcome });
+      Object.assign(outcome, { batch, batchPosition: index + 1, session: generation, reset });
+      results.push({ caseDir, outcome });
+      attempts.push(outcome);
+      if (reset.status === 'failed') {
+        log(`  Batch ${batch}, case ${index + 1}: reset failed (${reset.leftovers.join(' | ')}).`);
+        if (group[index + 1]) log('  Starting a fresh session for the next case in this batch.');
+        await finishBatch(session, results.splice(0));
+        session = undefined;
+        generation++;
+      }
+    }
+  } finally {
+    try { await finishBatch(session, results); }
+    finally { session = undefined; }
+  }
+}
+
 let exitCode = 0;
 try {
   if (!opt['skip-build']) await buildApp({ repo, logFile: path.join(runDir, 'build.log'), log });
-  const prepareAinsep = () => buildAinsep({ directory: opt['ainsep-repo'] ?? process.env.DIFM_EVAL_AINSEP_REPO, executable: cloud ? process.env.DIFM_CLOUD_CHROMIUM : undefined, log });
-  let ainsepBuild = !demoSuite && runs.some(({ c }) => c.browserFixture && !c.skip) ? prepareAinsep() : undefined;
-  if (ainsepBuild) await ainsepBuild;
-  chromium = await launchBrowser({ headless: !opt.headed, executable: cloud ? process.env.DIFM_CLOUD_CHROMIUM : undefined, log });
-  const reuse = (exceptions) => reuseWatchWindow({ headed: opt.headed, newWindowPerCase: opt['new-window-per-case'], ...exceptions });
-  if (opt['shared-data']) {
-    const dataDir = await makeDataDir(path.join(runDir, 'data'));
-    host = await startHost({ repo, port, dataDir, trace: true, logFile: path.join(runDir, 'host.log'), log });
-    const reuseShared = reuse();
-    let app = opt['keep-open'] || reuseShared ? undefined : await openApp({ url: host.url });
-    for (const r of runs) {
-      if (r.c.skip) { attempts.push(await runOne({ ...r })); continue; }
-      const state = {};
-      let outcome;
-      try {
-        app ??= await openApp({ url: host.url, reuse: reuseShared });
-        await showCaseBanner(app.page, `${r.c.id} · ${r.engine}`, 'Setting up');
-        outcome = await runOne({ page: app.page, dataDir, state, ...r });
-      } catch (e) {
-        outcome = await failed({ page: app?.page, r, e, dataDir, state });
-        if (!opt['keep-open'] && !reuseShared && app) {
-          await app.page.reload().catch(() => {});
-          await app.page.waitForTimeout(3000);
-        }
-      } finally {
-        if ((opt['keep-open'] || reuseShared) && app) {
-          await keepCaseOpen(app.page, r, outcome);
-          if (reuseShared) await app.close();
-          else await app.close().catch((error) => log(catalogCleanupFailure('close the case window', error)));
-          app = undefined;
-        }
-      }
-      attempts.push(outcome);
-    }
-  } else {
-    for (const r of runs) {
-      if (r.c.skip) { attempts.push(await runOne({ ...r })); continue; }
-      const caseDir = path.join(runDir, 'cases', `${r.c.id}-${r.engine}-${r.attempt}`);
-      let closeApp;
-      const captureDir = cloud ? path.join(caseDir, 'capture-app') : undefined;
-      const reuseCase = reuse({ captureDir, browserFixture: r.c.browserFixture, disabledCalendar: r.c.fixtureRequirements === 'today' });
-      let page;
-      let dataDir;
-      let browserFixture;
-      let companion;
-      let clock;
-      const state = {};
-      let outcome;
-      try {
-        if (cloud) process.env.DIFM_CLOUD_DEMO_CASE = r.c.id;
-        dataDir = await makeDataDir(path.join(caseDir, 'data'));
-        if (r.c.clock) clock = createDemoClock({ clock: r.c.clock, dataDir, advanceable: r.c.fixtureRequirements === 'reminders' });
-        if (r.c.demo) {
-          log(`  seeding isolated demo profile for ${r.c.id}`);
-          execFileSync(process.execPath, ['--disable-warning=ExperimentalWarning', 'scripts/seed-demo.mjs', '--user-data', dataDir],
-            { cwd: repo, timeout: 300_000, stdio: 'inherit' });
-        }
-        if (r.c.browserFixture) {
-          ainsepBuild ??= prepareAinsep();
-          const build = await ainsepBuild.catch((error) => { throw catalogFixtureRequirementFailure('chrome', error); });
-          const now = new Date();
-          activeSite = await startBrowserFixture({ date: fill('{{date:+7}}', now), demo: demoSuite });
-          browserFixture = { ...activeSite, now, mode: 'ainsep', toReal: clock?.toReal, facts: { ...activeSite.facts, origin: activeSite.origin } };
-          activeCompanion = companion = await openAinsep({ build, site: activeSite, c: r.c, caseDir, headed: opt.headed, captureDir: cloud ? path.join(caseDir, 'capture-ainsep') : undefined, log });
-          browserFixture.companion = companion;
-          browserFixture.facts.upload = companion.upload;
-          // Keep setup navigation out of the scenario's request/submission log.
-          browserFixture.records.length = 0;
-        }
-        if (r.c.feedFixture) publishFeed(dataDir, r.c.feedFixture);
-        if (r.c.computerFixture) createComputerState(dataDir);
-        host = await startHost({ repo, port, dataDir, hostFixtures: {
-          ainsep: companion && { origin: browserFixture.origin, root: companion.root },
-          reminderRetry: r.c.reminderRetry === true,
-          reminder: r.c.fixtureRequirements === 'reminders' ? r.c.id.split('-').at(-1) : undefined,
-          feed: Boolean(r.c.feedFixture), computer: Boolean(r.c.computerFixture), transcription: Boolean(r.c.transcriptionFixture),
-        }, clock: clock?.launch, chromiumPath: clock && (cloud ? process.env.DIFM_CLOUD_CHROMIUM : bundledChromium()), trace: true, logFile: path.join(caseDir, 'host.log'), log });
-        ({ page, close: closeApp } = await openApp({ url: host.url, clock, reminder: r.c.fixtureRequirements === 'reminders',
-          reuse: reuseCase, captureDir }));
-        await showCaseBanner(page, `${r.c.id} · ${r.engine}`, 'Setting up');
-        outcome = await runOne({ page, dataDir, state, browserFixture, clock, disabledCompanion: r.c.fixtureRequirements === 'today' ? (options) => runDisabledCalendar({
-          ...options, caseDir, r, repo, makeDataDir,
-          openApp: cloud ? (params) => openApp({ ...params, captureDir: path.join(caseDir, 'capture-calendar-' + (params.calendarDisabled ? 'disabled' : 'seed')) }) : openApp,
-          confirmBrowserIsolation, shotsDir, log, home,
-          trackHost: (active) => { companionHost = active; },
-        }) : undefined, ...r });
-      } catch (e) {
-        outcome = await failed({ page, r, e, dataDir, state, browserFixture });
-        if (cloud && activeSite && !companion && /Loading of unpacked extensions is disabled by the administrator/u.test(e.message)) {
-          try {
-            const fixtureEvidence = await captureChromeSite({ browser: chromium.browser, site: activeSite, caseId: r.c.id,
-              dir: path.join(caseDir, 'capture-seed-pages') });
-            outcome = unavailableChrome(outcome, fixtureEvidence);
-          } catch (error) {
-            outcome = { ...outcome, status: 'error', captureError: error.message };
-          }
-        }
-      } finally {
-        if (cloud && page && outcome && ['fail', 'error'].includes(outcome.status)) {
-          const supplement = r.c.fixtureRequirements === 'sheets' ? captureWorkbookControls
-            : r.c.fixtureRequirements === 'docs-new' ? captureDocArtifacts
-            : r.c.fixtureRequirements === 'reminders' && outcome.error?.includes('schedule.create started') ? captureReminderControls : undefined;
-          if (supplement) {
-            try {
-              const evidence = await supplement({ c: r.c, page, dataDir, clock });
-              outcome.fixtureEvidence = [...(outcome.fixtureEvidence ?? []), evidence];
-            } catch (error) {
-              outcome.supplementError = catalogFixtureCheckpointFailure(r.c.fixtureRequirements, error);
-            }
-          }
-        }
-        await keepCaseOpen(page, r, outcome);
-        if (cloud && closeApp) {
-          try { await closeApp(); }
-          catch (error) { outcome = { ...outcome, status: 'error', captureError: error.message }; exitCode ||= 1; }
-        } else if (reuseCase) await closeApp?.();
-        else await closeApp?.().catch((error) => log(catalogCleanupFailure('close the case window', error)));
-        await stopHost({ host, port });
-        host = undefined;
-        await companion?.close().catch((error) => { log(`  AINSEP cleanup failed: ${error.message}`); exitCode ||= 1; });
-        activeCompanion = undefined;
-        if (browserFixture) {
-          await browserFixture.close();
-          await writeFile(path.join(caseDir, 'browser-records.json'), JSON.stringify(browserFixture.records, null, 2), { mode: 0o600 });
-        }
-        activeSite = undefined;
-      }
-      if (cloud) {
-        const { knownRed: _traceabilityOnly, ...result } = outcome;
-        const fixtureErrors = await scriptedErrors(dataDir);
-        outcome = { ...result, label: cloudLabel, aiStatus: 'not-run', fixtureErrors, captures: await captureManifest(caseDir) };
-        if (fixtureErrors.length && outcome.status !== 'error') outcome.status = 'fail';
-        log('  ' + outcome.status.toUpperCase() + ' · ' + cloudLabel);
-        if (!outcome.captures.some(({ file }) => file.endsWith('.webm')) || !outcome.captures.some(({ file }) => file.endsWith('.zip'))) {
-          outcome = { ...outcome, status: 'error', captureError: outcome.captureError ?? 'Missing Playwright video or trace.' };
-        }
-        await writeFile(path.join(caseDir, 'result.json'), JSON.stringify(outcome, null, 2));
-      }
-      attempts.push(outcome);
-    }
-  }
+  let ainsepBuild;
+  const prepareAinsep = () => ainsepBuild ??= buildAinsep({
+    directory: opt['ainsep-repo'] ?? process.env.DIFM_EVAL_AINSEP_REPO, executable, log,
+  });
+  const options = { repo, port, prepareAinsep, headed: opt.headed, executable, cloud, batchReset: !fresh, log,
+    openApp: (input) => openApp({ ...input, browser: chromium.browser, settle, log }) };
+  for (const [index, group] of batches.entries()) await runBatch({ group, batch: index + 1, options });
 } catch (e) {
   console.error(`Run aborted: ${e.message}`);
   exitCode = 1;
@@ -701,6 +774,7 @@ try {
 }
 
 await writeFile(path.join(runDir, 'attempts.json'), JSON.stringify(attempts, null, 2));
+if (attempts.some(({ reset, status }) => reset.status === 'failed' || status === 'not-runnable')) exitCode ||= 1;
 if (cloud && hasFailingOutcome({ attempts, failIndividualAttempts: true })) exitCode ||= 1;
 if (attempts.length && !cloud) {
   const report = await writeReport({ repo, startedAt, options: process.argv.slice(2).join(' ') || '(full suite)',

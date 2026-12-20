@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { CommandRefusal } from '@difm/commands';
-import type { PdfSignatureResponse } from '@difm/contracts';
+import { approvalLifetimeMs, type PdfSignatureResponse } from '@difm/contracts';
 import { pdfSigningLabels } from '@difm/pdf';
 import { z } from 'zod';
 import { isMark, sameSigner } from '../../adapters/pdf/signing-fields.js';
@@ -38,7 +38,7 @@ function readDraft({ signing, requireAccess }: Pick<Ports, 'signing' | 'requireA
 
 function registerFieldQuestion({ registry, library }: Ports, current: ReturnType<typeof readDraft>) {
   registry.register(command({ output: jsonOutput, id: 'pdf.ask_field_value', input: updateFieldTarget, risk: 'read',
-    description: 'Ask in an inline choice card for an unknown signing field value, including free text or a checkbox choice. Use only when the chat, PDF, memory and today cannot supply the value. This does not edit the draft.',
+    description: 'Prompt the user with an inline chat card to supply an unknown value for one empty non-signature PDF signing field.\nUse when: Filling a PDF signing draft and a required text or checkbox field value cannot be inferred from the chat, PDF, memory, or today’s date.\nDon\'t use when: Writing the answered value into the draft — use pdf.fill_fields or pdf.fill_and_sign instead; creating a signature or initials mark — use pdf.create_signature instead; reading current field values and IDs — use pdf.signing_state instead.\nArguments: id (required PDF file UUID from pdf.list/pdf.signing_state), revision (required latest signing draft revision from pdf.signing_state), fieldId (required UUID of an empty non-signature field from pdf.signing_state).\nReturns: Object { status: "answered", fieldId, value } (string for text fields, boolean for checkboxes) or { status: "cancelled" }.\nSide effects: Displays an inline prompt card in chat and waits for the user’s reply. Does not edit the signing draft.\nFails when: Throws CommandRefusal with code INPUT if the draft revision changed, the PDF is already signed, or fieldId is missing, already filled, or a signature/initials mark; HUMAN_REQUIRED if inline chat choice is unavailable; or UNAVAILABLE if disabled.\nKeywords: ask pdf field value, prompt signing answer, fill unknown pdf field. Examples: "Ask me what to put in the company name field on this PDF"; "Prompt me whether to check the box on page 2".',
     apply: async (input, caller) => {
       const { draft } = current(input, caller);
       const field = draft.fields.find(({ id }) => id === input.fieldId);
@@ -57,7 +57,7 @@ function registerFieldQuestion({ registry, library }: Ports, current: ReturnType
 function registerSignatureChoice(ports: Ports, current: ReturnType<typeof readDraft>, pending: PendingRequests) {
   const { registry, library } = ports;
   registry.register(command({ output: jsonOutput, id: 'pdf.create_signature', input: signingTarget, risk: 'local-reversible',
-    description: 'When the owner asked you to sign but has no saved mark, offer to create their signature once. Wait for the owner to type or draw and save it in the PDF viewer. If saved, immediately reread pdf.signing_state and continue the original request without asking them to repeat it. Do not proceed on cancellation.',
+    description: 'Offer to let the owner create and save their reusable signature once in the PDF viewer when no saved signature mark exists.\nUse when: The owner asked to sign a PDF but pdf.signing_state shows no saved signature; if status returns "saved", immediately reread pdf.signing_state and continue the original signing request (do not proceed on "cancelled").\nDon\'t use when: Applying an already-saved signature to fields — use pdf.apply_saved_signature or pdf.fill_and_sign instead; asking for a non-signature text or checkbox value — use pdf.ask_field_value instead.\nArguments: id (required PDF file UUID from pdf.list/pdf.signing_state), revision (required latest signing draft revision from pdf.signing_state).\nReturns: Object { status: "saved" } if the owner created and adopted a signature, or { status: "cancelled" } if they stopped or the request timed out.\nSide effects: Shows an inline confirmation card, opens the PDF viewer signature adoption UI, and saves the owner’s adopted signature appearance when completed. Does not finalize or place marks on the PDF.\nFails when: Throws CommandRefusal with code INPUT if the draft revision changed, the PDF is already signed, a saved signature already exists, or a signature request is already pending; HUMAN_REQUIRED if inline chat choice is unavailable; BUSY while undoing; or UNAVAILABLE if disabled.\nKeywords: create pdf signature, adopt reusable signature, draw signature once. Examples: "Help me create my signature so I can sign this PDF"; "Set up my saved signature for this contract".',
     apply: async (input, caller) => {
       const { id } = input;
       const before = current(input, caller);
@@ -84,7 +84,7 @@ function waitForSignature({ ports: { signing, views, show }, input, caller, curr
   ports: Ports; input: Target; caller: CommandCaller; current: ReturnType<typeof readDraft>; pending: PendingRequests; signers: string[]; signal: AbortSignal;
 }) {
   const { id } = input;
-  const lifetime = AbortSignal.any([signal, AbortSignal.timeout(120_000)]);
+  const lifetime = AbortSignal.any([signal, AbortSignal.timeout(approvalLifetimeMs)]);
   const requestId = randomUUID();
   return new Promise<boolean>((resolve, reject) => {
     const stop = () => finish(false);
@@ -125,7 +125,7 @@ export function registerSigningQuestions(ports: Ports) {
   registerSignatureChoice(ports, current, pending);
   registry.register(command({ ...nativeOutput, id: 'pdf.signingRespond', risk: 'local-reversible',
     humanStep: { reason: 'human-signature', hint: 'Type or draw your own reusable signature in the PDF viewer.', assistedBy: 'pdf.create_signature' },
-    description: 'Complete or cancel the owner-only creation of reusable signature artwork.',
+    description: 'Complete or cancel an owner-only reusable signature creation request from the PDF viewer.\nUse when: Called by the PDF viewer UI after the owner types or draws their signature appearance (or cancels with appearance: null) during a pdf.create_signature flow.\nDon\'t use when: Acting as the chat assistant — this command is UI-only and human-only; call pdf.create_signature to initiate signature adoption instead.\nArguments: id (required PDF file UUID), requestId (required UUID of the active signature request), appearance (required adopted signature appearance object or null to cancel).\nReturns: Object { saved: boolean }.\nSide effects: Adopts and stores the owner’s reusable signature appearance when non-null and resolves the waiting pdf.create_signature request.\nFails when: Throws CommandRefusal with code HUMAN_REQUIRED if called by the agent, INPUT if no matching pending requestId exists, a saved signature already appeared, or the entered name does not match assigned signers, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: submit drawn signature, save signature artwork, respond signature prompt. Examples: "Save the signature I drew in the PDF viewer"; "Cancel the signature creation prompt".',
     input: pdfFileInput.extend({ requestId: z.uuid(), appearance: appearance.nullable() }),
     apply: (input) => {
       const waiting = pending.get(input.id);

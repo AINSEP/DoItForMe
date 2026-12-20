@@ -117,7 +117,7 @@ function bindInventory({ runtime, readEnv }: { runtime: NativeRuntime; readEnv: 
     scanAgents,
     setupEngines: async (engineId?: string) => {
       const snapshot = await refreshEnv();
-      return scanSetupEngines({ env: snapshot, engineId, resolveLaunch: (required) => resolveAgentLaunch(required, { env: snapshot, state: runtime.state }) });
+      return scanSetupEngines({ env: snapshot, engineId, state: runtime.state });
     },
   };
 }

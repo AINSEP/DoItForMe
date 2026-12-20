@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentProps, type ComponentType, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useEditorState, type Editor } from '@tiptap/react';
 import { BubbleMenu } from '@tiptap/react/menus';
@@ -157,16 +157,8 @@ function ColorTools({ editor, Glyph }: { editor: Editor; Glyph: EditorIcon }) {
   </ToolMenu>;
 }
 
-async function readPublicImage(source: string) {
-  const url = new URL(source);
-  if (url.protocol !== 'https:' || url.username || url.password) throw new Error('Choose a public HTTPS image URL.');
-  const response = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000) });
-  const type = response.headers.get('content-type')?.split(';')[0] ?? '';
-  const limit = 2_000_000;
-  if (!response.ok || !/^image\/(?:png|jpeg|gif|webp)$/u.test(type) || Number(response.headers.get('content-length')) > limit || !response.body) {
-    throw new Error('Choose a PNG, JPEG, GIF, or WebP image up to 2 MB.');
-  }
-  const reader = response.body.getReader();
+async function readImageChunks(body: ReadableStream<Uint8Array>, limit: number) {
+  const reader = body.getReader();
   const chunks: Uint8Array<ArrayBuffer>[] = [];
   let received = 0;
   try {
@@ -177,25 +169,50 @@ async function readPublicImage(source: string) {
       if (received > limit) throw new Error('The image is larger than 2 MB.');
       chunks.push(new Uint8Array(value));
     }
-  } finally { await reader.cancel().catch(() => {}); }
+  } catch (error) {
+    // Preserve the read failure if cancelling an already-failed stream also rejects.
+    await Promise.allSettled([reader.cancel(error)]);
+    throw error;
+  } finally {
+    reader.releaseLock();
+  }
+  return chunks;
+}
+
+async function readPublicImage(source: string) {
+  const url = new URL(source);
+  if (url.protocol !== 'https:' || url.username || url.password) throw new Error('Choose a public HTTPS image URL.');
+  const response = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000) });
+  const type = response.headers.get('content-type')?.split(';')[0] ?? '';
+  const limit = 2_000_000;
+  if (!response.ok || !/^image\/(?:png|jpeg|gif|webp)$/u.test(type) || Number(response.headers.get('content-length')) > limit || !response.body) {
+    throw new Error('Choose a PNG, JPEG, GIF, or WebP image up to 2 MB.');
+  }
+  const chunks = await readImageChunks(response.body, limit);
   return new Blob(chunks, { type });
 }
 
-function ImageUrl({ editor }: { editor: Editor }) {
+function ImageUrl({ editor, toolbar }: { editor: Editor; toolbar: RefObject<HTMLDivElement | null> }) {
   const [url, setUrl] = useState('');
   const [status, setStatus] = useState('');
+  // A URL insert may finish after the menu closes, while the toolbar still owns the editor.
+  const isCurrent = () => toolbar.current !== null && !editor.isDestroyed;
   const insert = async () => {
     setStatus('Reading image…');
     try {
       const blob = await readPublicImage(url);
+      if (!isCurrent()) return;
       const reader = new FileReader();
-      reader.onerror = () => setStatus('Could not read the image.');
+      reader.onerror = () => { if (isCurrent()) setStatus('Could not read the image.'); };
       reader.onload = () => {
-        if (!editor.isDestroyed) editor.chain().focus().setImage({ src: String(reader.result), alt: 'Image' }).run();
+        if (!isCurrent()) return;
+        editor.chain().focus().setImage({ src: String(reader.result), alt: 'Image' }).run();
         setStatus('Image inserted.');
       };
       reader.readAsDataURL(blob);
-    } catch (error) { setStatus(error instanceof Error ? error.message : 'Could not load the image URL.'); }
+    } catch (error) {
+      if (isCurrent()) setStatus(error instanceof Error ? error.message : 'Could not load the image URL.');
+    }
   };
   return <form className="difm-simple-fields" onSubmit={(event) => { event.preventDefault(); void insert(); }}>
     <label>Image URL <input type="url" value={url} onChange={(event) => setUrl(event.target.value)} /></label>
@@ -226,7 +243,7 @@ export function SimpleToolbar({ editor, images, upload, Glyph, extras }: {
     <ToolMenu label="Link" icon={<LinkIcon />}><LinkFields editor={editor} /></ToolMenu>
     <ToolMenu label="Image" icon={<ImagePlusIcon />}>
       <MenuAction name="Upload image" run={upload} />
-      <ImageUrl editor={editor} />
+      <ImageUrl editor={editor} toolbar={ref} />
       {images.map((image) => <MenuAction key={image.id} name={image.label} run={() => editor.chain().focus()
         .setImage({ src: imageReference(image), alt: image.label }).run()} />)}
     </ToolMenu>
@@ -266,22 +283,8 @@ function slashMatch(editor: Editor) {
   if (match) return { from: $from.start(), to: $from.pos, filter: match[1]!.trim().toLowerCase() };
 }
 
-function SlashMenu({ editor }: { editor: Editor }) {
-  const context = useEditorState({ editor, selector: ({ editor }) => slashMatch(editor) });
-  const [dismissed, dismiss] = useState('');
-  const [index, setIndex] = useState(0);
+function useSlashMenuPosition(editor: Editor, showing: boolean, from: number | undefined, key: string, dismiss: (key: string) => void) {
   const [position, setPosition] = useState<{ left: number; top: number }>();
-  const key = context ? `${context.from}:${context.to}:${context.filter}` : '';
-  const from = context?.from;
-  const showing = Boolean(key && dismissed !== key);
-  const actions = context ? blockActions(editor).filter(({ name }) => name.toLowerCase().includes(context.filter)) : [];
-  const run = (action: Action) => {
-    if (!context) return;
-    editor.chain().focus().deleteRange({ from: context.from, to: context.to }).run();
-    action.run();
-    dismiss(key);
-  };
-  useEffect(() => { setIndex(0); }, [key]);
   useEffect(() => {
     if (!showing || from === undefined) return;
     const move = () => {
@@ -301,7 +304,26 @@ function SlashMenu({ editor }: { editor: Editor }) {
       window.removeEventListener('resize', move);
       editor.off('blur', blur);
     };
-  }, [editor, showing, from, key]);
+  }, [editor, showing, from, key, dismiss]);
+  return position;
+}
+
+function SlashMenu({ editor, usePosition }: { editor: Editor; usePosition: typeof useSlashMenuPosition }) {
+  const context = useEditorState({ editor, selector: ({ editor }) => slashMatch(editor) });
+  const [dismissed, dismiss] = useState('');
+  const [index, setIndex] = useState(0);
+  const key = context ? `${context.from}:${context.to}:${context.filter}` : '';
+  const from = context?.from;
+  const showing = Boolean(key && dismissed !== key);
+  const actions = context ? blockActions(editor).filter(({ name }) => name.toLowerCase().includes(context.filter)) : [];
+  const run = (action: Action) => {
+    if (!context) return;
+    editor.chain().focus().deleteRange({ from: context.from, to: context.to }).run();
+    action.run();
+    dismiss(key);
+  };
+  useEffect(() => { setIndex(0); }, [key]);
+  const position = usePosition(editor, showing, from, key, dismiss);
   useEffect(() => {
     if (!showing) return;
     const handle = (event: KeyboardEvent) => {
@@ -331,6 +353,6 @@ export function SimpleMenus({ editor }: { editor: Editor }) {
       <Toolbar variant="floating" aria-label="Selection formatting"><MarkButtons editor={editor} bubble />
         <ToolMenu label="Selection link" icon={<LinkIcon />}><LinkFields editor={editor} /></ToolMenu></Toolbar>
     </EditorBubbleMenu>
-    <SlashMenu editor={editor} />
+    <SlashMenu editor={editor} usePosition={useSlashMenuPosition} />
   </>;
 }

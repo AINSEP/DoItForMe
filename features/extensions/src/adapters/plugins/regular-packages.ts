@@ -1,9 +1,9 @@
 import { rm } from 'node:fs/promises';
 import path from 'node:path';
-import { PluginInstallError, installSitePlugin, previewSitePluginInstall, readPluginArchive, type PluginInstallDeps } from '@jini-ai/plugins/host/node';
+import { installSitePlugin, previewSitePluginInstall, type PluginInstallDeps } from '@jini-ai/plugins/host/node';
 import type { ManifestHostPorts } from '@jini-ai/plugins/host';
 import { hashUiFiles, readPluginContributions } from './contributions.ts';
-import { archiveReader } from './archive.ts';
+import { readPluginArchive } from './archive.ts';
 
 const unbound = (): never => { throw new Error('Executable plugins are unavailable in Do It For Me.'); };
 const emptyDeclarations = { decls: [], errors: [] };
@@ -28,15 +28,10 @@ export function bindRegularPackages({ userData }: { userData: string }) {
   const installDir = path.join(userData, 'plugins');
   const deps: PluginInstallDeps = {
     ...manifestHost, installDir, builtInIds: [], repo: { listAll: async () => [] }, conflicts: async () => [],
-    archiveReader: (input) => readPluginArchive({ ...input, reader: archiveReader }),
+    archiveReader: readPluginArchive,
     tierPolicy: {
       execution: 'in-process', siteErrors: () => [], allowLoad: () => false,
-      checkInstall: ({ manifest, files }) => {
-        if (manifest.tier !== 'tier-1' || [...files.keys()].some((name) => !/\.(?:md|json|txt)$/i.test(name))) {
-          throw new PluginInstallError('PLUGIN_MANIFEST_INVALID', 'Do It For Me accepts declarative tier-1 packages with JSON and text files.');
-        }
-        hashUiFiles(files, readPluginContributions({ files }, 'regular')?.ui);
-      },
+      checkInstall: ({ files }) => { hashUiFiles(files, readPluginContributions({ files }, 'regular')?.ui); },
     },
   };
   return {

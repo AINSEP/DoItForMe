@@ -1,0 +1,27 @@
+[
+  {
+    "file": "apps/desktop/src/renderer/i18n/index.ts",
+    "from": "jini looks up present keys even when their value is nullish.",
+    "to": "jini looks for own keys and keeps tokens whose values are missing or nullish."
+  },
+  {
+    "file": "features/extensions/src/adapters/plugins/search-index.ts",
+    "from": "jini's published catalog and difm's bundled plugins can ship the same product under two ids (for example `ainsep-browser` and `ainsep`). list it once: an installed copy wins, otherwise the first id in sort order.",
+    "to": "jini and difm may ship separate ids for the same product. keep both selectable because installation and direct lookup resolve a package id."
+  },
+  {
+    "file": "features/extensions/src/react/PackageReview.tsx",
+    "from": "review a package before it is installed: the same read-only files modal the eye icon opens for installed plugins, with install (or update) and cancel in its header. new plugins install switched off.",
+    "to": "review a package before it is installed: the same read-only files modal the eye icon opens for installed plugins, with install (or update) and cancel in its header. new plugins install enabled."
+  },
+  {
+    "file": "apps/desktop/src/main/commands/mcp.ts",
+    "from": "task, phone and background runs each have a closed allowlist.",
+    "to": "active runs share the same registry. each handler resolves the state it needs when called."
+  },
+  {
+    "file": "apps/desktop/src/main/local-access.ts",
+    "from": "only a confirmed write clears the latch. editing or deleting the preference alone cannot unlock on restart. never re-read a weaker preference during this launch.",
+    "to": "only an explicit command clears the latch. editing or deleting the preference alone cannot unlock on restart. never re-read a weaker preference during this launch."
+  }
+]

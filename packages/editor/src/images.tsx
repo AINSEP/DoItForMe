@@ -21,6 +21,12 @@ function readReference({ value }: { value: unknown }) {
 
 const raster = /^data:image\/(?:png|jpe?g|gif|webp);base64,[a-z0-9+/=]+$/iu;
 
+function imageSource(state: { value: unknown; embedded: boolean; id: string | undefined; asset: { id: string; src: string | undefined } | undefined }) {
+  const { value, embedded, id, asset } = state;
+  if (embedded && typeof value === 'string' && raster.test(value)) return value;
+  return id && asset?.id === id ? asset.src : undefined;
+}
+
 function ImageView({ node, resolve, embedded }: NodeViewProps & { resolve: EditorImageSource['resolve']; embedded: boolean }) {
   const t = useContext(EditorTranslation);
   const id = readReference({ value: node.attrs['src'] });
@@ -33,9 +39,9 @@ function ImageView({ node, resolve, embedded }: NodeViewProps & { resolve: Edito
     void resolve({ id }).then(show, () => show(undefined));
     return () => { canceled = true; };
   }, [id, resolve]);
-  const inline = embedded && typeof node.attrs['src'] === 'string' && raster.test(node.attrs['src']) ? node.attrs['src'] : undefined;
+  const src = imageSource({ value: node.attrs['src'], embedded, id, asset });
   return <NodeViewWrapper className="difm-editor-image">
-    {inline ? <img alt={label} src={inline} draggable={false} /> : id && asset?.id === id && asset.src ? <img alt={label} src={asset.src} draggable={false} />
+    {src ? <img alt={label} src={src} draggable={false} />
       : <span>{t(id && asset?.id !== id ? 'Loading {label}…' : '{label} is unavailable in the Library.', { label: label || t('Image') })}</span>}
   </NodeViewWrapper>;
 }

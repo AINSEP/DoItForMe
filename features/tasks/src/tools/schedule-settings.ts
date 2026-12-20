@@ -1,3 +1,4 @@
+import { revisionBinding } from '@difm/commands';
 import { backgroundInput, type BackgroundChange, type BackgroundPreferences } from '@difm/contracts';
 import { TaskCommandRefusal } from './shared.ts';
 
@@ -11,14 +12,14 @@ export function scheduleBackgroundCommand({ read, save, t = (message) => message
   return {
     id: 'schedule.background',
     input: backgroundInput,
-    description: 'Choose whether DIFM stays open in the background or starts at login.',
+    description: 'Configure whether the desktop app keeps running in the background or starts at login.\nUse when: The user asks to keep Do It For Me running after closing the window (so schedules fire) or to enable/disable launching at OS login.\nDon\'t use when: Reading current background preferences without changing them — use schedule.context instead; creating or pausing a schedule — use schedule.create or schedule.setPaused instead.\nArguments: Required keepRunning (boolean) and startAtLogin (boolean).\nReturns: Updated BackgroundPreferences object (or undefined if unavailable).\nSide effects: Prompts for owner confirmation (external risk) and updates desktop background and login-startup preferences. Does not create or modify any schedules.\nFails when: Throws TaskCommandRefusal with code DESKTOP_REQUIRED when not running in desktop mode, or LOGIN_UNAVAILABLE when startAtLogin is true on an unsupported OS/setup; CommandRefusal with code INPUT on invalid arguments or CHANGED if preferences changed during approval; CommandApprovalError if declined or cancelled; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: run in background, start at login, keep app open. Examples: "Keep the app running in the background when I close the window"; "Start Do It For Me automatically when I log in".',
     risk: 'external' as const,
-    revision: ({ startAtLogin }: BackgroundChange) => {
+    approvalBinding: revisionBinding('1', 'schedule.background', backgroundInput, ({ startAtLogin }: BackgroundChange) => {
       const current = read();
       if (!current) throw new TaskCommandRefusal('DESKTOP_REQUIRED');
       if (startAtLogin && !current.loginSupported) throw new TaskCommandRefusal('LOGIN_UNAVAILABLE');
       return JSON.stringify(current);
-    },
+    }),
     approval: ({ keepRunning, startAtLogin }: BackgroundChange) => ({
       title: 'Change background settings?',
       detail: [

@@ -5,7 +5,7 @@ export type AdminCaller = import('@difm/commands').Caller & { timeZone?: string 
 export interface BackupPort {
   list(): Promise<import('@difm/contracts').BackupIndex>;
   create(passphrase?: string): Promise<import('@difm/contracts').BackupRecord>;
-  schedule(interval: import('@difm/contracts').BackupInterval): Promise<void>;
+  schedule(input: import('@difm/contracts').BackupInterval | import('@difm/contracts').BackupScheduleUpdate): Promise<void>;
   download(id: string, target: string): Promise<void>;
   restore(input: { id?: string; file?: string; passphrase?: string }): Promise<boolean>;
   cancelRestore(): Promise<void>;

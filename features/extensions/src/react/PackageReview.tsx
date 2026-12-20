@@ -8,7 +8,7 @@ import './package-inspector.css';
 
 /**
  * Review a package before it is installed: the same read-only files modal the eye icon opens for installed plugins,
- * with Install (or Update) and Cancel in its header. New plugins install switched off.
+ * with Install (or Update) and Cancel in its header. New plugins install enabled.
  */
 export function PackageReview({ ui, preview, busy, onInstall, onCancel, useFocusHook = useInspectorFocus }: {
   preview: ReviewedPreview; busy: boolean; onInstall: () => void; onCancel: () => void;
@@ -29,7 +29,7 @@ export function PackageReview({ ui, preview, busy, onInstall, onCancel, useFocus
       <button type="button" className="difm-button is-primary" disabled={busy} onClick={onInstall}>
         {preview.update ? t('Update plugin') : t('Install plugin')}</button>
     </span>}
-    listNotice={preview.update ? t('Installing replaces the current version. Your notes and data stay.') : t('New plugins start switched off.')}
+    listNotice={preview.update ? t('Installing replaces the current version. Your notes and data stay.') : t('New plugins start enabled.')}
     handlePrefix={`${preview.family}-plugin-review-file`} t={t} onSelectFile={setPath} files={files}
     selectedFile={selected ? { ...selected, unavailableReason: selected.unavailableReason && t(selected.unavailableReason) } : null}
     status={{ role: 'status', text: t('This package contains no files.') }} /></div>, document.body);

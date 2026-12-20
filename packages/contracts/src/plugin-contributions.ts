@@ -1,5 +1,6 @@
 import { scheduleRecipe } from './task-recipes.ts';
 import { z } from 'zod';
+import { maxMcpCatalogTools } from './mcp-catalog.js';
 import { pluginUi } from './plugin-ui.js';
 import { audioVoice } from './audio-voice.js';
 import { pluginChannel } from './messaging-channel.ts';
@@ -17,7 +18,7 @@ const oauthEndpoint = z.url({ protocol: /^https$/u }).refine((value) => {
 });
 
 export const pluginOAuth = z.object({
-  proxyServer: name.optional(), origins: z.array(httpsOrigin).max(8), readTools: z.array(name).max(128),
+  proxyServer: name.optional(), origins: z.array(httpsOrigin).max(8), readTools: z.array(name).max(maxMcpCatalogTools),
   confirmation: z.string().trim().min(1).max(500), title: text, description: z.string().max(500), label: text, helpUrl: httpsUrl.optional(),
   registration: z.object({
     authorizationEndpoint: oauthEndpoint, tokenEndpoint: oauthEndpoint,
@@ -44,7 +45,7 @@ export const speechToTextProvider = z.object({
   maxBytes: z.number().int().positive().max(512 * 1024 * 1024),
 });
 
-const scopedControls = z.strictObject({
+const scopedControls = z.object({
   server: name, inventoryTool: name, reviewTool: name, tools: z.record(name, text),
   endpointLabel: text, tokenLabel: text, collectionsLabel: text, resourcesLabel: text,
   instructions: z.string().trim().min(1).max(500),
@@ -57,10 +58,10 @@ const feedUrlTemplate = z.string().max(2048).refine((value) => {
   return Boolean(url && !url.username && !url.password && url.pathname.includes('feed-identifier'));
 });
 const jsonPath = z.array(name).min(1).max(8);
-const feedFallback = z.strictObject({
+const feedFallback = z.object({
   source: feedUrlTemplate,
   fallbacks: z.array(feedUrlTemplate).min(1).max(3),
-  json: z.strictObject({ url: feedUrlTemplate, rows: jsonPath, id: jsonPath, title: jsonPath, link: jsonPath, summary: jsonPath.optional() }).optional(),
+  json: z.object({ url: feedUrlTemplate, rows: jsonPath, id: jsonPath, title: jsonPath, link: jsonPath, summary: jsonPath.optional() }).optional(),
 });
 
 export const pluginContributions = z.object({
@@ -71,9 +72,9 @@ export const pluginContributions = z.object({
   actions: z.record(name, z.object({ label: text, quote: name, credentials: z.record(name, name) })).optional(),
   postWrite: z.object({
     tool: name, label: text, settingsFile: z.string().regex(/^skills\/[a-z0-9-]+\/[a-z0-9-]+\.md$/u),
-    commands: z.record(name, z.array(name).max(8)), nativeTools: z.record(name, z.array(name).max(8)),
+    commands: z.record(name, z.array(name).max(64)), nativeTools: z.record(name, z.array(name).max(64)),
   }).optional(),
-  computerUse: z.strictObject({ adapter: z.string().regex(/^[\w-]+\.mjs$/u), mcp: z.string().regex(/^[\w-]+\.mjs$/u) }).optional(),
+  computerUse: z.object({ adapter: z.string().regex(/^[\w-]+\.mjs$/u), mcp: z.string().regex(/^[\w-]+\.mjs$/u) }).optional(),
   chatTools: z.record(name, text).optional(),
   chatToolCredentials: z.record(name, z.object({ target: name, argument: name, value: text })).optional(),
   speechToText: speechToTextProvider.optional(),

@@ -1,18 +1,16 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { matchesGlob, relative, resolve } from 'node:path';
+import { relative, resolve } from 'node:path';
 import { Report } from 'c8';
+import { discoverTests, isNativeTest, regressions, rendererFlags, tsxConfig } from '../scripts/lib/test-suites.mjs';
 
-const files = execFileSync('git', ['ls-files', '-coz', '--exclude-standard'], { encoding: 'utf8', maxBuffer: 8_000_000 }).split('\0');
-const regressions = 'development/evals/demo-cloud-run-2026-12-08/regressions/*.mts';
-const tests = files.filter(file => /\.test\.[cm]?[jt]sx?$/u.test(file) || matchesGlob(file, regressions));
+const tests = discoverTests();
 const desktop = 'apps/desktop';
 const tools = 'development/tool-coverage/';
 const output = 'coverage';
 mkdirSync(output, { recursive: true });
 // Each run needs fresh counters, including subprocesses launched from other workspaces.
 const tempDirectory = mkdtempSync(resolve(output, 'v8-'));
-const renderer = ['--import', 'tsx', '--import', resolve(desktop, 'scripts/register-test-renderer.mjs')];
 
 function measure(cwd, paths, flags) {
   if (!paths.length) return;
@@ -22,7 +20,7 @@ function measure(cwd, paths, flags) {
     ...paths.map(file => relative(cwd, file)),
   ], {
     cwd, stdio: 'inherit',
-    env: { ...process.env, NODE_V8_COVERAGE: tempDirectory, TSX_TSCONFIG_PATH: resolve('development/coverage/tsconfig.json') },
+    env: { ...process.env, NODE_V8_COVERAGE: tempDirectory, TSX_TSCONFIG_PATH: tsxConfig },
   });
   if (result.error) throw result.error;
   // Keep collecting evidence after a failed suite and propagate failure to CI.
@@ -30,21 +28,19 @@ function measure(cwd, paths, flags) {
 }
 
 // Desktop relies on its working directory. Browser fixtures share resources, so serialize them.
-measure(desktop, tests.filter(file => file.startsWith(desktop + '/')), renderer);
+measure(desktop, tests.filter(file => file.startsWith(desktop + '/')), rendererFlags);
 const root = tests.filter(file => !file.startsWith(desktop + '/') && !file.startsWith(tools));
-// The workbook regression needs the native loader used by test:demo-regressions.
-// Loading its dependencies through tsx too creates duplicate service registrations.
-const native = root.filter(file => file.endsWith('/workbook-selection.mts') || file.startsWith('packages/pdf/'));
+const native = root.filter(isNativeTest);
 measure('.', native, []);
-measure('.', root.filter(file => !native.includes(file)), ['--conditions=@difm/source', ...renderer]);
+measure('.', root.filter(file => !native.includes(file)), ['--conditions=@difm/source', ...rendererFlags]);
 for (const file of tests.filter(file => file.startsWith(tools))) measure('.', [file], []);
 
 await new Report({
   tempDirectory, reportsDirectory: output, reporter: ['lcovonly', 'json-summary', 'text-summary'],
-  // Include untouched modules so a new workspace cannot disappear from the denominator.
+  // Include untouched sources in the denominator and apply exclusions after source-map remapping.
   all: true, extension: ['.js', '.jsx', '.ts', '.tsx', '.mjs', '.mts', '.cjs', '.cts'],
   exclude: ['**/dist/**', '**/*.d.ts', '**/*.test.*', regressions],
-  excludeNodeModules: true,
+  excludeAfterRemap: true, excludeNodeModules: true,
 }).run();
 
 // Istanbul uses absolute keys. Keep the uploaded summary portable.

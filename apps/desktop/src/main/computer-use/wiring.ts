@@ -1,3 +1,4 @@
+import type { ActiveChatApproval } from '@difm/contracts';
 import type { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -33,7 +34,7 @@ type ProviderModule = {
 
 type SessionPorts = {
   enabled: () => boolean; providers: ProviderEntry[]; providerModule: Pick<ProviderModule, 'driverEnv' | 'chooseProvider'>; db: DatabaseSync; pluginId: string;
-  controls?: ComputerControls; changed: () => void; modes: ActionModes; env: NodeJS.ProcessEnv; readPath: () => Promise<string | undefined>;
+  controls?: ComputerControls; approveActive: ActiveChatApproval; changed: () => void; modes: ActionModes; env: NodeJS.ProcessEnv; readPath: () => Promise<string | undefined>;
 };
 
 class ComputerUseHost {
@@ -208,10 +209,11 @@ class ComputerUseHost {
     if (operation !== 'capabilities') {
       const app = computerTools.list_windows.input.safeParse({ app: (input as { app?: unknown } | null)?.app });
       const granted = app.success ? this.session?.apps.get(app.data.app) : undefined;
+      const ask = clipboardReview(caller, this.ports.approveActive);
       const execute = async () => {
         this.operations++;
         this.armIdleStop();
-        try { return await this.call(operation, input, signal, caller?.chatScope?.approveInChat); }
+        try { return await this.call(operation, input, signal, ask); }
         finally { this.operations--; this.armIdleStop(); }
       };
       if (!granted || !caller || caller.actor !== 'agent') return execute();
@@ -225,15 +227,22 @@ class ComputerUseHost {
   }
 }
 
+function clipboardReview(caller: CommandCaller | undefined, approveActive: ActiveChatApproval): ActiveChatApproval {
+  const scope = caller?.chatScope;
+  if (scope?.approveInChat) return scope.approveInChat;
+  if (scope?.libraryChatId) return async () => false;
+  return approveActive;
+}
+
 // Starting control and granting apps stay owner-only in Agent Plugins; stopping and reading the audit are open to chat.
 function registerControlCommands({ registry, host }: { registry: DesktopRegistry; host: ComputerUseHost }) {
   registry.register(command({
-    id: 'computer.stop', description: 'Stop the active computer-control session and revoke its app grants.', risk: 'local-reversible',
+    id: 'computer.stop', description: 'Stop the active computer-control session and revoke all granted desktop app permissions.\nUse when: the user asks to stop, pause, or turn off active desktop/computer control immediately.\nDon\'t use when: checking past computer-control actions — use computer.audit instead; checking whether a session is active or what capabilities exist — use computer.capabilities instead.\nArguments: none; pass an empty object {}.\nReturns: object with active (boolean, false once stopped).\nSide effects: aborts any in-progress computer-control provider operations, closes the provider and desktop status banner, clears active app grants, and notifies Action Modes and Plugins UI; does NOT uninstall the provider or delete audit history.\nFails when: unexpected fields are supplied (INPUT) or an undo is in progress (BUSY).\nKeywords: stop computer control, revoke desktop access, end screen control. Example requests: "Stop controlling my computer right now"; "End the desktop automation session".', risk: 'local-reversible',
     input: z.strictObject({}), output: z.object({ active: z.boolean() }),
     apply: () => { host.stop('Computer control stopped.'); return { active: Boolean(host.session) }; },
   }));
   registry.register(command({
-    id: 'computer.audit', description: 'List recent computer-control actions with status and app, without captures.', risk: 'read',
+    id: 'computer.audit', description: 'List recent computer-control actions with timestamp, operation, target app, status, and capture flag.\nUse when: auditing what desktop apps were accessed or what computer-use actions ran recently.\nDon\'t use when: reviewing general workspace command history — use activity.list instead; stopping an active session — use computer.stop instead.\nArguments: none; pass an empty object {}.\nReturns: array of objects with at (epoch ms), operation (string), app (string), status (string), and captured (boolean indicating whether a thumbnail exists; thumbnails themselves are omitted).\nSide effects: none (read-only); does NOT start, stop, or modify computer-control sessions.\nFails when: unexpected fields are supplied (INPUT).\nKeywords: computer control log, desktop action history, automation audit. Example requests: "What did computer control click just now?"; "Show me the desktop automation log".', risk: 'read',
     input: z.strictObject({}), output: z.array(z.object({ at: z.number(), operation: z.string(), app: z.string(), status: z.string(), captured: z.boolean() })),
     apply: () => host.audit.recent().map(({ at, operation, app, status, thumbnail }) => ({ at, operation, app, status, captured: Boolean(thumbnail) })),
   }));
@@ -264,11 +273,11 @@ function registerComputerTools({ registry, ipcMain, assertSender, host, config }
   });
 }
 
-export async function wireComputerUse({ db, packages, userData, registry, ipcMain, assertSender, publishChange, env, readPath, controls, modes, providerOverride }: {
+export async function wireComputerUse({ db, packages, userData, registry, ipcMain, assertSender, publishChange, env, readPath, controls, modes, providerOverride, approveActive }: {
   db: DatabaseSync; packages: PluginPackages; userData: string; registry: DesktopRegistry; ipcMain: Pick<IpcMain, 'handle'>;
   assertSender: (input: { event: IpcMainInvokeEvent }) => void; publishChange: (input: { channel: string }) => void;
   env: NodeJS.ProcessEnv; readPath: () => Promise<string | undefined>; controls?: ComputerControls; modes: ActionModes;
-  providerOverride?: ComputerUseProvider;
+  providerOverride?: ComputerUseProvider; approveActive: ActiveChatApproval;
 }) {
   const plugin = packages.listBundled().find(({ contributions }) => contributions?.computerUse);
   const declaration = plugin?.contributions?.computerUse;
@@ -284,7 +293,7 @@ export async function wireComputerUse({ db, packages, userData, registry, ipcMai
     const current = packages.find({ id: plugin.id });
     return modes.store.enabled('computer') && current?.enabled === true && current.bundled === true && current.digest === plugin.digest;
   };
-  const host = new ComputerUseHost({ db, providers, providerModule, pluginId: plugin.id, controls, env, readPath, enabled, modes,
+  const host = new ComputerUseHost({ db, providers, providerModule, pluginId: plugin.id, controls, approveActive, env, readPath, enabled, modes,
     changed: () => { publishChange({ channel: computerUseChannels.changed }); publishChange({ channel: PLUGIN_CHANNELS.changed }); } });
   let endpoint: Promise<Awaited<ReturnType<typeof openComputerMcp>> | null> | undefined;
   const config = async () => {

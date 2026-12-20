@@ -1,0 +1,178 @@
+{
+  "note": "App modules queued to swap to Jini or to move into Jini (12-19 audit). Growing them, or adding these signals, fails scripts/check-jini-first-diff.mjs unless a commit has a 'Jini-check: <@jini-ai entry or JINI GAP: spec>' trailer. Remove an entry when its swap lands.",
+  "modules": [
+    {
+      "path": "features/chat/src/react/audio",
+      "jini": "@jini-ai/voice/react usePushToTalk / useComposerVoiceInput, @jini-ai/voice nextPushToTalkState (Space-hold rules)"
+    },
+    {
+      "path": "apps/desktop/src/renderer/audio",
+      "jini": "@jini-ai/voice/browser createMediaRecorderVoiceSource"
+    },
+    {
+      "path": "apps/desktop/src/main/audio.ts",
+      "jini": "@jini-ai/voice/desktop registerNativeSpeechIpc"
+    },
+    {
+      "path": "plugins/agent/openai-voice",
+      "jini": "@jini-ai/voice"
+    },
+    {
+      "path": "plugins/agent/browser-speech",
+      "jini": "@jini-ai/voice/browser"
+    },
+    {
+      "path": "packages/sheets",
+      "jini": "@jini-ai/file-processor/read/xlsx (read); spreadsheet editing is a queued Jini move"
+    },
+    {
+      "path": "packages/scheduler",
+      "jini": "@jini-ai/daemon RoutineService / parseCron / nextCronRunAt"
+    },
+    {
+      "path": "packages/memory",
+      "jini": "@jini-ai/memory createNoteStore"
+    },
+    {
+      "path": "packages/notifications",
+      "jini": "@jini-ai/infra/events/outbox"
+    },
+    {
+      "path": "packages/pdf",
+      "jini": "@jini-ai/file-processor/write/pdf mergePdfs"
+    },
+    {
+      "path": "packages/mcp-oauth",
+      "jini": "@jini-ai/oauth + @jini-ai/platform/secrets/credential-sets"
+    },
+    {
+      "path": "packages/storage",
+      "jini": "@jini-ai/db/kernel"
+    },
+    {
+      "path": "packages/sortable-nav",
+      "jini": "@jini-ai/ui sortable (#236)"
+    },
+    {
+      "path": "packages/editor",
+      "jini": "queued Jini move (rich-text editor)"
+    },
+    {
+      "path": "packages/commands",
+      "jini": "@jini-ai/core createToolRegistry (queued Jini move for previews/undo)"
+    },
+    {
+      "path": "features/library-media/src/adapters/file-reader.ts",
+      "jini": "@jini-ai/file-processor createFileReader"
+    },
+    {
+      "path": "plugins/agent/image-gen",
+      "jini": "@jini-ai/integrations/media-providers"
+    },
+    {
+      "path": "plugins/agent/video-gen",
+      "jini": "@jini-ai/integrations/media-providers"
+    },
+    {
+      "path": "plugins/agent/higgsfield",
+      "jini": "@jini-ai/agent-plugins/higgsfield-media"
+    },
+    {
+      "path": "plugins/agent/difm-calendar",
+      "jini": "@jini-ai/agent-plugins/calendar sqlite-store"
+    },
+    {
+      "path": "plugins/agent/slack",
+      "jini": "queued Jini agent-plugin move"
+    },
+    {
+      "path": "plugins/agent/discord",
+      "jini": "queued Jini agent-plugin move"
+    },
+    {
+      "path": "plugins/agent/telegram",
+      "jini": "queued Jini agent-plugin move"
+    },
+    {
+      "path": "plugins/agent/whatsapp",
+      "jini": "queued Jini agent-plugin move"
+    },
+    {
+      "path": "plugins/agent/signal",
+      "jini": "queued Jini agent-plugin move"
+    },
+    {
+      "path": "plugins/agent/email",
+      "jini": "@jini-ai/platform/mail/smtp (send); inbox is a queued Jini move"
+    },
+    {
+      "path": "plugins/agent/gmail",
+      "jini": "queued Jini agent-plugin move"
+    },
+    {
+      "path": "plugins/agent/google-calendar",
+      "jini": "queued Jini agent-plugin move"
+    },
+    {
+      "path": "plugins/agent/home-assistant",
+      "jini": "queued Jini agent-plugin move"
+    },
+    {
+      "path": "plugins/agent/weather",
+      "jini": "queued Jini agent-plugin move"
+    },
+    {
+      "path": "plugins/agent/web-search",
+      "jini": "queued Jini agent-plugin move"
+    },
+    {
+      "path": "plugins/agent/deepgram-transcription",
+      "jini": "queued Jini agent-plugin move"
+    },
+    {
+      "path": "plugins/agent/meetings",
+      "jini": "queued Jini agent-plugin move"
+    },
+    {
+      "path": "plugins/agent/computer-use",
+      "jini": "queued Jini agent-plugin move"
+    }
+  ],
+  "signals": [
+    {
+      "what": "vendor connector API",
+      "pattern": "api\\.notion\\.com|slack\\.com/api|hooks\\.slack\\.com|discord(app)?\\.com/api|api\\.telegram\\.org|graph\\.facebook\\.com|api\\.deepgram\\.com|googleapis\\.com/(calendar|gmail)|api\\.airtable\\.com|api\\.hubspot\\.com|api\\.linear\\.app|api\\.github\\.com",
+      "jini": "an optional @jini-ai/agent-plugins connector; if none exists, send a JINI GAP instead of building it here"
+    },
+    {
+      "what": "spreadsheet/CSV library",
+      "pattern": "from ['\"](exceljs|xlsx|papaparse|csv-parse|csv-parser|@univerjs/[^'\"]+)['\"]",
+      "jini": "@jini-ai/file-processor/read/xlsx and createFileReader"
+    },
+    {
+      "what": "cron/scheduler library",
+      "pattern": "from ['\"](croner|cron-parser|node-cron|node-schedule)['\"]",
+      "jini": "@jini-ai/daemon RoutineService / parseCron"
+    },
+    {
+      "what": "audio capture or speech API",
+      "pattern": "\\bMediaRecorder\\b|getUserMedia|\\b(webkit)?SpeechRecognition\\b",
+      "jini": "@jini-ai/voice/browser and @jini-ai/voice/react"
+    },
+    {
+      "what": "Space-hold key handling (push-to-talk)",
+      "pattern": "code\\s*[!=]==?\\s*['\"]Space['\"]",
+      "jini": "@jini-ai/voice nextPushToTalkState Space-hold rules"
+    },
+    {
+      "what": "hand-written JSON-RPC server",
+      "pattern": "\\bjsonrpc['\"]?\\s*:\\s*['\"]2\\.0",
+      "jini": "@jini-ai/mcp createMcpToolServer stdio adapter (#246, 0.7.31)"
+    },
+    {
+      "what": "app package queued for Jini",
+      "pattern": "from ['\"]@difm/(sheets|scheduler|memory|notifications|pdf|mcp-oauth|sortable-nav|storage)(/[^'\"]*)?['\"]",
+      "jini": "the Jini entry for that package in development/jini-queued.json"
+    }
+  ]
+}

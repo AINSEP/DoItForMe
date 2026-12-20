@@ -5,11 +5,11 @@ import { collectionSchema } from './records.js';
 
 const widget = contribution.extend({
   runtime: z.discriminatedUnion('kind', [
-    z.strictObject({ kind: z.literal('sandbox'), entry: file, sha256: z.hash('sha256') }),
-    z.strictObject({ kind: z.literal('native'), rendererKey: key, artifactDigest: z.hash('sha256') }),
+    z.object({ kind: z.literal('sandbox'), entry: file, sha256: z.hash('sha256') }),
+    z.object({ kind: z.literal('native'), rendererKey: key, artifactDigest: z.hash('sha256') }),
   ]),
   propsSchema: dataSchema, bindingSlots: z.record(field, dataSchema),
-  events: z.record(field, z.strictObject({ payload: dataSchema, commands: z.array(command).max(8) })),
+  events: z.record(field, z.object({ payload: dataSchema, commands: z.array(command).max(8) })),
   contexts: z.array(z.enum(['page', 'chat'])).min(1).max(2),
   capabilities: z.array(key).max(8).default([]),
 });
@@ -18,7 +18,7 @@ const template = contribution.extend({
   viewSpec: file, collections: z.array(collectionSchema).max(8).default([]).refine((items) => new Set(items.map(({ id }) => id)).size === items.length, 'Collection IDs must be unique.'), skills: z.array(file).max(8).default([]),
 });
 
-export const pluginUi = z.strictObject({
+export const pluginUi = z.object({
   version: z.literal(1), widgets: z.array(widget).max(32).default([]),
   templates: z.array(template).max(32).default([]), pages: z.array(pluginPageDefinition).max(32).default([]),
 }).superRefine((ui, context) => {

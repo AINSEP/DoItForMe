@@ -133,12 +133,12 @@ export function registerPluginInspection({ registry, packages, call }: Ports & {
     const available = () => packages.enabled({ id: plugin.id });
     registry.register({
       available,
-      info: { id: tool, description: label, inputSchema: z.toJSONSchema(schema),
+      info: { id: tool, description: label + `\nUse when: checking supplied text against the enabled ${plugin.name} plugin's post-write inspection rules before or without writing a file.\nDon't use when: reading the plugin's rule settings or documentation — use plugin.readFile or plugin.describe instead; or enabling a disabled plugin — use plugin.enable instead.\nArguments: content (text string to inspect, up to ${maxText} characters).\nReturns: {findings: [{id, description}], configurationIssue: boolean} reporting up to 24 rule findings.\nSide effects: None; read-only local plugin MCP check, does not write or modify any files.\nFails when: Plugin is disabled or caller signal is missing (Error), content fails schema validation or exceeds ${maxText} chars (ZodError / INPUT), or command is unavailable (UNAVAILABLE).\nKeywords: check text rules, lint content, plugin inspection. Examples: "Run ${plugin.name} checks on this draft text"; "Inspect this content against the plugin's rules without saving a file."`, inputSchema: z.toJSONSchema(schema),
         usageNotes: `Check supplied text against the enabled plugin rules without writing a file. Limit content to ${maxText} characters.`,
         example: { content: 'Example text' }, inputExample: { content: 'Example text' }, outputSchema: {}, risk: 'read', undoable: false, background: true },
       prepare: (raw, caller: CommandCaller) => {
         const args = schema.parse(raw);
-        return { risk: 'read', revision: () => '', apply: async () => {
+        return { risk: 'read', apply: async () => {
           if (!caller.signal || !available()) throw new Error('The plugin is unavailable.');
           const configuration = await packages.effectiveFile({ id: plugin.id, file: settingsFile });
           const output = findings.parse(await call({ id: plugin.id, server, tool, args: { ...args, configuration },

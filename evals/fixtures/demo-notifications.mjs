@@ -1,4 +1,4 @@
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 
 // The isolated host uses the same desktop sink contract that its browser adapter supplies.
@@ -10,6 +10,7 @@ export function demoNotificationReceiver({ dataDir, failOnce }) {
     activate() {},
     channel: {
       async send({ deliveryId, event }) {
+        if (!existsSync(journal)) failed = false;
         const target = event.id.startsWith('schedule-delivery:') &&
           /\bbring the demo adapter\b/i.test([event.title, event.body, event.bannerBody].join(' '));
         const reject = failOnce && target && !failed;

@@ -31,7 +31,7 @@ async function clean(root) {
   for (const entry of await readdir(root, { withFileTypes: true })) if (entry.isDirectory()) await clean(join(root, entry.name));
 }
 
-async function startHost(root, port, withCompanion, ranker) {
+async function startHost(root, port, withCompanion, ranker, hostChromium, telegramOrigin) {
   const home = join(root, 'home');
   const bin = join(root, 'bin');
   const profile = join(root, 'data');
@@ -49,6 +49,8 @@ async function startHost(root, port, withCompanion, ranker) {
       HOME: home, PATH: [bin, dirname(process.execPath), '/usr/bin', '/bin'].join(delimiter), LANG: 'C.UTF-8', TMPDIR: root,
       XDG_CONFIG_HOME: join(home, '.config'), XDG_CACHE_HOME: join(home, '.cache'), XDG_DATA_HOME: join(home, '.local/share'),
       DIFM_AGENT_PATH: bin, DIFM_USER_DATA_DIR: profile, DIFM_DEV_OPEN: '0', ELECTRON_RUN_AS_NODE: '1',
+      DIFM_CHROMIUM_PATH: hostChromium,
+      ...(telegramOrigin && { TOOL_COVERAGE_TELEGRAM_ORIGIN: telegramOrigin }),
       DIFM_DEV_PORT: String(port), TOOL_COVERAGE_FIXTURE: root,
       ...(process.env.DIFM_COMMAND_CONFORMANCE && { DIFM_COMMAND_CONFORMANCE: process.env.DIFM_COMMAND_CONFORMANCE }),
       ...(ranker && { DIFM_COMMAND_RANKER: ranker, DIFM_COMMAND_RANKING_AUDIT: '1' }),
@@ -82,7 +84,7 @@ function parseResult(result, name) {
   return content.output;
 }
 
-export async function createFixture(directory, label = 'fixture', { withCompanion = true, ranker = process.env.DIFM_COMMAND_RANKER } = {}) {
+export async function createFixture(directory, label = 'fixture', { withCompanion = true, ranker = process.env.DIFM_COMMAND_RANKER, builtInBrowser = false, telegramOrigin } = {}) {
   const root = await mkdtemp(join(tmpdir(), 'difm-tool-coverage-'));
   let browser;
   let host;
@@ -95,16 +97,17 @@ export async function createFixture(directory, label = 'fixture', { withCompanio
     }
   }
   try {
-    host = await startHost(root, await loopbackPort(), withCompanion, ranker);
-    const chromiumPath = process.env.DIFM_COVERAGE_CHROMIUM
-      ?? (!existsSync(chromium.executablePath()) && existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined);
+    const chromiumPath = process.env.DIFM_CHROMIUM_PATH || (process.env.DIFM_COVERAGE_CHROMIUM
+      ?? (!existsSync(chromium.executablePath()) && existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined));
+    const hostChromium = builtInBrowser ? chromiumPath ?? chromium.executablePath() : process.env.DIFM_CHROMIUM_PATH;
+    host = await startHost(root, await loopbackPort(), withCompanion, ranker, hostChromium, telegramOrigin);
     browser = await chromium.launch({ headless: true, executablePath: chromiumPath,
       env: { HOME: join(root, 'home'), PATH: '/usr/bin:/bin', LANG: 'C.UTF-8' } });
     page = await browser.newPage();
     await page.route('**/*', (route) => new URL(route.request().url()).origin === host.url ? route.continue() : route.abort());
     await page.goto(host.url);
     await page.getByRole('button', { name: 'Set up later', exact: true }).click({ timeout: 35_000 });
-    return { page, host, close, turn: (work, context) => runTurn({ page, host, root, work, context }) };
+    return { page, host, close, phoneTurn: (send, work) => runPhoneTurn({ host, root, send, work }), taskTurn: (input, work) => runTaskTurn({ page, host, root, input, work }), turn: (work, context) => runTurn({ page, host, root, work, context }) };
   } catch (error) {
     await captureFailure(page, directory, label + '-setup');
     await close();
@@ -119,6 +122,7 @@ async function runTurn({ page, host, root, work, context = {} }) {
   const finished = page.evaluate(async ({ id, context }) => {
     const threadId = (await window.difm.chat.history.create()).id;
     const events = [];
+    window.coverageApproval = undefined;
     const response = await window.difm.chat.agUiHttp({ signal: AbortSignal.timeout(65_000), input: {
       threadId, runId: id, state: null, tools: [], context: [], forwardedProps: { agentId: 'claude', ...context },
       messages: [{ id: crypto.randomUUID(), role: 'user', content: 'tool-coverage fixture ' + id }],
@@ -138,6 +142,7 @@ async function runTurn({ page, host, root, work, context = {} }) {
         if (!line) continue;
         const event = JSON.parse(line.slice(6));
         events.push(event);
+        recordApproval(event);
         if (event.type === 'CUSTOM' && event.name === 'difm.open-page') location.hash = '/' + event.value;
         if (event.type === 'CUSTOM' && event.name === 'difm.live-document') {
           live.push(import('/live-document.ts').then(({ answerLiveDocument }) => answerLiveDocument({
@@ -148,13 +153,72 @@ async function runTurn({ page, host, root, work, context = {} }) {
     }
     await Promise.all(live);
     return events;
+
+    function recordApproval(event) {
+      const resource = event.value?.resource;
+      if (event.name !== 'difm.ext.mcp-ui' || !resource?.uri?.startsWith('ui://difm/approval/')) return;
+      const exchange = /"__exchangeId"\s*:\s*"([a-f0-9-]+)"/u.exec(resource.text)?.[1];
+      if (!exchange) return;
+      const text = new DOMParser().parseFromString(resource.text, 'text/html').body.textContent;
+      window.coverageApproval = { exchange, threadId, text };
+    }
   }, { id, context });
+  return connectTurn({ dir, root, host, work: (turn) => work({ ...turn, approve: (expected) => approve(page, expected) }), finished });
+}
+
+async function approve(page, expected) {
+  await (await page.waitForFunction(() => Boolean(window.coverageApproval), null, { timeout: 7000 })).dispose();
+  const card = await page.evaluate(() => window.coverageApproval);
+  try {
+    for (const text of expected) assert(card.text.includes(text), 'Approval is missing ' + text + ': ' + card.text);
+  } catch (error) {
+    await decide('cancel');
+    throw error;
+  }
+  await decide('confirm');
+
+  async function decide(decision) {
+    await page.evaluate(({ exchange, threadId, decision }) => window.difm.chat.approvals.recordDecision({
+      conversationId: threadId, answer: { __exchangeId: exchange, decision },
+    }), { ...card, decision });
+  }
+}
+
+async function runPhoneTurn({ host, root, send, work }) {
+  const marker = randomUUID();
+  const dir = join(root, marker);
+  await mkdir(dir);
+  await send('tool-coverage fixture ' + marker);
+  return connectTurn({ dir, root, host, work });
+}
+
+async function runTaskTurn({ page, host, root, input, work }) {
+  const marker = randomUUID();
+  // The real task prompt includes the title. Its marker lets the same synthetic
+  // CLI rendezvous with this test after the background run creates its own ID.
+  const dir = join(root, marker);
+  await mkdir(dir);
+  const claim = await runTurn({ page, host, root, work: async ({ call, approve }) => {
+    const invoke = (toolId, input) => call('execute_delegated_tool', { toolId, input });
+    const task = await invoke('task.create', { ...input, title: 'tool-coverage fixture ' + marker });
+    const [run] = await Promise.all([
+      invoke('task.run', { id: task.id, agentId: 'claude', browserAccess: 'none' }),
+      approve(['Run task', task.title, 'claude']),
+    ]);
+    return { task, run };
+  } });
+  assert.equal(claim.run.state, 'running');
+  return connectTurn({ dir, root, host, work: (turn) => work(turn, claim) });
+}
+
+async function connectTurn({ dir, root, host, work, finished }) {
   // Attach a rejection handler now; if the turn fails early, surface its terminal/error instead of waiting for a file.
-  const premature = finished.then((events) => { throw new Error('Fixture turn ended before the synthetic engine connected: ' + JSON.stringify(events.at(-1)) + host.errors()); });
+  const premature = finished?.then((events) => { throw new Error('Fixture turn ended before the synthetic engine connected: ' + JSON.stringify(events.at(-1)) + host.errors()); });
   let n = 0;
   let connected = false;
   try {
-    const { names, error } = await Promise.race([waitForJson(join(dir, 'mcp.json')), premature]);
+    const ready = waitForJson(join(dir, 'mcp.json'));
+    const { names, error } = await (premature ? Promise.race([ready, premature]) : ready);
     assert(!error, error);
     assert(names.length && new Set(names).size === names.length, 'Invalid MCP tools/list result');
     connected = true;
@@ -198,7 +262,7 @@ async function runTurn({ page, host, root, work, context = {} }) {
     if (connected) {
       await publish(join(dir, n + '-call.json'), { end: true });
       const events = await finished;
-      assert.equal(events.at(-1)?.type, 'RUN_FINISHED', JSON.stringify(events.at(-1)));
+      if (events) assert.equal(events.at(-1)?.type, 'RUN_FINISHED', JSON.stringify(events.at(-1)));
     }
   }
 }

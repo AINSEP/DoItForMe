@@ -157,6 +157,14 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
     }
   }
 
+  async resetSession() {
+    const active = this.#active;
+    active?.cancel.abort();
+    await active?.turn.settled;
+    this.#last = undefined;
+    this.#stopped.clear();
+  }
+
   async load({ conversationId }: { conversationId: string }): Promise<ChatMessage[]> {
     const turn = this.#active?.turn;
     const messages = redactUserHistory({ history: await this.#ports.history.loadMessages({ conversationId }) }, { redactUserText: redactChatCredentials });
@@ -186,8 +194,18 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
   }
 
   pendingApproval() { return this.#cards.pending(); }
+  pendingApprovalForRun(runId: string) { return this.#cards.pendingForRun(runId); }
   pendingApprovalSummary() { return this.#cards.pendingSummary(); }
   answerApproval(input: Parameters<ChatApprovalCards['answer']>[0]) { return this.#cards.answer(input); }
+
+  answerApprovalForRun(input: Parameters<ChatApprovalCards['answer']>[0], runId: string) {
+    return this.#cards.answerForRun(input, runId);
+  }
+
+  approveActive(proposal: ApprovalProposal) {
+    const turn = this.#active?.turn;
+    if (turn?.owner === 'app') return this.#ask({ turn, proposal });
+  }
 
   approve({ daemonRunId, proposal, ...request }: ApprovalRelayRequest) {
     const turn = this.#active?.turn;

@@ -1,3 +1,4 @@
+import { collectTurnGuidance } from './composition/turn-guidance.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { browserAccessDetail, browserEs, type BrowserAccess } from '@difm/contracts';
@@ -12,7 +13,7 @@ const availability = {
   playwrightAvailable: () => true,
 };
 const policy = bindDesktopTurnPolicy({
-  readPath: () => undefined,
+  routing: collectTurnGuidance(), readPath: () => undefined,
   taskTurnPlan: (input) => {
     const plan = taskTurnPlan(input);
     // The desktop policy must add guidance without modifying the task planner's options.
@@ -66,7 +67,7 @@ test('None and channel messages do not acquire a provider even when a browser is
 test('scheduled Claude tries AINSEP, scoped Claude in Chrome, then Playwright without native tools', async () => {
   for (const provider of ['ainsep', 'claude-in-chrome', 'playwright'] as const) {
     const probes: string[] = [];
-    const bound = bindDesktopTurnPolicy({ readPath: () => undefined, taskTurnPlan, browserAvailability: {
+    const bound = bindDesktopTurnPolicy({ routing: collectTurnGuidance(), readPath: () => undefined, taskTurnPlan, browserAvailability: {
       ...availability,
       ainsepConnected: async () => { probes.push('ainsep'); return provider === 'ainsep'; },
       claudeInChromeAvailable: async () => { probes.push('claude-in-chrome'); return provider === 'claude-in-chrome'; },

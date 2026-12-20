@@ -1,0 +1,56 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  "workspaces": {
+    "apps/desktop": {
+      "ignoreDependencies": [
+        // The desktop pretypecheck script selects @difm/sortable-nav to validate the navigation types.
+        "@difm/sortable-nav",
+        // vite.config.mts resolves the installed Excalidraw entry with createRequire for the renderer alias.
+        "@excalidraw/excalidraw",
+        // src/renderer/styles/themes.css imports the Geist stylesheet.
+        "@fontsource-variable/geist",
+        // src/renderer/styles/themes.css imports the Geist Mono stylesheet.
+        "@fontsource-variable/geist-mono",
+        // src/renderer/styles/themes.css imports the Inter stylesheet.
+        "@fontsource-variable/inter",
+        // src/main/plugins/bundled-catalog.ts resolves plugin subpaths with a template string.
+        "@jini-ai/agent-plugins",
+        // Packaging keeps the Calendar renderer packages in the desktop app.asar node_modules.
+        "@fullcalendar/core",
+        "@fullcalendar/daygrid",
+        "@fullcalendar/interaction",
+        "@fullcalendar/list",
+        "@fullcalendar/react",
+        "@fullcalendar/timegrid",
+        // Packaging keeps fflate in the desktop app.asar node_modules.
+        "fflate",
+        // The desktop installation supplies the optional browser-capture peer used by @jini-ai/canvas in Documents.
+        "html2canvas-pro"
+      ]
+    },
+    "features/library-media": {
+      "ignoreDependencies": [
+        // src/testing/ViewerSheet.test.tsx typechecks calls to JSDOM.
+        "@types/jsdom",
+        // src/testing/ViewerSheet.test.tsx constructs a JSDOM instance.
+        "jsdom"
+      ]
+    },
+    ".": {
+      "ignoreDependencies": [
+        // scripts/lint-quick.mjs resolves the root Oxlint binary by path.
+        "oxlint",
+        // scripts/typecheck-quick.mjs resolves the root tsrs binary by path.
+        "tsrs"
+      ]
+    },
+    "features/documents": {
+      "ignoreDependencies": [
+        // The src/testing PDF fields, signing and viewer tests typecheck JSDOM APIs.
+        "@types/jsdom",
+        // The src/testing PDF fields, signing and viewer tests construct JSDOM instances.
+        "jsdom"
+      ]
+    }
+  }
+}

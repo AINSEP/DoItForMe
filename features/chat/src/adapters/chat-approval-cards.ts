@@ -8,13 +8,12 @@ import { createSystemClock } from '@jini-ai/platform/system';
 import type { UIResource, UIResourceUri } from '@jini-ai/protocol/mcp-ui';
 import { askChoice } from '@jini-ai/mcp/tools/ask-choice';
 import { buildConfirmationSurface, buildFormSurface, buildOutcomeSurface, toolApprovalConfirmation } from '@jini-ai/ui/mcp-ui/surfaces';
-import { approvalFormMeta, approvalTool, approvalUriPrefix, type ApprovalAnswer, type ApprovalNotice, type ApprovalProposal } from '@difm/contracts';
+import { approvalFormMeta, approvalLifetimeMs, approvalTool, approvalUriPrefix, type ApprovalAnswer, type ApprovalNotice, type ApprovalProposal } from '@difm/contracts';
 import { browserAccessDetail, browserAccessOptions, redactData, type ChatChoice } from '@difm/contracts';
 import type { QuestionForm } from '@jini-ai/chat/core';
 import { approvalKey, chatApprovalGrants } from './chat-approval-grants.js';
-import { approvalReviewMs } from './chat-approval-timing.js';
 import type { ChatAgUiTurn as Turn } from './chat-ag-ui-turn.ts';
-type ChatAgUiTurn = Pick<Turn, 'approvalOpened' | 'messageId' | 'approvalClosed' | 'terminal' | 'lifetime' | 'owner' | 'threadId' | 'runId'>;
+type ChatAgUiTurn = Pick<Turn, 'approvalOpened' | 'messageId' | 'approvalClosed' | 'terminal' | 'lifetime' | 'owner' | 'threadId' | 'runId' | 'daemonRunId'>;
 
 type Result = 'Approval granted.' | 'Approval declined.' | 'This approval is no longer available.';
 const unavailable: Result = 'This approval is no longer available.';
@@ -22,7 +21,7 @@ const app = { appName: 'DoItForMe', appVersion: '1' };
 type RecordOutcome = (cardId: string, resource: UIResource) => void;
 
 type Text = (key: string, vars?: Record<string, string>) => string;
-type Pending = ApprovalNotice & { retry?: (again: boolean) => void; signal: AbortSignal; canRemember: boolean; title: string; choice?: true; selection?: (answer: ApprovalAnswer['answer']) => (() => void) | undefined };
+type Pending = ApprovalNotice & { runId?: () => string; retry?: (again: boolean) => void; signal: AbortSignal; canRemember: boolean; title: string; choice?: true; selection?: (answer: ApprovalAnswer['answer']) => (() => void) | undefined };
 type Store = ReturnType<typeof createSurfaceExchangeStore>;
 type Ports = { grants: ReturnType<typeof chatApprovalGrants>; changed: () => void; locale: () => string; t: Text; surfaceExchanges: Store; pending: Map<string, Pending> };
 type Ask = { turn: ChatAgUiTurn; proposal: ApprovalProposal; record: RecordOutcome };
@@ -179,7 +178,7 @@ async function offerRetry({ turn, proposal, record }: Ask, { pending, changed, t
 
 async function requestDecision({ turn, proposal, record }: Ask, ports: Ports) {
   const { grants, pending } = ports;
-  const { timeoutMs = approvalReviewMs } = proposal;
+  const { timeoutMs = approvalLifetimeMs } = proposal;
   const remember = approvalRemember(proposal, turn, grants);
   if (hasDuplicateTargets(proposal)) return false;
   const selection = selectionHandler(proposal, turn.threadId, grants);
@@ -223,7 +222,7 @@ async function confirmApproval({ turn, proposal, record, notice, signal, selecti
       if (pending.size) throw new Error(t('Another approval is waiting in chat.'));
       // A restart keeps the card's place in history but cannot revive the held-open call.
       record(notice.cardId, outcome(unavailable));
-      pending.set(exchangeId, { ...notice, signal, canRemember: Boolean(remember), title: spec.title, selection });
+      pending.set(exchangeId, { ...notice, runId: () => turn.daemonRunId ?? turn.runId, signal, canRemember: Boolean(remember), title: spec.title, selection });
       turn.approvalOpened(payload['resource']);
       changed();
     } });
@@ -300,7 +299,7 @@ function submittedChoice(answer: Awaited<ReturnType<typeof askChoice>>, options:
 }
 
 async function choose({ turn, proposal, record }: Choose, { t, locale, changed, surfaceExchanges, pending }: Ports) {
-  const signal = AbortSignal.any([proposal.signal, turn.lifetime, AbortSignal.timeout(90_000)]);
+  const signal = AbortSignal.any([proposal.signal, turn.lifetime, AbortSignal.timeout(approvalLifetimeMs)]);
   const notice = choiceNotice(turn, signal, pending);
   if (!notice) return;
   const uri: UIResourceUri = `${approvalUriPrefix}${notice.cardId}`;
@@ -351,7 +350,7 @@ export function createChatApprovalCards({ changed = () => {}, locale = () => 'en
   const surfaceExchanges = createSurfaceExchangeStore({
     clock: createSystemClock(), scheduler: createTimeoutScheduler({}),
     idGenerator: { newId: randomUUID }, defaultChannel: 'mcp-ui',
-  }, { idleTtlMs: approvalReviewMs, maxLifetimeMs: approvalReviewMs });
+  }, { idleTtlMs: approvalLifetimeMs, maxLifetimeMs: approvalLifetimeMs });
   const pending = new Map<string, Pending>();
   const ports = { grants: chatApprovalGrants(), pending, surfaceExchanges, changed, locale, t };
   const pendingNotice = () => {
@@ -365,8 +364,22 @@ export function createChatApprovalCards({ changed = () => {}, locale = () => 'en
       const notice = pendingNotice();
       if (notice) return { conversationId: notice.conversationId, messageId: notice.messageId, cardId: notice.cardId, ...(notice.expired ? { expired: true } : {}) };
     },
+    pendingForRun: (runId: string) => {
+      for (const [exchangeId, entry] of pending) {
+        if (entry.runId?.() === runId && !entry.signal.aborted) {
+          return { conversationId: entry.conversationId, messageId: entry.messageId, cardId: entry.cardId, [SURFACE_EXCHANGE_ID_PARAM]: exchangeId };
+        }
+      }
+    },
     pendingSummary: pendingNotice,
     answer: (input: ApprovalAnswer) => deliverDecision(input, ports),
+    answerForRun: (input: ApprovalAnswer, runId: string) => {
+      const entry = pending.get(input.answer[SURFACE_EXCHANGE_ID_PARAM]);
+      if (!runId || entry?.runId?.() !== runId || ('decision' in input.answer && input.answer.decision === 'remember')) {
+        throw new Error(t(unavailable));
+      }
+      return deliverDecision(input, ports);
+    },
   };
 }
 export type ChatApprovalCards = ReturnType<typeof createChatApprovalCards>;

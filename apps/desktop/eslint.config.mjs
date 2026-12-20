@@ -19,8 +19,8 @@ export const frozenCanvasFiles = [
   ...['ViewCanvas.tsx', 'CanvasEditor.tsx', 'canvas-draft.ts', 'rebase-canvas.ts'].map((file) => `views/${file}`),
 ].map((file) => `${desktop}/src/renderer/${file}`);
 export const paletteFiles = ['themes.css', 'difm-theme.css'].map((file) => `${desktop}/src/renderer/styles/${file}`);
-const previouslyLintedPackages = '{library,mcp-oauth,messaging,notifications,pdf,scheduler,sheets,sortable-nav,tasks}';
-export const oldMetricScope = /^(?:apps\/desktop\/(?:src\/.*|scripts\/.*|vite\.config)\.(?:ts|tsx|cts|mts)|packages\/(?:library|mcp-oauth|messaging|notifications|pdf|scheduler|sheets|tasks)\/src\/.*\.ts|packages\/sortable-nav\/src\/.*\.tsx?|packages\/(?:library|messaging|notifications|pdf|scheduler|sheets|tasks)\/fixtures\/.*\.mjs)$/u;
+const previouslyLintedPackages = '{library,mcp-oauth,messaging,notifications,pdf,scheduler,sheets,tasks}';
+export const oldMetricScope = /^(?:apps\/desktop\/(?:src\/.*|scripts\/.*|vite\.config)\.(?:ts|tsx|cts|mts)|packages\/(?:library|mcp-oauth|messaging|notifications|pdf|scheduler|sheets|tasks)\/src\/.*\.ts|packages\/(?:library|messaging|notifications|pdf|scheduler|sheets|tasks)\/fixtures\/.*\.mjs)$/u;
 
 export const metricRules = ['complexity', 'max-lines-per-function'];
 const metrics = { complexity: ['error', 10], 'max-lines-per-function': ['error', { max: 50 }] };
@@ -70,9 +70,6 @@ export function makeConfig(root) {
     files: css.map((glob) => glob + '/*_styles.js'),
     plugins: { difm },
     rules: { 'difm/theme-values': 'error' },
-  }, {
-    files: ['packages/sortable-nav/src/index.ts', 'packages/sortable-nav/src/core/**/*.ts'],
-    rules: { 'no-restricted-imports': ['error', { patterns: ['react', 'react-dom', '@dnd-kit/*'] }] },
   }];
 }
 

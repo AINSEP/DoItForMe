@@ -1,4 +1,4 @@
-import { CommandRefusal } from '@difm/commands';
+import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { z } from 'zod';
 import { maxPackageBytes, packageFile, packageId, packageServer, pluginFamily, pluginImprovement, pluginNotes,
   pluginControlRequest } from '@difm/contracts';
@@ -25,18 +25,18 @@ const upload = z.strictObject({ family: pluginFamily, bytes: z.instanceof(Uint8A
 
 function registerPackageReads({ registry, packages, setup }: Ports & { setup: PluginSetup }) {
   registry.register(command({ output: jsonOutput, id: 'plugin.listLocal', input: emptyInput, risk: 'read', uiOnly: true,
-    description: 'List local plugin installation records for the renderer.', apply: async () => {
+    description: 'List local installed plugin records and setup issues for the desktop renderer.\nUse when: Called by the desktop Plugins UI to load installed plugin metadata, MCP servers, and setup items.\nDon\'t use when: Acting as the chat assistant — this command is UI-only; use plugin.list or plugin.searchLocal instead.\nArguments: None (empty object {}).\nReturns: Array of InstalledPackage records each extended with setup (PluginSetupItems[]).\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code HUMAN_REQUIRED if called by the agent, INPUT on unexpected arguments, or UNAVAILABLE if disabled.\nKeywords: local plugins, installed packages, plugin setup status. Examples: "Show installed plugin records in the UI"; "Load local plugins with setup issues".', apply: async () => {
       const plugins = packages.list();
       const issues = await setup(plugins);
       return plugins.map((plugin) => ({ ...plugin, setup: issues.get(plugin.id) ?? [] }));
     } }));
   registry.register(command({ output: jsonOutput, id: 'plugin.file', input: packageFile, risk: 'read', uiOnly: true,
-    description: 'Open an installed plugin file in the package inspector.', apply: packages.file }));
+    description: 'Read a file from an installed plugin package for the package inspector.\nUse when: Called by the desktop UI package inspector to view a specific file inside an installed plugin.\nDon\'t use when: Acting as the chat assistant — this command is UI-only; use plugin.readFile instead.\nArguments: id (required pluginId), file (required relative file path, 1–512 chars).\nReturns: File content string.\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code HUMAN_REQUIRED if called by the agent, INPUT on invalid arguments, Error if the plugin or file is unavailable, or UNAVAILABLE if disabled.\nKeywords: inspect plugin file, open package file, view plugin source. Examples: "Open a file in the plugin inspector"; "Read a package file from an installed plugin".', apply: packages.file }));
   registry.register(command({ output: jsonOutput, id: 'plugin.layers', input: packageId, risk: 'read', uiOnly: true,
-    description: 'Read data and local overlay details in the plugin inspector.', apply: packages.layers }));
+    description: 'Read local overrides, plugin notes, and task data counts for an installed plugin in the inspector.\nUse when: Called by the desktop Plugins UI inspector to view a plugin’s local overlay layers and stored task counts.\nDon\'t use when: Acting as the chat assistant — this command is UI-only; use plugin.readNotes or plugin.describe instead.\nArguments: id (required pluginId).\nReturns: PluginLayers object { overrides: [{ file, base, content, upstream, conflict }], notes, data: [{ typeId, label, installed, count }] }.\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code HUMAN_REQUIRED if called by the agent, INPUT on invalid id, Error if the plugin is unavailable, or UNAVAILABLE if disabled.\nKeywords: plugin overlays, plugin local overrides, package layers. Examples: "Inspect local overrides and notes for a plugin"; "Show data counts for an installed plugin".', apply: packages.layers }));
   registry.register(command({ ...nativeOutput, id: 'plugin.previewUpload', input: upload, inputSchema: {
     type: 'object', required: ['family', 'bytes'], properties: { family: { enum: ['agent', 'regular'] }, bytes: { type: 'string', contentEncoding: 'binary' } },
-  }, risk: 'local-reversible', description: 'Preview a ZIP package selected by the user.', apply: async (input, caller) => {
+  }, risk: 'local-reversible', description: 'Preview a user-selected plugin ZIP archive before installing it.\nUse when: Called by the desktop UI after the user picks a plugin ZIP file to inspect its manifest and files before installation.\nDon\'t use when: Acting as the chat assistant — this command is UI-only; use plugin.search or plugin.prepareInstall for catalog plugins instead.\nArguments: family (required: "agent" or "regular"), bytes (required non-empty Uint8Array up to 32 MB).\nReturns: PackagePreview { id, name, version, family, token, update?, files } (full file contents for user callers; up to 100 relative paths plus fileCount for non-user callers).\nSide effects: Stages the uploaded archive temporarily to generate an install token. Does not install or enable the plugin.\nFails when: Throws CommandRefusal with code HUMAN_REQUIRED if called by the agent, INPUT on invalid family/bytes, Error if a package operation is already in progress or the archive is invalid, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: preview plugin zip, inspect uploaded package, review plugin archive. Examples: "Preview this plugin ZIP before installing"; "Inspect the files in an uploaded plugin package".', apply: async (input, caller) => {
     const { files = [], ...preview } = await packages.preview(input);
     // File contents are for the person's review modal; the agent gets the names only.
     return caller.actor === 'user' ? { ...preview, files } : { ...preview, files: files.slice(0, 100).map(({ relativePath }) => relativePath), fileCount: files.length };
@@ -48,19 +48,19 @@ function registerPackageWrites({ registry, packages, mcp, changed, scoped }: Por
     const { root, digest, version, enabled } = packages.get(input);
     return JSON.stringify([root, digest, version, enabled]);
   };
-  registry.register(command({ output: jsonOutput, id: 'plugin.connect', input: packageServer, risk: 'external', revision, uiOnly: true,
-    description: 'Connect a plugin server selected by the user.', apply: (input) => {
+  registry.register(command({ output: jsonOutput, id: 'plugin.connect', input: packageServer, risk: 'external', approvalBinding: revisionBinding('1', 'plugin.connect', packageServer, revision), uiOnly: true,
+    description: 'Connect an MCP server declared by an installed plugin.\nUse when: Called by the desktop Plugins UI when the owner connects a plugin’s configured MCP server.\nDon\'t use when: Acting as the chat assistant — this command is UI-only; use integration.list or integration.check for external integrations instead.\nArguments: id (required pluginId), server (required server name, 1–128 chars, from the plugin’s mcpServers list).\nReturns: Connection result from the external MCP adapter.\nSide effects: Initiates an external connection to the plugin’s MCP server (external risk with revision-bound approval when required).\nFails when: Throws CommandRefusal with code HUMAN_REQUIRED if called by the agent, INPUT if arguments are invalid or the server configuration is unavailable, CHANGED if plugin revision changed during approval, CommandApprovalError if declined/cancelled, Error if the plugin is unavailable, or UNAVAILABLE if disabled.\nKeywords: connect plugin server, start plugin mcp, link plugin service. Examples: "Connect this plugin’s MCP server"; "Link the server configured in my plugin".', apply: (input) => {
       const { id, server } = input;
       const { config, managedStdio } = packages.get(input).mcpServers.find(({ name }) => name === server) ?? {};
       if (!config) throw new CommandRefusal('INPUT', 'This server configuration is unavailable in Do It For Me.');
       return mcp.connectPlugin({ pluginId: id, server, config, managedStdio });
     } }));
   registry.register(command({ output: jsonOutput, id: 'plugin.remove', input: packageId, risk: 'destructive',
-    revision: (input) => {
+    approvalBinding: revisionBinding('1', 'plugin.remove', packageId, (input) => {
       const record = packages.find(input);
       return record ? JSON.stringify([record.root, record.digest, record.version, record.enabled]) : '';
-    },
-    description: 'Uninstall a non-bundled plugin and remove its package files and registrations. Keeps tasks, notes, and local improvements.',
+    }),
+    description: 'Uninstall a non-bundled plugin and remove its package files and MCP registrations.\nUse when: The user asks to uninstall or remove a user-installed plugin package while keeping its tasks, notes, and local improvements.\nDon\'t use when: Disabling a bundled plugin — toggle it off instead; deleting a plugin’s local task data and saved answers — use plugin.trashData instead; removing a single file override — use plugin.removeImprovement instead.\nArguments: id (required pluginId from plugin.list or plugin.searchLocal).\nReturns: Undefined/null on success.\nSide effects: Disconnects and reconciles the plugin’s MCP servers, invalidates scoped controls, deletes the install record and package directory, and notifies listeners. Keeps tasks, notes, and local improvements. Requires owner confirmation in chat (destructive risk).\nFails when: Throws CommandRefusal with code INPUT on invalid id, CHANGED if the plugin changed during approval, CommandApprovalError if declined/cancelled, Error if the plugin is unavailable, bundled, or another package operation is in progress, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: uninstall plugin, remove package, delete add-on. Examples: "Uninstall the custom plugin I added"; "Remove this third-party plugin package".',
     apply: async (input) => {
       try {
         await packages.remove(input, ({ id }) => {
@@ -70,17 +70,17 @@ function registerPackageWrites({ registry, packages, mcp, changed, scoped }: Por
         });
       } finally { changed(); }
     } }));
-  registry.register(command({ output: jsonOutput, id: 'plugin.trashData', input: packageId, risk: 'local-reversible', revision,
+  registry.register(command({ output: jsonOutput, id: 'plugin.trashData', input: packageId, risk: 'local-reversible', approvalBinding: revisionBinding('1', 'plugin.trashData', packageId, revision),
     riskFor: (_, { actor }) => actor === 'agent' ? 'destructive' : 'local-reversible',
-    description: 'Move a plugin’s local task data and saved answers to Trash. Use only when explicitly requested.',
+    description: 'Move a plugin’s local task data and saved answers to Trash.\nUse when: The user explicitly asks to clear or delete a plugin’s stored task records and saved answers.\nDon\'t use when: Uninstalling the plugin package itself — use plugin.remove instead; clearing only plugin notes — use plugin.saveNotes with empty content instead; removing a prompt override — use plugin.removeImprovement instead.\nArguments: id (required pluginId from plugin.list or plugin.searchLocal).\nReturns: Undefined/null on success.\nSide effects: Moves the plugin’s local task data to Trash and notifies listeners. Does not uninstall the plugin or delete package files. Requires owner confirmation when called by the agent (destructive risk for agent, local-reversible for user).\nFails when: Throws CommandRefusal with code INPUT on invalid id, CHANGED if plugin revision changed during approval, CommandApprovalError if declined/cancelled, Error if the plugin is unavailable or another package operation is in progress, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: clear plugin data, trash plugin tasks, wipe plugin answers. Examples: "Move this plugin’s saved task data to Trash"; "Clear the stored answers for this plugin".',
     apply: async (input, caller) => { await packages.trashData(input, caller); changed(); } }));
   registry.register(command({ output: jsonOutput, id: 'plugin.saveNotes', input: pluginNotes, risk: 'local-reversible',
-    description: 'Replace a plugin’s local notes. Read its notes first.', apply: (input, caller) => {
+    description: 'Replace a plugin’s local notes with new content (or move existing notes to Trash if content is blank).\nUse when: Updating or clearing personal notes stored for an enabled plugin after reading existing notes via plugin.readNotes.\nDon\'t use when: Reading existing notes without changing them — use plugin.readNotes instead; overriding a plugin’s prompt file — use plugin.saveImprovement instead.\nArguments: id (required pluginId from plugin.list), content (required string up to 16,000 chars; whitespace-only moves existing notes to Trash).\nReturns: Undefined/null on success.\nSide effects: Overwrites the plugin_notes entry in SQLite (or moves it to Trash if blank). Does not alter plugin package files or tasks.\nFails when: Throws CommandRefusal with code INPUT on invalid arguments or if called by the agent for an unavailable/disabled plugin, Error if the plugin does not exist, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: save plugin notes, edit plugin memo, update package notes. Examples: "Update my notes for the travel plugin"; "Clear the saved notes on this plugin".', apply: (input, caller) => {
       if (caller.actor === 'agent' && !packages.enabled(input)) throw new CommandRefusal('INPUT', 'This plugin is unavailable or disabled.');
       packages.saveNotes(input, caller);
     } }));
   registry.register(command({ output: jsonOutput, id: 'plugin.saveImprovement', input: pluginImprovement, risk: 'local-reversible',
-    description: 'Save a replacement for a plugin skill or prompt as a local override.', apply: (input, { actor }) => {
+    description: 'Save a local override replacing an installed plugin’s editable prompt file (or skill file for user callers).\nUse when: Saving a customized local override for an enabled plugin’s prompt file under prompts/.\nDon\'t use when: Editing a plugin’s skill file (SKILL.md or skills/*) as the agent — skill changes require owner review in Skills (use learned-skill tools instead); removing an existing override — use plugin.removeImprovement instead; updating freeform notes — use plugin.saveNotes instead.\nArguments: id (required pluginId), file (required relative path, 1–512 chars, to an editable prompt/skill file), content (required string, 1–16,000 chars), expectedUpstream (optional string up to 256 KB to guard against upstream drift).\nReturns: Undefined/null on success.\nSide effects: Writes a local overlay record into plugin_overrides without modifying the original installed package files.\nFails when: Throws CommandRefusal with code INPUT on invalid arguments, if called by the agent for a disabled/unavailable plugin, or if the agent targets a skill file; Error if the file is not editable, is a versioned skill managed in Skills, or the package/upstream changed; BUSY while undoing; or UNAVAILABLE if disabled.\nKeywords: override plugin prompt, customize plugin file, save local improvement. Examples: "Save my improved prompt for this plugin"; "Override the plugin’s system prompt locally".', apply: (input, { actor }) => {
       const agent = actor === 'agent';
       if (agent && !packages.enabled(input)) throw new CommandRefusal('INPUT', 'This plugin is unavailable or disabled.');
       if (agent && (packages.get(input).skills.some(({ file }) => file === input.file) || /(?:^skills\/|\/SKILL\.md$)/iu.test(input.file))) {
@@ -92,9 +92,9 @@ function registerPackageWrites({ registry, packages, mcp, changed, scoped }: Por
 
 function registerOverlayRemoval({ registry, packages }: Ports) {
   registry.register(command({ output: jsonOutput, id: 'plugin.removeImprovement', input: packageFile, risk: 'local-reversible', background: true,
-    description: 'Move a plugin file’s local improvement to Trash.',
+    description: 'Move a local override for a plugin file to Trash, restoring the upstream file.\nUse when: Reverting a plugin prompt or file back to its original packaged version by moving the local improvement to Trash.\nDon\'t use when: Replacing the override with new text — use plugin.saveImprovement instead; uninstalling the whole plugin — use plugin.remove instead.\nArguments: id (required pluginId), file (required relative path, 1–512 chars, of the overridden file).\nReturns: Undefined/null on success.\nSide effects: Moves the pluginOverride snapshot to Trash so the plugin falls back to its upstream file. Requires owner confirmation when called by the agent (destructive risk for agent, local-reversible for user).\nFails when: Throws CommandRefusal with code INPUT on invalid arguments, CHANGED if the improvement changed during approval, CommandApprovalError if declined/cancelled, Error if the plugin or local improvement is unavailable or is a versioned skill managed in Skills, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: revert plugin override, remove local improvement, reset plugin file. Examples: "Remove my local override for this plugin prompt"; "Revert this plugin file back to default".',
     riskFor: (_, { actor }) => actor === 'agent' ? 'destructive' : 'local-reversible',
-    revision: packages.improvementRevision, apply: packages.removeImprovement }));
+    approvalBinding: revisionBinding('1', 'plugin.removeImprovement', packageFile, packages.improvementRevision), apply: packages.removeImprovement }));
 }
 
 export function bindPackageCommands(ports: Ports & { setup: PluginSetup }) {
@@ -107,7 +107,7 @@ export function bindPackageCommands(ports: Ports & { setup: PluginSetup }) {
     for (const input of pluginControlRequest.options) {
       const type = input.shape.type.value;
       registry.register(command({ output: jsonOutput, id: 'plugin.controlSettings.' + type, input, uiOnly: true,
-        description: 'Manage a scoped plugin connection or its grants.',
+        description: 'Manage a scoped plugin connection, disconnect it, inspect settings, or update its access grants.\nUse when: Called by the desktop UI to connect, disconnect, read, or grant permissions on a plugin’s scoped control settings.\nDon\'t use when: Acting as the chat assistant — this command is UI-only; use integration.list or plugin.list instead.\nArguments: Discriminated pluginControlRequest object with type matching the command suffix and the fields required for that control action.\nReturns: PluginControlReply object for the requested control action.\nSide effects: Depending on type, reads settings (read), updates grants (local-reversible), or connects/disconnects a scoped plugin credential and notifies listeners (secret).\nFails when: Throws CommandRefusal with code HUMAN_REQUIRED if called by the agent, INPUT on invalid request fields, BUSY while undoing on writes, or UNAVAILABLE if disabled.\nKeywords: plugin connection settings, scoped plugin grant, plugin permissions. Examples: "Update access grants for a scoped plugin"; "Disconnect a scoped plugin connection".',
         risk: type === 'connect' || type === 'disconnect' ? 'secret' : type === 'grant' ? 'local-reversible' : 'read',
         apply: async (request) => {
           const result = await scoped.settings(request);

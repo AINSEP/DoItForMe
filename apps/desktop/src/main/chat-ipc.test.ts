@@ -10,6 +10,7 @@ import { it } from 'node:test';
 import type { ChatMessage } from '@jini-ai/chat';
 import type { RunProtocolEvent } from '@jini-ai/protocol';
 import { CHAT_CHANNELS } from '../contracts/bridge.ts';
+import { approvalLifetimeMs } from '@difm/contracts';
 import { CommandRefusal, CommandRegistry } from '@difm/commands';
 import { randomUUID } from 'node:crypto';
 import type { IpcMain, WebContents } from 'electron';
@@ -27,15 +28,23 @@ import { assertChatSender } from './composition/transport/sender.ts';
 type Handler = (event: unknown, input?: unknown) => Promise<unknown>;
 type Emit = (event: RunProtocolEvent) => void;
 
+function completionSignal() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => { resolve = done; });
+  return { promise, resolve };
+}
+
 function recordChatIO() {
   const eventOrder: string[] = [];
   const pushed: { channel: string; message: ChatAgUiFrame }[] = [];
   const saved: unknown[] = [];
+  const terminalDelivered = completionSignal();
   return {
-    eventOrder, pushed, saved,
+    eventOrder, pushed, saved, terminalDelivered: terminalDelivered.promise,
     send: (channel: string, message: ChatAgUiFrame) => {
       eventOrder.push(message.event.type);
       pushed.push({ channel, message });
+      if (message.event.type === EventType.RUN_FINISHED || message.event.type === EventType.RUN_ERROR) terminalDelivered.resolve();
     },
     saveMessage: ({ message }: { message: ChatMessage }) => {
       eventOrder.push('persist:' + message.role);
@@ -49,10 +58,11 @@ function setup({ startError, refuseStream = false, replayEnd = false, past = [] 
 } = {}) {
   const handlers = new Map<string, Handler>();
   const frame = { url: 'file:///ok', parent: null, detached: false };
-  const { eventOrder, pushed, saved, send, saveMessage } = recordChatIO();
+  const { eventOrder, pushed, saved, send, saveMessage, terminalDelivered } = recordChatIO();
   const sender = { mainFrame: frame, isDestroyed: () => false, once: () => {}, removeListener: () => {}, send };
   const calls = { started: [] as unknown[], canceled: [] as unknown[], saved, scanned: [] as unknown[], selections: [] as unknown[], unsubscribed: 0 };
   let emit: Emit = () => assert.fail('The stream has not been attached.');
+  const subscriptionClosed = completionSignal();
   const chat = {
     host: {
       startTurn: async (input: unknown, options: unknown) => {
@@ -66,7 +76,7 @@ function setup({ startError, refuseStream = false, replayEnd = false, past = [] 
           emit = onEvent;
           if (refuseStream) return { kind: 'unknown-run' };
           if (replayEnd) emit(endEvent({}));
-          return { kind: 'ok', unsubscribe: () => { calls.unsubscribed++; } };
+          return { kind: 'ok', unsubscribe: () => { calls.unsubscribed++; subscriptionClosed.resolve(); } };
         },
       },
     },
@@ -90,7 +100,7 @@ function setup({ startError, refuseStream = false, replayEnd = false, past = [] 
   const agUi = new ChatAgUi({ ports, approvals: createChatAgUiApprovals() });
   mountFixture({ ports, agUi, handlers, sender: sender as unknown as WebContents, url: frame.url,
     listAgents: async (input) => { calls.scanned.push(input); return []; } });
-  return { handlers, frame, sender, calls, pushed, eventOrder, emit: (event: RunProtocolEvent) => emit(event) };
+  return { handlers, frame, sender, calls, pushed, eventOrder, terminalDelivered, subscriptionClosed: subscriptionClosed.promise, emit: (event: RunProtocolEvent) => emit(event) };
 }
 
 function mountFixture({ ports, agUi, handlers, sender, url, listAgents }: {
@@ -102,7 +112,7 @@ function mountFixture({ ports, agUi, handlers, sender, url, listAgents }: {
   registerChatCommands({ ...ports, registry, chat: agUi, trashChat: () => {} });
   registerChatFileCommands(registry, { upload: async () => [], resolve: async () => [], references: () => [], openPublicLink: async () => {} });
   registry.register({ info: { id: 'chat.saveReferences', description: 'fixture', risk: 'local-reversible', inputSchema: {}, outputSchema: {}, undoable: false },
-    prepare: () => ({ risk: 'local-reversible', revision: () => '', apply: async () => ({ output: [] }) }) });
+    prepare: () => ({ risk: 'local-reversible', apply: async () => ({ output: [] }) }) });
   registerAgentPickerCommands({ registry, supportsTaskRuns, ...ports.selection, listAgents, validate: (input) => readAgentSelection({ input }),
     fastModelAvailable: () => false, changed: () => {} });
   const ipcMain = dispatchIpc({ ipcMain: { handle: (channel, handler) => { handlers.set(channel, handler as unknown as Handler); } } satisfies Pick<IpcMain, 'handle'>,
@@ -177,7 +187,7 @@ it('Desktop chat IPC rejects excluded agents, invalid model fields and uninstall
 });
 
 it('Desktop chat IPC forwards AG-UI text once and persists the reply', async () => {
-  const { handlers, frame, sender, emit, calls, eventOrder } = setup();
+  const { handlers, frame, sender, emit, calls, eventOrder, subscriptionClosed, terminalDelivered } = setup();
   await handlers.get(CHAT_CHANNELS.start)!({ sender, senderFrame: frame }, startInput);
   await tick();
   emit({ kind: 'stdout', payload: { chunk: 'ignored raw output' } } as RunProtocolEvent);
@@ -186,7 +196,8 @@ it('Desktop chat IPC forwards AG-UI text once and persists the reply', async () 
   }
   emit(endEvent({}));
   emit(endEvent({}));
-  await tick();
+  // The event pump can yield between chunks, including before the terminal event.
+  await Promise.all([subscriptionClosed, terminalDelivered]);
   assert.deepEqual(eventOrder, [
     EventType.RUN_STARTED, EventType.STATE_SNAPSHOT, EventType.STEP_STARTED, 'persist:user', EventType.STEP_FINISHED, EventType.TEXT_MESSAGE_START,
     EventType.TEXT_MESSAGE_CONTENT, EventType.TEXT_MESSAGE_CONTENT, 'persist:assistant', EventType.TEXT_MESSAGE_END,
@@ -198,7 +209,7 @@ it('Desktop chat IPC forwards AG-UI text once and persists the reply', async () 
 });
 
 it('Desktop chat IPC reports Claude sign-in once and releases the run', async () => {
-  const { handlers, frame, sender, emit, pushed, calls } = setup();
+  const { handlers, frame, sender, emit, pushed, calls, terminalDelivered, subscriptionClosed } = setup();
   const start = handlers.get(CHAT_CHANNELS.start)!;
   const event = { sender, senderFrame: frame };
   await start(event, startInput);
@@ -208,7 +219,7 @@ it('Desktop chat IPC reports Claude sign-in once and releases the run', async ()
   }
   emit({ kind: 'error', payload: { message: 'Not logged in · Please run /login' } } as RunProtocolEvent);
   emit(endEvent({ status: 'failed' }));
-  await tick();
+  await Promise.all([subscriptionClosed, terminalDelivered]);
   const failure = pushed.at(-1)?.message.event;
   assert.ok(failure?.type === EventType.RUN_ERROR);
   assert.match(failure.message, /Sign in to Claude Code.*\/login/);
@@ -250,7 +261,7 @@ it('Desktop chat IPC cancels on stream failure and releases a replayed subscript
   const replayed = setup({ replayEnd: true });
   await refused.handlers.get(CHAT_CHANNELS.start)!({ sender: refused.sender, senderFrame: refused.frame }, startInput);
   await replayed.handlers.get(CHAT_CHANNELS.start)!({ sender: replayed.sender, senderFrame: replayed.frame }, startInput);
-  await tick();
+  await Promise.all([refused.terminalDelivered, replayed.subscriptionClosed]);
   assert.equal(refused.pushed.at(-1)?.message.event.type, EventType.RUN_ERROR);
   assert.equal(refused.calls.canceled.length, 1);
   assert.equal(replayed.calls.unsubscribed, 1);
@@ -333,13 +344,14 @@ it('an expired AG-UI interrupt can only request another confirmation for its ori
     turn.follow({ sink: (event) => events.push(event), replay: false });
     const event = events.find((item) => item.type === EventType.CUSTOM);
     assert.ok(event?.type === EventType.CUSTOM);
-    return event.value as { exchangeId: string; retryId: string; detail: string };
+    return event.value as { exchangeId: string; retryId: string; detail: string; expiresAtMs: number };
   };
   const resume = (interruptId: string, owner = 'relay') => approvals.resume({ owner, input: {
     ...runInput, messages: [], runId: randomUUID(), parentRunId: turn.segmentId, resume: [{ interruptId, status: 'resolved', payload: 'allow' }],
   } });
   const first = card();
-  t.mock.timers.tick(120_001);
+  assert.equal(first.expiresAtMs, Date.now() + approvalLifetimeMs, 'the card expires when the command queue does');
+  t.mock.timers.tick(approvalLifetimeMs + 1);
   assert.throws(() => resume(first.exchangeId));
   assert.throws(() => resume(first.retryId, 'other'));
   resume(first.retryId);

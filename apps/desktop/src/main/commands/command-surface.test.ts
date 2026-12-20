@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
-import { CommandRefusal as RegistryRefusal, CommandRegistry, jsonResult } from '@difm/commands';
+import { revisionBinding, CommandRefusal as RegistryRefusal, CommandRegistry, jsonResult } from '@difm/commands';
 import { z } from 'zod';
 import { registerActivityHistory } from '@difm/admin/tools';
 import { authoredCommandExamples } from './command-examples.ts';
@@ -12,11 +12,10 @@ import { makeReporter } from '../composition/diagnostics/reporter.ts';
 import { buildWebTools } from '@difm/extensions/tools';
 import { command, type CommandCaller } from './service.ts';
 
-function harness(run?: ReturnType<typeof createDispatcher>) {
+function harness(run?: ReturnType<typeof createDispatcher>, toolProfile: NonNullable<CommandCaller['chatScope']>['toolProfile'] = 'full') {
   let value = 'original';
   let approvals = 0;
   let approved = false;
-  let visible = true;
   const registry = new CommandRegistry<CommandCaller>({
     newId: randomUUID, now: Date.now, log: () => {}, run,
     approve: async (_proposal, caller) => {
@@ -34,10 +33,10 @@ function harness(run?: ReturnType<typeof createDispatcher>) {
     ] }),
   }));
   const mount = bindCommandSurface({ registry, keywords: () => ({}),
-    scopeOf: () => ({ libraryChatId: 'chat', toolProfile: 'full', externalWritesAllowed: true }),
-    allowCommand: (id) => id !== 'sample.write' || visible });
+    scopeOf: () => ({ libraryChatId: 'chat', toolProfile, externalWritesAllowed: true }) });
   registry.register(command({
     id: 'sample.write', description: 'Update the sample value', risk: 'external',
+    approvalBinding: revisionBinding('1', 'sample.write', z.strictObject({ target: z.strictObject({ text: z.string() }) }), () => value),
     input: z.strictObject({ target: z.strictObject({ text: z.string() }) }), output: z.string(),
     example: { target: { text: 'replacement' } },
     inverse: () => { const start = value; return () => () => { value = start; }; },
@@ -53,7 +52,7 @@ function harness(run?: ReturnType<typeof createDispatcher>) {
     mount.bridge.handler({ executionId: randomUUID(), principal: { id: 'desktop-operator', roles: ['owner'] },
       run: { id: runId }, input: data, signal: signal ?? new AbortController().signal }),
   }, { name, input });
-  return { call, registry, approve: () => { approved = true; }, hide: () => { visible = false; },
+  return { call, registry, approve: () => { approved = true; },
     value: () => value, approvals: () => approvals };
 }
 
@@ -88,7 +87,7 @@ test('describe_tool publishes the note for a command registered with an inline e
 });
 
 test('the shared command surface validates before dispatch and retains approval, undo and human steps', async () => {
-  const { call, approve, hide, value, approvals } = harness();
+  const { call, approve, value, approvals } = harness();
   const execute = 'execute_delegated_tool';
   const toolId = 'sample.write';
   const valid = { toolId, input: { target: { text: 'replacement' } } };
@@ -115,14 +114,19 @@ test('the shared command surface validates before dispatch and retains approval,
   const undo = await call(execute, { toolId: 'undo.apply', input: {} });
   assert.notEqual(undo.isError, true);
   assert.match(JSON.stringify(undo), /sample\.write/u);
-  hide();
-  assert.equal((await call(execute, valid)).isError, true);
   assert.equal(value(), 'original');
+  const description = await call('describe_tool', { id: toolId });
+  assert.notEqual(description.isError, true);
+  assert.match(JSON.stringify(description), /sample\.write/u);
+  assert.notEqual((await call(execute, valid)).isError, true);
+  assert.equal(approvals(), 3);
+  assert.equal(value(), 'replacement');
 });
 
 test('describe_tool keeps the catalog instructions alongside the goal approval requirement', async () => {
   const { call, registry } = harness();
   registry.register(command({ id: 'goal.markDone', description: 'Confirm a goal check.', risk: 'local-reversible', agentNeedsPerson: true,
+    approvalBinding: { definitionVersion: '1', freshness: { kind: 'stateless', reason: 'The fixture only returns a fixed value.' } },
     input: z.strictObject({ goalId: z.uuid(), checkIndex: z.number() }), output: z.null(), apply: () => null }));
   const reply = await call('describe_tool', { id: 'goal.markDone' });
   const description = z.object({ usageNotes: z.string() }).parse(JSON.parse(z.string().parse(reply.content)));
@@ -132,6 +136,7 @@ test('describe_tool keeps the catalog instructions alongside the goal approval r
 test('the tool catalog adds a person-approval note to a flagged command’s usage notes', async () => {
   const { call, registry } = harness();
   registry.register(command({ id: 'sample.confirm', description: 'Confirm a sample.', risk: 'local-reversible', agentNeedsPerson: true,
+    approvalBinding: { definitionVersion: '1', freshness: { kind: 'stateless', reason: 'The fixture only returns a fixed value.' } },
     usageNotes: 'Read the sample first.', input: z.strictObject({}), output: z.null(), apply: () => null }));
   const flagged = await call('describe_tool', { id: 'sample.confirm' });
   assert.notEqual(flagged.isError, true);
@@ -204,4 +209,41 @@ test('the workspace catalog discovers and executes web.fetch on the same read-on
   assert.notEqual(reply.isError, true);
   assert.match(JSON.stringify(reply), /Example public text/u);
   assert.deepEqual(calls, ['https://example.com/']);
+});
+
+test('a command remains discoverable and executable in a skills-profile run', async () => {
+  const { call } = harness(undefined, 'skills');
+  assert.equal(Boolean((await call('describe_tool', { id: 'sample.batch' })).isError), false);
+  const batch = await call('execute_readonly_delegated_tool', { toolId: 'sample.batch', input: {} });
+  assert.match(JSON.stringify(batch), /found sample.*missing sample/u);
+});
+
+test('a published plugin tool is discoverable across callers and reaches the active binding', async () => {
+  const { registry } = harness();
+  const surface = bindCommandSurface({ registry, scopeOf: () => null, keywords: () => ({}) });
+  const id = 'plugin_fixture_lookup';
+  surface.publishPlugins('publisher', [{
+    id, description: 'Look up a fixture record.', readOnly: true,
+    purpose: 'Retrieve a sample record.', keywords: 'cobalt ledger',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  }]);
+  const calls: unknown[] = [];
+  const binding = {
+    runId: 'caller',
+    commit: async () => assert.fail('Plugin calls do not commit desktop commands.'),
+    forward: async (call: unknown) => { calls.push(call); return { record: 'fixture' }; },
+  };
+  const search = await surface.executeTool(binding, { name: 'search_tools', input: { query: id } });
+  assert.match(JSON.stringify(search), new RegExp(id, 'u'));
+  const authored = await surface.executeTool(binding, { name: 'search_tools', input: { query: 'cobalt ledger' } });
+  assert.match(JSON.stringify(authored), new RegExp(id, 'u'));
+  const description = await surface.executeTool(binding, { name: 'describe_tool', input: { id } });
+  assert.notEqual(description.isError, true);
+  assert.match(JSON.stringify(description), new RegExp(id, 'u'));
+  const reply = await surface.executeTool(binding, {
+    name: 'execute_readonly_delegated_tool', input: { toolId: id, input: {} },
+  });
+  assert.notEqual(reply.isError, true);
+  assert.deepEqual(JSON.parse(z.string().parse(reply.content)), { record: 'fixture' });
+  assert.deepEqual(calls, [{ toolId: id, input: {}, readOnly: true }]);
 });

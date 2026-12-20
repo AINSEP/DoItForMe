@@ -1,3 +1,4 @@
+import { maxMcpCatalogTools } from '@difm/contracts';
 import path from 'node:path';
 import type { McpServerConfig } from '@jini-ai/agent-plugins/lifecycle';
 import { z } from 'zod';
@@ -8,16 +9,16 @@ const endpoint = z.url({ protocol: /^https$/ }).max(2048).refine((value) => {
   const url = new URL(value);
   return !url.username && !url.password && !url.search && !url.hash;
 });
-const descriptor = z.strictObject({
-  oauth: z.strictObject({
+const descriptor = z.object({
+  oauth: z.object({
     authorizationEndpoint: endpoint,
     tokenEndpoint: endpoint,
     scopes: z.array(z.string().min(1).max(256).regex(/^\S+$/)).min(1).max(20),
     authorizationParameters: z.record(z.string(), z.string().max(256)).default({}),
     clientSecretLabel: z.string().min(1).max(120),
   }),
-  connectCard: z.strictObject({ title: z.string().min(1).max(80), description: z.string().min(1).max(400) }),
-  externalRiskTools: z.array(z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/)).max(128),
+  connectCard: z.object({ title: z.string().min(1).max(80), description: z.string().min(1).max(400) }),
+  externalRiskTools: z.array(z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/)).max(maxMcpCatalogTools),
 });
 const extension = z.object({ extensions: z.object({ difm: z.object({
   displayName: z.string().min(1).max(80).optional(),

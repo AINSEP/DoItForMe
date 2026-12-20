@@ -2,6 +2,7 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { BrowserWindow, Dialog, MessageBoxOptions, Protocol, SaveDialogOptions } from 'electron';
 import open from 'open';
+import { approvalLifetimeMs } from '@difm/contracts';
 import { openExternalSafe } from '../contracts/external-link.ts';
 import type { BrowserAction } from '../contracts/web-transport.ts';
 import type { NotificationHost } from '../main/composition/bridges/notification-native.ts';
@@ -35,7 +36,7 @@ function bindDialog({ ipc, clients }: { ipc: Ipc; clients: Clients }) {
   const showMessageBox: DialogPort['showMessageBox'] = async (first, second?) => {
     const options = (second ?? first) as MessageBoxOptions;
     const client = ipc.current()?.client ?? clients.latest();
-    const approved = await client?.action({ action: confirmation(options), signal: options.signal ?? AbortSignal.timeout(120_000) });
+    const approved = await client?.action({ action: confirmation(options), signal: options.signal ?? AbortSignal.timeout(approvalLifetimeMs) });
     return { response: approved ? 1 : 0, checkboxChecked: false };
   };
   return { showOpenDialog, showSaveDialog, showMessageBox };

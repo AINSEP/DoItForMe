@@ -35,6 +35,11 @@ jobs:
       - uses: ./.github/actions/setup-ci
       - name: Run gates
         run: pnpm run gates
+        env:
+          # New app-local exceptions need the owner's label; re-run the job after adding it.
+          APP_LOCAL_APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'app-local-approved') }}
+      - name: Run placement guard tests
+        run: pnpm run test:placement
       - name: Run guard fixtures
         run: pnpm run guards:fixtures
 

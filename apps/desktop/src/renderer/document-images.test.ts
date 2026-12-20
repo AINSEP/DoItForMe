@@ -4,6 +4,11 @@ import { JSDOM } from 'jsdom';
 import * as React from 'react';
 import type { EditorImageSource } from '@difm/editor';
 
+type EditorElement = HTMLElement & {
+  editor?: { on(event: 'destroy', listener: () => void): void };
+};
+
+const testDocument = '<p>Test document</p>';
 const png = 'data:image/png;base64,iVBORw0KGgo=';
 
 function deferred<T>() {
@@ -21,6 +26,11 @@ const button = (document: Document, label: string) => {
 async function openDocument(test: TestContext, resolve?: EditorImageSource['resolve'], onChange = (_html: string) => {}) {
   const { window } = new JSDOM('<main></main>', { url: 'https://difm.test/', pretendToBeVisual: true });
   const { document } = window;
+  // ProseMirror measures the selection when a queued focus command scrolls to it.
+  Object.assign(window.Range.prototype, {
+    getClientRects: () => [],
+    getBoundingClientRect: () => new window.DOMRect(),
+  });
   const globals = {
     window, document, HTMLElement: window.HTMLElement, Element: window.Element, Node: window.Node,
     DOMParser: window.DOMParser, MutationObserver: window.MutationObserver, FileReader: window.FileReader, Blob: window.Blob,
@@ -35,15 +45,26 @@ async function openDocument(test: TestContext, resolve?: EditorImageSource['reso
   const { WordProcessor } = await import('@difm/editor');
   const root = createRoot(document.body);
   test.after(async () => {
-    await React.act(() => root.unmount());
-    window.close();
-    for (const key of Object.keys(globals)) {
-      if (previous[key]) Object.defineProperty(globalThis, key, previous[key]);
-      else Reflect.deleteProperty(globalThis, key);
+    // Tiptap exposes the editor on its DOM element for tests and destroys it after unmount.
+    const editor = document.querySelector<EditorElement>('.tiptap')?.editor;
+    const destroyed = editor && new Promise<void>((done) => editor.on('destroy', done));
+    try {
+      await React.act(() => root.unmount());
+      await React.act(async () => {
+        await destroyed;
+        // A focus command can have already queued a frame before the editor was destroyed.
+        await new Promise<void>((done) => window.requestAnimationFrame(() => done()));
+      });
+    } finally {
+      window.close();
+      for (const key of Object.keys(globals)) {
+        if (previous[key]) Object.defineProperty(globalThis, key, previous[key]);
+        else Reflect.deleteProperty(globalThis, key);
+      }
     }
   });
-  const render = (html: string) => React.act(async () => root.render(React.createElement(WordProcessor, {
-    html, label: 'Document', Glyph: () => null, onChange, onSelection: () => {},
+  const render = (html: string, readOnly = false) => React.act(async () => root.render(React.createElement(WordProcessor, {
+    html, readOnly, label: 'Document', Glyph: () => null, onChange, onSelection: () => {},
     imageSource: resolve ? { images: [], resolve } : undefined,
   })));
   return { document, window, render };
@@ -91,9 +112,10 @@ it('renders the unavailable placeholder for an invalid reference or a rejected l
   assert.equal(resolve.mock.callCount(), 1);
 });
 
-async function submitImage(test: TestContext, url: string, onChange?: (html: string) => void) {
-  const { document, window, render } = await openDocument(test, undefined, onChange);
-  await render('<p>Test document</p>');
+type DocumentFixture = Awaited<ReturnType<typeof openDocument>>;
+
+async function submitImage({ document, window, render }: DocumentFixture, url: string) {
+  await render(testDocument);
   await React.act(async () => button(document, 'Image').click());
   const input = document.querySelector<HTMLInputElement>('input[type=url]');
   assert.ok(input);
@@ -104,13 +126,14 @@ async function submitImage(test: TestContext, url: string, onChange?: (html: str
     input.dispatchEvent(new window.Event('input', { bubbles: true }));
   });
   await React.act(async () => button(document, 'Fetch and insert image').click());
-  return document;
 }
 
 for (const url of ['http://example.invalid/map.png', 'https://example@example.invalid/map.png', 'https://:fixture@example.invalid/map.png']) {
   it(`rejects a non-public HTTPS image URL (${url}) before fetching`, async (test) => {
     const fetch = test.mock.method(globalThis, 'fetch', async () => { throw new Error('Must not fetch'); });
-    const document = await submitImage(test, url);
+    const fixture = await openDocument(test);
+    const { document } = fixture;
+    await submitImage(fixture, url);
     assert.equal(document.querySelector('[role=status]')?.textContent, 'Choose a public HTTPS image URL.');
     assert.equal(fetch.mock.callCount(), 0);
   });
@@ -126,7 +149,9 @@ const badResponses = [
 for (const { reason, make } of badResponses) {
   it(`shows a helpful message for an image response with ${reason}`, async (test) => {
     test.mock.method(globalThis, 'fetch', async () => make());
-    const document = await submitImage(test, 'https://example.invalid/map.png');
+    const fixture = await openDocument(test);
+    const { document } = fixture;
+    await submitImage(fixture, 'https://example.invalid/map.png');
     assert.equal(document.querySelector('[role=status]')?.textContent, 'Choose a PNG, JPEG, GIF, or WebP image up to 2 MB.');
     assert.equal(document.querySelector('.difm-editor-image'), null);
   });
@@ -139,18 +164,21 @@ it('cancels an image stream once its actual size exceeds the limit', async (test
     cancel,
   });
   test.mock.method(globalThis, 'fetch', async () => new Response(stream, { headers: { 'content-type': 'image/png' } }));
-  const document = await submitImage(test, 'https://example.invalid/map.png');
+  const fixture = await openDocument(test);
+  const { document } = fixture;
+  await submitImage(fixture, 'https://example.invalid/map.png');
   assert.equal(document.querySelector('[role=status]')?.textContent, 'The image is larger than 2 MB.');
   assert.equal(cancel.mock.callCount(), 1);
 });
-
 
 it('fetches without credentials and inserts the streamed raster as a data image', { timeout: 3000 }, async (test) => {
   const changed = deferred<string>();
   const url = 'https://example.invalid/map.png';
   const fetch = test.mock.method(globalThis, 'fetch', async (_url: URL, _options: RequestInit) =>
     new Response(Uint8Array.from([137, 80, 78, 71]), { headers: { 'content-type': 'image/png; charset=binary' } }));
-  const document = await submitImage(test, url, changed.resolve);
+  const fixture = await openDocument(test, undefined, changed.resolve);
+  const { document } = fixture;
+  await submitImage(fixture, url);
   await React.act(async () => {
     const html = await changed.promise;
     assert.match(html, /src="data:image\/png;base64,iVBORw=="/u);
@@ -160,4 +188,39 @@ it('fetches without credentials and inserts the streamed raster as a data image'
   assert.equal(options?.credentials, 'omit');
   assert.equal(options?.referrerPolicy, 'no-referrer');
   assert.equal(document.querySelector('[role=status]')?.textContent, 'Image inserted.');
+  assert.equal(document.querySelector('.difm-editor-image img')?.getAttribute('src'), 'data:image/png;base64,iVBORw==');
 });
+
+async function uploadImage({ document, window, render }: DocumentFixture) {
+  await render(testDocument);
+  const input = document.querySelector<HTMLInputElement>('input[type=file]');
+  assert.ok(input);
+  const image = new window.File(['png'], 'map.png', { type: 'image/png' });
+  Object.defineProperty(input, 'files', { value: [image] });
+  await React.act(() => { input.dispatchEvent(new window.Event('change', { bubbles: true })); });
+}
+
+for (const source of ['URL', 'local file']) {
+  it(`ignores a ${source} image read after the insert controls unmount`, { timeout: 3000 }, async (test) => {
+    const changed = test.mock.fn();
+    const fixture = await openDocument(test, undefined, changed);
+    const { document, window, render } = fixture;
+    const reading = deferred<FileReader>();
+    test.mock.method(window.FileReader.prototype, 'readAsDataURL', function (this: FileReader) {
+      reading.resolve(this);
+    });
+    if (source === 'URL') {
+      test.mock.method(globalThis, 'fetch', async () => new Response('png', { headers: { 'content-type': 'image/png' } }));
+      await submitImage(fixture, 'https://example.invalid/map.png');
+    } else {
+      await uploadImage(fixture);
+    }
+    const reader = await reading.promise;
+    await render(testDocument, true);
+    assert.equal(document.querySelector('input[type=file], input[type=url]'), null);
+    Object.defineProperty(reader, 'result', { value: png });
+    await React.act(() => { reader.dispatchEvent(new window.ProgressEvent('load')); });
+    assert.equal(changed.mock.callCount(), 0);
+    assert.equal(document.querySelector('.difm-editor-image'), null);
+  });
+}

@@ -14,3 +14,4 @@ export { bindActionModeCommands } from './action-modes.ts';
 export { buildExternalMcpTools, type ExternalWriteGate } from './external-mcp.ts';
 
 export { bindSkillReview } from './skill-review.ts';
+export * from './turn-guidance.js';

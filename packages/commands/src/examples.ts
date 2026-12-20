@@ -5,17 +5,29 @@ const uuid = '00000000-0000-4000-8000-000000000001';
 const words = ['Example', 'example', 'example-id', 'openai', 'web-search', 'A1', 'A1:B2', 'run-1', '#/tasks', 'https://example.com'];
 const stringExamples = [...words, uuid, `LIB:${uuid}`, `NOTE:${uuid}`, '2026-01-01', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00+00:00'];
 
+function stringSamples(pattern: unknown, min: number, format: string | undefined) {
+  const chars = ['a', '0', 'A', '1'];
+  const samples = [...(format ? [format] : []), ...stringExamples, ...chars.map((char) => char.repeat(Math.min(min, 4096)))];
+  // Fixed-length identifier patterns frequently encode their length in the pattern itself.
+  const length = typeof pattern === 'string' ? Number(/\{(\d+)\}/u.exec(pattern)?.[1]) : NaN;
+  if (length > 0 && length <= 4096) samples.push(...chars.map((char) => char.repeat(length)));
+  return samples;
+}
+
+function stringBounds(schema: Schema) {
+  return {
+    min: Number(schema.minLength ?? (schema.pattern ? 1 : 0)),
+    max: Number(schema.maxLength ?? 1000),
+  };
+}
+
 function stringExample(schema: Schema, variant: number) {
-  const min = Number(schema.minLength ?? (schema.pattern ? 1 : 0));
-  const max = Number(schema.maxLength ?? 1000);
+  const { min, max } = stringBounds(schema);
   const format = { uuid, uri: 'https://example.com', 'uri-reference': '/', email: 'user@example.com', date: '2026-01-01',
     'date-time': '2026-01-01T00:00:00Z', time: '00:00:00Z' }[String(schema.format)];
   const pattern = typeof schema.pattern === 'string' ? new RegExp(schema.pattern, 'u') : undefined;
   if (format && !pattern) return format;
-  const samples = [...(format ? [format] : []), ...stringExamples, ...['a', '0', 'A', '1'].map((char) => char.repeat(Math.min(min, 4096)))];
-  // Fixed-length identifier patterns frequently encode their length in the pattern itself.
-  const length = typeof schema.pattern === 'string' ? Number(/\{(\d+)\}/u.exec(schema.pattern)?.[1]) : NaN;
-  if (length > 0 && length <= 4096) samples.push(...['a', '0', 'A', '1'].map((char) => char.repeat(length)));
+  const samples = stringSamples(schema.pattern, min, format);
   const matching = samples.filter((value) => value.length >= min && value.length <= max && (!pattern || pattern.test(value)));
   if (!pattern && min === 0 && variant === 0) return 'Example'.slice(0, max);
   return matching[variant % matching.length] ?? 'a'.repeat(Math.min(min, 4096));
@@ -65,6 +77,10 @@ function candidate(raw: SchemaNode, root: Schema, variant: number, depth = 0): u
   if (depth > 12 || typeof raw === 'boolean') return null;
   const schema = resolve(raw, root);
   if (!schema || typeof schema !== 'object') return null;
+  return resolvedExample(schema, root, variant, depth);
+}
+
+function resolvedExample(schema: Schema, root: Schema, variant: number, depth: number): unknown {
   if ('const' in schema) return schema.const;
   if (Array.isArray(schema.enum)) return schema.enum[variant % schema.enum.length];
   if (Array.isArray(schema.examples) && variant < schema.examples.length) return schema.examples[variant];

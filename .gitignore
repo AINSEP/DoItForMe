@@ -21,7 +21,6 @@ DIFM-test-library/
 /packages/pdf/fixtures/real/
 /packages/tasks/dist/
 /packages/messaging/dist/
-/packages/sortable-nav/dist/
 /packages/contracts/dist/
 
 # Never commit a real SQLite database (owner rule 2026-12-08). Blank schema-only DBs allowed as *.blank.sqlite / *.blank.db

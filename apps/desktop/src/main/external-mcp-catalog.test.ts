@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { test, type TestContext } from 'node:test';
+import type { RemoteToolDescriptor } from '@jini-ai/mcp/federation';
+import { createExternalMcp, createExternalMcpStore, fingerprintTool } from '@difm/extensions/adapters';
+
+const source = { id: 'fixture', config: { transport: 'http', url: 'https://example.com/mcp', label: 'Fixture' } } as const;
+const tool = (index: number): RemoteToolDescriptor => ({
+  name: 'fixture_' + index,
+  description: 'Fixture description. '.repeat(25),
+  inputSchema: { type: 'object', properties: {}, required: [], additionalProperties: false, examples: [{}] },
+  annotations: { readOnlyHint: true },
+});
+
+function fixture(t: TestContext, initial: RemoteToolDescriptor[]) {
+  const db = new DatabaseSync(':memory:');
+  const store = createExternalMcpStore({ db });
+  store.add(source);
+  let tools = initial;
+  let closed = 0;
+  const mcp = createExternalMcp({ store, connect: async () => ({
+    listTools: async () => tools,
+    close: async () => { closed += 1; },
+    callTool: async () => ({ content: [] }),
+  }) });
+  t.after(async () => { await mcp.close(); db.close(); });
+  return { mcp, store, setTools: (next: RemoteToolDescriptor[]) => { tools = next; }, closed: () => closed };
+}
+
+test('external discovery preserves catalog order and full descriptions and keeps matching grants', async (t) => {
+  const tools = Array.from({ length: 513 }, (_, index) => tool(index));
+  const { mcp, store } = fixture(t, tools);
+  const selected = tools.at(-1);
+  assert.ok(selected);
+  store.setGrant({ id: source.id, tool: selected.name, grant: 'read', fingerprint: fingerprintTool({ tool: selected }) });
+  await mcp.check(source);
+  assert.deepEqual(mcp.list()[0]?.tools.map(({ name }) => name), tools.map(({ name }) => name));
+  assert.equal(mcp.list()[0]?.tools[0]?.description, tools[0]?.description);
+  assert.equal(mcp.catalog(source)?.grantFor(selected), 'read');
+});
+
+test('external discovery excludes every copy of a duplicate and retains other tools', async (t) => {
+  const tools = [tool(0), tool(1), tool(0), tool(2)];
+  const { mcp } = fixture(t, tools);
+  await mcp.check(source);
+  assert.deepEqual(mcp.list()[0]?.tools.map(({ name }) => name), ['fixture_1', 'fixture_2']);
+});
+
+test('a rejected catalog refresh closes the session and preserves the saved catalog', async (t) => {
+  const { mcp, store, setTools, closed } = fixture(t, [tool(0)]);
+  await mcp.check(source);
+  const saved = store.catalog(source);
+  assert.ok(saved);
+  setTools(Array.from({ length: 10_001 }, (_, index) => tool(index)));
+  await mcp.check(source);
+  assert.equal(mcp.list()[0]?.status, 'offline');
+  assert.deepEqual(mcp.list()[0]?.failure, {
+    reason: 'catalog-budget', code: 'MCP_CATALOG_BUDGET', message: 'MCP catalog exceeds 10000 tools.',
+  });
+  assert.equal(mcp.list()[0]?.toolsStale, true);
+  assert.deepEqual(store.catalog(source), saved);
+  assert.equal(closed(), 2);
+});
