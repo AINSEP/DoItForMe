@@ -32,6 +32,7 @@ function bindNotificationPump({ service, sources, now, changed, extra, report }:
   service: Service; sources: Sources; now: () => number; changed: () => void; extra: readonly SupplementalNotificationChannel[]; report?: ChatFailureReporter;
 }) {
   let closed = false;
+  let paused = false;
   let pending: Promise<void> | undefined;
   const enqueue = routeNotification({ enqueue: service.enqueue, primary: channel, extra });
   const collect = () => {
@@ -42,7 +43,7 @@ function bindNotificationPump({ service, sources, now, changed, extra, report }:
   };
   const drain = () => closed ? 0 : drainNotificationChannels({ drain: service.drain, primary: channel, extra, report });
   const wake = () => {
-    if (closed || pending) return;
+    if (closed || paused || pending) return;
     pending = Promise.resolve().then(collect).then(drain).then((changedCount) => {
       if (changedCount) changed();
     }).catch((error: unknown) => { report?.({ operation: 'notification.process', error }); }).finally(() => { pending = undefined; });
@@ -52,6 +53,8 @@ function bindNotificationPump({ service, sources, now, changed, extra, report }:
   wake();
   return {
     wake,
+    pause: async () => { paused = true; await pending; },
+    resume: () => { paused = false; wake(); },
     isClosed: () => closed,
     close: () => { closed = true; clearInterval(timer); return pending ?? Promise.resolve(); },
   };

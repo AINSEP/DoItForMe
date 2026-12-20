@@ -51,6 +51,17 @@ function efficiencyLines(attempts) {
   ]);
 }
 
+function batchLines(attempts) {
+  return [
+    '## Batch sessions', '',
+    '| Case | Engine | Attempt | Batch | Position | Session | Reset | Leftovers |',
+    '|---|---|---|---|---|---|---|---|',
+    ...attempts.map(({ id, engine, attempt, batch, batchPosition, session, reset }) =>
+      `| ${esc(id)} | ${esc(engine)} | ${attempt} | ${batch ?? '—'} | ${batchPosition ?? '—'} | ${session ?? '—'} | ${reset?.status ?? '—'} | ${esc(reset?.leftovers?.join(', '))} |`),
+    '',
+  ];
+}
+
 function formatOps(ops) {
   return Object.entries(ops).map(([name, { applied, failed }]) => `${name} ${applied} applied, ${failed} failed`).join('; ') || 'none';
 }
@@ -114,6 +125,7 @@ export async function writeReport({ repo, startedAt, options, tier, attempts, ru
     ...(native ? [`Native checkpoints requiring owner evidence across attempts: ${native}.`, ''] : []),
     'Known 404 = Codex calls to `check_messages` / `get_active_context` that hit the known Jini HTTP 404; they never fail a case.',
     '',
+    ...batchLines(attempts),
     '## Efficiency',
     '',
     'Advisory only. Work calls (app commands) and lookup calls (discovery and tool loading) have separate budgets. Other calls are reported without a call budget. Efficiency never changes the outcome grade.',

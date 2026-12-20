@@ -46,6 +46,7 @@
     "@difm/contracts": "workspace:*",
     "@difm/editor": "workspace:*",
     "@difm/pdf": "workspace:*",
+    "@difm/storage": "workspace:*",
     "@jini-ai/agent-runtime": "0.7.31",
     "@jini-ai/core": "0.7.32",
     "@jini-ai/daemon": "0.7.31",

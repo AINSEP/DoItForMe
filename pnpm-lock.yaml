@@ -21,6 +21,9 @@ importers:
       '@difm/pdf':
         specifier: workspace:*
         version: link:packages/pdf
+      '@difm/storage':
+        specifier: workspace:*
+        version: link:packages/storage
       '@jini-ai/agent-runtime':
         specifier: 0.7.31
         version: 0.7.31(kysely@0.29.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3)

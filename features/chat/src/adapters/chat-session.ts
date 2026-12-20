@@ -157,6 +157,14 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
     }
   }
 
+  async resetSession() {
+    const active = this.#active;
+    active?.cancel.abort();
+    await active?.turn.settled;
+    this.#last = undefined;
+    this.#stopped.clear();
+  }
+
   async load({ conversationId }: { conversationId: string }): Promise<ChatMessage[]> {
     const turn = this.#active?.turn;
     const messages = redactUserHistory({ history: await this.#ports.history.loadMessages({ conversationId }) }, { redactUserText: redactChatCredentials });

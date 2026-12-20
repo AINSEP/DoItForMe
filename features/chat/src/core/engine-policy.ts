@@ -1,9 +1,9 @@
-import { claudeChromeRunOptions, fastApiId, type BrowserControl, type EvalBrowser } from '@difm/contracts';
+import { claudeChromeRunOptions, externalDriverEngineId, fastApiId, type BrowserControl, type EvalBrowser } from '@difm/contracts';
 
 const ainsepFixtureTools = 'mcp__ainsep-browser__*';
 
 export function usesScopedChatMcp({ id }: { id: string }) {
-  return id === 'codex' || id === 'claude' || id === 'antigravity';
+  return id === 'codex' || id === 'claude' || id === 'antigravity' || id === externalDriverEngineId;
 }
 
 export function desktopToolProfile(agent: { id: string }): 'full' | 'none' {

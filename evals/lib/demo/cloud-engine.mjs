@@ -11,7 +11,9 @@ import { catalogFixtureCheckpointFailure } from '../failure.mjs';
 
 const args = process.argv.slice(2);
 const dataDir = path.dirname(process.cwd());
-const caseId = path.basename(path.dirname(dataDir)).replace(/-claude-1(?:-calendar-disabled)?$/u, '');
+const marker = path.join(dataDir, 'eval-case.json');
+const active = existsSync(marker) ? JSON.parse(readFileSync(marker, 'utf8')) : {};
+const caseId = active.id;
 const id = (g, n) => g + '000000-0000-4000-8000-' + String(n).padStart(12, '0');
 const iso = (h) => '2026-12-09T' + h + ':00-08:00';
 const eventName = 'Demo bike fitting';
@@ -258,7 +260,7 @@ async function turn(prompt, { tool, invoke: cmd }) {
       const waiting = await external('browser_request_tab');
       assert.match(JSON.stringify(waiting), /waiting_for_user/u);
       if (caseId.endsWith('-cancel')) return;
-      const journal = path.join(path.dirname(dataDir), 'ainsep-audit.jsonl');
+      const journal = active.ainsepAudit;
       for (let i = 0; i < 100; i++) {
         if (existsSync(journal) && readFileSync(journal, 'utf8').includes('"operation":"user.share"')) break;
         await delay(150);

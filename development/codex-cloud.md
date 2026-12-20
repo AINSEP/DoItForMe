@@ -1,12 +1,28 @@
 # Codex Cloud for Do It For Me
 
-There is only one cloud environment: **"Tovu Build"**. Add this repo to it; don't create a new one.
+Use the **DoItForMe** environment for `AINSEP/DoItForMe`. Select Node 24,
+set the environment setup command to `bash scripts/codex-cloud-setup.sh`,
+and enable internet during setup. Leave the secrets list empty. Setup installs
+the locked dependencies and pinned Chromium, then builds the browser host.
+Enable internet during the task only if its scenarios need it.
 
-In chatgpt.com/codex → Settings → Environments → "Tovu Build":
-1. Repositories: add `AINSEP/DoItForMe`. If it isn't listed, grant the ChatGPT GitHub app access to the AINSEP org first.
-2. Setup script (for this repo): `bash scripts/codex-cloud-setup.sh`
-3. Node version 24 or newer, as required by the pinned `html2canvas-pro` dependency.
-4. Secrets: none. Packages come from the public npm registry.
-5. Internet access: on during setup. On during the task only if a test needs it.
+Run AI or stress evals only at the owner’s or coordinator’s request. This
+headless command starts DIFM and runs the 16 multi-turn cross-section workflows
+in one batch with the usual tool, approval and outcome checks.
 
-After setup, run `pnpm run gates` and follow the browser-mode hand-check in `AGENTS.md`. Report the results in `development/cloud-run-<date>.md`. Do not run automated test suites, evals or scripted journeys in Cloud.
+```sh
+JINI_EXTERNAL_DRIVER=1 corepack pnpm run evals --skip-build --stress --page workflows --batch-size 20
+```
+
+Run the command from the repository root. Keep it running while the Codex Cloud
+agent handles model requests through Jini’s published `external-driver` runtime.
+The task uses the owner’s Codex Cloud profile and needs no CLI model login,
+model API key or CI secret. Use Jini’s published driver protocol. The eval runner
+reports `external-driver runtime not installed; needs the next @jini-ai release`
+until the workspace pins a Jini release that includes it.
+
+The runner logs the artifact directory and writes per-case results under
+`development/evals/`. Use the
+[cloud task prompt](codex-jobs/ai-tests-cloud-1218.md) to file the report.
+A CI run must be explicitly dispatched and have a compatible driver available.
+Push-triggered CI runs the separate deterministic checks.
