@@ -8,9 +8,15 @@ const command = defineCommand<ChatRunCaller>();
 const emptyInput = z.strictObject({});
 const channel = 'desktop';
 
-export function bindNotificationCommands(notifications: ReturnType<typeof createDesktopNotifications>) {
+type Notifications = ReturnType<typeof createDesktopNotifications>;
+
+export function bindNotificationCommands(notifications: Notifications) {
+  return [...notificationViewCommands(notifications), ...notificationDeliveryCommands(notifications)];
+}
+
+function notificationViewCommands(notifications: Notifications) {
   const { service, navigation, wake, changed } = notifications;
-  const [, preferences, save, read, retry, acknowledge] = notificationRequest.options;
+  const [, preferences, save, , retry] = notificationRequest.options;
   return [
     command({ output: jsonOutput, id: 'notification.inbox',
       description: 'Read the desktop notification inbox (up to 30 recent items) and unread count.\nUse when: Checking recent alerts, unread desktop notifications, or finding a notification id before calling notification.open, notification.read, or notification.retry.\nDon\'t use when: Reading notification trigger settings or quiet hours — use notification.preferences instead; reading the urgent dashboard summary — use dashboard.get instead.\nArguments: None (empty object {}).\nReturns: Object with entries (array of desktop notification records with id, title, body, target, severity, read/delivery state) and unread count (plus open navigation request for user callers).\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code INPUT on unexpected fields, or UNAVAILABLE if disabled.\nKeywords: notification inbox, alerts, unread notifications, bell list. Examples: "Show me my recent notifications"; "Do I have any unread alerts?".',
@@ -43,6 +49,13 @@ export function bindNotificationCommands(notifications: ReturnType<typeof create
       changed();
       wake();
     } }),
+  ];
+}
+
+function notificationDeliveryCommands(notifications: Notifications) {
+  const { service, navigation, wake, changed } = notifications;
+  const [, , , read, retry, acknowledge] = notificationRequest.options;
+  return [
     command({ output: jsonOutput, id: 'notification.read',
       description: 'Mark one desktop notification read, or mark all desktop notifications read when id is omitted.\nUse when: Clearing the unread badge for a single notification or marking the entire notification inbox read.\nDon\'t use when: Opening the notification target in the app — use notification.open instead.\nArguments: Optional id (string, 1-100 chars; from notification.inbox). Omit id to mark every desktop notification read.\nReturns: Nothing (void).\nSide effects: Marks the matching notification(s) as read and notifies listeners if any state changed. Does not delete notifications.\nFails when: Throws CommandRefusal with code INPUT on invalid id format, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: mark read, clear unread notifications, dismiss badge, mark all read. Examples: "Mark all my notifications as read"; "Clear that unread alert".',
       input: read.omit({ action: true }),

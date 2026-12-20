@@ -13,23 +13,7 @@ type Ports = { service: DesktopNotes; isSticky?: (id: string) => boolean; review
 export function noteEdits<C extends Caller>({ service, reviewTrash, isSticky }: Ports): Command<C>[] {
   const command = defineCommand<C>();
   const { notes, changed, mutate } = service;
-  const restored = new Map<string, { from: number; to: number }>();
-  const undoRevision = ({ id, revision }: { id: string; revision: number }) => {
-    const alias = restored.get(id);
-    const expected = alias?.from === revision ? alias.to : revision;
-    if (notes.get({ id }).revision !== expected) throw new StaleInverseError('This note changed.');
-    return expected;
-  };
-  const inverse = ({ id }: { id: string }) => {
-    const previous = notes.get({ id });
-    return ({ revision }: { revision: number }) => () => {
-      const expected = undoRevision({ id, revision });
-      notes.restore({ note: previous, expected });
-      if (restored.size >= 500) restored.delete(restored.keys().next().value!);
-      restored.set(id, { from: previous.revision, to: expected + 1 });
-      changed();
-    };
-  };
+  const { restored, undoRevision, inverse } = noteUndo(service);
   return [command({
     id: 'note.update',
     description: 'Replace the full title, Markdown body, tags, and links of an existing local note at its current revision.\nUse when: Rewriting a note\'s content or changing its tags or links after reading its current revision with note.get or note.search.\nDon\'t use when: Only adding text to the end — use note.append instead; only renaming the title — use note.rename instead; editing a sticky note — use stickies.update instead.\nArguments: id (UUID), revision (positive integer from note.get), title (1-160 chars), body (string, max 120,000 chars), tags (array of up to 30 strings), and links (array of up to 40 { kind, id } entries).\nReturns: Updated Note object with id, title, body, tags, links, incremented revision, and updatedAt.\nSide effects: Overwrites the note\'s fields and records an undo inverse for this turn.\nFails when: Throws CommandRefusal with code INPUT on invalid fields, Error ("Could not save note.") or revision mismatch error if the note changed, BUSY while undoing, or UNAVAILABLE if disabled.\nKeywords: edit note, update markdown note, replace note content, update note tags. Examples: "Update my meeting note with the new action items"; "Add a link and tag to my project note".',
@@ -61,6 +45,27 @@ export function noteEdits<C extends Caller>({ service, reviewTrash, isSticky }: 
       restored.delete(saved.id);
     },
   }), noteRemoval<C>({ service, reviewTrash, isSticky })];
+}
+
+function noteUndo({ notes, changed }: DesktopNotes) {
+  const restored = new Map<string, { from: number; to: number }>();
+  const undoRevision = ({ id, revision }: { id: string; revision: number }) => {
+    const alias = restored.get(id);
+    const expected = alias?.from === revision ? alias.to : revision;
+    if (notes.get({ id }).revision !== expected) throw new StaleInverseError('This note changed.');
+    return expected;
+  };
+  const inverse = ({ id }: { id: string }) => {
+    const previous = notes.get({ id });
+    return ({ revision }: { revision: number }) => () => {
+      const expected = undoRevision({ id, revision });
+      notes.restore({ note: previous, expected });
+      if (restored.size >= 500) restored.delete(restored.keys().next().value!);
+      restored.set(id, { from: previous.revision, to: expected + 1 });
+      changed();
+    };
+  };
+  return { restored, undoRevision, inverse };
 }
 
 function noteRemoval<C extends Caller>({ service, reviewTrash, isSticky }: Ports) {
