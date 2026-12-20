@@ -1,4 +1,4 @@
-import { CommandRefusal } from '@difm/commands';
+import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { z } from 'zod';
 import { secretAnswer, secretCreate, secretRedact, secretRotate, secretVersion } from '@difm/contracts';
 import { defineCommand, jsonOutput, type Caller, type CommandRegistry } from '@difm/commands';
@@ -16,6 +16,7 @@ export type SecretCommandPorts = { secrets: Pick<DesktopSecrets, 'list' | 'inven
 function setRedactCommand<C extends Caller>(secrets: SecretCommandPorts['secrets']) {
   return defineCommand<C>()({ output: jsonOutput,
     id: 'secrets.set_redact_in_chat', input: secretRedact,
+    approvalBinding: revisionBinding('1', 'secrets.set_redact_in_chat', secretRedact, async ({ id }) => JSON.stringify((await secrets.list()).find((row) => row.id === id)?.revision ?? null)),
     description: 'Turn "Redact in chat" on or off for one saved credential. When on, its exact value is hidden as [REDACTED] in chat, logs and tool results. Find id and revision (pass it as expectedRevision) with secrets.list; values under 8 characters, or under 12 letters only, cannot be turned on. Turning it off needs owner approval.',
     risk: 'local-reversible', riskFor: ({ on }, { actor }) => actor === 'agent' && !on ? 'destructive' : 'local-reversible',
     approvalCopy: { title: 'Stop hiding a credential in chat', summary: 'Its exact value will no longer be replaced by [REDACTED] in chat, logs and tool results.', actionVerb: 'Turn off' },
@@ -51,6 +52,7 @@ export function bindSecretCommands<C extends Caller>(registry: Pick<CommandRegis
   registry.register(setRedactCommand<C>(secrets));
   registry.register(command({ output: jsonOutput,
     id: 'secrets.delete', description: 'Move one saved credential to Trash after chat approval. Find its exact label, id, usedBy and revision with secrets.list. Pass label exactly and revision as expectedRevision.', input: secretVersion.extend({ label: z.string().min(1).max(200).optional() }),
+    approvalBinding: revisionBinding('1', 'secrets.delete', secretVersion.extend({ label: z.string().min(1).max(200).optional() }), async ({ id }) => JSON.stringify((await secrets.list()).find((row) => row.id === id)?.revision ?? null)),
     risk: 'destructive', riskFor: ({ label }, { actor }) => {
       if (actor === 'user') return 'local-reversible';
       if (!label) throw new CommandRefusal('INPUT', 'Pass the exact credential label returned by secrets.list.');

@@ -27,6 +27,15 @@ export function recordEvent({ store, now, newId }: LearningContext, input: NewEv
     sourceConversationId: null, sourceMessageId: null, createdAt: now(), decidedAt: input.status === 'pending' ? null : now(), undoOf: null, ...input });
 }
 
+export function isCredentialError(error: unknown): error is Error & { code: 'memory-credential' } {
+  return error instanceof Error && 'code' in error && error.code === 'memory-credential';
+}
+
+export function memoryWriteMessage(error: unknown, fallback: string) {
+  if (isCredentialError(error) && 'userMessage' in error && typeof error.userMessage === 'string') return error.userMessage;
+  return error instanceof Error ? error.message : fallback;
+}
+
 export function guarded(work: () => void) {
-  try { work(); } catch (error) { throw new LearningError(error instanceof Error ? error.message : 'The memory write failed.'); }
+  try { work(); } catch (error) { throw new LearningError(memoryWriteMessage(error, 'The memory write failed.')); }
 }

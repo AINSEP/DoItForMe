@@ -1,4 +1,4 @@
-import { CommandRefusal } from '@difm/commands';
+import { revisionBinding, CommandRefusal } from '@difm/commands';
 import { describeFailure } from '../../adapters/failures.ts';
 import { execFile } from 'node:child_process';
 import { constants, lstatSync, realpathSync, renameSync, statSync, type Stats } from 'node:fs';
@@ -117,7 +117,7 @@ async function writeLocal({ file, info, parent, parentInfo }: SkillFileTarget, c
 function registerTerminal(registry: DesktopRegistry, packages: PluginPackages, workDir: string) {
   registry.register(command({ output: jsonOutput, id: 'skill.terminal', input: terminalInput, risk: 'external',
     description: 'Run a local executable with an argument list for the explicitly selected skill. Requires approval for this exact command.',
-    revision: ({ command }, caller) => cliTarget(packages, caller, command).revision,
+    approvalBinding: revisionBinding('1', 'skill.terminal', terminalInput, ({ command }, caller) => cliTarget(packages, caller, command).revision),
     apply: async ({ command, arguments: args }, caller) => {
       const { executable, environment } = cliTarget(packages, caller, command);
       const result = await exec(executable, args, { cwd: workDir, env: environment, signal: caller.signal, timeout: 15_000, maxBuffer: maxBytes, killSignal: 'SIGKILL', windowsHide: true })
@@ -141,11 +141,11 @@ function registerFiles(registry: DesktopRegistry, packages: PluginPackages, poli
     try { return await action(target, recheck); }
     catch (error) { return fileFailure(error); }
   };
-  registry.register(command({ output: jsonOutput, id: 'skill.fileRead', input: fileInput, risk: 'external', revision,
+  registry.register(command({ output: jsonOutput, id: 'skill.fileRead', input: fileInput, risk: 'external', approvalBinding: revisionBinding('1', 'skill.fileRead', fileInput, revision),
     description: 'Read a local UTF-8 file or list a directory for the explicitly selected skill. Requires approval for this exact path.',
     apply: ({ path: file }, caller) => apply(file, caller, (target, recheck) => readLocal(target, policy, recheck)) }));
   registry.register(command({ output: jsonOutput, id: 'skill.fileWrite', input: fileInput.extend({ content: z.string().refine((value) => Buffer.byteLength(value) <= maxBytes) }),
-    risk: 'external', revision, description: 'Create or replace a local text file for the explicitly selected skill. Requires approval for this exact path and content.',
+    risk: 'external', approvalBinding: revisionBinding('1', 'skill.fileWrite', fileInput.extend({ content: z.string().refine((value) => Buffer.byteLength(value) <= maxBytes) }), revision), description: 'Create or replace a local text file for the explicitly selected skill. Requires approval for this exact path and content.',
     apply: ({ path: file, content }, caller) => apply(file, caller, async (target, recheck) => ({ path: file, ...await writeLocal(target, content, recheck) })) }));
 }
 

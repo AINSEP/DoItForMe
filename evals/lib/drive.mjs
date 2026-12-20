@@ -136,7 +136,7 @@ export async function pickEngine({ page, sec, engine, model }) {
   if (!Array.isArray(labels)) return `? (${labels.unread})`;
   return labels.length ? labels.join(' | ') : '?';
 }
- 
+
 /** Finds legacy non-MCP approval controls. Chat cards are matched by pending card ID. */
 async function findButtons({ page, pattern }) {
   const parentButtons = await page.evaluate((source) => {

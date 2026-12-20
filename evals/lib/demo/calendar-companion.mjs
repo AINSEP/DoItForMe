@@ -118,4 +118,3 @@ async function compareCalendar({ session: { app, clock, dataDir }, r, engine, co
   return { ...await checkDisabled(), mode: 'batch companion host without local bundle', seededCalendarRows: before.length,
     completedPrompts: drive.turnTimes.length, agentWrites: writes.length };
 }
-

@@ -1,4 +1,4 @@
-import type { AskChatApproval } from '../ports.ts';
+import type { ActiveChatApproval } from '@difm/contracts';
 import { CommandRefusal } from '@difm/commands';
 import type { ComputerElement, ComputerProviderApp, ComputerSnapshot, ComputerTarget, ComputerUseCapabilities, ComputerUseProvider } from '@difm/contracts';
 import { computerThumbnail, validateComputerImage, type createComputerAudit } from './audit.ts';
@@ -8,7 +8,7 @@ import { computerTools, type ComputerTool } from '../../core/computer-use/tools.
 export type ComputerControls = {
   hotkey: string;
   show(input: { stop: () => void }): Promise<() => void>;
-  approveClipboard(signal: AbortSignal, ask?: AskChatApproval): Promise<boolean>;
+  approveClipboard(signal: AbortSignal, ask?: ActiveChatApproval): Promise<boolean>;
 };
 
 export type ComputerSession = {
@@ -185,7 +185,7 @@ export function bindComputerCall({ sessionOf, assertEnabled, stop, audit, contro
   audit: ReturnType<typeof createComputerAudit>; controls?: ComputerControls; changed: () => void;
 }) {
   let busy = false;
-  return async (operation: Exclude<ComputerTool, 'capabilities'>, raw: unknown, callerSignal: AbortSignal, ask?: AskChatApproval) => {
+  return async (operation: Exclude<ComputerTool, 'capabilities'>, raw: unknown, callerSignal: AbortSignal, ask?: ActiveChatApproval) => {
     const session = sessionOf();
     const id = audit.start(operation, requestedAppName(session, raw));
     let thumbnail: string | null = null;

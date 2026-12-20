@@ -7,7 +7,7 @@ import { createDemoClock } from './demo-clock.mjs';
 import { openDisabledCalendar } from './demo/calendar-companion.mjs';
 import { catalogFixtureRequirementFailure } from './failure.mjs';
 import { fill } from './scenarios.mjs';
-import { bundledChromium } from './browser.mjs';
+import { resolveChromiumExecutable } from './browser.mjs';
 import { startHost, stopHost } from './server.mjs';
 import { captureBaseline, resetSession } from './batches.mjs';
 
@@ -85,7 +85,7 @@ export async function openBatch({ r, profile, options, directory }) {
   const cleanup = cleanupWith(log);
   try {
     const { dataDir, clock, browserFixture, hostFixtures } = await prepareProfile({ r, profile, options, directory, cleanup });
-    const executable = options.executable ?? (clock ? bundledChromium() : undefined);
+    const executable = options.executable ?? (clock ? resolveChromiumExecutable() : undefined);
     const primary = await openPrimary({
       profile, repo, port, directory, dataDir, clock, openApp, executable, cloud, batchReset, cleanup, log, hostFixtures,
     });

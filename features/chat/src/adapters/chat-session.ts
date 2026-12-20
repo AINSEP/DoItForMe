@@ -197,6 +197,11 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
   pendingApprovalSummary() { return this.#cards.pendingSummary(); }
   answerApproval(input: Parameters<ChatApprovalCards['answer']>[0]) { return this.#cards.answer(input); }
 
+  approveActive(proposal: ApprovalProposal) {
+    const turn = this.#active?.turn;
+    if (turn?.owner === 'app') return this.#ask({ turn, proposal });
+  }
+
   approve({ daemonRunId, proposal, ...request }: ApprovalRelayRequest) {
     const turn = this.#active?.turn;
     if (!daemonRunId || turn?.daemonRunId !== daemonRunId) return;

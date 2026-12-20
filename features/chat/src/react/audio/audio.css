@@ -1,7 +1,10 @@
 .difm-voice-controls { display: inline-flex; align-items: center; gap: var(--space-0-5); }
-.difm-voice-controls .difm-icon-button { touch-action: none; }
-.difm-voice-controls [aria-pressed=true] { color: var(--danger); background: var(--surface-2); }
-.difm-voice-controls [aria-disabled=true] { opacity: 0.55; }
+.difm-voice-controls .jini-push-to-talk {
+  --jini-control-hover-neutral-bg: var(--surface-2);
+  --jini-control-recording-bg: var(--surface-2);
+  --jini-control-recording-bg-hover: var(--surface-2);
+  --jini-control-recording-ink: var(--danger);
+}
 .difm-voice-status:empty { display: none; }
 .difm-voice-status p { margin: 0; font-size: var(--text-xs); }
 .difm-voice-status a { text-decoration: underline; }

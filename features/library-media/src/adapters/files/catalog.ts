@@ -6,7 +6,7 @@ import type { FileEntry, FileItemType, FileKindLabel, FilePreviewKind } from '@d
 import type { OfficeItem } from '@difm/contracts';
 import { officeFileKind, officeHref } from '@difm/contracts';
 
-type Entry = Omit<FileEntry, 'folderId'>;
+type Entry = Omit<FileEntry, 'folderId'> & { revision?: string | number };
 const can = (rename: boolean, duplicate: boolean, remove: boolean) => ({ rename, duplicate, delete: remove });
 const textTypes = new Set(['application/json', 'application/x-subrip', 'application/xml']);
 
@@ -30,7 +30,7 @@ function otherLibraryKind(item: LibraryItem): readonly [FileKindLabel, FilePrevi
   return ['File', 'none'];
 }
 
-export function libraryEntry(item: LibraryItem): Entry {
+export function libraryEntry(item: LibraryItem): Omit<FileEntry, 'folderId'> {
   const [kind, preview] = libraryKind(item);
   const media = item.kind === 'image' || item.kind === 'video';
   return {
@@ -41,31 +41,35 @@ export function libraryEntry(item: LibraryItem): Entry {
   };
 }
 
+function versionedLibraryEntry(item: LibraryItem): Entry {
+  return { ...libraryEntry(item), revision: item.sha256 };
+}
+
 function listLibrary(library: Library) {
   const entries: Entry[] = [];
   for (let offset = 0; ;) {
     const { items, more } = library.list({ limit: 100, offset });
-    entries.push(...items.map(libraryEntry));
+    entries.push(...items.map(versionedLibraryEntry));
     if (!more || !items.length) return entries;
     offset += items.length;
   }
 }
 
-type OfficeRow = { id: string; kind: 'Document' | 'Spreadsheet'; title: string; updated: number; opened: number };
-type DeckRow = { id: string; title: string | null };
-type PageRow = { id: string; title: string | null };
+type OfficeRow = { id: string; kind: 'Document' | 'Spreadsheet'; title: string; updated: number; opened: number; revision: number };
+type DeckRow = { id: string; title: string | null; revision: number };
+type PageRow = { id: string; title: string | null; revision: number };
 
-const officeEntry = ({ id, kind, title, updated, opened }: OfficeRow): Entry => ({
-  key: `office:${id}`, type: 'office', id, name: title, kind: kind === 'Document' ? 'Document' : 'Spreadsheet',
+const officeEntry = ({ id, kind, title, updated, opened, revision }: OfficeRow): Entry => ({
+  key: `office:${id}`, type: 'office', id, revision: JSON.stringify([revision, updated]), name: title, kind: kind === 'Document' ? 'Document' : 'Spreadsheet',
   preview: kind === 'Document' ? 'document' : 'sheet', modified: Math.max(updated, opened) || undefined,
   href: officeHref({ id, kind }), app: kind === 'Document' ? '#/office-docs' : '#/office-sheets', can: can(true, true, true),
 });
-const deckEntry = ({ id, title }: DeckRow): Entry => ({
-  key: `deck:${id}`, type: 'deck', id, name: title || 'Untitled deck', kind: 'Presentation', preview: 'deck',
+const deckEntry = ({ id, title, revision }: DeckRow): Entry => ({
+  key: `deck:${id}`, type: 'deck', id, revision, name: title || 'Untitled deck', kind: 'Presentation', preview: 'deck',
   href: `#/slides/${id}`, app: '#/slides', can: can(true, false, false),
 });
-const pageEntry = ({ id, title }: PageRow): Entry => ({
-  key: `page:${id}`, type: 'page', id, name: title || 'Untitled page', kind: 'Page', preview: 'page',
+const pageEntry = ({ id, title, revision }: PageRow): Entry => ({
+  key: `page:${id}`, type: 'page', id, revision, name: title || 'Untitled page', kind: 'Page', preview: 'page',
   href: `#/view-${id}`, app: '#/custom', can: can(false, false, true),
 });
 
@@ -87,10 +91,10 @@ function lazyQueries(db: FilesDatabase, visibility: CatalogVisibility, report?: 
     return (prepared.get(name)?.all() ?? []) as T[];
   };
   return {
-    office: () => query<OfficeRow>('office', `SELECT id, kind, title, updated, opened FROM office_items
+    office: () => query<OfficeRow>('office', `SELECT id, kind, title, updated, opened, revision FROM office_items
       WHERE trashed = 0 AND (reference IS NULL OR reference NOT LIKE 'LIB:%')`),
-    decks: () => query<DeckRow>('decks', `SELECT id, json_extract(draft, '$.title') AS title FROM office_slide_decks ORDER BY rowid DESC`),
-    pages: () => query<PageRow>('pages', `SELECT id, json_extract(draft, '$.spec.title') AS title FROM editable_views
+    decks: () => query<DeckRow>('decks', `SELECT id, revision, json_extract(draft, '$.title') AS title FROM office_slide_decks ORDER BY rowid DESC`),
+    pages: () => query<PageRow>('pages', `SELECT id, revision, json_extract(draft, '$.spec.title') AS title FROM editable_views
       WHERE saved = 1 AND pinned = 1 AND ${visibility.pages}`),
   };
 }
@@ -98,7 +102,7 @@ function lazyQueries(db: FilesDatabase, visibility: CatalogVisibility, report?: 
 export type CatalogVisibility = { pages: string };
 
 export function createFileCatalog({ db, library, officeItem, visibility, report }: {
-  db: FilesDatabase; report?: FilesReporter; library: Library; officeItem: (id: string) => OfficeItem; visibility: CatalogVisibility;
+  db: FilesDatabase; report?: FilesReporter; library: Library; officeItem: (id: string) => OfficeItem | undefined; visibility: CatalogVisibility;
 }) {
   const queries = lazyQueries(db, visibility, report);
   const sources: Record<FileItemType, () => Entry[]> = {
@@ -111,25 +115,28 @@ export function createFileCatalog({ db, library, officeItem, visibility, report 
     try { return source(); }
     catch (error) { report?.({ operation: 'files.catalog.list', error }); return []; }
   });
-  const find = (key: string) => {
+  const lookup = (key: string) => {
     const [type, id] = key.split(':') as [FileItemType, string];
-    const item = type === 'library' ? getLibraryEntry(library, id)
+    return type === 'library' ? getLibraryEntry(library, id)
       : type === 'office' ? getOfficeEntry(library, officeItem(id))
       : sources[type]?.().find((entry) => entry.key === key);
+  };
+  const find = (key: string) => {
+    const item = lookup(key);
     if (!item) throw new Error('This item is unavailable.');
     return item;
   };
-  return { list, find };
+  return { list, lookup, find };
 }
 
 export type FileCatalog = ReturnType<typeof createFileCatalog>;
 
 function getLibraryEntry(library: Library, id: string) {
   const item = library.get({ id });
-  return item && libraryEntry(item);
+  return item && versionedLibraryEntry(item);
 }
 
-function getOfficeEntry(library: Library, item: OfficeItem) {
-  if (item.trashed) return;
+function getOfficeEntry(library: Library, item: OfficeItem | undefined) {
+  if (!item || item.trashed) return;
   return item.reference?.startsWith('LIB:') ? getLibraryEntry(library, item.reference.slice(4)) : officeEntry(item);
 }

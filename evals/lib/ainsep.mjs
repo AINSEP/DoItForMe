@@ -7,7 +7,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
-import { bundledChromium } from './browser.mjs';
+import { resolveChromiumExecutable } from './browser.mjs';
 import { fixtureURL } from './ainsep-mcp.mjs';
 import { captureSettings, finishCapture, startCapture } from './demo/cloud.mjs';
 import { uploadBytes } from './ainsep-sites/pages.mjs';
@@ -20,7 +20,7 @@ export async function buildAinsep({ directory = defaultAinsepRepo, executable: r
   if (!['darwin', 'linux'].includes(process.platform)) throw new Error('AINSEP native messaging requires macOS or Linux.');
   const repo = await realpath(directory);
   if ((await json(path.join(repo, 'package.json'))).name !== 'ainsep-in-browsers') throw new Error('Choose the AINSEP in Browsers source checkout.');
-  const executable = await realpath(requestedExecutable ?? bundledChromium());
+  const executable = await realpath(resolveChromiumExecutable(requestedExecutable));
   const product = execFileSync(executable, ['--version'], { encoding: 'utf8', timeout: 10_000 }).trim();
   const browser = /^Google Chrome for Testing\b/u.test(product) ? 'chrome-for-testing' : /^Chromium\b/u.test(product) ? 'chromium' : null;
   if (!browser || executable.includes('/Google Chrome.app/')) throw new Error('Refusing anything other than Chrome for Testing or Chromium.');

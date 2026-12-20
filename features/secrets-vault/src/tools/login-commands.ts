@@ -1,4 +1,4 @@
-import { CommandRefusal } from '@difm/commands';
+import { revisionBinding, CommandRefusal } from '@difm/commands';
 import type { ToolDescriptor, ToolExecutionContext, ToolExecutionOptions } from '@jini-ai/core';
 import { z } from 'zod';
 import { loginFill, loginLookup, loginManage, loginRedact, loginSave, tooShortToRedact, websiteOrigin, type LoginRedactResult,
@@ -201,6 +201,10 @@ export function bindLoginCommands<C extends LoginCommandCaller>(registry: Pick<C
   registry.register(command({ output: jsonOutput, id: 'logins.manage', input: loginManage, risk: 'secret', uiOnly: true,
     description: 'Manage website credentials from the Passwords tab.', apply }));
   registry.register(command({ output: jsonOutput, id: 'logins.set_redact_in_chat', input: loginRedact,
+    approvalBinding: revisionBinding('1', 'logins.set_redact_in_chat', loginRedact, async (input) => {
+      const { id, revision } = await redactTarget(input, vault);
+      return JSON.stringify([id, revision]);
+    }),
     description: 'Turn "Redact in chat" on or off for one saved website password. Off by default. When on, the exact password is hidden as [REDACTED] in chat, logs and tool results. Name the login by site origin plus username, or by id. Passwords under 8 characters, or under 12 letters only, cannot be turned on. Turning it off needs owner approval.',
     risk: 'local-reversible', riskFor: ({ on }, { actor }) => actor === 'agent' && !on ? 'destructive' : 'local-reversible',
     approvalCopy: { title: 'Stop hiding a website password in chat', summary: 'The exact password will no longer be replaced by [REDACTED] in chat, logs and tool results.', actionVerb: 'Turn off' },

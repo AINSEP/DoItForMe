@@ -42,6 +42,7 @@ export interface SlideExportControls {
 
 export interface DocumentsUi extends SlideExportControls {
   ViewerSheet: ComponentType<{
+    overlay?: boolean;
     open: boolean; height: number; active: string; tabs: readonly { id: string; label: string }[];
     onClose(): void; onOpen(): void; onResize(height: number): void; onSelect(id: string): void;
     summary?: ReactNode; content?: ReactNode; children: ReactNode;

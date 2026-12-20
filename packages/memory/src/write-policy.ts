@@ -17,6 +17,27 @@ const injectionSignals = [
 const invisible = /[\p{Cf}\p{Cs}\p{Default_Ignorable_Code_Point}\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/u;
 const credentialAssignment = /\b(?:password|passwd|secret|api[ _-]?key|access[ _-]?token|refresh[ _-]?token)\s*(?:[:=]|\bis\b)\s*\S|\b[A-Za-z][A-Za-z+.-]*:\/\/[^\s/@:]+:[^\s/@]+@/iu;
 
+export class MemoryCredentialError extends MemoryInputError {
+  readonly code = 'memory-credential';
+  readonly userMessage = 'Memory appears to contain a credential. Store credentials in Secrets.';
+  constructor() { super('Memory appears to contain a credential. Store credentials in the encrypted vault.'); }
+}
+
+function containsCredential(text: string) {
+  const normalized = text.normalize('NFKC');
+  return credentialAssignment.test(normalized) || scanTextForSecrets({ text: normalized }).length > 0 ||
+    redactSecrets({ input: normalized }, { redactPii: false }) !== normalized;
+}
+
+const privateTopic = /\b(?:passwords?|passcodes?|pin code|api key|tokens?|credentials?|accounts?|passport|ssn|social security|tax id|diagnos\w*|medications?|prescriptions?|medical|health|salary|invoices?|iban|credit card|debit card|bank|payment|budget|lawsuit|attorney)\b/iu;
+const contactDetail = /[\w.+-]+@[\w-]+\.[\w.-]+|\+?\d[\d\s().-]{7,}\d/u;
+
+export function canPreviewMemory(text: string) {
+  const normalized = text.normalize('NFKC');
+  return !privateTopic.test(normalized) && !contactDetail.test(normalized) &&
+    !containsCredential(text) && redactSecrets({ input: normalized }) === normalized && !looksLikeInjection({ text: normalized });
+}
+
 function looksLikeInjection({ text }: { text: string }) {
   const folded = text.replace(/[^\S\n]+/gu, ' ');
   const joined = folded.replace(/\s+/gu, ' ');
@@ -35,9 +56,6 @@ export function validateDraft({ text, kind, conversationId = '' }: MemoryDraft):
   }
   const normalized = cleaned.normalize('NFKC');
   if (looksLikeInjection({ text: normalized })) throw new MemoryInputError('Memory matches a prompt injection or exfiltration pattern.');
-  if (credentialAssignment.test(normalized) || scanTextForSecrets({ text: normalized }).length > 0 ||
-    redactSecrets({ input: normalized }, { redactPii: false }) !== normalized) {
-    throw new MemoryInputError('Memory appears to contain a credential. Store credentials in the encrypted vault.');
-  }
+  if (containsCredential(cleaned)) throw new MemoryCredentialError();
   return { text: cleaned, kind, conversationId };
 }

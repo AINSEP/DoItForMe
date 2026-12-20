@@ -1,4 +1,4 @@
-import { defineCommand, type ApprovalPreview } from '@difm/commands';
+import { revisionBinding, defineCommand, type ApprovalPreview } from '@difm/commands';
 import { emptyInput, jsonOutput, type TaskCommandCaller, type TaskCommandSink } from './shared.ts';
 import { redactData } from '@difm/contracts';
 import { z } from 'zod';
@@ -34,7 +34,7 @@ export function registerTaskRecords<C extends TaskCommandCaller>({ registry, tas
     return tasks.detail({ id }).task;
   };
   registry.register(command({ output: jsonOutput, id: 'task.delete', description: 'Move a task or To-do to Trash after approval in chat.', input: taskIdInput, risk: 'destructive',
-    revision: (input, caller) => JSON.stringify(trashTask(input, caller)),
+    approvalBinding: revisionBinding('1', 'task.delete', taskIdInput, (input, caller) => JSON.stringify(trashTask(input, caller))),
     approval: (input, caller) => previewTrash(trashTask(input, caller).title),
     apply: ({ id }, caller) => {
       tasks.assertDeletable({ id, actor: caller.actor });

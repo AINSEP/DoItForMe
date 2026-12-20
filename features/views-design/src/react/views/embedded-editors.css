@@ -24,7 +24,7 @@
 .difm-sheet-message { margin: 0; padding: var(--space-2) var(--space-4); }
 .difm-embedded-editor[data-office='true'] .difm-native-grid { height: calc(100dvh - 258px); min-height: 430px; }
 .difm-embedded-editor[data-office='true'] .difm-word-processor .tiptap { min-height: 740px; }
-.difm-sheet-charts { display: grid; gap: var(--space-3); padding: var(--space-4); background: var(--surface-2); }
+.difm-sheet-charts { display: grid; gap: var(--space-3); padding: var(--space-4); background: var(--surface); }
 .difm-embedded-chart { margin: 0; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
 .difm-embedded-chart figcaption { font-weight: var(--weight-medium); }
 .difm-embedded-chart small { font-weight: 400; color: var(--fg-2); }

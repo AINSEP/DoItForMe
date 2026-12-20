@@ -24,6 +24,8 @@ export type ApprovalProposal = {
 };
 
 export type AskChatApproval = (proposal: ApprovalProposal) => Promise<boolean>;
+/** Only an absent chat returns undefined. A declined or stopped review resolves to false. */
+export type ActiveChatApproval = (proposal: ApprovalProposal) => Promise<boolean> | undefined;
 export type ChatApproval = { title: string; message: string; detail: string; signal: AbortSignal };
 export type ApprovalRelayRequest = ChatApproval & { daemonRunId?: string; proposal?: ApprovalProposal };
 
