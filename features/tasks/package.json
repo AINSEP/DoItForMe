@@ -45,10 +45,10 @@
     "@difm/scheduler": "workspace:*",
     "@jini-ai/ui": "0.7.34",
     "react": "19.3.1",
-    "@jini-ai/core": "0.7.34",
-    "@jini-ai/db": "0.7.34",
+    "@jini-ai/core": "0.7.35",
+    "@jini-ai/db": "0.7.35",
     "csv-parse": "7.0.3",
-    "@jini-ai/platform": "0.7.34",
+    "@jini-ai/platform": "0.7.35",
     "parse5": "8.0.1",
     "saxes": "6.0.0"
   },

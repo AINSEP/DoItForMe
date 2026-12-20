@@ -1,5 +1,5 @@
 import { useT } from '@jini-ai/ui';
-import { useFileDropTarget } from 'jini-file-drop/browser';
+import { useFileDropTarget } from '@jini-ai/ui/browser';
 import { Glyph } from '../shared/IconButton.tsx';
 import './file-drop.css';
 
