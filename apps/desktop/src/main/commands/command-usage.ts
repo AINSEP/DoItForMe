@@ -214,7 +214,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'plugin.search': 'Discover available and installed plugins by capability. Supply a name to look up one match.',
   'plugin.describe': 'Inspect setup requirements for one plugin. File listings for agents require an enabled installation.',
   'plugin.prepareInstall': 'Stage a bundled package before requesting installation. Keep the returned request ID and package details.',
-  'plugin.install': 'Request approval to install the exact package from plugin.prepareInstall. New installations start disabled.',
+  'plugin.install': 'Request approval to install the exact package from plugin.prepareInstall. New installations start enabled.',
   'plugin.enable': 'Request approval to turn an installed plugin on or off. Install an available package first.',
   'plugin.remove': 'Uninstall a non-bundled package. Tasks, notes, and local improvements are kept.',
   'plugin.load': 'Load task guidance for the current run using the plugin ID from plugin.searchLocal. Specify a skill or file to narrow the request.',

@@ -71,7 +71,7 @@ export function registerPluginCatalog({ registry, packages, mcp, changed, setup,
     }
     return revision + ':' + staged.digest;
   };
-  registry.register(command({ output: jsonOutput, id: 'plugin.install', description: 'Install or update from the exact staged plugin archive. Updates keep local improvements. Newly installed plugins start disabled.',
+  registry.register(command({ output: jsonOutput, id: 'plugin.install', description: 'Install or update from the exact staged plugin archive. Updates keep local improvements. Newly installed plugins start enabled.',
     input: catalogInstall, risk: 'external', approvalBinding: revisionBinding('1', 'plugin.install', catalogInstall, installRevision), apply: async (input) => {
       installRevision(input);
       const result = await packages.install({ token: input.installRequestId });
