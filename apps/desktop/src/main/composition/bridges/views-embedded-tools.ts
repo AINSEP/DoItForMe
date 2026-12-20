@@ -18,7 +18,6 @@ type Ports = {
   editors: EmbeddedEditors; store: ViewStore; officeSession: OfficeSession<AbortSignal>;
   chatForRun: (id: string) => string | undefined;
   scopeForRun: (runId: string) => DesktopRunScope | undefined;
-  registerOfficeOpen?: (runId: string, id: string) => void;
 };
 
 type DocumentPorts = { editors: EmbeddedEditors; store: ViewStore; officeSession: OfficeSession<AbortSignal> } & Pick<EmbeddedSources, 'library' | 'files'>;
@@ -43,9 +42,12 @@ export function buildEmbeddedTools(ports: Ports) {
   const editor = { ...ports, patchDocument, readDocument, bounds, readRange, scopedCommand: scopedRecordCommand };
   const office = officeCatalog<CommandCaller>({ ...ports, chatRun, editorScope: (runId) => {
     const scope = ports.scopeForRun(runId);
-    return scope && { activeOfficeId: scope.activeOfficeId, liveDocument: scope.liveDocument,
+    if (!scope) return;
+    const workspace = scope.workspace;
+    return { activeOfficeId: scope.activeOfficeId, liveDocument: scope.liveDocument,
       activate: (page, id) => {
-        ports.registerOfficeOpen?.(runId, id);
+        // The editor can become ready after the workspace has moved or the run has ended.
+        if (ports.scopeForRun(runId) !== scope || scope.workspace !== workspace) return;
         updateRunWorkspace(scope, { page, recordId: id });
       } };
   }, undo: (kind) => embeddedEdits(editor, kind)(kind === 'Document' ? 'doc.undo' : 'sheet.undo', 'Undo the most recent saved operation using the current revision.') });
