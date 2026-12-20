@@ -93,6 +93,8 @@ async function mountVoiceComposer(t: TestContext) {
   });
   installProperty(t, globalThis, 'window', window);
   installProperty(t, globalThis, 'document', window.document);
+  installProperty(t, globalThis, 'MutationObserver', window.MutationObserver);
+  installProperty(t, globalThis, 'Event', window.Event);
   installProperty(t, globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
   const React = await import('react');
   const { act, createElement: element } = React;
@@ -157,7 +159,9 @@ test('an empty composer handles Space hold through Jini and inserts only after r
   assert.equal(start.mock.callCount(), 0);
 
   assert.equal(space('keydown'), true);
+  textarea.value = ' ';
   await act(waitForHold);
+  assert.equal(textarea.value, '');
   assert.equal(start.mock.callCount(), 1);
   assert.equal(insert.mock.callCount(), 0);
   await act(async () => { space('keyup'); });
