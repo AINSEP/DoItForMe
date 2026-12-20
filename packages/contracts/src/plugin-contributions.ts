@@ -21,7 +21,7 @@ export const pluginOAuth = z.object({
   proxyServer: name.optional(), origins: z.array(httpsOrigin).max(8), readTools: z.array(name).max(maxMcpCatalogTools),
   confirmation: z.string().trim().min(1).max(500), title: text, description: z.string().max(500), label: text, helpUrl: httpsUrl.optional(),
   registration: z.object({
-    authorizationEndpoint: oauthEndpoint, tokenEndpoint: oauthEndpoint,
+    issuer: oauthEndpoint.optional(), authorizationEndpoint: oauthEndpoint, tokenEndpoint: oauthEndpoint,
     scopes: z.array(z.string().regex(/^\S{1,256}$/u)).min(1).max(16),
     clientIdTarget: name, clientSecretTarget: name.optional(),
     authMethod: z.enum(['none', 'client_secret_basic', 'client_secret_post']),

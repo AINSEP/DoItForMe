@@ -1173,6 +1173,9 @@ importers:
 
   packages/mcp-oauth:
     dependencies:
+      '@difm/storage':
+        specifier: workspace:*
+        version: link:../storage
       '@jini-ai/core':
         specifier: 0.7.36
         version: 0.7.36
