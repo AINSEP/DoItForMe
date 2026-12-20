@@ -12,7 +12,10 @@ import type { SqliteTraceDiagnostic } from '@jini-ai/provider-plugins/observabil
 import { readTraceTimeline } from '@jini-ai/provider-plugins/observability-sqlite-trace/reader';
 import { createDiagnostics } from '../index.ts';
 import { priorFailure } from '../dispatcher.ts';
-import { openSqliteProvider, openTraceConnection, verifyTraceEntry } from './sqlite-provider.ts';
+import { withOwnedKernelTransaction } from '@jini-ai/db/kernel';
+import { sqliteKernel } from '@jini-ai/db/kernel/sqlite';
+import { sqliteClient } from '../../../sqlite-client.ts';
+import { openSqliteProvider, verifyTraceEntry } from './sqlite-provider.ts';
 
 const manifestUrl = new URL(import.meta.resolve('@jini-ai/provider-plugins/observability-sqlite-trace'));
 
@@ -58,7 +61,10 @@ test('committed run events and a failed command share a tagged timeline and CLI 
   const incidentId = diagnostics.log.list(1)[0]?.id;
   ok(incidentId);
   const file = path.join(userData, 'trace.sqlite');
-  const db = openTraceConnection({ path: file });
+  const connection = new DatabaseSync(file, { readOnly: true });
+  const db: Parameters<typeof readTraceTimeline>[0]['db'] = {
+    query: ({ sql, params = [] }) => connection.prepare(sql).all(...params),
+  };
   try {
     const timeline = await readTraceTimeline({ db, by: { incidentId } });
     strictEqual(timeline.run.length, 1);
@@ -69,7 +75,7 @@ test('committed run events and a failed command share a tagged timeline and CLI 
     const missing = await readTraceTimeline({ db, by: { runId: 'unknown-run' } });
     ok(missing.notice);
     deepStrictEqual([missing.traces, missing.run, missing.events], [[], [], []]);
-  } finally { db.close(); }
+  } finally { connection.close(); }
   const cli = fileURLToPath(new URL('trace-run.mjs', manifestUrl));
   const result = spawnSync(process.execPath, [cli, file, '--incident', incidentId], { encoding: 'utf8', env: { ...process.env, NODE_NO_WARNINGS: '1' } });
   strictEqual(result.status, 0, result.stderr);
@@ -79,34 +85,39 @@ test('committed run events and a failed command share a tagged timeline and CLI 
 });
 
 test('trace transactions roll back and refuse nested ownership', async () => {
-  const db = openTraceConnection({ path: ':memory:' });
+  const file = ':memory:';
+  const db = new DatabaseSync(file);
+  const kernel = sqliteKernel({ source: sqliteClient({ db, file }) });
+  /** Only for a privately owned connection whose caller serializes work across awaits. */
+  const transaction = <T>({ work }: { work: () => T | Promise<T> }) =>
+    withOwnedKernelTransaction({ kernel, work: async () => work() });
   try {
-    db.exec({ sql: 'CREATE TABLE events (id INTEGER PRIMARY KEY)' });
-    const append = (id: number) => db.run({ sql: 'INSERT INTO events VALUES (?)', params: [id] });
-    const ids = () => db.query({ sql: 'SELECT id FROM events ORDER BY id' }).map((row) => row['id']);
+    db.exec('CREATE TABLE events (id INTEGER PRIMARY KEY)');
+    const append = (id: number) => db.prepare('INSERT INTO events VALUES (?)').run(id);
+    const ids = () => db.prepare('SELECT id FROM events ORDER BY id').all().map((row) => row['id']);
 
-    await rejects(db.transaction({ work: async () => {
+    await rejects(transaction({ work: async () => {
       append(1);
       await Promise.resolve();
       throw new Error('discard batch');
     } }), /discard batch/u);
     deepStrictEqual(ids(), []);
 
-    await db.transaction({ work: async () => {
+    await transaction({ work: async () => {
       append(2);
-      await rejects(db.transaction({ work: () => append(3) }));
+      await rejects(transaction({ work: () => append(3) }));
       deepStrictEqual(ids(), [2]);
     } });
 
     const order: string[] = [];
     await Promise.all([
-      db.transaction({ work: async () => {
+      transaction({ work: async () => {
         order.push('first start');
         append(4);
         await Promise.resolve();
         order.push('first end');
       } }),
-      db.transaction({ work: () => {
+      transaction({ work: () => {
         order.push('second start');
         append(5);
       } }),
