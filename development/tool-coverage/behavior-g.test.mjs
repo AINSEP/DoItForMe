@@ -566,7 +566,7 @@ test('Discover and execute inert delegated operations and verify the read-only g
     const payload = { toolId: 'note.create', input: { title, body: 'Created through delegated invoke' } };
     const denied = await raw('execute_readonly_delegated_tool', payload);
     assert.equal(denied.isError, true);
-    assert.match(JSON.stringify(denied.content), /unavailable|read.only|denied|403/iu);
+    assert.deepEqual(denied.content, [{ type: 'text', text: 'This command requires the standard execution gateway.' }]);
     assert.equal(sqlite('SELECT count(*) AS n FROM notes WHERE title = ?', [title]).n, 0);
     const result = await call('execute_delegated_tool', payload);
     assert.equal(note(result.id).body, payload.input.body);

@@ -237,12 +237,11 @@ function makeDispatchBridge({ registry, scopeOf, guidance, allowCommand }: {
 }
 
 function federatedCommandEntries(descriptors: readonly ToolDescriptor[]) {
-  return descriptors.flatMap(({ id, description, inputSchema, inputExample, usageNotes, readOnly, metadata }) =>
-    metadata?.callerScope === 'host-only' ? [] : [{
-      id, description: description ?? id, input: inputSchema ?? { type: 'object', additionalProperties: false },
-      example: inputExample ?? jsonRecord.safeParse(authoredCommandExamples[id]).data,
-      usageNotes: usageNotes ?? commandUsage[id], readOnly: readOnly === true,
-    }]);
+  return descriptors.map(({ id, description, inputSchema, inputExample, usageNotes, readOnly }) => ({
+    id, description: description ?? id, input: inputSchema ?? { type: 'object', additionalProperties: false },
+    example: inputExample ?? jsonRecord.safeParse(authoredCommandExamples[id]).data,
+    usageNotes: usageNotes ?? commandUsage[id], readOnly: readOnly === true,
+  }));
 }
 
 async function inspectCommands(registry: DesktopRegistry, call: ReturnType<typeof createCommandSurface<SurfaceContext>>['call']) {
