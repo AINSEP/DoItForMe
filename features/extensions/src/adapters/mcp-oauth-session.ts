@@ -100,7 +100,9 @@ async function refreshLegacy({ ports, binding, signal }: { ports: SessionPorts; 
 
 async function refresh({ ports, binding, signal }: { ports: SessionPorts; binding: string; signal: AbortSignal }) {
   const fetchFn = abortableFetch({ fetchFn: ports.fetchFn, signal });
-  const discovery = 'resourceUrl' in ports && !ports.registration ? { guard: ports.guard, fetchFn } : undefined;
+  const discovery = 'resourceUrl' in ports ? {
+    guard: ports.guard, fetchFn, ...(ports.registration && { legacyClientKind: 'static' as const }),
+  } : undefined;
   const result = await ports.vault.useGrant({
     binding, signal, discovery,
     isDue: (tokens) => isTokenDueForRefresh({ tokens, nowIso: nowIso({ clock: ports.clock }), skewMs: 30_000 }),

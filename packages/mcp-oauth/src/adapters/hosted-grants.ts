@@ -24,6 +24,7 @@ const grantAad = ({ owner, server, incarnation, grant }: GrantKey) =>
 
 type Crypto = { workspaceId: string; sealer: SecretSealerPort; keyring: Pick<KeyringPort, 'activeKey'> };
 type Payload = { issuance: IssuanceV2; tokens: OAuthTokenSet };
+type LegacyEvidence = { issuance?: IssuanceV2; resource?: string };
 
 function bindPayload({ sealer, keyring, workspaceId }: Crypto) {
   const open = async (key: GrantKey, prior: GrantVersion): Promise<Payload> => {
@@ -33,7 +34,7 @@ function bindPayload({ sealer, keyring, workspaceId }: Crypto) {
       throw unavailable(error);
     }
   };
-  const openLegacy = async (binding: string, sealed: GrantVersion['sealedOAuth']): Promise<{ issuance?: IssuanceV2 }> => {
+  const openLegacy = async (binding: string, sealed: GrantVersion['sealedOAuth']): Promise<LegacyEvidence> => {
     const aad = buildVaultAad({ workspaceId, kind: 'mcp-auth', ownerKey, principalId: null, id: binding, binding });
     try {
       return JSON.parse(await sealer.open({ sealed }, { aad }));
@@ -69,6 +70,11 @@ function retryDiscovery(error: unknown): 'retry' {
   throw error;
 }
 
+function needsCompatibleRead(evidence: LegacyEvidence, discovery: GrantUse['discovery']) {
+  if (evidence?.issuance?.issuer) return false;
+  return !discovery || (discovery.legacyClientKind === 'static' && evidence?.resource === undefined);
+}
+
 function bindCutover({ store, codec, legacy }: {
   store: ReturnType<typeof createHostedGrantFence>; codec: ReturnType<typeof bindPayload>; legacy: Legacy;
 }) {
@@ -78,12 +84,13 @@ function bindCutover({ store, codec, legacy }: {
     if (row.kind !== 'sealed') throw unavailable();
     if (row.state !== 'usable') throw reauthorize();
     if (row.schema === 2) return 'current';
-    if (!discovery) {
+    if (!discovery || discovery.legacyClientKind === 'static') {
       const evidence = await codec.openLegacy(key.server, row.envelope);
       // Old DIFM rows omitted this evidence. Leave that envelope and its login untouched.
-      if (!evidence?.issuance?.issuer) return 'legacy';
+      if (needsCompatibleRead(evidence, discovery)) return 'legacy';
     }
 
+    const kind = discovery?.legacyClientKind === 'static' ? 'legacy-static' : 'legacy-dynamic';
     const result = await migrateGrant(key, {
       store, discovery,
       openCurrent: async (identity, prior) => (await codec.open(identity, prior)).issuance,
@@ -97,7 +104,7 @@ function bindCutover({ store, codec, legacy }: {
             issuance.resource === (resource ?? null) ? issuance : null;
         }
         return discovery && resource !== undefined
-          ? { kind: 'legacy-dynamic', key: identity, client, tokenEndpoint, resource, scopes: tokens.scopes }
+          ? { kind, key: identity, client, tokenEndpoint, resource, scopes: tokens.scopes }
           : null;
       } },
       reseal: async (_prior, issuance) => {
