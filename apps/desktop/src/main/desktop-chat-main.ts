@@ -73,11 +73,6 @@ function runAllowsExternalWrites(scope: DesktopRunScope | null) {
   return Boolean(scope && (scope.externalWritesAllowed || scope.scheduled || scope.channelMessage || scope.phone));
 }
 
-function exposedToolProfile(scope: DesktopRunScope | null) {
-  const profile = scope?.toolProfile;
-  return profile === 'full' && (scope?.scheduled || scope?.channelMessage) ? 'phone' : profile;
-}
-
 type FeatureGuidance = { prompt: string; keywords: Record<string, string> };
 type ScopeOf = (input: { runId: string }) => DesktopRunScope | null;
 const readBridgeContext = (scopeOf: ScopeOf) => (input: { runId: string }) => {
@@ -158,14 +153,11 @@ function bindScopedCatalog(ports: ToolPorts, toolsInScope: (scope: DesktopRunSco
   };
 }
 
-function bindToolsInScope(ports: Pick<ToolPorts, 'taskRuns' | 'browser'>, toolIds: readonly string[]) {
+function bindToolsInScope(ports: Pick<ToolPorts, 'browser'>, toolIds: readonly string[]) {
   return (scope: DesktopRunScope | null) => {
     if (scope?.skillLearning) return [];
-    const base = ports.taskRuns.visibleTools({ scope, toolIds });
-    const visible = scope?.task && scope.browserAccess && scope.browserControl === 'playwright'
-      ? [...base, ...toolIds.filter((id) => id.startsWith('tab.'))] : base;
-    const available = visible.filter((id) => id === askChoiceToolId ? canAskDesktopChoice(scope) : exposesTabTool(scope, id, ports.browser?.availableFor));
-    const scoped = scope?.task ? available : desktopToolsForRun({ profile: exposedToolProfile(scope), toolIds: available });
+    const available = toolIds.filter((id) => id === askChoiceToolId ? canAskDesktopChoice(scope) : exposesTabTool(scope, id, ports.browser?.availableFor));
+    const scoped = scope?.task ? available : desktopToolsForRun({ profile: scope?.toolProfile, toolIds: available });
     return scope ? [...new Set([...scoped, commandDispatchId])] : scoped;
   };
 }

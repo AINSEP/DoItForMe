@@ -8,5 +8,4 @@ export type TaskRunPorts = {
   plan: TaskTurnPlanner;
   bindStop: (ports: { lifecycle: () => { cancel: TaskRunCancel } | undefined; report?: ChatFailureReporter }) => (input: { runId: string }) => void;
   scopeTools: (ports: { scopeOf: ChatScopeReader<TaskInvocationScope>; tools: readonly ToolRegistration[] }) => ToolRegistration[];
-  visibleTools: (ports: { scope: Pick<TaskInvocationScope, 'task'> | null; toolIds: readonly string[] }) => readonly string[];
 };
