@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 import type { MemoryEntry } from '../src/model.js';
 import { memorySchemaV1, migrateMemory } from '../src/migration.js';
 import { createSqliteMemoryStorage } from '../src/sqlite.js';
@@ -10,14 +10,20 @@ function entry(over: Partial<MemoryEntry> = {}): MemoryEntry {
     source: 'user', sourceRunId: null, createdAt: 10, usedAt: null, ...over };
 }
 
-function setup() {
+function openDatabase(t: TestContext) {
   const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  return db;
+}
+
+function setup(t: TestContext) {
+  const db = openDatabase(t);
   migrateMemory({ db });
   return { db, storage: createSqliteMemoryStorage({ db }) };
 }
 
-test('entries round-trip with boolean pinning and conversation scope', () => {
-  const { storage } = setup();
+test('entries round-trip with boolean pinning and conversation scope', (t) => {
+  const { storage } = setup(t);
   assert.equal(storage.insert(entry({ id: 'a', createdAt: 1 })), 'saved');
   assert.equal(storage.insert(entry({ id: 'b', text: 'Shared note', conversationId: 'chat-1', createdAt: 2 })), 'saved');
   assert.equal(storage.insert(entry({ id: 'c', text: 'Other chat', conversationId: 'chat-2', createdAt: 3 })), 'saved');
@@ -28,15 +34,15 @@ test('entries round-trip with boolean pinning and conversation scope', () => {
   assert.deepEqual([first?.id, first?.pinned], ['a', true]);
 });
 
-test('exact duplicates are reported and another conversation is not a duplicate', () => {
-  const { storage } = setup();
+test('exact duplicates are reported and another conversation is not a duplicate', (t) => {
+  const { storage } = setup(t);
   assert.equal(storage.insert(entry({ id: 'a' })), 'saved');
   assert.equal(storage.insert(entry({ id: 'b' })), 'duplicate');
   assert.equal(storage.insert(entry({ id: 'c', conversationId: 'chat-1' })), 'saved');
 });
 
-test('edit saves, detects duplicates and missing rows', () => {
-  const { storage } = setup();
+test('edit saves, detects duplicates and missing rows', (t) => {
+  const { storage } = setup(t);
   storage.insert(entry({ id: 'a', text: 'One', kind: 'fact' }));
   storage.insert(entry({ id: 'b', text: 'Two', kind: 'fact' }));
   assert.equal(storage.edit({ id: 'a', text: 'Changed', kind: 'fact' }), 'saved');
@@ -44,8 +50,8 @@ test('edit saves, detects duplicates and missing rows', () => {
   assert.equal(storage.edit({ id: 'missing', text: 'New', kind: 'fact' }), 'missing');
 });
 
-test('candidates accept, reject, pin only after acceptance and record use', () => {
-  const { storage } = setup();
+test('candidates accept, reject, pin only after acceptance and record use', (t) => {
+  const { storage } = setup(t);
   const candidate = entry({ id: 'c', state: 'candidate', source: 'assistant', sourceRunId: 'run-1' });
   storage.insert(candidate);
   assert.deepEqual(storage.getCandidate({ id: 'c' }), candidate);
@@ -62,8 +68,8 @@ test('candidates accept, reject, pin only after acceptance and record use', () =
   assert.equal(storage.delete({ id: 'c' }), false);
 });
 
-test('full-text match finds accepted text in the index', () => {
-  const { storage } = setup();
+test('full-text match finds accepted text in the index', (t) => {
+  const { storage } = setup(t);
   storage.insert(entry({ id: 'a', text: 'Likes coffee', kind: 'preference' }));
   storage.insert(entry({ id: 'b', text: 'Likes tea', kind: 'preference' }));
   assert.deepEqual(storage.list({ state: 'accepted', match: '"coffee"*', limit: 10, offset: 0 }).map(({ id }) => id), ['a']);
@@ -71,8 +77,8 @@ test('full-text match finds accepted text in the index', () => {
   assert.deepEqual(storage.pinned({ limit: 10, conversationId: '' }), []);
 });
 
-test('migrateMemory upgrades a v1 database and keeps its rows', () => {
-  const db = new DatabaseSync(':memory:');
+test('migrateMemory upgrades a v1 database and keeps its rows', (t) => {
+  const db = openDatabase(t);
   db.exec(memorySchemaV1);
   db.prepare(`INSERT INTO memory_entries (id, text, kind, state, pinned, source, source_run_id, created_at, used_at)
     VALUES ('a', 'Old fact', 'fact', 'accepted', 0, 'user', NULL, 10, NULL)`).run();
@@ -82,3 +88,20 @@ test('migrateMemory upgrades a v1 database and keeps its rows', () => {
   migrateMemory({ db });
   assert.equal((db.prepare('SELECT count(*) AS n FROM memory_entries').get() as { n: number }).n, 1);
 });
+
+for (const outcome of ['success', 'assertion failure'] as const) {
+  test(`the SQLite fixture closes after ${outcome}`, (t) => {
+    const db = openDatabase(t);
+    t.after(() => {
+      try {
+        assert.equal(db.isOpen, false, 'The SQLite fixture must close its connection.');
+      } finally {
+        if (db.isOpen) db.close();
+      }
+    });
+    assert.equal(db.isOpen, true);
+    if (outcome === 'assertion failure') {
+      assert.throws(() => assert.fail('Forced fixture assertion failure.'), { code: 'ERR_ASSERTION' });
+    }
+  });
+}
