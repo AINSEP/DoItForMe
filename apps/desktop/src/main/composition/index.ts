@@ -71,9 +71,9 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
     trash, packages, recipeToolAvailable: bindRecipeToolAvailability(mcp), call: mcp.callPlugin, notifications, feedReader: ports.feedReader, deliveryTargets: messaging.deliveryTargets, background: ports.background?.(values), engines: inventory.available, runEngine: bindScheduledEngine({ chat: () => ready, report: diagnostics.record }),
     report: diagnostics.record, changed: () => publishChange({ channel: scheduleChangedChannel }) }, { registry, t: integrations.t, schedulePower: ports.schedulePower });
   slices.libraryMedia.registerTranscriptionCommands({ registry, ...library, ...pluginTools, fixture: ports.transcriptionFixture });
-  const calendar = await slices.calendar.bindCalendar({ ports, assertSender, commands, integrations, schedules });
+  const { binding: calendar, routing: calendarRouting } = await slices.calendar.bindCalendar({ ports, assertSender, commands, integrations, schedules });
   const { references, recording } = await slices.meeting.wireRecording({ ...ports, registry, commands, assertSender, library, notes, chats, trash });
-  const { ready, startChat } = stageChat({ ports, integrations, workspace, communication, library, credentialRequests, schedules, diagnostics });
+  const { ready, startChat } = stageChat({ ports, integrations, workspace, communication, library, credentialRequests, schedules, diagnostics, calendarRouting });
   const chatFiles = bindChatFiles({ ...ports, library, conversations, references, registry });
   wireAppData({ db, ipcMain, assertSender, values, registry, views, publishChange, commands, tasks, library, trash, calendar, report: diagnostics.record, dialogs: { dialog: integrations.dialog, getWindow: ports.window, downloads: ports.downloads } });
   const closeBackups = await slices.admin.wireWorkspaceManagement({ ...ports, dialog: integrations.dialog }, assertSender, registry, values, readyRuntime);

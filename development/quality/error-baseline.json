@@ -144,7 +144,6 @@
     {"rule":"errors/catch-uses-error","file":"packages/pdf/src/adapters/pdfjs-text.ts","key":"withText/task?.destroy().catch:b1f7303dc5ce75f2b496:5fa8c711247d70f5c653","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"packages/pdf/src/adapters/raster.ts","key":"openPdfRaster/task.destroy().catch:b1f7303dc5ce75f2b496:5fa8c711247d70f5c653","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"packages/scheduler/src/adapters/cron.ts","key":"validateTimeZone:65bd99e6f5a389809f11","related":[],"value":1},
-    {"rule":"errors/catch-uses-error","file":"packages/sortable-nav/src/react/SortableGroups.tsx","key":"useCommit/commit:15301cc8e7fb413cef26","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"plugins/agent/antigravity/native-session.mts","key":"conversationId:bece9bc024d7de818ef9","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"plugins/agent/antigravity/workspace-tools.mts","key":"bindAntigravityTools/status:550d5c38fc94e425bc40","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"plugins/agent/apply-to-jobs/rpc.mjs","key":"serve/input.on:606b3261b5eecf2d5282:15301cc8e7fb413cef26","related":[],"value":1},

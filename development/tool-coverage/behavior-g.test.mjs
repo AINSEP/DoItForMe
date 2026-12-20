@@ -439,7 +439,8 @@ test('Back up the workspace to real archive bytes and schedule the next run with
     assert.equal(after.schedule.interval, 'weekly');
     const delta = Date.parse(after.schedule.nextAt) - start;
     assert.ok(delta >= 604_800_000 && delta < 604_805_000);
-    assert.deepEqual(JSON.parse(await readFile(join(directory, 'schedule.json'), 'utf8')), after.schedule);
+    assert.deepEqual(after.retention, { daily: 7, weekly: 4 });
+    assert.deepEqual(JSON.parse(await readFile(join(directory, 'schedule.json'), 'utf8')), { ...after.schedule, retention: after.retention });
     assert.deepEqual(await readFile(join(directory, saved.id)), archive);
     await invoke('workspace.backup.schedule', { interval: 'off' });
     assert.deepEqual((await get('workspace.backup.list')).schedule, { interval: 'off' });

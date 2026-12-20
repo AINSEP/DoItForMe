@@ -91,7 +91,7 @@ test('a due automatic backup keeps large SQLite integrity checks off the host th
   try {
     await done.promise;
     const { backups: [record], schedule } = await service.list();
-    assert.ok(record?.id.endsWith('-automatic.difmbackup'));
+    assert.ok(record?.id.endsWith('-automatic-daily.difmbackup'));
     assert.ok(record.bytes > 64 * 1024 * 1024);
     assert.equal(schedule.failed, undefined);
   } finally { await service.close(); }

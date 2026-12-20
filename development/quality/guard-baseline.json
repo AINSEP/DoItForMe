@@ -395,62 +395,6 @@
       "value": 1
     },
     {
-      "rule": "hooks/not-injected",
-      "file": "packages/sortable-nav/src/react/RowMenu.tsx",
-      "key": "[\"MenuList\",\"useClampedPosition\",\"810117352174d0f3cca4\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "packages/sortable-nav/src/react/RowMenu.tsx",
-      "key": "[\"RowMenu\",\"useMenuKeys\",\"11e312252343dd2df755\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "packages/sortable-nav/src/react/RowMenu.tsx",
-      "key": "[\"RowMenu\",\"useOutsideClose\",\"ca7361661771707f16ec\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "packages/sortable-nav/src/react/RowMenu.tsx",
-      "key": "[\"RowMenu\",\"useSubmenu\",\"b0f5bd79058c23d5f37d\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "packages/sortable-nav/src/react/SortableGroups.tsx",
-      "key": "[\"SortableGroups\",\"useSortableGroups\",\"0f5e6fca9bc6707e6312\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "packages/sortable-nav/src/react/rows.tsx",
-      "key": "[\"GroupItems\",\"useSortableNav\",\"5090cdd9218a44f209b2\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "packages/sortable-nav/src/react/rows.tsx",
-      "key": "[\"SortableGroup\",\"useRow\",\"e1755b52d53bac508cd6\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "hooks/not-injected",
-      "file": "packages/sortable-nav/src/react/rows.tsx",
-      "key": "[\"SortableItem\",\"useRow\",\"4d917fc44888db8f8998\"]",
-      "related": [],
-      "value": 1
-    },
-    {
       "rule": "i18n/catalog-placeholder",
       "file": "apps/desktop/src/renderer/i18n/dictionaries.ts",
       "key": "[\"en\",\"Running {name}…\",[\"name\"],[]]",
@@ -1000,41 +944,6 @@
       "rule": "i18n/hardcoded-copy",
       "file": "packages/editor/src/word-tools.tsx",
       "key": "[\"ToolbarOverflow\",\"More tools\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "i18n/missing-key",
-      "file": "packages/sortable-nav/src/react/RowMenu.tsx",
-      "key": "es:[\"RowMenu\",\"Move to group\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "i18n/missing-key",
-      "file": "packages/sortable-nav/src/react/RowMenu.tsx",
-      "key": "es:[\"mainEntries\",\"Move to group\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "i18n/missing-key",
-      "file": "packages/sortable-nav/src/react/RowMenu.tsx",
-      "key": "es:[\"mainEntries\",\"Reset order\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "i18n/missing-key",
-      "file": "packages/sortable-nav/src/react/announce.ts",
-      "key": "es:[\"commandMessage\",\"Moved {name} to {group}.\"]",
-      "related": [],
-      "value": 1
-    },
-    {
-      "rule": "i18n/missing-key",
-      "file": "packages/sortable-nav/src/react/announce.ts",
-      "key": "es:[\"commandMessage\",\"Order reset.\"]",
       "related": [],
       "value": 1
     },

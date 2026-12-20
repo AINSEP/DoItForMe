@@ -1,3 +1,5 @@
+import { calendarTurnRouting } from '../../../../plugins/agent/difm-calendar/src/tools/turn-guidance.mts';
+import { collectTurnGuidance } from './composition/turn-guidance.ts';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
@@ -100,7 +102,7 @@ it('uses a one-hour default for a timed create when only the start is known', as
 
 it('supplies the local date and zone to the assistant before resolving relative dates', async (test) => {
   test.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-08T02:00:00Z') });
-  const policy = bindDesktopTurnPolicy({ readPath: () => undefined, taskTurnPlan });
+  const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(calendarTurnRouting), readPath: () => undefined, taskTurnPlan });
   const scope = policy.snapshotScope({ scope: {
     externalWritesAllowed: false, libraryChatId: 'calendar-test-chat', toolProfile: 'full',
     workspace: { page: 'dashboard', timeZone: zone },
