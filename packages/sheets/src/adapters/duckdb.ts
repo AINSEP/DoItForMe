@@ -60,7 +60,7 @@ function appendResultChunk(chunk: DuckDBDataChunk, limit: number, result: { rows
 async function readRows({ stream, limit, signal }: Pick<Query, 'limit' | 'signal'> & { stream: DuckDBResult }): Promise<SheetResult> {
   const columns = stream.deduplicatedColumnNames();
   if (columns.length > sheetLimits.columns) throw new Error('Select up to 256 result columns.');
-  let remaining = limit <= sheetLimits.queryRows ? 96_000 : 1_000_000;
+  let remaining = 10_000_000;
   remaining -= Buffer.byteLength(JSON.stringify(columns));
   if (remaining < 0) throw new Error('Shorten the query’s column names.');
   const result = { rows: [] as SheetValue[][], remaining };

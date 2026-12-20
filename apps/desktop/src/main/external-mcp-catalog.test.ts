@@ -28,7 +28,7 @@ function fixture(t: TestContext, initial: RemoteToolDescriptor[]) {
 }
 
 test('external discovery preserves catalog order and full descriptions and keeps matching grants', async (t) => {
-  const tools = Array.from({ length: 300 }, (_, index) => tool(index));
+  const tools = Array.from({ length: 513 }, (_, index) => tool(index));
   const { mcp, store } = fixture(t, tools);
   const selected = tools.at(-1);
   assert.ok(selected);
@@ -51,11 +51,11 @@ test('a rejected catalog refresh closes the session and preserves the saved cata
   await mcp.check(source);
   const saved = store.catalog(source);
   assert.ok(saved);
-  setTools(Array.from({ length: 513 }, (_, index) => tool(index)));
+  setTools(Array.from({ length: 10_001 }, (_, index) => tool(index)));
   await mcp.check(source);
   assert.equal(mcp.list()[0]?.status, 'offline');
   assert.deepEqual(mcp.list()[0]?.failure, {
-    reason: 'catalog-budget', code: 'MCP_CATALOG_BUDGET', message: 'MCP catalog exceeds 512 tools.',
+    reason: 'catalog-budget', code: 'MCP_CATALOG_BUDGET', message: 'MCP catalog exceeds 10000 tools.',
   });
   assert.equal(mcp.list()[0]?.toolsStale, true);
   assert.deepEqual(store.catalog(source), saved);

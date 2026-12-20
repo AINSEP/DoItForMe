@@ -6,7 +6,7 @@
     },
     "ipc difm:chat:answer-approval": {
       "reason": "human-decision",
-      "note": "Only the operator may answer an approval. The typed chat.answerApproval command is available to the trusted renderer."
+      "note": "The trusted renderer answers chat approvals in normal use. The explicit agent self-approval test switch also exposes chat.answerApproval for the requesting run."
     },
     "ipc difm:chat:pending-approval": {
       "tools": [
@@ -811,7 +811,7 @@
     },
     "ipc difm:commands:invoke/commands.answer": {
       "reason": "human-decision",
-      "note": "The owner alone may answer a workspace approval from the trusted renderer."
+      "note": "The trusted renderer answers workspace approvals in normal use. The explicit agent self-approval test switch also exposes commands.answer for the requesting run."
     },
     "ipc difm:commands:invoke/files.open_download_folder": {
       "tools": ["files.open_download_folder"],

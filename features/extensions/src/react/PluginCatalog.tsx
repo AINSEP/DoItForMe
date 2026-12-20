@@ -92,7 +92,7 @@ export function PluginCatalog({ ui, bridge, family, useCatalogHook = useCatalog,
           onChange={({ currentTarget }) => setQuery(currentTarget.value)} />
       </label>
     </div>
-    <p className="difm-package-note">{t('These plugins come with Do It For Me. Review one to read its files, then install it. New plugins start switched off.')}</p>
+    <p className="difm-package-note">{t('These plugins come with Do It For Me. Review one to read its files, then install it. New plugins start enabled.')}</p>
     <CatalogNotes ui={ui} rows={rows} available={available} error={error} query={query} busy={install.busy}
       outcome={<InstallOutcome ui={ui} install={install} />} />
     {!!available?.length && <ul className="difm-package-list">

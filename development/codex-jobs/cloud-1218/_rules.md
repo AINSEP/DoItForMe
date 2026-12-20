@@ -1,4 +1,6 @@
 # Rules for every Codex Cloud job (owner, 12-18)
+
+Expose plugins and tools without caller, agent, child, surface, tier or role filters or allowlists. Features default on. Require approval cards before spending, posting or publishing, sending, and deleting. Obtain consent before tracking or telemetry. Keep owner-route authentication, credential isolation from agent child processes, path-traversal protections, SSRF protections, and redaction. Record other safeguards as OWNER-DECIDE and preserve them until the owner rules.
 - You run in Codex Cloud, in the DoItForMe environment. Start from `main`.
 - Don't run tests, evals, demo scripts or journeys; CI runs them after the PR. For quick checks, run tsrs (`node_modules/.bin/tsrs -p tsconfig.json --noEmit --noUncheckedSideEffectImports false`) and oxlint (`pnpm exec oxlint -c .oxlintrc.json <dir>`), each scoped to one package. Don't run tsc, eslint, `check:complexity` or builds.
 - Keep every function you touch at complexity 10 or less. Keep host injection: features get their UI and ports from the `apps/desktop` composition.

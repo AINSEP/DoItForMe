@@ -557,10 +557,11 @@ test('Plugin staging binds the exact archive for approval; enable and removal to
     const install = await review(act('plugin.install', request), { detail: new RegExp(id),
       beforeDecision: () => assert.equal(pluginRow(id), undefined) });
     assert.equal(install.id, id);
-    assert.equal(pluginRow(id).enabled, 0);
+    assert.equal(pluginRow(id).enabled, 1);
     assert.equal(JSON.parse(pluginRow(id).payload).digest, digest);
-    await review(act('plugin.enable', { id, enabled: true }), { title: /Change plugin availability/u, detail: new RegExp(id),
-      beforeDecision: () => assert.equal(pluginRow(id).enabled, 0) });
+    await act('plugin.enable', { id, enabled: false });
+    assert.equal(pluginRow(id).enabled, 0);
+    await act('plugin.enable', { id, enabled: true });
     assert.equal(pluginRow(id).enabled, 1);
     const { root } = JSON.parse(pluginRow(id).payload);
     await review(act('plugin.trashData', { id }), { detail: new RegExp(id) });
@@ -647,10 +648,10 @@ test('The skill catalog identifies compatibility and imports only the approved s
     assert.equal(initial.status, 'needs capability');
     const result = await review(act('skill.import', { source, skill }), { detail: /systematic-debugging/u });
     assert.equal(result.id, 'skill-hermes-systematic-debugging');
-    assert.equal(result.enabled, false);
+    assert.equal(result.enabled, true);
     const [installed] = await catalog();
     assert.equal(installed.installed, true);
-    assert.equal(installed.enabled, false);
+    assert.equal(installed.enabled, true);
     const row = JSON.parse(pluginRow(result.id).payload);
     assert.equal(row.importedSkill.source, source);
     assert.deepEqual(row.importedSkill.grants, []);

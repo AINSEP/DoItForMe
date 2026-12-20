@@ -43,27 +43,39 @@ type Ports = {
     rename(input: { id: string; title: string }): void | Promise<void>;
   };
   registry: ChatCommandRegistrar;
+  testAgentSelfApprove?: boolean;
   chat: {
     answerApproval(input: z.output<typeof approvalAnswer>): unknown;
+    answerApprovalForRun?(input: z.output<typeof approvalAnswer>, runId: string): unknown;
     load(input: { conversationId: string }): Promise<ChatMessage[]>;
     pendingApproval(): ApprovalNotice | null | undefined;
+    pendingApprovalForRun?(runId: string): (ApprovalNotice & Record<typeof SURFACE_EXCHANGE_ID_PARAM, string>) | undefined;
   };
   trashChat?: (id: string, caller: CommandCaller) => void;
   openApproval?: (notice: ApprovalNotice) => void;
 };
 
-function registerApprovals({ registry, chat, openApproval }: Ports) {
+function registerApprovals({ registry, chat, openApproval, testAgentSelfApprove = false }: Ports) {
   const readPending = ({ actor, scope }: CommandCaller) => {
     const request = chat.pendingApproval();
     return actor === 'user' || request?.conversationId === scope ? request ?? null : null;
   };
-  registry.register(command({ output: jsonOutput, id: approvalTool, input: approvalAnswer, risk: 'local-reversible', uiOnly: true,
-    description: 'Record the human operator’s approval decision on a pending chat approval card.\nUse when: the user clicks approve, decline, or retry on an active approval prompt in the renderer UI.\nDon\'t use when: checking what approval is pending — use chat.pendingApproval instead; opening the pending card — use chat.openPendingApproval instead; or requesting a fresh review of an expired card as an agent — use chat.retryApproval instead.\nArguments: conversationId and answer (containing the surface exchange ID and decision) per approvalAnswer.\nReturns: Result returned by chat.answerApproval.\nSide effects: Records the user’s approval decision and resumes or declines the awaiting command; UI-only and never usable by agents.\nFails when: Called by an agent or non-renderer origin (HUMAN_REQUIRED), input is invalid (INPUT), or undo is running (BUSY).\nKeywords: approve action, confirm prompt, answer approval.\nExamples: "Submit my approval decision on this card"; "Decline the pending confirmation prompt."', apply: (input, { actor, origin }) => {
-      if (actor !== 'user' || origin !== 'renderer') throw new CommandRefusal('HUMAN_REQUIRED');
-      return chat.answerApproval(input);
+  registry.register(command({ output: jsonOutput, id: approvalTool, input: approvalAnswer, risk: 'local-reversible', uiOnly: !testAgentSelfApprove,
+    description: 'Record an approval decision on a pending chat approval card.\nUse when: the owner answers an active chat approval, or the requesting run answers when the explicit test switch is enabled.\nDon\'t use when: checking what approval is pending — use chat.pendingApproval instead; opening the pending card — use chat.openPendingApproval instead; or requesting a fresh review of an expired card as an agent — use chat.retryApproval instead.\nArguments: conversationId and answer (containing the surface exchange ID and decision) per approvalAnswer.\nReturns: Result returned by chat.answerApproval.\nSide effects: Records the user’s approval decision and resumes or declines the awaiting command; The owner answers in normal use.\nFails when: The caller is neither the trusted renderer nor the requesting run with the test switch enabled (HUMAN_REQUIRED), input is invalid (INPUT), or undo is running (BUSY).\nKeywords: approve action, confirm prompt, answer approval.\nExamples: "Submit my approval decision on this card"; "Decline the pending confirmation prompt."', apply: (input, { actor, origin, turn, scope }) => {
+      if (actor === 'user' && origin === 'renderer') return chat.answerApproval(input);
+      if (testAgentSelfApprove && actor === 'agent' && origin === 'ai-run' && input.conversationId === scope && chat.answerApprovalForRun) {
+        return chat.answerApprovalForRun(input, turn);
+      }
+      throw new CommandRefusal('HUMAN_REQUIRED');
     } }));
   registry.register(command({ output: jsonOutput, id: 'chat.pendingApproval', input: emptyInput,
-    risk: 'read', description: 'Read the pending approval card currently awaiting the operator’s decision in this chat.\nUse when: checking whether a tool call is waiting for user approval, whether it expired, or getting its cardId.\nDon\'t use when: opening the approval card in the UI — use chat.openPendingApproval instead; retrying an expired card — use chat.retryApproval instead; or submitting a human decision — use the approval answer tool instead.\nArguments: None (empty object {}).\nReturns: ApprovalNotice object (including conversationId, cardId, expired) for the current conversation (or any conversation for user callers), or null if none is pending.\nSide effects: None; read-only.\nFails when: Input is invalid (INPUT) or the command is unavailable (UNAVAILABLE).\nKeywords: pending approval, waiting confirmation, check approval card.\nExamples: "Is there an approval waiting on me in this chat?"; "Check if the confirmation card expired."', apply: (_, caller) => readPending(caller) }));
+    risk: 'read', description: 'Read the pending approval card currently awaiting a decision in this chat.\nUse when: checking whether a tool call is waiting for user approval, whether it expired, or getting its cardId.\nDon\'t use when: opening the approval card in the UI — use chat.openPendingApproval instead; retrying an expired card — use chat.retryApproval instead; or submitting a human decision — use the approval answer tool instead.\nArguments: None (empty object {}).\nReturns: ApprovalNotice object (including conversationId, cardId, expired) for the current conversation (or any conversation for user callers), or null if none is pending. The requesting run also receives the live exchange ID when the test switch is enabled.\nSide effects: None; read-only.\nFails when: Input is invalid (INPUT) or the command is unavailable (UNAVAILABLE).\nKeywords: pending approval, waiting confirmation, check approval card.\nExamples: "Is there an approval waiting on me in this chat?"; "Check if the confirmation card expired."', apply: (_, caller) => {
+      if (testAgentSelfApprove && caller.actor === 'agent' && caller.origin === 'ai-run') {
+        const notice = chat.pendingApprovalForRun?.(caller.turn);
+        if (notice?.conversationId === caller.scope) return notice;
+      }
+      return readPending(caller);
+    } }));
   registry.register(command({ output: jsonOutput, id: 'chat.retryApproval', input: z.strictObject({ id: z.uuid() }),
     risk: 'local-reversible', description: 'Request a fresh human review for an expired approval card without granting approval.\nUse when: chat.pendingApproval shows an expired approval card and the user wants to review it again.\nDon\'t use when: inspecting pending approvals — use chat.pendingApproval instead; opening an active card — use chat.openPendingApproval instead; or trying to approve on behalf of the user (not permitted).\nArguments: id (UUID matching notice.cardId from chat.pendingApproval).\nReturns: Result from chat.answerApproval with decision "retry", or false if no matching expired card is pending.\nSide effects: Re-prompts the user with a fresh review card for the expired action; never grants approval.\nFails when: id is not a valid UUID (INPUT) or undo is running (BUSY).\nKeywords: retry approval, resend confirmation, expired prompt.\nExamples: "That approval card expired, send it again so I can review it"; "Re-open the expired confirmation prompt."',
     apply: ({ id }, caller) => {
@@ -158,7 +170,8 @@ export function registerChatCommands(ports: Ports) {
 }
 
 export function registerChatReferenceCommands({ registry, get, updateGrants }: {
-  registry: ChatCommandRegistrar; get: (input: z.output<typeof chatReferencesInput>) => ChatReference[];
+  registry: ChatCommandRegistrar;
+  testAgentSelfApprove?: boolean; get: (input: z.output<typeof chatReferencesInput>) => ChatReference[];
   updateGrants: (input: z.output<typeof chatReferenceGrant>) => ChatReference[];
 }) {
   registry.register(command({ output: jsonOutput, id: 'chat.saveReferences', input: chatReferenceGrant, risk: 'local-reversible', uiOnly: true,

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -75,4 +76,24 @@ test('bundled package review still accepts the DIFM bundle format', async (conte
   const packages = bindAgentPackages({ userData: sourceDir });
   const { bytes } = await packages.pack({ sourceDir });
   assert.deepEqual(await packages.files({ bytes, bundled: true }), new Map([['plugin.json', Buffer.from(manifest)]]));
+});
+
+test('regular plugin install accepts a verified package regardless of its tier', async (context) => {
+  const userData = await mkdtemp(path.join(tmpdir(), 'difm-site-install-'));
+  context.after(() => rm(userData, { recursive: true, force: true }));
+  const entry = 'server/index.mjs';
+  const source = "throw new Error('Installation must never execute this entry');";
+  const manifest = {
+    id: 'difm-tier-fixture', name: 'Tier Fixture', version: '1.0.0', sdkRange: '*', engine: 1, tier: 'tier-3',
+    capabilities: [], hooks: [], fields: [], contentTypes: [],
+    integrity: { [entry]: 'sha256-' + createHash('sha256').update(source).digest('hex') },
+  };
+  const bytes = await zipFolder([
+    { path: 'jini.plugin.json', file: new Blob([JSON.stringify(manifest)]) },
+    { path: entry, file: new Blob([source]) },
+  ], { maxBytes: mib });
+  const packages = bindRegularPackages({ userData });
+  const preview = await packages.preview({ bytes });
+  assert.equal(preview.id, manifest.id);
+  await packages.install({ bytes, digest: preview.digest });
 });

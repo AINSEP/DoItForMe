@@ -1,3 +1,5 @@
+Expose plugins and tools without caller, agent, child, surface, tier or role filters or allowlists. Features default on. Require approval cards before spending, posting or publishing, sending, and deleting. Obtain consent before tracking or telemetry. Keep owner-route authentication, credential isolation from agent child processes, path-traversal protections, SSRF protections, and redaction. Record other safeguards as OWNER-DECIDE and preserve them until the owner rules.
+
 # Browser checks in Codex Cloud
 
 Run `bash scripts/install-cloud-chromium.sh` before any browser check. From

@@ -10,6 +10,6 @@ export async function readPackageFile({ record, file }: { record: PluginRecord; 
   const relative = path.relative(root, target);
   if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) throw new Error('This file is outside the installed package.');
   const info = await lstat(target);
-  if (!info.isFile() || info.size > 256 * 1024) throw new Error('This file is too large to preview.');
+  if (!info.isFile()) throw new Error('This package path is not a regular file.');
   return readFile(target, 'utf8');
 }

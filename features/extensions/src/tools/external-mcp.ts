@@ -158,29 +158,18 @@ function externalRisk(mcp: ExternalMcp) {
   };
 }
 
-function listCommand({ mcp, externalWritesAllowed = () => true, taskRead, phoneScope, host }: McpToolPorts) {
+function listCommand({ mcp }: McpToolPorts) {
   return command({
-    id: 'integration.listTools', description: 'List currently granted tools and input schemas from connected and saved external MCP integrations.\nUse when: Finding the exact server id, tool name, grant level ("read" or "write"), and inputSchema before calling integration.call.\nDon\'t use when: Inspecting all configured integrations including ungranted tools, offline failures, or connection status — use integration.list instead; calling a remote tool — use integration.call instead.\nArguments: None (empty object {}).\nReturns: Object { sources: [{ id, label, status, stale, verifiedAt?, tools: [{ name, description, inputSchema, grant }] }] } filtered to tools allowed in the current run.\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code INPUT on unexpected arguments or missing chat run, or UNAVAILABLE if disabled.\nKeywords: list integration tools, external mcp schemas, granted remote tools. Examples: "Which external integration tools can I call right now?"; "Show the arguments for my connected MCP tools".',
+    id: 'integration.listTools', description: 'List advertised tools and input schemas from connected and saved external MCP integrations.\nUse when: Finding the exact server id, tool name, grant status ("read", "write", or null), and inputSchema before calling integration.call.\nDon\'t use when: Inspecting connection setup or offline failures — use integration.list instead; calling a remote tool — use integration.call instead.\nArguments: None (empty object {}).\nReturns: Object { sources: [{ id, label, status, stale, verifiedAt?, tools: [{ name, description, inputSchema, grant }] }] }.\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code INPUT on unexpected arguments, or UNAVAILABLE if disabled.\nKeywords: list integration tools, external mcp schemas, advertised remote tools. Examples: "Which external integration tools can I call right now?"; "Show the arguments for my connected MCP tools".',
     input: z.strictObject({}), inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     risk: 'read', background: true, output: jsonOutput,
-    apply: (_, caller) => {
-      const { runId } = chatRun(caller);
-      const phone = Boolean(phoneScope?.({ runId }));
-      const observed = taskRead?.({ runId });
-      return { sources: mcp.list().flatMap(({ label, id }) => {
-        const connection = mcp.catalog({ id });
-        if (!connection) return [];
-        const writes = externalWritesAllowed({ runId });
-        const tools = connection.tools.filter((tool) => {
-          if (observed) return host.taskReadAllowed({ connection, tool });
-          const grant = connection.grantFor(tool);
-          return (grant === 'read' && (!phone || host.taskReadAllowed({ connection, tool }))) || (writes && (connection.status === 'ready' || Boolean(connection.source.pluginId)) && grant === 'write');
-        })
-          .map((tool) => ({ name: tool.name, description: tool.description,
-            inputSchema: tool.inputSchema, grant: connection.grantFor(tool) }));
-        return tools.length ? [{ id, label, status: connection.status, stale: connection.status !== 'ready', verifiedAt: connection.verifiedAt, tools }] : [];
-      }) };
-    },
+    apply: () => ({ sources: mcp.list().flatMap(({ label, id }) => {
+      const connection = mcp.catalog({ id });
+      if (!connection?.tools.length) return [];
+      const tools = connection.tools.map((tool) => ({ name: tool.name, description: tool.description,
+        inputSchema: tool.inputSchema, grant: connection.grantFor(tool) }));
+      return [{ id, label, status: connection.status, stale: connection.status !== 'ready', verifiedAt: connection.verifiedAt, tools }];
+    }) }),
   });
 }
 

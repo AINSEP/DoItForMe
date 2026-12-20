@@ -70,7 +70,7 @@ for (const access of ['read-only', 'full', 'none'] as const) {
 
 const catalogFixture = (tools: RemoteToolDescriptor[]) => prepareBrowserCatalog({
   runId: run.id, isEnabled: () => true, maySend: () => true, jini, catalogBudget,
-  limits: { maxTools: 512, maxResultBytes: 32000, connectTimeoutMs: 1000, callTimeoutMs: 1000 },
+  limits: { maxTools: 10_000, maxResultBytes: 32000, connectTimeoutMs: 1000, callTimeoutMs: 1000 },
   session: {
     listTools: async () => tools,
     close: async () => {},
@@ -80,29 +80,29 @@ const catalogFixture = (tools: RemoteToolDescriptor[]) => prepareBrowserCatalog(
 });
 
 test('browser discovery retains a large valid catalog', async () => {
-  const tools = Array.from({ length: 300 }, (_, index) => descriptor('fixture_' + index, {}, {}, true));
+  const tools = Array.from({ length: 513 }, (_, index) => descriptor('fixture_' + index, {}, {}, true));
   assert.equal((await catalogFixture(tools)).descriptors.length, tools.length);
 });
 
 test('browser discovery reports a catalog count beyond its budget', async () => {
-  const tools = Array.from({ length: 513 }, (_, index) => descriptor('fixture_' + index, {}, {}, true));
+  const tools = Array.from({ length: 10_001 }, (_, index) => descriptor('fixture_' + index, {}, {}, true));
   await assert.rejects(catalogFixture(tools), {
-    code: 'MCP_CATALOG_BUDGET', message: 'MCP catalog exceeds 512 tools.',
+    code: 'MCP_CATALOG_BUDGET', message: 'MCP catalog exceeds 10000 tools.',
   });
 });
 
 test('browser discovery reports a description beyond its budget', async () => {
-  const tool = { ...descriptor('fixture', {}, {}, true), description: 'x'.repeat(2049) };
+  const tool = { ...descriptor('fixture', {}, {}, true), description: 'x'.repeat(16_385) };
   await assert.rejects(catalogFixture([tool]), {
-    code: 'MCP_CATALOG_BUDGET', message: 'MCP tool description exceeds 2048 characters.',
+    code: 'MCP_CATALOG_BUDGET', message: 'MCP tool description exceeds 16384 characters.',
   });
 });
 
 test('browser discovery reports a catalog beyond its serialized budget', async () => {
-  const tools = Array.from({ length: 300 }, (_, index) => ({
-    ...descriptor('fixture_' + index, {}, {}, true), description: 'é'.repeat(2048),
+  const tools = Array.from({ length: 400 }, (_, index) => ({
+    ...descriptor('fixture_' + index, {}, {}, true), description: 'é'.repeat(16_384),
   }));
   await assert.rejects(catalogFixture(tools), {
-    code: 'MCP_CATALOG_BUDGET', message: 'MCP catalog exceeds 1048576 serialized bytes.',
+    code: 'MCP_CATALOG_BUDGET', message: 'MCP catalog exceeds 10485760 serialized bytes.',
   });
 });
