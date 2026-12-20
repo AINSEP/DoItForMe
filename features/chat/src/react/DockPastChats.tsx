@@ -33,15 +33,17 @@ export function DockPastChats({ session, busy, search, ui, useDismissHook = useD
   const { useT, IconButton } = ui;
   const t = useT();
   const [open, setOpen] = useState(false);
+  const [confirmingTrash, setConfirmingTrash] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const close = useRef(() => setOpen(false)).current;
-  useDismissHook({ open, close, root });
+  // The confirmation is portaled outside the dock. Let it handle dismissal while it is open.
+  useDismissHook({ open: open && !confirmingTrash, close, root });
   return <div className="difm-dock-past-chats" ref={root}>
     <IconButton ref={trigger} label={t('Past chats')} icon="chat-history-line" aria-expanded={open} aria-controls={panelId}
       onClick={() => setOpen((current) => !current)} />
     {open && <div className="difm-dock-past-chats-panel" id={panelId} role="dialog" aria-label={t('Past chats')} data-menu-panel="">
-      <PastChats ui={ui} session={session} busy={busy} search={search} onOpened={close}
+      <PastChats ui={ui} session={session} busy={busy} search={search} onOpened={close} onTrashConfirmationChange={setConfirmingTrash}
         closeControl={<IconButton label={t('Hide conversations')} icon="close-line" onClick={() => {
           close();
           trigger.current?.focus();

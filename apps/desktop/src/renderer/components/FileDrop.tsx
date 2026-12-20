@@ -1,33 +1,19 @@
 import { useT } from '@jini-ai/ui';
-import { useState, type DragEvent } from 'react';
+import { useFileDropTarget } from 'jini-file-drop/browser';
 import { Glyph } from '../shared/IconButton.tsx';
 import './file-drop.css';
 
 /** Capture native file drops before an editor consumes them. Internal drags can still reach the editor. */
 export function useFileDrop(receive: (files: File[]) => void, disabled = false) {
-  const [over, setOver] = useState(false);
-  const accepts = (event: DragEvent) => event.dataTransfer.types.includes('Files');
+  const drop = useFileDropTarget(receive, { disabled, mode: 'native-files' });
   return {
-    over,
+    over: drop.draggingFiles,
     handlers: {
-      'data-file-drag': over || undefined,
-      onDragOverCapture: (event: DragEvent) => {
-        if (!accepts(event)) return;
-        event.preventDefault();
-        event.dataTransfer.dropEffect = disabled ? 'none' : 'copy';
-        if (!disabled) setOver(true);
-      },
-      onDragLeaveCapture: (event: DragEvent) => {
-        if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setOver(false);
-      },
-      onDropCapture: (event: DragEvent) => {
-        if (!accepts(event)) return;
-        event.preventDefault();
-        event.stopPropagation();
-        setOver(false);
-        const files = Array.from(event.dataTransfer.files);
-        if (!disabled && files.length) receive(files);
-      },
+      'data-file-drag': drop.draggingFiles || undefined,
+      onDragEnterCapture: drop.onDragEnter,
+      onDragOverCapture: drop.onDragOver,
+      onDragLeaveCapture: drop.onDragLeave,
+      onDropCapture: drop.onDrop,
     },
   };
 }

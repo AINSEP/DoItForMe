@@ -7,6 +7,11 @@ Desktop task manager driven by chat (Electron + React), built on the published `
 pnpm workspaces are declared in `pnpm-workspace.yaml`. Use Node 24 or newer and the pnpm version pinned in `package.json`.
 
 ## GitHub Actions
+- **CI waste rules 1–3 (owner, 2026-12-19).** They apply to every workflow, now and later:
+  1. Drop replaced runs. Every workflow has a `concurrency:` group keyed on the branch (`github.head_ref || github.ref_name`), with `cancel-in-progress` on everything except `main`. A run on `main` is never cancelled.
+  2. No CI on draft PRs. Jobs skip while `github.event.pull_request.draft == true`, and `ready_for_review` is in the `pull_request` types. Agents and cloud jobs open a **draft** PR, push each unit to it, and run `gh pr ready` when done.
+  3. Don't run the same checks twice. Trigger on `pull_request` plus `push` to `main` only, never on pushes to every branch. Heavy jobs (desktop builds, e2e, nightly) run only on a ready PR or on `main`.
+  Keep the required check names (`gates`, `tool-coverage`, `test`) when you edit a workflow.
 - CI runs `pnpm run gates`, `pnpm run guards:fixtures`, `pnpm test`, and the deterministic tool-coverage behavior tests with a synthetic engine. See [CI checks](development/ci.md).
 - Never run `pnpm run evals`, demo-script cases, journeys, or anything that needs a real engine login or the owner's accounts in CI.
 
@@ -22,6 +27,7 @@ pnpm workspaces are declared in `pnpm-workspace.yaml`. Use Node 24 or newer and 
 - Can't be tested in the cloud: macOS/Windows packaging and signing, the Chrome native host, real engine logins (Claude Code, Codex, agy), and anything that needs the owner's accounts.
 
 ## Rules
+- Jini first (owner rule, 2026-12-19): before adding a connector or integration, file reader, spreadsheet/CSV code, scheduler, plugin host or RPC server, MCP bridge, chart, voice or push-to-talk code, or a UI primitive, check the `@jini-ai/*` capability index and package READMEs, and `development/jini-queued.json`. If Jini has it, use that entry point, even when an app copy already exists; the app copies listed in `jini-queued.json` are being replaced, so don't extend or build on them. If Jini lacks it, don't build it here: put `JINI GAP: <one-line spec>` in the PR body and stop on that item. Never add your own entry to `development/app-local-allowlist.json`; only the owner approves one (PR label `app-local-approved`). Every PR body has a `Jini check: <entry used, JINI GAP sent, or n/a>` line. `scripts/check-jini-first-diff.mjs` (in gates and check:quick) fails on growth in queued modules and on generic signals unless a commit has a `Jini-check: <@jini-ai entry or JINI GAP: spec>` trailer.
 - Before every push, run `pnpm run check:quick` (Oxlint + tsrs on changed files, about 300 MB, a few seconds). Never run full lint, typecheck or gates on the owner's Mac; CI runs them.
 - 5 Whys (owner rule, 2026-12-08): before fixing any AI test failure, repeat bug, or bug seen in more than one app, keep asking "why?" until you reach a structural cause, backing each why with evidence (log, tool call, file:line). "The model made a mistake" is never the root. Name the layer: app, Jini or template. Fix Jini or shared causes once, there.
 - Put the 5 Whys and its `Root + Layer` in each Tovu bug-inbox entry, and one `Root: …` line in the fix commit message. The full rule is `/Users/la/Programming/Tovu/docs/ai-app-template.md` §12b.

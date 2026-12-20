@@ -6,3 +6,8 @@
 - Check for staleness first. If an item already landed on `main`, write "STALE: <evidence>" for it and move on.
 - Make one commit per item. Don't edit `todos.md`. Don't add report files to the repo.
 - Finish with a summary of one line per item: FIXED <sha> (+/− lines), STALE, or STOPPED <reason>.
+
+## Pull requests (CI waste rules, AGENTS.md)
+- Open a **draft** PR and push each unit to it. CI skips drafts. When you're done, run `gh pr ready` so CI runs once on the final head.
+
+Follow the [Cloud browser setup](../_rules.md) before any browser check.

@@ -1,6 +1,6 @@
 # Required CI checks
 
-GitHub Actions runs **CI** on pull requests and on pushes to `main` and `codex/refactor`. The guard and tool-coverage checks use the PR base SHA or the push's previous SHA as the trusted guard base.
+GitHub Actions runs **CI** on ready (non-draft) pull requests and on pushes to `main`. A draft PR's jobs are skipped, and CI starts when the PR is marked ready. A newer push to a PR branch cancels that branch's older run. Runs on `main` are never cancelled. The guard and tool-coverage checks use the PR base SHA or the push's previous SHA as the trusted guard base.
 
 | Required check | What runs | Where to start on failure |
 | --- | --- | --- |
@@ -25,4 +25,4 @@ The repository owner sets this up after all three jobs have run at least once so
 
 1. Open the repository's **Settings → Branches**. Under **Branch protection rules**, edit the existing rule for `main` or click **Add classic branch protection rule** and enter `main` in **Branch name pattern**.
 2. Check **Require status checks to pass before merging**. In **Search for status checks in the last week for this repository**, search for and select `gates`, `tool-coverage`, and `test` from GitHub Actions.
-3. Click **Save changes** (or **Create** for a new rule). Repeat for `codex/refactor`, keeping any other existing protection settings.
+3. Click **Save changes** (or **Create** for a new rule). Keep any other existing protection settings.

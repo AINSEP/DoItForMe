@@ -7,7 +7,7 @@ import { isAudioCancelled, type AudioBridge, type AudioPreferences, type AudioPr
 import type { SecretsBridge, SecretSummary } from '@difm/contracts';
 import type { ReadBrowserAudio } from './voice-ports.js';
 import type { AudioState } from './use-audio-settings.js';
-import { pushToTalkShortcut } from './use-push-to-talk.js';
+import { pushToTalkShortcut } from './voice-shortcut.js';
 import './audio.css';
 
 function ProviderPicker({ label, value, options, change, ui }: { ui: TextUi;

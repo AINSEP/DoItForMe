@@ -90,9 +90,9 @@ async function wireComputerControl({ ports, integrations, registry, assertSender
   ports: ServicePorts; integrations: Awaited<ReturnType<typeof createDesktopIntegrations>>; registry: DesktopRegistry;
   assertSender: (input: { event: IpcMainInvokeEvent }) => void; readyRuntime: ReturnType<typeof createDesktopAgentRuntime>;
 }) {
-  const { db, packages, observePluginChange, modes } = integrations;
+  const { db, packages, observePluginChange, modes, approveActive } = integrations;
   const computer = await wireComputerUse({ db, packages, registry, assertSender, userData: ports.userData, ipcMain: ports.ipcMain,
-    publishChange: ports.publishChange, env: ports.runtimeEnv, modes, readPath: async () => (await readyRuntime).readPath(), controls: ports.computerControls, providerOverride: ports.computerProvider });
+    publishChange: ports.publishChange, env: ports.runtimeEnv, modes, readPath: async () => (await readyRuntime).readPath(), controls: ports.computerControls, approveActive, providerOverride: ports.computerProvider });
   observePluginChange(computer.refresh);
   return computer;
 }

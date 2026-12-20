@@ -102,11 +102,18 @@ function McpCredentialForm({ ui, source, bridge, busy, run }: { source: McpSourc
 }
 
 function RemoveMcpSource({ ui, source, bridge, busy, run }: { source: McpSourceView; bridge: IntegrationActions; busy: boolean; run: Run } & { ui: ExtensionUi }) {
-  const { useT } = ui;
+  const { ConfirmDialog, useT } = ui;
   const t = useT();
-  return <button className="difm-button" type="button" disabled={busy} onClick={() => {
-    if (source.pluginManaged || window.confirm(t('Move “{name}” to Trash?', { name: source.label }))) run(() => bridge.runRemove({ id: source.id }));
-  }}>{source.pluginManaged ? t('Disconnect plugin account') : t('Move server to Trash')}</button>;
+  const [confirming, setConfirming] = useState(false);
+  const remove = () => run(() => bridge.runRemove({ id: source.id }));
+  return <>
+    <button className="difm-button" type="button" disabled={busy} onClick={source.pluginManaged ? remove : () => setConfirming(true)}>
+      {source.pluginManaged ? t('Disconnect plugin account') : t('Move server to Trash')}
+    </button>
+    <ConfirmDialog open={confirming} title={t('Move “{name}” to Trash?', { name: source.label })}
+      confirmLabel={t('Move to Trash')} cancelLabel={t('Cancel')} pending={busy}
+      onCancel={() => setConfirming(false)} onConfirm={() => { setConfirming(false); remove(); }} />
+  </>;
 }
 
 function McpSourceStatus({ ui, source }: { source: McpSourceView } & { ui: ExtensionUi }) {

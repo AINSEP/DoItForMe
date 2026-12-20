@@ -19,3 +19,8 @@ ignoredBuiltDependencies:
 overrides:
   # Remove when Jini 0.7.9 lands. Excalidraw's pinned Radix Tabs rejects React 19.
   '@excalidraw/excalidraw@0.18.1>@radix-ui/react-tabs@1.0.2': 1.1.0
+  '@mcp-ui/client>zod': ^4
+
+minimumReleaseAgeExclude:
+  - '@jini-ai/core@0.7.31'
+  - '@jini-ai/voice@0.7.31'

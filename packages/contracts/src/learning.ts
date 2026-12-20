@@ -40,6 +40,7 @@ export const learningFeedInput = z.strictObject({
   kind: z.enum(learningKinds).optional(),
   query: z.string().max(240).optional(),
   messageId: z.string().min(1).max(120).optional(),
+  runId: z.string().min(1).max(120).optional(),
   offset: z.number().int().min(0).optional(),
 });
 export const learningEventId = z.strictObject({ id: z.string().min(1).max(120) });

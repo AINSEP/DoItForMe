@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { createMemory, createSqliteMemoryStorage, MemoryInputError, migrateMemory, type Memory } from '@difm/memory';
+import { createMemory, createSqliteMemoryStorage, MemoryCredentialError, migrateMemory, type Memory } from '@difm/memory';
 import { redactSecrets } from '@difm/contracts';
 import type { ChatSqliteTransaction } from './sqlite-port.js';
 
@@ -8,13 +8,14 @@ function safeMemoryText(text: string) {
 }
 
 function checkMemoryDraft({ text }: { text: string }) {
-  if (safeMemoryText(text) !== text) throw new MemoryInputError('Memory appears to contain a credential. Store credentials in the encrypted vault.');
+  if (safeMemoryText(text) !== text) throw new MemoryCredentialError();
 }
 
 function withVaultRedaction(memory: Memory): Memory {
   const safe = <T extends { text: string }>(entry: T): T => ({ ...entry, text: safeMemoryText(entry.text) });
   return {
     ...memory,
+    summary: () => memory.summary((text) => safeMemoryText(text) === text),
     create: (input) => { checkMemoryDraft(input); return memory.create(input); },
     edit: (input) => { checkMemoryDraft(input); return memory.edit(input); },
     propose: (input) => { checkMemoryDraft(input.draft); return memory.propose(input); },

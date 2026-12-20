@@ -51,7 +51,7 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const ports = { ...input, diagnostics, ipcMain: dispatchIpc({ ipcMain: input.ipcMain, dispatch: diagnostics.dispatch }) };
   const { userData, publishChange, word, ipcMain, logger, startupPhase } = ports;
   const approval = slices.chat.bindChatApproval(ports);
-  const integrations = await createDesktopIntegrations({ ...ports, approve: approval.request }).then(startupMilestone('integrationsReady', startupPhase));
+  const integrations = await createDesktopIntegrations({ ...ports, approve: approval.request, approveActive: approval.approveActive }).then(startupMilestone('integrationsReady', startupPhase));
   const { db, file, values, trash, trashChanged, tasks, packages, skills, mcp, secrets, fastApi, cards, mcpRefs, pluginRefs, pluginsChanged, controlStore, scoped } = integrations;
   const selection = createAgentSelectionStore({ userData, values });
   const library = await slices.libraryMedia.startDesktopLibrary({ db, file, userData, changed: libraryDocumentChanged({ publishChange }),

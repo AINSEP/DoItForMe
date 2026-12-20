@@ -23,12 +23,17 @@
 .difm-pdf-find-result:not(:empty) { margin-top: var(--space-1); font-size: var(--text-xs); overflow-wrap: anywhere; }
 .difm-pdf-stage {
   position: relative; flex: 1; min-width: 0; min-height: 0; overflow: auto; overflow-anchor: none;
-  box-sizing: border-box; padding: var(--space-2) var(--space-4);
   background: var(--surface-2);
+}
+.difm-pdf-stage::after { content: ''; display: block; block-size: var(--viewer-overlay-scroll-room, 0px); }
+.difm-pdf-pages {
+  box-sizing: content-box;
+  inline-size: calc(max(1, var(--pdf-scale)) * (100% - 2 * var(--jini-space-4)));
+  padding: var(--jini-space-2) var(--jini-space-4);
 }
 .difm-pdf-paper {
   position: relative; box-sizing: border-box;
-  inline-size: calc(var(--pdf-scale) * 100%); aspect-ratio: 8.5 / 11; margin-inline: auto;
+  inline-size: calc(min(1, var(--pdf-scale)) * 100%); aspect-ratio: 8.5 / 11; margin-inline: auto;
   background: var(--paper); box-shadow: var(--shadow-sm);
 }
 .difm-pdf-paper + .difm-pdf-paper { margin-block-start: var(--space-3); }

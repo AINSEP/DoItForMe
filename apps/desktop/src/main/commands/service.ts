@@ -1,7 +1,7 @@
 import { CommandRefusal } from '@difm/commands';
 import { addressableCommand } from './route-addresses.ts';
 import type { RouteAddresses } from '../route-addresses.ts';
-import { browserAccessInput } from '@difm/contracts';
+import { approvalLifetimeMs, browserAccessInput } from '@difm/contracts';
 import type { BrowserAccess, ApprovalProposal, ApprovalRelay, ApprovalRelayRequest, CommandCaller } from '@difm/contracts';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
@@ -84,7 +84,7 @@ function approvalQueue(changed: () => void) {
   const queue = (proposal: Approval, caller: CommandCaller) => new Promise<boolean>((resolve) => {
     if (caller.signal?.aborted) { resolve(false); return; }
     const expire = () => finish(false, 'expired');
-    const timer = setTimeout(expire, 90_000);
+    const timer = setTimeout(expire, approvalLifetimeMs);
     timer.unref();
     const report = caller.tool?.options?.onApprovalStateChange;
     const finish = (approved: boolean, decision: 'approved' | 'declined' | 'expired' | 'abandoned' = approved ? 'approved' as const : 'declined' as const) => {
@@ -119,12 +119,16 @@ function approvalQueue(changed: () => void) {
 function operationLog(db: DatabaseSync) {
   db.exec(`CREATE TABLE IF NOT EXISTS command_operations (
     id TEXT PRIMARY KEY, command TEXT NOT NULL, actor TEXT NOT NULL, scope TEXT NOT NULL,
-    turn TEXT NOT NULL, risk TEXT NOT NULL, at INTEGER NOT NULL, state TEXT NOT NULL
+    turn TEXT NOT NULL, risk TEXT NOT NULL, at INTEGER NOT NULL, state TEXT NOT NULL, approval_decision TEXT
   ) STRICT`);
-  const write = db.prepare(`INSERT INTO command_operations VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET state = excluded.state, risk = excluded.risk`);
-  return ({ id, command: name, actor, scope, turn, risk, at, state }: Operation) =>
-    { write.run(id, name, actor, scope, turn, risk, at, state); };
+  if (!db.prepare('PRAGMA table_info(command_operations)').all().some(({ name }) => name === 'approval_decision')) {
+    db.exec('ALTER TABLE command_operations ADD COLUMN approval_decision TEXT');
+  }
+  const write = db.prepare(`INSERT INTO command_operations
+    (id, command, actor, scope, turn, risk, at, state, approval_decision) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET state = excluded.state, risk = excluded.risk, approval_decision = excluded.approval_decision`);
+  return ({ id, command: name, actor, scope, turn, risk, at, state, approvalDecision }: Operation) =>
+    { write.run(id, name, actor, scope, turn, risk, at, state, approvalDecision ?? null); };
 }
 
 function rendererRelay<T>({ changed, navigationTarget }: {

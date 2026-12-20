@@ -38,7 +38,7 @@
   color: var(--fg-2);
   cursor: pointer;
 }
-.jini-agent-plugin-source-modal :is([data-preview-modal-close], [data-preview-modal-stage-fullscreen], [data-preview-modal-tab], .jini-agent-plugin-source-content-header button):hover { background: var(--surface-2); }
+.jini-agent-plugin-source-modal :is([data-preview-modal-close], [data-preview-modal-stage-fullscreen], [data-preview-modal-tab], .jini-agent-plugin-source-content-header button):hover { background: var(--hover-bg); }
 .jini-agent-plugin-source-modal [data-preview-modal-tab='active'] { background: var(--selected-bg); color: var(--fg); font-weight: var(--weight-semibold); }
 .jini-agent-plugin-source-modal [data-preview-modal-stage-fullscreen] { position: absolute; z-index: 1; top: 9px; right: 12px; }
 .jini-agent-plugin-source-modal [data-preview-modal-stage] { background: var(--surface); color: var(--fg); }
@@ -54,7 +54,7 @@
   height: 100%;
   min-height: 0;
 }
-.jini-agent-plugin-source-files { overflow: auto; padding-block: var(--space-2); border-right: 1px solid var(--border); background: var(--surface-2); }
+.jini-agent-plugin-source-files { overflow: auto; padding-block: var(--space-2); border-right: var(--border-width) solid var(--border); background: var(--surface); }
 .jini-agent-plugin-source-tree { --tree-indent: 12px; font: var(--font-code); }
 .jini-agent-plugin-source-tree-row {
   display: flex;
@@ -66,9 +66,9 @@
   color: var(--fg-2);
   cursor: pointer;
 }
-.jini-agent-plugin-source-tree-row:hover { background: var(--surface-3); }
+.jini-agent-plugin-source-tree-row:hover { background: var(--hover-bg); }
 .jini-agent-plugin-source-tree-row[aria-selected='true'] { background: var(--selected-bg); color: var(--fg); font-weight: var(--weight-semibold); }
-.jini-agent-plugin-source-tree-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.jini-agent-plugin-source-tree-row:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: -2px; }
 .jini-agent-plugin-source-tree-indent { flex: none; align-self: stretch; background: repeating-linear-gradient(to right, transparent 0 5px, var(--border-strong) 5px 6px, transparent 6px 12px); }
 .jini-agent-plugin-source-tree-twistie { flex: 0 0 16px; }
 .jini-agent-plugin-source-tree-icon { flex: none; color: var(--muted); }
@@ -79,7 +79,7 @@
 .jini-agent-plugin-source-content-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) 56px var(--space-2) var(--space-4); border-bottom: 1px solid var(--border); }
 .jini-agent-plugin-source-content-header h3 { margin: 0; font: var(--weight-semibold) var(--text-sm)/var(--leading-normal) var(--font-mono); overflow-wrap: anywhere; }
 .jini-agent-plugin-source-content-header button { font-size: var(--text-xs); }
-.jini-agent-plugin-source-content-header button[aria-pressed='true'] { border-color: var(--border-strong); background: var(--surface-2); }
+.jini-agent-plugin-source-content-header button[aria-pressed='true'] { border-color: var(--border); background: var(--selected-bg); }
 .jini-agent-plugin-source-browser p[role] { padding: var(--space-1-5) var(--space-4); color: var(--muted); }
 .jini-agent-plugin-source-content .code-viewer {
   display: grid;
@@ -90,7 +90,7 @@
   font: var(--weight-regular) var(--text-xs)/var(--leading-relaxed) var(--font-mono);
 }
 .jini-agent-plugin-source-content .code-viewer code { display: block; padding: var(--space-3) var(--space-4); white-space: pre; }
-.jini-agent-plugin-source-content :is(.gutter, .jini-code-viewer__line-number) { position: sticky; left: 0; text-align: right; color: var(--muted); user-select: none; background: var(--surface-2); border-right: 1px solid var(--border); }
+.jini-agent-plugin-source-content :is(.gutter, .jini-code-viewer__line-number) { position: sticky; left: 0; text-align: right; color: var(--muted); user-select: none; background: var(--surface); border-right: var(--border-width) solid var(--border); }
 .jini-agent-plugin-source-content .jini-code-viewer--wrap { grid-template-columns: auto minmax(0, 1fr); align-content: start; padding-block: var(--space-3); }
 .jini-code-viewer__line-number { padding-inline: var(--space-2-5); }
 .jini-code-viewer__line-content { padding-inline: var(--space-4); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -124,6 +124,6 @@
 .difm-plugin-control-grants fieldset label { display: flex; align-items: start; font-weight: 400; overflow-wrap: anywhere; }
 .difm-plugin-control-grants label small { display: block; color: var(--muted); }
 .difm-plugin-layer > .difm-button { justify-self: start; }
-.difm-overlay-conflict { display: grid; gap: var(--space-2); background: var(--surface-2); padding: var(--space-3); border-radius: var(--r-sm); }
+.difm-overlay-conflict { display: grid; gap: var(--space-2); background: var(--surface); border: var(--border-width) solid var(--border); padding: var(--space-3); border-radius: var(--r-sm); }
 .difm-overlay-conflict pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .difm-package-review-actions { display: inline-flex; align-items: center; gap: var(--space-2); }

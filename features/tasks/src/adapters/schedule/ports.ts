@@ -24,6 +24,7 @@ export interface ScheduleSkills {
 export interface ScheduleDeliveryPort {
   record(input: { run: Run; schedule: DesktopSchedule; text?: string; label: string; posts?: WatchPost[] }): void;
   status(run: Run): ScheduleHistory['delivery'];
+  revision(input: { id: string }): string;
   retry(input: { id: string }): void;
 }
 export interface ScheduleTrashPort {

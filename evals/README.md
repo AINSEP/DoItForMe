@@ -1,5 +1,7 @@
 # evals
 
+`pnpm run evals --engine opencode --suite nav-matrix` runs the Codex variants of the navigation cases through OpenCode with the Codex time budgets. Use a configured OpenCode provider model. Set `DIFM_EVAL_MODEL` to a regular expression matching its label in the model picker. The `ainsep` and `demo` suites require Claude Code or Codex for per-run browser isolation.
+
 All hand-check and chat-test scripts MUST use `evals/lib/chat-check.mjs`.
 No ad-hoc scratch scripts, no sleep loops, no waiting on process exit.
 It owns approval-card clicks, per-turn timeouts, a hard watchdog and a browser shutdown that really exits.

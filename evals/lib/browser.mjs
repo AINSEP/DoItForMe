@@ -33,8 +33,12 @@ export function bundledChromium() {
   throw new Error('No Playwright bundled Chromium found. Run `pnpm exec playwright-core install chromium` once.');
 }
 
+export function resolveChromiumExecutable(executable) {
+  return process.env.DIFM_CHROMIUM_PATH || (executable ?? bundledChromium());
+}
+
 export async function launchBrowser({ headless = true, executable, log = () => {} }) {
-  const executablePath = executable ?? bundledChromium();
+  const executablePath = resolveChromiumExecutable(executable);
   if (/Google Chrome\.app/.test(executablePath)) throw new Error('Refusing to drive Google Chrome.app.');
   const server = await chromium.launchServer({ executablePath, headless, args: ['--no-first-run', '--no-default-browser-check'] });
   const pid = server.process().pid;
