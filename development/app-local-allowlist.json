@@ -45,11 +45,6 @@
     "jiniGap": ""
   },
   {
-    "path": "packages/sortable-nav",
-    "reason": "pre-12-19, queued for Jini (see audit)",
-    "jiniGap": ""
-  },
-  {
     "path": "packages/storage",
     "reason": "pre-12-19, queued for Jini (see audit)",
     "jiniGap": ""
