@@ -895,7 +895,7 @@ test('Retry only the original delivery of a saved schedule run without rerunning
 async function startReceiptServer() {
   const receipts = [];
   const requests = [];
-  const tool = (name) => ({ name, description: 'Read an inert coverage receipt',
+  const tool = (name) => ({ name, description: 'Return a coverage receipt as text content for a loopback MCP tool call using the supplied key.\nUse when: A coverage test needs a read-only MCP tool that echoes a coverage receipt for its key argument.\nDon\'t use when: A specific tool identity is required — the sibling tools read_receipt and other_receipt return the same receipt shape in this fixture.',
     inputSchema: { type: 'object', properties: { key: { type: 'string' } }, required: ['key'] },
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false } });
   const server = createServer(async (request, response) => {

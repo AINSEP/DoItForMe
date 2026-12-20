@@ -27,12 +27,12 @@ export function registerLocalAccess({ registry, values, changed, host }: {
   const read = ({ actor, origin }: CommandCaller) => localAccess === 'locked' && host && actor === 'user' && origin === 'renderer'
     ? { localAccess, mcpToken: host.mcpToken } : { localAccess };
   registry.register(command({
-    id: 'settings.local_access.get', description: 'Check whether local API and MCP access is open or locked.',
+    id: 'settings.local_access.get', description: 'Check whether local HTTP API and MCP access is currently open or locked.\nUse when: diagnosing local MCP 401/403 authentication errors or verifying the current local API security mode.\nDon\'t use when: changing local access between open and locked — use settings.local_access.set instead; reading display or appearance preferences — use settings.get instead.\nArguments: none; pass an empty object {}.\nReturns: object with localAccess ("open" or "locked"); mcpToken is included only for user-initiated renderer calls when locked, never returned to agents.\nSide effects: none (read-only); does NOT change local access settings or reveal tokens to agents.\nFails when: unexpected arguments are passed (INPUT).\nKeywords: local api access, mcp lock status, local token mode. Example requests: "Is local API access locked right now?"; "Check why local MCP returned 401".',
     risk: 'read', input: z.strictObject({}), example: {}, output: status,
     apply: (_, caller) => read(caller),
   }));
   registry.register(command({
-    id: 'settings.local_access.set', description: 'Lock local access or allow all local programs to use the API.',
+    id: 'settings.local_access.set', description: 'Switch local HTTP API and MCP access between locked (token required) and open (any local program).\nUse when: the user asks to lock down local API/MCP access immediately or allow local programs without a token.\nDon\'t use when: only checking the current access mode — use settings.local_access.get instead; changing display settings — use settings.set instead.\nArguments: localAccess (required: "locked" to require credentials immediately, or "open" to allow all local programs).\nReturns: object with localAccess ("open" or "locked") and optional mcpToken (only for user renderer calls when locked).\nSide effects: persists localAccess and localAccessLock in app values, updates the running local HTTP host mode, and emits an app-data change event.\nFails when: localAccess is missing or not "open" or "locked" (INPUT), or an undo is running (BUSY).\nKeywords: lock local api, unlock mcp access, local security setting. Example requests: "Lock local API access so programs need a token"; "Allow local tools to connect without a token".',
     risk: 'local-reversible', input: setting, example: { localAccess: 'locked' }, output: status,
     apply: (input, caller) => {
       save(input.localAccess);

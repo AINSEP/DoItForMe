@@ -192,7 +192,7 @@ async function checkOAuth(db: DatabaseSync, userData: string) {
         if (message.id === undefined) return new Response(null, { status: 202 });
         const result = message.method === 'initialize'
           ? { protocolVersion: message.params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'Fixture MCP', version: '1' } }
-          : { tools: [{ name: 'fixture_read', description: 'Synthetic fixture', inputSchema: { type: 'object' } }] };
+          : { tools: [{ name: 'fixture_read', description: 'Advertise a synthetic fixture_read tool for an OAuth and vault migration check.\nUse when: The OAuth fixture needs an MCP catalog entry that lists one synthetic read tool.\nDon\'t use when: A real MCP tool call is needed — this HTTP stub only returns fixture metadata and defines no other tools.', inputSchema: { type: 'object' } }] };
         return Response.json({ jsonrpc: '2.0', id: message.id, result });
       } }),
     });
