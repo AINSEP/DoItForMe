@@ -178,7 +178,7 @@ export function createDesktopCommands({ db, changed, approve, navigationTarget, 
     },
   }));
   if (testAgentSelfApprove) registry.register(command({
-    id: 'commands.pendingApproval', description: 'Find workspace approvals pending for the current test run.',
+    id: 'commands.pendingApproval', description: 'Test-only command that lists workspace command approvals currently pending for the caller\'s active test run.\nUse when: Running an automated test with testAgentSelfApprove enabled to find the pending approval proposal UUID before calling commands.answer.\nDon\'t use when: Approving or declining a pending command proposal — use commands.answer instead; running outside testAgentSelfApprove test mode — this command is not registered.\nArguments: None (empty object {}).\nReturns: Array of { id, command } objects for pending approvals matching the caller\'s current turn (with command secret-redacted), or an empty array when none are pending or turn is missing.\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code INPUT on unexpected fields, or UNAVAILABLE when testAgentSelfApprove is false or the command is disabled.\nKeywords: pending test approvals, list queued approvals, test approval id, command approval queue. Examples: "List pending command approvals for this test run"; "Find the approval ID waiting for the current run".',
     input: z.strictObject({}), output: z.array(z.object({ id: z.uuid(), command: z.string() })), risk: 'read',
     apply: (_, { turn }) => turn ? approvals.forRun(turn) : [],
   }));
