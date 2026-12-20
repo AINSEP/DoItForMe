@@ -52,6 +52,15 @@
           "Email this command as the subject or plain-text body to {account}": "Sende diesen Befehl als Betreff oder als Nur-Text-Inhalt per E-Mail an {account}",
           "Email sender authentication setup": "E-Mail-Absenderauthentifizierung einrichten",
           "Email": "E-Mail"
+        },
+        "fr": {
+          "Read authenticated mail from one paired sender and send results back in the same email thread.": "Lisez les e-mails authentifiés d'un expéditeur appairé et renvoyez les résultats dans le même fil de discussion.",
+          "Paste one-line JSON with address, imap, smtp, and authservId. See the channel-setup skill for the fields and mail server requirements.": "Collez un JSON sur une ligne avec address, imap, smtp et authservId. Consultez la compétence channel-setup pour les champs et les exigences du serveur de messagerie.",
+          "IMAP and SMTP credentials": "Identifiants IMAP et SMTP",
+          "mailbox": "boîte aux lettres",
+          "Email this command as the subject or plain-text body to {account}": "Envoyez cette commande par e-mail à {account} comme objet ou en corps de texte brut",
+          "Email sender authentication setup": "Configuration de l'authentification de l'expéditeur d'e-mail",
+          "Email": "E-mail"
         }
       },
       "provides": [

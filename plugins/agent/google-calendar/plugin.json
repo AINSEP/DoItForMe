@@ -54,6 +54,22 @@
           "This will change a Google Calendar event and may notify guests. Review the calendar, event details, and notification setting.": "Dadurch wird ein Google Calendar-Termin geändert und Gäste werden möglicherweise benachrichtigt. Prüfe den Kalender, die Termindetails und die Benachrichtigungseinstellung.",
           "plan-my-day": "Meinen Tag planen",
           "find-a-meeting-time": "Besprechungszeit finden"
+        },
+        "fr": {
+          "Find meeting times, plan a day around calendar events, and draft or review calendar changes.": "Trouvez des créneaux de réunion, planifiez une journée autour des événements du calendrier et rédigez ou révisez les modifications du calendrier.",
+          "Connect Google Calendar": "Connecter Google Calendar",
+          "Save your Desktop app OAuth client using the two Google Calendar credential cards, then sign in to your Google account in the browser.": "Enregistrez votre client OAuth d'application de bureau dans les deux cartes d'identifiants Google Calendar, puis connectez-vous à votre compte Google dans le navigateur.",
+          "Save the Google Calendar OAuth client ID": "Enregistrer l'ID client OAuth de Google Calendar",
+          "Google OAuth client ID": "ID client OAuth Google",
+          "Use the Desktop app OAuth client from a Google Cloud project with the Google Calendar API enabled.": "Utilisez le client OAuth d'application de bureau d'un projet Google Cloud avec l'API Google Calendar activée.",
+          "Enter the Client ID from Google Auth Platform → Clients. Use the same Desktop app client for both credential cards.": "Saisissez l'ID client depuis Google Auth Platform → Clients. Utilisez le même client d'application de bureau pour les deux cartes d'identifiants.",
+          "Manage OAuth clients": "Gérer les clients OAuth",
+          "Save the Google Calendar OAuth client secret": "Enregistrer le secret client OAuth de Google Calendar",
+          "Google OAuth client secret": "Secret client OAuth Google",
+          "Use the Client Secret for the Desktop app OAuth client whose ID you saved.": "Utilisez le secret client du client OAuth d'application de bureau dont vous avez enregistré l'ID.",
+          "Enter the Client Secret in this card, keeping it out of chat and project files.": "Saisissez le secret client dans cette carte, sans le mettre dans le chat ni dans les fichiers du projet.",
+          "This will change a Google Calendar event and may notify guests. Review the calendar, event details, and notification setting.": "Cela modifiera un événement Google Calendar et pourra notifier les invités. Vérifiez le calendrier, les détails de l'événement et le paramètre de notification.",
+          "plan-my-day": "Planifier ma journée"
         }
       },
       "displayName": "Google Calendar",

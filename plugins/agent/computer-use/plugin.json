@@ -52,6 +52,10 @@
         "de": {
           "Computer Use": "Computernutzung",
           "Operate granted desktop apps through a host-controlled computer-use session.": "Bediene freigegebene Desktop-Apps in einer vom Host gesteuerten Computernutzungssitzung."
+        },
+        "fr": {
+          "Computer Use": "Utilisation de l'ordinateur",
+          "Operate granted desktop apps through a host-controlled computer-use session.": "Utilisez des applications de bureau autorisées dans une session d'utilisation de l'ordinateur contrôlée par l'hôte."
         }
       },
       "provides": [
