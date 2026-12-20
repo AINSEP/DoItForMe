@@ -2405,6 +2405,9 @@ packages:
       react-dom:
         optional: true
 
+  '@jini-ai/core@0.7.28':
+    resolution: {integrity: sha512-j1ufYStYL8EfVNy7tyLIHkIOaPeVmtF1YNkEFkI+EYpz7GOhb8Vqnw/4+ZZD87Aomr5dhwiQzg1kPOh2Jzxfqw==}
+
   '@jini-ai/core@0.7.32':
     resolution: {integrity: sha512-csh3kIqzlQKntYZfEAtxZYfY3tbwpheaf40jGTQF7wYYZ3RKGoTBRD/d4FCYAIZsZ6n8EUU0wGMto1aZMcO1rw==}
 
@@ -9391,6 +9394,8 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
       - typescript
+
+  '@jini-ai/core@0.7.28': {}
 
   '@jini-ai/core@0.7.32': {}
 
