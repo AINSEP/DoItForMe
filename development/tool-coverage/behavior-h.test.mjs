@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
-import { setTimeout as delay } from 'node:timers/promises';
 import { after, before } from 'node:test';
 import { createFixture } from './fixture.mjs';
-import { credential, telegramFixture } from './fixture-telegram.mjs';
 import { coverageTests } from './record.mjs';
 
 const directory = process.env.DIFM_COVERAGE_EVIDENCE;
@@ -12,7 +10,6 @@ let fixture;
 let server;
 let url;
 const posts = [];
-const telegram = telegramFixture();
 const test = coverageTests(directory, () => fixture?.page);
 const title = 'Harbor workshop';
 const page = `<!doctype html>
@@ -30,15 +27,6 @@ const page = `<!doctype html>
   </script>`;
 
 async function serve(request, response) {
-  if (request.url.startsWith('/bot')) {
-    try {
-      response.setHeader('Content-Type', 'application/json');
-      response.end(await telegram.respond(request));
-    } catch (error) {
-      response.writeHead(400).end(JSON.stringify({ ok: false, error: error.message }));
-    }
-    return;
-  }
   response.setHeader('Content-Type', 'text/html; charset=utf-8');
   if (request.method === 'POST' && request.url === '/receipt') {
     request.setEncoding('utf8');
@@ -220,36 +208,3 @@ taskTest('taskRun.draft', 'Save a screening draft on the active task and read it
   assert.equal(after.current.key, 'screen');
   assert.deepEqual(after.drafts, [{ id: draft.id, kind: 'Screening', content, state: 'draft' }]);
 });
-
-test('Save a CSV attachment during a paired phone run and deliver its exact bytes',
-  ['phone.saveAttachment'], async () => {
-    const phone = await createFixture(directory, 'phone', { telegramOrigin: new URL(url).origin });
-    try { await verifyPhoneAttachment(phone); }
-    finally { await phone.close(); }
-  });
-
-async function verifyPhoneAttachment(phone) {
-  const { challenge, account } = await phone.page.evaluate(async (credential) => {
-    await window.difm.chat.saveSelection({ agentId: 'claude' });
-    const request = (input) => window.difm.messaging.request({ id: 'telegram', ...input });
-    await request({ action: 'connect', credential });
-    return request({ action: 'pair' });
-  }, credential);
-  assert.equal(account.label, 'tool_coverage_bot');
-  telegram.send('/pair ' + challenge.code);
-  await (await phone.page.waitForFunction(async () =>
-    (await window.difm.messaging.request({ id: 'telegram', action: 'status' })).paired,
-  null, { polling: 250, timeout: 15000 })).dispose();
-
-  const name = 'Harbor seats.csv';
-  await phone.phoneTurn(telegram.send, async (turn) => {
-    const result = await invoke(turn)('phone.saveAttachment', {
-      name, format: 'csv', rows: [['Session', 'Seats'], ['Morning', '4']],
-    });
-    assert.equal(result.name, name);
-  });
-  for (let n = 0; n < 80 && !telegram.attachments.length; n++) await delay(250);
-  assert.deepEqual(telegram.attachments, [
-    { chatId: '81', name, mime: 'text/csv', content: '"Session","Seats"\r\n"Morning","4"\r\n' },
-  ]);
-}

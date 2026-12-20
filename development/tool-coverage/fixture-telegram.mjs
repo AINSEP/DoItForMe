@@ -6,6 +6,7 @@ const chat = { id: 81, type: 'private' };
 export function telegramFixture() {
   const updates = [];
   const attachments = [];
+  const polls = [];
   let messageId = 100;
   const send = (text) => updates.push({
     update_id: updates.length + 1,
@@ -17,7 +18,9 @@ export function telegramFixture() {
     getWebhookInfo: () => ({ url: '' }),
     getUpdates: async (request) => {
       const { offset = 0 } = await request.json();
-      return updates.filter(({ update_id }) => update_id >= offset);
+      const messages = updates.filter(({ update_id }) => update_id >= offset);
+      polls.push({ offset, ids: messages.map(({ update_id }) => update_id) });
+      return messages;
     },
     sendMessage: () => ({ chat, message_id: ++messageId }),
     sendDocument: async (request) => {
@@ -38,5 +41,5 @@ export function telegramFixture() {
     });
     return JSON.stringify({ ok: true, result: await methods[method](body) });
   }
-  return { send, respond, attachments };
+  return { send, respond, attachments, polls };
 }
