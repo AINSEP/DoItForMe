@@ -1,3 +1,4 @@
+import { assertMcpCatalogBudget, assertMcpCatalogBytes, uniqueMcpCatalogTools } from '@difm/contracts';
 import { confirmThroughChat } from './service.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -8,6 +9,7 @@ import { buildFederatedMcpRegistrations, defaultFederationMessages } from '@jini
 import { prepareBrowserCatalog } from '../../../../../plugins/agent/ainsep/catalog.mts';
 
 const jini = { createToolRegistry, createToolRegistrationScope, ToolInputError, createToolExecutor, buildFederatedMcpRegistrations, defaultFederationMessages };
+const catalogBudget = { assertMcpCatalogBudget, assertMcpCatalogBytes, uniqueMcpCatalogTools };
 const run = { id: 'fixture-browser-run' };
 const principal = { id: 'desktop-operator', roles: ['owner'] };
 const descriptor = (name: string, properties: Record<string, { type: string }>, example: Record<string, unknown>, readOnlyHint: boolean): RemoteToolDescriptor => ({
@@ -25,7 +27,7 @@ for (const access of ['read-only', 'full', 'none'] as const) {
       descriptor('browser_click', { tabId: { type: 'number' }, ref: { type: 'string' } }, { tabId: 7, ref: 'e1' }, false),
     ];
     const catalog = await prepareBrowserCatalog({
-      access, runId: run.id, isEnabled: () => true, maySend: () => true, jini,
+      access, runId: run.id, isEnabled: () => true, maySend: () => true, jini, catalogBudget,
       limits: { maxTools: 20, maxResultBytes: 32000, connectTimeoutMs: 1000, callTimeoutMs: 1000 },
       session: {
         listTools: async () => tools,
@@ -65,3 +67,42 @@ for (const access of ['read-only', 'full', 'none'] as const) {
     }
   });
 }
+
+const catalogFixture = (tools: RemoteToolDescriptor[]) => prepareBrowserCatalog({
+  runId: run.id, isEnabled: () => true, maySend: () => true, jini, catalogBudget,
+  limits: { maxTools: 512, maxResultBytes: 32000, connectTimeoutMs: 1000, callTimeoutMs: 1000 },
+  session: {
+    listTools: async () => tools,
+    close: async () => {},
+    callTool: async () => ({ content: [], structuredContent: { browsers: [] } }),
+  },
+  confirmCall: () => async () => { throw new Error('Unexpected confirmation'); },
+});
+
+test('browser discovery retains a large valid catalog', async () => {
+  const tools = Array.from({ length: 300 }, (_, index) => descriptor('fixture_' + index, {}, {}, true));
+  assert.equal((await catalogFixture(tools)).descriptors.length, tools.length);
+});
+
+test('browser discovery reports a catalog count beyond its budget', async () => {
+  const tools = Array.from({ length: 513 }, (_, index) => descriptor('fixture_' + index, {}, {}, true));
+  await assert.rejects(catalogFixture(tools), {
+    code: 'MCP_CATALOG_BUDGET', message: 'MCP catalog exceeds 512 tools.',
+  });
+});
+
+test('browser discovery reports a description beyond its budget', async () => {
+  const tool = { ...descriptor('fixture', {}, {}, true), description: 'x'.repeat(2049) };
+  await assert.rejects(catalogFixture([tool]), {
+    code: 'MCP_CATALOG_BUDGET', message: 'MCP tool description exceeds 2048 characters.',
+  });
+});
+
+test('browser discovery reports a catalog beyond its serialized budget', async () => {
+  const tools = Array.from({ length: 300 }, (_, index) => ({
+    ...descriptor('fixture_' + index, {}, {}, true), description: 'é'.repeat(2048),
+  }));
+  await assert.rejects(catalogFixture(tools), {
+    code: 'MCP_CATALOG_BUDGET', message: 'MCP catalog exceeds 1048576 serialized bytes.',
+  });
+});

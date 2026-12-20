@@ -30,6 +30,10 @@ export type McpFailure = {
   readonly reason: 'timeout' | 'not-found' | 'stopped' | 'http' | 'unreadable' | 'unreachable' | 'unknown';
   readonly seconds?: number;
   readonly status?: number;
+} | {
+  readonly reason: 'catalog-budget';
+  readonly code: 'MCP_CATALOG_BUDGET';
+  readonly message: string;
 };
 
 export type McpSourceView = {

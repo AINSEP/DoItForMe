@@ -1,5 +1,6 @@
 import { scheduleRecipe } from './task-recipes.ts';
 import { z } from 'zod';
+import { maxMcpCatalogTools } from './mcp-catalog.js';
 import { pluginUi } from './plugin-ui.js';
 import { audioVoice } from './audio-voice.js';
 import { pluginChannel } from './messaging-channel.ts';
@@ -17,7 +18,7 @@ const oauthEndpoint = z.url({ protocol: /^https$/u }).refine((value) => {
 });
 
 export const pluginOAuth = z.object({
-  proxyServer: name.optional(), origins: z.array(httpsOrigin).max(8), readTools: z.array(name).max(128),
+  proxyServer: name.optional(), origins: z.array(httpsOrigin).max(8), readTools: z.array(name).max(maxMcpCatalogTools),
   confirmation: z.string().trim().min(1).max(500), title: text, description: z.string().max(500), label: text, helpUrl: httpsUrl.optional(),
   registration: z.object({
     authorizationEndpoint: oauthEndpoint, tokenEndpoint: oauthEndpoint,
@@ -71,7 +72,7 @@ export const pluginContributions = z.object({
   actions: z.record(name, z.object({ label: text, quote: name, credentials: z.record(name, name) })).optional(),
   postWrite: z.object({
     tool: name, label: text, settingsFile: z.string().regex(/^skills\/[a-z0-9-]+\/[a-z0-9-]+\.md$/u),
-    commands: z.record(name, z.array(name).max(8)), nativeTools: z.record(name, z.array(name).max(8)),
+    commands: z.record(name, z.array(name).max(64)), nativeTools: z.record(name, z.array(name).max(64)),
   }).optional(),
   computerUse: z.strictObject({ adapter: z.string().regex(/^[\w-]+\.mjs$/u), mcp: z.string().regex(/^[\w-]+\.mjs$/u) }).optional(),
   chatTools: z.record(name, text).optional(),

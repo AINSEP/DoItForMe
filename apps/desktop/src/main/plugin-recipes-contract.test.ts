@@ -21,3 +21,10 @@ test('rejects full browser access, credential-like fields and secrets commands',
   }
   assert.equal(parse({ ...recipe, requires: { tools: ['secrets.get'] } }).success, false);
 });
+
+test('accepts a large plugin tool declaration', () => {
+  const readTools = Array.from({ length: 300 }, (_, index) => 'read_' + index);
+  const fixture = { origins: ['https://example.com'], readTools, confirmation: 'Review.', title: 'Fixture',
+    description: 'Fixture integration', label: 'Fixture' };
+  assert.deepEqual(pluginContributions.parse({ oauth: { fixture } }).oauth?.fixture?.readTools, readTools);
+});

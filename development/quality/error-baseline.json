@@ -50,7 +50,6 @@
     {"rule":"errors/catch-uses-error","file":"apps/desktop/scripts/measure-chat-turns.ts","key":"withHost/done.catch:b1f7303dc5ce75f2b496:5fa8c711247d70f5c653","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"apps/desktop/scripts/measure-chat-turns.ts","key":"withHost/done.catch:b1f7303dc5ce75f2b496:5fa8c711247d70f5c653","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"apps/desktop/src/main/ainsep/service.ts","key":"bindPrepareRun/ReturnStatement:bcea41d140889424616c/session?.close({}).catch:b1f7303dc5ce75f2b496:5fa8c711247d70f5c653","related":[],"value":1},
-    {"rule":"errors/catch-uses-error","file":"apps/desktop/src/main/ainsep/service.ts","key":"bindPrepareRun/ReturnStatement:bcea41d140889424616c:cc499e85e4cd2e52b456","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"apps/desktop/src/main/app-values.ts","key":"readLegacySetting:2c10f662a2c4fb833005","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"apps/desktop/src/main/audio.ts","key":"providerCredential/secrets.resolve({ id: secretId }).catch:b1f7303dc5ce75f2b496:1193b7f146e455598bb4","related":[],"value":1},
     {"rule":"errors/catch-uses-error","file":"apps/desktop/src/main/background-residency.ts","key":"bindBackgroundResidency/attach/save:f7b6353a5675ff77c731","related":[],"value":1},
