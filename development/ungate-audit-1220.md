@@ -31,7 +31,7 @@ Baseline: origin/main at `6b8b6f541310258fa00eee70723e734978f52c58`. Locations b
 | features/extensions/src/adapters/plugins/scoped-controls.ts:87 | Targets need a separate grant and can be restricted by run | VIOLATION | Outstanding. Target grants and the run check still block invocation. |
 | apps/desktop/src/main/desktop-agent-turn-policy.ts:299 | Some engine profiles force browser control off and block external writes | VIOLATION | Outstanding. The turn planner still imposes browser and external-write restrictions. |
 | features/extensions/src/adapters/plugins/archive.ts | ZIP path traversal and aliases are rejected | REAL-SECURITY | Keep |
-| features/extensions/src/adapters/plugins/package-file.ts:7 | Package-preview paths resolve inside the installed root | REAL-SECURITY | Keep |
+| features/extensions/src/adapters/plugins/package-file.ts:7 | Package-preview paths resolve inside the installed root | OWNER-DECIDE | Preserve path containment under the December 20 owner decision |
 | packages/contracts/src/plugin-page.ts:36 | Plugin page definitions require an artifact digest | OWNER-DECIDE | Preserve pending owner decision |
 | docs/PLAN.md:71 | External credentials remain scoped to their host session | ALLOWED-secrets | Keep |
 | packages/contracts/src/plugin-contributions.ts:48 | Unknown fields in feature declarations reject the plugin | VIOLATION | Strip unknown fields while validating the declared controls and URLs |
@@ -51,3 +51,13 @@ Baseline: origin/main at `6b8b6f541310258fa00eee70723e734978f52c58`. Locations b
 The bundled and installed defaults apply to new records. Existing records keep their stored enablement because the database does not distinguish an old default from an explicit user choice. Jini 0.7.33's installed tool-manifest reader already reads `purpose` and `metadata` in `@jini-ai/agent-plugins/lifecycle`. The strict schemas fixed here were in DIFM.
 
 The focused scenarios ran on the original implementations before fixes. The baseline had 11 passes and 9 failures across 20 tests. The branch passed all 20. The staged install behavior test checks that new packages start enabled and still verifies explicit disabling, re-enabling, and removal. The skill-import behavior test now checks that an imported skill starts enabled while its capability grants remain empty. The two display-name deduplication tests were replaced with a search and lookup regression for both distinct IDs.
+
+## Owner decision on approvals and local access
+
+| Path:line | What it controls | Class | Action |
+| --- | --- | --- | --- |
+| features/chat/src/tools/chat-commands.ts:60 | Agent responses to chat approval cards | TEST-ONLY | `DIFM_TEST_AGENT_SELF_APPROVE=1` enables same-run responses. The default requires the owner. |
+| apps/desktop/src/main/commands/service.ts:172 | Agent responses to workspace approval cards | TEST-ONLY | The same switch enables same-run responses. The approval queue still opens. |
+| apps/desktop/src/main/local-access.ts:35 | Agent commands to open and lock local API and MCP access | VIOLATION | Removed the extra approval for opening access. Both modes are callable by the agent. |
+| apps/desktop/src/main/local-access.ts:28 | The raw local MCP bearer token | ALLOWED-secrets | Return it only to the trusted user renderer. |
+| apps/desktop/src/main/adapters/public-web.ts:35 | Public HTTP SSRF protection | OWNER-DECIDE | Preserve public-address validation for outbound requests. |

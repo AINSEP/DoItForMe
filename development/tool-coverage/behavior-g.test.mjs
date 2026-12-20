@@ -995,7 +995,7 @@ test('Do not advertise generic daemon operations that the DIFM bridge does not s
     for (const name of ['start_run', 'get_run', 'cancel_run', 'list_agents']) assert.ok(!active.includes(name), name);
   }));
 
-test('Lock local access from chat and restore it in Settings',
+test('Lock and reopen local access from chat without exposing its bearer token',
   ['settings.local_access.get', 'settings.local_access.set'], async () => {
     const { page, host } = fixture;
     await page.goto(host.url + '/#/settings?tab=local-access');
@@ -1023,16 +1023,10 @@ test('Lock local access from chat and restore it in Settings',
     assert.ok(cookies.some((cookie) => cookie.httpOnly && cookie.sameSite === 'Strict'));
     await page.reload();
     await token.waitFor();
-    let reviewed = false;
-    await withApprovals(async (turn) => {
-      const { invoke } = subject(turn);
-      const result = await approvalCall(invoke('settings.local_access.set', { localAccess: 'open' }), 'confirm', (card) => {
-        assert.match(card, /Unlock local access/u);
-        assert.match(card, /Any local program/u);
-        reviewed = true;
-      });
-      assert.deepEqual(result, { localAccess: 'open' });
+    await fixture.turn(async (turn) => {
+      const { get, invoke } = subject(turn);
+      assert.deepEqual(await get('settings.local_access.get'), { localAccess: 'locked' });
+      assert.deepEqual(await invoke('settings.local_access.set', { localAccess: 'open' }), { localAccess: 'open' });
     });
-    assert.equal(reviewed, true);
     await lock.waitFor();
   });

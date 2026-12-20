@@ -18,5 +18,10 @@
     "file": "apps/desktop/src/main/commands/mcp.ts",
     "from": "task, phone and background runs each have a closed allowlist.",
     "to": "active runs share the same registry. each handler resolves the state it needs when called."
+  },
+  {
+    "file": "apps/desktop/src/main/local-access.ts",
+    "from": "only a confirmed write clears the latch. editing or deleting the preference alone cannot unlock on restart. never re-read a weaker preference during this launch.",
+    "to": "only an explicit command clears the latch. editing or deleting the preference alone cannot unlock on restart. never re-read a weaker preference during this launch."
   }
 ]
