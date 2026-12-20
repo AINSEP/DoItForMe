@@ -122,7 +122,11 @@ export class ChatSession<Deck, Format extends string> implements ChatDelivery, C
   }
 
   #start({ input, owner }: { input: RunAgentInput; owner: string }) {
-    if (this.#active.has(input.threadId)) throw new Error('The assistant is still finishing the previous reply.');
+    if (this.#active.has(input.threadId)) {
+      throw Object.assign(new Error('The assistant is still finishing the previous reply. Wait for it to finish before sending another message.'), {
+        code: 'CHAT_RUN_BUSY',
+      });
+    }
     if (this.#stopped.delete(owner + ':' + input.runId)) throw new Error('Stopped by the user.');
     const ports = this.#ports;
     const launch = readStart({ input, selection: ports.selection });

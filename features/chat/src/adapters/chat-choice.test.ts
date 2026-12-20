@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SURFACE_DISMISSED_PARAM, SURFACE_EXCHANGE_ID_PARAM, SURFACE_TYPED_ANSWER_PARAM } from '@jini-ai/core';
-import { approvalAnswer } from '@difm/contracts';
+import { approvalAnswer, chatEs } from '@difm/contracts';
 import { parseUIResource } from '@jini-ai/protocol/mcp-ui';
 import { createChatApprovalCards } from './chat-approval-cards.js';
 
-function setup() {
-  const cards = createChatApprovalCards();
+function setup(locale = 'en') {
+  const cards = createChatApprovalCards({
+    locale: () => locale,
+    t: (key) => locale === 'es' ? chatEs[key as keyof typeof chatEs] ?? key : key,
+  });
   const opened = Promise.withResolvers<unknown>();
   const { signal } = new AbortController();
   const turn = { owner: 'app', threadId: 'synthetic-chat', runId: 'synthetic-run', messageId: 'synthetic-reply',
@@ -75,6 +78,34 @@ test('a choice card in one chat does not block another chat', { timeout: 2000 },
   s.answer(firstId, { [SURFACE_TYPED_ANSWER_PARAM]: 'one' });
   assert.deepEqual(await first, { text: 'one' });
 });
+
+for (const [locale, busy, expired] of [
+  ['en', 'Another approval is waiting in chat. Answer the open card first.',
+    'This approval is no longer available. Ask the assistant for a new card.'],
+  ['es', 'Hay otra aprobación pendiente en el chat. Responde primero a la tarjeta abierta.',
+    'Esta aprobación ya no está disponible. Pide al asistente una tarjeta nueva.'],
+] as const) {
+  test(`a busy choice exchange has a stable code (${locale})`, { timeout: 2000 }, async () => {
+    const s = setup(locale);
+    const input = { turn: s.turn, record: s.record, proposal: { title: 'Details', prompt: 'Value', signal: s.signal } };
+    const first = s.cards.choose(input);
+    const { id } = await s.exchangeFromCard();
+    await assert.rejects(s.cards.choose(input), { code: 'CHAT_CARD_BUSY', message: busy });
+    assert.deepEqual(s.answer(id, { [SURFACE_TYPED_ANSWER_PARAM]: 'one' }), { delivered: true });
+    assert.deepEqual(await first, { text: 'one' });
+  });
+
+  test(`a closed choice exchange has a stable code (${locale})`, { timeout: 2000 }, async () => {
+    const s = setup(locale);
+    const result = s.cards.choose({ turn: s.turn, record: s.record,
+      proposal: { title: 'Details', prompt: 'Value', signal: s.signal } });
+    const { id } = await s.exchangeFromCard();
+    s.answer(id, { [SURFACE_DISMISSED_PARAM]: true });
+    assert.equal(await result, undefined);
+    assert.throws(() => s.answer(id, { [SURFACE_TYPED_ANSWER_PARAM]: 'two' }),
+      { code: 'CHAT_CARD_EXPIRED', message: expired });
+  });
+}
 
 test('a terminal turn cannot open a choice card', async () => {
   const s = setup();

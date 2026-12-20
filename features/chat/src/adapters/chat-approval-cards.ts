@@ -27,6 +27,18 @@ type Ports = { grants: ReturnType<typeof chatApprovalGrants>; changed: () => voi
 type Ask = { turn: ChatAgUiTurn; proposal: ApprovalProposal; record: RecordOutcome };
 type Choose = { turn: ChatAgUiTurn; proposal: ChatChoice; record: RecordOutcome };
 
+function busyCard(t: Text) {
+  return Object.assign(new Error(t('Another approval is waiting in chat. Answer the open card first.')), {
+    code: 'CHAT_CARD_BUSY',
+  });
+}
+
+function expiredCard(t: Text) {
+  return Object.assign(new Error(t('This approval is no longer available. Ask the assistant for a new card.')), {
+    code: 'CHAT_CARD_EXPIRED',
+  });
+}
+
 function reviewData<T>(value: T): T {
   const safe = JSON.stringify(redactData(value));
   // Keep directional controls visible in an approval, including ones supplied by an external tool.
@@ -158,7 +170,7 @@ async function offerRetry({ turn, proposal, record }: Ask, { pending, changed, t
   const retryMs = 300_000;
   const signal = AbortSignal.any([lifetime, AbortSignal.timeout(retryMs)]);
   if (signal.aborted || turn.terminal) return false;
-  if (pending.has(turn.threadId)) throw new Error(t('Another approval is waiting in chat.'));
+  if (pending.has(turn.threadId)) throw busyCard(t);
   const lang = locale();
   const uri: UIResourceUri = `${approvalUriPrefix}${notice.cardId}`;
   const spec = cardSpec(proposal, lang, t);
@@ -229,7 +241,7 @@ async function confirmApproval({ turn, proposal, record, notice, signal, selecti
       },
     }, { emitSurface: async ({ payload }) => {
       signal.throwIfAborted();
-      if (pending.has(turn.threadId)) throw new Error(t('Another approval is waiting in chat.'));
+      if (pending.has(turn.threadId)) throw busyCard(t);
       // A restart keeps the card's place in history but cannot revive the held-open call.
       record(notice.cardId, outcome(unavailable));
       pending.set(turn.threadId, { ...notice, exchangeId, signal, canRemember: Boolean(remember), title: spec.title, selection });
@@ -251,7 +263,7 @@ async function confirmApproval({ turn, proposal, record, notice, signal, selecti
 function deliverDecision({ conversationId, answer }: ApprovalAnswer, { pending, surfaceExchanges, t }: Ports) {
   const exchangeId = answer[SURFACE_EXCHANGE_ID_PARAM];
   const entry = pending.get(conversationId);
-  if (!entry || entry.exchangeId !== exchangeId || entry.signal.aborted) throw new Error(t(unavailable));
+  if (!entry || entry.exchangeId !== exchangeId || entry.signal.aborted) throw expiredCard(t);
   if (entry.retry) return retryDecision(entry, answer, t);
   const cancel = 'decision' in answer && answer.decision === 'cancel';
   const selected = entry.selection?.(answer);
@@ -260,7 +272,7 @@ function deliverDecision({ conversationId, answer }: ApprovalAnswer, { pending, 
   }
   const params = deliveryParams({ answer, entry, t, cancel, selected });
   const delivered = surfaceExchanges.deliver({ exchangeId, principalId: conversationId, params }, { toolId: approvalTool, channel: 'mcp-ui' });
-  if (!delivered.ok) throw new Error(t(unavailable));
+  if (!delivered.ok) throw expiredCard(t);
   selected?.();
   return { delivered: true };
 }
@@ -297,7 +309,7 @@ function decisionParams(answer: ApprovalAnswer['answer'], entry: Pending, t: Tex
 
 function choiceNotice(turn: ChatAgUiTurn, signal: AbortSignal, pending: Ports['pending'], t: Text) {
   if (signal.aborted || turn.terminal || turn.owner !== 'app' || !turn.messageId) return;
-  if (pending.has(turn.threadId)) throw new Error(t('Another approval is waiting in chat.'));
+  if (pending.has(turn.threadId)) throw busyCard(t);
   return { conversationId: turn.threadId, messageId: turn.messageId, cardId: randomUUID() };
 }
 
@@ -320,7 +332,7 @@ async function choose({ turn, proposal, record }: Choose, { t, locale, changed, 
   const binding = { toolId: approvalTool, principalId: turn.threadId };
   const exchange = surfaceExchanges.open({ binding, emit: async ({ payload }) => {
     signal.throwIfAborted();
-    if (pending.has(turn.threadId)) throw new Error(t('Another approval is waiting in chat.'));
+    if (pending.has(turn.threadId)) throw busyCard(t);
     record(notice.cardId, outcome(false));
     pending.set(turn.threadId, { ...notice, exchangeId: exchange.id, signal, canRemember: false, choice: true, title });
     turn.approvalOpened(payload['resource']);

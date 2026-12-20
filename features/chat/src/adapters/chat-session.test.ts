@@ -48,7 +48,7 @@ test('a run in another conversation starts while one conversation is still runni
   session.open({ raw: runInput('chat-b', 'run-b'), owner: 'app', sink: () => {} });
   assert.deepEqual([...runs.keys()], ['chat-a', 'chat-b']);
   assert.throws(() => session.open({ raw: runInput('chat-a', 'run-again'), owner: 'app', sink: () => {} }),
-    /still finishing the previous reply/u);
+    { code: 'CHAT_RUN_BUSY', message: /still finishing the previous reply\. Wait for it to finish/u });
   const stopped = session.stop({ runId: 'run-a', owner: 'app' });
   assert.equal(runs.get('chat-a')?.signal.aborted, true);
   assert.equal(runs.get('chat-b')?.signal.aborted, false);
