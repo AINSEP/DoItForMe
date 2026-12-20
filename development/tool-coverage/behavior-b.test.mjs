@@ -147,8 +147,25 @@ test('PDF autofill asks for unknown values and artwork, reopens the signed copy,
 
       const ready = await get('pdf.signing_state', { id });
       assert.equal(ready.savedSigner, 'Sam Rivera');
-      const filled = await approved('pdf.fill_fields', { id, revision: ready.revision, values: [{ fieldId: address.id, value: answered.value }] },
-        ['Address', '100 Example St'], () => assert.ok(draft().fields.every(({ value }) => !value)));
+      const fill = (revision) => invoke('pdf.fill_fields', { id, revision, values: [{ fieldId: address.id, value: answered.value }] });
+      const beforeFill = draft();
+      assert.ok(beforeFill.fields.every(({ value }) => !value));
+      const pending = fixture.page.waitForFunction(() => window.coverageCards.length || window.coverageCardError, null, { timeout: 7000 });
+      const first = await Promise.race([
+        fill(ready.revision).then((result) => ({ result })),
+        pending.then((handle) => handle.dispose()).then(() => ({})),
+      ]);
+      assert.ok('result' in first, 'Filling a draft should complete without an approval card.');
+      assert.deepEqual(await fixture.page.evaluate(() => window.coverageCards), []);
+      assert.equal(first.result.revision, ready.revision + 1);
+      assert.equal(draft().fields[0].label, 'Address');
+      assert.equal(draft().fields[0].value.text, '100 Example St');
+
+      await invoke('undo.apply');
+      const undone = draft();
+      assert.equal(undone.revision, first.result.revision + 1);
+      assert.deepEqual(undone.fields, beforeFill.fields);
+      const filled = await fill(undone.revision);
       assert.equal(draft().fields[0].value.text, '100 Example St');
       const formattedDate = '12/09/2026';
       const signed = await approved('pdf.fill_and_sign', { id, revision: filled.revision, values: [{ fieldId: date.id, value: '2026-12-09' }] },

@@ -1,7 +1,7 @@
 import { revisionBinding, CommandRefusal, recordedInverse, withCommandUndo } from '@difm/commands';
 import type { PdfSigningDraft, PdfSigningTarget } from '@difm/contracts';
 import { appearanceKey, signingReviewRows } from '../../adapters/pdf/signing-fields.js';
-import { signingFinishBlocker, type SigningBatch, type SigningBatchPlan } from '../../core/pdf-signing-service.js';
+import { signingFinishBlocker, type SigningBatch, type SigningBatchPlan, type SigningBatchTarget } from '../../core/pdf-signing-service.js';
 import { command, jsonOutput, type CommandCaller } from '../command.js';
 import type { PdfSigningCommands } from './command-ports.js';
 import { formReviewRows } from './form-review.js';
@@ -65,26 +65,23 @@ function batchValues(signing: PdfSigningCommands['signing'], input: ReturnType<t
 
 export function registerSigningBatchCommands(ports: PdfSigningCommands) {
   const { registry, signing, requireAccess } = ports;
-  const fill = (input: ReturnType<typeof fillSigningFields.parse>, caller: CommandCaller) => readBatch(ports, input, caller, () => batchValues(signing, input));
   const marks = (input: ReturnType<typeof applySavedSignature.parse>, caller: CommandCaller) =>
     readBatch(ports, input, caller, () => ({ marks: { fieldId: input.fieldId } }));
   const combined = (input: ReturnType<typeof fillAndSign.parse>, caller: CommandCaller) =>
     readBatch(ports, input, caller, () => ({ ...batchValues(signing, input), marks: { fieldId: input.fieldId } }), input);
-  const apply = ({ input }: ReturnType<typeof readBatch>) => {
+  const apply = (input: SigningBatchTarget) => {
     const { draft, undo } = signing.applyBatch(input);
     return withCommandUndo(publicDraft(draft), undo);
   };
   registry.register(command({ output: jsonOutput,
-    id: 'pdf.fill_fields', input: fillSigningFields, risk: 'external', requiresRendererApproval: true,
+    id: 'pdf.fill_fields', input: fillSigningFields, risk: 'local-reversible',
     example: { id: '00000000-0000-4000-8000-000000000001', revision: 1,
       values: [{ fieldId: '00000000-0000-4000-8000-000000000002', value: 'Sam Rivera' }] },
-    description: 'Fill pending non-signature signing-draft fields (and optionally place+fill flat PDF blanks) with one approval.\nUse when: populating text, date, or checkbox fields on a PDF signing draft without signing or finalizing yet.\nDon\'t use when: filling AND signing/finishing in one step (use pdf.fill_and_sign), applying saved signatures/initials (use pdf.apply_saved_signature), or filling an AcroForm without a signing draft (use pdf.fill).\nArguments: `id` (PDF UUID) and `revision` from pdf.signing_state; `values` (`[{ fieldId, value }]`) for existing fields and/or `placements` (`[{ blankId, kind, value }]` using `blankId` from pdf.find_text for flat PDFs). Dates accept clear formats (or default to today on date placements); checkboxes take booleans.\nReturns: public signing draft `{ revision, signer, signedCopy, fields: [{ ..., completed }] }` with undo support before Finish.\nSide effects: updates/creates fields in the PDF signing draft after one approval (external risk, requiresRendererApproval); does not finalize or overwrite the original PDF.\nFails when: CommandRefusal(\'INPUT\') if PDF is already signed, revision is stale, or no eligible fields were supplied; ToolInputError if PDF is inaccessible; CommandApprovalError if declined/cancelled; CommandRefusal(\'CHANGED\') if draft changed before apply; CommandRefusal(\'BUSY\') during undo.\nKeywords: fill signing fields, fill flat pdf, complete form blanks. Example requests: "fill in my name and today\'s date on this PDF draft"; "populate the blanks on this contract without signing yet".',
-    approvalBinding: revisionBinding('1', 'pdf.fill_fields', fillSigningFields, (input, caller) => fill(input, caller).revisionKey),
-    approval: (input, caller) => {
-      const { document, rows } = fill(input, caller);
-      return { title: 'Fill signing fields', confirmLabel: 'Fill fields', detail: `Fill the listed fields in ${document}.`, rows };
-    },
-    apply: (input, caller) => apply(fill(input, caller)), inverse: recordedInverse,
+    description: 'Fill pending non-signature signing-draft fields (and optionally place+fill flat PDF blanks) without an approval card.\nUse when: populating text, date, or checkbox fields on a PDF signing draft without signing or finalizing yet.\nDon\'t use when: filling AND signing/finishing in one step (use pdf.fill_and_sign), applying saved signatures/initials (use pdf.apply_saved_signature), or filling an AcroForm without a signing draft (use pdf.fill).\nArguments: `id` (PDF UUID) and `revision` from pdf.signing_state; `values` (`[{ fieldId, value }]`) for existing fields and/or `placements` (`[{ blankId, kind, value }]` using `blankId` from pdf.find_text for flat PDFs). Dates accept clear formats (or default to today on date placements); checkboxes take booleans.\nReturns: public signing draft `{ revision, signer, signedCopy, fields: [{ ..., completed }] }` with undo support before Finish.\nSide effects: Updates or creates fields in one undoable signing-draft revision and leaves the original PDF untouched.\nFails when: CommandRefusal(\'INPUT\') if PDF is already signed, revision is stale, or no eligible fields were supplied; ToolInputError if PDF is inaccessible; CommandRefusal(\'BUSY\') during undo.\nKeywords: fill signing fields, fill flat pdf, complete form blanks. Example requests: "fill in my name and today\'s date on this PDF draft"; "populate the blanks on this contract without signing yet".',
+    apply: (input, caller) => {
+      readBatchDraft(ports, input, caller);
+      return apply({ id: input.id, revision: input.revision, batch: batchValues(signing, input) });
+    }, inverse: recordedInverse,
   }));
   registry.register(command({ output: jsonOutput,
     id: 'pdf.apply_saved_signature', input: applySavedSignature, risk: 'external', requiresRendererApproval: true,
@@ -94,7 +91,7 @@ export function registerSigningBatchCommands(ports: PdfSigningCommands) {
       const { document, rows } = marks(input, caller);
       return { title: 'Apply saved signature', confirmLabel: 'Apply saved marks', detail: `Apply the listed saved marks in ${document}.`, rows };
     },
-    apply: (input, caller) => apply(marks(input, caller)), inverse: recordedInverse,
+    apply: (input, caller) => apply(marks(input, caller).input), inverse: recordedInverse,
   }));
   registry.register(command({ output: jsonOutput,
     id: 'pdf.fill_and_sign', input: fillAndSign, risk: 'external', requiresRendererApproval: true,

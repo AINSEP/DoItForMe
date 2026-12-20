@@ -1530,7 +1530,7 @@
         "pdf.apply_saved_signature",
         "pdf.fill_and_sign"
       ],
-      "note": "Chat applies ordinary field values or eligible saved marks in batches after approval. The owner supplies any new artwork."
+      "note": "Chat fills ordinary draft fields in undoable batches. Applying eligible saved marks requires approval. The owner supplies any new artwork."
     },
     "ipc difm:pdf:sign-update/clear": {
       "reason": "human-signature",
