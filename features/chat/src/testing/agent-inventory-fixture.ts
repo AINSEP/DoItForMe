@@ -23,7 +23,7 @@ const listedOpenCodeModels = [
 function openCodeScan({ models, providers = [], source, preferred }: {
   models: string[]; providers?: string[]; source?: 'cli' | 'cli-cache'; preferred?: string;
 }) {
-  const rows = models.map((id) => ({ id, label: id, reasoning: [] }));
+  const rows = models.map((id) => ({ id, label: id, reasoning: [], identityKind: 'concrete' as const }));
   return bindAgentScan({
     providers: async () => providers,
     resolveLaunch: ({ def }) => ({ launchPath: def.id === 'opencode' ? '/test/bin/opencode' : null }),
