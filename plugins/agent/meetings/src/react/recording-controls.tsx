@@ -84,8 +84,8 @@ function RecordingTranscription({ bridge, file, close, submit, ui, useProviders 
 
 // Mirrors CommandApprovalError: a proposal the owner did not accept is not a fault.
 const unaccepted = new Set([
-  'Command approval was declined by the owner, so nothing ran. Do not ask again unless the owner wants it.',
-  'Command approval expired: nobody answered in time, so nothing ran. You can ask again if the change is still wanted.',
+  'Command approval was declined, so nothing ran.',
+  'Command approval expired before anyone answered, so nothing ran.',
   'Command approval was not given, so nothing ran.',
 ]);
 

@@ -8,6 +8,7 @@ import type { CommandCaller, DesktopRegistry } from './service.ts';
 import { CommandRefusal, META_TOOLS, type McpToolDef } from '@jini-ai/mcp';
 import { createCommandSurface } from '@jini-ai/mcp/zod';
 import { priorFailure, refusalMessage } from '../composition/diagnostics/dispatcher.ts';
+import { approvalAdvice } from '../composition/diagnostics/catalog.ts';
 import { randomUUID } from 'node:crypto';
 import { rankingVocabulary } from './catalog.ts';
 import { commandUsage } from './command-usage.ts';
@@ -190,7 +191,11 @@ type DispatchReply = { ok: true; output?: unknown } | { ok: false; code: string;
 function dispatchRefusal(error: unknown): DispatchReply {
   const failure = priorFailure(error);
   if (failure?.kind === 'refusal') return { ok: false, code: failure.error.code, message: refusalMessage(failure.error) };
-  const code = error instanceof CommandApprovalError ? error.status : error instanceof RegistryRefusal ? error.code : 'command_failed';
+  if (error instanceof CommandApprovalError) {
+    const message = [error.message, approvalAdvice(error.status)].filter(Boolean).join(' ');
+    return { ok: false, code: error.status, message };
+  }
+  const code = error instanceof RegistryRefusal ? error.code : 'command_failed';
   return { ok: false, code, message: error instanceof Error ? error.message : 'The command failed.' };
 }
 function makeDispatchBridge({ registry, scopeOf, guidance }: {

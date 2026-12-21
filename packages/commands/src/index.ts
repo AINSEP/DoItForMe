@@ -233,8 +233,8 @@ function undoFailure({ command, error, reported }: { command: string; error: unk
 export class StaleInverseError extends Error {}
 
 const approvalFailures = {
-  declined: 'Command approval was declined by the owner, so nothing ran. Do not ask again unless the owner wants it.',
-  expired: 'Command approval expired: nobody answered in time, so nothing ran. You can ask again if the change is still wanted.',
+  declined: 'Command approval was declined, so nothing ran.',
+  expired: 'Command approval expired before anyone answered, so nothing ran.',
   cancelled: 'Command approval was cancelled.',
   'not-approved': 'Command approval was not given, so nothing ran.',
 };

@@ -58,6 +58,11 @@ const codes = {
   DIFM_TOO_LARGE: sentence(413, { message: 'The request is larger than this action accepts.', action: 'Send less data or fewer files.' }),
 };
 
+/** What an AI should do after a refused approval. Kept off the error message because people read that too. */
+export function approvalAdvice(status: CommandApprovalError['status']): string | undefined {
+  return status === 'cancelled' ? undefined : codes[approvalCodes[status]].action;
+}
+
 export const catalog = createErrorCatalog({
   sentences: [defineErrorSentences({ domain: 'DIFM', codes })],
   scopes: [defineErrorScope({ scope, bindings: [

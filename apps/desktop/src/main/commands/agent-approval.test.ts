@@ -7,6 +7,7 @@ import type { TaskArtifact } from '@difm/contracts';
 import { registerTaskDraftCommands } from '@difm/tasks/tools';
 import { z } from 'zod';
 import { approvalLifetimeMs, type CommandCaller } from '@difm/contracts';
+import { bindCommandSurface } from './mcp.ts';
 import { createDesktopCommands } from './service.ts';
 
 const command = defineCommand<Caller>();
@@ -182,12 +183,13 @@ function queuedApproval(t: TestContext) {
     agentNeedsPerson: true, approvalBinding: { definitionVersion: '1', freshness: { kind: 'stateless', reason: 'The fixture counts writes.' } },
     input: z.strictObject({}), output: z.number(), apply: () => ++writes }));
   t.after(() => { desktop.close(); db.close(); });
+  const awaitingCard = <T>(start: () => T) => {
+    cardShown = new Promise<void>((resolve) => { showCard = resolve; });
+    return start();
+  };
   return {
-    desktop, writes: () => writes,
-    invoke: (caller: Caller) => {
-      cardShown = new Promise<void>((resolve) => { showCard = resolve; });
-      return desktop.registry.invoke(id, {}, caller);
-    },
+    desktop, writes: () => writes, awaitingCard,
+    invoke: (caller: Caller) => awaitingCard(() => desktop.registry.invoke(id, {}, caller)),
     waitForCard: async () => {
       await cardShown;
       const [card] = desktop.state().approvals;
@@ -227,8 +229,8 @@ test('declining or closing the desktop approval queue leaves the requested state
   assert.deepEqual(desktop.state().approvals, []);
 });
 
-const declinedMessage = 'Command approval was declined by the owner, so nothing ran. Do not ask again unless the owner wants it.';
-const expiredMessage = 'Command approval expired: nobody answered in time, so nothing ran. You can ask again if the change is still wanted.';
+const declinedMessage = 'Command approval was declined, so nothing ran.';
+const expiredMessage = 'Command approval expired before anyone answered, so nothing ran.';
 
 test('the desktop queue tells a declined card, an expired card and a stopped run apart', { timeout: 2_000 }, async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
@@ -249,6 +251,38 @@ test('the desktop queue tells a declined card, an expired card and a stopped run
   await assert.rejects(stopped, { status: 'cancelled', message: 'Command approval was cancelled.' });
   assert.equal(writes(), 0);
   assert.deepEqual(desktop.state().approvals, []);
+});
+
+test('the AI dispatch reply for a declined or expired approval says whether to ask again', { timeout: 2_000 }, async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { desktop, awaitingCard, waitForCard, writes } = queuedApproval(t);
+  const abort = new AbortController();
+  t.after(() => abort.abort());
+  const surface = bindCommandSurface({ registry: desktop.registry, keywords: () => ({}),
+    scopeOf: () => ({ libraryChatId: 'fixture-chat', toolProfile: 'full', externalWritesAllowed: true }) });
+  const runId = 'agent-run';
+  const dispatch = () => awaitingCard(() => surface.executeTool({
+    runId, commit: (data, signal) => surface.bridge.handler({
+      executionId: randomUUID(), principal: { id: 'desktop-operator', roles: ['owner'] }, run: { id: runId },
+      input: data, signal: signal ?? abort.signal,
+    }),
+  }, { name: 'execute_delegated_tool', input: { toolId: 'sample.queued', input: {} } }));
+  const expectRefusal = async (pending: ReturnType<typeof dispatch>, code: string, message: string) => {
+    const reply = await pending;
+    assert.equal(reply.isError, true);
+    assert.equal(reply.structuredContent?.['code'], code);
+    assert.ok(JSON.stringify(reply.content).includes(message), JSON.stringify(reply.content));
+  };
+
+  const denied = dispatch();
+  desktop.answer({ id: (await waitForCard()).id, approved: false });
+  await expectRefusal(denied, 'declined', `${declinedMessage} Do not ask again unless the owner wants it.`);
+
+  const unanswered = dispatch();
+  await waitForCard();
+  t.mock.timers.tick(approvalLifetimeMs);
+  await expectRefusal(unanswered, 'expired', `${expiredMessage} Ask again if the change is still wanted.`);
+  assert.equal(writes(), 0);
 });
 
 test('phone review and relayed chat cards carry their refusal reason to the command', async (t) => {
