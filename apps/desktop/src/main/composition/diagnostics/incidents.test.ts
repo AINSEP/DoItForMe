@@ -123,6 +123,9 @@ async function run(userData: string, version = '1.2.3') {
 }
 
 const markerFile = (userData: string) => path.join(userData, 'diagnostics-run.json');
+/** Every stored value of each row, newest first, apart from its random ID and its time. */
+const stored = (diagnostics: Diagnostics) => (JSON.parse(JSON.stringify(diagnostics.log.list(10))) as Record<string, unknown>[])
+  .map(({ id: _id, time: _time, ...row }) => row);
 
 test('a lost process keeps its reason, exit code and type, in the log and for the AI', async () => {
   using dir = profile();
@@ -193,18 +196,30 @@ test('a damaged marker still records the unclean exit, without its text', async 
   using dir = profile();
   writeFileSync(markerFile(dir.userData), 'private text');
   const { diagnostics, quit } = await run(dir.userData);
-  const [row] = diagnostics.log.list(10);
-  strictEqual(row?.operation, 'process.unclean_exit');
-  strictEqual(row.runStartedAt, undefined);
-  ok(!JSON.stringify(row).includes('private'));
+  deepStrictEqual(stored(diagnostics), [
+    { operation: 'process.unclean_exit', code: 'INCIDENT' },
+    { operation: 'process.run_marker.read', code: 'INCIDENT', cause: 'SyntaxError' },
+  ]);
+  ok(!readFileSync(path.join(dir.userData, 'diagnostics-errors.json'), 'utf8').includes('private'));
   quit();
 });
 
 test('a marker that cannot be written or removed does not stop a start or a quit', async () => {
   using dir = profile();
   mkdirSync(markerFile(dir.userData));
-  const { quit } = await run(dir.userData);
+  const { diagnostics, quit } = await run(dir.userData);
   quit();
+  deepStrictEqual(stored(diagnostics), ['remove', 'write', 'read'].map((step) => (
+    { operation: 'process.run_marker.' + step, code: 'INCIDENT' })));
+});
+
+test('a failure that cannot be recorded either does not stop a start or a quit', () => {
+  using dir = profile();
+  mkdirSync(markerFile(dir.userData));
+  const app = new EventEmitter();
+  const fail = () => { throw new Error('the disk is full'); };
+  bindProcessIncidents({ app, diagnostics: { incident: fail, record: fail }, userData: dir.userData, version: '1.2.3' });
+  app.emit('will-quit');
 });
 
 test('a row stored before the process fields still reads', async () => {

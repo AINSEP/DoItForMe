@@ -3,9 +3,7 @@ import path from 'node:path';
 import { incidentRecord } from '../../../contracts/diagnostics.ts';
 import type { Diagnostics } from './index.ts';
 
-const readNotice = '[difm] Could not read how the previous run ended.';
-const writeNotice = '[difm] Could not save the run marker. An unexpected exit of this run may go unrecorded.';
-const removeNotice = '[difm] Could not remove the run marker. The next start may report an unexpected exit.';
+const unrecordedNotice = '[difm] Could not record a run marker failure.';
 
 type ProcessLabel = 'processType' | 'reason' | 'exitCode' | 'runStartedAt' | 'runVersion';
 type Labels = Record<string, string | number>;
@@ -17,10 +15,19 @@ type ProcessApp = {
   once(name: 'will-quit', listener: () => void): unknown;
 };
 
-/** The notice plus the failure's code or class, never its message, which can quote a path or file text. */
-function noteFailure(notice: string, error: unknown) {
+type Reporting = Pick<Diagnostics, 'record'>;
+
+function printUnrecorded(step: string, error: unknown) {
   const failure = error as NodeJS.ErrnoException | null;
-  console.warn(notice, failure?.code ?? failure?.name);
+  console.warn(unrecordedNotice, step, failure?.code ?? failure?.name);
+}
+
+/** A run marker failure becomes an incident. Reporting it never throws: the disk that failed the marker may also fail the log. */
+function noteFailure(diagnostics: Reporting, step: 'read' | 'write' | 'remove', error: unknown) {
+  // A parse error message quotes the text it read, so only its class is reported.
+  const safe = error instanceof SyntaxError ? new SyntaxError('The run marker is damaged.') : error;
+  try { diagnostics.record({ operation: 'process.run_marker.' + step, error: safe }); }
+  catch (reportFailure) { printUnrecorded(step, reportFailure); }
 }
 
 function accepted(name: ProcessLabel, value: unknown) {
@@ -38,36 +45,41 @@ function goneLabels({ reason, exitCode, type }: Gone): Labels {
 }
 
 /** The labels of a parsed marker that are safe to keep. */
-function previousRun(text: string): Labels {
+function previousRun(text: string, diagnostics: Reporting): Labels {
   let marker: { startedAt?: unknown; version?: unknown } | null | undefined;
   try { marker = JSON.parse(text) as typeof marker; }
-  catch (error) { noteFailure(readNotice, error); }
+  catch (error) { noteFailure(diagnostics, 'read', error); }
   const startedAt = accepted('runStartedAt', marker?.startedAt);
   const version = accepted('runVersion', marker?.version);
   return { ...(startedAt ? { runStartedAt: startedAt } : {}), ...(version ? { runVersion: version } : {}) };
 }
 
 /** A marker that survived to this start means the previous run never reached a normal quit. */
-function openRunMarker({ userData, version, record }: { userData: string; version: string; record: (labels: Labels) => void }) {
+function openRunMarker({ userData, version, diagnostics }: {
+  userData: string; version: string; diagnostics: Pick<Diagnostics, 'incident' | 'record'>;
+}) {
   const file = path.join(userData, 'diagnostics-run.json');
-  try { record(previousRun(readFileSync(file, 'utf8'))); }
+  try {
+    const attributes = previousRun(readFileSync(file, 'utf8'), diagnostics);
+    diagnostics.incident({ operation: 'process.unclean_exit', attributes });
+  }
   catch (error) {
-    if ((error as NodeJS.ErrnoException | null)?.code !== 'ENOENT') noteFailure(readNotice, error);
+    if ((error as NodeJS.ErrnoException | null)?.code !== 'ENOENT') noteFailure(diagnostics, 'read', error);
   }
   try {
     const temporary = file + '.next';
     writeFileSync(temporary, JSON.stringify({ startedAt: new Date().toISOString(), version }), { mode: 0o600 });
     renameSync(temporary, file);
-  } catch (error) { noteFailure(writeNotice, error); }
+  } catch (error) { noteFailure(diagnostics, 'write', error); }
   return () => {
     try { rmSync(file, { force: true }); }
-    catch (error) { noteFailure(removeNotice, error); }
+    catch (error) { noteFailure(diagnostics, 'remove', error); }
   };
 }
 
 /** Call only in the instance that owns the profile: it replaces that profile's run marker. */
 export function bindProcessIncidents({ app, diagnostics, userData, version }: {
-  app: ProcessApp; diagnostics: Pick<Diagnostics, 'incident'>; userData: string; version: string;
+  app: ProcessApp; diagnostics: Pick<Diagnostics, 'incident' | 'record'>; userData: string; version: string;
 }) {
   const gone = (operation: string, details: Gone) => {
     if (details.reason !== 'clean-exit') diagnostics.incident({ operation, attributes: goneLabels(details) });
@@ -75,6 +87,5 @@ export function bindProcessIncidents({ app, diagnostics, userData, version }: {
   app.on('render-process-gone', (_event, _contents, details) => gone('process.renderer_gone', details));
   app.on('child-process-gone', (_event, details) => gone('process.child_gone', details));
   // `will-quit` follows the service drain. A crash, a kill or `app.exit` never emits it, so the marker stays.
-  app.once('will-quit', openRunMarker({ userData, version,
-    record: (attributes) => { diagnostics.incident({ operation: 'process.unclean_exit', attributes }); } }));
+  app.once('will-quit', openRunMarker({ userData, version, diagnostics }));
 }
