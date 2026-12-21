@@ -1,6 +1,7 @@
 import { NOTES_CHANNELS } from '../contracts/notes.ts';
 import { attachStickyWindows } from './stickies/windows.ts';
 import { installMainStallWatchdog } from './composition/diagnostics/stall-watchdog.ts';
+import { bindProcessIncidents } from './composition/diagnostics/process-incidents.ts';
 import { diagnosticId } from './composition/diagnostics/reporter.ts';
 import { catalogStartupCopy } from './composition/diagnostics/catalog.ts';
 import { createDiagnostics, installHostFatalHandlers, type Diagnostics } from './composition/diagnostics/index.ts';
@@ -166,11 +167,6 @@ function stickyWindowIpc(dispatch: Diagnostics['dispatch']) {
   return { ...dispatchIpc({ ipcMain, dispatch }), removeHandler: (channel: string) => ipcMain.removeHandler(channel) };
 }
 
-function bindProcessIncidents(diagnostics: Diagnostics) {
-  app.on('render-process-gone', () => { diagnostics.incident({ operation: 'process.renderer_gone' }); });
-  app.on('child-process-gone', () => { diagnostics.incident({ operation: 'process.child_gone' }); });
-}
-
 registerLibraryScheme({ protocol });
 // Resolve the existing profile before changing the development display name.
 const standardProfile = configureDesktopProfile();
@@ -202,7 +198,7 @@ if (!app.requestSingleInstanceLock()) {
     claimProfile({ userData, mode: 'Desktop' });
     diagnostics = await createDiagnostics({ userData, version: app.getVersion(), isPackaged: app.isPackaged, env: process.env });
     installHostFatalHandlers({ reporter: diagnostics.reporter, exit: ({ code }) => app.exit(code) });
-    bindProcessIncidents(diagnostics);
+    bindProcessIncidents({ app, diagnostics, userData, version: app.getVersion() });
     const { log } = diagnostics;
     const stalls = installMainStallWatchdog((stall) => log.add({
       ...stall, id: diagnosticId(), time: new Date().toISOString(), code: 'MAIN_STALL',
