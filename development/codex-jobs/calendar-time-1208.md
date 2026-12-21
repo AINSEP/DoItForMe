@@ -4,7 +4,7 @@ In a job interview, "add this to my calendar" in chat saved the local Calendar e
 
 1. Failing NON-model tests first: drive the same `calendar.create` / move path the AI tool uses, under `TZ=America/Los_Angeles` and one other zone. Cover a DST edge, all-day, and a move that keeps duration. Assert stored start AND end, and the rendered local detail. Prove the absent-plugin case returns an explicit unavailable result with no To-do or Google substitute.
 2. Fix the root cause. Record failing-then-passing output.
-3. Check the Tovu bug-inbox entry "[Jenzi] assistant loses its scope after reload" against DIFM: after a page reload, the selected app/item/page scope must still reach the next assistant turn's context. Failing test then fix, or Not affected with the exact reason (file:line).
+3. Check "[Jenzi] assistant loses its scope after reload" in the private lessons tracker (agents on the owner’s machine have its path) against DIFM: after a page reload, the selected app/item/page scope must still reach the next assistant turn's context. Failing test then fix, or Not affected with the exact reason (file:line).
 
 Report: `development/calendar-time-report-2026-12-08.md`.
 

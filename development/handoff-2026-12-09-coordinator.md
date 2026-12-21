@@ -1,6 +1,6 @@
 # DIFM coordinator handoff, 2026-12-09 ~19:00 PT
 
-From the outgoing coordinator session. Read `todos.md` "## Owner bug log" first: every owner-reported bug is there with its cause.
+From the outgoing coordinator session. Search the private lessons tracker (agents on the owner’s machine have its path) for the December 9 DIFM owner bug batch.
 
 ## Landed today (main, pushed)
 - PR #13 PDF autofill merged (0f403070), CI green.
@@ -9,12 +9,12 @@ From the outgoing coordinator session. Read `todos.md` "## Owner bug log" first:
 - Certificate page stripped from the owner's 3 signed PDFs in ~/Documents (backups in the old session's scratchpad).
 
 ## Running Codex jobs (check logs, then review → PR → green CI → merge)
-- **owner-bugs-1**: worktree `/Users/la/Programming/DoItForMe-bugs1`, branch `codex/owner-bugs-1`, brief `development/codex-jobs/owner-bugs-1-1209.md`, report `development/codex-jobs/owner-bugs-1-1209-report.md`. Log: `development/codex-jobs/owner-bugs-1-1209.log` (untracked).
-- **test-library**: worktree `/Users/la/Programming/DoItForMe-testlib`, branch `codex/test-library`, brief `development/codex-jobs/test-library-1209.md`, files go to `~/DIFM-test-library`. Log: `development/codex-jobs/test-library-1209.log` (untracked). Its sandbox may block network.
+- **owner-bugs-1**: worktree `DoItForMe-bugs1`, branch `codex/owner-bugs-1`, brief `development/codex-jobs/owner-bugs-1-1209.md`, report `development/codex-jobs/owner-bugs-1-1209-report.md`. Log: `development/codex-jobs/owner-bugs-1-1209.log` (untracked).
+- **test-library**: worktree `DoItForMe-testlib`, branch `codex/test-library`, brief `development/codex-jobs/test-library-1209.md`, files go to `~/DIFM-test-library`. Log: `development/codex-jobs/test-library-1209.log` (untracked). Its sandbox may block network.
 
-## Owner decisions today, not yet built (all in todos.md Owner bug log)
+## Owner decisions today, not yet built
 1. Scheduled jobs: per-job "Browser access" = Read-only (default) / Full access / None, chosen once on the job's approval card. Owner's paused job "Hourly X check" waits on this.
-2. One batched approval card per turn (pre-checked items, "Approve selected"). Jini part filed in Tovu bug-inbox; DIFM part: "Allow for this chat" on AINSEP approvals, and read-only browser calls never ask.
+2. One batched approval card per turn (pre-checked items, "Approve selected"). Jini part recorded in the private lessons tracker; DIFM part: "Allow for this chat" on AINSEP approvals, and read-only browser calls never ask.
 3. Earlier items: fill_and_sign opaque INCIDENT (plain Error → ToolInputError), any date format, place by blank ID 1–2 pt above the line, certificate page off by default, fill everything except the signature on flat PDFs, delete a placed field, downloads to ~/Downloads, double approval on download, viewer back arrow. owner-bugs-1 covers most; put 1 and 2 in the next batch.
 
 ## Waiting on the owner
