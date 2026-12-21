@@ -17,10 +17,10 @@
   },
   "dependencies": {
     "@difm/storage": "workspace:*",
-    "@jini-ai/core": "0.7.42",
-    "@jini-ai/integrations": "0.7.42",
-    "@jini-ai/oauth": "0.7.42",
-    "@jini-ai/platform": "0.7.42"
+    "@jini-ai/core": "0.7.43",
+    "@jini-ai/integrations": "0.7.43",
+    "@jini-ai/oauth": "0.7.43",
+    "@jini-ai/platform": "0.7.43"
   },
   "devDependencies": {
     "@types/node": "24.13.3",
