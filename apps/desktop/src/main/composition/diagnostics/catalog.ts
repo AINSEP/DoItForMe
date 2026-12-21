@@ -24,6 +24,10 @@ function sentence(status: number, { message, action }: { message: string; action
   return { status, message, action, audience: 'anyone', retryable: false } as const;
 }
 
+const approvalCodes = {
+  declined: 'DIFM_APPROVAL', expired: 'DIFM_APPROVAL_EXPIRED', 'not-approved': 'DIFM_APPROVAL_MISSING', cancelled: 'DIFM_CANCELLED',
+} as const satisfies Record<CommandApprovalError['status'], string>;
+
 const codes = {
   DIFM_VAULT_CHANGED: sentence(409, credentialChanged),
   DIFM_INPUT: sentence(400, { message: 'The action received invalid input.', action: 'Check the fields and try again.' }),
@@ -31,7 +35,9 @@ const codes = {
   DIFM_HUMAN_REQUIRED: sentence(403, { message: 'This action needs the workspace operator.', action: 'Complete it in the app.' }),
   DIFM_BUSY: sentence(409, { message: 'Another change is still running.', action: 'Wait for it to finish before retrying.' }),
   DIFM_CHANGED: sentence(409, { message: 'The target changed while awaiting approval.', action: 'Review a new proposal.' }),
-  DIFM_APPROVAL: sentence(403, { message: 'The proposal was declined or expired.', action: 'Ask for a new proposal if you still want the change.' }),
+  DIFM_APPROVAL: sentence(403, { message: 'The owner declined the proposal, so nothing ran.', action: 'Do not ask again unless the owner wants it.' }),
+  DIFM_APPROVAL_EXPIRED: sentence(403, { message: 'Nobody answered the proposal in time, so nothing ran.', action: 'Ask again if the change is still wanted.' }),
+  DIFM_APPROVAL_MISSING: sentence(403, { message: 'The proposal was not approved, so nothing ran.', action: 'Check with the owner before asking again.' }),
   DIFM_CANCELLED: sentence(409, { message: 'The action was cancelled.', action: 'Start it again if you still want the change.' }),
   DIFM_UNTRUSTED: sentence(403, { message: 'This request is not from the trusted workspace.', action: 'Reopen the local DIFM window or tab.' }),
   DIFM_ERROR_DETAILS_OFF: sentence(403, { message: 'AI access to recent error details is turned off in Settings.', action: 'Enable it under Settings → Privacy or request approval to change aiErrorDetails.' }),
@@ -58,8 +64,8 @@ export const catalog = createErrorCatalog({
     { error: CredentialChanged, code: 'DIFM_VAULT_CHANGED', text },
     { error: CommandRefusal, codes: ['DIFM_INPUT', 'DIFM_UNAVAILABLE', 'DIFM_HUMAN_REQUIRED', 'DIFM_BUSY', 'DIFM_CHANGED'],
       codeOf: ({ error }) => 'DIFM_' + (error as CommandRefusal).code, text },
-    { error: CommandApprovalError, codes: ['DIFM_APPROVAL', 'DIFM_CANCELLED'],
-      codeOf: ({ error }) => (error as CommandApprovalError).status === 'cancelled' ? 'DIFM_CANCELLED' : 'DIFM_APPROVAL', text },
+    { error: CommandApprovalError, codes: ['DIFM_APPROVAL', 'DIFM_APPROVAL_EXPIRED', 'DIFM_APPROVAL_MISSING', 'DIFM_CANCELLED'],
+      codeOf: ({ error }) => approvalCodes[(error as CommandApprovalError).status], text },
     { error: RequestRefusal, codes: ['DIFM_ERROR_DETAILS_OFF', 'DIFM_UNTRUSTED', 'DIFM_NOT_FOUND', 'DIFM_NO_LIVE_PAGE', 'DIFM_BODY', 'DIFM_TOO_LARGE', 'DIFM_CANCELLED',
       'DIFM_NO_TAB', 'DIFM_NO_ROUTE', 'DIFM_STARTING'],
       codeOf: ({ error }) => 'DIFM_' + (error as RequestRefusal).code, text },

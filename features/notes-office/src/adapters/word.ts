@@ -1,3 +1,4 @@
+import { FileProcessingError } from '@jini-ai/file-processor';
 import { readWordText } from '@jini-ai/file-processor/read/docx';
 import yauzl from 'yauzl';
 
@@ -6,7 +7,11 @@ import type { WordProcess } from '../core/word-process.js';
 
 async function readLegacyWord(bytes: Buffer) {
   // The Library limit counts UTF-16 units, while the reader bounds UTF-8 bytes.
-  const text = await readWordText({ bytes, format: 'doc', limits: { maxOutputBytes: maxDocumentText * 3 } });
+  const text = await readWordText({ bytes, format: 'doc', limits: { maxOutputBytes: maxDocumentText * 3 } }).catch((cause: unknown) => {
+    // Size and time refusals keep their own wording; only an unreadable file gets this one.
+    if (!(cause instanceof FileProcessingError) || cause.code !== 'denied') throw cause;
+    throw new Error('Could not read this .doc file. It may be damaged. Open it in Word, save it as .docx, then import that file.', { cause });
+  });
   if (text.length > maxDocumentText) throw new Error('Document too long.');
   return text;
 }

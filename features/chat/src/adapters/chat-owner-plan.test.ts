@@ -141,3 +141,34 @@ test('Run again replaces an expired card with a fresh human review of the same a
   answer('review', exchange(fresh), { decision: 'cancel' });
   assert.equal(await result, false);
 });
+
+test('chat cards report a decline and an expiry, and stay silent when no card was shown', { timeout: 2000 }, async () => {
+  const { cards, answer, signal } = setup();
+  const opened: string[] = [];
+  const reasons: string[] = [];
+  const turn = { owner: 'app', threadId: 'review', runId: 'run', messageId: 'reply', lifetime: signal, terminal: false,
+    approvalOpened: (resource: unknown) => opened.push(parseUIResource({ value: resource })?.resource.text ?? ''), approvalClosed: () => {} };
+  const ask = (timeoutMs: number, owner: 'app' | 'relay' = 'app') => cards.ask({ turn: { ...turn, owner }, record: () => {}, proposal: {
+    signal, timeoutMs, descriptor: { id: 'files.download' }, refused: (reason) => reasons.push(reason),
+  } });
+  const card = async (index: number) => {
+    while (!opened[index]) await new Promise<void>((resolve) => setTimeout(resolve, 5));
+    return exchange(opened[index] ?? '');
+  };
+
+  const declined = ask(60_000);
+  answer('review', await card(0), { decision: 'cancel' });
+  assert.equal(await declined, false);
+  assert.deepEqual(reasons.splice(0), ['declined']);
+
+  const lapsed = ask(100);
+  const retry = await card(2);
+  assert.deepEqual(reasons, ['expired']);
+  answer('review', retry, { decision: 'cancel' });
+  assert.equal(await lapsed, false);
+  // The owner's later Decline on the expired card is the reason that counts.
+  assert.deepEqual(reasons.splice(0), ['expired', 'declined']);
+
+  assert.equal(await ask(60_000, 'relay'), false);
+  assert.deepEqual(reasons, []);
+});

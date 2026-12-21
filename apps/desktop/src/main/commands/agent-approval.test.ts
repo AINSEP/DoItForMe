@@ -6,6 +6,7 @@ import { CHANGED, CommandRefusal, CommandRegistry, defineCommand, type Caller, t
 import type { TaskArtifact } from '@difm/contracts';
 import { registerTaskDraftCommands } from '@difm/tasks/tools';
 import { z } from 'zod';
+import { approvalLifetimeMs, type CommandCaller } from '@difm/contracts';
 import { createDesktopCommands } from './service.ts';
 
 const command = defineCommand<Caller>();
@@ -32,8 +33,9 @@ function approvalHarness(accepted: boolean) {
   const events: string[] = [];
   const registry = new CommandRegistry<Caller>({
     newId: randomUUID, now: Date.now, log: () => {},
-    approve: async ({ command: id }) => {
+    approve: async ({ command: id, refused }) => {
       events.push('approve ' + id);
+      if (!accepted) refused?.('declined');
       return accepted;
     },
   });
@@ -115,7 +117,10 @@ test('approval decisions persist separately from the initiator and preserve exis
   ) STRICT;
   INSERT INTO command_operations VALUES ('prior', 'sample.audit', 'agent', 'test', 'prior', 'local-reversible', 0, 'applied');`);
   let approved = false;
-  const desktop = createDesktopCommands({ db, changed: () => {}, approve: async () => approved });
+  const desktop = createDesktopCommands({ db, changed: () => {}, approve: async ({ refused }) => {
+    if (!approved) refused?.('declined');
+    return approved;
+  } });
   desktop.registry.register(command({ id: 'sample.audit', description: 'Update a sample.', risk: 'local-reversible',
     agentNeedsPerson: true, approvalBinding: { definitionVersion: '1', freshness: { kind: 'stateless', reason: 'The fixture tests the audit log.' } },
     input: z.strictObject({}), output: z.null(), apply: () => null }));
@@ -143,11 +148,12 @@ test('draft approval records local risk and asks a person even on a new agent tr
   let approved = false;
   const registry = new CommandRegistry<Caller>({
     newId: randomUUID, now: Date.now, log: () => {},
-    approve: async ({ command, payload, risk, preview }) => {
+    approve: async ({ command, payload, risk, preview, refused }) => {
       assert.equal(command, 'task.approveDraft');
       assert.deepEqual(payload, { id });
       assert.equal(risk, 'local-reversible');
       assert.equal(preview?.detail, 'Sample task\n\nLetter\n\nDraft text');
+      if (!approved) refused?.('declined');
       return approved;
     },
   });
@@ -215,9 +221,63 @@ test('declining or closing the desktop approval queue leaves the requested state
   const abandoned = invoke(agent);
   await waitForCard();
   desktop.close();
-  await assert.rejects(abandoned, { status: 'declined' });
+  // Closing the app is not the owner declining.
+  await assert.rejects(abandoned, { status: 'not-approved' });
   assert.equal(writes(), 0);
   assert.deepEqual(desktop.state().approvals, []);
+});
+
+const declinedMessage = 'Command approval was declined by the owner, so nothing ran. Do not ask again unless the owner wants it.';
+const expiredMessage = 'Command approval expired: nobody answered in time, so nothing ran. You can ask again if the change is still wanted.';
+
+test('the desktop queue tells a declined card, an expired card and a stopped run apart', { timeout: 2_000 }, async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { desktop, invoke, waitForCard, writes } = queuedApproval(t);
+  const denied = invoke(agent);
+  desktop.answer({ id: (await waitForCard()).id, approved: false });
+  await assert.rejects(denied, { status: 'declined', message: declinedMessage });
+
+  const unanswered = invoke(agent);
+  await waitForCard();
+  t.mock.timers.tick(approvalLifetimeMs);
+  await assert.rejects(unanswered, { status: 'expired', message: expiredMessage });
+
+  const run = new AbortController();
+  const stopped = invoke({ ...agent, signal: run.signal });
+  await waitForCard();
+  run.abort();
+  await assert.rejects(stopped, { status: 'cancelled', message: 'Command approval was cancelled.' });
+  assert.equal(writes(), 0);
+  assert.deepEqual(desktop.state().approvals, []);
+});
+
+test('phone review and relayed chat cards carry their refusal reason to the command', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  let relayed: 'declined' | 'expired' | undefined;
+  const desktop = createDesktopCommands({ db, changed: () => {}, approve: async ({ refused }) => {
+    if (relayed) refused?.(relayed);
+    return false;
+  } });
+  t.after(() => { desktop.close(); db.close(); });
+  let writes = 0;
+  desktop.registry.register(command({ id: 'sample.destroy', description: 'Remove a sample.', risk: 'destructive',
+    approvalBinding: { definitionVersion: '1', freshness: { kind: 'stateless', reason: 'The fixture counts writes.' } },
+    input: z.strictObject({}), output: z.number(), apply: () => ++writes }));
+  const caller: CommandCaller = { ...agent, signal: new AbortController().signal };
+  const viaPhone = (reason: string): CommandCaller => ({ ...caller, chatScope: { externalWritesAllowed: false,
+    phone: { confirmReview: async () => ({ confirmed: false, result: { cancelled: true, reason } }) } as unknown as NonNullable<NonNullable<CommandCaller['chatScope']>['phone']> } });
+  const refusedWith = (who: CommandCaller, status: string) => assert.rejects(desktop.registry.invoke('sample.destroy', {}, who), { status });
+
+  await refusedWith(viaPhone('reject'), 'declined');
+  await refusedWith(viaPhone('expired'), 'expired');
+  await refusedWith(viaPhone('cancelled'), 'not-approved');
+  relayed = 'expired';
+  await refusedWith(caller, 'expired');
+  relayed = 'declined';
+  await refusedWith(caller, 'declined');
+  relayed = undefined;
+  await refusedWith(caller, 'not-approved');
+  assert.equal(writes, 0);
 });
 
 test('registration rejects a gated command with no approval binding', () => {

@@ -51,7 +51,7 @@ const categories = {
 function classification(call) {
   const { name, input, result } = call;
   const text = packed(result);
-  if (/get_active_context|check_messages|broken pipe|ECONN|timed out|HTTP 404|approval was declined or expired/i.test(name + text)) return 'f';
+  if (/get_active_context|check_messages|broken pipe|ECONN|timed out|HTTP 404|approval was declined or expired|approval was declined by the owner|approval expired: nobody|approval was not given/i.test(name + text)) return 'f';
   if (/read-only access to integrations/i.test(text)) return 'c';
   if (/no active |stale revision|page context|no current (?:page|record)/i.test(text)) return 'd';
   if (discovery.test(name + packed(input)) && noMatches.test(text)) return 'b';
@@ -66,7 +66,7 @@ function gap(code, evidence) {
     fix = 'In Jini, expose the scoped relay/context endpoint or omit it from discovery for this host.';
   } else if (/read-only access to integrations/i.test(evidence)) {
     fix = 'Report the active task-type restriction in calendar.context. Disable that type only in the fake Calendar write fixture.';
-  } else if (/approval was declined or expired/i.test(evidence)) {
+  } else if (/approval was declined or expired|approval was declined by the owner|approval expired: nobody|approval was not given/i.test(evidence)) {
     fix = 'Distinguish a decline from expiry and have the harness answer the actual inline approval frame.';
   } else if (/textarea.jini-composer-input/i.test(evidence)) {
     fix = 'Reopen main Chat in the original conversation before a follow-up if a tool changed the visible route.';

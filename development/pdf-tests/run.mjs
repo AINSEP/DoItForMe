@@ -91,7 +91,7 @@ try {
   const bodyText = await page.locator('body').innerText();
   fs.writeFileSync(path.join(outDir, `${tag}-chat.txt`), bodyText);
   await shot('03-after');
-  const expired = /approval is no longer available/i.test(bodyText) || /declined or expired/i.test(bodyText);
+  const expired = /approval is no longer available/i.test(bodyText) || /declined or expired|approval was declined by the owner|approval expired: nobody|approval was not given/i.test(bodyText);
   if (result.expiredBeforeClick.length && !result.approvals.length) {
     result.status = 'BLOCKED-HARNESS';
     result.problems.push('Approval card expired or declined before the runner could click it (no card button found).');

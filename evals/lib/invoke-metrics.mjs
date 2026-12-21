@@ -3,7 +3,7 @@ import path from 'node:path';
 import { isKnownTool404 } from './tool-failures.mjs';
 
 const invalidInput = /(?:HTTP (?:400|413|422)\b|\bBAD_REQUEST\b|\bDIFM_UNAVAILABLE\b|invalid[_ -](?:command[_ -])?(?:input|tab|page|argument)|unknown[_ -](?:item|tool|command|page)|validation error|rejected its input|could not use these arguments|there is no command|not available in this chat|only a published tab)/i;
-const approvalResult = /DIFM_APPROVAL|approval (?:was )?(?:required|declined|expired|cancelled)|denied during confirmation/i;
+const approvalResult = /DIFM_APPROVAL|approval (?:was )?(?:required|declined|expired|cancelled|not given)|denied during confirmation/i;
 const toolName = (data) => (data.bridgeCall?.name ?? data.name ?? '').replace(/^(?:functions\.)?mcp__jini__/, '');
 export const delegatedTools = new Set(['invoke', 'run_command', 'execute_delegated_tool', 'execute_readonly_delegated_tool']);
 export const metaTools = new Set(['find', 'get', 'search_commands', 'describe_command', 'search_tools', 'describe_tool']);
