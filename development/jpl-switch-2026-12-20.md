@@ -8,4 +8,4 @@ Eight imported private or untracked documents moved into the private archive. Th
 
 Verification covered JPL columns, source-row matching, tracker searches, temporary database validation and Git diff review. The tool-coverage test uses its to-do reference as a string fixture. The guard validates the string format without opening the Markdown file. No package checks or test suites ran.
 
-Git could stage the linked worktree edits. The escalation service rejected both requests to run `git rm` on the four migrated tracked stores, so those files are still present.
+The four fully migrated tracked stores (approval-bugs-2026-12-02, demo-bugs-1208, jini-requests-tool-errors, om-lessons/bug-inbox) were removed; git history keeps them.
