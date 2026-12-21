@@ -17,6 +17,12 @@ type ProcessApp = {
   once(name: 'will-quit', listener: () => void): unknown;
 };
 
+/** The notice plus the failure's code or class, never its message, which can quote a path or file text. */
+function noteFailure(notice: string, error: unknown) {
+  const failure = error as NodeJS.ErrnoException | null;
+  console.warn(notice, failure?.code ?? failure?.name);
+}
+
 function accepted(name: ProcessLabel, value: unknown) {
   return incidentRecord.shape[name].safeParse(value).data;
 }
@@ -35,7 +41,7 @@ function goneLabels({ reason, exitCode, type }: Gone): Labels {
 function previousRun(text: string): Labels {
   let marker: { startedAt?: unknown; version?: unknown } | null | undefined;
   try { marker = JSON.parse(text) as typeof marker; }
-  catch { console.warn(readNotice); }
+  catch (error) { noteFailure(readNotice, error); }
   const startedAt = accepted('runStartedAt', marker?.startedAt);
   const version = accepted('runVersion', marker?.version);
   return { ...(startedAt ? { runStartedAt: startedAt } : {}), ...(version ? { runVersion: version } : {}) };
@@ -46,16 +52,16 @@ function openRunMarker({ userData, version, record }: { userData: string; versio
   const file = path.join(userData, 'diagnostics-run.json');
   try { record(previousRun(readFileSync(file, 'utf8'))); }
   catch (error) {
-    if ((error as NodeJS.ErrnoException | null)?.code !== 'ENOENT') console.warn(readNotice);
+    if ((error as NodeJS.ErrnoException | null)?.code !== 'ENOENT') noteFailure(readNotice, error);
   }
   try {
     const temporary = file + '.next';
     writeFileSync(temporary, JSON.stringify({ startedAt: new Date().toISOString(), version }), { mode: 0o600 });
     renameSync(temporary, file);
-  } catch { console.warn(writeNotice); }
+  } catch (error) { noteFailure(writeNotice, error); }
   return () => {
     try { rmSync(file, { force: true }); }
-    catch { console.warn(removeNotice); }
+    catch (error) { noteFailure(removeNotice, error); }
   };
 }
 

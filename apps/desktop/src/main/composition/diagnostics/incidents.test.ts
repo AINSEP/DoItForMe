@@ -175,7 +175,8 @@ test('a run that ended without a normal quit is recorded once, with its start an
     [{ operation: 'process.unclean_exit', runStartedAt: startedAt, runVersion: '1.2.3' }]);
   second.quit();
   const third = await run(dir.userData);
-  deepStrictEqual(third.diagnostics.log.list(10), rows);
+  // Rows read back from disk drop the keys that were only ever undefined in memory; every stored value must match.
+  deepStrictEqual(third.diagnostics.log.list(10), JSON.parse(JSON.stringify(rows)));
   third.quit();
 });
 
