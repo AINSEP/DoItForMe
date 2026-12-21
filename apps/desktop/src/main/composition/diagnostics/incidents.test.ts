@@ -121,8 +121,11 @@ test('each approval failure tells the AI what happened and whether to ask again'
       ['expired', 'DIFM_APPROVAL_EXPIRED', 'Nobody answered the proposal in time, so nothing ran. Ask again if the change is still wanted.'],
       ['not-approved', 'DIFM_APPROVAL_MISSING', 'The proposal was not approved, so nothing ran. Check with the owner before asking again.'],
     ] as const) {
-      const failure = diagnostics.reporter.describe({ operation: 'tool.call', step: 'Run tool', error: new CommandApprovalError(status) });
-      deepStrictEqual([failure.error.code, failure.error.message], [code, message]);
+      await rejects(diagnostics.dispatch('tool.call', () => { throw new CommandApprovalError(status); }), (error) => {
+        const failure = priorFailure(error);
+        deepStrictEqual([failure?.error.code, failure?.error.message], [code, message]);
+        return true;
+      });
     }
   } finally { await diagnostics.closeTraces(); }
 });
