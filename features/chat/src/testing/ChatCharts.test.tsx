@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { act, useRef } from 'react';
-import type { ChartUi } from './ChatCharts.js';
+import type { ChartUi } from '../react/ChatCharts.js';
 
 const translate = (key: string) => key;
 const ui = {
@@ -30,7 +30,7 @@ for (const style of ['pie', 'donut'] as const) {
     Object.assign(globalThis, globals);
     // React DOM and Recharts read the DOM globals when first imported.
     const { createRoot } = await import('react-dom/client');
-    const { NumericChart } = await import('./ChatCharts.js');
+    const { NumericChart } = await import('../react/ChatCharts.js');
     const container = window.document.querySelector('main')!;
     const root = createRoot(container);
     t.after(() => {
