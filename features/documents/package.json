@@ -7,9 +7,6 @@
   "engines": {
     "node": ">=24"
   },
-  "scripts": {
-    "test:layout": "node --test src/testing/pdf-layout.test.ts"
-  },
   "exports": {
     ".": {
       "@difm/source": "./src/core/index.ts",
