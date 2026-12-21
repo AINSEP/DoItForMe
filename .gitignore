@@ -37,3 +37,6 @@ DIFM-test-library/
 
 # Local V8 data and reports
 /coverage/
+
+# Local Codex job logs (never publish; public repo)
+/development/codex-jobs/*.log
