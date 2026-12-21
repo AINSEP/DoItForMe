@@ -8,6 +8,7 @@ import { isAgentExecutorSupported } from '@jini-ai/daemon';
 import type { SetupEngine } from '@difm/contracts';
 import type { DesktopAgentSummary } from '@difm/contracts';
 import { chatEngineIds, externalDriverEngineId } from '@difm/contracts';
+import { isFreeModel, isProviderModel } from '../core/open-code.ts';
 
 const mainAgents = process.env['JINI_EXTERNAL_DRIVER'] === '1'
   ? [externalDriverEngineId]
@@ -68,26 +69,26 @@ function inventoryModels({ row, probe }: { row: AgentInventorySummary; probe?: M
   return withPinnedModels({ agentId: row.id, models: discovered ? discovered.map(pickerModel) : row.models });
 }
 
-// The public catalog includes unconfigured providers and a free CLI default.
-// Only a configured concrete model is safe to select without another click.
+// The public catalog includes unconfigured providers and free models. Free models are
+// listed, but only a configured non-free one is ever selected without another click.
 function openCodeModels(probe: ModelProbe | undefined, providers: string[]) {
   const resolution = probe?.defaultModelResolution;
   const preferred = resolution?.status === 'resolved' && resolution.source === 'config-file' ? resolution.id : undefined;
   // Jini reports recent-model history as config-file too. It can rank an eligible model.
   const configured = new Set(providers);
+  // The disk cache holds the whole public catalog, so it cannot show which models OpenCode can use.
+  const live = probe?.catalog?.source !== 'cli-cache';
   const models = discoveredModels(probe).flatMap((model) => {
-    const provider = model.id.split('/')[0];
-    if (!provider || !configured.has(provider) || !isProviderModel(model.id) || /\bfree\b/iu.test(model.label)) return [];
-    return [{ ...pickerModel(model), label: provider + ' · ' + model.label }];
+    if (!isProviderModel(model.id)) return [];
+    const provider = model.id.slice(0, model.id.indexOf('/'));
+    const free = isFreeModel(model);
+    if (!configured.has(provider) && !(free && live)) return [];
+    const label = provider + ' · ' + model.label;
+    return [{ ...pickerModel(model), label: free && !/\bfree\b/iu.test(label) ? label + ' (Free)' : label }];
   });
-  models.sort((a, b) => Number(b.id === preferred) - Number(a.id === preferred));
-  return { models, available: models.length > 0 };
-}
-
-export function isProviderModel(id?: string) {
-  if (!id || !/^[^/\s]+\/[^\s]+$/u.test(id)) return false;
-  const model = id.slice(id.indexOf('/') + 1);
-  return !/(?:^|[/:._-])free(?:$|[/:._-])/iu.test(model);
+  models.sort((a, b) => Number(isFreeModel(a)) - Number(isFreeModel(b)) || Number(b.id === preferred) - Number(a.id === preferred));
+  // ChatPane would otherwise take the first listed model, which can be a free one.
+  return { models, available: models.length > 0, requireExplicitModelChoice: true };
 }
 
 function pickerModels({ row, def, probe }: { row: AgentInventorySummary; def: RuntimeAgentDef; probe?: ModelProbe }) {

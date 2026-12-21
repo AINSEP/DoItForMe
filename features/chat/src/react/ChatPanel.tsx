@@ -2,9 +2,9 @@ import { useComposerVoiceInput } from '@jini-ai/voice/react';
 import type { useI18n, useT } from '@jini-ai/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComposerDiscoveryGroup, ComposerDiscoverySelection } from '@jini-ai/chat/react';
-import { ChatPane, resolveChatPaneSelection, type ChatPaneActivity, type ChatPaneRunContextInput, type ChatPaneComposerHandle } from '@jini-ai/chat/react/chat-pane';
-import { providerSelection } from '../core/open-code.js';
-import { defaultAgentSelection, isPickerEngine } from '@difm/contracts';
+import { ChatPane, type ChatPaneActivity, type ChatPaneRunContextInput, type ChatPaneComposerHandle } from '@jini-ai/chat/react/chat-pane';
+import { chatPaneAgent, localSelection } from './pane-selection.js';
+import { isPickerEngine } from '@difm/contracts';
 import type { AudioBridge, AudioSettings } from '@difm/contracts/audio';
 import type { ReplyListener } from './audio/use-spoken-reply.js';
 import type { ChatFilesBridge, ApprovalAnswer, ChatApprovalNoticePort, ConversationBridge } from '@difm/contracts';
@@ -122,20 +122,6 @@ function useComposeRequests(composer: { current: ChatPaneComposerHandle | null }
 
 function canChooseChatReferences(busy: boolean, loading: boolean) {
   return !busy && !loading;
-}
-
-function chatPaneAgent({ modelCatalog, ...agent }: Inventory['agents'][number]) {
-  if (!modelCatalog) return agent;
-  // The pane's older source enum needs a cache label for previously observed CLI models.
-  const source = modelCatalog.source === 'history' ? 'cli-cache' : modelCatalog.source;
-  return { ...agent, modelCatalog: { ...modelCatalog, source } };
-}
-
-function localSelection(selection: Picker['selection'], agents: ReturnType<typeof chatPaneAgent>[]) {
-  const requested = selection && isPickerEngine({ id: selection.agentId }) ? providerSelection(selection, agents) : undefined;
-  // ChatPane reports automatic corrections through the same callback as user picks.
-  // Resolve against each inventory snapshot here so temporary fallbacks stay display-only.
-  return resolveChatPaneSelection({ agents, requested: requested ?? defaultAgentSelection });
 }
 
 function AssistantPane<B extends ChatBridge, R>({ ui, useDiscovery, useCompose, useComposerVoice, session, inventory, picker, transport, header, onActivityChange, busy, files, audio, audioSettings, hidden, listen, agentPluginsMode, meetingReview, meeting }: Audio & {
