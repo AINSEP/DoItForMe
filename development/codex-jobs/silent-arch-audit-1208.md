@@ -15,7 +15,7 @@ Start from `codex/silent-arch-audit`, cut from `codex/refactor` at `42633c47`.
 
 **Output:** `development/silent-arch-audit-2026-12-08.md`.
 - A ranked table: issue, evidence, user-visible effect, DIFM or Jini, fix size S/M/L, suggested fix.
-- A separate section of Jini requests, written so they can be pasted into Tovu's bug inbox.
+- A separate section of Jini requests, with any bugs filed in the private lessons tracker (agents on the owner’s machine have its path).
 
 Fix nothing in app code. This is read and report only. You may add deterministic replay tests only if they prove a finding.
 

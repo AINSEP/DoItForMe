@@ -3,10 +3,10 @@
 **Why:** pnpm's strict `node_modules` makes an undeclared import fail at once, instead of crashing the packaged app. Jini, Open Marketing and Jenzi already use pnpm, and the playbook §3b now says new apps use pnpm. This runs after R0b, which owned the manifests and lockfile, and before R1a.
 
 ## Learn from (read only)
-- `/Users/la/Programming/Jenzi`: `pnpm-workspace.yaml`, `apps/desktop/package.json`. This is Electron plus electron-builder on pnpm.
-- `/Users/la/Programming/Open-Marketing`: `pnpm-workspace.yaml` (`onlyBuiltDependencies`), `.npmrc` (`save-exact`, `engine-strict`).
+- the Jenzi checkout: `pnpm-workspace.yaml`, `apps/desktop/package.json`. This is Electron plus electron-builder on pnpm.
+- the Open Marketing checkout: `pnpm-workspace.yaml` (`onlyBuiltDependencies`), `.npmrc` (`save-exact`, `engine-strict`).
 - Jini's root `package.json` `packageManager` (pnpm 10.33.x). Never read or copy any `.npmrc` auth token.
-- Search for symptoms first: `rg -n "pnpm" /Users/la/Programming/Tovu/docs/gotchas.md`.
+- Search the private lessons tracker (agents on the owner’s machine have its path) for the symptom first.
 
 ## Do
 1. **pnpm setup.** Add `packageManager: pnpm@<Jini's version>` and a `pnpm-workspace.yaml` covering `apps/*`, `packages/*` and `features/*`. Add `.npmrc` with `save-exact=true` and `engine-strict=true`.

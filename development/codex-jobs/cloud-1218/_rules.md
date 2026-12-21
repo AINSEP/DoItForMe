@@ -6,7 +6,7 @@ Expose plugins and tools without caller, agent, child, surface, tier or role fil
 - Keep every function you touch at complexity 10 or less. Keep host injection: features get their UI and ports from the `apps/desktop` composition.
 - The repo is public: write no local paths and no personal data. Treat `@jini-ai/*` packages as read-only; if Jini is missing something, write "JINI: <gap>" in the summary.
 - Check for staleness first. If an item already landed on `main`, write "STALE: <evidence>" for it and move on.
-- Make one commit per item. Don't edit `todos.md`. Don't add report files to the repo.
+- Make one commit per item. Record bugs and to-dos in the private lessons tracker (agents on the owner’s machine have its path). Don't add report files to the repo.
 - Finish with a summary of one line per item: FIXED <sha> (+/− lines), STALE, or STOPPED <reason>.
 
 ## Pull requests (CI waste rules, AGENTS.md)

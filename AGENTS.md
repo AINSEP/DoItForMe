@@ -1,7 +1,7 @@
 # Do It For Me: agent notes
 
-## Shared gotchas (TEMPORARY cross-product link, owner 2026-12-05; remove later)
-Before debugging a CI, Codex, Jini-package, packaging or database problem, search the shared gotchas file for the symptom (don't read it whole): `rg -n "<error text>" /Users/la/Programming/Tovu/docs/gotchas.md`. When you hit something other apps' agents will likely hit, add an entry there in its format. This local path links products together on purpose for now; it is scheduled to be replaced, so don't build on it.
+## Shared bugs, lessons and to-dos
+Search the private lessons tracker (agents on the owner’s machine have its path) before debugging. Record new bugs, workarounds, gotchas, agent mistakes and to-dos there. Check pending DIFM items and record the fix reference when closing work.
 
 Desktop task manager driven by chat (Electron + React), built on the published `@jini-ai/*` packages.
 pnpm workspaces are declared in `pnpm-workspace.yaml`. Use Node 24 or newer and the pnpm version pinned in `package.json`.
@@ -31,7 +31,7 @@ pnpm workspaces are declared in `pnpm-workspace.yaml`. Use Node 24 or newer and 
 - Jini first (owner rule, 2026-12-19): before adding a connector or integration, file reader, spreadsheet/CSV code, scheduler, plugin host or RPC server, MCP bridge, chart, voice or push-to-talk code, or a UI primitive, check the `@jini-ai/*` capability index and package READMEs, and `development/jini-queued.json`. If Jini has it, use that entry point, even when an app copy already exists; the app copies listed in `jini-queued.json` are being replaced, so don't extend or build on them. If Jini lacks it, don't build it here: put `JINI GAP: <one-line spec>` in the PR body and stop on that item. Never add your own entry to `development/app-local-allowlist.json`; only the owner approves one (PR label `app-local-approved`). Every PR body has a `Jini check: <entry used, JINI GAP sent, or n/a>` line. `scripts/check-jini-first-diff.mjs` (in gates and check:quick) fails on growth in queued modules and on generic signals unless a commit has a `Jini-check: <@jini-ai entry or JINI GAP: spec>` trailer.
 - Before every push, run `pnpm run check:quick` (Oxlint + tsrs on changed files, about 300 MB, a few seconds). Never run full lint, typecheck or gates on the owner's Mac; CI runs them.
 - 5 Whys (owner rule, 2026-12-08): before fixing any AI test failure, repeat bug, or bug seen in more than one app, keep asking "why?" until you reach a structural cause, backing each why with evidence (log, tool call, file:line). "The model made a mistake" is never the root. Name the layer: app, Jini or template. Fix Jini or shared causes once, there.
-- Put the 5 Whys and its `Root + Layer` in each Tovu bug-inbox entry, and one `Root: …` line in the fix commit message. The full rule is `/Users/la/Programming/Tovu/docs/ai-app-template.md` §12b.
+- Put the 5 Whys and its `Root + Layer` in each bug filed in the private lessons tracker, and one `Root: …` line in the fix commit message. The full rule is in the shared AI app template §12b.
 - IRON RULE: anything a user can do, or might struggle with, the in-app AI must be able to figure out and do for them. Every user-facing control needs a registry command for the same outcome, plus the read/context tools the AI needs to use it (positions, IDs, current page or selection). "Chatless" is only for truly human-only acts (signing itself, typing passwords, OS permission grants). Hand-checks must ask the AI to do each new control's job through chat.
 - Never use the OS keychain or Electron safeStorage.
 - Never commit secrets, personal data or build output.
