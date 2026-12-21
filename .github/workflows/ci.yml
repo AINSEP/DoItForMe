@@ -38,8 +38,6 @@ jobs:
         env:
           # New app-local exceptions need the owner's label; re-run the job after adding it.
           APP_LOCAL_APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'app-local-approved') }}
-      - name: Run placement guard tests
-        run: pnpm run test:placement
       - name: Run guard fixtures
         run: pnpm run guards:fixtures
 
@@ -82,7 +80,5 @@ jobs:
         run: pnpm exec playwright-core install chromium
       - name: Install FFmpeg for the slide artwork regression
         run: sudo apt-get install -y --no-install-recommends ffmpeg
-      - name: Run eval helper unit tests
-        run: node --test evals/lib/engine-switch.test.mjs evals/lib/scenarios.test.mjs
       - name: Run the full test suite
         run: pnpm test

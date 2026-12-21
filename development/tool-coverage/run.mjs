@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
-import { mkdir, readFile, readdir, rm } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { mkdir, readFile, rm } from 'node:fs/promises';
+import { basename, join, resolve } from 'node:path';
+import { discoverTests, needsWebHost } from '../scripts/lib/test-suites.mjs';
 import { buildCatalog } from './catalog.mjs';
 import { checkScenarioTools, demoClaims } from './claims.mjs';
 import { latestEvalEvidence } from './eval-evidence.mjs';
@@ -14,17 +15,17 @@ await rm(directory, { recursive: true, force: true });
 await mkdir(directory, { recursive: true });
 const catalog = await buildCatalog(directory);
 checkScenarioTools(join(root, 'evals/scenarios'), catalog);
-const suites = (await readdir(import.meta.dirname)).filter((file) => /^behavior.*\.test\.mjs$/u.test(file)).sort();
 const failures = [];
 const evidence = new Set();
-for (const file of [...suites, 'gate.test.mjs']) {
+for (const path of discoverTests().filter(needsWebHost).sort()) {
+  const file = basename(path);
   const suiteDirectory = join(directory, file);
   await mkdir(suiteDirectory);
-  const checks = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', '--test', join(import.meta.dirname, file)], {
+  const checks = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', '--test', path], {
     cwd: root, env: { ...process.env, DIFM_COVERAGE_EVIDENCE: suiteDirectory }, stdio: 'inherit',
   });
   if (checks.status !== 0) failures.push('Checks failed in ' + file + (checks.error ? ': ' + checks.error.message : ''));
-  if (!suites.includes(file)) continue;
+  if (!file.startsWith('behavior')) continue;
   const recorded = await readFile(join(suiteDirectory, 'covered-tools.json'), 'utf8').catch((error) => {
     if (error.code !== 'ENOENT') throw error;
     failures.push('Missing behavior evidence from ' + file);
