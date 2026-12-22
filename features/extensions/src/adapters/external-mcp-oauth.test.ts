@@ -6,6 +6,7 @@ import { AesGcmSecretSealer, FixedRootKeyKeyring } from '@jini-ai/platform/secre
 import { buildVaultAad } from '@jini-ai/platform/secrets/credential-sets';
 import { createNodeGuardedHttpPorts } from '@jini-ai/platform/http/guarded';
 import { bindMcpOAuth } from './external-mcp-oauth.ts';
+import { bindOwnerServerEgress } from './external-mcp-oauth-egress.ts';
 
 const issuer = 'https://auth.example.test';
 const origin = 'https://mcp.example.test';
@@ -177,4 +178,17 @@ test('lets an owner-added internal server sign in on its own host', async (t) =>
   });
   await assert.rejects(authorize(), /Sign-in did not complete/u);
   assert.equal(browser.length, 1);
+});
+
+test('a guarded token request still names its form body', async () => {
+  const sent: string[] = [];
+  const requests = bindOwnerServerEgress({ endpoint: addedUrl, egress: {
+    ...createNodeGuardedHttpPorts({}), dns: { resolve: async () => ['93.184.216.34'] },
+    transport: { requestPinned: async ({ request }) => {
+      sent.push(request.headers['content-type'] ?? '', String(request.body));
+      return { status: 200, headers: {}, bodyText: '{}' };
+    } },
+  } });
+  await requests.fetch(tokenEndpoint, { method: 'POST', body: new URLSearchParams({ grant_type: 'authorization_code' }) });
+  assert.deepEqual(sent, ['application/x-www-form-urlencoded;charset=UTF-8', 'grant_type=authorization_code']);
 });
