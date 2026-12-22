@@ -14,11 +14,20 @@ function bootstrap(token: string) {
       subscribe(listener) { listeners.add(listener); if (latest) listener(latest); return () => listeners.delete(listener); },
       emit(event, payload) { port?.postMessage({ event, payload }); },
     });
+    function paint({ scheme, tokens }) {
+      const style = document.documentElement.style;
+      style.colorScheme = scheme;
+      for (const [name, value] of Object.entries(tokens)) style.setProperty(name, value);
+    }
     function connect(message) {
       if (message.source !== parent || message.data?.token !== token || message.ports.length !== 1) return;
       window.removeEventListener('message', connect);
       port = message.ports[0];
-      port.onmessage = ({ data }) => { latest = data; for (const listener of listeners) listener(data); };
+      port.onmessage = ({ data }) => {
+        if (data?.difmTheme) return paint(data.difmTheme);
+        latest = data;
+        for (const listener of listeners) listener(data);
+      };
     }
     window.addEventListener('message', connect);
     parent.postMessage({ type: 'difm-widget-ready', token }, '*');
