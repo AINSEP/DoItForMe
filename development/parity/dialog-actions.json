@@ -173,7 +173,8 @@
     "dialog features/extensions/src/react/skills/SkillDialogs.tsx#SkillHistoryDialog": {
       "tools": [
         "skill.history",
-        "skill.rollback"
+        "skill.rollback",
+        "skill.export"
       ]
     },
     "dialog features/library-media/src/react/files/CardActions.tsx#TrashDialog": {

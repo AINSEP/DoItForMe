@@ -1985,6 +1985,12 @@
       ],
       "note": "Retires a saved skill after the owner approves it."
     },
+    "ipc difm:skills:request/export": {
+      "tools": [
+        "skill.export"
+      ],
+      "note": "Share as a file, on a learned skill's version history."
+    },
     "ipc difm:skills:request/history": {
       "tools": [
         "skill.history"

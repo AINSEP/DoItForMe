@@ -169,7 +169,8 @@ const desktopKeywords = { get_page_context: 'current workspace route tab visible
   'page.export': 'export download share custom page file',
   'page.plugin_pages': 'plugin pages add page picker available panels',
   'plugin.previewFile': 'preview plugin zip file package contents inspect',
-  'skill.restore': 'restore unarchive archived skill' };
+  'skill.restore': 'restore unarchive archived skill',
+  'skill.export': 'share export send skill workflow teammate colleague file download' };
 
 export function commandKeywords(registry: DesktopRegistry, installedKeywords: () => Record<string, string>[], keywords?: Record<string, string>) {
   return mergeKeywordMaps({ maps: [
