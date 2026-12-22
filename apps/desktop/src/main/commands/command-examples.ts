@@ -230,6 +230,7 @@ export const authoredCommandExamples: Readonly<Record<string, unknown>> = {
   "workspace.setup.read": {},
   "workspace.setup.complete": {},
   "skill.status": {"conversationId":"Example","runId":"Example"},
+  "skill.export": {"key":"learned:weekly-review"},
   "skill.mark": {"conversationId":"Example","runId":"Example"},
   "page.run_action": {"id":"00000000-0000-4000-8000-000000000001","revision":1,"node":"Example","slot":"action"},
   "page.export": {"id":"00000000-0000-4000-8000-000000000001","revision":1},

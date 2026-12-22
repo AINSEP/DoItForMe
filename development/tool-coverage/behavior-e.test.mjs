@@ -702,6 +702,16 @@ test('Saved skill versions are listed, rolled back, archived and restored with a
     assert.equal((await saved()).archived, false);
   }));
 
+test('A saved skill is exported to Library as a file for a teammate',
+  ['skill.export'], () => fixture.turn(async (turn) => {
+    const { act } = commands(turn);
+    const name = 'coverage-share';
+    await review(act('skill.create', { name, description: 'Share me.', instructions: 'Shared steps.' }), { detail: /Shared steps/u });
+    const file = await act('skill.export', { key: 'learned:' + name });
+    assert.equal(file.name, name + '.skill.zip');
+    assert.match(file.page, /^#\/library\//u);
+  }));
+
 test('A pending skill proposal is read in full and left for the user to decide',
   ['skill.review'], () => fixture.turn(async (turn) => {
     const { read } = commands(turn);

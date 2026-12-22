@@ -8,6 +8,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'skill.rollback': 'Request approval to bring back an earlier skill version from skill.history.',
   'skill.archive': 'Request approval to retire a saved skill; skill.restore brings it back.',
   'skill.restore': 'Request approval to bring an archived skill back.',
+  'skill.export': 'Save a skill made from chat as a file in Library, to give to a teammate. They add it with "Add a skill".',
   'task.list': 'Find matching tasks before choosing an ID. The open filter excludes done, skipped and submitted tasks.',
   'task.get': 'Inspect one task before editing its steps or drafts. Use the task ID from task.list.',
   'task.open': 'Show the user a task or filtered board. Use task.get for the underlying details.',
