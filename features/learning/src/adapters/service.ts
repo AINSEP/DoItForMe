@@ -1,5 +1,5 @@
 import type { LearningEvent, LearningFeedPage, LearningSettings } from '@difm/contracts/learning';
-import { decideEvent, editEvent, undoEvent, withUndoAvailability } from './changes.js';
+import { decideEvent, editEvent, undoEvent, undoGroup, withUndoAvailability } from './changes.js';
 import { eventOf, type LearningContext } from './context.js';
 import { applyProposal, backfill } from './proposals.js';
 
@@ -19,13 +19,14 @@ export function createLearningService(ctx: LearningContext) {
   const day = () => new Date(now()).toISOString().slice(0, 10);
   return {
     applyProposal: (input: Parameters<typeof applyProposal>[1]) => applyProposal(ctx, input),
-    feed: (input: { status?: string; kind?: string; query?: string; messageId?: string; runId?: string; offset?: number }): LearningFeedPage => {
+    feed: (input: { status?: string; kind?: string; query?: string; messageId?: string; runId?: string; targetKey?: string; offset?: number }): LearningFeedPage => {
       backfill(ctx);
       const page = store.feed(input);
       const events = page.events.map((event) => withUndoAvailability(ctx, event));
       return { ...page, events: input.runId ? events.map((event) => receiptStatus(ctx, event)) : events, pendingCount: store.pendingCount() };
     },
     undo: (input: { id: string }) => undoEvent(ctx, input),
+    undoGroup: (input: { id: string }) => undoGroup(ctx, input),
     decide: (input: { id: string; accept: boolean }) => decideEvent(ctx, input),
     edit: (input: { id: string; text: string }) => editEvent(ctx, input),
     get: ({ id }: { id: string }) => withUndoAvailability(ctx, eventOf(ctx, id)),

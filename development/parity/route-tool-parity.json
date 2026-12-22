@@ -2796,6 +2796,11 @@
         "learning.undo"
       ]
     },
+    "ipc difm:commands:invoke/learning.undo_group": {
+      "tools": [
+        "learning.undo_group"
+      ]
+    },
     "ipc difm:commands:invoke/learning.edit": {
       "tools": [
         "learning.edit"
@@ -2832,6 +2837,7 @@
         "learning.feed",
         "learning.get",
         "learning.undo",
+        "learning.undo_group",
         "learning.edit",
         "learning.decide",
         "learning.settings.get",

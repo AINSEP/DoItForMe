@@ -57,6 +57,7 @@ export const authoredCommandExamples: Readonly<Record<string, unknown>> = {
   "goal.resume": {"goalId":"00000000-0000-4000-8000-000000000001","expectedRevision":1,"addAttempts":1},
   "goal.set": {"subject":{"kind":"task","taskId":"00000000-0000-4000-8000-000000000001"},"objective":"Get the invoice done.","checks":[{"kind":"task.done","taskId":"00000000-0000-4000-8000-000000000001"}],"maxAttempts":3},
   "learning.decide": {"id":"00000000-0000-4000-8000-000000000001","accept":true},
+  "learning.undo_group": {"id":"00000000-0000-4000-8000-000000000001"},
   "learning.edit": {"id":"00000000-0000-4000-8000-000000000001","text":"The user prefers short replies."},
   "learning.feed": {"status":"pending"},
   "learning.get": {"id":"00000000-0000-4000-8000-000000000001"},

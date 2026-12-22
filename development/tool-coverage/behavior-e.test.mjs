@@ -271,7 +271,7 @@ test('Memory summary publishes a strict read command with usage guidance', ['mem
 }));
 
 test('Learning applies a safe memory at once, undoes it, edits it, and holds a risky one for the owner to accept',
-  ['learning.feed', 'learning.get', 'learning.undo', 'learning.edit', 'learning.decide', 'learning.settings.get', 'learning.settings.set', 'memory.edit'],
+  ['learning.feed', 'learning.get', 'learning.undo', 'learning.undo_group', 'learning.edit', 'learning.decide', 'learning.settings.get', 'learning.settings.set', 'memory.edit'],
   () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);
     const safeText = 'Learnfixture prefers short replies.';
@@ -320,6 +320,9 @@ test('Learning applies a safe memory at once, undoes it, edits it, and holds a r
     assert.equal((await review(act('learning.decide', { id: manual.learningId, accept: true }),
       { title: /remember this/iu, detail: /likes tea/iu })).status, 'applied');
     await act('learning.settings.set', { autoApply: true, dailyCap: 20 });
+    const group = await act('learning.undo_group', { id: manual.learningId });
+    assert.ok(group.undone >= 1);
+    assert.equal(entry('Learnfixture likes tea.'), undefined);
   }));
 
 const pageDraft = (title, text) => ({

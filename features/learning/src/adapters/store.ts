@@ -42,12 +42,13 @@ function createEventStore({ db }: { db: DatabaseSync }) {
     },
     handledInRun: (runId: string) => Boolean(db.prepare("SELECT 1 FROM learning_events WHERE source_run_id = ? AND action IN ('added', 'blocked') LIMIT 1").get(runId)),
     appliedInRun: (runId: string) => Number((db.prepare("SELECT COUNT(*) AS n FROM learning_events WHERE source_run_id = ? AND status = 'applied' AND action = 'added'").get(runId) as Row)['n']),
-    feed: ({ status, kind, query, messageId, runId, offset = 0 }: { status?: string; kind?: string; query?: string; messageId?: string; runId?: string; offset?: number }) => {
+    feed: ({ status, kind, query, messageId, runId, targetKey, offset = 0 }: { status?: string; kind?: string; query?: string; messageId?: string; runId?: string; targetKey?: string; offset?: number }) => {
       const where: string[] = []; const args: (string | number)[] = [];
       if (status) { where.push('status = ?'); args.push(status); }
       if (kind) { where.push('kind = ?'); args.push(kind); }
       if (messageId) { where.push('source_message_id = ?'); args.push(messageId); }
       if (runId) { where.push('source_run_id = ?'); args.push(runId); }
+      if (targetKey) { where.push('target_key = ?'); args.push(targetKey); }
       if (query) { where.push("(after_text LIKE ? ESCAPE '\\' OR before_text LIKE ? ESCAPE '\\')"); const like = `%${query.replace(/[\\%_]/gu, '\\$&')}%`; args.push(like, like); }
       const rows = db.prepare(`SELECT * FROM learning_events ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`)
         .all(...args, learningPageSize + 1, offset);

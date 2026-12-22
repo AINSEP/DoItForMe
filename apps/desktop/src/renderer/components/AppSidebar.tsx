@@ -15,6 +15,8 @@ import type { DisplaySettings } from '../../contracts/app-data.ts';
 import { customPanelId, viewsPanelId } from '../views/routes.ts';
 import type { CalendarBridge } from '@difm/contracts/calendar';
 import { useSidebarDrop } from '../nav/use-sidebar-drop.ts';
+import { useLearningWaiting } from '../nav/use-learning-waiting.ts';
+import { waitingAttributes } from '../nav/learning-waiting.ts';
 import { SidebarBrand } from '../shared/ShellChrome.tsx';
 
 const builtInIds = new Set([...DIFM_PANELS.map(({ id }) => id), viewsPanelId, customPanelId]);
@@ -69,7 +71,7 @@ function SectionHeader({ label, open, rail, controls, onToggle, t }: { label: st
 }
 
 /** A section as a sortable group: DIFM's own heading, and one Jini `Sidebar.Nav` row per page so icons, active state and rail tooltips stay Jini's. */
-function sectionGroup({ group, rail, preferences, t }: { group: NamedGroup; rail: boolean; preferences: SidebarPreferences; t: Translate }) {
+function sectionGroup({ group, rail, preferences, waiting, t }: { group: NamedGroup; rail: boolean; preferences: SidebarPreferences; waiting: number; t: Translate }) {
   const label = t(group.label);
   const open = rail || preferences.sections[group.section] !== false;
   const controls = panelId(group.label);
@@ -81,7 +83,7 @@ function sectionGroup({ group, rail, preferences, t }: { group: NamedGroup; rail
     {group.items.filter(({ id }) => preferences.items[id] !== false).map((item) => {
       const name = itemLabel(item, t);
       return <SortableItem key={item.id} id={item.id} label={name}>
-        <Sidebar.Nav groups={[{ items: [{ ...item, label: name, ...(soon ? { soon: true, soonPreviewable: true } : {}) }] }]} soonLabel={t('Soon')} useNavSectionsHook={useAlwaysOpen} />
+        <Sidebar.Nav groups={[{ items: [{ ...item, label: name, ...waitingAttributes({ id: item.id, name, waiting, t }), ...(soon ? { soon: true, soonPreviewable: true } : {}) }] }]} soonLabel={t('Soon')} useNavSectionsHook={useAlwaysOpen} />
       </SortableItem>;
     })}
   </SortableGroup>;
@@ -97,12 +99,13 @@ function useUniquePanelIds(root: RefObject<HTMLDivElement | null>) {
   });
 }
 
-function SortableSections({ groups, preferences, root, useSidebarDropHook = useSidebarDrop }: {
+function SortableSections({ groups, preferences, root, useSidebarDropHook = useSidebarDrop, useLearningWaitingHook = useLearningWaiting }: {
   groups: readonly AdminNavGroup[]; preferences: SidebarPreferences; root: RefObject<HTMLDivElement | null>;
-  useSidebarDropHook?: typeof useSidebarDrop;
+  useSidebarDropHook?: typeof useSidebarDrop; useLearningWaitingHook?: typeof useLearningWaiting;
 }) {
   const t = useT();
   useUniquePanelIds(root);
+  const waiting = useLearningWaitingHook();
   const { collapsed: rail } = useSidebar();
   const describeError = useCallback(() => t('Could not save sidebar order.'), [t]);
   const saved = useSortableOrder({ port: preferences.orderPort ?? noPort }, { describeError });
@@ -113,7 +116,7 @@ function SortableSections({ groups, preferences, root, useSidebarDropHook = useS
   return <>
     <SortableGroups order={saved.order} onOrderChange={onOrderChange} label={t('Sidebar sections')} translate={translate}
       disabled={rail || !preferences.orderPort}>
-      {named.map((group) => sectionGroup({ group, rail, preferences, t }))}
+      {named.map((group) => sectionGroup({ group, rail, preferences, waiting, t }))}
     </SortableGroups>
     {saved.saveError && <p className="difm-sidebar-error" role="alert">{saved.saveError}</p>}
   </>;

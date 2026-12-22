@@ -7,6 +7,7 @@ export type LearningTab = 'needs-review' | 'feed';
 export type LearningCommands = {
   feed: (input: { status?: LearningEvent['status']; query?: string; offset?: number }) => Promise<LearningFeedPage>;
   undo: (input: { id: string }) => Promise<LearningEvent>;
+  undoGroup: (input: { id: string }) => Promise<{ undone: number }>;
   edit: (input: { id: string; text: string }) => Promise<LearningEvent>;
   decide: (input: { id: string; accept: boolean }) => Promise<LearningEvent>;
   settings: () => Promise<LearningSettingsState>;
@@ -60,6 +61,7 @@ export function useLearningView({ commands }: { commands: LearningCommands }) {
     setQuery: (next: string) => { setQuery(next); setOffset(0); },
     setOffset,
     undo: (id: string) => run(() => commands.undo({ id })),
+    undoGroup: (id: string) => run(() => commands.undoGroup({ id })),
     edit: (input: { id: string; text: string }) => run(() => commands.edit(input)),
     decide: (input: { id: string; accept: boolean }) => run(() => commands.decide(input)),
     saveSettings: (input: Parameters<LearningCommands['saveSettings']>[0]) => run(async () => { setSettings(await commands.saveSettings(input)); }),

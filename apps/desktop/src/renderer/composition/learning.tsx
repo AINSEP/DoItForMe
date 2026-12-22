@@ -13,6 +13,7 @@ const Learning = lazy(loadLearningPage);
 const commandsFor = ({ onChanged }: { onChanged: MemoryBridge['onChanged'] }): LearningCommands => ({
   feed: (input) => invoke('learning.feed', input),
   undo: (input) => invoke('learning.undo', input),
+  undoGroup: (input) => invoke('learning.undo_group', input),
   edit: (input) => invoke('learning.edit', input),
   decide: (input) => invoke('learning.decide', input),
   settings: () => invoke('learning.settings.get', {}),
