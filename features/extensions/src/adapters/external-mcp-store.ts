@@ -38,11 +38,27 @@ function initializeMcpTables(db: DatabaseSync) {
   `);
 }
 
+/** Owner-added servers go to Trash. Deleting the last one saved for an address also ends its sign-in. */
+function bindPurgedAddresses({ db, trash }: { db: DatabaseSync; trash?: TrashService }) {
+  const address = db.prepare("SELECT json_extract(config, '$.url') AS url FROM mcp_servers WHERE id = ?");
+  const saved = db.prepare("SELECT 1 FROM mcp_servers WHERE json_extract(config, '$.pluginId') IS NULL AND json_extract(config, '$.url') = ?");
+  const purged = new Set<string>();
+  let release: ((url: string) => void) | undefined;
+  trash?.registerTable('integration', db, 'mcp_servers', {
+    title: "json_extract(config, '$.label')", kind: "'Integration'", where: "json_extract(config, '$.pluginId') IS NULL", ownerOnlyRestore: true,
+    beforePurge: (id) => { const url = address.get(id)?.['url']; if (typeof url === 'string') purged.add(url); },
+    // Runs after the delete commits: the sign-in vault opens its own transaction.
+    changed: () => {
+      for (const url of purged) if (!saved.get(url)) release?.(url);
+      purged.clear();
+    },
+  });
+  return (listener: (url: string) => void) => { release = listener; };
+}
+
 export function createExternalMcpStore({ db, trash }: { db: DatabaseSync; trash?: TrashService }) {
   initializeMcpTables(db);
-  if (trash) trash.registerTable('integration', db, 'mcp_servers', {
-    title: "json_extract(config, '$.label')", kind: "'Integration'", where: "json_extract(config, '$.pluginId') IS NULL", ownerOnlyRestore: true,
-  });
+  const addressSignIn = bindPurgedAddresses({ db, trash });
   const live = trash ? trash.live('integration', 'mcp_servers.id') : '1';
   const rows = db.prepare(`SELECT id, config FROM mcp_servers WHERE ${live} ORDER BY rowid`);
   const insert = db.prepare('INSERT INTO mcp_servers (id, config) VALUES (?, ?)');
@@ -59,6 +75,7 @@ export function createExternalMcpStore({ db, trash }: { db: DatabaseSync; trash?
   `);
   const revoke = db.prepare('DELETE FROM mcp_grants WHERE server_id = ? AND tool = ?');
   return {
+    onAddressPurged: addressSignIn,
     list: () => (rows.all() as SourceRow[]).map(decodeSource),
     add: ({ id, config, pluginId, managedStdio }: McpSource) => { insert.run(id, JSON.stringify({ ...config, pluginId, managedStdio })); },
     remove: ({ id }: { id: string }) => { remove.run(id); },

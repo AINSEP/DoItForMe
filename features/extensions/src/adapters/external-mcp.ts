@@ -272,6 +272,7 @@ function bindOwnerSources({ store, adapter, find, check, disconnect }: Pick<McpP
 export function createExternalMcp(ports: McpPorts, { newId = randomUUID } = {}) {
   const { store, adapter, credentials } = ports;
   const { check, disconnect, find, read, list, close, canRead } = bindConnections(ports);
+  store.onAddressPurged((url) => adapter?.forget({ id: url, config: { transport: 'http', url, label: url } }));
   const remove = ({ id }: { id: string }) => {
     const source = find(id);
     if (source) adapter?.forget(source);
