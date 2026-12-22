@@ -334,6 +334,18 @@ function storedPage(id) {
   return { ...row, draft: JSON.parse(row.draft) };
 }
 
+test('A page whose task list asks for an unknown status is refused instead of saved empty', ['page.create'],
+  () => fixture.turn(async (turn) => {
+    const { act } = commands(turn);
+    const draft = {
+      spec: { title: 'Fixture week', root: 'tasks', nodes: [{ id: 'tasks', component: 'DataTable',
+        props: { title: 'My week', columns: ['title'], rows: [['Example']] } }] },
+      bindings: [{ node: 'tasks', slot: 'rows', refresh: { mode: 'onOpen' }, select: ['rows'], source: { kind: 'query',
+        command: 'tasks.list', args: { status: 'not-a-status', format: 'table', fields: ['title'] } } }],
+    };
+    await assert.rejects(act('page.create', draft), /tasks\.list arguments for tasks\.rows/u);
+  }));
+
 test('Custom pages create, preview, revise, rename, undo, pin, render and trash the target',
   ['page.create', 'page.preview', 'page.update', 'page.rename', 'page.undo', 'page.pin', 'page.list', 'page.manage'],
   () => fixture.turn(async (turn) => {

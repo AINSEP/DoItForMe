@@ -10,7 +10,7 @@ import { viewRevisionPath } from '@difm/contracts';
 import { collectionQuery, recordMutation } from '@difm/contracts';
 import { viewCatalog, viewContainers } from '@difm/contracts';
 import { catalogSearch, templateSelection } from '@difm/contracts';
-import { checkViewDraft, editableViewComponentId, lookupBinding, viewDraft, viewUpdate, type ViewSummary, type PersistedView, type ViewDraft } from '@difm/contracts';
+import { checkViewDraft, editableViewComponentId, isTaskBinding, lookupBinding, viewArguments, viewDraft, viewUpdate, type ViewSummary, type PersistedView, type ViewDraft } from '@difm/contracts';
 import { viewTaskQuery } from '@difm/contracts';
 import type { ContributionCatalog } from '../../adapters/views/contribution-catalog.ts';
 import type { TemplateService } from '../../adapters/views/templates.ts';
@@ -51,7 +51,19 @@ function assertAgentImage(ports: Ports, input: ReturnType<typeof imageInput>, ru
   }
 }
 
+// A wrong filter value saved here would leave the page empty, so the assistant is told while it can still fix it.
+function checkTaskQueries({ bindings, params }: ViewDraft, previous?: ViewDraft) {
+  const unchanged = new Set(previous?.bindings.map((binding) => JSON.stringify(binding)));
+  for (const binding of bindings.filter(isTaskBinding)) {
+    const { source, node, slot } = binding;
+    if (source.kind !== 'query' || unchanged.has(JSON.stringify(binding))) continue;
+    const { error } = viewTaskQuery.safeParse(viewArguments(source.args, params));
+    if (error) throw new CommandRefusal('INPUT', `Fix the tasks.list arguments for ${node}.${slot}: ${z.prettifyError(error)}`);
+  }
+}
+
 function checkAgentSources(ports: Ports, draft: ViewDraft, runId: string, previous?: ViewDraft) {
+  checkTaskQueries(draft, previous);
   for (const node of draft.spec.nodes) {
     if (node.component === 'Spreadsheet' || node.component === 'Document') {
       checkEditorSource(ports, node, runId, previous);

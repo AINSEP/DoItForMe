@@ -5,6 +5,11 @@
     "to": "jini looks for own keys and keeps tokens whose values are missing or nullish."
   },
   {
+    "file": "features/views-design/src/core/errors.ts",
+    "from": "failure copy for a caught error: its own message when it has one, otherwise the catalog line.",
+    "to": "failure copy for a caught error: its own message when that is already plain, otherwise what failed or the catalog line."
+  },
+  {
     "file": "features/extensions/src/adapters/plugins/search-index.ts",
     "from": "jini's published catalog and difm's bundled plugins can ship the same product under two ids (for example `ainsep-browser` and `ainsep`). list it once: an installed copy wins, otherwise the first id in sort order.",
     "to": "jini and difm may ship separate ids for the same product. keep both selectable because installation and direct lookup resolve a package id."
@@ -30,8 +35,8 @@
     "to": "the sidebar names the open page's section; the page heading never repeats it above the title."
   },
   {
-    "file": "features/views-design/src/core/errors.ts",
-    "from": "failure copy for a caught error: its own message when it has one, otherwise the catalog line.",
-    "to": "failure copy for a caught error: its own message when that is already plain, otherwise what failed or the catalog line."
+    "file": "features/documents/src/adapters/slides/render.ts",
+    "from": "node esm and the explicit ts loader expose the same package through different interop wrappers.",
+    "to": "the shared powerpoint writer absorbs the interop difference between node esm and the explicit ts loader."
   }
 ]

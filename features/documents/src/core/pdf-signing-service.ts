@@ -2,7 +2,7 @@ import { CommandRefusal } from '@difm/commands';
 import type { PdfInspection, PdfPageLayout, PdfSigningSuggestion, PdfSigningFieldInput, PdfSigningField } from '@difm/pdf';
 import type { PdfSigningBridge, PdfSigningDraft, PdfSigningFillValue, PdfSigningTarget } from '@difm/contracts';
 
-export type SigningBatch = { values?: PdfSigningFillValue[]; placements?: (PdfSigningFieldInput & { initialValue?: string | boolean })[]; marks?: { fieldId?: string } };
+export type SigningBatch = { values?: PdfSigningFillValue[]; placements?: (PdfSigningFieldInput & { initialValue?: string | boolean })[]; marks?: { fieldId?: string }; finish?: boolean };
 export type SigningBatchTarget = PdfSigningTarget & { batch: SigningBatch; expectedAppearance?: string } & Pick<Parameters<PdfSigningBridge['finish']>[0], 'values' | 'includeCertificate'> & { chatId?: string };
 
 export type SigningFieldUpdates = Map<string, { before: PdfSigningField; after: PdfSigningField }>;

@@ -861,3 +861,53 @@ test('printed checkboxes on a flat PDF get blank IDs and are ticked inside the b
   assert.ok(Math.abs(field!.x * 612 - 72) < 0.5 && Math.abs(field!.y * 792 - 182) < 0.5);
   assert.ok(Math.abs(field!.width * 612 - 10) < 0.5 && Math.abs(field!.height * 792 - 10) < 0.5);
 });
+
+const signingDay = () => formatPdfSigningDate(new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short' }).format(new Date()), undefined, 'en-US');
+const dateText = (value: unknown) => (value as { text?: string } | undefined)?.text;
+
+test('a plain fill leaves the signing date empty, and signing fills only the owner’s signing date that day', async (t) => {
+  const s = await setup(t, [{ kind: 'text', label: 'Address' }, { kind: 'date' }, { kind: 'date', label: 'Date of birth', required: false },
+    { kind: 'date', signer: 'Other Party', required: false }, { kind: 'signature' }]);
+  s.signing.adopt({ appearance: saved });
+  await withoutApproval(s.fill(['100 Example St']), s);
+  assert.equal(s.state().fields[1]!.value, undefined);
+  const run = s.registry.invoke('pdf.apply_saved_signature', { id: s.target.id, revision: s.state().revision }, agent);
+  const { preview } = await s.review.promise;
+  assert.ok(JSON.stringify(preview?.rows).includes(signingDay()), 'the approval card lists the date it will write');
+  s.decision.resolve(true);
+  await run;
+  const [, signed, birth, other] = s.state().fields;
+  assert.equal(dateText(signed!.value), signingDay());
+  assert.equal(birth!.value, undefined);
+  assert.equal(other!.value, undefined);
+});
+
+test('fill_and_sign fills a pending signing date itself and keeps a supplied one', async (t) => {
+  for (const [values, expected] of [
+    [['100 Example St'], signingDay()],
+    [['100 Example St', '2026-12-09'], formatPdfSigningDate('2026-12-09', undefined, 'en-US')],
+  ] as const) {
+    const s = await setup(t, [{ kind: 'text', label: 'Address' }, { kind: 'date' }, { kind: 'signature' }]);
+    s.signing.adopt({ appearance: saved });
+    const run = s.fill([...values], 'pdf.fill_and_sign');
+    const { preview } = await s.review.promise;
+    assert.ok(JSON.stringify(preview?.rows).includes(expected));
+    s.decision.resolve(true);
+    await run;
+    assert.equal(dateText(s.state().fields[1]!.value), expected);
+  }
+});
+
+test('fill_and_sign dates the signing date when every mark was already placed by hand', async (t) => {
+  const s = await setup(t, [{ kind: 'date' }, { kind: 'signature' }]);
+  s.signing.adopt({ appearance: saved });
+  const placed = await s.signing.update({ ...s.target, change: { action: 'apply', fieldId: s.draft.fields[1]!.id } });
+  assert.equal(s.state().fields[0]!.value, undefined);
+  const run = s.registry.invoke('pdf.fill_and_sign', { id: s.target.id, revision: placed.revision }, agent);
+  const { preview } = await s.review.promise;
+  assert.ok(JSON.stringify(preview?.rows).includes(signingDay()), 'the approval card lists the date it will write');
+  s.decision.resolve(true);
+  await run;
+  assert.equal(dateText(s.state().fields[0]!.value), signingDay());
+  assert.ok(s.state().signedCopy?.signed);
+});
