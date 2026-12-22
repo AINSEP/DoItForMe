@@ -268,7 +268,7 @@ function PdfsHome({ ui, tab, entries, notices, imports, ...tools }: { ui: Docume
   const [query, setQuery] = useState('');
   return <section className="difm-pdfs-list" {...pageTab(tab)}>
     <PageHeading title={t('PDFs')} showCaption={false} />
-    <TabBar label="PDFs" group="difm-pdfs" active={tab} select={(next) => { location.hash = pdfsTabHash(next === 'add' ? 'add' : 'list'); }}
+    <TabBar label={t('PDFs')} group="difm-pdfs" active={tab} select={(next) => { location.hash = pdfsTabHash(next === 'add' ? 'add' : 'list'); }}
       tabs={[{ id: 'list', label: 'PDFs', icon: <Glyph name="file-pdf-2-line" size={16} /> }, { id: 'add', label: 'Add PDF', icon: <Glyph name="add-line" size={16} /> }]} />
     <PageNotices ui={ui} notices={notices} />
     <TabPanel group="difm-pdfs" active={tab}>
