@@ -167,3 +167,4 @@
   opacity: 0;
 }
 .difm-sign-tab:is([data-active="true"], :hover, :focus-within) .difm-sign-delete { opacity: 1; }
+.difm-pdf-opening { padding-inline: var(--space-4); color: var(--muted); }
