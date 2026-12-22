@@ -143,7 +143,7 @@
   .difm-task-list tbody tr:hover { background: var(--hover-bg); }
   .difm-task-list tbody tr td { display: block; padding: 0; border: 0; background: none; }
   .difm-task-list tbody td:first-child { flex-basis: 100%; }
-  .difm-task-list tbody td:nth-child(2) { color: var(--muted); font-size: var(--text-xs); }
+  .difm-task-list tbody td.difm-task-type { color: var(--muted); font-size: var(--text-xs); }
   .difm-task-list tbody td:empty { display: none; }
   .difm-task-list tbody td:last-child { margin-inline-start: auto; font-size: var(--text-xs); }
 }
