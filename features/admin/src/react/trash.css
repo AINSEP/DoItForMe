@@ -46,4 +46,5 @@
 @container (width < 40rem) {
   .difm-trash-table thead, .difm-trash-table thead th { background: none; }
   .difm-trash-table thead th:first-child { padding: var(--space-1) var(--space-3); }
+  .difm-trash-table thead th:first-child::after { content: attr(data-label); margin-inline-start: var(--space-3); vertical-align: middle; }
 }

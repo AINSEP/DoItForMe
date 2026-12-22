@@ -69,7 +69,7 @@ function TrashTable({ ui, items, ids, toggle, selectAll, openAudit }: {
   return <div className="difm-trash-table difm-card">
     <table aria-label={t('Trash items')}>
       <thead><tr>
-        <th scope="col"><SelectAll ui={ui} all={ids.size === items.length} some={ids.size > 0} onToggle={selectAll} /></th>
+        <th scope="col" data-label={t('Select all items')}><SelectAll ui={ui} all={ids.size === items.length} some={ids.size > 0} onToggle={selectAll} /></th>
         <th scope="col">{t('Title')}</th><th scope="col">{t('Kind')}</th><th scope="col">{t('Deleted at')}</th><th scope="col">{t('Deleted by')}</th><th scope="col">{t('Days left')}</th>
       </tr></thead>
       <tbody>{items.map((item) => <tr key={item.id}>
