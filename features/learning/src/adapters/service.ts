@@ -1,9 +1,11 @@
 import type { LearningEvent, LearningFeedPage, LearningSettings } from '@difm/contracts/learning';
 import { decideEvent, editEvent, undoEvent, undoGroup, withUndoAvailability } from './changes.js';
-import { eventOf, type LearningContext } from './context.js';
+import { eventOf, type LearningContext, type LearningSkills } from './context.js';
 import { applyProposal, backfill } from './proposals.js';
+import { isLearnedText, recordSkillProposal, settleSkillReview, type SkillProposed } from './skill-changes.js';
 
-export { LearningError, type LearningMemory } from './context.js';
+export { LearningError, type LearningMemory, type LearningSkills } from './context.js';
+export type { SkillProposed } from './skill-changes.js';
 export type { ProposalResult } from './proposals.js';
 
 function receiptStatus(ctx: LearningContext, event: LearningEvent): LearningEvent {
@@ -12,6 +14,17 @@ function receiptStatus(ctx: LearningContext, event: LearningEvent): LearningEven
   const current = ctx.store.memory(event.targetKey);
   if (current?.state === 'candidate') return event;
   return { ...event, status: current ? 'applied' : 'rejected', canUndo: false };
+}
+
+function skillService(ctx: LearningContext) {
+  return {
+    connectSkills: (skills: LearningSkills) => { ctx.skills = skills; },
+    skillProposed: (input: SkillProposed) => recordSkillProposal(ctx, input),
+    skillDecided: (input: Parameters<typeof settleSkillReview>[1]) => settleSkillReview(ctx, input),
+    learnedText: (key: string, text: string) => isLearnedText(ctx, key, text),
+    typedMessage: (messageId: string) => { ctx.store.addTyped(messageId); },
+    wasTyped: (messageId: string) => ctx.store.typed(messageId),
+  };
 }
 
 export function createLearningService(ctx: LearningContext) {
@@ -38,6 +51,7 @@ export function createLearningService(ctx: LearningContext) {
     // A refusal also resolves the attempt so background review cannot retry it.
     alreadyLearned: (runId: string) => store.handledInRun(runId),
     countReview: () => { store.countReview(day()); },
+    ...skillService(ctx),
   };
 }
 export type LearningService = ReturnType<typeof createLearningService>;
