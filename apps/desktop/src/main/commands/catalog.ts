@@ -6,6 +6,7 @@ import {
 } from '@jini-ai/registry/tool-catalog-builder';
 import { createSearchEnricher } from '@jini-ai/core/tool-catalog-memory';
 import { createSystemClock } from '@jini-ai/platform/system';
+import { toolSearchDescriptionLead } from '@jini-ai/core/tool-search-ranker';
 
 const searchStore = createDesktopSearchStore();
 const classifier: SourceClassifier = { classify: ({ id }) => {
@@ -37,10 +38,18 @@ function expandIntent(query: string) {
   return Object.hasOwn(commandIntents, phrase) ? query + ' ' + intentToken(phrase) : query;
 }
 
+/** Jini indexes only the opening of a sectioned description, so the closing "Keywords:" words go in their own field. */
+function withSearchWords(descriptor: ToolDescriptor): ToolDescriptor {
+  const description = descriptor.description ?? '';
+  const words = /^Keywords:[ \t]*(.*?)(?:[ \t]*Examples?:.*)?$/mu.exec(description)?.[1];
+  if (!words || toolSearchDescriptionLead({ description }) === description) return descriptor;
+  return { ...descriptor, keywords: [descriptor.keywords, words].filter(Boolean).join(' ') };
+}
+
 /** Optional ranker only. The Jini surface owns discovery, admission and descriptors. */
 export function rankDesktopCommands(source: () => readonly ToolDescriptor[], keywords: () => Record<string, string>, revision?: () => string) {
   const seed = () => {
-    const descriptors = source();
+    const descriptors = source().map(withSearchWords);
     return { revision: revision?.(), ids: descriptors.map(({ id }) => id), query: buildToolCatalogQuery({
       source: { list: () => descriptors }, storeFactory: searchStore, clock: createSystemClock(), classifier,
       enricher: createSearchEnricher({ marker: '\n[search vocabulary]\n', keywords: rankingVocabulary(keywords()), questions: {} }),

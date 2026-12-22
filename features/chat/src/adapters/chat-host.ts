@@ -4,6 +4,7 @@ import { createAgentExecutor, type EventLog, type RunLifecycle } from '@jini-ai/
 import type { AssistantHostRequired } from '@jini-ai/daemon/host';
 import { createNodeCredentialCrypto } from '@jini-ai/daemon/run-credentials';
 import type { ChatMessage } from '@jini-ai/chat';
+import type { ErrorReporter } from '@jini-ai/core/errors/reporter';
 import type { NativeCapabilities } from '@jini-ai/core/contracts/agents';
 import { fastApiId, redactSecrets, rememberSecret, type GeminiToolState, type ChatNativeRun } from '@difm/contracts';
 import { withRunHttpMcp, type CommandMcpMount } from './chat-mcp-transport.js';
@@ -128,8 +129,8 @@ export function hostMcpPorts(runtime: DesktopAgentRuntime, workDir: string, eval
   };
 }
 
-export function hostRunPorts({ runtime, workDir, eventLog, isolateBrowser, usesScopedChatMcp, requireGeminiTools }: {
-  runtime: DesktopAgentRuntime; workDir: string; eventLog: EventLog; isolateBrowser: boolean;
+export function hostRunPorts({ runtime, workDir, eventLog, isolateBrowser, usesScopedChatMcp, requireGeminiTools, reporter }: {
+  runtime: DesktopAgentRuntime; workDir: string; eventLog: EventLog; isolateBrowser: boolean; reporter: Pick<ErrorReporter, 'record'>;
   usesScopedChatMcp: (input: { id: string }) => boolean; requireGeminiTools: CheckGemini;
 }): AssistantHostRequired<unknown, null, ChatMessage>['run'] {
   const bindings = isolateBrowser ? isolatedEvalBindings(runtime.bindings, usesScopedChatMcp) : runtime.bindings;
@@ -145,7 +146,7 @@ export function hostRunPorts({ runtime, workDir, eventLog, isolateBrowser, usesS
   return {
     workDir,
     ensureDirectory: async ({ path }: { path: string }) => { await mkdir(path, { recursive: true }); },
-    eventLog, lifecycleOptions: {}, executorOptions: {},
+    eventLog, lifecycleOptions: {}, executorOptions: { reporter },
     hostEnv: runtime.hostEnv, runtime: runtime.execution, agentRuntime,
   };
 }
