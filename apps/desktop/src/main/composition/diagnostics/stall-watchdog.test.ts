@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createStallWatchdog } from './stall-watchdog.ts';
+import { createMainStallWatchdog } from './stall-watchdog.ts';
 
 test('reports synchronous blocks strictly over 200 ms without counting a nested block twice', () => {
   let time = 0;
   const seen: unknown[] = [];
-  const watchdog = createStallWatchdog((stall) => seen.push(stall), () => time);
-  watchdog.measure('ipc.chat.start', () => { time += 200; });
+  const watchdog = createMainStallWatchdog((stall) => seen.push(stall), () => time);
+  watchdog.measure({ operation: 'ipc.chat.start', work: () => { time += 200; } });
   time += 25;
   watchdog.sample();
-  watchdog.measure('ipc.chat.start', () => {
-    watchdog.measure('chat.prepare', () => { time += 201; });
-  });
+  watchdog.measure({ operation: 'ipc.chat.start', work: () => {
+    watchdog.measure({ operation: 'chat.prepare', work: () => { time += 201; } });
+  } });
   time += 25;
   watchdog.sample();
   time += 226;
