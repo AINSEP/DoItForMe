@@ -7,7 +7,9 @@ export function pluginCredentialCards(raw: string) {
   const portable = parsePluginCredentialCards({ raw }, { onWarning });
   const declarations = portable.ok && !portable.descriptors.length
     ? parsePluginCredentialCards({ raw }, { identityNamespace: 'difm', onWarning }) : portable;
-  if (!declarations.ok) throw new Error('The plugin credential cards are invalid.');
+  if (!declarations.ok) {
+    throw Object.assign(new Error('The plugin credential cards are invalid.'), { code: 'DIFM_PLUGIN_CARDS' });
+  }
   return declarations.descriptors;
 }
 
