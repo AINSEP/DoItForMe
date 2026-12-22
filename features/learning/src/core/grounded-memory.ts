@@ -1,13 +1,13 @@
 /**
  * May a memory the assistant wrote in a chat turn be saved without asking? Only when it says nothing that one
- * sentence of the person's typed message does not say. The model writes the text after it may have read pages
+ * sentence of the person's typed message says, in the same order. The model writes the text after it may have read pages
  * or files, so this compares words and needs no record of what was read.
  */
 const negation = /^(?:not|never|no|none|nothing|nobody|neither|nor|without|except|unless|nunca|sin|jamás|tampoco|stop(?:s|ped|ping)?|avoid(?:s|ed|ing)?|dislik(?:e|es|ed|ing)|refus(?:e|es|ed|ing))$/u;
 const question = /[?？¿]|^\s*(?:what|why|how|who|which|does|do you|can you|could you|would you|is it|am i|are you|should i)\b/iu;
 // Words a restatement needs ("The user prefers ...") that do not add a claim of their own.
 const filler = new Set(('a an the user users prefer like want is are am be been being has have had their they them he she his her it its '
-  + 'to of for in on at as and or with that this these those who which do does').split(' ').map(stem));
+  + 'to of for in on at as and or with that this these those who which do does i me my mine we our').split(' ').map(stem));
 
 function stem(word: string) {
   return word.replace(/(?<=..)(?:ies|ied)$/u, 'y').replace(/(?<=...)(?:ing|ed)$/u, '').replace(/(?<=..)(?:es|s)$/u, '')
@@ -24,23 +24,24 @@ const negations = (all: readonly string[]) => all.map((word) => word.toLowerCase
 /** Numbers, addresses and names (a capital after the first word) must be the very same word. */
 const exact = (word: string, index: number) => /[\p{N}@/]|\.\p{L}/u.test(word) || (index > 0 && /^\p{Lu}/u.test(word));
 
+const claimed = (word: string) => !filler.has(stem(word.toLowerCase()));
+
+/** Order matters ("Kim, not Sam"), so the proposal's claims must be one unbroken run of the sentence's. */
 function covers({ proposed, sentence }: { proposed: readonly string[]; sentence: string }) {
   const said = words(sentence);
   if (negations(said) !== negations(proposed)) return false;
-  const plain = new Set(said.map((word) => word.toLowerCase()));
-  const stems = new Set([...plain].map(stem));
-  return proposed.every((word, index) => {
-    const lower = word.toLowerCase();
-    if (negation.test(lower)) return true;
-    if (exact(word, index)) return plain.has(lower) || filler.has(stem(lower));
-    return filler.has(stem(lower)) || stems.has(stem(lower));
-  });
+  const heard = said.filter(claimed).map((word) => word.toLowerCase());
+  const wanted = proposed.map((word, index) => ({ lower: word.toLowerCase(), verbatim: exact(word, index) })).filter(({ lower }) => claimed(lower));
+  return heard.some((_, start) => wanted.every(({ lower, verbatim }, at) => {
+    const word = heard[start + at] ?? '';
+    return verbatim ? word === lower : stem(word) === stem(lower);
+  }));
 }
 
 /** `typedMessage` is this turn's message only when the person typed it, with nothing pasted or attached. */
 export function groundedInTypedMessage({ proposal, typedMessage }: { proposal: string; typedMessage?: string }) {
   const proposed = words(proposal);
-  const claims = proposed.some((word) => !filler.has(stem(word.toLowerCase())));
+  const claims = proposed.some(claimed);
   if (!typedMessage || !claims) return false;
   return typedMessage.split(/(?<=[.!?。？！])\s+|\n+/u).some((sentence) => !question.test(sentence) && covers({ proposed, sentence }));
 }

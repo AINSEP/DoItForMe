@@ -205,6 +205,10 @@ test('a memory written in a chat saves only when one typed sentence says all of 
     ['The user prefers short replies.', 'Do I prefer short replies?', false],
     ['The user prefers short emails.', 'I prefer short replies. My emails are long.', false],
     ['The user prefers short replies.', undefined, false],
+    ['The user reports to Sam, not Kim.', 'I report to Kim, not Sam', false],
+    ["The user doesn't like coffee.", "I don't like tea but I like coffee", false],
+    ['The user likes coffee, not tea.', 'I like tea, not coffee', false],
+    ['The user lives in Paris.', 'My name is Lee and I live in Paris.', true],
   ];
   for (const [proposal, typedMessage, saves] of cases) assert.equal(groundedInTypedMessage({ proposal, typedMessage }), saves, proposal);
 });
