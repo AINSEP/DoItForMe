@@ -63,6 +63,7 @@ function rendererRoutes() {
       const suffix = decodeURIComponent(params.toString());
       if (suffix) routes.add(`route /folders?${suffix}`);
     }
+    routes.add(`route /folders?${[origin, 'tab=add'].filter(Boolean).join('&')}`);
   }
   return routes;
 }
