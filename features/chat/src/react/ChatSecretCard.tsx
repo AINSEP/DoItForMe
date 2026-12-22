@@ -132,20 +132,20 @@ function waitingStatus({ runStreaming, checked, wasLive }: {
   return checked ?? (wasLive ? 'pending' : undefined);
 }
 
-function useShownStatus({ ui, card, runStreaming, useCard }: {
-  ui: SecretCardUi; card?: z.infer<typeof secretCard>; runStreaming: boolean; useCard: typeof useCardState;
+function useShownStatus({ ui, card, runStreaming }: {
+  ui: SecretCardUi; card?: z.infer<typeof secretCard>; runStreaming: boolean;
 }) {
   const waiting = card?.status === 'pending';
-  const { checked, recheck } = useCard({ ui, id: card?.id, stale: waiting && !runStreaming });
+  const { checked, recheck } = useCardState({ ui, id: card?.id, stale: waiting && !runStreaming });
   const wasLive = useRef(false);
   if (waiting && runStreaming) wasLive.current = true;
   return { status: waiting ? waitingStatus({ runStreaming, checked, wasLive: wasLive.current }) : card?.status, recheck };
 }
 
-export function ChatSecretCard({ events, runStreaming, onAnswered, ui, useCard = useCardState }: ExtEventRenderProps & { ui: SecretCardUi; useCard?: typeof useCardState }) {
+export function ChatSecretCard({ events, runStreaming, onAnswered, ui, useStatus = useShownStatus }: ExtEventRenderProps & { ui: SecretCardUi; useStatus?: typeof useShownStatus }) {
   const t = ui.useT();
   const card = secretCard.safeParse(events.at(-1)).data;
-  const { status, recheck } = useShownStatus({ ui, card, runStreaming, useCard });
+  const { status, recheck } = useStatus({ ui, card, runStreaming });
   useEffect(() => { if (status === 'saved') ui.saved(); }, [status, ui]);
   if (!card) return null;
   const title = card.title ?? secretCard.safeParse(events[0]).data?.title;

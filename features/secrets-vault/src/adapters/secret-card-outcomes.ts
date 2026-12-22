@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { executeDdl, migrate } from '@jini-ai/db/migrate';
+import type { VaultDiagnostics } from '@difm/contracts';
 
 export type CardOutcome = 'saved' | 'closed' | 'failed';
 /** How each answered card ended (card id and status only), so a reopened chat shows it after a restart too. */
@@ -8,9 +9,27 @@ export type CardOutcomes = {
   write(id: string, outcome: CardOutcome): void;
 };
 
+export const rememberedOutcomeLimit = 256;
+
 export function memoryCardOutcomes(): CardOutcomes {
   const rows = new Map<string, CardOutcome>();
-  return { read: (id) => rows.get(id), write: (id, outcome) => { rows.set(id, outcome); } };
+  return { read: (id) => rows.get(id), write: (id, outcome) => {
+    rows.set(id, outcome);
+    if (rows.size > rememberedOutcomeLimit) rows.delete(rows.keys().next().value!);
+  } };
+}
+
+/** A card's outcome is bookkeeping: a store that cannot write it must not make a saved key look unsaved. */
+export function guardedCardOutcomes({ outcomes, report }: { outcomes: CardOutcomes; report: VaultDiagnostics }): CardOutcomes {
+  const recent = memoryCardOutcomes();
+  return {
+    read: (id) => recent.read(id) ?? outcomes.read(id),
+    write: (id, outcome) => {
+      recent.write(id, outcome);
+      try { outcomes.write(id, outcome); }
+      catch { report({ operation: 'vault.card-outcome', error: new Error('Could not record how a credential card ended.') }); }
+    },
+  };
 }
 
 type Kernel = Parameters<typeof executeDdl>[0]['kernel'];

@@ -9,7 +9,7 @@ import { defineSecretCardTool } from '@jini-ai/ui/mcp-ui/secret-card';
 import type { VaultDiagnostics, secretAnswer } from '@difm/contracts';
 import type { z } from 'zod';
 import { closedCardMessage, createLateCards, type CardRequest } from './secret-card-late.ts';
-import { memoryCardOutcomes, type CardOutcome, type CardOutcomes } from './secret-card-outcomes.ts';
+import { guardedCardOutcomes, memoryCardOutcomes, type CardOutcome, type CardOutcomes } from './secret-card-outcomes.ts';
 
 export const credentialSaveId = 'credential_save';
 export const credentialPrincipalId = 'desktop-operator';
@@ -34,9 +34,10 @@ function settledStatus(run: SurfaceCardSecretRun<string>['status']) {
   return run === 'expired' || run === 'abandoned' ? 'expired' : 'closed';
 }
 
-function bindCard({ request, surfaceExchanges, report, settled }: {
+function bindCard({ request, surfaceExchanges, report, settled, saveFailed }: {
   request: CardRequest; surfaceExchanges: ReturnType<typeof createSurfaceExchangeStore>; report?: ToolExecutionOptions['onApprovalStateChange'];
   settled: (status: SurfaceCardSecretRun<string>['status']) => void;
+  saveFailed: () => void;
 }) {
   const { form, save } = request;
   let status: 'pending' | ReturnType<typeof settledStatus> = 'pending';
@@ -45,7 +46,8 @@ function bindCard({ request, surfaceExchanges, report, settled }: {
     save: ({ values, signal }) => {
       report?.({ pending: false, decision: 'approved' });
       const { token, ...fields } = values;
-      return save({ value: String(token), fields: Object.fromEntries(Object.entries(fields).map(([name, value]) => [name, String(value ?? '')])), signal });
+      return save({ value: String(token), fields: Object.fromEntries(Object.entries(fields).map(([name, value]) => [name, String(value ?? '')])), signal })
+        .catch((error: unknown) => { saveFailed(); throw error; });
     },
     result: ({ run }) => {
       recordCardDecision(run.status, report);
@@ -83,15 +85,18 @@ const answeredOutcome: Partial<Record<SurfaceCardSecretRun<string>['status'], Ca
 function trackCard({ request, context, surfaces }: { request: CardRequest; context: ToolExecutionContext; surfaces: Surfaces }) {
   let id: string | undefined;
   let kept = false;
+  let failed = false;
   return {
     kept: () => kept,
+    saveFailed: () => { failed = true; },
     shown(cardId: string) {
       id = cardId;
       if (!surfaces.open.has(id)) surfaces.open.set(id, { submitted: false });
     },
     settled(run: SurfaceCardSecretRun<string>['status']) {
       if (!id) return;
-      const outcome = answeredOutcome[run];
+      // A save that fails after the run stopped comes back as `abandoned`, not `failed`.
+      const outcome = failed ? 'failed' : answeredOutcome[run];
       if (outcome) {
         surfaces.outcomes.write(id, outcome);
         return;
@@ -112,7 +117,7 @@ async function openCard({ request, context, options, surfaces }: {
 }) {
   const onApproval = options?.onApprovalStateChange;
   const tracked = trackCard({ request, context, surfaces });
-  const card = bindCard({ request, surfaceExchanges: surfaces.surfaceExchanges, report: onApproval, settled: tracked.settled });
+  const card = bindCard({ request, surfaceExchanges: surfaces.surfaceExchanges, report: onApproval, settled: tracked.settled, saveFailed: tracked.saveFailed });
   const emit = options?.emitSurface;
   if (!emit) return card.run(context, {});
   try {
@@ -141,7 +146,8 @@ export function createSecretCards({ outcomes = memoryCardOutcomes(), now = Date.
   const surfaceExchanges = createSurfaceExchangeStore({
     clock: createSystemClock(), scheduler: createTimeoutScheduler({}), idGenerator: { newId: randomUUID }, defaultChannel: 'mcp-ui',
   });
-  const surfaces: Surfaces = { surfaceExchanges, outcomes, late: createLateCards({ outcomes, now, report }), open: new Map() };
+  const guarded = guardedCardOutcomes({ outcomes, report });
+  const surfaces: Surfaces = { surfaceExchanges, outcomes: guarded, late: createLateCards({ outcomes: guarded, now, report }), open: new Map() };
   return {
     ask: (input: Omit<Parameters<typeof openCard>[0], 'surfaces'>) => openCard({ ...input, surfaces }),
     status: ({ id }: { id: string }) => ({ status: surfaces.open.has(id) ? 'pending' as const : surfaces.late.status(id) }),

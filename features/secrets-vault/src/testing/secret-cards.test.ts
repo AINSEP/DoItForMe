@@ -149,3 +149,48 @@ test('a card the person cancels during the call is reported as closed', async ()
   assert.equal(states.at(-1), 'closed');
   assert.deepEqual(cards.status({ id }), { status: 'closed' });
 });
+
+const unwritable = { read: () => undefined, write: () => { throw new Error(`disk error near ${secret}`); } };
+
+test('a late save still reads as saved when its outcome cannot be written', async () => {
+  const reports: { error: unknown }[] = [];
+  const cards = createSecretCards({ outcomes: unwritable, report: (entry) => reports.push(entry) });
+  const { id } = await abandoned({ cards });
+  await cards.answer(answer(id));
+  assert.deepEqual(cards.status({ id }), { status: 'saved' });
+  assert.equal(reports.length, 1);
+  assert.ok(!String(reports[0]!.error).includes(secret));
+});
+
+test('a live save still returns the credential when its outcome cannot be written', async () => {
+  const cards = createSecretCards({ outcomes: unwritable });
+  const { result } = await settle(({ cards, id }) => { void cards.answer(answer(id)); }, { cards });
+  assert.deepEqual(result, { credentialId: 'saved-id' });
+});
+
+/** A card answered during the call, whose run is stopped while the save is still running. */
+async function stoppedWhileSaving(finish: () => string) {
+  const cards = createSecretCards();
+  let id = '';
+  let stopRun = () => {};
+  const during: unknown[] = [];
+  await settle(({ id: cardId, stop }) => {
+    id = cardId;
+    stopRun = stop;
+    void cards.answer(answer(cardId));
+  }, { cards, save: async () => {
+    stopRun();
+    during.push(cards.status({ id }));
+    return finish();
+  } });
+  assert.deepEqual(during, [{ status: 'pending' }]);
+  return cards.status({ id });
+}
+
+test('a run stopped during a save that then succeeds ends as saved', async () => {
+  assert.deepEqual(await stoppedWhileSaving(() => 'saved-id'), { status: 'saved' });
+});
+
+test('a run stopped during a save that then fails ends as failed', async () => {
+  assert.deepEqual(await stoppedWhileSaving(() => { throw new Error('rejected'); }), { status: 'failed' });
+});
