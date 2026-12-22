@@ -1,7 +1,6 @@
-export const describeError = (error: unknown, fallback: string) => error instanceof Error ? error.message : fallback;
+import { operationError } from '@difm/contracts';
 
-/** Failure copy for a caught error: its own message when it has one, otherwise the catalog line. */
-export const catalogViewFailure = (error: unknown, fallback: string) => error instanceof Error && error.message ? error.message : fallback;
+export const describeError = (error: unknown, fallback: string) => operationError({ error, fallback });
 
 
 export const viewFailureCopy = {

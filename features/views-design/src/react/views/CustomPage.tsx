@@ -110,7 +110,7 @@ function CatalogList({ bridge, ui }: { bridge: ViewsBridge; ui: CustomPageUi }) 
   }, [bridge, query]);
   return <section className="difm-template-catalog" aria-label={t('Template catalog')}>
     <label>{t('Search templates')} <input type="search" value={query} onChange={(event) => setQuery(event.currentTarget.value)} /></label>
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert">{t(error)}</p>}
     {entries?.length === 0 && <p>{t('No matching templates or plugin pages.')}</p>}
     <ul className="difm-custom-list">{entries?.map((entry) => <li key={entry.qualifiedId}>
       <div><strong>{entry.title}</strong><p>{entry.description}</p>
@@ -171,7 +171,7 @@ function TemplateReviewPanel({ bridge, contribution, ui }: { bridge: ViewsBridge
   };
   return <section className="difm-template-catalog" aria-label={t('Template review')}>
     <a href="#/custom?catalog=1">{t('Back to template catalog')}</a>
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert">{t(error)}</p>}
     {!review && !error && <p role="status">{t('Loading template…')}</p>}
     {review && <><ReviewContents ui={ui} review={review} bridge={bridge} />
       <button type="button" className="difm-button" disabled={busy || Boolean(review.blockers.length)}
@@ -229,7 +229,7 @@ function NewPage({ ui, close }: { ui: CustomPageUi; close: () => void }) {
   return <PageDialog title={t('New page')} close={close}>
     <form className="difm-block-settings" onSubmit={(event) => void create(event)}>
       <label>{t('Page title')} <input name="title" required maxLength={120} autoFocus /></label>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{t(error)}</p>}
       <footer><button className="difm-button" type="button" onClick={close}>{t('Cancel')}</button>
         <button className="difm-button is-primary" type="submit" disabled={busy}>{t('Create page')}</button></footer>
     </form>

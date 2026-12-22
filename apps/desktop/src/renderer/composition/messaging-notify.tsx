@@ -11,7 +11,7 @@ import { usePluginText } from '../i18n/plugin-text.ts';
 import { WorkspaceDialog } from '../shared/WorkspaceDialog.tsx';
 import { Glyph, IconButton } from '../shared/IconButton.tsx';
 import { shortUrl } from '../components/LinkedText.tsx';
-import { operationError } from '../shared/operation-error.ts';
+import { operationError } from '@difm/contracts';
 import { PageErrorBoundary } from '../diagnostics/boundaries.tsx';
 import { rendererRecovery } from '../diagnostics/port.ts';
 import { openBrowserLink } from '../external-link.ts';

@@ -2,13 +2,12 @@ import type { PackageActions } from './ui-actions.ts';
 import type { ExtensionUi } from './ui.ts';
 import { useEffect, useState } from 'react';
 import type { SkillCatalogEntry } from '@difm/contracts';
+import { operationError } from '@difm/contracts';
 import './packages.css';
 
 const source = 'hermes';
 
-function errorText(error: unknown) {
-  return error instanceof Error ? error.message : 'The skill request failed.';
-}
+const errorText = (error: unknown) => operationError({ error, fallback: 'The skill request failed.' });
 
 function SkillGrant({ ui, item, busy, error, cancel, submit }: {
   item: SkillCatalogEntry; busy: boolean; error: string; cancel: () => void; submit: () => void;
@@ -21,7 +20,7 @@ function SkillGrant({ ui, item, busy, error, cancel, submit }: {
     confirmLabel={t('Grant access and enable')} pending={busy} onCancel={cancel} onConfirm={submit}
     body={<>
       <p>{t('Allow {name} to request {access} when selected in chat. DIFM asks you to approve each operation.', { name: item.name, access })}</p>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{t(error)}</p>}
     </>} />;
 }
 
@@ -103,7 +102,7 @@ function CatalogFeedback({ ui, error, notice, loading, canLoad }: { error: strin
   const { useT } = ui;
   const t = useT();
   return <>
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert">{t(error)}</p>}
     {notice && <p role="status">{notice}</p>}
     {loading && <p role="status">{canLoad ? t('Loading Hermes skills…') : t('Skill import is unavailable.')}</p>}
   </>;
