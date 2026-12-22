@@ -75,3 +75,5 @@
 
 .difm-font-settings > summary { color: var(--muted); font-size: var(--text-sm); font-weight: var(--weight-medium); cursor: pointer; }
 .difm-font-settings[open] > summary { margin-block-end: var(--space-3); }
+.difm-settings-empty { text-align: center; }
+.difm-settings-empty > a { display: inline-block; margin-block-start: var(--space-2); }

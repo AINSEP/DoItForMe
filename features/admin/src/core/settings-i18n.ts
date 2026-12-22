@@ -81,7 +81,6 @@ export const settingsEs = {
   'Do It For Me saves your chat transcripts on this computer.':
     'Do It For Me guarda las transcripciones de tus chats en este equipo.',
   'How controls behave for you.': 'Personaliza el comportamiento de los controles.',
-  'No saved memories': 'No hay recuerdos guardados',
   'Workspace': 'Espacio de trabajo',
   'Local workspace': 'Espacio de trabajo local',
   'Info': 'Información',
