@@ -1,11 +1,19 @@
+import { createRequire } from 'node:module';
 import { ToolInputError } from '@jini-ai/core';
-import { JSDOM } from 'jsdom';
 import { marked } from 'marked';
 import mammoth from 'mammoth';
 import sanitizeHtml from 'sanitize-html';
 import Turndown from 'turndown';
 import type { DocumentContent, EditorSelection, EmbeddedPatch } from '@difm/contracts';
 import { keepTaskItems, styleBlock, taskLists, textNodes } from './document-format.ts';
+
+const require = createRequire(import.meta.url);
+
+// jsdom and its CSS parser load on the first document operation, not at startup. require keeps callers synchronous.
+export function createDom() {
+  const { JSDOM } = require('jsdom') as typeof import('jsdom');
+  return new JSDOM('<!doctype html>');
+}
 
 const raster = /^data:image\/(?:png|jpe?g|gif|webp);base64,[a-z0-9+/=]+$/iu;
 const libraryImage = /^library-image:[a-f0-9-]{36}$/u;
@@ -92,7 +100,7 @@ type DocumentPatch = Extract<EmbeddedPatch, { op: `doc.${string}` }>;
 const headingSelector = 'h1,h2,h3,h4,h5,h6';
 
 function htmlRoot(html: string) {
-  const dom = new JSDOM('<!doctype html>');
+  const dom = createDom();
   dom.window.document.body.innerHTML = html;
   return dom.window.document.body;
 }
