@@ -1,0 +1,74 @@
+{
+  "Text": {
+    "text": "Texto",
+    "source": "71988c4d8e0803ba"
+  },
+  "Label": {
+    "text": "Rótulo",
+    "source": "0e66373f45dcf3dd"
+  },
+  "Widget": {
+    "text": "Widget",
+    "source": "7dd7a28c2ff9e308"
+  },
+  "Unpin": {
+    "text": "Desafixar",
+    "source": "ee3c716130546a45"
+  },
+  "Pinned": {
+    "text": "Fixada",
+    "source": "f20c879465551f0d"
+  },
+  "Canvas": {
+    "text": "Tela",
+    "source": "3824a9f4dafe92c6"
+  },
+  "Nothing drawn yet — ask the assistant.": {
+    "text": "Ainda não há nada desenhado — peça ao assistente.",
+    "source": "3e3a4424b797ca11"
+  },
+  "Widget content": {
+    "text": "Conteúdo do widget",
+    "source": "e8f3c1d16ed48890"
+  },
+  "Grid": {
+    "text": "Grade",
+    "source": "0d7d12ac624c66e6"
+  },
+  "Form": {
+    "text": "Formulário",
+    "source": "2e0e960ab3204127"
+  },
+  "Timeline": {
+    "text": "Linha do tempo",
+    "source": "9dcff98e275f0cb9"
+  },
+  "Actions": {
+    "text": "Ações",
+    "source": "ff8059dc6752afdd"
+  },
+  "Page title": {
+    "text": "Título da página",
+    "source": "02660ffe391c0147"
+  },
+  "Trash is empty.": {
+    "text": "A lixeira está vazia.",
+    "source": "4ff140671613ca58"
+  },
+  "Loading template…": {
+    "text": "Carregando modelo…",
+    "source": "6f02c69b6f149347"
+  },
+  "Custom": {
+    "text": "Personalizado",
+    "source": "494ca78f7374e46f"
+  },
+  "Page": {
+    "text": "Página",
+    "source": "0a30a815d67d7dd2"
+  },
+  "Unsaved changes": {
+    "text": "Alterações não salvas",
+    "source": "a710c2b90913b537"
+  }
+}

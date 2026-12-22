@@ -1,0 +1,1030 @@
+{
+  "Folders ({count})": {
+    "text": "資料夾（{count}）",
+    "source": "614fb733a881ab16"
+  },
+  "Copy folder path: {path}": {
+    "text": "複製資料夾路徑：{path}",
+    "source": "e5d90af8034c8d3f"
+  },
+  "Remove folder: {path}": {
+    "text": "移除資料夾：{path}",
+    "source": "63a757e5648164c8"
+  },
+  "I removed what looked like a key from your message. If it was real, rotate it. Use the secure form to save it.": {
+    "text": "我已從你的訊息中移除疑似金鑰的內容。如果是真實金鑰，請更換它。請使用安全表單儲存。",
+    "source": "db941c54ab836bc8"
+  },
+  "Use the secure form to save keys, tokens, passwords, and secrets. Chat answers are sent to the assistant.": {
+    "text": "請使用安全表單儲存金鑰、權杖、密碼和機密資訊。聊天回答會傳送給助理。",
+    "source": "78feaf83f3571119"
+  },
+  "# My skill\n\n1. Explain the workflow.\n2. Describe the inputs and outputs.": {
+    "text": "# 我的技能\n\n1. 說明工作流程。\n2. 描述輸入與輸出。",
+    "source": "9311b3cd6cc7e933"
+  },
+  "A custom path override did not work, so this used the automatically detected binary instead.": {
+    "text": "自訂路徑覆寫未生效，因此改用自動偵測到的二進位檔。",
+    "source": "c88eca588f443041"
+  },
+  "API key": {
+    "text": "API 金鑰",
+    "source": "16f0ee47f993d627"
+  },
+  "About": {
+    "text": "關於",
+    "source": "4efca0d10c5feb8e"
+  },
+  "Accent color": {
+    "text": "強調色",
+    "source": "baeefbad50a33e7c"
+  },
+  "Account": {
+    "text": "帳戶",
+    "source": "7e1b0d5641f2640c"
+  },
+  "Advanced": {
+    "text": "進階",
+    "source": "9f088dbebd6c3c70"
+  },
+  "Advanced: proxy & custom paths": {
+    "text": "進階：代理伺服器與自訂路徑",
+    "source": "36a2965186bded73"
+  },
+  "Agent check failed": {
+    "text": "代理程式檢查失敗",
+    "source": "6c1d07ef6bbfe66d"
+  },
+  "Agent is ready.": {
+    "text": "代理程式已就緒。",
+    "source": "f752d87ac26e9381"
+  },
+  "All": {
+    "text": "全部",
+    "source": "a52ace420f2175d0"
+  },
+  "An anonymous id used to group your shared data.": {
+    "text": "用於將你共享的資料分組的匿名 ID。",
+    "source": "5c0133806dfc5c66"
+  },
+  "Anonymous metrics": {
+    "text": "匿名指標",
+    "source": "9d336ff66d5dcfb9"
+  },
+  "Appearance": {
+    "text": "外觀",
+    "source": "3907fa7f80722a6f"
+  },
+  "Auth status unknown": {
+    "text": "驗證狀態未知",
+    "source": "ad02707468045c11"
+  },
+  "Authentication required": {
+    "text": "需要進行驗證",
+    "source": "0fcfb12dfad07ba0"
+  },
+  "Authorization in progress": {
+    "text": "正在授權",
+    "source": "3e95783893062b26"
+  },
+  "Authorization in progress. It should finish shortly.": {
+    "text": "正在授權，應該很快就會完成。",
+    "source": "107c000d071589ad"
+  },
+  "Authorization pending": {
+    "text": "授權待處理",
+    "source": "8a955053c89e9a75"
+  },
+  "BYOK": {
+    "text": "BYOK",
+    "source": "5f3435ac78a09eb5"
+  },
+  "Base URL": {
+    "text": "基礎 URL",
+    "source": "70589413a3c97933"
+  },
+  "Body": {
+    "text": "內文",
+    "source": "6ccaa6415b5ee449"
+  },
+  "Body is required.": {
+    "text": "必須填寫內文。",
+    "source": "52e741350c327568"
+  },
+  "Build the server first.": {
+    "text": "請先建置伺服器。",
+    "source": "ec898c36b2750515"
+  },
+  "Built-in list": {
+    "text": "內建清單",
+    "source": "3742641b9f272192"
+  },
+  "Cancel": {
+    "text": "取消",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Cancel authorization": {
+    "text": "取消授權",
+    "source": "00d20bc4b4ffe135"
+  },
+  "Cap on the response length. Leave blank to use the model default.": {
+    "text": "回應長度上限。留空則使用模型的預設值。",
+    "source": "29be256cb6ddd084"
+  },
+  "Category": {
+    "text": "類別",
+    "source": "292c06f0045a45d0"
+  },
+  "Choose what you share. You can change this anytime.": {
+    "text": "選擇你要共享的內容，隨時都能變更。",
+    "source": "f0a1cd762ab3ece2"
+  },
+  "Clear": {
+    "text": "清除",
+    "source": "83b12c2216efb4fd"
+  },
+  "Clear custom path": {
+    "text": "清除自訂路徑",
+    "source": "44e84c21b090291e"
+  },
+  "Clear search": {
+    "text": "清除搜尋",
+    "source": "3b7ea51793e9d906"
+  },
+  "Close": {
+    "text": "關閉",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Collapse": {
+    "text": "摺疊",
+    "source": "be6eb1fc3b05bf9d"
+  },
+  "Collapse settings sidebar": {
+    "text": "摺疊設定側邊欄",
+    "source": "97856d26c1b114da"
+  },
+  "Completion sound": {
+    "text": "完成提示音",
+    "source": "e421de94c218275e"
+  },
+  "Configured": {
+    "text": "已設定",
+    "source": "84aebc69a1bf739a"
+  },
+  "Confirm delete": {
+    "text": "確認刪除",
+    "source": "da00fa968bd87b3d"
+  },
+  "Connect": {
+    "text": "連線",
+    "source": "1a2303ede07493ac"
+  },
+  "Connect third-party tools and services.": {
+    "text": "連接第三方工具與服務。",
+    "source": "0c709e01208b5bf1"
+  },
+  "Connection succeeded": {
+    "text": "連線成功",
+    "source": "7e61fdd53a974093"
+  },
+  "Connector provider": {
+    "text": "連接器提供者",
+    "source": "20d3e260f392aa10"
+  },
+  "Connectors": {
+    "text": "連接器",
+    "source": "c3d2e79ebdd046c6"
+  },
+  "Continue in browser": {
+    "text": "在瀏覽器中繼續",
+    "source": "d8631d8aaebe5f92"
+  },
+  "Conversation and tool content": {
+    "text": "對話與工具內容",
+    "source": "682e3305f1c53ac0"
+  },
+  "Copied": {
+    "text": "已複製",
+    "source": "8d525e5f158b9afe"
+  },
+  "Copy": {
+    "text": "複製",
+    "source": "e21f935f11d7e966"
+  },
+  "Copy to clipboard": {
+    "text": "複製到剪貼簿",
+    "source": "b749e205302cc219"
+  },
+  "Could not load live models: {message}": {
+    "text": "無法載入即時模型清單：{message}",
+    "source": "609bf8cb4d64fd3f"
+  },
+  "No API key saved. Save one to test the connection.": {
+    "text": "尚未儲存 API 金鑰。請先儲存金鑰再測試連線。",
+    "source": "69181c6b2020ae00"
+  },
+  "No API key saved. Save one to load models.": {
+    "text": "尚未儲存 API 金鑰。請先儲存金鑰再載入模型。",
+    "source": "e9abd300eb437619"
+  },
+  "Could not load skills: {error}": {
+    "text": "無法載入技能：{error}",
+    "source": "b01370800ec560e8"
+  },
+  "Could not reach the daemon: {error}": {
+    "text": "無法連上背景程序：{error}",
+    "source": "3c8e3f90931956e5"
+  },
+  "Could not reach the server. Showing local changes only.": {
+    "text": "無法連上伺服器，僅顯示本機變更。",
+    "source": "ffff4c0e4514fe9e"
+  },
+  "Could not resolve install paths.": {
+    "text": "無法解析安裝路徑。",
+    "source": "2998e75b8bb8e6fd"
+  },
+  "Could not save media providers.": {
+    "text": "無法儲存媒體提供者。",
+    "source": "406415d2213ef6dc"
+  },
+  "Could not send a test notification.": {
+    "text": "無法傳送測試通知。",
+    "source": "6a4e32822e974751"
+  },
+  "Couldn't cancel authorization. Try again.": {
+    "text": "無法取消授權，請再試一次。",
+    "source": "890f3d5b878f3571"
+  },
+  "Create": {
+    "text": "建立",
+    "source": "4759498ac2a719c6"
+  },
+  "Create override": {
+    "text": "建立覆寫項目",
+    "source": "fcd7bfc4de8a19b9"
+  },
+  "Credentials this host uses to generate images and video.": {
+    "text": "此主機用來產生圖片與影片的憑證。",
+    "source": "2d737f30f07056d3"
+  },
+  "Custom accent color": {
+    "text": "自訂強調色",
+    "source": "7f703ce8604424ba"
+  },
+  "Custom endpoint": {
+    "text": "自訂端點",
+    "source": "5fb0795eaf2ee446"
+  },
+  "Custom instructions": {
+    "text": "自訂指令",
+    "source": "60d5d5b0b9ab69ab"
+  },
+  "Custom model id": {
+    "text": "自訂模型 ID",
+    "source": "0b001714b04f4dd9"
+  },
+  "Custom…": {
+    "text": "自訂…",
+    "source": "c4e69d543a4475d6"
+  },
+  "Charcoal": {
+    "text": "炭灰",
+    "source": "2632c885aa43c30f"
+  },
+  "Clay": {
+    "text": "陶土",
+    "source": "05947b7bdbad0f30"
+  },
+  "Violet": {
+    "text": "紫羅蘭",
+    "source": "2a36428839a37e68"
+  },
+  "Green": {
+    "text": "綠色",
+    "source": "d486dfbd5fb57834"
+  },
+  "Red": {
+    "text": "紅色",
+    "source": "ba19e9c3d5f49882"
+  },
+  "Amber": {
+    "text": "琥珀色",
+    "source": "a5cccbcead7dcd65"
+  },
+  "Teal": {
+    "text": "青色",
+    "source": "fa15a5c1d6101055"
+  },
+  "Pink": {
+    "text": "粉紅色",
+    "source": "bd38ed7732402b1a"
+  },
+  "Default accent color": {
+    "text": "預設強調色",
+    "source": "a58abefe0b6abc50"
+  },
+  "Default endpoint. Usually no need to change this.": {
+    "text": "預設端點，通常不需要變更。",
+    "source": "c6e5943e8ab23f0c"
+  },
+  "Default model": {
+    "text": "預設模型",
+    "source": "3840d9d29421c46c"
+  },
+  "Delete": {
+    "text": "刪除",
+    "source": "e2d0a54968ead24e"
+  },
+  "Delete my data": {
+    "text": "刪除我的資料",
+    "source": "5c4653236b30f9f0"
+  },
+  "Description": {
+    "text": "描述",
+    "source": "526e0087cc3f254d"
+  },
+  "Desktop notifications": {
+    "text": "桌面通知",
+    "source": "04c55b3101186345"
+  },
+  "Desktop notifications are blocked. Enable them in your browser settings.": {
+    "text": "桌面通知已遭封鎖，請在瀏覽器設定中啟用。",
+    "source": "f851721dd5b5b4fc"
+  },
+  "Desktop notifications are not supported in this browser.": {
+    "text": "此瀏覽器不支援桌面通知。",
+    "source": "6bbef6e0765a0508"
+  },
+  "Details": {
+    "text": "詳細資料",
+    "source": "45989de49fb7f66d"
+  },
+  "Disconnect": {
+    "text": "中斷連線",
+    "source": "acfc5be785a9bb3d"
+  },
+  "Docs": {
+    "text": "文件",
+    "source": "7af023c43013b9a5"
+  },
+  "Don't share": {
+    "text": "不共享",
+    "source": "8e68964be889930d"
+  },
+  "Edit": {
+    "text": "編輯",
+    "source": "464c4ffd019e1e96"
+  },
+  "Enabled": {
+    "text": "已啟用",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Enter an absolute http(s) URL.": {
+    "text": "請輸入絕對的 http(s) URL。",
+    "source": "4b3648e8cc6dd121"
+  },
+  "Environment variables passed to this CLI when it runs.": {
+    "text": "此 CLI 執行時傳入的環境變數。",
+    "source": "de17f0bc952a7a74"
+  },
+  "Error": {
+    "text": "錯誤",
+    "source": "54a0e8c17ebb21a1"
+  },
+  "Execution mode": {
+    "text": "執行模式",
+    "source": "c21e7c7c38e7f923"
+  },
+  "Exit fullscreen": {
+    "text": "結束全螢幕",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Expand": {
+    "text": "展開",
+    "source": "07548c2c6511d4d1"
+  },
+  "Expand settings sidebar": {
+    "text": "展開設定側邊欄",
+    "source": "cf0b599dc87b93d9"
+  },
+  "Extra instructions applied to every conversation, in addition to any per-project instructions.": {
+    "text": "在各專案自身指令之外，套用於所有對話的額外指令。",
+    "source": "decbe0ce8d0b0d05"
+  },
+  "Failure sound": {
+    "text": "失敗提示音",
+    "source": "eb8461606836d21d"
+  },
+  "Feature usage and performance data, with no personal content.": {
+    "text": "功能使用情形與效能資料，不含任何個人內容。",
+    "source": "669ed5271b4536a9"
+  },
+  "Files": {
+    "text": "檔案",
+    "source": "abc7e9892806b047"
+  },
+  "Fullscreen": {
+    "text": "全螢幕",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Gateways": {
+    "text": "閘道",
+    "source": "9e4635769f0aaf0d"
+  },
+  "Get key": {
+    "text": "取得金鑰",
+    "source": "e0beec38b8847ca5"
+  },
+  "Get started": {
+    "text": "開始使用",
+    "source": "61e8d44ad423a4a0"
+  },
+  "Help improve this product": {
+    "text": "協助改善此產品",
+    "source": "fe0a7c80b68cf9f9"
+  },
+  "Helps improve model quality. Off by default.": {
+    "text": "有助於提升模型品質，預設為關閉。",
+    "source": "103eaebcb4b2d8af"
+  },
+  "Hide": {
+    "text": "隱藏",
+    "source": "ac20a57bfde0bbc4"
+  },
+  "Install": {
+    "text": "安裝",
+    "source": "569ca49f4aaf7846"
+  },
+  "Install failed: {error}": {
+    "text": "安裝失敗：{error}",
+    "source": "d0cffe1702f82294"
+  },
+  "Installation ID": {
+    "text": "安裝 ID",
+    "source": "a20e85bba3cf890f"
+  },
+  "Installed": {
+    "text": "已安裝",
+    "source": "f8b32f4e92bd84ce"
+  },
+  "Language": {
+    "text": "語言",
+    "source": "a4fe65264ef7dbb3"
+  },
+  "Live from CLI": {
+    "text": "來自 CLI 的即時資料",
+    "source": "cb6d53558d7b8dea"
+  },
+  "Load more tools": {
+    "text": "載入更多工具",
+    "source": "44edff2aa2f98fd1"
+  },
+  "Loading install paths…": {
+    "text": "正在載入安裝路徑…",
+    "source": "a185822273f651ec"
+  },
+  "Loading tools…": {
+    "text": "正在載入工具…",
+    "source": "ff20973001c13ece"
+  },
+  "Loading…": {
+    "text": "載入中…",
+    "source": "ba3bbbe10d8bef66"
+  },
+  "Local CLI": {
+    "text": "本機 CLI",
+    "source": "dcebb4200f6e0e38"
+  },
+  "MCP server installed.": {
+    "text": "MCP 伺服器已安裝。",
+    "source": "20c7af53b813ebca"
+  },
+  "MCP server uninstalled.": {
+    "text": "MCP 伺服器已解除安裝。",
+    "source": "75467fbb0ce93550"
+  },
+  "Max tokens (optional)": {
+    "text": "最大權杖數（選填）",
+    "source": "d9fccd4ad9159822"
+  },
+  "Media providers": {
+    "text": "媒體提供者",
+    "source": "04cdf3f4a8586ce4"
+  },
+  "Model": {
+    "text": "模型",
+    "source": "5e2c614c23f02239"
+  },
+  "Model list comes from this CLI. Default uses the CLI's own config.": {
+    "text": "模型清單來自此 CLI。預設值使用該 CLI 自身的設定。",
+    "source": "2992f49a830adc6c"
+  },
+  "Most MCP clients only pick up new servers on restart.": {
+    "text": "大多數 MCP 用戶端只有在重新啟動後才會偵測到新伺服器。",
+    "source": "ade9525007cc654c"
+  },
+  "Name": {
+    "text": "名稱",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Name is required.": {
+    "text": "必須填寫名稱。",
+    "source": "f83a4bc1f3f469ca"
+  },
+  "New skill": {
+    "text": "新增技能",
+    "source": "9bf06a86c934b7de"
+  },
+  "No agent CLIs detected.": {
+    "text": "未偵測到任何代理程式 CLI。",
+    "source": "7bdab60b37117fb3"
+  },
+  "No connectors match \"{query}\"": {
+    "text": "沒有符合「{query}」的連接器",
+    "source": "47ab49f6d470b2c2"
+  },
+  "No files.": {
+    "text": "沒有檔案。",
+    "source": "e2dd6edb1a0d1b23"
+  },
+  "No media providers configured yet.": {
+    "text": "尚未設定任何媒體提供者。",
+    "source": "88441c8dbc6fa372"
+  },
+  "No skills match these filters.": {
+    "text": "沒有符合這些篩選條件的技能。",
+    "source": "40436c35c4774845"
+  },
+  "No tools available": {
+    "text": "沒有可用的工具",
+    "source": "0ec9813e343bb4e3"
+  },
+  "Node.js was not found.": {
+    "text": "找不到 Node.js。",
+    "source": "b196804c41062363"
+  },
+  "Not available for this daemon.": {
+    "text": "此背景程序不支援此功能。",
+    "source": "21c364749b4f7c3f"
+  },
+  "Not configured": {
+    "text": "尚未設定",
+    "source": "dd1841d295024256"
+  },
+  "Not installed": {
+    "text": "尚未安裝",
+    "source": "d177cdc09a4ea3f3"
+  },
+  "Show {count} not installed": {
+    "text": "顯示 {count} 個尚未安裝",
+    "source": "0fc501cbffc4cb3c"
+  },
+  "Hide not installed": {
+    "text": "隱藏尚未安裝",
+    "source": "89d0bdde5af66e73"
+  },
+  "Show not-installed CLIs": {
+    "text": "顯示尚未安裝的 CLI",
+    "source": "b9f9775cb3dddb4c"
+  },
+  "Not sharing": {
+    "text": "未共享",
+    "source": "e64d43ff030ce5e4"
+  },
+  "Nothing is shared unless you opt in.": {
+    "text": "除非你主動選擇加入，否則不會共享任何內容。",
+    "source": "0796773deb2f1663"
+  },
+  "Off": {
+    "text": "關閉",
+    "source": "ca7981b46ecf2c17"
+  },
+  "On": {
+    "text": "開啟",
+    "source": "130011756125313c"
+  },
+  "One-click install": {
+    "text": "一鍵安裝",
+    "source": "21983083214e2a44"
+  },
+  "Open details for {name}": {
+    "text": "開啟 {name} 的詳細資料",
+    "source": "3c34c035e10571ba"
+  },
+  "Paste your API key": {
+    "text": "貼上你的 API 金鑰",
+    "source": "e35b296bc80433d2"
+  },
+  "Pick the CLI that runs your prompts.": {
+    "text": "選擇要執行你提示詞的 CLI。",
+    "source": "e3c557c55bc333e2"
+  },
+  "Play a sound when a task finishes.": {
+    "text": "工作完成時播放提示音。",
+    "source": "2dcc66ccaf0a8695"
+  },
+  "Protocols": {
+    "text": "通訊協定",
+    "source": "1019490835bd3d49"
+  },
+  "Provider": {
+    "text": "提供者",
+    "source": "472590ae974d4c1f"
+  },
+  "Pull context into the conversation": {
+    "text": "將脈絡資訊帶入對話",
+    "source": "9ce8bf6b6a88f155"
+  },
+  "Read your project files": {
+    "text": "讀取你的專案檔案",
+    "source": "735caed7c4f96c01"
+  },
+  "Reasoning effort": {
+    "text": "推理強度",
+    "source": "3236aeec43e563ca"
+  },
+  "Reload": {
+    "text": "重新載入",
+    "source": "bdc090ec61e3fcfc"
+  },
+  "Reloading…": {
+    "text": "正在重新載入…",
+    "source": "ea456dcf3d908b4e"
+  },
+  "Rescan": {
+    "text": "重新掃描",
+    "source": "ec4b3ecb7ae2ed8f"
+  },
+  "Restart your client after installing.": {
+    "text": "安裝後請重新啟動你的用戶端。",
+    "source": "35df8c57402efc12"
+  },
+  "Run an agent installed on this machine": {
+    "text": "執行安裝在這台機器上的代理程式",
+    "source": "c63d3a7d8d427843"
+  },
+  "Runs a code-agent CLI detected by the host.": {
+    "text": "執行主機偵測到的程式碼代理程式 CLI。",
+    "source": "eb74b2937559e319"
+  },
+  "SKILL.md": {
+    "text": "SKILL.md",
+    "source": "0e95f5a3666031d6"
+  },
+  "Save": {
+    "text": "儲存",
+    "source": "1509f561f2416598"
+  },
+  "Save as override": {
+    "text": "另存為覆寫項目",
+    "source": "68fcdaf66a1aba82"
+  },
+  "Save changes": {
+    "text": "儲存變更",
+    "source": "dd0ae7a5cbcf2339"
+  },
+  "Saved ({mask})": {
+    "text": "已儲存（{mask}）",
+    "source": "28cfb74f508036bb"
+  },
+  "Saved.": {
+    "text": "已儲存。",
+    "source": "fca046ccd586c67f"
+  },
+  "Saving…": {
+    "text": "正在儲存…",
+    "source": "23e39291d6135814"
+  },
+  "Scanning for installed agents…": {
+    "text": "正在掃描已安裝的代理程式…",
+    "source": "5571782ef36e7a7d"
+  },
+  "Scanning…": {
+    "text": "正在掃描…",
+    "source": "38d96da6e8b253d2"
+  },
+  "Search connectors": {
+    "text": "搜尋連接器",
+    "source": "706a6068c6a0dcbe"
+  },
+  "Search models": {
+    "text": "搜尋模型",
+    "source": "10421935232f54e0"
+  },
+  "Search skills…": {
+    "text": "搜尋技能…",
+    "source": "fc11a0ccf1c6b0b6"
+  },
+  "See your host application for build instructions.": {
+    "text": "請參閱你的主機應用程式以取得建置說明。",
+    "source": "91aeecab8b14dff8"
+  },
+  "Send test notification": {
+    "text": "傳送測試通知",
+    "source": "d0ef86e220fc4cc2"
+  },
+  "Set up your preferences before you begin.": {
+    "text": "開始之前，請先設定你的偏好。",
+    "source": "71fed59cde52b961"
+  },
+  "Settings": {
+    "text": "設定",
+    "source": "74a883a037bc227f"
+  },
+  "Settings sections": {
+    "text": "設定分類",
+    "source": "e26d51d36781ba17"
+  },
+  "Share usage": {
+    "text": "共享使用情形",
+    "source": "0aaa849b4f9663cf"
+  },
+  "Show": {
+    "text": "顯示",
+    "source": "0df6f1cad36c49da"
+  },
+  "Show a system notification when a task finishes.": {
+    "text": "工作完成時顯示系統通知。",
+    "source": "002e905c04eeda44"
+  },
+  "Showing built-in defaults. Click Rescan to pull live models from the CLI.": {
+    "text": "目前顯示內建預設值。按一下「重新掃描」即可從 CLI 取得即時模型清單。",
+    "source": "35a4a677ebf80942"
+  },
+  "Source": {
+    "text": "來源",
+    "source": "0e570ca6fabe24f9"
+  },
+  "Status": {
+    "text": "狀態",
+    "source": "920e413c7d411b61"
+  },
+  "Stored only by this host.": {
+    "text": "僅儲存在此主機上。",
+    "source": "7741d2bc31481f99"
+  },
+  "Success sound": {
+    "text": "成功提示音",
+    "source": "fea4ae6a3bfc98c4"
+  },
+  "Test": {
+    "text": "測試",
+    "source": "532eaabd9574880d"
+  },
+  "Test connection": {
+    "text": "測試連線",
+    "source": "5bcf311b19d80c56"
+  },
+  "Test notification sent.": {
+    "text": "測試通知已傳送。",
+    "source": "4aee53af21cd555e"
+  },
+  "Test successful": {
+    "text": "測試成功",
+    "source": "cbcd1622e8309a53"
+  },
+  "Testing…": {
+    "text": "正在測試…",
+    "source": "407b7a04662f2aab"
+  },
+  "This is shorter than any provider API key — check that the whole key was pasted. You can still save and test it.": {
+    "text": "這比任何供應商的 API 金鑰都短——請檢查是否貼上了完整的金鑰。你仍然可以儲存並測試它。",
+    "source": "61b3a48ed628ca3f"
+  },
+  "This is what a completion notification looks like.": {
+    "text": "完成通知看起來就像這樣。",
+    "source": "15d9827906357ee6"
+  },
+  "This looks like an API key for {vendor}, not {provider}. You can still save and test it.": {
+    "text": "這看起來像是 {vendor} 的 API 金鑰,而不是 {provider} 的。你仍然可以儲存並測試它。",
+    "source": "bdeab2ad4e0dee6b"
+  },
+  "This skill ships with the host. Editing it creates your own copy — the original is unaffected.": {
+    "text": "此技能隨主機一併提供。編輯它會建立你自己的副本——原始版本不受影響。",
+    "source": "209363839843c04b"
+  },
+  "Tool details unavailable ({count})": {
+    "text": "工具詳細資料無法使用（{count}）",
+    "source": "f2f8c6b874f224b5"
+  },
+  "Tools": {
+    "text": "工具",
+    "source": "ea93d6a262ecb87a"
+  },
+  "Triggers": {
+    "text": "觸發條件",
+    "source": "e62f2148a64d96bb"
+  },
+  "Try a different search term.": {
+    "text": "請嘗試其他搜尋字詞。",
+    "source": "36b89662c2f6a001"
+  },
+  "Type": {
+    "text": "類型",
+    "source": "baaddf70fb5d432b"
+  },
+  "Uninstall": {
+    "text": "解除安裝",
+    "source": "fe199528850a4e24"
+  },
+  "Unsaved": {
+    "text": "尚未儲存",
+    "source": "6250d5725dda6d9f"
+  },
+  "Use default, safe tool permissions": {
+    "text": "使用預設的安全工具權限",
+    "source": "ba45e8337d95cf16"
+  },
+  "Use detected path": {
+    "text": "使用偵測到的路徑",
+    "source": "d30bb5880fb12950"
+  },
+  "Use your own API credentials": {
+    "text": "使用你自己的 API 憑證",
+    "source": "895b6a8b47d5135a"
+  },
+  "Uses {url} by default.": {
+    "text": "預設使用 {url}。",
+    "source": "56a427bbdedc23da"
+  },
+  "Welcome": {
+    "text": "歡迎",
+    "source": "0e2226b5235f0ff9"
+  },
+  "What does this skill do? When should it be used?": {
+    "text": "這個技能是做什麼的？應該在什麼時候使用？",
+    "source": "160cffd0907eba44"
+  },
+  "What this server can do": {
+    "text": "此伺服器能做什麼",
+    "source": "5fd9e54b0a042196"
+  },
+  "Working…": {
+    "text": "處理中…",
+    "source": "5474eef8d0f179c7"
+  },
+  "Your CLIs": {
+    "text": "你的 CLI",
+    "source": "1b5d9165a04242aa"
+  },
+  "Your editor will ask you to approve the install.": {
+    "text": "你的編輯器會要求你核准安裝。",
+    "source": "9dbd54b335d72269"
+  },
+  "e.g. Always respond concisely and avoid unnecessary caveats.": {
+    "text": "例如：一律簡潔回覆，避免不必要的附加說明。",
+    "source": "b400f55e3b8db7dc"
+  },
+  "e.g. my-fine-tuned-model": {
+    "text": "例如：my-fine-tuned-model",
+    "source": "bc4322da3802c4b1"
+  },
+  "https://api.example.com": {
+    "text": "https://api.example.com",
+    "source": "137b9e5e4e13211c"
+  },
+  "my-skill": {
+    "text": "my-skill",
+    "source": "830fad2258ad7faa"
+  },
+  "search the web, summarize": {
+    "text": "搜尋網路、摘要內容",
+    "source": "4374e9917ac95ce5"
+  },
+  "user": {
+    "text": "使用者",
+    "source": "04f8996da763b7a9"
+  },
+  "↻ Rescan": {
+    "text": "↻ 重新掃描",
+    "source": "309f6f4b2474d719"
+  },
+  "System": {
+    "text": "系統",
+    "source": "6725e7bbcd28f3a8"
+  },
+  "Light": {
+    "text": "淺色",
+    "source": "dbcd5e7bb7a0f538"
+  },
+  "Dark": {
+    "text": "深色",
+    "source": "60acc53f13a5d1bf"
+  },
+  "Claude Code": {
+    "text": "Claude Code",
+    "source": "246ef8c1130d56f5"
+  },
+  "Codex": {
+    "text": "Codex",
+    "source": "616efbe96852d8c9"
+  },
+  "Cursor": {
+    "text": "Cursor",
+    "source": "2c014f8f8986f1b2"
+  },
+  "VS Code": {
+    "text": "VS Code",
+    "source": "af437cf8caed3e51"
+  },
+  "Antigravity": {
+    "text": "Antigravity",
+    "source": "4da276f5f11d050f"
+  },
+  "Zed": {
+    "text": "Zed",
+    "source": "a90e4dc685583c72"
+  },
+  "Windsurf": {
+    "text": "Windsurf",
+    "source": "da30d04dca8e2ba1"
+  },
+  "CLI command": {
+    "text": "CLI 指令",
+    "source": "7873e5bb204f8866"
+  },
+  "TOML config": {
+    "text": "TOML 設定",
+    "source": "23b5e442f28e2a3e"
+  },
+  "JSON config": {
+    "text": "JSON 設定",
+    "source": "9c58f49981e466de"
+  },
+  "Run this command in your terminal.": {
+    "text": "在你的終端機中執行此指令。",
+    "source": "6e6ec2ff1e67a6b9"
+  },
+  "Paste this into {path}.": {
+    "text": "將此內容貼到 {path}。",
+    "source": "a47fa8bdc8e2ea84"
+  },
+  "Paste this into {path}, or use one-click install below.": {
+    "text": "將此內容貼到 {path}，或使用下方的一鍵安裝。",
+    "source": "b0dde8a7a58b6c4b"
+  },
+  "Open the command palette ({shortcut}), run \"MCP: Add Server\", and paste this.": {
+    "text": "開啟命令選擇區（{shortcut}），執行「MCP: Add Server」，然後貼上此內容。",
+    "source": "3726ee6e6baa3941"
+  },
+  "Add this to your MCP server configuration.": {
+    "text": "將此內容加入你的 MCP 伺服器設定。",
+    "source": "90448ad3c5a57f10"
+  },
+  "Open settings ({shortcut}) and paste this into your context servers.": {
+    "text": "開啟設定（{shortcut}），並將此內容貼到你的脈絡伺服器中。",
+    "source": "1173e5d733cf5aaa"
+  },
+  "No tools": {
+    "text": "沒有工具",
+    "source": "a77bd5462a4fec62"
+  },
+  "1 tool": {
+    "text": "1 個工具",
+    "source": "a9ba045d76a1f76a"
+  },
+  "{count} tools": {
+    "text": "{count} 個工具",
+    "source": "8967f65fd94c3169"
+  },
+  "Available": {
+    "text": "可用",
+    "source": "e674447337e83c13"
+  },
+  "Connected": {
+    "text": "已連線",
+    "source": "22965568d22a14ee"
+  },
+  "Disabled": {
+    "text": "已停用",
+    "source": "75081b593d15cf6e"
+  },
+  "notifications.sound.ding": {
+    "text": "叮",
+    "source": "96d857fe185e23c0"
+  },
+  "notifications.sound.chime": {
+    "text": "鐘聲",
+    "source": "9519c88e513f3dd3"
+  },
+  "notifications.sound.twoToneUp": {
+    "text": "上揚雙音",
+    "source": "344edd1b2095529a"
+  },
+  "notifications.sound.pluck": {
+    "text": "撥弦音",
+    "source": "0be0a33be90f6265"
+  },
+  "notifications.sound.buzz": {
+    "text": "嗡鳴",
+    "source": "bd59f1d6cdeb179a"
+  },
+  "notifications.sound.twoToneDown": {
+    "text": "下沉雙音",
+    "source": "3a0bdf08da468881"
+  },
+  "notifications.sound.thud": {
+    "text": "悶響",
+    "source": "68e5c5d395673107"
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "Disconnect": {
+    "text": "Trennen",
+    "source": "acfc5be785a9bb3d"
+  },
+  "Messaging settings are unavailable.": {
+    "text": "Die Messaging-Einstellungen sind nicht verfügbar.",
+    "source": "b1cd7f31ebab9fd4"
+  },
+  "Connecting…": {
+    "text": "Verbinden…",
+    "source": "72021eb70e91b4d5"
+  },
+  "Connect {v1}": {
+    "text": "{v1} verbinden",
+    "source": "5d1c1ab4c9f6e7e8"
+  },
+  "Expires at": {
+    "text": "Läuft ab am",
+    "source": "b613b9ece0d42862"
+  },
+  "Paired": {
+    "text": "Gekoppelt",
+    "source": "651db8587b40535e"
+  },
+  "Ready to pair": {
+    "text": "Bereit zum Koppeln",
+    "source": "54bc3187bb46fc54"
+  },
+  "Unpair": {
+    "text": "Entkoppeln",
+    "source": "10be2fd8bb1b148d"
+  },
+  "Get a new code": {
+    "text": "Neuen Code holen",
+    "source": "42cc251ca8e5f50c"
+  },
+  "Get a pairing code": {
+    "text": "Kopplungscode holen",
+    "source": "0b22a26155b820f5"
+  },
+  "Follows your notification triggers and quiet hours.": {
+    "text": "Folgt deinen Benachrichtigungsauslösern und Ruhezeiten.",
+    "source": "abbbba5e56a3f75d"
+  },
+  "Loading channel settings…": {
+    "text": "Kanaleinstellungen werden geladen…",
+    "source": "d019159d10e29689"
+  },
+  "Loading messaging settings…": {
+    "text": "Messaging-Einstellungen werden geladen…",
+    "source": "17cb27ddcc3e62b3"
+  },
+  "Enable a channel plugin in Agent Plugins to manage its connection here.": {
+    "text": "Aktiviere ein Kanal-Plugin unter Agent-Plugins, um seine Verbindung hier zu verwalten.",
+    "source": "e99c123ef84f86ba"
+  },
+  "Expires at {time}.": {
+    "text": "Läuft ab um {time}.",
+    "source": "470c8223c3e0e4e6"
+  },
+  "Disconnect {account}": {
+    "text": "{account} trennen",
+    "source": "8e19bcc1e05abe5b"
+  },
+  "Check the channel connection and vault.": {
+    "text": "Prüfe die Kanalverbindung und den Vault.",
+    "source": "7b0dee1865f4e698"
+  },
+  "Enable the channel plugin to manage its settings.": {
+    "text": "Aktiviere das Kanal-Plugin, um seine Einstellungen zu verwalten.",
+    "source": "f63284f3f9c83fdc"
+  },
+  "This channel is disabled.": {
+    "text": "Dieser Kanal ist deaktiviert.",
+    "source": "62eed9046de8e8f4"
+  },
+  "Could not connect the channel. Check the credential and connection.": {
+    "text": "Der Kanal konnte nicht verbunden werden. Prüfe die Zugangsdaten und die Verbindung.",
+    "source": "8fec385deee85642"
+  },
+  "Could not receive messages. Check the channel connection and vault.": {
+    "text": "Nachrichten konnten nicht empfangen werden. Prüfe die Kanalverbindung und den Vault.",
+    "source": "d6bc9fa4c15ad3a4"
+  },
+  "Connect an unpaired account first.": {
+    "text": "Verbinde zuerst ein nicht gekoppeltes Konto.",
+    "source": "172d98069665b7b5"
+  },
+  "Messaging settings are already changing.": {
+    "text": "Die Messaging-Einstellungen werden bereits geändert.",
+    "source": "778411aad6450b82"
+  },
+  "Disconnect the current account first.": {
+    "text": "Trenne zuerst das aktuelle Konto.",
+    "source": "bff03892893f457c"
+  },
+  "The channel credential could not be opened.": {
+    "text": "Die Zugangsdaten des Kanals konnten nicht geöffnet werden.",
+    "source": "ec50abcb3a829267"
+  },
+  " API keys": {
+    "text": " API-Schlüssel",
+    "source": "c4cd531488b2ab05"
+  },
+  "Save and connect {accountLabel}": {
+    "text": "{accountLabel} speichern und verbinden",
+    "source": "0b86b64889274a3d"
+  },
+  "{channel} API keys": {
+    "text": "{channel}-API-Schlüssel",
+    "source": "4f948e3d75506a44"
+  },
+  "Connect {account}": {
+    "text": "{account} verbinden",
+    "source": "04aba064a8175169"
+  }
+}

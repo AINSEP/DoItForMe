@@ -1,0 +1,42 @@
+{
+  "Tool": {
+    "text": "工具",
+    "source": "2e53bdcd0740867b"
+  },
+  "Outcome": {
+    "text": "结果",
+    "source": "4e80abb5b14656d4"
+  },
+  "Apply filters": {
+    "text": "应用筛选",
+    "source": "d80ab19b7edb8272"
+  },
+  "Refresh": {
+    "text": "刷新",
+    "source": "0e91610117029a62"
+  },
+  "Attempts": {
+    "text": "尝试次数",
+    "source": "06e70139fcf5e5c7"
+  },
+  "Time": {
+    "text": "时间",
+    "source": "33b93476cf597a33"
+  },
+  "Destructive": {
+    "text": "破坏性",
+    "source": "c3e58a73609d1094"
+  },
+  "Required": {
+    "text": "必填",
+    "source": "4850b174b713d88c"
+  },
+  "Unknown": {
+    "text": "未知",
+    "source": "b764cdc0eab71374"
+  },
+  "Failed": {
+    "text": "失败",
+    "source": "031a8f0f659df890"
+  }
+}

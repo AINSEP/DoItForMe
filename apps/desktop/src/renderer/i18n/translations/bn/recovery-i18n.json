@@ -1,0 +1,42 @@
+{
+  "Page recovery": {
+    "text": "পৃষ্ঠা পুনরুদ্ধার",
+    "source": "778b42b1cba53bcb"
+  },
+  "DIFM could not open the workspace. Reload to try again.": {
+    "text": "DIFM কাজের পরিসর খুলতে পারেনি। আবার চেষ্টা করতে পৃষ্ঠাটি পুনরায় লোড করুন।",
+    "source": "d17703cee6c4d4e9"
+  },
+  "This page stopped rendering. Reload the page to try again.": {
+    "text": "এই পৃষ্ঠাটি আর দেখানো যাচ্ছে না। আবার চেষ্টা করতে পৃষ্ঠাটি পুনরায় লোড করুন।",
+    "source": "6e33823ed6e21eb4"
+  },
+  "Error ID": {
+    "text": "ত্রুটির আইডি",
+    "source": "19deca1cf82fe2a5"
+  },
+  "Reload page": {
+    "text": "পৃষ্ঠা আবার লোড করুন",
+    "source": "437d0d63bfbd9732"
+  },
+  "Copy details": {
+    "text": "বিবরণ কপি করুন",
+    "source": "ec7ee2826c849564"
+  },
+  "Error ID copied.": {
+    "text": "ত্রুটির আইডি কপি হয়েছে।",
+    "source": "ba0d660ac9e14b46"
+  },
+  "Keep this ID. DIFM could not save it to the local error log.": {
+    "text": "এই আইডিটি রেখে দিন। DIFM এটি স্থানীয় ত্রুটি লগে সংরক্ষণ করতে পারেনি।",
+    "source": "16e9171c53f8a295"
+  },
+  "Select the error ID to copy it.": {
+    "text": "কপি করতে ত্রুটির আইডি নির্বাচন করুন।",
+    "source": "a4506086fa419cc5"
+  },
+  "Clipboard permission was denied. Select the error ID to copy it.": {
+    "text": "ক্লিপবোর্ড ব্যবহারের অনুমতি মেলেনি। কপি করতে ত্রুটির আইডি নির্বাচন করুন।",
+    "source": "49d2f9d5a4f5a067"
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "Close": {
+    "text": "बंद करें",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Cancel": {
+    "text": "रद्द करें",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Close preview": {
+    "text": "पूर्वावलोकन बंद करें",
+    "source": "7d8ab368210c5ae8"
+  },
+  "Package files": {
+    "text": "पैकेज फ़ाइलें",
+    "source": "0ae7e5128ad41af5"
+  },
+  "Fullscreen": {
+    "text": "फ़ुलस्क्रीन",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Exit fullscreen": {
+    "text": "फ़ुलस्क्रीन से बाहर निकलें",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Label": {
+    "text": "लेबल",
+    "source": "0e66373f45dcf3dd"
+  },
+  "Delete": {
+    "text": "हटाएं",
+    "source": "e2d0a54968ead24e"
+  },
+  "Pin": {
+    "text": "पिन करें",
+    "source": "ff1cee74414621d8"
+  },
+  "Unpin": {
+    "text": "अनपिन करें",
+    "source": "ee3c716130546a45"
+  },
+  "Save changes": {
+    "text": "बदलाव सहेजें",
+    "source": "dd0ae7a5cbcf2339"
+  },
+  "Name": {
+    "text": "नाम",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Enabled": {
+    "text": "सक्षम",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Title": {
+    "text": "शीर्षक",
+    "source": "7e8cd2056da73a7f"
+  },
+  "Type": {
+    "text": "प्रकार",
+    "source": "baaddf70fb5d432b"
+  },
+  "Status": {
+    "text": "स्थिति",
+    "source": "920e413c7d411b61"
+  },
+  "Approve": {
+    "text": "स्वीकृत करें",
+    "source": "6007acbe30b2cd98"
+  },
+  "API key": {
+    "text": "API कुंजी",
+    "source": "16f0ee47f993d627"
+  },
+  "Save": {
+    "text": "सहेजें",
+    "source": "1509f561f2416598"
+  },
+  "Remove": {
+    "text": "हटाएँ",
+    "source": "c3812fc4acb861d5"
+  },
+  "Add your API keys": {
+    "text": "अपनी API कुंजियाँ जोड़ें",
+    "source": "cc1ffa6974de9947"
+  },
+  "Paste a key or sign in to connect a provider or plugin.": {
+    "text": "प्रदाता या प्लगइन से जुड़ने के लिए कुंजी पेस्ट करें या साइन इन करें।",
+    "source": "f0e0dc15ffc2e37b"
+  },
+  "AI model providers": {
+    "text": "AI मॉडल प्रदाता",
+    "source": "8b38cbfb21b4e9c0"
+  },
+  "Custom keys": {
+    "text": "कस्टम कुंजियाँ",
+    "source": "eef6e3f53420b93e"
+  },
+  "Paste your key": {
+    "text": "अपनी कुंजी पेस्ट करें",
+    "source": "e3c28a4d426ddf87"
+  },
+  "Manage all secrets": {
+    "text": "सभी गोपनीय जानकारी प्रबंधित करें",
+    "source": "fc39a7a705b1ad5a"
+  },
+  "Keys are stored in your sealed vault.": {
+    "text": "कुंजियाँ आपके सुरक्षित वॉल्ट में रखी जाती हैं।",
+    "source": "2855869f54cb914a"
+  },
+  "New task": {
+    "text": "नया कार्य",
+    "source": "3e992276b2298a1f"
+  },
+  "Create task": {
+    "text": "कार्य बनाएँ",
+    "source": "6f541e1b25319db5"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "Value": {
+    "text": "值",
+    "source": "8e37953d23daca5f"
+  },
+  "API key": {
+    "text": "API 金鑰",
+    "source": "16f0ee47f993d627"
+  },
+  "Save key": {
+    "text": "儲存金鑰",
+    "source": "b6e0aef2a9f1eda5"
+  },
+  "Approve": {
+    "text": "核准",
+    "source": "6007acbe30b2cd98"
+  },
+  "Details": {
+    "text": "詳細資料",
+    "source": "45989de49fb7f66d"
+  },
+  "Retry": {
+    "text": "重試",
+    "source": "942087cc2d41e013"
+  }
+}

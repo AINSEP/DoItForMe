@@ -1,0 +1,42 @@
+{
+  "Page recovery": {
+    "text": "페이지 복구",
+    "source": "778b42b1cba53bcb"
+  },
+  "DIFM could not open the workspace. Reload to try again.": {
+    "text": "DIFM에서 작업 공간을 열지 못했습니다. 페이지를 새로고침한 후 다시 시도하세요.",
+    "source": "d17703cee6c4d4e9"
+  },
+  "This page stopped rendering. Reload the page to try again.": {
+    "text": "페이지 표시가 중단되었습니다. 페이지를 새로고침한 후 다시 시도하세요.",
+    "source": "6e33823ed6e21eb4"
+  },
+  "Error ID": {
+    "text": "오류 ID",
+    "source": "19deca1cf82fe2a5"
+  },
+  "Reload page": {
+    "text": "페이지 새로고침",
+    "source": "437d0d63bfbd9732"
+  },
+  "Copy details": {
+    "text": "세부 정보 복사",
+    "source": "ec7ee2826c849564"
+  },
+  "Error ID copied.": {
+    "text": "오류 ID를 복사했습니다.",
+    "source": "ba0d660ac9e14b46"
+  },
+  "Keep this ID. DIFM could not save it to the local error log.": {
+    "text": "이 ID를 보관하세요. DIFM에서 로컬 오류 로그에 이 ID를 저장하지 못했습니다.",
+    "source": "16e9171c53f8a295"
+  },
+  "Select the error ID to copy it.": {
+    "text": "복사할 오류 ID를 선택하세요.",
+    "source": "a4506086fa419cc5"
+  },
+  "Clipboard permission was denied. Select the error ID to copy it.": {
+    "text": "클립보드 접근 권한이 거부되었습니다. 복사할 오류 ID를 선택하세요.",
+    "source": "49d2f9d5a4f5a067"
+  }
+}

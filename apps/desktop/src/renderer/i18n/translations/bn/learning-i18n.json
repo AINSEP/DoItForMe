@@ -1,0 +1,30 @@
+{
+  "Text": {
+    "text": "টেক্সট",
+    "source": "71988c4d8e0803ba"
+  },
+  "Save": {
+    "text": "সংরক্ষণ করুন",
+    "source": "1509f561f2416598"
+  },
+  "Cancel": {
+    "text": "বাতিল করুন",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Discard": {
+    "text": "বাদ দিন",
+    "source": "eb1a70e39274bb76"
+  },
+  "Edit": {
+    "text": "সম্পাদনা করুন",
+    "source": "464c4ffd019e1e96"
+  },
+  "Details": {
+    "text": "বিস্তারিত",
+    "source": "45989de49fb7f66d"
+  },
+  "Loading…": {
+    "text": "লোড হচ্ছে…",
+    "source": "ba3bbbe10d8bef66"
+  }
+}

@@ -1,0 +1,634 @@
+{
+  "Type": {
+    "text": "Typ",
+    "source": "baaddf70fb5d432b"
+  },
+  "Status": {
+    "text": "Status",
+    "source": "920e413c7d411b61"
+  },
+  "List": {
+    "text": "Liste",
+    "source": "6f202f54a7b2d8fe"
+  },
+  "Updated": {
+    "text": "Aktualisiert",
+    "source": "3a5ecca188c0579c"
+  },
+  "Draft": {
+    "text": "Entwurf",
+    "source": "ebf12ef47cf575b3"
+  },
+  "Activity": {
+    "text": "Aktivität",
+    "source": "38da1505ca837328"
+  },
+  "Done": {
+    "text": "Fertig",
+    "source": "11a6767d5674c7e4"
+  },
+  "Failed": {
+    "text": "Fehlgeschlagen",
+    "source": "031a8f0f659df890"
+  },
+  "Save": {
+    "text": "Speichern",
+    "source": "1509f561f2416598"
+  },
+  "Category": {
+    "text": "Kategorie",
+    "source": "292c06f0045a45d0"
+  },
+  "New entry": {
+    "text": "Neuer Eintrag",
+    "source": "a62a7c03d828b67d"
+  },
+  "No tasks waiting for you": {
+    "text": "Keine Aufgaben warten auf Sie",
+    "source": "9a560918eb9ca669"
+  },
+  "No tasks match this view": {
+    "text": "Keine Aufgaben entsprechen dieser Ansicht",
+    "source": "1a4645f40aec40a9"
+  },
+  "Loading tasks…": {
+    "text": "Aufgaben werden geladen…",
+    "source": "9ae9f7d835d95a2c"
+  },
+  "New task": {
+    "text": "Neue Aufgabe",
+    "source": "3e992276b2298a1f"
+  },
+  "Create task": {
+    "text": "Aufgabe erstellen",
+    "source": "6f541e1b25319db5"
+  },
+  "Back to tasks": {
+    "text": "Zurück zu Aufgaben",
+    "source": "f94dc68f394256c3"
+  },
+  "Move to Trash": {
+    "text": "In den Papierkorb",
+    "source": "9adcdf33dce13da7"
+  },
+  "Soon": {
+    "text": "Bald",
+    "source": "cf0ee3547a4e51a5"
+  },
+  "Cancel": {
+    "text": "Abbrechen",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Pagination": {
+    "text": "Seitennummerierung",
+    "source": "7b3f674b625e7226"
+  },
+  "Page {page}": {
+    "text": "Seite {page}",
+    "source": "7b2478a95138b0b2"
+  },
+  "{first}–{last} of {total}": {
+    "text": "{first}–{last} von {total}",
+    "source": "064f204669580161"
+  },
+  "Engine for this run": {
+    "text": "Engine für diese Ausführung",
+    "source": "8f0a132ff59084c6"
+  },
+  "Model for this run": {
+    "text": "Modell für diese Ausführung",
+    "source": "04f40799c5126d6a"
+  },
+  "Assistant picker": {
+    "text": "Assistentenauswahl",
+    "source": "ab799d9d236d89cb"
+  },
+  "Engine default": {
+    "text": "Standard-Engine",
+    "source": "50c67f876beeff75"
+  },
+  "Run task": {
+    "text": "Aufgabe ausführen",
+    "source": "95b0b4ed741f5225"
+  },
+  "Start the next task step with the reviewed engine and model. The selection applies only to this run.": {
+    "text": "Starte den nächsten Aufgabenschritt mit der überprüften Engine und dem überprüften Modell. Die Auswahl gilt nur für diese Ausführung.",
+    "source": "6c6b03e68cdf2e76"
+  },
+  "Needs you queues": {
+    "text": "Warteschlangen für „Wartet auf dich“",
+    "source": "019b3292f4fb2a74"
+  },
+  "Needs you": {
+    "text": "Wartet auf dich",
+    "source": "74b6abdf59690fdf"
+  },
+  "Tasks the AI paused on: it needs your answer or OK.": {
+    "text": "Aufgaben, bei denen die KI pausiert hat: Sie braucht deine Antwort oder deine Bestätigung.",
+    "source": "c7299b15a8f6bb41"
+  },
+  "No phone runs yet": {
+    "text": "Noch keine Ausführungen vom Telefon",
+    "source": "42917a50adb93187"
+  },
+  "Close review": {
+    "text": "Überprüfung schließen",
+    "source": "337f911f9b4aad88"
+  },
+  "All types": {
+    "text": "Alle Typen",
+    "source": "f10988e79e8d9a49"
+  },
+  "All statuses": {
+    "text": "Alle Status",
+    "source": "8ee57323a6f24cc7"
+  },
+  "Task view": {
+    "text": "Aufgabenansicht",
+    "source": "14b762a77552285a"
+  },
+  "Board": {
+    "text": "Tafel",
+    "source": "4816cbfd74aa8297"
+  },
+  "Task board": {
+    "text": "Aufgabentafel",
+    "source": "8aec510a3b332efc"
+  },
+  "Steps": {
+    "text": "Schritte",
+    "source": "1de3df70ddf4faab"
+  },
+  "Artifacts": {
+    "text": "Artefakte",
+    "source": "314ae71b8c8dc9c9"
+  },
+  "Approved": {
+    "text": "Genehmigt",
+    "source": "87b42e40c2a290e0"
+  },
+  "Approve draft": {
+    "text": "Entwurf genehmigen",
+    "source": "3806b92d80f4ea10"
+  },
+  "You": {
+    "text": "Du",
+    "source": "08b041935798fbf6"
+  },
+  "Source URL": {
+    "text": "Quell-URL",
+    "source": "1adf66b33f7971af"
+  },
+  "Reason": {
+    "text": "Grund",
+    "source": "f81ab834de5f8491"
+  },
+  "Confirmation": {
+    "text": "Bestätigung",
+    "source": "d743070540a1268e"
+  },
+  "Loading task…": {
+    "text": "Aufgabe wird geladen…",
+    "source": "d417ed357866b211"
+  },
+  "Edit task": {
+    "text": "Aufgabe bearbeiten",
+    "source": "cf1368a3d1f60767"
+  },
+  "Move “{title}” to Trash?": {
+    "text": "„{title}“ in den Papierkorb verschieben?",
+    "source": "8c3127ba95753ff2"
+  },
+  "To do": {
+    "text": "Zu erledigen",
+    "source": "100ec1bc78a4cc83"
+  },
+  "In progress": {
+    "text": "In Bearbeitung",
+    "source": "c1f88e9d6c4145cf"
+  },
+  "Reason for skipping": {
+    "text": "Grund für das Überspringen",
+    "source": "409361c60aff37af"
+  },
+  "Submission confirmation": {
+    "text": "Übermittlungsbestätigung",
+    "source": "d2cb22f99d550ca4"
+  },
+  "Confirmation URL, reference number, or screenshot reference": {
+    "text": "Bestätigungs-URL, Referenznummer oder Screenshot-Referenz",
+    "source": "64748f902003a50d"
+  },
+  "No task type is available for creation.": {
+    "text": "Kein Aufgabentyp zum Erstellen verfügbar.",
+    "source": "5d92618e9357469c"
+  },
+  "Saved answers": {
+    "text": "Gespeicherte Antworten",
+    "source": "08cdd249091b9d01"
+  },
+  "Profile facts": {
+    "text": "Profilangaben",
+    "source": "4296a57a89eae143"
+  },
+  "Site notes": {
+    "text": "Website-Notizen",
+    "source": "38467b518ab03f9d"
+  },
+  "This task type": {
+    "text": "Dieser Aufgabentyp",
+    "source": "0363df88d84728e2"
+  },
+  "Scope": {
+    "text": "Geltungsbereich",
+    "source": "b073f6c68ef87211"
+  },
+  "Answer": {
+    "text": "Antwort",
+    "source": "b2a3aa602762a782"
+  },
+  "Reference data": {
+    "text": "Referenzdaten",
+    "source": "368119601cee43c1"
+  },
+  "Edit entry": {
+    "text": "Eintrag bearbeiten",
+    "source": "93231772b2034613"
+  },
+  "Question": {
+    "text": "Frage",
+    "source": "289aff12b04274cb"
+  },
+  "Domain": {
+    "text": "Domäne",
+    "source": "79fa33618d8eaa1f"
+  },
+  "Enable this task type to create tasks or use its assistant tools.": {
+    "text": "Aktiviere diesen Aufgabentyp, um Aufgaben zu erstellen oder seine Assistentenwerkzeuge zu nutzen.",
+    "source": "e5591314cf87a98d"
+  },
+  "Install a task type to get started.": {
+    "text": "Installiere einen Aufgabentyp, um loszulegen.",
+    "source": "02984175f31af746"
+  },
+  "Open Do It For Me in Electron to manage tasks": {
+    "text": "Öffne Do It For Me in Electron, um Aufgaben zu verwalten",
+    "source": "de4bf0b17cdc94fe"
+  },
+  "Tracker status": {
+    "text": "Tracker-Status",
+    "source": "0e6a37f5cbddeacb"
+  },
+  "Import as": {
+    "text": "Importieren als",
+    "source": "ab3fa4e6af9d1f40"
+  },
+  "Already tracked": {
+    "text": "Bereits erfasst",
+    "source": "ba4f08436196e744"
+  },
+  "Choose a Markdown or CSV tracker up to 1 MiB.": {
+    "text": "Wähle eine Markdown- oder CSV-Tracking-Datei mit bis zu 1 MiB.",
+    "source": "e481628106d6cb22"
+  },
+  "Import Markdown or CSV": {
+    "text": "Markdown oder CSV importieren",
+    "source": "5be663afaa0fd577"
+  },
+  "Choose a valid CSV tracker.": {
+    "text": "Wähle eine gültige CSV-Tracking-Datei.",
+    "source": "8dd75c95364e88a6"
+  },
+  "Choose a CSV tracker with up to 500 rows.": {
+    "text": "Wähle eine CSV-Tracking-Datei mit bis zu 500 Zeilen.",
+    "source": "e6d5da96f7f54102"
+  },
+  "Supply Markdown, CSV, or an authorized Library reference from desktop chat.": {
+    "text": "Liefere Markdown, CSV oder eine autorisierte Bibliotheksreferenz aus dem Desktop-Chat.",
+    "source": "1d6ffa05247ee5b2"
+  },
+  "Imported from tracker.": {
+    "text": "Aus der Tracking-Datei importiert.",
+    "source": "f1bf89d0eb7816e3"
+  },
+  "Review tracker import": {
+    "text": "Import der Tracking-Datei prüfen",
+    "source": "094a5d5879e59705"
+  },
+  "to import ·": {
+    "text": "zu importieren ·",
+    "source": "45fb6d53b197d84d"
+  },
+  "already tracked ·": {
+    "text": "bereits erfasst ·",
+    "source": "f84fd280c9996e26"
+  },
+  "unreadable or incomplete": {
+    "text": "unlesbar oder unvollständig",
+    "source": "c55977649f354cb3"
+  },
+  "Confirm import": {
+    "text": "Import bestätigen",
+    "source": "4ca48b4230a55dc0"
+  },
+  "Imported {v1} {v2}.{v3}": {
+    "text": "Importiert: {v1} {v2}.{v3}",
+    "source": "11af58045a4e0813"
+  },
+  " {v1} already tracked.": {
+    "text": " {v1} bereits erfasst.",
+    "source": "aeef013f1efd3ac5"
+  },
+  "The task operation could not finish.": {
+    "text": "Die Aufgabenoperation konnte nicht abgeschlossen werden.",
+    "source": "9375ffc2f77c03dd"
+  },
+  "Imported {count} task.": {
+    "text": "{count} Aufgabe importiert.",
+    "source": "6c0863caf6a3a535"
+  },
+  "Imported {count} tasks.": {
+    "text": "{count} Aufgaben importiert.",
+    "source": "3f79517b892909c8"
+  },
+  "{count} already tracked.": {
+    "text": "{count} bereits erfasst.",
+    "source": "b75f5fd07f6239c9"
+  },
+  "{imported} to import · {tracked} already tracked · {ignored} unreadable or incomplete": {
+    "text": "{imported} zu importieren · {tracked} bereits erfasst · {ignored} unlesbar oder unvollständig",
+    "source": "c32e078d1573717c"
+  },
+  "Task pages": {
+    "text": "Aufgabenseiten",
+    "source": "6a374a8734839173"
+  },
+  "Tasks {first}–{last}": {
+    "text": "Aufgaben {first}–{last}",
+    "source": "9c9a5d7946d8986d"
+  },
+  "Priority": {
+    "text": "Priorität",
+    "source": "d60dbba079223254"
+  },
+  "No priority": {
+    "text": "Keine Priorität",
+    "source": "40588e191bb9e47a"
+  },
+  "Low priority": {
+    "text": "Niedrige Priorität",
+    "source": "904d0a4a56acf316"
+  },
+  "Normal priority": {
+    "text": "Normale Priorität",
+    "source": "5d091e2f6a83dbb9"
+  },
+  "High priority": {
+    "text": "Hohe Priorität",
+    "source": "b699a8c8e2c86c22"
+  },
+  "To-do": {
+    "text": "Aufgabe",
+    "source": "0eb4a3e4bd2cf049"
+  },
+  "To-dos": {
+    "text": "Aufgaben",
+    "source": "4c5f6d477e4fd852"
+  },
+  "Source location": {
+    "text": "Quellort",
+    "source": "4cb9abf77887168e"
+  },
+  "Source quote": {
+    "text": "Quellzitat",
+    "source": "29e2d933a3b51a78"
+  },
+  "Screening": {
+    "text": "Sichtung",
+    "source": "4c4f03abfa8d1f77"
+  },
+  "Skipped": {
+    "text": "Übersprungen",
+    "source": "12698ce1ea5cd4ab"
+  },
+  "Drafting": {
+    "text": "Wird entworfen",
+    "source": "1f91c1e4695436ee"
+  },
+  "Ready for you to submit": {
+    "text": "Bereit zur Einreichung durch dich",
+    "source": "c5862d6634f0b845"
+  },
+  "Submitted (confirmed)": {
+    "text": "Eingereicht (bestätigt)",
+    "source": "58bc2368c553dc1c"
+  },
+  "Follow-up": {
+    "text": "Nachverfolgung",
+    "source": "09b2d9cd1123792a"
+  },
+  "This task type is unavailable.": {
+    "text": "Dieser Aufgabentyp ist nicht verfügbar.",
+    "source": "b3b8a995b61e41f7"
+  },
+  "Enable the task type’s plugin to use it.": {
+    "text": "Aktiviere das Plugin dieses Aufgabentyps, um ihn zu nutzen.",
+    "source": "921e34a4efdacd40"
+  },
+  "Field and step keys must be unique.": {
+    "text": "Feld- und Schritt-Schlüssel müssen eindeutig sein.",
+    "source": "771642f568113a62"
+  },
+  "{field} is required.": {
+    "text": "{field} ist erforderlich.",
+    "source": "d00e5b6dc60676f3"
+  },
+  "Priority must be low, normal, or high.": {
+    "text": "Die Priorität muss niedrig, normal oder hoch sein.",
+    "source": "859558f9c9ee64e5"
+  },
+  "Unknown field: {field}. Valid fields for {type}: {fields}.": {
+    "text": "Unbekanntes Feld: {field}. Gültige Felder für {type}: {fields}.",
+    "source": "4994887d2d85d252"
+  },
+  "This task review is no longer current. Call taskRun.refresh with the task ID and current approval ID before retrying.": {
+    "text": "Diese Aufgabenprüfung ist nicht mehr aktuell. Rufe vor einem neuen Versuch taskRun.refresh mit der Aufgaben-ID und der aktuellen Genehmigungs-ID auf.",
+    "source": "62c1947d058588f0"
+  },
+  "This review has changed. Use task.get for the current approval ID, then call taskRun.refresh.": {
+    "text": "Diese Prüfung hat sich geändert. Nutze task.get für die aktuelle Genehmigungs-ID und rufe dann taskRun.refresh auf.",
+    "source": "06ead700aaffcdf8"
+  },
+  "Unknown field: {field}.": {
+    "text": "Unbekanntes Feld: {field}.",
+    "source": "f15021660dcb25cf"
+  },
+  "Draft saved: {kind}.": {
+    "text": "Entwurf gespeichert: {kind}.",
+    "source": "ad1995200d7172c2"
+  },
+  "Draft edited: {kind}.": {
+    "text": "Entwurf bearbeitet: {kind}.",
+    "source": "7bb46d898dbf8c4b"
+  },
+  "Draft approved.": {
+    "text": "Entwurf genehmigt.",
+    "source": "21936e357135aef5"
+  },
+  "Step {name}: {state}.": {
+    "text": "Schritt {name}: {state}.",
+    "source": "ebd093cd0e728629"
+  },
+  "Phone runs": {
+    "text": "Läufe vom Telefon",
+    "source": "9c7749f4d76ef549"
+  },
+  "Newer runs": {
+    "text": "Neuere Läufe",
+    "source": "30f9801bce0418c6"
+  },
+  "Older runs": {
+    "text": "Ältere Läufe",
+    "source": "5a0522cb269a08f8"
+  },
+  "· Expires": {
+    "text": "· Läuft ab",
+    "source": "f871602befd8743f"
+  },
+  "Deny action": {
+    "text": "Aktion ablehnen",
+    "source": "2f0cbd537167279b"
+  },
+  "Approve action": {
+    "text": "Aktion genehmigen",
+    "source": "c2d47e3e74d6be20"
+  },
+  "Transcript": {
+    "text": "Transkript",
+    "source": "721164f0dc7096a8"
+  },
+  "You ·": {
+    "text": "Du ·",
+    "source": "b5ed973d144ec746"
+  },
+  "Tool activity": {
+    "text": "Tool-Aktivität",
+    "source": "b2b8db00243fa6ca"
+  },
+  "Attachments": {
+    "text": "Anhänge",
+    "source": "634de114775082f0"
+  },
+  "Back to Needs you": {
+    "text": "Zurück zu „Braucht dich“",
+    "source": "72ecec7cd6d6fb6e"
+  },
+  "Loading phone run…": {
+    "text": "Telefon-Lauf wird geladen…",
+    "source": "2970c0d52b3d2bd1"
+  },
+  "Action reviews": {
+    "text": "Aktionsprüfungen",
+    "source": "b737f3d9d28614e7"
+  },
+  "Waiting for a try": {
+    "text": "Wartet auf einen Versuch",
+    "source": "741bd510667d2290"
+  },
+  "This goal is still running.": {
+    "text": "Dieses Ziel läuft noch.",
+    "source": "9c178fe0102ca456"
+  },
+  "This goal is finished. Set a new goal instead.": {
+    "text": "Dieses Ziel ist abgeschlossen. Lege stattdessen ein neues Ziel fest.",
+    "source": "3d2f33346cd831e5"
+  },
+  "The goal changed. Read goal.get and try again.": {
+    "text": "Das Ziel hat sich geändert. Lies goal.get und versuche es erneut.",
+    "source": "caa9cf41f0e96fa2"
+  },
+  "Working on it": {
+    "text": "In Arbeit",
+    "source": "d55b6d1bbd56f5bf"
+  },
+  "Checking": {
+    "text": "Wird geprüft",
+    "source": "0dfe1d63c9d86896"
+  },
+  "Trying again": {
+    "text": "Erneuter Versuch",
+    "source": "a6bad3e50995116e"
+  },
+  "Goal met": {
+    "text": "Ziel erreicht",
+    "source": "f9914e910e598229"
+  },
+  "Out of tries": {
+    "text": "Keine Versuche mehr",
+    "source": "b3ad5e465daaefc9"
+  },
+  "Blocked": {
+    "text": "Blockiert",
+    "source": "18f2a0947f9d6523"
+  },
+  "Cancelled": {
+    "text": "Abgebrochen",
+    "source": "d353a99eb4556847"
+  },
+  "Open the chat to continue": {
+    "text": "Öffne den Chat, um fortzufahren",
+    "source": "740b567b4c94674a"
+  },
+  "Waiting for your approval": {
+    "text": "Wartet auf deine Genehmigung",
+    "source": "af7a94b91a7493fa"
+  },
+  "A check could not run": {
+    "text": "Eine Prüfung konnte nicht ausgeführt werden",
+    "source": "eb8e9751524fcc15"
+  },
+  "The last try may have half finished": {
+    "text": "Der letzte Versuch blieb möglicherweise unvollständig.",
+    "source": "12d9a6e17bfe5343"
+  },
+  "A needed plugin is off": {
+    "text": "Ein benötigtes Plugin ist deaktiviert",
+    "source": "4c67967695622115"
+  },
+  "What should be true when it is done?": {
+    "text": "Was muss erfüllt sein, wenn es fertig ist?",
+    "source": "a4070f877f93b787"
+  },
+  "Tries, counting the first": {
+    "text": "Versuche, den ersten mitgezählt",
+    "source": "d1c0f0e13e155fcd"
+  },
+  "Set goal": {
+    "text": "Ziel festlegen",
+    "source": "aaf01ecb6bb97037"
+  },
+  "Check now": {
+    "text": "Jetzt prüfen",
+    "source": "2937cffb37abce97"
+  },
+  "Mark done": {
+    "text": "Als erledigt markieren",
+    "source": "95acc4a22bdeebf1"
+  },
+  "One more try": {
+    "text": "Noch ein Versuch",
+    "source": "d8dd6b7d06277469"
+  },
+  "Stop trying": {
+    "text": "Nicht weiter versuchen",
+    "source": "859edf64ff531dde"
+  },
+  "Set a goal": {
+    "text": "Ein Ziel festlegen",
+    "source": "8e331a71fb241071"
+  },
+  "{used} of {max} tries": {
+    "text": "{used} von {max} Versuchen",
+    "source": "2d843658fdad66e8"
+  }
+}

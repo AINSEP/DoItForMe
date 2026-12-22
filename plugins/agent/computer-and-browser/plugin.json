@@ -3,17 +3,38 @@
   "name": "computer-and-browser",
   "version": "1.0.0",
   "description": "Choose and use browser or computer agents, handle approvals, and verify the result.",
-  "keywords": ["browser", "computer use", "CUA", "AINSEP", "handoff", "navegador", "control del equipo"],
+  "keywords": [
+    "browser",
+    "computer use",
+    "CUA",
+    "AINSEP",
+    "handoff",
+    "navegador",
+    "control del equipo"
+  ],
   "extensions": {
     "difm": {
       "enabledByDefault": true,
       "displayName": "Computer & browser agents",
-      "provides": ["browser-agent-guidance", "computer-use-guidance"],
+      "provides": [
+        "browser-agent-guidance",
+        "computer-use-guidance"
+      ],
       "i18n": {
         "es": {
           "Computer & browser agents": "Agentes de equipo y navegador",
           "Choose and use browser or computer agents, handle approvals, and verify the result.": "Elige y usa agentes de navegador o de equipo, gestiona las aprobaciones y verifica el resultado.",
           "Choose a browser or computer agent and learn sharing, handoffs, approvals, and verification.": "Elige un agente de navegador o de equipo y aprende a compartir, ceder el control, aprobar y verificar."
+        },
+        "de": {
+          "Computer & browser agents": "Computer- und Browser-Agenten",
+          "Choose and use browser or computer agents, handle approvals, and verify the result.": "Browser- oder Computer-Agenten auswählen und verwenden, Genehmigungen bearbeiten und das Ergebnis prüfen.",
+          "Choose a browser or computer agent and learn sharing, handoffs, approvals, and verification.": "Wähle einen Browser- oder Computer-Agenten und erfahre mehr über Teilen, Übergaben, Genehmigungen und Prüfung."
+        },
+        "fr": {
+          "Computer & browser agents": "Agents d'ordinateur et de navigateur",
+          "Choose and use browser or computer agents, handle approvals, and verify the result.": "Choisissez et utilisez des agents de navigateur ou d'ordinateur, gérez les approbations et vérifiez le résultat.",
+          "Choose a browser or computer agent and learn sharing, handoffs, approvals, and verification.": "Choisissez un agent de navigateur ou d'ordinateur et découvrez le partage, les passations, les approbations et la vérification."
         }
       }
     }

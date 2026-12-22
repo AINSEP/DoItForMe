@@ -10,7 +10,7 @@
   display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr));
 }
 .difm-library-tile {
-  width: 100%; display: grid; gap: var(--space-2); color: inherit; text-align: left; cursor: pointer;
+  width: 100%; display: grid; gap: var(--space-2); color: inherit; text-align: start; cursor: pointer;
 }
 .difm-library-tile:hover { background: var(--hover-bg); }
 .difm-library-filename, .difm-library-tile small {
@@ -25,14 +25,14 @@
 .difm-library-file-icon { color: var(--muted); font-size: var(--text-3xl); }
 .difm-library-preview-note { display: grid; justify-items: center; gap: var(--space-1); text-align: center; padding: var(--space-2-5); font-size: var(--text-md); }
 .difm-library-preview-note .ri { font-size: var(--icon-size-lg); }
-.difm-library-duration { position: absolute; bottom: .4rem; right: .4rem; padding: var(--space-0-5) var(--space-1-5); background: var(--media-scrim); color: var(--media-ink); border-radius: var(--r-xs); }
+.difm-library-duration { position: absolute; bottom: .4rem; inset-inline-end: .4rem; padding: var(--space-0-5) var(--space-1-5); background: var(--media-scrim); color: var(--media-ink); border-radius: var(--r-xs); }
 .difm-library-text {
   margin: 0; max-height: 36rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
   padding: var(--space-3-5); border: var(--border-width) solid var(--border); border-radius: var(--r-sm);
 }
 .difm-library-document {
   border: 0; background: none; color: inherit; font: inherit; padding: 0; cursor: pointer;
-  font-weight: var(--weight-medium); text-align: left; overflow-wrap: anywhere;
+  font-weight: var(--weight-medium); text-align: start; overflow-wrap: anywhere;
 }
 .difm-library-document:hover { text-decoration: underline; }
 .difm-library-file-meta { margin: 0 0 var(--space-3); color: var(--muted); }

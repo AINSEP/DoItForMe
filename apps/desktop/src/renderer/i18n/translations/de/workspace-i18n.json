@@ -1,0 +1,342 @@
+{
+  "Not installed": {
+    "text": "Nicht installiert",
+    "source": "d177cdc09a4ea3f3"
+  },
+  "API key": {
+    "text": "API-Schlüssel",
+    "source": "16f0ee47f993d627"
+  },
+  "Back": {
+    "text": "Zurück",
+    "source": "76900f1bfd16c8d4"
+  },
+  "Restore…": {
+    "text": "Wiederherstellen…",
+    "source": "8ff03437c77a3264"
+  },
+  "Off": {
+    "text": "Aus",
+    "source": "ca7981b46ecf2c17"
+  },
+  "Download": {
+    "text": "Herunterladen",
+    "source": "d6eafe8235910042"
+  },
+  "Workspace setup": {
+    "text": "Arbeitsbereich einrichten",
+    "source": "80cbc79c1ad42e31"
+  },
+  "Check engines and revisit the guided setup.": {
+    "text": "Motoren prüfen und die geführte Einrichtung erneut öffnen.",
+    "source": "6a46877d066375a7"
+  },
+  "Run setup wizard": {
+    "text": "Einrichtungsassistenten starten",
+    "source": "930ba4ba82285c65"
+  },
+  "Set up your workspace": {
+    "text": "Arbeitsbereich einrichten",
+    "source": "195cbdbccce069a7"
+  },
+  "Step {step} of {total}": {
+    "text": "Schritt {step} von {total}",
+    "source": "0560ca6c73f14f20"
+  },
+  "Check your engines": {
+    "text": "Motoren prüfen",
+    "source": "42048cd53e6ecc46"
+  },
+  "Authenticated": {
+    "text": "Authentifiziert",
+    "source": "6ab694cfc6fa5d8c"
+  },
+  "Sign-in needed": {
+    "text": "Anmeldung erforderlich",
+    "source": "31e23ff08451a6c9"
+  },
+  "Sign-in status unverified": {
+    "text": "Anmeldestatus ungeprüft",
+    "source": "ced759ef2dc0b6df"
+  },
+  "These engines run on the computer hosting this workspace. If an engine needs sign-in, use its CLI in a terminal and then rescan.": {
+    "text": "Diese Motoren laufen auf dem Computer, der diesen Arbeitsbereich hostet. Wenn ein Motor eine Anmeldung benötigt, nutze seine CLI in einem Terminal und starte dann die Suche neu.",
+    "source": "985ffce3ab66289f"
+  },
+  "Checking engines…": {
+    "text": "Motoren werden geprüft…",
+    "source": "76ec23fb8c53a739"
+  },
+  "Could not check the engines. Rescan to try again.": {
+    "text": "Die Motoren konnten nicht geprüft werden. Starte die Suche neu, um es noch einmal zu versuchen.",
+    "source": "700bc19c266dd10a"
+  },
+  "Rescan engines": {
+    "text": "Motoren neu suchen",
+    "source": "37d7f54374469336"
+  },
+  "Add API keys": {
+    "text": "API-Schlüssel hinzufügen",
+    "source": "40014102da023fd6"
+  },
+  "Add API key": {
+    "text": "API-Schlüssel hinzufügen",
+    "source": "6f2d3db3648e0b3e"
+  },
+  "Save API key": {
+    "text": "API-Schlüssel speichern",
+    "source": "826590b6b7b23c46"
+  },
+  "API key saved.": {
+    "text": "API-Schlüssel gespeichert.",
+    "source": "9aa6f70741bc1d45"
+  },
+  "Could not save the API key. Check the label and value.": {
+    "text": "Der API-Schlüssel konnte nicht gespeichert werden. Prüfe Bezeichnung und Wert.",
+    "source": "7770f54ad3fd4fe8"
+  },
+  "You can store an API key for a compatible connection. You can also add one later in Secrets.": {
+    "text": "Du kannst einen API-Schlüssel für eine kompatible Verbindung speichern. Du kannst ihn auch später unter Geheimnisse hinzufügen.",
+    "source": "0ec864b3bf56e723"
+  },
+  "Choose plugins": {
+    "text": "Plugins auswählen",
+    "source": "b12c62765cfe7b72"
+  },
+  "Select the plugins you want to enable. You can change these choices in Agent Plugins.": {
+    "text": "Wähle die Plugins aus, die du aktivieren möchtest. Du kannst diese Auswahl in Agent-Plugins ändern.",
+    "source": "6d6006dfc79896c0"
+  },
+  "Could not load plugin recommendations.": {
+    "text": "Empfohlene Plugins konnten nicht geladen werden.",
+    "source": "7de05331cdd2ab76"
+  },
+  "Loading plugin recommendations…": {
+    "text": "Empfohlene Plugins werden geladen…",
+    "source": "82a488cba5a1e6dd"
+  },
+  "No recommended plugins are available.": {
+    "text": "Keine empfohlenen Plugins verfügbar.",
+    "source": "543fbaa555f295ba"
+  },
+  "Already enabled": {
+    "text": "Bereits aktiviert",
+    "source": "7d20682dc2fa7a3c"
+  },
+  "Could not enable the selected plugins. Try again.": {
+    "text": "Die ausgewählten Plugins konnten nicht aktiviert werden. Versuche es erneut.",
+    "source": "ca94d29834491892"
+  },
+  "Choose a language": {
+    "text": "Sprache auswählen",
+    "source": "f8416d793a642faa"
+  },
+  "Try a sample task": {
+    "text": "Beispielaufgabe ausprobieren",
+    "source": "9de0ecf5a4ab9af0"
+  },
+  "Prepare this prompt in a new chat. You can edit it before sending.": {
+    "text": "Bereite diesen Prompt in einem neuen Chat vor. Du kannst ihn vor dem Senden bearbeiten.",
+    "source": "871d849147349d65"
+  },
+  "Suggest three ways to organize a busy week, with one small first step for each.": {
+    "text": "Schlage drei Möglichkeiten vor, eine volle Woche zu organisieren, jeweils mit einem kleinen ersten Schritt.",
+    "source": "aa08860a2de51815"
+  },
+  "Set up later": {
+    "text": "Später einrichten",
+    "source": "eb5e104944c17e59"
+  },
+  "Next": {
+    "text": "Weiter",
+    "source": "1ff57a29d7c9d11b"
+  },
+  "Finish": {
+    "text": "Fertigstellen",
+    "source": "a6c7a84baa6750fc"
+  },
+  "Finish and open sample task": {
+    "text": "Fertigstellen und Beispielaufgabe öffnen",
+    "source": "ad5ca6088a797843"
+  },
+  "Could not finish setup. Try again.": {
+    "text": "Die Einrichtung konnte nicht abgeschlossen werden. Versuche es erneut.",
+    "source": "5602f0a970431447"
+  },
+  "Workspace backups": {
+    "text": "Sicherungen des Arbeitsbereichs",
+    "source": "f514691ceaa59654"
+  },
+  "Create a copy of this workspace or restore a previous backup.": {
+    "text": "Erstelle eine Kopie dieses Arbeitsbereichs oder stelle eine frühere Sicherung wieder her.",
+    "source": "441c5bbf5fd3d25f"
+  },
+  "Create workspace backup": {
+    "text": "Sicherung des Arbeitsbereichs erstellen",
+    "source": "262211cfd10f90ab"
+  },
+  "Create backup…": {
+    "text": "Sicherung erstellen…",
+    "source": "b37338b36551eb71"
+  },
+  "Create backup": {
+    "text": "Sicherung erstellen",
+    "source": "85fb487f030a3b32"
+  },
+  "Save a verified archive of settings, chats, Library files and plugin data.": {
+    "text": "Speichere ein verifiziertes Archiv mit Einstellungen, Chats, Dateien der Bibliothek und Plugin-Daten.",
+    "source": "600e93f0df14c4a7"
+  },
+  "Include saved secrets and encrypt the backup": {
+    "text": "Gespeicherte Secrets einschließen und die Sicherung verschlüsseln",
+    "source": "74432a9513938259"
+  },
+  "Use at least 12 characters. You will need this passphrase to restore the backup.": {
+    "text": "Verwende mindestens 12 Zeichen. Du benötigst diese Passphrase, um die Sicherung wiederherzustellen.",
+    "source": "86beae1e629cd05d"
+  },
+  "Confirm passphrase": {
+    "text": "Passphrase bestätigen",
+    "source": "3cfaaed3d530deb0"
+  },
+  "Passphrase (encrypted backups only)": {
+    "text": "Passphrase (nur für verschlüsselte Sicherungen)",
+    "source": "5b2a42098a060bc8"
+  },
+  "The passphrases do not match.": {
+    "text": "Die Passphrasen stimmen nicht überein.",
+    "source": "4d3fc2c44f3b7de9"
+  },
+  "Creating and verifying the backup…": {
+    "text": "Sicherung wird erstellt und geprüft…",
+    "source": "1ce9187addc3d6d9"
+  },
+  "Restore workspace backup": {
+    "text": "Sicherung des Arbeitsbereichs wiederherstellen",
+    "source": "be8ea821686a5bf9"
+  },
+  "Restore from file…": {
+    "text": "Aus Datei wiederherstellen…",
+    "source": "3272165085fae033"
+  },
+  "Use a backup you trust. After verification, the backup replaces the current workspace the next time you start Do It For Me.": {
+    "text": "Verwende eine Sicherung, der du vertraust. Nach der Prüfung ersetzt die Sicherung den aktuellen Arbeitsbereich beim nächsten Start von Do It For Me.",
+    "source": "d21bb53ed5a3fbdb"
+  },
+  "Restoring saved API keys and connection credentials requires an encrypted backup.": {
+    "text": "Zum Wiederherstellen gespeicherter API-Schlüssel und Verbindungszugangsdaten ist eine verschlüsselte Sicherung erforderlich.",
+    "source": "3dd96bb509764d38"
+  },
+  "Choose archive and verify": {
+    "text": "Archiv auswählen und prüfen",
+    "source": "f562f5072675c4f3"
+  },
+  "Verify and stage restore": {
+    "text": "Prüfen und Wiederherstellung vorbereiten",
+    "source": "0387a47230d00fff"
+  },
+  "Waiting for the archive and verifying its contents…": {
+    "text": "Warten auf das Archiv und Prüfen des Inhalts…",
+    "source": "fadc8a90ee81bd52"
+  },
+  "Restore verified and staged. Close Do It For Me and start it again to apply the restore. In browser mode, restart the local host.": {
+    "text": "Wiederherstellung geprüft und vorbereitet. Schließe Do It For Me und starte die App erneut, um die Wiederherstellung anzuwenden. Im Browser-Modus starte den lokalen Host neu.",
+    "source": "bb0c3da24dc26913"
+  },
+  "The restore could not be applied. The previous workspace is active. Cancel the staged restore before trying again.": {
+    "text": "Die Wiederherstellung konnte nicht angewendet werden. Der vorherige Arbeitsbereich ist aktiv. Brich die vorbereitete Wiederherstellung ab, bevor du es erneut versuchst.",
+    "source": "500dc5506ed3a78b"
+  },
+  "Cancel staged restore": {
+    "text": "Vorbereitete Wiederherstellung abbrechen",
+    "source": "371d1ecdfac77655"
+  },
+  "Automatic backups": {
+    "text": "Automatische Sicherungen",
+    "source": "cb8603c8ce918947"
+  },
+  "Automatic backups exclude saved secrets and run after 3 minutes of inactivity while the app is open. On desktop, they wait for external power.": {
+    "text": "Automatische Sicherungen schließen gespeicherte Secrets aus und werden nach 3 Minuten Inaktivität bei geöffneter App ausgeführt. In der Desktop-App warten sie auf Netzstrom.",
+    "source": "9fc8bea1e0aad890"
+  },
+  "After a successful automatic backup, we keep the most recent copies up to each limit. Manual backups and older backups without a recorded frequency are kept.": {
+    "text": "Nach einer erfolgreichen automatischen Sicherung behalten wir die neuesten Kopien bis zum jeweiligen Limit. Manuelle Sicherungen und ältere Sicherungen ohne erfasste Häufigkeit werden behalten.",
+    "source": "a36de7f4bfa7a5b3"
+  },
+  "Frequency": {
+    "text": "Häufigkeit",
+    "source": "16b6668d9831a1b8"
+  },
+  "Daily": {
+    "text": "Täglich",
+    "source": "b36c2611dcdfa190"
+  },
+  "Weekly": {
+    "text": "Wöchentlich",
+    "source": "2975132481a7a695"
+  },
+  "Daily backups to keep": {
+    "text": "Aufzubewahrende tägliche Sicherungen",
+    "source": "a7a9dfc85e1b595c"
+  },
+  "Weekly backups to keep": {
+    "text": "Aufzubewahrende wöchentliche Sicherungen",
+    "source": "acc1f71efdaf33f7"
+  },
+  "Save backup settings": {
+    "text": "Sicherungseinstellungen speichern",
+    "source": "87ed93723a462ab6"
+  },
+  "Next backup due {date}": {
+    "text": "Nächste Sicherung fällig am {date}",
+    "source": "c89b43d271af3d24"
+  },
+  "The last automatic backup failed. It will retry when due.": {
+    "text": "Die letzte automatische Sicherung ist fehlgeschlagen. Sie wird bei Fälligkeit erneut versucht.",
+    "source": "d8c10a7eedbf96b1"
+  },
+  "Loading workspace backups…": {
+    "text": "Arbeitsbereich-Sicherungen werden geladen…",
+    "source": "a9077539817c7cfa"
+  },
+  "Could not load workspace backups.": {
+    "text": "Arbeitsbereich-Sicherungen konnten nicht geladen werden.",
+    "source": "1906a7aa415315a2"
+  },
+  "No workspace backups yet.": {
+    "text": "Noch keine Arbeitsbereich-Sicherungen vorhanden.",
+    "source": "88f5f95de5ed796d"
+  },
+  "Encrypted, includes saved secrets": {
+    "text": "Verschlüsselt, enthält gespeicherte Geheimnisse",
+    "source": "bde3068cec2f0f9d"
+  },
+  "Saved secrets excluded": {
+    "text": "Gespeicherte Geheimnisse ausgeschlossen",
+    "source": "e961413df5a1b144"
+  },
+  "Could not save your setup preference. Try again.": {
+    "text": "Deine Einrichtungspräferenz konnte nicht gespeichert werden. Versuche es erneut.",
+    "source": "07183e61b76f24e4"
+  },
+  "Save workspace backup": {
+    "text": "Arbeitsbereich-Sicherung speichern",
+    "source": "73e2a6eb5471b9bb"
+  },
+  "Open workspace backup": {
+    "text": "Arbeitsbereich-Sicherung öffnen",
+    "source": "0ea0ca665b57521f"
+  },
+  "Do It For Me backup": {
+    "text": "Do It For Me-Sicherung",
+    "source": "0d567cef01841683"
+  },
+  "The backup options or archive manifest are invalid.": {
+    "text": "Die Sicherungsoptionen oder das Archivmanifest sind ungültig.",
+    "source": "8af3e086d08d6db9"
+  },
+  "The workspace backup operation failed. Check available disk space, file access and database health.": {
+    "text": "Die Arbeitsbereich-Sicherung ist fehlgeschlagen. Prüfe verfügbaren Speicherplatz, Dateizugriff und Datenbankzustand.",
+    "source": "9a254138e062f7b3"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "Page recovery": {
+    "text": "Sayfa kurtarma",
+    "source": "778b42b1cba53bcb"
+  },
+  "DIFM could not open the workspace. Reload to try again.": {
+    "text": "DIFM çalışma alanını açamadı. Tekrar denemek için sayfayı yeniden yükleyin.",
+    "source": "d17703cee6c4d4e9"
+  },
+  "This page stopped rendering. Reload the page to try again.": {
+    "text": "Bu sayfa artık görüntülenemiyor. Tekrar denemek için sayfayı yeniden yükleyin.",
+    "source": "6e33823ed6e21eb4"
+  },
+  "Error ID": {
+    "text": "Hata kimliği",
+    "source": "19deca1cf82fe2a5"
+  },
+  "Reload page": {
+    "text": "Sayfayı yeniden yükle",
+    "source": "437d0d63bfbd9732"
+  },
+  "Copy details": {
+    "text": "Ayrıntıları kopyala",
+    "source": "ec7ee2826c849564"
+  },
+  "Error ID copied.": {
+    "text": "Hata kimliği kopyalandı.",
+    "source": "ba0d660ac9e14b46"
+  },
+  "Keep this ID. DIFM could not save it to the local error log.": {
+    "text": "Bu kimliği saklayın. DIFM kimliği yerel hata günlüğüne kaydedemedi.",
+    "source": "16e9171c53f8a295"
+  },
+  "Select the error ID to copy it.": {
+    "text": "Kopyalamak için hata kimliğini seçin.",
+    "source": "a4506086fa419cc5"
+  },
+  "Clipboard permission was denied. Select the error ID to copy it.": {
+    "text": "Panoya erişim izni verilmedi. Kopyalamak için hata kimliğini seçin.",
+    "source": "49d2f9d5a4f5a067"
+  }
+}

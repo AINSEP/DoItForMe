@@ -1,0 +1,30 @@
+{
+  "Text": {
+    "text": "टेक्स्ट",
+    "source": "71988c4d8e0803ba"
+  },
+  "Save": {
+    "text": "सहेजें",
+    "source": "1509f561f2416598"
+  },
+  "Cancel": {
+    "text": "रद्द करें",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Discard": {
+    "text": "छोड़ दें",
+    "source": "eb1a70e39274bb76"
+  },
+  "Edit": {
+    "text": "संपादित करें",
+    "source": "464c4ffd019e1e96"
+  },
+  "Details": {
+    "text": "ब्यौरा",
+    "source": "45989de49fb7f66d"
+  },
+  "Loading…": {
+    "text": "लोड हो रहा है…",
+    "source": "ba3bbbe10d8bef66"
+  }
+}

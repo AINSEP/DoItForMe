@@ -1,0 +1,54 @@
+{
+  "Deleted by": {
+    "text": "যিনি মুছেছেন",
+    "source": "fe6b105f6211e7df"
+  },
+  "Days left": {
+    "text": "বাকি দিন",
+    "source": "e939c6c656dad5f0"
+  },
+  "Refreshing…": {
+    "text": "রিফ্রেশ হচ্ছে…",
+    "source": "1c0def7be0607b96"
+  },
+  "Restore": {
+    "text": "পুনরুদ্ধার করুন",
+    "source": "a76e13b9839270eb"
+  },
+  "Delete permanently": {
+    "text": "স্থায়ীভাবে মুছুন",
+    "source": "280b10c89cc41d57"
+  },
+  "The Trash is empty.": {
+    "text": "ট্র্যাশ খালি।",
+    "source": "a57414fb58e5eeae"
+  },
+  "{count} selected": {
+    "text": "{count}টি নির্বাচিত",
+    "source": "529aacfdfd2b17bf"
+  },
+  "Loading Trash…": {
+    "text": "ট্র্যাশ লোড হচ্ছে…",
+    "source": "c2756ae34c10f34a"
+  },
+  "Trash retention": {
+    "text": "ট্র্যাশে রাখার সময়সীমা",
+    "source": "01e7118d71594c7d"
+  },
+  "Empty Trash": {
+    "text": "ট্র্যাশ খালি করুন",
+    "source": "b85cf0888f791b8d"
+  },
+  "{days} days": {
+    "text": "{days} দিন",
+    "source": "a2246fbc2542d1dd"
+  },
+  "Automatically delete after": {
+    "text": "এই সময় পরে স্বয়ংক্রিয়ভাবে মুছুন",
+    "source": "4be5fea8524fd1c5"
+  },
+  "New items stay in Trash until you delete them permanently.": {
+    "text": "নতুন আইটেম স্থায়ীভাবে মুছে না দেওয়া পর্যন্ত ট্র্যাশে থাকে।",
+    "source": "d23435d7917e447a"
+  }
+}

@@ -1,0 +1,1030 @@
+{
+  "Folders ({count})": {
+    "text": "المجلدات ({count})",
+    "source": "614fb733a881ab16"
+  },
+  "Copy folder path: {path}": {
+    "text": "نسخ مسار المجلد: {path}",
+    "source": "e5d90af8034c8d3f"
+  },
+  "Remove folder: {path}": {
+    "text": "إزالة المجلد: {path}",
+    "source": "63a757e5648164c8"
+  },
+  "I removed what looked like a key from your message. If it was real, rotate it. Use the secure form to save it.": {
+    "text": "أزلت من رسالتك ما بدا كمفتاح. إن كان حقيقيًا، فاستبدله. استخدم النموذج الآمن لحفظه.",
+    "source": "db941c54ab836bc8"
+  },
+  "Use the secure form to save keys, tokens, passwords, and secrets. Chat answers are sent to the assistant.": {
+    "text": "استخدم النموذج الآمن لحفظ المفاتيح والرموز وكلمات المرور والأسرار. تُرسل إجابات الدردشة إلى المساعد.",
+    "source": "78feaf83f3571119"
+  },
+  "# My skill\n\n1. Explain the workflow.\n2. Describe the inputs and outputs.": {
+    "text": "# مهارتي\n\n1. اشرح سير العمل.\n2. صف المدخلات والمخرجات.",
+    "source": "9311b3cd6cc7e933"
+  },
+  "A custom path override did not work, so this used the automatically detected binary instead.": {
+    "text": "لم يعمل مسار مخصص بديل، لذلك استُخدم الملف التنفيذي الذي تم اكتشافه تلقائيًا بدلاً منه.",
+    "source": "c88eca588f443041"
+  },
+  "API key": {
+    "text": "مفتاح API",
+    "source": "16f0ee47f993d627"
+  },
+  "About": {
+    "text": "حول",
+    "source": "4efca0d10c5feb8e"
+  },
+  "Accent color": {
+    "text": "لون التمييز",
+    "source": "baeefbad50a33e7c"
+  },
+  "Account": {
+    "text": "الحساب",
+    "source": "7e1b0d5641f2640c"
+  },
+  "Advanced": {
+    "text": "متقدّم",
+    "source": "9f088dbebd6c3c70"
+  },
+  "Advanced: proxy & custom paths": {
+    "text": "متقدم: الوكيل والمسارات المخصصة",
+    "source": "36a2965186bded73"
+  },
+  "Agent check failed": {
+    "text": "فشل التحقق من الوكيل",
+    "source": "6c1d07ef6bbfe66d"
+  },
+  "Agent is ready.": {
+    "text": "الوكيل جاهز.",
+    "source": "f752d87ac26e9381"
+  },
+  "All": {
+    "text": "الكل",
+    "source": "a52ace420f2175d0"
+  },
+  "An anonymous id used to group your shared data.": {
+    "text": "معرّف مجهول يُستخدم لتجميع البيانات التي تشاركها.",
+    "source": "5c0133806dfc5c66"
+  },
+  "Anonymous metrics": {
+    "text": "مقاييس مجهولة",
+    "source": "9d336ff66d5dcfb9"
+  },
+  "Appearance": {
+    "text": "المظهر",
+    "source": "3907fa7f80722a6f"
+  },
+  "Auth status unknown": {
+    "text": "حالة المصادقة غير معروفة",
+    "source": "ad02707468045c11"
+  },
+  "Authentication required": {
+    "text": "المصادقة مطلوبة",
+    "source": "0fcfb12dfad07ba0"
+  },
+  "Authorization in progress": {
+    "text": "التفويض قيد التنفيذ",
+    "source": "3e95783893062b26"
+  },
+  "Authorization in progress. It should finish shortly.": {
+    "text": "التفويض قيد التنفيذ. من المفترض أن ينتهي قريبًا.",
+    "source": "107c000d071589ad"
+  },
+  "Authorization pending": {
+    "text": "التفويض معلّق",
+    "source": "8a955053c89e9a75"
+  },
+  "BYOK": {
+    "text": "BYOK",
+    "source": "5f3435ac78a09eb5"
+  },
+  "Base URL": {
+    "text": "عنوان URL الأساسي",
+    "source": "70589413a3c97933"
+  },
+  "Body": {
+    "text": "المحتوى",
+    "source": "6ccaa6415b5ee449"
+  },
+  "Body is required.": {
+    "text": "المحتوى مطلوب.",
+    "source": "52e741350c327568"
+  },
+  "Build the server first.": {
+    "text": "قم ببناء الخادم أولاً.",
+    "source": "ec898c36b2750515"
+  },
+  "Built-in list": {
+    "text": "قائمة مضمّنة",
+    "source": "3742641b9f272192"
+  },
+  "Cancel": {
+    "text": "إلغاء",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Cancel authorization": {
+    "text": "إلغاء التفويض",
+    "source": "00d20bc4b4ffe135"
+  },
+  "Cap on the response length. Leave blank to use the model default.": {
+    "text": "حد أقصى لطول الاستجابة. اتركه فارغًا لاستخدام الإعداد الافتراضي للنموذج.",
+    "source": "29be256cb6ddd084"
+  },
+  "Category": {
+    "text": "الفئة",
+    "source": "292c06f0045a45d0"
+  },
+  "Choose what you share. You can change this anytime.": {
+    "text": "اختر ما تشاركه. يمكنك تغيير ذلك في أي وقت.",
+    "source": "f0a1cd762ab3ece2"
+  },
+  "Clear": {
+    "text": "مسح",
+    "source": "83b12c2216efb4fd"
+  },
+  "Clear custom path": {
+    "text": "مسح المسار المخصص",
+    "source": "44e84c21b090291e"
+  },
+  "Clear search": {
+    "text": "مسح البحث",
+    "source": "3b7ea51793e9d906"
+  },
+  "Close": {
+    "text": "إغلاق",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Collapse": {
+    "text": "طي",
+    "source": "be6eb1fc3b05bf9d"
+  },
+  "Collapse settings sidebar": {
+    "text": "طي الشريط الجانبي للإعدادات",
+    "source": "97856d26c1b114da"
+  },
+  "Completion sound": {
+    "text": "صوت الاكتمال",
+    "source": "e421de94c218275e"
+  },
+  "Configured": {
+    "text": "مهيّأ",
+    "source": "84aebc69a1bf739a"
+  },
+  "Confirm delete": {
+    "text": "تأكيد الحذف",
+    "source": "da00fa968bd87b3d"
+  },
+  "Connect": {
+    "text": "اتصال",
+    "source": "1a2303ede07493ac"
+  },
+  "Connect third-party tools and services.": {
+    "text": "اربط أدوات وخدمات تابعة لجهات خارجية.",
+    "source": "0c709e01208b5bf1"
+  },
+  "Connection succeeded": {
+    "text": "نجح الاتصال",
+    "source": "7e61fdd53a974093"
+  },
+  "Connector provider": {
+    "text": "مزوّد الموصل",
+    "source": "20d3e260f392aa10"
+  },
+  "Connectors": {
+    "text": "الموصلات",
+    "source": "c3d2e79ebdd046c6"
+  },
+  "Continue in browser": {
+    "text": "متابعة في المتصفح",
+    "source": "d8631d8aaebe5f92"
+  },
+  "Conversation and tool content": {
+    "text": "محتوى المحادثة والأدوات",
+    "source": "682e3305f1c53ac0"
+  },
+  "Copied": {
+    "text": "تم النسخ",
+    "source": "8d525e5f158b9afe"
+  },
+  "Copy": {
+    "text": "نسخ",
+    "source": "e21f935f11d7e966"
+  },
+  "Copy to clipboard": {
+    "text": "نسخ إلى الحافظة",
+    "source": "b749e205302cc219"
+  },
+  "Could not load live models: {message}": {
+    "text": "تعذّر تحميل النماذج المباشرة: {message}",
+    "source": "609bf8cb4d64fd3f"
+  },
+  "No API key saved. Save one to test the connection.": {
+    "text": "لا يوجد مفتاح API محفوظ. احفظ مفتاحًا لاختبار الاتصال.",
+    "source": "69181c6b2020ae00"
+  },
+  "No API key saved. Save one to load models.": {
+    "text": "لا يوجد مفتاح API محفوظ. احفظ مفتاحًا لتحميل النماذج.",
+    "source": "e9abd300eb437619"
+  },
+  "Could not load skills: {error}": {
+    "text": "تعذّر تحميل المهارات: {error}",
+    "source": "b01370800ec560e8"
+  },
+  "Could not reach the daemon: {error}": {
+    "text": "تعذّر الوصول إلى الخدمة الخلفية: {error}",
+    "source": "3c8e3f90931956e5"
+  },
+  "Could not reach the server. Showing local changes only.": {
+    "text": "تعذّر الوصول إلى الخادم. تُعرض التغييرات المحلية فقط.",
+    "source": "ffff4c0e4514fe9e"
+  },
+  "Could not resolve install paths.": {
+    "text": "تعذّر تحديد مسارات التثبيت.",
+    "source": "2998e75b8bb8e6fd"
+  },
+  "Could not save media providers.": {
+    "text": "تعذّر حفظ مزوّدي الوسائط.",
+    "source": "406415d2213ef6dc"
+  },
+  "Could not send a test notification.": {
+    "text": "تعذّر إرسال إشعار اختباري.",
+    "source": "6a4e32822e974751"
+  },
+  "Couldn't cancel authorization. Try again.": {
+    "text": "تعذّر إلغاء التفويض. حاول مرة أخرى.",
+    "source": "890f3d5b878f3571"
+  },
+  "Create": {
+    "text": "إنشاء",
+    "source": "4759498ac2a719c6"
+  },
+  "Create override": {
+    "text": "إنشاء تجاوز",
+    "source": "fcd7bfc4de8a19b9"
+  },
+  "Credentials this host uses to generate images and video.": {
+    "text": "بيانات الاعتماد التي يستخدمها هذا المضيف لإنشاء الصور والفيديو.",
+    "source": "2d737f30f07056d3"
+  },
+  "Custom accent color": {
+    "text": "لون تمييز مخصص",
+    "source": "7f703ce8604424ba"
+  },
+  "Custom endpoint": {
+    "text": "نقطة نهاية مخصصة",
+    "source": "5fb0795eaf2ee446"
+  },
+  "Custom instructions": {
+    "text": "تعليمات مخصصة",
+    "source": "60d5d5b0b9ab69ab"
+  },
+  "Custom model id": {
+    "text": "معرّف نموذج مخصص",
+    "source": "0b001714b04f4dd9"
+  },
+  "Custom…": {
+    "text": "مخصص…",
+    "source": "c4e69d543a4475d6"
+  },
+  "Charcoal": {
+    "text": "فحمي",
+    "source": "2632c885aa43c30f"
+  },
+  "Clay": {
+    "text": "طيني",
+    "source": "05947b7bdbad0f30"
+  },
+  "Violet": {
+    "text": "بنفسجي",
+    "source": "2a36428839a37e68"
+  },
+  "Green": {
+    "text": "أخضر",
+    "source": "d486dfbd5fb57834"
+  },
+  "Red": {
+    "text": "أحمر",
+    "source": "ba19e9c3d5f49882"
+  },
+  "Amber": {
+    "text": "كهرماني",
+    "source": "a5cccbcead7dcd65"
+  },
+  "Teal": {
+    "text": "أزرق مخضر",
+    "source": "fa15a5c1d6101055"
+  },
+  "Pink": {
+    "text": "وردي",
+    "source": "bd38ed7732402b1a"
+  },
+  "Default accent color": {
+    "text": "لون التمييز الافتراضي",
+    "source": "a58abefe0b6abc50"
+  },
+  "Default endpoint. Usually no need to change this.": {
+    "text": "نقطة النهاية الافتراضية. عادةً لا حاجة لتغيير هذا.",
+    "source": "c6e5943e8ab23f0c"
+  },
+  "Default model": {
+    "text": "النموذج الافتراضي",
+    "source": "3840d9d29421c46c"
+  },
+  "Delete": {
+    "text": "حذف",
+    "source": "e2d0a54968ead24e"
+  },
+  "Delete my data": {
+    "text": "حذف بياناتي",
+    "source": "5c4653236b30f9f0"
+  },
+  "Description": {
+    "text": "الوصف",
+    "source": "526e0087cc3f254d"
+  },
+  "Desktop notifications": {
+    "text": "إشعارات سطح المكتب",
+    "source": "04c55b3101186345"
+  },
+  "Desktop notifications are blocked. Enable them in your browser settings.": {
+    "text": "إشعارات سطح المكتب محظورة. فعّلها في إعدادات متصفحك.",
+    "source": "f851721dd5b5b4fc"
+  },
+  "Desktop notifications are not supported in this browser.": {
+    "text": "هذا المتصفح لا يدعم إشعارات سطح المكتب.",
+    "source": "6bbef6e0765a0508"
+  },
+  "Details": {
+    "text": "التفاصيل",
+    "source": "45989de49fb7f66d"
+  },
+  "Disconnect": {
+    "text": "قطع الاتصال",
+    "source": "acfc5be785a9bb3d"
+  },
+  "Docs": {
+    "text": "الوثائق",
+    "source": "7af023c43013b9a5"
+  },
+  "Don't share": {
+    "text": "عدم المشاركة",
+    "source": "8e68964be889930d"
+  },
+  "Edit": {
+    "text": "تعديل",
+    "source": "464c4ffd019e1e96"
+  },
+  "Enabled": {
+    "text": "مُفعّل",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Enter an absolute http(s) URL.": {
+    "text": "أدخل عنوان URL مطلقًا بصيغة http(s).",
+    "source": "4b3648e8cc6dd121"
+  },
+  "Environment variables passed to this CLI when it runs.": {
+    "text": "متغيرات البيئة التي تُمرَّر إلى واجهة سطر الأوامر هذه عند تشغيلها.",
+    "source": "de17f0bc952a7a74"
+  },
+  "Error": {
+    "text": "خطأ",
+    "source": "54a0e8c17ebb21a1"
+  },
+  "Execution mode": {
+    "text": "وضع التنفيذ",
+    "source": "c21e7c7c38e7f923"
+  },
+  "Exit fullscreen": {
+    "text": "الخروج من وضع ملء الشاشة",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Expand": {
+    "text": "توسيع",
+    "source": "07548c2c6511d4d1"
+  },
+  "Expand settings sidebar": {
+    "text": "توسيع الشريط الجانبي للإعدادات",
+    "source": "cf0b599dc87b93d9"
+  },
+  "Extra instructions applied to every conversation, in addition to any per-project instructions.": {
+    "text": "تعليمات إضافية تُطبَّق على كل محادثة، بالإضافة إلى أي تعليمات خاصة بكل مشروع.",
+    "source": "decbe0ce8d0b0d05"
+  },
+  "Failure sound": {
+    "text": "صوت الفشل",
+    "source": "eb8461606836d21d"
+  },
+  "Feature usage and performance data, with no personal content.": {
+    "text": "بيانات استخدام الميزات والأداء، دون أي محتوى شخصي.",
+    "source": "669ed5271b4536a9"
+  },
+  "Files": {
+    "text": "الملفات",
+    "source": "abc7e9892806b047"
+  },
+  "Fullscreen": {
+    "text": "ملء الشاشة",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Gateways": {
+    "text": "البوابات",
+    "source": "9e4635769f0aaf0d"
+  },
+  "Get key": {
+    "text": "الحصول على المفتاح",
+    "source": "e0beec38b8847ca5"
+  },
+  "Get started": {
+    "text": "البدء",
+    "source": "61e8d44ad423a4a0"
+  },
+  "Help improve this product": {
+    "text": "ساعد في تحسين هذا المنتج",
+    "source": "fe0a7c80b68cf9f9"
+  },
+  "Helps improve model quality. Off by default.": {
+    "text": "يساعد في تحسين جودة النموذج. معطّل افتراضيًا.",
+    "source": "103eaebcb4b2d8af"
+  },
+  "Hide": {
+    "text": "إخفاء",
+    "source": "ac20a57bfde0bbc4"
+  },
+  "Install": {
+    "text": "تثبيت",
+    "source": "569ca49f4aaf7846"
+  },
+  "Install failed: {error}": {
+    "text": "فشل التثبيت: {error}",
+    "source": "d0cffe1702f82294"
+  },
+  "Installation ID": {
+    "text": "معرّف التثبيت",
+    "source": "a20e85bba3cf890f"
+  },
+  "Installed": {
+    "text": "مثبَّت",
+    "source": "f8b32f4e92bd84ce"
+  },
+  "Language": {
+    "text": "اللغة",
+    "source": "a4fe65264ef7dbb3"
+  },
+  "Live from CLI": {
+    "text": "مباشرة من واجهة سطر الأوامر",
+    "source": "cb6d53558d7b8dea"
+  },
+  "Load more tools": {
+    "text": "تحميل المزيد من الأدوات",
+    "source": "44edff2aa2f98fd1"
+  },
+  "Loading install paths…": {
+    "text": "جارٍ تحميل مسارات التثبيت…",
+    "source": "a185822273f651ec"
+  },
+  "Loading tools…": {
+    "text": "جارٍ تحميل الأدوات…",
+    "source": "ff20973001c13ece"
+  },
+  "Loading…": {
+    "text": "جارٍ التحميل…",
+    "source": "ba3bbbe10d8bef66"
+  },
+  "Local CLI": {
+    "text": "واجهة سطر أوامر محلية",
+    "source": "dcebb4200f6e0e38"
+  },
+  "MCP server installed.": {
+    "text": "تم تثبيت خادم MCP.",
+    "source": "20c7af53b813ebca"
+  },
+  "MCP server uninstalled.": {
+    "text": "تمت إزالة خادم MCP.",
+    "source": "75467fbb0ce93550"
+  },
+  "Max tokens (optional)": {
+    "text": "الحد الأقصى للرموز (اختياري)",
+    "source": "d9fccd4ad9159822"
+  },
+  "Media providers": {
+    "text": "مزوّدو الوسائط",
+    "source": "04cdf3f4a8586ce4"
+  },
+  "Model": {
+    "text": "النموذج",
+    "source": "5e2c614c23f02239"
+  },
+  "Model list comes from this CLI. Default uses the CLI's own config.": {
+    "text": "تأتي قائمة النماذج من واجهة سطر الأوامر هذه. يستخدم الإعداد الافتراضي تهيئة واجهة سطر الأوامر الخاصة بها.",
+    "source": "2992f49a830adc6c"
+  },
+  "Most MCP clients only pick up new servers on restart.": {
+    "text": "تكتشف معظم عملاء MCP الخوادم الجديدة فقط عند إعادة التشغيل.",
+    "source": "ade9525007cc654c"
+  },
+  "Name": {
+    "text": "الاسم",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Name is required.": {
+    "text": "الاسم مطلوب.",
+    "source": "f83a4bc1f3f469ca"
+  },
+  "New skill": {
+    "text": "مهارة جديدة",
+    "source": "9bf06a86c934b7de"
+  },
+  "No agent CLIs detected.": {
+    "text": "لم يتم اكتشاف أي واجهة سطر أوامر لوكيل.",
+    "source": "7bdab60b37117fb3"
+  },
+  "No connectors match \"{query}\"": {
+    "text": "لا توجد موصلات تطابق \"{query}\"",
+    "source": "47ab49f6d470b2c2"
+  },
+  "No files.": {
+    "text": "لا توجد ملفات.",
+    "source": "e2dd6edb1a0d1b23"
+  },
+  "No media providers configured yet.": {
+    "text": "لم يتم تهيئة أي مزوّد وسائط بعد.",
+    "source": "88441c8dbc6fa372"
+  },
+  "No skills match these filters.": {
+    "text": "لا توجد مهارات تطابق هذه المرشحات.",
+    "source": "40436c35c4774845"
+  },
+  "No tools available": {
+    "text": "لا توجد أدوات متاحة",
+    "source": "0ec9813e343bb4e3"
+  },
+  "Node.js was not found.": {
+    "text": "لم يتم العثور على Node.js.",
+    "source": "b196804c41062363"
+  },
+  "Not available for this daemon.": {
+    "text": "غير متاح لهذه الخدمة الخلفية.",
+    "source": "21c364749b4f7c3f"
+  },
+  "Not configured": {
+    "text": "غير مهيّأ",
+    "source": "dd1841d295024256"
+  },
+  "Not installed": {
+    "text": "غير مثبَّت",
+    "source": "d177cdc09a4ea3f3"
+  },
+  "Show {count} not installed": {
+    "text": "إظهار {count} غير مثبَّتة",
+    "source": "0fc501cbffc4cb3c"
+  },
+  "Hide not installed": {
+    "text": "إخفاء غير المثبَّتة",
+    "source": "89d0bdde5af66e73"
+  },
+  "Show not-installed CLIs": {
+    "text": "إظهار واجهات CLI غير المثبَّتة",
+    "source": "b9f9775cb3dddb4c"
+  },
+  "Not sharing": {
+    "text": "لا تتم المشاركة",
+    "source": "e64d43ff030ce5e4"
+  },
+  "Nothing is shared unless you opt in.": {
+    "text": "لا تتم مشاركة أي شيء ما لم تفعّل ذلك بنفسك.",
+    "source": "0796773deb2f1663"
+  },
+  "Off": {
+    "text": "إيقاف",
+    "source": "ca7981b46ecf2c17"
+  },
+  "On": {
+    "text": "تشغيل",
+    "source": "130011756125313c"
+  },
+  "One-click install": {
+    "text": "تثبيت بنقرة واحدة",
+    "source": "21983083214e2a44"
+  },
+  "Open details for {name}": {
+    "text": "فتح تفاصيل {name}",
+    "source": "3c34c035e10571ba"
+  },
+  "Paste your API key": {
+    "text": "الصق مفتاح API الخاص بك",
+    "source": "e35b296bc80433d2"
+  },
+  "Pick the CLI that runs your prompts.": {
+    "text": "اختر واجهة سطر الأوامر التي تشغّل مطالباتك.",
+    "source": "e3c557c55bc333e2"
+  },
+  "Play a sound when a task finishes.": {
+    "text": "تشغيل صوت عند انتهاء المهمة.",
+    "source": "2dcc66ccaf0a8695"
+  },
+  "Protocols": {
+    "text": "البروتوكولات",
+    "source": "1019490835bd3d49"
+  },
+  "Provider": {
+    "text": "المزوّد",
+    "source": "472590ae974d4c1f"
+  },
+  "Pull context into the conversation": {
+    "text": "سحب السياق إلى المحادثة",
+    "source": "9ce8bf6b6a88f155"
+  },
+  "Read your project files": {
+    "text": "قراءة ملفات مشروعك",
+    "source": "735caed7c4f96c01"
+  },
+  "Reasoning effort": {
+    "text": "مستوى الاستدلال",
+    "source": "3236aeec43e563ca"
+  },
+  "Reload": {
+    "text": "إعادة التحميل",
+    "source": "bdc090ec61e3fcfc"
+  },
+  "Reloading…": {
+    "text": "جارٍ إعادة التحميل…",
+    "source": "ea456dcf3d908b4e"
+  },
+  "Rescan": {
+    "text": "إعادة الفحص",
+    "source": "ec4b3ecb7ae2ed8f"
+  },
+  "Restart your client after installing.": {
+    "text": "أعد تشغيل العميل بعد التثبيت.",
+    "source": "35df8c57402efc12"
+  },
+  "Run an agent installed on this machine": {
+    "text": "تشغيل وكيل مثبَّت على هذا الجهاز",
+    "source": "c63d3a7d8d427843"
+  },
+  "Runs a code-agent CLI detected by the host.": {
+    "text": "يشغّل واجهة سطر أوامر لوكيل برمجي اكتشفها المضيف.",
+    "source": "eb74b2937559e319"
+  },
+  "SKILL.md": {
+    "text": "SKILL.md",
+    "source": "0e95f5a3666031d6"
+  },
+  "Save": {
+    "text": "حفظ",
+    "source": "1509f561f2416598"
+  },
+  "Save as override": {
+    "text": "حفظ كتجاوز",
+    "source": "68fcdaf66a1aba82"
+  },
+  "Save changes": {
+    "text": "حفظ التغييرات",
+    "source": "dd0ae7a5cbcf2339"
+  },
+  "Saved ({mask})": {
+    "text": "تم الحفظ ({mask})",
+    "source": "28cfb74f508036bb"
+  },
+  "Saved.": {
+    "text": "تم الحفظ.",
+    "source": "fca046ccd586c67f"
+  },
+  "Saving…": {
+    "text": "جارٍ الحفظ…",
+    "source": "23e39291d6135814"
+  },
+  "Scanning for installed agents…": {
+    "text": "جارٍ البحث عن الوكلاء المثبَّتين…",
+    "source": "5571782ef36e7a7d"
+  },
+  "Scanning…": {
+    "text": "جارٍ الفحص…",
+    "source": "38d96da6e8b253d2"
+  },
+  "Search connectors": {
+    "text": "بحث عن الموصلات",
+    "source": "706a6068c6a0dcbe"
+  },
+  "Search models": {
+    "text": "بحث عن النماذج",
+    "source": "10421935232f54e0"
+  },
+  "Search skills…": {
+    "text": "بحث عن المهارات…",
+    "source": "fc11a0ccf1c6b0b6"
+  },
+  "See your host application for build instructions.": {
+    "text": "راجع تطبيق المضيف الخاص بك للاطلاع على تعليمات البناء.",
+    "source": "91aeecab8b14dff8"
+  },
+  "Send test notification": {
+    "text": "إرسال إشعار اختباري",
+    "source": "d0ef86e220fc4cc2"
+  },
+  "Set up your preferences before you begin.": {
+    "text": "قم بإعداد تفضيلاتك قبل البدء.",
+    "source": "71fed59cde52b961"
+  },
+  "Settings": {
+    "text": "الإعدادات",
+    "source": "74a883a037bc227f"
+  },
+  "Settings sections": {
+    "text": "أقسام الإعدادات",
+    "source": "e26d51d36781ba17"
+  },
+  "Share usage": {
+    "text": "مشاركة بيانات الاستخدام",
+    "source": "0aaa849b4f9663cf"
+  },
+  "Show": {
+    "text": "إظهار",
+    "source": "0df6f1cad36c49da"
+  },
+  "Show a system notification when a task finishes.": {
+    "text": "إظهار إشعار نظام عند انتهاء المهمة.",
+    "source": "002e905c04eeda44"
+  },
+  "Showing built-in defaults. Click Rescan to pull live models from the CLI.": {
+    "text": "تُعرض الإعدادات الافتراضية المضمّنة. انقر على \"إعادة الفحص\" لجلب النماذج المباشرة من واجهة سطر الأوامر.",
+    "source": "35a4a677ebf80942"
+  },
+  "Source": {
+    "text": "المصدر",
+    "source": "0e570ca6fabe24f9"
+  },
+  "Status": {
+    "text": "الحالة",
+    "source": "920e413c7d411b61"
+  },
+  "Stored only by this host.": {
+    "text": "يُخزَّن فقط بواسطة هذا المضيف.",
+    "source": "7741d2bc31481f99"
+  },
+  "Success sound": {
+    "text": "صوت النجاح",
+    "source": "fea4ae6a3bfc98c4"
+  },
+  "Test": {
+    "text": "اختبار",
+    "source": "532eaabd9574880d"
+  },
+  "Test connection": {
+    "text": "اختبار الاتصال",
+    "source": "5bcf311b19d80c56"
+  },
+  "Test notification sent.": {
+    "text": "تم إرسال إشعار الاختبار.",
+    "source": "4aee53af21cd555e"
+  },
+  "Test successful": {
+    "text": "نجح الاختبار",
+    "source": "cbcd1622e8309a53"
+  },
+  "Testing…": {
+    "text": "جارٍ الاختبار…",
+    "source": "407b7a04662f2aab"
+  },
+  "This is shorter than any provider API key — check that the whole key was pasted. You can still save and test it.": {
+    "text": "هذا أقصر من أي مفتاح API لأي مزوّد — تحقق من لصق المفتاح كاملاً. لا يزال بإمكانك حفظه واختباره.",
+    "source": "61b3a48ed628ca3f"
+  },
+  "This is what a completion notification looks like.": {
+    "text": "هذا شكل إشعار الاكتمال.",
+    "source": "15d9827906357ee6"
+  },
+  "This looks like an API key for {vendor}, not {provider}. You can still save and test it.": {
+    "text": "يبدو هذا مفتاح API خاصًا بـ {vendor}، وليس {provider}. لا يزال بإمكانك حفظه واختباره.",
+    "source": "bdeab2ad4e0dee6b"
+  },
+  "This skill ships with the host. Editing it creates your own copy — the original is unaffected.": {
+    "text": "تأتي هذه المهارة مع المضيف. يؤدي تعديلها إلى إنشاء نسختك الخاصة — لا يتأثر الأصل.",
+    "source": "209363839843c04b"
+  },
+  "Tool details unavailable ({count})": {
+    "text": "تفاصيل الأداة غير متاحة ({count})",
+    "source": "f2f8c6b874f224b5"
+  },
+  "Tools": {
+    "text": "الأدوات",
+    "source": "ea93d6a262ecb87a"
+  },
+  "Triggers": {
+    "text": "المشغّلات",
+    "source": "e62f2148a64d96bb"
+  },
+  "Try a different search term.": {
+    "text": "جرّب مصطلح بحث مختلفًا.",
+    "source": "36b89662c2f6a001"
+  },
+  "Type": {
+    "text": "النوع",
+    "source": "baaddf70fb5d432b"
+  },
+  "Uninstall": {
+    "text": "إلغاء التثبيت",
+    "source": "fe199528850a4e24"
+  },
+  "Unsaved": {
+    "text": "غير محفوظ",
+    "source": "6250d5725dda6d9f"
+  },
+  "Use default, safe tool permissions": {
+    "text": "استخدام أذونات أدوات آمنة وافتراضية",
+    "source": "ba45e8337d95cf16"
+  },
+  "Use detected path": {
+    "text": "استخدام المسار المكتشَف",
+    "source": "d30bb5880fb12950"
+  },
+  "Use your own API credentials": {
+    "text": "استخدم بيانات اعتماد API الخاصة بك",
+    "source": "895b6a8b47d5135a"
+  },
+  "Uses {url} by default.": {
+    "text": "يستخدم {url} افتراضيًا.",
+    "source": "56a427bbdedc23da"
+  },
+  "Welcome": {
+    "text": "مرحبًا",
+    "source": "0e2226b5235f0ff9"
+  },
+  "What does this skill do? When should it be used?": {
+    "text": "ما الذي تفعله هذه المهارة؟ ومتى ينبغي استخدامها؟",
+    "source": "160cffd0907eba44"
+  },
+  "What this server can do": {
+    "text": "ما الذي يمكن أن يفعله هذا الخادم",
+    "source": "5fd9e54b0a042196"
+  },
+  "Working…": {
+    "text": "جارٍ المعالجة…",
+    "source": "5474eef8d0f179c7"
+  },
+  "Your CLIs": {
+    "text": "واجهات سطر الأوامر الخاصة بك",
+    "source": "1b5d9165a04242aa"
+  },
+  "Your editor will ask you to approve the install.": {
+    "text": "سيطلب منك المحرر الموافقة على التثبيت.",
+    "source": "9dbd54b335d72269"
+  },
+  "e.g. Always respond concisely and avoid unnecessary caveats.": {
+    "text": "مثال: أجب دائمًا بإيجاز وتجنّب التحفظات غير الضرورية.",
+    "source": "b400f55e3b8db7dc"
+  },
+  "e.g. my-fine-tuned-model": {
+    "text": "مثال: my-fine-tuned-model",
+    "source": "bc4322da3802c4b1"
+  },
+  "https://api.example.com": {
+    "text": "https://api.example.com",
+    "source": "137b9e5e4e13211c"
+  },
+  "my-skill": {
+    "text": "my-skill",
+    "source": "830fad2258ad7faa"
+  },
+  "search the web, summarize": {
+    "text": "البحث في الويب، التلخيص",
+    "source": "4374e9917ac95ce5"
+  },
+  "user": {
+    "text": "مستخدم",
+    "source": "04f8996da763b7a9"
+  },
+  "↻ Rescan": {
+    "text": "↻ إعادة الفحص",
+    "source": "309f6f4b2474d719"
+  },
+  "System": {
+    "text": "النظام",
+    "source": "6725e7bbcd28f3a8"
+  },
+  "Light": {
+    "text": "فاتح",
+    "source": "dbcd5e7bb7a0f538"
+  },
+  "Dark": {
+    "text": "داكن",
+    "source": "60acc53f13a5d1bf"
+  },
+  "Claude Code": {
+    "text": "Claude Code",
+    "source": "246ef8c1130d56f5"
+  },
+  "Codex": {
+    "text": "Codex",
+    "source": "616efbe96852d8c9"
+  },
+  "Cursor": {
+    "text": "Cursor",
+    "source": "2c014f8f8986f1b2"
+  },
+  "VS Code": {
+    "text": "VS Code",
+    "source": "af437cf8caed3e51"
+  },
+  "Antigravity": {
+    "text": "Antigravity",
+    "source": "4da276f5f11d050f"
+  },
+  "Zed": {
+    "text": "Zed",
+    "source": "a90e4dc685583c72"
+  },
+  "Windsurf": {
+    "text": "Windsurf",
+    "source": "da30d04dca8e2ba1"
+  },
+  "CLI command": {
+    "text": "أمر واجهة سطر الأوامر",
+    "source": "7873e5bb204f8866"
+  },
+  "TOML config": {
+    "text": "تهيئة TOML",
+    "source": "23b5e442f28e2a3e"
+  },
+  "JSON config": {
+    "text": "تهيئة JSON",
+    "source": "9c58f49981e466de"
+  },
+  "Run this command in your terminal.": {
+    "text": "شغّل هذا الأمر في الطرفية الخاصة بك.",
+    "source": "6e6ec2ff1e67a6b9"
+  },
+  "Paste this into {path}.": {
+    "text": "الصق هذا في {path}.",
+    "source": "a47fa8bdc8e2ea84"
+  },
+  "Paste this into {path}, or use one-click install below.": {
+    "text": "الصق هذا في {path}، أو استخدم التثبيت بنقرة واحدة أدناه.",
+    "source": "b0dde8a7a58b6c4b"
+  },
+  "Open the command palette ({shortcut}), run \"MCP: Add Server\", and paste this.": {
+    "text": "افتح لوحة الأوامر ({shortcut})، وشغّل \"MCP: Add Server\"، والصق هذا.",
+    "source": "3726ee6e6baa3941"
+  },
+  "Add this to your MCP server configuration.": {
+    "text": "أضف هذا إلى تهيئة خادم MCP الخاص بك.",
+    "source": "90448ad3c5a57f10"
+  },
+  "Open settings ({shortcut}) and paste this into your context servers.": {
+    "text": "افتح الإعدادات ({shortcut}) والصق هذا في خوادم السياق الخاصة بك.",
+    "source": "1173e5d733cf5aaa"
+  },
+  "No tools": {
+    "text": "لا توجد أدوات",
+    "source": "a77bd5462a4fec62"
+  },
+  "1 tool": {
+    "text": "أداة واحدة",
+    "source": "a9ba045d76a1f76a"
+  },
+  "{count} tools": {
+    "text": "{count} أدوات",
+    "source": "8967f65fd94c3169"
+  },
+  "Available": {
+    "text": "متاح",
+    "source": "e674447337e83c13"
+  },
+  "Connected": {
+    "text": "متصل",
+    "source": "22965568d22a14ee"
+  },
+  "Disabled": {
+    "text": "معطّل",
+    "source": "75081b593d15cf6e"
+  },
+  "notifications.sound.ding": {
+    "text": "رنة",
+    "source": "96d857fe185e23c0"
+  },
+  "notifications.sound.chime": {
+    "text": "جرس",
+    "source": "9519c88e513f3dd3"
+  },
+  "notifications.sound.twoToneUp": {
+    "text": "نغمتان صاعدتان",
+    "source": "344edd1b2095529a"
+  },
+  "notifications.sound.pluck": {
+    "text": "نقرة وتر",
+    "source": "0be0a33be90f6265"
+  },
+  "notifications.sound.buzz": {
+    "text": "أزيز",
+    "source": "bd59f1d6cdeb179a"
+  },
+  "notifications.sound.twoToneDown": {
+    "text": "نغمتان هابطتان",
+    "source": "3a0bdf08da468881"
+  },
+  "notifications.sound.thud": {
+    "text": "طرقة",
+    "source": "68e5c5d395673107"
+  }
+}

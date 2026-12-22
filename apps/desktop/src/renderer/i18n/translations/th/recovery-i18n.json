@@ -1,0 +1,42 @@
+{
+  "Page recovery": {
+    "text": "กู้คืนหน้า",
+    "source": "778b42b1cba53bcb"
+  },
+  "DIFM could not open the workspace. Reload to try again.": {
+    "text": "DIFM เปิดพื้นที่ทำงานไม่ได้ โหลดหน้าใหม่เพื่อลองอีกครั้ง",
+    "source": "d17703cee6c4d4e9"
+  },
+  "This page stopped rendering. Reload the page to try again.": {
+    "text": "หน้านี้หยุดแสดงผล โหลดหน้าใหม่เพื่อลองอีกครั้ง",
+    "source": "6e33823ed6e21eb4"
+  },
+  "Error ID": {
+    "text": "รหัสข้อผิดพลาด",
+    "source": "19deca1cf82fe2a5"
+  },
+  "Reload page": {
+    "text": "โหลดหน้าใหม่",
+    "source": "437d0d63bfbd9732"
+  },
+  "Copy details": {
+    "text": "คัดลอกรายละเอียด",
+    "source": "ec7ee2826c849564"
+  },
+  "Error ID copied.": {
+    "text": "คัดลอกรหัสข้อผิดพลาดแล้ว",
+    "source": "ba0d660ac9e14b46"
+  },
+  "Keep this ID. DIFM could not save it to the local error log.": {
+    "text": "เก็บรหัสนี้ไว้ DIFM บันทึกรหัสลงในบันทึกข้อผิดพลาดในเครื่องไม่ได้",
+    "source": "16e9171c53f8a295"
+  },
+  "Select the error ID to copy it.": {
+    "text": "เลือกรหัสข้อผิดพลาดเพื่อคัดลอก",
+    "source": "a4506086fa419cc5"
+  },
+  "Clipboard permission was denied. Select the error ID to copy it.": {
+    "text": "ไม่ได้รับอนุญาตให้เข้าถึงคลิปบอร์ด เลือกรหัสข้อผิดพลาดเพื่อคัดลอก",
+    "source": "49d2f9d5a4f5a067"
+  }
+}

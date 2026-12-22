@@ -15,6 +15,8 @@
     "tools:unavailable": "node development/tool-coverage/check-unavailable.mjs",
     "tools:check": "node --import tsx development/scripts/check-turn-one-tools.mts",
     "i18n:check": "node development/scripts/check-guards.mjs --i18n",
+    "i18n:translate": "node apps/desktop/scripts/i18n/translate.mjs",
+    "i18n:missing": "node apps/desktop/scripts/i18n/translate.mjs",
     "coverage": "pnpm --filter difm-desktop run build:web && node development/coverage/run.mjs",
     "test": "pnpm run build:workspaces && node development/scripts/run-tests.mjs",
     "typecheck": "pnpm --filter difm-desktop run typecheck",

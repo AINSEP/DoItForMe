@@ -1,0 +1,254 @@
+{
+  "Learning": {
+    "text": "Aprendizaje",
+    "source": "8b45bb20e0775c30"
+  },
+  "Applied": {
+    "text": "Aplicado",
+    "source": "0c79a9c222840ed0"
+  },
+  "Needs review": {
+    "text": "Por revisar",
+    "source": "07297fa94a997d0f"
+  },
+  "Not saved": {
+    "text": "No guardado",
+    "source": "22b3467c1ba90e48"
+  },
+  "Undone": {
+    "text": "Deshecho",
+    "source": "dcccf568dff915d9"
+  },
+  "Learned": {
+    "text": "Aprendido",
+    "source": "04b2612f6be2d119"
+  },
+  "Edited": {
+    "text": "Editado",
+    "source": "7117f0807129493f"
+  },
+  "Archived": {
+    "text": "Archivado",
+    "source": "bdb86505f8062d15"
+  },
+  "Restored": {
+    "text": "Restaurado",
+    "source": "5d561a1e3f1707d6"
+  },
+  "Blocked": {
+    "text": "Bloqueado",
+    "source": "18f2a0947f9d6523"
+  },
+  "Blocked by the memory rules": {
+    "text": "Bloqueado por las reglas de memoria",
+    "source": "3db7c06f750850d3"
+  },
+  "You liked a reply": {
+    "text": "Te gustó una respuesta",
+    "source": "cb47f08c45c4b819"
+  },
+  "You corrected the assistant": {
+    "text": "Corregiste al asistente",
+    "source": "432880261977af4f"
+  },
+  "You asked it to remember": {
+    "text": "Le pediste que lo recordara",
+    "source": "b97378e6b46eada2"
+  },
+  "Routine review": {
+    "text": "Revisión rutinaria",
+    "source": "966635ff6a1fb646"
+  },
+  "Tidy-up": {
+    "text": "Limpieza",
+    "source": "1cb8bac67406dacf"
+  },
+  "You made this change": {
+    "text": "Hiciste este cambio",
+    "source": "cd1fd955c41a8e7c"
+  },
+  "The assistant suggested it": {
+    "text": "Lo sugirió el asistente",
+    "source": "bd55325fa9ef6c0d"
+  },
+  "Could send or change something outside the app": {
+    "text": "Podría enviar o cambiar algo fuera de la app",
+    "source": "9da9cbc4775f3f72"
+  },
+  "Changes when the assistant asks you first": {
+    "text": "Cambia cuándo te pregunta el asistente",
+    "source": "fa4d298fe108036d"
+  },
+  "Mentions logins or keys": {
+    "text": "Menciona accesos o claves",
+    "source": "a675b4c1369ed171"
+  },
+  "Mentions money": {
+    "text": "Menciona dinero",
+    "source": "d68771519d66a3e0"
+  },
+  "Contains contact details": {
+    "text": "Contiene datos de contacto",
+    "source": "9ae35d24e0c5ec98"
+  },
+  "Mentions sensitive personal details": {
+    "text": "Menciona datos personales sensibles",
+    "source": "26b5e69c3dfb359d"
+  },
+  "Not allowed by the memory rules": {
+    "text": "No permitido por las reglas de memoria",
+    "source": "e3c95f91823b3166"
+  },
+  "Why": {
+    "text": "Motivo",
+    "source": "d3ae14a50bfe463f"
+  },
+  "When": {
+    "text": "Cuándo",
+    "source": "cf9c7aa24a26aac4"
+  },
+  "Needs your OK because": {
+    "text": "Necesita tu visto bueno porque",
+    "source": "d922846c2cfcb7dc"
+  },
+  "Before": {
+    "text": "Antes",
+    "source": "9bb725005055412c"
+  },
+  "Text": {
+    "text": "Texto",
+    "source": "71988c4d8e0803ba"
+  },
+  "Save": {
+    "text": "Guardar",
+    "source": "1509f561f2416598"
+  },
+  "Cancel": {
+    "text": "Cancelar",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Accept": {
+    "text": "Aceptar",
+    "source": "89713b9c9c1b8f65"
+  },
+  "Discard": {
+    "text": "Descartar",
+    "source": "eb1a70e39274bb76"
+  },
+  "Undo": {
+    "text": "Deshacer",
+    "source": "a8283ade31856f71"
+  },
+  "This memory has changed since this entry. You can edit the current memory.": {
+    "text": "Este recuerdo cambió después de esta entrada. Puedes editar el recuerdo actual.",
+    "source": "3f22d92fb463eec3"
+  },
+  "Only an applied memory change can be undone.": {
+    "text": "Solo se puede deshacer un cambio aplicado a un recuerdo.",
+    "source": "e2edda5adf5dd0e9"
+  },
+  "This entry cannot be undone.": {
+    "text": "No se puede deshacer esta entrada.",
+    "source": "74b6c842ac32955a"
+  },
+  "Edit": {
+    "text": "Editar",
+    "source": "464c4ffd019e1e96"
+  },
+  "Learning details": {
+    "text": "Detalles del aprendizaje",
+    "source": "5320289fd46e1e1a"
+  },
+  "Details": {
+    "text": "Detalles",
+    "source": "45989de49fb7f66d"
+  },
+  "Close details": {
+    "text": "Cerrar detalles",
+    "source": "edc82d69e76d6286"
+  },
+  "Feed": {
+    "text": "Historial",
+    "source": "396c3cb18f811a18"
+  },
+  "Learning view": {
+    "text": "Vista de aprendizaje",
+    "source": "df631b3facf330b6"
+  },
+  "Save safe things right away": {
+    "text": "Guardar lo seguro de inmediato",
+    "source": "571e4d780cdfc369"
+  },
+  "Pause background learning": {
+    "text": "Pausar el aprendizaje en segundo plano",
+    "source": "eef9b94428dcef79"
+  },
+  "Reviews today: {used} of {cap}": {
+    "text": "Revisiones hoy: {used} de {cap}",
+    "source": "e0cf63c89aa28f4c"
+  },
+  "Previous": {
+    "text": "Anterior",
+    "source": "a57b08a480b822a0"
+  },
+  "Next": {
+    "text": "Siguiente",
+    "source": "1ff57a29d7c9d11b"
+  },
+  "Learning results": {
+    "text": "Resultados de aprendizaje",
+    "source": "d9ba1fc286066b2d"
+  },
+  "What the assistant learned from your chats. Undo or edit anything; risky things wait here for your OK.": {
+    "text": "Lo que el asistente aprendió de tus chats. Deshaz o edita cualquier cosa; lo arriesgado espera aquí tu visto bueno.",
+    "source": "773e586e3d46b682"
+  },
+  "Search learning": {
+    "text": "Buscar en aprendizaje",
+    "source": "4b7548ff0898d44e"
+  },
+  "Memory suggestions and skill proposals that need your decision.": {
+    "text": "Sugerencias de memoria y propuestas de habilidades que necesitan tu decisión.",
+    "source": "83261c9358529f38"
+  },
+  "Open Memory": {
+    "text": "Abrir Memoria",
+    "source": "373a15f8eed5ce8b"
+  },
+  "Open Skills": {
+    "text": "Abrir Habilidades",
+    "source": "7aebbafca025c898"
+  },
+  "Nothing matches": {
+    "text": "Nada coincide",
+    "source": "965b516df3baab79"
+  },
+  "Nothing needs your review": {
+    "text": "Nada necesita tu revisión",
+    "source": "33d67bc2cced8c6d"
+  },
+  "Nothing learned yet": {
+    "text": "Aún no se ha aprendido nada",
+    "source": "037789c4ab8daad2"
+  },
+  "Loading…": {
+    "text": "Cargando…",
+    "source": "ba3bbbe10d8bef66"
+  },
+  "Learned 1 thing": {
+    "text": "Aprendió 1 cosa",
+    "source": "3f140bfef256a2c7"
+  },
+  "Learned {count} things": {
+    "text": "Aprendió {count} cosas",
+    "source": "3fb4a9c547bea6af"
+  },
+  "See what was learned": {
+    "text": "Ver lo aprendido",
+    "source": "5817e386679602a1"
+  },
+  "Open Do It For Me in Electron to see what the assistant learned": {
+    "text": "Abre Do It For Me en Electron para ver lo que aprendió el asistente",
+    "source": "c20b32dfba4ae830"
+  }
+}

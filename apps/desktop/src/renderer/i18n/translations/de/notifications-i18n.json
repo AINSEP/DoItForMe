@@ -1,0 +1,178 @@
+{
+  "Start": {
+    "text": "Starten",
+    "source": "e4bb9f1ece9af926"
+  },
+  "Send test notification": {
+    "text": "Testbenachrichtigung senden",
+    "source": "d0ef86e220fc4cc2"
+  },
+  "This notification has no link for that post.": {
+    "text": "Diese Benachrichtigung enthält keinen Link für diesen Beitrag.",
+    "source": "8f572e5296628aff"
+  },
+  "Desktop banners": {
+    "text": "Desktop-Banner",
+    "source": "84863f4872b92d1f"
+  },
+  "Browser notifications are allowed.": {
+    "text": "Browser-Benachrichtigungen sind erlaubt.",
+    "source": "ef8539341864b475"
+  },
+  "Allow notifications in your browser to see banners.": {
+    "text": "Erlaube Benachrichtigungen in deinem Browser, um Banner zu sehen.",
+    "source": "531dae028e862bec"
+  },
+  "Allow notifications for Do It For Me in system settings.": {
+    "text": "Erlaube Benachrichtigungen für Do It For Me in den Systemeinstellungen.",
+    "source": "6dd04b0357f561cf"
+  },
+  "Desktop banners are unavailable on this system.": {
+    "text": "Desktop-Banner sind auf diesem System nicht verfügbar.",
+    "source": "5fc3ba0afba10271"
+  },
+  "Open system notification settings": {
+    "text": "Systemeinstellungen für Benachrichtigungen öffnen",
+    "source": "7ded122757f1323f"
+  },
+  "Enable browser notifications": {
+    "text": "Browser-Benachrichtigungen aktivieren",
+    "source": "6df29e4419d0eb00"
+  },
+  "Turn on Allow Notifications for Do It For Me in the pane that opened.": {
+    "text": "Aktiviere „Benachrichtigungen zulassen“ für Do It For Me im geöffneten Bereich.",
+    "source": "50035af15dda116f"
+  },
+  "Notification severity": {
+    "text": "Schweregrad der Benachrichtigung",
+    "source": "2d2ea7a155c28060"
+  },
+  "Critical": {
+    "text": "Kritisch",
+    "source": "427dd2969bd140be"
+  },
+  "High": {
+    "text": "Hoch",
+    "source": "c4ebc6d4a5832cd9"
+  },
+  "Low": {
+    "text": "Niedrig",
+    "source": "f793de205ead5ac3"
+  },
+  "Close notifications": {
+    "text": "Benachrichtigungen schließen",
+    "source": "25c57a5641632b2d"
+  },
+  "Notification not found.": {
+    "text": "Benachrichtigung nicht gefunden.",
+    "source": "ebd6aab95c820b60"
+  },
+  "Open link at {host}": {
+    "text": "Link auf {host} öffnen",
+    "source": "0a85e73f187b877d"
+  },
+  "Available in the notification inbox": {
+    "text": "Im Benachrichtigungseingang verfügbar",
+    "source": "1baff38b9acc3514"
+  },
+  "Test notification": {
+    "text": "Testbenachrichtigung",
+    "source": "16e136a5f46cfcaf"
+  },
+  "This is what a notification looks like.": {
+    "text": "So sieht eine Benachrichtigung aus.",
+    "source": "42198a14a9f8f550"
+  },
+  "Test notification added to the bell.": {
+    "text": "Testbenachrichtigung zur Glocke hinzugefügt.",
+    "source": "8df788f0b98deaa7"
+  },
+  "Quiet hours": {
+    "text": "Ruhezeiten",
+    "source": "bf0671dd69c663bf"
+  },
+  "Pause desktop alerts during quiet hours": {
+    "text": "Desktop-Hinweise während der Ruhezeiten pausieren",
+    "source": "93d6312f1231f2c2"
+  },
+  "End": {
+    "text": "Ende",
+    "source": "f4db1e48476f6075"
+  },
+  "Uses this computer’s local time. New items still appear in the notification inbox.": {
+    "text": "Verwendet die lokale Zeit dieses Computers. Neue Elemente erscheinen weiterhin im Benachrichtigungseingang.",
+    "source": "db232314f24fb6a4"
+  },
+  "Notification preferences saved.": {
+    "text": "Benachrichtigungseinstellungen gespeichert.",
+    "source": "579e65a677e66426"
+  },
+  "Notify me when": {
+    "text": "Benachrichtige mich, wenn",
+    "source": "aae4c47657d6bb5a"
+  },
+  "Save preferences": {
+    "text": "Einstellungen speichern",
+    "source": "089e57e38f9325bd"
+  },
+  "Open Do It For Me in Electron to manage notification preferences.": {
+    "text": "Öffne Do It For Me in Electron, um die Benachrichtigungseinstellungen zu verwalten.",
+    "source": "841a5d45481325fa"
+  },
+  "Loading notification preferences…": {
+    "text": "Benachrichtigungseinstellungen werden geladen…",
+    "source": "960e8d54b4042aa0"
+  },
+  "Task waiting on you": {
+    "text": "Aufgabe wartet auf dich",
+    "source": "e300a68e49673b93"
+  },
+  "Task completed": {
+    "text": "Aufgabe abgeschlossen",
+    "source": "71fea45d263e0906"
+  },
+  "Task failed": {
+    "text": "Aufgabe fehlgeschlagen",
+    "source": "973420f51104f963"
+  },
+  "Schedule run finished": {
+    "text": "Geplante Ausführung beendet",
+    "source": "d5ad8d64728ea221"
+  },
+  "Approval expires soon": {
+    "text": "Genehmigung läuft bald ab",
+    "source": "e23a1bcb6a388427"
+  },
+  "Schedule run completed": {
+    "text": "Geplante Ausführung abgeschlossen",
+    "source": "d7c3a43793c3f4ea"
+  },
+  "Schedule run failed": {
+    "text": "Geplante Ausführung fehlgeschlagen",
+    "source": "491b657ebb3aa12d"
+  },
+  "Schedule run interrupted": {
+    "text": "Geplante Ausführung unterbrochen",
+    "source": "b05554c9d0d43533"
+  },
+  "Schedule run reached its limit": {
+    "text": "Geplante Ausführung hat ihr Limit erreicht",
+    "source": "5a8fba0e0c4ae4f0"
+  },
+  "Schedule": {
+    "text": "Zeitplan",
+    "source": "f4830a1dae298044"
+  },
+  "Task review ready": {
+    "text": "Aufgabenprüfung bereit",
+    "source": "00ff32b4d75ca049"
+  },
+  "Open Work in DIFM to review the task.": {
+    "text": "Öffne Arbeit in DIFM, um die Aufgabe zu prüfen.",
+    "source": "ff50a24a81cf0ab7"
+  },
+  "Choose different start and end times.": {
+    "text": "Wähle andere Start- und Endzeiten.",
+    "source": "fac7bf2f0e39daf7"
+  }
+}

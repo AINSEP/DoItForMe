@@ -1,0 +1,42 @@
+{
+  "Page recovery": {
+    "text": "Ripristino della pagina",
+    "source": "778b42b1cba53bcb"
+  },
+  "DIFM could not open the workspace. Reload to try again.": {
+    "text": "DIFM non è riuscito ad aprire l’area di lavoro. Ricarica la pagina per riprovare.",
+    "source": "d17703cee6c4d4e9"
+  },
+  "This page stopped rendering. Reload the page to try again.": {
+    "text": "La pagina ha smesso di essere visualizzata. Ricaricala per riprovare.",
+    "source": "6e33823ed6e21eb4"
+  },
+  "Error ID": {
+    "text": "ID errore",
+    "source": "19deca1cf82fe2a5"
+  },
+  "Reload page": {
+    "text": "Ricarica pagina",
+    "source": "437d0d63bfbd9732"
+  },
+  "Copy details": {
+    "text": "Copia dettagli",
+    "source": "ec7ee2826c849564"
+  },
+  "Error ID copied.": {
+    "text": "ID errore copiato.",
+    "source": "ba0d660ac9e14b46"
+  },
+  "Keep this ID. DIFM could not save it to the local error log.": {
+    "text": "Conserva questo ID. DIFM non è riuscito a salvarlo nel registro errori locale.",
+    "source": "16e9171c53f8a295"
+  },
+  "Select the error ID to copy it.": {
+    "text": "Seleziona l’ID errore per copiarlo.",
+    "source": "a4506086fa419cc5"
+  },
+  "Clipboard permission was denied. Select the error ID to copy it.": {
+    "text": "L’accesso agli appunti è stato negato. Seleziona l’ID errore per copiarlo.",
+    "source": "49d2f9d5a4f5a067"
+  }
+}

@@ -69,6 +69,11 @@
           "Security Guidance": "Orientación de seguridad",
           "Review written content for insecure coding patterns and append advisory warnings.": "Revisa el contenido escrito en busca de patrones de código inseguros y añade avisos.",
           "Inspect text for potential security issues": "Revisar el texto en busca de posibles problemas de seguridad"
+        },
+        "de": {
+          "Security Guidance": "Sicherheitshinweise",
+          "Review written content for insecure coding patterns and append advisory warnings.": "Prüfe geschriebene Inhalte auf unsichere Codemuster und füge beratende Warnungen an.",
+          "Inspect text for potential security issues": "Text auf mögliche Sicherheitsprobleme prüfen"
         }
       },
       "provides": [

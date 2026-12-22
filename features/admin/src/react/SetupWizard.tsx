@@ -1,3 +1,4 @@
+import type { LocalePreference } from '@difm/contracts';
 import type { AdminUi } from './ports.ts';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { ApiKeysBridge, InstalledPackage, PluginBridge } from '@difm/contracts';
@@ -10,7 +11,7 @@ export type SetupControls = {
   setup: { scanEngines: SetupBridge['engines']; finishSetup: SetupBridge['complete'] };
   openLink: AdminUi['openLink'];
 };
-type Language = { locale: 'system' | 'en' | 'es'; changeLocale: (locale: Language['locale']) => void };
+type Language = { locale: LocalePreference; changeLocale: (locale: Language['locale']) => void };
 function catalogSetupFailure(error: unknown, fallback: string) {
   return error instanceof Error && /ERR-[A-F0-9-]+/u.test(error.message) ? error.message : fallback;
 }

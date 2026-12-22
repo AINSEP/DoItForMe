@@ -1,0 +1,122 @@
+{
+  "Spreadsheet editor": {
+    "text": "Editor de hojas de cálculo",
+    "source": "a976973293b63d52"
+  },
+  "Worksheet": {
+    "text": "Hoja",
+    "source": "5f33b0ac178573bb"
+  },
+  "Saving…": {
+    "text": "Guardando…",
+    "source": "23e39291d6135814"
+  },
+  "Save as copy": {
+    "text": "Guardar como copia",
+    "source": "fea96b8adf2952d7"
+  },
+  "CSV copies store cell values.": {
+    "text": "Las copias CSV guardan los valores de las celdas.",
+    "source": "b9eb65b1c04eeae2"
+  },
+  "Edit cell values and formulas. Excel recalculates formulas when you open an edited copy.": {
+    "text": "Edita valores y fórmulas. Excel recalcula las fórmulas al abrir una copia editada.",
+    "source": "b53ca0f51ffbc1cc"
+  },
+  "Opening spreadsheet…": {
+    "text": "Abriendo hoja de cálculo…",
+    "source": "32c87bd6f467d764"
+  },
+  "Saved “{v1}” to Library → Documents.": {
+    "text": "Se guardó «{v1}» en Biblioteca → Documentos.",
+    "source": "74e508e8cd03c6bf"
+  },
+  "Saved “{name}” to Library → Documents.": {
+    "text": "Se guardó «{name}» en Biblioteca → Documentos.",
+    "source": "0524a5ea3f8d98fd"
+  },
+  "This sheet exceeds the editor’s row, column, or cell limit.": {
+    "text": "Esta hoja supera el límite de filas, columnas o celdas del editor.",
+    "source": "f8d20605e466311f"
+  },
+  "The requested worksheet is unavailable.": {
+    "text": "La hoja solicitada no está disponible.",
+    "source": "cb2d065964bcf3b5"
+  },
+  "The workbook contains too many archive entries.": {
+    "text": "El libro contiene demasiadas entradas en su archivo comprimido.",
+    "source": "dd00a6145cfaccd8"
+  },
+  "The workbook archive exceeds the expansion limit or contains duplicate entries.": {
+    "text": "El archivo del libro supera el límite de descompresión o contiene entradas duplicadas.",
+    "source": "0aecbb075cdf5f5e"
+  },
+  "Choose an unencrypted XLSX workbook.": {
+    "text": "Elige un libro XLSX sin cifrar.",
+    "source": "a7030be250316836"
+  },
+  "A workbook cell or formula is too long.": {
+    "text": "Una celda o fórmula del libro es demasiado larga.",
+    "source": "e5d7054ef22f91de"
+  },
+  "Open a workbook with 1 to {count} worksheets.": {
+    "text": "Abre un libro con entre 1 y {count} hojas.",
+    "source": "aa12ed8afc00fb75"
+  },
+  "The workbook exceeds the total cell limit.": {
+    "text": "El libro supera el límite total de celdas.",
+    "source": "c255b5fecb63d3a8"
+  },
+  "The edited worksheet no longer exists.": {
+    "text": "La hoja editada ya no existe.",
+    "source": "c523e59e81f389ae"
+  },
+  "Edit the top-left cell of a merged range.": {
+    "text": "Edita la celda superior izquierda del intervalo combinado.",
+    "source": "c991e8ad56183e2d"
+  },
+  "Keep the original worksheet names when saving a copy.": {
+    "text": "Conserva los nombres originales de las hojas al guardar una copia.",
+    "source": "c2502bba027008f0"
+  },
+  "Finish the active cell edit to save.": {
+    "text": "Termina de editar la celda activa para guardar.",
+    "source": "70c057183725cf29"
+  },
+  "Restore the original worksheets before saving a copy.": {
+    "text": "Restaura las hojas originales antes de guardar una copia.",
+    "source": "49c6916df2c25bdb"
+  },
+  "Open a spreadsheet up to 12 MB.": {
+    "text": "Abre una hoja de cálculo de hasta 12 MB.",
+    "source": "153c568ec693c902"
+  },
+  "The spreadsheet edits exceed the allowed bounds.": {
+    "text": "Los cambios de la hoja de cálculo superan los límites permitidos.",
+    "source": "237a81c1e369563c"
+  },
+  "The spreadsheet edits exceed the file size limit.": {
+    "text": "Los cambios de la hoja de cálculo superan el límite de tamaño de archivo.",
+    "source": "59530c095fa0e41a"
+  },
+  "A CSV cell is too long.": {
+    "text": "Una celda del CSV es demasiado larga.",
+    "source": "7e5721ff0efbda95"
+  },
+  "The CSV copy exceeds the file size limit.": {
+    "text": "La copia CSV supera el límite de tamaño de archivo.",
+    "source": "5bbeb776c2c19465"
+  },
+  "CSV copies support values in a single worksheet.": {
+    "text": "Las copias CSV admiten valores de una sola hoja.",
+    "source": "f6b6da9646951161"
+  },
+  "Export XLSX": {
+    "text": "Exportar XLSX",
+    "source": "33889598d8a4a7ac"
+  },
+  "Export active tab as CSV": {
+    "text": "Exportar la hoja activa como CSV",
+    "source": "81f53dc996dee3a7"
+  }
+}

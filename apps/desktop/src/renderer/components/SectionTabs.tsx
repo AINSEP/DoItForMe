@@ -9,7 +9,11 @@ type SectionTab = { id: string; label: string; icon?: ReactNode; tag?: string; h
 function moveTab({ event, tabs, active, select }: {
   event: KeyboardEvent<HTMLDivElement>; tabs: readonly SectionTab[]; active: string; select: (id: string) => void;
 }) {
-  const next = resolveTabBarKeyTarget({ tabs, activeId: active, key: event.key });
+  // Jini's resolver is left-to-right only; mirror the arrow keys in right-to-left layouts.
+  const rtl = getComputedStyle(event.currentTarget).direction === 'rtl';
+  const mirrored: Record<string, string> = { ArrowLeft: 'ArrowRight', ArrowRight: 'ArrowLeft' };
+  const key = rtl ? mirrored[event.key] ?? event.key : event.key;
+  const next = resolveTabBarKeyTarget({ tabs, activeId: active, key });
   const target = next === null ? undefined : tabs[next];
   if (next === null || !target) return;
   event.preventDefault();

@@ -1,3 +1,4 @@
+export { localeCodes, locales, type AppLocale, type LocalePreference } from './i18n/locales.ts';
 export { shellEs } from './i18n/shell-i18n.ts';
 export { chatEs } from './i18n/chat-i18n.ts';
 export { notificationsEs } from './i18n/notifications-i18n.ts';

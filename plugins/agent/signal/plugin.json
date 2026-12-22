@@ -42,6 +42,14 @@
           "Signal account": "Cuenta de Signal",
           "Send this command in a private Signal message to {account}": "Envía este comando en un mensaje privado de Signal a {account}",
           "signal-cli REST setup": "Configurar signal-cli REST"
+        },
+        "de": {
+          "Receive private messages and return results through your own signal-cli REST endpoint.": "Empfange private Nachrichten und sende Ergebnisse über deinen eigenen signal-cli-REST-Endpunkt zurück.",
+          "Paste one-line JSON with baseUrl and number. Add bearerToken if your HTTPS endpoint requires it. Use polling mode.": "Füge ein einzeiliges JSON mit baseUrl und number ein. Ergänze bearerToken, falls dein HTTPS-Endpunkt es erfordert. Verwende den Polling-Modus.",
+          "Signal REST credentials": "Signal-REST-Zugangsdaten",
+          "Signal account": "Signal-Konto",
+          "Send this command in a private Signal message to {account}": "Sende diesen Befehl in einer privaten Signal-Nachricht an {account}",
+          "signal-cli REST setup": "signal-cli-REST-Einrichtung"
         }
       },
       "provides": [

@@ -1,0 +1,122 @@
+{
+  "Saving…": {
+    "text": "Wird gespeichert…",
+    "source": "23e39291d6135814"
+  },
+  "Spreadsheet editor": {
+    "text": "Tabelleneditor",
+    "source": "a976973293b63d52"
+  },
+  "Worksheet": {
+    "text": "Arbeitsblatt",
+    "source": "5f33b0ac178573bb"
+  },
+  "Save as copy": {
+    "text": "Als Kopie speichern",
+    "source": "fea96b8adf2952d7"
+  },
+  "CSV copies store cell values.": {
+    "text": "CSV-Kopien speichern Zellwerte.",
+    "source": "b9eb65b1c04eeae2"
+  },
+  "Edit cell values and formulas. Excel recalculates formulas when you open an edited copy.": {
+    "text": "Zellwerte und Formeln bearbeiten. Excel berechnet Formeln neu, wenn du eine bearbeitete Kopie öffnest.",
+    "source": "b53ca0f51ffbc1cc"
+  },
+  "Opening spreadsheet…": {
+    "text": "Tabellenblatt wird geöffnet…",
+    "source": "32c87bd6f467d764"
+  },
+  "Saved “{v1}” to Library → Documents.": {
+    "text": "„{v1}“ in Bibliothek → Dokumente gespeichert.",
+    "source": "74e508e8cd03c6bf"
+  },
+  "Saved “{name}” to Library → Documents.": {
+    "text": "„{name}“ in Bibliothek → Dokumente gespeichert.",
+    "source": "0524a5ea3f8d98fd"
+  },
+  "This sheet exceeds the editor’s row, column, or cell limit.": {
+    "text": "Dieses Blatt überschreitet das Zeilen-, Spalten- oder Zellenlimit des Editors.",
+    "source": "f8d20605e466311f"
+  },
+  "The requested worksheet is unavailable.": {
+    "text": "Das angeforderte Arbeitsblatt ist nicht verfügbar.",
+    "source": "cb2d065964bcf3b5"
+  },
+  "The workbook contains too many archive entries.": {
+    "text": "Die Arbeitsmappe enthält zu viele Archiv-Einträge.",
+    "source": "dd00a6145cfaccd8"
+  },
+  "The workbook archive exceeds the expansion limit or contains duplicate entries.": {
+    "text": "Das Archiv der Arbeitsmappe überschreitet das Entpackungslimit oder enthält doppelte Einträge.",
+    "source": "0aecbb075cdf5f5e"
+  },
+  "Choose an unencrypted XLSX workbook.": {
+    "text": "Wähle eine unverschlüsselte XLSX-Arbeitsmappe.",
+    "source": "a7030be250316836"
+  },
+  "A workbook cell or formula is too long.": {
+    "text": "Eine Zelle oder Formel der Arbeitsmappe ist zu lang.",
+    "source": "e5d7054ef22f91de"
+  },
+  "Open a workbook with 1 to {count} worksheets.": {
+    "text": "Öffne eine Arbeitsmappe mit 1 bis {count} Arbeitsblättern.",
+    "source": "aa12ed8afc00fb75"
+  },
+  "The workbook exceeds the total cell limit.": {
+    "text": "Die Arbeitsmappe überschreitet das Gesamtlimit für Zellen.",
+    "source": "c255b5fecb63d3a8"
+  },
+  "The edited worksheet no longer exists.": {
+    "text": "Das bearbeitete Arbeitsblatt existiert nicht mehr.",
+    "source": "c523e59e81f389ae"
+  },
+  "Edit the top-left cell of a merged range.": {
+    "text": "Die obere linke Zelle eines verbundenen Bereichs bearbeiten.",
+    "source": "c991e8ad56183e2d"
+  },
+  "Keep the original worksheet names when saving a copy.": {
+    "text": "Beim Speichern einer Kopie die ursprünglichen Arbeitsblattnamen beibehalten.",
+    "source": "c2502bba027008f0"
+  },
+  "Finish the active cell edit to save.": {
+    "text": "Die Bearbeitung der aktiven Zelle beenden, um zu speichern.",
+    "source": "70c057183725cf29"
+  },
+  "Restore the original worksheets before saving a copy.": {
+    "text": "Vor dem Speichern einer Kopie die ursprünglichen Arbeitsblätter wiederherstellen.",
+    "source": "49c6916df2c25bdb"
+  },
+  "Open a spreadsheet up to 12 MB.": {
+    "text": "Eine Tabellenkalkulation bis 12 MB öffnen.",
+    "source": "153c568ec693c902"
+  },
+  "The spreadsheet edits exceed the allowed bounds.": {
+    "text": "Die Änderungen an der Tabellenkalkulation überschreiten die zulässigen Grenzen.",
+    "source": "237a81c1e369563c"
+  },
+  "The spreadsheet edits exceed the file size limit.": {
+    "text": "Die Änderungen an der Tabellenkalkulation überschreiten das Dateigrößenlimit.",
+    "source": "59530c095fa0e41a"
+  },
+  "A CSV cell is too long.": {
+    "text": "Eine CSV-Zelle ist zu lang.",
+    "source": "7e5721ff0efbda95"
+  },
+  "The CSV copy exceeds the file size limit.": {
+    "text": "Die CSV-Kopie überschreitet das Dateigrößenlimit.",
+    "source": "5bbeb776c2c19465"
+  },
+  "CSV copies support values in a single worksheet.": {
+    "text": "CSV-Kopien unterstützen Werte in einem einzelnen Arbeitsblatt.",
+    "source": "f6b6da9646951161"
+  },
+  "Export XLSX": {
+    "text": "XLSX exportieren",
+    "source": "33889598d8a4a7ac"
+  },
+  "Export active tab as CSV": {
+    "text": "Aktives Arbeitsblatt als CSV exportieren",
+    "source": "81f53dc996dee3a7"
+  }
+}

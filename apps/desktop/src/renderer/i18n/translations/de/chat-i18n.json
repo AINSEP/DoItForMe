@@ -1,0 +1,578 @@
+{
+  "Value": {
+    "text": "Wert",
+    "source": "8e37953d23daca5f"
+  },
+  "API key": {
+    "text": "API-Schlüssel",
+    "source": "16f0ee47f993d627"
+  },
+  "Save key": {
+    "text": "Schlüssel speichern",
+    "source": "b6e0aef2a9f1eda5"
+  },
+  "Approve": {
+    "text": "Genehmigen",
+    "source": "6007acbe30b2cd98"
+  },
+  "Details": {
+    "text": "Details",
+    "source": "45989de49fb7f66d"
+  },
+  "Retry": {
+    "text": "Erneut versuchen",
+    "source": "942087cc2d41e013"
+  },
+  "Another approval is waiting in chat.": {
+    "text": "Im Chat wartet eine weitere Genehmigung.",
+    "source": "c82ed951e54edb38"
+  },
+  "Approval waiting in chat": {
+    "text": "Genehmigung wartet im Chat",
+    "source": "a04467f078588d78"
+  },
+  "Open the approval in chat": {
+    "text": "Genehmigung im Chat öffnen",
+    "source": "ee91e2c0ad46322f"
+  },
+  "Run again": {
+    "text": "Erneut ausführen",
+    "source": "3e310b75051c78a3"
+  },
+  "Approval expired.": {
+    "text": "Genehmigung abgelaufen.",
+    "source": "d30e3725972344ae"
+  },
+  "Approval granted.": {
+    "text": "Genehmigung erteilt.",
+    "source": "efbc20df0a025c2e"
+  },
+  "Approval declined.": {
+    "text": "Genehmigung abgelehnt.",
+    "source": "574611f83231a70f"
+  },
+  "Choose a configured OpenCode model.": {
+    "text": "Wähle ein konfiguriertes OpenCode-Modell.",
+    "source": "9d2f459f6e054418"
+  },
+  "This approval is no longer available.": {
+    "text": "Diese Genehmigung ist nicht mehr verfügbar.",
+    "source": "e0a9b2da8d393579"
+  },
+  "This choice is no longer available.": {
+    "text": "Diese Auswahl ist nicht mehr verfügbar.",
+    "source": "258d8fc792c4d8cf"
+  },
+  "Response received.": {
+    "text": "Antwort erhalten.",
+    "source": "bf5ada8a8a4fb844"
+  },
+  "Could not send your approval.": {
+    "text": "Deine Genehmigung konnte nicht gesendet werden.",
+    "source": "4f67bc0ebb818ab4"
+  },
+  "Review the details before allowing this action.": {
+    "text": "Überprüfe die Details, bevor du diese Aktion erlaubst.",
+    "source": "2927ba05bd07eb34"
+  },
+  "Review": {
+    "text": "Überprüfen",
+    "source": "aff0766a5290e117"
+  },
+  "Allow a request to {connection}?": {
+    "text": "Eine Anfrage an {connection} erlauben?",
+    "source": "8dcbc9ba9c607fe8"
+  },
+  "Use Agent Plugin guidance?": {
+    "text": "Agent-Plugin-Anweisungen verwenden?",
+    "source": "75d3c369117ac8fb"
+  },
+  "Use guidance": {
+    "text": "Anweisungen verwenden",
+    "source": "823d9b5982e25c48"
+  },
+  "Load guidance from these Agent Plugins for this reply. Decline to answer without it.": {
+    "text": "Lade die Anweisungen dieser Agent-Plugins für diese Antwort. Lehne ab, um ohne sie zu antworten.",
+    "source": "12588778afa9c7aa"
+  },
+  "Call an external integration": {
+    "text": "Eine externe Integration aufrufen",
+    "source": "90606c1d8dcaa23a"
+  },
+  "Allow this integration to run the requested action.": {
+    "text": "Erlaube dieser Integration, die angeforderte Aktion auszuführen.",
+    "source": "f5b3beba57981a9a"
+  },
+  "Allow request": {
+    "text": "Anfrage erlauben",
+    "source": "cedc620babc4bb8c"
+  },
+  "Change plugin availability": {
+    "text": "Plugin-Verfügbarkeit ändern",
+    "source": "893128feb3794148"
+  },
+  "Change whether this installed plugin is enabled.": {
+    "text": "Ändere, ob dieses installierte Plugin aktiviert ist.",
+    "source": "bf230a35201f20e8"
+  },
+  "Apply change": {
+    "text": "Änderung anwenden",
+    "source": "594c44e38834445f"
+  },
+  "Apply this exact control request to the target?": {
+    "text": "Diese exakte Steuerungsanfrage auf das Ziel anwenden?",
+    "source": "46ef2e68ae350a42"
+  },
+  "Allow this first control request for the target? Future requests still require its control grant.": {
+    "text": "Diese erste Steuerungsanfrage für das Ziel erlauben? Zukünftige Anfragen erfordern weiterhin seine Steuerungsberechtigung.",
+    "source": "ff3ccdad7913912c"
+  },
+  "Create a schedule": {
+    "text": "Einen Zeitplan erstellen",
+    "source": "97165229cf6729b2"
+  },
+  "Save a schedule": {
+    "text": "Einen Zeitplan speichern",
+    "source": "965073497634048e"
+  },
+  "Save schedule": {
+    "text": "Zeitplan speichern",
+    "source": "387f355f83e2679c"
+  },
+  "Several schedules match this request. Choose an existing schedule to update.": {
+    "text": "Mehrere Zeitpläne passen zu dieser Anfrage. Wähle einen vorhandenen Zeitplan zum Aktualisieren.",
+    "source": "70d903472b64aa29"
+  },
+  "Save this schedule with the timing, job and delivery shown below.": {
+    "text": "Speichere diesen Zeitplan mit dem unten gezeigten Zeitpunkt, Job und Versand.",
+    "source": "ef1945476678c501"
+  },
+  "Create schedule": {
+    "text": "Zeitplan erstellen",
+    "source": "5b08f3c71912d5e6"
+  },
+  "Change the schedule": {
+    "text": "Zeitplan ändern",
+    "source": "105b2a38c946e643"
+  },
+  "Save these changes to the existing schedule.": {
+    "text": "Speichere diese Änderungen im vorhandenen Zeitplan.",
+    "source": "7b6bb8ec6acdeb6e"
+  },
+  "Resume the schedule": {
+    "text": "Zeitplan fortsetzen",
+    "source": "79d51d9b51e7c939"
+  },
+  "Allow this schedule to run again.": {
+    "text": "Erlaube, dass dieser Zeitplan erneut ausgeführt wird.",
+    "source": "0d9dd09e9e03e28b"
+  },
+  "Resume schedule": {
+    "text": "Zeitplan fortsetzen",
+    "source": "635c6b027cf925df"
+  },
+  "Run the schedule now": {
+    "text": "Zeitplan jetzt ausführen",
+    "source": "32ff85b3ad026292"
+  },
+  "action item review": {
+    "text": "Überprüfung offener Aufgaben",
+    "source": "5581e267e095b491"
+  },
+  "external message": {
+    "text": "Externe Nachricht",
+    "source": "2efa270287710fbf"
+  },
+  "Change the enabled state of this installed plugin?": {
+    "text": "Aktivierungsstatus dieses installierten Plugins ändern?",
+    "source": "a3249847971307ad"
+  },
+  "Review the external action and its exact arguments.": {
+    "text": "Prüfe die externe Aktion und ihre genauen Argumente.",
+    "source": "66a4378def224c78"
+  },
+  "Confirm this decision for the pending Action Item.": {
+    "text": "Bestätige diese Entscheidung für die ausstehende Aufgabe.",
+    "source": "5756ab465a3e6e2d"
+  },
+  "Send this exact message to the paired recipient?": {
+    "text": "Diese genaue Nachricht an den gekoppelten Empfänger senden?",
+    "source": "927f2a42f295b022"
+  },
+  "Review the exact arguments for this protected tool call.": {
+    "text": "Prüfe die genauen Argumente für diesen geschützten Tool-Aufruf.",
+    "source": "5426981618327141"
+  },
+  "This request takes an action outside Do It For Me.": {
+    "text": "Diese Anfrage führt eine Aktion außerhalb von Do It For Me aus.",
+    "source": "bb20fdd0d05b2cd1"
+  },
+  "Messages are limited to {limit} characters.": {
+    "text": "Nachrichten sind auf {limit} Zeichen begrenzt.",
+    "source": "7cb5f3c1b372d6f8"
+  },
+  "Attach up to {files} files and {size} at a time.": {
+    "text": "Hänge bis zu {files} Dateien mit maximal {size} auf einmal an.",
+    "source": "2af2ac2d95a21715"
+  },
+  "Choose up to 20 local files at a time.": {
+    "text": "Wähle jeweils bis zu 20 lokale Dateien aus.",
+    "source": "92d6ab786b83389c"
+  },
+  "Could not stop the assistant reply.": {
+    "text": "Die Antwort des Assistenten konnte nicht gestoppt werden.",
+    "source": "fbc998b173ce1e75"
+  },
+  "Invalid link.": {
+    "text": "Ungültiger Link.",
+    "source": "b2c586b993fb29ae"
+  },
+  "Move chat to Trash": {
+    "text": "Chat in den Papierkorb verschieben",
+    "source": "cf68c6e4b3dcccbd"
+  },
+  "Move {value1} to Trash": {
+    "text": "{value1} in den Papierkorb verschieben",
+    "source": "116f952360b0fde1"
+  },
+  "Could not search chat history.": {
+    "text": "Der Chatverlauf konnte nicht durchsucht werden.",
+    "source": "5a88904f7bc24538"
+  },
+  "No matching messages.": {
+    "text": "Keine passenden Nachrichten.",
+    "source": "572c0db02e178562"
+  },
+  "Search chat messages": {
+    "text": "Chatnachrichten durchsuchen",
+    "source": "eac909e26ad48499"
+  },
+  "Use": {
+    "text": "Verwenden",
+    "source": "c36d819e7bc6d2b7"
+  },
+  "Open Skills": {
+    "text": "Fähigkeiten öffnen",
+    "source": "7aebbafca025c898"
+  },
+  "Retry skill review": {
+    "text": "Fähigkeitsprüfung erneut versuchen",
+    "source": "2d355e0e07c851cc"
+  },
+  "Mark successful": {
+    "text": "Als erfolgreich markieren",
+    "source": "7fe03fe2dae7d2e6"
+  },
+  "Chat name": {
+    "text": "Chatname",
+    "source": "09c3e4caec5cfb04"
+  },
+  "Save name": {
+    "text": "Namen speichern",
+    "source": "b7297226fd1f4681"
+  },
+  "Move “{title}” to Trash?": {
+    "text": "„{title}“ in den Papierkorb verschieben?",
+    "source": "8c3127ba95753ff2"
+  },
+  "Rename {title}": {
+    "text": "{title} umbenennen",
+    "source": "a968cd7ac8f31e76"
+  },
+  "Move {title} to Trash": {
+    "text": "{title} in den Papierkorb verschieben",
+    "source": "bfb077bd1c2f3d1d"
+  },
+  "Matching messages": {
+    "text": "Passende Nachrichten",
+    "source": "f4e37cf39d52b896"
+  },
+  "In messages": {
+    "text": "In Nachrichten",
+    "source": "8d847ba21aee70a6"
+  },
+  "No chat names match.": {
+    "text": "Keine passenden Chatnamen.",
+    "source": "f3f74b88c451aac8"
+  },
+  "No chats yet.": {
+    "text": "Noch keine Chats.",
+    "source": "c1c018b8a81c8d20"
+  },
+  "Search chats": {
+    "text": "Chats durchsuchen",
+    "source": "02a39c4adce06d99"
+  },
+  "Past chats": {
+    "text": "Frühere Chats",
+    "source": "9742ae670568a6c0"
+  },
+  "Mark the last reply successful": {
+    "text": "Die letzte Antwort als erfolgreich markieren",
+    "source": "a8e15bd96c81de2b"
+  },
+  "A skill proposal is ready. Open Skills": {
+    "text": "Ein Fähigkeitsvorschlag ist bereit. Fähigkeiten öffnen",
+    "source": "a098533c77599225"
+  },
+  "Marked successful. Looking for a reusable skill…": {
+    "text": "Als erfolgreich markiert. Suche nach einer wiederverwendbaren Fähigkeit…",
+    "source": "b3e49912e09014b8"
+  },
+  "Marked successful. A skill proposal is ready.": {
+    "text": "Als erfolgreich markiert. Ein Fähigkeitsvorschlag ist bereit.",
+    "source": "8335e8bf07419348"
+  },
+  "Marked successful. The assistant found no skill to propose.": {
+    "text": "Als erfolgreich markiert. Der Assistent hat keine Fähigkeit zum Vorschlagen gefunden.",
+    "source": "3dd3801d55a184ba"
+  },
+  "Marked successful. The skill review could not finish.": {
+    "text": "Als erfolgreich markiert. Die Fähigkeitsprüfung konnte nicht abgeschlossen werden.",
+    "source": "6e3f237d519155bb"
+  },
+  "Marked successful. The proposed skill was accepted.": {
+    "text": "Als erfolgreich markiert. Die vorgeschlagene Fähigkeit wurde angenommen.",
+    "source": "0c77e7c687968d7b"
+  },
+  "Marked successful. The proposed skill was rejected.": {
+    "text": "Als erfolgreich markiert. Die vorgeschlagene Fähigkeit wurde abgelehnt.",
+    "source": "e940270bc37e5e7d"
+  },
+  "Could not mark this run successful.": {
+    "text": "Dieser Lauf konnte nicht als erfolgreich markiert werden.",
+    "source": "ebe8ec25d25504b6"
+  },
+  "Reply": {
+    "text": "Antworten",
+    "source": "c253f451bdd56431"
+  },
+  "Manage credentials": {
+    "text": "Anmeldedaten verwalten",
+    "source": "9bf52eb48b1acde0"
+  },
+  "Open API Keys": {
+    "text": "API-Schlüssel öffnen",
+    "source": "53c52cc5f24c2e3f"
+  },
+  "Open Secrets": {
+    "text": "Geheimnisse öffnen",
+    "source": "88f5a8fac17eb7a1"
+  },
+  "Credential request": {
+    "text": "Anmeldedaten-Anfrage",
+    "source": "7122d850877a5a0f"
+  },
+  "Load guidance from the matching Agent Plugins for this reply? Decline to answer without it.": {
+    "text": "Anleitung aus den passenden Agent-Plugins für diese Antwort laden? Lehne ab, um ohne sie zu antworten.",
+    "source": "557f3c101d77911b"
+  },
+  "The engine stopped before finishing the reply. You can retry your message.": {
+    "text": "Die Engine wurde beendet, bevor die Antwort fertig war. Du kannst deine Nachricht erneut senden.",
+    "source": "3525eb6deca29240"
+  },
+  "Chat is unavailable.": {
+    "text": "Chat ist nicht verfügbar.",
+    "source": "94ee2fdd8c2e4906"
+  },
+  "The chat endpoint is unavailable.": {
+    "text": "Der Chat-Endpunkt ist nicht verfügbar.",
+    "source": "ac43bcf237cffc14"
+  },
+  "Enter a message first.": {
+    "text": "Gib zuerst eine Nachricht ein.",
+    "source": "6ec8c38cc25eeb2e"
+  },
+  "Messages are limited to 32,000 characters.": {
+    "text": "Nachrichten sind auf 32.000 Zeichen begrenzt.",
+    "source": "030c641920f5fd08"
+  },
+  "Choose an installed agent.": {
+    "text": "Wähle einen installierten Agenten.",
+    "source": "2e13429694e4f0d9"
+  },
+  "Review the attached files.": {
+    "text": "Prüfe die angehängten Dateien.",
+    "source": "0fd790e459529517"
+  },
+  "This approval expired.": {
+    "text": "Diese Freigabe ist abgelaufen.",
+    "source": "fa2410f1ef690587"
+  },
+  "Decline": {
+    "text": "Ablehnen",
+    "source": "a2d285b352873457"
+  },
+  "Confirm this request": {
+    "text": "Diese Anfrage bestätigen",
+    "source": "2282c094fae9dd96"
+  },
+  "This confirmation is no longer available.": {
+    "text": "Diese Bestätigung ist nicht mehr verfügbar.",
+    "source": "6950a89088169eff"
+  },
+  "Pie charts need nonnegative values and a positive total.": {
+    "text": "Kreisdiagramme benötigen nicht negative Werte und eine positive Gesamtsumme.",
+    "source": "b241c31a683c8a15"
+  },
+  "Could not open this link.": {
+    "text": "Dieser Link konnte nicht geöffnet werden.",
+    "source": "23a817150296dde8"
+  },
+  "Copied. Paste the values into chat when ready.": {
+    "text": "Kopiert. Füge die Werte in den Chat ein, wenn du bereit bist.",
+    "source": "2b48120f8b2bdedf"
+  },
+  "Could not copy the values.": {
+    "text": "Die Werte konnten nicht kopiert werden.",
+    "source": "03f8f0c3ced3bb94"
+  },
+  "Copy form values": {
+    "text": "Formularwerte kopieren",
+    "source": "1e1469cc3b28bee1"
+  },
+  "· Preview unavailable": {
+    "text": "· Vorschau nicht verfügbar",
+    "source": "bd69cfcc6b5845d3"
+  },
+  "This data card could not be displayed.": {
+    "text": "Diese Datenkarte konnte nicht angezeigt werden.",
+    "source": "034616808c1c0302"
+  },
+  "Assistant data": {
+    "text": "Assistentendaten",
+    "source": "37c3417cc3ae4ea3"
+  },
+  "Yes": {
+    "text": "Ja",
+    "source": "85a39ab345d672ff"
+  },
+  "interactive data": {
+    "text": "interaktive Daten",
+    "source": "4932f09faf6024ae"
+  },
+  "Pie chart": {
+    "text": "Kreisdiagramm",
+    "source": "9899e8baa953e351"
+  },
+  "Library file": {
+    "text": "Bibliotheksdatei",
+    "source": "19e38ce563635b03"
+  },
+  "This request has closed or the key is invalid.": {
+    "text": "Diese Anfrage wurde geschlossen oder der Schlüssel ist ungültig.",
+    "source": "72515cf7f70db61e"
+  },
+  "Submitting…": {
+    "text": "Wird gesendet…",
+    "source": "49195f559e4a9f5b"
+  },
+  "MCP credential request": {
+    "text": "MCP-Zugangsdaten-Anfrage",
+    "source": "5257e12d9e482103"
+  },
+  "Key saved.": {
+    "text": "Schlüssel gespeichert.",
+    "source": "ab7f74a324af8a8f"
+  },
+  "Credential request closed.": {
+    "text": "Zugangsdaten-Anfrage geschlossen.",
+    "source": "6acb32cb5d960d02"
+  },
+  "Could not save the key. Check the value and vault settings.": {
+    "text": "Der Schlüssel konnte nicht gespeichert werden. Prüfe den Wert und die Tresoreinstellungen.",
+    "source": "a6be48db5126234b"
+  },
+  "Could not save this chart.": {
+    "text": "Dieses Diagramm konnte nicht gespeichert werden.",
+    "source": "3b17c8874d7afc71"
+  },
+  "Add to canvas": {
+    "text": "Zur Arbeitsfläche hinzufügen",
+    "source": "f648741ebcfcc760"
+  },
+  "Could not add this chart to the canvas.": {
+    "text": "Dieses Diagramm konnte nicht zur Arbeitsfläche hinzugefügt werden.",
+    "source": "e912574959bd517a"
+  },
+  "pie chart": {
+    "text": "Kreisdiagramm",
+    "source": "f78aabb5462595d0"
+  },
+  "This proposal is no longer available.": {
+    "text": "Dieser Vorschlag ist nicht mehr verfügbar.",
+    "source": "62bd352a12c7ab2d"
+  },
+  "Approve command": {
+    "text": "Befehl genehmigen",
+    "source": "627fbbfbaff54f49"
+  },
+  "· revision": {
+    "text": "· Revision",
+    "source": "c281c642339e1eb5"
+  },
+  "Attach up to 12 files and 48 MiB at a time.": {
+    "text": "Hänge bis zu 12 Dateien mit insgesamt 48 MiB auf einmal an.",
+    "source": "9ae1523641a94aa3"
+  },
+  "Could not load your chats.": {
+    "text": "Deine Chats konnten nicht geladen werden.",
+    "source": "53262c0cd61a2da8"
+  },
+  "Could not open the conversation.": {
+    "text": "Die Unterhaltung konnte nicht geöffnet werden.",
+    "source": "237c385666b7e059"
+  },
+  "Could not rename the conversation.": {
+    "text": "Die Unterhaltung konnte nicht umbenannt werden.",
+    "source": "2bfc9c89d7408ce6"
+  },
+  "No": {
+    "text": "Nein",
+    "source": "1ea442a134b2a184"
+  },
+  "No matching references.": {
+    "text": "Keine passenden Referenzen.",
+    "source": "7f10e46689d181c1"
+  },
+  "Library files and notes": {
+    "text": "Dateien und Notizen der Bibliothek",
+    "source": "57aeb3e7078270b2"
+  },
+  "References for this chat": {
+    "text": "Referenzen für diesen Chat",
+    "source": "07ef79095ac089a9"
+  },
+  "Give this conversation access to selected files and notes. Edit the selection here at any time.": {
+    "text": "Gib dieser Unterhaltung Zugriff auf ausgewählte Dateien und Notizen. Du kannst die Auswahl hier jederzeit ändern.",
+    "source": "6adcd9fc16b90b6c"
+  },
+  "Search files and notes": {
+    "text": "Dateien und Notizen durchsuchen",
+    "source": "aaee92a0b0e9810b"
+  },
+  "Save references": {
+    "text": "Referenzen speichern",
+    "source": "5d1db93e6986f1a7"
+  },
+  "Open Library": {
+    "text": "Bibliothek öffnen",
+    "source": "11e9037f6de21cf3"
+  },
+  "Choose chat references": {
+    "text": "Chat-Referenzen auswählen",
+    "source": "994ed3c07444e5e3"
+  },
+  "{command} · revision {revision}": {
+    "text": "{command} · Revision {revision}",
+    "source": "16fc9d62d95b07f4"
+  },
+  "Confirm {name} request": {
+    "text": "Anfrage von {name} bestätigen",
+    "source": "f749dd35b0519007"
+  },
+  "plugin": {
+    "text": "Plugin",
+    "source": "5e689e2b01672bf3"
+  }
+}

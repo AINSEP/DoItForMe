@@ -1,0 +1,26 @@
+{
+  "Not installed": {
+    "text": "未安装",
+    "source": "d177cdc09a4ea3f3"
+  },
+  "API key": {
+    "text": "API 密钥",
+    "source": "16f0ee47f993d627"
+  },
+  "Back": {
+    "text": "返回",
+    "source": "76900f1bfd16c8d4"
+  },
+  "Restore…": {
+    "text": "还原…",
+    "source": "8ff03437c77a3264"
+  },
+  "Off": {
+    "text": "关闭",
+    "source": "ca7981b46ecf2c17"
+  },
+  "Download": {
+    "text": "下载",
+    "source": "d6eafe8235910042"
+  }
+}

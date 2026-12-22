@@ -1,0 +1,118 @@
+{
+  "Close": {
+    "text": "Bezárás",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Cancel": {
+    "text": "Mégse",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Close preview": {
+    "text": "Előnézet bezárása",
+    "source": "7d8ab368210c5ae8"
+  },
+  "Package files": {
+    "text": "Csomagfájlok",
+    "source": "0ae7e5128ad41af5"
+  },
+  "Fullscreen": {
+    "text": "Teljes képernyő",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Exit fullscreen": {
+    "text": "Kilépés a teljes képernyőből",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Label": {
+    "text": "Címke",
+    "source": "0e66373f45dcf3dd"
+  },
+  "Delete": {
+    "text": "Törlés",
+    "source": "e2d0a54968ead24e"
+  },
+  "Pin": {
+    "text": "Rögzítés",
+    "source": "ff1cee74414621d8"
+  },
+  "Unpin": {
+    "text": "Rögzítés feloldása",
+    "source": "ee3c716130546a45"
+  },
+  "Save changes": {
+    "text": "Módosítások mentése",
+    "source": "dd0ae7a5cbcf2339"
+  },
+  "Name": {
+    "text": "Név",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Enabled": {
+    "text": "Engedélyezve",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Title": {
+    "text": "Cím",
+    "source": "7e8cd2056da73a7f"
+  },
+  "Type": {
+    "text": "Típus",
+    "source": "baaddf70fb5d432b"
+  },
+  "Status": {
+    "text": "Állapot",
+    "source": "920e413c7d411b61"
+  },
+  "Approve": {
+    "text": "Jóváhagyás",
+    "source": "6007acbe30b2cd98"
+  },
+  "API key": {
+    "text": "API-kulcs",
+    "source": "16f0ee47f993d627"
+  },
+  "Save": {
+    "text": "Mentés",
+    "source": "1509f561f2416598"
+  },
+  "Remove": {
+    "text": "Eltávolítás",
+    "source": "c3812fc4acb861d5"
+  },
+  "Add your API keys": {
+    "text": "API-kulcsok hozzáadása",
+    "source": "cc1ffa6974de9947"
+  },
+  "Paste a key or sign in to connect a provider or plugin.": {
+    "text": "Illesszen be egy kulcsot, vagy jelentkezzen be a szolgáltató vagy bővítmény csatlakoztatásához.",
+    "source": "f0e0dc15ffc2e37b"
+  },
+  "AI model providers": {
+    "text": "MI-modellszolgáltatók",
+    "source": "8b38cbfb21b4e9c0"
+  },
+  "Custom keys": {
+    "text": "Egyéni kulcsok",
+    "source": "eef6e3f53420b93e"
+  },
+  "Paste your key": {
+    "text": "Illessze be a kulcsot",
+    "source": "e3c28a4d426ddf87"
+  },
+  "Manage all secrets": {
+    "text": "Összes titok kezelése",
+    "source": "fc39a7a705b1ad5a"
+  },
+  "Keys are stored in your sealed vault.": {
+    "text": "A kulcsokat a védett széf tárolja.",
+    "source": "2855869f54cb914a"
+  },
+  "New task": {
+    "text": "Új feladat",
+    "source": "3e992276b2298a1f"
+  },
+  "Create task": {
+    "text": "Feladat létrehozása",
+    "source": "6f541e1b25319db5"
+  }
+}

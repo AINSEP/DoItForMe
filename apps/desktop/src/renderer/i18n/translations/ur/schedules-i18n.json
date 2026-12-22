@@ -1,0 +1,38 @@
+{
+  "Pause": {
+    "text": "موقوف کریں",
+    "source": "858e4ba7a29fd38b"
+  },
+  "Resume": {
+    "text": "دوبارہ شروع کریں",
+    "source": "d640c7421da06661"
+  },
+  "(optional)": {
+    "text": "(اختیاری)",
+    "source": "0059798b7f7023e4"
+  },
+  "Save changes": {
+    "text": "تبدیلیاں محفوظ کریں",
+    "source": "dd0ae7a5cbcf2339"
+  },
+  "Copy": {
+    "text": "کاپی کریں",
+    "source": "e21f935f11d7e966"
+  },
+  "Scheduled": {
+    "text": "مقرر کردہ",
+    "source": "4724f344c1c0e4a1"
+  },
+  "failed": {
+    "text": "ناکام",
+    "source": "5d28a90f4498a814"
+  },
+  "Running": {
+    "text": "چل رہی ہے",
+    "source": "f4ccae29e1bb0c20"
+  },
+  "Done": {
+    "text": "ہو گیا",
+    "source": "11a6767d5674c7e4"
+  }
+}

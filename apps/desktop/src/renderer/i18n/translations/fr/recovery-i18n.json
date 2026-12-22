@@ -1,0 +1,42 @@
+{
+  "Page recovery": {
+    "text": "Récupération de la page",
+    "source": "778b42b1cba53bcb"
+  },
+  "DIFM could not open the workspace. Reload to try again.": {
+    "text": "DIFM n’a pas pu ouvrir l’espace de travail. Rechargez la page pour réessayer.",
+    "source": "d17703cee6c4d4e9"
+  },
+  "This page stopped rendering. Reload the page to try again.": {
+    "text": "Cette page ne s’affiche plus. Rechargez-la pour réessayer.",
+    "source": "6e33823ed6e21eb4"
+  },
+  "Error ID": {
+    "text": "Identifiant de l’erreur",
+    "source": "19deca1cf82fe2a5"
+  },
+  "Reload page": {
+    "text": "Recharger la page",
+    "source": "437d0d63bfbd9732"
+  },
+  "Copy details": {
+    "text": "Copier les détails",
+    "source": "ec7ee2826c849564"
+  },
+  "Error ID copied.": {
+    "text": "Identifiant de l’erreur copié.",
+    "source": "ba0d660ac9e14b46"
+  },
+  "Keep this ID. DIFM could not save it to the local error log.": {
+    "text": "Conservez cet identifiant. DIFM n’a pas pu l’enregistrer dans le journal d’erreurs local.",
+    "source": "16e9171c53f8a295"
+  },
+  "Select the error ID to copy it.": {
+    "text": "Sélectionnez l’identifiant de l’erreur pour le copier.",
+    "source": "a4506086fa419cc5"
+  },
+  "Clipboard permission was denied. Select the error ID to copy it.": {
+    "text": "L’accès au presse-papiers a été refusé. Sélectionnez l’identifiant de l’erreur pour le copier.",
+    "source": "49d2f9d5a4f5a067"
+  }
+}

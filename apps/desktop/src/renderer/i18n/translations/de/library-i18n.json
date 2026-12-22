@@ -1,0 +1,590 @@
+{
+  "Close": {
+    "text": "Schließen",
+    "source": "7d9eb7acb13e2462"
+  },
+  "All": {
+    "text": "Alle",
+    "source": "a52ace420f2175d0"
+  },
+  "Images": {
+    "text": "Bilder",
+    "source": "be7e2f20129365c2"
+  },
+  "Videos": {
+    "text": "Videos",
+    "source": "c9a9639463c21952"
+  },
+  "Loading preview…": {
+    "text": "Vorschau wird geladen…",
+    "source": "c4cf2b2ccb5d8dec"
+  },
+  "Details": {
+    "text": "Details",
+    "source": "45989de49fb7f66d"
+  },
+  "Field": {
+    "text": "Feld",
+    "source": "f45fc1dfdc96db27"
+  },
+  "Add": {
+    "text": "Hinzufügen",
+    "source": "9fd728c66c9a256b"
+  },
+  "Drop an image to add a slide": {
+    "text": "Bild hier ablegen, um eine Folie hinzuzufügen",
+    "source": "83fd6a6f946f24b9"
+  },
+  "This deck already has the maximum number of slides.": {
+    "text": "Diese Präsentation enthält bereits die maximale Anzahl an Folien.",
+    "source": "8e8c0740b75fc8b2"
+  },
+  "Loading image…": {
+    "text": "Bild wird geladen…",
+    "source": "1a0c3289c8bd184b"
+  },
+  "Reading document…": {
+    "text": "Dokument wird gelesen…",
+    "source": "8977d00155b96c77"
+  },
+  "Back to source": {
+    "text": "Zurück zur Quelle",
+    "source": "67a541eacd4df206"
+  },
+  "Edit excerpt as note": {
+    "text": "Auszug als Notiz bearbeiten",
+    "source": "cfd4c585a00dfb92"
+  },
+  "Edit as linked note": {
+    "text": "Als verknüpfte Notiz bearbeiten",
+    "source": "598d4d67b2ddeda6"
+  },
+  "Showing the first 120,000 characters. The assistant can read further by requesting more excerpts.": {
+    "text": "Die ersten 120.000 Zeichen werden angezeigt. Der Assistent kann weitere Auszüge anfordern, um weiterzulesen.",
+    "source": "d20a9a280fb63ab7"
+  },
+  "Save a copy to open this file.": {
+    "text": "Eine Kopie speichern, um diese Datei zu öffnen.",
+    "source": "a52400367308864c"
+  },
+  "Showing an excerpt. Save a copy to read the full file.": {
+    "text": "Ein Auszug wird angezeigt. Eine Kopie speichern, um die vollständige Datei zu lesen.",
+    "source": "dc9c08de8e4b229d"
+  },
+  "Loading spreadsheet editor…": {
+    "text": "Editor für Tabellen wird geladen…",
+    "source": "661311f31a81b5e5"
+  },
+  "Loading PDF viewer…": {
+    "text": "PDF-Viewer wird geladen…",
+    "source": "9eabf025f858ba40"
+  },
+  "Use up to 20 tags with up to 48 characters each.": {
+    "text": "Bis zu 20 Tags mit jeweils bis zu 48 Zeichen verwenden.",
+    "source": "f4e677c4db102135"
+  },
+  "Save tags": {
+    "text": "Tags speichern",
+    "source": "f72ac36e867a094f"
+  },
+  "Choose a task": {
+    "text": "Aufgabe auswählen",
+    "source": "49958d244ea8dec5"
+  },
+  "No available tasks": {
+    "text": "Keine Aufgaben verfügbar",
+    "source": "9af084a9dc47609d"
+  },
+  "Attach to task": {
+    "text": "An Aufgabe anhängen",
+    "source": "a0201070829d6f06"
+  },
+  "Used in": {
+    "text": "Verwendet in",
+    "source": "a02dadd12c8ec211"
+  },
+  "No references yet.": {
+    "text": "Noch keine Referenzen.",
+    "source": "bf6b57b16f2b81d3"
+  },
+  "Loading references…": {
+    "text": "Referenzen werden geladen…",
+    "source": "e6bfa8de61c3d2ef"
+  },
+  "Export original": {
+    "text": "Original exportieren",
+    "source": "d106178565fd61da"
+  },
+  "Save a copy": {
+    "text": "Kopie speichern",
+    "source": "2c2a765c72f16ad2"
+  },
+  "Stop sharing": {
+    "text": "Freigabe beenden",
+    "source": "b2c78147ed570bab"
+  },
+  "Share with assistant": {
+    "text": "Mit dem Assistenten teilen",
+    "source": "1663a87a7246bcc0"
+  },
+  "Copy reference": {
+    "text": "Referenz kopieren",
+    "source": "141ae3df92ab5e51"
+  },
+  "Tags saved.": {
+    "text": "Tags gespeichert.",
+    "source": "e0dc54ee6c944bab"
+  },
+  "Attached to task.": {
+    "text": "An Aufgabe angehängt.",
+    "source": "9b09deda67248b6c"
+  },
+  "Sharing stopped.": {
+    "text": "Freigabe beendet.",
+    "source": "09f942f67d796495"
+  },
+  "Available to the assistant.": {
+    "text": "Für den Assistenten verfügbar.",
+    "source": "7fe77b8f25843edd"
+  },
+  "Reference copied.": {
+    "text": "Referenz kopiert.",
+    "source": "c5ffea6bb72d44ef"
+  },
+  "Copy saved.": {
+    "text": "Kopie gespeichert.",
+    "source": "a18751e424e40a4d"
+  },
+  "File types": {
+    "text": "Dateitypen",
+    "source": "696bc9a7b5d8d2c4"
+  },
+  "Search library": {
+    "text": "Bibliothek durchsuchen",
+    "source": "21a933ab0f784f8e"
+  },
+  "Search names and tags": {
+    "text": "Namen und Tags durchsuchen",
+    "source": "2ae797ae06195896"
+  },
+  "Filter by tag": {
+    "text": "Nach Tag filtern",
+    "source": "b9274474d0990cb9"
+  },
+  "Loading files…": {
+    "text": "Dateien werden geladen…",
+    "source": "4aed40d2ff15066d"
+  },
+  "No files found": {
+    "text": "Keine Dateien gefunden",
+    "source": "949d59b7ee8dabf8"
+  },
+  "Import a file or clear your filters.": {
+    "text": "Eine Datei importieren oder die Filter löschen.",
+    "source": "4fcd91131790d488"
+  },
+  "Library pages": {
+    "text": "Bibliotheksseiten",
+    "source": "9f03a2ed155c8310"
+  },
+  "Previous": {
+    "text": "Zurück",
+    "source": "a57b08a480b822a0"
+  },
+  "Next": {
+    "text": "Weiter",
+    "source": "1ff57a29d7c9d11b"
+  },
+  "Opening file…": {
+    "text": "Datei wird geöffnet…",
+    "source": "de0df9167630114a"
+  },
+  "This Library item is unavailable.": {
+    "text": "Dieses Bibliothekselement ist nicht verfügbar.",
+    "source": "ecd74c5bb1e89738"
+  },
+  "Import files": {
+    "text": "Dateien importieren",
+    "source": "824ca255db35db13"
+  },
+  "Importing files…": {
+    "text": "Dateien werden importiert…",
+    "source": "79cf4fcf85ad9186"
+  },
+  "Drop files here to import them.": {
+    "text": "Dateien hier ablegen, um sie zu importieren.",
+    "source": "b1c2c613e922e1ef"
+  },
+  "No preview available": {
+    "text": "Keine Vorschau verfügbar",
+    "source": "e5c083cf41ff6472"
+  },
+  "Opening video…": {
+    "text": "Video wird geöffnet…",
+    "source": "4f167134d127b95a"
+  },
+  "Video player": {
+    "text": "Videoplayer",
+    "source": "cf631351140a755c"
+  },
+  "Playback is unavailable for this video format.": {
+    "text": "Die Wiedergabe ist für dieses Videoformat nicht verfügbar.",
+    "source": "376eb36728ea01fd"
+  },
+  "Detach {v1}": {
+    "text": "Verknüpfung mit {v1} aufheben",
+    "source": "60d8f0d4d5d48d6e"
+  },
+  "Detach": {
+    "text": "Verknüpfung aufheben",
+    "source": "74bc117435434cc1"
+  },
+  "Linked file pages": {
+    "text": "Seiten verknüpfter Dateien",
+    "source": "5f78c065a3232de0"
+  },
+  "Loading linked files…": {
+    "text": "Verknüpfte Dateien werden geladen…",
+    "source": "9a87c0fe9d767a52"
+  },
+  "No files linked to this task.": {
+    "text": "Keine Dateien mit dieser Aufgabe verknüpft.",
+    "source": "0944568537fef91f"
+  },
+  "Linked files": {
+    "text": "Verknüpfte Dateien",
+    "source": "8194497d0314f38a"
+  },
+  "Import and attach": {
+    "text": "Importieren und anhängen",
+    "source": "acb10d89ef46c91a"
+  },
+  "The Library operation could not finish.": {
+    "text": "Der Bibliotheksvorgang konnte nicht abgeschlossen werden.",
+    "source": "9d1d7233abf2fd2b"
+  },
+  "Imported 1 file.": {
+    "text": "1 Datei importiert.",
+    "source": "8c06cbc5a19f032b"
+  },
+  "Imported {v1} files.": {
+    "text": "{v1} Dateien importiert.",
+    "source": "97fd8f04f411f11d"
+  },
+  "Imported {count} file.": {
+    "text": "{count} Datei importiert.",
+    "source": "7faab61c44d0557f"
+  },
+  "Imported {count} files.": {
+    "text": "{count} Dateien importiert.",
+    "source": "cb1ddc1ff8fa7c13"
+  },
+  "Browse imported and generated files.": {
+    "text": "Importierte und generierte Dateien durchsuchen.",
+    "source": "069b2ab8cb859ea3"
+  },
+  "Images, videos and documents.": {
+    "text": "Bilder, Videos und Dokumente.",
+    "source": "2d619e58768dcd6d"
+  },
+  "Library item is unavailable.": {
+    "text": "Das Bibliothekselement ist nicht verfügbar.",
+    "source": "59c3e1b4d423d492"
+  },
+  "Choose a regular file.": {
+    "text": "Eine reguläre Datei auswählen.",
+    "source": "b3a898d0d2a88d40"
+  },
+  "Files can be up to {size} MB.": {
+    "text": "Dateien dürfen bis zu {size} MB groß sein.",
+    "source": "bb151d2dc9251034"
+  },
+  "Import up to 20 files at a time.": {
+    "text": "Bis zu 20 Dateien auf einmal importieren.",
+    "source": "e10607ef72367655"
+  },
+  "Choose a new filename. That file already exists.": {
+    "text": "Neuen Dateinamen wählen. Diese Datei existiert bereits.",
+    "source": "3aa0099134843ec6"
+  },
+  "Could not save the Library file.": {
+    "text": "Die Bibliotheksdatei konnte nicht gespeichert werden.",
+    "source": "88fd59c2e61e94e9"
+  },
+  "Open in Office": {
+    "text": "In Office öffnen",
+    "source": "a6712e3dfc2ec046"
+  },
+  "Image edit preview": {
+    "text": "Vorschau der Bildbearbeitung",
+    "source": "6916a3cdc3379a18"
+  },
+  "Proposed image": {
+    "text": "Vorgeschlagenes Bild",
+    "source": "86c91303df0929b5"
+  },
+  "Apply image edit": {
+    "text": "Bildbearbeitung anwenden",
+    "source": "6123d430689a413e"
+  },
+  "Dismiss preview": {
+    "text": "Vorschau verwerfen",
+    "source": "cc0ef38aaf8022cb"
+  },
+  "Undo image edit": {
+    "text": "Bildbearbeitung rückgängig machen",
+    "source": "ac5a9e4c036680a1"
+  },
+  "Back to files": {
+    "text": "Zurück zu den Dateien",
+    "source": "f911e3dbe7ed1720"
+  },
+  "File details for {name}": {
+    "text": "Dateidetails für {name}",
+    "source": "ab27e909732fbaaf"
+  },
+  "View recognized pages (": {
+    "text": "Erkannte Seiten anzeigen (",
+    "source": "f704aec01595d91e"
+  },
+  "Open latest review": {
+    "text": "Neueste Überprüfung öffnen",
+    "source": "4c58002f0eecc9d0"
+  },
+  "Open saved Sheet": {
+    "text": "Gespeicherte Tabelle öffnen",
+    "source": "2e006e20a63eaaf0"
+  },
+  "Saving Sheet…": {
+    "text": "Tabelle wird gespeichert…",
+    "source": "842961f8b753e0a2"
+  },
+  "Processing scan…": {
+    "text": "Scan wird verarbeitet…",
+    "source": "2306ed9735c16c78"
+  },
+  "Scan & extract": {
+    "text": "Scannen und extrahieren",
+    "source": "2be8e8eff4e46f47"
+  },
+  "Back to scan setup": {
+    "text": "Zurück zur Scan-Einrichtung",
+    "source": "414c0d2a3c329b15"
+  },
+  "Loading scan settings…": {
+    "text": "Scaneinstellungen werden geladen…",
+    "source": "602c709f1cbf2f4b"
+  },
+  "Highlighted source region": {
+    "text": "Hervorgehobener Quellbereich",
+    "source": "78848399d607607a"
+  },
+  "Source page {page}": {
+    "text": "Quellseite {page}",
+    "source": "62135e167807046e"
+  },
+  "Page source": {
+    "text": "Seitenquelle",
+    "source": "621e76a62e690708"
+  },
+  "Source page": {
+    "text": "Quellseite",
+    "source": "af45940023cd4d24"
+  },
+  "Loading page…": {
+    "text": "Seite wird geladen…",
+    "source": "ba7d61388ac8c05b"
+  },
+  "Recognized text": {
+    "text": "Erkannter Text",
+    "source": "cd7a839e437b3e03"
+  },
+  "No text recognized on this page.": {
+    "text": "Auf dieser Seite wurde kein Text erkannt.",
+    "source": "7d3e308e38f94b48"
+  },
+  "No value found": {
+    "text": "Kein Wert gefunden",
+    "source": "3a17391adf3c7d46"
+  },
+  "… (edit or reject this long value)": {
+    "text": "… (diesen langen Wert bearbeiten oder ablehnen)",
+    "source": "fb8edbe86b37a9e7"
+  },
+  "Show source · page": {
+    "text": "Quelle anzeigen · Seite",
+    "source": "76e99940e49e900b"
+  },
+  "Edited value for": {
+    "text": "Bearbeiteter Wert für",
+    "source": "1afc21c0c7ac66cd"
+  },
+  "Row": {
+    "text": "Zeile",
+    "source": "95110d74c4c00912"
+  },
+  "of": {
+    "text": "von",
+    "source": "28391d3bc64ec15c"
+  },
+  "Review extracted data": {
+    "text": "Extrahierte Daten überprüfen",
+    "source": "df5bf3945d942728"
+  },
+  "Sheet name": {
+    "text": "Tabellenname",
+    "source": "21c544e673d10bea"
+  },
+  "Save as Sheet": {
+    "text": "Als Tabelle speichern",
+    "source": "c014ab6940b312dd"
+  },
+  "fields reviewed": {
+    "text": "Felder überprüft",
+    "source": "ac1e6045b117b34c"
+  },
+  "Page range": {
+    "text": "Seitenbereich",
+    "source": "6578bb7e7710333f"
+  },
+  "({pageCount} total)": {
+    "text": "({pageCount} insgesamt)",
+    "source": "19794b604e1d2508"
+  },
+  "First page": {
+    "text": "Erste Seite",
+    "source": "0bdbb750609ca61c"
+  },
+  "Last page": {
+    "text": "Letzte Seite",
+    "source": "4543708d11967ea1"
+  },
+  "Leave both blank for all available pages. Up to": {
+    "text": "Lasse beide Felder leer, um alle verfügbaren Seiten zu verwenden. Bis zu",
+    "source": "f25b3e95b3ce138b"
+  },
+  "per run.": {
+    "text": "pro Durchlauf.",
+    "source": "69b698de07679efc"
+  },
+  "Recognize text": {
+    "text": "Text erkennen",
+    "source": "6041aa16c1a4ff9c"
+  },
+  "OCR engine": {
+    "text": "OCR-Motor",
+    "source": "c193761957ed528e"
+  },
+  "Local OCR (English)": {
+    "text": "Lokales OCR (Englisch)",
+    "source": "b57a4f6b685957f4"
+  },
+  "Selected engine ({visionEngine})": {
+    "text": "Ausgewählter Motor ({visionEngine})",
+    "source": "20b6c8a360a0b555"
+  },
+  "Vision engine unavailable": {
+    "text": "Vision-Motor nicht verfügbar",
+    "source": "31b0e6288f77f4c4"
+  },
+  "Run OCR sends the selected page images to": {
+    "text": "OCR ausführen sendet die Bilder der ausgewählten Seiten an",
+    "source": "b61a60b4bbcc90b0"
+  },
+  "for transcription.": {
+    "text": "zur Transkription.",
+    "source": "6b4dbf362a71ebb9"
+  },
+  "Run OCR": {
+    "text": "OCR ausführen",
+    "source": "5ca0d370c6f29808"
+  },
+  "Column": {
+    "text": "Spalte",
+    "source": "3fdc9a587693f9e6"
+  },
+  "Find value by": {
+    "text": "Wert finden über",
+    "source": "b5167b45b70afdce"
+  },
+  "Printed label": {
+    "text": "Gedruckte Beschriftung",
+    "source": "f90323bb808deb5b"
+  },
+  "First line": {
+    "text": "Erste Zeile",
+    "source": "2361df1018e74589"
+  },
+  "Alternate labels": {
+    "text": "Alternative Beschriftungen",
+    "source": "ed35aead571687b7"
+  },
+  "Alternate headers": {
+    "text": "Alternative Kopfzeilen",
+    "source": "123f0e6c8eb5b99d"
+  },
+  "Separate with commas": {
+    "text": "Mit Kommas trennen",
+    "source": "07263c31ab8baa3e"
+  },
+  "field": {
+    "text": "Feld",
+    "source": "c0d2856b74d0df05"
+  },
+  "column": {
+    "text": "Spalte",
+    "source": "881d5fb60090f59a"
+  },
+  "Extract data": {
+    "text": "Daten extrahieren",
+    "source": "1592e0ebd282748c"
+  },
+  "Extraction": {
+    "text": "Extraktion",
+    "source": "3ded2af71d1e6250"
+  },
+  "Fields (one row)": {
+    "text": "Felder (eine Zeile)",
+    "source": "a2e8e62465c67407"
+  },
+  "Table (many rows)": {
+    "text": "Tabelle (mehrere Zeilen)",
+    "source": "d68cf000a0438885"
+  },
+  "Infer text columns": {
+    "text": "Textspalten ableiten",
+    "source": "d6b13673dd44763f"
+  },
+  "Stop labels": {
+    "text": "Stopp-Beschriftungen",
+    "source": "88500ea9c5dd891b"
+  },
+  "Prepare review": {
+    "text": "Überprüfung vorbereiten",
+    "source": "c1a551fbb4d2903f"
+  },
+  "Move “{name}” to Trash?": {
+    "text": "„{name}“ in den Papierkorb verschieben?",
+    "source": "8dbd8a4b53d5901f"
+  },
+  "Loading scan tools…": {
+    "text": "Scan-Werkzeuge werden geladen…",
+    "source": "2c97e42f45384a86"
+  },
+  "Release to import files": {
+    "text": "Loslassen, um Dateien zu importieren",
+    "source": "665f18f52719b0c9"
+  },
+  "Drop files to add them to this folder": {
+    "text": "Dateien ablegen, um sie diesem Ordner hinzuzufügen",
+    "source": "f6488f4cdcafb0bd"
+  },
+  "Drop files to import them to Library": {
+    "text": "Dateien ablegen, um sie in die Bibliothek zu importieren",
+    "source": "86876a6e00bbf91f"
+  },
+  "Files imported to Library.": {
+    "text": "Dateien in die Bibliothek importiert.",
+    "source": "f7664fb1f67b4511"
+  }
+}

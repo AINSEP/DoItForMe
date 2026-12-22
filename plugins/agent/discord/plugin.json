@@ -43,6 +43,22 @@
           "Discord bot": "Bot de Discord",
           "Send this command to {account} in a DM or a selected private channel": "Envía este comando a {account} en un mensaje directo o en un canal privado seleccionado",
           "Discord bot setup": "Configurar el bot de Discord"
+        },
+        "de": {
+          "Receive messages from your Discord account in DMs and selected channels. DIFM replies to the originating message.": "Empfange Nachrichten von deinem Discord-Konto in Direktnachrichten und ausgewählten Kanälen. DIFM antwortet auf die ursprüngliche Nachricht.",
+          "Paste one-line JSON with botToken and channelIds (an array of channel IDs, or [] for DMs only).": "Füge ein einzeiliges JSON mit botToken und channelIds ein (ein Array mit Kanal-IDs oder [] für nur Direktnachrichten).",
+          "Discord bot credentials": "Discord-Bot-Zugangsdaten",
+          "Discord bot": "Discord-Bot",
+          "Send this command to {account} in a DM or a selected private channel": "Sende diesen Befehl in einer Direktnachricht oder einem ausgewählten privaten Kanal an {account}",
+          "Discord bot setup": "Discord-Bot einrichten"
+        },
+        "fr": {
+          "Receive messages from your Discord account in DMs and selected channels. DIFM replies to the originating message.": "Recevez les messages de votre compte Discord en messages privés et dans les canaux sélectionnés. DIFM répond au message d'origine.",
+          "Paste one-line JSON with botToken and channelIds (an array of channel IDs, or [] for DMs only).": "Collez un JSON sur une ligne avec botToken et channelIds (un tableau d'ID de canaux, ou [] pour les messages privés uniquement).",
+          "Discord bot credentials": "Identifiants du bot Discord",
+          "Discord bot": "Bot Discord",
+          "Send this command to {account} in a DM or a selected private channel": "Envoyez cette commande à {account} en message privé ou dans un canal privé sélectionné",
+          "Discord bot setup": "Configuration du bot Discord"
         }
       },
       "provides": [

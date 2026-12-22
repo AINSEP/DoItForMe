@@ -1,0 +1,30 @@
+{
+  "Text": {
+    "text": "텍스트",
+    "source": "71988c4d8e0803ba"
+  },
+  "Save": {
+    "text": "저장",
+    "source": "1509f561f2416598"
+  },
+  "Cancel": {
+    "text": "취소",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Discard": {
+    "text": "버리기",
+    "source": "eb1a70e39274bb76"
+  },
+  "Edit": {
+    "text": "편집",
+    "source": "464c4ffd019e1e96"
+  },
+  "Details": {
+    "text": "세부 정보",
+    "source": "45989de49fb7f66d"
+  },
+  "Loading…": {
+    "text": "불러오는 중…",
+    "source": "ba3bbbe10d8bef66"
+  }
+}

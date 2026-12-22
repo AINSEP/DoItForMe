@@ -1,0 +1,118 @@
+{
+  "Close": {
+    "text": "بستن",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Cancel": {
+    "text": "لغو",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Close preview": {
+    "text": "بستن پیش‌نمایش",
+    "source": "7d8ab368210c5ae8"
+  },
+  "Package files": {
+    "text": "فایل‌های بسته",
+    "source": "0ae7e5128ad41af5"
+  },
+  "Fullscreen": {
+    "text": "تمام‌صفحه",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Exit fullscreen": {
+    "text": "خروج از تمام‌صفحه",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Label": {
+    "text": "برچسب",
+    "source": "0e66373f45dcf3dd"
+  },
+  "Delete": {
+    "text": "حذف",
+    "source": "e2d0a54968ead24e"
+  },
+  "Pin": {
+    "text": "سنجاق کردن",
+    "source": "ff1cee74414621d8"
+  },
+  "Unpin": {
+    "text": "برداشتن سنجاق",
+    "source": "ee3c716130546a45"
+  },
+  "Save changes": {
+    "text": "ذخیرهٔ تغییرات",
+    "source": "dd0ae7a5cbcf2339"
+  },
+  "Name": {
+    "text": "نام",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Enabled": {
+    "text": "فعال",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Title": {
+    "text": "عنوان",
+    "source": "7e8cd2056da73a7f"
+  },
+  "Type": {
+    "text": "نوع",
+    "source": "baaddf70fb5d432b"
+  },
+  "Status": {
+    "text": "وضعیت",
+    "source": "920e413c7d411b61"
+  },
+  "Approve": {
+    "text": "تأیید",
+    "source": "6007acbe30b2cd98"
+  },
+  "API key": {
+    "text": "کلید API",
+    "source": "16f0ee47f993d627"
+  },
+  "Save": {
+    "text": "ذخیره",
+    "source": "1509f561f2416598"
+  },
+  "Remove": {
+    "text": "حذف",
+    "source": "c3812fc4acb861d5"
+  },
+  "Add your API keys": {
+    "text": "کلیدهای API خود را اضافه کنید",
+    "source": "cc1ffa6974de9947"
+  },
+  "Paste a key or sign in to connect a provider or plugin.": {
+    "text": "برای اتصال ارائه‌دهنده یا افزونه، کلیدی جای‌گذاری کنید یا وارد شوید.",
+    "source": "f0e0dc15ffc2e37b"
+  },
+  "AI model providers": {
+    "text": "ارائه‌دهندگان مدل هوش مصنوعی",
+    "source": "8b38cbfb21b4e9c0"
+  },
+  "Custom keys": {
+    "text": "کلیدهای سفارشی",
+    "source": "eef6e3f53420b93e"
+  },
+  "Paste your key": {
+    "text": "کلید خود را جای‌گذاری کنید",
+    "source": "e3c28a4d426ddf87"
+  },
+  "Manage all secrets": {
+    "text": "مدیریت همهٔ اسرار",
+    "source": "fc39a7a705b1ad5a"
+  },
+  "Keys are stored in your sealed vault.": {
+    "text": "کلیدها در گاوصندوق محافظت‌شدهٔ شما ذخیره می‌شوند.",
+    "source": "2855869f54cb914a"
+  },
+  "New task": {
+    "text": "کار جدید",
+    "source": "3e992276b2298a1f"
+  },
+  "Create task": {
+    "text": "ایجاد کار",
+    "source": "6f541e1b25319db5"
+  }
+}

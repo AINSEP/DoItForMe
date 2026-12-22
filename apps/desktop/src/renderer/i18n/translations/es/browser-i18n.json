@@ -1,0 +1,74 @@
+{
+  "Notification": {
+    "text": "Notificación",
+    "source": "7d31b83313991d4c"
+  },
+  "Open Do It For Me for details.": {
+    "text": "Abre Do It For Me para ver los detalles.",
+    "source": "f855fbbdc22ae15e"
+  },
+  "Select OK to {v1}.": {
+    "text": "Selecciona Aceptar para {v1}.",
+    "source": "7fff26c7f1c1b7ca"
+  },
+  "Select OK to {action}.": {
+    "text": "Selecciona Aceptar para {action}.",
+    "source": "125795b6be53d934"
+  },
+  "The local DIFM connection closed. Reload if the browser host restarted.": {
+    "text": "Se cerró la conexión local de DIFM. Recarga la página si el servidor del navegador se reinició.",
+    "source": "a74a94fddfcfc0d1"
+  },
+  "The local DIFM connection is unavailable. Reload the page and try again.": {
+    "text": "La conexión local de DIFM no está disponible. Recarga la página e inténtalo de nuevo.",
+    "source": "de44351cfd53de0b"
+  },
+  "The local DIFM host returned an unexpected response.": {
+    "text": "El servidor local de DIFM devolvió una respuesta inesperada.",
+    "source": "1ce831509b2e2497"
+  },
+  "The local DIFM host restarted. Reload to reconnect.": {
+    "text": "El servicio local de DIFM se reinició. Recarga la página para volver a conectarte.",
+    "source": "60c097b6dd21cdc8"
+  },
+  "Reload DIFM": {
+    "text": "Recargar DIFM",
+    "source": "fc0a69f1725dc52b"
+  },
+  "Browser access": {
+    "text": "Acceso al navegador",
+    "source": "b089a545c0bb2a05"
+  },
+  "Read-only": {
+    "text": "Solo lectura",
+    "source": "72bb90897ab1eadc"
+  },
+  "Full access": {
+    "text": "Acceso completo",
+    "source": "f19611c61ca5f369"
+  },
+  "None": {
+    "text": "Ninguno",
+    "source": "dc937b59892604f5"
+  },
+  "This job can read web pages in your Chrome. It cannot click, type, post or download.": {
+    "text": "Este trabajo puede leer páginas web en tu Chrome. No puede hacer clic, escribir, publicar ni descargar.",
+    "source": "8995cac2243e91e5"
+  },
+  "This job can act in your Chrome without individual approvals. Sign-in, passwords and payments still require you.": {
+    "text": "Este trabajo puede actuar en tu Chrome sin aprobaciones individuales. Iniciar sesión, introducir contraseñas y pagar siguen siendo tareas tuyas.",
+    "source": "49484869798f07b6"
+  },
+  "Cannot use the browser.": {
+    "text": "No puede usar el navegador.",
+    "source": "01dc27b8a5aaf1d4"
+  },
+  "Can open and read web pages without clicking, typing, or downloading.": {
+    "text": "Puede abrir y leer páginas web sin hacer clic, escribir ni descargar.",
+    "source": "ecf3fca7b619d7a6"
+  },
+  "Can act in the browser without individual approvals. Sign-in, passwords, and payments still require you.": {
+    "text": "Puede actuar en el navegador sin aprobaciones individuales. Iniciar sesión, introducir contraseñas y pagar siguen siendo tareas tuyas.",
+    "source": "e753dc31f35ad418"
+  }
+}

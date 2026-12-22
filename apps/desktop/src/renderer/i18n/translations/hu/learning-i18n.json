@@ -1,0 +1,30 @@
+{
+  "Text": {
+    "text": "Szöveg",
+    "source": "71988c4d8e0803ba"
+  },
+  "Save": {
+    "text": "Mentés",
+    "source": "1509f561f2416598"
+  },
+  "Cancel": {
+    "text": "Mégse",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Discard": {
+    "text": "Elvetés",
+    "source": "eb1a70e39274bb76"
+  },
+  "Edit": {
+    "text": "Szerkesztés",
+    "source": "464c4ffd019e1e96"
+  },
+  "Details": {
+    "text": "Részletek",
+    "source": "45989de49fb7f66d"
+  },
+  "Loading…": {
+    "text": "Betöltés…",
+    "source": "ba3bbbe10d8bef66"
+  }
+}

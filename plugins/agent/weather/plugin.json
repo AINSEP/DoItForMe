@@ -30,6 +30,18 @@
           "Precipitation (%)": "Precipitación (%)",
           "Forecast source": "Fuente del pronóstico",
           "us-forecast": "Pronóstico del tiempo"
+        },
+        "de": {
+          "Weather": "Wetter",
+          "Live weather forecasts, presented as tables and charts.": "Aktuelle Wettervorhersagen, dargestellt als Tabellen und Diagramme.",
+          "Day": "Tag",
+          "Date": "Datum",
+          "High": "Höchstwert",
+          "Low": "Tiefstwert",
+          "Conditions": "Bedingungen",
+          "Precipitation (%)": "Niederschlag (%)",
+          "Forecast source": "Vorhersagequelle",
+          "us-forecast": "Wettervorhersage"
         }
       },
       "displayName": "Weather",

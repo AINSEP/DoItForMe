@@ -1,0 +1,674 @@
+{
+  "Choose a folder": {
+    "text": "Elige una carpeta",
+    "source": "5c71b8cd7822a418"
+  },
+  "Folders workspace": {
+    "text": "Espacio de carpetas",
+    "source": "3d71c73f25ecd337"
+  },
+  "Viewer": {
+    "text": "Visor",
+    "source": "678bfa6af48b17cd"
+  },
+  "Back to folder": {
+    "text": "Volver a la carpeta",
+    "source": "e7d912a762ade0ce"
+  },
+  "Go back": {
+    "text": "Volver",
+    "source": "6aadac2f2b7a6b8e"
+  },
+  "Open an item from a folder, Library, or Media.": {
+    "text": "Abre un elemento de una carpeta, la Biblioteca o Multimedia.",
+    "source": "d2edf039231b30d7"
+  },
+  "Folder and item details": {
+    "text": "Detalles de carpetas y elementos",
+    "source": "00c4ffe369db306d"
+  },
+  "Loading folders…": {
+    "text": "Cargando carpetas…",
+    "source": "d0aa0da7a562a85f"
+  },
+  "No folders yet": {
+    "text": "Todavía no hay carpetas",
+    "source": "8a66376ee6fc6abf"
+  },
+  "Create a folder to organize your items.": {
+    "text": "Crea una carpeta para organizar tus elementos.",
+    "source": "f3bbed297be074b9"
+  },
+  "Drop files here or add items from Library or Media.": {
+    "text": "Suelta archivos aquí o añade elementos de la Biblioteca o Multimedia.",
+    "source": "2f25888822c96a72"
+  },
+  "Folder name": {
+    "text": "Nombre de la carpeta",
+    "source": "14d34edf50ef6c87"
+  },
+  "Create folder": {
+    "text": "Crear carpeta",
+    "source": "82b9e1ef0b404cf1"
+  },
+  "Folder created.": {
+    "text": "Carpeta creada.",
+    "source": "f322290c6ccaaae0"
+  },
+  "Folder renamed.": {
+    "text": "Se cambió el nombre de la carpeta.",
+    "source": "0b4988ba7eb2c763"
+  },
+  "Folder moved to Trash.": {
+    "text": "Se movió la carpeta a la papelera.",
+    "source": "fadf96e8fb07db98"
+  },
+  "Actions for {name}": {
+    "text": "Acciones para {name}",
+    "source": "aac6defa1846338b"
+  },
+  "Add from Library/Media": {
+    "text": "Añadir desde Biblioteca o Multimedia",
+    "source": "61c0d950d18c5219"
+  },
+  "Close panel": {
+    "text": "Cerrar panel",
+    "source": "a600b900f83db6cb"
+  },
+  "Item source": {
+    "text": "Origen de los elementos",
+    "source": "7408a30d8c02fef9"
+  },
+  "Available items": {
+    "text": "Elementos disponibles",
+    "source": "81a3d8dcbd9431c7"
+  },
+  "No available items": {
+    "text": "No hay elementos disponibles",
+    "source": "adfaee4ae08349eb"
+  },
+  "Search available items": {
+    "text": "Buscar elementos disponibles",
+    "source": "908867fad05f625d"
+  },
+  "Add items": {
+    "text": "Añadir elementos",
+    "source": "13583d03136d8481"
+  },
+  "Add {count} selected": {
+    "text": "Añadir {count} seleccionados",
+    "source": "2ec08b2b9ff9d00f"
+  },
+  "Items added.": {
+    "text": "Elementos añadidos.",
+    "source": "d9146ae7446b7805"
+  },
+  "Remove from folder": {
+    "text": "Quitar de la carpeta",
+    "source": "c6f8b1e1fd1080d1"
+  },
+  "Reference removed.": {
+    "text": "Referencia eliminada.",
+    "source": "7e9643c18b2f3d9a"
+  },
+  "Upload complete.": {
+    "text": "Carga completada.",
+    "source": "c357281aacb273a6"
+  },
+  "Search folders and items": {
+    "text": "Buscar carpetas y elementos",
+    "source": "b764454bd3d18fc6"
+  },
+  "Search all folders": {
+    "text": "Buscar en todas las carpetas",
+    "source": "169fb6354f56e3b4"
+  },
+  "Try another search or label.": {
+    "text": "Prueba otra búsqueda o etiqueta.",
+    "source": "798cc53ef82c9e44"
+  },
+  "Filter by label": {
+    "text": "Filtrar por etiqueta",
+    "source": "fe55a644eaeb8628"
+  },
+  "All labels": {
+    "text": "Todas las etiquetas",
+    "source": "3e8340066184126c"
+  },
+  "Labels": {
+    "text": "Etiquetas",
+    "source": "934b8899c3d918d4"
+  },
+  "Label": {
+    "text": "Etiqueta",
+    "source": "0e66373f45dcf3dd"
+  },
+  "Add label": {
+    "text": "Añadir etiqueta",
+    "source": "e3488b9096633f44"
+  },
+  "Label added.": {
+    "text": "Etiqueta añadida.",
+    "source": "2a5212ac4bb0a751"
+  },
+  "Remove label {label}": {
+    "text": "Quitar la etiqueta {label}",
+    "source": "a5c8e2bdbe422b64"
+  },
+  "Label removed.": {
+    "text": "Etiqueta eliminada.",
+    "source": "ca6014bb470e94bf"
+  },
+  "Use up to 20 labels.": {
+    "text": "Usa hasta 20 etiquetas.",
+    "source": "d9e90a225b2aaff2"
+  },
+  "No folder": {
+    "text": "Sin carpeta",
+    "source": "ca98f4c7bf9dab8a"
+  },
+  "Items": {
+    "text": "Elementos",
+    "source": "fb8e7a1a3cb7b25d"
+  },
+  "Updated": {
+    "text": "Actualizado",
+    "source": "3a5ecca188c0579c"
+  },
+  "Ascending": {
+    "text": "Ascendente",
+    "source": "77184595bde3befc"
+  },
+  "Descending": {
+    "text": "Descendente",
+    "source": "79479a6c76d8416a"
+  },
+  "Searching…": {
+    "text": "Buscando…",
+    "source": "c31723ab330289fe"
+  },
+  "Download file": {
+    "text": "Descargar archivo",
+    "source": "9de4149fb9716cfc"
+  },
+  "File details": {
+    "text": "Detalles del archivo",
+    "source": "1c55b4b480437b49"
+  },
+  "Collapse viewer sheet": {
+    "text": "Contraer el panel inferior",
+    "source": "7b56737999a27b63"
+  },
+  "Expand viewer sheet": {
+    "text": "Expandir el panel inferior",
+    "source": "fadc05b8dfcdafb3"
+  },
+  "Viewer tools": {
+    "text": "Herramientas del visor",
+    "source": "13f2d33aab24c574"
+  },
+  "Close details panel": {
+    "text": "Cerrar el panel de detalles",
+    "source": "c89401adf57129e2"
+  },
+  "Show file details": {
+    "text": "Mostrar detalles del archivo",
+    "source": "7bdb795ca1b0c34b"
+  },
+  "Hide file details": {
+    "text": "Ocultar detalles del archivo",
+    "source": "e80b51a5ae48bcc5"
+  },
+  "PDF document": {
+    "text": "Documento PDF",
+    "source": "64d53e2838247a21"
+  },
+  "PNG image": {
+    "text": "Imagen PNG",
+    "source": "6ef9788d38d36846"
+  },
+  "JPEG image": {
+    "text": "Imagen JPEG",
+    "source": "2e55a0ccb99e4b92"
+  },
+  "GIF image": {
+    "text": "Imagen GIF",
+    "source": "073dc2ec13bf9f88"
+  },
+  "WebP image": {
+    "text": "Imagen WebP",
+    "source": "0770804a799cab1b"
+  },
+  "SVG image": {
+    "text": "Imagen SVG",
+    "source": "8592788575ccfb20"
+  },
+  "HEIC image": {
+    "text": "Imagen HEIC",
+    "source": "b40dcee3c8528ef6"
+  },
+  "Plain text": {
+    "text": "Texto sin formato",
+    "source": "cf4166250b80a26c"
+  },
+  "Markdown document": {
+    "text": "Documento Markdown",
+    "source": "00271ff95f278461"
+  },
+  "Web page": {
+    "text": "Página web",
+    "source": "fae9f11dea030429"
+  },
+  "CSV spreadsheet": {
+    "text": "Hoja de cálculo CSV",
+    "source": "8c9ef8a8b246dc12"
+  },
+  "JSON data": {
+    "text": "Datos JSON",
+    "source": "db1c956ccb43667b"
+  },
+  "Word document": {
+    "text": "Documento de Word",
+    "source": "10eea543983323e9"
+  },
+  "Excel spreadsheet": {
+    "text": "Hoja de cálculo de Excel",
+    "source": "834d3f58272afeb9"
+  },
+  "PowerPoint presentation": {
+    "text": "Presentación de PowerPoint",
+    "source": "a82c80e4d90f1e60"
+  },
+  "ZIP archive": {
+    "text": "Archivo ZIP",
+    "source": "230f0e709e4f38ca"
+  },
+  "MP3 audio": {
+    "text": "Audio MP3",
+    "source": "47c3e221d78af900"
+  },
+  "WAV audio": {
+    "text": "Audio WAV",
+    "source": "7c0d0be8254ae959"
+  },
+  "M4A audio": {
+    "text": "Audio M4A",
+    "source": "fcb82a6769643261"
+  },
+  "MP4 video": {
+    "text": "Vídeo MP4",
+    "source": "1f5265d4bfbb0b6b"
+  },
+  "QuickTime video": {
+    "text": "Vídeo de QuickTime",
+    "source": "5acb3e41d5ecc893"
+  },
+  "WebM video": {
+    "text": "Vídeo WebM",
+    "source": "d57684b56de85143"
+  },
+  "Audio player": {
+    "text": "Reproductor de audio",
+    "source": "27f5a3997c1e3aa4"
+  },
+  "Playback is unavailable for this file format.": {
+    "text": "Este formato de archivo no se puede reproducir.",
+    "source": "745a6fa9d81676bf"
+  },
+  "Confirm move to Trash": {
+    "text": "Confirmar envío a la papelera",
+    "source": "a712c4aecf03e54e"
+  },
+  "1 item": {
+    "text": "1 elemento",
+    "source": "d1ecad4ae1d1a4ce"
+  },
+  "{count} items": {
+    "text": "{count} elementos",
+    "source": "f65216b3ac8c5249"
+  },
+  "{selected} of {count} selected": {
+    "text": "{selected} de {count} seleccionados",
+    "source": "a4d20a36082ee885"
+  },
+  "Added 1 file.": {
+    "text": "Se añadió 1 archivo.",
+    "source": "02fa772bc91a4e00"
+  },
+  "Added {count} files.": {
+    "text": "Se añadieron {count} archivos.",
+    "source": "24e8a05152222eba"
+  },
+  "Audio": {
+    "text": "Audio",
+    "source": "bc1b88907d3b748a"
+  },
+  "Video": {
+    "text": "Vídeo",
+    "source": "d534be829e32196b"
+  },
+  "PDF": {
+    "text": "PDF",
+    "source": "1d393b0081b632c5"
+  },
+  "Presentation": {
+    "text": "Presentación",
+    "source": "5d5ee15775006a81"
+  },
+  "Folder": {
+    "text": "Carpeta",
+    "source": "74ccd43303847f26"
+  },
+  "Folders": {
+    "text": "Carpetas",
+    "source": "c4d6bb200f4c058a"
+  },
+  "Date modified": {
+    "text": "Fecha de modificación",
+    "source": "eb5e7a5e3d6890dc"
+  },
+  "Where": {
+    "text": "Ubicación",
+    "source": "1daaa38f33cd860e"
+  },
+  "View": {
+    "text": "Vista",
+    "source": "dcc839a4015c4b7d"
+  },
+  "View as list": {
+    "text": "Ver como lista",
+    "source": "8ff801dc62ee86f0"
+  },
+  "View as icons": {
+    "text": "Ver como iconos",
+    "source": "2736973312ed3c2b"
+  },
+  "Sort by name": {
+    "text": "Ordenar por nombre",
+    "source": "588a08236c7e51e2"
+  },
+  "Sort by kind": {
+    "text": "Ordenar por tipo",
+    "source": "38f1d29f6267fb45"
+  },
+  "Sort by size": {
+    "text": "Ordenar por tamaño",
+    "source": "b5fa7af9eb885631"
+  },
+  "Sort by date modified": {
+    "text": "Ordenar por fecha de modificación",
+    "source": "d9349cb0836c8d51"
+  },
+  "New folder": {
+    "text": "Nueva carpeta",
+    "source": "cf28f49ec597a6ed"
+  },
+  "untitled folder": {
+    "text": "carpeta sin título",
+    "source": "addfc2c58bd0400f"
+  },
+  "New name": {
+    "text": "Nombre nuevo",
+    "source": "04eea2a4ae80ebbe"
+  },
+  "Upload files": {
+    "text": "Subir archivos",
+    "source": "4118deee6e13aa90"
+  },
+  "Upload files…": {
+    "text": "Subir archivos…",
+    "source": "94efca7bf1d5569a"
+  },
+  "Enclosing folder": {
+    "text": "Carpeta contenedora",
+    "source": "a38d18f1f4cf07c4"
+  },
+  "Folder path": {
+    "text": "Ruta de la carpeta",
+    "source": "98bca2fab915abe0"
+  },
+  "Files (top level)": {
+    "text": "Archivos (nivel superior)",
+    "source": "f8f8a7d9f27f9fff"
+  },
+  "Destination folder": {
+    "text": "Carpeta de destino",
+    "source": "e5cc0d5cbec38423"
+  },
+  "Move": {
+    "text": "Mover",
+    "source": "6ecc3df6bffdd06c"
+  },
+  "Move 1 item": {
+    "text": "Mover 1 elemento",
+    "source": "9890bb0ceb7ea903"
+  },
+  "Move {count} items": {
+    "text": "Mover {count} elementos",
+    "source": "517dcc1622be197c"
+  },
+  "Move to…": {
+    "text": "Mover a…",
+    "source": "5af2f53c9459f1c0"
+  },
+  "Move {count} items to…": {
+    "text": "Mover {count} elementos a…",
+    "source": "71662d0e437aced7"
+  },
+  "Moved 1 item.": {
+    "text": "Se movió 1 elemento.",
+    "source": "c9658723815fd179"
+  },
+  "Moved {count} items.": {
+    "text": "Se movieron {count} elementos.",
+    "source": "4117cdc9282d9f5c"
+  },
+  "Moved 1 item to Trash.": {
+    "text": "Se movió 1 elemento a la papelera.",
+    "source": "1b3a13eada76f443"
+  },
+  "Moved {count} items to Trash.": {
+    "text": "Se movieron {count} elementos a la papelera.",
+    "source": "2f675ee713c479b0"
+  },
+  "Duplicated.": {
+    "text": "Duplicado.",
+    "source": "6e53a2ad79702eb8"
+  },
+  "File actions": {
+    "text": "Acciones de archivo",
+    "source": "fb3d7e2c77f46070"
+  },
+  "Folder color": {
+    "text": "Color de la carpeta",
+    "source": "9e0cbb9b8846fb8d"
+  },
+  "No color": {
+    "text": "Sin color",
+    "source": "e3a821f25b91a4ed"
+  },
+  "Gray": {
+    "text": "Gris",
+    "source": "0d5adda3cdccf937"
+  },
+  "Orange": {
+    "text": "Naranja",
+    "source": "78e7771b8b46e11d"
+  },
+  "Yellow": {
+    "text": "Amarillo",
+    "source": "19dd83f117525b93"
+  },
+  "Blue": {
+    "text": "Azul",
+    "source": "ec7d56a01607001e"
+  },
+  "Purple": {
+    "text": "Morado",
+    "source": "7d465fb9b9314846"
+  },
+  "Show in Library": {
+    "text": "Mostrar en la Biblioteca",
+    "source": "467b7a95a2b5c7d5"
+  },
+  "Show in Docs and Sheets": {
+    "text": "Mostrar en Documentos y Hojas",
+    "source": "99539b6956e924cc"
+  },
+  "Show in Slides": {
+    "text": "Mostrar en Diapositivas",
+    "source": "30a095c84e53ba0b"
+  },
+  "Show in Pages": {
+    "text": "Mostrar en Páginas",
+    "source": "ede50e3dd61917fc"
+  },
+  "Collapse {name}": {
+    "text": "Contraer {name}",
+    "source": "19f25826b84b030c"
+  },
+  "Expand {name}": {
+    "text": "Expandir {name}",
+    "source": "d386e9414ed2f5ee"
+  },
+  "Search everywhere": {
+    "text": "Buscar en todas partes",
+    "source": "4084088b25ca8d4b"
+  },
+  "Search this folder": {
+    "text": "Buscar en esta carpeta",
+    "source": "86326f17936bf734"
+  },
+  "Try another name, or search everywhere.": {
+    "text": "Prueba con otro nombre o busca en todas partes.",
+    "source": "5da0c482879b3596"
+  },
+  "This folder is empty": {
+    "text": "Esta carpeta está vacía",
+    "source": "3043f9fa4d316295"
+  },
+  "Drop files here, or ask the assistant to sort your files into folders.": {
+    "text": "Suelta archivos aquí o pide al asistente que ordene tus archivos en carpetas.",
+    "source": "20158ada878a45a1"
+  },
+  "Files is unavailable.": {
+    "text": "Archivos no está disponible.",
+    "source": "fa67eb9bbef3c932"
+  },
+  "Picked up {items}.": {
+    "text": "Se tomaron {items}.",
+    "source": "d0818aead59069dd"
+  },
+  "Over a folder.": {
+    "text": "Sobre una carpeta.",
+    "source": "5a242ec3ef231eb0"
+  },
+  "Not over a folder.": {
+    "text": "Fuera de una carpeta.",
+    "source": "f3dfb7c089465e9c"
+  },
+  "Dropped {items}.": {
+    "text": "Se soltaron {items}.",
+    "source": "607ea21bab79e731"
+  },
+  "Drag cancelled.": {
+    "text": "Arrastre cancelado.",
+    "source": "a7afcf65a6ae0c0c"
+  },
+  "To move files with the keyboard, use Move to in the context menu.": {
+    "text": "Para mover archivos con el teclado, usa Mover a en el menú contextual.",
+    "source": "38b37515cf546360"
+  },
+  "This item is unavailable.": {
+    "text": "Este elemento no está disponible.",
+    "source": "46275555e5f404d3"
+  },
+  "A name is required. Press Esc to keep the old name.": {
+    "text": "El nombre es obligatorio. Pulsa Esc para conservar el nombre anterior.",
+    "source": "a31bea95440b602a"
+  },
+  "Rename {name}": {
+    "text": "Cambiar el nombre de {name}",
+    "source": "e84e258ef7217296"
+  },
+  "Click to rename": {
+    "text": "Haz clic para cambiar el nombre",
+    "source": "e1a4ecc1bed73c95"
+  },
+  "File name": {
+    "text": "Nombre del archivo",
+    "source": "3efed3de9d4b5170"
+  },
+  "The extension stays the same": {
+    "text": "La extensión no cambia",
+    "source": "b69c6e5660112539"
+  },
+  "Renamed to {name}.": {
+    "text": "Nombre cambiado a {name}.",
+    "source": "b93f484a00c125ff"
+  },
+  "Edit {name}": {
+    "text": "Editar {name}",
+    "source": "2313fe21ea84567f"
+  },
+  "Move {name} to Trash": {
+    "text": "Mover {name} a la papelera",
+    "source": "8fae31b0c79f0fb2"
+  },
+  "Move to Trash?": {
+    "text": "¿Mover a la papelera?",
+    "source": "75618894ad3b54eb"
+  },
+  "Are you sure you want to delete {name}?": {
+    "text": "¿Seguro que quieres eliminar {name}?",
+    "source": "c95fd59261bed8c1"
+  },
+  "You can restore it from Trash.": {
+    "text": "Puedes restaurarlo desde la papelera.",
+    "source": "dc72492b86ef858c"
+  },
+  "Edit details": {
+    "text": "Editar detalles",
+    "source": "fd9c61ac500e5118"
+  },
+  "A name is required.": {
+    "text": "El nombre es obligatorio.",
+    "source": "54d33a418d049a92"
+  },
+  "Moved {name} to Trash.": {
+    "text": "Se movió {name} a la papelera.",
+    "source": "593dc4a2a18ba399"
+  },
+  "New folder “{name}”": {
+    "text": "Nueva carpeta «{name}»",
+    "source": "f237e6b960774998"
+  },
+  "New folder…": {
+    "text": "Nueva carpeta…",
+    "source": "6cca52922d2c71b9"
+  },
+  "Type a name for the new folder.": {
+    "text": "Escribe un nombre para la nueva carpeta.",
+    "source": "b542381c209e71ea"
+  },
+  "The folder could not be created.": {
+    "text": "No se pudo crear la carpeta.",
+    "source": "223c7d3d1dd9008a"
+  },
+  "New folder name": {
+    "text": "Nombre de la nueva carpeta",
+    "source": "489b9f7c7b087a39"
+  },
+  "Search folders": {
+    "text": "Buscar carpetas",
+    "source": "b2132d5f1a39c610"
+  },
+  "Press Enter to create it, or Esc to go back.": {
+    "text": "Pulsa Intro para crearla o Esc para volver.",
+    "source": "239e064ad2b7526d"
+  },
+  "No folders match.": {
+    "text": "Ninguna carpeta coincide.",
+    "source": "cfbf414bcac10f86"
+  }
+}

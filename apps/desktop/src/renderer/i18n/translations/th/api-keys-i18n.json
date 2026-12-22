@@ -1,0 +1,90 @@
+{
+  "Plugins": {
+    "text": "ปลั๊กอิน",
+    "source": "9514b7ff4860ead7"
+  },
+  "Close": {
+    "text": "ปิด",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Try again": {
+    "text": "ลองอีกครั้ง",
+    "source": "d8b8392e2c542950"
+  },
+  "Save": {
+    "text": "บันทึก",
+    "source": "1509f561f2416598"
+  },
+  "Connect": {
+    "text": "เชื่อมต่อ",
+    "source": "1a2303ede07493ac"
+  },
+  "Test": {
+    "text": "ทดสอบ",
+    "source": "532eaabd9574880d"
+  },
+  "Remove": {
+    "text": "นำออก",
+    "source": "c3812fc4acb861d5"
+  },
+  "Cancel": {
+    "text": "ยกเลิก",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "API key": {
+    "text": "คีย์ API",
+    "source": "16f0ee47f993d627"
+  },
+  "Works for": {
+    "text": "ใช้งานกับ",
+    "source": "dd8110e999575051"
+  },
+  "Add your API keys": {
+    "text": "เพิ่มคีย์ API ของคุณ",
+    "source": "cc1ffa6974de9947"
+  },
+  "Paste a key or sign in to connect a provider or plugin.": {
+    "text": "วางคีย์หรือลงชื่อเข้าใช้เพื่อเชื่อมต่อผู้ให้บริการหรือปลั๊กอิน",
+    "source": "f0e0dc15ffc2e37b"
+  },
+  "AI model providers": {
+    "text": "ผู้ให้บริการโมเดล AI",
+    "source": "8b38cbfb21b4e9c0"
+  },
+  "Custom keys": {
+    "text": "คีย์ที่กำหนดเอง",
+    "source": "eef6e3f53420b93e"
+  },
+  "Loading credentials…": {
+    "text": "กำลังโหลดข้อมูลรับรอง…",
+    "source": "f95763a4d76c6868"
+  },
+  "Could not load credentials.": {
+    "text": "โหลดข้อมูลรับรองไม่ได้",
+    "source": "bff6d847fea4629b"
+  },
+  "Add key": {
+    "text": "เพิ่มคีย์",
+    "source": "12626d65b219dd74"
+  },
+  "Replace key": {
+    "text": "แทนที่คีย์",
+    "source": "548dca59aca6ba0f"
+  },
+  "Key name": {
+    "text": "ชื่อคีย์",
+    "source": "6f245e973f7ecc2b"
+  },
+  "Paste your key": {
+    "text": "วางคีย์ของคุณ",
+    "source": "e3c28a4d426ddf87"
+  },
+  "Manage all secrets": {
+    "text": "จัดการข้อมูลลับทั้งหมด",
+    "source": "fc39a7a705b1ad5a"
+  },
+  "Keys are stored in your sealed vault.": {
+    "text": "คีย์จะเก็บไว้ในคลังที่ปลอดภัยของคุณ",
+    "source": "2855869f54cb914a"
+  }
+}

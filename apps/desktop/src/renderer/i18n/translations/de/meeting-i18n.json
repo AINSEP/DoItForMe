@@ -1,0 +1,126 @@
+{
+  "Kind": {
+    "text": "Art",
+    "source": "f5387f9bb6ed7031"
+  },
+  "Stop recording": {
+    "text": "Aufnahme beenden",
+    "source": "3d591e826d545919"
+  },
+  "Saving recording": {
+    "text": "Aufnahme wird gespeichert",
+    "source": "f15ef1a2514dc678"
+  },
+  "Recording saved": {
+    "text": "Aufnahme gespeichert",
+    "source": "b81274bafb79c42c"
+  },
+  "Discard microphone recording?": {
+    "text": "Mikrofonaufnahme verwerfen?",
+    "source": "dfca21a7c569a5e5"
+  },
+  "Discard recording": {
+    "text": "Aufnahme verwerfen",
+    "source": "ae9e10026615c184"
+  },
+  "Discard an unfinished microphone recording or move the saved audio to Trash. Use recording.status for the ID.": {
+    "text": "Eine unfertige Mikrofonaufnahme verwerfen oder das gespeicherte Audio in den Papierkorb verschieben. Verwende recording.status für die ID.",
+    "source": "edb599f2961a1861"
+  },
+  "Allow access to a connected microphone, then try recording again.": {
+    "text": "Erlaube den Zugriff auf ein angeschlossenes Mikrofon und versuche dann erneut aufzunehmen.",
+    "source": "5b7c67f4ff3f48a7"
+  },
+  "Could not record microphone audio.": {
+    "text": "Mikrofonaudio konnte nicht aufgenommen werden.",
+    "source": "68902acb35531441"
+  },
+  "No microphone audio was captured.": {
+    "text": "Es wurde kein Mikrofonaudio aufgezeichnet.",
+    "source": "ff862247297fb000"
+  },
+  "Could not save the microphone recording to Library.": {
+    "text": "Die Mikrofonaufnahme konnte nicht in der Bibliothek gespeichert werden.",
+    "source": "dadca50080c80c6c"
+  },
+  "The recording window closed.": {
+    "text": "Das Aufnahmefenster wurde geschlossen.",
+    "source": "ec2bf091cac2a1f1"
+  },
+  "The recording window reloaded.": {
+    "text": "Das Aufnahmefenster wurde neu geladen.",
+    "source": "99dd04fb2e3826b8"
+  },
+  "This microphone recording is unavailable.": {
+    "text": "Diese Mikrofonaufnahme ist nicht verfügbar.",
+    "source": "ce8cb3f40f86b093"
+  },
+  "This recording or transcript is unavailable.": {
+    "text": "Diese Aufnahme oder Transkription ist nicht verfügbar.",
+    "source": "6a7fcd7e51ffb1b8"
+  },
+  "Open recording in Library": {
+    "text": "Aufnahme in der Bibliothek öffnen",
+    "source": "1a69d286bd278f04"
+  },
+  "Open transcript in Library": {
+    "text": "Transkription in der Bibliothek öffnen",
+    "source": "24c81e5887c7eaa6"
+  },
+  "Transcribe recording": {
+    "text": "Aufnahme transkribieren",
+    "source": "614d0975e5037795"
+  },
+  "Speech-to-text provider": {
+    "text": "Sprache-zu-Text-Anbieter",
+    "source": "5c61bdcc105ba93d"
+  },
+  "Loading transcription providers…": {
+    "text": "Transkriptionsanbieter werden geladen…",
+    "source": "0663fd4835835ab7"
+  },
+  "Enable and connect a speech-to-text provider in Agent Plugins.": {
+    "text": "Aktiviere und verbinde einen Sprache-zu-Text-Anbieter in Agent-Plugins.",
+    "source": "7c19918bad8d4a72"
+  },
+  "Create Meeting Decision": {
+    "text": "Meeting-Entscheidung erstellen",
+    "source": "7721cd313254b235"
+  },
+  "Create To-do": {
+    "text": "To-do erstellen",
+    "source": "40e20840bd823522"
+  },
+  "Dismiss Action Item": {
+    "text": "Aktionspunkt verwerfen",
+    "source": "6496df27991b2f9b"
+  },
+  "Approve proposal?": {
+    "text": "Vorschlag genehmigen?",
+    "source": "ebb76454e2859048"
+  },
+  "Dismiss proposal?": {
+    "text": "Vorschlag verwerfen?",
+    "source": "e16c85e7dea771a4"
+  },
+  "Dismiss proposal": {
+    "text": "Vorschlag verwerfen",
+    "source": "3b72ea19589b3a18"
+  },
+  "Meeting decision created.": {
+    "text": "Meeting-Entscheidung erstellt.",
+    "source": "7973e04018d04882"
+  },
+  "Previous proposals": {
+    "text": "Vorherige Vorschläge",
+    "source": "7a33d8c3aecd3fd8"
+  },
+  "Next proposals": {
+    "text": "Nächste Vorschläge",
+    "source": "1875f56dafc845fb"
+  },
+  "{first}–{last} of {total}": {
+    "text": "{first}–{last} von {total}",
+    "source": "064f204669580161"
+  }
+}

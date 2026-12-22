@@ -1,0 +1,1034 @@
+{
+  "Text": {
+    "text": "Text",
+    "source": "71988c4d8e0803ba"
+  },
+  "Label": {
+    "text": "Bezeichnung",
+    "source": "0e66373f45dcf3dd"
+  },
+  "Widget": {
+    "text": "Widget",
+    "source": "7dd7a28c2ff9e308"
+  },
+  "Unpin": {
+    "text": "Lösen",
+    "source": "ee3c716130546a45"
+  },
+  "Pinned": {
+    "text": "Angeheftet",
+    "source": "f20c879465551f0d"
+  },
+  "Canvas": {
+    "text": "Leinwand",
+    "source": "3824a9f4dafe92c6"
+  },
+  "Nothing drawn yet — ask the assistant.": {
+    "text": "Noch nichts gezeichnet — fragen Sie den Assistenten.",
+    "source": "3e3a4424b797ca11"
+  },
+  "Widget content": {
+    "text": "Widget-Inhalt",
+    "source": "e8f3c1d16ed48890"
+  },
+  "Grid": {
+    "text": "Raster",
+    "source": "0d7d12ac624c66e6"
+  },
+  "Form": {
+    "text": "Formular",
+    "source": "2e0e960ab3204127"
+  },
+  "Timeline": {
+    "text": "Zeitleiste",
+    "source": "9dcff98e275f0cb9"
+  },
+  "Actions": {
+    "text": "Aktionen",
+    "source": "ff8059dc6752afdd"
+  },
+  "Page title": {
+    "text": "Seitentitel",
+    "source": "02660ffe391c0147"
+  },
+  "Trash is empty.": {
+    "text": "Der Papierkorb ist leer.",
+    "source": "4ff140671613ca58"
+  },
+  "Loading template…": {
+    "text": "Vorlage wird geladen…",
+    "source": "6f02c69b6f149347"
+  },
+  "Custom": {
+    "text": "Benutzerdefiniert",
+    "source": "494ca78f7374e46f"
+  },
+  "Page": {
+    "text": "Seite",
+    "source": "0a30a815d67d7dd2"
+  },
+  "Unsaved changes": {
+    "text": "Nicht gespeicherte Änderungen",
+    "source": "a710c2b90913b537"
+  },
+  "The Jini Playground page is missing.": {
+    "text": "Die Jini-Playground-Seite fehlt.",
+    "source": "1af19cb1373949fc"
+  },
+  "Loading Playground…": {
+    "text": "Playground wird geladen…",
+    "source": "fa68d4583f0c72c8"
+  },
+  "Could not load saved visualizations.": {
+    "text": "Gespeicherte Visualisierungen konnten nicht geladen werden.",
+    "source": "7adb30363f61e8ca"
+  },
+  "Saved charts": {
+    "text": "Gespeicherte Diagramme",
+    "source": "aadc935a56d4d8cc"
+  },
+  "Open view": {
+    "text": "Ansicht öffnen",
+    "source": "eb58d4dcc09cf5e9"
+  },
+  "Save view": {
+    "text": "Ansicht speichern",
+    "source": "2115387503f6d98d"
+  },
+  "Pin to sidebar": {
+    "text": "An Seitenleiste anheften",
+    "source": "d5112330c62b1d4f"
+  },
+  "Undo edit": {
+    "text": "Bearbeitung rückgängig machen",
+    "source": "853c87830a81f23e"
+  },
+  "Opening view…": {
+    "text": "Ansicht wird geöffnet…",
+    "source": "589bcbbf4984c3e9"
+  },
+  "Views are unavailable.": {
+    "text": "Ansichten sind nicht verfügbar.",
+    "source": "7a4759461bb1f324"
+  },
+  "Could not update this view.": {
+    "text": "Diese Ansicht konnte nicht aktualisiert werden.",
+    "source": "b30434ffa8721a03"
+  },
+  "editable views": {
+    "text": "bearbeitbare Ansichten",
+    "source": "bf49670c774db114"
+  },
+  "View tabs": {
+    "text": "Ansichts-Tabs",
+    "source": "38809db6c3d84ca9"
+  },
+  "Waiting for bound data.": {
+    "text": "Warte auf gebundene Daten.",
+    "source": "28508f9617284a18"
+  },
+  "This component has invalid properties.": {
+    "text": "Diese Komponente hat ungültige Eigenschaften.",
+    "source": "ad0cc15bb1221a83"
+  },
+  "Refresh data": {
+    "text": "Daten aktualisieren",
+    "source": "894c866ae13774e4"
+  },
+  "Task results": {
+    "text": "Aufgabenergebnisse",
+    "source": "aa77e9c22958400d"
+  },
+  "The binding path is missing in the source response.": {
+    "text": "Der Bindungspfad fehlt in der Antwort der Quelle.",
+    "source": "b9d7dea0375e2b9d"
+  },
+  "The binding result does not match this component slot.": {
+    "text": "Das Bindungsergebnis passt nicht zu diesem Komponenten-Slot.",
+    "source": "635ec09e07f03cd4"
+  },
+  "Could not apply the change.": {
+    "text": "Die Änderung konnte nicht angewendet werden.",
+    "source": "537af5879f1a6f6e"
+  },
+  "Action completed.": {
+    "text": "Aktion abgeschlossen.",
+    "source": "d466be6feb6e54b2"
+  },
+  "Load": {
+    "text": "Laden",
+    "source": "8a6bdb6b18da586f"
+  },
+  "from": {
+    "text": "von",
+    "source": "75857a45899985be"
+  },
+  "Untitled view": {
+    "text": "Unbenannte Ansicht",
+    "source": "c4eea385f3e1c350"
+  },
+  "Total": {
+    "text": "Gesamt",
+    "source": "c9b3c38247f744e1"
+  },
+  "Enter Markdown here.": {
+    "text": "Markdown hier eingeben.",
+    "source": "58e2d5f2f7d068c1"
+  },
+  "Apply": {
+    "text": "Anwenden",
+    "source": "31e392d1c0378bec"
+  },
+  "First item": {
+    "text": "Erstes Element",
+    "source": "d029c624dafdf711"
+  },
+  "Event": {
+    "text": "Ereignis",
+    "source": "4e1f49a9c8ae8a15"
+  },
+  "Component": {
+    "text": "Komponente",
+    "source": "ce54f0e22dbb39de"
+  },
+  "Add component": {
+    "text": "Komponente hinzufügen",
+    "source": "4aa30e90d01d292a"
+  },
+  "schema": {
+    "text": "Schema",
+    "source": "df0ad6e43880f09c"
+  },
+  "A newer revision is available.": {
+    "text": "Eine neuere Revision ist verfügbar.",
+    "source": "b002ede324620c89"
+  },
+  "Load latest and discard draft": {
+    "text": "Neueste laden und Entwurf verwerfen",
+    "source": "c5942d8d7b4eb4d1"
+  },
+  "View JSON": {
+    "text": "Ansichts-JSON",
+    "source": "e1e949a42fd3875e"
+  },
+  "Save edits": {
+    "text": "Änderungen speichern",
+    "source": "54dfca8094f16caa"
+  },
+  "Create view": {
+    "text": "Ansicht erstellen",
+    "source": "df6f585b07688d56"
+  },
+  "Image description": {
+    "text": "Bildbeschreibung",
+    "source": "42d964c12dfe09ef"
+  },
+  "Example": {
+    "text": "Beispiel",
+    "source": "d029f87e3d80f8fd"
+  },
+  "Before": {
+    "text": "Vorher",
+    "source": "9bb725005055412c"
+  },
+  "After": {
+    "text": "Nachher",
+    "source": "7b68fe5510851da3"
+  },
+  "Fix the view JSON before adding a component.": {
+    "text": "Korrigiere das Ansichts-JSON, bevor du eine Komponente hinzufügst.",
+    "source": "837ac8b62019a000"
+  },
+  "Could not save the view.": {
+    "text": "Die Ansicht konnte nicht gespeichert werden.",
+    "source": "8d2818e52742e964"
+  },
+  "Choose…": {
+    "text": "Auswählen…",
+    "source": "7ca41615c19be38d"
+  },
+  "{v1}, row {v2}": {
+    "text": "{v1}, Zeile {v2}",
+    "source": "73049edc3f2a30c6"
+  },
+  "Loading view…": {
+    "text": "Ansicht wird geladen…",
+    "source": "a91ca23dc6a9986f"
+  },
+  "All views": {
+    "text": "Alle Ansichten",
+    "source": "1d1257c402befbd9"
+  },
+  "Edit view": {
+    "text": "Ansicht bearbeiten",
+    "source": "a0e68be64d34cda1"
+  },
+  "Reopen the view before saving.": {
+    "text": "Öffne die Ansicht erneut, bevor du sie speicherst.",
+    "source": "6d6170ec73ccbb75"
+  },
+  "Views": {
+    "text": "Ansichten",
+    "source": "69c404591e99d86f"
+  },
+  "New view": {
+    "text": "Neue Ansicht",
+    "source": "667e1f8903d85a39"
+  },
+  "No saved views yet": {
+    "text": "Noch keine gespeicherten Ansichten",
+    "source": "861d00de83e6681c"
+  },
+  "Copy a sample, build one in New, or ask the assistant to make one.": {
+    "text": "Kopiere ein Beispiel, erstelle eine in Neu oder bitte den Assistenten, eine zu erstellen.",
+    "source": "4f5a089858564b5e"
+  },
+  "A view is a page built from your live app data, like open tasks or today’s calendar, that you can save and pin to the sidebar.": {
+    "text": "Eine Ansicht ist eine Seite aus den Live-Daten deiner App, wie offene Aufgaben oder der heutige Kalender, die du speichern und an die Seitenleiste anheften kannst.",
+    "source": "04be0a4e1abab95f"
+  },
+  "Views sections": {
+    "text": "Ansichtsbereiche",
+    "source": "1648ef15a90b6afb"
+  },
+  "Samples": {
+    "text": "Beispiele",
+    "source": "bc228b269ce0d87f"
+  },
+  "Back to saved views": {
+    "text": "Zurück zu gespeicherten Ansichten",
+    "source": "2410b117c89d3bb2"
+  },
+  "This is an unsaved copy. Change it with Edit canvas, then Save to Views to keep it.": {
+    "text": "Dies ist eine ungespeicherte Kopie. Bearbeite sie mit „Zeichenfläche bearbeiten“ und nutze dann „In Ansichten speichern“, um sie zu behalten.",
+    "source": "3cdcc7bdc9da5b6c"
+  },
+  "Start from a blank view, or copy a sample and change it.": {
+    "text": "Starte mit einer leeren Ansicht oder kopiere ein Beispiel und ändere es.",
+    "source": "c7433bbe3847a3dc"
+  },
+  "Start a blank view": {
+    "text": "Leere Ansicht starten",
+    "source": "0cf9fea95e64c263"
+  },
+  "Browse samples": {
+    "text": "Beispiele durchsuchen",
+    "source": "36cfe910fd378fcc"
+  },
+  "View moved to Trash.": {
+    "text": "Ansicht in den Papierkorb verschoben.",
+    "source": "48c7c5487ebb9bad"
+  },
+  "Ready-made examples. Using one makes your own copy in New; the sample stays as it is.": {
+    "text": "Fertige Beispiele. Wenn du eines verwendest, wird deine eigene Kopie in Neu erstellt; das Beispiel bleibt unverändert.",
+    "source": "fbc6b805b07d9fe9"
+  },
+  "Use this sample": {
+    "text": "Dieses Beispiel verwenden",
+    "source": "e1739508f2a05690"
+  },
+  "Could not copy this sample.": {
+    "text": "Dieses Beispiel konnte nicht kopiert werden.",
+    "source": "beaacda7a17b03cf"
+  },
+  "Tasks due this week": {
+    "text": "Diese Woche fällige Aufgaben",
+    "source": "a695f291e72fac96"
+  },
+  "Every open task due this week, soonest first.": {
+    "text": "Alle offenen Aufgaben, die diese Woche fällig sind, die nächste zuerst.",
+    "source": "91f969c06f70e0c6"
+  },
+  "Today at a glance": {
+    "text": "Heute auf einen Blick",
+    "source": "fddaedb997f21f8e"
+  },
+  "Today's calendar next to the tasks due today.": {
+    "text": "Der heutige Kalender neben den heute fälligen Aufgaben.",
+    "source": "55fe009724e83d3c"
+  },
+  "Overdue tasks": {
+    "text": "Überfällige Aufgaben",
+    "source": "f85955213f9f7996"
+  },
+  "Open tasks past their due date, so nothing slips.": {
+    "text": "Offene Aufgaben nach ihrem Fälligkeitsdatum, damit nichts durchrutscht.",
+    "source": "ce3884c277ec1638"
+  },
+  "Weekly review checklist": {
+    "text": "Checkliste für den Wochenrückblick",
+    "source": "d397083aa41fca1c"
+  },
+  "A short checklist you tick through every Friday.": {
+    "text": "Eine kurze Checkliste, die du jeden Freitag durchgehst.",
+    "source": "5e86cd8a95a6d49a"
+  },
+  "No saved pages yet": {
+    "text": "Noch keine gespeicherten Seiten",
+    "source": "9df0bf37b85df450"
+  },
+  "Could not load saved views.": {
+    "text": "Gespeicherte Ansichten konnten nicht geladen werden.",
+    "source": "a4b8049076ff6251"
+  },
+  "Could not update the view.": {
+    "text": "Die Ansicht konnte nicht aktualisiert werden.",
+    "source": "0d192f8b8fd1b35c"
+  },
+  "Could not refresh this slot.": {
+    "text": "Dieser Bereich konnte nicht aktualisiert werden.",
+    "source": "94372957e9c9fcae"
+  },
+  "Could not open the view.": {
+    "text": "Die Ansicht konnte nicht geöffnet werden.",
+    "source": "5318d4ca2c9efd70"
+  },
+  "Ask the assistant to build anything — try “Show a pie chart of my data.”": {
+    "text": "Bitte den Assistenten, etwas zu erstellen – zum Beispiel „Zeig ein Kreisdiagramm meiner Daten“.",
+    "source": "6f64ccdfeb51f552"
+  },
+  "Load {title} from {host}": {
+    "text": "{title} von {host} laden",
+    "source": "8532a4d26e5b1a4c"
+  },
+  "{component} schema": {
+    "text": "Schema von {component}",
+    "source": "d183db43921a6ca5"
+  },
+  "Pinned views": {
+    "text": "Angeheftete Ansichten",
+    "source": "911ccc5a3bac7049"
+  },
+  "Saved views": {
+    "text": "Gespeicherte Ansichten",
+    "source": "81184cb517eda985"
+  },
+  "Open and edit saved views.": {
+    "text": "Gespeicherte Ansichten öffnen und bearbeiten.",
+    "source": "edd00a5a04e10d4a"
+  },
+  "Stack": {
+    "text": "Stapel",
+    "source": "e551641242ce7246"
+  },
+  "Tabs": {
+    "text": "Registerkarten",
+    "source": "8e5ea509893e6dfd"
+  },
+  "Card": {
+    "text": "Karte",
+    "source": "be3702e3f1af559a"
+  },
+  "Statistic": {
+    "text": "Statistik",
+    "source": "855c126e96f97f40"
+  },
+  "Data table": {
+    "text": "Datentabelle",
+    "source": "22c75109af01beb1"
+  },
+  "Chart": {
+    "text": "Diagramm",
+    "source": "3e5b90ae053ff3e7"
+  },
+  "Button": {
+    "text": "Schaltfläche",
+    "source": "707eab0c23ecbf6e"
+  },
+  "Date and time": {
+    "text": "Datum und Uhrzeit",
+    "source": "a079c3bbe23a4253"
+  },
+  "Calendar": {
+    "text": "Kalender",
+    "source": "d5d0a30b517e3bea"
+  },
+  "Badge": {
+    "text": "Abzeichen",
+    "source": "002474e368210827"
+  },
+  "Text comparison": {
+    "text": "Textvergleich",
+    "source": "0c63b325cb922b9e"
+  },
+  "MCP widget": {
+    "text": "MCP-Widget",
+    "source": "4a68efa73f04aadb"
+  },
+  "Bindings": {
+    "text": "Verknüpfungen",
+    "source": "7697ab84cd811cc9"
+  },
+  "Use the widget’s declared binding slots.": {
+    "text": "Verwende die vom Widget deklarierten Verknüpfungsfelder.",
+    "source": "57984927986a472c"
+  },
+  "Bindable slots include {value1}.": {
+    "text": "Zu den verknüpfbaren Feldern gehören {value1}.",
+    "source": "5d4a3b6a8526971d"
+  },
+  "Configure {component}": {
+    "text": "{component} konfigurieren",
+    "source": "cbb609b06ebb2c01"
+  },
+  "Component label": {
+    "text": "Komponentenbezeichnung",
+    "source": "b240e1cad8d4a708"
+  },
+  "Editor title": {
+    "text": "Editor-Titel",
+    "source": "82681ef74bc7d92a"
+  },
+  "Properties": {
+    "text": "Eigenschaften",
+    "source": "ae43692b2a310b8e"
+  },
+  "Apply component changes": {
+    "text": "Komponentenänderungen übernehmen",
+    "source": "3480849de8da6087"
+  },
+  "Edit {id}": {
+    "text": "{id} bearbeiten",
+    "source": "31bdc86a63e0b839"
+  },
+  "Move block up": {
+    "text": "Block nach oben verschieben",
+    "source": "cc6fc79ab665881c"
+  },
+  "Move block down": {
+    "text": "Block nach unten verschieben",
+    "source": "df6c593c35d7f265"
+  },
+  "Remove block": {
+    "text": "Block entfernen",
+    "source": "50789882cb44cfc0"
+  },
+  "Open JSON editor": {
+    "text": "JSON-Editor öffnen",
+    "source": "5c31d257911c6e7c"
+  },
+  "Save layout": {
+    "text": "Layout speichern",
+    "source": "26ac39b198ea73b7"
+  },
+  "Cancel editing": {
+    "text": "Bearbeitung abbrechen",
+    "source": "d07a5a690b140a86"
+  },
+  "Adding to": {
+    "text": "Hinzufügen zu",
+    "source": "99c2e87331e7037f"
+  },
+  ". Select a component to change the insertion point.": {
+    "text": ". Wähle eine Komponente, um den Einfügepunkt zu ändern.",
+    "source": "7fa9ca9ea184ebc9"
+  },
+  "This page has a newer revision.": {
+    "text": "Diese Seite hat eine neuere Version.",
+    "source": "bc0d24f55971c56f"
+  },
+  "Open canvas editor": {
+    "text": "Arbeitsflächen-Editor öffnen",
+    "source": "325ce058947cf8ae"
+  },
+  "Pin to Custom": {
+    "text": "An Benutzerdefiniert anheften",
+    "source": "7cfeb04255481d84"
+  },
+  "Edit row": {
+    "text": "Zeile bearbeiten",
+    "source": "34d6f3d8029bbe35"
+  },
+  "No records.": {
+    "text": "Keine Datensätze.",
+    "source": "95cafa3e40f5ca21"
+  },
+  "Edit record": {
+    "text": "Datensatz bearbeiten",
+    "source": "20d0af43d405945d"
+  },
+  "Save record": {
+    "text": "Datensatz speichern",
+    "source": "0ad417a9c5159014"
+  },
+  "Undo row change": {
+    "text": "Zeilenänderung rückgängig machen",
+    "source": "ee77559d03cdbb0b"
+  },
+  "Delete row": {
+    "text": "Zeile löschen",
+    "source": "5260f6b2fa9f539a"
+  },
+  "Deleted records (": {
+    "text": "Gelöschte Datensätze (",
+    "source": "a5a057107903ee81"
+  },
+  "Record": {
+    "text": "Datensatz",
+    "source": "bfdd510698ef3ccb"
+  },
+  "Restore record": {
+    "text": "Datensatz wiederherstellen",
+    "source": "3ea2d740c965a3de"
+  },
+  "Collection records appear after the binding refreshes.": {
+    "text": "Datensätze der Sammlung erscheinen, nachdem die Verknüpfung aktualisiert wurde.",
+    "source": "783daaf223a82609"
+  },
+  "Record views": {
+    "text": "Datensatzansichten",
+    "source": "4565042d96a0bdc3"
+  },
+  "Showing the first": {
+    "text": "Es werden die ersten",
+    "source": "7e92a4e10a391dc7"
+  },
+  "records for this query.": {
+    "text": "Datensätze für diese Abfrage angezeigt.",
+    "source": "f51952ed7746e855"
+  },
+  "Save name": {
+    "text": "Namen speichern",
+    "source": "b7297226fd1f4681"
+  },
+  "Undo move": {
+    "text": "Verschieben rückgängig machen",
+    "source": "e9d496c6e4b07b0b"
+  },
+  "Undo trash": {
+    "text": "Löschen rückgängig machen",
+    "source": "e1bae0e3ccb27370"
+  },
+  "Save a page from chat or add a template to get started.": {
+    "text": "Speichere eine Seite aus dem Chat oder füge eine Vorlage hinzu, um zu beginnen.",
+    "source": "d97ccc0518acc8f9"
+  },
+  "Template catalog": {
+    "text": "Vorlagenkatalog",
+    "source": "a6a0ab673d78cff4"
+  },
+  "Search templates": {
+    "text": "Vorlagen durchsuchen",
+    "source": "04b9835b977e1fc3"
+  },
+  "No matching templates or plugin pages.": {
+    "text": "Keine passenden Vorlagen oder Plugin-Seiten gefunden.",
+    "source": "89dfb7bbde771689"
+  },
+  "Editable template": {
+    "text": "Bearbeitbare Vorlage",
+    "source": "a7711575a79a3150"
+  },
+  "Plugin page": {
+    "text": "Plugin-Seite",
+    "source": "1d0ba36eb37afb9f"
+  },
+  "Requires a newer host": {
+    "text": "Erfordert eine neuere Host-Version",
+    "source": "594b4548a238c677"
+  },
+  "Preview template": {
+    "text": "Vorlagenvorschau",
+    "source": "a17fbd3af7671159"
+  },
+  "Open stub": {
+    "text": "Provisorische Seite öffnen",
+    "source": "516980bbd011d662"
+  },
+  " · Adding this template enables its bundled UI package": {
+    "text": " · Beim Hinzufügen dieser Vorlage wird ihr mitgeliefertes UI-Paket aktiviert",
+    "source": "dbf7ff954f922812"
+  },
+  "Layout preview": {
+    "text": "Layoutvorschau",
+    "source": "045d7c37a6df6d3c"
+  },
+  "Components ·": {
+    "text": "Komponenten ·",
+    "source": "8dddeb855cf259d0"
+  },
+  "Collection proposal ·": {
+    "text": "Sammlungsvorschlag ·",
+    "source": "6af4ddaed8a2dc46"
+  },
+  " · Required": {
+    "text": " · Erforderlich",
+    "source": "1fbeb5789f10c94f"
+  },
+  " · Default {value1}": {
+    "text": " · Standard: {value1}",
+    "source": "469fc5c1dd57e3ad"
+  },
+  "Template review": {
+    "text": "Vorlagenüberprüfung",
+    "source": "21a2a1a2b0c37d3d"
+  },
+  "Back to template catalog": {
+    "text": "Zurück zum Vorlagenkatalog",
+    "source": "e1f968954ec64fc7"
+  },
+  "Add to Custom": {
+    "text": "Zu Benutzerdefiniert hinzufügen",
+    "source": "532a04da1e2ff80b"
+  },
+  "Manage pages": {
+    "text": "Seiten verwalten",
+    "source": "102cd0c01bbdcea6"
+  },
+  "New page": {
+    "text": "Neue Seite",
+    "source": "40126b0e9d2e5f2f"
+  },
+  "Import JSON": {
+    "text": "JSON importieren",
+    "source": "12dd2e2eda810d06"
+  },
+  "Custom pages": {
+    "text": "Benutzerdefinierte Seiten",
+    "source": "ffe911248c62dd97"
+  },
+  "Saved pages": {
+    "text": "Gespeicherte Seiten",
+    "source": "f25f7e99795c3cb7"
+  },
+  "Create page": {
+    "text": "Seite erstellen",
+    "source": "29a809193ae613aa"
+  },
+  "Outcome unknown": {
+    "text": "Ergebnis unbekannt",
+    "source": "164557364fc9e34f"
+  },
+  ". The provider may have accepted the request. This payload is blocked from retry.": {
+    "text": ". Der Anbieter hat die Anfrage möglicherweise angenommen. Diese Nutzlast ist von einem erneuten Versuch ausgeschlossen.",
+    "source": "9dda67ed6ac73a23"
+  },
+  "Applied": {
+    "text": "Angewendet",
+    "source": "0c79a9c222840ed0"
+  },
+  ". The simulated provider acknowledged the request.": {
+    "text": ". Der simulierte Anbieter hat die Anfrage bestätigt.",
+    "source": "55f204fd28d487c5"
+  },
+  "This is a simulated provider. Approving submits the exact payload below once.": {
+    "text": "Dies ist ein simulierter Anbieter. Beim Genehmigen werden die exakten unten stehenden Daten einmalig übermittelt.",
+    "source": "320f8a292fe4598b"
+  },
+  "Approve page action": {
+    "text": "Seitenaktion genehmigen",
+    "source": "9cad70bc2ecbe402"
+  },
+  "Page action receipt": {
+    "text": "Beleg für Seitenaktion",
+    "source": "1791f4e5d16dbf2b"
+  },
+  "Action": {
+    "text": "Aktion",
+    "source": "64cff1319d2fd2cb"
+  },
+  "Operator": {
+    "text": "Ausführender",
+    "source": "291101a07fe980e9"
+  },
+  "Receipt ID": {
+    "text": "Beleg-ID",
+    "source": "2c13d799bfbd9bca"
+  },
+  "Payload digest": {
+    "text": "Nutzlast-Prüfsumme",
+    "source": "b72213f1e28244fc"
+  },
+  "Approval expires": {
+    "text": "Genehmigung läuft ab",
+    "source": "c1c99fa715f0083c"
+  },
+  "Exact payload": {
+    "text": "Exakte Nutzlast",
+    "source": "cf8c306f734f095a"
+  },
+  "Approve and run": {
+    "text": "Genehmigen und ausführen",
+    "source": "354f979ed1b2f730"
+  },
+  "Decline action": {
+    "text": "Aktion ablehnen",
+    "source": "475b812ef5b88263"
+  },
+  "Close receipt": {
+    "text": "Beleg schließen",
+    "source": "927ed4fb2e7352e1"
+  },
+  "Document file actions": {
+    "text": "Aktionen für Dokumentdateien",
+    "source": "ef9262f01e2e86b8"
+  },
+  "Suggestion mode": {
+    "text": "Vorschlagsmodus",
+    "source": "b4e91bea1170e9cc"
+  },
+  "Save as suggestion": {
+    "text": "Als Vorschlag speichern",
+    "source": "02d49600baf927cf"
+  },
+  "Save document": {
+    "text": "Dokument speichern",
+    "source": "b568cdeff403151a"
+  },
+  "Document files": {
+    "text": "Dokumentdateien",
+    "source": "9dff4a4b5ef5a370"
+  },
+  "Save or review your changes to use file actions.": {
+    "text": "Speichere oder prüfe deine Änderungen, um Dateiaktionen zu nutzen.",
+    "source": "055d4cdea0f7d45e"
+  },
+  "Choose DOCX": {
+    "text": "DOCX auswählen",
+    "source": "37889475b09e55dd"
+  },
+  " content": {
+    "text": " Inhalt",
+    "source": "39ea9f12b17eb90a"
+  },
+  "Editor history": {
+    "text": "Editorverlauf",
+    "source": "64e40bfd68117b52"
+  },
+  "suggestion": {
+    "text": "Vorschlag",
+    "source": "650ffa82126b74c5"
+  },
+  "suggestions": {
+    "text": "Vorschläge",
+    "source": "fc7f81681c5aa7c7"
+  },
+  "Accept suggestions": {
+    "text": "Vorschläge annehmen",
+    "source": "cf09d1520740f710"
+  },
+  "Load latest and discard unsaved changes": {
+    "text": "Neueste Version laden und ungespeicherte Änderungen verwerfen",
+    "source": "d82441fa4656a495"
+  },
+  "Loading workbook controls…": {
+    "text": "Steuerelemente der Arbeitsmappe werden geladen…",
+    "source": "843fd1dca53a3f1f"
+  },
+  "Enter numeric values in the second chart column.": {
+    "text": "Gib numerische Werte in der zweiten Spalte des Diagramms ein.",
+    "source": "afc97aec9245f177"
+  },
+  "Workbook actions": {
+    "text": "Arbeitsmappen-Aktionen",
+    "source": "cdb294698ffde13d"
+  },
+  "AI fill": {
+    "text": "Mit KI ausfüllen",
+    "source": "c25bd2bdf79917fd"
+  },
+  "Export workbook": {
+    "text": "Arbeitsmappe exportieren",
+    "source": "f9fce8063236c8ce"
+  },
+  "Wait for the workbook to finish saving.": {
+    "text": "Warte, bis die Arbeitsmappe fertig gespeichert ist.",
+    "source": "e0de2ff1b0d26906"
+  },
+  "is empty.": {
+    "text": "ist leer.",
+    "source": "9298a94bac808b93"
+  },
+  "Opening workbook…": {
+    "text": "Arbeitsmappe wird geöffnet…",
+    "source": "69ed90e101909e51"
+  },
+  "Univer workbook": {
+    "text": "Univer-Arbeitsmappe",
+    "source": "e77dd363da636c5f"
+  },
+  "Retry saving workbook": {
+    "text": "Speichern der Arbeitsmappe erneut versuchen",
+    "source": "4206820cca28fd38"
+  },
+  "Search sources": {
+    "text": "Quellen durchsuchen",
+    "source": "cad97f05bed4d408"
+  },
+  "Source reference": {
+    "text": "Quellenangabe",
+    "source": "028a758b1cfca596"
+  },
+  "Choose a collection": {
+    "text": "Sammlung auswählen",
+    "source": "1babf4bdbc7d3801"
+  },
+  "Create an empty collection": {
+    "text": "Leere Sammlung erstellen",
+    "source": "151679b80ad63f4a"
+  },
+  "Workspace Library ID": {
+    "text": "Bibliotheks-ID des Arbeitsbereichs",
+    "source": "7da82f96bd1be1eb"
+  },
+  "Workspace connection ID": {
+    "text": "Verbindungs-ID des Arbeitsbereichs",
+    "source": "955a3037c16f6d15"
+  },
+  "This page has no workspace dependencies.": {
+    "text": "Diese Seite hat keine Abhängigkeiten vom Arbeitsbereich.",
+    "source": "99e2667fe9366ac3"
+  },
+  "Import page": {
+    "text": "Seite importieren",
+    "source": "6df5e60add258f44"
+  },
+  "Back to JSON": {
+    "text": "Zurück zu JSON",
+    "source": "6b3faa05d523ca82"
+  },
+  "JSON file": {
+    "text": "JSON-Datei",
+    "source": "125829d7b5018f2f"
+  },
+  "Page JSON": {
+    "text": "Seiten-JSON",
+    "source": "9c6062dc35d9e44f"
+  },
+  "Review dependencies": {
+    "text": "Abhängigkeiten prüfen",
+    "source": "5a9e05e6751c6c1f"
+  },
+  "Import page JSON": {
+    "text": "Seiten-JSON importieren",
+    "source": "04cce63f0dd5bffc"
+  },
+  "Cancel import": {
+    "text": "Import abbrechen",
+    "source": "6dd6cafb0d3f5ef8"
+  },
+  "Opening plugin page…": {
+    "text": "Plugin-Seite wird geöffnet…",
+    "source": "dc52a3e1dd88e6ab"
+  },
+  "Plugin page unavailable": {
+    "text": "Plugin-Seite nicht verfügbar",
+    "source": "7b66cd6dc89d7ac4"
+  },
+  "Open the catalog to review access for this plugin page.": {
+    "text": "Öffne den Katalog, um den Zugriff für diese Plugin-Seite zu prüfen.",
+    "source": "8f0f77b303d080c7"
+  },
+  "Host review required": {
+    "text": "Host-Überprüfung erforderlich",
+    "source": "d8683bfb40f659c3"
+  },
+  "Open plugin page": {
+    "text": "Plugin-Seite öffnen",
+    "source": "cf1a9a0e906ae298"
+  },
+  "Review access": {
+    "text": "Zugriff prüfen",
+    "source": "5ddb6f05111539f6"
+  },
+  "{title} access": {
+    "text": "Zugriff auf {title}",
+    "source": "9442b66efb937f8c"
+  },
+  "· Reviewed sandbox": {
+    "text": "· Geprüfte Sandbox",
+    "source": "1392c9b386c5894f"
+  },
+  "Requested access ·": {
+    "text": "Angeforderter Zugriff ·",
+    "source": "c51525b873741b10"
+  },
+  "Enable the plugin in Add-ons": {
+    "text": "Aktiviere das Plugin unter Erweiterungen",
+    "source": "b8925381124bd757"
+  },
+  "Revoke page access": {
+    "text": "Seitenzugriff entziehen",
+    "source": "3257611537220663"
+  },
+  "Grant page access": {
+    "text": "Seitenzugriff gewähren",
+    "source": "b09cfdb3fd157de0"
+  },
+  "Opening widget…": {
+    "text": "Widget wird geöffnet…",
+    "source": "0b5676497b23df59"
+  },
+  "Template ·": {
+    "text": "Vorlage ·",
+    "source": "287370659b2b3e18"
+  },
+  "Check for template update": {
+    "text": "Nach Vorlagen-Update suchen",
+    "source": "c784aa941e775000"
+  },
+  "The current template version is installed.": {
+    "text": "Die aktuelle Vorlagenversion ist installiert.",
+    "source": "f0ec1f0c8613b835"
+  },
+  "Template version {version}": {
+    "text": "Vorlagenversion {version}",
+    "source": "251f238a8b06d86c"
+  },
+  "Apply and keep my edits at conflicts": {
+    "text": "Anwenden und meine Änderungen bei Konflikten behalten",
+    "source": "fa6565748108fdb4"
+  },
+  "Apply template update": {
+    "text": "Vorlagen-Update anwenden",
+    "source": "6998ff08e5adab9a"
+  },
+  "Keep my version": {
+    "text": "Meine Version behalten",
+    "source": "9ccbeef14b96373e"
+  },
+  "Install as another page": {
+    "text": "Als weitere Seite installieren",
+    "source": "35019abbcc174461"
+  },
+  "resource": {
+    "text": "Ressource",
+    "source": "5de95319f17467ed"
+  },
+  "Opening": {
+    "text": "Wird geöffnet",
+    "source": "f4b13e93df077dc3"
+  },
+  "Choose a deck": {
+    "text": "Präsentation wählen",
+    "source": "f43a5327feed436b"
+  },
+  "No decks available": {
+    "text": "Keine Präsentationen verfügbar",
+    "source": "f11f683d1389b2b6"
+  },
+  "All saved pages": {
+    "text": "Alle gespeicherten Seiten",
+    "source": "cda5995a00858c75"
+  },
+  "This page is in Trash.": {
+    "text": "Diese Seite ist im Papierkorb.",
+    "source": "0ad043e8f40ec0c2"
+  },
+  "Restore page": {
+    "text": "Seite wiederherstellen",
+    "source": "d9b6a500cb3eeb71"
+  },
+  "Edit canvas": {
+    "text": "Leinwand bearbeiten",
+    "source": "aab4922458b14785"
+  },
+  "Save to Views": {
+    "text": "In Ansichten speichern",
+    "source": "09719773158a5dac"
+  },
+  "Export JSON": {
+    "text": "JSON exportieren",
+    "source": "ff25653ee9e47f2a"
+  }
+}

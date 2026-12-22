@@ -1,0 +1,118 @@
+{
+  "Close": {
+    "text": "إغلاق",
+    "source": "7d9eb7acb13e2462"
+  },
+  "Cancel": {
+    "text": "إلغاء",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Close preview": {
+    "text": "إغلاق المعاينة",
+    "source": "7d8ab368210c5ae8"
+  },
+  "Package files": {
+    "text": "ملفات الحزمة",
+    "source": "0ae7e5128ad41af5"
+  },
+  "Fullscreen": {
+    "text": "ملء الشاشة",
+    "source": "c461dbb2bab7d8bc"
+  },
+  "Exit fullscreen": {
+    "text": "الخروج من وضع ملء الشاشة",
+    "source": "37fd4e355ba33fd2"
+  },
+  "Label": {
+    "text": "التسمية",
+    "source": "0e66373f45dcf3dd"
+  },
+  "Delete": {
+    "text": "حذف",
+    "source": "e2d0a54968ead24e"
+  },
+  "Pin": {
+    "text": "تثبيت",
+    "source": "ff1cee74414621d8"
+  },
+  "Unpin": {
+    "text": "إلغاء التثبيت",
+    "source": "ee3c716130546a45"
+  },
+  "Save changes": {
+    "text": "حفظ التغييرات",
+    "source": "dd0ae7a5cbcf2339"
+  },
+  "Name": {
+    "text": "الاسم",
+    "source": "dcd1d5223f73b3a9"
+  },
+  "Enabled": {
+    "text": "مُفعّل",
+    "source": "92c1cdfdf4cb9cf6"
+  },
+  "Title": {
+    "text": "العنوان",
+    "source": "7e8cd2056da73a7f"
+  },
+  "Type": {
+    "text": "النوع",
+    "source": "baaddf70fb5d432b"
+  },
+  "Status": {
+    "text": "الحالة",
+    "source": "920e413c7d411b61"
+  },
+  "Approve": {
+    "text": "موافقة",
+    "source": "6007acbe30b2cd98"
+  },
+  "API key": {
+    "text": "مفتاح API",
+    "source": "16f0ee47f993d627"
+  },
+  "Save": {
+    "text": "حفظ",
+    "source": "1509f561f2416598"
+  },
+  "Remove": {
+    "text": "إزالة",
+    "source": "c3812fc4acb861d5"
+  },
+  "Add your API keys": {
+    "text": "أضف مفاتيح API",
+    "source": "cc1ffa6974de9947"
+  },
+  "Paste a key or sign in to connect a provider or plugin.": {
+    "text": "الصق مفتاحًا أو سجّل الدخول لتوصيل مزوّد أو إضافة.",
+    "source": "f0e0dc15ffc2e37b"
+  },
+  "AI model providers": {
+    "text": "مزوّدو نماذج الذكاء الاصطناعي",
+    "source": "8b38cbfb21b4e9c0"
+  },
+  "Custom keys": {
+    "text": "مفاتيح مخصّصة",
+    "source": "eef6e3f53420b93e"
+  },
+  "Paste your key": {
+    "text": "الصق مفتاحك",
+    "source": "e3c28a4d426ddf87"
+  },
+  "Manage all secrets": {
+    "text": "إدارة جميع الأسرار",
+    "source": "fc39a7a705b1ad5a"
+  },
+  "Keys are stored in your sealed vault.": {
+    "text": "تُحفظ المفاتيح في خزنتك المحمية.",
+    "source": "2855869f54cb914a"
+  },
+  "New task": {
+    "text": "مهمة جديدة",
+    "source": "3e992276b2298a1f"
+  },
+  "Create task": {
+    "text": "إنشاء مهمة",
+    "source": "6f541e1b25319db5"
+  }
+}

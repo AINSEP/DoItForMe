@@ -1,0 +1,18 @@
+{
+  "Stop": {
+    "text": "إيقاف",
+    "source": "cae7d57bc067a514"
+  },
+  "Time": {
+    "text": "الوقت",
+    "source": "33b93476cf597a33"
+  },
+  "Outcome": {
+    "text": "النتيجة",
+    "source": "4e80abb5b14656d4"
+  },
+  "Failed": {
+    "text": "فشل",
+    "source": "031a8f0f659df890"
+  }
+}

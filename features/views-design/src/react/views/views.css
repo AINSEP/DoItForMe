@@ -64,7 +64,7 @@
 .difm-record-board { display: flex; gap: var(--space-3); overflow-x: auto; }
 .difm-record-board > section { flex: 1 0 172px; }
 .difm-record-scroll { overflow-x: auto; }
-.difm-record-scroll table { width: 100%; text-align: left; border-spacing: 8px; }
+.difm-record-scroll table { width: 100%; text-align: start; border-spacing: 8px; }
 .difm-view-dialog {
   inline-size: min(calc(100% - 2 * var(--overlay-inset)), 640px); padding: var(--overlay-padding);
   color: var(--fg); background: var(--surface); border: 1px solid var(--border-strong);

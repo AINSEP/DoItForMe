@@ -1,0 +1,18 @@
+{
+  "Stop": {
+    "text": "Остановить",
+    "source": "cae7d57bc067a514"
+  },
+  "Time": {
+    "text": "Время",
+    "source": "33b93476cf597a33"
+  },
+  "Outcome": {
+    "text": "Результат",
+    "source": "4e80abb5b14656d4"
+  },
+  "Failed": {
+    "text": "Ошибка",
+    "source": "031a8f0f659df890"
+  }
+}

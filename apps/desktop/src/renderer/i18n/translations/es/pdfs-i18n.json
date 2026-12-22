@@ -1,0 +1,198 @@
+{
+  "PDFs": {
+    "text": "PDF",
+    "source": "211eae3ffd874bcb"
+  },
+  "PDF": {
+    "text": "PDF",
+    "source": "1d393b0081b632c5"
+  },
+  "Drop in PDFs to read, fill and sign them.": {
+    "text": "Suelta archivos PDF para leerlos, rellenarlos y firmarlos.",
+    "source": "0c5c4c3171e6ec1f"
+  },
+  "Loading PDFs…": {
+    "text": "Cargando PDF…",
+    "source": "c9c07d52ecf358ed"
+  },
+  "Assistant draft": {
+    "text": "Borrador del asistente",
+    "source": "333c710ecc62e054"
+  },
+  "Back to all PDFs": {
+    "text": "Volver a todos los PDF",
+    "source": "8279882095e51864"
+  },
+  "Choose PDFs to import": {
+    "text": "Elegir PDF para importar",
+    "source": "52785fec7b88f478"
+  },
+  "Go back": {
+    "text": "Volver",
+    "source": "6aadac2f2b7a6b8e"
+  },
+  "Download {name}": {
+    "text": "Descargar {name}",
+    "source": "c807156b8e24f0a3"
+  },
+  "Drop PDFs here": {
+    "text": "Suelta los PDF aquí",
+    "source": "77848aadad649061"
+  },
+  "Drop a PDF above to read, fill or sign it.": {
+    "text": "Suelta un PDF arriba para leerlo, rellenarlo o firmarlo.",
+    "source": "246ffa90c810350c"
+  },
+  "Importing PDFs…": {
+    "text": "Importando PDF…",
+    "source": "3a6eb3b5aea147cc"
+  },
+  "Move to Trash": {
+    "text": "Mover a la papelera",
+    "source": "9adcdf33dce13da7"
+  },
+  "Move {name} to Trash": {
+    "text": "Mover {name} a la papelera",
+    "source": "8fae31b0c79f0fb2"
+  },
+  "Move {name} to Trash? You can restore it from Trash.": {
+    "text": "¿Mover {name} a la papelera? Puedes restaurarlo desde la papelera.",
+    "source": "c044373432389651"
+  },
+  "Moved {name} to Trash.": {
+    "text": "{name} se movió a la papelera.",
+    "source": "593dc4a2a18ba399"
+  },
+  "No PDFs match your search": {
+    "text": "Ningún PDF coincide con la búsqueda",
+    "source": "9de3bfa4a7d4983d"
+  },
+  "No PDFs yet": {
+    "text": "Aún no hay PDF",
+    "source": "e0e65f78432e724e"
+  },
+  "Open the signed copy": {
+    "text": "Abrir la copia firmada",
+    "source": "d0daaf7c70349756"
+  },
+  "Open {name}": {
+    "text": "Abrir {name}",
+    "source": "f687d18152a5b541"
+  },
+  "Pages unknown": {
+    "text": "Páginas desconocidas",
+    "source": "a6b852022687539a"
+  },
+  "Ready to finish": {
+    "text": "Listo para finalizar",
+    "source": "ddc41a9de09fbb7b"
+  },
+  "Release to add these PDFs": {
+    "text": "Suelta para añadir estos PDF",
+    "source": "54e53f6399dcb06e"
+  },
+  "Rename PDF": {
+    "text": "Cambiar el nombre del PDF",
+    "source": "3fb0e9391ba9eb74"
+  },
+  "Rename {name}": {
+    "text": "Cambiar el nombre de {name}",
+    "source": "e84e258ef7217296"
+  },
+  "Rename": {
+    "text": "Cambiar nombre",
+    "source": "3064d79a295cefe4"
+  },
+  "Renamed to {name}.": {
+    "text": "Nombre cambiado a {name}.",
+    "source": "b93f484a00c125ff"
+  },
+  "Saved a copy of {name}.": {
+    "text": "Se guardó una copia de {name}.",
+    "source": "a4da42ca9bd69fb5"
+  },
+  "Search PDFs": {
+    "text": "Buscar PDF",
+    "source": "56f505c338864b73"
+  },
+  "Search by name": {
+    "text": "Buscar por nombre",
+    "source": "4ae2b33364bca975"
+  },
+  "Share {name} with the assistant": {
+    "text": "Compartir {name} con el asistente",
+    "source": "2d1f518bd54724cd"
+  },
+  "Stop sharing {name} with the assistant": {
+    "text": "Dejar de compartir {name} con el asistente",
+    "source": "f2a392ab0a15c921"
+  },
+  "Shared with the assistant": {
+    "text": "Compartido con el asistente",
+    "source": "beefafd352363a77"
+  },
+  "Signed copy": {
+    "text": "Copia firmada",
+    "source": "5b2b4c76b6cf1de7"
+  },
+  "Signed": {
+    "text": "Firmado",
+    "source": "08251562b3407a16"
+  },
+  "The assistant can now use {name}.": {
+    "text": "Ahora el asistente puede usar {name}.",
+    "source": "aedf9b473b46d166"
+  },
+  "{name} is private again.": {
+    "text": "{name} vuelve a ser privado.",
+    "source": "fba6f420779b95d1"
+  },
+  "Try another name.": {
+    "text": "Prueba con otro nombre.",
+    "source": "eebbcab349b8bfab"
+  },
+  "or click to choose files. Up to 10 at a time, 64 MB each.": {
+    "text": "o haz clic para elegir archivos. Hasta 10 a la vez, de 64 MB cada uno.",
+    "source": "fcbb6cea27895acc"
+  },
+  "{count} field to sign": {
+    "text": "{count} campo por firmar",
+    "source": "bbef21c30195736c"
+  },
+  "{count} fields to sign": {
+    "text": "{count} campos por firmar",
+    "source": "5336b757c20a576d"
+  },
+  "{count} page": {
+    "text": "{count} página",
+    "source": "49bd2f7a647f9f6c"
+  },
+  "{count} pages": {
+    "text": "{count} páginas",
+    "source": "d46e57d6ac42cf6a"
+  },
+  "Skipped {count} file that is not a PDF.": {
+    "text": "Se omitió {count} archivo que no es PDF.",
+    "source": "093d59927698b11d"
+  },
+  "Skipped {count} files that are not PDFs.": {
+    "text": "Se omitieron {count} archivos que no son PDF.",
+    "source": "1dc09ce1a3e54743"
+  },
+  "Imported {count} PDF.": {
+    "text": "Se importó {count} PDF.",
+    "source": "7fb0113bd4b2113b"
+  },
+  "Imported {count} PDFs.": {
+    "text": "Se importaron {count} PDF.",
+    "source": "14e9a2db9c520733"
+  },
+  "Cancel": {
+    "text": "Cancelar",
+    "source": "19766ed6ccb2f4a3"
+  },
+  "Name": {
+    "text": "Nombre",
+    "source": "dcd1d5223f73b3a9"
+  }
+}

@@ -1,0 +1,326 @@
+{
+  "Settings sections": {
+    "text": "Einstellungsbereiche",
+    "source": "e26d51d36781ba17"
+  },
+  "Language": {
+    "text": "Sprache",
+    "source": "a4fe65264ef7dbb3"
+  },
+  "User Interface": {
+    "text": "Benutzeroberfläche",
+    "source": "480a0f132f51e9fd"
+  },
+  "Appearance": {
+    "text": "Erscheinungsbild",
+    "source": "3907fa7f80722a6f"
+  },
+  "Color scheme": {
+    "text": "Farbschema",
+    "source": "10ee94005bb99845"
+  },
+  "System": {
+    "text": "System",
+    "source": "6725e7bbcd28f3a8"
+  },
+  "Light": {
+    "text": "Hell",
+    "source": "dbcd5e7bb7a0f538"
+  },
+  "Dark": {
+    "text": "Dunkel",
+    "source": "60acc53f13a5d1bf"
+  },
+  "Wrap tabs instead of scrolling": {
+    "text": "Tabs umbrechen statt scrollen",
+    "source": "ff5213ccbd19897b"
+  },
+  "AI agent": {
+    "text": "KI-Agent",
+    "source": "92c7d7f84c3ecbd9"
+  },
+  "Choose Local CLI or BYOK.": {
+    "text": "Wähle lokale CLI oder BYOK.",
+    "source": "207d567c2982f063"
+  },
+  "Instructions": {
+    "text": "Anweisungen",
+    "source": "934652dce41d62d3"
+  },
+  "Privacy": {
+    "text": "Datenschutz",
+    "source": "54a57c3147c49f33"
+  },
+  "Workspace": {
+    "text": "Arbeitsbereich",
+    "source": "87bb59ba2f92f2a5"
+  },
+  "Info": {
+    "text": "Info",
+    "source": "170322a32f3c35b2"
+  },
+  "No tools": {
+    "text": "Keine Tools",
+    "source": "a77bd5462a4fec62"
+  },
+  "Detected on this computer.": {
+    "text": "Auf diesem Computer erkannt.",
+    "source": "1dac7837b01f1b0a"
+  },
+  "Execution mode": {
+    "text": "Ausführungsmodus",
+    "source": "c21e7c7c38e7f923"
+  },
+  "Local CLI": {
+    "text": "Lokale CLI",
+    "source": "dcebb4200f6e0e38"
+  },
+  "BYOK": {
+    "text": "BYOK",
+    "source": "5f3435ac78a09eb5"
+  },
+  "Interface language": {
+    "text": "Sprache der Oberfläche",
+    "source": "8027f432a7fb7c27"
+  },
+  "System language": {
+    "text": "Systemsprache",
+    "source": "6ae0ffc6f1b78e87"
+  },
+  "Choose the language used throughout Do It For Me.": {
+    "text": "Wählen Sie die Sprache für Do It For Me.",
+    "source": "b554defc24683a63"
+  },
+  "Choose how Do It For Me looks on this computer.": {
+    "text": "Wählen Sie das Erscheinungsbild von Do It For Me auf diesem Computer.",
+    "source": "1928b6d4bbc43d8e"
+  },
+  "Could not load saved interface preferences.": {
+    "text": "Gespeicherte Oberflächeneinstellungen konnten nicht geladen werden.",
+    "source": "b42661a476566e19"
+  },
+  "Could not save interface preferences.": {
+    "text": "Oberflächeneinstellungen konnten nicht gespeichert werden.",
+    "source": "baedd48bc9e67852"
+  },
+  "Your CLIs": {
+    "text": "Deine CLIs",
+    "source": "1b5d9165a04242aa"
+  },
+  "Ready": {
+    "text": "Bereit",
+    "source": "5fa7aac5375c5815"
+  },
+  "Connected": {
+    "text": "Verbunden",
+    "source": "22965568d22a14ee"
+  },
+  "About": {
+    "text": "Info",
+    "source": "4efca0d10c5feb8e"
+  },
+  "Local access": {
+    "text": "Lokaler Zugriff",
+    "source": "52956997f7b372d4"
+  },
+  "Locked": {
+    "text": "Gesperrt",
+    "source": "a424e33d90931d1e"
+  },
+  "Could not update local access.": {
+    "text": "Lokaler Zugriff konnte nicht aktualisiert werden.",
+    "source": "b9deb518892b48ea"
+  },
+  "Local clients need a token. The browser uses a private cookie.": {
+    "text": "Lokale Clients benötigen ein Token. Der Browser verwendet ein privates Cookie.",
+    "source": "c793d2a41dbad1b4"
+  },
+  "Any program on this computer can call the API. Other websites are blocked.": {
+    "text": "Jedes Programm auf diesem Computer kann die API aufrufen. Andere Websites sind blockiert.",
+    "source": "6600226c5ed5adf2"
+  },
+  "Allow all local programs": {
+    "text": "Alle lokalen Programme zulassen",
+    "source": "a3451fce132d9554"
+  },
+  "Lock local access": {
+    "text": "Lokalen Zugriff sperren",
+    "source": "ff74cda04489078e"
+  },
+  "MCP bearer token for this launch": {
+    "text": "MCP-Bearer-Token für diesen Start",
+    "source": "64d5f6e4be8fddd6"
+  },
+  "Open browser Settings for the MCP token.": {
+    "text": "Öffne die Einstellungen im Browser für das MCP-Token.",
+    "source": "a10b5631ea233fe8"
+  },
+  "Local agents run on the computer hosting this workspace.": {
+    "text": "Lokale Agenten laufen auf dem Computer, der diesen Arbeitsbereich hostet.",
+    "source": "8c0c93202df4dbbc"
+  },
+  "Sign in": {
+    "text": "Anmelden",
+    "source": "bfd402b2f6f38125"
+  },
+  "Not found": {
+    "text": "Nicht gefunden",
+    "source": "e3ebaa16dd9d9b9f"
+  },
+  "Checking…": {
+    "text": "Wird geprüft…",
+    "source": "ec963ffc911b8401"
+  },
+  "Waiting for approval…": {
+    "text": "Warten auf Genehmigung…",
+    "source": "209d60ad4a224fc0"
+  },
+  "Setup required": {
+    "text": "Einrichtung erforderlich",
+    "source": "1a367c79441e13b7"
+  },
+  "Not connected": {
+    "text": "Nicht verbunden",
+    "source": "0303e18246708180"
+  },
+  "Set up": {
+    "text": "Einrichten",
+    "source": "4da10f1fbb17cac2"
+  },
+  "Set up Gemini tools": {
+    "text": "Gemini-Tools einrichten",
+    "source": "08dbaf394829831a"
+  },
+  "Setup help": {
+    "text": "Einrichtungshilfe",
+    "source": "5a8f7b27dd94b9a6"
+  },
+  "Setup help for {name}": {
+    "text": "Einrichtungshilfe für {name}",
+    "source": "1ae18cf668a5b30c"
+  },
+  "Install {name}, make sure {command} is on PATH, then select Rescan PATH.": {
+    "text": "Installiere {name}, stelle sicher, dass {command} im PATH ist, und wähle dann PATH erneut scannen.",
+    "source": "58dcc73ad3214738"
+  },
+  "Run {command} in a terminal and follow its sign-in prompts, then select Rescan PATH.": {
+    "text": "Führe {command} in einem Terminal aus, folge den Anmeldeaufforderungen und wähle dann PATH erneut scannen.",
+    "source": "a20b84d21313f206"
+  },
+  "Select for chat": {
+    "text": "Für Chat auswählen",
+    "source": "8e86d62d20f33ceb"
+  },
+  "Select {name} for chat": {
+    "text": "{name} für Chat auswählen",
+    "source": "88eccca87666b346"
+  },
+  "Selected for chat": {
+    "text": "Für Chat ausgewählt",
+    "source": "28145c101088cd93"
+  },
+  "Could not check CLI sign-in. Rescan PATH to try again.": {
+    "text": "CLI-Anmeldung konnte nicht geprüft werden. Scanne PATH erneut, um es noch einmal zu versuchen.",
+    "source": "e39fda4facfdad11"
+  },
+  "Could not change the chat engine. Try again.": {
+    "text": "Die Chat-Engine konnte nicht geändert werden. Versuche es erneut.",
+    "source": "3dc0e968a5ee97f1"
+  },
+  "Could not open API keys.": {
+    "text": "API-Schlüssel konnten nicht geöffnet werden.",
+    "source": "a082decc6fa9ec5f"
+  },
+  "Local CLI settings are unavailable.": {
+    "text": "Lokale CLI-Einstellungen sind nicht verfügbar.",
+    "source": "b17c2496d550a487"
+  },
+  "Gemini app tools": {
+    "text": "Gemini-App-Tools",
+    "source": "a619e533fc99be59"
+  },
+  "Gemini tools are connected": {
+    "text": "Gemini-Tools sind verbunden",
+    "source": "524e2ab8b7222189"
+  },
+  "Gemini tools were not connected.": {
+    "text": "Gemini-Tools wurden nicht verbunden.",
+    "source": "93d4bc55ab1c14db"
+  },
+  "Let Gemini use Do It For Me tools": {
+    "text": "Gemini die Tools von Do It For Me verwenden lassen",
+    "source": "e5af6bd208e702dd"
+  },
+  "One-time setup for the Antigravity CLI.": {
+    "text": "Einmalige Einrichtung für die Antigravity CLI.",
+    "source": "b791594186fe006f"
+  },
+  "Checking Gemini tool setup…": {
+    "text": "Gemini-Tool-Einrichtung wird geprüft…",
+    "source": "fc0a758532b27d41"
+  },
+  "Disable other Antigravity MCP servers and hooks to connect Gemini tools.": {
+    "text": "Deaktiviere andere Antigravity-MCP-Server und -Hooks, um Gemini-Tools zu verbinden.",
+    "source": "c8c3af2a98fea25c"
+  },
+  "Set Antigravity to Request Review and remove automatic command grants.": {
+    "text": "Stelle Antigravity auf Überprüfung anfordern und entferne automatische Befehlsfreigaben.",
+    "source": "102051587aa760fd"
+  },
+  "Could not read Antigravity tool settings.": {
+    "text": "Antigravity-Tool-Einstellungen konnten nicht gelesen werden.",
+    "source": "4476644bea0bdd1d"
+  },
+  "Register the Do It For Me bridge in your Antigravity settings. Each Gemini run gets its own temporary key.": {
+    "text": "Registriere die Do It For Me-Bridge in deinen Antigravity-Einstellungen. Jeder Gemini-Lauf erhält einen eigenen temporären Schlüssel.",
+    "source": "821974eaf1399b2f"
+  },
+  "Allow Gemini tools": {
+    "text": "Gemini-Tools zulassen",
+    "source": "149d3bfe376e426f"
+  },
+  "Rescan PATH": {
+    "text": "PATH erneut durchsuchen",
+    "source": "af44e2b8aae9180d"
+  },
+  "Scanning for local CLIs…": {
+    "text": "Lokale CLIs werden gesucht…",
+    "source": "141021fe998fc5eb"
+  },
+  "BYOK is unavailable in this preview": {
+    "text": "BYOK ist in dieser Vorschau nicht verfügbar",
+    "source": "aa5371557258d16f"
+  },
+  "Voice": {
+    "text": "Sprache",
+    "source": "87bf2bc08589f0bd"
+  },
+  "Available in the assistant and schedule engine pickers.": {
+    "text": "Verfügbar bei der Auswahl des Assistenten- und Zeitplan-Motors.",
+    "source": "da61177fb6005910"
+  },
+  "Save a provider key to enable the fast engine.": {
+    "text": "Speichere einen Anbieterschlüssel, um den schnellen Motor zu aktivieren.",
+    "source": "f19d45c6896eefb4"
+  },
+  "Manage saved keys in Secrets": {
+    "text": "Gespeicherte Schlüssel in Secrets verwalten",
+    "source": "9732e016e4999030"
+  },
+  "Agent Plugin guidance": {
+    "text": "Anleitung für Agent-Plugins",
+    "source": "b059bf5f9a07de98"
+  },
+  "Load the matching Agent Plugin's guidance when a request fits it, such as designing screens, making slides or generating images.": {
+    "text": "Lädt die Anleitung des passenden Agent-Plugins, wenn eine Anfrage dazu passt, etwa zum Entwerfen von Bildschirmen, Erstellen von Folien oder Generieren von Bildern.",
+    "source": "3b4195da10be896f"
+  },
+  "Automatic": {
+    "text": "Automatisch",
+    "source": "d461a493a3753877"
+  },
+  "Ask first": {
+    "text": "Zuerst fragen",
+    "source": "4a9e8cf39abb59f1"
+  }
+}

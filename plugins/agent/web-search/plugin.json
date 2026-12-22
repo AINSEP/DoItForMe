@@ -48,6 +48,16 @@
           "Get a Brave Search API key": "Obtener una clave de la API de Brave Search",
           "research-with-citations": "Investigar con citas",
           "compare-products": "Comparar productos"
+        },
+        "de": {
+          "Web Search": "Websuche",
+          "Search the public web for sources, research with citations, and compare products in a table.": "Durchsuche das öffentliche Web nach Quellen, recherchiere mit Belegen und vergleiche Produkte in einer Tabelle.",
+          "Connect Brave Search": "Brave Search verbinden",
+          "Use your Brave Search API subscription for web results.": "Nutze dein Abo der Brave Search API für Webertreffer.",
+          "Create a key for the Search API in your Brave Search API dashboard.": "Erstelle einen Schlüssel für die Search API in deinem Brave Search API-Dashboard.",
+          "Get a Brave Search API key": "Brave Search-API-Schlüssel abrufen",
+          "research-with-citations": "Recherche mit Belegen",
+          "compare-products": "Produkte vergleichen"
         }
       },
       "displayName": "Web Search",

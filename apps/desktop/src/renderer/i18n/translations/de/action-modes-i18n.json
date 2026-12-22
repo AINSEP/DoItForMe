@@ -1,0 +1,342 @@
+{
+  "Stop": {
+    "text": "Stoppen",
+    "source": "cae7d57bc067a514"
+  },
+  "Time": {
+    "text": "Zeit",
+    "source": "33b93476cf597a33"
+  },
+  "Outcome": {
+    "text": "Ergebnis",
+    "source": "4e80abb5b14656d4"
+  },
+  "Failed": {
+    "text": "Fehlgeschlagen",
+    "source": "031a8f0f659df890"
+  },
+  "AINSEP in Browsers": {
+    "text": "AINSEP in Browsern",
+    "source": "6b48d8ba221c407f"
+  },
+  "Use AINSEP to share websites in Chrome or Firefox.": {
+    "text": "Nutze AINSEP, um Websites in Chrome oder Firefox zu teilen.",
+    "source": "52f6ccfeeacfc0e2"
+  },
+  "AINSEP is turned off in Agent Plugins.": {
+    "text": "AINSEP ist in Agent-Plugins deaktiviert.",
+    "source": "a8a8c2849c95fff2"
+  },
+  "AINSEP is not installed.": {
+    "text": "AINSEP ist nicht installiert.",
+    "source": "f0c8d335eb6c1aac"
+  },
+  "Update AINSEP to browser bridge version 14 or later.": {
+    "text": "Aktualisiere AINSEP auf Browser-Bridge-Version 14 oder höher.",
+    "source": "5ced0953e1c775d2"
+  },
+  "Could not check browser connections. Try refreshing after reconnecting AINSEP.": {
+    "text": "Browserverbindungen konnten nicht geprüft werden. Aktualisiere nach dem erneuten Verbinden von AINSEP.",
+    "source": "63adee5b940b3e40"
+  },
+  "AINSEP is installed. Connect Chrome or Firefox in the AINSEP extension.": {
+    "text": "AINSEP ist installiert. Verbinde Chrome oder Firefox in der AINSEP-Erweiterung.",
+    "source": "471a158f777c0279"
+  },
+  "Connected browsers: {browsers}": {
+    "text": "Verbundene Browser: {browsers}",
+    "source": "b3d6098b9711eb14"
+  },
+  "AINSEP status is unavailable.": {
+    "text": "AINSEP-Status ist nicht verfügbar.",
+    "source": "ece72c58fa0a3b59"
+  },
+  "Checking AINSEP…": {
+    "text": "AINSEP wird geprüft…",
+    "source": "a7dc06fb36861e0f"
+  },
+  "How to install": {
+    "text": "Installationsanleitung",
+    "source": "d77b0cba77030d72"
+  },
+  "Refresh AINSEP status": {
+    "text": "AINSEP-Status aktualisieren",
+    "source": "f80529e308d3233d"
+  },
+  "How the AI can act": {
+    "text": "Wie die KI handeln kann",
+    "source": "bbfbe17f3a023f2c"
+  },
+  "Plugin and app tools": {
+    "text": "Plugin- und App-Werkzeuge",
+    "source": "b11660c9e85e84d3"
+  },
+  "Use a connected app directly, for example to look up your calendar.": {
+    "text": "Nutze eine verbundene App direkt, zum Beispiel um deinen Kalender abzurufen.",
+    "source": "6d7a2c65cd1d600d"
+  },
+  "Browser tab": {
+    "text": "Browser-Tab",
+    "source": "515ee487431e71c8"
+  },
+  "Read a Chrome tab you share or fill a draft on that site.": {
+    "text": "Lies einen Chrome-Tab, den du teilst, oder fülle einen Entwurf auf dieser Website aus.",
+    "source": "ab3bf3b5fadcae4c"
+  },
+  "Computer control": {
+    "text": "Computersteuerung",
+    "source": "e07e323577a789e6"
+  },
+  "Work in an approved desktop app, for example to fill a draft in a native window.": {
+    "text": "Arbeite in einer freigegebenen Desktop-App, zum Beispiel um einen Entwurf in einem nativen Fenster auszufüllen.",
+    "source": "f6871d48b642cb23"
+  },
+  "AI is using this tab": {
+    "text": "Die KI verwendet diesen Tab",
+    "source": "8a463c99faa1b257"
+  },
+  "AI is controlling your computer": {
+    "text": "Die KI steuert deinen Computer",
+    "source": "35f89e1de0fbf155"
+  },
+  "Allowed sites": {
+    "text": "Erlaubte Websites",
+    "source": "4615e5af6d62a6d5"
+  },
+  "Allowed apps": {
+    "text": "Erlaubte Apps",
+    "source": "b1ac42dde6ee43ba"
+  },
+  "No permissions saved.": {
+    "text": "Keine Berechtigungen gespeichert.",
+    "source": "4d0113286262021e"
+  },
+  "Revoke access to {target}": {
+    "text": "Zugriff auf {target} entziehen",
+    "source": "3c9e61e4b1907f0d"
+  },
+  "Revoke": {
+    "text": "Entziehen",
+    "source": "87e6d00bbf53ec5a"
+  },
+  "Website origin": {
+    "text": "Website-Ursprung",
+    "source": "34efd1e87d8327fb"
+  },
+  "Plugin or integration ID": {
+    "text": "Plugin- oder Integrations-ID",
+    "source": "6e058175e33c680d"
+  },
+  "Allow app": {
+    "text": "App erlauben",
+    "source": "be800866f286d7b6"
+  },
+  "Preview an action mode": {
+    "text": "Aktionsmodus als Vorschau",
+    "source": "20c2a904f5984109"
+  },
+  "Enter a site or app. Include a plugin and tool when you know which integration can do the work.": {
+    "text": "Gib eine Website oder App ein. Füge Plugin und Werkzeug hinzu, wenn du weißt, welche Integration die Aufgabe erledigen kann.",
+    "source": "948d860e5f07f02e"
+  },
+  "Application name": {
+    "text": "Anwendungsname",
+    "source": "09526e9d005a5882"
+  },
+  "Tool name": {
+    "text": "Werkzeugname",
+    "source": "c506c98fabda7bb0"
+  },
+  "Preview": {
+    "text": "Vorschau",
+    "source": "324b134f57c70c72"
+  },
+  "Enter a site, app, or plugin with a tool.": {
+    "text": "Gib eine Website, App oder ein Plugin mit Werkzeug ein.",
+    "source": "2e33966fe27e02f6"
+  },
+  "No action mode is available for this target.": {
+    "text": "Für dieses Ziel ist kein Aktionsmodus verfügbar.",
+    "source": "7e45129a0956689d"
+  },
+  "Permission saved": {
+    "text": "Berechtigung gespeichert",
+    "source": "f1da3519d7b9ff64"
+  },
+  "Permission needed": {
+    "text": "Berechtigung erforderlich",
+    "source": "4e25d34a20313a61"
+  },
+  "Action mode settings are unavailable.": {
+    "text": "Aktionsmodus-Einstellungen sind nicht verfügbar.",
+    "source": "9eb9f4519a818a0a"
+  },
+  "Loading action modes…": {
+    "text": "Aktionsmodi werden geladen…",
+    "source": "b52ad330903e8689"
+  },
+  "Could not save action mode settings.": {
+    "text": "Aktionsmodus-Einstellungen konnten nicht gespeichert werden.",
+    "source": "c8bc68dd2e1bd854"
+  },
+  "Runtime disk use": {
+    "text": "Speicherplatz der Laufzeitumgebung",
+    "source": "29c95a67936156c9"
+  },
+  "Downloading runtime…": {
+    "text": "Laufzeitumgebung wird heruntergeladen…",
+    "source": "c5ac69f0cd2c7a4b"
+  },
+  "Runtime unavailable on this platform": {
+    "text": "Laufzeitumgebung auf dieser Plattform nicht verfügbar",
+    "source": "d16573a6c1f0537f"
+  },
+  "Install optional runtime": {
+    "text": "Optionale Laufzeitumgebung installieren",
+    "source": "134bedecf5cb327e"
+  },
+  "Remove downloaded runtime": {
+    "text": "Heruntergeladene Laufzeitumgebung entfernen",
+    "source": "d984b359037bb09b"
+  },
+  "Could not load runtime details.": {
+    "text": "Details zur Laufzeitumgebung konnten nicht geladen werden.",
+    "source": "6c617a0493aaf717"
+  },
+  "Could not change the downloaded runtime.": {
+    "text": "Die heruntergeladene Laufzeitumgebung konnte nicht geändert werden.",
+    "source": "ace70b28fee6594d"
+  },
+  "Could not stop the action mode.": {
+    "text": "Der Aktionsmodus konnte nicht beendet werden.",
+    "source": "60761b8448a98a0d"
+  },
+  "Recent action runs": {
+    "text": "Letzte Aktionsausführungen",
+    "source": "69726c97b8d5bfca"
+  },
+  "Open run in chat": {
+    "text": "Ausführung im Chat öffnen",
+    "source": "92c38cc7673a690f"
+  },
+  "Action mode audit": {
+    "text": "Aktionsmodus-Protokoll",
+    "source": "2b9bac2f9fb85059"
+  },
+  "Could not load action mode activity.": {
+    "text": "Aktivität der Aktionsmodi konnte nicht geladen werden.",
+    "source": "2208d3acad0c463d"
+  },
+  "No action modes used yet.": {
+    "text": "Noch keine Aktionsmodi verwendet.",
+    "source": "815cb6476fce3346"
+  },
+  "Action mode": {
+    "text": "Aktionsmodus",
+    "source": "c60131fe91aced2b"
+  },
+  "Target": {
+    "text": "Ziel",
+    "source": "978354db0c00fc78"
+  },
+  "Operation": {
+    "text": "Vorgang",
+    "source": "0f044feb6ca7d676"
+  },
+  "Run": {
+    "text": "Ausführung",
+    "source": "00d60e31a4e6b834"
+  },
+  "Completed": {
+    "text": "Abgeschlossen",
+    "source": "22a970d2e5b1cc23"
+  },
+  "Stopped": {
+    "text": "Gestoppt",
+    "source": "1a4f630ac1b69fd0"
+  },
+  "Declined": {
+    "text": "Abgelehnt",
+    "source": "dce083a2c47ffdc4"
+  },
+  "Install the computer control runtime?": {
+    "text": "Computersteuerungs-Laufzeit installieren?",
+    "source": "6d31a45e860b5434"
+  },
+  "Download Cua Driver to this workspace. Desktop permissions are managed in your operating system.": {
+    "text": "Lade Cua Driver in diesen Arbeitsbereich herunter. Desktop-Berechtigungen werden in deinem Betriebssystem verwaltet.",
+    "source": "335b53c5ac9bb91c"
+  },
+  "Download and install": {
+    "text": "Herunterladen und installieren",
+    "source": "b697d4f9d76a4183"
+  },
+  "Allow the AI to use this action mode for this target?": {
+    "text": "Der KI erlauben, diesen Aktionsmodus für dieses Ziel zu verwenden?",
+    "source": "5b577adfa7b0fbba"
+  },
+  "Allow": {
+    "text": "Erlauben",
+    "source": "e213c161d5cefa52"
+  },
+  "Enable browser access?": {
+    "text": "Browserzugriff aktivieren?",
+    "source": "77b3a5b8e0bb3ab2"
+  },
+  "Enable browser": {
+    "text": "Browser aktivieren",
+    "source": "71876b9ffabddfda"
+  },
+  "Submit website form?": {
+    "text": "Website-Formular absenden?",
+    "source": "f8d1bedb3cc3e3a9"
+  },
+  "Review the destination and fields before sending them to the website.": {
+    "text": "Überprüfe das Ziel und die Felder, bevor sie an die Website gesendet werden.",
+    "source": "d09fcd6cf40f48b7"
+  },
+  "Submit form": {
+    "text": "Formular absenden",
+    "source": "56eb5e8b010fac60"
+  },
+  "Chrome extension connected to {site}": {
+    "text": "Chrome-Erweiterung verbunden mit {site}",
+    "source": "2ef719653d0deb87"
+  },
+  "The Chrome extension is not sharing a tab.": {
+    "text": "Die Chrome-Erweiterung teilt keinen Tab.",
+    "source": "8c72f98e1cc5a9f2"
+  },
+  "Open a website in Chrome, choose Share this tab in the DIFM extension, then approve in Do It For Me.": {
+    "text": "Öffne eine Website in Chrome, wähle Diesen Tab teilen in der DIFM-Erweiterung und bestätige dann in Do It For Me.",
+    "source": "5ac24d093d809e08"
+  },
+  "Claude in Chrome for Claude Code": {
+    "text": "Claude in Chrome für Claude Code",
+    "source": "be728d5ff9961df5"
+  },
+  "Changes apply to the next Claude Code run. Connect the Claude in Chrome extension from Claude Code with /chrome.": {
+    "text": "Änderungen gelten für die nächste Claude Code-Ausführung. Verbinde die Claude in Chrome-Erweiterung aus Claude Code mit /chrome.",
+    "source": "80e06e914b878736"
+  },
+  "Allow the DIFM Chrome extension to be used from chat.": {
+    "text": "Erlaube, dass die DIFM Chrome-Erweiterung aus dem Chat verwendet wird.",
+    "source": "2272372e2a9161fa"
+  },
+  "Approve this browser action?": {
+    "text": "Diese Browseraktion genehmigen?",
+    "source": "b26cde7dc9d0c59a"
+  },
+  "Review what will change on the website.": {
+    "text": "Überprüfe, was sich auf der Website ändern wird.",
+    "source": "ae147d885662f1ba"
+  },
+  "Form button": {
+    "text": "Formularschaltfläche",
+    "source": "55b35e83bdd63b43"
+  },
+  "Destination": {
+    "text": "Ziel",
+    "source": "293d404a500f5f9a"
+  }
+}

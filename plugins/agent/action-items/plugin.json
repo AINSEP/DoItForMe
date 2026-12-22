@@ -24,6 +24,69 @@
           "Prepare cited To-dos from Library documents and meeting notes, and write weekly review notes.": "Prepara tareas con citas de documentos de la biblioteca y notas de reuniones, y escribe notas de revisión semanal.",
           "extract-action-items": "Extraer acciones pendientes",
           "weekly-review": "Revisión semanal"
+        },
+        "ar": {
+          "Action Items": "بنود العمل"
+        },
+        "bn": {
+          "Action Items": "করণীয় বিষয়"
+        },
+        "de": {
+          "Action Items": "Handlungsbedarf",
+          "Prepare cited To-dos from Library documents and meeting notes, and write weekly review notes.": "Erstelle mit Quellen belegte Aufgaben aus Bibliotheksdokumenten und Besprechungsnotizen und schreibe Notizen für den Wochenrückblick.",
+          "extract-action-items": "Aufgaben extrahieren",
+          "weekly-review": "Wochenrückblick"
+        },
+        "fa": {
+          "Action Items": "موارد اقدام"
+        },
+        "fr": {
+          "Action Items": "Actions à mener"
+        },
+        "hi": {
+          "Action Items": "कार्रवाई के मद"
+        },
+        "hu": {
+          "Action Items": "Teendők"
+        },
+        "id": {
+          "Action Items": "Butir tindakan"
+        },
+        "it": {
+          "Action Items": "Azioni da svolgere"
+        },
+        "ja": {
+          "Action Items": "アクション項目"
+        },
+        "ko": {
+          "Action Items": "실행 항목"
+        },
+        "pl": {
+          "Action Items": "Działania do wykonania"
+        },
+        "pt-BR": {
+          "Action Items": "Ações pendentes"
+        },
+        "ru": {
+          "Action Items": "Пункты действий"
+        },
+        "th": {
+          "Action Items": "รายการที่ต้องดำเนินการ"
+        },
+        "tr": {
+          "Action Items": "Eylem öğeleri"
+        },
+        "uk": {
+          "Action Items": "Пункти дій"
+        },
+        "ur": {
+          "Action Items": "قابلِ عمل نکات"
+        },
+        "zh-CN": {
+          "Action Items": "待办事项"
+        },
+        "zh-TW": {
+          "Action Items": "待辦事項"
         }
       },
       "displayName": "Action Items",

@@ -43,6 +43,14 @@
           "Slack app": "Aplicación de Slack",
           "Send this command to {account} in a DM or a selected private channel": "Envía este comando a {account} en un mensaje directo o en un canal privado seleccionado",
           "Slack Socket Mode setup": "Configurar Slack Socket Mode"
+        },
+        "de": {
+          "Receive messages from your Slack account in DMs and selected channels. DIFM replies in the originating thread.": "Empfange Nachrichten von deinem Slack-Konto in DMs und ausgewählten Kanälen. DIFM antwortet im ursprünglichen Thread.",
+          "Paste one-line JSON with appToken, botToken, and channelIds (an array of channel IDs, or [] for DMs only).": "Füge ein einzeiliges JSON mit appToken, botToken und channelIds ein (ein Array von Kanal-IDs oder [] nur für DMs).",
+          "Slack Socket Mode credentials": "Slack-Socket-Mode-Zugangsdaten",
+          "Slack app": "Slack-App",
+          "Send this command to {account} in a DM or a selected private channel": "Sende diesen Befehl an {account} in einer DM oder einem ausgewählten privaten Kanal",
+          "Slack Socket Mode setup": "Slack-Socket-Mode-Einrichtung"
         }
       },
       "provides": [

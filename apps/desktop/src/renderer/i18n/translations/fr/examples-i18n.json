@@ -1,0 +1,390 @@
+{
+  "Files": {
+    "text": "Fichiers",
+    "source": "abc7e9892806b047"
+  },
+  "Tasks": {
+    "text": "Tâches",
+    "source": "b3a60e61a5233d05"
+  },
+  "Example": {
+    "text": "Exemple",
+    "source": "d029f87e3d80f8fd"
+  },
+  "Show examples": {
+    "text": "Afficher les exemples",
+    "source": "fec71e7d5b9fd34d"
+  },
+  "Hide examples": {
+    "text": "Masquer les exemples",
+    "source": "130f7dc590d58048"
+  },
+  "Use this": {
+    "text": "Utiliser ceci",
+    "source": "b29199652039e749"
+  },
+  "Examples of what this page holds. They are not your data.": {
+    "text": "Exemples de ce que contient cette page. Ce ne sont pas vos données.",
+    "source": "a6d5bb3a60c839b9"
+  },
+  "Use this example: {title}": {
+    "text": "Utiliser cet exemple : {title}",
+    "source": "0f6be8ff67ac8465"
+  },
+  "What the AI remembers about you: facts, preferences and how-to instructions it uses in every chat.": {
+    "text": "Ce que l'IA retient de vous : faits, préférences et instructions pratiques qu'elle utilise dans chaque chat.",
+    "source": "33ace8e340723532"
+  },
+  "Prefers US date format (MM/DD/YYYY)": {
+    "text": "Préfère le format de date américain (MM/DD/YYYY)",
+    "source": "8e08a40e417ffaba"
+  },
+  "Learned from a chat": {
+    "text": "Appris dans un chat",
+    "source": "a43638d83bb5b50b"
+  },
+  "Remember that I prefer US date format (MM/DD/YYYY).": {
+    "text": "Rappelle-toi que je préfère le format de date américain (MM/DD/YYYY).",
+    "source": "0e56428ce8823098"
+  },
+  "Prefers short emails signed 'Sam'": {
+    "text": "Préfère les e-mails courts signés « Sam »",
+    "source": "edee77173291033a"
+  },
+  "Added by you": {
+    "text": "Ajouté par vous",
+    "source": "330ef2d3dbe92fed"
+  },
+  "Remember that I prefer short emails signed 'Sam'.": {
+    "text": "Rappelle-toi que je préfère les e-mails courts signés « Sam ».",
+    "source": "1f7c76e2a8548924"
+  },
+  "Thank-you email to my plumber: short, signed Sam": {
+    "text": "E-mail de remerciement à mon plombier : court, signé Sam",
+    "source": "29e080b68cd0458e"
+  },
+  "A later chat uses your saved preference": {
+    "text": "Un chat ultérieur utilise votre préférence enregistrée",
+    "source": "947960b3dbbe69ef"
+  },
+  "Draft a thank-you email to my plumber.": {
+    "text": "Rédige un e-mail de remerciement à mon plombier.",
+    "source": "99af24696b102e6d"
+  },
+  "To-dos the AI spotted in your documents. Approve to add them.": {
+    "text": "Tâches que l'IA a repérées dans vos documents. Approuvez pour les ajouter.",
+    "source": "f53143f735ac1003"
+  },
+  "Send Priya the budget draft by Monday": {
+    "text": "Envoyer le brouillon du budget à Priya avant lundi",
+    "source": "74af912f18a32431"
+  },
+  "Found in your meeting notes": {
+    "text": "Trouvé dans vos notes de réunion",
+    "source": "76a45ca2bc7a8f63"
+  },
+  "Scan my meeting notes for to-dos.": {
+    "text": "Analyse mes notes de réunion pour trouver des tâches.",
+    "source": "5793084b0888dc2c"
+  },
+  "Reply to Sam about the consultant agreement by Friday": {
+    "text": "Répondre à Sam au sujet du contrat du consultant avant vendredi",
+    "source": "6a469e5f10e53cf0"
+  },
+  "Found in an email": {
+    "text": "Trouvé dans un e-mail",
+    "source": "1694c7265e084ec1"
+  },
+  "Add an action item: reply to Sam about the consultant agreement by Friday.": {
+    "text": "Ajoute une action : répondre à Sam au sujet du contrat du consultant avant vendredi.",
+    "source": "f1b95964ca09a62c"
+  },
+  "Pay the March electricity bill ($84.20)": {
+    "text": "Payer la facture d'électricité de mars (84,20 $)",
+    "source": "eb7d8bd0cf5bb5e2"
+  },
+  "Found in a PDF": {
+    "text": "Trouvé dans un PDF",
+    "source": "da371c2d46ec17ef"
+  },
+  "Add an action item: pay the March electricity bill ($84.20).": {
+    "text": "Ajoute une action : payer la facture d'électricité de mars (84,20 $).",
+    "source": "ee54b4fc8a94c67f"
+  },
+  "Draft a reply to my landlord, and ask me before sending": {
+    "text": "Rédige une réponse à mon propriétaire et demande-moi avant de l'envoyer",
+    "source": "cfa7ecb6589a6b52"
+  },
+  "Needs you: waiting for your OK": {
+    "text": "Vous attend : en attente de votre accord",
+    "source": "9c505023e4f2dee3"
+  },
+  "Draft a reply to my landlord and ask me before sending.": {
+    "text": "Rédige une réponse à mon propriétaire et demande-moi avant de l'envoyer.",
+    "source": "4647f0552d8df4bc"
+  },
+  "Top 3 stories on yahoo.com, at noon tomorrow": {
+    "text": "Les 3 principales actualités de yahoo.com, demain à midi",
+    "source": "75ef5f1c5b4df9e2"
+  },
+  "Runs once": {
+    "text": "S'exécute une fois",
+    "source": "b10b9261524676af"
+  },
+  "Give me the top 3 stories on yahoo.com at noon tomorrow.": {
+    "text": "Donne-moi les 3 principales actualités de yahoo.com demain à midi.",
+    "source": "c75bda8e2c12f943"
+  },
+  "Renew the gdata.io domain before Jan 4": {
+    "text": "Renouveler le domaine gdata.io avant le 4 janvier",
+    "source": "b02d7ff7cd58e20e"
+  },
+  "Needs your OK to pay": {
+    "text": "Attend votre accord pour payer",
+    "source": "84933752497202c6"
+  },
+  "Every task in one list. The Needs you tab shows the ones the AI paused on.": {
+    "text": "Toutes les tâches dans une seule liste. L'onglet Vous attend montre celles que l'IA a mises en pause.",
+    "source": "38ef94c22861c7ad"
+  },
+  "Add a task: renew the gdata.io domain before Jan 4.": {
+    "text": "Ajoute une tâche : renouveler le domaine gdata.io avant le 4 janvier.",
+    "source": "e46be848ec22a564"
+  },
+  "Buy printer paper": {
+    "text": "Acheter du papier pour l'imprimante",
+    "source": "69324da2414a460a"
+  },
+  "To-do": {
+    "text": "À faire",
+    "source": "0eb4a3e4bd2cf049"
+  },
+  "Add a to-do: buy printer paper.": {
+    "text": "Ajoute un élément à faire : acheter du papier pour l'imprimante.",
+    "source": "ee519badaf33ba84"
+  },
+  "Your own to-do list. Check things off as you go.": {
+    "text": "Votre propre liste de choses à faire. Cochez-les au fur et à mesure.",
+    "source": "361eebcba4109757"
+  },
+  "No due date": {
+    "text": "Sans échéance",
+    "source": "6139ed0401739c89"
+  },
+  "Call the landlord about the heater": {
+    "text": "Appeler le propriétaire au sujet du chauffage",
+    "source": "a0cf58b0d6f57147"
+  },
+  "Due tomorrow": {
+    "text": "Échéance : demain",
+    "source": "e55bd62ad99e0bf7"
+  },
+  "Add a to-do: call the landlord about the heater, due tomorrow.": {
+    "text": "Ajoute un élément à faire : appeler le propriétaire au sujet du chauffage, pour demain.",
+    "source": "7e924bf3eedfdcde"
+  },
+  "Quick notes on a board, like paper stickies.": {
+    "text": "Des notes rapides sur un tableau, comme des post-its.",
+    "source": "a1fd31bc514b2d0e"
+  },
+  "Ideas for the team offsite": {
+    "text": "Idées pour le séminaire d'équipe",
+    "source": "04d64a69fc25aa5c"
+  },
+  "Yellow sticky": {
+    "text": "Post-it jaune",
+    "source": "e945fcf5f64409e9"
+  },
+  "Add a sticky: ideas for the team offsite.": {
+    "text": "Ajoute un post-it : idées pour le séminaire d'équipe.",
+    "source": "650e1f442997a218"
+  },
+  "Gift list for December": {
+    "text": "Liste de cadeaux pour décembre",
+    "source": "1ef98be5b5a0a367"
+  },
+  "Green sticky": {
+    "text": "Post-it vert",
+    "source": "60df919da9c03ea2"
+  },
+  "Add a sticky: gift list for December.": {
+    "text": "Ajoute un post-it : liste de cadeaux pour décembre.",
+    "source": "e53baafb8638395c"
+  },
+  "Jobs the assistant runs for you on a timetable.": {
+    "text": "Des tâches que l'assistant exécute pour vous selon un planning.",
+    "source": "cadf0481e3393ed2"
+  },
+  "Every Monday 9am: summarize unread email": {
+    "text": "Chaque lundi à 9 h : résumer les e-mails non lus",
+    "source": "37e3435eda350b31"
+  },
+  "Weekly": {
+    "text": "Hebdomadaire",
+    "source": "2975132481a7a695"
+  },
+  "Create a schedule: every Monday at 9am, summarize my unread email.": {
+    "text": "Crée une programmation : chaque lundi à 9 h, résume mes e-mails non lus.",
+    "source": "6057b933f0c1a1df"
+  },
+  "1st of each month: download bank statements": {
+    "text": "Le 1er de chaque mois : télécharger les relevés bancaires",
+    "source": "2fef8a108b3ae1e3"
+  },
+  "Monthly": {
+    "text": "Mensuel",
+    "source": "9b11f6b707d2a03e"
+  },
+  "Create a schedule: on the 1st of each month, download my bank statements.": {
+    "text": "Crée une programmation : le 1er de chaque mois, télécharge mes relevés bancaires.",
+    "source": "6d16c25381fda074"
+  },
+  "Events from your calendars, plus the jobs on your schedules.": {
+    "text": "Les événements de vos calendriers, ainsi que les tâches de vos programmations.",
+    "source": "b23f535913d0970d"
+  },
+  "Team standup, Tuesday 10:00": {
+    "text": "Point d'équipe, mardi 10:00",
+    "source": "a45ba3be1abb68d6"
+  },
+  "Calendar event": {
+    "text": "Événement du calendrier",
+    "source": "f74c0be05e823b85"
+  },
+  "Add a calendar event: team standup on Tuesday at 10:00.": {
+    "text": "Ajoute un événement au calendrier : point d'équipe le mardi à 10:00.",
+    "source": "03e4218ed3d5ba83"
+  },
+  "Folders group your files, like folders on your computer.": {
+    "text": "Les dossiers regroupent vos fichiers, comme sur votre ordinateur.",
+    "source": "a12aa8c1fbc3c744"
+  },
+  "Taxes 2026": {
+    "text": "Impôts 2026",
+    "source": "538d8fa5d0ad780e"
+  },
+  "Folder with 12 files": {
+    "text": "Dossier avec 12 fichiers",
+    "source": "ae63860f5f934fd6"
+  },
+  "Create a folder called Taxes 2026.": {
+    "text": "Crée un dossier nommé Impôts 2026.",
+    "source": "1c92e9d8670c9353"
+  },
+  "Receipts": {
+    "text": "Reçus",
+    "source": "60a627df404ab04f"
+  },
+  "Folder with 40 files": {
+    "text": "Dossier avec 40 fichiers",
+    "source": "03f8c3d0506e72f9"
+  },
+  "Create a folder called Receipts.": {
+    "text": "Crée un dossier nommé Reçus.",
+    "source": "17f30441edbb2363"
+  },
+  "Every file you imported, in one searchable list.": {
+    "text": "Tous les fichiers que vous avez importés, dans une seule liste avec recherche.",
+    "source": "e15bc8c7ac2ac4de"
+  },
+  "Lease agreement.pdf": {
+    "text": "Contrat de bail.pdf",
+    "source": "6b4c306085452b70"
+  },
+  "Help me import a file into the library.": {
+    "text": "Aide-moi à importer un fichier dans la bibliothèque.",
+    "source": "5388e7fda353d14e"
+  },
+  "Passport scan.jpg": {
+    "text": "Scan du passeport.jpg",
+    "source": "26c70e45d2e9d335"
+  },
+  "Your photos, audio and video files.": {
+    "text": "Vos photos, fichiers audio et vidéo.",
+    "source": "38ea93234cadb302"
+  },
+  "Kitchen before renovation.jpg": {
+    "text": "Cuisine avant rénovation.jpg",
+    "source": "2de0e23a8843f1c6"
+  },
+  "Help me import a photo into Media.": {
+    "text": "Aide-moi à importer une photo dans Médias.",
+    "source": "9f1967737243d582"
+  },
+  "Voice memo, Dec 9.m4a": {
+    "text": "Mémo vocal, 9 déc.m4a",
+    "source": "204a6e1c5a7a262c"
+  },
+  "Help me import a voice memo into Media.": {
+    "text": "Aide-moi à importer un mémo vocal dans Médias.",
+    "source": "3b9317b4f8668c14"
+  },
+  "PDFs to read, fill in and sign.": {
+    "text": "Des PDF à lire, remplir et signer.",
+    "source": "1a4f2266204b7613"
+  },
+  "W-9 form": {
+    "text": "Formulaire W-9",
+    "source": "eeb209f15010a89a"
+  },
+  "2 fields left to fill": {
+    "text": "2 champs restant à remplir",
+    "source": "7ac47d7a62cd6216"
+  },
+  "Help me fill in a PDF form.": {
+    "text": "Aide-moi à remplir un formulaire PDF.",
+    "source": "f2175eafbc0358b3"
+  },
+  "Documents you write here, with the assistant’s help.": {
+    "text": "Des documents que vous rédigez ici, avec l'aide de l'assistant.",
+    "source": "50681637db3b2f38"
+  },
+  "Meeting notes, Dec 9": {
+    "text": "Notes de réunion, 9 déc.",
+    "source": "0cdd64db09d93bd2"
+  },
+  "Create a document called Meeting notes, Dec 9.": {
+    "text": "Crée un document nommé Notes de réunion, 9 déc.",
+    "source": "70651db2ab433357"
+  },
+  "Spreadsheets for lists, budgets and numbers.": {
+    "text": "Des feuilles de calcul pour les listes, budgets et chiffres.",
+    "source": "18d53aab576dcf85"
+  },
+  "Monthly budget": {
+    "text": "Budget mensuel",
+    "source": "c247593b2c0fd33f"
+  },
+  "Spreadsheet": {
+    "text": "Feuille de calcul",
+    "source": "f3befcc6b14eaf32"
+  },
+  "Create a spreadsheet called Monthly budget with columns for item, amount and month.": {
+    "text": "Crée une feuille de calcul nommée Budget mensuel avec des colonnes pour l'élément, le montant et le mois.",
+    "source": "bac788e420673ead"
+  },
+  "Slide decks for presenting.": {
+    "text": "Des diaporamas pour présenter.",
+    "source": "bc000cfc3a06de50"
+  },
+  "Quarterly update": {
+    "text": "Bilan trimestriel",
+    "source": "a17df3c0a99489aa"
+  },
+  "8 slides": {
+    "text": "8 diapositives",
+    "source": "aa4b4f564bb2caf8"
+  },
+  "Create a slide deck called Quarterly update.": {
+    "text": "Crée un diaporama nommé Bilan trimestriel.",
+    "source": "1ca69e1a3229263a"
+  },
+  "Boards for visual designs and layouts.": {
+    "text": "Des tableaux pour les conceptions visuelles et les mises en page.",
+    "source": "ca8179258ebd7c67"
+  },
+  "Landing page ideas": {
+    "text": "Idées pour la page d'accueil",
+    "source": "4e10abdb7b76c791"
+  }
+}

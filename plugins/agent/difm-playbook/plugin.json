@@ -3,7 +3,13 @@
   "name": "difm-playbook",
   "version": "1.1.0",
   "description": "Product guidance for operating Do It For Me across workspace pages.",
-  "keywords": ["difm", "site guide", "workspace workflow", "guía DIFM", "flujo entre páginas"],
+  "keywords": [
+    "difm",
+    "site guide",
+    "workspace workflow",
+    "guía DIFM",
+    "flujo entre páginas"
+  ],
   "extensions": {
     "difm": {
       "enabledByDefault": true,
@@ -17,20 +23,48 @@
           ],
           "json": {
             "url": "https://www.reddit.com/r/{value}/new.json",
-            "rows": ["data", "children"],
-            "id": ["data", "name"],
-            "title": ["data", "title"],
-            "link": ["data", "permalink"],
-            "summary": ["data", "selftext"]
+            "rows": [
+              "data",
+              "children"
+            ],
+            "id": [
+              "data",
+              "name"
+            ],
+            "title": [
+              "data",
+              "title"
+            ],
+            "link": [
+              "data",
+              "permalink"
+            ],
+            "summary": [
+              "data",
+              "selftext"
+            ]
           }
         }
       ],
-      "provides": ["difm-playbook", "site-guide"],
+      "provides": [
+        "difm-playbook",
+        "site-guide"
+      ],
       "i18n": {
         "es": {
           "How Do It For Me works": "Cómo funciona Do It For Me",
           "Product guidance for operating Do It For Me across workspace pages.": "Guía para usar Do It For Me en las páginas del espacio de trabajo.",
           "Find the relevant workspace page, its commands and its approval rules.": "Encuentra la página del espacio de trabajo, sus comandos y sus reglas de aprobación."
+        },
+        "de": {
+          "How Do It For Me works": "So funktioniert Do It For Me",
+          "Product guidance for operating Do It For Me across workspace pages.": "Produktanleitung für die Nutzung von Do It For Me auf den Seiten des Arbeitsbereichs.",
+          "Find the relevant workspace page, its commands and its approval rules.": "Finde die relevante Seite des Arbeitsbereichs, ihre Befehle und ihre Genehmigungsregeln."
+        },
+        "fr": {
+          "How Do It For Me works": "Comment fonctionne Do It For Me",
+          "Product guidance for operating Do It For Me across workspace pages.": "Guides d'utilisation de Do It For Me dans les pages de l'espace de travail.",
+          "Find the relevant workspace page, its commands and its approval rules.": "Trouvez la page pertinente de l'espace de travail, ses commandes et ses règles d'approbation."
         }
       }
     }

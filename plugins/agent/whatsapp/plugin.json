@@ -21,6 +21,15 @@
           "business number": "número de empresa",
           "Send this command in a private WhatsApp message to {account}": "Envía este comando en un mensaje privado de WhatsApp a {account}",
           "channel-setup": "Configurar canal"
+        },
+        "de": {
+          "Receive owner messages and send approved messages through WhatsApp Business Cloud API.": "Empfange Nachrichten des Eigentümers und sende genehmigte Nachrichten über die WhatsApp Business Cloud API.",
+          "Send owner messages to DIFM from a paired private chat and approve outbound sends in the desktop app.": "Sende Eigentümernachrichten aus einem gekoppelten privaten Chat an DIFM und genehmige ausgehende Nachrichten in der Desktop-App.",
+          "Read the WhatsApp channel-setup skill. Paste a one-line JSON object with phoneNumberId, accessToken, appSecret, and verifyToken.": "Lies die Skill zur WhatsApp-Kanal-Einrichtung. Füge ein einzeiliges JSON-Objekt mit phoneNumberId, accessToken, appSecret und verifyToken ein.",
+          "WhatsApp Cloud API credentials": "WhatsApp Cloud API-Zugangsdaten",
+          "business number": "Geschäftsnummer",
+          "Send this command in a private WhatsApp message to {account}": "Sende diesen Befehl in einer privaten WhatsApp-Nachricht an {account}",
+          "channel-setup": "Kanal einrichten"
         }
       },
       "displayName": "WhatsApp",

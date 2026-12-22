@@ -1,0 +1,26 @@
+{
+  "Not installed": {
+    "text": "설치되지 않음",
+    "source": "d177cdc09a4ea3f3"
+  },
+  "API key": {
+    "text": "API 키",
+    "source": "16f0ee47f993d627"
+  },
+  "Back": {
+    "text": "뒤로",
+    "source": "76900f1bfd16c8d4"
+  },
+  "Restore…": {
+    "text": "복원…",
+    "source": "8ff03437c77a3264"
+  },
+  "Off": {
+    "text": "끄기",
+    "source": "ca7981b46ecf2c17"
+  },
+  "Download": {
+    "text": "다운로드",
+    "source": "d6eafe8235910042"
+  }
+}

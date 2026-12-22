@@ -1,0 +1,106 @@
+{
+  "Stop": {
+    "text": "Stoppen",
+    "source": "cae7d57bc067a514"
+  },
+  "Provider": {
+    "text": "Anbieter",
+    "source": "472590ae974d4c1f"
+  },
+  "Open the apps you want to grant, then refresh the app list.": {
+    "text": "Öffne die Apps, denen du Zugriff gewähren möchtest, und aktualisiere dann die App-Liste.",
+    "source": "60f4a7ecb385c14f"
+  },
+  "Enable the bundled plugin to change settings or start computer control.": {
+    "text": "Aktiviere das mitgelieferte Plugin, um Einstellungen zu ändern oder die Computersteuerung zu starten.",
+    "source": "b78cee87a9208a5c"
+  },
+  "Live computer control requires the macOS or Windows desktop app and its global Stop shortcut.": {
+    "text": "Die Live-Computersteuerung erfordert die Desktop-App für macOS oder Windows und ihren globalen Shortcut zum Stoppen.",
+    "source": "ea1979904862f173"
+  },
+  "The selected provider has no desktop adapter. Select a working provider to start a session.": {
+    "text": "Der ausgewählte Anbieter hat keinen Desktop-Adapter. Wähle einen funktionierenden Anbieter, um eine Sitzung zu starten.",
+    "source": "baef0e101a04f955"
+  },
+  "AI is controlling your computer. Stop with": {
+    "text": "Die KI steuert deinen Computer. Stoppen mit",
+    "source": "724c5ae10ee7002d"
+  },
+  "Allowed apps:": {
+    "text": "Zugelassene Apps:",
+    "source": "a8b98a59a1c9999f"
+  },
+  "Refresh app list": {
+    "text": "App-Liste aktualisieren",
+    "source": "4eb0652cc448e7b3"
+  },
+  "Start computer control": {
+    "text": "Computersteuerung starten",
+    "source": "7cee8ac37a67755f"
+  },
+  "External MCP configuration": {
+    "text": "Externe MCP-Konfiguration",
+    "source": "328c5eb910a874e0"
+  },
+  "Use this configuration with an engine running on this computer. Refresh its configuration after restarting the desktop app.": {
+    "text": "Verwende diese Konfiguration mit einer Engine, die auf diesem Computer läuft. Aktualisiere ihre Konfiguration, nachdem du die Desktop-App neu gestartet hast.",
+    "source": "1a84f506e13766ab"
+  },
+  "MCP configuration JSON": {
+    "text": "MCP-Konfiguration als JSON",
+    "source": "1b549307a1e79370"
+  },
+  "Computer Use settings": {
+    "text": "Einstellungen für die Computersteuerung",
+    "source": "f1f430447062b91f"
+  },
+  "Connected to": {
+    "text": "Verbunden mit",
+    "source": "34e3fb3910508360"
+  },
+  ". Replacing this connection clears its control grants and first-use approvals.": {
+    "text": ". Wenn du diese Verbindung ersetzt, werden ihre Steuerungsberechtigungen und Genehmigungen für die erste Verwendung gelöscht.",
+    "source": "59cb098947f585d4"
+  },
+  "Replace connection": {
+    "text": "Verbindung ersetzen",
+    "source": "b416cc694a4002ac"
+  },
+  "Updating connection…": {
+    "text": "Verbindung wird aktualisiert…",
+    "source": "d1c3bcaf4eac6057"
+  },
+  "Control grants": {
+    "text": "Steuerungsberechtigungen",
+    "source": "e1498a2532068189"
+  },
+  "Grant access to individual targets or all eligible targets in a group. Each target needs approval on its first use.": {
+    "text": "Gewähre Zugriff auf einzelne Ziele oder alle geeigneten Ziele einer Gruppe. Jedes Ziel muss bei der ersten Verwendung genehmigt werden.",
+    "source": "94a8c70b04d1a5e5"
+  },
+  "Refresh grants": {
+    "text": "Berechtigungen aktualisieren",
+    "source": "0e0bb86b38d8f86f"
+  },
+  "Load grants": {
+    "text": "Berechtigungen laden",
+    "source": "a6c076999102fad0"
+  },
+  "Updating grants…": {
+    "text": "Berechtigungen werden aktualisiert…",
+    "source": "9ec3f072158dd1ed"
+  },
+  "No control targets were found on this page.": {
+    "text": "Auf dieser Seite wurden keine Steuerungsziele gefunden.",
+    "source": "940a55113013e41e"
+  },
+  "Enable the plugin to connect and manage control grants.": {
+    "text": "Aktiviere das Plugin, um dich zu verbinden und Steuerungsberechtigungen zu verwalten.",
+    "source": "21dc288fc0712527"
+  },
+  "Loading connection…": {
+    "text": "Verbindung wird geladen…",
+    "source": "ca5b56e4cc0be238"
+  }
+}
