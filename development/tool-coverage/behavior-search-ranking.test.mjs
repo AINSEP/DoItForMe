@@ -73,3 +73,53 @@ test('compare SQLite and in-memory ranking in both chat layouts', ['search_tools
     } finally { await fixture.close(); }
   }
 });
+
+// The quoted phrases that close a description's "Examples:" part.
+function examplePhrases(description) {
+  const start = description.lastIndexOf('Examples:');
+  return start === -1 ? [] : [...description.slice(start).matchAll(/"([^"]+)"/gu)].map(([, phrase]) => phrase);
+}
+
+async function findabilityMisses(call, ids) {
+  const misses = [];
+  const external = [];
+  let searched = 0;
+  for (const id of ids) {
+    const { description = '' } = await call('describe_tool', { id });
+    const phrases = examplePhrases(description);
+    // Another server wrote an mcp__ description, so we cannot require examples in it.
+    if (!phrases.length && id.startsWith('mcp__')) external.push(id);
+    else if (!phrases.length) misses.push(`${id}: no quoted "Examples:" phrases`);
+    for (const query of phrases) {
+      const hits = await call('search_tools', { query, limit: 5 });
+      const rank = hits.findIndex((hit) => hit.id === id);
+      searched += 1;
+      if (rank >= 0 && rank < 3) continue;
+      const above = (rank === -1 ? hits : hits.slice(0, rank)).map((hit) => hit.id);
+      misses.push(`${id} (${rank === -1 ? 'not in top 5' : 'rank ' + (rank + 1)}): "${query}" outranked by ${above.join(', ') || 'nothing (no hits)'}`);
+    }
+  }
+  return { misses, external, searched };
+}
+
+test('every findable tool is in the top 3 for its own example phrases', ['search_tools', 'describe_tool'], async () => {
+  const fixture = await createFixture(undefined, 'findability', { ranker: 'sqlite' });
+  try {
+    const ids = await fixture.turn(async ({ inventory }) => (await inventory()).ranking.described);
+    assert.ok(ids.length > 100, `Only ${ids.length} tools in the running catalog`);
+    const misses = [];
+    const external = [];
+    let searched = 0;
+    // A fixture turn times out after about a minute, so the catalog is searched in batches.
+    for (let start = 0; start < ids.length; start += 40) {
+      await fixture.turn(async ({ call }) => {
+        const batch = await findabilityMisses(call, ids.slice(start, start + 40));
+        misses.push(...batch.misses);
+        external.push(...batch.external);
+        searched += batch.searched;
+      });
+    }
+    console.log(`Findability: ${ids.length} tools, ${searched} phrases, ${misses.length} misses; external tools without examples: ${external.join(', ') || 'none'}`);
+    assert.equal(misses.length, 0, `${misses.length} findability misses:\n${misses.join('\n')}`);
+  } finally { await fixture.close(); }
+});
