@@ -9,7 +9,9 @@ const bearer = 'abcdefghijklmnopqrstuvwxyz123456';
 const saved = 'saved-vault-value-91827';
 const address = 'person@example.com';
 
-async function finishedRun({ status, code, signal }: { status: 'failed' | 'succeeded'; code: number; signal: string | null }) {
+async function finishedRun({ status, code, signal, output = `fatal: model not found\nAuthorization: Bearer ${bearer}\nvault ${saved} for ${address}\n` }: {
+  status: 'failed' | 'succeeded'; code: number; signal: string | null; output?: string;
+}) {
   const stored: Parameters<EventLog['append']>[0][] = [];
   const inner = createInMemoryEventLog({});
   const eventLog: EventLog = { ...inner, append: (input, options) => { stored.push(input); return inner.append(input, options); } };
@@ -18,7 +20,7 @@ async function finishedRun({ status, code, signal }: { status: 'failed' | 'succe
   const lifecycle = createRunLifecycle({ eventLog: log });
   const { run } = await lifecycle.start({ contextRef: 'test' });
   await lifecycle.emit({ runId: run.id, input: { event: 'stderr',
-    data: { chunk: `fatal: model not found\nAuthorization: Bearer ${bearer}\nvault ${saved} for ${address}\n` } } });
+    data: { chunk: output } } });
   await lifecycle.finish({ runId: run.id, status, code, signal, resumable: false });
   return stored;
 }
@@ -41,4 +43,14 @@ test('a successful run stores no error output', async () => {
   const stored = await finishedRun({ status: 'succeeded', code: 0, signal: null });
   assert.equal(JSON.stringify(stored).includes('model not found'), false);
   assert.equal('failure' in (stored.find(({ event }) => event === 'end')!.data as object), false);
+});
+
+test('a saved secret broken by the length limit leaves no fragment behind', async () => {
+  rememberSecret(saved);
+  const rest = ` ${'x'.repeat(9)}`.repeat(204);
+  // The stored tail keeps the last 2048 characters, which here starts inside the secret.
+  const stored = await finishedRun({ status: 'failed', code: 1, signal: null, output: `vault ${saved}${rest}` });
+  const text = JSON.stringify(stored);
+  assert.equal(text.includes('91827'), false);
+  assert.match(text, /x{9}/u);
 });
