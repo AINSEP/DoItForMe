@@ -405,8 +405,10 @@
       ]
     },
     "ipc difm:backup:restore": {
-      "reason": "human-decision",
-      "note": "Owner stages a destructive workspace restore."
+      "tools": [
+        "workspace.backup.restoreLocal"
+      ],
+      "note": "Restores an unencrypted backup after the owner approves replacing their data. The owner enters the passphrase for an encrypted one."
     },
     "ipc difm:backup:schedule": {
       "tools": [
@@ -1089,8 +1091,10 @@
       ]
     },
     "ipc difm:library:request/extract-save": {
-      "reason": "human-decision",
-      "note": "Human review and save of extracted values."
+      "tools": [
+        "file.saveExtraction"
+      ],
+      "note": "Saves extracted values after the owner approves them."
     },
     "ipc difm:library:request/extract-table": {
       "tools": [

@@ -6,6 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { after, before } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { strToU8, zipSync } from 'fflate';
+import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { createFixture, expectRecordHref, waitForRecordHref } from './fixture.mjs';
 import { coverageTests } from './record.mjs';
 
@@ -724,3 +725,51 @@ printf 'fixture gh 1.0\n'
       await browser(() => { delete window.coverageSkill; });
     }
   });
+
+async function receiptPdf() {
+  const pdf = await PDFDocument.create();
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const page = pdf.addPage([612, 792]);
+  page.drawText('Order: 4827', { x: 64, y: 690, size: 24, font });
+  return pdf.save();
+}
+
+test('Save scanned values only after the owner approves the values on the card', ['file.saveExtraction'],
+  async () => {
+    const id = await browser(async (bytes) => {
+      const file = new File([new Uint8Array(bytes)], 'Coverage receipt.pdf', { type: 'application/pdf' });
+      await window.difm.library.drop({ files: [file] });
+      const { items } = await window.difm.library.request({ type: 'list', filter: { query: 'Coverage receipt.pdf' } });
+      await window.difm.library.request({ type: 'share', id: items[0].id, shared: true });
+      return items[0].id;
+    }, [...await receiptPdf()]);
+    await fixture.turn(async (turn) => {
+      const { act, read } = commands(turn);
+      const target = { reference: 'LIB:' + id };
+      await act('file.ocr', target);
+      const { reviewId } = await act('file.extract_fields', { ...target, schema: {
+        fields: [{ name: 'Order number', type: 'number', labels: ['Order'] }],
+      } });
+      const save = { ...target, reviewId, name: 'Coverage order' };
+      await assert.rejects(review(act('file.saveExtraction', save), { detail: /4827/u, decide: 'cancel' }), /DIFM_APPROVAL/u);
+      assert.equal((await read('file.ocrState', target)).sheetId ?? null, null);
+      await review(act('file.saveExtraction', { ...save, corrections: [{ row: 1, column: 'Order number', value: '4828' }] }),
+        { title: /Coverage order/u, detail: /4828/u });
+      assert.equal((await read('file.ocrState', target)).sheetId, reviewId);
+    });
+  });
+
+test('Restore an unencrypted backup only after the owner approves replacing their data', ['workspace.backup.restoreLocal'],
+  () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const { id } = await act('workspace.backup.createLocal');
+    await assert.rejects(review(act('workspace.backup.restoreLocal', { id }), { detail: /replaces all your current data/u, decide: 'cancel' }),
+      /DIFM_APPROVAL/u);
+    assert.equal((await read('workspace.backup.list')).pendingRestore, false);
+    try {
+      assert.equal(await review(act('workspace.backup.restoreLocal', { id }), { title: /Replace your data/u }), true);
+      assert.equal((await read('workspace.backup.list')).pendingRestore, true);
+    } finally {
+      await browser(() => window.difm.backups.cancelRestore());
+    }
+  }));

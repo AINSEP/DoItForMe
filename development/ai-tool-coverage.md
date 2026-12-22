@@ -6,7 +6,7 @@ Pages come from renderer panels, aliases, parity routes and bundled plugin manif
 
 An eval reference means scenario intent, the starting page, or an explicit check, not a passing run. A dash means no explicit reference was found, not that a prompt could never use the tool indirectly. The page mappings come from the parity manifest, with its separate IPC gaps below.
 
-**38 page families, 475 registry IDs, 32 declared parity gaps.**
+**38 page families, 477 registry IDs, 32 declared parity gaps.**
 
 ## Pages
 
@@ -227,6 +227,7 @@ Calendar delete is a limitation for both AI and UI, not a parity gap. Signing, O
 | `feed.read` | Chat / scope-dependent |  | `cross-release-watch` |
 | `file.extract_fields` | Chat / scope-dependent |  | — |
 | `file.extract_table` | Chat / scope-dependent |  | — |
+| `file.saveExtraction` | Chat / scope-dependent |  | — |
 | `file.ocr` | Chat / scope-dependent |  | — |
 | `file.ocrState` | Chat / scope-dependent |  | — |
 | `files.back` | Chat / scope-dependent |  | — |
@@ -577,6 +578,7 @@ Calendar delete is a limitation for both AI and UI, not a parity gap. Signing, O
 | `work.setBrowserAccess` | Chat / scope-dependent |  | — |
 | `workspace.backup.createLocal` | Chat / scope-dependent |  | `cross-health-check` |
 | `workspace.backup.list` | Chat / scope-dependent |  | `cross-health-check` |
+| `workspace.backup.restoreLocal` | Chat / scope-dependent |  | — |
 | `workspace.backup.schedule` | Chat / scope-dependent |  | `cross-health-check` |
 | `workspace.setup.engines` | Chat / scope-dependent |  | — |
 

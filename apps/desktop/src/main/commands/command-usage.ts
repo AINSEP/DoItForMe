@@ -1,5 +1,7 @@
 // Model guidance stays in English alongside the examples because sample IDs and revisions are never live targets.
 export const commandUsage: Readonly<Record<string, string>> = {
+  'file.saveExtraction': 'Save an extraction as a spreadsheet. The approval card shows every value; correct cells with corrections.',
+  'workspace.backup.restoreLocal': 'Request approval to replace current data with an unencrypted backup from workspace.backup.list.',
   'task.list': 'Find matching tasks before choosing an ID. The open filter excludes done, skipped and submitted tasks.',
   'task.get': 'Inspect one task before editing its steps or drafts. Use the task ID from task.list.',
   'task.open': 'Show the user a task or filtered board. Use task.get for the underlying details.',
