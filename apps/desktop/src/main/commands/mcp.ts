@@ -157,6 +157,8 @@ const desktopKeywords = { get_page_context: 'current workspace route tab visible
   'skill.rollback': 'roll back revert skill to earlier version',
   'skill.archive': 'archive retire remove delete saved skill',
   'keys.status': 'api key status providers saved missing rejected invalid which keys set up',
+  'computer.state': 'computer control status state enabled driver provider granted apps turned on',
+  'computer.available_apps': 'which apps can be granted app picker grantable desktop apps computer control',
   'skill.restore': 'restore unarchive archived skill' };
 
 export function commandKeywords(registry: DesktopRegistry, installedKeywords: () => Record<string, string>[], keywords?: Record<string, string>) {

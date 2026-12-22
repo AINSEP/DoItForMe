@@ -222,4 +222,6 @@ export const authoredCommandExamples: Readonly<Record<string, unknown>> = {
   "examples.show": {"page":"memory","shown":true},
   "task.open": {"inbox":true},
   "keys.status": {},
+  "computer.state": {},
+  "computer.available_apps": {},
 };

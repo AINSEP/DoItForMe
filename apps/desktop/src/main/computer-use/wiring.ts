@@ -3,6 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
+import { CommandRefusal, jsonOutput } from '@difm/commands';
 import { z } from 'zod';
 import { computerUseChannels, type ComputerProviderApp, type ComputerUseCapabilities, type ComputerUseProvider, type ComputerUseProviderOption, type ComputerUseState } from '../../contracts/computer-use.ts';
 import type { LoginFill, LoginTarget } from '../../contracts/logins.ts';
@@ -248,6 +249,25 @@ function registerControlCommands({ registry, host }: { registry: DesktopRegistry
   }));
 }
 
+// Reading what is set up grants nothing. The driver's MCP config stays out: it carries the local endpoint token.
+function registerControlReads({ registry, host }: { registry: DesktopRegistry; host: ComputerUseHost }) {
+  registry.register(command({
+    id: 'computer.state', risk: 'read', input: z.strictObject({}), output: jsonOutput,
+    description: 'Read the computer-control settings and state: whether it is enabled, the selected driver and the other drivers, granted apps, any stop notice and the stop hotkey.\nUse when: the user asks whether computer control is on, which driver is selected, or which apps are granted.\nDon\'t use when: checking what the active driver can do — use computer.capabilities; listing recent actions — use computer.audit.\nArguments: none.\nReturns: { enabled, native, active, provider, providers, grants, notice, hotkey }.\nSide effects: none.\nFails when: the command is disabled.\nKeywords: computer control status, driver, granted apps. Examples: "Is computer control turned on?"; "Which computer-control driver is selected?".',
+    apply: () => { const { mcpConfig: _secret, ...state } = host.state(null); return state; },
+  }));
+  registry.register(command({
+    id: 'computer.available_apps', risk: 'read', input: z.strictObject({}), output: jsonOutput,
+    description: 'List the desktop apps the user can choose to grant for computer control. Listing grants nothing; the user starts a session in Computer Use settings.\nUse when: the user asks which apps could be granted or whether a particular app can be controlled.\nDon\'t use when: working inside an active session — use computer.list_apps for the granted apps.\nArguments: none.\nReturns: array of { id, name }.\nSide effects: asks the selected driver for the running apps.\nFails when: code UNAVAILABLE if computer control is off, not set up, or a session is already active.\nKeywords: which apps can be granted, app picker, grantable apps. Examples: "Which apps can I let you control?"; "Can you be granted access to my editor?".',
+    apply: () => {
+      if (!host.enabled || !host.state(null).native || host.session) {
+        throw new CommandRefusal('UNAVAILABLE', host.setupIssue() ?? 'Stop the active computer-control session first.');
+      }
+      return host.listApps();
+    },
+  }));
+}
+
 function registerComputerTools({ registry, ipcMain, assertSender, host, config }: {
   registry: DesktopRegistry; ipcMain: Pick<IpcMain, 'handle'>;
   assertSender: (input: { event: IpcMainInvokeEvent }) => void; host: ComputerUseHost; config: () => Promise<string | null>;
@@ -259,6 +279,7 @@ function registerComputerTools({ registry, ipcMain, assertSender, host, config }
     }));
   }
   registerControlCommands({ registry, host });
+  registerControlReads({ registry, host });
   ipcMain.handle(computerUseChannels.request, async (event, raw: unknown) => {
     assertSender({ event });
     const input = request.parse(raw);

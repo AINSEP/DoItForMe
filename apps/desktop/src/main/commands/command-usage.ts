@@ -309,4 +309,6 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'trash.restore': 'Recover selected records using Trash item IDs from trash.list.',
   'trash.purge': 'Request approval to permanently delete selected Trash items. Verify the IDs with trash.list first.',
   'keys.status': 'Read which API key slots are saved, missing or rejected. Values are never returned; open ui.open_keys so the user can enter one.',
+  'computer.state': 'Read whether computer control is on, the selected driver and the granted apps. Settings and sessions stay with the user.',
+  'computer.available_apps': 'List desktop apps the user could grant. It refuses while computer control is off or a session is active.',
 };

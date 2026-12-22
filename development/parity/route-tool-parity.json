@@ -907,9 +907,9 @@
       "note": "Change notification for the Computer Use settings."
     },
     "ipc difm:computer-use:request/apps": {
-      "reason": "gap",
-      "issue": "DIFM-AI-COMPUTER-USE-REQUEST-APPS",
-      "note": "Inspect or configure the local computer-control provider in Settings."
+      "tools": [
+        "computer.available_apps"
+      ]
     },
     "ipc difm:computer-use:request/audit": {
       "tools": [
@@ -919,16 +919,16 @@
     "ipc difm:computer-use:request/provider": {
       "reason": "gap",
       "issue": "DIFM-AI-COMPUTER-USE-REQUEST-PROVIDER",
-      "note": "Inspect or configure the local computer-control provider in Settings."
+      "note": "computer.state reads the selected driver. Changing the driver is still UI only."
     },
     "ipc difm:computer-use:request/start": {
       "reason": "os-permission",
       "note": "The owner selects the apps to grant and starts computer control."
     },
     "ipc difm:computer-use:request/state": {
-      "reason": "gap",
-      "issue": "DIFM-AI-COMPUTER-USE-REQUEST-STATE",
-      "note": "Inspect or configure the local computer-control provider in Settings."
+      "tools": [
+        "computer.state"
+      ]
     },
     "ipc difm:computer-use:request/stop": {
       "tools": [
