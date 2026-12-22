@@ -12,7 +12,7 @@ const reasonLabels: Record<string, string> = { 'outside-effect': 'Could send or 
   'tool-use': 'Mentions tools or commands', link: 'Contains a link, address or file path', override: 'Tries to override instructions', 'hidden-text': 'Contains hidden or unusual text',
   'extra-fields': 'Has settings beyond a name and description', language: 'Is not in English', 'too-long': 'Is very long', secret: 'May contain a secret', 'removes-check': 'Removes a check or a limit',
   universal: 'Would apply to every chat', 'skill-limit': 'Too many skills were added by themselves', 'not-learned': 'Changes a skill the assistant did not write', 'name-clash': 'A skill with this name exists',
-  'undone-before': 'You turned this change down before', 'full-context': 'Drawn from more than your own words', 'pasted-text': 'Your message held pasted or very long text',
+  'undone-before': 'You turned down a change to this skill', 'full-context': 'Drawn from more than your own words', 'pasted-text': 'Your message held pasted or very long text',
   'channel-chat': 'The chat did not come only from this app', engine: 'This engine cannot review your words on their own' };
 
 function SourceChat({ ui, event }: { ui: LearningUi; event: LearningEvent }) {

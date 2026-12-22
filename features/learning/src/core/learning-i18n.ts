@@ -79,7 +79,7 @@ export const learningEs = {
   'Too many skills were added by themselves': 'Se han añadido demasiadas habilidades solas',
   'Changes a skill the assistant did not write': 'Cambia una habilidad que el asistente no escribió',
   'A skill with this name exists': 'Ya existe una habilidad con este nombre',
-  'You turned this change down before': 'Ya rechazaste este cambio',
+  'You turned down a change to this skill': 'Rechazaste un cambio de esta habilidad',
   'Drawn from more than your own words': 'Se basa en algo más que tus palabras',
   'Your message held pasted or very long text': 'Tu mensaje tenía texto pegado o muy largo',
   'The chat did not come only from this app': 'El chat no vino solo de esta app',

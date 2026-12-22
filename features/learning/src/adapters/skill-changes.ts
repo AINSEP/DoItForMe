@@ -21,17 +21,25 @@ export function isLearnedText({ store }: LearningContext, key: string, text: str
   return key.startsWith('learned:') && store.skillEvents(key).some((event) => event.status === 'applied' && event.afterText === text);
 }
 
+/** Held after the person undid or discarded a change to this skill, however it was worded, until they accept one. */
+function turnedDown({ store }: LearningContext, key: string) {
+  const [newest] = store.skillEvents(key).filter(({ decidedAt }) => decidedAt !== null)
+    .sort((a, b) => (b.decidedAt ?? 0) - (a.decidedAt ?? 0));
+  return newest?.status === 'undone' || newest?.status === 'rejected';
+}
+
 function factsFor(ctx: LearningContext, { key, name, before, after }: SkillProposed) {
   const skills = skillsOf(ctx);
   return {
     learned: before !== null && isLearnedText(ctx, key, before),
     nameTaken: before === null && skills.taken(name),
     activeLearnedSkills: ctx.store.autoSkillKeys().filter((other) => skills.current(other)).length,
-    undoneBefore: ctx.store.skillEvents(key).some((event) => (event.status === 'undone' || event.status === 'rejected') && event.afterText === after),
+    undoneBefore: turnedDown(ctx, key),
   };
 }
 
-/** Records one proposed skill change, and applies it when nothing holds it. */
+/** Records one proposed skill change, and applies it when nothing holds it. The entry is written first,
+ * so no change is ever live without one; if applying fails it stays waiting for review. */
 export function recordSkillProposal(ctx: LearningContext, proposal: SkillProposed) {
   const { reviewId, key, before, after, source } = proposal;
   const verdict = classifySkill({ before, after, source, facts: factsFor(ctx, proposal) });
@@ -40,13 +48,15 @@ export function recordSkillProposal(ctx: LearningContext, proposal: SkillPropose
   const settings = ctx.store.settings();
   const [plan] = planApplies({ items: [{ risk, reasons: [] }], autoApply: settings.autoApply && !settings.paused,
     alreadyApplied: ctx.store.appliedInRun(proposal.runId) });
-  const saved = plan === 'apply' ? skillsOf(ctx).accept(reviewId) : undefined;
   const event = recordEvent(ctx, { kind: 'skill', action: before === null ? 'added' : 'edited', targetKey: key, beforeText: before, afterText: after,
-    risk, riskReasons: reasons, status: saved ? 'applied' : 'pending', trigger: proposal.trigger, sourceRunId: proposal.runId,
+    risk, riskReasons: reasons, status: 'pending', trigger: proposal.trigger, sourceRunId: proposal.runId,
     sourceConversationId: proposal.conversationId, sourceMessageId: proposal.messageId });
-  ctx.store.linkSkill({ id: event.id, reviewId, baseVersionId: saved?.previousVersionId ?? null });
+  ctx.store.linkSkill({ id: event.id, reviewId, baseVersionId: null });
   ctx.changed();
-  return event;
+  if (plan !== 'apply') return event;
+  const { previousVersionId } = skillsOf(ctx).accept(reviewId);
+  settleSkillReview(ctx, { reviewId, accepted: true, previousVersionId });
+  return eventOf(ctx, event.id);
 }
 
 /** The person accepted or discarded the proposal, here or on the Skills page. */

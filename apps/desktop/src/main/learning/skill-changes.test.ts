@@ -112,6 +112,27 @@ test('undo restores the exact earlier text, refuses under a later change, and th
   assert.deepEqual(again?.riskReasons, ['undone-before']);
 });
 
+test('after an undo, reworded lessons for that skill wait until the person accepts one', async (context) => {
+  const { correct, service } = setup(context);
+  const teach = (text: string) => correct(skill(`Remove filler words from drafts.\n${text}`), {}, 'learned:trim-drafts');
+  await correct(safe);
+  const edit = await teach('Prefer short sentences.');
+  service.undo({ id: edit?.id ?? '' });
+  const reworded = await teach('Keep sentences short.');
+  assert.deepEqual([reworded?.status, reworded?.riskReasons], ['pending', ['undone-before']]);
+  await service.decide({ id: reworded?.id ?? '', accept: true });
+  const later = await teach('Prefer plain words.');
+  assert.equal(later?.status, 'applied');
+});
+
+test('a failed save leaves the entry waiting, never a live change without one', async (context) => {
+  const { correct, skills } = setup(context);
+  skills.accept = () => { throw new Error('disk full'); };
+  const event = await correct(safe);
+  assert.equal(event?.status, 'pending');
+  assert.equal(skills.head('learned:trim-drafts'), undefined);
+});
+
 test('other engines, chats from elsewhere and marked replies wait', async (context) => {
   const { correct, service } = setup(context);
   assert.deepEqual((await correct(safe, { agentId: 'antigravity' }))?.riskReasons, ['engine']);
