@@ -7,6 +7,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { scanI18n } from '../../apps/desktop/scripts/i18n-check.mjs';
 import { scanBoundaries } from './lib/guard-boundaries.mjs';
+import { scanDocPaths } from './lib/guard-doc-paths.mjs';
 import { scanHooks } from './lib/guard-hooks.mjs';
 import { legacyRendererCeiling, scanLint } from './lib/guard-lint.mjs';
 import { adoptionSource, baselineFile, compareDebt, exactRenames, resolvedBase, snapshot, trustedSnapshot, workingSnapshot } from './lib/guard-ratchet.mjs';
@@ -84,7 +85,7 @@ async function main(args) {
   const [mode, argument] = args;
   if (mode === '--changed' && args.length === 1) {
     const base = changeBase();
-    const findings = await quickFindings(root, base, changedFiles(/./u, base));
+    const findings = [...await quickFindings(root, base, changedFiles(/./u, base)), ...scanDocPaths(root)];
     show('Changed-file guards', findings);
     return findings.length === 0;
   }
@@ -120,7 +121,7 @@ async function main(args) {
   } else {
     const scanned = await scan(root, files);
     actual = scanned.rows;
-    hard = [...scanned.hard, ...scanWhy(root, base), ...scanCommandInput(root, files), ...scanSqlPlaceholders(root)];
+    hard = [...scanned.hard, ...scanWhy(root, base), ...scanCommandInput(root, files), ...scanSqlPlaceholders(root), ...scanDocPaths(root)];
     sizeReport(sizesAt(root, files), trusted.sizes);
     console.log('DEFERRED blanket max-params, dynamic i18n keys/interpolation and owner-only runtime checks.');
   }
