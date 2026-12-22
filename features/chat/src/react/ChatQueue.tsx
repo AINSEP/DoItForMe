@@ -6,7 +6,7 @@ import { redactUserText } from '@difm/contracts';
 import { createContext, useEffect, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useChatPane, type UseChatPaneOptions, type UseChatPaneResult } from '@jini-ai/chat/react/chat-pane';
 import { groupSurfaceUpdates } from '@difm/contracts';
-import { noteComposerSend } from './typed-mark.js';
+import { noteComposerDraft, noteComposerSend } from './typed-mark.js';
 import { MAX_CHAT_PROMPT_LENGTH } from '@difm/contracts';
 
 export type HeldMessage = { id: string; text: string };
@@ -147,6 +147,8 @@ export function useDesktopChatPane(options: UseChatPaneOptions): UseChatPaneResu
   const size = turnSize({ pane });
   const setDraftSize = queue?.setDraftSize;
   useEffect(() => { setDraftSize?.(size); }, [size, setDraftSize]);
+  const { draft } = pane.composer;
+  useEffect(() => { noteComposerDraft(draft); }, [draft]);
   const protectedSend = useProtectedSend(pane, queue?.redact, options.conversationId, redact);
   const messages = useMemo(() => groupSurfaceUpdates({ messages: pane.conversation.messages }), [pane.conversation.messages]);
   if (!queue) return { ...pane, conversation: { ...pane.conversation, messages } };

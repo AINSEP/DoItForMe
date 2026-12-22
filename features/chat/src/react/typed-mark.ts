@@ -7,20 +7,32 @@ import { useChatPaneAgentControl, type UseChatPaneResult } from '@jini-ai/chat/r
  * Delete this module when @jini-ai/chat reports the origin of a send.
  */
 const sendCap = 8;
-const insertCap = 50;
+const codeSendCap = 50;
 const sends = new Map<string, string[]>();
-/** Not per chat: a draft holding any of these was not wholly written by the person. */
-let inserted: string[] = [];
+/** Prompts code sent itself. Jini can restore a queued one to the draft, so a draft holding one is not typed. */
+let sentByCode: string[] = [];
+/** Code put text in the draft. The draft stays not typed until the composer is emptied, even if edited.
+ * One flag is enough: the app has one composer. */
+let filledByCode = false;
 
-/** Call wherever code, not the person, puts or sends text. */
+/** Call wherever code, not the person, puts text in the draft. Dictation is the person's own words. */
 export function noteInsertedText(text: string) {
-  if (text.trim()) inserted = [...inserted, text.trim()].slice(-insertCap);
+  if (text.trim()) filledByCode = true;
+}
+
+/** Call with every composer draft. */
+export function noteComposerDraft(draft: string) {
+  if (!draft.trim()) filledByCode = false;
+}
+
+function noteSentByCode(prompt: string) {
+  if (prompt.trim()) sentByCode = [...sentByCode, prompt.trim()].slice(-codeSendCap);
 }
 
 /** The composer's own send: `draft` as the person sees it, `sent` as it will leave after redaction. */
 export function noteComposerSend({ conversationId, draft, sent }: { conversationId: string; draft: string; sent: string }) {
   const text = sent.trim();
-  if (!text || inserted.some((part) => draft.includes(part))) return;
+  if (!text || filledByCode || sentByCode.some((part) => draft.includes(part))) return;
   sends.set(conversationId, [...(sends.get(conversationId) ?? []), text].slice(-sendCap));
 }
 
@@ -36,7 +48,7 @@ export function takeTyped({ conversationId, prompt }: { conversationId: string; 
 /** Jini's agent control writes drafts and sends prompts through the pane, so note both as they pass. */
 export function notingPane(pane: UseChatPaneResult): UseChatPaneResult {
   return { ...pane,
-    sendPrompt: (prompt) => { noteInsertedText(prompt); return pane.sendPrompt(prompt); },
+    sendPrompt: (prompt) => { noteSentByCode(prompt); return pane.sendPrompt(prompt); },
     composer: { ...pane.composer, setDraft: (text) => { noteInsertedText(text); pane.composer.setDraft(text); } },
   };
 }
