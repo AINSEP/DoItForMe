@@ -75,10 +75,10 @@ function TrashTable({ ui, items, ids, toggle, selectAll, openAudit }: {
       <tbody>{items.map((item) => <tr key={item.id}>
         <td><input type="checkbox" aria-label={t('Select {title}', { title: item.title })} checked={ids.has(item.id)} onChange={() => toggle(item.id)} /></td>
         <th scope="row"><span>{item.title}</span></th>
-        <td>{t(item.kind)}</td>
-        <td><TrashTime ui={ui} value={item.deletedAt} /></td>
-        <td><button type="button" className="difm-trash-audit-link" title={t('View deletion audit entry')} onClick={() => openAudit(item)}>{t(actorText(item.deletedBy))}</button></td>
-        <td>{item.purgeAt === null ? t('Never') : <span title={t('Purge date: {value1}', { value1: date(item.purgeAt, timestamp) })}>{item.daysLeft !== null && number(item.daysLeft)}</span>}</td>
+        <td data-label={t('Kind')}>{t(item.kind)}</td>
+        <td data-label={t('Deleted at')}><TrashTime ui={ui} value={item.deletedAt} /></td>
+        <td data-label={t('Deleted by')}><button type="button" className="difm-trash-audit-link" title={t('View deletion audit entry')} onClick={() => openAudit(item)}>{t(actorText(item.deletedBy))}</button></td>
+        <td data-label={t('Days left')}>{item.purgeAt === null ? t('Never') : <span title={t('Purge date: {value1}', { value1: date(item.purgeAt, timestamp) })}>{item.daysLeft !== null && number(item.daysLeft)}</span>}</td>
       </tr>)}</tbody>
     </table>
   </div>;

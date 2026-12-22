@@ -56,7 +56,7 @@ function TaskLabel({ ui, task, type }: { task: Task; type: ListedTaskType | unde
 function TaskTable({ ui, rows, types, onSelect, showPriority }: TablePorts & { showPriority: boolean } & { ui: TaskUi }) {
   const { PriorityIndicator, pageEntity, useFormats } = ui;
   const { t, date, locale } = useFormats();
-  return <div className="difm-card difm-task-table difm-task-table-dense"><table>
+  return <div className="difm-card difm-task-table difm-task-table-dense difm-task-list"><table>
     <thead><tr><th scope="col">{t('Task')}</th><th scope="col">{t('Type')}</th>{showPriority && <th scope="col" className="difm-task-priority-column">{t('Priority')}</th>}<th scope="col">{t('Status')}</th><th scope="col">{t('Updated')}</th></tr></thead>
     <tbody>{rows.map((task) => {
       const type = types.get(task.typeId);

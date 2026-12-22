@@ -61,3 +61,14 @@
 .difm-package-extras { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .difm-package-extras:empty { display: none; }
 .difm-package-extras .difm-action-runtime { margin: 0; }
+
+/* In a narrow page column the status pill, which only repeats the checkbox beside it, cut plugin names
+   and descriptions to half; drop it there and let the description take a second line. */
+:is(.jini-plugin-row, .jini-agent-plugin-row) { container-type: inline-size; }
+@container (width < 36rem) {
+  .difm-installed-package .difm-status-pill { display: none; }
+  .difm-installed-package .jini-plugin-row-subline:not(.difm-package-setup) {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal;
+  }
+  .difm-installed-package .jini-plugin-row-heading { flex-wrap: wrap; row-gap: 0; }
+}

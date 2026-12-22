@@ -26,3 +26,15 @@
 .difm-learning-editor textarea { resize: vertical; min-width: 0; }
 .difm-learning-settings { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); font-size: var(--text-sm); }
 .difm-learning-settings label { display: flex; align-items: center; gap: var(--space-1-5); }
+
+/* In a narrow page column the line of links scrolled the page sideways and each entry's text was cut,
+   so both wrap and the entry text takes its own line. */
+.difm-learning-page { container-type: inline-size; }
+p.difm-learning-meta { white-space: normal; }
+p.difm-learning-meta .difm-link { font: inherit; }
+@container (width < 46rem) {
+  .difm-learning-body { grid-template-columns: minmax(0, 1fr); }
+  .difm-learning-row { grid-template-columns: auto minmax(0, 1fr); }
+  .difm-learning-row .difm-learning-meta { justify-self: end; }
+  .difm-learning-text { grid-column: 1 / -1; grid-row: 2; white-space: normal; overflow-wrap: anywhere; }
+}
