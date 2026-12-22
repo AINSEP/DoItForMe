@@ -23,7 +23,7 @@ function refuse<T>(work: () => T): T {
   }
 }
 
-const summary = (event: LearningEvent) => `${event.action === 'added' ? 'Remember' : 'Change to'}: ${(event.afterText ?? '').slice(0, 300)}`;
+const summary = (event: LearningEvent) => `${event.action === 'added' ? 'Remember' : 'Change to'}: ${event.afterText ?? ''}`;
 
 export function buildLearningCommands({ service, reviewModel }: LearningCommandPorts): Command<Caller>[] {
   const state = () => ({ ...service.settings(), effectiveModel: reviewModel() });
