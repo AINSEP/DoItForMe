@@ -1,6 +1,6 @@
 {
   "id": "skills",
   "title": "Skills / Habilidades",
-  "en": "Use skill.catalog or skill.search to discover skill IDs and their sources. Read with skill.fileRead. Use skill.create or skill.import to add one and verify that it is enabled and discoverable.",
-  "es": "Usa skill.catalog o skill.search para encontrar ID y fuentes. Lee con skill.fileRead. Usa skill.create o skill.import y comprueba la activación y la búsqueda."
+  "en": "Use skill.catalog or skill.search to discover skill IDs and their sources. Read a saved skill with skill.read and a plugin skill with plugin.readFile. Use skill.create or skill.import to add one and verify that it is enabled and discoverable.",
+  "es": "Usa skill.catalog o skill.search para encontrar ID y fuentes. Lee una habilidad guardada con skill.read y la de un complemento con plugin.readFile. Usa skill.create o skill.import y comprueba la activación y la búsqueda."
 }

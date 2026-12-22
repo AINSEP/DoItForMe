@@ -171,5 +171,13 @@ for (const key of Object.keys(routes)) {
   console.error(`Stale classification: ${key}`);
   problems++;
 }
+// The playbook tells the assistant which commands to call, so it must not name UI-only ones.
+for (const file of globSync('plugins/agent/difm-playbook/skills/difm-playbook/references/*.json', { cwd: root }).sort()) {
+  for (const [name] of readFileSync(path.join(root, file), 'utf8').matchAll(/\b[a-z]\w*(?:\.\w+)+/gu)) {
+    if (!hidden.has(name)) continue;
+    console.error(`UI-only command in the assistant playbook: ${name} (${file})`);
+    problems++;
+  }
+}
 console.log(`${live.size} routes and IPC actions, ${problems} classification errors. (${commands.size} visible command/bridge IDs, ${hidden.size} UI-only IDs inventoried.)`);
 process.exitCode = problems ? 1 : 0;
