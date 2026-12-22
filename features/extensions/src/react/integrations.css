@@ -49,6 +49,7 @@
   display: block;
 }
 
+.difm-mcp-retry { justify-self: start; }
 .difm-mcp-source { padding: var(--space-5); }
 .difm-mcp-source p, .difm-mcp-form p, .difm-mcp-grant small { color: var(--muted); font-size: var(--text-sm); }
 .difm-mcp-form :is(input, select) { width: 100%; }

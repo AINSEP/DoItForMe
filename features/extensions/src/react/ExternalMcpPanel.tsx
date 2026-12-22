@@ -156,6 +156,13 @@ function McpSource({ ui, source, bridge, busy, run, grantsOnly }: { source: McpS
 
 const catalogLoadFailure = 'Could not load MCP servers.';
 
+/** Drops the transport's own prefixes so the person reads the message, not the error class. */
+function failureText(error: unknown) {
+  if (error instanceof SyntaxError) return 'Enter arguments as a JSON array of strings.';
+  if (!(error instanceof Error)) return catalogLoadFailure;
+  return error.message.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/u, '');
+}
+
 function useMcpSources({ bridge }: { bridge: IntegrationActions | undefined }) {
   const [sources, setSources] = useState<readonly McpSourceView[]>();
   const [busy, setBusy] = useState(false);
@@ -172,7 +179,7 @@ function useMcpSources({ bridge }: { bridge: IntegrationActions | undefined }) {
     setBusy(true);
     setNotice('');
     void operation().then(() => bridge.list()).then(setSources).catch((error: unknown) => {
-      setNotice(error instanceof SyntaxError ? 'Enter arguments as a JSON array of strings.' : String(error));
+      setNotice(failureText(error));
     }).finally(() => setBusy(false));
   };
   return { sources, busy, notice, run };
@@ -191,6 +198,16 @@ function NoMcpSources({ ui, grantsOnly }: { grantsOnly: boolean } & { ui: Extens
     hint={grantsOnly ? t('Use External MCP to manage connections and choose which tools to grant.') : undefined} /></div>;
 }
 
+function McpCatalogStatus({ ui, loaded, busy, notice, retry }: { loaded: boolean; busy: boolean; notice: string; retry: () => void } & { ui: ExtensionUi }) {
+  const t = ui.useT();
+  return <>
+    {notice && <p role="alert">{t(notice)}</p>}
+    {!loaded && notice && <button className="difm-button difm-mcp-retry" type="button" disabled={busy} onClick={retry}>{t('Retry')}</button>}
+    {!loaded && !notice && <p role="status">{t('Loading…')}</p>}
+    {busy && <p role="status">{t('Updating MCP connections…')}</p>}
+  </>;
+}
+
 export function ExternalMcpPanel({ ui, useMcpSourcesHook = useMcpSources, bridge, grantsOnly }: { bridge: IntegrationActions | undefined; grantsOnly: boolean } & { ui: ExtensionUi; useMcpSourcesHook?: typeof useMcpSources }) {
   const { useT } = ui;
   const t = useT();
@@ -198,8 +215,7 @@ export function ExternalMcpPanel({ ui, useMcpSourcesHook = useMcpSources, bridge
   if (!bridge) return <div className="difm-card"><ui.EmptyState title={t('Open Do It For Me in Electron to manage MCP servers')} /></div>;
   const rows = visibleSources({ sources, grantsOnly });
   return <div className="difm-mcp-layout" aria-busy={busy}>
-    {notice && <p role="alert">{t(notice)}</p>}
-    {busy && <p role="status">{t('Updating MCP connections…')}</p>}
+    <McpCatalogStatus ui={ui} loaded={sources !== undefined} busy={busy} notice={notice} retry={() => run(async () => {})} />
     {rows?.length === 0 && <NoMcpSources ui={ui} grantsOnly={grantsOnly} />}
     {rows?.map((source) => <McpSource ui={ui} key={source.id} source={source} bridge={bridge} run={run} busy={busy} grantsOnly={grantsOnly} />)}
     {!grantsOnly && <AddMcpSource ui={ui} bridge={bridge} run={run} busy={busy} />}
