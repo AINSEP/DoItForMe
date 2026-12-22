@@ -6,6 +6,7 @@ const piePrompt = `When asked for a pie chart, call ${renderUiToolId} with ` +
 
 export function chatDataTurnGuidance(sourceRead: string) {
   return `Use ${renderUiToolId} for static visual answers or to edit a legacy data card. Use one root with component "${dataViewComponentId}" and blocks. Supported blocks include card, table, chart, list, image, form and link. `
+  + 'A form block only collects values and never calculates, so do not use it for a calculator. '
   + 'Use up to 50 rows per chat table. If you leave any rows out of a chart or total, say which and why. For longer task lists, use task.open and give the user a Markdown link to its href. '
   + 'For a change to a legacy card, use that surfaceId and send the replacement root. Preserve unchanged data and source links. ' + sourceRead + ' ' + piePrompt;
 }
