@@ -1,7 +1,7 @@
 import { wirePhoneRuns } from '../bridges/phone-chat.ts';
 import { phoneArtifactCommand } from '@difm/chat/tools';
 import { vaultStatusUse } from '../bridges/vault-ports.ts';
-import { bindMessageTools, bindMessagingSettingsCommands, bindNotificationCommands } from '@difm/messaging-notify/tools';
+import { bindMessageDraftTools, bindMessageTools, bindMessagingSettingsCommands, bindNotificationCommands } from '@difm/messaging-notify/tools';
 import { createDesktopNotifications, startDesktopMessaging } from '@difm/messaging-notify/adapters';
 import { messagingChannel, messagingRequest, notificationChannel, notificationRequest, notificationsChangedChannel } from '@difm/contracts';
 import { bindPluginChannel } from '../bridges/plugin-messaging.ts';
@@ -87,13 +87,14 @@ export function bindMessagingNotify({ ports, integrations, values, conversations
   return { incoming, phone, phoneArtifacts, audio, messaging: { ...messaging, request } };
 }
 
-export function messagingCommands(ports: Omit<Parameters<typeof bindMessageTools>[0], 'approveSend' | 'approveFileSend' | 'files'> & {
+export function messagingCommands(ports: Omit<Parameters<typeof bindMessageDraftTools>[0], 'approveSend' | 'approveFileSend' | 'files'> & {
   library: DesktopLibrary;
   confirm: ReturnType<typeof bindDesktopConfirmation>;
   phoneArtifacts: ReturnType<typeof wirePhoneRuns>['phoneArtifacts']; scopeOf: (input: { runId: string }) => DesktopRunScope | null;
 }) {
-  return [phoneArtifactCommand({ save: ports.phoneArtifacts.save, runFor: (runId) => ports.scopeOf({ runId })?.phone }), ...bindMessageTools({ ...ports, files: bindMessageFiles(ports), approveSend: ports.confirm({ label: 'external message', confirmation: 'Send this exact message to the paired recipient?' }),
-    approveFileSend: ports.confirm({ label: 'external message', confirmation: 'Send this exact message and these files to the paired recipient?' }) })];
+  const send = { ...ports, files: bindMessageFiles(ports), approveSend: ports.confirm({ label: 'external message', confirmation: 'Send this exact message to the paired recipient?' }),
+    approveFileSend: ports.confirm({ label: 'external message', confirmation: 'Send this exact message and these files to the paired recipient?' }) };
+  return [phoneArtifactCommand({ save: ports.phoneArtifacts.save, runFor: (runId) => ports.scopeOf({ runId })?.phone }), ...bindMessageTools(send), ...bindMessageDraftTools(send)];
 }
 
 export const wireChannelRuns = bindMessagingNotify;

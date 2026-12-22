@@ -6,23 +6,24 @@ import type { startDesktopMessaging } from '../adapters/messaging.ts';
 import { partialDelivery, prepareMessageFiles, readApprovedFiles, sendMessageFiles, type MessageFileSource, type PreparedFile } from './message-files.ts';
 
 const command = defineCommand<ChatRunCaller>();
-type ApproveSend = (input: {
+export type ApproveSend = (input: {
   context: { run: { id: string }; signal: AbortSignal; onApprovalStateChange?: NonNullable<NonNullable<ChatRunCaller['tool']>['options']>['onApprovalStateChange'] };
   request: { remoteName: string; arguments: Record<string, unknown> };
 }) => Promise<{ confirmed: boolean }>;
 
+export const messageText = z.string().min(1).max(512).refine((text) => !!text.trim() && !text.includes('\0'));
 const fileIds = z.array(z.string().min(1).max(128)).min(1).max(maxMessageAttachments).refine((ids) => new Set(ids).size === ids.length);
-const sendInput = z.strictObject({ channel: pluginId, text: z.string().min(1).max(512).refine((text) => !!text.trim() && !text.includes('\0')),
+const sendInput = z.strictObject({ channel: pluginId, text: messageText,
   files: fileIds.optional() });
 const statusInput = z.strictObject({ channel: pluginId, messageId: z.string().min(1).max(128) });
-type SendPorts = {
+export type SendPorts = {
   messaging: Pick<ReturnType<typeof startDesktopMessaging>, 'target' | 'send' | 'attach' | 'receipt'>; approveSend: ApproveSend; approveFileSend: ApproveSend;
   externalWritesAllowed: (input: { runId: string }) => boolean; files: MessageFileSource;
 };
 type Target = NonNullable<ReturnType<SendPorts['messaging']['target']>>;
 
 /** Refuses the whole message before any card when a file cannot go with it. */
-async function sendTarget({ messaging, files }: Pick<SendPorts, 'messaging' | 'files'>, { channel, ids, runId }: {
+export async function sendTarget({ messaging, files }: Pick<SendPorts, 'messaging' | 'files'>, { channel, ids, runId }: {
   channel: string; ids: readonly string[] | undefined; runId: string;
 }) {
   const target = messaging.target({ id: channel });
@@ -31,13 +32,13 @@ async function sendTarget({ messaging, files }: Pick<SendPorts, 'messaging' | 'f
   return { target, prepared: ids ? await prepareMessageFiles(files, { ids, runId }) : [] };
 }
 
-function approvalArguments({ target, text, prepared }: { target: Target; text: string; prepared: readonly PreparedFile[] }) {
+export function approvalArguments({ target, text, prepared }: { target: Target; text: string; prepared: readonly PreparedFile[] }) {
   // One line per file: the card folds multi-line values, which would hide which files go out.
   const listed = prepared.map(({ name, mime, size }) => `${name} (${mime.split('/')[1]!.toUpperCase()}, ${Math.max(1, Math.round(size / 1024))} KB)`);
   return { channel: target.name, account: target.account, recipient: target.peer.chatId, text, ...(listed.length ? { files: listed } : {}) };
 }
 
-async function sendWithFiles({ messaging, files }: Pick<SendPorts, 'messaging' | 'files'>, { channel, pairingId, text, prepared, signal, canSend }: {
+export async function sendWithFiles({ messaging, files }: Pick<SendPorts, 'messaging' | 'files'>, { channel, pairingId, text, prepared, signal, canSend }: {
   channel: string; pairingId: string; text: string; prepared: readonly PreparedFile[]; signal: AbortSignal; canSend: () => boolean;
 }) {
   const approved = await readApprovedFiles(files, prepared);
