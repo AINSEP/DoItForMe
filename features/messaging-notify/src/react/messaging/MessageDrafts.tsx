@@ -65,11 +65,12 @@ export function MessageDrafts({ ui, controls, channels }: { ui: MessagingUi; con
   const pluginText = ui.usePluginText();
   const { drafts, error, ...actions } = ui.useMessageDrafts(controls);
   const open = drafts.filter(({ state }) => state !== 'sent' && state !== 'cancelled');
+  if (open.length === 0 && !error) return null;
   return <section className="difm-messaging-settings">
     <h3>{t('Message drafts')}</h3>
     <p>{t('Ask the assistant to send a draft. You approve it on a card first.')}</p>
     {error && <p role="alert">{pluginText(error)}</p>}
-    {open.length === 0 ? <p>{t('No saved drafts.')}</p> : <ul className="difm-message-drafts">
+    {open.length > 0 && <ul className="difm-message-drafts">
       {open.map((draft) => <DraftRow key={draft.id} ui={ui} draft={draft} {...actions}
         channel={pluginText(channels.find(({ id }) => id === draft.channel)?.name ?? draft.channel)} />)}
     </ul>}
