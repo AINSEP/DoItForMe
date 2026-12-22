@@ -1,7 +1,7 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { closeHistory } from '@tiptap/pm/history';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
-import { generateJSON, Mark } from '@tiptap/core';
+import { generateJSON } from '@tiptap/core';
 import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react';
 import { TableKit } from '@tiptap/extension-table';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
@@ -11,22 +11,8 @@ import { safeLink, type EditorIcon } from './toolbar.js';
 import { SimpleMenus, SimpleToolbar } from './simple-controls.js';
 import { ToolMenu } from './tool-primitives.js';
 
-import { Columns, Comment, Contents, defaultPage, Footnote, Highlight, PageBreak, PageProperties, PageRegion, ParagraphOptions, Subscript, Superscript } from './word-extensions.js';
+import { Columns, Comment, Contents, defaultPage, Footnote, Highlight, PageBreak, PageProperties, PageRegion, ParagraphOptions, Subscript, Superscript, Typeface } from './word-extensions.js';
 import { PageTools } from './word-tools.js';
-
-const Typeface = Mark.create({
-  name: 'typeface',
-  addAttributes: () => ({
-    font: { default: null, parseHTML: (element) => element.style.fontFamily.replace(/['"]/gu, '') || null,
-      renderHTML: ({ font }) => font ? { style: `font-family: ${font}` } : {} },
-    size: { default: null, parseHTML: (element) => element.style.fontSize || null,
-      renderHTML: ({ size }) => size ? { style: `font-size: ${size}` } : {} },
-    color: { default: null, parseHTML: (element) => element.style.color || null,
-      renderHTML: ({ color }) => color ? { style: `color: ${color}` } : {} },
-  }),
-  parseHTML: () => ['font-family', 'font-size', 'color'].map((style) => ({ style, consuming: false })),
-  renderHTML: ({ HTMLAttributes }) => ['span', HTMLAttributes, 0],
-});
 
 export type WordProcessorHandle = {
   read: () => { html: string; revision: number; selection: Selection | null };
