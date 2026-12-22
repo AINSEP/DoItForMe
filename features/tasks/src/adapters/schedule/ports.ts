@@ -26,6 +26,8 @@ export interface ScheduleDeliveryPort {
   status(run: Run): ScheduleHistory['delivery'];
   revision(input: { id: string }): string;
   retry(input: { id: string }): void;
+  /** The stored message a retry would send again. */
+  preview(input: { id: string }): { title: string; body: string; label: string } | undefined;
 }
 export interface ScheduleTrashPort {
   /** Host-owned SQL visibility expression for the original table. */
