@@ -230,6 +230,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'plugin.trashData': 'Move tasks and saved answers to Trash after the owner explicitly asks to remove plugin data.',
   'plugin.removeImprovement': 'Request approval to remove a single file improvement while keeping the plugin installed.',
 
+  'integration.add': 'Request approval to add an MCP server by URL or local command. Never pass keys; request them with secrets.requestCredential afterwards.',
   'integration.check': 'Request approval to check a configured MCP server. Use integration.list to find its ID.',
   'integration.grant': 'Request approval to set read or write access for one advertised tool. Pass null to revoke access.',
   'integration.call': 'Invoke a granted tool using the server ID, name and arguments from integration.listTools. Writes require review.',
