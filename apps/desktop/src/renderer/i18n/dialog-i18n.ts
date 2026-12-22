@@ -162,5 +162,5 @@ export const dialogEs = {
   'terminal access': 'acceso a la terminal',
   'Grant access to {name}': 'Conceder acceso a {name}',
   'Grant access and enable': 'Conceder acceso y activar',
-  'Allow {name} to request {access} when selected in chat. DIFM asks you to approve each operation.': 'Permite que {name} solicite {access} al seleccionarlo en el chat. DIFM te pide que apruebes cada operación.',
+  'Allow {name} to request {access} when selected in chat. Do It For Me asks you to approve each operation.': 'Permite que {name} solicite {access} al seleccionarlo en el chat. Do It For Me te pide que apruebes cada operación.',
 };

@@ -3,11 +3,17 @@ import type { LearningEvent } from '@difm/contracts/learning';
 import type { LearningUi } from './learning-ui.js';
 import type { LearningView } from './use-learning-view.js';
 import { shortDate } from './LearningRows.js';
+import { SkillDiff } from './skill-view.js';
 
 const triggerLabels = { 'thumbs-up': 'You liked a reply', correction: 'You corrected the assistant', remember: 'You asked it to remember', periodic: 'Routine review',
   curator: 'Tidy-up', manual: 'You made this change', ai: 'The assistant suggested it' } as const;
 const reasonLabels: Record<string, string> = { 'outside-effect': 'Could send or change something outside the app', 'approval-change': 'Changes when the assistant asks you first',
-  credentials: 'Mentions logins or keys', money: 'Mentions money', 'contact-details': 'Contains contact details', 'sensitive-id': 'Mentions sensitive personal details', 'write-policy': 'Not allowed by the memory rules' };
+  credentials: 'Mentions logins or keys', money: 'Mentions money', 'contact-details': 'Contains contact details', 'sensitive-id': 'Mentions sensitive personal details', 'write-policy': 'Not allowed by the memory rules',
+  'tool-use': 'Mentions tools or commands', link: 'Contains a link, address or file path', override: 'Tries to override instructions', 'hidden-text': 'Contains hidden or unusual text',
+  'extra-fields': 'Has settings beyond a name and description', language: 'Is not in English', 'too-long': 'Is very long', secret: 'May contain a secret', 'removes-check': 'Removes a check or a limit',
+  universal: 'Would apply to every chat', 'skill-limit': 'Too many skills were added by themselves', 'not-learned': 'Changes a skill the assistant did not write', 'name-clash': 'A skill with this name exists',
+  'undone-before': 'You turned down a change to this skill', 'full-context': 'Drawn from more than your own words', 'pasted-text': 'Your message held pasted or very long text',
+  'channel-chat': 'The chat did not come only from this app', engine: 'This engine cannot review your words on their own' };
 
 function SourceChat({ ui, event }: { ui: LearningUi; event: LearningEvent }) {
   const t = ui.useT();
@@ -23,7 +29,7 @@ function Facts({ ui, event }: { ui: LearningUi; event: LearningEvent }) {
     <dt>{t('Why')}</dt><dd>{t(triggerLabels[event.trigger])}</dd>
     <dt>{t('When')}</dt><dd>{date(event.createdAt, shortDate)}</dd>
     {event.riskReasons.length > 0 && <><dt>{t('Needs your OK because')}</dt><dd>{event.riskReasons.map((reason) => t(reasonLabels[reason] ?? reason)).join(', ')}</dd></>}
-    {event.beforeText && <><dt>{t('Before')}</dt><dd className="difm-learning-text-full">{event.beforeText}</dd></>}
+    {event.kind !== 'skill' && event.beforeText && <><dt>{t('Before')}</dt><dd className="difm-learning-text-full">{event.beforeText}</dd></>}
     <SourceChat ui={ui} event={event} />
   </dl>;
 }
@@ -77,7 +83,8 @@ export function LearningDetail({ ui, event, view, onClose }: { ui: LearningUi; e
       <h2>{t('Details')}</h2>
       <IconButton icon="close-line" label={t('Close details')} onClick={onClose} />
     </header>
-    <p className="difm-learning-text-full">{event.afterText ?? t('Blocked by the memory rules')}</p>
+    {event.kind === 'skill' ? <SkillDiff event={event} label={t('Skill changes')} />
+      : <p className="difm-learning-text-full">{event.afterText ?? t('Blocked by the memory rules')}</p>}
     <Facts ui={ui} event={event} />
     {editing ? <Editor ui={ui} event={event} view={view} onDone={() => setEditing(false)} /> : <Actions ui={ui} event={event} view={view} onEdit={() => setEditing(true)} />}
   </aside>;

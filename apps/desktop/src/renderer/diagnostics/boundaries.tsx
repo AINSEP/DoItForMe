@@ -45,14 +45,14 @@ function RecoveryView({ screen, id, reload, notRecorded, useT: useTranslate = us
   };
   return <section className="difm-render-recovery" aria-label={t('Page recovery')}>
     <p role="alert">{screen === 'shell'
-      ? t('DIFM could not open the workspace. Reload to try again.')
+      ? t('Do It For Me could not open the workspace. Reload to try again.')
       : t('This page stopped rendering. Reload the page to try again.')}</p>
     <p>{t('Error ID')} <code>{id}</code></p>
     <div className="difm-render-recovery-actions">
       <IconButton label={t('Reload page')} icon="refresh-line" onClick={reload} />
       <IconButton label={t('Copy details')} icon="file-copy-line" onClick={() => { void copy(); }} />
     </div>
-    {notRecorded && <p>{t('Keep this ID. DIFM could not save it to the local error log.')}</p>}
+    {notRecorded && <p>{t('Keep this ID. Do It For Me could not save it to the local error log.')}</p>}
     {status && <p role="status">{status}</p>}
   </section>;
 }

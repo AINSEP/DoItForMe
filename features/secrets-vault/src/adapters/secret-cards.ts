@@ -28,11 +28,20 @@ function recordCardDecision(status: SurfaceCardSecretRun<string>['status'], repo
   if (status === 'blank') report({ pending: false });
 }
 
+const expiredMessage = 'This credential request expired or was stopped. Nothing was saved; ask the assistant to show it again.';
+
+/** A card that ran out of time, or whose call ended, is told apart from one the person cancelled. */
+function settledStatus(run: SurfaceCardSecretRun<string>['status']) {
+  if (run === 'saved') return 'saved';
+  if (run === 'failed' || run === 'blank') return 'failed';
+  return run === 'expired' || run === 'abandoned' ? 'expired' : 'closed';
+}
+
 function bindCard({ request, surfaceExchanges, report }: {
   request: CardRequest; surfaceExchanges: ReturnType<typeof createSurfaceExchangeStore>; report?: ToolExecutionOptions['onApprovalStateChange'];
 }) {
   const { form, save } = request;
-  let status: 'pending' | 'saved' | 'closed' | 'failed' = 'pending';
+  let status: 'pending' | ReturnType<typeof settledStatus> = 'pending';
   const card = defineSecretCardTool({
     toolId: credentialSaveId, prepare: async () => ({}), form: () => form,
     save: ({ values, signal }) => {
@@ -42,12 +51,12 @@ function bindCard({ request, surfaceExchanges, report }: {
     },
     result: ({ run }) => {
       recordCardDecision(run.status, report);
-      status = run.status === 'saved' ? 'saved' : 'closed';
-      if (run.status === 'failed' || run.status === 'blank') status = 'failed';
+      status = settledStatus(run.status);
       return run.status === 'saved' ? { credentialId: run.saved } : { status };
     },
     outcome: () => ({ app, title: form.title, state: status === 'failed' ? 'failure' : 'success',
-      message: status === 'saved' ? 'Credential saved.' : status === 'failed' ? 'Could not save the credential.' : 'Credential request closed.' }),
+      message: status === 'saved' ? 'Credential saved.' : status === 'failed' ? 'Could not save the credential.'
+        : status === 'expired' ? expiredMessage : 'Credential request closed.' }),
   }, { uriHost: 'difm' });
   return {
     run: card.handler({ surfaceExchanges, askThenReport }),

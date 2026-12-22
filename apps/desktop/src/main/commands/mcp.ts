@@ -34,7 +34,8 @@ const commandAvailable = (scope: ScopedCommandContext | null, info: CommandInfo)
 
 /** Metadata-only, unpaginated view of the same command access policy used by the chat tools. */
 export function listCommandAvailability(registry: DesktopRegistry, scope: ScopedCommandContext | null) {
-  return registry.list().map((info) => ({ name: info.id, available: commandAvailable(scope, info) }));
+  const enabled = new Set(registry.list().map(({ id }) => id));
+  return registry.allInfos().map((info) => ({ name: info.id, available: enabled.has(info.id) && commandAvailable(scope, info) }));
 }
 
 /** Agent-plugin guidance for a command whose info lists guidanceCapabilities. Fail-open: no guidance on error. */
@@ -77,6 +78,7 @@ function session({ scopeOf, registry, context, options, guidance }: {
 
 const desktopKeywords = { get_page_context: 'current workspace route tab visible selection selected slide PDF page task note Library filters sidebar navigation folder tree width', 'task.update': 'update task set status', 'note.update': 'edit save replace note',
   'calendar.create': 'add this to my calendar put on calendar schedule a call book appointment dentist lunch meeting event tomorrow Friday next Monday agenda',
+  'integration.add': 'add connect register set up install new MCP server integration external tool connector URL stdio command npx',
   'activity.list': 'activity audit history what did you change recent changes today last hour tool attempts',
   'undo.target': 'undo that last change can revert roll back previous turn inverse preview',
   'settings.set': 'switch application interface language English Spanish locale theme dark light sidebar collapse expand pin unpin icon rail navigation folder tree resize width wider narrower tab wrapping chat history switch app light theme dark mode system appearance',
@@ -87,6 +89,7 @@ const desktopKeywords = { get_page_context: 'current workspace route tab visible
   'note.append': 'append add text paragraph line to end of existing note log journal meeting notes',
   'files.folder.move': 'move folder into another folder nest put folder inside parent subfolder reorganize folder tree top level',
   'files.move': 'move file document item out of one folder into another folder relocate',
+  'files.list_downloads': 'recent downloads download history what did I download just downloaded file add to files',
   'files.item.add': 'add file item reference to folder also keep in other folders tag file',
   'sidebar.list': 'read sidebar navigation section page order identifiers',
   'sidebar.move': 'reorder rearrange sidebar navigation move Files above Tasks Work Office Custom drag sort before after',
@@ -137,13 +140,21 @@ const desktopKeywords = { get_page_context: 'current workspace route tab visible
   'pdf.remove_field': 'remove delete empty PDF signing field',
   'pdf.start_signing': 'start open prepare signer guided signing PDF',
   'pdf.new_signing_draft': 'start new fresh reset draft sign again already signed PDF keep original signed copy',
+  'file.saveExtraction': 'save scan receipt extraction spreadsheet sheet scanned values',
+  'workspace.backup.restoreLocal': 'restore workspace backup go back recover data',
   'pdf.finish_signing': 'finish finalize save signed PDF certificate approval',
   'pdf.fill_fields': 'fill type write address date name email checkbox signing draft PDF values',
   'pdf.fill_and_sign': 'fill and sign PDF agreement contract address date saved signature certificate one approval',
   'pdf.apply_saved_signature': 'apply all saved signatures initials owner marks to signing fields',
   'pdf.ask_field_value': 'ask choice card unknown signing field answer',
   'pdf.create_signature': 'create type draw adopt reusable signature initials once',
-  'skill.create': 'create new make save add skill from this chat reusable procedure workflow SKILL.md learn weekly review' };
+  'skill.create': 'create new make save add skill from this chat reusable procedure workflow SKILL.md learn weekly review',
+  'skill.list': 'manage saved skills keys versions archived pending proposals',
+  'skill.review': 'show proposed skill change diff proposal',
+  'skill.history': 'skill version history previous versions',
+  'skill.rollback': 'roll back revert skill to earlier version',
+  'skill.archive': 'archive retire remove delete saved skill',
+  'skill.restore': 'restore unarchive archived skill' };
 
 export function commandKeywords(registry: DesktopRegistry, installedKeywords: () => Record<string, string>[], keywords?: Record<string, string>) {
   return mergeKeywordMaps({ maps: [

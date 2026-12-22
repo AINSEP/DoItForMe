@@ -1,7 +1,7 @@
 import type { DocumentsUi } from '../ports.js';
 import { useRef, useState, type PointerEvent } from 'react';
 import type { PdfSignatureImage } from '@difm/pdf';
-import { maxSignatureImageLength } from '@difm/contracts';
+import { maxSignatureImageLength, operationError } from '@difm/contracts';
 
 function png(canvas: HTMLCanvasElement): PdfSignatureImage {
   const data = canvas.toDataURL('image/png').split(',')[1]!;
@@ -81,7 +81,7 @@ export function SigningPad({ ui, label, saved, change }: { label: string; saved?
     if (pointer.current !== event.pointerId) return;
     pointer.current = null;
     try { change(croppedInk(event.currentTarget)); }
-    catch (error) { change(); setError((error as Error).message); }
+    catch (error) { change(); setError(operationError({ error, fallback: 'Could not add the signature.' })); }
   };
   return <fieldset className="difm-sign-art">
     <legend>{label}</legend>
@@ -103,7 +103,7 @@ export function SigningPad({ ui, label, saved, change }: { label: string; saved?
       change();
     }}>{t('Clear')} {label.toLowerCase()}</button>
     {saved && !stroke && <img src={pngUrl(saved)} alt={label + t(' preview')} />}
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert">{t(error)}</p>}
   </fieldset>;
 }
 
@@ -121,10 +121,6 @@ async function normalizeImage(file: File) {
   } finally { bitmap.close(); }
 }
 
-function catalogImageFailure(error: unknown) {
-  return error instanceof Error ? error.message : 'Could not open the image.';
-}
-
 export function SigningUpload({ ui, label, image, change, pending }: {
   label: string; image?: PdfSignatureImage; change: (image?: PdfSignatureImage) => void; pending: (pending: boolean) => void;
 } & { ui: DocumentsUi }) {
@@ -138,7 +134,7 @@ export function SigningUpload({ ui, label, image, change, pending }: {
     setBusy(true);
     pending(true);
     try { change(await normalizeImage(file)); }
-    catch (error) { setError(catalogImageFailure(error)); }
+    catch (error) { setError(operationError({ error, fallback: 'Could not open the image.' })); }
     finally { setBusy(false); pending(false); }
   };
   return <div className="difm-sign-art">
@@ -148,6 +144,6 @@ export function SigningUpload({ ui, label, image, change, pending }: {
         if (file) void choose(file);
       }} /></label>
     {image && <img src={pngUrl(image)} alt={label + t(' preview')} />}
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert">{t(error)}</p>}
   </div>;
 }

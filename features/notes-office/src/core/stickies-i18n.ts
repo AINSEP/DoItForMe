@@ -21,7 +21,7 @@ export const stickiesEs = {
   'This sticky changed elsewhere. Discard your draft to load the latest text.': 'Esta nota cambió en otra ventana. Descarta el borrador para cargar el texto actualizado.',
   'This note changed or was removed. Reopen it to see the current version.': 'La nota cambió o se eliminó. Vuelve a abrirla para ver la versión actual.',
   'This sticky is unavailable.': 'Esta nota adhesiva no está disponible.',
-  'Pinning is available in Electron.': 'Puedes fijar notas en la aplicación de escritorio.',
+  'Pinning is available in the desktop app.': 'Puedes fijar notas en la aplicación de escritorio.',
   'Write something before converting this sticky.': 'Escribe algo antes de convertir esta nota.',
   'Choose a position on the Stickies board.': 'Elige una posición en el tablero de notas adhesivas.',
   'Pin sticky to desktop': 'Fijar la nota al escritorio',

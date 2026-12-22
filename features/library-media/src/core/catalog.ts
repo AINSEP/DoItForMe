@@ -153,6 +153,17 @@ export const libraryEs = {
   'Prepare review': 'Preparar revisión',
   'Move “{name}” to Trash?': '¿Mover «{name}» a la papelera?',
   'Loading scan tools…': 'Cargando herramientas de escaneo…',
+  'number': 'número',
+  'boolean': 'verdadero/falso',
+  'date': 'fecha',
+  'Enter text': 'Escribe texto',
+  'Enter a number': 'Escribe un número',
+  'Enter true or false': 'Escribe true o false',
+  'YYYY-MM-DD': 'AAAA-MM-DD',
+  'Enter first and last pages in order, up to {maxScanPages} pages.': 'Indica la primera y la última página en orden, hasta {maxScanPages} páginas.',
+  'Use unique field names and up to eight alternate labels per field.': 'Usa nombres de campo únicos y hasta ocho etiquetas alternativas por campo.',
+  'Use unique column names, up to eight alternate headers per column, and up to twelve stop labels.': 'Usa nombres de columna únicos, hasta ocho encabezados alternativos por columna y hasta doce etiquetas de fin.',
+  'Check the scan settings and try again.': 'Revisa los ajustes de escaneo e inténtalo de nuevo.',
 };
 
 export const catalogLibraryOperationFailure = () => 'The Library operation could not be completed. Check that the item is still available and try again.';

@@ -160,6 +160,9 @@
 @container difm-content (width < 37rem) {
   .difm-calendar-grid { overflow-x: auto; }
   .difm-calendar-grid .fc { min-inline-size: calc(var(--space-16) * 5); }
+  /* Month cells are about 50px here; smaller text keeps short words whole. */
+  .difm-calendar .fc .fc-dayGridMonth-view .fc-daygrid-event { font-size: var(--text-2xs); margin-inline: 0; }
+  .difm-calendar .fc .fc-dayGridMonth-view .fc-daygrid-event :is(.fc-event-title, .fc-event-time) { font-weight: var(--weight-normal, 400); padding-inline: 1px; letter-spacing: -0.01em; }
   /* FullCalendar positions the popover against the viewport, which can extend behind the assistant. */
   .difm-calendar-grid .fc-more-popover { inset-inline-start: auto !important; inset-inline-end: 0; }
 }

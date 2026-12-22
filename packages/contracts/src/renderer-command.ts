@@ -4,8 +4,8 @@ import type { StickiesPage, StickyNote, stickiesListInput, stickyCreateInput, st
 import type { MemorySnapshot } from './diagnostics-memory.ts';
 import type { ViewReply, ViewRequest } from './views.ts';
 import type { taskRunInput, taskRunRefreshInput, taskRunReviewInput } from './task-run-input.ts';
-import type { MessagingSettings } from './messaging.ts';
-import type { ChartData, ChartSource, DeckDownload, DeckEditRequest, DeckExportFormat, deckCreate } from './slides.ts';
+import type { MessageDraftView, MessagingSettings } from './messaging.ts';
+import type { ChartData, ChartSource, DeckDownload, DeckEditRequest, DeckExportFormat, deckCreate, deckImport } from './slides.ts';
 import type { Note, NoteDraft, noteUpdate } from './notes.ts';
 import type { OfficeCommand, OfficeItem } from './office.ts';
 import type { editTaskDraftInput } from './notes.ts';
@@ -91,6 +91,9 @@ type RendererCommands = {
   'notification.permission': [Record<string, never>, NotificationPermission];
   'notification.openSettings': [Record<string, never>, { opened: boolean }];
   'messaging.connect': [{ action: 'connect'; id: string; credential: string }, MessagingSettings];
+  'messaging.draft.list': [Record<string, never>, { drafts: MessageDraftView[] }];
+  'messaging.draft.edit': [{ id: string; revision: number; text: string }, MessageDraftView];
+  'messaging.draft.cancel': [{ id: string; revision: number }, MessageDraftView];
   'messaging.pair': [{ action: 'pair'; id: string }, MessagingSettings];
   'messaging.unpair': [{ action: 'unpair'; id: string }, MessagingSettings];
   'messaging.disconnect': [{ action: 'disconnect'; id: string }, MessagingSettings];
@@ -163,6 +166,7 @@ type RendererCommands = {
   'deck.chart': [{ source: ChartSource }, ChartData];
   'deck.image': [{ reference: string }, Uint8Array];
   'deck.create': [z.input<typeof deckCreate>, SlideDeck];
+  'deck.import': [z.input<typeof deckImport>, SlideDeck & { omitted?: number }];
   'deck.export': [{ id: string; revision: number; format: DeckExportFormat; slideId?: string }, SlideDeck | DeckDownload];
   'view.create': ViewOperation<'create', true>;
   'view.edit': ViewOperation<'edit', true>;
@@ -235,6 +239,9 @@ export const rendererCommandId = z.enum({
   'notification.permission': 'notification.permission',
   'notification.openSettings': 'notification.openSettings',
   'notification.test': 'notification.test',
+  'messaging.draft.list': 'messaging.draft.list',
+  'messaging.draft.edit': 'messaging.draft.edit',
+  'messaging.draft.cancel': 'messaging.draft.cancel',
   'messaging.pair': 'messaging.pair',
   'messaging.connect': 'messaging.connect',
   'messaging.unpair': 'messaging.unpair',
@@ -307,6 +314,7 @@ export const rendererCommandId = z.enum({
   'deck.chart': 'deck.chart',
   'deck.image': 'deck.image',
   'deck.create': 'deck.create',
+  'deck.import': 'deck.import',
   'deck.export': 'deck.export',
   'deck.add_slide': 'deck.add_slide',
   'deck.update_slide': 'deck.update_slide',

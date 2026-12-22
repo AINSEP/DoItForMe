@@ -300,6 +300,11 @@
         "visualization.change"
       ]
     },
+    "ipc difm:app:change-chart/update": {
+      "tools": [
+        "visualization.change"
+      ]
+    },
     "ipc difm:app:change-sidebar/move/item": {
       "tools": [
         "sidebar.move"
@@ -405,8 +410,10 @@
       ]
     },
     "ipc difm:backup:restore": {
-      "reason": "human-decision",
-      "note": "Owner stages a destructive workspace restore."
+      "tools": [
+        "workspace.backup.restoreLocal"
+      ],
+      "note": "Restores an unencrypted backup after the owner approves replacing their data. The owner enters the passphrase for an encrypted one."
     },
     "ipc difm:backup:schedule": {
       "tools": [
@@ -1089,8 +1096,10 @@
       ]
     },
     "ipc difm:library:request/extract-save": {
-      "reason": "human-decision",
-      "note": "Human review and save of extracted values."
+      "tools": [
+        "file.saveExtraction"
+      ],
+      "note": "Saves extracted values after the owner approves them."
     },
     "ipc difm:library:request/extract-table": {
       "tools": [
@@ -1191,10 +1200,8 @@
       "note": "The owner reviews or revokes password-fill approvals."
     },
     "ipc difm:logins:request/delete": {
-      "reason": "human-secret",
-      "note": "Use the private Passwords workspace to manage saved credentials.",
-      "assistedBy": [
-        "logins.save"
+      "tools": [
+        "logins.delete"
       ]
     },
     "ipc difm:logins:request/export": {
@@ -1246,19 +1253,22 @@
       ]
     },
     "ipc difm:mcp:add/http": {
-      "reason": "gap",
-      "issue": "DIFM-AI-MCP-ADD-HTTP",
-      "note": "Owner sets up integrations."
+      "note": "Adds a server after the owner approves its address.",
+      "tools": [
+        "integration.add"
+      ]
     },
     "ipc difm:mcp:add/stdio": {
-      "reason": "gap",
-      "issue": "DIFM-AI-MCP-ADD-STDIO",
-      "note": "Owner sets up integrations."
+      "note": "Adds a local server after the owner approves its command.",
+      "tools": [
+        "integration.add"
+      ]
     },
     "ipc difm:mcp:check": {
-      "reason": "gap",
-      "issue": "DIFM-AI-MCP-CHECK",
-      "note": "Owner checks integration readiness."
+      "note": "Runs the same live connection check after approval.",
+      "tools": [
+        "integration.check"
+      ]
     },
     "ipc difm:mcp:credential": {
       "note": "Human-only credential flow where offered by a tool.",
@@ -1278,9 +1288,10 @@
       ]
     },
     "ipc difm:mcp:remove": {
-      "reason": "gap",
-      "issue": "DIFM-AI-MCP-REMOVE",
-      "note": "Owner controls integration removal."
+      "note": "Moves the same server to Trash, or disconnects a plugin account after approval.",
+      "tools": [
+        "integration.remove"
+      ]
     },
     "ipc difm:memory:changed": {
       "reason": "transport",
@@ -1322,9 +1333,10 @@
       "note": "Owner connects credentials."
     },
     "ipc difm:messaging:request/disconnect": {
-      "reason": "gap",
-      "issue": "DIFM-AI-MESSAGING-REQUEST-DISCONNECT",
-      "note": "Owner disconnects the account."
+      "tools": [
+        "messaging.disconnect"
+      ],
+      "note": "Removes the pairing and stored credential after the owner approves it."
     },
     "ipc difm:messaging:request/list": {
       "tools": [
@@ -1332,9 +1344,10 @@
       ]
     },
     "ipc difm:messaging:request/pair": {
-      "reason": "gap",
-      "issue": "DIFM-AI-MESSAGING-REQUEST-PAIR",
-      "note": "Owner pairs a recipient."
+      "tools": [
+        "messaging.pair"
+      ],
+      "note": "Creates a pairing code; the owner copies it from Messaging settings."
     },
     "ipc difm:messaging:request/status": {
       "tools": [
@@ -1343,9 +1356,10 @@
       "note": "Reports connection and pairing status without pairing codes."
     },
     "ipc difm:messaging:request/unpair": {
-      "reason": "gap",
-      "issue": "DIFM-AI-MESSAGING-REQUEST-UNPAIR",
-      "note": "Owner unpairs a recipient."
+      "tools": [
+        "messaging.unpair"
+      ],
+      "note": "Removes the paired recipient."
     },
     "ipc difm:notes:backlinks": {
       "tools": [
@@ -1948,14 +1962,16 @@
       "note": "Accepting a proposal saves a skill. In chat the assistant saves a new skill with skill.create after the owner approves it."
     },
     "ipc difm:skills:request/archive": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SKILLS-REQUEST-ARCHIVE",
-      "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+      "tools": [
+        "skill.archive"
+      ],
+      "note": "Retires a saved skill after the owner approves it."
     },
     "ipc difm:skills:request/history": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SKILLS-REQUEST-HISTORY",
-      "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+      "tools": [
+        "skill.history"
+      ],
+      "note": "Reads the versions of a saved skill."
     },
     "ipc difm:skills:request/list": {
       "tools": [
@@ -1973,19 +1989,22 @@
       "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
     },
     "ipc difm:skills:request/restore": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SKILLS-REQUEST-RESTORE",
-      "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+      "tools": [
+        "skill.restore"
+      ],
+      "note": "Restores an archived skill after the owner approves it."
     },
     "ipc difm:skills:request/review": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SKILLS-REQUEST-REVIEW",
-      "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+      "tools": [
+        "skill.review"
+      ],
+      "note": "Reads what a pending proposal would change."
     },
     "ipc difm:skills:request/rollback": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SKILLS-REQUEST-ROLLBACK",
-      "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+      "tools": [
+        "skill.rollback"
+      ],
+      "note": "Brings back an earlier version after the owner approves it."
     },
     "ipc difm:skills:request/status": {
       "reason": "gap",
@@ -4173,6 +4192,21 @@
       "reason": "human-secret",
       "note": "Owner submits the channel credential using the private Settings form."
     },
+    "ipc difm:commands:invoke/messaging.draft.list": {
+      "tools": [
+        "messaging.draft.list"
+      ]
+    },
+    "ipc difm:commands:invoke/messaging.draft.edit": {
+      "tools": [
+        "messaging.draft.edit"
+      ]
+    },
+    "ipc difm:commands:invoke/messaging.draft.cancel": {
+      "tools": [
+        "messaging.draft.cancel"
+      ]
+    },
     "ipc difm:commands:invoke/phone.detail": {
       "tools": [
         "phone.detail"
@@ -4284,6 +4318,11 @@
     "ipc difm:commands:invoke/deck.create": {
       "tools": [
         "deck.create"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.import": {
+      "tools": [
+        "deck.import"
       ]
     },
     "ipc difm:commands:invoke/deck.export": {

@@ -23,7 +23,7 @@ function NoteDetails({ notes, id, ui }: { notes: NotesOperations; id: string; ui
   const t = useT();
   const read = useCallback(() => notes.get({ id }), [notes, id]);
   const result = useNotesRead({ bridge: notes, read });
-  if (result?.error) return <p role="alert">{result.error}</p>;
+  if (result?.error) return <p role="alert">{t(result.error)}</p>;
   if (!result?.value) return <p role="status">{t('Opening note details…')}</p>;
   return <NoteMetadata ui={ui} key={result.value.revision} notes={notes} note={result.value} />;
 }
@@ -46,6 +46,6 @@ function NoteMetadata({ notes, note, ui }: { notes: NotesOperations; note: Note;
     <NoteLinks ui={ui} bridge={notes} links={links} exclude={note.id} onChange={({ links }) => setLinks(links)} />
     <Backlinks ui={ui} bridge={notes} link={{ kind: 'note', id: note.id }} />
     <button type="submit" className="difm-button">{t('Save details')}</button>
-    {message && <p role="status">{message}</p>}
+    {message && <p role="status">{t(message)}</p>}
   </form>;
 }

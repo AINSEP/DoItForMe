@@ -201,6 +201,21 @@ test('finish_signing requests approval before creating a signed copy', async (t)
   assert.equal(s.files.size, 2);
 });
 
+test('the finish card lists every value the signed copy will carry', async (t) => {
+  const s = await setup(t, [{ kind: 'signature' }, { kind: 'text', label: 'Address' }]);
+  s.signing.adopt({ appearance: saved });
+  const marked = await s.signing.update({ ...s.target, change: { action: 'apply', fieldId: s.draft.fields[0]!.id } });
+  const draft = await s.signing.update({ ...s.target, revision: marked.revision,
+    change: { action: 'apply', fieldId: s.draft.fields[1]!.id, text: '100 Example St' } });
+  const run = s.registry.invoke('pdf.finish_signing', { ...s.target, revision: draft.revision }, agent);
+  const review = await Promise.race([s.review.promise, run]) as Approval;
+  assert.equal(review.preview?.rows?.length, 2);
+  assert.deepEqual(review.preview?.rows?.[1], { label: 'Address · Page 1 (2)', value: '100 Example St' });
+  s.decision.resolve(false);
+  await assert.rejects(run, /declined/u);
+  assert.equal(s.files.size, 1);
+});
+
 test('saved marks are batched, limited to eligible fields, and bound to the approved appearance', async (t) => {
   const s = await setup(t, [{ kind: 'signature' }, { kind: 'initials', signer: '' }]);
   const apply = () => s.registry.invoke('pdf.apply_saved_signature', s.target, agent);

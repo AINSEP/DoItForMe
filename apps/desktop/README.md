@@ -27,11 +27,11 @@ The Assistant panel detects local coding CLIs on the login-shell PATH. Sign in t
 then choose it in the Local CLI picker. Use **Rescan PATH** after installing an engine. The
 assistant starts a fresh text turn and saves the agent and model selection between launches.
 
-- `src/main/local-services.ts` starts the shared Jini assistant host and local services.
+- `src/main/composition/index.ts` wires the shared Jini assistant host and local services, binding each feature listed in `src/main/composition/manifest.ts`.
   The user-data directory holds `chats.db` for transcripts and run state, and `app.db` for local settings, MCP grants, saved charts, plugin layers, and task records. The app preserves legacy JSON chat files after import.
 - `src/preload/preload.cts` exposes the bridge in `src/contracts/bridge.ts` over Electron IPC.
   `src/web-host` serves the same registered handlers over authenticated loopback HTTP and WebSocket.
-- `src/renderer/nav/panels.ts`: the pages as data. `buildNav` from `@jini-ai/admin/core` turns them into sidebar groups, which `Sidebar` from `@jini-ai/admin/react` renders. Installed task types contribute panels from `app.db`.
+- `packages/contracts/src/nav/panels.ts`: the built-in pages as data (`DIFM_PANELS`). `src/renderer/components/AppSidebar.tsx` renders them with `Sidebar` from `@jini-ai/admin/react`. Installed task types contribute panels from `app.db`.
 
 Vite bundles the renderer. Electron Builder reads the pinned Electron version and uses pnpm's
 isolated dependency layout to package `dist/` and the main process's production dependencies.

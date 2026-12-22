@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { it } from 'node:test';
 import { JSDOM } from 'jsdom';
-import { list, parse } from 'postcss';
+import { list, parse, type Declaration as CssDeclaration } from 'postcss';
 
 const root = path.resolve(import.meta.dirname, '../../../..');
 
@@ -37,13 +37,22 @@ const pages: Record<string, string[]> = {
   'Notifications popover': ['features/messaging-notify/src/react/notifications/notifications.css'],
 };
 
-type Declaration = { file: string; selector: string; property: string; value: string };
+type Declaration = { file: string; selector: string; property: string; value: string; conditional: boolean };
+
+/** Whether a rule applies only at some widths or in some media, so it is an override and not the base role. */
+function isConditional(declaration: CssDeclaration) {
+  for (let node = declaration.parent as { type: string; name?: string; parent?: unknown } | undefined; node; node = node.parent as typeof node) {
+    if (node.type === 'atrule' && /^(?:container|media)$/u.test(node.name ?? '')) return true;
+  }
+  return false;
+}
 
 function declarations(css: string, file: string): Declaration[] {
   const found: Declaration[] = [];
-  parse(css, { from: file }).walkDecls(({ parent, prop, value }) => {
+  parse(css, { from: file }).walkDecls((declaration) => {
+    const { parent, prop, value } = declaration;
     const selector = parent?.type === 'rule' ? parent.selector : '';
-    found.push({ file, selector, property: prop.toLowerCase(), value });
+    found.push({ file, selector, property: prop.toLowerCase(), value, conditional: isConditional(declaration) });
   });
   return found;
 }
@@ -106,7 +115,8 @@ it('rejects literal colours in nested rules, custom properties and token fallbac
 
 function declared(selector: string, property: string) {
   const wanted = list.comma(selector);
-  const matches = all.filter((entry) => entry.property === property && list.comma(entry.selector).some((part) => wanted.includes(part)));
+  const matches = all.filter((entry) => !entry.conditional && entry.property === property
+    && list.comma(entry.selector).some((part) => wanted.includes(part)));
   assert.ok(matches.length, `${selector} ${property}`);
   return matches.at(-1)!.value;
 }

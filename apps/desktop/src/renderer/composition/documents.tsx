@@ -35,6 +35,7 @@ export const documentsUi: DocumentsUi = {
   trashLibraryFile: (id) => invoke('library.delete', { id }),
   exportLibraryFile: (id) => invoke('library.export', { id }),
   createDeck: (title) => invoke('deck.create', { title }),
+  importDeck: (source) => invoke('deck.import', { source }),
   editDeck: ({ type, ...input }) => invoke(`deck.${type}`, input),
   exportDeck: (input) => invoke('deck.export', input),
   useT, useFormats, usePageHash, useLibraryAction, useLibraryQuery, useFileDrop, invoke,

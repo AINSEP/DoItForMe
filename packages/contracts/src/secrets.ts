@@ -14,6 +14,8 @@ export const loginRedact = z.union([
 ]);
 /** Extra fields on website-login rows (logins.ts imports this file). */
 export type LoginRedactState = { redactInChat?: boolean; redactable?: boolean };
+/** One saved website login, named as the approval card shows it. */
+export const loginDelete = z.strictObject({ site: z.string().trim().min(1).max(2048), username: z.string().max(320).optional() });
 export type LoginRedactResult = { id: string; site: string; username: string; redactInChat: boolean };
 export const secretRotate = secretVersion.extend({ value: secretValue });
 export const secretAnswer = z.strictObject({ id: z.uuid(), value: secretValue.nullable(),
@@ -23,7 +25,7 @@ const cardField = z.strictObject({ name: z.string(), label: z.string(), hint: z.
 const cardTitle = { id: z.uuid(), title: z.string() };
 export const secretCard = z.discriminatedUnion('status', [
   z.strictObject({ ...cardTitle, status: z.literal('pending'), description: z.string(), submitLabel: z.string().optional(), fields: z.array(cardField).optional() }),
-  z.strictObject({ ...cardTitle, title: z.string().optional(), status: z.enum(['saved', 'closed', 'failed']) }),
+  z.strictObject({ ...cardTitle, title: z.string().optional(), status: z.enum(['saved', 'closed', 'failed', 'expired']) }),
 ]);
 
 export type SecretSummary = {

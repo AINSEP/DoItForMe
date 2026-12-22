@@ -291,7 +291,8 @@ function seedChannel(id, account, binding, label) {
 }
 
 test('Messaging pairs privately, reads only that recipient’s receipt, refuses delivery and disconnects only the chosen channel',
-  ['messaging.connections', 'messaging.status', 'messaging.pair', 'messaging.receipt', 'messaging.send', 'messaging.unpair', 'messaging.disconnect'], async () => {
+  ['messaging.connections', 'messaging.status', 'messaging.pair', 'messaging.receipt', 'messaging.send', 'messaging.unpair', 'messaging.disconnect',
+  'messaging.draft.create', 'messaging.draft.edit', 'messaging.draft.get', 'messaging.draft.list', 'messaging.draft.send', 'messaging.draft.cancel'], async () => {
     const id = 'whatsapp', account = 'fixture-studio', label = 'Fixture studio number';
     const backup = 'fixture-backup';
     seedChannel(id, account, 'https://graph.facebook.com', label);
@@ -316,7 +317,8 @@ test('Messaging pairs privately, reads only that recipient’s receipt, refuses 
       const read = await get('messaging.status', status);
       assert.deepEqual(read, request);
       assert.ok(!JSON.stringify(read).includes(shown.challenge.code));
-      await invoke('messaging.unpair', { id, action: 'unpair' });
+      await approval(() => invoke('messaging.unpair', { id, action: 'unpair' }),
+        { title: 'Remove paired recipient?', detail: id });
       assert.equal((await get('messaging.status', status)).pairingCodeReady, false);
 
       // These two ledger rows model already received provider receipts, not an outbound send.
@@ -334,7 +336,17 @@ test('Messaging pairs privately, reads only that recipient’s receipt, refuses 
       assert.match(JSON.stringify(refused.content), /\[DIFM_INPUT\]/u);
       assert.equal(sql('app.db', 'SELECT count(*) AS n FROM messaging_send_receipts').n, 2);
 
-      const unpaired = await invoke('messaging.unpair', { id, action: 'unpair' });
+      const saved = await invoke('messaging.draft.create', { channel: id, text: 'Coverage draft; do not deliver.' });
+      assert.equal(saved.state, 'draft');
+      const edited = await invoke('messaging.draft.edit', { id: saved.id, revision: saved.revision, text: 'Edited coverage draft.' });
+      assert.deepEqual(await get('messaging.draft.get', { id: saved.id }), edited);
+      assert.deepEqual((await get('messaging.draft.list')).drafts, [edited]);
+      const stale = await callRaw('execute_delegated_tool', { toolId: 'messaging.draft.send', input: { id: saved.id, revision: saved.revision } });
+      assert.equal(stale.isError, true);
+      assert.equal((await invoke('messaging.draft.cancel', { id: saved.id, revision: edited.revision })).state, 'cancelled');
+
+      const unpaired = await approval(() => invoke('messaging.unpair', { id, action: 'unpair' }),
+        { title: 'Remove paired recipient?', detail: id });
       assert.equal(unpaired.paired, false);
       assert.deepEqual(unpaired.account, { label });
       assert.deepEqual(await get('messaging.receipt', { channel: id, messageId }), { state: 'unavailable' });

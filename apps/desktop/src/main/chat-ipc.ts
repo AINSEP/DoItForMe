@@ -47,6 +47,8 @@ export interface ChatPorts {
   fastModelAvailable?: (model?: string) => boolean;
   /** Called after a chat turn finishes (not when stopped), so a chat goal can check its outcome. */
   turnSettled?: (input: { conversationId: string }) => void;
+  /** Records that the person typed this message in the app, not a phone or paired channel. */
+  typed?: (messageId: string) => void;
 }
 
 async function prepareChatAttachments({ input, conversationId, files, approved }: {
@@ -58,9 +60,12 @@ async function prepareChatAttachments({ input, conversationId, files, approved }
   return files.prepare({ conversationId, references, approved, agentId: input.agentId });
 }
 
-type ChatTurnPorts = Pick<ChatPorts, 'conversations' | 'runs' | 'files' | 'references'>;
+type ChatTurnPorts = Pick<ChatPorts, 'conversations' | 'runs' | 'files' | 'references' | 'typed'>;
 
-async function prepareConversationTurn({ input, conversations, files, references }: ChatTurnPorts & { input: ChatStart }) {
+/** Typed means written in the app's own composer: the mark alone is not enough from a phone or channel. */
+const typedByPerson = (input: ChatStart, owner: string) => owner === 'app' && input.typed === true;
+
+async function prepareConversationTurn({ input, conversations, files, references, typed, byPerson }: ChatTurnPorts & { input: ChatStart; byPerson: boolean }) {
   const conversationId = input.conversationId ?? (await conversations.create({})).id;
   const messageId = input.messageId ?? randomUUID();
   const history = previousMessages({ messages: await conversations.loadMessages({ conversationId }), messageId });
@@ -69,6 +74,7 @@ async function prepareConversationTurn({ input, conversations, files, references
   try {
     await conversations.saveMessage({ conversationId, message: { id: messageId, role: 'user', content: input.prompt,
       attachments: prepared?.files, secretRedaction: input.secretRedaction } });
+    if (byPerson) typed?.(messageId);
     const referenceText = attachmentContext(prepared);
     const surfaces = existingSurfaceContext({ history });
     const priorAttachments = recentAttachmentRefs({ history });
@@ -310,7 +316,7 @@ async function executeChat({ ports, input, turn, signal, ask, choose }: { ports:
   const { agentPlugins, forgetPlugins } = pluginTurn({ chat, turn, ask, signal });
   let prepared: PreparedTurn | undefined;
   try {
-    prepared = await prepareConversationTurn({ input, ...ports });
+    prepared = await prepareConversationTurn({ input, ...ports, byPerson: typedByPerson(input, turn.owner) });
     const attempt = { chat, input, ports, turn, signal, agentPlugins, ask, choose, prepared };
     const binding = await resumeFor(attempt);
     const outcome = await runChatAttempt({ ...attempt, ...binding }, receivedAt);
@@ -336,7 +342,7 @@ async function executeCredentialTurn({ ports, input, turn, signal }: {
   await ports.runs?.drain();
   signal.throwIfAborted();
   const { conversationId, agentId } = input;
-  const { prepared } = await prepareConversationTurn({ input, ...ports });
+  const { prepared } = await prepareConversationTurn({ input, ...ports, byPerson: false });
   const reply: Reply = { content: input.secretRedaction
     ? 'I removed a credential from your message. Enter the value in the secure card to save it.' : '', events: [], status: 'succeeded' };
   if (reply.content) turn.project({ kind: 'text', text: reply.content });
@@ -366,7 +372,7 @@ async function appendCredentialCards({ requests, reply, turn, signal, destinatio
           if (event) { reply.events.push(event); turn.project(event); }
         } },
       });
-      if (result.status === 'closed' || result.status === 'failed') break;
+      if (result.status === 'closed' || result.status === 'failed' || result.status === 'expired') break;
     }
   } catch (error) {
     report?.({ operation: 'chat.credentialCard', error });

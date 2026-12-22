@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { defineCommand, type Caller, type CommandRegistry } from '@difm/commands';
+import { CommandRefusal, defineCommand, revisionBinding, type Caller, type CommandRegistry } from '@difm/commands';
 import { backupCreate, backupInterval, backupRestore, backupId, backupRetention, backupScheduleUpdate } from '@difm/contracts';
 import type { BackupPort } from '../core/index.ts';
 import { emptyInput } from './input.ts';
@@ -16,6 +16,7 @@ export function registerBackupCommands<C extends Caller>({ registry, backups, sa
   saveFile: (id: string) => Promise<string | undefined>; pickFile: () => Promise<string | undefined>;
 }) {
   const command = defineCommand<C>();
+  registerLocalRestore({ registry, backups });
   registry.register(command({ id: 'workspace.backup.list',
     description: 'List existing workspace backup archives along with the automatic backup schedule, retention counts, and staged restore status.\nUse when: Checking when the last backup ran, inspecting daily/weekly retention counts, or checking whether a restore is pending.\nDon\'t use when: Creating a new backup — use workspace.backup.createLocal instead; changing the backup schedule or retention — use workspace.backup.schedule instead.\nArguments: None (empty object {}).\nReturns: BackupIndex with backups (array of { id, createdAt, bytes, encrypted }), schedule ({ interval, nextAt?, failed? }), retention ({ daily, weekly }), pendingRestore (boolean), and restoreFailed (boolean).\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code INPUT on unexpected fields, or UNAVAILABLE if disabled.\nKeywords: list backups, workspace backups, backup schedule, restore status. Examples: "Show my workspace backups and schedule"; "When is my next automatic backup?".',
     input: emptyInput, output: backupIndex, risk: 'read', apply: backups.list }));
@@ -52,4 +53,27 @@ export function registerBackupCommands<C extends Caller>({ registry, backups, sa
       return file ? backups.restore({ ...options, file }) : false;
     } }));
 
+}
+
+const localRestore = z.strictObject({ id: backupId });
+
+/** The assistant's restore. Encrypted backups need a passphrase, which only the owner types, in Settings. */
+function registerLocalRestore<C extends Caller>({ registry, backups }: {
+  registry: Pick<CommandRegistry<C>, 'register'>; backups: BackupPort;
+}) {
+  const command = defineCommand<C>();
+  const unencrypted = async (id: string) => {
+    const backup = (await backups.list()).backups.find((row) => row.id === id);
+    if (!backup) throw new CommandRefusal('INPUT', 'Choose a backup ID from workspace.backup.list.');
+    if (backup.encrypted) throw new CommandRefusal('INPUT', 'This backup needs a passphrase. The owner restores it in Settings.');
+    return backup;
+  };
+  registry.register(command({ id: 'workspace.backup.restoreLocal',
+    description: 'Stage an unencrypted workspace backup to replace the current data when DIFM next starts, after owner approval.\nUse when: the user asks to restore or go back to a backup listed by workspace.backup.list.\nDon\'t use when: the backup is encrypted; the owner restores it in Settings.\nArguments: id (from workspace.backup.list).\nReturns: true once staged.\nSide effects: everything added or changed since the backup is lost at the next start.\nKeywords: restore unencrypted backup, roll back workspace, go back to backup, recover data. Examples: "roll my workspace back to yesterday\'s unencrypted backup"; "replace my current data with an earlier backup".',
+    input: localRestore, output: z.boolean(), risk: 'destructive',
+    example: { id: 'difm-20260101T000000000Z-00000000.difmbackup' },
+    approvalBinding: revisionBinding('1', 'workspace.backup.restoreLocal', localRestore, async ({ id }) => (await unencrypted(id)).createdAt),
+    approval: async ({ id }) => ({ title: 'Replace your data with this backup?', confirmLabel: 'Restore backup',
+      detail: `Restoring replaces all your current data with the backup made ${(await unencrypted(id)).createdAt}. Anything added or changed since then is lost. It happens the next time DIFM starts.` }),
+    apply: async ({ id }) => { await unencrypted(id); return backups.restore({ id }); } }));
 }

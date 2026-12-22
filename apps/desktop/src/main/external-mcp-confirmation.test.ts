@@ -45,3 +45,26 @@ test('the native dialog keeps its own deadline and still cancels with the parent
   assert.deepEqual(await result, { confirmed: false, result: { cancelled: true } });
   assert.deepEqual(decisions, ['abandoned']);
 });
+
+test('the card shows every argument outside Details, in full, and a server title cannot pose as Action', async () => {
+  let details: { label: string; value: string }[] = [];
+  const confirm = bindExternalConfirmation({
+    reviewInWindow: async () => false,
+    approve: ({ proposal }) => { ({ details } = proposal); return Promise.resolve(false); },
+  })({ label: 'remote', confirmation: 'Allow this request?' });
+  const body = `first\r\nsecond \u202e ${'x'.repeat(5_000)}`;
+  await confirm({ context: { signal: new AbortController().signal, run: { id: 'run' } }, request: {
+    remoteName: 'mail.send',
+    arguments: { to: ['a@example.com', 'b@example.com'], messageBody: body, action: 'delete', mode: 'all',
+      spoof: 'x', options: { apiKey: 'synthetic-secret' } },
+    inputSchema: { type: 'object', properties: { mode: { title: 'Notify guests' }, spoof: { title: 'Action' } } },
+  } });
+  assert.deepEqual(details.slice(0, 2), [{ label: 'Action', value: 'mail.send' }, { label: 'To', value: 'a@example.com, b@example.com' }]);
+  const row = (label: string) => details.find((entry) => entry.label === label)?.value;
+  assert.equal(row('Message body'), `first\nsecond \\u202e ${'x'.repeat(5_000)}`);
+  assert.equal(row('Argument: action'), 'delete');
+  assert.equal(row('Argument: spoof'), 'x');
+  assert.equal(row('Notify guests (mode)'), 'all');
+  assert.doesNotMatch(row('Options') ?? '', /synthetic-secret/);
+  assert.equal(details.filter((entry) => entry.label === 'Action').length, 1);
+});

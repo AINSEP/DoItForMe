@@ -38,6 +38,22 @@ export const Superscript = Mark.create({
   parseHTML: () => [{ tag: 'sup' }], renderHTML: () => ['sup', 0],
   addKeyboardShortcuts() { return { 'Mod-.': () => this.editor.commands.toggleMark(this.name) }; },
 });
+export const Typeface = Mark.create({
+  name: 'typeface',
+  addAttributes: () => ({
+    font: { default: null, parseHTML: (element) => element.style.fontFamily.replace(/['"]/gu, '') || null,
+      renderHTML: ({ font }) => font ? { style: `font-family: ${font}` } : {} },
+    size: { default: null, parseHTML: (element) => element.style.fontSize || null,
+      renderHTML: ({ size }) => size ? { style: `font-size: ${size}` } : {} },
+    color: { default: null, parseHTML: (element) => element.style.color || null,
+      renderHTML: ({ color }) => color ? { style: `color: ${color}` } : {} },
+  }),
+  // A tag rule, not style rules: TipTap reads the attributes above only for tag rules.
+  parseHTML: () => [{ tag: 'span[style]', consuming: false,
+    getAttrs: (element: HTMLElement) => element.style.fontFamily || element.style.fontSize || element.style.color ? null : false }],
+  renderHTML: ({ HTMLAttributes }) => ['span', HTMLAttributes, 0],
+});
+
 export const Highlight = Mark.create({
   name: 'highlight',
   addAttributes: () => ({ color: { default: '#fff09c', parseHTML: (el) => el.style.backgroundColor || '#fff09c',

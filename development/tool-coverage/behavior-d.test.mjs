@@ -448,8 +448,9 @@ test('Playground saves, reads, renames, duplicates and pins one chart without mu
     const { id: decoy } = await invoke('visualization.save', backup);
     assert.notEqual(id, decoy);
     const list = () => get('visualization.list');
+    const revision = (chartId) => createHash('sha256').update(row('SELECT spec FROM saved_visualizations WHERE id = ?', chartId).spec).digest('hex').slice(0, 16);
     const saved = await list();
-    assert.deepEqual(saved.find((chart) => chart.id === id), { id, spec, slug: 'harbor-usage' });
+    assert.deepEqual(saved.find((chart) => chart.id === id), { id, revision: revision(id), spec, slug: 'harbor-usage' });
     assert.equal(JSON.parse(row('SELECT spec FROM saved_visualizations WHERE id = ?', id).spec).chart.title, spec.chart.title);
     const change = (action, options) => invoke('visualization.change', { action, id, ...options });
     await change('rename', { title: 'Harbor departures' });
@@ -463,9 +464,9 @@ test('Playground saves, reads, renames, duplicates and pins one chart without mu
     assert.equal(JSON.parse(view.draft).spec.title, 'Harbor chart page');
     assert.deepEqual(JSON.parse(view.draft).spec.nodes.find(({ component }) => component === 'Chart').props.rows, rows);
     const after = await list();
-    assert.deepEqual(after.find((chart) => chart.id === id), { id, spec: renamed, viewId, slug: 'harbor-departures' });
-    assert.deepEqual(after.find((chart) => chart.id === copy), { id: copy, slug: 'harbor-departures-copy', spec: { chart: { ...spec.chart, title: 'Harbor departures copy' } } });
-    assert.deepEqual(after.find((chart) => chart.id === decoy), { id: decoy, spec: backup, slug: 'harbor-usage-backup' });
+    assert.deepEqual(after.find((chart) => chart.id === id), { id, revision: revision(id), spec: renamed, viewId, slug: 'harbor-departures' });
+    assert.deepEqual(after.find((chart) => chart.id === copy), { id: copy, revision: revision(copy), slug: 'harbor-departures-copy', spec: { chart: { ...spec.chart, title: 'Harbor departures copy' } } });
+    assert.deepEqual(after.find((chart) => chart.id === decoy), { id: decoy, revision: revision(decoy), spec: backup, slug: 'harbor-usage-backup' });
   }));
 
 test('Views samples list the built-in samples and load fresh editable copies, saving one only when asked',
@@ -545,3 +546,13 @@ test('Media generation reaches the credential boundary without creating files fo
       assert.equal(mediaCount(), starting);
     }
   }));
+
+test('an exported PowerPoint file opens again as an editable deck', ['deck.import'], () => fixture.turn(async (turn) => {
+  const { invoke } = tools(turn);
+  const deck = await invoke('deck.create', { title: 'Round trip', slides: [structured('Carried over')] });
+  const file = await invoke('deck.export', { ...version(deck), format: 'pptx' });
+  const imported = await invoke('deck.import', { source: file.reference });
+  assert.notEqual(imported.id, deck.id);
+  const { slide } = await invoke('deck.get', { id: imported.id, slideId: imported.slides[0].id });
+  assert.match(slide.content.html, />Carried over</u);
+}));

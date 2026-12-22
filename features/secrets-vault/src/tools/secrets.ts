@@ -14,6 +14,11 @@ export type SecretCommandPorts = { secrets: Pick<DesktopSecrets, 'list' | 'inven
 
 /** secrets.set_redact_in_chat: turning it on needs no review; the agent turning it off needs owner approval. */
 function setRedactCommand<C extends Caller>(secrets: SecretCommandPorts['secrets']) {
+  const saved = async (id: string) => {
+    const found = (await secrets.inventory()).find((row) => row.id === id);
+    if (!found) throw new CommandRefusal('INPUT', 'No saved credential has that id. List credentials with secrets.list.');
+    return found;
+  };
   return defineCommand<C>()({ output: jsonOutput,
     id: 'secrets.set_redact_in_chat', input: secretRedact,
     approvalBinding: revisionBinding('1', 'secrets.set_redact_in_chat', secretRedact, async ({ id }) => JSON.stringify((await secrets.list()).find((row) => row.id === id)?.revision ?? null)),
@@ -21,9 +26,10 @@ function setRedactCommand<C extends Caller>(secrets: SecretCommandPorts['secrets
     risk: 'local-reversible', riskFor: ({ on }, { actor }) => actor === 'agent' && !on ? 'destructive' : 'local-reversible',
     approvalCopy: { title: 'Stop hiding a credential in chat', summary: 'Its exact value will no longer be replaced by [REDACTED] in chat, logs and tool results.', actionVerb: 'Turn off' },
     approvalDetails: (input) => input,
+    // Only the label goes on the card, never the value or any part of it.
+    approval: async ({ id }) => ({ title: 'Stop hiding a credential in chat', confirmLabel: 'Turn off', detail: (await saved(id)).label }),
     apply: async (input) => {
-      const current = (await secrets.inventory()).find(({ id }) => id === input.id);
-      if (!current) throw new CommandRefusal('INPUT', 'No saved credential has that id. List credentials with secrets.list.');
+      const current = await saved(input.id);
       if (input.on && current.redactable === false) throw new CommandRefusal('INPUT', tooShortMessage);
       await secrets.setRedactInChat(input);
       const row = (await secrets.list()).find(({ id }) => id === input.id);

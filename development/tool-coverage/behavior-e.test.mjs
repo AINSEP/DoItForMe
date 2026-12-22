@@ -6,6 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { after, before } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { strToU8, zipSync } from 'fflate';
+import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { createFixture, expectRecordHref, waitForRecordHref } from './fixture.mjs';
 import { coverageTests } from './record.mjs';
 
@@ -323,7 +324,7 @@ test('Learning applies a safe memory at once, undoes it, edits it, and holds a r
     const group = await act('learning.undo_group', { id: manual.learningId });
     assert.ok(group.undone >= 1);
     assert.equal(entry('Learnfixture likes tea.'), undefined);
-  }));
+  }, { typed: true }, 'Learnfixture prefers short replies.'));
 
 const pageDraft = (title, text) => ({
   spec: { title, root: 'intro', nodes: [{ id: 'intro', component: 'Card', props: { title: 'Briefing', text } }] },
@@ -650,6 +651,52 @@ test('Saved skills are approved, persisted and discoverable separately from bund
     await assert.rejects(read('skill.read', { name: 'build-a-page' }), /DIFM_INPUT/u);
   }));
 
+test('Saved skill versions are listed, rolled back, archived and restored with approval',
+  ['skill.list', 'skill.history', 'skill.rollback', 'skill.archive', 'skill.restore'], () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const name = 'coverage-versions';
+    const key = 'learned:' + name;
+    await review(act('skill.create', { name, description: 'First.', instructions: 'Original steps.' }), { detail: /Original steps/u });
+    const saved = async () => (await read('skill.list', {})).managed.find((skill) => skill.key === key);
+    const first = await saved();
+    const history = await read('skill.history', { key });
+    assert.match(history.content, /Original steps/u);
+    const change = (id, extra, title) => saved().then((skill) =>
+      review(act(id, { key, expectedVersionId: skill.versionId, ...extra }), { title }));
+    // A new skill has no earlier version, so only the card is exercised; the owner declines it.
+    await assert.rejects(review(act('skill.rollback', { key, expectedVersionId: first.versionId, versionId: first.versionId }),
+      { title: /Roll back the skill.*coverage-versions/u, decide: 'cancel' }), /DIFM_APPROVAL/u);
+    assert.equal((await saved()).version, first.version);
+    await change('skill.archive', {}, /Archive the skill.*coverage-versions/u);
+    assert.equal((await saved()).archived, true);
+    await change('skill.restore', {}, /Restore the skill.*coverage-versions/u);
+    assert.equal((await saved()).archived, false);
+  }));
+
+test('A pending skill proposal is read in full and left for the user to decide',
+  ['skill.review'], () => fixture.turn(async (turn) => {
+    const { read } = commands(turn);
+    const [id, runId] = [randomUUID(), randomUUID()];
+    const proposal = { id, key: 'learned:coverage-proposal', name: 'coverage-proposal', before: 'Old steps.', after: 'New steps.' };
+    // Only the background reviewer creates proposals, so seed one the way it stores them.
+    const write = (sql, params) => {
+      const connection = new DatabaseSync(join(fixture.host.profile, 'app.db'), { timeout: 5000 });
+      try { connection.prepare(sql).run(...params); }
+      finally { connection.close(); }
+    };
+    write("INSERT INTO skill_learning_runs (run_id, status) VALUES (?, 'proposal')", [runId]);
+    try {
+      write(`INSERT INTO skill_reviews (id, run_id, skill_key, name, plugin, before_text, after_text)
+        VALUES (?, ?, ?, ?, ?, ?, ?)`, [id, runId, proposal.key, proposal.name, 'coverage', proposal.before, proposal.after]);
+      assert.ok((await read('skill.list', {})).proposals.some((item) => item.id === id));
+      assert.deepEqual(await read('skill.review', { id }), proposal);
+      assert.equal(db('SELECT status FROM skill_reviews WHERE id=?', [id]).status, 'pending');
+    } finally {
+      write('DELETE FROM skill_reviews WHERE id=?', [id]);
+      write('DELETE FROM skill_learning_runs WHERE run_id=?', [runId]);
+    }
+  }));
+
 test('The skill catalog identifies compatibility and imports only the approved source skill',
   ['skill.catalog', 'skill.import'], () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);
@@ -739,3 +786,51 @@ printf 'fixture gh 1.0\n'
       await browser(() => { delete window.coverageSkill; });
     }
   });
+
+async function receiptPdf() {
+  const pdf = await PDFDocument.create();
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const page = pdf.addPage([612, 792]);
+  page.drawText('Order: 4827', { x: 64, y: 690, size: 24, font });
+  return pdf.save();
+}
+
+test('Save scanned values only after the owner approves the values on the card', ['file.saveExtraction'],
+  async () => {
+    const id = await browser(async (bytes) => {
+      const file = new File([new Uint8Array(bytes)], 'Coverage receipt.pdf', { type: 'application/pdf' });
+      await window.difm.library.drop({ files: [file] });
+      const { items } = await window.difm.library.request({ type: 'list', filter: { query: 'Coverage receipt.pdf' } });
+      await window.difm.library.request({ type: 'share', id: items[0].id, shared: true });
+      return items[0].id;
+    }, [...await receiptPdf()]);
+    await fixture.turn(async (turn) => {
+      const { act, read } = commands(turn);
+      const target = { reference: 'LIB:' + id };
+      await act('file.ocr', target);
+      const { reviewId } = await act('file.extract_fields', { ...target, schema: {
+        fields: [{ name: 'Order number', type: 'number', labels: ['Order'] }],
+      } });
+      const save = { ...target, reviewId, name: 'Coverage order' };
+      await assert.rejects(review(act('file.saveExtraction', save), { detail: /4827/u, decide: 'cancel' }), /DIFM_APPROVAL/u);
+      assert.equal((await read('file.ocrState', target)).sheetId ?? null, null);
+      await review(act('file.saveExtraction', { ...save, corrections: [{ row: 1, column: 'Order number', value: '4828' }] }),
+        { title: /Coverage order/u, detail: /Order number: 4828 \(scan says 4827\)/u });
+      assert.equal((await read('file.ocrState', target)).sheetId, reviewId);
+    });
+  });
+
+test('Restore an unencrypted backup only after the owner approves replacing their data', ['workspace.backup.restoreLocal'],
+  () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const { id } = await act('workspace.backup.createLocal');
+    await assert.rejects(review(act('workspace.backup.restoreLocal', { id }), { detail: /replaces all your current data/u, decide: 'cancel' }),
+      /DIFM_APPROVAL/u);
+    assert.equal((await read('workspace.backup.list')).pendingRestore, false);
+    try {
+      assert.equal(await review(act('workspace.backup.restoreLocal', { id }), { title: /Replace your data/u }), true);
+      assert.equal((await read('workspace.backup.list')).pendingRestore, true);
+    } finally {
+      await browser(() => window.difm.backups.cancelRestore());
+    }
+  }));

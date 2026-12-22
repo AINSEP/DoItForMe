@@ -29,6 +29,6 @@ export function LearningPage({ memory }: { memory?: MemoryBridge }) {
     useLearningView: () => useLearningView({ commands }),
     openPage: (page) => { window.location.hash = '#/' + page; },
   }, [commands]);
-  if (!ui) return <div className="difm-card"><EmptyState title={t('Open Do It For Me in Electron to see what the assistant learned')} /></div>;
+  if (!ui) return <div className="difm-card"><EmptyState title={t('Open Do It For Me in the desktop app to see what the assistant learned')} /></div>;
   return <Learning ui={ui} />;
 }

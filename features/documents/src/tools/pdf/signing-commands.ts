@@ -5,7 +5,7 @@ import type { CommandCaller } from '../command.js';
 import type { PdfSigningCommands } from './command-ports.js';
 import { selectedPdfSigner } from '@difm/contracts';
 import { addAgentField, addSigningFields, editAgentField, finishSigning, setSigner, signingField, signingTarget, updateFieldTarget, restoreFieldTarget } from './signing-schemas.js';
-import { canUseAppearance, eligibleSavedMarks, isMark, localSigningDate } from '../../adapters/pdf/signing-fields.js';
+import { canUseAppearance, eligibleSavedMarks, isMark, localSigningDate, signingReviewRows } from '../../adapters/pdf/signing-fields.js';
 import { pdfFileInput } from './schemas.js';
 import { requireReadyToFinish } from '../../core/pdf-signing-service.js';
 import { resolveBlank } from './signing-placements.js';
@@ -166,7 +166,8 @@ function registerFinishSigning({ registry, signing, library, requireAccess }: Pd
       return JSON.stringify([draft.revision, library.entry({ id })!.name]);
     }),
     approval: ({ id, includeCertificate }) => ({ title: 'Finish signing', confirmLabel: 'Save signed copy',
-      detail: `Save a signed copy of ${library.entry({ id })!.name} in Office › PDFs.${includeCertificate ? ' Include a signing certificate page.' : ''}` }),
+      detail: `Save a signed copy of ${library.entry({ id })!.name} in Office › PDFs.${includeCertificate ? ' Include a signing certificate page.' : ''}`,
+      rows: signingReviewRows(signing.state({ id }).draft) }),
     apply: async (input, caller) => {
       requireAccess(input.id, caller);
       return publicDraft(await signing.finish({ ...input, chatId: caller.chatScope?.libraryChatId }, caller.actor, caller.signal));

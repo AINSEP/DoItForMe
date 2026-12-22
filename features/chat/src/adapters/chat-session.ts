@@ -20,7 +20,8 @@ import { createChatApprovalCards, type ChatApprovalCards } from './chat-approval
 
 export type ChatStart = AgentSelection & { requestId: string; conversationId: string; messageId: string; prompt: string;
   secretRedaction?: ChatMessage['secretRedaction']; attachmentRefs?: string[]; assistantContext?: z.infer<typeof assistantContext>;
-  activeOfficeId?: string; activeViewId?: string; workspace?: z.infer<typeof workspaceContext>; pageContext?: PageContextSnapshot };
+  /** Set only when the person wrote this message in the app's composer. Missing means they did not. */
+  typed?: boolean; activeOfficeId?: string; activeViewId?: string; workspace?: z.infer<typeof workspaceContext>; pageContext?: PageContextSnapshot };
 
 
 function readId({ value }: { value: unknown }): string {
@@ -54,6 +55,7 @@ function readStart({ input, selection }: { input: RunAgentInput; selection: { re
   const redacted = redactChatCredentials({ text: readPrompt({ value: user.content }) });
   const reported = z.object({ secretRedacted: z.literal(true), count: z.int().positive() }).safeParse(props.secretRedaction);
   return {
+    typed: z.boolean().optional().catch(undefined).parse(props.typed),
     activeOfficeId: z.uuid().optional().parse(props.activeOfficeId),
     assistantContext: assistantContext.safeParse(props.assistantContext).data,
     workspace: workspaceContext.safeParse(props.workspace).data,

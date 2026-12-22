@@ -5,6 +5,10 @@
 .difm-page-heading h1 { margin: var(--space-0-5) 0; font: var(--font-page-title); letter-spacing: var(--jini-tracking-heading); }
 .difm-page-description { margin: var(--space-1) 0 0; color: var(--fg-2); max-width: 60ch; font-size: var(--jini-font-size-md); line-height: var(--leading-normal); }
 .difm-page-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+/* The title block gives up width first, so the actions stay top right on every page instead of dropping
+   under the description on the pages whose description is long. */
+.difm-page-heading > :first-child:not(:last-child) { flex: 1 1 16rem; min-width: 0; }
+.difm-page-actions .difm-icon-button { width: var(--control-size); height: var(--control-size); }
 .difm-card {
   min-width: 0; padding: var(--card-inset); background: var(--surface); border: var(--border-width) solid var(--border);
   border-radius: var(--r-lg);
@@ -47,7 +51,7 @@
 
 /* Count badge: a small neutral pill. */
 .difm-count {
-  display: inline-block; min-inline-size: 18px; padding: 0 var(--space-1-5); border-radius: var(--r-pill); background: var(--surface-3);
+  display: inline-block; min-inline-size: 18px; padding: 0 var(--space-1-5); border-radius: var(--r-pill); background: var(--surface-2); border: var(--border-width) solid var(--border);
   color: var(--muted); font-size: var(--text-2xs); font-weight: var(--weight-medium); line-height: 18px; text-align: center; font-variant-numeric: tabular-nums;
 }
 

@@ -91,6 +91,25 @@ function laterSteps(client: SqliteClient) {
         { table: 'saved_visualizations', column: 'notes', ddl: 'ALTER TABLE saved_visualizations ADD COLUMN notes TEXT' },
       ],
     }),
+    schemaStep(client, {
+      id: '0006_download_receipts',
+      checksum: '9bb838750e9fa6c88ab02769efb73ad7e0549a2761721e876fd42e6aa1b5e246',
+      ddl: `CREATE TABLE IF NOT EXISTS download_receipts (
+        id TEXT NOT NULL PRIMARY KEY, path TEXT NOT NULL, name TEXT NOT NULL, mime TEXT NOT NULL,
+        size INTEGER NOT NULL CHECK (size >= 0), sha256 TEXT NOT NULL CHECK (length(sha256) = 64),
+        source TEXT NOT NULL CHECK (source IN ('browser', 'export')), completed_at INTEGER NOT NULL
+      ) STRICT;`,
+    }),
+    schemaStep(client, {
+      id: '0007_message_drafts',
+      checksum: '735340a68f77e97800460e2aee23e893af730073a102ec19f2c0f00f11350135',
+      ddl: `CREATE TABLE IF NOT EXISTS message_drafts (
+        id TEXT NOT NULL PRIMARY KEY, channel TEXT NOT NULL, pairing_id TEXT NOT NULL, text TEXT NOT NULL, files TEXT NOT NULL,
+        revision INTEGER NOT NULL CHECK (revision > 0),
+        state TEXT NOT NULL CHECK (state IN ('draft', 'sending', 'sent', 'unknown', 'cancelled')),
+        unsure INTEGER NOT NULL CHECK (unsure IN (0, 1)), updated_at INTEGER NOT NULL
+      ) STRICT;`,
+    }),
   ];
 }
 

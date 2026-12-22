@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DecksBridge, NotesOperations, PdfBridge, ViewsBridge } from '@difm/contracts';
 import type { FilesBridge, FilesSnapshot } from '@difm/contracts/files';
 import type { LibraryBridge, LibraryViewActions } from '../library-state.js';
+import { operationError } from '@difm/contracts';
 
 export type FilesActions = {
   run: FilesBridge<File>['request'];
@@ -20,7 +21,7 @@ export type FilesPorts = {
 };
 
 export function errorText(error: unknown) {
-  return error instanceof Error && error.message ? error.message : 'Files is unavailable.';
+  return operationError({ error, fallback: 'Files is unavailable.' });
 }
 
 /** The whole snapshot, reloaded whenever Files or any item source reports a change. */
