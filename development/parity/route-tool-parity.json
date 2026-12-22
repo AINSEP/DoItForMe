@@ -1880,6 +1880,10 @@
       "reason": "human-secret",
       "note": "Private human-only credential card submission."
     },
+    "ipc difm:secrets:cardStatus": {
+      "reason": "transport",
+      "note": "Lets an in-chat credential card ask whether it can still be answered."
+    },
     "ipc difm:secrets:create": {
       "note": "Starts a human-only credential form where applicable.",
       "tools": [

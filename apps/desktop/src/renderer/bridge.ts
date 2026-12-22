@@ -251,7 +251,7 @@ export const bindApprovalDecision = (approvals: DifmBridge['chat']['approvals'])
 
 export function bindSecretCardActions() {
   const bridge = readBridge({ win: window });
-  return { answer: bridge?.secrets?.answer, openKeys: bridge?.apiKeys?.open };
+  return { answer: bridge?.secrets?.answer, status: bridge?.secrets?.cardStatus, openKeys: bridge?.apiKeys?.open };
 }
 
 export function bindChatAttachmentActions(files: import('@difm/contracts').ChatFilesBridge) {
