@@ -23,6 +23,12 @@
 .difm-trash-technical .difm-disclosure-body { display: block; }
 .difm-trash-technical dl { margin: 0; font-size: var(--text-sm); }
 
+/* Once the buttons no longer fit beside the count they take their own lines, lined up with the list. */
+@container difm-content (width < 40rem) {
+  .difm-trash-toolbar > span { flex-basis: 100%; }
+  .difm-trash-actions { justify-content: flex-start; }
+}
+
 /* In a narrow page column six columns wrapped titles onto three lines and still scrolled sideways,
    so each item becomes a block: its title, then the other values with their names. */
 .difm-trash-table { container-type: inline-size; }
