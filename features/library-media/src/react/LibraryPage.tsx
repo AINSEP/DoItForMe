@@ -195,7 +195,7 @@ export function LibraryPage({ library, actions, usePageHash, useFileDrop, naviga
   })} {...drop.handlers}>
     <PageHeading title={route.tab.id === 'media' ? t('Media') : t('Library')} actions={<button className="difm-button is-primary" disabled={action.busy}
       onClick={() => void pick()}>{t('Import files')}</button>} />
-    <FileDropHint label={t('Drop files here to import them.')} over={drop.over} busy={action.busy} />
+    {(drop.over || action.busy) && <FileDropHint label={t('Drop files here to import them.')} over={drop.over} busy={action.busy} />}
     {action.error && <p role="alert">{t(action.error)}</p>}
     {action.status && <p role="status">{action.status}</p>}
     <TabBar tabs={tabs} active={route.tab.id} select={(id) => select(tabs.find((tab) => tab.id === id) ?? tabs[0])}
