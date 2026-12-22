@@ -40,7 +40,8 @@ type State = ReturnType<PdfSigningCommands['signing']['state']>;
 
 function refuseSigningDate(field: State['draft']['fields'][number], fields: State['draft']['fields'], saved: State['saved']) {
   if (!isOwnSigningDate(field, fields, saved)) return;
-  throw new CommandRefusal('INPUT', 'Do not ask for the signing date. pdf.fill_fields and pdf.fill_and_sign date it today.');
+  throw new CommandRefusal('INPUT', 'Do not ask for the signing date. pdf.fill_and_sign and pdf.apply_saved_signature fill it with the day of signing. '
+    + 'If the user wants another date, pass it as a value for this field to pdf.fill_and_sign.');
 }
 
 function registerFieldQuestion({ registry, library }: Ports, current: ReturnType<typeof readDraft>) {
