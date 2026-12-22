@@ -243,6 +243,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'plugin.removeImprovement': 'Request approval to remove a single file improvement while keeping the plugin installed.',
 
   'integration.add': 'Request approval to add an MCP server by URL or local command. Never pass keys; request them with secrets.requestCredential afterwards.',
+  'connector.search': 'Find a service to connect, in the app list or the public MCP registry, then add it with integration.add.',
   'integration.signIn': 'Request approval to sign in to an owner-added MCP server in the browser. Use integration.list to find its ID.',
   'integration.check': 'Request approval to check a configured MCP server. Use integration.list to find its ID.',
   'integration.grant': 'Request approval to set read or write access for one advertised tool. Pass null to revoke access.',

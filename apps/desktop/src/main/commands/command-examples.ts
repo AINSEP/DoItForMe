@@ -72,6 +72,7 @@ export const authoredCommandExamples: Readonly<Record<string, unknown>> = {
   "integration.add": {"label":"Example","transport":"http","url":"https://example.com/mcp"},
   "integration.call": {"id":"Example","tool":"Example","arguments":{}},
   "integration.check": {"id":"Example"},
+  "connector.search": {"source":"directory"},
   "integration.signIn": {"id":"Example"},
   "integration.grant": {"id":"Example","tool":"Example","grant":"read"},
   "integration.remove": {"id":"Example"},

@@ -3,7 +3,8 @@ import { createCheckedIpc } from './composition/transport/handle-ipc.ts';
 import type { TrashService } from './composition/bridges/admin-storage.ts';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import { MCP_CHANNELS } from '../contracts/external-mcp.ts';
-import { bindIntegrationCommands } from '@difm/extensions/tools';
+import { bindConnectorSearch } from '@difm/extensions/adapters';
+import { bindConnectorCommands, bindIntegrationCommands } from '@difm/extensions/tools';
 import { userCall, type DesktopRegistry } from './commands/service.ts';
 import type { ExternalMcp } from './composition/bridges/extensions-adapters.ts';
 
@@ -12,6 +13,7 @@ export function registerExternalMcpIpc({ ipcMain, mcp, assertSender, registry, t
 }) {
   const ipc = createCheckedIpc({ ipcMain, assertSender });
   bindIntegrationCommands({ registry, mcp, trash });
+  bindConnectorCommands({ registry, search: bindConnectorSearch({ fetch }) });
   ipc.handleIpc(MCP_CHANNELS.list, async () => {
     try {
       return await registry.invoke('integration.list', {}, userCall());

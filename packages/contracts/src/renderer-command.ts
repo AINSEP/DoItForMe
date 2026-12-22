@@ -31,6 +31,7 @@ import type { setupEngineQuery } from './chat-engines.ts';
 import type { SetupEngine } from './chat-ports.ts';
 import { openKeysToolId } from './api-keys.ts';
 import type { mcpSourceId } from './external-mcp.ts';
+import type { connectorSearchInput, ConnectorSearchResult } from './connectors.ts';
 import type { GoalView, goalClaimInput, goalGetInput, goalIdInput, goalListInput, goalMarkDoneInput, goalResumeInput, goalSetCommandInput } from './task-goals.ts';
 import type { learningDecideInput, learningEditInput, learningEventId, learningFeedInput, learningSettingsUpdate, LearningEvent, LearningFeedPage, LearningSettingsState } from './learning.ts';
 import type { LoginRedactResult, loginRedact, secretRedact } from './secrets.ts';
@@ -59,6 +60,7 @@ type RendererCommands = {
   [openKeysToolId]: [Record<string, never>, { opened: boolean }];
   'browser.ainsep_status': [z.input<typeof ainsepStatusInput>, AinsepStatus];
   'integration.signIn': [z.input<typeof mcpSourceId>, unknown];
+  'connector.search': [z.input<typeof connectorSearchInput>, ConnectorSearchResult];
   'assistant.open': [Record<string, never>, unknown];
   'assistant.close': [Record<string, never>, unknown];
   'assistant.move': [z.input<typeof assistantMove>, unknown];
@@ -209,6 +211,7 @@ export const rendererCommandId = z.enum({
   'assistant.open': 'assistant.open',
   'browser.ainsep_status': 'browser.ainsep_status',
   'integration.signIn': 'integration.signIn',
+  'connector.search': 'connector.search',
   'assistant.close': 'assistant.close',
   'assistant.move': 'assistant.move',
   'assistant.toggle': 'assistant.toggle',
