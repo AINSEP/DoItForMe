@@ -34,7 +34,8 @@ const commandAvailable = (scope: ScopedCommandContext | null, info: CommandInfo)
 
 /** Metadata-only, unpaginated view of the same command access policy used by the chat tools. */
 export function listCommandAvailability(registry: DesktopRegistry, scope: ScopedCommandContext | null) {
-  return registry.list().map((info) => ({ name: info.id, available: commandAvailable(scope, info) }));
+  const enabled = new Set(registry.list().map(({ id }) => id));
+  return registry.allInfos().map((info) => ({ name: info.id, available: enabled.has(info.id) && commandAvailable(scope, info) }));
 }
 
 /** Agent-plugin guidance for a command whose info lists guidanceCapabilities. Fail-open: no guidance on error. */
