@@ -204,7 +204,7 @@ function McpCatalogStatus({ ui, loaded, busy, notice, retry }: { loaded: boolean
     {notice && <p role="alert">{t(notice)}</p>}
     {!loaded && notice && <button className="difm-button difm-mcp-retry" type="button" disabled={busy} onClick={retry}>{t('Retry')}</button>}
     {!loaded && !notice && <p role="status">{t('Loading…')}</p>}
-    {busy && <p role="status">{t('Updating MCP connections…')}</p>}
+    {loaded && busy && <p role="status">{t('Updating MCP connections…')}</p>}
   </>;
 }
 
