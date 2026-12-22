@@ -6,6 +6,7 @@ import { actionModes, type ActionChoice, type ActionMode, type ActionModeState }
 import { ComputerUseSettings } from '../agent-plugins/ComputerUseSettings.tsx';
 import { modeCopy } from './copy.ts';
 import { AinsepSettings } from './AinsepSettings.tsx';
+import { PluginToolFields, usePluginChoices } from './PluginToolFields.tsx';
 import { RuntimeControls } from './RuntimeControls.tsx';
 import { readModeState, useActionData } from './use-action-modes.ts';
 import './action-modes.css';
@@ -38,13 +39,14 @@ function RoutePreview({ ui, bridge }: { bridge: ActionModeActions } & { ui: Exte
   const t = useT();
   const [choice, setChoice] = useState<ActionChoice | null>();
   const [error, setError] = useState(false);
+  const plugins = usePluginChoices({ ui });
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const site = String(data.get('site')).trim();
     const app = String(data.get('app')).trim();
-    const id = String(data.get('plugin')).trim();
-    const tool = String(data.get('tool')).trim();
+    const id = String(data.get('plugin') ?? '');
+    const tool = String(data.get('tool') ?? '');
     setError(false);
     setChoice(undefined);
     void bridge.run({ action: 'preview', input: {
@@ -53,15 +55,14 @@ function RoutePreview({ ui, bridge }: { bridge: ActionModeActions } & { ui: Exte
   };
   return <section className="difm-card difm-action-card">
     <h3>{t('Preview an action mode')}</h3>
-    <p>{t('Enter a site or app. Include a plugin and tool when you know which integration can do the work.')}</p>
+    <p>{t(plugins.length ? 'Enter a site or app, or pick a plugin and one of its tools.' : 'Enter a site or app.')}</p>
     <form className="difm-action-fields" onSubmit={submit}>
       <label>{t('Website origin')}<input name="site" type="url" maxLength={250} /></label>
       <label>{t('Application name')}<input name="app" maxLength={250} /></label>
-      <label>{t('Plugin or integration ID')}<input name="plugin" maxLength={250} /></label>
-      <label>{t('Tool name')}<input name="tool" maxLength={250} /></label>
+      <PluginToolFields ui={ui} plugins={plugins} />
       <button className="difm-button" type="submit">{t('Preview')}</button>
     </form>
-    {error && <p role="alert">{t('Enter a site, app, or plugin with a tool.')}</p>}
+    {error && <p role="alert">{t(plugins.length ? 'Enter a site, app, or plugin with a tool.' : 'Enter a site or app.')}</p>}
     {choice === null && <p role="status">{t('No action mode is available for this target.')}</p>}
     {choice && <p role="status">{t(modeCopy[choice.mode].title)} · {choice.target} · {t(choice.permission === 'allowed' ? 'Permission saved' : 'Permission needed')}</p>}
   </section>;
