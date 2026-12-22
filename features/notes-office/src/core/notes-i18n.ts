@@ -57,6 +57,8 @@ export const notesEs = {
   'Loading note…': 'Cargando nota…',
   'Loading editor…': 'Cargando el editor…',
   'No notes found': 'No se encontraron notas',
+  'Try a different search.': 'Prueba con otra búsqueda.',
+  'Choose New note to write your first one.': 'Elige Nueva nota para escribir la primera.',
   'Showing the first 50 matches. Refine your search to see other notes.':
     'Se muestran los primeros 50 resultados. Acota la búsqueda para ver otras notas.',
   'Open Do It For Me in Electron to manage notes': 'Abre Do It For Me en Electron para gestionar las notas.',

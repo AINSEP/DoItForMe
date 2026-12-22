@@ -13,15 +13,16 @@ function NoteLibrary({ bridge, ui }: { bridge: NotesOperations; ui: NotesUi }) {
   return <>
     <label className="difm-note-search">{t('Search notes')}<input type="search" value={query} maxLength={240} onChange={(event) => setQuery(event.target.value)} /></label>
     {result?.error && <p role="alert">{t(result.error)}</p>}
-    {result?.value ? <NoteResults ui={ui} notes={result.value.notes} /> : !result?.error && <p role="status">{t('Loading notes…')}</p>}
+    {result?.value ? <NoteResults ui={ui} notes={result.value.notes} searching={query !== ''} /> : !result?.error && <p role="status">{t('Loading notes…')}</p>}
     {result?.value?.truncated && <p role="status">{t('Showing the first 50 matches. Refine your search to see other notes.')}</p>}
   </>;
 }
 
-function NoteResults({ notes, ui }: { notes: NoteSummary[]; ui: NotesUi }) {
+function NoteResults({ notes, searching, ui }: { notes: NoteSummary[]; searching: boolean; ui: NotesUi }) {
   const { useI18n, EmptyState, pageEntity, linkHref } = ui;
   const { locale, t } = useI18n();
-  if (!notes.length) return <EmptyState title={t('No notes found')} />;
+  if (!notes.length) return <EmptyState title={t('No notes found')}
+    hint={t(searching ? 'Try a different search.' : 'Choose New note to write your first one.')} />;
   const format = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
   return <ul className="difm-card-list difm-note-list">{notes.map(({ id, title, tags, updatedAt, revision }) =>
     <li className="difm-card" key={id} {...pageEntity({ kind: 'note', id, title, revision })}><a href={linkHref({ kind: 'note', id })}>{title}</a>

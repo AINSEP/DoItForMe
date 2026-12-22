@@ -13,15 +13,15 @@ type Choose = (row: RecordRow) => void;
 const current = (row: RecordRow, target?: string) => row.id === target || undefined;
 type Schema = CollectionSnapshot['schema'];
 
-function display(value: RecordValues[string] | undefined) {
-  return value === null || value === undefined || value === '' ? '—' : typeof value === 'boolean' ? (value ? 'Yes' : 'No') : String(value);
+function display(t: Translate, value: RecordValues[string] | undefined) {
+  return value === null || value === undefined || value === '' ? '—' : typeof value === 'boolean' ? t(value ? 'Yes' : 'No') : String(value);
 }
 
 type DisplayProps = { rows: RecordRow[]; schema: Schema; choose: Choose; t: Translate; target?: string };
 
 function RowList({ rows, schema, choose, t, target }: DisplayProps) {
   return rows.length ? <ul className="difm-record-list">{rows.map((row) => <li key={row.id} aria-current={current(row, target)}>
-    <dl>{schema.fields.map(({ id, title }) => <div key={id}><dt>{title}</dt><dd>{display(row.values?.[id])}</dd></div>)}</dl>
+    <dl>{schema.fields.map(({ id, title }) => <div key={id}><dt>{title}</dt><dd>{display(t, row.values?.[id])}</dd></div>)}</dl>
     <button type="button" className="difm-button" onClick={() => choose(row)}>{t('Edit row')}</button>
   </li>)}</ul> : <p>{t('No records.')}</p>;
 }
@@ -29,7 +29,7 @@ function RowList({ rows, schema, choose, t, target }: DisplayProps) {
 function RowGrid({ rows, schema, choose, t, target }: DisplayProps) {
   return <div className="difm-record-scroll"><table>
     <thead><tr>{schema.fields.map(({ id, title }) => <th scope="col" key={id}>{title}</th>)}<th scope="col">{t('Actions')}</th></tr></thead>
-    <tbody>{rows.map((row) => <tr key={row.id} aria-current={current(row, target)}>{schema.fields.map(({ id }) => <td key={id}>{display(row.values?.[id])}</td>)}
+    <tbody>{rows.map((row) => <tr key={row.id} aria-current={current(row, target)}>{schema.fields.map(({ id }) => <td key={id}>{display(t, row.values?.[id])}</td>)}
       <td><button type="button" className="difm-button" onClick={() => choose(row)}>{t('Edit row')}</button></td></tr>)}</tbody>
   </table></div>;
 }

@@ -153,7 +153,7 @@ function ScheduleList({ ui, overview, failed, retry, offset, setOffset, ...row }
   if (!overview) return failed ? <button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button>
     : <p role="status">{t('Loading schedules…')}</p>;
   const { schedules, total = schedules.length } = overview;
-  if (!total) return <EmptyState title={t('No schedules yet.')} />;
+  if (!total) return <EmptyState title={t('No schedules yet.')} hint={t('Choose New schedule, or start from a recipe.')} />;
   return <section className="difm-schedule-list" aria-label={t('Saved schedules')}>
     <div className="difm-schedule-row difm-schedule-columns" aria-hidden="true">
       <span>{t('Name')}</span><span>{t('Repeat')}</span><span className="difm-schedule-next">{t('Next run')}</span><span>{t('Status')}</span><span />
