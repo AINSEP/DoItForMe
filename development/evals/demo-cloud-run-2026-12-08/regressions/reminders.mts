@@ -62,6 +62,8 @@ test('owner approval retries only the original delivery receipt and does not cre
   const event = (id: string) => 'schedule-delivery:' + id;
   for (const [index, id] of [runId, decoyId].entries()) {
     db.prepare('INSERT INTO scheduler_runs VALUES (?, ?)').run(id, index + 1);
+    db.prepare('INSERT INTO notifications_events VALUES (?, ?)').run(event(id),
+      JSON.stringify({ title: 'Scheduled reminder', body: 'Bring the demo adapter', scheduleDelivery: { label: 'Desktop' } }));
     db.prepare('INSERT INTO notifications_fenced_outbox VALUES (?, ?, ?, ?, 3, 2, ?, ?, ?, NULL)')
       .run(randomUUID(), event(id), 'desktop', 'failed', '', '2026-12-08', '2026-12-08');
   }
