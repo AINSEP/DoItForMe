@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { repeat, when } from './timing-text.ts';
+import { repeat, when } from '../react/schedule/timing-text.ts';
 
 const t = (key: string, values: Record<string, unknown> = {}) =>
   key.replace(/\{(\w+)\}/g, (_match, name: string) => String(values[name]));
