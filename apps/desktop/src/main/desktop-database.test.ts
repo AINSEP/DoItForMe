@@ -16,7 +16,9 @@ function workFolder(t: TestContext) {
 
 function recorder() {
   const seen: unknown[] = [];
-  const observability: NativeSqliteObservability = { trackDbQuery: () => ({ end: (result: unknown) => { seen.push(result); } }) };
+  const observability: NativeSqliteObservability = { trackDbQuery: () => ({
+    run: <T>(work: () => T) => work(), end: (result: unknown) => { seen.push(result); },
+  }) };
   return { seen, observability };
 }
 
