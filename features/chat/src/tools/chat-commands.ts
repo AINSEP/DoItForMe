@@ -77,7 +77,10 @@ function registerApprovals({ registry, chat, openApproval, testAgentSelfApprove 
         const notice = chat.pendingApprovalForRun?.(caller.turn);
         if (notice?.conversationId === caller.scope) return notice;
       }
-      return readPending(caller);
+      const first = readPending(caller);
+      // The window's banner names the cards of chats that are not on screen, so it needs more than the first.
+      const cards = waiting();
+      return first && caller.actor === 'user' && cards.length > 1 ? { ...first, waiting: cards } : first;
     } }));
   registry.register(command({ output: jsonOutput, id: 'chat.retryApproval', input: z.strictObject({ id: z.uuid() }),
     risk: 'local-reversible', description: 'Request a fresh human review for an expired approval card without granting approval.\nUse when: chat.pendingApproval shows an expired approval card and the user wants to review it again.\nDon\'t use when: inspecting pending approvals — use chat.pendingApproval instead; opening an active card — use chat.openPendingApproval instead; or trying to approve on behalf of the user (not permitted).\nArguments: id (UUID matching notice.cardId from chat.pendingApproval).\nReturns: Result from chat.answerApproval with decision "retry", or false if no matching expired card is pending.\nSide effects: Re-prompts the user with a fresh review card for the expired action; never grants approval.\nFails when: id is not a valid UUID (INPUT) or undo is running (BUSY).\nKeywords: retry approval, resend confirmation, expired prompt.\nExamples: "That approval card expired, send it again so I can review it"; "Re-open the expired confirmation prompt."',

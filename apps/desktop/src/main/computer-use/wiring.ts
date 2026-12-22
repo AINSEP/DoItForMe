@@ -11,6 +11,7 @@ import {
   pluginIdleMs, createComputerAudit, openComputerMcp, appSummary, bindComputerCall, type ComputerControls,
   type ComputerSession,
 } from '../composition/bridges/extensions-adapters.ts';
+import { createComputerRunLock } from './run-lock.ts';
 import { command, type CommandCaller, type DesktopRegistry } from '../commands/service.ts';
 import type { ActionModes } from '../action-modes/wiring.ts';
 import type { PluginPackages } from '../composition/bridges/extensions-adapters.ts';
@@ -42,6 +43,7 @@ class ComputerUseHost {
   readonly audit: ReturnType<typeof createComputerAudit>;
   readonly call: ReturnType<typeof bindComputerCall>;
   readonly persist: (provider: string) => void;
+  readonly runs = createComputerRunLock();
   session: ComputerSession | undefined;
   idle: ReturnType<typeof setTimeout> | undefined;
   operations = 0;
@@ -78,6 +80,7 @@ class ComputerUseHost {
     this.starting = undefined;
     const former = this.session;
     this.session = undefined;
+    this.runs.reset();
     if (former) {
       former.controller.abort();
       former.provider.close();
@@ -205,8 +208,14 @@ class ComputerUseHost {
     } };
   }
 
+  // Without a session the action fails anyway, and must not keep another run waiting.
+  hold(caller?: CommandCaller) {
+    if (this.session) this.runs.claim(caller?.actor === 'agent' ? caller.turn : undefined);
+  }
+
   async run(operation: ComputerTool, input: unknown, signal: AbortSignal, caller?: CommandCaller) {
     if (operation !== 'capabilities') {
+      this.hold(caller);
       const app = computerTools.list_windows.input.safeParse({ app: (input as { app?: unknown } | null)?.app });
       const granted = app.success ? this.session?.apps.get(app.data.app) : undefined;
       const ask = clipboardReview(caller, this.ports.approveActive);
@@ -282,7 +291,7 @@ export async function wireComputerUse({ db, packages, userData, registry, ipcMai
 }) {
   const plugin = packages.listBundled().find(({ contributions }) => contributions?.computerUse);
   const declaration = plugin?.contributions?.computerUse;
-  if (!plugin || !declaration) return { loginTarget: undefined, refresh: () => {}, stop: () => {}, granted: () => undefined, setupIssue: () => undefined, close: async () => {} };
+  if (!plugin || !declaration) return { loginTarget: undefined, refresh: () => {}, stop: () => {}, granted: () => undefined, setupIssue: () => undefined, endRun: () => {}, close: async () => {} };
   const root = path.join(packages.bundledDir, plugin.id);
   const providerModule: ProviderModule = providerOverride ? {
     providers: [{ id: 'eval-computer', label: 'Eval computer', implemented: true, capabilities: providerOverride.capabilities, create: () => providerOverride }],
@@ -309,6 +318,7 @@ export async function wireComputerUse({ db, packages, userData, registry, ipcMai
   return {
     loginTarget: host.loginTarget.bind(host),
     stop: () => host.stop('Computer control stopped.'),
+    endRun: (runId: string) => host.runs.release(runId),
     setupIssue: () => host.setupIssue(),
     granted: (target?: string) => [...(host.session?.apps.values() ?? [])].find(({ id, name }) => !target || target === id || target === name)?.name,
     refresh: () => { if ((host.session || host.starting) && !host.enabled) host.stop('The computer-use plugin was disabled.'); },

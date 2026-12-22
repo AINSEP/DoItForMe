@@ -12,7 +12,7 @@ import { bindScheduleDelivery } from './tasks-notifications.ts';
 import { liveRecord, type TrashService, registerTrashTable } from './admin-storage.ts';
 
 type Ports = Omit<Parameters<typeof createSchedules>[0], 'trash' | 'chats' | 'createDelivery' | 'readWeb'> & {
-  chats: ChatDatabasePorts; trash: TrashService; protectedChatss: () => string[];
+  chats: ChatDatabasePorts; trash: TrashService; protectedChats: () => string[];
   notifications: Parameters<typeof bindScheduleDelivery>[0]['notifications'];
 };
 
@@ -34,7 +34,7 @@ export function createDesktopSchedules({ chats, trash, notifications, protectedC
 }
 
 export function bindDesktopChatRetention({ db, protectedChats, trash, runId }: {
-  db: DatabaseSync; protectedChatss: () => string[]; trash: Pick<TrashService, 'move'>; runId: string;
+  db: DatabaseSync; protectedChats: () => string[]; trash: Pick<TrashService, 'move'>; runId: string;
 }) {
   return bindChatRetention({
     db, protectedChats, owner: chatOwner, liveChat: liveRecord('chat', 'c.id'),

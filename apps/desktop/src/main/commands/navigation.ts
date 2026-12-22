@@ -8,6 +8,7 @@ import { readWorkspaceContext, sectionsFor } from '../../contracts/workspace-con
 import { updateRunWorkspace } from '../desktop-agent-turn-policy.ts';
 import { emptyInput, jsonOutput, command } from './actions.ts';
 import { readLivePage, readNavigationContext } from './page-controls.ts';
+import { chatMayMovePage, offScreenChatMessage } from '@difm/contracts';
 import type { CommandCaller, DesktopCommands } from './service.ts';
 
 const itemId = z.string().trim().min(1).max(512);
@@ -92,6 +93,12 @@ function updateOpenedWorkspace(scope: NonNullable<CommandCaller['chatScope']>, h
   updateRunWorkspace(scope, workspace?.page === 'slides' && entityId ? { ...workspace, recordId: entityId } : workspace);
 }
 
+function unconfirmedOpen(error: unknown, caller: CommandCaller, report?: ChatFailureReporter): { selection: Selection; warning: string } {
+  if (error instanceof Error && error.message === offScreenChatMessage) return { selection: 'unconfirmed', warning: offScreenChatMessage };
+  if (!(error instanceof ToolInputError) && !caller.signal?.aborted) report?.({ operation: 'navigation.observe', error });
+  return { selection: 'unconfirmed', warning: unobserved };
+}
+
 async function observeOpen(caller: CommandCaller, path: string, entityId: string | undefined, report?: ChatFailureReporter): Promise<{ selection: Selection; warning?: string }> {
   try {
     const { snapshot, result } = await readLivePage({ capabilityId: 'page.context', input: { destination: path, ...(entityId && { entityId }) } }, caller);
@@ -99,9 +106,14 @@ async function observeOpen(caller: CommandCaller, path: string, entityId: string
     if (entityId === undefined || result === true) return { selection: 'confirmed' };
     return { selection: 'unconfirmed', warning: 'The page opened, but the item selection was not confirmed. Read page.context before retrying.' };
   } catch (error) {
-    if (!(error instanceof ToolInputError) && !caller.signal?.aborted) report?.({ operation: 'navigation.observe', error });
-    return { selection: 'unconfirmed', warning: unobserved };
+    return unconfirmedOpen(error, caller, report);
   }
+}
+
+/** Back, forward and reload go straight to the window, so they ask first whether this chat is the one on screen. */
+async function movePage<T>(caller: CommandCaller, move: () => T) {
+  if (caller.actor === 'agent' && !await chatMayMovePage(caller.chatScope, caller.signal)) throw new ToolInputError({ message: offScreenChatMessage });
+  return move();
 }
 
 async function resolveDestination(screen: Screen, entity: OpenInput['entity'], tab: string | undefined, lookupEntity: PageEntityLookup) {
@@ -292,11 +304,11 @@ export function registerNavigation(ports: Ports) {
   }));
   for (const direction of ['back', 'forward'] as const) {
     registry.register(command({ output: jsonOutput, id: 'navigation.' + direction, description: `Move one step ${direction} in the desktop app page history.\nUse when: returning ${direction} to a recently visited workspace screen.\nDon't use when: opening a specific page by ID — use navigation.open instead; reloading the current page — use navigation.reload instead; or checking whether ${direction} history is available — use page.context instead.\nArguments: None (empty object {}).\nReturns: History navigation result from stepHistory.\nSide effects: Navigates the active workspace view ${direction} in browser history; does not alter saved data.\nFails when: Input validation fails (INPUT), undo is running (BUSY), or the command is unavailable (UNAVAILABLE).\nKeywords: go ${direction}, page history, ${direction} button.\nExamples: "Go ${direction} to the page I was just on"; "Step ${direction} in my workspace history."`,
-      input: emptyInput, risk: 'local-reversible', apply: () => commands.stepHistory(direction) }));
+      input: emptyInput, risk: 'local-reversible', apply: (_, caller) => movePage(caller, () => commands.stepHistory(direction)) }));
   }
   registry.register(command({ output: jsonOutput, id: 'navigation.reload',
     description: 'Reload the current workspace page view to display fresh data without restarting the app.\nUse when: the current page looks stale and needs a refresh, like clicking the top-bar reload button.\nDon\'t use when: navigating to another page — use navigation.open instead; or stepping through history — use navigation.back or navigation.forward instead.\nArguments: None (empty object {}).\nReturns: Reload result from reloadPage.\nSide effects: Reloads the active page view; keeps the current page, chat, and unsaved app settings, and does not restart the app.\nFails when: Input validation fails (INPUT), undo is running (BUSY), or the command is unavailable (UNAVAILABLE).\nKeywords: refresh page, reload view, update screen.\nExamples: "Refresh this page so I see the latest items"; "Reload the current screen."',
-    input: emptyInput, risk: 'local-reversible', apply: () => commands.reloadPage() }));
+    input: emptyInput, risk: 'local-reversible', apply: (_, caller) => movePage(caller, () => commands.reloadPage()) }));
   for (const type of ['open', 'close', 'toggle'] as const) {
     registry.register(command({ output: jsonOutput, id: 'assistant.' + type, description: `${type} the docked assistant panel on the current workspace page.\nUse when: the user asks to ${type} the side assistant panel in the current tab.\nDon't use when: repositioning the launcher corner — use assistant.move instead; or navigating to a workspace page — use navigation.open instead.\nArguments: None (empty object {}).\nReturns: Updated assistant dock state for the current tab.\nSide effects: Changes assistant dock visibility (${type}) in the current tab; does not modify chat history or workspace records.\nFails when: Input validation fails (INPUT), undo is running (BUSY), or the command is unavailable (UNAVAILABLE).\nKeywords: ${type} assistant, chat dock, side panel.\nExamples: "Can you ${type} the assistant sidebar?"; "${type} the chat panel on this page."`,
       input: emptyInput, risk: 'local-reversible', apply: () => commands.setAssistant({ type }, { inCurrentTab: true }) }));

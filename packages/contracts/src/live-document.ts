@@ -35,3 +35,19 @@ export type DeckRenderOperation<Deck, Format extends string> = { type: 'exportDe
 export type LivePageOperation = { type: 'page-control'; capabilityId: string; input: Record<string, unknown> };
 export type LiveWorkspaceOperation<Deck, Format extends string> = LiveDocumentOperation | DeckRenderOperation<Deck, Format> | LivePageOperation;
 export type TimedLiveDocumentOperation<Deck, Format extends string> = LiveWorkspaceOperation<Deck, Format> & { expiresAt: number };
+
+export const offScreenChatMessage = 'This chat is not on screen, so it cannot move or change the page the owner is looking at. Ask the owner to open this chat, then retry.';
+
+/**
+ * Asked before a main-process command moves the page. Only the app window knows which chat is on screen, so it
+ * refuses this probe for any other; a different failure leaves the command as it was. Unattended runs have no window.
+ */
+export async function chatMayMovePage(scope: {
+  scheduled?: unknown; channelMessage?: unknown;
+  pageControl?: (input: Omit<LivePageOperation, 'type'>, signal?: AbortSignal) => Promise<unknown>;
+} | undefined, signal?: AbortSignal) {
+  if (scope?.scheduled || scope?.channelMessage) return false;
+  try { await scope?.pageControl?.({ capabilityId: 'page.context', input: { toMove: true } }, signal); }
+  catch (error) { return !(error instanceof Error && error.message === offScreenChatMessage); }
+  return true;
+}

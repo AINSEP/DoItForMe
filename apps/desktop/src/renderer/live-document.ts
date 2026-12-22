@@ -1,4 +1,5 @@
 import { waitForLiveEditor } from '@difm/notes-office/react';
+import { offScreenChatMessage } from '@difm/contracts';
 import { operateWorkspacePage } from './page-controls.ts';
 import type { EditorAddress } from '../contracts/embedded-editors.ts';
 import type { ChatBridge } from '../contracts/bridge.ts';
@@ -26,6 +27,18 @@ async function exportDeck(token: string, operation: DeckRenderOperation): Promis
   return { type: 'exported', token, bytes: new Uint8Array(await file.arrayBuffer()) };
 }
 
+/** Reading is open to any chat. Anything that moves or edits the page belongs to the chat on screen. */
+function changesPage(operation: TimedLiveDocumentOperation) {
+  if (operation.type !== 'page-control') return operation.type === 'update' || operation.type === 'save';
+  // Main asks page.context with a destination after it opens a page, and with toMove before it moves one.
+  if (operation.capabilityId === 'page.context') return Boolean(operation.input['destination'] || operation.input['toMove']);
+  return operation.capabilityId !== 'page.find_elements';
+}
+
+function refuseOffScreen(operation: TimedLiveDocumentOperation, onScreen?: () => boolean) {
+  if (changesPage(operation) && onScreen?.() === false) throw new Error(offScreenChatMessage);
+}
+
 async function runOperation(token: string, operation: TimedLiveDocumentOperation, editorHash: string, signal: AbortSignal): Promise<LiveDocumentCall> {
   if (operation.type === 'page-control') {
     return { type: 'page-reply', token, ...(await operateWorkspacePage(operation, signal)) };
@@ -48,8 +61,8 @@ async function runOperation(token: string, operation: TimedLiveDocumentOperation
   return { type: 'reply', token, snapshot: snapshot ?? null };
 }
 
-export async function answerLiveDocument({ token, runId, bridge, editorHash, signal }: {
-  token: string; runId?: string; bridge: ChatBridge; editorHash: string; signal: AbortSignal;
+export async function answerLiveDocument({ token, runId, bridge, editorHash, signal, onScreen }: {
+  token: string; runId?: string; bridge: ChatBridge; editorHash: string; signal: AbortSignal; onScreen?: () => boolean;
 }) {
   const exchange = bridge.liveDocument;
   if (!exchange) return;
@@ -58,6 +71,7 @@ export async function answerLiveDocument({ token, runId, bridge, editorHash, sig
   if (signal.aborted || Date.now() >= operation.expiresAt) return;
   let reply: LiveDocumentCall;
   try {
+    refuseOffScreen(operation, onScreen);
     reply = await runOperation(token, operation, editorHash, signal);
   } catch (error) {
     reply = { type: 'failed', token, error: (error instanceof Error ? error.message : 'The editor operation failed.').slice(0, 1000) };

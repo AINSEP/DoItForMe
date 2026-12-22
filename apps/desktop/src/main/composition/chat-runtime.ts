@@ -16,7 +16,7 @@ export function stageChat(resources: ChatStagePorts) {
   const { ports, integrations, workspace } = resources;
   const { userData, appVersion, publishChange, observeEvalEvent, evalBrowser, observeToolCatalog } = ports;
   const { db, commands, packages, tasks, fastApi, skills, values } = integrations;
-  const { readyRuntime, conversations, historyReady, pdf, memory, activity, browser, postWrite } = workspace;
+  const { readyRuntime, conversations, historyReady, pdf, memory, activity, browser, computer, postWrite } = workspace;
   // Delay the MCP snapshot until the shared registry has all app and feature contributions.
   let startChat!: () => void;
   const catalogReady = new Promise<void>((resolve) => { startChat = resolve; });
@@ -27,7 +27,7 @@ export function stageChat(resources: ChatStagePorts) {
       isPdfShared: pdf.library.isShared, memory, evalBrowser, observeToolCatalog, routing: collectTurnGuidance(resources.calendarRouting),
       bindActivity: bindChatActivity({ activity, registry: commands.registry, reporter: resources.diagnostics.reporter, observeEvalEvent }),
       agentPluginGuidance: bindTurnGuidance({ auto: autoPlugins, activity }),
-      fastApi, skills, browser, postWrite, autoPlugins, featureGuidance: { prompt: filesGuidance, keywords: filesKeywords },
+      fastApi, skills, browser, endComputerRun: computer.endRun, postWrite, autoPlugins, featureGuidance: { prompt: filesGuidance, keywords: filesKeywords },
       bindCommands: bindRunCommands({ ...resources, autoPlugins }),
     });
   });

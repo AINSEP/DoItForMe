@@ -3,6 +3,7 @@ import { pageReloadEvent, renderRecoveryEvent } from '@difm/contracts';
 import { isAgentPageDestination } from '@difm/contracts';
 import { createChatProgress } from './chat-progress.js';
 import { takeTyped } from './typed-mark.js';
+import { mayMovePage } from './chat-on-screen.js';
 
 import { liveDocumentEvent } from '@difm/contracts';
 import { assistantContext as contextSchema } from '@difm/contracts';
@@ -126,20 +127,25 @@ function startInput({ input, threadId, copy }: { input: StartRunInput; threadId:
   };
 }
 
-type LiveDocumentSlot = (input: { token: string; runId: string; editorHash: string; signal: AbortSignal }) => Promise<void>;
+type LiveDocumentSlot = (input: { token: string; runId: string; editorHash: string; signal: AbortSignal; onScreen: () => boolean }) => Promise<void>;
 type DeliveryError = (error: unknown) => void;
 
-function deliverLiveDocument({ event, answer, runId, editorHash, signal, failed }: {
-  event: AGUIEvent; answer?: LiveDocumentSlot; runId: string; editorHash: string; signal: AbortSignal; failed?: DeliveryError;
+function deliverLiveDocument({ event, answer, runId, editorHash, signal, failed, onScreen }: {
+  event: AGUIEvent; answer?: LiveDocumentSlot; runId: string; editorHash: string; signal: AbortSignal; failed?: DeliveryError; onScreen: () => boolean;
 }) {
   if (event.type === EventType.CUSTOM && event.name === liveDocumentEvent && typeof event.value === 'string') {
-    void answer?.({ token: event.value, runId, editorHash, signal }).catch((error: unknown) => { failed?.(error); });
+    void answer?.({ token: event.value, runId, editorHash, signal, onScreen }).catch((error: unknown) => { failed?.(error); });
   }
 }
 
-function consumeLiveEvent(event: AGUIEvent, originalHash: string, openPage: (page: unknown) => void, viewChanged: (revision: unknown) => void) {
+const pageMoves: readonly string[] = [pageReloadEvent, openPageEventName, 'difm.workspace-section'];
+const refusedMove = (name: string, onScreen: () => boolean) => pageMoves.includes(name) && !onScreen();
+
+function consumeLiveEvent(event: AGUIEvent, originalHash: string, onScreen: () => boolean, openPage: (page: unknown) => void, viewChanged: (revision: unknown) => void) {
   if (event.type !== EventType.CUSTOM) return false;
   if (event.name === liveDocumentEvent) return true;
+  // A chat that is not on screen never moves the page. Its tools hear why from the page exchange.
+  if (refusedMove(event.name, onScreen)) return true;
   if (event.name === pageReloadEvent) {
     // Do not remount a different page if the operator navigated during the chat turn.
     if (location.hash === originalHash) window.dispatchEvent(new Event(renderRecoveryEvent));
@@ -162,6 +168,7 @@ function observeSegment({ bridge, wire, signal, handlers, t, observeReply, answe
   const { viewChanged } = bridge;
   const originalHash = location.hash;
   let editorHash = originalHash;
+  const onScreen = () => mayMovePage(wire.threadId);
   const client = createAgUiRunClient({ ports: {
     endpoint: agUiPath, runIdPrefix: '', mintId: () => wire.runId, customEventNames: chatEventNames,
     createAgent: () => segmentAgent({ bridge, wire, t, failed }),
@@ -169,13 +176,13 @@ function observeSegment({ bridge, wire, signal, handlers, t, observeReply, answe
       if (signal.aborted) return;
       const event = raw as AGUIEvent;
       // A follow-on segment reads the run its parent started.
-      deliverLiveDocument({ event, answer, runId: wire.parentRunId ?? wire.runId, editorHash, signal, failed });
+      deliverLiveDocument({ event, answer, runId: wire.parentRunId ?? wire.runId, editorHash, signal, failed, onScreen });
       observeReply?.(event);
       if (event.type === EventType.RUN_ERROR && event.code === 'abort') {
         handlers.onCheckpoint?.({ id: wire.runId, role: 'assistant', content: '', runStatus: 'canceled' });
       }
     },
-    onLiveEvent: ({ event }) => consumeLiveEvent(event, originalHash, (page) => {
+    onLiveEvent: ({ event }) => consumeLiveEvent(event, originalHash, onScreen, (page) => {
       editorHash = openRequestedPage(page) ?? editorHash;
     }, viewChanged),
   } });
