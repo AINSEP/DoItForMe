@@ -3,7 +3,7 @@ import { it, type TestContext } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { act, type ReactNode } from 'react';
 import * as React from 'react';
-import { SkillLearning, useSkillsQuery, type ExtensionUi, type SkillReviewActions } from '@difm/extensions/react';
+import { SkillHistoryDialog, SkillLearning, useSkillsQuery, type ExtensionUi, type SkillReviewActions } from '@difm/extensions/react';
 import {
   MessagingSettings, NotificationBell, NotificationSettings, useMessagingList, useNotificationInbox, usePreferences,
   type BellUi, type MessagingControls, type MessagingUi, type NotificationSettingsUi,
@@ -121,4 +121,20 @@ it('retries skill history that failed to load', async (test) => {
   await view.press('Retry');
   assert.equal(view.host.querySelector('[role="alert"]'), null);
   assert.equal(view.button('Retry'), undefined);
+});
+
+it('shares a learned skill as a file from its history, and links to it', async (test) => {
+  const ui = { useT: () => translate, WorkspaceDialog: ({ children }: { children: ReactNode }) => <div>{children}</div> };
+  const sent: unknown[] = [];
+  const history = { skill: { key: 'learned:weekly-review', name: 'weekly-review', versionId: 'one', archived: false, useCount: 0 },
+    versions: [{ id: 'one', version: 1, createdAt: 0 }], content: 'Steps.' };
+  const bridge = { onChanged: () => () => {}, run: async (request: { action: string }) => {
+    if (request.action === 'history') return history;
+    sent.push(request);
+    return { page: '#/library/1' };
+  } } as unknown as SkillReviewActions;
+  const view = await mount(test, <SkillHistoryDialog ui={ui as unknown as ExtensionUi} bridge={bridge} skillKey="learned:weekly-review" close={() => {}} />);
+  await view.press('Share as a file');
+  assert.deepEqual(sent, [{ action: 'export', key: 'learned:weekly-review' }]);
+  assert.equal(view.host.querySelector('a')?.getAttribute('href'), '#/library/1');
 });

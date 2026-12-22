@@ -1,6 +1,6 @@
 import type { SkillReviewActions } from '../ui-actions.ts';
 import type { ExtensionUi } from '../ui.ts';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { SkillHistory, SkillReview} from '@difm/contracts';
 import { operationError } from '@difm/contracts';
 import { skillDiff } from './skill-diff.ts';
@@ -101,9 +101,28 @@ function VersionFields({ ui, history, selected, choose, busy }: {
   </select></label>;
 }
 
-function HistoryContent({ ui, history, selected, choose, action, close, current }: {
+/** Saves a skill made from chat as a file a teammate can add. Plugin skills stay with their plugin. */
+function ShareSkill({ ui, bridge, skillKey }: { ui: ExtensionUi; bridge: SkillReviewActions; skillKey: string }) {
+  const t = ui.useT();
+  const [state, setState] = useState<{ busy?: boolean; page?: string; error?: string }>({});
+  const share = () => {
+    setState({ busy: true });
+    void bridge.run<{ page: string }>({ action: 'export', key: skillKey }).then(({ page }) => setState({ page }))
+      .catch((error: unknown) => setState({ error: operationError({ error, fallback: 'The skill operation could not finish.' }) }));
+  };
+  if (!skillKey.startsWith('learned:')) return null;
+  return <>
+    <div className="difm-page-actions">
+      <button type="button" className="difm-button" disabled={state.busy} onClick={share}>{t('Share as a file')}</button>
+    </div>
+    {state.page && <p role="status">{t('Saved to Library.')} <a href={state.page}>{t('Open the file')}</a></p>}
+    {state.error && <p role="alert">{t(state.error)}</p>}
+  </>;
+}
+
+function HistoryContent({ ui, history, selected, choose, action, close, current, share }: {
   history: SkillHistory; selected: string; choose: (id: string) => void; action: ReturnType<typeof useSkillAction>;
-  close: () => void; current: boolean;
+  close: () => void; current: boolean; share: ReactNode;
 } & { ui: ExtensionUi }) {
   const { useT } = ui;
   const t = useT();
@@ -126,6 +145,7 @@ function HistoryContent({ ui, history, selected, choose, action, close, current 
         {archived ? t('Restore') : t('Archive')}
       </button>
     </div>
+    {share}
   </>;
 }
 
@@ -139,7 +159,7 @@ export function SkillHistoryDialog({ useSkillsQueryHook = useSkillsQuery, ui, us
   return <ui.WorkspaceDialog title={title} size="large" onClose={close} pending={action.busy}>
     <QueryFeedback ui={ui} error={state?.error} loading={!state} retry={state?.retry} />
     {state?.value && <HistoryContent ui={ui} history={state.value} selected={versionId} choose={choose} action={action}
-      close={close} current={state.current} />}
+      close={close} current={state.current} share={<ShareSkill ui={ui} bridge={bridge} skillKey={skillKey} />} />}
     {action.error && <p role="alert">{t(action.error)}</p>}
   </ui.WorkspaceDialog>;
 }
