@@ -1948,14 +1948,14 @@
       "note": "Accepting a proposal saves a skill. In chat the assistant saves a new skill with skill.create after the owner approves it."
     },
     "ipc difm:skills:request/archive": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SKILLS-REQUEST-ARCHIVE",
-      "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+      "tools": [
+        "skill.archive"
+      ]
     },
     "ipc difm:skills:request/history": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SKILLS-REQUEST-HISTORY",
-      "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+      "tools": [
+        "skill.history"
+      ]
     },
     "ipc difm:skills:request/list": {
       "tools": [
@@ -1973,9 +1973,9 @@
       "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
     },
     "ipc difm:skills:request/restore": {
-      "reason": "gap",
-      "issue": "DIFM-AI-SKILLS-REQUEST-RESTORE",
-      "note": "This reviewed skill workflow action is available to the owner in Chat or Skills."
+      "tools": [
+        "skill.restore"
+      ]
     },
     "ipc difm:skills:request/review": {
       "reason": "gap",

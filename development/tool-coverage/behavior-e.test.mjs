@@ -635,6 +635,23 @@ test('Saved skills are approved, persisted and discoverable separately from bund
     await assert.rejects(read('skill.read', { name: 'build-a-page' }), /DIFM_INPUT/u);
   }));
 
+test('A saved skill is inspected, archived and restored by its exact version',
+  ['skill.history', 'skill.archive', 'skill.restore'], () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const name = 'coverage-retire';
+    const { key } = await review(act('skill.create', { name, description: 'Retire me.', instructions: '1. Check the retired list.' }), {
+      title: /Save the skill.*coverage-retire/u,
+    });
+    const history = await read('skill.history', { key });
+    assert.match(history.content, /Check the retired list\./u);
+    const target = { key, expectedVersionId: history.skill.versionId };
+    const enabled = async () => (await read('skill.learned', { query: name })).map((row) => row.enabled);
+    await act('skill.archive', target);
+    assert.deepEqual(await enabled(), [false]);
+    await act('skill.restore', target);
+    assert.deepEqual(await enabled(), [true]);
+  }));
+
 test('The skill catalog identifies compatibility and imports only the approved source skill',
   ['skill.catalog', 'skill.import'], () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);
