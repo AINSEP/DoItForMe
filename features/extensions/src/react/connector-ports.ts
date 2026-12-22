@@ -19,7 +19,7 @@ async function search({ bridge, report, ids }: Deps, input: Parameters<Integrati
     const { listings, nextCursor, problems }: ConnectorSearchResult = await bridge.runSearch(input);
     for (const { id, remoteUrl } of listings) if (input.source === 'directory' || !ids.has(href(remoteUrl))) ids.set(href(remoteUrl), id);
     report(problems.join(' '));
-    return { listings, nextCursor, dropped: 0, stale: false };
+    return { listings: [...listings], nextCursor, dropped: 0, stale: false };
   } catch (error) {
     report(failureText(error));
     throw error;
@@ -53,11 +53,15 @@ async function signedIn({ bridge, report }: Deps, source: McpSourceView, url: st
   return await findSource(bridge, url) ?? source;
 }
 
+/** Only the catalog-size failure carries its own words; the other reasons are fixed codes. */
+const offlineText = (failure: NonNullable<McpSourceView['failure']>) =>
+  failure.reason === 'catalog-budget' ? failure.message : 'The connector was added but could not be reached.';
+
 async function connect(deps: Deps, listing: ConnectorListing) {
   deps.report('');
   try {
     const source = await signedIn(deps, await savedSource(deps.bridge, listing), listing.remoteUrl ?? '');
-    if (source.status === 'offline' && source.failure) deps.report(source.failure.message ?? 'The connector was added but could not be reached.');
+    if (source.status === 'offline' && source.failure) deps.report(offlineText(source.failure));
     return { status: connectorStatus(source), serverId: source.id };
   } catch (error) {
     deps.report(failureText(error));
