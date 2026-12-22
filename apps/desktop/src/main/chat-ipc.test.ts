@@ -361,3 +361,30 @@ it('an expired AG-UI interrupt can only request another confirmation for its ori
   resume(fresh.exchangeId);
   assert.equal(await result, true);
 });
+
+it('an AG-UI approval reports an explicit deny and an unanswered retry window separately', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'] });
+  const approvals = createChatAgUiApprovals();
+  const reasons: string[] = [];
+  const review = () => {
+    const turn = new ChatAgUiTurn({ owner: 'relay', threadId: runInput.threadId, runId: runInput.runId });
+    const result = approvals.request({ turn, signal: turn.lifetime, title: 'Review', message: 'Continue?', detail: 'Exact action',
+      refused: (reason) => reasons.push(reason) });
+    const events: AGUIEvent[] = [];
+    turn.follow({ sink: (event) => events.push(event), replay: false });
+    const event = events.find((item) => item.type === EventType.CUSTOM);
+    assert.ok(event?.type === EventType.CUSTOM);
+    return { result, turn, card: event.value as { exchangeId: string } };
+  };
+  const denied = review();
+  approvals.resume({ owner: 'relay', input: { ...runInput, messages: [], runId: randomUUID(), parentRunId: denied.turn.segmentId,
+    resume: [{ interruptId: denied.card.exchangeId, status: 'resolved', payload: 'deny' }] } });
+  assert.equal(await denied.result, false);
+  assert.deepEqual(reasons.splice(0), ['declined']);
+
+  const unanswered = review();
+  t.mock.timers.tick(approvalLifetimeMs + 1);
+  t.mock.timers.tick(300_000);
+  assert.equal(await unanswered.result, false);
+  assert.deepEqual(reasons, ['expired']);
+});

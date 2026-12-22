@@ -11,7 +11,7 @@ const APPROVE = /^\s*(Confirm|Approve|Allow( once)?)\s*$/i;
 // Soft failures (a page read that raced a re-render, a browser already closed) are recorded in result.json, never swallowed silently.
 const harnessNotes = [];
 const soft = (what, fallback) => (err) => { harnessNotes.push(`${what}: ${String(err?.message ?? err).split('\n')[0]}`); return fallback; };
-const GONE = /approval is no longer available|declined or expired/i;
+const GONE = /approval is no longer available|declined or expired|approval was declined, so nothing ran|approval expired before anyone answered|approval was not given/i;
 
 /** Click every approval card now showing. Cards are MCP-UI iframes; the primary button is named for the action ("Save signed copy"). */
 export async function approveCard(page, { seen = new Map(), log = () => {} } = {}) {

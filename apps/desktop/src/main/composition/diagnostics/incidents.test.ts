@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
-import { CommandRegistry } from '@difm/commands';
+import { CommandApprovalError, CommandRegistry } from '@difm/commands';
 import type { CommandCaller } from '@difm/contracts';
 import { registerSettings } from '../../app-data-ipc.ts';
 import { createAppValues } from '../../app-values.ts';
@@ -112,6 +112,24 @@ test('AI access defaults on, changes only with approval and covers both incident
     deepStrictEqual(await invoke('diagnostics.errors.get', { id: errorId }), summary);
     deepStrictEqual(await invoke('diagnostics.errors.list'), [summary]);
   } finally { db.close(); await diagnostics.closeTraces(); }
+});
+
+test('each approval failure tells the AI what happened and whether to ask again', async () => {
+  using dir = profile();
+  const diagnostics = await createDiagnostics({ userData: dir.userData, version: '0.0.0', isPackaged: true });
+  try {
+    for (const [status, code, message] of [
+      ['declined', 'DIFM_APPROVAL', 'The owner declined the proposal, so nothing ran. Do not ask again unless the owner wants it.'],
+      ['expired', 'DIFM_APPROVAL_EXPIRED', 'Nobody answered the proposal in time, so nothing ran. Ask again if the change is still wanted.'],
+      ['not-approved', 'DIFM_APPROVAL_MISSING', 'The proposal was not approved, so nothing ran. Check with the owner before asking again.'],
+    ] as const) {
+      await rejects(diagnostics.dispatch('tool.call', () => { throw new CommandApprovalError(status); }), (error) => {
+        const failure = priorFailure(error);
+        deepStrictEqual([failure?.error.code, failure?.error.message], [code, message]);
+        return true;
+      });
+    }
+  } finally { await diagnostics.closeTraces(); }
 });
 
 /** One app run over a profile. `quit` is the normal quit; returning without it is a crash or a kill. */

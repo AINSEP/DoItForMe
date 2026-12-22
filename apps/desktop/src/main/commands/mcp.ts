@@ -8,6 +8,7 @@ import type { CommandCaller, DesktopRegistry } from './service.ts';
 import { CommandRefusal, META_TOOLS, type McpToolDef } from '@jini-ai/mcp';
 import { createCommandSurface } from '@jini-ai/mcp/zod';
 import { priorFailure, refusalMessage } from '../composition/diagnostics/dispatcher.ts';
+import { approvalAdvice } from '../composition/diagnostics/catalog.ts';
 import { randomUUID } from 'node:crypto';
 import { rankingVocabulary } from './catalog.ts';
 import { commandUsage } from './command-usage.ts';
@@ -190,7 +191,11 @@ type DispatchReply = { ok: true; output?: unknown } | { ok: false; code: string;
 function dispatchRefusal(error: unknown): DispatchReply {
   const failure = priorFailure(error);
   if (failure?.kind === 'refusal') return { ok: false, code: failure.error.code, message: refusalMessage(failure.error) };
-  const code = error instanceof CommandApprovalError ? error.status : error instanceof RegistryRefusal ? error.code : 'command_failed';
+  if (error instanceof CommandApprovalError) {
+    const message = [error.message, approvalAdvice(error.status)].filter(Boolean).join(' ');
+    return { ok: false, code: error.status, message };
+  }
+  const code = error instanceof RegistryRefusal ? error.code : 'command_failed';
   return { ok: false, code, message: error instanceof Error ? error.message : 'The command failed.' };
 }
 function makeDispatchBridge({ registry, scopeOf, guidance }: {
@@ -198,7 +203,7 @@ function makeDispatchBridge({ registry, scopeOf, guidance }: {
 }) {
   const pending = new Map<string, { runId: string; id: string }>();
   const tool: ToolRegistration = {
-    descriptor: { id: commandDispatchId, description: 'Execute one authenticated internal desktop command continuation for an issued dispatch ticket.\nUse when: Called internally by the MCP gateway bridge to commit a previously authorized command surface call with its single-use token.\nDon\'t use when: Discovering or invoking user-facing desktop commands directly — use the command surface search, describe, and execute meta-tools instead.\nArguments: token (required single-use UUID ticket issued by the dispatch bridge for the active run), toolId (required registered command ID matching the ticket), input (required argument record forwarded to the target command).\nReturns: DispatchReply object { ok: true, output? } on success, or { ok: false, code, message } on refusal or failure.\nSide effects: Consumes the single-use pending ticket and invokes the underlying desktop registry command (side effects depend on toolId).\nFails when: Returns { ok: false, code: "unavailable" } if the ticket is missing, already consumed, or belongs to a different runId/toolId; returns { ok: false, code } with RegistryRefusal codes (such as UNAVAILABLE, INPUT, BUSY, CHANGED), CommandApprovalError status ("declined" or "cancelled"), prior refusal codes, or "command_failed"; denied by policy if principal.id is not "desktop-operator".\nKeywords: internal command dispatch, gateway continuation, execute desktop ticket. Examples: "Commit a pending command surface call"; "Dispatch an authenticated desktop command token".',
+    descriptor: { id: commandDispatchId, description: 'Execute one authenticated internal desktop command continuation for an issued dispatch ticket.\nUse when: Called internally by the MCP gateway bridge to commit a previously authorized command surface call with its single-use token.\nDon\'t use when: Discovering or invoking user-facing desktop commands directly — use the command surface search, describe, and execute meta-tools instead.\nArguments: token (required single-use UUID ticket issued by the dispatch bridge for the active run), toolId (required registered command ID matching the ticket), input (required argument record forwarded to the target command).\nReturns: DispatchReply object { ok: true, output? } on success, or { ok: false, code, message } on refusal or failure.\nSide effects: Consumes the single-use pending ticket and invokes the underlying desktop registry command (side effects depend on toolId).\nFails when: Returns { ok: false, code: "unavailable" } if the ticket is missing, already consumed, or belongs to a different runId/toolId; returns { ok: false, code } with RegistryRefusal codes (such as UNAVAILABLE, INPUT, BUSY, CHANGED), CommandApprovalError status ("declined", "expired", "not-approved" or "cancelled"), prior refusal codes, or "command_failed"; denied by policy if principal.id is not "desktop-operator".\nKeywords: internal command dispatch, gateway continuation, execute desktop ticket. Examples: "Commit a pending command surface call"; "Dispatch an authenticated desktop command token".',
       inputSchema: z.toJSONSchema(commitInput), metadata: { mcpGatewayOnly: true } as ToolMetadata },
     policy: { authorize: ({ principal }) => principal.id === 'desktop-operator' ? 'allow' : 'deny' },
     handler: async (context, options): Promise<DispatchReply> => {

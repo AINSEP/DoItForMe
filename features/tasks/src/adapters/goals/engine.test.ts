@@ -202,10 +202,11 @@ test('adding tries to an exhausted task goal requests external approval before l
   assert.equal(view.state, 'exhausted');
   let approved = false;
   const registry = new CommandRegistry<Caller>({ newId: randomUUID, now: Date.now, log: () => {},
-    approve: async ({ command, risk }) => {
+    approve: async ({ command, risk, refused }) => {
       assert.equal(command, 'goal.resume');
       assert.equal(risk, 'external');
       assert.deepEqual(launches, []);
+      if (!approved) refused?.('declined');
       return approved;
     } });
   registerGoalCommands({ registry, engine, readCommands: () => [] });

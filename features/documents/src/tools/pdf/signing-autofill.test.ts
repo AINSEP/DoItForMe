@@ -88,7 +88,9 @@ async function setup(t: TestContext, fieldList: Field[], wrapSignCopy?: (signCop
   }, approve: async (approval) => {
     approvals.push(approval);
     review.resolve(approval);
-    return decision.promise;
+    const accepted = await decision.promise;
+    if (!accepted) approval.refused?.('declined');
+    return accepted;
   } });
   const shown: string[] = [];
   const view = Promise.withResolvers<void>();

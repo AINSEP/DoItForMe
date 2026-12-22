@@ -17,12 +17,20 @@ export const command = defineCommand<CommandCaller>();
 export type DesktopRegistry = CommandRegistry<CommandCaller>;
 export const userCall = (): CommandCaller => ({ actor: 'user', origin: 'renderer', scope: 'desktop', turn: randomUUID() });
 
+function reportPhoneRefusal(reason: string, refused: Approval['refused']) {
+  if (reason === 'reject') refused?.('declined');
+  if (reason === 'expired') refused?.('expired');
+}
+
 function phoneApproval(proposal: Approval, caller: CommandCaller) {
   const phone = caller.chatScope?.phone;
   if (!phone || proposal.risk !== 'destructive' || !caller.signal) return;
   const args = z.record(z.string(), z.unknown()).parse(proposal.payload);
   const approval = phone.confirmReview({ connectionLabel: 'Do It For Me', remoteName: proposal.command,
-    arguments: args, destructive: true }, caller.signal).then(({ confirmed }) => confirmed);
+    arguments: args, destructive: true }, caller.signal).then((decision) => {
+    if (!decision.confirmed) reportPhoneRefusal(decision.result.reason, proposal.refused);
+    return decision.confirmed;
+  });
   return trackApproval(approval, caller);
 }
 
@@ -40,7 +48,7 @@ function commandCard(proposal: Approval, signal: AbortSignal, info: ReturnType<D
   const metadata: Partial<ApprovalCopy> = info?.approvalCopy ?? {};
   const { title, confirmLabel } = proposal.preview ?? {};
   return {
-    signal, input: proposal.payload, danger: proposal.risk === 'destructive',
+    signal, refused: proposal.refused, input: proposal.payload, danger: proposal.risk === 'destructive',
     descriptor: { id: proposal.command, inputSchema: info?.inputSchema, metadata: {
       title: metadata.title ?? title,
       summary: metadata.summary ?? 'Review the details before allowing this action.',
@@ -56,7 +64,7 @@ function relayApproval(relay: ApprovalRelay | undefined, proposal: Approval, cal
   if (!signal || caller.actor !== 'agent') return;
   const card = commandCard(proposal, signal, info);
   const approval = caller.chatScope?.approveInChat?.(card) ?? relay?.({
-    daemonRunId, proposal: card, signal, ...legacyReview(proposal),
+    daemonRunId, proposal: card, signal, refused: proposal.refused, ...legacyReview(proposal),
   });
   if (approval) return trackApproval(approval, caller);
 }
@@ -83,7 +91,8 @@ function approvalQueue(changed: () => void) {
   const queue = (proposal: Approval, caller: CommandCaller) => new Promise<boolean>((resolve) => {
     if (caller.signal?.aborted) { resolve(false); return; }
     const expire = () => finish(false, 'expired');
-    const timer = setTimeout(expire, approvalLifetimeMs);
+    // The abort listener shares expire; only the deadline means nobody answered.
+    const timer = setTimeout(() => { proposal.refused?.('expired'); expire(); }, approvalLifetimeMs);
     timer.unref();
     const report = caller.tool?.options?.onApprovalStateChange;
     const finish = (approved: boolean, decision: 'approved' | 'declined' | 'expired' | 'abandoned' = approved ? 'approved' as const : 'declined' as const) => {
@@ -101,7 +110,7 @@ function approvalQueue(changed: () => void) {
   });
   return {
     queue,
-    list: () => [...pending.values()].map(({ proposal: { chooseBrowserAccess: _chooseBrowserAccess, ...proposal } }) => redactData(proposal)),
+    list: () => [...pending.values()].map(({ proposal: { chooseBrowserAccess: _chooseBrowserAccess, refused: _refused, ...proposal } }) => redactData(proposal)),
     forRun: (turn: string) => [...pending.values()].filter((entry) => entry.turn === turn)
       .map(({ proposal }) => ({ id: proposal.id, command: redactSecrets({ input: proposal.command }) })),
     answer: ({ id, approved, browserAccess }: { id: string; approved: boolean; browserAccess?: BrowserAccess }, turn?: string) => {
@@ -111,6 +120,7 @@ function approvalQueue(changed: () => void) {
         if (!request.proposal.chooseBrowserAccess) throw new CommandRefusal('INPUT', 'This approval does not set browser access.');
         request.proposal.chooseBrowserAccess(browserAccess);
       }
+      if (!approved) request.proposal.refused?.('declined');
       request.finish(approved);
     },
     close: () => { for (const { finish } of pending.values()) finish(false); },
@@ -191,8 +201,8 @@ export function createDesktopCommands({ db, changed, approve, navigationTarget, 
     setDownloadReader: (read: typeof readDownload) => { readDownload = read; },
     setRouteAddresses: (value: RouteAddresses) => { addresses = value; },
     routeAddresses: () => addresses,
-    confirm: ({ title, message, detail, signal, daemonRunId }: ApprovalRelayRequest) =>
-      approvals.queue({ id: randomUUID(), command: title, description: message, payload: {},
+    confirm: ({ title, message, detail, signal, daemonRunId, refused }: ApprovalRelayRequest) =>
+      approvals.queue({ id: randomUUID(), command: title, description: message, payload: {}, refused,
         preview: { title, detail, confirmLabel: 'Confirm this request' } }, { actor: 'agent', origin: 'ai-run', scope: 'desktop', turn: daemonRunId ?? '', signal }),
     navigate: ({ page }: { page: string }) => navigation.send({ id: randomUUID(), page: canonicalPage(page) }, true),
     stepHistory: (direction: PageHistoryDirection, fallbackPage?: string) => navigation.send({ id: randomUUID(), direction, fallbackPage }, true),

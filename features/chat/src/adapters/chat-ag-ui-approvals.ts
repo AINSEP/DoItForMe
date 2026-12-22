@@ -6,7 +6,7 @@ import type { ChatAgUiTurn as Turn } from './chat-ag-ui-turn.ts';
 type ChatAgUiTurn = Pick<Turn, 'emit' | 'follow' | 'closeMessage' | 'beginSegment' | 'segmentId' | 'owner' | 'threadId' | 'runId' | 'terminal' | 'lifetime'>;
 
 type Request = ChatApproval & { turn: ChatAgUiTurn };
-type Pause = { turn: ChatAgUiTurn; finish: (allow: boolean) => void; expire?: () => void };
+type Pause = { turn: ChatAgUiTurn; finish: (allow: boolean) => void; expire?: () => void; refused?: ChatApproval['refused'] };
 type ResumeRegistry = ReturnType<typeof createAgUiResumeRegistry<Pause>>;
 
 function approvalRegistry() {
@@ -46,17 +46,18 @@ export function createChatAgUiApprovals() {
       // Only the separate retry token survives expiry. Redeeming it parks a new
       // confirmation for the held invocation and cannot grant the old one.
       const expire = () => {
+        action.refused?.('expired');
         parked = retryId;
         const retry = (again: boolean) => {
           signal.removeEventListener('abort', abort);
           resolve(again ? request(action) : false);
         };
-        if (!registry.park({ ...address, interruptId: retryId, expiresAtMs: retryUntilMs, state: { turn, finish: retry } })) {
+        if (!registry.park({ ...address, interruptId: retryId, expiresAtMs: retryUntilMs, state: { turn, finish: retry, refused: action.refused } })) {
           if (!turn.terminal) turn.beginSegment({ runId: randomUUID() });
           finish(false);
         }
       };
-      if (!registry.park({ ...address, interruptId, expiresAtMs, state: { turn, finish, expire } })) {
+      if (!registry.park({ ...address, interruptId, expiresAtMs, state: { turn, finish, expire, refused: action.refused } })) {
         finish(false);
         return;
       }
@@ -78,12 +79,14 @@ type ApprovalResume = { input: RunAgentInput; owner: string };
 function resumeApproval({ input, owner, registry }: ApprovalResume & { registry: ResumeRegistry }) {
   const claimed = registry.claim({ input, ownerKey: owner });
   if (!claimed) throw new Error('This approval is no longer available.');
-  const { turn, finish } = claimed.entry.state;
+  const { turn, finish, refused } = claimed.entry.state;
   if (turn.terminal) {
     finish(false);
     throw new Error('This run has already ended.');
   }
   turn.beginSegment({ runId: claimed.runId });
+  // A cancelled resume is not an answer, so only an explicit deny is reported.
+  if (claimed.decision === 'deny') refused?.('declined');
   finish(claimed.decision === 'allow');
   return turn;
 }

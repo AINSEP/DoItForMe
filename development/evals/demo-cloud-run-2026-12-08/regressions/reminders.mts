@@ -11,7 +11,7 @@ type Ports = Parameters<typeof registerScheduleCatalog>;
 const caller = { actor: 'agent', origin: 'ai-run', scope: randomUUID(), turn: randomUUID(), timeZone: 'America/Los_Angeles' } as const;
 
 function catalog(
-  approve: (proposal: { risk?: string; payload: unknown }) => Promise<boolean>,
+  approve: (proposal: { risk?: string; payload: unknown; refused?: (reason: 'declined' | 'expired') => void }) => Promise<boolean>,
   delivery?: Pick<ReturnType<typeof bindScheduleDelivery>, 'retry' | 'revision'>,
   create: Ports[0]['create'] = () => assert.fail('This test must not create a reminder'),
 ) {
@@ -72,11 +72,12 @@ test('owner approval retries only the original delivery receipt and does not cre
   const runs = getRun.all();
   let accepted = false;
   let approvals = 0;
-  const { registry } = catalog(async ({ risk, payload }) => {
+  const { registry } = catalog(async ({ risk, payload, refused }) => {
     approvals++;
     assert.equal(risk, 'external');
     assert.deepEqual(payload, { id: runId });
     assert.deepEqual(getDelivery.get(event(runId)), target);
+    if (!accepted) refused?.('declined');
     return accepted;
   }, delivery);
   await assert.rejects(registry.invoke('schedule.retryDelivery', { id: runId }, caller), /approval was declined/);

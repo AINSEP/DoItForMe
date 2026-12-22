@@ -21,12 +21,16 @@ export type ApprovalProposal = {
   batchable?: false;
   remember?: { label: string; accepted: () => void };
   signal: AbortSignal;
+  refused?: ReportApprovalRefusal;
 };
+
+/** Why a review was not accepted. Sources that cannot know stay silent; the answer itself stays boolean. */
+export type ReportApprovalRefusal = (reason: 'declined' | 'expired') => void;
 
 export type AskChatApproval = (proposal: ApprovalProposal) => Promise<boolean>;
 /** Only an absent chat returns undefined. A declined or stopped review resolves to false. */
 export type ActiveChatApproval = (proposal: ApprovalProposal) => Promise<boolean> | undefined;
-export type ChatApproval = { title: string; message: string; detail: string; signal: AbortSignal };
+export type ChatApproval = { title: string; message: string; detail: string; signal: AbortSignal; refused?: ReportApprovalRefusal };
 export type ApprovalRelayRequest = ChatApproval & { daemonRunId?: string; proposal?: ApprovalProposal };
 
 /** Undefined means no live chat owns this approval and the caller may use its fallback. */
