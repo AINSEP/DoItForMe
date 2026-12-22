@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import type { FeedWatchSchedule, SchedulesBridge, WatchList } from '@difm/contracts';
 import { createWatch, watchIntervals, type NewWatch } from '@difm/contracts';
 import { useScheduleHistory } from './history.ts';
-import { RunStatus, when } from './panels.tsx';
+import { RunStatus } from './panels.tsx';
+import { when } from './timing-text.ts';
 
 const pageSize = 20;
 
