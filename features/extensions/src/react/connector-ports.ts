@@ -7,7 +7,9 @@ import type { IntegrationActions } from './ui-actions.ts';
 
 /** Shows a message on the page; the package's own alerts hide what our store said. An empty string clears it. */
 type Report = (message: string) => void;
-type Deps = { bridge: IntegrationActions; report: Report; ids: Map<string, string> };
+/** Resolves true when the person agrees to move the server to Trash. */
+type ConfirmRemove = (source: McpSourceView) => Promise<boolean>;
+type Deps = { bridge: IntegrationActions; report: Report; confirmRemove: ConfirmRemove; ids: Map<string, string> };
 
 const href = (url: string) => URL.canParse(url) ? new URL(url).href : url;
 const statuses = { 'sign-in-required': 'needs_auth', disabled: 'disabled' } as const;
@@ -76,6 +78,14 @@ function installedRow(ids: Deps['ids'], source: McpSourceView): InstalledConnect
     url: href(source.url), auth: 'oauth', status: connectorStatus(source) }];
 }
 
+/** The card's Remove button asks first, like the same server's button on the External MCP tab. */
+async function disconnect({ bridge, confirmRemove }: Deps, id: string) {
+  const source = (await bridge.list()).find((row) => row.id === id);
+  // A plugin's account is only signed out, which that tab does not ask about either.
+  if (source && !source.pluginManaged && !await confirmRemove(source)) return;
+  await bridge.runRemove({ id });
+}
+
 function bindInstaller(deps: Deps): ConnectorInstaller {
   let directory: Promise<unknown> | undefined;
   return {
@@ -90,13 +100,13 @@ function bindInstaller(deps: Deps): ConnectorInstaller {
       await directory;
       return (await deps.bridge.list()).flatMap((source) => installedRow(deps.ids, source));
     },
-    disconnect: (id) => deps.bridge.runRemove({ id }),
+    disconnect: (id) => disconnect(deps, id),
   };
 }
 
 /** The connectors package's ports, bound to the MCP server store, sign-in and approvals this app already has. */
-export function createConnectorPorts({ bridge, report }: Pick<Deps, 'bridge' | 'report'>) {
-  const deps: Deps = { bridge, report, ids: new Map() };
+export function createConnectorPorts({ bridge, report, confirmRemove }: Pick<Deps, 'bridge' | 'report' | 'confirmRemove'>) {
+  const deps: Deps = { bridge, report, confirmRemove, ids: new Map() };
   const catalog: ConnectorCatalogPort = {
     list: (input) => search(deps, { source: 'directory', ...(input?.query ? { query: input.query } : {}) }),
     find: async ({ id }) => (await search(deps, { source: 'directory' })).listings.find((listing) => listing.id === id),
