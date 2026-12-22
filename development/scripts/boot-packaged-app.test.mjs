@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
 import { bootPackagedApp } from './boot-packaged-app.mjs';
 
@@ -26,4 +30,22 @@ test('fails when the app crashes right after its window loads', async () => {
 
 test('fails when the app never shows its window', async () => {
   await assert.rejects(boot(fakeApp({ url: 'about:blank' }), { timeoutMs: 500 }), /No app window/u);
+});
+
+test('deletes the profile even when the app left read-only folders in it', async (context) => {
+  const notes = await mkdtemp(path.join(tmpdir(), 'difm-boot-test-'));
+  context.after(() => rm(notes, { recursive: true, force: true }));
+  const note = path.join(notes, 'profile.txt');
+  const readOnlyPlugin = `
+    const fs = require('node:fs');
+    const profile = process.argv.find((arg) => arg.startsWith('--user-data-dir=')).slice('--user-data-dir='.length);
+    fs.mkdirSync(profile + '/plugins/one', { recursive: true });
+    fs.writeFileSync(profile + '/plugins/one/catalog.mjs', '');
+    fs.chmodSync(profile + '/plugins/one', 0o555);
+    fs.writeFileSync(${JSON.stringify(note)}, profile);
+  `;
+  await boot(readOnlyPlugin + fakeApp({ url: page }), { settleMs: 200 });
+  const profile = await readFile(note, 'utf8');
+  assert.match(profile, /difm-boot-/u);
+  assert.equal(existsSync(profile), false);
 });

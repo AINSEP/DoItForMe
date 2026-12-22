@@ -1,6 +1,6 @@
 // Boots the packaged desktop app and fails unless its window loads and stays up.
 import { spawn } from 'node:child_process';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { chmod, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -50,6 +50,13 @@ async function stop(app) {
   await app.closed;
 }
 
+// Installed plugin folders are read-only, so make them writable before deleting.
+async function unlockFolders(folder) {
+  await chmod(folder, 0o700);
+  const entries = await readdir(folder, { withFileTypes: true });
+  for (const entry of entries) if (entry.isDirectory()) await unlockFolders(path.join(folder, entry.name));
+}
+
 export async function bootPackagedApp({ command, args = [], timeoutMs = 60_000, settleMs = 5_000 }) {
   const userData = await mkdtemp(path.join(tmpdir(), 'difm-boot-'));
   const app = launch({ command, args: [...args, '--no-sandbox', '--password-store=basic',
@@ -58,6 +65,7 @@ export async function bootPackagedApp({ command, args = [], timeoutMs = 60_000, 
     await waitForWindow(app, { timeoutMs, settleMs });
   } finally {
     await stop(app);
+    await unlockFolders(userData);
     await rm(userData, { recursive: true, force: true, maxRetries: 5 });
   }
 }
