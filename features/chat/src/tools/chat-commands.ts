@@ -36,7 +36,7 @@ const exclusions = z.strictObject({ conversationId: z.string().min(1).max(200), 
 type Ports = {
   ready: Promise<{ autoPlugins?: { exclusions(id: string): readonly string[]; exclude(input: { conversationId: string; excluded: string[] }): unknown } }>;
   search?: (input: z.output<typeof chatSearchInput>) => ChatSearchHit[];
-  usage?: (input: { conversationId?: string }) => ChatUsage;
+  usage?: (input: { conversationId?: string }) => Promise<ChatUsage>;
   historyReady?: Promise<unknown>;
   conversations: {
     list(input: Record<string, never>): readonly ChatConversation[] | Promise<readonly ChatConversation[]>;

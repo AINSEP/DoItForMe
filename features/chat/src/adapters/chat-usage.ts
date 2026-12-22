@@ -1,3 +1,4 @@
+import { setImmediate as yieldToHost } from 'node:timers/promises';
 import type { DatabaseSync } from 'node:sqlite';
 import { redactSecrets, type ChatUsage, type ChatUsageGroup, type ChatUsageTotals } from '@difm/contracts';
 import { turnUsage } from '@jini-ai/chat';
@@ -107,44 +108,71 @@ export function summarizeChatUsage({ turns, now, conversationId, title }: {
   };
 }
 
+// Saving a message bumps the chat's updated_at, so the first test skips old chats without reading their messages.
+const recentChatQuery = `
+  SELECT id FROM ai_chats c WHERE c.updated_at >= ? AND EXISTS (SELECT 1 FROM ai_chat_messages m
+    WHERE m.conversation_id = c.id AND m.run_id IS NOT NULL AND COALESCE(m.ended_at, m.created_at) >= ?)
+`;
 // A run is finished once the desktop saved it, or its reply (a messaging app's, say) left the running state.
 const runQuery = `
-  WITH finished AS (
-    SELECT runId, conversationId, agentId FROM desktop_chat_runs WHERE saved = 1
-    UNION ALL
-    SELECT run_id, conversation_id, agent_id FROM ai_chat_messages
-      WHERE run_id IS NOT NULL AND COALESCE(run_status, '') NOT IN ('', 'queued', 'running')
-  ), turns AS (
-    SELECT run_id, MAX(recorded_at) AS at FROM jini_event_log_entries WHERE event = 'agent' GROUP BY run_id
-  )
-  SELECT t.run_id AS runId, MIN(f.conversationId) AS conversationId, MAX(f.agentId) AS engine, t.at AS at
-  FROM turns t JOIN finished f ON f.runId = t.run_id
-  GROUP BY t.run_id, t.at ORDER BY t.at, t.run_id
+  SELECT runId, agentId AS engine FROM desktop_chat_runs WHERE conversationId = ? AND saved = 1
+  UNION ALL
+  SELECT run_id, agent_id FROM ai_chat_messages
+    WHERE conversation_id = ? AND run_id IS NOT NULL AND COALESCE(run_status, '') NOT IN ('', 'queued', 'running')
 `;
+// Both read one run through the log's (run_id, cursor) primary key.
+const timeQuery = "SELECT MAX(recorded_at) AS at FROM jini_event_log_entries WHERE run_id = ? AND event = 'agent'";
 const eventQuery = `
-  SELECT run_id AS runId, data FROM jini_event_log_entries
-  WHERE event = 'agent' AND json_extract(data, '$.type') IN ('usage', 'status') ORDER BY run_id, cursor
+  SELECT data FROM jini_event_log_entries
+  WHERE run_id = ? AND event = 'agent' AND json_extract(data, '$.type') IN ('usage', 'status') ORDER BY cursor
 `;
 
-function eventsByRun(db: DatabaseSync) {
-  const events = new Map<string, Payload[]>();
-  for (const { runId, data } of db.prepare(eventQuery).all() as { runId: string; data: string }[]) {
-    const list = events.get(runId) ?? [];
-    list.push(JSON.parse(data) as Payload);
-    events.set(runId, list);
-  }
-  return events;
+type LoggedRun = Run & { events: Payload[] };
+
+function chatRuns(db: DatabaseSync, conversationIds: string[]) {
+  const query = db.prepare(runQuery);
+  return conversationIds.flatMap((conversationId) => {
+    const engines = new Map<string, string | null>();
+    for (const { runId, engine } of query.all(conversationId, conversationId) as { runId: string; engine: string | null }[]) {
+      engines.set(runId, engines.get(runId) ?? engine);
+    }
+    return [...engines].map(([runId, engine]) => ({ runId, conversationId, engine }));
+  });
 }
 
-/** Totals from the run event log. Call only after chat history is ready: the log's table is created then. */
+/** Oldest first. Gives the main process a turn between slices, so a long history never freezes the app. */
+async function loggedRuns(db: DatabaseSync, conversationIds: string[]) {
+  const time = db.prepare(timeQuery);
+  const events = db.prepare(eventQuery);
+  const logged: LoggedRun[] = [];
+  let start = performance.now();
+  for (const run of chatRuns(db, conversationIds)) {
+    if (performance.now() - start >= 8) {
+      await yieldToHost();
+      start = performance.now();
+    }
+    const { at } = time.get(run.runId) as { at: number | null };
+    if (at === null) continue;
+    logged.push({ ...run, at, events: (events.all(run.runId) as { data: string }[]).map(({ data }) => JSON.parse(data) as Payload) });
+  }
+  return logged.sort((a, b) => a.at - b.at || a.runId.localeCompare(b.runId));
+}
+
+/**
+ * Totals from the run event log. Call only after chat history is ready: the log's table is created then.
+ * Without a conversationId it reads every run of each chat used in the last 30 days, older runs included,
+ * so a session's cumulative cost is not charged whole to its first turn inside the window.
+ */
 export function bindChatUsage({ db, liveChat }: { db: DatabaseSync; liveChat: string }, { now = Date.now } = {}) {
-  return ({ conversationId }: { conversationId?: string }): ChatUsage => {
-    const events = eventsByRun(db);
+  return async ({ conversationId }: { conversationId?: string }): Promise<ChatUsage> => {
+    const at = now();
+    const since = at - 30 * dayMs;
+    const ids = conversationId ? [conversationId]
+      : (db.prepare(recentChatQuery).all(since, since) as { id: string }[]).map(({ id }) => id);
     const sessions = new Map();
-    const turns = (db.prepare(runQuery).all() as Run[])
-      .map((run) => readTurn(run, events.get(run.runId) ?? [], sessions));
+    const turns = (await loggedRuns(db, ids)).map((run) => readTurn(run, run.events, sessions));
     const chat = db.prepare(`SELECT title FROM ai_chats WHERE id = ? AND ${liveChat}`);
-    return summarizeChatUsage({ turns, now: now(), conversationId, title: (id) => {
+    return summarizeChatUsage({ turns, now: at, conversationId, title: (id) => {
       const row = chat.get(id) as { title: string | null } | undefined;
       return row && { title: row.title && redactSecrets({ input: row.title }) };
     } });
