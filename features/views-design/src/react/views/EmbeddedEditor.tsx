@@ -210,6 +210,7 @@ function EmbeddedDocument({ editor, snapshot, readOnly, draft, address, ui }: { 
   return <div className="difm-embedded-document" data-suggested={snapshot.pending > 0} onFocusCapture={() => activate()}
     onClick={openLibraryFileLink}>
     <WordProcessor handle={live} allowLocalLink={isLibraryFileLink} html={snapshot.html} label={snapshot.title + t(' content')} imageSource={imageSource} Glyph={EditorGlyph}
+      imageLink={{ read: ui.readImageUrl, t }}
       readOnly={readOnly || snapshot.pending > 0 || editor.busy}
       onSelection={activate} onChange={(html) => {
         draft.current = html;

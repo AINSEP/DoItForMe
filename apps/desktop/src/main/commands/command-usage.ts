@@ -107,6 +107,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'doc.open': 'Activate a saved document in the editor. Pick an active document from doc.list.',
   'doc.read': 'Fetch text, headings, selection and revision before edits. Pass an ID to read a saved document directly or omit it for the active editor.',
   'doc.import_files': 'Convert up to 20 library sources into documents or append them. Appending requires a versioned target.',
+  'doc.insert_image': 'Put a picture from a public https address into a document at the revision from doc.read.',
   'document.delete': 'Move a linked document to Trash by ID. Use note.remove for the note itself.',
   'sheet.list': 'Find workspace spreadsheet IDs by title before opening a workbook. Results are capped at 150.',
   'sheet.open': 'Activate a workspace spreadsheet in the editor. Choose an active workbook from sheet.list.',

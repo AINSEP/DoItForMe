@@ -1,4 +1,4 @@
-import type { ComponentType, HTMLAttributes, ReactNode } from 'react';
+import type { ImageUrlResult, ComponentType, HTMLAttributes, ReactNode } from 'react';
 import type { EditorImageSource } from '@difm/editor';
 import type { AssistantObject, EditorAddress, EditorDownload, EditorSelection, EditorSnapshot,
   EmbeddedPatch, LiveDocumentOperation, LiveDocumentSnapshot, editorExportInput } from '@difm/contracts';
@@ -31,6 +31,7 @@ export type EditorUi = {
   patch(input: Addressed & { patch: EmbeddedPatch }): Promise<EditorSnapshot>;
   selection(input: Addressed & { selection: EditorSelection | null }): Promise<unknown>;
   reportSelection(error: unknown): void;
+  readImageUrl(url: string): Promise<ImageUrlResult>;
   exportFile(input: z.input<typeof editorExportInput>): Promise<EditorDownload>;
   download(file: EditorDownload): void;
   registerLiveDocument(address: EditorAddress, handlers: LiveHandlers): () => void;

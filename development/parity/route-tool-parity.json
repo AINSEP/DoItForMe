@@ -2227,6 +2227,11 @@
         "doc.insert"
       ]
     },
+    "ipc difm:views:request/editorPatch/doc.insert_image": {
+      "tools": [
+        "doc.insert_image"
+      ]
+    },
     "ipc difm:views:request/editorPatch/doc.replace_section": {
       "tools": [
         "doc.replace_section"
@@ -4080,6 +4085,11 @@
       "tools": [
         "files.open",
         "files.back"
+      ]
+    },
+    "ipc difm:commands:invoke/doc.insert_image": {
+      "tools": [
+        "doc.insert_image"
       ]
     },
     "ipc difm:commands:invoke/doc.import_files": {

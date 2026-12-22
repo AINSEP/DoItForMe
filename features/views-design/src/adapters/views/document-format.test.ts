@@ -67,3 +67,14 @@ it('writes each task state once in Markdown and DOCX exports', async () => {
   const { value } = await mammoth.extractRawText({ buffer: Buffer.from(docx.bytes) });
   assert.equal(value.match(/[\u2610\u2612]/gu)?.length, 2);
 });
+
+it('puts a fetched image at the top, after a section, or at the end', async () => {
+  const image = 'data:image/png;base64,iVBORw0KGgo=';
+  const html = '<h1>Plan</h1><p>One</p><h1>Notes</h1><p>Two</p>';
+  const insert = async (afterSection?: number) => (await patchDocument({ kind: 'Document', html },
+    { op: 'doc.insert_image', image, afterSection }, unused)).html;
+  const tag = `<img src="${image}" alt="Image"`;
+  assert.ok((await insert(0)).startsWith(tag));
+  assert.ok((await insert(1)).includes(`<p>One</p>${tag}`));
+  assert.ok((await insert()).includes(`<p>Two</p>${tag}`));
+});

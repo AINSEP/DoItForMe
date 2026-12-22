@@ -17,7 +17,7 @@ import type { PdfBridge, PdfSigningBridge } from './documents-pdf.ts';
 import type { ChatFilesBridge } from './chat-files.ts';
 import type { ChoiceAnswer } from './chat-choice.ts';
 import type { deckCapture, deckGet, deckMarkupSave, deckPresent, SlideDeck, SlideScreenshot } from './slides.ts';
-import type { EditorDownload } from './embedded-editors.ts';
+import type { EditorDownload, ImageUrlResult } from './embedded-editors.ts';
 import { editorExportInput } from './embedded-editors.ts';
 import { assistantCorner } from './assistant-context.ts';
 import type { CanvasCard, SavedChart, canvasAdd, canvasCardId, canvasMove, chartOpenInput, chartSaveInput, chartSearchInput } from './saved-charts.ts';
@@ -66,6 +66,7 @@ type RendererCommands = {
   'chat.saveReferences': Operation<ChatFilesBridge['saveReferences']>;
   'chat.answerChoice': [ChoiceAnswer, { delivered: true }];
   'doc.import_files': [{ mode: 'create'; sources: string[] } | { mode: 'append'; sources: string[]; target: { id: string; node?: string; revision: number } }, unknown];
+  'doc.insert_image': [{ local: { url: string } }, ImageUrlResult];
   'deck.open': [z.input<typeof deckGet>, SlideDeck];
   'deck.present': [z.input<typeof deckPresent>, { route: string }];
   'deck.capture': [z.input<typeof deckCapture>, SlideScreenshot];
@@ -224,6 +225,7 @@ export const rendererCommandId = z.enum({
   'learning.settings.get': 'learning.settings.get',
   'learning.settings.set': 'learning.settings.set',
   'doc.import_files': 'doc.import_files',
+  'doc.insert_image': 'doc.insert_image',
   'watch.create': 'watch.create',
   'watch.list': 'watch.list',
   'watch.update': 'watch.update',

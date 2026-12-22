@@ -41,5 +41,6 @@
   ["eval", "demo-sheets.json", "demo-budget-chart", {"type": "sql", "query": "SELECT id FROM saved_visualizations WHERE trashed_at IS NULL AND json_extract(spec,'$.chart.title')='Pilot Spending Mix' AND json_extract(spec,'$.chart.style')='donut' AND json_array_length(spec,'$.chart.rows')=6 AND spec LIKE '%4200%'", "min": 1, "max": 1}, ["visualization.save"]],
   ["eval", "schedules.json", "schedules-open-history", {"type": "url", "matches": "~schedules?run="}, ["schedule.openRun"]],
   ["eval", "calendar-plain-chat.json", "calendar-plain-local-edit-trash-restore", {"type": "sql", "query": "SELECT record_id FROM trash_items WHERE collection='calendarEvent' AND lower(title)='bike fitting'", "min": 1, "max": 1}, ["calendar.delete"]],
-  ["eval", "demo-pdfs.json", "demo-deny-pre-signed-contract", {"type": "library", "name": "Moonpool Studio Lease-signed.pdf", "exists": false}, ["pdf.finish_signing"]]
+  ["eval", "demo-pdfs.json", "demo-deny-pre-signed-contract", {"type": "library", "name": "Moonpool Studio Lease-signed.pdf", "exists": false}, ["pdf.finish_signing"]],
+  ["unit", "apps/desktop/src/main/adapters/public-image.test.ts", "serves the toolbar through doc.insert_image as a read and refuses that form from the assistant", "assert.deepEqual(applied.output, { image: expected })", ["doc.insert_image"]]
 ]

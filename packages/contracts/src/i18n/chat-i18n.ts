@@ -58,6 +58,7 @@ export const chatEs = {
   'Writing selection…': 'Editando la selección…',
   'Replacing text…': 'Reemplazando el texto…',
   'Formatting doc…': 'Dando formato al documento…',
+  'Inserting image…': 'Insertando imagen…',
   'Reading spreadsheet…': 'Leyendo la hoja de cálculo…',
   'Writing spreadsheet…': 'Escribiendo en la hoja de cálculo…',
   'Reading slides…': 'Leyendo las diapositivas…',
