@@ -4,6 +4,7 @@ import { trashRetentionOptions, type TrashActor, type TrashAudit, type TrashBrid
 import type { I18nContextValue } from '@jini-ai/ui';
 import './trash.css';
 type Translate = I18nContextValue['t'];
+const describeFailure = (error: unknown, fallback: string) => operationError({ error, fallback });
 
 export interface TrashControls {
   readItems: TrashBridge['list'];
@@ -37,7 +38,7 @@ export function useTrashData(bridge: TrashControls | undefined) {
       const [items, retention] = await Promise.all([bridge.readItems(), bridge.readRetention()]);
       if (request === sequence.current) { setData({ items, retention }); setError(''); }
     } catch (problem) {
-      if (request === sequence.current) setError(operationError({ error: problem, fallback: 'Could not load Trash.' }));
+      if (request === sequence.current) setError(describeFailure(problem, 'Could not load Trash.'));
     } finally {
       if (request === sequence.current) setRefreshing(false);
     }
@@ -143,7 +144,7 @@ export function useTrashActions(bridge: TrashControls | undefined, items: TrashI
       }).join('\n'));
       setSelected(new Set(result.failed.map(({ id }) => id)));
     } catch (problem) {
-      setFailure(operationError({ error: problem, fallback: 'The Trash action could not be completed.' }));
+      setFailure(describeFailure(problem, 'The Trash action could not be completed.'));
     } finally { setBusy(false); void load(); }
   };
   return { ids, toggle, selectAll, act, busy, status, failure };
@@ -226,7 +227,7 @@ export function TrashSettings({ ui, bridge, useData }: { bridge?: TrashControls;
       await load();
       setSaved(true);
     } catch (problem) {
-      setSaveError(operationError({ error: problem, fallback: 'Could not save Trash retention.' }));
+      setSaveError(describeFailure(problem, 'Could not save Trash retention.'));
     } finally { setBusy(false); }
   };
   return <section className="difm-card difm-interface-row">
