@@ -47,7 +47,7 @@ export function cleanDocument(html: string) {
 }
 
 export function fromMarkdown(markdown: string) {
-  return cleanDocument(taskLists(marked.parse(markdown, { async: false, gfm: true })));
+  return cleanDocument(taskLists(marked.parse(markdown, { async: false, gfm: true }), htmlRoot));
 }
 
 export function toMarkdown(html: string) {
@@ -118,9 +118,15 @@ function sectionBlocks(root: HTMLElement, index: number) {
   return children.slice(from, end === -1 ? undefined : end);
 }
 
+// A task list reads as Markdown, so the assistant sees what is ticked and a rewrite keeps the checklist.
+function blockText(block: Element) {
+  const taskList = '[data-type="taskList"]';
+  return block.matches(taskList) || block.querySelector(taskList) ? toMarkdown(block.outerHTML) : block.textContent;
+}
+
 export function readDocument({ html }: DocumentContent, selection?: EditorSelection) {
   const root = htmlRoot(html);
-  const text = Array.from(root.children).map((block) => block.textContent).join('\n\n') || root.textContent || '';
+  const text = Array.from(root.children).map(blockText).join('\n\n') || root.textContent || '';
   const sections = Array.from(root.children).filter((block) => block.matches(headingSelector))
     .map((block, i) => ({ section: i + 1, heading: block.textContent?.slice(0, 220), level: Number(block.tagName[1]) }));
   return { text: text.slice(0, 40_000), truncated: text.length > 40_000, sections: sections.slice(0, 500), selection: selection?.text };

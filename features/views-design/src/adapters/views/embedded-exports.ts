@@ -43,7 +43,7 @@ function paperSettings(document: Document) {
 function taskMarkers(document: Document, format: 'docx' | 'pdf') {
   const [done, open] = format === 'docx' ? ['\u2612 ', '\u2610 '] : ['[x] ', '[ ] '];
   for (const item of Array.from(document.querySelectorAll('li[data-type="taskItem"]'))) {
-    (item.querySelector('p') ?? item).prepend(item.getAttribute('data-checked') === 'true' ? done : open);
+    (item.querySelector(':scope > p, :scope > div > p') ?? item).prepend(item.getAttribute('data-checked') === 'true' ? done : open);
   }
 }
 

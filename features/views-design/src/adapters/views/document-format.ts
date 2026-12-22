@@ -1,4 +1,3 @@
-import { JSDOM } from 'jsdom';
 import type Turndown from 'turndown';
 import type { EmbeddedPatch } from '@difm/contracts';
 
@@ -57,10 +56,11 @@ export function styleBlock(block: Element, patch: FormatPatch) {
 const checkbox = (item: Element) => item.querySelector(':scope > input[type=checkbox], :scope > p:first-child > input[type=checkbox]');
 
 // Markdown "- [ ]" items arrive as checkbox inputs, which sanitizing drops. Turn their list into the editor's task list first.
-export function taskLists(html: string) {
-  const { document } = new JSDOM('<!doctype html>').window;
-  document.body.innerHTML = html;
-  for (const list of document.body.querySelectorAll('ul')) {
+export function taskLists(html: string, parse: (html: string) => HTMLElement) {
+  // Plain Markdown has no checkbox, so it never loads the DOM library.
+  if (!/type=["']?checkbox/iu.test(html)) return html;
+  const body = parse(html);
+  for (const list of body.querySelectorAll('ul')) {
     const items = Array.from(list.children);
     if (!items.some(checkbox)) continue;
     list.setAttribute('data-type', 'taskList');
@@ -71,7 +71,7 @@ export function taskLists(html: string) {
       input?.remove();
     }
   }
-  return document.body.innerHTML;
+  return body.innerHTML;
 }
 
 // Turndown has no task-list rule, so a saved checkbox state would be lost in Markdown.
@@ -80,7 +80,9 @@ export function keepTaskItems(converter: Turndown) {
     filter: (node) => node.nodeName === 'LI' && node.getAttribute('data-type') === 'taskItem',
     replacement: (content, node) => {
       const mark = (node as Element).getAttribute('data-checked') === 'true' ? 'x' : ' ';
-      return `- [${mark}] ${content.trim().replace(/\n/gu, '\n  ')}\n`;
+      // A nested list stays tight under its item; a blank line would make the whole list loose.
+      const text = content.trim().replace(/\n\s*\n(?=\s*[-*] )/gu, '\n');
+      return `- [${mark}] ${text.replace(/\n/gu, '\n  ')}\n`;
     },
   });
 }
