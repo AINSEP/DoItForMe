@@ -41,13 +41,40 @@ function makePptx({ deck, documents, page, signal, report }: {
   return writer.render(deck as unknown as OfficeDeck, (_deck, index) => documents(deck, index), 'pptx', 0, signal);
 }
 
-export function createSlideRenderer({ open, merge = pdfMerger, report }: {
-  open: OpenSlideCapture; merge?: PdfMerger; report?: DocumentFailure;
-}): SlideRenderer {
-  const withPage = async <T>(scale: number, signal: AbortSignal | undefined, work: (page: SlideCapture) => Promise<T>) => {
+/** Limits each page operation, not the whole export: a long deck can fairly take longer. */
+function operationLimit(timeoutMs: number, close: () => Promise<void>) {
+  let expired: Error | undefined;
+  const run = async <R>(operation: () => Promise<R>) => {
+    // The shared writer retries a failed text step, so nothing may run after the limit.
+    if (expired) throw expired;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => {
+        expired = new Error(`A slide took longer than ${timeoutMs / 1000} seconds to render, so the export was stopped.`);
+        void close();
+        reject(expired);
+      }, timeoutMs);
+    });
+    try {
+      return await Promise.race([operation(), deadline]);
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+  return { run, expired: () => expired };
+}
+
+type PageOptions = { open: OpenSlideCapture; report?: DocumentFailure; timeoutMs: number };
+
+/** Opens one capture page for a job, limits and checks what it does, and always closes it. */
+function pageRunner({ open, report, timeoutMs }: PageOptions) {
+  return async <T>(scale: number, signal: AbortSignal | undefined, work: (page: SlideCapture) => Promise<T>) => {
     signal?.throwIfAborted();
     const page = await open({ scale, signal });
-    const close = () => page.close().catch((error: unknown) => { report?.({ operation: 'deck.capture', error }); });
+    let closing: Promise<void> | undefined;
+    // Cancellation, the limit and normal completion can each close the page.
+    const close = () => closing ??= page.close().catch((error: unknown) => { report?.({ operation: 'deck.capture', error }); });
+    const limit = operationLimit(timeoutMs, close);
     const abort = () => { void close(); };
     signal?.addEventListener('abort', abort, { once: true });
     const check = async <R>(operation: () => Promise<R>) => {
@@ -58,20 +85,27 @@ export function createSlideRenderer({ open, merge = pdfMerger, report }: {
     };
     try {
       return await check(() => work({
-        load: (html) => check(() => page.load(html)),
-        captureScreenshot: (...args) => check(() => page.captureScreenshot(...args)),
-        print: () => check(page.print),
-        ...(page.separateText && { separateText: () => check(() => page.separateText!()) }),
+        load: (html) => check(() => limit.run(() => page.load(html))),
+        captureScreenshot: (...args) => check(() => limit.run(() => page.captureScreenshot(...args))),
+        print: () => check(() => limit.run(page.print)),
+        ...(page.separateText && { separateText: () => check(() => limit.run(() => page.separateText!())) }),
         close,
       }));
     } catch (error) {
       signal?.throwIfAborted();
-      throw error;
+      // The shared writer replaces the message of whatever fails inside it.
+      throw limit.expired() ?? error;
     } finally {
       signal?.removeEventListener('abort', abort);
       await close();
     }
   };
+}
+
+export function createSlideRenderer({ open, merge = pdfMerger, report, timeoutMs = 15_000 }: {
+  open: OpenSlideCapture; merge?: PdfMerger; report?: DocumentFailure; timeoutMs?: number;
+}): SlideRenderer {
+  const withPage = pageRunner({ open, report, timeoutMs });
   return {
     capture: (html, signal) => withPage(1, signal, async (page) => {
       await page.load(html);

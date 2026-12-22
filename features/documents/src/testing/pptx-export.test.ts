@@ -27,3 +27,16 @@ test('a designed slide exports to PowerPoint with its text editable over the pic
   assert.match(xml, /<p:pic>/u);
   assert.equal(double.calls.filter((call) => call === 'close').length, 1);
 });
+
+for (const operation of ['load', 'separateText', 'captureScreenshot'] as const) {
+  test(`a PowerPoint export stops with a clear message when ${operation} never answers`, async () => {
+    const double = createSlideCaptureDouble({ png, pdf: new Uint8Array() });
+    const renderer = createSlideRenderer({ timeoutMs: 20, open: async (input) => ({
+      ...await double.open(input),
+      separateText: async () => ({ pictureText: true, boxes: [] }),
+      [operation]: () => new Promise<never>(() => {}),
+    }) });
+    await assert.rejects(renderer.render(deck, async () => '<p>slide</p>', 'pptx', 0), /took longer than 0\.02 seconds/u);
+    assert.equal(double.calls.filter((call) => call === 'close').length, 1);
+  });
+}
