@@ -11,6 +11,12 @@ export type ChartUi = {
   displayValue: (value: number, locale: string, unit?: string) => string;
 };
 const palette = Array.from({ length: 8 }, (_, index) => `var(--chart-color-${index + 1})`);
+/** Past the palette, a slice takes its colour mixed with the text colour, so the first 24 all differ. */
+export function sliceColor(index: number) {
+  const base = palette[index % palette.length]!;
+  const round = Math.floor(index / palette.length) % 3;
+  return round ? `color-mix(in oklab, ${base} ${round === 1 ? 65 : 40}%, var(--fg))` : base;
+}
 const mainColor = palette[0];
 const compareColor = palette[1];
 const axis = { fill: 'var(--muted)', fontSize: 12 };
@@ -42,18 +48,19 @@ function ChartLegend({ items }: { items: { label: string; color: string; value?:
 
 function CircularPlot({ chart, width, compact, ui }: { chart: Chart; width: number; compact: boolean; ui: ChartUi }) {
   const { locale } = ui.useFormats();
-  const { rows, style, unit } = chart;
+  const { style, unit } = chart;
+  const rows = chart.rows.flatMap(({ name, value }) => value === null ? [] : [{ name, value }]);
   const height = compact ? 104 : Math.max(120, Math.min(530, Math.round(width * 0.68)));
   return <>
     <PieChart width={width} height={height} accessibilityLayer={!compact}>
       <Pie data={rows} nameKey="name" dataKey="value" outerRadius="94%"
         innerRadius={style === 'donut' ? '57%' : 0} isAnimationActive={false}
         shape={(slice) => <Sector {...slice} aria-label={[slice.name, ui.displayValue(Number(slice.value), locale, unit)].join(' ')}
-          fill={palette[slice.index % palette.length]} stroke="var(--surface)" />} />
+          fill={sliceColor(slice.index)} stroke="var(--surface)" />} />
       {!compact && <Tooltip formatter={tooltipValue(ui, locale, unit)} contentStyle={tooltip} itemStyle={{ color: 'var(--fg)' }} />}
     </PieChart>
     {!compact && <ChartLegend items={rows.map(({ name, value }, index) => ({
-      label: name, value: ui.displayValue(value, locale, unit), color: palette[index % palette.length]!,
+      label: name, value: ui.displayValue(value, locale, unit), color: sliceColor(index),
     }))} />}
   </>;
 }

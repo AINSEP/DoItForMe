@@ -7,15 +7,16 @@ const title = viewLabel.optional();
 const viewChart = z.strictObject({
   style: chartStyle, title, series: title, comparisonSeries: title,
   unit: z.string().max(12).optional(),
-  rows: z.array(z.strictObject({ name: viewLabel, value: z.number(), comparison: z.number().optional() })).min(1).max(100),
+  rows: z.array(z.strictObject({ name: viewLabel, value: z.number().nullable(), comparison: z.number().nullable().optional() })).min(1).max(100),
 });
 function circularChart(style: z.infer<typeof chartStyle>) {
   return style === 'pie' || style === 'donut';
 }
 
-function validSlices(rows: { value: number }[]) {
-  const total = rows.reduce((sum, { value }) => sum + value, 0);
-  return rows.every(({ value }) => value >= 0) && total > 0 && Number.isFinite(total);
+function validSlices(rows: { value: number | null }[]) {
+  const values = rows.map(({ value }) => value ?? 0);
+  const total = values.reduce((sum, value) => sum + value, 0);
+  return values.every((value) => value >= 0) && total > 0 && Number.isFinite(total);
 }
 
 const legacyChart = z.strictObject({ components: z.tuple([z.strictObject({

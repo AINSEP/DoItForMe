@@ -53,3 +53,9 @@ for (const style of ['pie', 'donut'] as const) {
     assert.equal(slice.getAttribute('aria-label'), `Rent ${shown}`);
   });
 }
+
+test('Slices past the eighth get their own shade', async () => {
+  const { sliceColor } = await import('../react/ChatCharts.js');
+  assert.equal(sliceColor(0), 'var(--chart-color-1)');
+  assert.equal(new Set(Array.from({ length: 24 }, (_, index) => sliceColor(index))).size, 24);
+});

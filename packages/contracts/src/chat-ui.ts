@@ -9,7 +9,7 @@ const body = z.string().trim().min(1).max(1200);
 const url = z.url({ protocol: /^https?$/u }).max(2048);
 const title = label.optional();
 const link = z.strictObject({ label, url });
-const chartRow = z.strictObject({ name: label, value: z.number(), comparison: z.number().optional() });
+const chartRow = z.strictObject({ name: label, value: z.number().nullable(), comparison: z.number().nullable().optional() });
 export const chartBlock = z.strictObject({
   type: z.literal('chart'), title, style: chartStyle,
   series: label.optional(), comparisonSeries: label.optional(), unit: z.string().max(12).optional(),
