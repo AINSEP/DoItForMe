@@ -1,7 +1,7 @@
 import type { ComponentType, HTMLAttributes, ReactNode } from 'react';
 import type { EditorImageSource } from '@difm/editor';
 import type { AssistantObject, EditorAddress, EditorDownload, EditorSelection, EditorSnapshot,
-  EmbeddedPatch, LiveDocumentOperation, LiveDocumentSnapshot, editorExportInput } from '@difm/contracts';
+  EmbeddedPatch, ImageUrlResult, LiveDocumentOperation, LiveDocumentSnapshot, editorExportInput } from '@difm/contracts';
 import type { z } from 'zod';
 import type { SheetDocument } from '@difm/sheets';
 import type { Translate } from '../types.ts';
@@ -31,6 +31,7 @@ export type EditorUi = {
   patch(input: Addressed & { patch: EmbeddedPatch }): Promise<EditorSnapshot>;
   selection(input: Addressed & { selection: EditorSelection | null }): Promise<unknown>;
   reportSelection(error: unknown): void;
+  readImageUrl(url: string): Promise<ImageUrlResult>;
   exportFile(input: z.input<typeof editorExportInput>): Promise<EditorDownload>;
   download(file: EditorDownload): void;
   registerLiveDocument(address: EditorAddress, handlers: LiveHandlers): () => void;

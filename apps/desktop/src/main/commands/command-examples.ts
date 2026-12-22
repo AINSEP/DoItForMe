@@ -35,6 +35,7 @@ export const authoredCommandExamples: Readonly<Record<string, unknown>> = {
   "deck.undo": {"id":"00000000-0000-4000-8000-000000000001","revision":1},
   "deck.update_slide": {"id":"00000000-0000-4000-8000-000000000001","revision":1,"slideId":"00000000-0000-4000-8000-000000000001","patch":{}},
   "doc.import_files": {"mode":"create","sources":["LIB:00000000-0000-4000-8000-000000000001"]},
+  "doc.insert_image": {"revision":1,"url":"https://example.com/picture.png"},
   "document.delete": {"id":"00000000-0000-4000-8000-000000000001"},
   "feed.read": {"url":"https://example.com"},
   "file.extract_fields": {"reference":"LIB:00000000-0000-4000-8000-000000000001","schema":{"fields":[{"name":"Example","type":"text"}]}},

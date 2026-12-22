@@ -1,4 +1,13 @@
 export const officeEs = {
+  'Image URL': 'URL de la imagen',
+  'Fetch and insert image': 'Obtener e insertar imagen',
+  'Reading image…': 'Leyendo la imagen…',
+  'Image inserted.': 'Imagen insertada.',
+  'Use an https image address.': 'Usa una dirección de imagen https.',
+  'That address is not a public one.': 'Esa dirección no es pública.',
+  'The image is larger than 2 MB.': 'La imagen ocupa más de 2 MB.',
+  'That address is not a PNG, JPEG, GIF or WebP image.': 'Esa dirección no es una imagen PNG, JPEG, GIF o WebP.',
+  "Couldn't reach that address.": 'No se pudo acceder a esa dirección.',
   'Could not read the image.': 'No se pudo leer la imagen.',
   'Drop DOCX, Markdown, text, PDF or image files': 'Suelta archivos DOCX, Markdown, de texto, PDF o imágenes',
   'Drop XLSX or CSV files': 'Suelta archivos XLSX o CSV',

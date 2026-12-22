@@ -30,6 +30,9 @@ const html = z.string().max(4_000_000);
 const markdown = z.string().trim().min(1).max(40_000);
 const section = z.number().int().min(1).max(5_000);
 
+/** An image fetched from a web address, or why it was refused. The address is never repeated back. */
+export type ImageUrlResult = { image: string } | { problem: 'https' | 'private' | 'size' | 'type' | 'unreachable' };
+
 export const embeddedPatch = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('sheet.capture'), grid: z.string().min(2).max(6_000_000) }),
   z.strictObject({ op: z.literal('sheet.edit'), edits: z.array(edit).max(sheetLimits.cells) }),
@@ -47,6 +50,8 @@ export const embeddedPatch = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('doc.import'), bytes: z.base64().max(7_000_000) }),
   z.strictObject({ op: z.literal('doc.insert'), markdown, afterSection: z.number().int().min(0).max(5_000).optional() }),
   z.strictObject({ op: z.literal('doc.replace_section'), section, markdown }),
+  z.strictObject({ op: z.literal('doc.insert_image'), image: z.string().max(2_700_000).regex(/^data:image\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/=]+$/iu),
+    afterSection: z.number().int().min(0).max(5_000).optional() }),
   z.strictObject({ op: z.literal('doc.rewrite_selection'), expected: z.string().min(1).max(40_000), markdown }),
   z.strictObject({ op: z.literal('doc.replace_text'), find: z.string().min(1).max(2_000), replace: z.string().max(40_000),
     occurrence: z.union([z.literal('all'), z.number().int().min(1).max(5_000)]).optional() }),

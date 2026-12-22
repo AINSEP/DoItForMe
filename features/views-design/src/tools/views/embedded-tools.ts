@@ -3,7 +3,7 @@ import { ToolInputError } from '@jini-ai/core';
 import { recordedInverse, withCommandUndo, type Caller, type Command } from '@difm/commands';
 import { editorAddress, editorRevision, embeddedPatch, officeHref, officeTarget as target, parseOfficeTarget, rangeInput,
   type AssistantContext, type AssistantObject, type ChatRunCaller, type EditorAddress, type EditorDownload, type EditorSnapshot,
-  type EmbeddedPatch, type LibraryItem, type OfficeSession } from '@difm/contracts';
+  type EmbeddedPatch, type ImageUrlResult, type LibraryItem, type OfficeSession } from '@difm/contracts';
 import { z } from 'zod';
 import { newRows } from '../../core/sheet-rows.ts';
 import type { EmbeddedEditors } from '../../adapters/views/embedded.ts';
@@ -30,6 +30,8 @@ type Ports = {
     run(input: { data: z.output<S>; runId: string; signal: AbortSignal }): unknown;
   }): Command<ChatRunCaller>;
 };
+/** What applying an edit needs; the assistant's image command supplies these without a tool registration. */
+type EditPorts = Omit<Ports, 'scopedCommand' | 'readDocument'>;
 
 // Legacy persisted suggestions lack an author field. Track only batches started from
 // a clean revision by this exact run, so Save cannot accept an earlier pending batch.
@@ -80,7 +82,7 @@ function resolveAddress(ports: EditorPorts, context: EditorContext, input: Targe
   return pageTarget(ports, { id, node, chat, kind });
 }
 
-function address(ports: Ports, runId: string, input: Target, kind: Kind) {
+function address(ports: EditPorts, runId: string, input: Target, kind: Kind) {
   return resolveAddress(ports, editorContext(ports.scopeForRun(runId)), input, kind);
 }
 
@@ -111,7 +113,7 @@ function liveFor(scope: EmbeddedRunScope | undefined, address: z.output<typeof e
 }
 
 type EditCommandId = Exclude<Extract<EmbeddedPatch['op'], `doc.${string}` | `sheet.${string}`>,
-  'doc.edit' | 'doc.import' | 'sheet.edit' | 'sheet.capture'> | 'doc.undo' | 'sheet.undo';
+  'doc.edit' | 'doc.import' | 'doc.insert_image' | 'sheet.edit' | 'sheet.capture'> | 'doc.undo' | 'sheet.undo';
 
 const rowImport = z.strictObject({
   keyColumns: z.array(z.number().int().min(1).max(100)).min(1).max(5).optional()
@@ -132,6 +134,38 @@ function planImport(current: EditorSnapshot, patch: EmbeddedPatch, { keyColumns,
   return { patch: { ...patch, values: planned.fresh }, report, done: preview === true || planned.fresh.length === 0 };
 }
 
+type EditRequest = { kind: Kind; id: string; data: unknown; runId: string; signal: AbortSignal };
+
+async function applyEdit(ports: EditPorts, { kind, id, data, runId, signal }: EditRequest) {
+  const parsed = versioned.passthrough().parse(data);
+  const { id: page, node, officeId, revision, keyColumns, preview, ...fields } = parsed as typeof parsed & z.output<typeof rowImport>;
+  const selected = address(ports, runId, { id: page, node, officeId }, kind);
+  const { block, snapshot: current } = await ports.editors.open(selected);
+  const requested = embeddedPatch.parse({ ...sheetDefaults(ports, runId, selected, id), ...fields, op: id });
+  const { patch, report, done } = planImport(current, requested, { keyColumns, preview });
+  if (done) return { ...replyTarget(selected), revision: current.revision, ...report };
+  const scope = ports.scopeForRun(runId);
+  const live = liveFor(scope, selected, current);
+  if (scope && live && isLiveDocumentPatch(patch)) {
+    const draft = await readLiveDocument(live, selected, signal);
+    if (draft.storedRevision !== current.revision) throw changedDocument();
+    const next = await updateLiveDocument({ patchDocument: ports.patchDocument, request: live, address: selected, revision, patch, signal, live: draft });
+    ports.officeSession.recordDraft(scope, selected, draft, next);
+    return { ...replyTarget(selected), revision: next.revision, savedRevision: next.storedRevision, pending: 0, undoable: true, unsaved: next.dirty };
+  }
+  const at = await writeRevision(ports, { selected, snapshot: current, patch, revision, scope, signal });
+  const snapshot = await ports.editors.execute({ address: selected, revision: at, patch, ai: true,
+    validate: () => { address(ports, runId, selected.node ? selected : { officeId: selected.id }, kind); } });
+  if (scope && current.kind === 'Document') recordPending(scope, block.key, current, snapshot);
+  const result = { ...replyTarget(selected), revision: snapshot.revision, ...suggestionStatus(snapshot.pending), undoable: snapshot.canUndo, ...report };
+  if (id === 'undo' || snapshot.revision === at) return result;
+  return withCommandUndo(result, async () => {
+    const current = await ports.editors.open(selected);
+    await ports.editors.execute({ address: selected, revision: current.snapshot.revision,
+      patch: { op: 'undo' }, undoRevision: snapshot.revision, undoResource: block.key });
+  });
+}
+
 export function embeddedEdits(ports: Ports, kind: Kind) {
   const schemas = new Map<string, z.ZodObject>(embeddedPatch.options.map((schema) => [schema.shape.op.value, schema]));
   return (toolId: EditCommandId, description: string) => {
@@ -140,43 +174,36 @@ export function embeddedEdits(ports: Ports, kind: Kind) {
     const range = base.shape['range'];
     const located = range ? base.extend({ range: range.optional() }) : base;
     const schema = id === 'sheet.add_rows' ? located.extend(rowImport.shape) : located;
-    return ports.scopedCommand({ id: toolId, description, input: schema, inverse: id === 'undo' ? undefined : recordedInverse, risk: 'local-reversible', run: async ({ data, runId, signal }) => {
-      const parsed = versioned.passthrough().parse(data);
-      const { id: page, node, officeId, revision, keyColumns, preview, ...fields } = parsed as typeof parsed & z.output<typeof rowImport>;
-      const selected = address(ports, runId, { id: page, node, officeId }, kind);
-      const { block, snapshot: current } = await ports.editors.open(selected);
-      const requested = embeddedPatch.parse({ ...sheetDefaults(ports, runId, selected, id), ...fields, op: id });
-      const { patch, report, done } = planImport(current, requested, { keyColumns, preview });
-      if (done) return { ...replyTarget(selected), revision: current.revision, ...report };
-      const scope = ports.scopeForRun(runId);
-      const live = liveFor(scope, selected, current);
-      if (scope && live && isLiveDocumentPatch(patch)) {
-        const draft = await readLiveDocument(live, selected, signal);
-        if (draft.storedRevision !== current.revision) throw changedDocument();
-        const next = await updateLiveDocument({ patchDocument: ports.patchDocument, request: live, address: selected, revision, patch, signal, live: draft });
-        ports.officeSession.recordDraft(scope, selected, draft, next);
-        return { ...replyTarget(selected), revision: next.revision, savedRevision: next.storedRevision, pending: 0, undoable: true, unsaved: next.dirty };
-      }
-      const at = await writeRevision(ports, { selected, snapshot: current, patch, revision, scope, signal });
-      const snapshot = await ports.editors.execute({ address: selected, revision: at, patch, ai: true,
-        validate: () => { address(ports, runId, selected.node ? selected : { officeId: selected.id }, kind); } });
-      if (scope && current.kind === 'Document') recordPending(scope, block.key, current, snapshot);
-      const result = { ...replyTarget(selected), revision: snapshot.revision, ...suggestionStatus(snapshot.pending), undoable: snapshot.canUndo, ...report };
-      if (id === 'undo' || snapshot.revision === at) return result;
-      return withCommandUndo(result, async () => {
-        const current = await ports.editors.open(selected);
-        await ports.editors.execute({ address: selected, revision: current.snapshot.revision,
-          patch: { op: 'undo' }, undoRevision: snapshot.revision, undoResource: block.key });
-      });
-    } });
+    return ports.scopedCommand({ id: toolId, description, input: schema, inverse: id === 'undo' ? undefined : recordedInverse, risk: 'local-reversible',
+      run: ({ data, runId, signal }) => applyEdit(ports, { kind, id, data, runId, signal }) });
   };
+}
+
+const imageRefusals = {
+  https: 'Use an https image address.',
+  private: 'That address is not a public one.',
+  size: 'The image is larger than 2 MB.',
+  type: 'That address is not a PNG, JPEG, GIF or WebP image.',
+  unreachable: 'The image address could not be reached.',
+};
+type ImageInsert = z.output<typeof target> & { revision: number; url: string; afterSection?: number };
+type ImageInsertPorts = Omit<EditPorts, 'scopeForRun'> & {
+  readImage: (input: { url: string; signal: AbortSignal }) => Promise<ImageUrlResult>;
+};
+
+/** The assistant's image edit: fetch through the guarded reader, then apply it like any other Doc edit. */
+export async function insertDocumentImage(ports: ImageInsertPorts, { url, ...data }: ImageInsert, scope: EmbeddedRunScope | undefined, signal: AbortSignal) {
+  const result = await ports.readImage({ url, signal });
+  if ('problem' in result) throw new CommandRefusal('INPUT', imageRefusals[result.problem]);
+  return applyEdit({ ...ports, scopeForRun: () => scope },
+    { kind: 'Document', id: 'doc.insert_image', data: { ...data, image: result.image }, runId: '', signal });
 }
 
 type PendingWrite = { selected: z.output<typeof editorAddress>; snapshot: EditorSnapshot; patch: EmbeddedPatch;
   revision: number; scope: EmbeddedRunScope | undefined; signal: AbortSignal };
 
 /** Undo works on saved steps, so an open document's unsaved changes are saved before it, and only if this run made them. */
-function writeRevision(ports: Ports, { selected, snapshot, patch, revision, scope, signal }: PendingWrite) {
+function writeRevision(ports: EditPorts, { selected, snapshot, patch, revision, scope, signal }: PendingWrite) {
   if (patch.op !== 'undo') return revision;
   return settledRevision(ports, selected, snapshot, revision, scope, signal, 'undoing');
 }
@@ -195,12 +222,12 @@ function replyTarget({ id, node }: z.output<typeof editorAddress>) {
 
 type SheetSelection = Extract<AssistantObject, { kind: 'sheet' }>;
 
-function activeSheet(ports: Ports, runId: string, { id, node }: z.output<typeof editorAddress>): SheetSelection | undefined {
+function activeSheet(ports: EditPorts, runId: string, { id, node }: z.output<typeof editorAddress>): SheetSelection | undefined {
   const selection = ports.scopeForRun(runId)?.assistantContext?.object;
   if (selection?.kind === 'sheet' && selection.id === id && selection.node === node) return selection;
 }
 
-function sheetDefaults(ports: Ports, runId: string, address: z.output<typeof editorAddress>, op: string) {
+function sheetDefaults(ports: EditPorts, runId: string, address: z.output<typeof editorAddress>, op: string) {
   if (!op.startsWith('sheet.') || op === 'sheet.add_sheet' || op === 'sheet.recalc') return {};
   const selection = activeSheet(ports, runId, address);
   if (!selection) return {};
