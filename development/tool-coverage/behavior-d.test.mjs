@@ -547,11 +547,12 @@ test('Media generation reaches the credential boundary without creating files fo
     }
   }));
 
-test('an exported PowerPoint file opens again as an editable deck', ['deck.import'], async () => {
-  const deck = await fixture.turn(turn => tools(turn).invoke('deck.create', { title: 'Round trip', slides: [structured('Carried over')] }));
-  const file = await fixture.turn(turn => tools(turn).invoke('deck.export', { ...version(deck), format: 'pptx' }));
-  const imported = await fixture.turn(turn => tools(turn).invoke('deck.import', { source: file.reference }));
+test('an exported PowerPoint file opens again as an editable deck', ['deck.import'], () => fixture.turn(async (turn) => {
+  const { invoke } = tools(turn);
+  const deck = await invoke('deck.create', { title: 'Round trip', slides: [structured('Carried over')] });
+  const file = await invoke('deck.export', { ...version(deck), format: 'pptx' });
+  const imported = await invoke('deck.import', { source: file.reference });
   assert.notEqual(imported.id, deck.id);
-  const { slide } = await fixture.turn(turn => tools(turn).invoke('deck.get', { id: imported.id, slideId: imported.slides[0].id }));
+  const { slide } = await invoke('deck.get', { id: imported.id, slideId: imported.slides[0].id });
   assert.match(slide.content.html, />Carried over</u);
-});
+}));
