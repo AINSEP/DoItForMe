@@ -28,5 +28,10 @@
     "file": "apps/desktop/src/renderer/App.tsx",
     "from": "the translated sidebar section label of the open page, used as its heading eyebrow.",
     "to": "the sidebar names the open page's section; the page heading never repeats it above the title."
+  },
+  {
+    "file": "features/views-design/src/core/errors.ts",
+    "from": "failure copy for a caught error: its own message when it has one, otherwise the catalog line.",
+    "to": "failure copy for a caught error: its own message when that is already plain, otherwise what failed or the catalog line."
   }
 ]

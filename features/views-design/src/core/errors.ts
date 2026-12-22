@@ -1,5 +1,6 @@
 import { operationError } from '@difm/contracts';
 
+/** Failure copy for a caught error: its own message when that is already plain, otherwise what failed or the catalog line. */
 export const describeError = (error: unknown, fallback: string) => operationError({ error, fallback });
 
 
