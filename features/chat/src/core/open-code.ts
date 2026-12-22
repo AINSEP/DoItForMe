@@ -19,9 +19,9 @@ function isUnchosen({ model }: AgentSelection) {
 }
 
 // An omitted model would let the CLI choose a public free model on the first turn.
-// A free model is only ever used when its exact ID is named.
 export function providerSelection(selection: AgentSelection, agents: DesktopAgentSummary[]) {
   if (selection.agentId !== 'opencode') return selection;
+  // A free model is only ever used when its exact ID is named.
   const models = openCodeChoices(agents);
   const model = isUnchosen(selection) ? models.find((choice) => !isFreeModel(choice))?.id : selection.model;
   return models.some(({ id }) => id === model) ? { ...selection, model } : undefined;

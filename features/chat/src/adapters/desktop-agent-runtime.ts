@@ -35,7 +35,7 @@ function bindDesktopModels({ runtime, models }: {
     ...models,
     resolveForLaunch: async (input: Parameters<typeof models.resolveForLaunch>[0], options?: Parameters<typeof models.resolveForLaunch>[1]) => {
       const { def, context, effort } = input;
-      // Never let an empty or malformed selection delegate to OpenCode's free default.
+      // Never let an empty or stale selection delegate to OpenCode's free default.
       if (def.id === 'opencode' && !isProviderModel(context.model)) throw new Error('Choose an OpenCode model.');
       if (context.model || (effort && effort !== 'default')) return models.resolveForLaunch(input, options);
       // Some adapters publish no concrete model. Their argv/ACP adapters accept "default" as a request to keep the CLI's choice.

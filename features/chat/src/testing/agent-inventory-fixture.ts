@@ -44,8 +44,8 @@ function openCodeScan({ models, providers = [], source, preferred }: {
 async function neverPicksFreeModelsAutomatically() {
   const agents = await openCodeScan({ models: ['opencode/beam-free', 'opencode/lite-free'], source: 'cli' });
   assert.deepEqual(agents[0]?.models, [
-    { id: 'opencode/beam-free', label: 'opencode · opencode/beam-free', reasoning: [] },
-    { id: 'opencode/lite-free', label: 'opencode · opencode/lite-free', reasoning: [] },
+    { id: 'opencode/beam-free', label: 'opencode · opencode/beam-free', identityKind: 'concrete', reasoning: [] },
+    { id: 'opencode/lite-free', label: 'opencode · opencode/lite-free', identityKind: 'concrete', reasoning: [] },
   ]);
   assert.equal(agents[0]?.available, true);
   assert.equal(agents[0]?.requireExplicitModelChoice, true);

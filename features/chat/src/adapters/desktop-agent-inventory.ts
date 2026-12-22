@@ -69,13 +69,14 @@ function inventoryModels({ row, probe }: { row: AgentInventorySummary; probe?: M
   return withPinnedModels({ agentId: row.id, models: discovered ? discovered.map(pickerModel) : row.models });
 }
 
-// The public catalog includes unconfigured providers and free models. Free models are
-// listed, but only a configured non-free one is ever selected without another click.
+// The public catalog includes unconfigured providers and a free CLI default.
+// Only a configured concrete model is safe to select without another click.
 function openCodeModels(probe: ModelProbe | undefined, providers: string[]) {
   const resolution = probe?.defaultModelResolution;
   const preferred = resolution?.status === 'resolved' && resolution.source === 'config-file' ? resolution.id : undefined;
   // Jini reports recent-model history as config-file too. It can rank an eligible model.
   const configured = new Set(providers);
+  // Free models are listed for any provider, but selecting one always takes a click.
   // The disk cache holds the whole public catalog, so it cannot show which models OpenCode can use.
   const live = probe?.catalog?.source !== 'cli-cache';
   const models = discoveredModels(probe).flatMap((model) => {
