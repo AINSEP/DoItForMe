@@ -1,6 +1,6 @@
 {
   "id": "memory",
   "title": "Memory / Memoria",
-  "en": "memory.list exposes accepted entries and candidates by ID. Use discovery for memory operations by intent. A proposed memory is pending until the owner accepts it. Check its kind and whether it applies to one conversation or all chats.",
-  "es": "memory.list muestra ID de entradas aceptadas y candidatas. Busca las operaciones de memoria según la intención. Una propuesta queda pendiente hasta que el usuario la acepte. Verifica el tipo y si se aplica a una conversación o a todas."
+  "en": "memory.summary shows what is saved, and memory.search finds memories and their IDs. Use discovery for memory operations by intent. A proposed memory is pending until the owner accepts it. Check its kind and whether it applies to one conversation or all chats.",
+  "es": "memory.summary muestra lo guardado y memory.search encuentra memorias y sus ID. Busca las operaciones de memoria según la intención. Una propuesta queda pendiente hasta que el usuario la acepte. Verifica el tipo y si se aplica a una conversación o a todas."
 }
