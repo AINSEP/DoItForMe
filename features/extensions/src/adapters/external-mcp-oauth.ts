@@ -9,6 +9,7 @@ import { createSystemClock } from '@jini-ai/platform/system';
 import type { PluginOAuth } from '@difm/contracts';
 import type { McpConnectionAdapter } from './external-mcp-adapter.ts';
 import type { McpSource } from './external-mcp-store.ts';
+import { bindOwnerServerEgress, type OAuthEgress } from './external-mcp-oauth-egress.ts';
 
 export type OAuthDeclaration = PluginOAuth & { endpoint: string; pluginId: string };
 type Ports = {
@@ -16,6 +17,8 @@ type Ports = {
   declarations: () => OAuthDeclaration[]; report?: ExtensionReporter;
   resolveClientField: (input: { pluginId: string; target: string }) => Promise<string | undefined>;
   confirmCall: (config: Pick<PluginOAuth, 'label' | 'confirmation'>) => NonNullable<ReturnType<McpConnectionAdapter['policy']>['confirmCall']>;
+  /** DNS and transport for the guarded sign-in requests of owner-added servers. */
+  egress?: OAuthEgress;
 };
 
 type SessionTarget = Pick<OAuthDeclaration, 'endpoint' | 'pluginId'> & {
@@ -26,7 +29,7 @@ const sameAddress = (left: string, right: string) => new URL(left).href.replace(
 
 /**
  * A server the owner added has no plugin to name its sign-in origins. Discovery therefore accepts any
- * HTTPS origin (the guard still refuses private addresses); the grant stays bound to this server's URL.
+ * public HTTPS origin and the server's own host (see bindOwnerServerEgress); the grant stays bound to this server's URL.
  */
 function userDeclaration({ url, declarations }: { url: string; declarations: OAuthDeclaration[] }): SessionTarget | undefined {
   // A bundled plugin owns the sign-in for its own endpoint, so an owner-added copy never shares or clears that grant.
@@ -34,19 +37,28 @@ function userDeclaration({ url, declarations }: { url: string; declarations: OAu
   return { endpoint: url, pluginId: '', origins: 'any-https' };
 }
 
-function bindOAuthSessions({ vault, fetch, openBrowser, resolveClientField }: Ports) {
+/** A bundled plugin names its sign-in origins; an owner-added server is limited by what its hosts are. */
+function sessionEgress({ endpoint, origins, fetch, egress }: Pick<SessionTarget, 'endpoint' | 'origins'> & Pick<Ports, 'fetch' | 'egress'>) {
+  if (origins === 'any-https') return bindOwnerServerEgress({ endpoint, egress });
+  return {
+    allows: (url: URL) => origins.includes(url.origin),
+    fetch: (url: string, options: RequestInit = {}) => fetch(url, { ...options, redirect: options.redirect === 'manual' ? 'manual' : 'error' }),
+  };
+}
+
+function bindOAuthSessions({ vault, fetch, openBrowser, resolveClientField, egress }: Ports) {
   const sessions = new Map<string, { pluginId: string; oauth: ReturnType<typeof createOAuthSession> }>();
   const get = ({ endpoint, pluginId, origins, registration, label }: SessionTarget) => {
     const key = JSON.stringify([endpoint, pluginId, origins, registration]);
     const existing = sessions.get(key);
     if (existing) return existing.oauth;
+    const requests = sessionEgress({ endpoint, origins, fetch, egress });
     const guard = createOAuthUrlGuard({ assertAllowed: ({ url }) => {
-      const allowed = origins === 'any-https' ? url.protocol === 'https:' : origins.includes(url.origin);
-      if (!allowed) throw new Error('Unexpected OAuth origin.');
+      if (!requests.allows(url)) throw new Error('Unexpected OAuth origin.');
     } });
     const oauth = createOAuthSession({
       identity: { clientDisplayName: 'Do It For Me', softwareId: 'ai.difm.desktop' }, resourceUrl: endpoint, guard,
-      fetchFn: ({ url }, options) => fetch(url, { ...options, redirect: options?.redirect === 'manual' ? 'manual' : 'error' }),
+      fetchFn: ({ url }, options) => requests.fetch(url, options),
       clock: createSystemClock(), randomBytesFn: ({ byteLength }) => randomBytes(byteLength),
       listen: startLoopbackAuthorizationReceiver, vault, openBrowser,
       ...(registration && { registration: {
