@@ -157,6 +157,11 @@ function StickyMatches({ Search, query, tag, tab, children }: { Search: LibraryP
 }
 
 /** Edit and Trash on Library cards: the open dialog, plus a status line once a file moves to Trash. */
+/** Shown only while files are dragged over the page or importing, so there is no permanent drop strip. */
+function ImportHint({ Hint, label, over, busy }: { Hint: LibraryPagePorts['FileDropHint']; label: string; over: boolean; busy: boolean }) {
+  return over || busy ? <Hint label={label} over={over} busy={busy} /> : null;
+}
+
 function useLibraryCards(cards: LibraryPagePorts['cards'], action: ReturnType<typeof useLibraryAction>, t: ReturnType<typeof useI18n>['t']) {
   const [request, setRequest] = useState<CardRequest>();
   if (!cards) return { card: undefined, dialog: null };
@@ -195,7 +200,7 @@ export function LibraryPage({ library, actions, usePageHash, useFileDrop, naviga
   })} {...drop.handlers}>
     <PageHeading title={route.tab.id === 'media' ? t('Media') : t('Library')} actions={<button className="difm-button is-primary" disabled={action.busy}
       onClick={() => void pick()}>{t('Import files')}</button>} />
-    {(drop.over || action.busy) && <FileDropHint label={t('Drop files here to import them.')} over={drop.over} busy={action.busy} />}
+    <ImportHint Hint={FileDropHint} label={t('Drop files here to import them.')} over={drop.over} busy={action.busy} />
     {action.error && <p role="alert">{t(action.error)}</p>}
     {action.status && <p role="status">{action.status}</p>}
     <TabBar tabs={tabs} active={route.tab.id} select={(id) => select(tabs.find((tab) => tab.id === id) ?? tabs[0])}
