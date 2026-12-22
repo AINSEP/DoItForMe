@@ -32,7 +32,7 @@ function OfficeDialog({ dialog, kind, close, request, ui }: { dialog: Dialog; ki
       {dialog.type === 'trash' ? <p>{t('Move “')}{dialog.item.title}{t('” to Office Trash?')}</p> :
         <label>{t('Name')} <input {...agentControl('office-name', t('Name'))} name="title" maxLength={120} required autoFocus defaultValue={creation ? '' : dialog.item.title} /></label>}
       {creation && kind === 'Document' && <label><input type="checkbox" name="quickNote" /> {t('Quick note')}</label>}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{t(error)}</p>}
       <footer><IconButton className="difm-button" label={t('Cancel')} {...agentControl('office-dialog-cancel', t('Cancel'))} icon="close-line" onClick={close} />
         <button className="difm-button is-primary" type="submit" disabled={busy}>{t(creation ? 'Create' : title)}</button></footer>
     </form>
@@ -119,7 +119,7 @@ function OfficeList({ kind, bridge, hasLibrary, ui }: { kind: OfficeKind; bridge
       <input type="search" {...agentControl('office-search', t('Search Office'))} aria-label={t('Search Office')} placeholder={t('Search by name')} maxLength={240} value={search}
         onChange={(event) => setSearch(event.target.value)} />
     </div>
-    {(problem || error) && <p role="alert">{problem || error}</p>}
+    {(problem || error) && <p role="alert">{t(problem || error)}</p>}
     <OfficeResults ui={ui} items={items} failed={error !== ''} retry={() => refresh((old) => old + 1)} choose={choose} request={(command) => {
       void request(command).catch((err: unknown) => report(describeError(err, 'Could not update Office.')));
     }} mode={mode} />
