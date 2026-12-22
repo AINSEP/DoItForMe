@@ -67,6 +67,6 @@ function MemoryWorkspace({ bridge, history, ui }: { bridge: MemoryBridge; histor
 export default function MemoryPage({ bridge, history, ui }: { bridge?: MemoryBridge; history?: ConversationBridge; ui: MemoryUi }) {
   const t = ui.useT();
   const { EmptyState } = ui;
-  if (!bridge) return <div className="difm-card"><EmptyState title={t('Open Do It For Me in Electron to manage memory')} /></div>;
+  if (!bridge) return <div className="difm-card"><EmptyState title={t('Open Do It For Me in the desktop app to manage memory')} /></div>;
   return <MemoryWorkspace ui={ui} bridge={bridge} history={history} />;
 }

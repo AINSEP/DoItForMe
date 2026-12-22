@@ -27,7 +27,7 @@ export const memoryEs = {
   'Search memory': 'Buscar en la memoria',
   'Saved entries can be recalled in chats across assistant engines.': 'Los recuerdos guardados se pueden recuperar en chats con distintos motores de asistencia.',
   'Accept a suggestion to make it available to assistants.': 'Acepta una sugerencia para que los asistentes puedan usarla.',
-  'Open Do It For Me in Electron to manage memory': 'Abre Do It For Me en Electron para gestionar la memoria',
+  'Open Do It For Me in the desktop app to manage memory': 'Abre Do It For Me en la aplicación de escritorio para gestionar la memoria',
   'The memory operation could not finish.': 'No se pudo completar la operación de memoria.',
   'Created {date}': 'Creado el {date}',
   'Last used {date}': 'Último uso el {date}',

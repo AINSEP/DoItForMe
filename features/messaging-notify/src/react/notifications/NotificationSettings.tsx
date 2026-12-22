@@ -145,7 +145,7 @@ export function usePreferences(reads: PreferenceReads | undefined, errorText: No
 export function NotificationSettings({ reads, ui }: { reads: PreferenceReads | undefined; ui: NotificationSettingsUi }) {
   const t = ui.useT();
   const { initial, error } = ui.usePreferences(reads, ui.errorText);
-  if (!reads) return <p>{t('Open Do It For Me in Electron to manage notification preferences.')}</p>;
+  if (!reads) return <p>{t('Open Do It For Me in the desktop app to manage notification preferences.')}</p>;
   if (error) return <p role="alert">{t(error)}</p>;
   if (!initial) return <p role="status">{t('Loading notification preferences…')}</p>;
   return <><DesktopPermission ui={ui} /><PreferencesForm initial={initial} ui={ui} /></>;

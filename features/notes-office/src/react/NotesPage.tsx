@@ -67,7 +67,7 @@ export function NotesPage({ bridge, ui }: { bridge?: NotesOperations; ui: NotesU
   const t = useT();
   const id = useRecordId({ route: 'notes' });
   const [create, setCreate] = useState(false);
-  if (!bridge) return <EmptyState title={t('Open Do It For Me in Electron to manage notes')} />;
+  if (!bridge) return <EmptyState title={t('Open Do It For Me in the desktop app to manage notes')} />;
   return <div className="difm-page difm-notes-page">
     <PageHeading title={t('Notes')} actions={id || create
       ? <a className="difm-icon-button" href="#/notes" onClick={() => setCreate(false)} aria-label={t('Back to notes')} title={t('Back to notes')}><Glyph name="arrow-left-line" /></a>

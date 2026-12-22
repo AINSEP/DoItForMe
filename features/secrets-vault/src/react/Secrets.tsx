@@ -153,7 +153,7 @@ function InventoryStatus({ rows, error, adding, retry, EmptyState, t }: {
     <p role="alert">{t(error)}</p>
     {!rows && <button className="difm-button" type="button" onClick={retry}>{t('Retry')}</button>}
   </>;
-  if (rows?.length === 0) return <div className="difm-card"><EmptyState title={t('No saved secrets')} /></div>;
+  if (rows?.length === 0) return <div className="difm-card"><EmptyState title={t('No saved secrets')} hint={t('Choose Add secret to save one.')} /></div>;
   if (!rows && !error) return <p role="status">{t('Loading secrets…')}</p>;
   return null;
 }
@@ -194,7 +194,7 @@ export function SecretsPage({ secrets, logins, keys, ui, usePageTab, useFormats,
     <TabPanel active={tab} group={group}>
       {tab === 'passwords' && logins ? <Passwords bridge={logins} ui={ui} useTranslate={useTranslate} /> : secrets
         ? <SecretInventory bridge={secrets} keys={keys} ui={ui} useFormats={useFormats} />
-        : <div className="difm-card"><EmptyState title={t('Open DoItForMe in Electron to manage secrets')} /></div>}
+        : <div className="difm-card"><EmptyState title={t('Open Do It For Me in the desktop app to manage secrets')} /></div>}
     </TabPanel>
   </section>;
 }

@@ -61,7 +61,7 @@ export const notesEs = {
   'Choose New note to write your first one.': 'Elige Nueva nota para escribir la primera.',
   'Showing the first 50 matches. Refine your search to see other notes.':
     'Se muestran los primeros 50 resultados. Acota la búsqueda para ver otras notas.',
-  'Open Do It For Me in Electron to manage notes': 'Abre Do It For Me en Electron para gestionar las notas.',
+  'Open Do It For Me in the desktop app to manage notes': 'Abre Do It For Me en la aplicación de escritorio para gestionar las notas.',
   'Linked records': 'Registros vinculados',
   'Find a record to link': 'Buscar un registro para vincular',
   'Find a note, task, or Library item': 'Busca una nota, una tarea o un elemento de la biblioteca',
