@@ -12,7 +12,7 @@ const caller = { actor: 'agent', origin: 'ai-run', scope: randomUUID(), turn: ra
 
 function catalog(
   approve: (proposal: { risk?: string; payload: unknown; refused?: (reason: 'declined' | 'expired') => void }) => Promise<boolean>,
-  delivery?: Pick<ReturnType<typeof bindScheduleDelivery>, 'retry' | 'revision'>,
+  delivery?: Pick<ReturnType<typeof bindScheduleDelivery>, 'retry' | 'revision' | 'preview'>,
   create: Ports[0]['create'] = () => assert.fail('This test must not create a reminder'),
 ) {
   const operations: Operation[] = [];
@@ -21,6 +21,7 @@ function catalog(
     equivalent: () => undefined, list: () => [], proposals: { list: () => [] },
     retryDelivery: delivery?.retry ?? (() => assert.fail('No delivery should run in this registry-only test')),
     deliveryRevision: delivery?.revision ?? (() => assert.fail('No delivery approval should run in this registry-only test')),
+    deliveryPreview: delivery?.preview ?? (() => assert.fail('No delivery preview should run in this registry-only test')),
     runNow: () => assert.fail('Retry must not start a scheduler run'),
     create,
   } as unknown as Ports[0];
