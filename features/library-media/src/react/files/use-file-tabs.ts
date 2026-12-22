@@ -50,7 +50,10 @@ export function useFileTabs({ ports, session, action }: { ports: FilesPorts; ses
       return;
     }
     shown.current = { key: activeKey, order: [] };
-    void change((open) => [...open.filter((key) => key !== activeKey), activeKey].slice(-maxOpenFiles)).catch(() => { shown.current = undefined; });
+    void change((open) => [...open.filter((key) => key !== activeKey), activeKey].slice(-maxOpenFiles)).catch((failure: unknown) => {
+      shown.current = undefined;
+      return run(() => Promise.reject(failure));
+    });
   }, [activeKey, openFiles, loaded, run, show, change]);
 
   return {
