@@ -69,7 +69,3 @@
   }
   .difm-installed-package .jini-plugin-row-heading { flex-wrap: wrap; row-gap: 0; }
 }
-
-/* One row that scrolls sideways, like the Files tabs, whatever the wrap-tabs setting says. */
-.difm-page-plugins > .difm-tab-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-.difm-page-plugins > .difm-tab-bar button { flex-shrink: 0; white-space: nowrap; }

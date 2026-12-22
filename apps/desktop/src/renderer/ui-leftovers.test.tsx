@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { it, type TestContext } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { act, type ReactNode } from 'react';
@@ -122,11 +121,4 @@ it('retries skill history that failed to load', async (test) => {
   await view.press('Retry');
   assert.equal(view.host.querySelector('[role="alert"]'), null);
   assert.equal(view.button('Retry'), undefined);
-});
-
-it('keeps the Plugins and Integrations tabs on one scrolling row', async () => {
-  for (const [file, page] of [['packages.css', 'plugins'], ['integrations.css', 'integrations']] as const) {
-    const css = await readFile(new URL(`../../../../features/extensions/src/react/${file}`, import.meta.url), 'utf8');
-    assert.ok(css.includes(`.difm-page-${page} > .difm-tab-bar { flex-wrap: nowrap; overflow-x: auto;`));
-  }
 });
