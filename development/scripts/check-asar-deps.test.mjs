@@ -6,7 +6,7 @@ test('reports the missing runtime dependency of a packaged workspace', () => {
   const desktop = {
     name: 'difm-desktop',
     dependencies: { '@difm/tasks': 'workspace:*', '@fullcalendar/core': '6.1.22' },
-    devDependencies: { electron: '43.8.13' },
+    devDependencies: { electron: '45.8.2' },
   };
   const tasks = {
     name: '@difm/tasks',
