@@ -38,7 +38,6 @@ export const authoredCommandExamples: Readonly<Record<string, unknown>> = {
   "feed.read": {"url":"https://example.com"},
   "file.extract_fields": {"reference":"LIB:00000000-0000-4000-8000-000000000001","schema":{"fields":[{"name":"Example","type":"text"}]}},
   "file.saveExtraction": {"reference":"LIB:00000000-0000-4000-8000-000000000001","reviewId":"00000000-0000-4000-8000-000000000001","name":"Receipt"},
-  "workspace.backup.restoreLocal": {"id":"difm-20261222T120000000Z-00000000.difmbackup"},
   "file.extract_table": {"reference":"LIB:00000000-0000-4000-8000-000000000001"},
   "file.ocr": {"reference":"LIB:00000000-0000-4000-8000-000000000001"},
   "file.ocrState": {"reference":"LIB:00000000-0000-4000-8000-000000000001"},
