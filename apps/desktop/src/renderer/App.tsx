@@ -97,6 +97,7 @@ function showChat(bridge: DifmBridge['commands']) {
   else fallback();
 }
 
+/** The sidebar names the open page's section; the page heading never repeats it above the title. */
 export function App({ model: baseModel, bridge, slots, recovery = rendererRecovery, useDraftHook = useExampleDraft }: AppProps) {
   useWorkspaceModalFocus();
   const { model, types, error: taskNavError, saved } = useWorkspaceNav({ model: baseModel, bridge });
