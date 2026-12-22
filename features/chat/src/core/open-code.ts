@@ -1,9 +1,34 @@
 import type { AgentSelection, DesktopAgentSummary } from '@difm/contracts';
 
+/** The one rule for "is this OpenCode model free": its ID carries a `free` token, or its name says so. */
+export function isFreeModel({ id, label = '' }: { id: string; label?: string }) {
+  return /(?:^|[/:._-])free(?:$|[/:._-])/iu.test(id.slice(id.indexOf('/') + 1)) || /\bfree\b/iu.test(label);
+}
+
+/** A concrete `provider/model` ID. An omitted or `default` model would let the CLI choose for itself. */
+export function isProviderModel(id?: string) {
+  return Boolean(id && /^[^/\s]+\/[^\s]+$/u.test(id));
+}
+
+function openCodeChoices(agents: DesktopAgentSummary[]) {
+  return agents.find(({ id }) => id === 'opencode')?.models ?? [];
+}
+
+function isUnchosen({ model }: AgentSelection) {
+  return !model || model === 'default';
+}
+
 // An omitted model would let the CLI choose a public free model on the first turn.
 export function providerSelection(selection: AgentSelection, agents: DesktopAgentSummary[]) {
   if (selection.agentId !== 'opencode') return selection;
-  const models = agents.find(({ id }) => id === selection.agentId)?.models ?? [];
-  const model = !selection.model || selection.model === 'default' ? models[0]?.id : selection.model;
+  // A free model is only ever used when its exact ID is named.
+  const models = openCodeChoices(agents);
+  const model = isUnchosen(selection) ? models.find((choice) => !isFreeModel(choice))?.id : selection.model;
   return models.some(({ id }) => id === model) ? { ...selection, model } : undefined;
+}
+
+/** When only free models are listed, the picker can open OpenCode so the person can choose one. */
+export function unchosenSelection(selection: AgentSelection, agents: DesktopAgentSummary[]): AgentSelection | undefined {
+  if (selection.agentId !== 'opencode' || !isUnchosen(selection) || !openCodeChoices(agents).length) return undefined;
+  return { agentId: selection.agentId };
 }
