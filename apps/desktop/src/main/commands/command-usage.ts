@@ -317,4 +317,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'workspace.setup.complete': 'Finish first-run setup when the user asks. It only hides onboarding and grants nothing.',
   'skill.status': 'Needs the current conversation and the reply runId from chat.history.',
   'skill.mark': 'Marks an earlier completed reply of this chat; the user still decides on the proposal.',
+  'page.run_action': 'Press a page button or submit a page form; links and approval cards stay with the user.',
+  'page.export': 'Saves the page as a .difm-page.json file in Library.',
+  'page.plugin_pages': 'Lists the plugin pages the Add page picker offers.',
 };

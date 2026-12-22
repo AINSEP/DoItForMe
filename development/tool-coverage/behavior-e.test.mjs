@@ -335,6 +335,25 @@ function storedPage(id) {
   return { ...row, draft: JSON.parse(row.draft) };
 }
 
+test('Page buttons run like a click, stop at links, and a page exports into Library',
+  ['page.run_action', 'page.export', 'page.plugin_pages'], () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const button = (id, command, args) => ({ id, component: 'Button', props: { label: id, action: { command, args } } });
+    const page = await act('page.create', { bindings: [], params: { filter: 'open' }, spec: { title: 'Fixture buttons', root: 'all', nodes: [
+      { id: 'all', component: 'Stack', props: {}, children: ['narrow', 'leave'] },
+      button('narrow', 'view.setParams', { filter: 'done' }),
+      button('leave', 'link.open', { url: 'https://example.com/' }),
+    ] } });
+    const press = (node, revision) => act('page.run_action', { id: page.id, revision, node, slot: 'action' });
+    await assert.rejects(press('leave', page.revision), /DIFM_HUMAN_REQUIRED/u);
+    assert.deepEqual(await press('narrow', page.revision), { complete: true });
+    assert.equal(storedPage(page.id).draft.params.filter, 'done');
+    const exported = await act('page.export', { id: page.id, revision: storedPage(page.id).revision });
+    assert.match(exported.reference, /^LIB:/u);
+    assert.match(exported.name, /\.difm-page/u);
+    assert.ok(Array.isArray(await read('page.plugin_pages', {})));
+  }));
+
 test('A page whose task list asks for an unknown status is refused instead of saved empty', ['page.create'],
   () => fixture.turn(async (turn) => {
     const { act } = commands(turn);

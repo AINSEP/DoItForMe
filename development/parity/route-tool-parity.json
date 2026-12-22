@@ -2181,9 +2181,10 @@
       "note": "Saved-view change notification."
     },
     "ipc difm:views:request/action": {
-      "reason": "gap",
-      "issue": "DIFM-AI-VIEWS-REQUEST-ACTION",
-      "note": "User action on an existing configured binding."
+      "tools": [
+        "page.run_action"
+      ],
+      "note": "Link opening and simulated effects needing the on-page approval card stay with the user."
     },
     "ipc difm:views:request/create": {
       "tools": [
@@ -2237,9 +2238,10 @@
       ]
     },
     "ipc difm:views:request/editorPatch/doc.import": {
-      "reason": "gap",
-      "issue": "DIFM-AI-VIEWS-REQUEST-EDITORPATCH-DOC-IMPORT",
-      "note": "The editor handles this direct document or grid operation."
+      "tools": [
+        "doc.import_files"
+      ],
+      "note": "Imports into a new or existing document instead of replacing it in place."
     },
     "ipc difm:views:request/editorPatch/doc.insert": {
       "tools": [
@@ -2279,12 +2281,12 @@
     "ipc difm:views:request/editorPatch/sheet.capture": {
       "reason": "gap",
       "issue": "DIFM-AI-VIEWS-REQUEST-EDITORPATCH-SHEET-CAPTURE",
-      "note": "The editor handles this direct document or grid operation."
+      "note": "The editor saves the whole grid. Agent sheet tools set ranges, add rows, sheets and charts and set number formats, but cannot delete rows or columns, merge cells, style cells or size columns."
     },
     "ipc difm:views:request/editorPatch/sheet.edit": {
-      "reason": "gap",
-      "issue": "DIFM-AI-VIEWS-REQUEST-EDITORPATCH-SHEET-EDIT",
-      "note": "The editor handles this direct document or grid operation."
+      "tools": [
+        "sheet.set_range"
+      ]
     },
     "ipc difm:views:request/editorPatch/sheet.format": {
       "tools": [
@@ -2380,9 +2382,9 @@
       ]
     },
     "ipc difm:views:request/pageExport": {
-      "reason": "gap",
-      "issue": "DIFM-AI-VIEWS-REQUEST-PAGEEXPORT",
-      "note": "Owner chooses where to export a page."
+      "tools": [
+        "page.export"
+      ]
     },
     "ipc difm:views:request/pageImport": {
       "reason": "human-decision",
@@ -2465,9 +2467,9 @@
       ]
     },
     "ipc difm:views:request/pluginPages": {
-      "reason": "gap",
-      "issue": "DIFM-AI-VIEWS-REQUEST-PLUGINPAGES",
-      "note": "Lists reviewed plugin pages for the owner's page picker."
+      "tools": [
+        "page.plugin_pages"
+      ]
     },
     "ipc difm:views:request/recordWrite/create": {
       "tools": [
@@ -2506,9 +2508,9 @@
       "note": "Refresh data resolves the configured bindings on the current revision. Chat can resolve and inspect the same bindings."
     },
     "ipc difm:views:request/save": {
-      "reason": "gap",
-      "issue": "DIFM-AI-VIEWS-REQUEST-SAVE",
-      "note": "User explicitly saves a live view."
+      "tools": [
+        "page.manage"
+      ]
     },
     "ipc difm:views:request/templateInstall": {
       "tools": [
