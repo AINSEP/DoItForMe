@@ -19,7 +19,11 @@ async function settledWithin({ work, limitMs }: { work: unknown[]; limitMs: numb
   const limit = new AbortController();
   return Promise.race([
     Promise.allSettled(work).then(() => { limit.abort(); return true; }),
-    delay(limitMs, false, { signal: limit.signal }).catch(() => true),
+    delay(limitMs, false, { signal: limit.signal }).catch((error: unknown) => {
+      // The scan finished first, so the timer was cancelled on purpose. Anything else is a real failure.
+      if (!limit.signal.aborted) throw error;
+      return true;
+    }),
   ]);
 }
 
