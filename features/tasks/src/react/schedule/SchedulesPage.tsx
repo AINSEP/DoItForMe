@@ -57,7 +57,7 @@ function actionAvailability({ timing, enabled, lastStatus, job }: DesktopSchedul
 
 /** The same row actions as the icon buttons, for a list too narrow to show them. */
 function rowMenu(t: ReturnType<TaskUi['useT']>, row: {
-  busy: boolean; canPause: boolean; cannotToggle: boolean; enabled: boolean; access: ReturnType<typeof useBrowserAccess>;
+  busy: boolean; canPause: boolean; cannotToggle: boolean; enabled: boolean; access: ReturnType<typeof browserAccessControl>;
   toggle: () => void; edit: () => void; showHistory: () => void; trash: () => void;
 }): HeaderMenuAction[] {
   const items: HeaderMenuAction[] = [];
@@ -70,14 +70,14 @@ function rowMenu(t: ReturnType<TaskUi['useT']>, row: {
 }
 
 function ScheduleActions({ ui, schedule, busy, edit, showHistory, act, finished }: RowActions & { finished: boolean } & { ui: TaskUi }) {
-  const { DialogForm, IconButton, WorkspaceDialog, useT } = ui;
+  const { DialogForm, IconButton, WorkspaceDialog, useT, useTaskAction } = ui;
   const t = useT();
   const { id, name, enabled } = schedule;
   const [deleting, setDeleting] = useState(false);
   const { canRunNow, canPause, cannotRun, cannotToggle } = actionAvailability(schedule, busy, finished);
   const pauseIcon = enabled ? 'pause-line' : 'play-circle-line';
   const pauseLabel = t(enabled ? 'Pause' : 'Resume');
-  const access = useBrowserAccess(ui, schedule, busy);
+  const access = browserAccessControl({ ui, action: useTaskAction(), schedule, busy });
   const toggle = () => act({ action: 'pause', id, paused: enabled });
   const menu = rowMenu(t, { busy, canPause, cannotToggle, enabled, access, toggle, edit, showHistory, trash: () => setDeleting(true) });
   return <><div className="difm-schedule-actions">
@@ -102,13 +102,14 @@ function ScheduleActions({ ui, schedule, busy, edit, showHistory, act, finished 
 }
 
 /** `change` is set only for a saved recipe that runs a prompt, the one kind with a browser-access choice. */
-function useBrowserAccess(ui: TaskUi, schedule: DesktopSchedule, busy: boolean) {
-  const access = ui.useTaskAction();
+function browserAccessControl({ ui, action, schedule, busy }: {
+  ui: TaskUi; action: ReturnType<TaskUi['useTaskAction']>; schedule: DesktopSchedule; busy: boolean;
+}) {
   const { job, recipe, id } = schedule;
-  if (!recipe || job.handler !== 'run-prompt') return { disabled: true, error: access.error };
+  if (!recipe || job.handler !== 'run-prompt') return { disabled: true, error: action.error };
   const browserAccess = job.input.browserAccess ?? defaultBrowserAccess;
-  const change = () => access.run({ work: async () => { await ui.invoke('work.setBrowserAccess', { kind: 'schedule', id, browserAccess }); } });
-  return { change, disabled: busy || access.busy, error: access.error };
+  const change = () => action.run({ work: async () => { await ui.invoke('work.setBrowserAccess', { kind: 'schedule', id, browserAccess }); } });
+  return { change, disabled: busy || action.busy, error: action.error };
 }
 
 function ScheduleRow({ ui, ...props }: RowActions & { ui: TaskUi }) {
