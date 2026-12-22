@@ -19,6 +19,7 @@ const packageSections = ['installed', 'downloaded', 'add', 'marketplace'] as con
 const pageSections: Partial<Record<keyof typeof pageNames, readonly string[]>> = {
   library: ['all', 'media', 'images', 'videos', 'documents'],
   plugins: packageSections, 'agent-plugins': packageSections,
+  // 'add' is no longer a tab; it stays so an old address still validates and lands on Skills.
   skills: ['skills', 'add', 'import'],
   pdfs: ['list', 'add'],
   learning: ['needs-review', 'feed'],
