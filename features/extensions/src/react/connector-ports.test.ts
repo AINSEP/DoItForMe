@@ -8,7 +8,7 @@ import type { IntegrationActions } from './ui-actions.ts';
 const entry = { id: 'directory:example', name: 'example', publisher: 'Example', title: 'Example', description: 'An example.', version: '1',
   transport: 'remote', remoteUrl: 'https://mcp.example.com/mcp', auth: 'oauth', requiredHeaders: [], verifiedPublisher: true, source: 'curated' } as const;
 
-function store() {
+function store({ signInFails = false } = {}) {
   const sources: McpSourceView[] = [];
   const added: McpSourceInput[] = [];
   const signIns: string[] = [];
@@ -23,6 +23,7 @@ function store() {
     },
     runSignIn: async ({ id }: { id: string }) => {
       signIns.push(id);
+      if (signInFails) throw new Error('The server refused the sign-in.');
       const at = sources.findIndex((source) => source.id === id);
       sources[at] = { ...sources[at]!, status: 'ready' };
     },
@@ -44,6 +45,15 @@ it('adds a pasted address to the server store once', async () => {
   await installer.connect({ url: 'https://tools.example.org/mcp' });
   await installer.connect({ url: 'https://tools.example.org/mcp' });
   assert.deepEqual(added.map((input) => input.transport === 'http' && input.url), ['https://tools.example.org/mcp']);
+});
+
+it('signs in to a pasted address that requires it, and reports needs_auth when that fails', async () => {
+  const { installer, signIns, messages } = store({ signInFails: true });
+  const result = await installer.connect({ url: 'https://tools.example.org/mcp' });
+  assert.equal(result.status, 'needs_auth');
+  assert.deepEqual(signIns, ['source-1']);
+  assert.equal(messages.length, 1);
+  assert.equal((await installer.list())[0]?.status, 'needs_auth');
 });
 
 it('refuses an address that is not https without saving anything', async () => {
