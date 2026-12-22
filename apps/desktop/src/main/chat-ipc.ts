@@ -30,6 +30,7 @@ import type { ChatAgUiTurn } from './chat-ag-ui-turn.ts';
 import type { AutoPluginTurn } from './composition/bridges/extensions-adapters.ts';
 import type { CredentialRequests } from './composition/bridges/vault-chat.ts';
 import { credentialPrincipalId } from './composition/bridges/vault-chat.ts';
+import { engineGoneNotice } from './composition/bridges/chat-adapters.ts';
 
 export interface ChatPorts {
   report?: ChatFailureReporter;
@@ -209,10 +210,17 @@ async function showRequestedCredential({ requests, reply, turn, signal, report }
   await appendCredentialCards({ requests, reply, turn, signal, report, destinations: async () => [await requests.resolveInput(JSON.parse(input))] });
 }
 
+/** How the turn ended. `acted` says something already ran, so this request must not simply be sent again. */
+function settledOutcome({ status, events }: Reply, acted: boolean): AttemptOutcome {
+  const notice = events.find((entry) => entry.kind === 'status');
+  return { status, ...(notice ? { message: notice.label } : {}), ...(acted && { acted }) };
+}
+
 async function streamChat({ chat, turn, ports, signal, agentPlugins, resumeSessionId }: ChatAttempt, link: RunLink, commandStarted: () => boolean) {
   const { runId, agentId } = link;
   let sessionId: string | undefined;
   let activity = false;
+  let toolRan = false;
   let resolve!: (outcome: AttemptOutcome) => void;
   let reject!: (error: unknown) => void;
   const outcome = new Promise<AttemptOutcome>((done, fail) => { resolve = done; reject = fail; });
@@ -226,6 +234,7 @@ async function streamChat({ chat, turn, ports, signal, agentPlugins, resumeSessi
     observe: (event) => {
       sessionId = sessionFromEvent({ event }) ?? sessionId;
       if (event.kind === 'agent' && ['tool_use', 'tool_result', 'a2ui', 'mcp-ui', 'text_delta'].includes(event.payload.type)) activity = true;
+      toolRan ||= event.kind === 'agent' && event.payload.type.startsWith('tool_');
       deliverAgentEvent({ event, turn });
     },
     finish: async (reply, forced) => {
@@ -238,8 +247,7 @@ async function streamChat({ chat, turn, ports, signal, agentPlugins, resumeSessi
         await showRequestedCredential({ requests, reply, turn, signal, report: ports.report });
         await saveReply({ ...ports, link, sessionId: forced ? undefined : sessionId,
           reply: { ...reply, events: [...agentPlugins?.usageEvents() ?? [], ...reply.events] } });
-        const notice = reply.events.find((entry) => entry.kind === 'status');
-        resolve({ status: reply.status, ...(notice ? { message: notice.label } : {}) });
+        resolve(settledOutcome(reply, toolRan || commandStarted()));
       } catch (error) { reject(error); }
       finally {
         if (forced) settleForcedRun({ chat, runId, reply, ports });
@@ -254,7 +262,7 @@ function logChatWriteError(ports: ChatPorts, operation = 'chat.persist') {
 }
 
 function assertChatEngine(chat: DesktopChat, { agentId, model }: AgentSelection) {
-  if (!chat.isAgentInstalled({ id: agentId })) throw new Error('The selected agent is no longer available.');
+  if (!chat.isAgentInstalled({ id: agentId })) throw new Error(engineGoneNotice);
   if (agentId === fastApiId && !chat.supportsFastModel?.(model)) throw new Error('Choose a preset with a saved API key.');
 }
 

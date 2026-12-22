@@ -71,7 +71,7 @@ export type ChatPanelUi<B extends ChatBridge, R> = PanelRoom & {
   ChatApprovalNotice: ComponentType<Omit<Parameters<typeof ChatApprovalNotice>[0], 'useTranslate' | 'Glyph'>>;
   ChatQueueBoundary: ComponentType<Omit<Parameters<typeof import('./ChatQueue.js').ChatQueueBoundary>[0], 'readContext'>>;
   ChatQueueFooter: ComponentType<{ busy: boolean }>;
-  ChatRetry: ComponentType<{ busy: boolean }>;
+  ChatRetry: ComponentType<{ busy: boolean; failure?: Transport['failure'] }>;
   DesktopChatSurfaces: ComponentType<{ transport: Transport; children: ReactNode; approvals?: ChatBridge['approvals']; conversationId?: string }>;
 };
 
@@ -107,7 +107,7 @@ function useChatDiscovery({ meeting, canChooseReferences, useT, openPage }: { me
 }
 
 function ChatTurnStatus<B extends ChatBridge, R>({ transport, busy, ui }: { transport: Transport; busy: boolean; ui: ChatPanelUi<B, R> }) {
-  return <><ui.ChatProgressLine progress={transport.progress} busy={busy} /><ui.ChatRetry busy={busy} /></>;
+  return <><ui.ChatProgressLine progress={transport.progress} busy={busy} /><ui.ChatRetry busy={busy} failure={transport.failure} /></>;
 }
 
 /** Pages such as Design prepare a request and drop it in the composer for the owner to review and send. */

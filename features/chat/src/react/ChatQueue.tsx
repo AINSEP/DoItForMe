@@ -2,8 +2,9 @@ import { reportRendererFailure } from './failures.js';
 import type { HistoryUi } from './PastChats.js';
 import type { RedactDraft } from './chat-actions.js';
 import { flushSync } from 'react-dom';
-import { redactUserText } from '@difm/contracts';
-import { createContext, useEffect, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { redactUserText, type SetupEngine } from '@difm/contracts';
+import { takeOverTurn, type EngineFailure, type EngineFailureSource } from './engine-failure.js';
+import { createContext, useEffect, useContext, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useChatPane, type UseChatPaneOptions, type UseChatPaneResult } from '@jini-ai/chat/react/chat-pane';
 import { groupSurfaceUpdates } from '@difm/contracts';
 import { noteComposerDraft, noteComposerSend } from './typed-mark.js';
@@ -11,6 +12,8 @@ import { MAX_CHAT_PROMPT_LENGTH } from '@difm/contracts';
 
 export type HeldMessage = { id: string; text: string };
 type QueueUi = Pick<HistoryUi, 'useT' | 'useI18n'>;
+type RetryUi = QueueUi & { readEngines?: () => Promise<readonly SetupEngine[]> };
+type Translate = ReturnType<QueueUi['useT']>;
 export type ReadChatContext = () => NonNullable<Parameters<UseChatPaneResult['conversation']['sendMessage']>[1]>['context'];
 /** The app answers with a goal follow-up for this chat, or nothing. Asking claims the try, so ask only when ready to send. */
 export type GoalFollowUp = { next: (input: { conversationId: string }) => Promise<string | undefined>; onChanged: (listener: () => void) => () => void };
@@ -31,6 +34,28 @@ function useGoalFollowUp({ goals, conversationId, pane, submitting, send }: { go
     void follow();
     return goals.onChanged(() => void follow());
   }, [goals, conversationId, pane, submitting]);
+}
+
+/** Sends the unanswered turn to another engine for this once. The picker and its saved default stay as they are. */
+function takeOverWith({ pane, submitting, setSending, readContext }: { pane: { current: UseChatPaneResult | null };
+  submitting: { current: boolean }; setSending: (sending: boolean) => void; readContext: ReadChatContext }) {
+  return async ({ agentId, acted, t }: { agentId: string; acted: boolean; t: Translate }) => {
+    const current = pane.current;
+    if (!current || submitting.current || current.conversation.isStreaming) return;
+    const turn = takeOverTurn({ messages: current.conversation.messages, acted, t });
+    if (!turn) return;
+    submitting.current = true;
+    setSending(true);
+    try {
+      await current.conversation.sendMessage(turn.text, {
+        agentId, attachments: turn.attachments, secretRedaction: turn.secretRedaction,
+        context: { ...readContext(), appWritten: true },
+      });
+    } finally {
+      submitting.current = false;
+      setSending(false);
+    }
+  };
 }
 
 function useQueueControls({ messages, update, redact, readContext, goals, conversationId }: { goals?: GoalFollowUp; conversationId?: string; readContext: ReadChatContext; messages: readonly HeldMessage[]; update: Update; redact?: RedactDraft }) {
@@ -75,7 +100,7 @@ function useQueueControls({ messages, update, redact, readContext, goals, conver
     }
   }
   useGoalFollowUp({ goals, conversationId, pane, submitting, send });
-  return { pane, messages, update, discard, send, sending, redact, retry, failed, setFailed, draftSize, setDraftSize };
+  return { pane, messages, update, discard, send, sending, redact, retry, takeOver: takeOverWith({ pane, submitting, setSending, readContext }), failed, setFailed, draftSize, setDraftSize };
 }
 
 const QueueContext = createContext<ReturnType<typeof useQueueControls> | null>(null);
@@ -169,11 +194,38 @@ export function useDesktopChatPane(options: UseChatPaneOptions): UseChatPaneResu
   };
 }
 
-export function ChatRetry({ busy, ui }: { busy: boolean; ui: QueueUi }) {
+/** The first other engine that is installed and signed in, looked up only once a reply has failed for its engine. */
+function useOtherEngine(failure: EngineFailure | null, readEngines: RetryUi['readEngines']) {
+  const [found, setFound] = useState<{ failure: EngineFailure; engine?: SetupEngine }>();
+  const reader = useRef(readEngines);
+  reader.current = readEngines;
+  useEffect(() => {
+    const read = reader.current;
+    if (!failure || !read) return undefined;
+    let live = true;
+    void read().then((engines) => {
+      if (live) setFound({ failure, engine: engines.find(({ id, status }) => status === 'ok' && id !== failure.agentId) });
+    }).catch((error: unknown) => { reportRendererFailure(error, 'workspace.setup.engines'); });
+    return () => { live = false; };
+  }, [failure]);
+  return found && found.failure === failure ? found.engine : undefined;
+}
+
+const noFailure = { subscribe: () => () => {}, get: () => null };
+
+export function ChatRetry({ busy, ui, failure = noFailure }: { busy: boolean; ui: RetryUi; failure?: Pick<EngineFailureSource, 'subscribe' | 'get'> }) {
   const t = ui.useT();
   const queue = useContext(QueueContext);
-  if (busy || !queue?.failed) return null;
-  return <button className="difm-button" type="button" disabled={queue.sending} onClick={() => void queue.retry()}>{t('Retry')}</button>;
+  const current = useSyncExternalStore(failure.subscribe, failure.get, failure.get);
+  const shown = !busy && queue?.failed ? queue : null;
+  const engine = useOtherEngine(shown ? current : null, ui.readEngines);
+  if (!shown) return null;
+  return <>
+    <button className="difm-button" type="button" disabled={shown.sending} onClick={() => void shown.retry()}>{t('Retry')}</button>
+    {current && engine && <button className="difm-button" type="button" disabled={shown.sending} onClick={() => void shown.takeOver({ agentId: engine.id, acted: current.acted, t })}>
+      {t('Continue with {engine}', { engine: engine.name })}
+    </button>}
+  </>;
 }
 
 function ChatLengthNote({ size, ui }: { size: number; ui: QueueUi }) {
