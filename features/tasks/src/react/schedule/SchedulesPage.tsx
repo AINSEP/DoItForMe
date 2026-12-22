@@ -43,7 +43,8 @@ function useSchedulePage({ ui, bridge, offset }: { bridge: SchedulesBridge; offs
     setError('');
     void ui.requestSchedule<T>(bridge, request).then(done).catch((error: unknown) => setError(taskError({ error }))).finally(() => setBusy(false));
   };
-  return { overview, context, error, busy, run, revision };
+  const retry = () => { setError(''); setRevision((previous) => previous + 1); };
+  return { overview, context, error, busy, run, revision, retry };
 }
 
 type RowActions = {
@@ -143,13 +144,15 @@ function PageArrows({ ui, label, previous, next }: { label: string; previous?: (
   </div>;
 }
 
-function ScheduleList({ ui, overview, offset, setOffset, ...row }: {
+function ScheduleList({ ui, overview, failed, retry, offset, setOffset, ...row }: {
+  failed: boolean; retry: () => void;
   recipeTitles?: ScheduleContext['recipeTitles']; overview: ScheduleOverview | undefined; offset: number; setOffset: (offset: number) => void; busy: boolean;
   edit: (schedule: DesktopSchedule) => void; showHistory: (schedule: DesktopSchedule) => void; act: (request: Request) => void;
 } & { ui: TaskUi }) {
   const { EmptyState, useFormats } = ui;
   const { t, number } = useFormats();
-  if (!overview) return <p role="status">{t('Loading schedules…')}</p>;
+  if (!overview) return failed ? <button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button>
+    : <p role="status">{t('Loading schedules…')}</p>;
   const { schedules, total = schedules.length } = overview;
   if (!total) return <EmptyState title={t('No schedules yet.')} />;
   return <section className="difm-schedule-list" aria-label={t('Saved schedules')}>
@@ -315,7 +318,7 @@ function SchedulesWorkspace({ ui, useScheduleWorkspaceHook = useScheduleWorkspac
     <div className="difm-schedules-layout">
       <div className="difm-schedule-section">
         <Proposals ui={ui} proposals={overview?.proposals ?? []} context={context} busy={busy} act={act} review={reviewScheduleProposal(run)} />
-        <ScheduleList ui={ui} recipeTitles={context.recipeTitles} overview={overview} offset={offset} setOffset={setOffset} busy={busy} act={act} edit={setEditor}
+        <ScheduleList ui={ui} recipeTitles={context.recipeTitles} overview={overview} failed={error !== ''} retry={workspace.retry} offset={offset} setOffset={setOffset} busy={busy} act={act} edit={setEditor}
           showHistory={({ id, name }) => { setFilter({ id, name }); onTabChange('history'); }} />
       </div>
       <ScheduleSidebar ui={ui} bridge={bridge} workspace={workspace} act={act} />

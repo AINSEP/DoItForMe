@@ -51,7 +51,11 @@ function MemoryItem({ entry, chats, ui, ...actions }: EntryActions & { chats: Me
 export function MemoryEntries({ view, onEdit, chats, ui }: { ui: MemoryUi; view: MemoryView; onEdit: EntryActions['onEdit']; chats: MemoryChats }) {
   const t = ui.useT();
   const { EmptyState } = ui;
-  if (view.readError) return <p role="alert">{t(view.readError)}</p>;
+  // A new filter object reads the same page again.
+  if (view.readError) return <>
+    <p role="alert">{t(view.readError)}</p>
+    <button type="button" className="difm-button" onClick={() => view.setFilter({ ...view.filter })}>{t('Retry')}</button>
+  </>;
   if (!view.data) return <p role="status">{t('Loading memory…')}</p>;
   const { entries, nextOffset } = view.data;
   const { filter, setFilter } = view;

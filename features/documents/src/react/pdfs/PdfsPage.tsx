@@ -18,6 +18,7 @@ function usePdfList(ui: DocumentsUi, { pdf, library }: Ports, revision: number) 
   const { libraryError } = ui;
   const [entries, setEntries] = useState<PdfListEntry[]>();
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
     let generation = 0;
@@ -33,8 +34,9 @@ function usePdfList(ui: DocumentsUi, { pdf, library }: Ports, revision: number) 
     const stopPdf = pdf.onChanged({ listener: read });
     const stopLibrary = library.onChanged({ listener: read });
     return () => { live = false; stopPdf(); stopLibrary(); };
-  }, [pdf, library, revision]);
-  return { entries, error };
+  }, [pdf, library, revision, attempt]);
+  const retry = () => { setError(''); setAttempt((current) => current + 1); };
+  return { entries, error, retry };
 }
 
 function SigningBadge({ ui, signing: { pending, fields, signedCopyId } }: Pick<PdfListEntry, 'signing'> & { ui: DocumentsUi }) {
@@ -217,10 +219,11 @@ function PdfRow({ ui, entry, ...tools }: { entry: PdfListEntry } & Omit<Paramete
   </li>;
 }
 
-function PdfResults({ ui, entries, query, ...tools }: { entries?: PdfListEntry[]; query: string } & Omit<Parameters<typeof EntryTools>[0], 'entry'> & { ui: DocumentsUi }) {
+function PdfResults({ ui, entries, query, retry, ...tools }: { entries?: PdfListEntry[]; query: string; retry?: () => void } & Omit<Parameters<typeof EntryTools>[0], 'entry'> & { ui: DocumentsUi }) {
   const { useT, EmptyState } = ui;
   const t = useT();
-  if (!entries) return <p role="status">{t('Loading PDFs…')}</p>;
+  if (!entries) return retry ? <button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button>
+    : <p role="status">{t('Loading PDFs…')}</p>;
   const needle = query.trim().toLowerCase();
   const shown = needle ? entries.filter(({ name }) => name.toLowerCase().includes(needle)) : entries;
   if (!shown.length) return <EmptyState title={entries.length ? t('No PDFs match your search') : t('No PDFs yet')}
@@ -262,7 +265,7 @@ function PdfOpen({ ui, id, signRoute, entry, notices, ...tools }: { id: string; 
 }
 
 /** The list and the drop zone, one tab each. A file dropped anywhere on the page still imports. */
-function PdfsHome({ ui, tab, entries, notices, imports, ...tools }: { ui: DocumentsUi; tab: PdfsTab; entries?: PdfListEntry[]; notices: string[]; imports: ReturnType<typeof useImports> } & Omit<Parameters<typeof EntryTools>[0], 'entry'>) {
+function PdfsHome({ ui, tab, entries, retry, notices, imports, ...tools }: { ui: DocumentsUi; tab: PdfsTab; entries?: PdfListEntry[]; retry?: () => void; notices: string[]; imports: ReturnType<typeof useImports> } & Omit<Parameters<typeof EntryTools>[0], 'entry'>) {
   const { useT, PageHeading, TabBar, TabPanel, Glyph, pageTab } = ui;
   const t = useT();
   const [query, setQuery] = useState('');
@@ -281,7 +284,7 @@ function PdfsHome({ ui, tab, entries, notices, imports, ...tools }: { ui: Docume
           <input type="search" aria-label={t('Search PDFs')} placeholder={t('Search by name')} maxLength={240} value={query}
             onChange={(event) => setQuery(event.target.value)} />
         </div>
-        <PdfResults ui={ui} entries={entries} query={query} {...tools} />
+        <PdfResults ui={ui} entries={entries} retry={retry} query={query} {...tools} />
       </div>}
     </TabPanel>
   </section>;
@@ -293,7 +296,7 @@ export default function PdfsPage(ports: Ports & { ui: DocumentsUi; usePdfListHoo
   const hash = usePageHash();
   const id = pdfIdFromHash(hash);
   const [revision, setRevision] = useState(0);
-  const { entries, error } = usePdfListHook(ui, ports, revision);
+  const { entries, error, retry } = usePdfListHook(ui, ports, revision);
   const action = usePageActionHook(ui, id);
   const imports = useImportsHook(ui, ports, action, () => {
     setRevision((current) => current + 1);
@@ -316,7 +319,7 @@ export default function PdfsPage(ports: Ports & { ui: DocumentsUi; usePdfListHoo
       if (!action.busy) imports.drop(Array.from(event.dataTransfer.files));
     }}>
     {id ? <PdfOpen ui={ui} id={id} signRoute={hash.split('?')[0]?.endsWith('/sign') === true} entry={entries?.find((entry) => entry.id === id)} notices={notices} {...tools} />
-      : <PdfsHome ui={ui} tab={pdfsTabFromHash(hash)} entries={entries} notices={notices} imports={imports} {...tools} />}
+      : <PdfsHome ui={ui} tab={pdfsTabFromHash(hash)} entries={entries} retry={error ? retry : undefined} notices={notices} imports={imports} {...tools} />}
     {dialog && <EntryDialog ui={ui} dialog={dialog} ports={ports} close={() => choose(undefined)} done={done} />}
   </div>;
 }

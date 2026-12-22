@@ -69,16 +69,26 @@ function DeckListHeading({ ui, drop, library, create }: { ui: DocumentsUi; drop:
   </>;
 }
 
+function DeckListError({ ui, error, loaded, retry }: { ui: DocumentsUi; error: string; loaded: boolean; retry: () => void }) {
+  const { useT } = ui;
+  const t = useT();
+  if (!error) return null;
+  return <>
+    <p role="alert">{t(error)}</p>
+    {!loaded && <button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button>}
+  </>;
+}
+
 function DeckList({ ui, useDeckListHook = useDeckList, usePresentationDropHook = usePresentationDrop, bridge }: { bridge: OfficeBridge } & { ui: DocumentsUi; useDeckListHook?: typeof useDeckList; usePresentationDropHook?: typeof usePresentationDrop }) {
   const { useT, EmptyState } = ui;
   const t = useT();
-  const { value: decks, error } = useDeckListHook(bridge.decks);
+  const { value: decks, error, retry } = useDeckListHook(bridge.decks);
   const { library } = bridge;
   const drop = usePresentationDropHook(ui, library);
   const [creating, setCreating] = useState(false);
   return <section className="difm-deck-list" {...drop.handlers}>
     <DeckListHeading ui={ui} drop={drop} library={library} create={() => setCreating(true)} />
-    {error && <p role="alert">{t(error)}</p>}
+    <DeckListError ui={ui} error={error} loaded={decks !== undefined} retry={retry} />
     <PresentationDropStatus ui={ui} drop={drop} />
     {library && <ImportedPresentations ui={ui} library={library} />}
     {decks ? (decks.length ? <ul>{decks.map((deck) => <DeckTile ui={ui} key={deck.id} deck={deck} />)}</ul>
