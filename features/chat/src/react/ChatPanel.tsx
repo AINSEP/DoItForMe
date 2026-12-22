@@ -14,7 +14,7 @@ import { redactChatCredentials } from '@difm/contracts';
 import type { createChatTransport } from './chat-transport.js';
 import type { useAgentInventory } from './use-agent-inventory.js';
 import type { useAgentPicker } from './use-agent-picker.js';
-import type { useSessionChats } from './use-session-chats.js';
+import { sampleStep, type useSessionChats } from './use-session-chats.js';
 import { focusMessage } from './ChatHistorySearch.js';
 import type { HistoryUi } from './PastChats.js';
 import type { RedactDraft } from './chat-actions.js';
@@ -214,9 +214,11 @@ type Sample = { prompt: string };
 function useSampleChat({ sample, session, busy }: { sample?: Sample; session: Session; busy: boolean }) {
   const handled = useRef<Sample | undefined>(undefined);
   useEffect(() => {
-    if (!sample || handled.current === sample || busy || session.loading) return;
+    if (!sample || handled.current === sample) return;
+    const step = sampleStep({ prompt: sample.prompt, busy, loading: session.loading, empty: !session.messages.length });
+    if (step === 'wait') return;
     handled.current = sample;
-    session.createSample(sample.prompt);
+    if (step === 'create') session.createSample(sample.prompt);
   }, [sample, busy, session]);
 }
 
