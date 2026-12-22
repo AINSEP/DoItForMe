@@ -25,6 +25,7 @@ import type { RendererSlots } from './composition/slots.ts';
 import type { AssistantAction } from '../contracts/assistant-context.ts';
 import { pluginTranslator } from './i18n/plugin-text.ts';
 import { ApiKeysLauncher } from './composition/vault-ui.tsx';
+import { CommandPaletteLauncher } from './composition/command-palette.tsx';
 import { AppSidebar } from './components/AppSidebar.tsx';
 import { CommandPrompts } from './components/CommandPrompts.tsx';
 import { hasWorkspaceModal, useWorkspaceModalFocus } from './components/workspace-overlay-focus.ts';
@@ -131,7 +132,8 @@ export function App({ model: baseModel, bridge, slots, recovery = rendererRecove
         <AppSidebar groups={model.groups} activeId={sidebarId} preferences={presentation.sidebar} calendar={calendar} viewingFile={fileViewer} version={version} />
         <main className="difm-main" data-chat-page={chatPage} data-dock-side={placement.side} id="main-content" tabIndex={-1}>
           <WorkspacePageColumn {...{ bridge, presentation, chatPage, drawerOpen, dock, placement }} approvalSlot={setApprovalSlot} slots={slots}
-            keys={<PageBarKeys bridge={bridge} managed={() => { if (activeId === 'secrets') refreshSecrets((current) => current + 1); }} />}>
+            keys={<PageBarKeys bridge={bridge} groups={model.groups} chatPage={chatPage} toggle={dock.toggle} draft={draftExample}
+              managed={() => { if (activeId === 'secrets') refreshSecrets((current) => current + 1); }} />}>
             <WorkspaceContent {...{ activeId, panel, recovery, secretsVersion, viewer, hasFilePage, bridge, saved }} draftExample={chat ? draftExample : undefined}
               tasks={{ types, error: taskNavError }} settings={{ ...presentation, inventory, version, audioState, openSetup, slots }} />
           </WorkspacePageColumn>
@@ -246,7 +248,14 @@ function useLegacyOfficeRoute() {
   }, []);
 }
 
-function PageBarKeys({ bridge, managed }: { bridge?: DifmBridge; managed: () => void }) {
-  return bridge?.apiKeys
-    ? <ApiKeysLauncher bridge={bridge.apiKeys} openLink={bridge.chat.openPublicLink} managed={managed} /> : null;
+/** The page bar's search (command palette) and API keys buttons. */
+function PageBarKeys({ bridge, managed, groups, chatPage, toggle, draft }: {
+  bridge?: DifmBridge; managed: () => void; groups: NavModel<PageContent>['groups']; chatPage: boolean;
+  toggle: ReturnType<typeof useChatDock>['toggle']; draft: ReturnType<typeof useExampleDraft>;
+}) {
+  return <>
+    <CommandPaletteLauncher groups={groups} calendar={bridge?.calendar} commandBridge={Boolean(bridge?.commands)}
+      newChat={bridge?.chat ? () => draft('') : undefined} toggleAssistant={chatPage ? undefined : () => toggle()} />
+    {bridge?.apiKeys ? <ApiKeysLauncher bridge={bridge.apiKeys} openLink={bridge.chat.openPublicLink} managed={managed} /> : null}
+  </>;
 }
