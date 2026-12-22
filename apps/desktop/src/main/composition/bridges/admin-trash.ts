@@ -28,7 +28,7 @@ export function wireTrashCollections({ db, trash, library, chats, runs, publishC
     tasks: () => publishChange({ channel: TASK_CHANNELS.changed }),
     views: () => publishChange({ channel: viewChannels.changed }),
   } });
-  bindChatTrash({ db: chats.db, trash, protectedChat: runs.protectedChat,
+  bindChatTrash({ db: chats.db, trash, protectedChats: runs.protectedChats,
     changed: () => { publishChange({ channel: CHAT_CHANNELS.historyChanged }); publishChange({ channel: scheduleChangedChannel }); } });
   const cleanupLibrary = bindLibraryTrash({ db, library: library.library, changed: libraryDocumentChanged({ publishChange }),
     register: (options) => registerTrashTable(trash, 'library', db, 'library_items', options),
