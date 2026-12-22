@@ -32,7 +32,7 @@ type Resources = RunCommandResources & { autoPlugins: ReturnType<typeof slices.e
 export function bindRunCommands({ integrations, workspace, library, credentialRequests, communication, schedules, autoPlugins }: Resources): CommandRunBinding {
   const { commands: { registry }, tasks, packages, skills, mcp, confirm, cards, secrets } = integrations;
   const { pluginTools, views, notes, memory } = workspace;
-  const { messaging, phoneArtifacts } = communication;
+  const { messaging, phoneArtifacts, report } = communication;
   const read = bindPublicWeb(createNodeGuardedHttpPorts({}));
   return ({ scopeOf, stop, externalWritesAllowed }) => {
     const pages = bindChatPages({ scopeOf, library, views: { ...views, openPage: (route) => integrations.commands.navigate({ page: route.slice(2) }) } });
@@ -55,7 +55,7 @@ export function bindRunCommands({ integrations, workspace, library, credentialRe
         ...buildWebTools({ read, active: ({ runId }) => Boolean(chatForRun(runId)),
           log: ({ runId, origin, status }) => console.info('[difm] public GET', { runId, origin, status }) })]),
       commandContribution('secrets-vault', [credentialRequests.definition]),
-      commandContribution('messaging-notify', slices.messagingNotify.messagingCommands({ messaging, confirm, externalWritesAllowed, phoneArtifacts, scopeOf, library })),
+      commandContribution('messaging-notify', slices.messagingNotify.messagingCommands({ messaging, confirm, externalWritesAllowed, phoneArtifacts, scopeOf, library, report })),
       commandContribution('schedules', slices.schedules.scheduleCommands({ schedules })),
       commandContribution('memory', memory.tools(chatForRun)),
       commandContribution('library-media', slices.libraryMedia.libraryCommands({ library, tasks, packages, scopeOf, stickies: notes.stickies })),
