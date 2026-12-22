@@ -13,6 +13,7 @@ export const authoredCommandExamples: Readonly<Record<string, unknown>> = {
   "chat.delete": {"id":"Example"},
   "chat.excludeAgentPlugins": {"conversationId":"Example","excluded":[]},
   "chat.history": {"conversationId":"Example"},
+  "chat.usage": {},
   "chat.rename": {"id":"Example","title":"Example"},
   "chat.setSelection": {"agentId":"Example"},
   "collection.query": {"collection":"00000000-0000-4000-8000-000000000001"},

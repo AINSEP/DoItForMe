@@ -4423,6 +4423,12 @@
         "deck.undo"
       ]
     },
+    "ipc difm:commands:invoke/chat.usage": {
+      "tools": [
+        "chat.usage"
+      ],
+      "note": "Settings, AI agent: the closed Chat usage section reads the same totals."
+    },
     "ipc difm:commands:invoke/diagnostics.memory.get": {
       "tools": ["diagnostics.memory.get"],
       "note": "Settings-wheel memory summary and process breakdown. The assistant reads the same local process tree."

@@ -10,7 +10,7 @@ import { approvalAnswer, approvalTool, type ApprovalNotice } from '@difm/contrac
 import { redactSecrets } from '@difm/contracts';
 import { emptyInput, jsonOutput, command, nativeOutput } from './command.js';
 import type { ChatCommandCaller as CommandCaller, ChatCommandRegistrar } from './command.js';
-import type { ChatConversation, ChatReference, ChatSearchHit } from '@difm/contracts';
+import type { ChatConversation, ChatReference, ChatSearchHit, ChatUsage } from '@difm/contracts';
 import type { ChatMessage } from '@jini-ai/chat';
 import { chatReferencesInput, chatReferenceGrant, chatSearchInput } from './chat-inputs.js';
 
@@ -36,6 +36,7 @@ const exclusions = z.strictObject({ conversationId: z.string().min(1).max(200), 
 type Ports = {
   ready: Promise<{ autoPlugins?: { exclusions(id: string): readonly string[]; exclude(input: { conversationId: string; excluded: string[] }): unknown } }>;
   search?: (input: z.output<typeof chatSearchInput>) => ChatSearchHit[];
+  usage?: (input: { conversationId?: string }) => Promise<ChatUsage>;
   historyReady?: Promise<unknown>;
   conversations: {
     list(input: Record<string, never>): readonly ChatConversation[] | Promise<readonly ChatConversation[]>;
@@ -146,6 +147,12 @@ function registerHistory({ ready, registry, chat, conversations, historyReady, t
     } }));
 }
 
+function registerUsage({ registry, historyReady, usage }: Ports) {
+  if (usage) registry.register(command({ output: jsonOutput, id: 'chat.usage', input: z.strictObject({ conversationId: chatId.optional() }), risk: 'read',
+    description: 'Total the AI usage of saved chats: tokens and any engine-reported cost, today and over 7 and 30 days, split by engine and model, plus per chat.\nUse when: the user asks how much AI usage, how many tokens or what cost a chat or a recent period has taken.\nDon\'t use when: reading the messages of a chat — use chat.history instead; or choosing the chat engine.\nArguments: conversationId (optional chat ID from chat.list; limits every total to that chat and reports it over all time).\nReturns: today, sevenDays, thirtyDays and chats, each with turns, turnsWithoutTokens (turns the token totals leave out), inputTokens, outputTokens, cachedTokens, costTurns and costUsd when an engine reported a cost (an estimate from the engine, not a bill).\nSide effects: None; read-only.\nFails when: conversationId fails validation (INPUT) or the command is unavailable (UNAVAILABLE).\nKeywords: token usage, AI cost, how much have I used.\nExamples: "How many tokens did I use this week?"; "What has this chat cost so far?"',
+    apply: async (input) => { await historyReady; return usage(input); } }));
+}
+
 type Files = Pick<ChatFilesBridge, 'upload' | 'resolve'> & {
   references: (input: z.output<typeof chatReferencesInput>) => unknown;
   openPublicLink: (url: unknown) => Promise<void>;
@@ -173,6 +180,7 @@ export function registerChatCommands(ports: Ports) {
     description: 'Redact detected secrets and credentials from a text string.\nUse when: the renderer scrubs pasted or outgoing chat text for API keys, tokens, or passwords.\nDon\'t use when: managing stored vault secrets — use secrets tools instead.\nArguments: text (string up to MAX_CHAT_PROMPT_LENGTH chars).\nReturns: Redacted text result from redactSecrets.\nSide effects: None; pure read-only transformation, UI-only.\nFails when: Called by an agent (HUMAN_REQUIRED) or text exceeds MAX_CHAT_PROMPT_LENGTH (INPUT).\nKeywords: redact secrets, scrub credentials, mask API key.\nExamples: "Hide any API keys in this text before sending"; "Scrub passwords from this snippet."', apply: ({ text }) => redactSecrets({ input: text }) }));
   registerApprovals(ports);
   registerHistory(ports);
+  registerUsage(ports);
 }
 
 export function registerChatReferenceCommands({ registry, get, updateGrants }: {

@@ -181,6 +181,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'calendar.moveTask': 'Change a task due date on the calendar. Supply the task UUID and an ISO date.',
 
   'chat.history': 'Load the current conversation transcript. An agent cannot read another conversation by ID here.',
+  'chat.usage': 'Totals of tokens and engine-reported cost. Always say when turnsWithoutTokens is above zero, and never present costUsd as a bill.',
   'chat.rename': 'Change one conversation title using its chat ID. Supply a nonblank title.',
   'chat.delete': 'Move a conversation and its transcript to Trash by chat ID.',
   'chat.excludeAgentPlugins': 'Change plugin exclusions for one chat. Send the full list or an empty array to re-enable all.',
