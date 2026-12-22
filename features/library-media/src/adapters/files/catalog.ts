@@ -5,6 +5,7 @@ import { isSourceText, libraryFileHref } from '@difm/contracts/files';
 import type { FileEntry, FileItemType, FileKindLabel, FilePreviewKind } from '@difm/contracts/files';
 import type { OfficeItem } from '@difm/contracts';
 import { officeFileKind, officeHref } from '@difm/contracts';
+import { CommandRefusal } from '@difm/commands';
 
 type Entry = Omit<FileEntry, 'folderId'> & { revision?: string | number };
 const can = (rename: boolean, duplicate: boolean, remove: boolean) => ({ rename, duplicate, delete: remove });
@@ -123,7 +124,7 @@ export function createFileCatalog({ db, library, officeItem, visibility, report 
   };
   const find = (key: string) => {
     const item = lookup(key);
-    if (!item) throw new Error('This item is unavailable.');
+    if (!item) throw new CommandRefusal('INPUT', 'This item is unavailable.');
     return item;
   };
   return { list, lookup, find };
