@@ -17,7 +17,7 @@
 .difm-scan-range small { grid-column: 1 / -1; }
 .difm-scan-column { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
 .difm-scan-column-head { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; min-height: var(--control-size-sm); font-size: var(--text-sm); }
-.difm-scan-column-head .difm-icon-button { width: var(--control-size-sm); height: var(--control-size-sm); }
+.difm-scan-column-head .difm-icon-button { width: var(--control-size); height: var(--control-size); }
 .difm-scan-column :is(.difm-scan-wide) { grid-column: 1 / -1; }
 .difm-scan-cell { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--r-md); }
 .difm-scan-body .difm-scan-check { display: flex; align-items: center; gap: var(--space-1-5); }
