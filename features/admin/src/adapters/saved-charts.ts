@@ -1,4 +1,4 @@
-import { createCanvasHistory } from './canvas-history.ts';
+import { createCanvasHistory, type CanvasHistory } from './canvas-history.ts';
 import { createHash } from 'node:crypto';
 import { transaction } from '@difm/storage/transaction';
 import { CommandRefusal, StaleInverseError, withCommandUndo } from '@difm/commands';
@@ -16,7 +16,6 @@ export type ChartViews = {
   /** Puts edited data into an already pinned view. The view keeps the name it was pinned under. */
   show: (id: string, chart: ReturnType<typeof chartData>) => void;
 };
-type CanvasHistory = ReturnType<typeof createCanvasHistory>;
 type Ports = { db: DatabaseSync; changed: () => void; newId: () => string; views: ChartViews };
 
 function prepareRecords({ db, newId }: Pick<Ports, 'db' | 'newId'>) {

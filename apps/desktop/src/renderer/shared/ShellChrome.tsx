@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useSyncExternalStore, type ReactNode, type Ref } from 'react';
 import { useT } from '@jini-ai/ui';
+import { reportRendererFailure } from '@difm/chat/react';
 import type { PageHistoryDirection } from '../../contracts/commands.ts';
 import { invoke } from '../bridge.ts';
 import { readPageHistory, stepPageHistory, subscribePageHistory } from '../page-history.ts';
@@ -30,8 +31,12 @@ function historyShortcut(event: KeyboardEvent): PageHistoryDirection | undefined
 
 /** One step for the arrow buttons and the command palette, through the command the AI uses. */
 export function runPageStep(direction: PageHistoryDirection, commandBridge: boolean) {
-  if (commandBridge) void invoke(direction === 'back' ? 'navigation.back' : 'navigation.forward', {}).catch(() => {});
-  else stepPageHistory(direction);
+  if (!commandBridge) {
+    stepPageHistory(direction);
+    return;
+  }
+  void invoke(direction === 'back' ? 'navigation.back' : 'navigation.forward', {})
+    .catch((error: unknown) => reportRendererFailure(error, 'Step through page history'));
 }
 
 /** The click goes through navigation.reload, the same command the AI uses; without the bridge it reloads directly. */

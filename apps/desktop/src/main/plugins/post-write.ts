@@ -104,6 +104,11 @@ function advisory({ audit, plugin, input, result }: Pick<HookPorts, 'audit'> & {
   return notes;
 }
 
+/** Records a check that did not run, unless the turn itself was stopped. */
+function reportUnrun({ report }: HookPorts, { signal }: Inspect, error: unknown) {
+  if (!signal?.aborted) report?.({ operation: 'plugins.post_write', error });
+}
+
 export function bindPostWrite(ports: HookPorts) {
   return async (input: Inspect) => {
     const notes: string[] = [];
@@ -115,8 +120,7 @@ export function bindPostWrite(ports: HookPorts) {
         if (messages.length) notes.push(plugin.name + ' · ' + messages.join(' '));
       } catch (error) {
         /* Advisory hooks leave the result of a completed write intact. */
-        // The check that did not run is recorded.
-        if (!input.signal?.aborted) ports.report?.({ operation: 'plugins.post_write', error });
+        reportUnrun(ports, input, error);
       }
     }
     return notes.length ? notes.join(' ') : undefined;

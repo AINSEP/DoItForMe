@@ -53,11 +53,14 @@ const historyText = {
   redo: { empty: 'Nothing to redo.', changed: 'Not redone. This chart changed since then.', failed: 'Could not redo.' },
 } as const;
 
+type ShowToast = ReturnType<typeof useToast>['show'];
+const showFailure = (show: ShowToast, message: string) => () => show({ message });
+
 function useCardActions(ui: PlaygroundUi, canvas: CanvasCommands, cards: CanvasCard[], place: (id: string, next: Place) => void) {
   const { t } = ui;
   const toasts = useToast();
   const [saving, setSaving] = useState<CanvasCard>();
-  const fail = (message: string) => () => toasts.show({ message });
+  const fail = (message: string) => showFailure(toasts.show, message);
   const actions: CardActions = {
     commit: (card, dropped) => {
       const next = freePlace(dropped, cards.filter(({ id }) => id !== card.id));
@@ -77,7 +80,7 @@ function useCardActions(ui: PlaygroundUi, canvas: CanvasCommands, cards: CanvasC
     void canvas[direction]().then(({ status }) => {
       if (status === 'empty' || status === 'changed') show({ message: t(text[status]) });
       else hide();
-    }).catch(() => show({ message: t(text.failed) }));
+    }).catch(showFailure(show, t(text.failed)));
   }, [canvas, t, show, hide]);
   useHistoryKeys(travel);
   const saveNotes = async (notes: ChartNotes) => {
