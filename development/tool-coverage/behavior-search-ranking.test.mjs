@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { descriptionTail } from '../../apps/desktop/src/main/commands/description-tail.ts';
 import { createFixture } from './fixture.mjs';
 import { coverageTests } from './record.mjs';
 
@@ -74,22 +75,16 @@ test('compare SQLite and in-memory ranking in both chat layouts', ['search_tools
   }
 });
 
-// The quoted phrases that close a description's "Examples:" part.
-function examplePhrases(description) {
-  const start = description.lastIndexOf('Examples:');
-  return start === -1 ? [] : [...description.slice(start).matchAll(/"([^"]+)"/gu)].map(([, phrase]) => phrase);
-}
-
 async function findabilityMisses(call, ids) {
   const misses = [];
   const external = [];
   let searched = 0;
   for (const id of ids) {
     const { description = '' } = await call('describe_tool', { id });
-    const phrases = examplePhrases(description);
+    const { phrases } = descriptionTail(description);
     // Another server wrote an mcp__ description, so we cannot require examples in it.
     if (!phrases.length && id.startsWith('mcp__')) external.push(id);
-    else if (!phrases.length) misses.push(`${id}: no quoted "Examples:" phrases`);
+    else if (!phrases.length) misses.push(`${id}: no quoted example requests`);
     for (const query of phrases) {
       const hits = await call('search_tools', { query, limit: 5 });
       const rank = hits.findIndex((hit) => hit.id === id);
