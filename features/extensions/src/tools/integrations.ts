@@ -13,11 +13,10 @@ function holdsSecret(input: McpSourceInput) {
 }
 
 function addCommand(mcp: ExternalMcp) {
-  const id = 'integration.add';
-  const definition = command({ output: jsonOutput, id, description: addDescription,
+  const definition = command({ output: jsonOutput, id: 'integration.add', description: addDescription,
     input: mcpSourceInput, inputSchema: { type: 'object', ...z.toJSONSchema(mcpSourceInput) }, risk: 'external',
     approvalCopy: { title: 'Add an MCP server?', summary: 'Saves this server and connects now. A local server runs the command on this computer.', actionVerb: 'Add server' },
-    approvalBinding: revisionBinding('1', id, mcpSourceInput, () => 'new'), apply: mcp.add });
+    approvalBinding: revisionBinding('1', 'integration.add', mcpSourceInput, () => 'new'), apply: mcp.add });
   return { ...definition, prepare: (raw: unknown, caller: CommandCaller) => {
     const parsed = mcpSourceInput.safeParse(raw);
     // Refuse before the approval card: a key typed as an argument would be shown and stored in the clear.
