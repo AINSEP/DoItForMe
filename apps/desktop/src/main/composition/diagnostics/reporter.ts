@@ -39,8 +39,8 @@ function safeException(error: unknown, exactSecrets: readonly string[] | undefin
   const clean = redactSecrets({ input: [message.slice(0, 4096), stack.slice(0, 16_384)].join('\n') }, { redactPii: true, exactSecrets });
   const frames = clean.split('\n').filter((line) => /^\s+at /u.test(line))
     .flatMap((line) => /:(\d{1,7}):(\d{1,7})\)?$/u.exec(line)?.[0] ?? []).slice(0, 12);
-  const safe = new Error('DIFM diagnostic incident');
-  safe.stack = ['DIFM diagnostic incident', ...frames.map((frame) => '    at <redacted>' + frame.replace(/\)$/u, ''))].join('\n');
+  const safe = new Error('Do It For Me diagnostic incident');
+  safe.stack = ['Do It For Me diagnostic incident', ...frames.map((frame) => '    at <redacted>' + frame.replace(/\)$/u, ''))].join('\n');
   return safe;
 }
 

@@ -131,7 +131,7 @@ export const pdfEs = {
   'Adopt signature and initials': 'Adoptar firma e iniciales',
   'Full name': 'Nombre completo',
   'Signature method': 'Método de firma',
-  'Save as my reusable appearance in this DIFM profile': 'Guardar mi firma e iniciales para reutilizarlas en este perfil de DIFM',
+  'Save as my reusable appearance in this Do It For Me profile': 'Guardar mi firma e iniciales para reutilizarlas en este perfil de Do It For Me',
   'Adopt': 'Adoptar',
   'Signer': 'Firmante',
   'Signer’s full name': 'Nombre completo del firmante',

@@ -15,7 +15,7 @@
       "i18n": {
         "es": {
           "Receive owner messages and send approved messages through WhatsApp Business Cloud API.": "Recibe mensajes del propietario y envía mensajes aprobados mediante la API de WhatsApp Business Cloud.",
-          "Send owner messages to DIFM from a paired private chat and approve outbound sends in the desktop app.": "Envía mensajes del propietario a DIFM desde un chat privado vinculado y aprueba los envíos en la aplicación de escritorio.",
+          "Send owner messages to Do It For Me from a paired private chat and approve outbound sends in the desktop app.": "Envía mensajes del propietario a Do It For Me desde un chat privado vinculado y aprueba los envíos en la aplicación de escritorio.",
           "Read the WhatsApp channel-setup skill. Paste a one-line JSON object with phoneNumberId, accessToken, appSecret, and verifyToken.": "Lee la habilidad de configuración del canal de WhatsApp. Pega un objeto JSON en una línea con phoneNumberId, accessToken, appSecret y verifyToken.",
           "WhatsApp Cloud API credentials": "Credenciales de la API de WhatsApp Cloud",
           "business number": "número de empresa",
@@ -35,7 +35,7 @@
           "port": 8188,
           "signatureHeader": "x-hub-signature-256"
         },
-        "description": "Start DIFM runs, receive files and notifications, and review actions in one paired private chat.",
+        "description": "Start Do It For Me runs, receive files and notifications, and review actions in one paired private chat.",
         "credentialInstructions": "Read the WhatsApp channel-setup skill. Paste a one-line JSON object with phoneNumberId, accessToken, appSecret, and verifyToken.",
         "credentialLabel": "WhatsApp Cloud API credentials",
         "accountLabel": "business number",

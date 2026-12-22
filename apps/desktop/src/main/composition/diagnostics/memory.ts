@@ -89,7 +89,7 @@ function processRole(row: ProcessUsage, ownPid: number, appKind: 'main' | 'brows
 
 async function sampleTree({ platform, appKind, electronMetrics, previous }: ReadingPorts & { previous: Map<number, CpuSample> }) {
   const usages = await readProcessTree(process.pid, platform);
-  if (!usages.length) throw new Error('Process inventory did not contain DIFM.');
+  if (!usages.length) throw new Error('Process inventory did not contain Do It For Me.');
   const at = performance.now();
   const electron = electronMetrics?.() ?? [];
   const kinds = new Map(electron.map(({ pid, type }) => [pid, type]));

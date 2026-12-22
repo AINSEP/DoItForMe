@@ -33,7 +33,7 @@ export function bindBrowserSelection({ modes, shared, unshareableOrigin }: {
       }
       const target = shared?.origin();
       if (!shared || !target) return { status: 'unavailable', instruction:
-        'The DIFM Chrome extension is not sharing a tab. Open the site in your Chrome, choose Share this tab in the DIFM extension and approve the share in DIFM.' };
+        'The Do It For Me Chrome extension is not sharing a tab. Open the site in your Chrome, choose Share this tab in the Do It For Me extension and approve the share in Do It For Me.' };
       return modes.router.perform({ mode, target, operation: `tab.${operation}`, caller, existingGrant: true },
         () => shared[operation](step));
     },

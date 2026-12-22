@@ -111,7 +111,7 @@ export function replyHeaders(context) {
       !value.references.every(messageId)) throw new Error('Invalid email thread.');
   const original = subject(value.subject);
   return {
-    subject: original ? (/^re:/iu.test(original) ? original : `Re: ${original}`) : 'Re: DIFM',
+    subject: original ? (/^re:/iu.test(original) ? original : `Re: ${original}`) : 'Re: Do It For Me',
     inReplyTo: value.id, references: [...new Set([...value.references, value.id])],
   };
 }

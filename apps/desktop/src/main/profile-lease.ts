@@ -7,7 +7,7 @@ type Mode = 'Desktop' | 'Browser';
 
 export class ProfileInUse extends Error {
   constructor({ userData, record }: { userData: string; record: DirectoryRunningRecord }) {
-    super(`DIFM ${record.app} (PID ${record.pid}) is already using ${userData}. Close it or set DIFM_USER_DATA_DIR to a different folder.`);
+    super(`Do It For Me ${record.app} (PID ${record.pid}) is already using ${userData}. Close it or set DIFM_USER_DATA_DIR to a different folder.`);
     this.record = record;
   }
   readonly record: DirectoryRunningRecord;
@@ -19,7 +19,7 @@ export function claimProfile({ userData, mode }: { userData: string; mode: Mode 
   mkdirSync(userData, { recursive: true, mode: 0o700 });
   const filePath = path.join(realpathSync(userData), '.difm-running.json');
   const file = createDurableJsonFile({ ...ports, filePath, notices: {
-    prefix: 'DIFM profile', lockTimeout: () => `Timed out claiming DIFM data at ${userData}.`,
+    prefix: 'Do It For Me profile', lockTimeout: () => `Timed out claiming Do It For Me data at ${userData}.`,
   } }, { staleMs: Infinity });
   const lock = createDirectoryRunningLock({ file, isAlive: ports.process.isAlive,
     remove: () => rmSync(filePath, { force: true }) },

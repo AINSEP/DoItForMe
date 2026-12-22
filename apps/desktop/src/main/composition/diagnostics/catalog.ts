@@ -39,13 +39,13 @@ const codes = {
   DIFM_APPROVAL_EXPIRED: sentence(403, { message: 'Nobody answered the proposal in time, so nothing ran.', action: 'Ask again if the change is still wanted.' }),
   DIFM_APPROVAL_MISSING: sentence(403, { message: 'The proposal was not approved, so nothing ran.', action: 'Check with the owner before asking again.' }),
   DIFM_CANCELLED: sentence(409, { message: 'The action was cancelled.', action: 'Start it again if you still want the change.' }),
-  DIFM_UNTRUSTED: sentence(403, { message: 'This request is not from the trusted workspace.', action: 'Reopen the local DIFM window or tab.' }),
+  DIFM_UNTRUSTED: sentence(403, { message: 'This request is not from the trusted workspace.', action: 'Reopen the local Do It For Me window or tab.' }),
   DIFM_ERROR_DETAILS_OFF: sentence(403, { message: 'AI access to recent error details is turned off in Settings.', action: 'Enable it under Settings → Privacy or request approval to change aiErrorDetails.' }),
   DIFM_NOT_FOUND: sentence(404, { message: 'That error ID is not in the local log.', action: 'List recent errors and check the ID.' }),
   DIFM_NO_LIVE_PAGE: sentence(409, { message: 'This chat has no live workspace page.', action: 'Open the in-app assistant beside the page and ask again.' }),
   DIFM_BODY: sentence(400, { message: 'The request body could not be read.', action: 'Check its format and try again.' }),
-  DIFM_NO_TAB: sentence(409, { message: 'This DIFM tab is no longer connected.', action: 'Reload this tab and try again.' }),
-  DIFM_NO_ROUTE: sentence(404, { message: 'This DIFM route is no longer available.', action: 'Open it from the workspace again.' }),
+  DIFM_NO_TAB: sentence(409, { message: 'This Do It For Me tab is no longer connected.', action: 'Reload this tab and try again.' }),
+  DIFM_NO_ROUTE: sentence(404, { message: 'This Do It For Me route is no longer available.', action: 'Open it from the workspace again.' }),
   DIFM_STARTING: sentence(503, { message: 'The local workspace is not ready.', action: 'Wait briefly, then reopen the workspace.' }),
   DIFM_CALENDAR_NOT_FOUND: sentence(404, { message: 'The calendar event is no longer available.', action: 'Refresh Calendar or look in Trash.' }),
   DIFM_CALENDAR_CHANGED: sentence(409, { message: 'The calendar event changed.', action: 'Refresh and review the latest changes.' }),
@@ -86,8 +86,8 @@ export const catalog = createErrorCatalog({
 
 export function catalogStartupCopy(profileInUse: boolean) {
   return profileInUse
-    ? '[DIFM_PROFILE_IN_USE] Close the other DIFM instance or select a different data folder.'
-    : '[DIFM_STARTUP] Check that the local port and DIFM data folder are available, then reopen DIFM.';
+    ? '[DIFM_PROFILE_IN_USE] Close the other Do It For Me instance or select a different data folder.'
+    : '[DIFM_STARTUP] Check that the local port and Do It For Me data folder are available, then reopen Do It For Me.';
 }
 
 export function catalogStallWriteFailure(error: unknown) {
