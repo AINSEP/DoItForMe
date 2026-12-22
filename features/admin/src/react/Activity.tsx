@@ -1,7 +1,7 @@
 import type { AdminUi } from './ports.ts';
 import { useEffect, useId, useState, type FormEvent } from 'react';
-import { activityApprovals, activityOutcomes, activityRisks, activitySources, type ActivityBridge, type ActivityQuery } from '@difm/contracts';
-import { ActivityTable } from './ActivityTable.tsx';
+import { activityApprovals, activityOutcomes, activityRisks, activitySources, type ActivityBridge, type ActivityQuery, type ActivityRow } from '@difm/contracts';
+import { ActivityTable, principalName } from './ActivityTable.tsx';
 import './activity.css';
 
 const labels: Record<string, string> = {
@@ -13,16 +13,26 @@ const labels: Record<string, string> = {
   'timed-out': 'Timed out', cancelled: 'Cancelled',
 };
 
-function FilterSelect({ ui, label, name, values }: { label: string; name: string; values: readonly string[] } & { ui: AdminUi }) {
+type Seen = { tool: string[]; principal: string[] };
+
+/** Choices only ever grow: filtering narrows the loaded rows, and the picked choice must not vanish with them. */
+function withSeen(seen: Seen, rows: readonly ActivityRow[]): Seen {
+  const add = (known: string[], values: string[]) => [...new Set([...known, ...values])].filter(Boolean).sort();
+  return { tool: add(seen.tool, rows.map(({ tool }) => tool)), principal: add(seen.principal, rows.map(({ principal }) => principal)) };
+}
+
+function FilterSelect({ ui, label, name, values, text = (value) => labels[value] ?? value }: {
+  label: string; name: string; values: readonly string[]; text?: (value: string) => string;
+} & { ui: AdminUi }) {
   const { useT } = ui;
   const t = useT();
   return <label>{label}<select name={name} defaultValue="">
     <option value="">{t('Any')}</option>
-    {values.map((value) => <option key={value} value={value}>{t(labels[value] ?? value)}</option>)}
+    {values.map((value) => <option key={value} value={value}>{t(text(value))}</option>)}
   </select></label>;
 }
 
-function ActivityFilters({ ui, view, apply }: { view: ActivityQuery['view']; apply: (query: ActivityQuery) => void } & { ui: AdminUi }) {
+function ActivityFilters({ ui, view, seen, apply }: { view: ActivityQuery['view']; seen: Seen; apply: (query: ActivityQuery) => void } & { ui: AdminUi }) {
   const { useT, Glyph } = ui;
   const t = useT();
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -31,8 +41,8 @@ function ActivityFilters({ ui, view, apply }: { view: ActivityQuery['view']; app
     apply({ ...filters, view });
   };
   return <form className="difm-card difm-activity-filters" onSubmit={submit} onReset={() => apply({ view })}>
-    <label>{t('Tool')}<input name="tool" maxLength={120} /></label>
-    <label>{t('Principal')}<input name="principal" maxLength={120} /></label>
+    <FilterSelect ui={ui} label={t('Tool')} name="tool" values={seen.tool} text={(value) => value} />
+    <FilterSelect ui={ui} label={t('Who')} name="principal" values={seen.principal} text={principalName} />
     <FilterSelect ui={ui} label={t('Source')} name="source" values={view === 'gaps' ? ['native', 'browser'] : activitySources} />
     <FilterSelect ui={ui} label={t('Risk')} name="risk" values={activityRisks} />
     <FilterSelect ui={ui} label={t('Approval')} name="approval" values={activityApprovals} />
@@ -54,18 +64,23 @@ function useActivity({ bridge, view }: { bridge: ActivityBridge; view: ActivityQ
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<Awaited<ReturnType<ActivityBridge['list']>>>();
   const [error, setError] = useState(false);
+  const [seen, setSeen] = useState<Seen>({ tool: [], principal: [] });
   const before = trail.at(-1);
   useEffect(() => {
     let current = true;
     setResult(undefined);
     setError(false);
     void bridge.list({ ...query, ...(before === undefined ? {} : { before }) }).then(
-      (value) => { if (current) setResult(value); },
+      (value) => {
+        if (!current) return;
+        setResult(value);
+        setSeen((known) => withSeen(known, value.rows));
+      },
       () => { if (current) setError(true); },
     );
     return () => { current = false; };
   }, [bridge, query, before, revision]);
-  return { result, error, previous: trail.length > 0,
+  return { result, seen, error, previous: trail.length > 0,
     apply: (value: ActivityQuery) => { setTrail([]); setQuery(value); },
     newer: () => setTrail((pages) => pages.slice(0, -1)),
     older: (cursor: number) => setTrail((pages) => [...pages, cursor]),
@@ -86,9 +101,9 @@ function StartupWarning({ result, t }: {
 function ActivityList({ ui, bridge, view, useActivityState = useActivity }: { bridge: ActivityBridge; view: ActivityQuery['view']; useActivityState?: typeof useActivity } & { ui: AdminUi }) {
   const { useT, Disclosure, IconButton } = ui;
   const t = useT();
-  const { result, error, previous, apply, newer, older, refresh } = useActivityState({ bridge, view });
+  const { result, seen, error, previous, apply, newer, older, refresh } = useActivityState({ bridge, view });
   return <>
-    <Disclosure label={t('Filters')} className="difm-activity-disclosure"><ActivityFilters ui={ui} view={view} apply={apply} /></Disclosure>
+    <Disclosure label={t('Filters')} className="difm-activity-disclosure"><ActivityFilters ui={ui} view={view} seen={seen} apply={apply} /></Disclosure>
     <div className="difm-activity-actions">
       <IconButton className="difm-button" label={t('Refresh')} icon="refresh-line" onClick={refresh} />
       <IconButton className="difm-button" label={t('Newer')} icon="arrow-left-s-line" disabled={!previous || !result} onClick={newer} />
