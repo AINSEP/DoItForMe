@@ -182,3 +182,6 @@
   .difm-file-tabs { flex-basis: 8rem; }
   .difm-workspace-tabs .difm-file-tab-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
+/* A tab cut off at the edge of the strip must not read as a lone close button, so only the shown, hovered or focused
+   tab draws one. The space stays, so nothing shifts. */
+.difm-file-tabs .jini-tab-strip-item:not(.is-active, :hover, :focus-within) .jini-tab-strip-item__close { visibility: hidden; }
