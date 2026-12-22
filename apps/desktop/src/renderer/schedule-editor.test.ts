@@ -12,6 +12,7 @@ const t = (key: string) => key;
 const ui = {
   useT: () => t,
   usePageTab: () => ({ tab: 'history', onTabChange: () => {} }),
+  useTaskAction: () => ({ busy: false, error: '', run: () => {} }),
   useNotificationParameter: () => undefined,
   useFormats: () => ({ t, locale: 'en', number: String, date: String }),
   PageHeading: ({ actions }) => actions,

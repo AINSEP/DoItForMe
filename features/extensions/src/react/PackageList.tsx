@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { InstalledPackage, PluginFamily } from '@difm/contracts';
 import { packageSetupText } from './package-setup.ts';
 import { PackageInspector } from './PackageInspector.tsx';
+import { packageIcon } from './package-icon.ts';
 import { packageError } from './PackageInstall.tsx';
 import { ComputerUseSettings } from './agent-plugins/ComputerUseSettings.tsx';
 import { PluginConnectCard } from './agent-plugins/PluginConnectCard.tsx';
@@ -138,7 +139,7 @@ function PackageRow({ ui, onInspect, ...ports }: RowPorts & { onInspect: () => v
   return <li className="jini-plugin-row difm-installed-package" data-enabled={plugin.enabled}>
     <div className="jini-plugin-row-main">
       <div className="jini-plugin-row-summary">
-        <span className="jini-plugin-row-glyph"><ui.Glyph name="archive-line" /></span>
+        <span className="jini-plugin-row-glyph"><ui.Glyph name={packageIcon(plugin)} /></span>
         <div className="jini-plugin-row-text">
           <div className="jini-plugin-row-heading"><strong className="jini-plugin-row-name">{pluginText(plugin.name)}</strong>
             <span className="jini-plugin-row-version">{plugin.version}{plugin.bundled && t(' · Bundled')}</span></div>

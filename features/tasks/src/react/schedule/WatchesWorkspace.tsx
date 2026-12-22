@@ -10,7 +10,7 @@ const pageSize = 20;
 export function ScheduleViewTabs({ ui, watches }: { watches: boolean } & { ui: TaskUi }) {
   const { useT } = ui;
   const t = useT();
-  return <nav className="difm-schedule-tabs" aria-label={t('Schedule views')}>
+  return <nav className="difm-tab-bar" aria-label={t('Schedule views')}>
     <a href="#/schedules" aria-current={!watches ? 'page' : undefined}>{t('Schedules')}</a>
     <a href="#/schedules?tab=watches" aria-current={watches ? 'page' : undefined}>{t('Watches')}</a>
   </nav>;
