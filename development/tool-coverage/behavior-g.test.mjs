@@ -965,7 +965,8 @@ test('Check a real loopback integration, grant one read, call only that tool and
         });
         assert.match(JSON.stringify(read), /Coverage receipt for fixture-123/u);
         assert.deepEqual(server.receipts, [{ name: 'read_receipt', key: 'fixture-123' }]);
-        await invoke('integration.remove', { id: target });
+        await approvalCall(invoke('integration.remove', { id: target }), 'confirm',
+          (card) => assert.match(card, /Move integration to Trash\?/u));
         assert.equal(await find(target), undefined);
         assert.equal(trashed(target).record_id, target);
         assert.deepEqual(await find(decoy), decoyBefore);

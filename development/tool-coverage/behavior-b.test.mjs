@@ -525,7 +525,7 @@ test('Stage, save, reschedule, run, open and trash one reminder, and pin only th
       assert.equal(opened.run.id, run.id);
       expectRecordHref(fixture, opened.path, '#/schedules?run=' + history[0].cursor);
       await waitForRecordHref(fixture, '#/schedules?run=' + history[0].cursor);
-      await invoke('schedule.delete', { id: chosen.id });
+      await approved('schedule.delete', { id: chosen.id }, ['Move schedule to Trash?']);
       assert.equal(scheduleRow(chosen.id).deleted, 1);
       assert.equal(row('SELECT record_id FROM trash_items WHERE record_id=?', chosen.id).record_id, chosen.id);
       assert(!(await overview()).schedules.some(({ id }) => id === chosen.id));

@@ -59,7 +59,9 @@ test('Calendar saves, moves and trashes the exact local event; agenda reads obse
     assert.equal(agendaItem.title, 'Coverage fitting');
     assert.equal(agendaItem.at, Date.parse(time('14')));
     assert.match(agendaItem.href, new RegExp(original.eventId));
-    const { trashId } = await invoke('calendar.delete', { eventId: moved.eventId, etag: moved.etag });
+    const removal = invoke('calendar.delete', { eventId: moved.eventId, etag: moved.etag });
+    await turn.approve(['Move event to Trash?', 'Coverage fitting']);
+    const { trashId } = await removal;
     assert.equal(sqlite('SELECT record_id FROM trash_items WHERE id=?', [trashId]).record_id, original.eventId);
     assert.equal(await find(original.eventId), undefined);
     assert.equal((await find(decoy.eventId)).etag, decoy.etag);

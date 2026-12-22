@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { ApprovalChanged, CHANGED, canonical, freezeApproval, revalidateApproval, validateApprovalBinding, type ApprovalBinding, type Target } from './freshness.js';
 export { CHANGED, type ApprovalBinding, type Target } from './freshness.js';
 export { revisionBinding } from './revision-reader.js';
+export { agentDestructive, trashReview } from './trash-review.js';
 import { CommandPreflightRefusal, CommandRefusal, type RunCommandOperation } from './failures.js';
 export { CommandPreflightRefusal, CommandRefusal, type CommandCallerLabels, type CommandRefusalCode, type RunCommandOperation } from './failures.js';
 import { minimalExample } from './examples.js';

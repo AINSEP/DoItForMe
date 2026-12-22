@@ -385,7 +385,8 @@ test('Trash preserves group-specific deletion audits, restores selected data and
       await invoke('trash.setRetention', { days: 7 });
       assert.equal(await get('trash.retention'), 7);
 
-      await invoke('document.delete', { id: doc });
+      await reviewed(invoke, { command: 'document.delete', input: { id: doc }, title: 'Move document to Trash?',
+        target: originalDoc.title, decoy: originalDecoy.title });
       const docTrash = await findTrash(doc);
       assert.equal(docTrash.title, originalDoc.title);
       assert.equal(docTrash.kind, 'Document');

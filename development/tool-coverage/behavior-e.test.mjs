@@ -155,7 +155,7 @@ test('Chat creates, renames and trashes only the selected conversation',
     await act('chat.rename', { id: first.id, title: 'Group e workshop' });
     assert.equal((await row(first.id)).title, 'Group e workshop');
     assert.equal((await row(decoy.id)).title, decoy.title);
-    await act('chat.delete', { id: first.id });
+    await review(act('chat.delete', { id: first.id }), { title: /Move chat to Trash\?/u, detail: /Group e workshop/u });
     assert.equal(trash('chat', first.id), first.id);
     assert.equal(await row(first.id), undefined);
     assert.equal((await row(decoy.id)).title, decoy.title);
