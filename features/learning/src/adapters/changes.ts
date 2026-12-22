@@ -30,10 +30,22 @@ export function undoEvent(ctx: LearningContext, { id }: { id: string }) {
   return withUndoAvailability(ctx, eventOf(ctx, id));
 }
 
+/** A reply can hold more than a feed page once waiting items are accepted, so read them all before undoing any. */
+function appliedFromRun({ store }: LearningContext, runId: string) {
+  const events: LearningEvent[] = [];
+  let offset: number | null = 0;
+  while (offset !== null) {
+    const page: { events: LearningEvent[]; nextOffset: number | null } = store.feed({ runId, kind: 'memory', status: 'applied', offset });
+    events.push(...page.events);
+    offset = page.nextOffset;
+  }
+  return events;
+}
+
 /** Everything learned from one reply shares its run id. Entries that can no longer be undone are left alone. */
 export function undoGroup(ctx: LearningContext, { id }: { id: string }) {
   const { sourceRunId } = eventOf(ctx, id);
-  const group = sourceRunId ? ctx.store.feed({ runId: sourceRunId, kind: 'memory', status: 'applied' }).events : [eventOf(ctx, id)];
+  const group = sourceRunId ? appliedFromRun(ctx, sourceRunId) : [eventOf(ctx, id)];
   const undoable = group.filter((event) => undoPlan(ctx, event).apply);
   if (!undoable.length) throw new LearningError('Nothing from this reply can be undone.');
   for (const event of undoable) undoEvent(ctx, { id: event.id });

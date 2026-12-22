@@ -273,3 +273,15 @@ test('the feed can be narrowed to the history of one memory', () => {
   const page = service.feed({ targetKey });
   assert.deepEqual(page.events.map(({ afterText }) => afterText), ['The user likes tea.']);
 });
+
+test('undo for a group reaches entries past the first feed page', () => {
+  const { service, texts } = setup();
+  for (let n = 0; n < 35; n += 1) {
+    const { id, status } = service.applyProposal({ draft: preference(`The user knows item number ${n}.`), runId: 'run-long' });
+    if (status === 'pending') service.decide({ id: service.feed({ targetKey: id ?? '' }).events[0]?.id ?? '', accept: true });
+  }
+  assert.equal(texts().length, 35);
+  const id = service.feed({ runId: 'run-long' }).events[0]?.id ?? '';
+  assert.deepEqual(service.undoGroup({ id }), { undone: 35 });
+  assert.deepEqual(texts(), []);
+});

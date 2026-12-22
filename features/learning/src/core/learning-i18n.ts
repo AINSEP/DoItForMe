@@ -65,8 +65,5 @@ export const learningEs = {
   'Undo all from this reply': 'Deshacer todo lo de esta respuesta',
   'From': 'De',
   'Open the chat': 'Abrir el chat',
-  'History of one memory.': 'Historial de un recuerdo.',
-  'Show everything': 'Mostrar todo',
-  'Learning history': 'Historial de aprendizaje',
   '{name}, {count} waiting': '{name}, {count} pendientes',
 } as const;

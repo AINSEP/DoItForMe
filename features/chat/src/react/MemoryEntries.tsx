@@ -40,8 +40,7 @@ function MemoryItem({ entry, chats, ui, ...actions }: EntryActions & { chats: Me
   const chat = chats.find(({ id }) => id === entry.conversationId);
   const scope = entry.conversationId ? chat ? chat.title ?? t('Untitled chat') : t('Unavailable chat') : t('All runs');
   return <li className="difm-card difm-memory-item">
-    <p className="difm-memory-meta">{t(kindLabels[entry.kind])}{entry.pinned && t(' · Pinned')} · {entry.source === 'user' ? t('Added by you') : t('Proposed by assistant')}
-      {entry.source !== 'user' && <> · <a href={'#/learning?target=' + encodeURIComponent(entry.id)}>{t('Learning history')}</a></>}</p>
+    <p className="difm-memory-meta">{t(kindLabels[entry.kind])}{entry.pinned && t(' · Pinned')} · {entry.source === 'user' ? t('Added by you') : t('Proposed by assistant')}</p>
     <p className="difm-memory-meta">{t('Scope ·')} {scope}</p>
     <p className="difm-memory-text">{entry.text}</p>
     <p className="difm-memory-meta">{t('Created {date}', { date: created })}{entry.usedAt !== null && <> · {t('Last used {date}', { date: date(entry.usedAt, timestamp) })}</>}</p>
