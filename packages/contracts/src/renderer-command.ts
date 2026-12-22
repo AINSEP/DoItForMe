@@ -5,7 +5,7 @@ import type { MemorySnapshot } from './diagnostics-memory.ts';
 import type { ViewReply, ViewRequest } from './views.ts';
 import type { taskRunInput, taskRunRefreshInput, taskRunReviewInput } from './task-run-input.ts';
 import type { MessageDraftView, MessagingSettings } from './messaging.ts';
-import type { ChartData, ChartSource, DeckDownload, DeckEditRequest, DeckExportFormat, deckCreate } from './slides.ts';
+import type { ChartData, ChartSource, DeckDownload, DeckEditRequest, DeckExportFormat, deckCreate, deckImport } from './slides.ts';
 import type { Note, NoteDraft, noteUpdate } from './notes.ts';
 import type { OfficeCommand, OfficeItem } from './office.ts';
 import type { editTaskDraftInput } from './notes.ts';
@@ -166,6 +166,7 @@ type RendererCommands = {
   'deck.chart': [{ source: ChartSource }, ChartData];
   'deck.image': [{ reference: string }, Uint8Array];
   'deck.create': [z.input<typeof deckCreate>, SlideDeck];
+  'deck.import': [z.input<typeof deckImport>, SlideDeck & { omitted?: number }];
   'deck.export': [{ id: string; revision: number; format: DeckExportFormat; slideId?: string }, SlideDeck | DeckDownload];
   'view.create': ViewOperation<'create', true>;
   'view.edit': ViewOperation<'edit', true>;
@@ -313,6 +314,7 @@ export const rendererCommandId = z.enum({
   'deck.chart': 'deck.chart',
   'deck.image': 'deck.image',
   'deck.create': 'deck.create',
+  'deck.import': 'deck.import',
   'deck.export': 'deck.export',
   'deck.add_slide': 'deck.add_slide',
   'deck.update_slide': 'deck.update_slide',

@@ -28,6 +28,7 @@ export const authoredCommandExamples: Readonly<Record<string, unknown>> = {
   "deck.move_to": {"id":"00000000-0000-4000-8000-000000000001","revision":1,"slideId":"00000000-0000-4000-8000-000000000001","position":1},
   "deck.open": {"id":"Example"},
   "deck.remove_slide": {"id":"00000000-0000-4000-8000-000000000001","revision":1,"slideId":"00000000-0000-4000-8000-000000000001"},
+  "deck.import": {"source":"LIB:00000000-0000-4000-8000-000000000001"},
   "deck.rename": {"id":"00000000-0000-4000-8000-000000000001","revision":1,"title":"Example"},
   "deck.set_style": {"id":"00000000-0000-4000-8000-000000000001","revision":1,"style":{}},
   "deck.undo": {"id":"00000000-0000-4000-8000-000000000001","revision":1},

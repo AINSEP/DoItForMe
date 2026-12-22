@@ -104,6 +104,7 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'deck.move_to': 'Place a slide at a specific one-based position. Supply the current deck revision.',
   'deck.apply_theme': 'Apply a theme to a structured deck at its current revision. Use deck.set_style for HTML decks.',
   'deck.set_style': 'Adjust shared HTML deck styling. Read the style and current revision with deck.get first.',
+  'deck.import': 'Open a PowerPoint file from the Library as a new editable deck.',
   'deck.rename': 'Change the deck title at its current revision. Use deck.update_slide for a slide title.',
   'deck.capture': 'Inspect an HTML slide visually or retrieve saved markup. For structured slides use PNG export.',
   'deck.save_markup': 'Attach review imagery and a note to a slide revision. Supply a PNG or JPEG data URL.',
