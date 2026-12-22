@@ -1,5 +1,6 @@
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -8,6 +9,8 @@ import { createMemory, createSqliteMemoryStorage, migrateMemory } from '@difm/me
 import { classifySkill, maxAutoSkills, userWords } from '@difm/learning';
 import { learningDdl, createLearningService, createLearningStore } from '@difm/learning/adapters';
 import { buildLearningCommands } from '@difm/learning/tools';
+import { CommandRegistry } from '@difm/commands';
+import type { CommandCaller } from '@difm/contracts';
 import { bindSkillLearning, createSkillLearningStore } from '../composition/bridges/extensions-adapters.ts';
 import { connectSkillChanges } from '../composition/bridges/skill-changes.ts';
 
@@ -155,10 +158,14 @@ test('only the person can accept a skill change', async (context) => {
   const { correct, service, skills } = setup(context);
   const event = await correct(skill('Then send the email.'));
   assert.equal(event?.status, 'pending');
-  const decide = buildLearningCommands({ service, reviewModel: () => null }).find(({ info }) => info.id === 'learning.decide');
-  assert.ok(decide);
+  const registry = new CommandRegistry<CommandCaller>({
+    newId: randomUUID, now: Date.now, log: () => {},
+    approve: async () => assert.fail('Accepting a skill from chat should be refused before approval'),
+  });
+  for (const command of buildLearningCommands({ service, reviewModel: () => null })) registry.register(command);
   const input = { id: event?.id ?? '', accept: true };
-  await assert.rejects(async () => decide.prepare(input, { actor: 'agent' } as never).apply(), /Only you can accept/u);
+  await assert.rejects(registry.invoke('learning.decide', input,
+    { scope: 'test', turn: 'skill-review', actor: 'agent', origin: 'ai-run' }), /Only you can accept/u);
   assert.equal(skills.head('learned:trim-drafts'), undefined);
   await service.decide(input);
   assert.ok(skills.head('learned:trim-drafts'));

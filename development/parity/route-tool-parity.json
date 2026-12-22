@@ -4192,6 +4192,21 @@
       "reason": "human-secret",
       "note": "Owner submits the channel credential using the private Settings form."
     },
+    "ipc difm:commands:invoke/messaging.draft.list": {
+      "tools": [
+        "messaging.draft.list"
+      ]
+    },
+    "ipc difm:commands:invoke/messaging.draft.edit": {
+      "tools": [
+        "messaging.draft.edit"
+      ]
+    },
+    "ipc difm:commands:invoke/messaging.draft.cancel": {
+      "tools": [
+        "messaging.draft.cancel"
+      ]
+    },
     "ipc difm:commands:invoke/phone.detail": {
       "tools": [
         "phone.detail"

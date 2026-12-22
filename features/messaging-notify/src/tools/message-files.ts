@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { ToolInputError } from '@jini-ai/core';
-import { channelAttachmentTypes, maxChannelAttachmentBytes, type PhoneAttachment, type PhoneDelivery } from '@difm/contracts';
+import { channelAttachmentTypes, maxChannelAttachmentBytes, type ChatFailureReporter, type PhoneAttachment, type PhoneDelivery } from '@difm/contracts';
 
 /** Library access for one outgoing message. `granted` lists the files attached to or approved in this chat. */
 export type MessageFileSource = {
@@ -38,9 +38,12 @@ export function prepareMessageFiles(source: MessageFileSource, { ids, runId }: {
 }
 
 /** Reads each approved file once. The returned bytes are the ones that were compared, so they are the ones to send. */
-export async function readApprovedFiles(source: MessageFileSource, files: readonly PreparedFile[]): Promise<PhoneAttachment[] | undefined> {
+export async function readApprovedFiles(source: MessageFileSource, files: readonly PreparedFile[], report?: ChatFailureReporter): Promise<PhoneAttachment[] | undefined> {
   const approved = await Promise.all(files.map(async ({ id, name, mime, sha256: expected }) => {
-    const bytes = await source.read(id).catch(() => undefined);
+    const bytes = await source.read(id).catch((error: unknown) => {
+      report?.({ operation: 'messaging.files.readApproved', error });
+      return undefined;
+    });
     if (bytes && sha256(bytes) === expected) return { name, mime, base64: Buffer.from(bytes).toString('base64') };
   }));
   return approved.every((file) => file !== undefined) ? approved : undefined;
@@ -51,13 +54,16 @@ const statuses: Record<PhoneDelivery['kind'], FileStatus> = {
 };
 
 /** Sends in order and stops at the first file that is not confirmed. Nothing is retried. */
-export async function sendMessageFiles({ files, attach, canSend }: {
-  files: readonly PhoneAttachment[]; attach: (file: PhoneAttachment) => Promise<PhoneDelivery>; canSend: () => boolean;
+export async function sendMessageFiles({ files, attach, canSend, report }: {
+  files: readonly PhoneAttachment[]; attach: (file: PhoneAttachment) => Promise<PhoneDelivery>; canSend: () => boolean; report?: ChatFailureReporter;
 }) {
   const results: { name: string; status: FileStatus }[] = [];
   let stopped = false;
   for (const file of files) {
-    const status: FileStatus = stopped || !canSend() ? 'not_sent' : statuses[(await attach(file).catch(() => ({ kind: 'uncertain' as const }))).kind];
+    const status: FileStatus = stopped || !canSend() ? 'not_sent' : statuses[(await attach(file).catch((error: unknown) => {
+      report?.({ operation: 'messaging.files.attach', error });
+      return { kind: 'uncertain' as const };
+    })).kind];
     stopped ||= status !== 'sent';
     results.push({ name: file.name, status });
   }

@@ -38,7 +38,7 @@ async function fingerprint(file: string) {
   return { size, sha256: hash.digest('hex'), head: Buffer.concat(head) };
 }
 
-const unavailable = () => new CommandRefusal('INPUT', 'That downloaded file was moved or removed. Download it again.');
+const unavailable = (cause?: unknown) => new CommandRefusal('INPUT', 'That downloaded file was moved or removed. Download it again.', { cause });
 const changed = () => new CommandRefusal('INPUT', 'That downloaded file changed after it was downloaded. Download it again.');
 
 async function readExactly(file: FileHandle, size: number) {
@@ -55,7 +55,7 @@ async function readExactly(file: FileHandle, size: number) {
 
 /** Read once and check those exact bytes. Callers use the returned buffer, never the path. */
 async function readVerified(receipt: DownloadReceipt): Promise<DownloadedFile> {
-  const file = await open(receipt.path, 'r').catch(() => { throw unavailable(); });
+  const file = await open(receipt.path, 'r').catch((error: unknown) => { throw unavailable(error); });
   try {
     const stat = await file.stat();
     if (!stat.isFile()) throw unavailable();
@@ -88,7 +88,7 @@ export function createDownloadReceipts({ db, identify, report, now = Date.now, h
     prune.run();
   };
   const find = (id: string) => db.prepare(`SELECT ${columns} FROM download_receipts WHERE id = ?`).get(id) as DownloadReceipt | undefined;
-  const require = (id: string) => {
+  const requireReceipt = (id: string) => {
     const receipt = find(id);
     if (!receipt) throw new CommandRefusal('INPUT', 'There is no download with that id. List recent downloads and choose one.');
     return receipt;
@@ -107,13 +107,13 @@ export function createDownloadReceipts({ db, identify, report, now = Date.now, h
       const timer = setTimeout(() => resolve(false), waitMs);
       void settled().then(() => { clearTimeout(timer); resolve(true); });
     }),
-    find, require,
+    find, require: requireReceipt,
     latest: () => db.prepare(`SELECT ${columns} FROM download_receipts ${newest} LIMIT 1`).get() as DownloadReceipt | undefined,
     list: (limit: number) => (db.prepare(`SELECT ${columns} FROM download_receipts ${newest} LIMIT ?`).all(limit) as DownloadReceipt[])
       .map((receipt) => ({ id: receipt.id, name: receipt.name, type: receipt.mime, size: receipt.size,
         downloadedAt: new Date(receipt.completedAt).toISOString(), source: receipt.source, available: present(receipt) })),
     load: async ({ id }: { id: string }): Promise<DownloadedFile> => {
-      const receipt = require(id);
+      const receipt = requireReceipt(id);
       if (receipt.size > maxDownloadLoadBytes) {
         throw new CommandRefusal('INPUT', `That file is larger than ${maxDownloadLoadBytes / 1024 ** 2} MB. Import it from its folder instead.`);
       }

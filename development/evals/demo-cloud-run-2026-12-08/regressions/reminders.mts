@@ -21,7 +21,7 @@ function catalog(
     equivalent: () => undefined, list: () => [], proposals: { list: () => [] },
     retryDelivery: delivery?.retry ?? (() => assert.fail('No delivery should run in this registry-only test')),
     deliveryRevision: delivery?.revision ?? (() => assert.fail('No delivery approval should run in this registry-only test')),
-    deliveryPreview: delivery?.preview ?? (() => assert.fail('No delivery card should be built in this registry-only test')),
+    deliveryPreview: delivery?.preview ?? (() => assert.fail('No delivery preview should run in this registry-only test')),
     runNow: () => assert.fail('Retry must not start a scheduler run'),
     create,
   } as unknown as Ports[0];
@@ -62,10 +62,10 @@ test('owner approval retries only the original delivery receipt and does not cre
   const event = (id: string) => 'schedule-delivery:' + id;
   for (const [index, id] of [runId, decoyId].entries()) {
     db.prepare('INSERT INTO scheduler_runs VALUES (?, ?)').run(id, index + 1);
+    db.prepare('INSERT INTO notifications_events VALUES (?, ?)').run(event(id),
+      JSON.stringify({ title: 'Scheduled reminder', body: 'Bring the demo adapter', scheduleDelivery: { label: 'Desktop' } }));
     db.prepare('INSERT INTO notifications_fenced_outbox VALUES (?, ?, ?, ?, 3, 2, ?, ?, ?, NULL)')
       .run(randomUUID(), event(id), 'desktop', 'failed', '', '2026-12-08', '2026-12-08');
-    db.prepare('INSERT INTO notifications_events VALUES (?, ?)')
-      .run(event(id), JSON.stringify({ title: 'Demo adapter', body: 'Bring the demo adapter', scheduleDelivery: { label: 'Desktop' } }));
   }
   let wakes = 0;
   const delivery = bindScheduleDelivery({ db, notifications: { hasChannel: (channel: string) => channel === 'desktop',

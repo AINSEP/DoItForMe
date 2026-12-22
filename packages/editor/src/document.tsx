@@ -7,7 +7,7 @@ import { TableKit } from '@tiptap/extension-table';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import StarterKit from '@tiptap/starter-kit';
 import { libraryImage, type EditorImageSource } from './images.js';
-import { safeLink, type EditorIcon } from './toolbar.js';
+import { english, safeLink, type EditorIcon, type EditorTranslate } from './toolbar.js';
 import { SimpleMenus, SimpleToolbar } from './simple-controls.js';
 import { ToolMenu } from './tool-primitives.js';
 
@@ -21,7 +21,7 @@ export type WordProcessorHandle = {
 
 type Selection = { from: number; to: number; text: string };
 type Props = {
-  html: string; readOnly?: boolean; label: string; imageSource?: EditorImageSource; Glyph: EditorIcon;
+  html: string; readOnly?: boolean; label: string; imageSource?: EditorImageSource; Glyph: EditorIcon; translate?: EditorTranslate;
   handle?: Ref<WordProcessorHandle | null>;
   useWordEditorHook?: typeof useWordEditor;
   allowLocalLink?: (href: string) => boolean;
@@ -144,7 +144,7 @@ function useWordEditor({ html, label, imageSource, allowLocalLink, onChange, onS
   return editor;
 }
 
-export function WordProcessor({ html, label, readOnly, imageSource, Glyph, handle, allowLocalLink, onChange, onSelection, useWordEditorHook = useWordEditor }: Props) {
+export function WordProcessor({ html, label, readOnly, imageSource, Glyph, translate = english, handle, allowLocalLink, onChange, onSelection, useWordEditorHook = useWordEditor }: Props) {
   const [paged, setPaged] = useState(true);
   const [zoom, setZoom] = useState(100);
   const [spellcheck, setSpellcheck] = useState(true);
@@ -174,7 +174,7 @@ export function WordProcessor({ html, label, readOnly, imageSource, Glyph, handl
   return <div className="difm-editor difm-word-processor" data-paged={paged}
     data-paper={setup.size} data-orientation={setup.orientation} data-margin={setup.margin}>
     {editor && !readOnly && <>
-      <SimpleToolbar editor={editor} images={imageSource?.images ?? []} upload={() => upload.current?.click()} Glyph={Glyph}
+      <SimpleToolbar editor={editor} t={translate} images={imageSource?.images ?? []} upload={() => upload.current?.click()} Glyph={Glyph}
         extras={<><FindReplace editor={editor} Glyph={Glyph} />
           <PageTools editor={editor} Glyph={Glyph} zoom={zoom} setZoom={setZoom} spellcheck={spellcheck} setSpellcheck={setSpellcheck} />
         </>} />

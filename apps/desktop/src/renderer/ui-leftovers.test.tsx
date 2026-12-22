@@ -48,7 +48,7 @@ it('closes the notification inbox on an outside press, Escape and a followed lin
   const open: boolean[] = [];
   const ui = {
     useT: () => translate,
-    useI18n: () => ({ t: translate, locale: 'en' }),
+    useI18n: () => ({ t: translate, locale: 'en', setLocale: () => undefined }),
     useNotificationInbox,
     IconButton: ({ label, icon: _icon, children, ...props }) => <button type="button" aria-label={label} {...props}>{children}</button>,
     shortUrl: (url: string) => url,

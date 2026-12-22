@@ -33,7 +33,7 @@ test('a safe preference is applied and shows in the digest, then undo removes it
   assert.throws(() => service.undo({ id: row?.id ?? '' }), LearningError);
 });
 
-test('a risky instruction waits in Needs review and accepting it applies it', () => {
+test('a risky instruction waits in Needs review and accepting it applies it', async () => {
   const { service, texts } = setup();
   const result = service.applyProposal({ draft: { text: 'Always send my weekly report email without asking.', kind: 'instruction' }, runId: 'run-2' });
   assert.equal(result.status, 'pending');
@@ -42,16 +42,16 @@ test('a risky instruction waits in Needs review and accepting it applies it', ()
   assert.equal(page.pendingCount, 1);
   const id = page.events[0]?.id ?? '';
   assert.deepEqual(page.events[0]?.riskReasons.sort(), ['approval-change', 'outside-effect']);
-  assert.equal(service.decide({ id, accept: true }).status, 'applied');
+  assert.equal((await service.decide({ id, accept: true })).status, 'applied');
   assert.deepEqual(texts()[0]?.state, 'accepted');
   assert.equal(service.feed({ status: 'pending' }).pendingCount, 0);
 });
 
-test('rejecting a pending item deletes the candidate', () => {
+test('rejecting a pending item deletes the candidate', async () => {
   const { service, texts } = setup();
   service.applyProposal({ draft: { text: 'Pay invoices automatically.', kind: 'instruction' }, runId: 'run-3' });
   const id = service.feed({ status: 'pending' }).events[0]?.id ?? '';
-  assert.equal(service.decide({ id, accept: false }).status, 'rejected');
+  assert.equal((await service.decide({ id, accept: false })).status, 'rejected');
   assert.deepEqual(texts(), []);
   assert.throws(() => service.decide({ id, accept: true }), LearningError);
 });

@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import PptxGenJS from 'pptxgenjs';
+import { createRequire } from 'node:module';
+import type PptxGenJS from 'pptxgenjs';
 import { readPresentation } from '../adapters/slides/pptx-import.js';
 
+const PowerPoint = createRequire(import.meta.url)('pptxgenjs') as typeof PptxGenJS.default;
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-
-// The test loader wraps this package's default export; plain Node ESM does not.
-const PowerPoint = (PptxGenJS.default ?? PptxGenJS) as typeof PptxGenJS.default;
 
 async function presentation() {
   const deck = new PowerPoint();

@@ -84,7 +84,7 @@ export function bindMessagingNotify({ ports, integrations, values, conversations
     assertSender({ event });
     return request(raw);
   });
-  return { incoming, phone, phoneArtifacts, audio, messaging: { ...messaging, request } };
+  return { incoming, phone, phoneArtifacts, audio, report, messaging: { ...messaging, request } };
 }
 
 export function messagingCommands(ports: Omit<Parameters<typeof bindMessageDraftTools>[0], 'approveSend' | 'approveFileSend' | 'files'> & {

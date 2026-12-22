@@ -1,6 +1,6 @@
 import { ToolInputError } from '@jini-ai/core';
 import { z } from 'zod';
-import { chatRun, maxMessageAttachments, pluginId, type ChatRunCaller } from '@difm/contracts';
+import { chatRun, maxMessageAttachments, pluginId, type ChatFailureReporter, type ChatRunCaller } from '@difm/contracts';
 import { defineCommand, jsonOutput } from '@difm/commands';
 import type { startDesktopMessaging } from '../adapters/messaging.ts';
 import { partialDelivery, prepareMessageFiles, readApprovedFiles, sendMessageFiles, type MessageFileSource, type PreparedFile } from './message-files.ts';
@@ -18,7 +18,7 @@ const sendInput = z.strictObject({ channel: pluginId, text: messageText,
 const statusInput = z.strictObject({ channel: pluginId, messageId: z.string().min(1).max(128) });
 export type SendPorts = {
   messaging: Pick<ReturnType<typeof startDesktopMessaging>, 'target' | 'send' | 'attach' | 'receipt'>; approveSend: ApproveSend; approveFileSend: ApproveSend;
-  externalWritesAllowed: (input: { runId: string }) => boolean; files: MessageFileSource;
+  externalWritesAllowed: (input: { runId: string }) => boolean; files: MessageFileSource; report?: ChatFailureReporter;
 };
 type Target = NonNullable<ReturnType<SendPorts['messaging']['target']>>;
 
@@ -38,10 +38,10 @@ export function approvalArguments({ target, text, prepared }: { target: Target; 
   return { channel: target.name, account: target.account, recipient: target.peer.chatId, text, ...(listed.length ? { files: listed } : {}) };
 }
 
-export async function sendWithFiles({ messaging, files }: Pick<SendPorts, 'messaging' | 'files'>, { channel, pairingId, text, prepared, signal, canSend }: {
+export async function sendWithFiles({ messaging, files, report }: Pick<SendPorts, 'messaging' | 'files' | 'report'>, { channel, pairingId, text, prepared, signal, canSend }: {
   channel: string; pairingId: string; text: string; prepared: readonly PreparedFile[]; signal: AbortSignal; canSend: () => boolean;
 }) {
-  const approved = await readApprovedFiles(files, prepared);
+  const approved = await readApprovedFiles(files, prepared, report);
   if (!approved) return { status: 'not_sent', note: 'A file changed or was removed after approval, so neither the text nor any file was sent.' };
   if (!canSend()) return { status: 'not_sent' };
   const sent = await messaging.send({ id: channel, pairingId, text, signal });
@@ -49,12 +49,12 @@ export async function sendWithFiles({ messaging, files }: Pick<SendPorts, 'messa
   if (!('messageId' in sent)) {
     return { ...sent, files: approved.map(({ name }) => ({ name, status: 'not_sent' })), note: 'The text was not confirmed, so no file was sent. Do not retry.' };
   }
-  const results = await sendMessageFiles({ files: approved, canSend,
+  const results = await sendMessageFiles({ files: approved, canSend, report,
     attach: (attachment) => messaging.attach({ id: channel, pairingId, attachment, signal }) });
   return { ...sent, files: results, ...partialDelivery(results) };
 }
 
-function bindSendMessage({ messaging, approveSend, approveFileSend, externalWritesAllowed, files }: SendPorts) {
+function bindSendMessage({ messaging, approveSend, approveFileSend, externalWritesAllowed, files, report }: SendPorts) {
   return async ({ channel, text, files: ids }: z.output<typeof sendInput>, caller: ChatRunCaller) => {
     const { context: { run }, signal, options } = chatRun(caller);
     const canSend = () => !signal.aborted && externalWritesAllowed({ runId: run.id });
@@ -65,7 +65,7 @@ function bindSendMessage({ messaging, approveSend, approveFileSend, externalWrit
     } });
     if (!approval.confirmed) return { status: 'declined' };
     if (!canSend()) return { status: 'not_sent' };
-    return sendWithFiles({ messaging, files }, { channel, pairingId: target.peer.id, text, prepared, signal, canSend });
+    return sendWithFiles({ messaging, files, report }, { channel, pairingId: target.peer.id, text, prepared, signal, canSend });
   };
 }
 
