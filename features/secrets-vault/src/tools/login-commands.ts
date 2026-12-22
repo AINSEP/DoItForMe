@@ -202,8 +202,13 @@ function registerLoginDelete<C extends LoginCommandCaller>(registry: Pick<Comman
       return JSON.stringify([id, revision]);
     }),
     description: 'Move one saved website login to Trash after chat approval. The password is never shown.\nUse when: The user asks to remove a saved website login.\nDon\'t use when: Removing an API key or custom credential — use secrets.delete instead; listing logins — use logins.list instead.\nArguments: site (https origin such as https://example.com), optional username. Pass username if several logins share the site.\nReturns: Object with id, site and username of the removed login.\nSide effects: Moves the login to Trash, where it can be restored.\nFails when: Throws CommandRefusal with code INPUT if no login or several logins match; CHANGED if the login changed during approval; CommandApprovalError if declined or cancelled; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: delete saved password, remove website login, forget login. Examples: "Delete my saved login for example.com"; "Remove the old password for coverage-owner".',
-    approvalCopy: { title: 'Move website login to Trash', summary: 'Review the saved login before removing it.', actionVerb: 'Move to Trash' },
-    approvalDetails: (input) => input,
+    // The card names the account that was found, because the request may leave the username out.
+    approval: async (input) => {
+      const row = await redactTarget(input, vault);
+      const account = publicLoginText(row.username) || '(no username)';
+      return { title: 'Move website login to Trash', confirmLabel: 'Move to Trash',
+        detail: `Move the saved login for ${publicLoginText(new URL(row.url).origin)}, username ${account}, to Trash. It can be restored from there.` };
+    },
     apply: async (input) => {
       const row = await redactTarget(input, vault);
       await vault.remove({ id: row.id, expectedRevision: row.revision });

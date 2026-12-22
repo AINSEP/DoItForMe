@@ -40,7 +40,7 @@ async function observeCards() {
   });
 }
 
-async function approve(request, title) {
+async function approve(request, title, check = () => {}) {
   const pending = request();
   const early = pending.then(() => { throw new Error(`No approval offered for ${title}`); });
   const card = await Promise.race([early, (async () => {
@@ -63,7 +63,7 @@ async function approve(request, title) {
     return find(window.redactionCards);
   }, card.cardId, { timeout: 5000 }).then((handle) => handle.jsonValue());
   let decision = 'cancel';
-  try { assert.ok(frame.html.includes(title)); decision = 'confirm'; }
+  try { assert.ok(frame.html.includes(title)); check(frame.html); decision = 'confirm'; }
   finally {
     await fixture.page.evaluate(({ conversationId, exchangeId, decision }) => window.difm.chat.approvals.recordDecision({
       conversationId, answer: { __exchangeId: exchangeId, decision },
@@ -133,15 +133,21 @@ test('Website passwords start unhidden; the AI turns hiding on by site and usern
 test('The AI moves a saved website login to Trash by site and username, after the owner approves', ['logins.delete'], async () => {
   const site = 'https://login-delete-coverage.example';
   const usernames = ['remove-me', 'keep-me'];
+  const password = crypto.randomUUID();
   for (const username of usernames) {
-    await fixture.page.evaluate(({ site, username }) => window.difm.logins.request({ action: 'write', data: {
-      name: 'Delete coverage login', url: site, username, password: crypto.randomUUID(), note: '', extraOrigins: [],
-    } }), { site, username });
+    await fixture.page.evaluate(({ site, username, password }) => window.difm.logins.request({ action: 'write', data: {
+      name: 'Delete coverage login', url: site, username, password, note: '', extraOrigins: [],
+    } }), { site, username, password });
   }
   await run(async ({ invoke }) => {
     await assert.rejects(invoke('logins.delete', { site }), /Pass the exact username/u);
     const removed = await approve(() => invoke('logins.delete', { site, username: 'remove-me' }), 'Move website login to Trash');
     assert.equal(removed.username, 'remove-me');
     assert.deepEqual((await invoke('logins.list', { site })).map(({ username }) => username), ['keep-me']);
+    await approve(() => invoke('logins.delete', { site }), 'Move website login to Trash', (card) => {
+      assert.ok(card.includes(site) && card.includes('keep-me'), 'The card names the account when the request does not');
+      assert.ok(!card.includes(password));
+    });
+    assert.deepEqual(await invoke('logins.list', { site }), []);
   });
 });
