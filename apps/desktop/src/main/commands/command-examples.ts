@@ -67,6 +67,7 @@ export const authoredCommandExamples: Readonly<Record<string, unknown>> = {
   "schedule.recipes": {},
   "schedule.previewRecipe": {"recipeId":"top-stories","values":{"site":"https://news.example.com","count":3,"repeat":"once","date":"2026-12-10","time":"12:00"}},
   "schedule.createFromRecipe": {"previewId":"00000000-0000-4000-8000-000000000001"},
+  "integration.add": {"label":"Example","transport":"http","url":"https://example.com/mcp"},
   "integration.call": {"id":"Example","tool":"Example","arguments":{}},
   "integration.check": {"id":"Example"},
   "integration.grant": {"id":"Example","tool":"Example","grant":"read"},

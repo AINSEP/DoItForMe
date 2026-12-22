@@ -1,4 +1,4 @@
-import { parseReviewReply, pickReviewModel, reviewDue, reviewPrompt, type ReviewExchange } from '../core/index.js';
+import { parseReviewReply, pickReviewModel, reviewDue, reviewPrompt, userWords, type ReviewExchange } from '../core/index.js';
 import type { LearningService } from './service.js';
 
 export type SettledTurn = { runId: string; conversationId: string; messageId: string; agentId: string; status: string };
@@ -7,15 +7,22 @@ export type EngineModels = { models: readonly { id: string }[]; reasoningOptions
 export type ReviewPorts = {
   service: LearningService;
   /** The redacted, bounded exchange for a saved turn. Undefined when it cannot be read. */
-  exchange: (turn: SettledTurn) => Promise<(ReviewExchange & { successfulTurns: number }) | undefined>;
+  exchange: (turn: SettledTurn) => Promise<(ReviewExchange & { successfulTurns: number; userMessageId?: string }) | undefined>;
   /** Installed models for an engine. Undefined when the engine is unavailable. */
   models: (agentId: string) => Promise<EngineModels | undefined>;
   /** Runs one review turn on the same engine. Never a direct paid API call. */
   run: (input: { agentId: string; model: string | null; reasoning: string | null; prompt: string }) => Promise<string>;
   report: (error: unknown) => void;
-  /** Drafts a skill change from a corrected reply. It only proposes: the person still accepts it. */
+  /** Drafts a skill change from a corrected reply. The learning rules decide whether it applies or waits for the person. */
   proposeSkill?: (turn: SettledTurn) => Promise<unknown>;
 };
+
+/** What the review model reads. A result may apply by itself only when it reads nothing but words the person typed. */
+function reviewInput({ seen, typed }: { seen: ReviewExchange & { userMessageId?: string }; typed: (id: string) => boolean }) {
+  const { userMessageId: id, user, assistant, previousAssistant } = seen;
+  const { held } = userWords({ messages: [{ ...(id ? { id } : {}), role: 'user', content: user }], typed });
+  return held ? { held: true, exchange: { user, assistant, previousAssistant } } : { held: false, exchange: { user } };
+}
 
 /** A correction may also change how a task is done. The extra turn counts toward the same daily limit. */
 async function offerSkill({ service, proposeSkill, turn, trigger }: Pick<ReviewPorts, 'service' | 'proposeSkill'> & { turn: SettledTurn; trigger: string }) {
@@ -42,10 +49,11 @@ export function createReviewer({ service, exchange, models, run, report, propose
     service.countReview();
     const choice = pickReviewModel({ agentId: turn.agentId, models: engine.models, reasoningOptions: engine.reasoningOptions,
       overrideModel: settings.reviewModel, overrideReasoning: settings.reviewReasoning, selectedModel: engine.selectedModel });
-    const content = await run({ agentId: turn.agentId, model: choice.model, reasoning: choice.reasoning, prompt: reviewPrompt({ exchange: seen }) });
+    const { held, exchange: input } = reviewInput({ seen, typed: service.wasTyped });
+    const content = await run({ agentId: turn.agentId, model: choice.model, reasoning: choice.reasoning, prompt: reviewPrompt({ exchange: input }) });
     let applied = service.reviewApplied(turn.runId);
     for (const draft of parseReviewReply({ content })) {
-      const result = service.applyProposal({ draft: { ...draft, conversationId: '' }, runId: turn.runId, trigger: gate.trigger, alreadyApplied: applied });
+      const result = service.applyProposal({ draft: { ...draft, conversationId: '' }, runId: turn.runId, trigger: gate.trigger, alreadyApplied: applied, held });
       if (result.status === 'applied') applied += 1;
     }
     service.attachMessage({ runId: turn.runId, conversationId: turn.conversationId, messageId: turn.messageId });

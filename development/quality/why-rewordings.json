@@ -38,5 +38,10 @@
     "file": "features/documents/src/adapters/slides/render.ts",
     "from": "node esm and the explicit ts loader expose the same package through different interop wrappers.",
     "to": "the shared powerpoint writer absorbs the interop difference between node esm and the explicit ts loader."
+  },
+  {
+    "file": "features/learning/src/adapters/review.ts",
+    "from": "drafts a skill change from a corrected reply. it only proposes: the person still accepts it.",
+    "to": "drafts a skill change from a corrected reply. the learning rules decide whether it applies or waits for the person."
   }
 ]

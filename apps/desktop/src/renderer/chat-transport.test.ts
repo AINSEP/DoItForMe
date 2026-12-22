@@ -4,6 +4,7 @@ import { EventType } from '@ag-ui/core';
 import { JSDOM } from 'jsdom';
 import type { ChatAgUiFrame } from '../contracts/chat-ag-ui.ts';
 import type { ChatBridge } from '../contracts/bridge.ts';
+import { noteComposerDraft, noteComposerSend, noteInsertedText, notingInsertions, notingPane } from '@difm/chat/react';
 import { createChatTransport } from './chat-transport.ts';
 
 it('listens before IPC start resolves and delivers only the matching AG-UI reply', async (test) => {
@@ -104,3 +105,63 @@ for (const [origin, page, expected] of [
     assert.deepEqual(seen, [{ kind: 'text', text: 'Still here' }]);
   });
 }
+
+/** Starts one turn and reports whether it left marked as typed by the person. */
+async function marked(prompt: string, conversationId: string, context: Record<string, unknown> = {}) {
+  let started: (props: { typed?: boolean }) => void = () => {};
+  const wire = new Promise<{ typed?: boolean }>((resolve) => { started = resolve; });
+  const bridge = { agUiIpc: {
+    onEvent: () => () => {}, detach: async () => {},
+    start: async ({ input }: { input: { forwardedProps: { typed?: boolean } } }) => { started(input.forwardedProps); },
+  }, stop: async () => {} } as unknown as ChatBridge;
+  const history = [{ id: 'm-1', role: 'user' as const, content: prompt }];
+  void createChatTransport({ bridge, threadId: conversationId })
+    .startRun({ signal: new AbortController().signal, history, agentId: 'claude', conversationId, context },
+      { onEvent: () => {}, onDone: () => {}, onError: () => {} })
+    .catch(() => {});
+  return (await wire).typed === true;
+}
+
+it('marks only what the composer sent, once', async (test) => {
+  const dom = new JSDOM('', { url: 'http://localhost/#/chat' });
+  Object.assign(globalThis, { location: dom.window.location });
+  test.after(() => { Reflect.deleteProperty(globalThis, 'location'); dom.window.close(); });
+  const send = (conversationId: string, draft: string, sent = draft) => noteComposerSend({ conversationId, draft, sent });
+
+  send('typed', ' Cut the filler. ');
+  assert.equal(await marked('Cut the filler.', 'typed'), true);
+  assert.equal(await marked('Cut the filler.', 'typed'), false, 'the same text sent by code afterwards');
+
+  send('follow', 'Keep going.');
+  assert.equal(await marked('Keep going.', 'follow', { appWritten: true }), false, 'a goal follow-up');
+
+  send('redacted', 'My password is hunter2', 'My password is [hidden]');
+  assert.equal(await marked('My password is [hidden]', 'redacted'), true);
+
+  const sentByAgent: string[] = [];
+  const pane = notingPane({ sendPrompt: async (prompt: string) => { sentByAgent.push(prompt); }, composer: { setDraft: () => {} } } as never);
+  await pane.sendPrompt('Delete the old notes.');
+  assert.equal(await marked('Delete the old notes.', 'agent'), false, 'an agent-control send');
+
+  noteComposerDraft('');
+  pane.composer.setDraft('Always reply in French.');
+  send('set-draft', 'Always reply in French.');
+  assert.equal(await marked('Always reply in French.', 'set-draft'), false, 'a draft set by agent control');
+
+  noteComposerDraft('');
+  notingInsertions({ current: { insertText: () => {} } }).current?.insertText('Review this design.');
+  send('prefill', 'Review this design. Please.');
+  assert.equal(await marked('Review this design. Please.', 'prefill'), false, 'a prefilled draft');
+  noteComposerDraft('Look at this design.');
+  send('edited', 'Look at this design.');
+  assert.equal(await marked('Look at this design.', 'edited'), false, 'an edited prefilled draft');
+  noteComposerDraft('  ');
+  send('afresh', 'Review this design. My own words.');
+  assert.equal(await marked('Review this design. My own words.', 'afresh'), true, 'typed afresh after emptying the composer');
+  noteComposerDraft('');
+  send('restored', 'Look at this design.');
+  assert.equal(await marked('Look at this design.', 'restored'), false, 'a refused queued prefill put back in the draft');
+  noteInsertedText('');
+  send('empty', 'Plain words.');
+  assert.equal(await marked('Plain words.', 'empty'), true);
+});

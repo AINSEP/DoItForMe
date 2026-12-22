@@ -323,7 +323,7 @@ test('Learning applies a safe memory at once, undoes it, edits it, and holds a r
     const group = await act('learning.undo_group', { id: manual.learningId });
     assert.ok(group.undone >= 1);
     assert.equal(entry('Learnfixture likes tea.'), undefined);
-  }));
+  }, { typed: true }, 'Learnfixture prefers short replies.'));
 
 const pageDraft = (title, text) => ({
   spec: { title, root: 'intro', nodes: [{ id: 'intro', component: 'Card', props: { title: 'Briefing', text } }] },
@@ -648,6 +648,52 @@ test('Saved skills are approved, persisted and discoverable separately from bund
     assert.match((await read('skill.read', { name })).content, /name: coverage-rehearsal[\s\S]*Confirm the room is ready\./u);
     assert.deepEqual(await read('skill.learned', { query: 'build-a-page' }), []);
     await assert.rejects(read('skill.read', { name: 'build-a-page' }), /DIFM_INPUT/u);
+  }));
+
+test('Saved skill versions are listed, rolled back, archived and restored with approval',
+  ['skill.list', 'skill.history', 'skill.rollback', 'skill.archive', 'skill.restore'], () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const name = 'coverage-versions';
+    const key = 'learned:' + name;
+    await review(act('skill.create', { name, description: 'First.', instructions: 'Original steps.' }), { detail: /Original steps/u });
+    const saved = async () => (await read('skill.list', {})).managed.find((skill) => skill.key === key);
+    const first = await saved();
+    const history = await read('skill.history', { key });
+    assert.match(history.content, /Original steps/u);
+    const change = (id, extra, title) => saved().then((skill) =>
+      review(act(id, { key, expectedVersionId: skill.versionId, ...extra }), { title }));
+    // A new skill has no earlier version, so only the card is exercised; the owner declines it.
+    await assert.rejects(review(act('skill.rollback', { key, expectedVersionId: first.versionId, versionId: first.versionId }),
+      { title: /Roll back the skill.*coverage-versions/u, decide: 'cancel' }), /DIFM_APPROVAL/u);
+    assert.equal((await saved()).version, first.version);
+    await change('skill.archive', {}, /Archive the skill.*coverage-versions/u);
+    assert.equal((await saved()).archived, true);
+    await change('skill.restore', {}, /Restore the skill.*coverage-versions/u);
+    assert.equal((await saved()).archived, false);
+  }));
+
+test('A pending skill proposal is read in full and left for the user to decide',
+  ['skill.review'], () => fixture.turn(async (turn) => {
+    const { read } = commands(turn);
+    const [id, runId] = [randomUUID(), randomUUID()];
+    const proposal = { id, key: 'learned:coverage-proposal', name: 'coverage-proposal', before: 'Old steps.', after: 'New steps.' };
+    // Only the background reviewer creates proposals, so seed one the way it stores them.
+    const write = (sql, params) => {
+      const connection = new DatabaseSync(join(fixture.host.profile, 'app.db'), { timeout: 5000 });
+      try { connection.prepare(sql).run(...params); }
+      finally { connection.close(); }
+    };
+    write("INSERT INTO skill_learning_runs (run_id, status) VALUES (?, 'proposal')", [runId]);
+    try {
+      write(`INSERT INTO skill_reviews (id, run_id, skill_key, name, plugin, before_text, after_text)
+        VALUES (?, ?, ?, ?, ?, ?, ?)`, [id, runId, proposal.key, proposal.name, 'coverage', proposal.before, proposal.after]);
+      assert.ok((await read('skill.list', {})).proposals.some((item) => item.id === id));
+      assert.deepEqual(await read('skill.review', { id }), proposal);
+      assert.equal(db('SELECT status FROM skill_reviews WHERE id=?', [id]).status, 'pending');
+    } finally {
+      write('DELETE FROM skill_reviews WHERE id=?', [id]);
+      write('DELETE FROM skill_learning_runs WHERE run_id=?', [runId]);
+    }
   }));
 
 test('The skill catalog identifies compatibility and imports only the approved source skill',

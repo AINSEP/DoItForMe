@@ -38,3 +38,6 @@ p.difm-learning-meta .difm-link { font: inherit; }
   .difm-learning-row .difm-learning-meta { justify-self: end; }
   .difm-learning-text { grid-column: 1 / -1; grid-row: 2; white-space: normal; overflow-wrap: anywhere; }
 }
+.difm-learning-diff { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.difm-learning-diff ins { text-decoration: none; background: color-mix(in srgb, var(--success, green) 18%, transparent); }
+.difm-learning-diff del { background: color-mix(in srgb, var(--danger, red) 18%, transparent); }

@@ -12,8 +12,8 @@ function useReceipts({ bridge, runId }: { bridge: MemoryBridge; runId: string })
     let revision = 0;
     const refresh = () => {
       const request = ++revision;
-      void invoke('learning.feed', { kind: 'memory', runId }).then((page) => {
-        if (request === revision) setEvents(page.events);
+      void invoke('learning.feed', { runId }).then((page) => {
+        if (request === revision) setEvents(page.events.filter(({ kind }) => kind !== 'curator'));
       }).catch((error: unknown) => {
         if (request === revision) reportRendererFailure(error, 'Read chat memory receipts');
       });
@@ -25,8 +25,23 @@ function useReceipts({ bridge, runId }: { bridge: MemoryBridge; runId: string })
   return events;
 }
 
-function ReceiptItem({ event, useTranslate }: { event: LearningEvent; useTranslate: typeof useT }) {
+type ReceiptView = { event: LearningEvent; busy: boolean; failure: boolean; undone: boolean; onUndo: () => void; useTranslate: typeof useT };
+
+function SkillReceipt({ event, busy, failure, undone, onUndo, useTranslate }: ReceiptView) {
   const t = useTranslate();
+  const name = event.targetKey.replace(/^[a-z-]+:/u, '');
+  const open = <a href="#/learning">{t('Open Learning')}</a>;
+  if (undone || event.status === 'undone') return <p role="status">{t('Skill change undone')}: {name}</p>;
+  if (event.status === 'pending') return <p role="status">{t('Skill change waiting for review')}: {name} · {open}</p>;
+  if (event.status !== 'applied') return null;
+  return <p>
+    <span role="status">{t('Skill updated')}: {name}</span> · {open}
+    {event.canUndo && <> · <button type="button" className="difm-button" disabled={busy} onClick={onUndo}>{t('Undo')}</button></>}
+    {failure && <span role="alert"> {t('Could not undo this skill change.')}</span>}
+  </p>;
+}
+
+function ReceiptItem({ event, useTranslate }: { event: LearningEvent; useTranslate: typeof useT }) {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState(false);
   const [undone, setUndone] = useState(false);
@@ -37,12 +52,18 @@ function ReceiptItem({ event, useTranslate }: { event: LearningEvent; useTransla
       await invoke('learning.undo', { id: event.id });
       setUndone(true);
     } catch (error) {
-      reportRendererFailure(error, 'Undo chat memory save');
+      reportRendererFailure(error, 'Undo chat learning');
       setFailure(true);
     } finally {
       setBusy(false);
     }
   };
+  const view = { event, busy, failure, undone, onUndo: () => { void undo(); }, useTranslate };
+  return event.kind === 'skill' ? <SkillReceipt {...view} /> : <MemoryReceipt {...view} />;
+}
+
+function MemoryReceipt({ event, busy, failure, undone, onUndo, useTranslate }: ReceiptView) {
+  const t = useTranslate();
   if (event.action === 'blocked' && event.riskReasons.includes('credentials')) {
     return <p role="status">{t('Store credentials in')} <a href="#/secrets">{t('Secrets')}</a>.</p>;
   }
@@ -52,7 +73,7 @@ function ReceiptItem({ event, useTranslate }: { event: LearningEvent; useTransla
   if (event.status !== 'applied') return null;
   return <p>
     <span role="status">{t('Saved')}</span>
-    {event.canUndo && <> · <button type="button" className="difm-button" disabled={busy} onClick={() => { void undo(); }}>{t('Undo')}</button></>}
+    {event.canUndo && <> · <button type="button" className="difm-button" disabled={busy} onClick={onUndo}>{t('Undo')}</button></>}
     {failure && <span role="alert"> {t('Could not undo this memory save.')}</span>}
   </p>;
 }

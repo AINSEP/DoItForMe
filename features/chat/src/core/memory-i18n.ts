@@ -44,5 +44,10 @@ export const memoryEs = {
   'Memory appears to contain a credential. Store credentials in Secrets.': 'El recuerdo parece contener una credencial. Guarda las credenciales en Secretos.',
   'Waiting for review': 'Pendiente de revisión',
   'Memory save undone': 'Se deshizo el guardado del recuerdo',
+  'Skill change undone': 'Se deshizo el cambio de habilidad',
+  'Skill change waiting for review': 'Cambio de habilidad por revisar',
+  'Skill updated': 'Habilidad actualizada',
+  'Could not undo this skill change.': 'No se pudo deshacer este cambio de habilidad.',
+  'Open Learning': 'Abrir Aprendizaje',
   'Could not undo this memory save.': 'No se pudo deshacer el guardado del recuerdo.',
 };

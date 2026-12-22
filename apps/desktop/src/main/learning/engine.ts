@@ -30,14 +30,14 @@ function stopReview(host: DesktopChat['host'], runId: string, cause: unknown) {
 
 /** Attaches the review engine once chat is ready, and returns one drain for shutdown. */
 export function startSelfLearning({ chat, available, selection, learning, skills }: Ports & { learning: DesktopLearning; skills: {
-  mark: (reference: { runId: string; conversationId: string }) => Promise<unknown>;
+  correct: (reference: { runId: string; conversationId: string }) => Promise<unknown>;
   drain: () => Promise<unknown>;
 } }) {
   let host: DesktopChat['host'] | undefined;
   void chat().then((ready) => { host = ready.host; }, () => undefined);
   learning.attachEngine({
     agents: available, selection,
-    proposeSkill: ({ runId, conversationId }) => skills.mark({ runId, conversationId }),
+    proposeSkill: ({ runId, conversationId }) => skills.correct({ runId, conversationId }),
     run: async (input) => {
       if (!host) throw new Error('The chat engine is not ready.');
       return reviewTurn({ ...input, host });
