@@ -62,4 +62,8 @@ export const learningEs = {
   'Learned {count} things': 'Aprendió {count} cosas',
   'See what was learned': 'Ver lo aprendido',
   'Open Do It For Me in Electron to see what the assistant learned': 'Abre Do It For Me en Electron para ver lo que aprendió el asistente',
+  'Undo all from this reply': 'Deshacer todo lo de esta respuesta',
+  'From': 'De',
+  'Open the chat': 'Abrir el chat',
+  '{name}, {count} waiting': '{name}, {count} pendientes',
 } as const;
