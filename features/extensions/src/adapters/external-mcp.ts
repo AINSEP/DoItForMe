@@ -285,6 +285,7 @@ export function createExternalMcp(ports: McpPorts, { newId = randomUUID } = {}) 
       const id = newId();
       store.add({ id, config });
       await check({ id });
+      return { id };
     },
     lookup: ({ id }: { id: string }) => {
       const connection = catalog({ id });

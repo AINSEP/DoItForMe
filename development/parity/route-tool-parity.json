@@ -1246,19 +1246,22 @@
       ]
     },
     "ipc difm:mcp:add/http": {
-      "reason": "gap",
-      "issue": "DIFM-AI-MCP-ADD-HTTP",
-      "note": "Owner sets up integrations."
+      "note": "Adds a server after the owner approves its address.",
+      "tools": [
+        "integration.add"
+      ]
     },
     "ipc difm:mcp:add/stdio": {
-      "reason": "gap",
-      "issue": "DIFM-AI-MCP-ADD-STDIO",
-      "note": "Owner sets up integrations."
+      "note": "Adds a local server after the owner approves its command.",
+      "tools": [
+        "integration.add"
+      ]
     },
     "ipc difm:mcp:check": {
-      "reason": "gap",
-      "issue": "DIFM-AI-MCP-CHECK",
-      "note": "Owner checks integration readiness."
+      "note": "Runs the same live connection check after approval.",
+      "tools": [
+        "integration.check"
+      ]
     },
     "ipc difm:mcp:credential": {
       "note": "Human-only credential flow where offered by a tool.",
@@ -1278,9 +1281,10 @@
       ]
     },
     "ipc difm:mcp:remove": {
-      "reason": "gap",
-      "issue": "DIFM-AI-MCP-REMOVE",
-      "note": "Owner controls integration removal."
+      "note": "Moves the same server to Trash, or disconnects a plugin account after approval.",
+      "tools": [
+        "integration.remove"
+      ]
     },
     "ipc difm:memory:changed": {
       "reason": "transport",

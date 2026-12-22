@@ -1,6 +1,6 @@
 {
   "id": "integrations",
   "title": "Integrations / Integraciones",
-  "en": "Use integration.list to resolve the integration ID and integration.check to verify readiness. To add an MCP server, open the Integrations page and fill in its form once the endpoint and transport are known. Use the secure entry flow when credentials are needed. Approval cards cover spending, posting or publishing, sending, and deleting.",
-  "es": "Usa integration.list para el ID e integration.check para verificar disponibilidad. Para añadir un servidor MCP, abre la página Integraciones y completa su formulario cuando conozcas la dirección y el transporte. Usa el flujo seguro cuando se necesiten credenciales. Las tarjetas de aprobación cubren gastos, publicaciones, envíos y eliminaciones."
+  "en": "Use integration.list to resolve the integration ID and integration.check to verify readiness. To add an MCP server, call integration.add with its URL or local command; the owner approves the exact text. Never pass a key to it: call secrets.requestCredential with the returned ID, then integration.check. Approval cards cover spending, posting or publishing, sending, and deleting.",
+  "es": "Usa integration.list para el ID e integration.check para verificar disponibilidad. Para añadir un servidor MCP, llama a integration.add con su URL o comando local; la persona propietaria aprueba el texto exacto. Nunca le pases una clave: llama a secrets.requestCredential con el ID devuelto y después a integration.check. Las tarjetas de aprobación cubren gastos, publicaciones, envíos y eliminaciones."
 }

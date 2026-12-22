@@ -6,7 +6,7 @@ Pages come from renderer panels, aliases, parity routes and bundled plugin manif
 
 An eval reference means scenario intent, the starting page, or an explicit check, not a passing run. A dash means no explicit reference was found, not that a prompt could never use the tool indirectly. The page mappings come from the parity manifest, with its separate IPC gaps below.
 
-**38 page families, 475 registry IDs, 32 declared parity gaps.**
+**38 page families, 475 registry IDs, 28 declared parity gaps.**
 
 ## Pages
 
@@ -73,10 +73,6 @@ Calendar delete is a limitation for both AI and UI, not a parity gap. Signing, O
 | `ipc difm:computer-use:request/apps` | DIFM-AI-COMPUTER-USE-REQUEST-APPS | Inspect or configure the local computer-control provider in Settings. |
 | `ipc difm:computer-use:request/provider` | DIFM-AI-COMPUTER-USE-REQUEST-PROVIDER | Inspect or configure the local computer-control provider in Settings. |
 | `ipc difm:computer-use:request/state` | DIFM-AI-COMPUTER-USE-REQUEST-STATE | Inspect or configure the local computer-control provider in Settings. |
-| `ipc difm:mcp:add/http` | DIFM-AI-MCP-ADD-HTTP | Owner sets up integrations. |
-| `ipc difm:mcp:add/stdio` | DIFM-AI-MCP-ADD-STDIO | Owner sets up integrations. |
-| `ipc difm:mcp:check` | DIFM-AI-MCP-CHECK | Owner checks integration readiness. |
-| `ipc difm:mcp:remove` | DIFM-AI-MCP-REMOVE | Owner controls integration removal. |
 | `ipc difm:memory:mutate/edit` | DIFM-AI-MEMORY-MUTATE-EDIT | Owner edits stored memory. |
 | `ipc difm:messaging:request/disconnect` | DIFM-AI-MESSAGING-REQUEST-DISCONNECT | Owner disconnects the account. |
 | `ipc difm:messaging:request/pair` | DIFM-AI-MESSAGING-REQUEST-PAIR | Owner pairs a recipient. |
