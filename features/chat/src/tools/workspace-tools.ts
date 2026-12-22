@@ -3,9 +3,9 @@ import { chatRun, command, jsonOutput } from './scoped.js';
 import { ToolInputError } from '@jini-ai/core';
 import { z } from 'zod';
 import { sectionsFor } from '@difm/contracts';
-import type { ChatContextSlot, ChatScopeReader } from '@difm/contracts';
+import type { ChatContextSlot, ChatScopeReader, CommandRunContext } from '@difm/contracts';
 
-export type WorkspaceScope = ChatScopeReader<ChatContextSlot>;
+export type WorkspaceScope = ChatScopeReader<ChatContextSlot & Pick<CommandRunContext, 'scheduled' | 'channelMessage' | 'pageControl'>>;
 const selection = z.strictObject({ section: z.string().min(1).max(24).optional() });
 
 export function buildWorkspaceSectionTool(scopeOf: WorkspaceScope) {

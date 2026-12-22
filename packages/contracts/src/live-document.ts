@@ -46,7 +46,7 @@ export const offScreenChatMessage = 'This chat is not on screen, so it cannot mo
 export async function chatMayMovePage(scope: {
   scheduled?: unknown; channelMessage?: unknown;
   pageControl?: (input: Omit<LivePageOperation, 'type'>, signal?: AbortSignal) => Promise<unknown>;
-} | undefined, signal?: AbortSignal) {
+} | null | undefined, signal?: AbortSignal) {
   if (scope?.scheduled || scope?.channelMessage) return false;
   try { await scope?.pageControl?.({ capabilityId: 'page.context', input: { toMove: true } }, signal); }
   catch { signal?.throwIfAborted(); return false; }
