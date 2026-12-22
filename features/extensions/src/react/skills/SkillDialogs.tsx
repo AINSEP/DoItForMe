@@ -2,6 +2,7 @@ import type { SkillReviewActions } from '../ui-actions.ts';
 import type { ExtensionUi } from '../ui.ts';
 import { useEffect, useMemo, useState } from 'react';
 import type { SkillHistory, SkillReview} from '@difm/contracts';
+import { operationError } from '@difm/contracts';
 import { skillDiff } from './skill-diff.ts';
 
 type Request = Parameters<SkillReviewActions['run']>[0];
@@ -16,17 +17,13 @@ export function useSkillsQuery<T>({ bridge, request }: { bridge: SkillReviewActi
       const requestNumber = ++sequence;
       void bridge.run<T>(request)
         .then((value) => { if (open && requestNumber === sequence) setState({ request, value }); })
-        .catch((error: unknown) => { if (open && requestNumber === sequence) setState({ request, error: message(error) }); });
+        .catch((error: unknown) => { if (open && requestNumber === sequence) setState({ request, error: operationError({ error, fallback: 'The skill operation could not finish.' }) }); });
     };
     const unsubscribe = bridge.onChanged({ listener: load });
     load();
     return () => { open = false; unsubscribe(); };
   }, [bridge, request]);
   return state && { ...state, current: state.request === request };
-}
-
-function message(error: unknown) {
-  return error instanceof Error ? error.message : 'The skill operation could not finish.';
 }
 
 function useSkillAction({ bridge }: Pick<Modal, 'bridge'>) {
@@ -36,7 +33,7 @@ function useSkillAction({ bridge }: Pick<Modal, 'bridge'>) {
     if (busy) return;
     setBusy(true);
     setError('');
-    void bridge.run(request).then(done).catch((error: unknown) => setError(message(error))).finally(() => setBusy(false));
+    void bridge.run(request).then(done).catch((error: unknown) => setError(operationError({ error, fallback: 'The skill operation could not finish.' }))).finally(() => setBusy(false));
   };
   return { busy, error, apply };
 }

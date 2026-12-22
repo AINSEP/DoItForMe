@@ -20,7 +20,7 @@ async function decodeResponse<T>({ response, video }: { response: Response; vide
     if (error) throw Object.assign(new Error(error), { code, errorId });
     return value;
   }
-  if (!response.ok) throw new Error('The local DIFM connection is unavailable. Reload the page and try again.');
+  if (!response.ok) throw new Error('The local Do It For Me connection is unavailable. Reload the page and try again.');
   const name = response.headers.get(webBridge.fileHeader);
   const result = response.headers.get(webBridge.resultHeader);
   if (name && result) {
@@ -28,7 +28,7 @@ async function decodeResponse<T>({ response, video }: { response: Response; vide
     return JSON.parse(decodeURIComponent(result)) as T;
   }
   if (video) return await response.blob() as T;
-  throw new Error('The local DIFM host returned an unexpected response.');
+  throw new Error('The local Do It For Me host returned an unexpected response.');
 }
 
 export function createBrowserRpc({ token, events }: { token: string; events: ReturnType<typeof createBrowserEvents> }, { request = fetch } = {}) {

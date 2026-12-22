@@ -43,6 +43,6 @@ export const notificationsEs = {
   'Schedule run reached its limit': 'La ejecución programada alcanzó su límite',
   'Schedule': 'Programación',
   'Task review ready': 'Revisión de tarea lista',
-  'Open Work in DIFM to review the task.': 'Abre Trabajo en DIFM para revisar la tarea.',
+  'Open Work in Do It For Me to review the task.': 'Abre Trabajo en Do It For Me para revisar la tarea.',
   'Choose different start and end times.': 'Elige horas de inicio y fin distintas.',
 };
