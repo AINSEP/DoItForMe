@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import PptxGenJS from 'pptxgenjs';
+import { createRequire } from 'node:module';
+import type PptxGenJS from 'pptxgenjs';
 import { readPresentation } from '../adapters/slides/pptx-import.js';
 
+const PowerPoint = createRequire(import.meta.url)('pptxgenjs') as typeof PptxGenJS.default;
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
 async function presentation() {
-  const PowerPoint = PptxGenJS as unknown as typeof PptxGenJS.default;
   const deck = new PowerPoint();
   deck.layout = 'LAYOUT_16x9';
   const slide = deck.addSlide();
@@ -33,7 +34,6 @@ test('a PowerPoint file opens as HTML slides with its text, notes and pictures',
 });
 
 test('a presentation that is too large is refused before any of its pictures are saved', async () => {
-  const PowerPoint = PptxGenJS as unknown as typeof PptxGenJS.default;
   const deck = new PowerPoint();
   const slide = deck.addSlide();
   slide.addImage({ data: `data:image/png;base64,${png}`, x: 1, y: 1, w: 1, h: 1 });
