@@ -8,7 +8,7 @@ import { buildLearningCommands } from './index.js';
 
 test('the remember card shows the whole text being approved', async () => {
   const afterText = `${'Keep replies short. '.repeat(30)}Then send the report.`;
-  const service = { get: () => ({ id: 'entry', action: 'added', afterText }) } as unknown as LearningService;
+  const service = { get: () => ({ id: 'entry', kind: 'memory', action: 'added', afterText }) } as unknown as LearningService;
   const approvals: Approval[] = [];
   const registry = new CommandRegistry<CommandCaller>({ newId: randomUUID, now: Date.now, log: () => {},
     approve: async (approval) => { approvals.push(approval); return false; } });

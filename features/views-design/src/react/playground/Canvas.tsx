@@ -79,6 +79,7 @@ function useCardActions(ui: PlaygroundUi, canvas: CanvasCommands, cards: CanvasC
       else hide();
     }).catch(() => show({ message: t(text.failed) }));
   }, [canvas, t, show, hide]);
+  useHistoryKeys(travel);
   const saveNotes = async (notes: ChartNotes) => {
     if (!saving) return;
     await canvas.save({ cardId: saving.id, name: notes.name ?? '', description: notes.description, notes: notes.notes });
@@ -103,7 +104,6 @@ export function CanvasBoard({ ui, canvas, children, useCanvasCardsHook = useCanv
   const { actions, travel, toasts, saving, saveNotes, closeSave } = useCardActionsHook(ui, canvas, board?.cards ?? [], place);
   const { charts } = ui.useSavedCharts();
   const ref = useRef<HTMLDivElement>(null);
-  useHistoryKeys(travel);
   if (!board) return failed ? <p role="alert">{t('Could not load the canvas.')}</p> : <p role="status">{t('Loading the canvas…')}</p>;
   const { columns, cards } = board;
   return <div className="difm-playground-canvas">

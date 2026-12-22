@@ -71,6 +71,10 @@ function enabledBundles(packages: PluginPackages) {
 
 type HookPorts = Ports & { audit?: ReturnType<typeof bindPluginAudit>; report?: ChatFailureReporter };
 
+async function writtenText({ input, cwd }: Inspect, names: Parameters<typeof textFields>[1]) {
+  return textFields(input, names) || (cwd ? await nativeText({ input, cwd }) : '');
+}
+
 async function inspectWrite({ packages, call, input, plugin }: HookPorts & { input: Inspect; plugin: PluginRecord }) {
   const { id, mcpServers, contributions, root } = plugin;
   const hook = contributions!.postWrite!;
@@ -78,8 +82,7 @@ async function inspectWrite({ packages, call, input, plugin }: HookPorts & { inp
   if (!Object.hasOwn(operations, input.operation)) return;
   const server = mcpServers.find(({ localEntry }) => localEntry)?.name;
   if (!server) return;
-  const content = textFields(input.input, operations[input.operation]!) ||
-    (input.cwd ? await nativeText({ input: input.input, cwd: input.cwd }) : '');
+  const content = await writtenText(input, operations[input.operation]!);
   if (!content.trim()) return;
   const configuration = await packages.effectiveFile({ id, file: hook.settingsFile });
   const deadline = AbortSignal.timeout(4000);

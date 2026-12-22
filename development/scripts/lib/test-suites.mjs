@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { matchesGlob, resolve } from 'node:path';
+import { basename, matchesGlob, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '../../..');
 export const regressions = 'development/evals/demo-cloud-run-2026-12-08/regressions/*.mts';
@@ -15,8 +15,9 @@ export function discoverTests() {
 
 // The workbook regression needs Node's native loader.
 // Loading its dependencies through tsx too creates duplicate service registrations.
+const workbookRegressions = ['workbook-selection.mts', 'calculator-sheet.mts'];
 export function isNativeTest(file) {
-  return file.endsWith('/workbook-selection.mts') || file.startsWith('packages/pdf/');
+  return workbookRegressions.includes(basename(file)) || file.startsWith('packages/pdf/');
 }
 
 // These start the built web host, so development/tool-coverage/run.mjs runs them after build:web.

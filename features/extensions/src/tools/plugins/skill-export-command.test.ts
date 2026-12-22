@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { chmod, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -58,9 +58,20 @@ test('plugin skills and unknown keys are refused', async () => {
   assert.equal(plugin.saved.length, 0);
 });
 
+/** Installed packages are read-only, so their folders are opened before they are deleted. */
+async function removeInstalled(root: string) {
+  const open = async (folder: string): Promise<void> => {
+    await chmod(folder, 0o700);
+    const entries = await readdir(folder, { withFileTypes: true });
+    await Promise.all(entries.filter((entry) => entry.isDirectory()).map(({ name }) => open(path.join(folder, name))));
+  };
+  await open(root);
+  await rm(root, { recursive: true, force: true });
+}
+
 test('a shared file is added through the reviewed upload, and nothing installs before that', async (t) => {
   const userData = await mkdtemp(path.join(tmpdir(), 'difm-shared-skill-'));
-  t.after(() => rm(userData, { recursive: true, force: true }));
+  t.after(() => removeInstalled(userData));
   const published: Parameters<Parameters<typeof bindPackageInstall>[0]['taskData']['publish']>[0]['record'][] = [];
   const packages = bindPackageInstall({ agent: bindAgentPackages({ userData }), regular: bindRegularPackages({ userData }), bundledDir: userData,
     registry: { reserved: () => false, get: () => undefined } as unknown as Parameters<typeof bindPackageInstall>[0]['registry'],

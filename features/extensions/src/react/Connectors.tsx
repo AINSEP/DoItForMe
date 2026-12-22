@@ -43,10 +43,12 @@ function useRemoveQuestion() {
   return { question, confirmRemove };
 }
 
-function AddConnector({ ui, useConnectorPortsHook = useConnectorPorts }: { ui: ExtensionUi; useConnectorPortsHook?: typeof useConnectorPorts }) {
+function AddConnector({ ui, useConnectorPortsHook = useConnectorPorts, useRemoveQuestionHook = useRemoveQuestion }: {
+  ui: ExtensionUi; useConnectorPortsHook?: typeof useConnectorPorts; useRemoveQuestionHook?: typeof useRemoveQuestion;
+}) {
   const t = ui.useT();
   const [problem, setProblem] = useState('');
-  const { question, confirmRemove } = useRemoveQuestion();
+  const { question, confirmRemove } = useRemoveQuestionHook();
   const ports = useConnectorPortsHook({ bridge: ui.readBridge()?.mcp, report: setProblem, confirmRemove });
   if (!ports) return <div className="difm-card"><ui.EmptyState title={t('Open Do It For Me in the desktop app to manage MCP servers')} /></div>;
   return <>

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
-import { sampleStep } from './use-session-chats.ts';
+import { sampleStep } from '../react/use-session-chats.ts';
 
 const idle = { busy: false, loading: false, empty: false };
 

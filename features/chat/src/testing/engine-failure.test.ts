@@ -3,7 +3,7 @@ import test from 'node:test';
 import { EventType } from '@ag-ui/core';
 import { interpolate } from '@jini-ai/core/text';
 import { engineFailureAfterStepsCode, engineFailureCode } from '@difm/contracts';
-import { createEngineFailure, nextTryTurn } from './engine-failure.ts';
+import { createEngineFailure, nextTryTurn } from '../react/engine-failure.ts';
 
 const t = (key: string, vars?: Parameters<typeof interpolate>[0]['vars']) => interpolate({ template: key, vars });
 type Messages = Parameters<typeof nextTryTurn>[0]['messages'];

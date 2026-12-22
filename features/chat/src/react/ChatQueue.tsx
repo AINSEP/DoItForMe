@@ -211,12 +211,14 @@ function useOtherEngine(failure: EngineFailure | null, readEngines: RetryUi['rea
 
 const noFailure = { subscribe: () => () => {}, get: () => null };
 
-export function ChatRetry({ busy, ui, failure = noFailure }: { busy: boolean; ui: RetryUi; failure?: Pick<EngineFailureSource, 'subscribe' | 'get'> }) {
+export function ChatRetry({ busy, ui, failure = noFailure, useOtherEngineHook = useOtherEngine }: {
+  busy: boolean; ui: RetryUi; failure?: Pick<EngineFailureSource, 'subscribe' | 'get'>; useOtherEngineHook?: typeof useOtherEngine;
+}) {
   const t = ui.useT();
   const queue = useContext(QueueContext);
   const current = useSyncExternalStore(failure.subscribe, failure.get, failure.get);
   const shown = !busy && queue?.failed ? queue : null;
-  const engine = useOtherEngine(shown ? current : null, ui.readEngines);
+  const engine = useOtherEngineHook(shown ? current : null, ui.readEngines);
   if (!shown) return null;
   return <>
     <button className="difm-button" type="button" disabled={shown.sending} onClick={() => void shown.retry({ acted: current?.acted ?? false, t })}>{t('Retry')}</button>
