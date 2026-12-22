@@ -1,7 +1,7 @@
 /**
- * May a memory the assistant wrote in a chat turn be saved without asking? Only when it says nothing that one
- * sentence of the person's typed message says, in the same order. The model writes the text after it may have read pages
- * or files, so this compares words and needs no record of what was read.
+ * May a memory the assistant wrote in a chat turn be saved without asking? Only when what it claims is said,
+ * in the same order, by one sentence of the person's typed message. The model writes the text after it may
+ * have read pages or files, so this compares words and needs no record of what was read.
  */
 const negation = /^(?:not|never|no|none|nothing|nobody|neither|nor|without|except|unless|nunca|sin|jamás|tampoco|stop(?:s|ped|ping)?|avoid(?:s|ed|ing)?|dislik(?:e|es|ed|ing)|refus(?:e|es|ed|ing))$/u;
 const question = /[?？¿]|^\s*(?:what|why|how|who|which|does|do you|can you|could you|would you|is it|am i|are you|should i)\b/iu;
