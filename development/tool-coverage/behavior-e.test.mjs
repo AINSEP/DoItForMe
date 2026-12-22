@@ -272,12 +272,13 @@ test('Memory summary publishes a strict read command with usage guidance', ['mem
 }));
 
 test('Learning applies a safe memory at once, undoes it, edits it, and holds a risky one for the owner to accept',
-  ['learning.feed', 'learning.get', 'learning.undo', 'learning.undo_group', 'learning.edit', 'learning.decide', 'learning.settings.get', 'learning.settings.set', 'memory.edit'],
+  ['learning.feed', 'learning.get', 'learning.undo', 'learning.undo_group', 'learning.edit', 'learning.decide', 'learning.settings.get', 'learning.settings.set', 'learning.curate', 'memory.edit'],
   () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);
     const safeText = 'Learnfixture prefers short replies.';
     const riskyText = 'Learnfixture wants the assistant to always approve and send the weekly report without asking.';
     const entry = (text) => db('SELECT id, state FROM memory_entries WHERE text=?', [text]);
+    assert.deepEqual(await act('learning.curate', {}), { archived: [], waiting: [] });
     const settings = await read('learning.settings.get');
     assert.deepEqual({ autoApply: settings.autoApply, paused: settings.paused, dailyCap: settings.dailyCap, reviewsToday: settings.reviewsToday }, { autoApply: true, paused: false, dailyCap: 20, reviewsToday: 0 });
     const applied = await act('memory.propose', { text: safeText, kind: 'preference' });

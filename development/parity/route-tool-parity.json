@@ -2884,6 +2884,7 @@
         "learning.get",
         "learning.undo",
         "learning.undo_group",
+        "learning.curate",
         "learning.edit",
         "learning.decide",
         "learning.settings.get",

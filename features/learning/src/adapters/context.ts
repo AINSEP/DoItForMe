@@ -25,6 +25,11 @@ export interface LearningSkills {
   reject(reviewId: string): void;
   restore(input: { key: string; versionId: string; expectedVersionId: string }): void;
   archive(input: { key: string; expectedVersionId: string }): void;
+  unarchive(input: { key: string; expectedVersionId: string }): void;
+  /** The saved text of a skill, archived or not. */
+  find(key: string): { versionId: string; text: string; archived: boolean } | undefined;
+  /** Active skills from chats. lastActiveAt is the latest of its last use and its last new version. */
+  learned(): { key: string; text: string; lastActiveAt: number; useCount: number }[];
 }
 export type LearningContext = { store: LearningStore; memory: LearningMemory; now: () => number; newId: () => string; changed: () => void; skills?: LearningSkills };
 
