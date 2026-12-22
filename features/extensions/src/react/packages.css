@@ -66,7 +66,7 @@
    and descriptions to half; drop it there and let the description take a second line. */
 :is(.jini-plugin-row, .jini-agent-plugin-row) { container-type: inline-size; }
 @container (width < 36rem) {
-  .difm-installed-package .difm-status-pill { display: none; }
+  .difm-installed-package .difm-status-pill[data-on] { display: none; }
   .difm-installed-package .jini-plugin-row-subline:not(.difm-package-setup) {
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal;
   }
