@@ -73,8 +73,8 @@ function inventoryModels({ row, probe }: { row: AgentInventorySummary; probe?: M
 // Only a configured concrete model is safe to select without another click.
 function openCodeModels(probe: ModelProbe | undefined, providers: string[]) {
   const resolution = probe?.defaultModelResolution;
-  const preferred = resolution?.status === 'resolved' && resolution.source === 'config-file' ? resolution.id : undefined;
   // Jini reports recent-model history as config-file too. It can rank an eligible model.
+  const preferred = resolution?.status === 'resolved' && resolution.source === 'config-file' ? resolution.id : undefined;
   // auth.json covers logins. Jini adds the providers from OpenCode's effective configuration (IDs only, never options).
   const configured = new Set([...providers, ...(probe?.catalog?.configuredProviders ?? []).map(({ id }) => id)]);
   // Free models are listed for any provider, but selecting one always takes a click.

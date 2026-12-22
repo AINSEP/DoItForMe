@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { it, type TestContext } from 'node:test';
 import { JSDOM } from 'jsdom';
 import * as React from 'react';
-import type { ExtensionUi } from './ui.ts';
+import type { ExtensionUi } from '../react/ui.ts';
 
 async function mount(test: TestContext) {
   const dom = new JSDOM('<main></main>', { url: 'http://localhost/#/connectors' });
@@ -13,7 +13,7 @@ async function mount(test: TestContext) {
   const nodeFormData = globalThis.FormData;
   Object.assign(globalThis, globals);
   const { createRoot } = await import('react-dom/client');
-  const { ExternalMcpPanel } = await import('./ExternalMcpPanel.tsx');
+  const { ExternalMcpPanel } = await import('../react/ExternalMcpPanel.tsx');
   const root = createRoot(document.body);
   test.after(async () => {
     await React.act(() => root.unmount());

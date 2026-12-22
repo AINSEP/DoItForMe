@@ -3,7 +3,7 @@ import { it } from 'node:test';
 import { JSDOM } from 'jsdom';
 import * as React from 'react';
 import type { InstalledPackage } from '@difm/contracts';
-import type { ExtensionUi } from '../ui.ts';
+import type { ExtensionUi } from '../react/ui.ts';
 
 const ui = {
   useT: () => (key: string) => key,
@@ -28,7 +28,7 @@ it('offers routable plugins by name and submits the chosen tool by its internal 
     getComputedStyle: window.getComputedStyle, IS_REACT_ACT_ENVIRONMENT: true };
   Object.assign(globalThis, globals);
   const { createRoot } = await import('react-dom/client');
-  const { PluginToolFields, usePluginChoices } = await import('./PluginToolFields.tsx');
+  const { PluginToolFields, usePluginChoices } = await import('../react/action-modes/PluginToolFields.tsx');
   const root = createRoot(document.querySelector('main')!);
   test.after(async () => {
     await React.act(() => root.unmount());

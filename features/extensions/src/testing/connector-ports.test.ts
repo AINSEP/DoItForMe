@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
 import type { McpSourceInput, McpSourceView } from '@difm/contracts';
-import { createConnectorPorts } from './connector-ports.ts';
-import { movedIntegrationHash } from './Integrations.tsx';
-import type { IntegrationActions } from './ui-actions.ts';
+import { createConnectorPorts } from '../react/connector-ports.ts';
+import { movedIntegrationHash } from '../react/Integrations.tsx';
+import type { IntegrationActions } from '../react/ui-actions.ts';
 
 const entry = { id: 'directory:example', name: 'example', publisher: 'Example', title: 'Example', description: 'An example.', version: '1',
   transport: 'remote', remoteUrl: 'https://mcp.example.com/mcp', auth: 'oauth', requiredHeaders: [], verifiedPublisher: true, source: 'curated' } as const;

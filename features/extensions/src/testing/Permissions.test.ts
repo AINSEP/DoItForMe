@@ -3,7 +3,7 @@ import { it, type TestContext } from 'node:test';
 import { JSDOM } from 'jsdom';
 import * as React from 'react';
 import type { InstalledPackage } from '@difm/contracts';
-import type { ExtensionUi } from '../ui.ts';
+import type { ExtensionUi } from '../react/ui.ts';
 
 const plugin = (id: string, displayName: string, extra: object = {}) =>
   ({ id, name: id, mcpServers: [], contributions: { displayName, chatTools: { run: 'Run' } }, ...extra }) as unknown as InstalledPackage;
@@ -24,7 +24,7 @@ async function mount(test: TestContext, { values, list = async () => connections
     getComputedStyle: window.getComputedStyle, IS_REACT_ACT_ENVIRONMENT: true };
   Object.assign(globalThis, globals);
   const { createRoot } = await import('react-dom/client');
-  const { PluginPermissions, useAllowableApps } = await import('./Permissions.tsx');
+  const { PluginPermissions, useAllowableApps } = await import('../react/action-modes/Permissions.tsx');
   const root = createRoot(document.querySelector('main')!);
   test.after(async () => {
     await React.act(() => root.unmount());

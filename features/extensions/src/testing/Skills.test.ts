@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { it } from 'node:test';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { ExtensionUi } from './ui.ts';
+import type { ExtensionUi } from '../react/ui.ts';
 
 it('offers adding a skill as one link on the Skills tab, not as a tab', async () => {
   Object.assign(globalThis, { React });
-  const { Skills } = await import('./Skills.tsx');
+  const { Skills } = await import('../react/Skills.tsx');
   let ids: string[] = [];
   const ui = {
     useT: () => (key: string) => key,

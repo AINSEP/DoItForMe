@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { it } from 'node:test';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { CustomPageUi } from './CustomPage.tsx';
+import type { CustomPageUi } from '../react/views/CustomPage.tsx';
 
 it('moves and trashes a saved page with named icon buttons', async () => {
   Object.assign(globalThis, { React });
-  const { CustomPage } = await import('./CustomPage.tsx');
+  const { CustomPage } = await import('../react/views/CustomPage.tsx');
   const ui = {
     t: (key: string) => key,
     route: new URLSearchParams(),

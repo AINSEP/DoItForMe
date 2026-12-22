@@ -60,10 +60,12 @@ function useAppName({ ui, app, fallback }: { ui: ExtensionUi; app: AllowableApp 
   return app.catalogs ? pluginText(app.name) : app.name;
 }
 
-function PermissionRow({ ui, target, app, change }: { target: string; app?: AllowableApp; change: Change } & { ui: ExtensionUi }) {
+function PermissionRow({ ui, target, app, change, useAppNameHook = useAppName }: {
+  target: string; app?: AllowableApp; change: Change; useAppNameHook?: typeof useAppName;
+} & { ui: ExtensionUi }) {
   const { useT } = ui;
   const t = useT();
-  const name = useAppName({ ui, app, fallback: target });
+  const name = useAppNameHook({ ui, app, fallback: target });
   return <li>
     <span>{name}</span><button className="difm-button" type="button" aria-label={t('Revoke access to {target}', { target: name })} onClick={() => change(target, false)}>{t('Revoke')}</button>
   </li>;
@@ -82,8 +84,8 @@ export function Permissions({ ui, mode, values, change, apps = [] }: {
   </>;
 }
 
-function AppOption({ ui, app }: { app: AllowableApp } & { ui: ExtensionUi }) {
-  const name = useAppName({ ui, app, fallback: app.id });
+function AppOption({ ui, app, useAppNameHook = useAppName }: { app: AllowableApp; useAppNameHook?: typeof useAppName } & { ui: ExtensionUi }) {
+  const name = useAppNameHook({ ui, app, fallback: app.id });
   return <option value={app.id}>{name}</option>;
 }
 
