@@ -88,7 +88,7 @@ export function createDownloadReceipts({ db, identify, report, now = Date.now, h
     prune.run();
   };
   const find = (id: string) => db.prepare(`SELECT ${columns} FROM download_receipts WHERE id = ?`).get(id) as DownloadReceipt | undefined;
-  const require = (id: string) => {
+  const requireReceipt = (id: string) => {
     const receipt = find(id);
     if (!receipt) throw new CommandRefusal('INPUT', 'There is no download with that id. List recent downloads and choose one.');
     return receipt;
@@ -107,13 +107,13 @@ export function createDownloadReceipts({ db, identify, report, now = Date.now, h
       const timer = setTimeout(() => resolve(false), waitMs);
       void settled().then(() => { clearTimeout(timer); resolve(true); });
     }),
-    find, require,
+    find, require: requireReceipt,
     latest: () => db.prepare(`SELECT ${columns} FROM download_receipts ${newest} LIMIT 1`).get() as DownloadReceipt | undefined,
     list: (limit: number) => (db.prepare(`SELECT ${columns} FROM download_receipts ${newest} LIMIT ?`).all(limit) as DownloadReceipt[])
       .map((receipt) => ({ id: receipt.id, name: receipt.name, type: receipt.mime, size: receipt.size,
         downloadedAt: new Date(receipt.completedAt).toISOString(), source: receipt.source, available: present(receipt) })),
     load: async ({ id }: { id: string }): Promise<DownloadedFile> => {
-      const receipt = require(id);
+      const receipt = requireReceipt(id);
       if (receipt.size > maxDownloadLoadBytes) {
         throw new CommandRefusal('INPUT', `That file is larger than ${maxDownloadLoadBytes / 1024 ** 2} MB. Import it from its folder instead.`);
       }
