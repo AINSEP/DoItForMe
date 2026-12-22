@@ -2766,20 +2766,36 @@
         "files.label.remove"
       ]
     },
-    "route /integrations": {
-      "note": "Discovery is scoped to granted tools. Setup is owner-controlled.",
+    "route /connectors": {
+      "note": "Searching and listing are reads; adding and sign-in ask the owner first.",
       "tools": [
+        "connector.search",
+        "integration.add",
+        "integration.signIn",
+        "integration.list",
         "list_external_mcp_tools"
       ]
     },
-    "route /integrations?tab=always-allow": {
+    "route /connectors?tab=add": {
       "note": "Switches tabs on the workspace page already open for this chat turn.",
       "tools": [
         "workspace_select_section"
       ]
     },
-    "route /integrations?tab=external-mcp": {
+    "route /connectors?tab=always-allow": {
       "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /connectors?tab=external-mcp": {
+      "note": "Switches tabs on the workspace page already open for this chat turn.",
+      "tools": [
+        "workspace_select_section"
+      ]
+    },
+    "route /integrations": {
+      "note": "Shows previews of the workspace MCP server and webhooks.",
       "tools": [
         "workspace_select_section"
       ]

@@ -92,7 +92,9 @@ export function bindExtensionActions(app: DifmBridge | undefined): import('@difm
     skills: skills && bindSkillReviewActions(skills),
     secrets: secrets && { list: secrets.list },
     mcp: mcp && { list: mcp.list, runAdd: mcp.add, runCheck: mcp.check, runCredential: mcp.credential,
-      runGrant: mcp.grant, runRemove: mcp.remove },
+      runGrant: mcp.grant, runRemove: mcp.remove,
+      runSignIn: async (input: { id: string }) => { await invoke('integration.signIn', input); },
+      runSearch: (input) => invoke('connector.search', input) },
     plugins: plugins && bindPackageActions(plugins),
   };
   extensionActions.set(app, bound);

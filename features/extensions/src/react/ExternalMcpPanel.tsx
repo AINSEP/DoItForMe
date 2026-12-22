@@ -1,4 +1,4 @@
-import { actionableFailure } from './failures.ts';
+import { actionableFailure, failureText } from './failures.ts';
 import type { IntegrationActions } from './ui-actions.ts';
 import type { ExtensionUi } from './ui.ts';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -134,6 +134,8 @@ function McpSource({ ui, source, bridge, busy, run, grantsOnly }: { source: McpS
     <h3>{label}</h3>
     <McpSourceStatus ui={ui} source={source} />
     <div className="difm-mcp-actions">
+      {status === 'sign-in-required' && source.url && <button className="difm-button is-primary" type="button" disabled={busy}
+        onClick={() => run(() => bridge.runSignIn({ id }))}>{t('Sign in')}</button>}
       <button className="difm-button" type="button" disabled={busy || status === 'disabled'} onClick={() => run(() => bridge.runCheck({ id }))}>{t('Check connection')}</button>
       <RemoveMcpSource ui={ui} source={source} bridge={bridge} busy={busy} run={run} />
     </div>
@@ -154,15 +156,6 @@ function McpSource({ ui, source, bridge, busy, run, grantsOnly }: { source: McpS
   </article>;
 }
 
-const catalogLoadFailure = 'Could not load MCP servers.';
-
-/** Drops the transport's own prefixes so the person reads the message, not the error class. */
-function failureText(error: unknown) {
-  if (error instanceof SyntaxError) return 'Enter arguments as a JSON array of strings.';
-  if (!(error instanceof Error)) return catalogLoadFailure;
-  return error.message.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/u, '');
-}
-
 function useMcpSources({ bridge }: { bridge: IntegrationActions | undefined }) {
   const [sources, setSources] = useState<readonly McpSourceView[]>();
   const [busy, setBusy] = useState(false);
@@ -170,7 +163,7 @@ function useMcpSources({ bridge }: { bridge: IntegrationActions | undefined }) {
   useEffect(() => {
     let current = true;
     void bridge?.list().then((value) => { if (current) setSources(value); }).catch((error: unknown) => {
-      if (current && actionableFailure(error)) setNotice(catalogLoadFailure);
+      if (current && actionableFailure(error)) setNotice(failureText(error));
     });
     return () => { current = false; };
   }, [bridge]);

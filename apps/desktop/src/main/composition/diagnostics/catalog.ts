@@ -1,6 +1,7 @@
 import { CredentialChanged, credentialChanged } from '@difm/secrets-vault';
 import { ToolInputError } from '@jini-ai/core';
 import { CommandApprovalError, CommandRefusal } from '@difm/commands';
+import { McpSourceUnreadableError } from '@difm/extensions';
 import { createErrorCatalog } from '@jini-ai/core/errors/catalog';
 import { defineErrorScope } from '@jini-ai/core/errors/bindings';
 import { defineErrorSentences } from '@jini-ai/core/errors/sentences';
@@ -30,6 +31,7 @@ const approvalCodes = {
 
 const codes = {
   DIFM_VAULT_CHANGED: sentence(409, credentialChanged),
+  DIFM_MCP_SOURCE_UNREADABLE: sentence(500, { message: 'A saved MCP server could not be read, so the list did not load.', action: 'Share the error ID so the saved entry can be repaired.' }),
   DIFM_INPUT: sentence(400, { message: 'The action received invalid input.', action: 'Check the fields and try again.' }),
   DIFM_UNAVAILABLE: sentence(404, { message: 'This command is not available.', action: 'Refresh the available commands.' }),
   DIFM_HUMAN_REQUIRED: sentence(403, { message: 'This action needs the workspace operator.', action: 'Complete it in the app.' }),
@@ -70,6 +72,7 @@ export const catalog = createErrorCatalog({
   sentences: [defineErrorSentences({ domain: 'DIFM', codes })],
   scopes: [defineErrorScope({ scope, bindings: [
     { error: CredentialChanged, code: 'DIFM_VAULT_CHANGED', text },
+    { error: McpSourceUnreadableError, code: 'DIFM_MCP_SOURCE_UNREADABLE', text },
     { error: CommandRefusal, codes: ['DIFM_INPUT', 'DIFM_UNAVAILABLE', 'DIFM_HUMAN_REQUIRED', 'DIFM_BUSY', 'DIFM_CHANGED'],
       codeOf: ({ error }) => 'DIFM_' + (error as CommandRefusal).code, text },
     { error: CommandApprovalError, codes: ['DIFM_APPROVAL', 'DIFM_APPROVAL_EXPIRED', 'DIFM_APPROVAL_MISSING', 'DIFM_CANCELLED'],

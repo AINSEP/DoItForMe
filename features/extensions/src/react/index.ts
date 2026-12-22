@@ -1,4 +1,5 @@
 export * from './AgentPlugins.tsx';
+export * from './Connectors.tsx';
 export * from './ExternalMcpPanel.tsx';
 export * from './Integrations.tsx';
 export * from './PackageInspector.tsx';

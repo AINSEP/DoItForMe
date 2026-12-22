@@ -35,6 +35,7 @@ function bind<Props extends { ui: views.ExtensionUi }>(View: (props: Props) => R
 export const AgentPlugins = bind(views.AgentPlugins);
 export const ExternalMcpPanel = bind(views.ExternalMcpPanel);
 export const Integrations = bind(views.Integrations);
+export const Connectors = bind(views.Connectors);
 export const PackageInspector = bind(views.PackageInspector);
 export const PackageInstall = bind(views.PackageInstall);
 export const PackagePanel = bind(views.PackagePanel);
