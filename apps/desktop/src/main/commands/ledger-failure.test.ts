@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { test } from 'node:test';
+import { CommandRegistry, type RunCommandOperation } from '@difm/commands';
+import { z } from 'zod';
+import { command, type CommandCaller } from './service.ts';
+
+test('a command that applied still succeeds and stays undoable when the ledger cannot record the result', async () => {
+  let value = 'before';
+  const reported: string[] = [];
+  const run: RunCommandOperation = async (operation, work) => {
+    try { return await work(); }
+    catch (error) { reported.push(operation); throw error; }
+  };
+  const registry = new CommandRegistry<CommandCaller>({
+    newId: randomUUID, now: Date.now, run, approve: async () => true,
+    log: ({ state }) => { if (state === 'applied') throw new Error('database is locked'); },
+  });
+  registry.register(command({
+    id: 'sample.set', description: 'Set the sample value.', risk: 'local-reversible',
+    input: z.strictObject({}), output: z.string(),
+    inverse: () => () => () => { value = 'before'; },
+    apply: () => (value = 'after'),
+  }));
+  const caller: CommandCaller = { actor: 'user', origin: 'renderer', scope: 'desktop', turn: 'turn' };
+  assert.equal(await registry.invoke('sample.set', {}, caller), 'after');
+  assert.deepEqual(reported, ['commands.record_result']);
+  await registry.undo(caller);
+  assert.equal(value, 'before');
+});
