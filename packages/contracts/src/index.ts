@@ -28,7 +28,7 @@ export { createNavModel, findPanel, panelIdFromHash, sidebarActiveId, type NavMo
 export { moveSidebar, sidebarCommand, sidebarGroups, sidebarLayout, sidebarRequestFor, type NamedGroup } from './nav/sidebar-layout.ts';
 export * from './nav/panels.ts';
 export * from './nav/panel.ts';
-export { PDFS_PANEL_ID, pdfIdFromHash, pdfsHash, pdfsPanel } from './nav/pdfs.ts';
+export { PDFS_PANEL_ID, pdfIdFromHash, pdfsHash, pdfsPanel, pdfsTabFromHash, pdfsTabHash, type PdfsTab } from './nav/pdfs.ts';
 export { DOCUMENTS_PANEL_ID, LIBRARY_PANEL_ID, MEDIA_PANEL_ID, libraryPanel, libraryPanels, libraryRouteAliases } from './nav/library.ts';
 export { notesPanels } from './nav/notes.ts';
 export { deckIdFromHash, presentationFromHash, slidesHash, slidesPanel, slidesPanelId } from './nav/slides.ts';

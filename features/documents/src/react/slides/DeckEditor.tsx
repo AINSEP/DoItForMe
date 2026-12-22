@@ -1,5 +1,5 @@
 import type { DocumentsUi } from '../ports.js';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { WorkbookPickerPorts } from '../ports.js';
 import { blankSlide, deckTheme, isHtmlDeck, maxDeckSlides, slideContent, type DecksBridge, type DeckEditRequest, type SlideContent, type SlideDeck } from '@difm/contracts';
 import { DeckTitleDialog } from './DeckTitleDialog.js';
@@ -174,6 +174,10 @@ function useEditControls(deck: SlideDeck, write: Write) {
     await write({ type: 'update_slide', id: deck.id, revision: state.draft.revision, slideId: state.draft.id, patch: parsed.data });
     state.discard();
   });
+  const leave = useRef(save);
+  leave.current = save;
+  // Switching file tabs unmounts the editor, so an edited slide is saved first. Undo still reverses it.
+  useEffect(() => () => { void leave.current(); }, []);
   return { state, action, editSlides, save };
 }
 
@@ -221,7 +225,7 @@ function DeckWorkspace({ ui, useSlideDropHook = useSlideDrop, useEditControlsHoo
   return <section className="difm-slides-editor" {...drop.handlers}>
     <DeckToolbar ui={ui} deck={deck} slideId={state.slide.id} disabled={disabled} bridge={bridge.decks} action={action} write={write}
       present={() => void present(state.slide.id, 'presenter')} />
-    {library && <FileDropHint label={t('Drop an image to add a slide')} over={drop.over} busy={action.pending && drop.over} />}
+    {library && drop.over && <FileDropHint label={t('Drop an image to add a slide')} over={drop.over} busy={action.pending && drop.over} />}
     {action.error && <p className="difm-slide-error" role="alert">{t(action.error)}</p>}
     {action.pending && <p className="difm-slide-error" role="status">{t('Working…')}</p>}
     <div className="difm-slide-workspace">

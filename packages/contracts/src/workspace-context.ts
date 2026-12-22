@@ -20,6 +20,7 @@ const pageSections: Partial<Record<keyof typeof pageNames, readonly string[]>> =
   library: ['all', 'media', 'images', 'videos', 'documents'],
   plugins: packageSections, 'agent-plugins': packageSections,
   skills: ['skills', 'add', 'import'],
+  pdfs: ['list', 'add'],
   learning: ['needs-review', 'feed'],
   playground: ['canvas', 'manual', 'saved'],
   views: ['new', 'saved', 'samples'],

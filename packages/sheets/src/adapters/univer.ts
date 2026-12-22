@@ -98,7 +98,7 @@ function gridLocale(locale: string) {
 export function mountSheetGrid({ container, name, document, onChange, onEditing, onSelection, initialSelection, full = false, dark = false, locale = 'en' }: GridOptions) {
   const { univer, univerAPI } = createUniver({
     locale: gridLocale(locale), locales: { [LocaleType.EN_US]: mergeLocales(enUS), [LocaleType.ES_ES]: mergeLocales(esES) }, darkMode: dark,
-    presets: [UniverSheetsCorePreset({ container, header: full, toolbar: full, contextMenu: full, formulaBar: full,
+    presets: [UniverSheetsCorePreset({ container, header: full, toolbar: full, ribbonType: 'simple', contextMenu: full, formulaBar: full,
       footer: full ? { sheetBar: true, statisticBar: true, menus: true, zoomSlider: true } : false,
       disableAutoFocus: true, sheets: { enableFillHandle: full }, formula: { functionScreenTips: full } })],
   });

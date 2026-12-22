@@ -1,6 +1,6 @@
 import { Suspense, useState, type ReactNode } from 'react';
 import { officeHref, type OfficeCatalogPort, type OfficeCommand, type OfficeItem, type OfficeKind, type OfficeDocumentsSlot, type NotesOperations } from '@difm/contracts';
-import { docsDropLabel, sheetsDropLabel } from '../core/office-import.js';
+import { docsDropLabel, documentFiles, sheetsDropLabel, workbookFiles } from '../core/office-import.js';
 import { QuickNoteDetails } from './QuickNoteDetails.js';
 import type { OfficeDrop, OfficeMode, OfficeUi } from './ports.js';
 import './office.css';
@@ -93,7 +93,7 @@ export function OfficeFileEditor({ id, libraryId, notes, onOpen, editor, ui }: {
 }
 
 function OfficeList({ kind, bridge, hasLibrary, ui }: { kind: OfficeKind; bridge: OfficeCatalogPort; hasLibrary: boolean; ui: OfficeUi }) {
-  const { useT, useOfficeList, useOfficeDrop, PageHeading, IconButton, pageTab, agentControl, describeError } = ui;
+  const { useT, useOfficeList, useOfficeDrop, PageHeading, IconButton, ImportButton, pageTab, agentControl, describeError } = ui;
   const t = useT();
   const [search, setSearch] = useState('');
   const [mode, setOfficeMode] = useState<OfficeMode>('all');
@@ -107,8 +107,11 @@ function OfficeList({ kind, bridge, hasLibrary, ui }: { kind: OfficeKind; bridge
     return ui.runOffice(command);
   };
   return <section className="difm-office-list" {...pageTab(mode)} {...drop.handlers}>
-    <PageHeading title={kind === 'Document' ? t('Docs') : t('Sheets')} actions={<IconButton className="difm-button is-primary"
-      label={kind === 'Document' ? t('New document') : t('New workbook')} icon="add-line" onClick={() => choose({ type: 'create' })} />} />
+    <PageHeading title={kind === 'Document' ? t('Docs') : t('Sheets')} actions={<>
+      {hasLibrary && <ImportButton label={t('Import files')} accept={kind === 'Document' ? documentFiles : workbookFiles} busy={drop.busy} onFiles={drop.receive} />}
+      <IconButton className="difm-button is-primary"
+        label={kind === 'Document' ? t('New document') : t('New workbook')} icon="add-line" onClick={() => choose({ type: 'create' })} />
+    </>} />
     {hasLibrary && <OfficeDropStatus drop={drop} kind={kind} ui={ui} />}
     <div className="difm-office-filters">
       <div role="group" aria-label={t('Office list')}>{(['all', 'recent', 'trash'] as const).map((tab) => <button type="button"
@@ -128,7 +131,7 @@ function OfficeDropStatus({ drop, kind, ui }: { drop: OfficeDrop; kind: OfficeKi
   const { useT, FileDropHint } = ui;
   const t = useT();
   return <>
-    <FileDropHint label={t(kind === 'Document' ? docsDropLabel : sheetsDropLabel)} over={drop.over} busy={drop.busy} />
+    {(drop.over || drop.busy) && <FileDropHint label={t(kind === 'Document' ? docsDropLabel : sheetsDropLabel)} over={drop.over} busy={drop.busy} />}
     {drop.error && <p role="alert">{drop.error}</p>}
     {drop.status && <p role="status">{drop.status}</p>}
   </>;

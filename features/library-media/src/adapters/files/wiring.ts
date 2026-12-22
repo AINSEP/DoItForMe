@@ -27,21 +27,26 @@ export function wireFiles<C extends Caller>({ db, library, files, readText, rast
   return service;
 }
 
+function savedView(saved: Record<string, unknown>): FilesView {
+  const { shape } = filesViewInput;
+  return {
+    sort: shape.sort.safeParse(saved.sort).data ?? 'name',
+    direction: shape.direction.safeParse(saved.direction).data ?? 'asc',
+    sheetHeight: shape.sheetHeight.safeParse(saved.sheetHeight).data ?? viewerSheetSizing.initial,
+    inspector: shape.inspector.safeParse(saved.inspector).data ?? 'hidden',
+    panel: shape.panel.safeParse(saved.panel).data ?? 'hidden',
+    openFiles: shape.openFiles.safeParse(saved.openFiles).data ?? [],
+  };
+}
+
 function createFilesView(db: FilesDatabase, changed: () => void) {
   const read = db.prepare('SELECT state FROM file_view_preferences WHERE id = 1');
   const write = db.prepare('INSERT INTO file_view_preferences VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET state = excluded.state');
   return (input: z.output<typeof filesViewInput>): FilesView => {
     const row = read.get() as { state: string } | undefined;
-    const saved = row ? JSON.parse(row.state) as Record<string, unknown> : {};
-    const current: FilesView = {
-      sort: filesViewInput.shape.sort.safeParse(saved.sort).data ?? 'name',
-      direction: filesViewInput.shape.direction.safeParse(saved.direction).data ?? 'asc',
-      sheetHeight: filesViewInput.shape.sheetHeight.safeParse(saved.sheetHeight).data ?? viewerSheetSizing.initial,
-      inspector: filesViewInput.shape.inspector.safeParse(saved.inspector).data ?? 'hidden',
-      panel: filesViewInput.shape.panel.safeParse(saved.panel).data ?? 'hidden',
-    };
+    const current = savedView(row ? JSON.parse(row.state) as Record<string, unknown> : {});
     if (!Object.keys(input).length) return current;
-    const next = { ...current, ...input };
+    const next = { ...current, ...input, openFiles: [...new Set(input.openFiles ?? current.openFiles)] };
     if (JSON.stringify(next) === JSON.stringify(current)) return current;
     write.run(JSON.stringify(next));
     changed();

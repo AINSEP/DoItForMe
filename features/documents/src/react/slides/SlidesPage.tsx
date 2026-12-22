@@ -38,13 +38,14 @@ function usePresentationDrop(ui: DocumentsUi, library?: LibraryBridge) {
   const { useFormats, useLibraryAction, useFileDrop, importMessage, dropLibraryFiles } = ui;
   const { t, locale } = useFormats();
   const action = useLibraryAction();
-  const drop = useFileDrop((files) => void action.run({ work: async () => {
+  const receive = (files: File[]) => void action.run({ work: async () => {
     const accepted = files.filter(({ name }) => /\.pptx$/iu.test(name));
     if (!accepted.length) throw new Error('Drop PowerPoint (.pptx) files');
     const summary = importMessage(await dropLibraryFiles(library!, accepted), t, locale);
     return [summary, accepted.length !== files.length ? t('Skipped unsupported files.') : ''].filter(Boolean).join(' ');
-  } }), !library || action.busy);
-  return { ...drop, ...action };
+  } });
+  const drop = useFileDrop(receive, !library || action.busy);
+  return { ...drop, ...action, receive };
 }
 
 function PresentationDropStatus({ ui, drop }: { drop: ReturnType<typeof usePresentationDrop> } & { ui: DocumentsUi }) {
@@ -56,16 +57,27 @@ function PresentationDropStatus({ ui, drop }: { drop: ReturnType<typeof usePrese
   </>;
 }
 
+function DeckListHeading({ ui, drop, library, create }: { ui: DocumentsUi; drop: ReturnType<typeof usePresentationDrop>; library?: LibraryBridge; create: () => void }) {
+  const { useT, PageHeading, IconButton, ImportButton, FileDropHint } = ui;
+  const t = useT();
+  return <>
+    <PageHeading title={t('Slides')} actions={<>
+      {library && <ImportButton label={t('Import files')} accept=".pptx" busy={drop.busy} onFiles={drop.receive} />}
+      <IconButton className="difm-button is-primary" label={t('New deck')} icon="add-line" onClick={create} />
+    </>} />
+    {(drop.over || drop.busy) && <FileDropHint label={t('Drop PowerPoint (.pptx) files')} over={drop.over} busy={drop.busy} />}
+  </>;
+}
+
 function DeckList({ ui, useDeckListHook = useDeckList, usePresentationDropHook = usePresentationDrop, bridge }: { bridge: OfficeBridge } & { ui: DocumentsUi; useDeckListHook?: typeof useDeckList; usePresentationDropHook?: typeof usePresentationDrop }) {
-  const { useT, PageHeading, IconButton, FileDropHint, EmptyState } = ui;
+  const { useT, EmptyState } = ui;
   const t = useT();
   const { value: decks, error } = useDeckListHook(bridge.decks);
   const { library } = bridge;
   const drop = usePresentationDropHook(ui, library);
   const [creating, setCreating] = useState(false);
   return <section className="difm-deck-list" {...drop.handlers}>
-    <PageHeading title={t('Slides')} actions={<IconButton className="difm-button is-primary" label={t('New deck')} icon="add-line" onClick={() => setCreating(true)} />} />
-    {library && <FileDropHint label={t('Drop PowerPoint (.pptx) files')} over={drop.over} busy={drop.busy} />}
+    <DeckListHeading ui={ui} drop={drop} library={library} create={() => setCreating(true)} />
     {error && <p role="alert">{t(error)}</p>}
     <PresentationDropStatus ui={ui} drop={drop} />
     {library && <ImportedPresentations ui={ui} library={library} />}

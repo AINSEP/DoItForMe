@@ -4,14 +4,17 @@ import type { FilesSnapshot, FilesView } from '@difm/contracts/files';
 import type { FilesActions } from './use-files.js';
 import { errorText } from './use-files.js';
 
-const defaults: FilesView = { sort: 'name', direction: 'asc', inspector: 'hidden', sheetHeight: viewerSheetSizing.initial, panel: 'hidden' };
+const defaults: FilesView = { sort: 'name', direction: 'asc', inspector: 'hidden', sheetHeight: viewerSheetSizing.initial, panel: 'hidden', openFiles: [] };
 
 export function useFilesView(files: FilesActions) {
   const [preferences, setPreferences] = useState(defaults);
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     let live = true;
     const refresh = () => void files.run({ type: 'view' }).then((view) => {
-      if (live) setPreferences(view);
+      if (!live) return;
+      setPreferences(view);
+      setLoaded(true);
     }, () => undefined);
     refresh();
     const stop = files.onChanged({ listener: refresh });
@@ -20,7 +23,7 @@ export function useFilesView(files: FilesActions) {
   const update = useCallback(async (input: Partial<FilesView>) => {
     setPreferences(await files.run({ type: 'view', ...input }));
   }, [files]);
-  return { preferences, update };
+  return { preferences, loaded, update };
 }
 
 export function useFolderSearch(files: FilesActions, snapshot: FilesSnapshot | undefined, folderId: string | null, query: string, label: string, everywhere: boolean) {

@@ -3,7 +3,7 @@ import { ChatPanel as Panel, type ChatPanelUi } from '@difm/chat/react';
 import type { ChatBridge } from '../../contracts/bridge.ts';
 import { useMeetingReviewDraft, type MeetingReviewDraft } from './meeting.tsx';
 import { readBridge } from '../bridge.ts';
-import { currentAssistantContext, useAssistantObject } from '../assistant-context.ts';
+import { currentAssistantContext } from '../assistant-context.ts';
 import { createChatTransport } from '../chat-transport.ts';
 import { AssistantHeader, ChatHistory } from '../components/AssistantHeader.tsx';
 import { followExternalAnchor } from '../external-link.ts';
@@ -25,7 +25,7 @@ function ChatSkillMark(props: Omit<Parameters<typeof SkillMark>[0], 'bridge'>) {
   return <SkillMark {...props} bridge={readBridge({ win: window })?.skills} />;
 }
 const ui: ChatPanelUi<ChatBridge, MeetingReviewDraft> = {
-  useT, useI18n, IconButton, assistantId, useAssistantObject, usePageHash, useAgentPicker, useSessionChats, useChatAudio,
+  useT, useI18n, IconButton, assistantId, usePageHash, useAgentPicker, useSessionChats, useChatAudio,
   readContext: currentAssistantContext, followAnchor: followExternalAnchor,
   openPage: (id) => { location.hash = `/${id}`; }, useNarrow: () => useNarrowWindow({ below: DRAWER_BELOW }),
   useMeetingReview: useMeetingReviewDraft, useAttachmentAccess: useBoundAttachmentAccess, useAgentPluginExclusions: useBoundPluginExclusions,

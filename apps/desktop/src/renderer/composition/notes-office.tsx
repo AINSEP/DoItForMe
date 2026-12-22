@@ -14,7 +14,7 @@ import { Glyph, IconButton } from '../shared/IconButton.tsx';
 import { PageHeading, EmptyState } from '../shared/PageLayout.tsx';
 import { WorkspaceConfirmation } from '../shared/WorkspaceDialog.tsx';
 import { copySource, linkHref, notesError, useImageSource, useNotesRead, useRecordId } from '../shared/notes.ts';
-import { useOfficeDrop, FileDropHint } from './office-drop.ts';
+import { useOfficeDrop, FileDropHint, ImportButton } from './office-drop.ts';
 import { useOfficeList, useOpenOffice } from './office-query.ts';
 
 const returnTo = (href: string) => { location.hash = href; };
@@ -44,7 +44,7 @@ const notesUi: NotesUi = {
 };
 
 const officeUi = (library?: LibraryBridge): OfficeUi => ({
-  ...notesUi, runOffice, agentControl, pageTab, describeError, useOpenOffice, FileDropHint,
+  ...notesUi, runOffice, agentControl, pageTab, describeError, useOpenOffice, FileDropHint, ImportButton,
   useOfficeList: (input) => useOfficeList(input, library),
   useOfficeDrop: (input) => useOfficeDrop({ ...input, library }),
 });

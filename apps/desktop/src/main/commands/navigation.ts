@@ -38,7 +38,7 @@ function targetFor(page: string): Target | undefined {
 }
 
 function screenQueries(id: string, queryKey?: string): AgentNavigationScreen['allowedQueryParams'] {
-  const tab = id === 'folders' ? ['viewer'] : sectionsFor(readWorkspaceContext('#/' + id)?.page ?? 'chat');
+  const tab = id === 'folders' ? ['viewer', 'add'] : sectionsFor(readWorkspaceContext('#/' + id)?.page ?? 'chat');
   return { ...(tab.length ? { tab } : {}), ...(id === 'calendar' ? { date: null } : {}),
     ...(id === 'folders' ? { folder: null } : {}), ...(queryKey ? { [queryKey]: null } : {}) };
 }

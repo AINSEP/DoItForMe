@@ -45,6 +45,8 @@ export type EditorUi = {
   IconButton: ComponentType<{ label: string; icon: string; disabled?: boolean; onClick(): void; 'aria-pressed'?: boolean }>;
   Workbook: ComponentType<WorkbookProps>;
   NumericChart: ComponentType<{ rows: { name: string; value: number }[]; style: 'bar' | 'line' | 'area' | 'pie' }>;
+  /** Shows its children beside the open file's tab, or in place when there is no tab row. */
+  FileTools: ComponentType<{ children: ReactNode }>;
   FileDropHint: ComponentType<{ label: string; over: boolean; busy: boolean }>;
   useFileDrop(input: EditorAddress & { snapshot?: EditorSnapshot; enabled: boolean; blocked: boolean }): {
     handlers?: HTMLAttributes<HTMLElement>;
@@ -79,5 +81,6 @@ export type WorkbookProps = {
   snapshot: Extract<EditorSnapshot, { kind: 'Spreadsheet' }>;
   editor: EditorControls;
   readOnly: boolean;
+  fullScreen?: boolean;
   address: EditorAddress;
 };

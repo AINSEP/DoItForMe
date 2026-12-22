@@ -53,7 +53,6 @@ export type ChatPanelUi<B extends ChatBridge, R> = PanelRoom & {
   openPage: (id: string) => void;
   usePageHash: () => string;
   useNarrow: () => boolean;
-  useAssistantObject: () => import('@difm/contracts').AssistantObject | undefined;
   useAgentPicker: (input: { bridge: B; agents: Inventory['agents']; loading: boolean }) => Picker;
   useSessionChats: (input: { history?: ConversationBridge; redact?: RedactDraft }) => Session;
   useAgentPluginExclusions: (input: { bridge: B; messages: Session['messages'] }) => void;
@@ -298,7 +297,6 @@ export function ChatPanel<B extends ChatBridge, R>({ ui, bridge, inventory, hidd
   return <section id={ui.assistantId} tabIndex={dock ? -1 : undefined} className="difm-chat" onClick={(event) => ui.followAnchor(event, true)}
     onAuxClick={(event) => ui.followAnchor(event, true)} aria-label={t(dock ? 'Assistant' : 'Chat')} hidden={hidden} data-view={dock ? 'dock' : 'page'}>
     {drawerHeader}
-    {dock && <AssistantContextBadge ui={ui} />}
     {bridge ? <AssistantChat ui={ui} useHistory={useHistoryView} useLink={useLinkedChat} useSample={useSampleChat} bridge={bridge} inventory={inventory} dock={dock} history={history} sample={sample} hidden={hidden} audio={audio} audioSettings={audioSettings}
       agentPluginsMode={agentPluginsMode} meetingReview={meetingReview} meeting={meeting} approvalSlot={approvalSlot} /> : <div className="difm-chat-conversation">
       {dock && <header className="difm-chat-head"><strong>{t('Assistant')}</strong>
@@ -306,15 +304,4 @@ export function ChatPanel<B extends ChatBridge, R>({ ui, bridge, inventory, hidd
       <p className="difm-chat-note">{t('Open Do It For Me in Electron to chat.')}</p>
     </div>}
   </section>;
-}
-
-function AssistantContextBadge<B extends ChatBridge, R>({ ui }: { ui: ChatPanelUi<B, R> }) {
-  const object = ui.useAssistantObject();
-  const t = ui.useT();
-  if (!object) return null;
-  const detail = object.kind === 'sheet' ? [object.sheet, object.range].filter(Boolean).join(' · ')
-    : object.kind === 'doc' ? object.text : object.kind === 'pdf' ? t('Page {page}', { page: object.page }) : undefined;
-  return <div className="difm-assistant-context" aria-label={t('Current context')} title={detail}>
-    <span>{t('Current context')}</span><strong>{object.title}</strong>{detail && <small>{detail}</small>}
-  </div>;
 }
