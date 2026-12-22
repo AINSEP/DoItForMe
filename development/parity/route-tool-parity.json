@@ -245,9 +245,10 @@
       ]
     },
     "ipc difm:api-keys:request/list": {
-      "reason": "gap",
-      "issue": "DIFM-AI-API-KEYS-REQUEST-LIST",
-      "note": "The private API Keys dialog lists masked credentials and provider status."
+      "tools": [
+        "keys.status"
+      ],
+      "note": "keys.status lists each key slot and its status without any part of a saved value."
     },
     "ipc difm:api-keys:request/remove": {
       "reason": "human-secret",

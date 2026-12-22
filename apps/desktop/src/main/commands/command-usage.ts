@@ -308,4 +308,5 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'trash.audit': 'Inspect the deletion entry for one Trash item without restoring it.',
   'trash.restore': 'Recover selected records using Trash item IDs from trash.list.',
   'trash.purge': 'Request approval to permanently delete selected Trash items. Verify the IDs with trash.list first.',
+  'keys.status': 'Read which API key slots are saved, missing or rejected. Values are never returned; open ui.open_keys so the user can enter one.',
 };

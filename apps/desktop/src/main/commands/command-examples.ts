@@ -221,4 +221,5 @@ export const authoredCommandExamples: Readonly<Record<string, unknown>> = {
   "examples.list": {"page":"action-items"},
   "examples.show": {"page":"memory","shown":true},
   "task.open": {"inbox":true},
+  "keys.status": {},
 };
