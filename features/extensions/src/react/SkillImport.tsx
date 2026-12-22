@@ -19,7 +19,7 @@ function SkillGrant({ ui, item, busy, error, cancel, submit }: {
   return <ui.WorkspaceConfirmation title={t('Grant access to {name}', { name: item.name })}
     confirmLabel={t('Grant access and enable')} pending={busy} onCancel={cancel} onConfirm={submit}
     body={<>
-      <p>{t('Allow {name} to request {access} when selected in chat. DIFM asks you to approve each operation.', { name: item.name, access })}</p>
+      <p>{t('Allow {name} to request {access} when selected in chat. Do It For Me asks you to approve each operation.', { name: item.name, access })}</p>
       {error && <p role="alert">{t(error)}</p>}
     </>} />;
 }
@@ -45,8 +45,8 @@ function SkillImportRow({ ui, item, busy, error, pending, select, cancel, submit
       {item.reasons.map((reason) => <small key={reason}>{reason}</small>)}
     </div>
     <div className="difm-skill-import-actions">
-      <span className="difm-skill-status">{item.enabled && item.status === 'works' ? t('Works · Enabled') : item.status}</span>
-      {action && <button type="button" className="difm-button" disabled={busy} aria-label={t('{kind} {id}', { kind: action, id: item.name })} onClick={request}>{action}</button>}
+      <span className="difm-skill-status">{t(item.enabled && item.status === 'works' ? 'Works · Enabled' : item.status)}</span>
+      {action && <button type="button" className="difm-button" disabled={busy} aria-label={t('{kind} {id}', { kind: t(action), id: item.name })} onClick={request}>{t(action)}</button>}
     </div>
     {pending && <SkillGrant ui={ui} item={item} busy={busy} error={error} cancel={cancel} submit={submit} />}
   </li>;
@@ -68,6 +68,7 @@ function useSourceCatalog(bridge: PackageActions | undefined) {
 }
 
 function useSkillImport({ ui }: { ui: ExtensionUi }) {
+  const t = ui.useT();
   const bridge = ui.readBridge()?.plugins;
   const { items, error, setError, reload } = useSourceCatalog(bridge);
   const [query, setQuery] = useState('');
@@ -84,8 +85,8 @@ function useSkillImport({ ui }: { ui: ExtensionUi }) {
         ? await bridge?.runEnableSkill?.({ ...input, grants: item.capabilities })
         : await bridge?.runImportSkill?.(input);
       setPending(undefined);
-      setNotice(result?.enabled ? `${item.name} is enabled. Start a chat request with /skill ${item.name}.`
-        : `${item.name} was imported. Review its access to enable it.`);
+      setNotice(t(result?.enabled ? '{name} is enabled. Start a chat request with /skill {name}.'
+        : '{name} was imported. Review its access to enable it.', { name: item.name }));
       reload();
     } catch (reason) { setError(errorText(reason)); }
     finally { setBusy(false); }

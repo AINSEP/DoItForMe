@@ -38,4 +38,8 @@ export const officeEs = {
   'Save details': 'Guardar detalles',
   'Note details saved.': 'Detalles de la nota guardados.',
   'Opening Office…': 'Abriendo Office…',
+  'Could not load Office.': 'No se pudo cargar Office.',
+  'Could not update Office.': 'No se pudo actualizar Office.',
+  'Could not save the Office item.': 'No se pudo guardar el elemento de Office.',
+  'Could not open this item.': 'No se pudo abrir este elemento.',
 };

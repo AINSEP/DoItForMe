@@ -79,7 +79,7 @@ export const schedulesEs = {
   'Review schedule proposal': 'Revisar propuesta de programación',
   'Running': 'En ejecución',
   'Schedule details': 'Detalles de programaciones',
-  'Schedules pause when DIFM quits.': 'Las programaciones se ponen en pausa al salir de DIFM.',
+  'Schedules pause when Do It For Me quits.': 'Las programaciones se ponen en pausa al salir de Do It For Me.',
   'Show schedule history': 'Mostrar historial de la programación',
   'Skipped': 'Omitida',
   'The app closed before this run finished.': 'La aplicación se cerró antes de que terminara esta ejecución.',

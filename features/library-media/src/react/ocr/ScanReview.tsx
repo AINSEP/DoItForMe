@@ -21,7 +21,7 @@ function ReviewCell({ cell, column, decision, onChange, focus, onFocus, useTHook
   const valid = isReviewValueValid(cell, column);
   const source = cell.source;
   return <div className="difm-scan-cell" role="group" aria-label={column.name}>
-    <strong>{column.name} <small>{column.type}</small></strong>
+    <strong>{column.name} <small>{t(column.type)}</small></strong>
     <p className="difm-scan-value">{cell.raw || t('No value found')}{cell.truncated && t('… (edit or reject this long value)')}</p>
     <div className="difm-scan-buttons">
       {source && <button type="button" className="difm-button" aria-pressed={focus} onClick={() => onFocus(source)}>
@@ -35,7 +35,7 @@ function ReviewCell({ cell, column, decision, onChange, focus, onFocus, useTHook
         onClick={() => onChange({ action: 'reject' })}>{t('Reject')}</button>
     </div>
     {decision?.action === 'edit' && <label>{t('Edited value for')} {column.name}
-      <input maxLength={maxExtractValue} value={decision.value} placeholder={valueHints[column.type]}
+      <input maxLength={maxExtractValue} value={decision.value} placeholder={t(valueHints[column.type])}
         aria-invalid={readExtractValue({ raw: decision.value, type: column.type }) === null}
         onChange={(event) => onChange({ action: 'edit', value: event.target.value })} />
     </label>}

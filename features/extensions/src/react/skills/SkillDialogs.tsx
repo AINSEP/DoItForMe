@@ -2,6 +2,7 @@ import type { SkillReviewActions } from '../ui-actions.ts';
 import type { ExtensionUi } from '../ui.ts';
 import { useEffect, useMemo, useState } from 'react';
 import type { SkillHistory, SkillReview} from '@difm/contracts';
+import { operationError } from '@difm/contracts';
 import { skillDiff } from './skill-diff.ts';
 
 type Request = Parameters<SkillReviewActions['run']>[0];
@@ -16,17 +17,13 @@ export function useSkillsQuery<T>({ bridge, request }: { bridge: SkillReviewActi
       const requestNumber = ++sequence;
       void bridge.run<T>(request)
         .then((value) => { if (open && requestNumber === sequence) setState({ request, value }); })
-        .catch((error: unknown) => { if (open && requestNumber === sequence) setState({ request, error: message(error) }); });
+        .catch((error: unknown) => { if (open && requestNumber === sequence) setState({ request, error: operationError({ error, fallback: 'The skill operation could not finish.' }) }); });
     };
     const unsubscribe = bridge.onChanged({ listener: load });
     load();
     return () => { open = false; unsubscribe(); };
   }, [bridge, request]);
   return state && { ...state, current: state.request === request };
-}
-
-function message(error: unknown) {
-  return error instanceof Error ? error.message : 'The skill operation could not finish.';
 }
 
 function useSkillAction({ bridge }: Pick<Modal, 'bridge'>) {
@@ -36,7 +33,7 @@ function useSkillAction({ bridge }: Pick<Modal, 'bridge'>) {
     if (busy) return;
     setBusy(true);
     setError('');
-    void bridge.run(request).then(done).catch((error: unknown) => setError(message(error))).finally(() => setBusy(false));
+    void bridge.run(request).then(done).catch((error: unknown) => setError(operationError({ error, fallback: 'The skill operation could not finish.' }))).finally(() => setBusy(false));
   };
   return { busy, error, apply };
 }
@@ -44,7 +41,7 @@ function useSkillAction({ bridge }: Pick<Modal, 'bridge'>) {
 function QueryFeedback({ ui, error, loading }: { error?: string; loading: boolean } & { ui: ExtensionUi }) {
   const { useT } = ui;
   const t = useT();
-  if (error) return <p role="alert">{error}</p>;
+  if (error) return <p role="alert">{t(error)}</p>;
   if (loading) return <p role="status">{t('Loading skill…')}</p>;
   return null;
 }
@@ -77,7 +74,7 @@ export function SkillReviewDialog({ useSkillsQueryHook = useSkillsQuery, ui, use
         <button type="button" className="difm-button is-primary" disabled={busy} onClick={() => apply({ action: 'accept', id }, close)}>{t('Accept')}</button>
       </div>
     </>}
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert">{t(error)}</p>}
   </ui.WorkspaceDialog>;
 }
 
@@ -90,9 +87,9 @@ function VersionFields({ ui, history, selected, choose, busy }: {
   return <label>{t('Version')}<select value={selected || skill.versionId} disabled={busy} onChange={(event) => choose(event.target.value)}>
     {versions.map(({ id, version, createdAt, restoredFrom }) => <option key={id} value={id}>
       {[
-        `Version ${version}`,
-        id === skill.versionId && 'Current',
-        restoredFrom && `Rolled back from version ${restoredFrom}`,
+        t('Version {version}', { version }),
+        id === skill.versionId && t('Current'),
+        restoredFrom && t('Rolled back from version {version}', { version: restoredFrom }),
         new Date(createdAt).toLocaleString(),
       ].filter(Boolean).join(' · ')}
     </option>)}
@@ -109,7 +106,7 @@ function HistoryContent({ ui, history, selected, choose, action, close, current 
   const { busy, apply } = action;
   const { key, archived, useCount, lastUsedAt, versionId: expectedVersionId } = skill;
   const canRollback = current && selected && selected !== expectedVersionId && !archived;
-  const usage = `${useCount} ${useCount === 1 ? 'use' : 'uses'}`;
+  const usage = `${useCount} ${t(useCount === 1 ? 'use' : 'uses')}`;
   return <>
     <p>{archived ? t('Archived') : t('Active')} · {usage}
       {lastUsedAt && t(' · Last used {v1}', { v1: new Date(lastUsedAt).toLocaleString() })}</p>
@@ -132,11 +129,12 @@ export function SkillHistoryDialog({ useSkillsQueryHook = useSkillsQuery, ui, us
   const request = useMemo(() => ({ action: 'history' as const, key: skillKey, versionId: versionId || undefined }), [skillKey, versionId]);
   const state = useSkillsQueryHook<SkillHistory>({ bridge, request });
   const action = useSkillActionHook({ bridge });
-  const title = state?.value ? `${state.value.skill.name} · Version history` : 'Version history';
+  const t = ui.useT();
+  const title = state?.value ? t('{name} · Version history', { name: state.value.skill.name }) : t('Version history');
   return <ui.WorkspaceDialog title={title} size="large" onClose={close} pending={action.busy}>
     <QueryFeedback ui={ui} error={state?.error} loading={!state} />
     {state?.value && <HistoryContent ui={ui} history={state.value} selected={versionId} choose={choose} action={action}
       close={close} current={state.current} />}
-    {action.error && <p role="alert">{action.error}</p>}
+    {action.error && <p role="alert">{t(action.error)}</p>}
   </ui.WorkspaceDialog>;
 }
