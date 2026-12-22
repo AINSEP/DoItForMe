@@ -60,7 +60,7 @@ export { bindPluginTaskContributions } from './plugins/task-contributions.ts';
 
 export { bindActionRuntimes, type RuntimeModule } from './action-modes/runtimes.ts';
 
-export { bindSkillLearning } from './plugins/skill-learning.ts';
+export { bindSkillLearning, type SkillLearningHook, type SkillProposedReply } from './plugins/skill-learning.ts';
 export { bindActionModeRuntime } from './action-modes/runtime-state.ts';
 export { fields, maxText, textFields } from './plugins/post-write-content.ts';
 export { registerPluginActions } from './plugins/actions.ts';
