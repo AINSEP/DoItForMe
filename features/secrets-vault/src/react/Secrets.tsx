@@ -146,10 +146,13 @@ function AddSecret({ bridge, apiKeys, openLink, busy, error, run, close, ui }: {
   })} />;
 }
 
-function InventoryStatus({ rows, error, adding, EmptyState, t }: {
-  rows?: SecretSummary[]; error: string; adding: boolean; EmptyState: VaultPageUi['EmptyState']; t: ReturnType<typeof useT>;
+function InventoryStatus({ rows, error, adding, retry, EmptyState, t }: {
+  retry: () => void; rows?: SecretSummary[]; error: string; adding: boolean; EmptyState: VaultPageUi['EmptyState']; t: ReturnType<typeof useT>;
 }) {
-  if (error && !adding) return <p role="alert">{t(error)}</p>;
+  if (error && !adding) return <>
+    <p role="alert">{t(error)}</p>
+    {!rows && <button className="difm-button" type="button" onClick={retry}>{t('Retry')}</button>}
+  </>;
   if (rows?.length === 0) return <div className="difm-card"><EmptyState title={t('No saved secrets')} /></div>;
   if (!rows && !error) return <p role="status">{t('Loading secrets…')}</p>;
   return null;
@@ -168,7 +171,7 @@ function SecretInventory({ bridge, keys, ui, useFormats, useTranslate = useT, us
         onClick={() => showAdd(true)}>{t('Add secret')}</button>
     </div>
     {adding && <AddSecret {...keys} {...{ bridge, busy, error, run, ui }} close={() => showAdd(false)} />}
-    <InventoryStatus {...{ rows, error, adding, EmptyState, t }} />
+    <InventoryStatus {...{ rows, error, adding, EmptyState, t }} retry={() => run(async () => {})} />
     {rows?.map((row) => <SecretRow key={row.id} {...{ row, bridge, busy, error, clearError, run, ui, useFormats }} />)}
   </>;
 }
