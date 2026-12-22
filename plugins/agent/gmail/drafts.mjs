@@ -1,4 +1,4 @@
-import { displayHeader, excerpt, gmail, header, MailError } from './gmail.mjs';
+import { decodeText, displayHeader, excerpt, gmail, header, MailError } from './gmail.mjs';
 
 const wrapBase64 = (value) => Buffer.from(value, 'utf8').toString('base64').match(/.{1,76}/g)?.join('\r\n') ?? '';
 
@@ -82,10 +82,27 @@ function attachmentList(part) {
   return [`${name} (${mimeType || 'unknown type'}, ${partSize(part)} bytes)`];
 }
 
+function bodyParts(part) {
+  if (part?.mimeType?.startsWith('multipart/')) return (part.parts ?? []).flatMap(bodyParts);
+  return part && isBodyText(part) ? [part] : [];
+}
+
+const comparable = (value) => value.replace(/\r\n|\r/g, '\n').replace(/\n+$/, '');
+
+// The one plain-text body of a draft, or null when what a recipient reads cannot be checked: an HTML version,
+// several text parts, or text Gmail did not return inline.
+function plainBody(payload) {
+  const [part, ...others] = bodyParts(payload);
+  if (!part || others.length || part.mimeType !== 'text/plain') return null;
+  if (!part.body?.data) return part.body?.size || part.body?.attachmentId ? null : '';
+  const charset = /charset\s*=\s*"?([^";\s]+)/i.exec(header({ payload: part, name: 'Content-Type' }))?.[1];
+  return decodeText({ bytes: Buffer.from(part.body.data, 'base64url'), charset });
+}
+
 // Null when the whole review cannot be shown: 480 per field and 3000 for the card, never shortened.
 function draftReview({ payload, draftId, messageId }) {
   const headers = reviewHeaders(payload);
-  if (!headers) return null;
+  if (!headers || plainBody(payload) === null) return null;
   const list = attachmentList(payload);
   if (excerpt({ value: list.join(', '), limit: 480 }).truncated) return null;
   const review = { ...headers, attachments: list.length ? list : [noAttachments] };
@@ -150,6 +167,13 @@ function checkAttachments({ actual, approved }) {
 
 async function checkReview(input) {
   const { payload } = await draftVersion({ ...input, format: 'full' });
+  const text = plainBody(payload);
+  if (text === null) {
+    throw new MailError('The text of this draft cannot be checked against the approval (it may be formatted as HTML). Review and send it from Gmail.');
+  }
+  if (typeof input.body !== 'string' || comparable(input.body) !== comparable(text)) {
+    throw new MailError('The message body differs from the approved review. Pass `body` exactly as saved in this draft version, or review and send it from Gmail.');
+  }
   const review = draftReview({ ...input, payload });
   if (!review) throw new MailError('This draft is too large to show for approval. Review and send it from Gmail.');
   const { attachments, ...headers } = review;

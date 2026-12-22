@@ -12,7 +12,7 @@ const eventTime = { type: 'string', description: 'RFC 3339 with an explicit offs
 const timeWindow = { timeMin: bound, timeMax: bound, timeZone };
 const text = { title: { type: 'string', maxLength: 160 }, description: { type: 'string', maxLength: 1200 }, location: { type: 'string', maxLength: 240 } };
 const changes = { ...text, start: eventTime, end: eventTime, timeZone };
-const sendUpdates = { type: 'string', enum: ['all', 'externalOnly', 'none'], description: 'Which guests Google Calendar should notify.' };
+const sendUpdates = { type: 'string', title: 'Notify guests', enum: ['all', 'externalOnly', 'none'], description: 'Which guests Google Calendar should notify.' };
 const draftFields = { calendarId, ...changes, attendees: { type: 'array', maxItems: 20, items: { type: 'string', format: 'email', maxLength: 254 } }, sendUpdates };
 const read = { readOnlyHint: true };
 const write = { readOnlyHint: false, openWorldHint: true, idempotentHint: false };
@@ -46,10 +46,12 @@ const tools = {
     run: createEvent,
   },
   'calendar.update_event': {
-    description: 'Edit one existing event, selected by calendar ID, event ID and current ETag. Requires a write grant and native approval every time.',
+    description: 'Edit one existing event, selected by calendar ID, event ID and current ETag, with its current title and start. Requires a write grant and native approval every time.',
     annotations: { ...write, destructiveHint: true },
     inputSchema: object({ calendarId, eventId: { type: 'string' }, etag: { type: 'string', description: 'Exact ETag from the latest event listing.' },
-      ...changes, sendUpdates }, ['calendarId', 'eventId', 'etag', 'sendUpdates']),
+      currentTitle: { type: 'string', title: 'Event being changed', maxLength: 1024, description: 'Exact title from the latest event listing.' },
+      currentStart: { type: 'string', title: 'Its current start', description: 'Start from the latest event listing.' },
+      ...changes, sendUpdates }, ['calendarId', 'eventId', 'etag', 'currentTitle', 'currentStart', 'sendUpdates']),
     run: updateEvent,
   },
 };

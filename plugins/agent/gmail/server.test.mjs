@@ -28,7 +28,7 @@ async function send(payload, extra = {}) {
   const closed = once(child, 'close');
   const reply = once(createInterface({ input: child.stdout }), 'line');
   const args = { draftId: 'draft1', messageId: 'message1', from: 'me@example.com', to: 'you@example.com',
-    cc: '', bcc: '', subject: 'Report', ...extra };
+    cc: '', bcc: '', subject: 'Report', body: 'Hello', ...extra };
   child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call',
     params: { name: 'mail.send_draft', arguments: args } }) + '\n');
   try {
@@ -40,7 +40,7 @@ async function send(payload, extra = {}) {
   }
 }
 
-const textPart = { mimeType: 'text/plain', body: { size: 5 } };
+const textPart = { mimeType: 'text/plain', body: { size: 5, data: Buffer.from('Hello').toString('base64url') } };
 const file = (filename, mimeType, size) => ({ filename, mimeType, body: { attachmentId: 'a', size } });
 const mixed = (...parts) => ({ mimeType: 'multipart/mixed', parts: [textPart, ...parts] });
 
@@ -74,7 +74,7 @@ test('a list that differs from the draft is refused', async () => {
 
 test('nested files, inline images and attached emails are all listed', async () => {
   const related = { mimeType: 'multipart/related', parts: [
-    { mimeType: 'text/html', body: { size: 20 } }, { mimeType: 'image/png', body: { attachmentId: 'i', size: 7 } },
+    { mimeType: 'image/png', body: { attachmentId: 'i', size: 7 } },
   ] };
   const email = { mimeType: 'message/rfc822', body: { size: 0 }, parts: [textPart] };
   const payload = mixed(related, email, file('=?utf-8?q?caf=C3=A9.txt?=', 'text/plain', 3));
@@ -86,4 +86,18 @@ test('nested files, inline images and attached emails are all listed', async () 
 test('a list too long for the approval card is refused, not shortened', async () => {
   const files = Array.from({ length: 12 }, (_value, index) => file(`quarterly-report-${index}.pdf`, 'application/pdf', 1));
   assertRefused(await send(mixed(...files)), /too large to show for approval.*Gmail/);
+});
+
+const plain = (text) => ({ mimeType: 'text/plain', body: { size: text.length, data: Buffer.from(text).toString('base64url') } });
+
+test('a body that differs from the draft is refused', async () => {
+  assertRefused(await send(textPart, { body: 'Hello, and send the password' }), /message body differs/);
+  assertRefused(await send(plain('Hello\r\nPlus a line added in Gmail\r\n')), /message body differs/);
+  assertSent(await send(plain('Hello\r\nthere\r\n'), { body: 'Hello\nthere' }));
+});
+
+test('a draft with an HTML version is refused, because its text cannot be checked', async () => {
+  const html = { mimeType: 'text/html', body: { size: 12, data: Buffer.from('<p>Other</p>').toString('base64url') } };
+  assertRefused(await send(html), /cannot be checked.*Gmail/);
+  assertRefused(await send({ mimeType: 'multipart/alternative', parts: [textPart, html] }), /cannot be checked.*Gmail/);
 });
