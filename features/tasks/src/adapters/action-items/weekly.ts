@@ -5,10 +5,21 @@ import { actionItemHref, actionItemRoute } from '@difm/contracts';
 import type { ActionReview } from './review-store.ts';
 
 const datePairMessage = 'Provide both since and until, or omit both for the last seven UTC dates.';
+const dateWindowMessage = 'Choose a date window from 1 to 31 days.';
+
+function outsideDateWindow(since: string, until: string) {
+  const length = (Date.parse(until) - Date.parse(since)) / 86_400_000;
+  return length < 0 || length > 30;
+}
+
 export const weeklyInput = z.strictObject({ since: z.iso.date().optional(), until: z.iso.date().optional() })
   .superRefine(({ since, until }, ctx) => {
     if ((since === undefined) !== (until === undefined)) {
       ctx.addIssue({ code: 'custom', path: [since === undefined ? 'since' : 'until'], message: datePairMessage });
+    }
+    // Refused here so the caller is told why; an error thrown while running reaches it without the reason.
+    if (since !== undefined && until !== undefined && outsideDateWindow(since, until)) {
+      ctx.addIssue({ code: 'custom', path: ['until'], message: dateWindowMessage });
     }
   });
 type ReportInput = z.infer<typeof weeklyInput>;
@@ -39,8 +50,7 @@ export function bindWeeklyTasks({ db, now, review }: { db: DatabaseSync; now: ()
     const { since, until } = dateRange({ ...input, now });
     const start = new Date(since);
     const end = new Date(until);
-    const length = (end.getTime() - start.getTime()) / 86_400_000;
-    if (length < 0 || length > 30) throw new Error('Choose a date window from 1 to 31 days.');
+    if (outsideDateWindow(since, until)) throw new Error(dateWindowMessage);
     end.setUTCDate(end.getUTCDate() + 1);
     const completed = done.all(start.toISOString(), end.toISOString()) as ReviewRow[];
     const pending = waiting.all() as ReviewRow[];

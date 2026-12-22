@@ -8,7 +8,7 @@ import type { LibraryItem, PdfListEntry, PdfViewState } from '@difm/contracts';
 import { formatPdfSigningDate } from '@difm/pdf';
 import type { PdfApi, PdfSignatureAppearance, PdfSigningFieldInput, PdfSigningRect, PdfSigningSuggestion } from '@difm/pdf';
 import { createNodePdf } from '@difm/pdf/node';
-import { PDFDocument, PDFName, PDFString, StandardFonts } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFString, rgb, StandardFonts } from 'pdf-lib';
 import { createPdfSigning } from '../../adapters/pdf/signing.js';
 import { pdfSignedSource, type PdfLibrary, type PdfLibraryFile } from '../../core/pdf-library.js';
 import type { VisibleDocument } from '../../core/library-ports.js';
@@ -822,4 +822,27 @@ test('batch refusal distinguishes stale and signed revisions and the AI can star
   assert.notEqual(second.signedCopy.id, copyId);
   assert.equal(s.files.size, 3);
   assert.deepEqual(s.db.prepare('SELECT * FROM pdf_signing_audit WHERE id=?').get(copyId), originalAudit);
+});
+
+test('printed checkboxes on a flat PDF get blank IDs and are ticked inside the box', async (t) => {
+  const pdf = await PDFDocument.create();
+  const form = pdf.addPage([612, 792]);
+  form.drawRectangle({ x: 72, y: 600, width: 10, height: 10, borderColor: rgb(0, 0, 0), borderWidth: 0.8 });
+  form.drawText('Individual', { x: 90, y: 601, size: 11 });
+  form.drawText('[ ] Company', { x: 72, y: 560, size: 11 });
+  // A filled square is a bullet, not a checkbox.
+  form.drawRectangle({ x: 72, y: 520, width: 8, height: 8, color: rgb(0, 0, 0) });
+  const s = await setup(t, [], undefined, 1, await pdf.save());
+  const found = await s.registry.invoke('pdf.find_text', { id: s.target.id }, agent) as
+    { source: string; near?: string; blankId?: string; bounds: PdfSigningRect }[];
+  const boxes = found.filter(({ source }) => source === 'checkbox');
+  assert.deepEqual(boxes.map(({ near }) => near), ['Individual', '[ ] Company']);
+  const [drawn] = boxes;
+  const place = (kind: string, value: string | boolean) => s.registry.invoke('pdf.fill_fields', { ...s.target,
+    placements: [{ blankId: drawn!.blankId, kind, value, signer }] }, agent);
+  await assert.rejects(place('text', 'X'), /printed checkbox/u);
+  await withoutApproval(place('checkbox', true), s);
+  const [field] = s.state().fields;
+  assert.ok(Math.abs(field!.x * 612 - 72) < 0.5 && Math.abs(field!.y * 792 - 182) < 0.5);
+  assert.ok(Math.abs(field!.width * 612 - 10) < 0.5 && Math.abs(field!.height * 792 - 10) < 0.5);
 });

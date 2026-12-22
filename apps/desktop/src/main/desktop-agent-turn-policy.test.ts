@@ -24,3 +24,15 @@ test('fresh and resumed desktop turns retain Trash and choice-card guidance', as
   ]);
   for (const text of [skill, JSON.parse(reference).en]) assert.match(text, /stay on the current page\. Do not open Trash unless asked\./u);
 });
+
+test('a scheduled run with tools is told to act, and one without tools only drafts', async () => {
+  const policy = bindDesktopTurnPolicy({ routing: collectTurnGuidance(), readPath: () => undefined, taskTurnPlan: () => { throw new Error('Not a task runner turn'); } });
+  const system = async (toolProfile: 'full' | 'none') => {
+    const scope = policy.snapshotScope({ scope: { externalWritesAllowed: false, scheduled: true, toolProfile, libraryChatId: 'schedule' } });
+    const { runOptions } = await policy.plan({ input: { agentId: 'codex', prompt: 'Add the review to my calendar.' }, signals: null, workDir: '/tmp', runId: 'run', scope });
+    return runOptions?.systemPromptOverlay ?? '';
+  };
+  assert.match(await system('full'), /Do what the request asks with the app’s tools/u);
+  assert.doesNotMatch(await system('full'), /Only return text/u);
+  assert.match(await system('none'), /Only return text/u);
+});
