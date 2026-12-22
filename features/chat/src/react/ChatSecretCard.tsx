@@ -18,6 +18,7 @@ export type SecretCardUi = {
 const status = {
   saved: 'Credential saved.',
   closed: 'Credential request closed.',
+  expired: 'This credential request expired or was stopped. Nothing was saved; ask the assistant to show it again.',
   failed: 'Could not save the credential. Check the value and vault settings.',
 };
 
@@ -110,6 +111,6 @@ export function ChatSecretCard({ events, runStreaming, onAnswered, ui }: ExtEven
     {title && <strong>{t(title)}</strong>}
     {pending
       ? <ChatSecretForm ui={ui} key={card.id} {...card} onAnswered={onAnswered} />
-      : <><p role="status">{t(card.status === 'pending' ? status.closed : status[card.status])}</p><CredentialLinks ui={ui} /></>}
+      : <><p role="status">{t(card.status === 'pending' ? status.expired : status[card.status])}</p><CredentialLinks ui={ui} /></>}
   </div>;
 }
