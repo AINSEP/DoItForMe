@@ -18,7 +18,9 @@ type Attempt = Pick<ActivityRow, 'runId' | 'principal' | 'agent' | 'tool' | 'sou
   descriptor?: ToolDescriptor;
 };
 
-const effectRisks = { none: 'read', 'mints-token': 'credential', 'deletes-durable-state': 'destructive', 'mutates-durable-state': 'write' } as const;
+const effectRisks = { none: 'read', 'mints-token': 'credential', 'deletes-durable-state': 'destructive', 'mutates-durable-state': 'write',
+  // Spending money can't be undone, so it ranks with destructive changes.
+  'spends-money': 'destructive' } as const;
 const approvalRisks = { read: 'read', edit: 'write', trash: 'destructive', delete: 'destructive',
   'restore-over-existing': 'destructive', publish: 'write', 'replace-secret': 'credential', escalation: 'credential' } as const;
 
