@@ -40,7 +40,8 @@ export const offScreenChatMessage = 'This chat is not on screen, so it cannot mo
 
 /**
  * Asked before a main-process command moves the page. Only the app window knows which chat is on screen, so it
- * refuses this probe for any other; a different failure leaves the command as it was. Unattended runs have no window.
+ * refuses this probe for any other. Switching chats closes the previous chat's pane, so a background chat often gets
+ * no answer at all: every failure is a no. Unattended runs have no window.
  */
 export async function chatMayMovePage(scope: {
   scheduled?: unknown; channelMessage?: unknown;
@@ -48,6 +49,6 @@ export async function chatMayMovePage(scope: {
 } | undefined, signal?: AbortSignal) {
   if (scope?.scheduled || scope?.channelMessage) return false;
   try { await scope?.pageControl?.({ capabilityId: 'page.context', input: { toMove: true } }, signal); }
-  catch (error) { return !(error instanceof Error && error.message === offScreenChatMessage); }
+  catch { signal?.throwIfAborted(); return false; }
   return true;
 }
