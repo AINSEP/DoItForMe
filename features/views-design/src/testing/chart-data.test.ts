@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chartBlock, chartSpec, viewCatalog } from '@difm/contracts';
-import { chartFromForm, type Chart } from './data.ts';
+import { chartFromForm, type Chart } from '../react/playground/data.ts';
 
 const library = () => Promise.resolve({ items: [], more: false });
 function fromPaste(paste: string, style: Chart['style'] = 'line') {
