@@ -67,6 +67,6 @@
   --jini-radius-xs: 4px; --jini-radius-sm: 8px; --jini-radius-md: 12px; --jini-radius-lg: 16px;
   --jini-border-width: 1px; --jini-focus-width: 2px;
   --jini-font-weight-heading: 600; --jini-tracking-heading: -.012em; --jini-tracking-eyebrow: .08em;
-  --jini-tab-bg: var(--jini-surface); --jini-tab-active-bg: var(--jini-panel-bg);
+  --jini-tab-active-bg: var(--jini-panel-bg);
   --jini-nav-active-bg: var(--jini-accent-soft); --jini-nav-active-text: var(--jini-accent-strong);
 }

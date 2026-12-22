@@ -13,12 +13,12 @@
 .difm-file-tabs::-webkit-scrollbar { display: none; }
 .difm-folders-tabs .jini-tab-strip-item {
   flex: 0 0 auto; display: flex; align-items: center; gap: var(--space-1); max-width: 15rem; min-height: 34px; box-sizing: border-box;
-  padding-inline: var(--space-3); border: var(--border-width) solid transparent; border-block-end-color: var(--border);
-  border-radius: var(--r-md) var(--r-md) 0 0; color: var(--muted); font-size: var(--text-sm); font-weight: var(--weight-medium); cursor: pointer; user-select: none;
+  padding-inline: var(--space-3); border-block-end: 2px solid transparent;
+  color: var(--muted); font-size: var(--text-sm); font-weight: var(--weight-medium); cursor: pointer; user-select: none;
 }
 .difm-file-tabs .jini-tab-strip-item { padding-inline-end: var(--space-1); }
-.difm-folders-tabs .jini-tab-strip-item:hover { background: var(--hover-bg); color: var(--fg); }
-.difm-folders-tabs .jini-tab-strip-item.is-active { border-color: var(--border); border-block-end-color: var(--surface); background: var(--surface); color: var(--fg); }
+.difm-folders-tabs .jini-tab-strip-item:hover { color: var(--fg); }
+.difm-folders-tabs .jini-tab-strip-item.is-active { border-block-end-color: var(--accent); color: var(--accent-text); }
 .difm-folders-tabs .jini-tab-strip-item:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: -2px; }
 .difm-folders-tabs .jini-tab-strip-item.is-dragging { opacity: 0.5; }
 .difm-folders-tabs .jini-tab-strip-item__content { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }

@@ -33,7 +33,7 @@ export function Integrations({ ui }: { ui: ExtensionUi }) {
   const { tab, onTabChange } = usePageTab({ route: 'integrations', ids: tabs.map(({ id }) => id), fallback: 'external-mcp' });
   return (
     <section className="difm-page difm-page-integrations">
-      <ui.PageHeading kicker={t('Add-ons')} title={t('Integrations')}
+      <ui.PageHeading title={t('Integrations')}
         description={t('Outside connections in both directions — external MCP tool servers, this workspace’s MCP server, and outbound webhooks.')} />
       <ui.TabBar label={t('Integrations')} tabs={tabs} active={tab} select={onTabChange} group={group} />
       <ui.TabPanel group={group} active={tab}><IntegrationPanel ui={ui} tab={tab} /></ui.TabPanel>

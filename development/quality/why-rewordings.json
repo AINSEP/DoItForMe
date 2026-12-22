@@ -23,5 +23,10 @@
     "file": "apps/desktop/src/main/local-access.ts",
     "from": "only a confirmed write clears the latch. editing or deleting the preference alone cannot unlock on restart. never re-read a weaker preference during this launch.",
     "to": "only an explicit command clears the latch. editing or deleting the preference alone cannot unlock on restart. never re-read a weaker preference during this launch."
+  },
+  {
+    "file": "apps/desktop/src/renderer/App.tsx",
+    "from": "the translated sidebar section label of the open page, used as its heading eyebrow.",
+    "to": "the sidebar names the open page's section; the page heading never repeats it above the title."
   }
 ]

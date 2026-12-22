@@ -14,12 +14,10 @@ type CalendarState = ReturnType<typeof useCalendarState>;
 
 function CalendarHeader({ ui, state, create }: { ui: CalendarUi; state: CalendarState; create: () => void }) {
   const t = ui.useT();
-  const section = ui.usePageSection();
   const { context, data, notice, refreshing, saving, refresh } = state;
   return <>
     <header className="difm-calendar-header">
       <div>
-        {section && <p className="difm-page-kicker">{section}</p>}
         <h1 id="calendar-title">{t('Calendar')}</h1>
       </div>
       <div className="difm-calendar-actions">

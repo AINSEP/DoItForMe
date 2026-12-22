@@ -11,7 +11,7 @@ export type VaultDialogUi = {
 };
 
 export type VaultPageUi = VaultDialogUi & {
-  PageHeading: ComponentType<{ kicker: string; title: string; description: string }>;
+  PageHeading: ComponentType<{ title: string; description: string }>;
   EmptyState: ComponentType<{ title: string }>;
   TabBar: ComponentType<{ tabs: { id: string; label: string }[]; active: string; select: (id: string) => void; group: string; label: string }>;
   TabPanel: ComponentType<{ active: string; group: string; children: ReactNode }>;

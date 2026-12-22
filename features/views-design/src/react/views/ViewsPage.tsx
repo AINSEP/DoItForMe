@@ -19,7 +19,7 @@ export type ViewsUi = {
     trash: (target: ViewTarget) => Promise<PersistedView>;
     loadSample: (sample: string) => Promise<{ id: string }>;
   };
-  PageHeading: ComponentType<{ title: string; kicker?: string; description?: string; actions?: ReactNode }>;
+  PageHeading: ComponentType<{ title: string; description?: string; actions?: ReactNode }>;
   Glyph: ComponentType<{ name: string }>;
   TabBar: ComponentType<{ tabs: { id: string; label: string; icon: ReactNode }[]; active: string; group: string; label: string; select: (id: string) => void }>;
   TabPanel: ComponentType<{ group: string; active: string; children: ReactNode }>;
@@ -38,8 +38,6 @@ function BackLink({ back, t }: { back?: Section; t: Translate }) {
   if (back === 'saved') return <a href={sectionHash.saved}>{t('Back to saved views')}</a>;
   return back ? null : <a href="#/custom">{t('All saved pages')}</a>;
 }
-
-const backKicker = (back?: Section) => back ? '' : undefined;
 
 function ViewWorkspace({ bridge, id, ui, back }: { bridge: ViewsBridge; id: string; ui: ViewsUi; back?: Section }) {
   const { t, PageHeading, CanvasEditor, ViewCanvas, commands } = ui;
@@ -67,7 +65,7 @@ function ViewWorkspace({ bridge, id, ui, back }: { bridge: ViewsBridge; id: stri
     restore={() => void change(() => commands.restore(target))} />;
   return <section className="difm-views-page">
     <BackLink back={back} t={t} />
-    <PageHeading title={view.spec.title} kicker={backKicker(back)} actions={<WorkspaceControls t={t} view={view} disabled={disabled} edit={() => edit(true)}
+    <PageHeading title={view.spec.title} actions={<WorkspaceControls t={t} view={view} disabled={disabled} edit={() => edit(true)}
       undo={() => void change(() => commands.undo(target))}
       pin={() => void change(() => pin(view))}
       save={() => void change(() => commands.save(target))}
@@ -198,7 +196,7 @@ function ViewsHome({ bridge, saved, ui, hash }: { bridge: ViewsBridge; saved: { 
     { id: 'samples', label: t('Samples'), icon: <Glyph name="layout-grid-line" /> },
   ];
   return <section className="difm-page difm-views-home">
-    <PageHeading title={t('Views')} kicker={t('Studio')}
+    <PageHeading title={t('Views')}
       description={t('A view is a page built from your live app data, like open tasks or today’s calendar, that you can save and pin to the sidebar.')} />
     <TabBar tabs={sections} active={active} group={group} label={t('Views sections')}
       select={(id) => { if (id !== active || open) location.hash = sectionHash[id as Section]; }} />

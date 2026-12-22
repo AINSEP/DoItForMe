@@ -185,7 +185,7 @@ export function SecretsPage({ secrets, logins, keys, ui, usePageTab, useFormats,
   const group = useId();
   const { tab, onTabChange } = usePageTab({ route: 'secrets', ids: sections, fallback: 'saved' });
   return <section className="difm-page">
-    <PageHeading kicker={t('Administration')} title={t('Secrets')} description={t('Manage encrypted API keys and credentials.')} />
+    <PageHeading title={t('Secrets')} description={t('Manage encrypted API keys and credentials.')} />
     {logins && <TabBar tabs={[{ id: 'saved', label: t('Saved secrets') }, { id: 'passwords', label: t('Passwords') }]}
       active={tab} select={onTabChange} group={group} label={t('Secrets')} />}
     <TabPanel active={tab} group={group}>

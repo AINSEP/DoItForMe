@@ -1,24 +1,29 @@
-/* Open Marketing's chrome-shaped tabs (shared/ui/page-tabs.css): rounded-top tabs on a hairline, the active tab is a white surface
-   that covers the hairline so it reads as one sheet with the page. */
+/* Underlined tabs, matching the Jini admin default: plain tabs on one full-width hairline, the active one in the accent
+   colour with a thick accent line sitting on the hairline. The app does not load Jini's admin.css, so the rules live here.
+   The hairline is an inset shadow rather than a border, so a scrolling tab row clips neither line. */
 .difm-tab-bar, .jini-ui-tab-bar {
-  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 var(--space-1);
-  padding-inline: 0; border-bottom: var(--border-width) solid var(--border); min-width: 0;
+  display: flex; flex-wrap: wrap; gap: 0 var(--space-1); min-width: 0;
+  box-shadow: inset 0 calc(-1 * var(--border-width)) var(--border);
 }
 :is(.difm-tab-bar button, .jini-ui-tab-bar-item) {
-  position: relative; display: inline-flex; align-items: center; gap: var(--space-2); max-width: 100%; margin-bottom: 0;
-  padding: var(--space-2-5) var(--space-4); border: var(--border-width) solid transparent; border-bottom: 0;
-  border-radius: var(--r-lg) var(--r-lg) 0 0; background: var(--jini-tab-bg); color: var(--muted);
+  display: inline-flex; align-items: center; gap: var(--space-2); max-width: 100%;
+  padding: var(--space-2-5) var(--space-3); border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+  background: transparent; color: var(--muted);
   font-size: var(--text-sm); font-weight: var(--weight-medium); line-height: var(--leading-normal); cursor: pointer;
 }
-:is(.difm-tab-bar button, .jini-ui-tab-bar-item):hover:not(:disabled) { color: var(--fg); background: var(--surface-3); }
-:is(.difm-tab-bar button, .jini-ui-tab-bar-item)[aria-selected='true'] {
-  z-index: 1; margin-bottom: calc(-1 * var(--border-width)); padding-bottom: calc(var(--space-2-5) + var(--border-width));
-  border-color: var(--border); background: var(--surface); color: var(--fg);
-}
-:is(.difm-tab-bar button, .jini-ui-tab-bar-item):focus-visible { outline-offset: -3px; }
+:is(.difm-tab-bar button, .jini-ui-tab-bar-item):hover:not(:disabled) { color: var(--fg); }
+:is(.difm-tab-bar button, .jini-ui-tab-bar-item)[aria-selected='true'] { border-bottom-color: var(--accent); color: var(--accent-text); }
+:is(.difm-tab-bar button, .jini-ui-tab-bar-item):focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: -2px; }
+.jini-ui-tab-bar-item:disabled { color: var(--faint); cursor: default; }
 .difm-tab-icon { display: inline-grid; place-items: center; width: 16px; height: 16px; font-size: var(--text-base); }
 .difm-tab-icon svg { width: 100%; height: 100%; }
-.difm-tab-bar small { padding: 0 var(--space-1-5); background: var(--surface-3); border-radius: var(--r-pill); color: var(--muted); font-size: var(--text-2xs); line-height: 16px; font-variant-numeric: tabular-nums; }
+/* The small outlined tag beside a label, such as SOON. */
+.difm-tab-bar small, .jini-tab-bar-tag {
+  padding: 1px var(--space-1-5); border: var(--border-width) solid var(--border); border-radius: var(--r-sm); color: var(--muted);
+  font-size: var(--text-3xs); font-weight: var(--weight-medium); line-height: 1.35; letter-spacing: 0.05em; text-transform: uppercase;
+}
+.jini-tab-bar-tag { margin-inline-start: var(--space-2); }
+.difm-tab-bar [aria-selected='true'] small, .jini-ui-tab-bar-item[aria-selected='true'] .jini-tab-bar-tag { color: var(--accent-text); }
 .difm-tab-panel { display: flex; flex-direction: column; gap: var(--section-gap); min-width: 0; }
 .difm-shell[data-wrap-tabs='false'] :is(.difm-tab-bar, .jini-tabbed-dialog-sidebar, .jini-ui-tab-bar) {
   flex-wrap: nowrap; overflow-x: auto;
@@ -26,13 +31,5 @@
 .difm-shell[data-wrap-tabs='false'] :is(.difm-tab-bar button, .jini-tabbed-dialog-nav-item, .jini-ui-tab-bar-item) { flex-shrink: 0; }
 .difm-inline-tabs { gap: var(--space-4); min-width: 0; }
 
-/* Compact tab bars (PDF signing panel, Views) keep the flat underline style. */
-:is(.difm-sign-panel, .difm-view-tabs) .difm-tab-bar { padding-inline: 0; }
-:is(.difm-sign-panel, .difm-view-tabs) .difm-tab-bar button {
-  margin-bottom: -1px; padding: var(--space-2) var(--space-2-5); background: transparent; border-color: transparent;
-  border-bottom: 2px solid transparent; border-radius: var(--r-xs) var(--r-xs) 0 0;
-}
-:is(.difm-sign-panel, .difm-view-tabs) .difm-tab-bar button:hover:not(:disabled) { background: var(--hover-bg); }
-:is(.difm-sign-panel, .difm-view-tabs) .difm-tab-bar button[aria-selected='true'] {
-  background: transparent; border-color: transparent; border-bottom-color: var(--accent); z-index: auto;
-}
+/* Compact tab bars (PDF signing panel, Views) use tighter padding. */
+:is(.difm-sign-panel, .difm-view-tabs) .difm-tab-bar button { padding: var(--space-2) var(--space-2-5); }

@@ -11,7 +11,7 @@
 /* Chips, pills, badges and tiles: white with a hairline border. */
 :root[data-theme='light'] :is(
   .jini-plugin-row-glyph, .jini-agent-plugin-row-glyph, .jini-plugin-row-version, .jini-agent-plugin-row-version,
-  .difm-count, .jini-tab-bar-tag, .difm-tab-bar small, .cms-item .soon, .difm-task-status, .difm-sign-badge,
+  .difm-count, .cms-item .soon, .difm-task-status, .difm-sign-badge,
   .difm-pdfs-badge, .difm-schedule-badge, .difm-notification-status, .difm-folders-label,
   .difm-folders-status :is([role='status'], [role='alert'])
 ) { background: var(--surface); border: var(--border-width) solid var(--border); }

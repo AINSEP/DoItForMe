@@ -97,13 +97,7 @@ function showChat(bridge: DifmBridge['commands']) {
   else fallback();
 }
 
-/** The translated sidebar section label of the open page, used as its heading eyebrow. */
-function useSectionLabel({ groups, activeId }: { groups: readonly { label?: string; items: readonly { id: string }[] }[]; activeId: string }) {
-  const t = useT();
-  const label = groups.find(({ items }) => items.some(({ id }) => id === activeId))?.label;
-  return label ? t(label) : undefined;
-}
-
+/** The sidebar names the open page's section; the page heading never repeats it above the title. */
 export function App({ model: baseModel, bridge, slots, recovery = rendererRecovery, useDraftHook = useExampleDraft }: AppProps) {
   useWorkspaceModalFocus();
   const { model, types, error: taskNavError, saved } = useWorkspaceNav({ model: baseModel, bridge });
@@ -116,7 +110,6 @@ export function App({ model: baseModel, bridge, slots, recovery = rendererRecove
   const { fileViewer, hasFilePage } = fileWorkspaceState({ viewer, bridge });
   const { activeId, panel } = useActiveWorkspace(model);
   const sidebarId = sidebarActiveId(activeId, hash);
-  const pageSection = useSectionLabel({ groups: model.groups, activeId });
   const version = useAppVersion({ bridge });
   const inventory = useAgentInventory({ bridge: chat });
   const audioState = useAudioSettings({ audio, plugins });
@@ -139,7 +132,7 @@ export function App({ model: baseModel, bridge, slots, recovery = rendererRecove
         <main className="difm-main" data-chat-page={chatPage} data-dock-side={placement.side} id="main-content" tabIndex={-1}>
           <WorkspacePageColumn {...{ bridge, presentation, chatPage, drawerOpen, dock, placement }} approvalSlot={setApprovalSlot} slots={slots}
             keys={<PageBarKeys bridge={bridge} managed={() => { if (activeId === 'secrets') refreshSecrets((current) => current + 1); }} />}>
-            <WorkspaceContent {...{ activeId, panel, pageSection, recovery, secretsVersion, viewer, hasFilePage, bridge, saved }} draftExample={chat ? draftExample : undefined}
+            <WorkspaceContent {...{ activeId, panel, recovery, secretsVersion, viewer, hasFilePage, bridge, saved }} draftExample={chat ? draftExample : undefined}
               tasks={{ types, error: taskNavError }} settings={{ ...presentation, inventory, version, audioState, openSetup, slots }} />
           </WorkspacePageColumn>
           <WorkspaceChat shellBridge={bridge} bridge={chat} chatPage={chatPage} dock={dock} drawerOpen={drawerOpen} recovery={recovery}
