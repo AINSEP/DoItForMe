@@ -3,3 +3,5 @@
 .difm-messaging-settings p { max-inline-size: 72ch; }
 .difm-messaging-settings input { width: 100%; }
 .difm-messaging-settings input[readonly] { font-family: var(--font-mono); }
+.difm-message-drafts { display: grid; gap: var(--card-gap); margin: 0; padding: 0; list-style: none; }
+.difm-message-draft-text { white-space: pre-wrap; overflow-wrap: anywhere; }

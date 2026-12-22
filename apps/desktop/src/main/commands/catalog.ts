@@ -1,3 +1,4 @@
+import { descriptionTail } from './description-tail.ts';
 import { createDesktopSearchStore } from './search-store.ts';
 import type { ToolDescriptor } from '@jini-ai/core';
 import {
@@ -41,9 +42,18 @@ function expandIntent(query: string) {
 /** Jini indexes only the opening of a sectioned description, so the closing "Keywords:" words go in their own field. */
 function withSearchWords(descriptor: ToolDescriptor): ToolDescriptor {
   const description = descriptor.description ?? '';
-  const words = /^Keywords:[ \t]*(.*?)(?:[ \t]*Examples?:.*)?$/mu.exec(description)?.[1];
-  if (!words || toolSearchDescriptionLead({ description }) === description) return descriptor;
-  return { ...descriptor, keywords: [descriptor.keywords, words].filter(Boolean).join(' ') };
+  const { words, phrases } = descriptionTail(description);
+  const sectioned = toolSearchDescriptionLead({ description }) !== description;
+  const keywords = sectioned && words ? [descriptor.keywords, words].filter(Boolean).join(' ') : descriptor.keywords;
+  // The closing example requests are indexed as search queries.
+  // search.keywords is left alone: setting it would replace the app's keyword list for this tool.
+  const { search } = descriptor.metadata ?? {};
+  const queries = [...new Set([...(search?.queries ?? []), ...phrases])];
+  return {
+    ...descriptor,
+    ...(keywords && { keywords }),
+    ...(queries.length && { metadata: { ...descriptor.metadata, search: { ...search, queries } } }),
+  };
 }
 
 /** Optional ranker only. The Jini surface owns discovery, admission and descriptors. */

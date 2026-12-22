@@ -46,7 +46,7 @@ export default function LearningPage({ ui }: { ui: LearningUi }) {
     {view.error && <p role="alert">{t(view.error)}</p>}
     <Tabs ui={ui} view={view} />
     <input type="search" aria-label={t('Search learning')} placeholder={t('Search learning')} value={view.query} maxLength={240} onChange={(event) => view.setQuery(event.target.value)} />
-    {view.tab === 'needs-review' && <p className="difm-learning-meta">{t('Memory suggestions and skill proposals that need your decision.')}
+    {view.tab === 'needs-review' && <p className="difm-learning-meta">{t('Memory suggestions and skill changes that need your decision.')}
       {' '}<button type="button" className="difm-link" onClick={() => ui.openPage('memory')}>{t('Open Memory')}</button>
       {' · '}<button type="button" className="difm-link" onClick={() => ui.openPage('skills')}>{t('Open Skills')}</button></p>}
     <div className="difm-learning-body">

@@ -114,7 +114,7 @@ export const pdfEs = {
   'The signed copy will include your current AcroForm edits.': 'La copia firmada incluirá los cambios actuales en el formulario AcroForm.',
   'Save signed copy': 'Guardar copia firmada',
   'Forget saved signature': 'Olvidar la firma guardada',
-  'Remove the reusable signature and initials from this DIFM profile?': '¿Eliminar la firma y las iniciales reutilizables de este perfil de DIFM?',
+  'Remove the reusable signature and initials from this Do It For Me profile?': '¿Eliminar la firma y las iniciales reutilizables de este perfil de Do It For Me?',
   'Forget signature': 'Olvidar firma',
   'Signing field': 'Campo de firma',
   'This field is no longer available.': 'Este campo ya no está disponible.',

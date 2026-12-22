@@ -68,7 +68,7 @@ export function registerSigningBatchCommands(ports: PdfSigningCommands) {
   const marks = (input: ReturnType<typeof applySavedSignature.parse>, caller: CommandCaller) =>
     readBatch(ports, input, caller, () => ({ marks: { fieldId: input.fieldId } }));
   const combined = (input: ReturnType<typeof fillAndSign.parse>, caller: CommandCaller) =>
-    readBatch(ports, input, caller, () => ({ ...batchValues(signing, input), marks: { fieldId: input.fieldId } }), input);
+    readBatch(ports, input, caller, () => ({ ...batchValues(signing, input), marks: { fieldId: input.fieldId }, finish: true }), input);
   const apply = (input: SigningBatchTarget) => {
     const { draft, undo } = signing.applyBatch(input);
     return withCommandUndo(publicDraft(draft), undo);

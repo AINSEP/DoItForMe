@@ -1,4 +1,4 @@
-.difm-note-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1-5) var(--space-3); }
+.difm-note-list li { overflow-wrap: anywhere; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1-5) var(--space-3); }
 .difm-note-list li span { flex-basis: 100%; }
 .difm-note-list li time { margin-inline-start: auto; }
 .difm-note-editor, .difm-note-fields { display: grid; gap: var(--space-4); }

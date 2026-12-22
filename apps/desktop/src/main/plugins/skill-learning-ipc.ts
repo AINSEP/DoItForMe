@@ -9,6 +9,9 @@ import { bindSkillReview } from '@difm/extensions/tools';
 import type { bindSkillLearning } from './skill-learning.ts';
 import type { SkillLearningStore } from '../composition/bridges/extensions-adapters.ts';
 
+type SkillAction = (typeof skillRequest.options)[number]['shape']['action'];
+const actionIds = (action: SkillAction) => action instanceof z.ZodEnum ? action.options : [action.value];
+
 export function registerSkillLearningIpc({ registry, ipcMain, assertSender, skills, learning, changed }: {
   registry: DesktopRegistry;
   ipcMain: Pick<IpcMain, 'handle'>; assertSender: (input: { event: IpcMainInvokeEvent }) => void;
@@ -17,8 +20,7 @@ export function registerSkillLearningIpc({ registry, ipcMain, assertSender, skil
   const ipc = createCheckedIpc({ ipcMain, assertSender });
   const apply = bindSkillReview({ skills, learning, changed });
   for (const input of skillRequest.options) {
-    const action = input.shape.action;
-    for (const id of action instanceof z.ZodEnum ? action.options : [action.value]) {
+    for (const id of actionIds(input.shape.action)) {
       if (isAgentSkillAction(id)) {
         registry.register(agentSkillCommand({ id, option: input, skills, apply }));
         continue;

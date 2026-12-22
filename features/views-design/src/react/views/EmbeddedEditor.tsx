@@ -295,7 +295,7 @@ function EditorDropStatus({ drop, ui }: { ui: EditorUi; drop: ReturnType<EditorU
 function EditorNotices({ editor: { incoming, dirty, reload, error, status }, quiet, t }: { editor: Controls; quiet?: boolean; t: EditorUi['t'] }) {
   return <>
     {incoming && dirty && <div role="status">{t('A newer revision is available.')} <button type="button" onClick={reload}>{t('Load latest and discard unsaved changes')}</button></div>}
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert">{t(error)}</p>}
     {status && !quiet && <p role="status">{status}</p>}
   </>;
 }

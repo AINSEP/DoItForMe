@@ -272,7 +272,7 @@ test('Memory summary publishes a strict read command with usage guidance', ['mem
 }));
 
 test('Learning applies a safe memory at once, undoes it, edits it, and holds a risky one for the owner to accept',
-  ['learning.feed', 'learning.get', 'learning.undo', 'learning.edit', 'learning.decide', 'learning.settings.get', 'learning.settings.set', 'memory.edit'],
+  ['learning.feed', 'learning.get', 'learning.undo', 'learning.undo_group', 'learning.edit', 'learning.decide', 'learning.settings.get', 'learning.settings.set', 'memory.edit'],
   () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);
     const safeText = 'Learnfixture prefers short replies.';
@@ -321,7 +321,10 @@ test('Learning applies a safe memory at once, undoes it, edits it, and holds a r
     assert.equal((await review(act('learning.decide', { id: manual.learningId, accept: true }),
       { title: /remember this/iu, detail: /likes tea/iu })).status, 'applied');
     await act('learning.settings.set', { autoApply: true, dailyCap: 20 });
-  }));
+    const group = await act('learning.undo_group', { id: manual.learningId });
+    assert.ok(group.undone >= 1);
+    assert.equal(entry('Learnfixture likes tea.'), undefined);
+  }, { typed: true }, 'Learnfixture prefers short replies.'));
 
 const pageDraft = (title, text) => ({
   spec: { title, root: 'intro', nodes: [{ id: 'intro', component: 'Card', props: { title: 'Briefing', text } }] },
@@ -331,6 +334,18 @@ function storedPage(id) {
   const row = db('SELECT revision, pinned, saved, draft FROM editable_views WHERE id=?', [id]);
   return { ...row, draft: JSON.parse(row.draft) };
 }
+
+test('A page whose task list asks for an unknown status is refused instead of saved empty', ['page.create'],
+  () => fixture.turn(async (turn) => {
+    const { act } = commands(turn);
+    const draft = {
+      spec: { title: 'Fixture week', root: 'tasks', nodes: [{ id: 'tasks', component: 'DataTable',
+        props: { title: 'My week', columns: ['title'], rows: [['Example']] } }] },
+      bindings: [{ node: 'tasks', slot: 'rows', refresh: { mode: 'onOpen' }, select: ['rows'], source: { kind: 'query',
+        command: 'tasks.list', args: { status: 'not-a-status', format: 'table', fields: ['title'] } } }],
+    };
+    await assert.rejects(act('page.create', draft), /tasks\.list arguments for tasks\.rows/u);
+  }));
 
 test('Custom pages create, preview, revise, rename, undo, pin, render and trash the target',
   ['page.create', 'page.preview', 'page.update', 'page.rename', 'page.undo', 'page.pin', 'page.list', 'page.manage'],
@@ -656,6 +671,30 @@ test('Saved skill versions are listed, rolled back, archived and restored with a
     assert.equal((await saved()).archived, true);
     await change('skill.restore', {}, /Restore the skill.*coverage-versions/u);
     assert.equal((await saved()).archived, false);
+  }));
+
+test('A pending skill proposal is read in full and left for the user to decide',
+  ['skill.review'], () => fixture.turn(async (turn) => {
+    const { read } = commands(turn);
+    const [id, runId] = [randomUUID(), randomUUID()];
+    const proposal = { id, key: 'learned:coverage-proposal', name: 'coverage-proposal', before: 'Old steps.', after: 'New steps.' };
+    // Only the background reviewer creates proposals, so seed one the way it stores them.
+    const write = (sql, params) => {
+      const connection = new DatabaseSync(join(fixture.host.profile, 'app.db'), { timeout: 5000 });
+      try { connection.prepare(sql).run(...params); }
+      finally { connection.close(); }
+    };
+    write("INSERT INTO skill_learning_runs (run_id, status) VALUES (?, 'proposal')", [runId]);
+    try {
+      write(`INSERT INTO skill_reviews (id, run_id, skill_key, name, plugin, before_text, after_text)
+        VALUES (?, ?, ?, ?, ?, ?, ?)`, [id, runId, proposal.key, proposal.name, 'coverage', proposal.before, proposal.after]);
+      assert.ok((await read('skill.list', {})).proposals.some((item) => item.id === id));
+      assert.deepEqual(await read('skill.review', { id }), proposal);
+      assert.equal(db('SELECT status FROM skill_reviews WHERE id=?', [id]).status, 'pending');
+    } finally {
+      write('DELETE FROM skill_reviews WHERE id=?', [id]);
+      write('DELETE FROM skill_learning_runs WHERE run_id=?', [runId]);
+    }
   }));
 
 test('The skill catalog identifies compatibility and imports only the approved source skill',

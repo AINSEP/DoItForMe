@@ -6,7 +6,7 @@ Pages come from renderer panels, aliases, parity routes and bundled plugin manif
 
 An eval reference means scenario intent, the starting page, or an explicit check, not a passing run. A dash means no explicit reference was found, not that a prompt could never use the tool indirectly. The page mappings come from the parity manifest, with its separate IPC gaps below.
 
-**38 page families, 475 registry IDs, 20 declared parity gaps.**
+**38 page families, 478 registry IDs, 20 declared parity gaps.**
 
 ## Pages
 

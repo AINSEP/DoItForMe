@@ -300,6 +300,11 @@
         "visualization.change"
       ]
     },
+    "ipc difm:app:change-chart/update": {
+      "tools": [
+        "visualization.change"
+      ]
+    },
     "ipc difm:app:change-sidebar/move/item": {
       "tools": [
         "sidebar.move"
@@ -2805,6 +2810,11 @@
         "learning.undo"
       ]
     },
+    "ipc difm:commands:invoke/learning.undo_group": {
+      "tools": [
+        "learning.undo_group"
+      ]
+    },
     "ipc difm:commands:invoke/learning.edit": {
       "tools": [
         "learning.edit"
@@ -2841,6 +2851,7 @@
         "learning.feed",
         "learning.get",
         "learning.undo",
+        "learning.undo_group",
         "learning.edit",
         "learning.decide",
         "learning.settings.get",
@@ -4292,6 +4303,11 @@
     "ipc difm:commands:invoke/deck.create": {
       "tools": [
         "deck.create"
+      ]
+    },
+    "ipc difm:commands:invoke/deck.import": {
+      "tools": [
+        "deck.import"
       ]
     },
     "ipc difm:commands:invoke/deck.export": {

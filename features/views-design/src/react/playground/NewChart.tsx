@@ -1,4 +1,4 @@
-import { catalogViewFailure, describeError, viewFailureCopy } from '../../core/errors.ts';
+import { describeError, viewFailureCopy } from '../../core/errors.ts';
 import { useState, type FormEvent } from 'react';
 import type { SheetsBridge } from '@difm/contracts';
 import type { ChartLibrary, ChartSources, PlaygroundUi } from './ports.ts';
@@ -116,7 +116,7 @@ export function useChartEditor(bridge: ChartSources, add: (chart: Chart) => Prom
     setBusy(true);
     setError('');
     try { await add(chart); setChart(undefined); onAdded(); }
-    catch (error) { setError(catalogViewFailure(error, viewFailureCopy.chartSave)); }
+    catch (error) { setError(describeError(error, viewFailureCopy.chartSave)); }
     finally { setBusy(false); }
   }
   return { source, select, chart, error, busy, preview, add: addChart,

@@ -91,6 +91,7 @@ function ComputerUseControls({ ui, useComputerSettingsHook = useComputerSettings
   const { state, busy, error } = model;
   return <>
     {error && <p role="alert">{t(error)}</p>}
+    {!state && !error && <p role="status">{t('Loading…')}</p>}
     {state && <>
       <label className="difm-computer-provider">{t('Provider')}
         <select value={state.provider} disabled={busy || !state.enabled}

@@ -88,6 +88,7 @@ const desktopKeywords = { get_page_context: 'current workspace route tab visible
   'note.append': 'append add text paragraph line to end of existing note log journal meeting notes',
   'files.folder.move': 'move folder into another folder nest put folder inside parent subfolder reorganize folder tree top level',
   'files.move': 'move file document item out of one folder into another folder relocate',
+  'files.list_downloads': 'recent downloads download history what did I download just downloaded file add to files',
   'files.item.add': 'add file item reference to folder also keep in other folders tag file',
   'sidebar.list': 'read sidebar navigation section page order identifiers',
   'sidebar.move': 'reorder rearrange sidebar navigation move Files above Tasks Work Office Custom drag sort before after',

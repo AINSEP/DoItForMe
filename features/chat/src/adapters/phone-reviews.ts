@@ -24,7 +24,7 @@ function reviewArguments(args: unknown) {
 }
 
 function reviewPrompt({ id, server, tool, args, destructive }: Pick<PhoneReviewFields, 'id' | 'server' | 'tool' | 'args'> & { destructive: boolean }) {
-  const heading = `DIFM needs approval for ${server} · ${tool}${destructive ? ' (destructive action)' : ''}.`;
+  const heading = `Do It For Me needs approval for ${server} · ${tool}${destructive ? ' (destructive action)' : ''}.`;
   return [heading, args, `Review in Tasks → Needs you, reply approve or deny, or use /approve ${id} or /deny ${id}.`].join('\n\n');
 }
 

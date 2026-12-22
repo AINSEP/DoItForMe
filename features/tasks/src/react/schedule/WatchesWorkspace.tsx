@@ -3,14 +3,15 @@ import { useEffect, useState } from 'react';
 import type { FeedWatchSchedule, SchedulesBridge, WatchList } from '@difm/contracts';
 import { createWatch, watchIntervals, type NewWatch } from '@difm/contracts';
 import { useScheduleHistory } from './history.ts';
-import { RunStatus, when } from './panels.tsx';
+import { RunStatus } from './panels.tsx';
+import { when } from './timing-text.ts';
 
 const pageSize = 20;
 
 export function ScheduleViewTabs({ ui, watches }: { watches: boolean } & { ui: TaskUi }) {
   const { useT } = ui;
   const t = useT();
-  return <nav className="difm-schedule-tabs" aria-label={t('Schedule views')}>
+  return <nav className="difm-tab-bar" aria-label={t('Schedule views')}>
     <a href="#/schedules" aria-current={!watches ? 'page' : undefined}>{t('Schedules')}</a>
     <a href="#/schedules?tab=watches" aria-current={watches ? 'page' : undefined}>{t('Watches')}</a>
   </nav>;
@@ -219,7 +220,7 @@ function WatchListView({ ui, bridge, workspace }: { bridge: SchedulesBridge; wor
   const t = useT();
   const { snapshot, error, selection, select, revision, editor, busy, act, setEditor, offset, setOffset } = workspace;
   if (!snapshot) return error ? null : <p role="status">{t('Loading watches…')}</p>;
-  if (!snapshot.total) return <EmptyState title={t('No watches yet.')} />;
+  if (!snapshot.total) return <EmptyState title={t('No watches yet.')} hint={t('Choose New watch to follow a feed or page.')} />;
   const selected = snapshot.watches.find(({ id }) => id === selection);
   const active = editor && editor !== 'new' ? editor.id : selection;
   return <div className={selected ? 'difm-schedules-layout' : undefined}>

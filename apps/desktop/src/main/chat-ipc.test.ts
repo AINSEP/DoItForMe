@@ -60,7 +60,7 @@ function setup({ startError, refuseStream = false, replayEnd = false, past = [] 
   const frame = { url: 'file:///ok', parent: null, detached: false };
   const { eventOrder, pushed, saved, send, saveMessage, terminalDelivered } = recordChatIO();
   const sender = { mainFrame: frame, isDestroyed: () => false, once: () => {}, removeListener: () => {}, send };
-  const calls = { started: [] as unknown[], canceled: [] as unknown[], saved, scanned: [] as unknown[], selections: [] as unknown[], unsubscribed: 0 };
+  const calls = { started: [] as unknown[], canceled: [] as unknown[], saved, scanned: [] as unknown[], typed: [] as string[], selections: [] as unknown[], unsubscribed: 0 };
   let emit: Emit = () => assert.fail('The stream has not been attached.');
   const subscriptionClosed = completionSignal();
   const chat = {
@@ -92,6 +92,7 @@ function setup({ startError, refuseStream = false, replayEnd = false, past = [] 
       loadMessages: () => past,
       saveMessage,
     } as never,
+    typed: (messageId: string) => { calls.typed.push(messageId); },
     selection: {
       read: () => calls.selections.at(-1) ?? null,
       save: ({ selection }: { selection: unknown }) => { calls.selections.push(selection); },
@@ -185,6 +186,15 @@ it('Desktop chat IPC rejects excluded agents, invalid model fields and uninstall
   assert.deepEqual(calls.started, []);
   assert.deepEqual(calls.saved, []);
 });
+
+for (const [name, mark, expected] of [['a request without the typed mark', {}, []], ['the composer mark', { typed: true }, ['next']]] as const) {
+  it(`Desktop chat IPC records a typed message only from ${name}`, async () => {
+    const { handlers, frame, sender, calls } = setup();
+    await handlers.get(CHAT_CHANNELS.start)!({ sender, senderFrame: frame }, request({ forwardedProps: { ...runInput.forwardedProps, ...mark } }));
+    await tick();
+    assert.deepEqual(calls.typed, expected);
+  });
+}
 
 it('Desktop chat IPC forwards AG-UI text once and persists the reply', async () => {
   const { handlers, frame, sender, emit, calls, eventOrder, subscriptionClosed, terminalDelivered } = setup();

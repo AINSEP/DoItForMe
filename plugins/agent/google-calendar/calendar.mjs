@@ -228,6 +228,19 @@ export async function createEvent(input, context) {
   return { status: 'created', event: eventRow(event, calendarId) };
 }
 
+// The approval shows the event by name and start, so both must match what is being changed.
+async function checkCurrent({ calendarId, eventId, etag, currentTitle, currentStart }, context) {
+  const url = eventsUrl(calendarId, identifier(eventId));
+  url.search = new URLSearchParams({ fields: eventFields });
+  const event = eventRow(await request(url, context), calendarId);
+  // Times are compared as instants: a listing in another time zone writes the same start differently.
+  const sameStart = event.allDay ? currentStart === event.start
+    : dateTimePattern.test(currentStart) && Date.parse(currentStart) === Date.parse(event.start);
+  if (event.etag !== etag || event.title !== currentTitle || !sameStart) {
+    throw new Error('The event does not match the approved title and start. List it again and review the latest details before updating.');
+  }
+}
+
 export async function updateEvent(input, context) {
   const { calendarId, eventId, etag, start, end, timeZone, sendUpdates } = input;
   if (typeof etag !== 'string' || !/^"[\x21\x23-\x7e]{1,160}"$/u.test(etag)) throw new Error('Use the ETag from the latest event listing.');
@@ -236,6 +249,7 @@ export async function updateEvent(input, context) {
   if (Object.values(body).every((value) => value === undefined)) throw new Error('Supply at least one change to the event.');
   const url = eventsUrl(calendarId, identifier(eventId));
   url.search = new URLSearchParams({ sendUpdates: notifications(sendUpdates), fields: eventFields });
+  await checkCurrent(input, context);
   const event = await request(url, { ...context, method: 'PATCH', body, etag });
   return { status: 'updated', event: eventRow(event, calendarId) };
 }

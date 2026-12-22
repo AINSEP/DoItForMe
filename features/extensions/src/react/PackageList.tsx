@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { InstalledPackage, PluginFamily } from '@difm/contracts';
 import { packageSetupText } from './package-setup.ts';
 import { PackageInspector } from './PackageInspector.tsx';
+import { packageIcon } from './package-icon.ts';
 import { packageError } from './PackageInstall.tsx';
 import { ComputerUseSettings } from './agent-plugins/ComputerUseSettings.tsx';
 import { PluginConnectCard } from './agent-plugins/PluginConnectCard.tsx';
@@ -14,6 +15,7 @@ export function useInstalledPackages({ bridge }: { bridge: PackageActions | unde
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!bridge) return;
     let current = true;
@@ -30,7 +32,8 @@ export function useInstalledPackages({ bridge }: { bridge: PackageActions | unde
     window.addEventListener('focus', read);
     const unsubscribe = bridge.onChanged?.({ listener: read });
     return () => { current = false; unsubscribe?.(); window.removeEventListener('focus', read); };
-  }, [bridge]);
+  }, [bridge, attempt]);
+  const retry = () => { setError(''); setAttempt((value) => value + 1); };
   const run = (operation: () => Promise<void>) => {
     if (!bridge || pending.current) return;
     pending.current = true;
@@ -42,7 +45,7 @@ export function useInstalledPackages({ bridge }: { bridge: PackageActions | unde
         setBusy(false);
       });
   };
-  return { packages, error, busy, run };
+  return { packages, error, busy, run, retry };
 }
 
 type McpServer = InstalledPackage['mcpServers'][number];
@@ -116,7 +119,6 @@ function PackageActions({ ui, onInspect, ...ports }: RowPorts & { onInspect: () 
   const pluginText = usePluginText(plugin.i18n);
   const inline = inlineServer(plugin);
   return <div className="jini-plugin-row-actions">
-    <span className="difm-status-pill" data-on={plugin.enabled}>{plugin.enabled ? t('Enabled') : t('Disabled')}</span>
     {inline && <button type="button" className="difm-button" disabled={busy || !plugin.enabled}
       title={plugin.enabled ? undefined : t('Enable this plugin to connect its servers.')}
       onClick={() => connectServer({ ...ports, name: inline.name })}>
@@ -138,7 +140,7 @@ function PackageRow({ ui, onInspect, ...ports }: RowPorts & { onInspect: () => v
   return <li className="jini-plugin-row difm-installed-package" data-enabled={plugin.enabled}>
     <div className="jini-plugin-row-main">
       <div className="jini-plugin-row-summary">
-        <span className="jini-plugin-row-glyph"><ui.Glyph name="archive-line" /></span>
+        <span className="jini-plugin-row-glyph"><ui.Glyph name={packageIcon(plugin)} /></span>
         <div className="jini-plugin-row-text">
           <div className="jini-plugin-row-heading"><strong className="jini-plugin-row-name">{pluginText(plugin.name)}</strong>
             <span className="jini-plugin-row-version">{plugin.version}{plugin.bundled && t(' · Bundled')}</span></div>

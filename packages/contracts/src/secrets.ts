@@ -25,7 +25,7 @@ const cardField = z.strictObject({ name: z.string(), label: z.string(), hint: z.
 const cardTitle = { id: z.uuid(), title: z.string() };
 export const secretCard = z.discriminatedUnion('status', [
   z.strictObject({ ...cardTitle, status: z.literal('pending'), description: z.string(), submitLabel: z.string().optional(), fields: z.array(cardField).optional() }),
-  z.strictObject({ ...cardTitle, title: z.string().optional(), status: z.enum(['saved', 'closed', 'failed']) }),
+  z.strictObject({ ...cardTitle, title: z.string().optional(), status: z.enum(['saved', 'closed', 'failed', 'expired']) }),
 ]);
 
 export type SecretSummary = {

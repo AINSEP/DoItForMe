@@ -24,7 +24,7 @@ import { masterKeyEnv } from '@difm/contracts';
 import { claimProfile, ProfileInUse } from './profile-lease.ts';
 import { bindBackgroundResidency } from './background-residency.ts';
 import { nativeComputerControls } from './computer-use/native-controls.ts';
-import { bindDownloads } from './downloads.ts';
+import { bindDownloads, trackDownload } from './downloads.ts';
 import { COMMAND_CHANNELS } from '../contracts/commands.ts';
 import { bindWindowDrain, createMainWindow } from './window.ts';
 
@@ -100,13 +100,8 @@ function desktopMetrics() {
 function startDesktopDownloads() {
   const downloads = bindDownloads({ directory: app.getPath('downloads'), reveal: (file) => shell.showItemInFolder(file),
     openFolder: (folder) => shell.openPath(folder), changed: () => publishChange({ channel: COMMAND_CHANNELS.changed }) });
-  session.defaultSession.on('will-download', (_event, item, source) => {
-    if (source !== mainWindow?.webContents) return;
-    item.setSaveDialogOptions({ defaultPath: downloads.defaultPath(item.getFilename()) });
-    item.once('done', (_event, state) => {
-      if (state === 'completed' && item.getSavePath()) downloads.completed(item.getSavePath());
-    });
-  });
+  // Every app window shares this session, so a download from any of them is recorded.
+  session.defaultSession.on('will-download', (_event, item) => trackDownload(item, downloads));
   return downloads;
 }
 

@@ -86,11 +86,13 @@ function WidgetFrame({ mount, data, onEvent, host }: { mount: WidgetMount; data:
   const url = host.url(mount.token);
   useEffect(() => {
     if (!frame.current) return;
+    let unwatch: (() => void) | undefined;
     const close = connectFrame(frame.current, mount, (event, payload) => current.current.onEvent(event, payload), (port) => {
       connection.current = port;
+      unwatch = host.theme(port);
       port.postMessage(current.current.data);
     }, host);
-    return () => { close(); connection.current = null; };
+    return () => { unwatch?.(); close(); connection.current = null; };
   }, [mount, host]);
   return <iframe ref={frame} className="difm-plugin-widget" title={mount.title} sandbox="allow-scripts" referrerPolicy="no-referrer" src={url} />;
 }

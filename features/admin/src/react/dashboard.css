@@ -37,7 +37,8 @@
   .difm-dashboard-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @container (max-width: 34rem) {
-  .difm-dashboard-text { flex-direction: column; gap: 0; align-items: flex-start; }
+  .difm-dashboard-text { flex-direction: column; gap: 0; align-items: stretch; }
+  .difm-dashboard-meta { max-inline-size: 100%; }
   .difm-dashboard-row { flex-wrap: wrap; }
   .difm-dashboard-actions { inline-size: 100%; }
 }

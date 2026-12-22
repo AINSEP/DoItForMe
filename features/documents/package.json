@@ -47,6 +47,8 @@
     "@jini-ai/agentic": "0.7.46",
     "@jini-ai/canvas": "0.7.46",
     "@jini-ai/core": "0.7.46",
+    "@jini-ai/file-processor": "0.7.46",
+    "@jini-ai/office": "0.7.46",
     "@jini-ai/protocol": "0.7.46",
     "@jini-ai/ui": "0.7.46",
     "parse5": "8.0.1",
@@ -62,6 +64,7 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
     "jsdom": "29.1.1",
+    "jszip": "3.10.2",
     "playwright-core": "1.65.2",
     "react-dom": "19.3.1"
   }

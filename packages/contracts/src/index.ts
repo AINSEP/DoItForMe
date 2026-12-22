@@ -141,3 +141,4 @@ export { hashFromWorkspaceLink, hasRouteAddress, translateRouteHash, type RouteA
 
 export * from './task-recipes.ts';
 export * from './task-goals.ts';
+export { operationError } from './operation-error.ts';

@@ -48,10 +48,12 @@ const outcomes = { completed: 'Completed', stopped: 'Stopped', failed: 'Failed',
 export function ActionModeAudit({ ui, useActionDataHook = useActionData }: { ui: ExtensionUi; useActionDataHook?: typeof useActionData }) {
   const { useT } = ui;
   const t = useT();
-  const { value, failed } = useActionDataHook(ui.readBridge()?.actionModes, readModeAudit);
+  const bridge = ui.readBridge()?.actionModes;
+  const { value, failed } = useActionDataHook(bridge, readModeAudit);
   return <section className="difm-card difm-action-card" aria-label={t('Action mode audit')}>
     <h3>{t('Action mode audit')}</h3>
     {failed && <p role="alert">{t('Could not load action mode activity.')}</p>}
+    {bridge && !value && !failed && <p role="status">{t('Loading…')}</p>}
     {value && (value.entries.length ? <div className="difm-task-table"><table aria-label={t('Action mode audit')}>
       <thead><tr>{(['Time', 'Action mode', 'Target', 'Operation', 'Outcome', 'Run'] as const).map((label) =>
         <th key={label} scope="col">{t(label)}</th>)}</tr></thead>

@@ -43,10 +43,13 @@
   padding-top: var(--space-2-5);
 }
 
+.difm-mcp-grant > span { flex: 1 1 12rem; min-width: 0; }
+.difm-mcp-grant > span, .difm-mcp-source h3 { overflow-wrap: anywhere; }
 .difm-mcp-grant small {
   display: block;
 }
 
+.difm-mcp-retry { justify-self: start; }
 .difm-mcp-source { padding: var(--space-5); }
 .difm-mcp-source p, .difm-mcp-form p, .difm-mcp-grant small { color: var(--muted); font-size: var(--text-sm); }
 .difm-mcp-form :is(input, select) { width: 100%; }

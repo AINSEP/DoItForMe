@@ -89,7 +89,7 @@ export function scanCommands<C extends Caller>({ library, scan, access }: {
     input: fileId.extend({ page: pageNumber }), risk: 'read',
     humanStep: { reason: 'transport', hint: 'Open Scan & extract on the Library item to see the recognized page.', assistedBy: 'file.ocrState' },
     apply: scan.preview }),
-  scanSaveCommand({ id: scanCommandIds['extract-save'], scan, resolveFile })];
+  scanSaveCommand({ scan, resolveFile })];
 }
 
 
