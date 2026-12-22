@@ -160,7 +160,10 @@ const catalogLoadFailure = 'Could not load MCP servers.';
 function failureText(error: unknown) {
   if (error instanceof SyntaxError) return 'Enter arguments as a JSON array of strings.';
   if (!(error instanceof Error)) return catalogLoadFailure;
-  return error.message.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/u, '');
+  const message = error.message.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/u, '');
+  // The browser host sends the code beside the message; the desktop host already writes it into the message.
+  const { code } = error as { code?: unknown };
+  return typeof code === 'string' && !message.startsWith('[') ? `[${code}] ${message}` : message;
 }
 
 function useMcpSources({ bridge }: { bridge: IntegrationActions | undefined }) {
@@ -170,7 +173,7 @@ function useMcpSources({ bridge }: { bridge: IntegrationActions | undefined }) {
   useEffect(() => {
     let current = true;
     void bridge?.list().then((value) => { if (current) setSources(value); }).catch((error: unknown) => {
-      if (current && actionableFailure(error)) setNotice(catalogLoadFailure);
+      if (current && actionableFailure(error)) setNotice(failureText(error));
     });
     return () => { current = false; };
   }, [bridge]);

@@ -1,3 +1,4 @@
+import { McpSourceUnreadableError } from '../core/mcp-failure.ts';
 import type { TrashService } from './ports.ts';
 import type { RemoteToolDescriptor } from '@jini-ai/mcp/federation';
 import type { DatabaseSync } from 'node:sqlite';
@@ -12,8 +13,12 @@ type SourceRow = { id: string; config: string };
 type GrantRow = { tool: string; mode: Grant; fingerprint: string };
 
 function decodeSource({ id, config }: SourceRow): McpSource {
-  const { pluginId, managedStdio, ...input } = JSON.parse(config) as McpSourceInput & Pick<McpSource, 'pluginId' | 'managedStdio'>;
-  return { id, config: mcpSourceInput.parse(input), pluginId, managedStdio };
+  try {
+    const { pluginId, managedStdio, ...input } = JSON.parse(config) as McpSourceInput & Pick<McpSource, 'pluginId' | 'managedStdio'>;
+    return { id, config: mcpSourceInput.parse(input), pluginId, managedStdio };
+  } catch (error) {
+    throw new McpSourceUnreadableError(id, error);
+  }
 }
 
 function initializeMcpTables(db: DatabaseSync) {

@@ -1,3 +1,4 @@
+import { priorFailure, refusalMessage } from './composition/diagnostics/dispatcher.ts';
 import { createCheckedIpc } from './composition/transport/handle-ipc.ts';
 import type { TrashService } from './composition/bridges/admin-storage.ts';
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
@@ -12,7 +13,13 @@ export function registerExternalMcpIpc({ ipcMain, mcp, assertSender, registry, t
   const ipc = createCheckedIpc({ ipcMain, assertSender });
   bindIntegrationCommands({ registry, mcp, trash });
   ipc.handleIpc(MCP_CHANNELS.list, async () => {
-    return registry.invoke('integration.list', {}, userCall());
+    try {
+      return await registry.invoke('integration.list', {}, userCall());
+    } catch (error) {
+      // Only the message crosses Electron IPC, so the code travels inside it. `cause` keeps the browser host's envelope.
+      const failure = priorFailure(error);
+      throw failure ? new Error(refusalMessage(failure.error), { cause: error }) : error;
+    }
   });
   for (const action of ['add', 'check', 'grant', 'remove', 'credential'] as const) {
     ipc.handleIpc(MCP_CHANNELS[action], async (input) => {

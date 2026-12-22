@@ -6,3 +6,4 @@ export { pluginsEs } from './plugins-i18n.ts';
 export { integrationsEs } from './integrations-i18n.ts';
 export { agentPluginsEs } from './agent-plugins-i18n.ts';
 export { skillsEs } from './skills-i18n.ts';
+export { McpSourceUnreadableError } from './mcp-failure.ts';
