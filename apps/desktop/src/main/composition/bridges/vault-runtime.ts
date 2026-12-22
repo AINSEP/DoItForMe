@@ -1,5 +1,6 @@
-import { createDesktopSecrets as createStorage, loadFastApiKeys, createSecretCards, bindPluginSecretRefs } from '@difm/secrets-vault/adapters';
+import { createDesktopSecrets as createStorage, loadFastApiKeys, createSecretCards, bindPluginSecretRefs, openCardOutcomes } from '@difm/secrets-vault/adapters';
 import type { VaultDiagnostics } from '@difm/contracts';
+import { sqliteKernel } from '@jini-ai/db/kernel/sqlite';
 import { forgetSecret, rememberSecret, redactSecrets } from '../../../contracts/redaction.ts';
 import { sqliteClient } from '../../sqlite-client.ts';
 import type { TrashService } from './admin-storage.ts';
@@ -21,5 +22,6 @@ export async function startVault({ bundledDir, report, ...storage }: Storage & {
   await secrets.loadRedactionSecrets();
   await secrets.logins.primeRedaction().catch((error: unknown) => report({ operation: 'vault.prime-logins', error }));
   const fastApi = await loadFastApiKeys({ db: storage.db, bundledDir, secrets });
-  return { secrets, fastApi, pluginRefs: bindPluginSecretRefs({ db: storage.db }), cards: createSecretCards() };
+  const outcomes = await openCardOutcomes({ db: storage.db, kernel: sqliteKernel({ source: sqliteClient({ db: storage.db, file: storage.file }) }) });
+  return { secrets, fastApi, pluginRefs: bindPluginSecretRefs({ db: storage.db }), cards: createSecretCards({ outcomes, report }) };
 }

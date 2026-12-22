@@ -23,7 +23,7 @@ type TaskRead = (input: { runId: string }) => ObservedRead | undefined;
 type CredentialCall = (input: {
   call: Call[0]; source: Connection['source']; schema: unknown; readOnly: boolean;
   send(input: Call[0]): Promise<RemoteToolResult>; mcp: ExternalMcp; context: ToolExecutionContext;
-  options?: ToolExecutionOptions; check(): void;
+  options?: ToolExecutionOptions; check(): void; checkTarget(): void;
 }) => Promise<RemoteToolResult>;
 type ExternalToolHost = {
   observeRisk(risk: 'read' | 'write'): void;
@@ -74,14 +74,18 @@ function bindExternalSession({ mcp, input, connection, externalWritesAllowed, co
   const { session, tools, source, grantFor } = connection;
   return { ...session, listTools: () => session.listTools(), close: (options) => session.close(options),
     callTool: (required, options) => {
-      const check = () => {
+      // Everything but the run's own liveness: a credential card can be answered after the run ended.
+      const checkTarget = () => {
         phone?.check();
-        context.signal.throwIfAborted();
         assertGrant({ mcp, connection, tool: required.name });
         assertWriteAllowed({ connection, tool: required.name, externalWritesAllowed });
         if (risk === 'write' && mcp.credentialRef({ id }) !== credential) {
           throw new ToolInputError({ message: 'The integration credential changed. Review a new request.' });
         }
+      };
+      const check = () => {
+        context.signal.throwIfAborted();
+        checkTarget();
       };
       if (receipt) { check(); return host.callTaskExternalRead({ connection, required, receipt }, options); }
       const descriptor = tools.find(({ name }) => name === required.name);
@@ -91,7 +95,7 @@ function bindExternalSession({ mcp, input, connection, externalWritesAllowed, co
         return session.callTool(call, { ...options, signal });
       };
       return credentialCall ? credentialCall({ call: required, source, schema: descriptor?.inputSchema,
-        readOnly: Boolean(descriptor && grantFor(descriptor) === 'read'), mcp, context, options: executionOptions, check, send }) : send(required);
+        readOnly: Boolean(descriptor && grantFor(descriptor) === 'read'), mcp, context, options: executionOptions, check, checkTarget, send }) : send(required);
     },
   };
 }

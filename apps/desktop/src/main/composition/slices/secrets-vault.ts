@@ -94,6 +94,7 @@ function bindSecretSurface({ registry, ipcMain, assertSender, secrets, mcpRefs, 
     list: 'Could not list saved secrets.', create: 'Could not save the secret. Check the value, label and vault key.',
     rotate: 'Could not rotate the secret. Refresh the list and try again.', delete: 'Could not delete the secret. Refresh the list and try again.',
     answer: 'This form is no longer waiting or the value is invalid.',
+    cardStatus: 'Could not check the credential card.',
   };
   for (const action of Object.keys(SECRET_CHANNELS) as (keyof typeof SECRET_CHANNELS)[]) {
     ipcMain.handle(SECRET_CHANNELS[action], async (event, input: unknown) => {

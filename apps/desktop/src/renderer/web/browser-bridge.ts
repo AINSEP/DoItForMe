@@ -162,6 +162,7 @@ function buildIntegrations(transport: BrowserTransport): Pick<DifmBridge, 'plugi
       rotate: (input) => call({ channel: SECRET_CHANNELS.rotate, input }),
       delete: (input) => call({ channel: SECRET_CHANNELS.delete, input }),
       answer: (input) => call({ channel: SECRET_CHANNELS.answer, input }),
+      cardStatus: (input) => call({ channel: SECRET_CHANNELS.cardStatus, input }),
     },
   };
 }
