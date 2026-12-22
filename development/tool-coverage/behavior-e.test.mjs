@@ -335,6 +335,25 @@ function storedPage(id) {
   return { ...row, draft: JSON.parse(row.draft) };
 }
 
+test('Page buttons run like a click, stop at links, and a page exports into Library',
+  ['page.run_action', 'page.export', 'page.plugin_pages'], () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const button = (id, command, args) => ({ id, component: 'Button', props: { label: id, action: { command, args } } });
+    const page = await act('page.create', { bindings: [], params: { filter: 'open' }, spec: { title: 'Fixture buttons', root: 'all', nodes: [
+      { id: 'all', component: 'Stack', props: {}, children: ['narrow', 'leave'] },
+      button('narrow', 'view.setParams', { filter: 'done' }),
+      button('leave', 'link.open', { url: 'https://example.com/' }),
+    ] } });
+    const press = (node, revision) => act('page.run_action', { id: page.id, revision, node, slot: 'action' });
+    await assert.rejects(press('leave', page.revision), /DIFM_HUMAN_REQUIRED/u);
+    assert.deepEqual(await press('narrow', page.revision), { complete: true });
+    assert.equal(storedPage(page.id).draft.params.filter, 'done');
+    const exported = await act('page.export', { id: page.id, revision: storedPage(page.id).revision });
+    assert.match(exported.reference, /^LIB:/u);
+    assert.match(exported.name, /\.difm-page/u);
+    assert.ok(Array.isArray(await read('page.plugin_pages', {})));
+  }));
+
 test('A page whose task list asks for an unknown status is refused instead of saved empty', ['page.create'],
   () => fixture.turn(async (turn) => {
     const { act } = commands(turn);
@@ -552,6 +571,15 @@ test('Plugin reads and controls stop at the missing account grant without connec
     assert.deepEqual(pluginRow('page-builder'), decoy);
   }));
 
+test('Plugin control settings report no connection and refuse the device list until the user connects',
+  ['plugin.controlSettings.get', 'plugin.controlSettings.inventory'], () => fixture.turn(async (turn) => {
+    const { read } = commands(turn);
+    const id = 'home-assistant';
+    assert.equal(await read('plugin.controlSettings.get', { type: 'get', id }), null);
+    const request = { type: 'inventory', id, connectionId: '00000000-0000-4000-8000-000000000001', offset: 0 };
+    await assert.rejects(read('plugin.controlSettings.inventory', request), /DIFM_HUMAN_REQUIRED/u);
+  }));
+
 test('Plugin staging binds the exact archive for approval; enable and removal touch only that package',
   ['plugin.prepareInstall', 'plugin.install', 'plugin.enable', 'plugin.remove', 'plugin.trashData'], () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);
@@ -697,6 +725,18 @@ test('A pending skill proposal is read in full and left for the user to decide',
     }
   }));
 
+test('A reply of the current chat is checked and marked for skill learning, never one of another chat',
+  ['skill.status', 'skill.mark'], () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const conversationId = await latestThread();
+    const runId = 'coverage-missing-run';
+    assert.equal(await read('skill.status', { conversationId, runId }), null);
+    await assert.rejects(act('skill.mark', { conversationId, runId }), /Choose a completed assistant reply/u);
+    await assert.rejects(read('skill.status', { conversationId: 'another-chat', runId }), /DIFM_INPUT/u);
+    await assert.rejects(act('skill.mark', { conversationId: 'another-chat', runId }), /DIFM_INPUT/u);
+    assert.equal(db('SELECT run_id FROM skill_learning_runs WHERE run_id=?', [runId]), undefined);
+  }));
+
 test('The skill catalog identifies compatibility and imports only the approved source skill',
   ['skill.catalog', 'skill.import'], () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);
@@ -794,6 +834,28 @@ async function receiptPdf() {
   page.drawText('Order: 4827', { x: 64, y: 690, size: 24, font });
   return pdf.save();
 }
+
+test('A shared plugin ZIP in Library is previewed by name without installing it', ['plugin.previewFile'], async () => {
+  const id = 'coverage-preview';
+  const archive = zipSync({ 'plugin.json': strToU8(JSON.stringify({
+    $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json', name: id, version: '1.0.0', description: 'Preview fixture.',
+  })), 'skills/preview/SKILL.md': strToU8('---\nname: preview\ndescription: Preview fixture.\n---\nBody.\n') });
+  const item = await browser(async (bytes) => {
+    const file = new File([new Uint8Array(bytes)], 'coverage-preview.zip', { type: 'application/zip' });
+    await window.difm.library.drop({ files: [file] });
+    const { items } = await window.difm.library.request({ type: 'list', filter: { query: 'coverage-preview.zip' } });
+    await window.difm.library.request({ type: 'share', id: items[0].id, shared: true });
+    return items[0].id;
+  }, [...archive]);
+  await fixture.turn(async (turn) => {
+    const { read } = commands(turn);
+    const preview = await read('plugin.previewFile', { family: 'agent', reference: 'LIB:' + item });
+    assert.equal(preview.name, id);
+    assert.ok(preview.files.includes('skills/preview/SKILL.md'));
+    assert.equal(preview.token, undefined);
+    assert.ok(!(await browser(() => window.difm.plugins.list())).some((plugin) => plugin.name === id));
+  });
+});
 
 test('Save scanned values only after the owner approves the values on the card', ['file.saveExtraction'],
   async () => {

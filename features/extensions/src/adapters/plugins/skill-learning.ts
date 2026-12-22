@@ -1,4 +1,5 @@
 import { reportExtensionFailure } from '../failures.ts';
+import { CommandRefusal } from '@difm/commands';
 import type { EventLog, RunAgentPayload } from '@jini-ai/protocol';
 import { fastApiId, fastApiLabel } from '@difm/contracts';
 import { redactSecrets } from '@difm/contracts';
@@ -249,7 +250,7 @@ export function bindSkillLearning(ports: Ports) {
   let hook: SkillLearningHook | undefined;
   const start = async (reference: ReplyReference, trigger: SkillProposedReply['trigger']) => {
     const saved = await savedExchange(ports, reference);
-    if (!saved) throw new Error('Choose a completed assistant reply in this chat.');
+    if (!saved) throw new CommandRefusal('INPUT', 'Choose a completed assistant reply in this chat.');
     const { runId } = saved;
     if (skills.reviews.begin(runId)) {
       const work = generate(ports, { saved, conversationId: reference.conversationId, trigger, hook })

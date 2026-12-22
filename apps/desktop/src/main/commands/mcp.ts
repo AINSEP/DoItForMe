@@ -156,6 +156,19 @@ const desktopKeywords = { get_page_context: 'current workspace route tab visible
   'skill.history': 'skill version history previous versions',
   'skill.rollback': 'roll back revert skill to earlier version',
   'skill.archive': 'archive retire remove delete saved skill',
+  'keys.status': 'api key status providers saved missing rejected invalid which keys set up',
+  'computer.state': 'computer control status state enabled driver provider granted apps turned on',
+  'computer.available_apps': 'which apps can be granted app picker grantable desktop apps computer control',
+  'plugin.controlSettings.get': 'plugin connection settings endpoint connected home assistant control settings',
+  'plugin.controlSettings.inventory': 'device inventory controllable devices collections granted access home assistant plugin',
+  'workspace.setup.read': 'setup progress onboarding finished first-run setup status',
+  'workspace.setup.complete': 'finish setup complete onboarding skip first-run setup mark done',
+  'skill.status': 'skill learning status marked reply proposal progress',
+  'skill.mark': 'mark reply successful save as skill that worked remember this',
+  'page.run_action': 'press click page button submit page form run action',
+  'page.export': 'export download share custom page file',
+  'page.plugin_pages': 'plugin pages add page picker available panels',
+  'plugin.previewFile': 'preview plugin zip file package contents inspect',
   'skill.restore': 'restore unarchive archived skill' };
 
 export function commandKeywords(registry: DesktopRegistry, installedKeywords: () => Record<string, string>[], keywords?: Record<string, string>) {

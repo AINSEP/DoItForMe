@@ -802,6 +802,24 @@ test('Request the credential dialog without asking the agent to enter or expose 
     await fixture.page.keyboard.press('Escape');
   }));
 
+test('Read every API key slot and its status without receiving any key material',
+  ['keys.status'], () => fixture.turn(async (turn) => {
+    const { get } = subject(turn);
+    const { keys } = await get('keys.status');
+    assert(keys.length > 0);
+    for (const key of keys) {
+      assert(['missing', 'saved', 'connected', 'invalid', 'noKey', 'unavailable'].includes(key.status), JSON.stringify(key));
+      for (const hidden of ['last4', 'credential', 'fields', 'value']) assert.equal(Object.hasOwn(key, hidden), false, hidden);
+    }
+  }));
+
+test('Read first-run setup progress and finish it without changing anything else',
+  ['workspace.setup.read', 'workspace.setup.complete'], () => fixture.turn(async (turn) => {
+    const { invoke, get } = subject(turn);
+    await invoke('workspace.setup.complete');
+    assert.deepEqual(await get('workspace.setup.read'), { complete: true });
+  }));
+
 test('Retry only the approved failed desktop delivery and preserve its neighbor',
   ['notification.retry'], () => withApprovals(async (turn) => {
     const { invoke, get } = subject(turn);

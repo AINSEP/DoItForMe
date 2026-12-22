@@ -163,6 +163,17 @@ test('Computer controls require a named native grant and audit each refusal with
       assert.deepEqual(await get('computer.audit'), rows);
     }));
 
+test('Computer control settings are readable and the app list is refused without a native host',
+  ['computer.state', 'computer.available_apps'], () => run(async ({ get }) => {
+    const state = await get('computer.state');
+    assert.equal(state.native, false);
+    assert.equal(state.active, false);
+    assert.deepEqual(state.grants, []);
+    assert(state.providers.some(({ id }) => id === state.provider), JSON.stringify(state));
+    assert.equal(Object.hasOwn(state, 'mcpConfig'), false);
+    await assert.rejects(get('computer.available_apps'), /DIFM_UNAVAILABLE/u);
+  }));
+
 test('Browser reports installed bridge metadata and the companion refuses a live tab inventory',
   ['browser.ainsep_status', 'mcp__ainsep-browser__browser_list_tabs'], () => run(async ({ call, get }) => {
     const status = await get('browser.ainsep_status');

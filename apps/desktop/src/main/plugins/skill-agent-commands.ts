@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { revisionBinding } from '@difm/commands';
+import { revisionBinding, CommandRefusal, type Caller } from '@difm/commands';
 import type { skillRequest } from '../../contracts/skills.ts';
 import { jsonOutput, command } from '../commands/actions.ts';
 import type { SkillLearningStore } from '../composition/bridges/extensions-adapters.ts';
@@ -24,13 +24,20 @@ const changes = {
     description: 'Restore an archived skill after owner approval.\nUse when: the user wants an archived skill back.\nArguments: key and expectedVersionId (from skill.list).\nSide effects: the assistant can use the skill again.\nKeywords: restore skill, unarchive skill. Examples: "Bring back the skill I archived".' },
 } as const;
 
+const replyActions = {
+  status: 'Read the skill-learning status of one completed assistant reply in the current chat: whether a skill was proposed from it.\nUse when: the user asks whether an earlier reply was saved or marked as a skill, or after skill.mark.\nDon\'t use when: listing saved skills and pending proposals — use skill.list.\nArguments: conversationId (the current chat) and runId from chat.history; optional replyId (the reply message id).\nReturns: the review status, or null when there is none.\nSide effects: none.\nFails when: conversationId is not the current chat.\nKeywords: skill learning status, marked reply, proposal progress. Examples: "Did marking that answer produce a skill?".',
+  mark: 'Mark a completed assistant reply in the current chat as successful, so a skill proposal is drafted from it. The user still accepts or rejects the proposal.\nUse when: the user says an earlier answer worked and wants it remembered as a skill.\nDon\'t use when: writing a skill from scratch — use skill.create; the reply is the one you are still writing.\nArguments: conversationId (the current chat) and runId of the reply from chat.history; optional replyId.\nReturns: the review status.\nSide effects: asks the model to draft a proposal; no skill changes.\nFails when: the reply is not completed or not in the current chat.\nKeywords: mark successful, save as skill, remember this worked. Examples: "That worked, mark it as successful".',
+} as const;
+
+type ReplyAction = keyof typeof replyActions;
 type ReadAction = keyof typeof reads;
 type ChangeAction = keyof typeof changes;
-export type AgentSkillAction = ReadAction | ChangeAction;
+export type AgentSkillAction = ReadAction | ChangeAction | ReplyAction;
 const isRead = (id: AgentSkillAction): id is ReadAction => Object.hasOwn(reads, id);
+const isReply = (id: AgentSkillAction): id is ReplyAction => Object.hasOwn(replyActions, id);
 
 /** Whether the assistant shares this action with the Skills page; the rest are page-only. */
-export const isAgentSkillAction = (id: string): id is AgentSkillAction => Object.hasOwn(reads, id) || Object.hasOwn(changes, id);
+export const isAgentSkillAction = (id: string): id is AgentSkillAction => [reads, changes, replyActions].some((actions) => Object.hasOwn(actions, id));
 
 // The parity check reads command IDs from their types, so the action stays a literal union here.
 export function agentSkillCommand({ id, option, ...ports }: { id: AgentSkillAction; option: Option } & Ports) {
@@ -39,7 +46,20 @@ export function agentSkillCommand({ id, option, ...ports }: { id: AgentSkillActi
   if (isRead(id)) {
     return command({ id: 'skill.' + id, input, output: jsonOutput, risk: 'read', description: reads[id], apply: ports.apply });
   }
+  if (isReply(id)) return replyCommand({ id, input, ...ports });
   return changeCommand({ id, input, ...ports });
+}
+
+/** The assistant may only name replies of the chat it is answering in, as with chat.history. */
+function replyCommand({ id, input, apply }: { id: ReplyAction; input: z.ZodType<Request> } & Ports) {
+  return command({ id: 'skill.' + id, input, output: jsonOutput, description: replyActions[id],
+    risk: id === 'status' ? 'read' : 'local-reversible',
+    apply: (request: Request, caller: Caller) => {
+      if (caller.actor === 'agent' && (request as { conversationId?: string }).conversationId !== caller.scope) {
+        throw new CommandRefusal('INPUT', 'Only replies in the current chat are available. Pass the current conversation ID.');
+      }
+      return apply(request);
+    } });
 }
 
 function changeCommand({ id, input, skills, apply }: { id: ChangeAction; input: z.ZodType<Request> } & Ports) {

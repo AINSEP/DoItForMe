@@ -52,7 +52,12 @@ export function bindViewsDesign({ db, publishChange, ipcMain, sender, shell, mcp
   const { editors, officeSession } = bindViewEditors({ sources, db, store, changed, registry, report: diagnostics?.record });
   mountOfficeEditor(registry, { ...sources, ready: catalog.ready, editors, officeSession, store });
   registerViewCommands({ registry, editors, pages, effects, bundles, store, records, catalog, templates, widgets, resolve,
-    user: userCall, openExternal: (href) => shell.openExternal(href) });
+    user: userCall, openExternal: (href) => shell.openExternal(href),
+    saveExport: async ({ name, bytes }, chatId) => {
+      const item = await sources.library.save({ name, source: 'artifact', link: { kind: 'chat', targetId: chatId },
+        stage: ({ name }) => sources.files.stageBytes({ name, bytes }) });
+      return { name: item.name, reference: `LIB:${item.id}`, page: `#/library/${item.id}` };
+    } });
   const ipc = createCheckedIpc({ ipcMain, assertSender: ({ event }) => assertChatSender({ event, ports: sender }) });
   ipc.handlePort(viewChannels.request, viewRequest, (request) => invokeViewRequest(request, (id, input) => registry.invoke(id, input, userCall())));
   return { store, records, catalog, templates, editors, officeSession, widgetFrame, report: diagnostics?.record, refreshPageAccess: pages.revokeUnavailable };
