@@ -25,7 +25,7 @@ export * from './chat-database.js';
 export { bindAssistantBridge } from './assistant-bridge.js';
 export { ChatSession, type ChatStart } from './chat-session.js';
 export { bindPhoneArtifacts } from './phone-artifacts.js';
-export { createChatFiles, prepareImageAttachments, supportsChatImages, type ChatFiles } from './chat-files.js';
+export { chatImagesPrefix, createChatFiles, prepareImageAttachments, supportsChatImages, type ChatFiles } from './chat-files.js';
 export { chatAgentPluginTurn, type ChatAgentPluginTurn } from './chat-agent-plugins.js';
 export { createChatReferences, referenceContext, type ChatReferences } from './chat-references.js';
 export { bindChatExecutor, desktopCredentials, hostMcpPorts, hostRunPorts, type ChatStartupSlot, type ChatRunMcpSlot } from './chat-host.js';

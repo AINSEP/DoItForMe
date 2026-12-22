@@ -11,6 +11,8 @@ import { promisify } from 'node:util';
 const run = promisify(execFile);
 const limit = 180_000_000;
 const installedMarker = '.installed';
+export const runtimesFolder = 'plugin-runtimes';
+export const runtimeDownloadPrefix = 'download-';
 const installerEnv = () => Object.fromEntries(
   ['PATH', 'HOME', 'USERPROFILE', 'LOCALAPPDATA', 'APPDATA', 'SYSTEMROOT', 'WINDIR', 'TEMP', 'TMP', 'TMPDIR', 'LANG']
     .map((key) => [key, process.env[key]]).filter(([, value]) => value !== undefined),
@@ -58,7 +60,7 @@ async function provision({ root, parent, marker, setup, valid, signal }: {
   root: string; parent: string; marker: string; setup: Installer; valid: (root: string) => boolean; signal: AbortSignal;
 }) {
   await mkdir(parent, { recursive: true, mode: 0o700 });
-  const scratch = await mkdtemp(path.join(parent, 'download-'));
+  const scratch = await mkdtemp(path.join(parent, runtimeDownloadPrefix));
   try {
     await rm(root, { recursive: true, force: true });
     await mkdir(root, { mode: 0o700 });
@@ -83,7 +85,7 @@ async function provision({ root, parent, marker, setup, valid, signal }: {
 export function bindDownloadedRuntime({ userData, id, supported, install: setup, valid, changed, report }: {
   userData: string; id: string; supported: boolean; install: Installer; valid: (root: string) => boolean; changed: () => void; report?: ExtensionReporter;
 }) {
-  const parent = path.join(userData, 'plugin-runtimes');
+  const parent = path.join(userData, runtimesFolder);
   const root = path.join(parent, id);
   const marker = path.join(root, installedMarker);
   const ready = () => existsSync(marker) && valid(root);

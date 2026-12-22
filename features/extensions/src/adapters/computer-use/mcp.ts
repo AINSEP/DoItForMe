@@ -24,12 +24,14 @@ function reply(response: ServerResponse, status: number, value: unknown) {
   response.end(JSON.stringify(value));
 }
 
+export const computerMcpPrefix = 'computer-mcp-';
+
 export async function openComputerMcp({ userData, script, run }: {
   userData: string; script: string; run: (name: ComputerTool, input: unknown, signal: AbortSignal) => Promise<unknown>;
 }) {
   const token = randomBytes(32).toString('hex');
   const expected = Buffer.from('Bearer ' + token);
-  const directory = await mkdtemp(path.join(userData, 'computer-mcp-'));
+  const directory = await mkdtemp(path.join(userData, computerMcpPrefix));
   const connection = path.join(directory, 'connection.json');
   const server = createServer({ requestTimeout: 16_000, headersTimeout: 5000 }, (request, response) => {
     if (request.headers.origin || !request.headers.authorization) return reply(response, 404, {});

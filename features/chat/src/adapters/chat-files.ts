@@ -61,6 +61,8 @@ function bindImages({ library, userData }: Pick<ChatFilePorts, 'library' | 'user
   };
 }
 
+export const chatImagesPrefix = 'chat-images-';
+
 export async function prepareImageAttachments({ pixels, agentId, userData }: {
   pixels: Uint8Array[]; agentId: string; userData: string;
 }): Promise<{ attachments: ApprovedAttachments; dispose: () => Promise<void> }> {
@@ -68,7 +70,7 @@ export async function prepareImageAttachments({ pixels, agentId, userData }: {
   if (agentId !== 'codex') return {
     ...noImages, attachments: { imageContents: pixels.map((data) => ({ mimeType: 'image/jpeg', data: Buffer.from(data).toString('base64') })) },
   };
-  const directory = await mkdtemp(path.join(userData, 'chat-images-'));
+  const directory = await mkdtemp(path.join(userData, chatImagesPrefix));
   const dispose = () => rm(directory, { recursive: true, force: true });
   try {
     const imagePaths = await Promise.all(pixels.map(async (data, index) => {
