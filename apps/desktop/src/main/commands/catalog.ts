@@ -39,12 +39,13 @@ function expandIntent(query: string) {
   return Object.hasOwn(commandIntents, phrase) ? query + ' ' + intentToken(phrase) : query;
 }
 
-/** Jini indexes only the opening of a sectioned description, so the closing words and example requests go in search fields. */
+/** Jini indexes only the opening of a sectioned description, so the closing "Keywords:" words go in their own field. */
 function withSearchWords(descriptor: ToolDescriptor): ToolDescriptor {
   const description = descriptor.description ?? '';
   const { words, phrases } = descriptionTail(description);
   const sectioned = toolSearchDescriptionLead({ description }) !== description;
   const keywords = sectioned && words ? [descriptor.keywords, words].filter(Boolean).join(' ') : descriptor.keywords;
+  // The closing example requests are indexed as search queries.
   // search.keywords is left alone: setting it would replace the app's keyword list for this tool.
   const { search } = descriptor.metadata ?? {};
   const queries = [...new Set([...(search?.queries ?? []), ...phrases])];
