@@ -55,7 +55,7 @@ export function bindRunCommands({ integrations, workspace, library, credentialRe
         ...buildWebTools({ read, active: ({ runId }) => Boolean(chatForRun(runId)),
           log: ({ runId, origin, status }) => console.info('[difm] public GET', { runId, origin, status }) })]),
       commandContribution('secrets-vault', [credentialRequests.definition]),
-      commandContribution('messaging-notify', slices.messagingNotify.messagingCommands({ messaging, confirm, externalWritesAllowed, phoneArtifacts, scopeOf })),
+      commandContribution('messaging-notify', slices.messagingNotify.messagingCommands({ messaging, confirm, externalWritesAllowed, phoneArtifacts, scopeOf, library })),
       commandContribution('schedules', slices.schedules.scheduleCommands({ schedules })),
       commandContribution('memory', memory.tools(chatForRun)),
       commandContribution('library-media', slices.libraryMedia.libraryCommands({ library, tasks, packages, scopeOf, stickies: notes.stickies })),
