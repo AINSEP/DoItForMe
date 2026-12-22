@@ -135,7 +135,7 @@
   display: grid; grid-template-columns: auto minmax(82px, .45fr) minmax(0, 1fr) minmax(0, .4fr);
   align-items: center; gap: var(--space-2); padding: var(--space-1-5);
 }
-.difm-sign-fonts label:has(input:checked), .difm-sign-dialog [aria-pressed="true"] { background: var(--surface-3); }
+.difm-sign-fonts label:has(input:checked), .difm-sign-dialog [aria-pressed="true"] { background: var(--selected-bg); }
 .difm-sign-fonts .difm-sign-script { font-size: clamp(18px, 4vw, 32px); overflow-wrap: anywhere; }
 .difm-sign-art canvas, .difm-sign-art img, .difm-sign-apply-preview {
   display: block; max-width: 100%; max-height: 150px; background: var(--paper); color: var(--paper-ink); border: 1px solid var(--border); border-radius: var(--r-xs);
