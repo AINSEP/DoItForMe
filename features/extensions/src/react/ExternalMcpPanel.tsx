@@ -6,6 +6,7 @@ import { InstallTabCard, InstallTabOption } from '@jini-ai/admin/shell/component
 import '@jini-ai/admin/shell/components/InstallTabCard/install-tab-card.css';
 import { mcpSourceInput, type McpSourceInput, type McpSourceView } from '@difm/contracts';
 import type { SecretSummary } from '@difm/contracts';
+import { parseMcpArguments } from './mcp-arguments.ts';
 
 type Operation = () => Promise<void>;
 type Run = (operation: Operation) => void;
@@ -17,10 +18,10 @@ function addFromForm({ event, bridge, run }: { event: FormEvent<HTMLFormElement>
   run(async () => {
     const common = { label: data.get('name'), transport: data.get('transport') };
     const input = common.transport === 'stdio'
-      ? { ...common, command: data.get('command'), args: JSON.parse(String(data.get('args') || '[]')) as unknown }
+      ? { ...common, command: data.get('command'), args: parseMcpArguments(String(data.get('args') ?? '')) }
       : { ...common, url: data.get('url') };
     const parsed = mcpSourceInput.safeParse(input);
-    if (!parsed.success) throw new Error('Enter a name and a valid endpoint or command. Stdio arguments must be a JSON array of strings.');
+    if (!parsed.success) throw new Error('Enter a name and a valid endpoint or command.');
     await bridge.runAdd(parsed.data);
     form.reset();
   });
@@ -40,7 +41,7 @@ function AddMcpSource({ ui, bridge, busy, run }: { bridge: IntegrationActions; b
         {transport === 'http'
           ? <label>{t('URL')}<input name="url" type="url" placeholder={t('https://example.com/mcp')} maxLength={2048} required /></label>
           : <><label>{t('Command')}<input name="command" maxLength={1024} required /></label>
-            <label>{t('Arguments')}<input name="args" placeholder={t('["/path/to/server.js"]')} /></label>
+            <label>{t('Arguments')}<textarea name="args" rows={3} placeholder={t('One argument per line')} /></label>
             <p>{t('Adding a stdio server runs the command on this computer. Use a command you trust.')}</p></>}
         <p>{t('Assign a saved secret after adding the server.')}</p>
         <p>{t('For bundled plugins that ask you to sign in, use the connect card in Agent Plugins.')}</p>
