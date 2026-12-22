@@ -74,7 +74,8 @@ export function mountDocumentSurfaces({ db, publishChange, ipcMain, assertSender
   const documents = createSlideDocuments({ assets, compileCss: (sources, style) => compileSlideCss(sources, style, report) });
   const renderer = createSlideRenderer({ open: openSlideCapture, report });
   registerDeckCommands({ store, assets, documents, registry, renderer, report,
-    presentations: { open: bindPresentationFiles(library), read: readPresentation },
+    presentations: { open: bindPresentationFiles(library), read: readPresentation,
+      saveImages: async (images, options) => (await saveOfficeExports(library, images, options)).map(({ reference }) => reference) },
     navigate: (page) => { commands.navigate({ page }); },
     setWorkspace: (caller, context) => { if (caller.chatScope) updateRunWorkspace(caller.chatScope, context); },
     exportFile: async (file, options) => (await saveOfficeExports(library, [file], options))[0]!,

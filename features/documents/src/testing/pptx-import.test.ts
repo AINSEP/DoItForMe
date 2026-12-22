@@ -20,7 +20,7 @@ test('a PowerPoint file opens as HTML slides with its text, notes and pictures',
   const saved: string[] = [];
   const reference = 'LIB:00000000-0000-4000-8000-000000000001';
   const result = await readPresentation({ file: { name: 'Plan.pptx', bytes: await presentation() },
-    saveImage: async ({ name, mime }) => { saved.push(`${name} ${mime}`); return reference; } });
+    saveImages: async (images) => images.map(({ name, mime }) => { saved.push(`${name} ${mime}`); return reference; }) });
   assert.equal(result.title, 'Plan');
   assert.equal(result.slides.length, 1);
   const [slide] = result.slides;
@@ -30,4 +30,17 @@ test('a PowerPoint file opens as HTML slides with its text, notes and pictures',
   assert.ok(slide.html.includes(`<img src="${reference}"`));
   assert.equal(slide.notes, 'Say hello');
   assert.deepEqual(saved, ['Plan - picture 1.png image/png']);
+});
+
+test('a presentation that is too large is refused before any of its pictures are saved', async () => {
+  const PowerPoint = PptxGenJS as unknown as typeof PptxGenJS.default;
+  const deck = new PowerPoint();
+  const slide = deck.addSlide();
+  slide.addImage({ data: `data:image/png;base64,${png}`, x: 1, y: 1, w: 1, h: 1 });
+  slide.addText('x'.repeat(100_001), { x: 1, y: 3, w: 6, h: 1 });
+  const bytes = new Uint8Array(await deck.write({ outputType: 'nodebuffer' }) as Buffer);
+  let saves = 0;
+  await assert.rejects(readPresentation({ file: { name: 'Big.pptx', bytes },
+    saveImages: async () => { saves += 1; return []; } }), /too much content/u);
+  assert.equal(saves, 0);
 });

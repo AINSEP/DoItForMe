@@ -271,19 +271,23 @@ function registerDesignedDeckWrites({ registry, store, assets }: Ports & { regis
       (next, previous) => authorizeStyle(assets, caller, next.style, previous.style)), caller) }));
 }
 
-function registerDeckImport({ registry, store, presentations, exportFile, report }: Ports & { registry: DesktopRegistry }) {
+const omittedNotice = (count: number) => count
+  ? `${count} charts, drawings or pictures could not be imported. The original file is still in the Library.` : undefined;
+
+function registerDeckImport({ registry, store, presentations, report }: Ports & { registry: DesktopRegistry }) {
   registry.register(command({ id: 'deck.import', description: 'Open a PowerPoint (.pptx) file from the Library as a new editable slide deck.\nUse when: The user asks to open, edit or convert an uploaded or dropped PowerPoint presentation.\nDon\'t use when: Creating a deck from scratch — use deck.create instead; opening an existing deck — use deck.open instead.\nArguments: source (required LIB file reference of a .pptx file).\nReturns: The new deck outline (full SlideDeck for user callers), with a notice when some content could not be imported.\nSide effects: Creates a deck and saves the pictures inside the file to the Library. The original file is unchanged.\nFails when: Throws CommandRefusal with code INPUT if the file is unavailable, is not a PowerPoint file, or has no slides or more than 60; or UNAVAILABLE if disabled.\nKeywords: import powerpoint, open pptx, convert presentation to deck. Examples: "Open this PowerPoint so we can edit it"; "Turn the attached pptx into slides".',
-    input: deckImport, output: z.union([fullDeck, outlineSchema.extend({ surfaceId: z.uuid().optional(), notice: z.string().optional() })]),
+    input: deckImport, output: z.union([fullDeck.extend({ omitted: z.number().int().optional() }), outlineSchema.extend({ surfaceId: z.uuid().optional(), notice: z.string().optional() })]),
     risk: 'local-reversible', apply: async ({ source }, caller) => {
       const chatId = caller.chatScope?.libraryChatId;
       if (caller.actor !== 'user' && !chatId) throw new CommandRefusal('INPUT', 'Deck commands require an active chat.');
       const file = await presentations.open({ reference: source,
         ...(caller.actor !== 'user' && { chatId, approved: workspaceFileGrants(caller.chatScope) }) });
-      const { title, slides, notice } = await presentations.read({ file, signal: caller.signal,
-        saveImage: async (image) => (await exportFile(image, { chatId, signal: caller.signal })).reference });
+      const { title, slides, omitted } = await presentations.read({ file, signal: caller.signal,
+        saveImages: (images) => presentations.saveImages(images, { chatId, signal: caller.signal }) });
       const deck = store.create({ title, slides });
-      if (caller.actor === 'user') return deck;
+      if (caller.actor === 'user') return { ...deck, ...(omitted && { omitted }) };
       const preview = await previewDeck(caller, deck, report);
+      const notice = ['notice' in preview ? preview.notice : undefined, omittedNotice(omitted)].filter(Boolean).join(' ');
       return { ...preview, ...(notice && { notice }) };
     } }));
 }

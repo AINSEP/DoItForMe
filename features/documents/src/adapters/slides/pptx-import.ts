@@ -109,34 +109,38 @@ function slideContent(slide: Slide, index: number, scene: Scene): SlideContent {
 const usedImages = ({ themes, slides }: PptxPresentation) => new Set([...slides, ...themes, ...themes.flatMap(({ layouts }) => layouts)]
   .flatMap(({ backgroundImage, shapes }) => [backgroundImage, ...shapes.map(({ image }) => image)]));
 
-async function saveImages(presentation: PptxPresentation, title: string, saveImage: Parameters<PresentationReader>[0]['saveImage']) {
+// Other kinds, such as Windows metafiles, can't be shown on a slide.
+const pictureTypes = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
+// The same length as a real reference, so the size check holds for the finished slides.
+const pendingReference = 'LIB:00000000-0000-0000-0000-000000000000';
+
+function pictures(presentation: PptxPresentation, title: string) {
   const used = usedImages(presentation);
-  const saved = new Map<string, string>();
-  for (const { path, mime, bytes } of presentation.images) {
-    if (!used.has(path)) continue;
-    const extension = mime.split('/')[1]!;
-    saved.set(path, await saveImage({ name: `${title} - picture ${saved.size + 1}.${extension}`, mime, bytes }));
-  }
-  return saved;
+  return presentation.images.filter(({ path, mime }) => used.has(path) && pictureTypes.has(mime))
+    .map(({ path, mime, bytes }, index) => ({ path, image: { name: `${title} - picture ${index + 1}.${mime.split('/')[1]}`, mime, bytes } }));
 }
 
-/** Charts and drawings carry no text or picture the reader can give back. */
-function omitted(slides: PptxPresentation['slides']) {
-  const count = slides.flatMap(({ shapes }) => shapes)
-    .filter(({ kind, text, image }) => kind !== 'shape' && !text.length && !image).length;
-  return count ? `${count} charts, drawings or pictures could not be imported. The original file is still in the Library.` : undefined;
+/** Charts, drawings and unsupported pictures carry nothing a slide can show. */
+function omittedCount(slides: PptxPresentation['slides'], shown: ReadonlySet<string>) {
+  return slides.flatMap(({ shapes }) => shapes)
+    .filter(({ kind, text, image }) => !text.length && (image ? !shown.has(image) : kind !== 'shape')).length;
 }
 
 /** Turns a PowerPoint file into HTML slides whose text stays editable. */
-export const readPresentation: PresentationReader = async ({ file, saveImage, signal }) => {
+export const readPresentation: PresentationReader = async ({ file, saveImages, signal }) => {
   const presentation = await readPptx({ bytes: file.bytes }, { signal });
   const { slides, size } = presentation;
   if (!slides.length) throw new CommandRefusal('INPUT', 'This presentation has no slides.');
   if (slides.length > maxDeckSlides) throw new CommandRefusal('INPUT', `A deck can have up to ${maxDeckSlides} slides.`);
   const title = file.name.replace(/\.(?:pptx|potx)$/iu, '').trim().slice(0, 120) || 'Imported presentation';
-  const images = await saveImages(presentation, title, saveImage);
+  const found = pictures(presentation, title);
   const scale = slideSize.width / size.width;
-  const notice = omitted(slides);
-  return { title, ...(notice && { notice }),
-    slides: slides.map((slide, index) => slideContent(slide, index, { ...themeOf(presentation, slide), images, scale })) };
+  const build = (images: ReadonlyMap<string, string>) =>
+    slides.map((slide, index) => slideContent(slide, index, { ...themeOf(presentation, slide), images, scale }));
+  // Every refusal comes before the pictures are saved, so a refused import leaves nothing behind.
+  build(new Map(found.map(({ path }) => [path, pendingReference])));
+  signal?.throwIfAborted();
+  const references = found.length ? await saveImages(found.map(({ image }) => image)) : [];
+  const images = new Map(found.map(({ path }, index) => [path, references[index]!]));
+  return { title, slides: build(images), omitted: omittedCount(slides, new Set(images.keys())) };
 };

@@ -162,7 +162,7 @@ type RendererCommands = {
   'deck.chart': [{ source: ChartSource }, ChartData];
   'deck.image': [{ reference: string }, Uint8Array];
   'deck.create': [z.input<typeof deckCreate>, SlideDeck];
-  'deck.import': [z.input<typeof deckImport>, SlideDeck];
+  'deck.import': [z.input<typeof deckImport>, SlideDeck & { omitted?: number }];
   'deck.export': [{ id: string; revision: number; format: DeckExportFormat; slideId?: string }, SlideDeck | DeckDownload];
   'view.create': ViewOperation<'create', true>;
   'view.edit': ViewOperation<'edit', true>;

@@ -8,6 +8,7 @@ import { DeckTitleDialog } from './DeckTitleDialog.js';
 import { useDeckList } from './live-decks.js';
 import { deckIdFromHash, presentationFromHash, slidesHash } from '@difm/contracts';
 import { themes } from './slide-design.js';
+import { openPresentations, presentationNotes } from './presentation-import.js';
 import './slides.css';
 
 function DeckTile({ ui, deck }: { deck: DeckSummary } & { ui: DocumentsUi }) {
@@ -34,25 +35,20 @@ function ImportedPresentations({ ui, library }: { library: LibraryBridge } & { u
   </section>;
 }
 
-/** Each dropped presentation becomes a deck. A single one opens straight away. */
-async function openImportedDecks(importDeck: DocumentsUi['importDeck'], ids: readonly string[]) {
-  const decks = [];
-  for (const id of ids) decks.push(await importDeck(`LIB:${id}`));
-  const [only] = decks;
-  if (only && decks.length === 1) location.hash = slidesHash(only.slug ?? only.id);
-}
-
 function usePresentationDrop(ui: DocumentsUi, library?: LibraryBridge) {
-  const { useFormats, useLibraryAction, useFileDrop, importMessage, dropLibraryFiles, importDeck } = ui;
-  const { t, locale } = useFormats();
+  const { useFormats, useLibraryAction, useFileDrop, importMessage, dropLibraryFiles, importDeck, libraryError } = ui;
+  const { t, locale, number } = useFormats();
   const action = useLibraryAction();
   const receive = (files: File[]) => void action.run({ work: async () => {
     const accepted = files.filter(({ name }) => /\.pptx$/iu.test(name));
     if (!accepted.length) throw new Error('Drop PowerPoint (.pptx) files');
-    const result = await dropLibraryFiles(library!, accepted);
-    await openImportedDecks(importDeck, result.ids ?? []);
-    const summary = importMessage(result, t, locale);
-    return [summary, accepted.length !== files.length ? t('Skipped unsupported files.') : ''].filter(Boolean).join(' ');
+    const outcome = await openPresentations({ drop: (file) => dropLibraryFiles(library!, [file]), importDeck, describe: libraryError }, accepted);
+    const notes = presentationNotes(outcome, { t, number });
+    const [only] = outcome.decks;
+    // A single deck opens straight away, unless there is something to read on this page first.
+    if (only && accepted.length === 1 && !notes.length) location.hash = slidesHash(only.slug ?? only.id);
+    const skipped = accepted.length !== files.length ? t('Skipped unsupported files.') : '';
+    return [importMessage(outcome.result, t, locale), ...notes, skipped].filter(Boolean).join(' ');
   } });
   const drop = useFileDrop(receive, !library || action.busy);
   return { ...drop, ...action, receive };
