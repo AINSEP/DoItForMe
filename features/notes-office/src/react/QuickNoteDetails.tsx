@@ -46,6 +46,6 @@ function NoteMetadata({ notes, note, ui }: { notes: NotesOperations; note: Note;
     <NoteLinks ui={ui} bridge={notes} links={links} exclude={note.id} onChange={({ links }) => setLinks(links)} />
     <Backlinks ui={ui} bridge={notes} link={{ kind: 'note', id: note.id }} />
     <button type="submit" className="difm-button">{t('Save details')}</button>
-    {message && <p role="status">{message}</p>}
+    {message && <p role="status">{t(message)}</p>}
   </form>;
 }

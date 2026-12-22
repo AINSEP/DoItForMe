@@ -1,10 +1,9 @@
 import type { AdminUi } from './ports.ts';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { trashRetentionOptions, type TrashActor, type TrashAudit, type TrashBridge, type TrashItem, type TrashResult, type TrashRetention } from '@difm/contracts';
+import { trashRetentionOptions, type TrashActor, type TrashAudit, type TrashBridge, type TrashItem, type TrashResult, type TrashRetention, operationError } from '@difm/contracts';
 import type { I18nContextValue } from '@jini-ai/ui';
 import './trash.css';
 type Translate = I18nContextValue['t'];
-const describeError = (error: unknown, fallback: string) => error instanceof Error ? error.message : fallback;
 
 export interface TrashControls {
   readItems: TrashBridge['list'];
@@ -38,7 +37,7 @@ export function useTrashData(bridge: TrashControls | undefined) {
       const [items, retention] = await Promise.all([bridge.readItems(), bridge.readRetention()]);
       if (request === sequence.current) { setData({ items, retention }); setError(''); }
     } catch (problem) {
-      if (request === sequence.current) setError(describeError(problem, 'Could not load Trash.'));
+      if (request === sequence.current) setError(operationError({ error: problem, fallback: 'Could not load Trash.' }));
     } finally {
       if (request === sequence.current) setRefreshing(false);
     }
@@ -144,7 +143,7 @@ export function useTrashActions(bridge: TrashControls | undefined, items: TrashI
       }).join('\n'));
       setSelected(new Set(result.failed.map(({ id }) => id)));
     } catch (problem) {
-      setFailure(describeError(problem, 'The Trash action could not be completed.'));
+      setFailure(operationError({ error: problem, fallback: 'The Trash action could not be completed.' }));
     } finally { setBusy(false); void load(); }
   };
   return { ids, toggle, selectAll, act, busy, status, failure };
@@ -227,7 +226,7 @@ export function TrashSettings({ ui, bridge, useData }: { bridge?: TrashControls;
       await load();
       setSaved(true);
     } catch (problem) {
-      setSaveError(describeError(problem, 'Could not save Trash retention.'));
+      setSaveError(operationError({ error: problem, fallback: 'Could not save Trash retention.' }));
     } finally { setBusy(false); }
   };
   return <section className="difm-card difm-interface-row">
