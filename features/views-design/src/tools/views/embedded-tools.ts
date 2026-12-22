@@ -5,6 +5,7 @@ import { editorAddress, editorRevision, embeddedPatch, officeHref, officeTarget 
   type AssistantContext, type AssistantObject, type ChatRunCaller, type EditorAddress, type EditorDownload, type EditorSnapshot,
   type EmbeddedPatch, type LibraryItem, type OfficeSession } from '@difm/contracts';
 import { z } from 'zod';
+import { newRows } from '../../core/sheet-rows.ts';
 import type { EmbeddedEditors } from '../../adapters/views/embedded.ts';
 import type { ViewStore } from '../../adapters/views/store.ts';
 import type { readDocument } from '../../adapters/views/embedded-documents.ts';
@@ -112,19 +113,40 @@ function liveFor(scope: EmbeddedRunScope | undefined, address: z.output<typeof e
 type EditCommandId = Exclude<Extract<EmbeddedPatch['op'], `doc.${string}` | `sheet.${string}`>,
   'doc.edit' | 'doc.import' | 'sheet.edit' | 'sheet.capture'> | 'doc.undo' | 'sheet.undo';
 
+const rowImport = z.strictObject({
+  keyColumn: z.number().int().min(1).max(100).optional().describe('1-based column that identifies a row; rows whose key is already there are skipped.'),
+  preview: z.boolean().optional().describe('Report what would be appended without writing.'),
+});
+
+/** Previews and batches with nothing new finish without a write, so a retry never duplicates rows. */
+function planImport(current: EditorSnapshot, patch: EmbeddedPatch, { keyColumn, preview }: z.output<typeof rowImport>) {
+  const asked = keyColumn !== undefined || preview === true;
+  if (patch.op !== 'sheet.add_rows' || current.kind !== 'Spreadsheet' || !asked) return { patch, report: {}, done: false };
+  const { worksheets } = current.workbook;
+  const tab = patch.sheet ? worksheets.find(({ name }) => name === patch.sheet) : worksheets[0];
+  if (!tab) throw new CommandRefusal('INPUT', 'Choose an existing worksheet.');
+  const planned = newRows(tab, patch.values, keyColumn);
+  if (typeof planned === 'string') throw new CommandRefusal('INPUT', planned);
+  const report = { addedRows: preview ? 0 : planned.fresh.length, newRows: planned.fresh.length, skippedRows: planned.skippedRows };
+  return { patch: { ...patch, values: planned.fresh }, report, done: preview === true || planned.fresh.length === 0 };
+}
+
 export function embeddedEdits(ports: Ports, kind: Kind) {
   const schemas = new Map<string, z.ZodObject>(embeddedPatch.options.map((schema) => [schema.shape.op.value, schema]));
   return (toolId: EditCommandId, description: string) => {
     const id = toolId === 'doc.undo' || toolId === 'sheet.undo' ? 'undo' : toolId;
     const base = schemas.get(id)!.omit({ op: true }).extend(versioned.shape);
     const range = base.shape['range'];
-    const schema = range ? base.extend({ range: range.optional() }) : base;
+    const located = range ? base.extend({ range: range.optional() }) : base;
+    const schema = id === 'sheet.add_rows' ? located.extend(rowImport.shape) : located;
     return ports.scopedCommand({ id: toolId, description, input: schema, inverse: id === 'undo' ? undefined : recordedInverse, risk: 'local-reversible', run: async ({ data, runId, signal }) => {
       const parsed = versioned.passthrough().parse(data);
-      const { id: page, node, officeId, revision, ...fields } = parsed;
+      const { id: page, node, officeId, revision, keyColumn, preview, ...fields } = parsed as typeof parsed & z.output<typeof rowImport>;
       const selected = address(ports, runId, { id: page, node, officeId }, kind);
       const { block, snapshot: current } = await ports.editors.open(selected);
-      const patch = embeddedPatch.parse({ ...sheetDefaults(ports, runId, selected, id), ...fields, op: id });
+      const requested = embeddedPatch.parse({ ...sheetDefaults(ports, runId, selected, id), ...fields, op: id });
+      const { patch, report, done } = planImport(current, requested, { keyColumn, preview });
+      if (done) return { ...replyTarget(selected), revision: current.revision, ...report };
       const scope = ports.scopeForRun(runId);
       const live = liveFor(scope, selected, current);
       if (scope && live && isLiveDocumentPatch(patch)) {
@@ -137,7 +159,7 @@ export function embeddedEdits(ports: Ports, kind: Kind) {
       const snapshot = await ports.editors.execute({ address: selected, revision, patch, ai: true,
         validate: () => { address(ports, runId, selected.node ? selected : { officeId: selected.id }, kind); } });
       if (scope && current.kind === 'Document') recordPending(scope, block.key, current, snapshot);
-      const result = { ...replyTarget(selected), revision: snapshot.revision, ...suggestionStatus(snapshot.pending), undoable: snapshot.canUndo };
+      const result = { ...replyTarget(selected), revision: snapshot.revision, ...suggestionStatus(snapshot.pending), undoable: snapshot.canUndo, ...report };
       if (id === 'undo' || snapshot.revision === revision) return result;
       return withCommandUndo(result, async () => {
         const current = await ports.editors.open(selected);
@@ -185,7 +207,7 @@ export function sheetTools(ports: Ports) {
           ...rangeReply(ports, snapshot, data, sheetDefaults(ports, runId, selected, 'sheet.set_range')) };
       } }),
     edit('sheet.set_range', 'Write cell values or formulas to an A1 range in an embedded spreadsheet.\nUse when: Setting or overwriting specific cells or formulas (such as {"formula":"=SUM(B2:B4)"}) in an Office spreadsheet or page Spreadsheet component.\nDon\'t use when: Appending new rows to the bottom of a worksheet — use sheet.add_rows instead; changing number formatting — use sheet.format instead; reading cells — use sheet.read_range instead.\nArguments: Required revision (integer from sheet.read_range) and values (1-500 rows of scalar or {"formula":"=..."} cells), plus optional id/officeId/node (defaults to active sheet), sheet (worksheet name), and range (A1 range or top-left cell; defaults to active selection).\nReturns: Object with id (and officeId or node), revision, pending (suggestion count, plus optional message), and undoable (boolean).\nSide effects: Writes cell values/formulas at the next revision (undoable). Does not export the workbook or auto-approve pending owner review.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat, missing/wrong spreadsheet, invalid A1 range/cells, or stale revision; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: edit cells, write formula, update spreadsheet range. Examples: "Put =SUM(B2:B10) in cell B11"; "Update cells A2 to C4 with the Q1 numbers".'),
-    edit('sheet.add_rows', 'Append one or more rows of values or formulas to an embedded worksheet.\nUse when: Adding new data rows to the end of a worksheet without overwriting existing rows.\nDon\'t use when: Writing to specific cell coordinates — use sheet.set_range instead; creating a new worksheet tab — use sheet.add_sheet instead.\nArguments: Required revision (integer from sheet.read_range) and values (1-500 rows of scalar or {"formula":"=..."} cells), plus optional id/officeId/node (defaults to active sheet) and sheet (worksheet name; defaults to active sheet).\nReturns: Object with id (and officeId or node), revision, pending, and undoable.\nSide effects: Appends rows to the worksheet at the next revision (undoable). Does not format columns or create a new tab.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat, missing spreadsheet, invalid values, or stale revision; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: append spreadsheet rows, add table entries, insert sheet rows. Examples: "Add three new expense rows to my budget sheet"; "Append this week\'s sales to the bottom of the sheet".'),
+    edit('sheet.add_rows', 'Append one or more rows of values or formulas to an embedded worksheet.\nUse when: Adding new data rows to the end of a worksheet without overwriting existing rows.\nDon\'t use when: Writing to specific cell coordinates — use sheet.set_range instead; creating a new worksheet tab — use sheet.add_sheet instead.\nArguments: Required revision (integer from sheet.read_range) and values (1-500 rows of scalar or {"formula":"=..."} cells), plus optional id/officeId/node (defaults to active sheet), sheet (worksheet name; defaults to active sheet), keyColumn (1-based column that identifies a row, so existing or repeated keys are skipped) and preview (true reports without writing). To import extracted rows, preview with keyColumn first, then repeat without preview; retrying adds nothing twice.\nReturns: Object with id (and officeId or node), revision, pending, and undoable, plus newRows, addedRows and skippedRows when keyColumn or preview is given.\nSide effects: Appends rows to the worksheet at the next revision (undoable). Does not format columns or create a new tab.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat, missing spreadsheet, invalid values, or stale revision; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: append spreadsheet rows, add table entries, insert sheet rows. Examples: "Add three new expense rows to my budget sheet"; "Append this week\'s sales to the bottom of the sheet".'),
     edit('sheet.add_sheet', 'Add a new named worksheet tab to an embedded workbook.\nUse when: Creating an additional worksheet tab inside an existing Office spreadsheet or embedded Spreadsheet component.\nDon\'t use when: Adding rows to an existing tab — use sheet.add_rows instead; creating a brand-new standalone spreadsheet file — use office.create instead.\nArguments: Required revision (integer from sheet.read_range) and name (new worksheet name), plus optional id/officeId/node (defaults to active workbook).\nReturns: Object with id (and officeId or node), revision, pending, and undoable.\nSide effects: Adds the named tab to the workbook at the next revision (undoable). Does not populate cells in the new tab.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat, missing workbook, duplicate/invalid sheet name, or stale revision; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: new worksheet tab, add sheet, create spreadsheet tab. Examples: "Add a new tab called Q2 Summary to this spreadsheet"; "Create a separate worksheet for expenses".'),
     edit('sheet.add_chart', 'Add a live chart to an embedded workbook from an A1 range.\nUse when: Plotting two adjacent columns of labels and numbers directly inside an Office spreadsheet or embedded Spreadsheet component.\nDon\'t use when: Saving a standalone chart card or rendering an in-chat chart — use visualization.save or assistant_render_ui instead; editing cell data — use sheet.set_range instead.\nArguments: Required revision (integer from sheet.read_range), title (1-120 chars), and style ("bar", "line", "area", or "pie"), plus optional id/officeId/node, sheet (worksheet name), and range (A1 range of two adjacent label/number columns; defaults to active selection).\nReturns: Object with id (and officeId or node), revision, pending, and undoable.\nSide effects: Adds the chart definition to the workbook at the next revision (undoable). Does not modify underlying cell values.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat, missing workbook, invalid range/style/title, or stale revision; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: spreadsheet chart, graph sheet data, plot workbook columns. Examples: "Make a bar chart from A1:B8 titled Monthly Spend"; "Add a pie chart to this spreadsheet".'),
     edit('sheet.format', 'Apply number formatting to cells or columns in an embedded spreadsheet.\nUse when: Formatting an A1 range, whole column (such as "B:B"), or the active selection as currency, number, percent, date, or general.\nDon\'t use when: Changing cell values or formulas — use sheet.set_range instead; formatting a text document — use doc.format instead.\nArguments: Required revision (integer from sheet.read_range) and format ("currency", "number", "percent", "date", or "general"), plus optional id/officeId/node, sheet, range (A1 range or column range like "B:B"; defaults to active selection), and currency ("USD", "EUR", "GBP", "JPY", "CAD", or "AUD"; defaults to USD).\nReturns: Object with id (and officeId or node), revision, pending, and undoable.\nSide effects: Updates cell number format metadata at the next revision (undoable). Does not alter underlying numeric values or formulas.\nFails when: Throws CommandRefusal with code INPUT if there is no active chat, missing workbook, invalid range/format, or stale revision; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: format currency, percent cells, spreadsheet number format. Examples: "Format column B as US dollars"; "Show cells C2:C10 as percentages".'),
