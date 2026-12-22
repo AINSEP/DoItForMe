@@ -835,6 +835,28 @@ async function receiptPdf() {
   return pdf.save();
 }
 
+test('A shared plugin ZIP in Library is previewed by name without installing it', ['plugin.previewFile'], async () => {
+  const id = 'coverage-preview';
+  const archive = zipSync({ 'plugin.json': strToU8(JSON.stringify({
+    $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json', name: id, version: '1.0.0', description: 'Preview fixture.',
+  })), 'skills/preview/SKILL.md': strToU8('---\nname: preview\ndescription: Preview fixture.\n---\nBody.\n') });
+  const item = await browser(async (bytes) => {
+    const file = new File([new Uint8Array(bytes)], 'coverage-preview.zip', { type: 'application/zip' });
+    await window.difm.library.drop({ files: [file] });
+    const { items } = await window.difm.library.request({ type: 'list', filter: { query: 'coverage-preview.zip' } });
+    await window.difm.library.request({ type: 'share', id: items[0].id, shared: true });
+    return items[0].id;
+  }, [...archive]);
+  await fixture.turn(async (turn) => {
+    const { read } = commands(turn);
+    const preview = await read('plugin.previewFile', { family: 'agent', reference: 'LIB:' + item });
+    assert.equal(preview.name, id);
+    assert.ok(preview.files.includes('skills/preview/SKILL.md'));
+    assert.equal(preview.token, undefined);
+    assert.ok(!(await browser(() => window.difm.plugins.list())).some((plugin) => plugin.name === id));
+  });
+});
+
 test('Save scanned values only after the owner approves the values on the card', ['file.saveExtraction'],
   async () => {
     const id = await browser(async (bytes) => {

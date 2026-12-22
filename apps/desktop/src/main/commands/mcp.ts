@@ -168,6 +168,7 @@ const desktopKeywords = { get_page_context: 'current workspace route tab visible
   'page.run_action': 'press click page button submit page form run action',
   'page.export': 'export download share custom page file',
   'page.plugin_pages': 'plugin pages add page picker available panels',
+  'plugin.previewFile': 'preview plugin zip file package contents inspect',
   'skill.restore': 'restore unarchive archived skill' };
 
 export function commandKeywords(registry: DesktopRegistry, installedKeywords: () => Record<string, string>[], keywords?: Record<string, string>) {

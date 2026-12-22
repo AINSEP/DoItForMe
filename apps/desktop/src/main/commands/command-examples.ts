@@ -233,4 +233,5 @@ export const authoredCommandExamples: Readonly<Record<string, unknown>> = {
   "page.run_action": {"id":"00000000-0000-4000-8000-000000000001","revision":1,"node":"Example","slot":"action"},
   "page.export": {"id":"00000000-0000-4000-8000-000000000001","revision":1},
   "page.plugin_pages": {},
+  "plugin.previewFile": {"family":"agent","reference":"LIB:00000000-0000-4000-8000-000000000001"},
 };

@@ -17,7 +17,6 @@
   "ipc difm:notifications:request/inbox": "DIFM-AI-NOTIFICATIONS-REQUEST-INBOX",
   "ipc difm:notifications:request/read": "DIFM-AI-NOTIFICATIONS-REQUEST-READ",
   "ipc difm:notifications:request/retry": "DIFM-AI-NOTIFICATIONS-REQUEST-RETRY",
-  "ipc difm:plugins:preview": "DIFM-AI-PLUGINS-PREVIEW",
   "ipc difm:plugins:purge": "DIFM-AI-PLUGINS-PURGE",
   "ipc difm:schedules:request/background": "DIFM-AI-SCHEDULES-REQUEST-BACKGROUND",
   "ipc difm:schedules:request/retry-delivery": "DIFM-AI-SCHEDULES-REQUEST-RETRY-DELIVERY",

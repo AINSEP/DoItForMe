@@ -320,4 +320,5 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'page.run_action': 'Press a page button or submit a page form; links and approval cards stay with the user.',
   'page.export': 'Saves the page as a .difm-page.json file in Library.',
   'page.plugin_pages': 'Lists the plugin pages the Add page picker offers.',
+  'plugin.previewFile': 'Names what a shared plugin ZIP contains; installing stays with the user.',
 };

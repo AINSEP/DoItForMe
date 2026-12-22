@@ -1675,9 +1675,10 @@
       ]
     },
     "ipc difm:plugins:preview": {
-      "reason": "gap",
-      "issue": "DIFM-AI-PLUGINS-PREVIEW",
-      "note": "User previews a package before allowing installation."
+      "tools": [
+        "plugin.previewFile"
+      ],
+      "note": "The assistant previews a ZIP already in Library; picking a file from disk stays with the user."
     },
     "ipc difm:plugins:preview-bundled": {
       "tools": [
