@@ -28,5 +28,10 @@
     "file": "apps/desktop/src/renderer/App.tsx",
     "from": "the translated sidebar section label of the open page, used as its heading eyebrow.",
     "to": "the sidebar names the open page's section; the page heading never repeats it above the title."
+  },
+  {
+    "file": "features/documents/src/adapters/slides/render.ts",
+    "from": "node esm and the explicit ts loader expose the same package through different interop wrappers.",
+    "to": "the shared powerpoint writer absorbs the interop difference between node esm and the explicit ts loader."
   }
 ]
