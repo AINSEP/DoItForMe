@@ -311,4 +311,6 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'keys.status': 'Read which API key slots are saved, missing or rejected. Values are never returned; open ui.open_keys so the user can enter one.',
   'computer.state': 'Read whether computer control is on, the selected driver and the granted apps. Settings and sessions stay with the user.',
   'computer.available_apps': 'List desktop apps the user could grant. It refuses while computer control is off or a session is active.',
+  'plugin.controlSettings.get': 'Read whether a plugin with scoped controls is connected and to which endpoint. The token is never returned.',
+  'plugin.controlSettings.inventory': 'List the devices a connected plugin can control and which are granted. Get connectionId from plugin.controlSettings.get; the user changes grants.',
 };

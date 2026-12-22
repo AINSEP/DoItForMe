@@ -1630,9 +1630,9 @@
       ]
     },
     "ipc difm:plugins:control-settings/get": {
-      "reason": "gap",
-      "issue": "DIFM-AI-PLUGINS-CONTROL-SETTINGS-GET",
-      "note": "Read plugin control settings and device inventory in Settings."
+      "tools": [
+        "plugin.controlSettings.get"
+      ]
     },
     "ipc difm:plugins:control-settings/grant": {
       "reason": "human-decision",
@@ -1642,9 +1642,9 @@
       ]
     },
     "ipc difm:plugins:control-settings/inventory": {
-      "reason": "gap",
-      "issue": "DIFM-AI-PLUGINS-CONTROL-SETTINGS-INVENTORY",
-      "note": "Read plugin control settings and device inventory in Settings."
+      "tools": [
+        "plugin.controlSettings.inventory"
+      ]
     },
     "ipc difm:plugins:file": {
       "tools": [
