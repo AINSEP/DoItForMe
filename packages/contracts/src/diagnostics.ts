@@ -12,7 +12,8 @@ export type RenderCrash = z.infer<typeof renderCrash>;
 export const incidentStep = z.enum(['Run tool', 'Run nested tool', 'Run MCP tool', 'Apply batch item',
   'Check command contract', 'Describe command contract', 'Dispatch tool request', 'Settle tool request']);
 export const incidentCause = z.enum(['TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TimeoutError',
-  'ToolExecutionFailure', 'Error(ENOENT)', 'Error(EACCES)', 'Error(ENOSPC)', 'Error(ECONNREFUSED)', 'Error(ETIMEDOUT)', 'Error(ERR_SQLITE_ERROR)']);
+  'ToolExecutionFailure', 'Error(ENOENT)', 'Error(EACCES)', 'Error(ENOSPC)', 'Error(ECONNREFUSED)', 'Error(ETIMEDOUT)', 'Error(ERR_SQLITE_ERROR)',
+  'Error(DIFM_PLUGIN_FILE)', 'Error(DIFM_PLUGIN_CARDS)']);
 // Electron's process-exit details as fixed labels. `clean-exit` is a normal end and never an incident.
 export const processExitReason = z.enum(['abnormal-exit', 'killed', 'crashed', 'oom', 'launch-failed', 'integrity-failure', 'memory-eviction', 'unknown']);
 export const childProcessType = z.enum(['utility', 'zygote', 'sandbox-helper', 'gpu', 'pepper-plugin', 'pepper-plugin-broker', 'unknown']);

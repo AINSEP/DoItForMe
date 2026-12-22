@@ -55,6 +55,9 @@ const codes = {
   DIFM_TASK_SOURCE_REQUIRED: sentence(403, { message: 'Action Items needs a source the owner selected for this chat.', action: 'Ask the owner to select a chat reference under Files or include the reference in a message.' }),
   DIFM_TASK_DESKTOP_REQUIRED: sentence(409, { message: 'Background preferences are available in the desktop app.', action: 'Open Work → Scheduled Jobs in the desktop app.' }),
   DIFM_TASK_LOGIN_UNAVAILABLE: sentence(409, { message: 'Start at login is available for installed desktop builds using the default profile.', action: 'Leave automatic startup off here.' }),
+  // Never bound to a thrown class: listing them lets an incident keep these two fixed codes as its cause.
+  DIFM_PLUGIN_FILE: sentence(500, { message: 'A plugin file could not be read.', action: 'Reinstall the plugin.' }),
+  DIFM_PLUGIN_CARDS: sentence(500, { message: 'A plugin connection card is invalid.', action: 'Update or reinstall the plugin.' }),
   DIFM_TOO_LARGE: sentence(413, { message: 'The request is larger than this action accepts.', action: 'Send less data or fewer files.' }),
 };
 
