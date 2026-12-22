@@ -3017,6 +3017,22 @@
       ],
       "note": "Office › PDFs. Chat lists, opens, imports and renames PDFs the user shared with it. Chat downloads approved files to Downloads and can open the saved file’s folder."
     },
+    "route /pdfs?tab=add": {
+      "tools": [
+        "pdf.import",
+        "navigation.open"
+      ],
+      "note": "Office › PDFs › Add PDF. Chat opens this tab and imports PDFs with approval."
+    },
+    "route /pdfs?tab=list": {
+      "tools": [
+        "pdf.list",
+        "pdf.open",
+        "pdf.rename",
+        "navigation.open"
+      ],
+      "note": "Office › PDFs list."
+    },
     "route /pdfs/:id": {
       "tools": [
         "pdf.undo_remove_field",
@@ -3863,7 +3879,7 @@
       "tools": [
         "files.view"
       ],
-      "note": "For non-PDF files, inspector selects and expands Details, Labels (tags) or Actions, or collapses with hidden. sheetHeight resizes the same bottom sheet."
+      "note": "For non-PDF files, inspector selects and expands Details, Labels (tags) or Actions, or collapses with hidden. sheetHeight resizes the same bottom sheet. openFiles lists the open file tabs; leaving a key out closes its tab."
     },
     "ipc difm:files:request/back": {
       "tools": [
@@ -3985,6 +4001,24 @@
         "settings.set",
         "files.open",
         "files.back"
+      ]
+    },
+    "route /folders?tab=add": {
+      "tools": [
+        "files.open",
+        "files.import",
+        "doc.create",
+        "sheet.create",
+        "deck.create"
+      ]
+    },
+    "route /folders?folder=:id&tab=add": {
+      "tools": [
+        "files.open",
+        "files.import",
+        "doc.create",
+        "sheet.create",
+        "deck.create"
       ]
     },
     "route /folders?item=:key&tab=viewer": {

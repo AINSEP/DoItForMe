@@ -82,8 +82,9 @@ export interface DocumentsUi extends SlideExportControls {
   Glyph: typeof RemixIcon;
   DialogX: ComponentType<Close & { disabled?: boolean; label?: string }>;
   FileDropHint: ComponentType<{ label: string; over?: boolean; busy?: boolean }>;
+  ImportButton: ComponentType<{ label: string; accept: string; busy?: boolean; onFiles: (files: File[]) => void }>;
   RecordBacklinks: ComponentType<{ kind: 'pdf'; id: string }>;
-  PageHeading: ComponentType<{ kicker?: string; title: string; description?: string; actions?: ReactNode }>;
+  PageHeading: ComponentType<{ kicker?: string; title: string; description?: string; actions?: ReactNode; showCaption?: boolean }>;
   EmptyState: ComponentType<{ title: string; hint?: string; action?: ReactNode }>;
   PageDialog: ComponentType<{ title: string; close: () => void; children: ReactNode }>;
   TabBar: ComponentType<{ tabs: readonly Tabs[]; active: string; select(id: string): void; group: string; label: string }>;

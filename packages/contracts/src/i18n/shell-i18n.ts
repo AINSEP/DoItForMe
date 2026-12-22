@@ -116,7 +116,6 @@ export const shellEs = {
   'Close assistant': 'Cerrar asistente',
   'Hide assistant': 'Ocultar asistente',
   'Drag to move': 'Arrastra para mover',
-  'Current context': 'Contexto actual',
   'Expand to Chat': 'Abrir en Chat',
   'Conversations': 'Conversaciones',
   'Chats': 'Chats',

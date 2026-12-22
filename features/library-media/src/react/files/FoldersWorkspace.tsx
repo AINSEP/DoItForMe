@@ -1,42 +1,62 @@
 import type { FilesUi } from './ui.js';
+import { useState } from 'react';
 import { useT } from '@jini-ai/ui';
-import { TabBar } from '@jini-ai/ui/tab-strip';
-import { RemixIcon as Glyph } from '@jini-ai/ui';
 import type { ConversationBridge } from '@difm/contracts';
 import type { TasksBridge } from '@difm/contracts';
 import type { FolderTreePreferences } from '@difm/contracts';
 import { useFileAction, type FilesPorts } from './use-files.js';
+import { AddPage } from './AddPage.js';
 import FilesPage from './FilesPage.js';
+import { FileTabs, type WorkspaceTab } from './FileTabs.js';
+import { useFileTabs } from './use-file-tabs.js';
 import { ViewerPage } from './ViewerPage.js';
 import type { ViewerEditors } from './FilePreview.js';
 import type { ViewerSession } from './viewer-session.js';
 
-export function FoldersWorkspace({ useTHook = useT, useFileActionHook = useFileAction, ports, session, editors, tasks, conversations, tree, ui }: {
-  ui: FilesUi;
-  ports: FilesPorts; session: ViewerSession; editors: ViewerEditors; tasks?: TasksBridge; conversations?: ConversationBridge; tree: FolderTreePreferences;
-} & { useTHook?: typeof useT; useFileActionHook?: typeof useFileAction }) {
+const tabLabels: Record<WorkspaceTab, string> = { folders: 'Folders', add: 'Add', viewer: 'Viewer' };
+
+function currentTab(session: ViewerSession): WorkspaceTab {
+  if (session.viewing) return 'viewer';
+  return session.place?.add ? 'add' : 'folders';
+}
+
+type PageProps = {
+  ui: FilesUi; ports: FilesPorts; session: ViewerSession; editors: ViewerEditors; tasks?: TasksBridge; conversations?: ConversationBridge;
+};
+
+function WorkspacePage({ tab, back, ...page }: PageProps & { tab: WorkspaceTab; back: () => void }) {
+  const { ui, ports, session } = page;
+  if (tab === 'viewer') return <ViewerPage {...page} back={back} />;
+  if (tab === 'add') return <AddPage ui={ui} ports={ports} folderId={session.folderId} />;
+  return <FilesPage ui={ui} ports={ports} folderId={session.folderId} reveal={session.place?.item} />;
+}
+
+export function FoldersWorkspace({ useTHook = useT, useFileActionHook = useFileAction, useFileTabsHook = useFileTabs, ports, session, editors, tasks, conversations, tree, ui }: {
+  tree: FolderTreePreferences;
+} & PageProps & { useTHook?: typeof useT; useFileActionHook?: typeof useFileAction; useFileTabsHook?: typeof useFileTabs }) {
   const t = useTHook();
   const action = useFileActionHook();
+  const model = useFileTabsHook({ ports, session, action });
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   const { files } = ports;
-  const back = (fromViewer: boolean) => void action.run(async () => {
-    await files.run({ type: 'back', fromViewer, folderId: session.folderId, key: session.file?.entry?.key });
+  const { folderId } = session;
+  const tab = currentTab(session);
+  const name = session.file?.entry?.name ?? t(tabLabels[tab]);
+  const back = (fromViewer: boolean) => action.run(async () => {
+    await files.run({ type: 'back', fromViewer, folderId, key: session.file?.entry?.key });
   });
-  return <div className="difm-folders-workspace" {...ui.pageContext.tab(session.viewing ? 'viewer' : 'folders')} {...ui.pageContext.folderTree(tree.width)}>
-    <div className="difm-folders-tabs">
-      <TabBar ariaLabel={t('Folders workspace')} activeId={session.viewing ? 'viewer' : 'folders'} tabs={[
-        { id: 'folders', label: t('Folders'), icon: <Glyph name="folder-3-line" size={16} /> },
-        { id: 'viewer', label: t('Viewer'), icon: <Glyph name="file-text-line" size={16} /> },
-      ]} onChange={(id) => {
-        if (id === 'folders' && session.viewing) back(false);
-        if (id === 'viewer' && !session.viewing) void action.run(async () => {
-          await files.run({ type: 'open', key: session.lastKey, folderId: session.folderId, target: 'viewer' });
-        });
-      }} />
-    </div>
+  const choose = (next: 'folders' | 'add') => {
+    if (next === tab) return;
+    if (next === 'folders' && session.viewing) void back(false);
+    else void action.run(async () => { await files.run({ type: 'open', folderId, target: next === 'add' ? 'add' : undefined }); });
+  };
+  return <div className="difm-folders-workspace" {...ui.pageContext.tab(tab)} {...ui.pageContext.folderTree(tree.width)}>
+    <FileTabs tab={tab} model={model} choose={choose} tools={<div className="difm-file-tools" ref={setSlot} />} />
     {action.error && <p className="difm-folders-notice" role="alert">{t(action.error)}</p>}
-    <div className="difm-folders-tab-content" role="tabpanel" aria-label={t(session.viewing ? 'Viewer' : 'Folders')}>
-      {session.viewing ? <ViewerPage ui={ui} session={session} ports={ports} editors={editors} tasks={tasks} conversations={conversations} back={() => back(true)} />
-        : <FilesPage ui={ui} ports={ports} folderId={session.folderId} reveal={session.place?.item} />}
+    <div className="difm-folders-tab-content" role="tabpanel" aria-label={name}>
+      <ui.FileToolsSlot value={slot}>
+        <WorkspacePage {...{ ui, ports, session, editors, tasks, conversations, tab }} back={() => void back(true)} />
+      </ui.FileToolsSlot>
     </div>
   </div>;
 }

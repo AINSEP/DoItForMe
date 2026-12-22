@@ -1,8 +1,12 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import type { ChatAppValues } from '@difm/contracts';
 import type { DesktopAgentSummary } from '@difm/contracts';
 import { desktopAgentDef, type ScanAgents } from './desktop-agent-inventory.ts';
 
 type Agents = DesktopAgentSummary[];
+
+// Quit waits for a running scan, but a hung agent CLI must not hold it open.
+const defaultDrainLimitMs = 2000;
 
 function cachedAgents({ value }: { value: unknown }): Agents | undefined {
   if (!Array.isArray(value)) return undefined;
@@ -11,19 +15,31 @@ function cachedAgents({ value }: { value: unknown }): Agents | undefined {
     && Array.isArray(agent.reasoningOptions));
 }
 
-export function startDesktopInventory({ readLegacy, values, scan, publish, additional, report }: {
-  readLegacy: (key: 'agent-selection' | 'agent-inventory') => unknown; values: ChatAppValues; scan: ScanAgents; publish?: (agents: Agents) => void; additional?: () => DesktopAgentSummary | undefined; report?: import('@difm/contracts').ChatFailureReporter;
+async function settledWithin({ work, limitMs }: { work: unknown[]; limitMs: number }) {
+  const limit = new AbortController();
+  return Promise.race([
+    Promise.allSettled(work).then(() => { limit.abort(); return true; }),
+    delay(limitMs, false, { signal: limit.signal }).catch((error: unknown) => {
+      // The scan finished first, so the timer was cancelled on purpose. Anything else is a real failure.
+      if (!limit.signal.aborted) throw error;
+      return true;
+    }),
+  ]);
+}
+
+export function startDesktopInventory({ readLegacy, values, scan, publish, additional, report, drainLimitMs = defaultDrainLimitMs }: {
+  readLegacy: (key: 'agent-selection' | 'agent-inventory') => unknown; values: ChatAppValues; scan: ScanAgents; publish?: (agents: Agents) => void; additional?: () => DesktopAgentSummary | undefined; report?: import('@difm/contracts').ChatFailureReporter; drainLimitMs?: number;
 }) {
   const key = 'agent-inventory';
   let latest = cachedAgents({ value: readLegacy(key) });
   let forced: Promise<Agents> | undefined;
   let scanned: Agents | undefined;
+  let abandoned = false;
 
   const withAdditional = (agents: Agents) => {
     const extra = additional?.();
     return extra ? [...agents, extra] : agents;
   };
-
   function update({ agents }: { agents: Agents }) {
     latest = agents;
     publish?.(withAdditional(agents));
@@ -31,9 +47,11 @@ export function startDesktopInventory({ readLegacy, values, scan, publish, addit
 
   async function refresh({ rescan }: { rescan: boolean }) {
     let open = true;
-    const onDetected = (agents: Agents) => { if (open) update({ agents }); };
+    const onDetected = (agents: Agents) => { if (open && !abandoned) update({ agents }); };
     const agents = await scan({ rescan, onDetected }).finally(() => { open = false; });
     scanned = agents;
+    // Storage closes after an abandoned scan's quit, so its late result is dropped.
+    if (abandoned) return agents;
     update({ agents });
     try { values.set({ key, value: agents }); } catch (error) {
       report?.({ operation: 'chat.inventory.cache', error });
@@ -56,6 +74,6 @@ export function startDesktopInventory({ readLegacy, values, scan, publish, addit
     },
     available: () => withAdditional(latest ?? []),
     publish: () => publish?.(withAdditional(latest ?? [])),
-    drain: async () => { await Promise.allSettled([startup, forced]); },
+    drain: async () => { if (!await settledWithin({ work: [startup, forced], limitMs: drainLimitMs })) abandoned = true; },
   };
 }

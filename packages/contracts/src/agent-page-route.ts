@@ -10,7 +10,7 @@ function fileQuery([key, value]: [string, string]) {
   switch (key) {
     case 'folder': return isAddress(value);
     case 'item': return fileItemKey.safeParse(value).success || /^(library|office|deck|page):[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(value);
-    case 'tab': return value === 'viewer';
+    case 'tab': return value === 'viewer' || value === 'add';
     case 'all': return value === '1';
     default: return false;
   }

@@ -47,6 +47,7 @@ function useNativeSave(editor: EditorControls, grid: React.RefObject<Grid | unde
   const latest = useRef(editor);
   latest.current = editor;
   const save = () => {
+    timer.current = undefined;
     const active = grid.current;
     if (!active || latest.current.incoming || active.editing()) return;
     if (latest.current.busy) {
@@ -62,7 +63,14 @@ function useNativeSave(editor: EditorControls, grid: React.RefObject<Grid | unde
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(save, 400);
   };
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const latestSave = useRef(save);
+  latestSave.current = save;
+  // Leaving within the save delay would drop the last cell, so save it now.
+  useEffect(() => () => {
+    if (timer.current === undefined) return;
+    window.clearTimeout(timer.current);
+    latestSave.current();
+  }, []);
   return { captured, edited, save };
 }
 
@@ -149,10 +157,10 @@ function attachGrid({ parent, grid, snapshot, title, change, selected, retained,
   };
 }
 
-function SheetActions({ editor, grid, ready, ui }: { ui: EditorUi; editor: EditorControls; grid: React.RefObject<Grid | undefined>; ready: boolean }) {
-  const { t, IconButton, Glyph } = ui;
+function SheetActions({ editor, grid, ready, fullScreen, ui }: { ui: EditorUi; fullScreen?: boolean; editor: EditorControls; grid: React.RefObject<Grid | undefined>; ready: boolean }) {
+  const { t, IconButton, Glyph, FileTools } = ui;
   const disabled = !ready || editor.busy || editor.dirty || Boolean(editor.incoming);
-  return <div className="difm-sheet-actions" aria-label={t('Workbook actions')}>
+  const actions = <div className="difm-sheet-actions" aria-label={t('Workbook actions')}>
     <IconButton label={t('AI fill')} icon="sparkling-2-line" onClick={ui.ask} />
     <ToolMenu label={t('Export workbook')} icon={<Glyph name="download-2-line" size={16} />}>
       {disabled ? <span>{t('Wait for the workbook to finish saving.')}</span> : <>
@@ -161,6 +169,7 @@ function SheetActions({ editor, grid, ready, ui }: { ui: EditorUi; editor: Edito
       </>}
     </ToolMenu>
   </div>;
+  return fullScreen ? <FileTools>{actions}</FileTools> : actions;
 }
 
 function SheetPreview({ snapshot, ui }: { snapshot: Snapshot; ui: EditorUi }) {
@@ -193,11 +202,11 @@ function SheetCharts({ snapshot, ui }: { snapshot: Snapshot; ui: EditorUi }) {
   </div>;
 }
 
-export function EmbeddedWorkbook({ snapshot, editor, readOnly, address, ui, mountGrid }: WorkbookProps & { mountGrid: MountWorkbookGrid }) {
-  return readOnly ? <SheetPreview ui={ui} snapshot={snapshot} /> : <EditableWorkbook ui={ui} mountGrid={mountGrid} useGrid={useNativeGrid} snapshot={snapshot} editor={editor} address={address} />;
+export function EmbeddedWorkbook({ snapshot, editor, readOnly, address, fullScreen, ui, mountGrid }: WorkbookProps & { mountGrid: MountWorkbookGrid }) {
+  return readOnly ? <SheetPreview ui={ui} snapshot={snapshot} /> : <EditableWorkbook ui={ui} mountGrid={mountGrid} useGrid={useNativeGrid} snapshot={snapshot} editor={editor} address={address} fullScreen={fullScreen} />;
 }
 
-function EditableWorkbook({ snapshot, editor, address, ui, useGrid, mountGrid }: { mountGrid: MountWorkbookGrid; ui: EditorUi; useGrid: typeof useNativeGrid; snapshot: Snapshot; editor: EditorControls; address: EditorAddress }) {
+function EditableWorkbook({ snapshot, editor, address, fullScreen, ui, useGrid, mountGrid }: { fullScreen?: boolean; mountGrid: MountWorkbookGrid; ui: EditorUi; useGrid: typeof useNativeGrid; snapshot: Snapshot; editor: EditorControls; address: EditorAddress }) {
   const { t } = ui;
   const select = (range: { sheet: string; range?: string }) => ui.selectObject({ ...address, kind: 'sheet', title: snapshot.title, sheet: range.sheet, range: a1Range.safeParse(range.range).data });
   const { host, grid, ready, error, save } = useGrid(snapshot, editor, select, mountGrid);
@@ -206,7 +215,7 @@ function EditableWorkbook({ snapshot, editor, address, ui, useGrid, mountGrid }:
     if (current) select(current);
   };
   return <div className="difm-native-workbook">
-    <SheetActions ui={ui} editor={editor} grid={grid} ready={ready} />
+    <SheetActions ui={ui} editor={editor} grid={grid} ready={ready} fullScreen={fullScreen} />
     {error && <p className="difm-sheet-message" role="alert">{error}</p>}
     {!ready && !error && <p className="difm-sheet-message" role="status">{t('Opening workbook…')}</p>}
     <div className="difm-sheet-grid difm-native-grid" ref={host} onPointerDownCapture={activate} onFocusCapture={activate} aria-label={t('Univer workbook')} />

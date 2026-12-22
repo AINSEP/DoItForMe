@@ -1,6 +1,7 @@
 .difm-pdfs { min-height: 100%; display: grid; align-content: start; gap: var(--space-3); }
 .difm-pdfs-list { width: 100%; box-sizing: border-box; display: grid; gap: var(--section-gap); }
-.difm-pdfs-pick { width: var(--control-size); padding: 0; }
+.difm-pdfs-tab { display: grid; gap: var(--space-3); }
+.difm-pdfs-intro { margin: 0; color: var(--muted); }
 .difm-pdfs-status { margin: 0; justify-self: start; white-space: normal; }
 
 .difm-pdfs-drop {

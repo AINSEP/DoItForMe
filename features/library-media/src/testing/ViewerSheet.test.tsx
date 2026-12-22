@@ -7,7 +7,7 @@ import { ViewerSheet } from '../react/files/ViewerSheet.js';
 
 const tabs = ['Fields', 'Signers', 'Sign', 'Details', 'Labels', 'Actions'].map((label) => ({ id: label.toLowerCase(), label }));
 
-function viewerSheetHarness() {
+function viewerSheetHarness({ overlay }: { overlay: boolean }) {
   const dom = new JSDOM('<main></main>');
   const container = dom.window.document.querySelector('main')!;
   const globals = { window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true };
@@ -19,7 +19,7 @@ function viewerSheetHarness() {
     const [active, setActive] = useState('fields');
     return <>
       <button type="button" id="header-toggle" onClick={() => setOpen(!open)}>Toggle</button>
-      <ViewerSheet open={open} height={height} active={active} tabs={tabs} onClose={() => setOpen(false)} onOpen={() => setOpen(true)}
+      <ViewerSheet overlay={overlay} open={open} height={height} active={active} tabs={tabs} onClose={() => setOpen(false)} onOpen={() => setOpen(true)}
         onResize={(value) => { setHeight(value); setOpen(true); }} onSelect={setActive}
         summary={<p>Next field · 3 of 7 done · Finish</p>} content={<p>{active} content</p>}>
         <div id="zoom">Zoom toolbar</div>
@@ -31,7 +31,7 @@ function viewerSheetHarness() {
 }
 
 test('the one sheet expands from the header or handle, changes tabs, resizes and collapses on Escape', async () => {
-  const { dom, container, globals, root, Harness, click } = viewerSheetHarness();
+  const { dom, container, globals, root, Harness, click } = viewerSheetHarness({ overlay: true });
   try {
     await act(async () => root.render(<Harness />));
     const sheet = container.querySelector<HTMLElement>('.difm-viewer-sheet')!;
@@ -59,6 +59,28 @@ test('the one sheet expands from the header or handle, changes tabs, resizes and
     await key('Escape');
     assert.equal(dom.window.document.activeElement, handle);
     await dragSheet({ dom, sheet, handle });
+  } finally {
+    await act(async () => root.unmount());
+    dom.window.close();
+    for (const key of Object.keys(globals)) Reflect.deleteProperty(globalThis, key);
+  }
+});
+
+test('a sheet without an overlay bar takes no room until opened and gives focus back when closed', async () => {
+  const { dom, container, globals, root, Harness, click } = viewerSheetHarness({ overlay: false });
+  try {
+    await act(async () => root.render(<Harness />));
+    const header = container.querySelector<HTMLButtonElement>('#header-toggle')!;
+    assert.equal(container.querySelector('.difm-viewer-sheet'), null);
+    assert.ok(container.querySelector('#zoom'));
+    header.focus();
+    await click(header);
+    const handle = container.querySelector<HTMLButtonElement>('.difm-viewer-sheet-handle')!;
+    assert.equal(container.querySelectorAll('.difm-viewer-sheet-bar [role=tab]').length, 6);
+    handle.focus();
+    await act(async () => { handle.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+    assert.equal(container.querySelector('.difm-viewer-sheet'), null);
+    assert.equal(dom.window.document.activeElement, header);
   } finally {
     await act(async () => root.unmount());
     dom.window.close();

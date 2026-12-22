@@ -1,9 +1,11 @@
 import { useT } from '@jini-ai/ui';
 import { useCallback, useMemo, type ComponentProps } from 'react';
 import { FoldersWorkspace, type FilesUi } from '@difm/library-media/react';
+import type { OfficeReply } from '@difm/contracts';
 import type { DifmBridge } from '../../contracts/bridge.ts';
 import { bindFilesActions, invoke, libraryViewActions } from '../bridge.ts';
 import { FileDropHint } from '../components/FileDrop.tsx';
+import { FileTools, FileToolsSlot } from '../components/FileTools.tsx';
 import { useFormats } from '../i18n/index.ts';
 import { clearAssistantObject, selectAssistantObject } from '../shared/assistant-selection.ts';
 import { IconButton } from '../shared/IconButton.tsx';
@@ -19,7 +21,15 @@ async function copyReference(id: string) {
   return copied ? 'Reference copied.' : reference;
 }
 
+const createFile: FilesUi['createFile'] = async ({ kind, title }) => {
+  if (kind === 'deck') return `deck:${(await invoke('deck.create', { title })).id}`;
+  const command = { type: 'create', kind: kind === 'sheet' ? 'Spreadsheet' : 'Document', title } as const;
+  const { id } = await invoke('view.office', { type: 'office', command }) as OfficeReply<typeof command>;
+  return `office:${id}`;
+};
+
 const uiPorts = {
+  FileTools, FileToolsSlot, createFile,
   FileDropHint, EmptyState, IconButton, ScanDialog: WorkspaceDialog, Dialog: WorkspaceDialog, useFormats, useTaskChoices: useTaskQuery,
   invoke, pageContext: pageContextMarks, selectAssistantObject, clearAssistantObject, copyReference,
 } satisfies FilesUi;

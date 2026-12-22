@@ -5,7 +5,7 @@ import { loadPdfFile, loadPdfsPage, loadSlidesPage, type DocumentsUi } from '@di
 import { pageContextMarks } from './page-context.ts';
 import { clearAssistantObject, selectAssistantObject } from '../assistant-context.ts';
 import { deliverDownload, dropLibraryFiles, invoke, pickPdfFiles } from '../bridge.ts';
-import { FileDropHint, useFileDrop } from '../components/FileDrop.tsx';
+import { FileDropHint, ImportButton, useFileDrop } from '../components/FileDrop.tsx';
 import { TabBar, TabPanel } from '../components/SectionTabs.tsx';
 import { useFormats } from '../i18n/index.ts';
 import { diagnostic } from '../i18n/diagnostics.ts';
@@ -40,7 +40,7 @@ export const documentsUi: DocumentsUi = {
   useT, useFormats, usePageHash, useLibraryAction, useLibraryQuery, useFileDrop, invoke,
   diagnostic, pageEntity: pageContextMarks.entity, pageTab: pageContextMarks.tab, clearAssistantObject, selectAssistantObject, composeForAssistant,
   importMessage, formatSize, libraryError, dropLibraryFiles, signatureFontStacks, signatureInitialsFont, signatureInk,
-  IconButton, Glyph, DialogX, FileDropHint, RecordBacklinks, PageHeading, EmptyState, PageDialog, TabBar, TabPanel,
+  IconButton, Glyph, DialogX, FileDropHint, ImportButton, RecordBacklinks, PageHeading, EmptyState, PageDialog, TabBar, TabPanel,
 };
 
 const File = lazy(loadPdfFile);
