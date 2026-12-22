@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { createMemory, createSqliteMemoryStorage, migrateMemory } from '@difm/memory';
 import { learningDdl, createLearningService, createLearningStore, createReviewer, LearningError } from '@difm/learning/adapters';
+import { groundedInTypedMessage } from '@difm/learning';
+import { typedTurnMessage } from '../composition/slices/learning.ts';
 
 function setup() {
   const db = new DatabaseSync(':memory:');
@@ -190,6 +192,30 @@ test('a correction also drafts a skill change, inside the daily limit', async ()
   await capped.settle();
   assert.deepEqual(capped.drafted, []);
   assert.deepEqual([...corrected.errors, ...capped.errors], []);
+});
+
+test('a memory written in a chat saves only when one typed sentence says all of it', () => {
+  const cases: [string, string | undefined, boolean][] = [
+    ['The user prefers short replies.', 'remember I prefer short replies', true],
+    ['The user banks with Northwind.', 'remember what that page says', false],
+    ['The user prefers auto-send.', "don't auto-send", false],
+    ["The user doesn't like meetings.", 'I don’t like meetings.', true],
+    ['The user works 4 days a week.', 'I work 3 days a week.', false],
+    ['The user reports to Sam.', 'I report to Kim.', false],
+    ['The user prefers short replies.', 'Do I prefer short replies?', false],
+    ['The user prefers short emails.', 'I prefer short replies. My emails are long.', false],
+    ['The user prefers short replies.', undefined, false],
+  ];
+  for (const [proposal, typedMessage, saves] of cases) assert.equal(groundedInTypedMessage({ proposal, typedMessage }), saves, proposal);
+});
+
+test('only a typed message without pastes or attachments counts for a chat memory', () => {
+  const typed = (id: string) => id === 'mine';
+  const message = { id: 'mine', role: 'user', content: 'I like tea' };
+  assert.equal(typedTurnMessage([message], typed), 'I like tea');
+  assert.equal(typedTurnMessage([message, { ...message, id: 'other' }], typed), undefined);
+  assert.equal(typedTurnMessage([{ ...message, attachments: [{}] }], typed), undefined);
+  assert.equal(typedTurnMessage([{ ...message, content: 'see www.example.test' }], typed), undefined);
 });
 
 test('a review applies by itself only from words the person typed, and reads nothing else then', async () => {

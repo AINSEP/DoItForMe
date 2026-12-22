@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { redactSecrets, fastApiId, type AgentSelection, type DesktopAgentSummary } from '@difm/contracts';
-import { pickReviewModel, type ReviewExchange } from '@difm/learning';
+import { groundedInTypedMessage, pickReviewModel, userWords, type ReviewExchange } from '@difm/learning';
 import { createLearningService, createLearningStore, createReviewer, migrateLearning, type EngineModels, type LearningMemory, type Reviewer, type SettledTurn } from '@difm/learning/adapters';
 import { buildLearningCommands } from '@difm/learning/tools';
 import { sqliteKernel } from '@jini-ai/db/kernel/sqlite';
@@ -9,7 +9,7 @@ import { sqliteClient } from '../../sqlite-client.ts';
 import type { DesktopRegistry } from '../../commands/service.ts';
 import type { MemoryProposalPolicy } from '@difm/chat/tools';
 
-type Message = { id: string; role: string; content: string; runId?: string; runStatus?: string };
+type Message = { id: string; role: string; content: string; runId?: string; runStatus?: string; attachments?: readonly unknown[] };
 export type LearningEngine = {
   /** Runs one cheap review turn on the same engine and returns the reply text. */
   run: (input: { agentId: string; model: string | null; reasoning: string | null; prompt: string }) => Promise<string>;
@@ -31,6 +31,13 @@ export function readExchange(messages: readonly Message[], turn: Pick<SettledTur
   const previous = before.slice(0, before.lastIndexOf(user)).findLast(({ role }) => role === 'assistant');
   return { userMessageId: user.id, user: clip(user.content), assistant: clip(reply.content), ...(previous ? { previousAssistant: clip(previous.content) } : {}),
     successfulTurns: messages.filter(({ role, runStatus }) => role === 'assistant' && runStatus === 'succeeded').length };
+}
+
+/** This turn's message when the person typed it, with nothing pasted or attached. */
+export function typedTurnMessage(messages: readonly Message[], typed: (id: string) => boolean) {
+  const message = messages.findLast(({ role }) => role === 'user');
+  if (!message || message.attachments?.length) return undefined;
+  return userWords({ messages: [message], typed }).held ? undefined : message.content;
 }
 
 export function engineModels(agents: readonly DesktopAgentSummary[], agentId: string, selection: AgentSelection | null): EngineModels | undefined {
@@ -56,7 +63,11 @@ export async function bindLearning({ db, file, memory, registry, loadMessages, c
       overrideReasoning: settings.reviewReasoning, selectedModel: picked.selectedModel }).model;
   };
   for (const command of buildLearningCommands({ service, reviewModel })) registry.register(command);
-  const policy: MemoryProposalPolicy = ({ draft, runId }) => service.applyProposal({ draft, runId });
+  const policy: MemoryProposalPolicy = async ({ draft, runId, chatId }) => {
+    const messages = chatId ? await loadMessages({ conversationId: chatId }) : [];
+    const typedMessage = typedTurnMessage(messages, service.wasTyped);
+    return service.applyProposal({ draft, runId, held: !groundedInTypedMessage({ proposal: draft.text, typedMessage }) });
+  };
   return {
     service, policy,
     /** Called once the chat engine is ready. Reviews only start after this. */

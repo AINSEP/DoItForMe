@@ -323,7 +323,7 @@ test('Learning applies a safe memory at once, undoes it, edits it, and holds a r
     const group = await act('learning.undo_group', { id: manual.learningId });
     assert.ok(group.undone >= 1);
     assert.equal(entry('Learnfixture likes tea.'), undefined);
-  }));
+  }, { typed: true }, 'Learnfixture prefers short replies.'));
 
 const pageDraft = (title, text) => ({
   spec: { title, root: 'intro', nodes: [{ id: 'intro', component: 'Card', props: { title: 'Briefing', text } }] },
