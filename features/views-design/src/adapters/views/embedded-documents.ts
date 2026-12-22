@@ -5,6 +5,7 @@ import mammoth from 'mammoth';
 import sanitizeHtml from 'sanitize-html';
 import Turndown from 'turndown';
 import type { DocumentContent, EditorSelection, EmbeddedPatch } from '@difm/contracts';
+import { styleBlock, taskLists, textNodes } from './document-format.ts';
 
 const raster = /^data:image\/(?:png|jpe?g|gif|webp);base64,[a-z0-9+/=]+$/iu;
 const libraryImage = /^library-image:[a-f0-9-]{36}$/u;
@@ -38,7 +39,7 @@ export function cleanDocument(html: string) {
 }
 
 export function fromMarkdown(markdown: string) {
-  return cleanDocument(marked.parse(markdown, { async: false, gfm: true }));
+  return cleanDocument(taskLists(marked.parse(markdown, { async: false, gfm: true })));
 }
 
 export function toMarkdown(html: string) {
@@ -213,14 +214,13 @@ function replaceText(root: HTMLElement, { find, replace, occurrence = 'all' }: E
   }
 }
 
-function markText(root: HTMLElement, block: Element, tag: string, enabled: boolean | undefined, style?: string) {
-  const equivalent = ({ strong: 'strong,b', em: 'em,i', span: 'span[style*="font-family"]' } as Record<string, string>)[tag] ?? tag;
+function markText(root: HTMLElement, block: Element, tag: string, enabled: boolean | undefined) {
+  const equivalent = ({ strong: 'strong,b', em: 'em,i' } as Record<string, string>)[tag] ?? tag;
   if (enabled === false) {
     for (const mark of block.querySelectorAll(equivalent)) mark.replaceWith(...mark.childNodes);
   } else if (enabled) {
     for (const node of unmarkedText(block, equivalent)) {
       const mark = root.ownerDocument.createElement(tag);
-      if (style) mark.setAttribute('style', style);
       node.replaceWith(mark);
       mark.append(node);
     }
@@ -228,19 +228,7 @@ function markText(root: HTMLElement, block: Element, tag: string, enabled: boole
 }
 
 function unmarkedText(block: Element, selector: string) {
-  const walker = block.ownerDocument.createTreeWalker(block, 4);
-  const text: Text[] = [];
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    if (node.textContent?.trim() && !node.parentElement?.closest(selector)) text.push(node as Text);
-  }
-  return text;
-}
-
-function alignBlock(block: Element, align: string) {
-  const paragraph = 'p,h1,h2,h3,h4,h5,h6';
-  const children = Array.from(block.querySelectorAll<HTMLElement>(paragraph));
-  if (block.matches(paragraph)) children.unshift(block as HTMLElement);
-  for (const child of children) child.style.textAlign = align;
+  return textNodes(block).filter((node) => !node.parentElement?.closest(selector));
 }
 
 function format(root: HTMLElement, patch: Extract<DocumentPatch, { op: 'doc.format' }>) {
@@ -249,11 +237,7 @@ function format(root: HTMLElement, patch: Extract<DocumentPatch, { op: 'doc.form
     markText(root, block, 'strong', patch.bold);
     markText(root, block, 'em', patch.italic);
     markText(root, block, 'u', patch.underline);
-    if (patch.font) {
-      for (const span of block.querySelectorAll<HTMLElement>('span[style]')) span.style.removeProperty('font-family');
-      markText(root, block, 'span', true, `font-family: ${patch.font}`);
-    }
-    if (patch.align) alignBlock(block, patch.align);
+    styleBlock(block, patch);
   }
 }
 

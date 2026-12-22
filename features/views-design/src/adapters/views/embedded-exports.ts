@@ -39,7 +39,15 @@ function paperSettings(document: Document) {
     text: { header: header.text, footer: footer.text } } as const;
 }
 
+// DOCX and PDF output has no checkbox control, so a task item keeps its state as text.
+function taskMarkers(document: Document) {
+  for (const item of Array.from(document.querySelectorAll('li[data-type="taskItem"]'))) {
+    (item.querySelector('p') ?? item).prepend(item.getAttribute('data-checked') === 'true' ? '[x] ' : '[ ] ');
+  }
+}
+
 function exportStructure(document: Document, format: 'docx' | 'pdf') {
+  taskMarkers(document);
   for (const element of Array.from(document.querySelectorAll<HTMLElement>('[data-paragraph-style]'))) {
     element.style.fontSize = element.dataset['paragraphStyle'] === 'title' ? '24pt' : '16pt';
     if (element.dataset['paragraphStyle'] === 'title') element.style.fontWeight = 'bold';
