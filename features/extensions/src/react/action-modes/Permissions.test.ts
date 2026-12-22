@@ -31,7 +31,7 @@ async function mount(test: TestContext, { values, list = async () => connections
     window.close();
     for (const key of Object.keys(globals)) Reflect.deleteProperty(globalThis, key);
   });
-  const useInstalled = (() => ({ packages: installed, error: '' })) as unknown as NonNullable<Parameters<typeof useAllowableApps>[0]['useInstalledPackagesHook']>;
+  const useInstalled = (() => ({ packages: installed, error: '', retry: () => {} })) as unknown as NonNullable<Parameters<typeof useAllowableApps>[0]['useInstalledPackagesHook']>;
   const useApps: typeof useAllowableApps = ({ ui }) => useAllowableApps({ ui, useInstalledPackagesHook: useInstalled });
   const changes: [string, boolean][] = [];
   const change = (target: string, allowed: boolean) => { changes.push([target, allowed]); };
@@ -82,4 +82,12 @@ it('says when a list cannot be read and keeps saved permissions and the form', a
   assert.deepEqual(view.texts('li span'), ['aaaa-1111']);
   assert.deepEqual(view.texts('[role="alert"]'), ['Could not load the list of plugins and integrations.']);
   assert.deepEqual(view.texts('option'), ['Choose one', 'Weather', 'Mail', 'Not in the list']);
+});
+
+it('reads a failed list again when asked', async (test) => {
+  let reads = 0;
+  const view = await mount(test, { values: [], list: async () => { reads += 1; if (reads === 1) throw new Error('offline'); return connections; } });
+  await React.act(async () => { [...view.document.querySelectorAll('button')].find((button) => button.textContent === 'Retry')!.click(); });
+  assert.deepEqual(view.texts('[role="alert"]'), []);
+  assert.ok(view.texts('option').includes('My tracker'));
 });

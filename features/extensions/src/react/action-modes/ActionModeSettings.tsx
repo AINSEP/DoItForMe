@@ -12,13 +12,31 @@ import { RuntimeControls } from './RuntimeControls.tsx';
 import { readModeState, useActionData } from './use-action-modes.ts';
 import './action-modes.css';
 
-function RoutePreview({ ui, bridge, usePluginChoicesHook = usePluginChoices }: {
+type PluginChoice = ReturnType<typeof usePluginChoices>[number];
+
+/** A plugin target is stored by its ID; the person knows it by its name. */
+function PluginName({ ui, plugin }: { plugin: PluginChoice } & { ui: ExtensionUi }) {
+  const { usePluginText } = ui;
+  const t = usePluginText(plugin.i18n);
+  return t(plugin.contributions?.displayName ?? plugin.name);
+}
+
+function RouteResult({ ui, choice, plugins }: { choice: ActionChoice; plugins: PluginChoice[] } & { ui: ExtensionUi }) {
+  const { useT } = ui;
+  const t = useT();
+  const chosen = choice.mode === 'plugin' ? plugins.find((plugin) => plugin.id === choice.target) : undefined;
+  return <p role="status">{t(modeCopy[choice.mode].title)} · {chosen ? <PluginName ui={ui} plugin={chosen} /> : choice.target} · {t(choice.permission === 'allowed' ? 'Permission saved' : 'Permission needed')}</p>;
+}
+
+export function RoutePreview({ ui, bridge, usePluginChoicesHook = usePluginChoices }: {
   bridge: ActionModeActions; usePluginChoicesHook?: typeof usePluginChoices;
 } & { ui: ExtensionUi }) {
   const { useT } = ui;
   const t = useT();
   const [choice, setChoice] = useState<ActionChoice | null>();
   const [error, setError] = useState(false);
+  // One preview at a time, so an older answer never replaces a newer one.
+  const [busy, setBusy] = useState(false);
   const plugins = usePluginChoicesHook({ ui });
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -29,9 +47,10 @@ function RoutePreview({ ui, bridge, usePluginChoicesHook = usePluginChoices }: {
     const tool = String(data.get('tool') ?? '');
     setError(false);
     setChoice(undefined);
+    setBusy(true);
     void bridge.run({ action: 'preview', input: {
       site: site || undefined, app: app || undefined, ...(id && tool ? { plugin: { id, tool } } : {}),
-    } }).then(setChoice, () => setError(true));
+    } }).then(setChoice, () => setError(true)).finally(() => setBusy(false));
   };
   return <section className="difm-card difm-action-card">
     <h3>{t('Preview an action mode')}</h3>
@@ -40,11 +59,11 @@ function RoutePreview({ ui, bridge, usePluginChoicesHook = usePluginChoices }: {
       <label>{t('Website origin')}<input name="site" type="url" maxLength={250} /></label>
       <label>{t('Application name')}<input name="app" maxLength={250} /></label>
       <PluginToolFields ui={ui} plugins={plugins} />
-      <button className="difm-button" type="submit">{t('Preview')}</button>
+      <button className="difm-button" type="submit" disabled={busy}>{t('Preview')}</button>
     </form>
     {error && <p role="alert">{t(plugins.length ? 'Enter a site, app, or plugin with a tool.' : 'Enter a site or app.')}</p>}
     {choice === null && <p role="status">{t('No action mode is available for this target.')}</p>}
-    {choice && <p role="status">{t(modeCopy[choice.mode].title)} · {choice.target} · {t(choice.permission === 'allowed' ? 'Permission saved' : 'Permission needed')}</p>}
+    {choice && <RouteResult ui={ui} choice={choice} plugins={plugins} />}
   </section>;
 }
 
