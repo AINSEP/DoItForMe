@@ -1,4 +1,4 @@
-.difm-schedules { display: grid; gap: var(--section-gap); min-width: 0; color: var(--fg); }
+.difm-schedules { container-type: inline-size; display: grid; gap: var(--section-gap); min-width: 0; color: var(--fg); }
 .difm-schedules :is(h2, h3, p:not(.difm-page-description), dl) { margin: 0; }
 .difm-schedules h2 { font-size: var(--text-lg); }
 .difm-schedules h3 { font-size: var(--text-lg); }
@@ -9,12 +9,12 @@
 .difm-schedules dl, .difm-schedule-actions { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
 .difm-schedules dt, .difm-schedules small { color: var(--fg-2); font-size: var(--text-sm); }
 .difm-schedules dd { margin: var(--space-1) 0 0; }
-.difm-schedules button:not(.difm-button, .jini-btn, .difm-icon-button, .difm-schedule-history-row) {
+.difm-schedules button:not(.difm-button, .jini-btn, .difm-icon-button, .difm-schedule-history-row, .jini-header-actions-menu-trigger, .jini-header-actions-menu-item) {
   font: inherit; color: var(--fg); background-color: var(--surface-2);
   border: 1px solid var(--border); border-radius: var(--r-sm); padding: var(--space-2) var(--space-2-5);
 }
 .difm-schedules button { width: fit-content; cursor: pointer; }
-.difm-schedules button:not(.difm-button, .jini-btn, .difm-icon-button, .difm-schedule-history-row):hover { background: var(--surface-3); }
+.difm-schedules button:not(.difm-button, .jini-btn, .difm-icon-button, .difm-schedule-history-row, .jini-header-actions-menu-trigger, .jini-header-actions-menu-item):hover { background: var(--surface-3); }
 .difm-schedules button:disabled { opacity: .55; cursor: default; }
 .difm-schedule-form { min-inline-size: 0; margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: var(--space-3) var(--space-4); }
 .difm-schedule-form label, .difm-schedule-filter { display: grid; gap: var(--space-1); align-content: start; min-width: 0; }
@@ -36,13 +36,6 @@
 }
 .difm-schedule-list { container-type: inline-size; }
 .difm-schedule-sidebar { display: grid; gap: var(--space-3); padding: var(--space-3); }
-.difm-schedule-tabs { display: flex; gap: var(--space-3); border-block-end: 1px solid var(--border); }
-.difm-schedule-tabs a {
-  color: var(--fg-2); padding: var(--space-1) var(--space-1) var(--space-2);
-  text-decoration: none; border-block-end: 2px solid transparent;
-}
-.difm-schedule-tabs a:hover { color: var(--fg); }
-.difm-schedule-tabs a[aria-current] { border-color: var(--accent); color: var(--fg); font-weight: var(--weight-semibold); }
 .difm-schedule-rows { list-style: none; margin: 0; padding: 0; }
 .difm-schedule-row, .difm-schedule-proposal-row {
   display: grid; min-width: 0; align-items: center; gap: var(--space-2);
@@ -85,20 +78,45 @@
 }
 .difm-schedule-history-row:hover { background: var(--surface-2); }
 .difm-schedule-run-meta { gap: var(--space-2); flex-wrap: wrap; }
-@container (width < 42rem) {
-  .difm-schedule-row { --schedule-repeat-width: 6.25rem; }
+.difm-schedule-secondary { display: contents; }
+.difm-schedule-menu { display: none; position: relative; }
+/* A narrow list keeps the whole name: the repeat text goes under it and only Run now stays beside the menu. */
+@container (width < 46rem) {
+  .difm-schedule-columns, .difm-schedule-next, .difm-schedule-secondary { display: none; }
+  .difm-schedule-row {
+    grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 'name status actions' 'timing status actions';
+    row-gap: 0; padding-block: var(--space-2);
+  }
+  .difm-schedule-row > :first-child { grid-area: name; white-space: normal; overflow-wrap: anywhere; }
+  .difm-schedule-row > .difm-schedule-timing { grid-area: timing; color: var(--fg-2); }
+  .difm-schedule-row > .difm-schedule-badge { grid-area: status; justify-self: end; }
+  .difm-schedule-row > .difm-schedule-actions { grid-area: actions; align-items: center; }
+  .difm-schedule-menu { display: block; }
+  .difm-schedule-proposal-row { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 'name review dismiss' 'timing review dismiss'; }
+  .difm-schedule-proposal-row > :nth-child(1) { grid-area: name; white-space: normal; overflow-wrap: anywhere; }
+  .difm-schedule-proposal-row > :nth-child(2) { grid-area: timing; white-space: normal; }
+  .difm-schedule-proposal-row > :nth-child(3) { grid-area: review; }
+  .difm-schedule-proposal-row > :nth-child(4) { grid-area: dismiss; }
 }
-@container (width < 38rem) {
-  .difm-schedule-row { grid-template-columns: minmax(4rem, 1fr) minmax(4rem, .8fr) var(--schedule-status-width, 5.4rem) 8.25rem; }
-  .difm-schedule-next { display: none; }
-}
-@container (width < 25rem) {
-  .difm-schedule-row { grid-template-columns: minmax(0, 1fr) auto auto; padding-inline: var(--space-2); }
-  .difm-schedule-row .difm-schedule-timing, .difm-schedule-columns :nth-child(2) { display: none; }
-}
-@media (width < 1100px) {
+/* The side card goes under the list when the page column, not the window, is narrow. */
+@container (width < 56rem) {
   .difm-schedules-layout { grid-template-columns: minmax(0, 1fr); }
 }
+/* Jini ships the row menu's markup without styles outside its admin stylesheet. */
+.difm-schedule-menu .jini-header-actions-menu-trigger {
+  display: inline-grid; place-items: center; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: var(--r-sm);
+  background: transparent; color: var(--fg);
+}
+.difm-schedule-menu .jini-header-actions-menu-popover {
+  position: absolute; inset-inline-end: 0; top: 100%; z-index: 5; display: grid; min-width: 12rem; padding: var(--space-1);
+  border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-lg);
+}
+.difm-schedules .difm-schedule-menu .jini-header-actions-menu-item {
+  display: flex; align-items: center; gap: var(--space-2); width: 100%; padding: var(--space-2); border: 0; border-radius: var(--r-sm);
+  background: transparent; color: var(--fg); font: inherit; text-align: start; white-space: nowrap;
+}
+.difm-schedule-menu :is(.jini-header-actions-menu-trigger, .jini-header-actions-menu-item:not(:disabled)):hover { background: var(--surface-3); }
+.difm-schedules .difm-schedule-menu .jini-header-actions-menu-item:not(:disabled):hover { background: var(--surface-3); }
 
 .difm-watch-row {
   display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center;

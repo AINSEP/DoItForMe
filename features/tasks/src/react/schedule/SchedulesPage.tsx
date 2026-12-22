@@ -1,3 +1,4 @@
+import { HeaderActionsMenu, type HeaderMenuAction } from '@jini-ai/ui';
 import type { TaskUi } from '../ui.ts';
 import { WatchesWorkspace, ScheduleViewTabs } from './WatchesWorkspace.tsx';
 import { useEffect, useState } from 'react';
@@ -54,6 +55,20 @@ function actionAvailability({ timing, enabled, lastStatus, job }: DesktopSchedul
     cannotToggle: busy || (!enabled && missingEngine) };
 }
 
+/** The same row actions as the icon buttons, for a list too narrow to show them. */
+function rowMenu(t: ReturnType<TaskUi['useT']>, row: {
+  busy: boolean; canPause: boolean; cannotToggle: boolean; enabled: boolean; access: ReturnType<typeof useBrowserAccess>;
+  toggle: () => void; edit: () => void; showHistory: () => void; trash: () => void;
+}): HeaderMenuAction[] {
+  const items: HeaderMenuAction[] = [];
+  if (row.canPause) items.push({ id: 'pause', label: t(row.enabled ? 'Pause' : 'Resume'), icon: row.enabled ? 'stop' : 'play', disabled: row.cannotToggle, onClick: row.toggle });
+  if (row.access.change) items.push({ id: 'access', label: t('Change browser access'), icon: 'lock', disabled: row.access.disabled, onClick: row.access.change });
+  items.push({ id: 'edit', label: t('Edit schedule'), icon: 'edit', disabled: row.busy, onClick: row.edit },
+    { id: 'history', label: t('Show schedule history'), icon: 'history', onClick: row.showHistory },
+    { id: 'trash', label: t('Move to Trash'), icon: 'trash', disabled: row.busy, onClick: row.trash });
+  return items;
+}
+
 function ScheduleActions({ ui, schedule, busy, edit, showHistory, act, finished }: RowActions & { finished: boolean } & { ui: TaskUi }) {
   const { DialogForm, IconButton, WorkspaceDialog, useT } = ui;
   const t = useT();
@@ -62,13 +77,20 @@ function ScheduleActions({ ui, schedule, busy, edit, showHistory, act, finished 
   const { canRunNow, canPause, cannotRun, cannotToggle } = actionAvailability(schedule, busy, finished);
   const pauseIcon = enabled ? 'pause-line' : 'play-circle-line';
   const pauseLabel = t(enabled ? 'Pause' : 'Resume');
+  const access = useBrowserAccess(ui, schedule, busy);
+  const toggle = () => act({ action: 'pause', id, paused: enabled });
+  const menu = rowMenu(t, { busy, canPause, cannotToggle, enabled, access, toggle, edit, showHistory, trash: () => setDeleting(true) });
   return <><div className="difm-schedule-actions">
       {canRunNow && <IconButton label={t('Run now')} icon="play-line" disabled={cannotRun} onClick={() => act({ action: 'run', id })} />}
-      {canPause && <IconButton label={pauseLabel} icon={pauseIcon} disabled={cannotToggle} onClick={() => act({ action: 'pause', id, paused: enabled })} />}
-      {schedule.recipe && <RecipeBrowserAccess ui={ui} schedule={schedule} busy={busy} />}
-      <IconButton label={t('Edit schedule')} icon="edit-line" disabled={busy} onClick={edit} />
-      <IconButton label={t('Show schedule history')} icon="history-line" onClick={showHistory} />
-      <IconButton label={t('Move to Trash')} icon="delete-bin-line" disabled={busy} onClick={() => setDeleting(true)} />
+      <span className="difm-schedule-secondary">
+        {canPause && <IconButton label={pauseLabel} icon={pauseIcon} disabled={cannotToggle} onClick={toggle} />}
+        {access.change && <IconButton label={t('Change browser access')} icon="shield-line" disabled={access.disabled} onClick={access.change} />}
+        <IconButton label={t('Edit schedule')} icon="edit-line" disabled={busy} onClick={edit} />
+        <IconButton label={t('Show schedule history')} icon="history-line" onClick={showHistory} />
+        <IconButton label={t('Move to Trash')} icon="delete-bin-line" disabled={busy} onClick={() => setDeleting(true)} />
+      </span>
+      <span className="difm-schedule-menu"><HeaderActionsMenu label={t('Actions for {name}', { name })} groups={[menu]} /></span>
+      {access.error && <span role="alert">{t(access.error)}</span>}
     </div>
     {deleting && <WorkspaceDialog title={t('Move schedule to Trash?')} size="small" iconClose onClose={() => setDeleting(false)}>
       <DialogForm onSubmit={(event) => { event.preventDefault(); setDeleting(false); act({ action: 'delete', id }); }}
@@ -79,14 +101,14 @@ function ScheduleActions({ ui, schedule, busy, edit, showHistory, act, finished 
   </>;
 }
 
-function RecipeBrowserAccess({ ui, schedule, busy }: { ui: TaskUi; schedule: DesktopSchedule; busy: boolean }) {
-  const t = ui.useT();
+/** `change` is set only for a saved recipe that runs a prompt, the one kind with a browser-access choice. */
+function useBrowserAccess(ui: TaskUi, schedule: DesktopSchedule, busy: boolean) {
   const access = ui.useTaskAction();
-  if (schedule.job.handler !== 'run-prompt') return null;
-  const browserAccess = schedule.job.input.browserAccess ?? defaultBrowserAccess;
-  return <><ui.IconButton label={t('Change browser access')} icon="shield-line" disabled={busy || access.busy}
-    onClick={() => access.run({ work: async () => { await ui.invoke('work.setBrowserAccess', { kind: 'schedule', id: schedule.id, browserAccess }); } })} />
-    {access.error && <span role="alert">{t(access.error)}</span>}</>;
+  const { job, recipe, id } = schedule;
+  if (!recipe || job.handler !== 'run-prompt') return { disabled: true, error: access.error };
+  const browserAccess = job.input.browserAccess ?? defaultBrowserAccess;
+  const change = () => access.run({ work: async () => { await ui.invoke('work.setBrowserAccess', { kind: 'schedule', id, browserAccess }); } });
+  return { change, disabled: busy || access.busy, error: access.error };
 }
 
 function ScheduleRow({ ui, ...props }: RowActions & { ui: TaskUi }) {
@@ -217,7 +239,7 @@ function ScheduleSidebar({ ui, bridge, workspace, act }: {
     request: { action: 'open-run', cursor }, done: ({ path }) => { location.hash = path; },
   });
   return <aside className="difm-schedule-sidebar" aria-label={t('Schedule details')}>
-    <nav className="difm-schedule-tabs" aria-label={t('Schedule details')}>
+    <nav className="difm-tab-bar" aria-label={t('Schedule details')}>
       <a href="#/schedules?tab=history" aria-current={tab === 'history' ? 'page' : undefined}>{t('Run history')}</a>
       <a href="#/schedules?tab=settings" aria-current={tab === 'settings' ? 'page' : undefined}>{t('Settings')}</a>
     </nav>

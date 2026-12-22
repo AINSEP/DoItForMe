@@ -4,6 +4,7 @@ import type { ExtensionUi } from './ui.ts';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { CatalogPlugin, PluginFamily } from '@difm/contracts';
 import { InstallOutcome, usePackageInstall } from './PackageInstall.tsx';
+import { packageIcon } from './package-icon.ts';
 
 const catalogLimit = 30;
 
@@ -32,7 +33,7 @@ function DownloadedRow({ ui, row, busy, review }: { row: CatalogPlugin; busy: bo
   return <li className="jini-plugin-row difm-installed-package difm-downloaded-package">
     <div className="jini-plugin-row-main">
       <div className="jini-plugin-row-summary">
-        <span className="jini-plugin-row-glyph"><ui.Glyph name="archive-line" /></span>
+        <span className="jini-plugin-row-glyph"><ui.Glyph name={packageIcon({ id: row.id })} /></span>
         <div className="jini-plugin-row-text">
           <div className="jini-plugin-row-heading"><strong className="jini-plugin-row-name">{name}</strong>
             <span className="jini-plugin-row-version">{row.version}</span></div>
