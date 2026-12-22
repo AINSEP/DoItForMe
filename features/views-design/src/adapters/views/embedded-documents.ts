@@ -5,7 +5,7 @@ import mammoth from 'mammoth';
 import sanitizeHtml from 'sanitize-html';
 import Turndown from 'turndown';
 import type { DocumentContent, EditorSelection, EmbeddedPatch } from '@difm/contracts';
-import { styleBlock, taskLists, textNodes } from './document-format.ts';
+import { keepTaskItems, styleBlock, taskLists, textNodes } from './document-format.ts';
 
 const raster = /^data:image\/(?:png|jpe?g|gif|webp);base64,[a-z0-9+/=]+$/iu;
 const libraryImage = /^library-image:[a-f0-9-]{36}$/u;
@@ -46,6 +46,7 @@ export function toMarkdown(html: string) {
   const converter = new Turndown({ headingStyle: 'atx', bulletListMarker: '-' });
   converter.keep(['table', 'u', 'span', 's', 'sub', 'sup', 'mark', 'section']);
   converter.remove((node) => node.nodeName === 'DIV' && node.hasAttribute('data-page-size'));
+  keepTaskItems(converter);
   return converter.turndown(html);
 }
 

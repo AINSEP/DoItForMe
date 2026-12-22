@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
-import { fromMarkdown, patchDocument } from './embedded-documents.ts';
+import { embeddedPatch } from '@difm/contracts';
+import { cleanDocument, fromMarkdown, patchDocument, toMarkdown } from './embedded-documents.ts';
 
 const unused = async () => assert.fail('Unexpected port call');
 
@@ -20,4 +21,23 @@ it('keeps Markdown task lists as task lists', () => {
   assert.match(html, /<ul data-type="taskList">/u);
   assert.match(html, /<li data-type="taskItem" data-checked="true">\s*Sent/u);
   assert.match(html, /<li data-type="taskItem" data-checked="false">\s*Filed/u);
+});
+
+it('keeps the checked state from Markdown to the document and back', () => {
+  const saved = cleanDocument(fromMarkdown('- [x] Sent\n- [ ] Filed'));
+  const markdown = toMarkdown(saved);
+  assert.match(markdown, /- \[x\] Sent/u);
+  assert.match(markdown, /- \[ \] Filed/u);
+  assert.equal(cleanDocument(fromMarkdown(markdown)), saved);
+});
+
+it('keeps the checked state of a task item saved by the editor', () => {
+  const saved = cleanDocument('<ul data-type="taskList"><li data-checked="true" data-type="taskItem">'
+    + '<label><input type="checkbox" checked="checked"><span></span></label><div><p>Sent</p></div></li></ul>');
+  assert.match(toMarkdown(saved), /- \[x\] Sent/u);
+});
+
+it('refuses a color the toolbar does not offer', () => {
+  assert.equal(embeddedPatch.safeParse({ op: 'doc.format', color: '#123456' }).success, false);
+  assert.equal(embeddedPatch.safeParse({ op: 'doc.format', highlight: '#fff09c' }).success, true);
 });

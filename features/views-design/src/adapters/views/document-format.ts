@@ -1,4 +1,5 @@
 import { JSDOM } from 'jsdom';
+import type Turndown from 'turndown';
 import type { EmbeddedPatch } from '@difm/contracts';
 
 type FormatPatch = Extract<EmbeddedPatch, { op: 'doc.format' }>;
@@ -71,4 +72,15 @@ export function taskLists(html: string) {
     }
   }
   return document.body.innerHTML;
+}
+
+// Turndown has no task-list rule, so a saved checkbox state would be lost in Markdown.
+export function keepTaskItems(converter: Turndown) {
+  converter.addRule('taskItem', {
+    filter: (node) => node.nodeName === 'LI' && node.getAttribute('data-type') === 'taskItem',
+    replacement: (content, node) => {
+      const mark = (node as Element).getAttribute('data-checked') === 'true' ? 'x' : ' ';
+      return `- [${mark}] ${content.trim().replace(/\n/gu, '\n  ')}\n`;
+    },
+  });
 }

@@ -29,7 +29,9 @@ export const docFont = z.enum(['Arial', 'Georgia', 'Verdana', 'Courier New', 'Ti
 const html = z.string().max(4_000_000);
 const markdown = z.string().trim().min(1).max(40_000);
 const section = z.number().int().min(1).max(5_000);
-const docColor = z.union([z.string().regex(/^#[0-9a-f]{6}$/iu), z.literal('none')]);
+// The swatches the Docs toolbar offers (packages/editor simple-controls), plus 'none' to reset.
+const docTextColor = z.enum(['#222222', '#ffffff', '#cf3f49', '#a06125', '#176e45', '#1160b8', '#6936ad', 'none']);
+const docHighlight = z.enum(['#fff09c', '#b7eacd', '#abe1fb', '#e0d1fa', '#facac6', 'none']);
 
 export const embeddedPatch = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('sheet.capture'), grid: z.string().min(2).max(6_000_000) }),
@@ -54,7 +56,7 @@ export const embeddedPatch = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('doc.format'), section: section.optional(), bold: z.boolean().optional(), italic: z.boolean().optional(),
     underline: z.boolean().optional(), font: docFont.optional(), align: z.enum(['left', 'center', 'right', 'justify']).optional(),
     size: z.enum(['10pt', '12pt', '14pt', '18pt', '24pt', '36pt']).optional(), spacing: z.enum(['1', '1.15', '1.5', '2']).optional(),
-    color: docColor.optional(), highlight: docColor.optional() }),
+    color: docTextColor.optional(), highlight: docHighlight.optional() }),
   z.strictObject({ op: z.literal('accept') }),
   z.strictObject({ op: z.literal('undo') }),
 ]);
