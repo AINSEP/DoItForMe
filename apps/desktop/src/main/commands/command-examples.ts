@@ -121,6 +121,7 @@ export const authoredCommandExamples: Readonly<Record<string, unknown>> = {
   "pdf.merge": {"fileIds":["00000000-0000-4000-8000-000000000001"]},
   "pdf.open": {"id":"00000000-0000-4000-8000-000000000001"},
   "files.open_download_folder": {},
+  "files.list_downloads": {},
   "pdf.undo_remove_field": {"id":"00000000-0000-4000-8000-000000000001","fieldId":"00000000-0000-4000-8000-000000000002"},
   "pdf.remove_field": {"id":"00000000-0000-4000-8000-000000000001","revision":0,"fieldId":"00000000-0000-4000-8000-000000000001"},
   "pdf.page_image": {"id":"00000000-0000-4000-8000-000000000001","page":1},

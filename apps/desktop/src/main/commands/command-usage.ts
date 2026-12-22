@@ -133,7 +133,8 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'stickies.delete': 'Request approval to move a sticky to Trash. Use stickies.unpin to close only its window.',
 
   'files.open': 'Show an item by key from files.search or browse a folder by folderId. Omit both for the root.',
-  'files.import': 'Bring local files into the library after approval. Submit at most 20 absolute paths.',
+  'files.import': 'Bring local files into the library after approval. Submit at most 20 absolute paths, or 20 receipt ids from files.list_downloads.',
+  'files.list_downloads': 'List recent downloads and their receipt ids. Add one to the Library with files.import.',
   'files.open_download_folder': 'Show Downloads on the desktop. Use files.open for a workspace folder.',
   'files.folder.rename': 'Change a folder name by ID while keeping its location.',
   'files.folder.color': 'Set a folder color by ID. Pass null to clear it.',

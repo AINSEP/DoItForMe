@@ -21,6 +21,11 @@ const keys = z.array(fileItemKey).min(1).max(500);
 const path = z.string().trim().min(1).max(400).describe('Folder path such as "Work/Receipts". Missing folders are created.');
 const agentDestructive = (_: unknown, caller: Caller) => caller.actor === 'agent' ? 'destructive' as const : 'local-reversible' as const;
 
+export type DownloadReceiptImports = {
+  describe: (id: string) => { name: string; sha256: string };
+  import: (ids: string[]) => Promise<LibraryImport>;
+};
+
 export type FilesCommandPorts<C extends Caller> = {
   registry: FilesRegistry<C>; command: ReturnType<typeof defineCommand<C>>; service: FilesService;
   backInHistory?: (fallback: string, caller: C) => void;
@@ -28,6 +33,8 @@ export type FilesCommandPorts<C extends Caller> = {
   report?: FilesReporter;
   download: (id: string, automatic: boolean) => Promise<boolean>;
   importPaths: (filePaths: string[]) => Promise<LibraryImport>;
+  /** Present on the desktop, where completed downloads leave receipts. */
+  downloadReceipts?: DownloadReceiptImports;
   absolutePath: (path: string) => boolean; basename: (path: string) => string;
   view: (input: z.output<typeof filesViewInput>) => FilesView;
   read: ReturnType<typeof bindContentReader>; preview: (key: string) => Promise<{ bytes?: Uint8Array }>;
@@ -336,9 +343,17 @@ function pathState(path: string) {
   }
 }
 
-function importRevision(service: FilesService, { paths, folderId }: { paths: string[]; folderId?: string | null }) {
+type ImportRequest = { paths?: string[]; receipts?: string[]; folderId?: string | null };
+
+function receiptPort(receipts: DownloadReceiptImports | undefined) {
+  if (!receipts) throw new CommandRefusal('INPUT', 'Download history is available in the desktop app.');
+  return receipts;
+}
+
+function importRevision(service: FilesService, downloads: DownloadReceiptImports | undefined, { paths, receipts, folderId }: ImportRequest) {
   return [
-    ...paths.map((id) => ({ kind: 'local-file', id, version: JSON.stringify(pathState(id)) })),
+    ...(paths ?? []).map((id) => ({ kind: 'local-file', id, version: JSON.stringify(pathState(id)) })),
+    ...(receipts ?? []).map((id) => ({ kind: 'download-receipt', id, version: receiptPort(downloads).describe(id).sha256 })),
     ...(folderId ? [{ kind: 'file-folder', id: folderId, version: JSON.stringify(folderState(service.folders.list(), folderId) ?? null) }] : []),
   ];
 }
@@ -391,7 +406,15 @@ function registerFileDetails<C extends Caller>({ registry, command, service, vie
     description: 'Read or update Folders view settings, the open file tabs and the non-PDF Viewer bottom sheet.\nUse when: checking or changing the Folders sort column/direction, Library/Media picker panel, listing or closing open file tabs, or expanding/collapsing/resizing the non-PDF Viewer bottom sheet.\nDon\'t use when: opening or switching to a file (use files.open), or reading or changing the PDF viewer state, zoom, page or PDF bottom sheet — use pdf.view_state and pdf.set_view instead.\nArguments: all optional (omit all to read current state): sort ("name"|"count"|"labels"|"kind"|"modified"), direction ("asc"|"desc"), inspector ("details"|"tags"|"actions"|"hidden"), sheetHeight (percentage), panel ("library"|"media"|"hidden"), openFiles (item keys of the open file tabs in order; read the current list first, then send it without a key to close that tab).\nReturns: the full FilesView state `{ sort, direction, inspector, sheetHeight, panel, openFiles }`.\nSide effects: updates UI view preferences when fields are passed; read-only when called with `{}`. Does not modify files.\nFails when: CommandRefusal(\'INPUT\') if any field value is out of range or invalid; CommandRefusal(\'BUSY\') during undo when writing.\nKeywords: sort folders, open details panel, resize viewer sheet, close file tab, list open files. Example requests: "sort my folders by date modified"; "show the Labels panel in the file viewer"; "close the budget tab".', apply: view }));
 }
 
-function registerFileTransfers<C extends Caller>({ registry, command, service, download, importPaths, turnScope, absolutePath, basename }: FilesCommandPorts<C>) {
+function registerFileTransfers<C extends Caller>({ registry, command, service, download, turnScope, ...ports }: FilesCommandPorts<C>) {
+  const { importPaths, downloadReceipts, absolutePath, basename } = ports;
+  const importInput = z.strictObject({
+    paths: z.array(z.string().max(4096).refine(absolutePath, 'Use an absolute file path.')).min(1).max(20).optional(),
+    receipts: z.array(z.uuid()).min(1).max(20).optional(),
+    folderId: parent.optional(),
+  }).refine(({ paths, receipts }) => Boolean(paths) !== Boolean(receipts), 'Give either paths or receipts.');
+  const importNames = ({ paths, receipts }: ImportRequest) =>
+    paths ? paths.map((path) => basename(path)) : receipts!.map((id) => receiptPort(downloadReceipts).describe(id).name);
   const libraryId = (key: string) => {
     const id = service.find(key).libraryId;
     if (!id) throw new CommandRefusal('INPUT', 'This action requires a Library file.');
@@ -413,19 +436,20 @@ function registerFileTransfers<C extends Caller>({ registry, command, service, d
     apply: ({ key }, caller) => download(libraryId(key), caller.actor === 'agent') }));
   registry.register(command({ output: jsonOutput, id: 'files.import', risk: 'destructive', riskFor: agentDestructive,
     example: { paths: ['/Documents/example.txt'] },
-    description: 'Import one or more local files from disk into the Library by absolute path, optionally filing them into a folder.\nUse when: the user asks to bring specific files from their computer into Library/Folders and provides their paths.\nDon\'t use when: saving generated text/base64 content as a chat artifact (use library.import), importing a single PDF onto the PDFs page (use pdf.import), or opening a native file picker dialog (use library.pick).\nArguments: paths is an array of 1–20 absolute file paths; optional folderId (UUID or null) files the imported items into that existing folder.\nReturns: the LibraryImport result plus `keys` (`library:<uuid>` array) and `names` (basenames).\nSide effects: copies the local files into Library, approves their IDs for the current turn, and optionally adds folder placements (requires owner approval for agent calls); does not delete the original files on disk.\nFails when: CommandRefusal(\'INPUT\') if any path is not absolute or folderId is unavailable, CommandApprovalError if declined/cancelled, CommandRefusal(\'CHANGED\') if local files or folder changed before apply, CommandRefusal(\'BUSY\') during undo.\nKeywords: import local file, upload from computer, add file from path. Example requests: "import /Users/me/Desktop/receipt.pdf into my Receipts folder"; "bring these two files from my computer into the app".',
-    input: z.strictObject({ paths: z.array(z.string().max(4096).refine(absolutePath, 'Use an absolute file path.')).min(1).max(20), folderId: parent.optional() }),
-    serialize: service.serialize, approvalBinding: revisionBinding('1', 'files.import', z.strictObject({ paths: z.array(z.string().max(4096).refine(absolutePath, 'Use an absolute file path.')).min(1).max(20), folderId: parent.optional() }), (input) => importRevision(service, input)),
-    approval: ({ paths }) => ({ title: 'Import these files?', confirmLabel: 'Import files', detail: paths.join('\n') }),
-    apply: async ({ paths, folderId }, caller) => {
+    description: 'Import one or more local files from disk into the Library by absolute path, or recent downloads by receipt id, optionally filing them into a folder.\nUse when: the user asks to bring specific files from their computer into Library/Folders and provides their paths.\nDon\'t use when: saving generated text/base64 content as a chat artifact (use library.import), importing a single PDF onto the PDFs page (use pdf.import), or opening a native file picker dialog (use library.pick).\nArguments: give either paths or receipts (ids from files.list_downloads), not both. paths is an array of 1–20 absolute file paths; optional folderId (UUID or null) files the imported items into that existing folder.\nReturns: the LibraryImport result plus `keys` (`library:<uuid>` array) and `names` (basenames).\nSide effects: copies the local files into Library, approves their IDs for the current turn, and optionally adds folder placements (requires owner approval for agent calls); does not delete the original files on disk.\nFails when: CommandRefusal(\'INPUT\') if any path is not absolute or folderId is unavailable, CommandApprovalError if declined/cancelled, CommandRefusal(\'CHANGED\') if local files or folder changed before apply, CommandRefusal(\'BUSY\') during undo.\nKeywords: import local file, upload from computer, add file from path. Example requests: "import /Users/me/Desktop/receipt.pdf into my Receipts folder"; "bring these two files from my computer into the app".',
+    input: importInput,
+    serialize: service.serialize, approvalBinding: revisionBinding('1', 'files.import', importInput, (input) => importRevision(service, downloadReceipts, input)),
+    approval: (input) => ({ title: 'Import these files?', confirmLabel: 'Import files', detail: (input.paths ?? importNames(input)).join('\n') }),
+    apply: async ({ paths, receipts, folderId }, caller) => {
       if (folderId) service.folders.folder(folderId);
-      const result = await importPaths(paths);
+      const names = importNames({ paths, receipts });
+      const result = paths ? await importPaths(paths) : await receiptPort(downloadReceipts).import(receipts!);
       const ids = result.ids ?? [];
       const keys = ids.map((id) => `library:${id}`);
       const scope = turnScope(caller);
       if (scope) scope.approvedFileIds = [...(scope.approvedFileIds ?? []), ...ids];
       if (keys.length && folderId) service.move(keys, folderId, null);
-      return { ...result, keys, names: paths.map((path) => basename(path)) };
+      return { ...result, keys, names };
     } }));
 }
 

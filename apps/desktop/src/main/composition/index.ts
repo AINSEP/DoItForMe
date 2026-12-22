@@ -21,6 +21,8 @@ import { bindEvalWorkspace } from './eval-workspace.ts';
 import type { ServicePorts } from './ports.ts';
 import { bindWorkspaceCredentials } from './bridges/vault-extensions.ts';
 import { bindDownloadCommands } from '../commands/downloads.ts';
+import { createDownloadReceipts } from '../download-receipts.ts';
+import { identifyLibraryFile } from './bridges/library-io.ts';
 import { wireAppData } from './bridges/admin-settings.ts';
 import { bindChatFiles } from './bridges/library-chat.ts';
 import { createDesktopIntegrations } from './integrations.ts';
@@ -123,8 +125,16 @@ function bindStickyDesktop(store: CompositionServices['stickyDesktop']['store'],
     edit: (input: unknown) => registry.invoke('stickies.update', input, userCall()) };
 }
 
+function bindDownloadReceipts({ db, downloads, diagnostics }: Pick<Parameters<typeof createDownloadReceipts>[0], 'db'> & {
+  downloads: ServicePorts['downloads']; diagnostics: Awaited<ReturnType<typeof createDiagnostics>>;
+}) {
+  downloads?.bindReceipts(createDownloadReceipts({ db, identify: identifyLibraryFile,
+    report: (error) => diagnostics.record({ operation: 'downloads.receipt', error }) }));
+}
+
 function bindCommands(integrations: Awaited<ReturnType<typeof createDesktopIntegrations>>, diagnostics: Awaited<ReturnType<typeof createDiagnostics>>, ports: ServicePorts) {
   const bound = slices.bindTasks(integrations);
+  bindDownloadReceipts({ db: integrations.db, downloads: ports.downloads, diagnostics });
   bindDownloadCommands(bound.commands, ports.downloads);
   registerLocalAccess({ registry: bound.registry, values: integrations.values, host: ports.localAccess, changed: () => ports.publishChange({ channel: APP_DATA_CHANNELS.changed }) });
   bindDiagnosticsCommands({ registry: bound.registry, diagnostics, values: integrations.values });

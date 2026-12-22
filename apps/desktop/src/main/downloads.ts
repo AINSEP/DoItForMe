@@ -2,26 +2,38 @@ import { CommandRefusal } from '@difm/commands';
 import { randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import type { DownloadItem } from 'electron';
+import { passwordExportName } from '../contracts/downloads.ts';
+import type { DownloadCategory, DownloadReceipts } from './download-receipts.ts';
 
 type DownloadHost = { directory: string; reveal(file: string): void; openFolder(folder: string): Promise<string>; changed(): void };
 
 export function bindDownloads(host: DownloadHost) {
   const paths = new Map<string, string>();
   let latest: { id: string; path: string } | undefined;
-  const completed = (file: string) => {
+  let receipts: DownloadReceipts | undefined;
+  const completed = (file: string, { source = 'export', receipt = true }: { source?: DownloadCategory; receipt?: boolean } = {}) => {
     latest = { id: randomUUID(), path: file };
     if (paths.size >= 30) paths.delete(paths.keys().next().value!);
     paths.set(latest.id, file);
+    if (receipt) receipts?.record({ id: latest.id, file, source });
     host.changed();
     host.reveal(file);
     return latest;
   };
+  // After a restart only the receipts know where an earlier download went.
+  const downloadedPath = (id?: string) => id ? paths.get(id) ?? receipts?.find(id)?.path : latest?.path ?? receipts?.latest()?.path;
   return {
     latest: () => latest,
     defaultPath: (name: string) => path.join(host.directory, path.basename(name)),
     completed,
+    bindReceipts: (store: DownloadReceipts) => { receipts = store; },
+    receipts: () => {
+      if (!receipts) throw new CommandRefusal('INPUT', 'Download history is available in the desktop app.');
+      return receipts;
+    },
     openFolder: async ({ id }: { id?: string }) => {
-      const file = id ? paths.get(id) : latest?.path;
+      const file = downloadedPath(id);
       if (!file) throw new CommandRefusal('INPUT', 'There is no recent completed download to reveal.');
       const problem = await host.openFolder(path.dirname(file));
       if (problem) throw new CommandRefusal('INPUT', 'The download folder could not be opened. Check whether it was moved.');
@@ -45,6 +57,20 @@ export function bindDownloads(host: DownloadHost) {
 }
 
 export type Downloads = ReturnType<typeof bindDownloads>;
+
+type TrackedItem = Pick<DownloadItem, 'setSaveDialogOptions' | 'getFilename' | 'getSavePath' | 'once'>;
+
+export function trackDownload(item: TrackedItem, downloads: Pick<Downloads, 'completed' | 'defaultPath'>) {
+  // Read the suggested name now; the person can rename the file in the save dialog.
+  const name = item.getFilename();
+  item.setSaveDialogOptions({ defaultPath: downloads.defaultPath(name) });
+  item.once('done', (_event, state) => {
+    // An exported password list holds secrets, so the assistant gets no receipt for it.
+    if (state === 'completed' && item.getSavePath()) {
+      downloads.completed(item.getSavePath(), { source: 'browser', receipt: name !== passwordExportName });
+    }
+  });
+}
 
 export function downloadFailure(error: unknown) {
   switch ((error as NodeJS.ErrnoException | null)?.code) {
