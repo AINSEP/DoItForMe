@@ -2,6 +2,7 @@ import { pageReloadEvent } from '@difm/contracts';
 import type { UIResource } from '@jini-ai/protocol/mcp-ui';
 import { liveDocumentEvent } from '@difm/contracts';
 import { createLiveDocumentExchange } from './chat-live-document.ts';
+import { engineFailure } from './engine-failure.ts';
 import { randomUUID } from 'node:crypto';
 import { EventType, type AGUIEvent } from '@ag-ui/core';
 import { closeAgUiRun, createAgUiTranslationState, translateAgentEventToAgUi } from '@jini-ai/chat/core/ag-ui';
@@ -140,7 +141,7 @@ export class ChatAgUiTurn<Deck = unknown, Format extends string = string> {
     for (const event of closeAgUiRun({ state: this.#projection })) this.emit(event);
   }
 
-  finish({ status, message }: { status: Status; message?: string }) {
+  finish({ status, message, acted }: { status: Status; message?: string; acted?: boolean }) {
     if (this.#pausedEvents) this.beginSegment({ runId: randomUUID() });
     this.#terminal = true;
     this.#lifetime.abort();
@@ -149,7 +150,8 @@ export class ChatAgUiTurn<Deck = unknown, Format extends string = string> {
     this.closeMessage();
     this.emit({ type: EventType.STATE_DELTA, delta: [{ op: 'replace', path: '/status', value: status }] });
     if (status === 'failed') {
-      this.emit({ type: EventType.RUN_ERROR, message: message ?? 'The engine stopped before finishing the reply. You can retry your message.' });
+      const code = message ? engineFailure({ message, acted }) : undefined;
+      this.emit({ type: EventType.RUN_ERROR, message: message ?? 'The engine stopped before finishing the reply. You can retry your message.', ...(code && { code }) });
     } else if (status === 'canceled') {
       this.emit({ type: EventType.RUN_ERROR, code: 'abort', message: 'Stopped by the user.' });
     } else {

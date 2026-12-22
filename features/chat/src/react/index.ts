@@ -37,7 +37,7 @@ export { ChatReferencePicker, type ReferenceUi } from './ChatReferencePicker.js'
 
 export { ChatSkillMark, type SkillMarkUi } from './ChatSkillFeedback.js';
 
-export { ChatQueueBoundary, ChatQueueFooter, ChatRetry, useDesktopChatPane, type HeldMessage, type GoalFollowUp, type ReadChatContext } from './ChatQueue.js';
+export { ChatQueueBoundary, ChatQueueFooter, ChatRetry, retryWith, useDesktopChatPane, type HeldMessage, type GoalFollowUp, type ReadChatContext } from './ChatQueue.js';
 
 export { ChatPanel, type ChatPanelUi } from './ChatPanel.js';
 
