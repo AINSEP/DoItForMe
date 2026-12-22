@@ -73,6 +73,7 @@ export const integrationsEs = {
   'Sign-in did not complete. Open the connect card to try again.': 'No se completó el inicio de sesión. Abre la tarjeta de conexión para intentarlo de nuevo.',
   'Disconnect plugin account': 'Desconectar la cuenta del plugin',
   'Move server to Trash': 'Mover el servidor a la papelera',
+  'Move “{name}” to Trash?': '¿Mover “{name}” a la papelera?',
   'Connectors': 'Conectores',
   'Search connectors': 'Buscar conectores',
   'Show community connectors': 'Mostrar conectores de la comunidad',
