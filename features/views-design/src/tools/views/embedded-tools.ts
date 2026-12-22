@@ -157,11 +157,12 @@ export function embeddedEdits(ports: Ports, kind: Kind) {
         ports.officeSession.recordDraft(scope, selected, draft, next);
         return { ...replyTarget(selected), revision: next.revision, savedRevision: next.storedRevision, pending: 0, undoable: true, unsaved: next.dirty };
       }
-      const snapshot = await ports.editors.execute({ address: selected, revision, patch, ai: true,
+      const at = await writeRevision(ports, { selected, snapshot: current, patch, revision, scope, signal });
+      const snapshot = await ports.editors.execute({ address: selected, revision: at, patch, ai: true,
         validate: () => { address(ports, runId, selected.node ? selected : { officeId: selected.id }, kind); } });
       if (scope && current.kind === 'Document') recordPending(scope, block.key, current, snapshot);
       const result = { ...replyTarget(selected), revision: snapshot.revision, ...suggestionStatus(snapshot.pending), undoable: snapshot.canUndo, ...report };
-      if (id === 'undo' || snapshot.revision === revision) return result;
+      if (id === 'undo' || snapshot.revision === at) return result;
       return withCommandUndo(result, async () => {
         const current = await ports.editors.open(selected);
         await ports.editors.execute({ address: selected, revision: current.snapshot.revision,
@@ -169,6 +170,15 @@ export function embeddedEdits(ports: Ports, kind: Kind) {
       });
     } });
   };
+}
+
+type PendingWrite = { selected: z.output<typeof editorAddress>; snapshot: EditorSnapshot; patch: EmbeddedPatch;
+  revision: number; scope: EmbeddedRunScope | undefined; signal: AbortSignal };
+
+/** Undo works on saved steps, so an open document's unsaved changes are saved before it, and only if this run made them. */
+function writeRevision(ports: Ports, { selected, snapshot, patch, revision, scope, signal }: PendingWrite) {
+  if (patch.op !== 'undo') return revision;
+  return settledRevision(ports, selected, snapshot, revision, scope, signal, 'undoing');
 }
 
 async function open<EditorKind extends Kind>(ports: Ports, input: z.output<typeof target>, runId: string, kind: EditorKind) {
@@ -296,7 +306,7 @@ export async function exportChatDocument(ports: DocumentPorts, input: ExportInpu
   const { editors } = ports;
   const { snapshot } = await editors.open(selected);
   if (snapshot.pending) throw new ToolInputError({ message: 'The owner must review pending suggestions before exporting.' });
-  const revision = await exportRevision(ports, selected, snapshot, input.revision ?? snapshot.revision, scope, signal);
+  const revision = await settledRevision(ports, selected, snapshot, input.revision ?? snapshot.revision, scope, signal, 'exporting');
   const formats = 'format' in input ? [input.format] : [...new Set(input.formats)];
   const exports = await Promise.all(formats.map((format) =>
     editors.exportFile({ ...selected, revision, format })));
@@ -309,15 +319,17 @@ export async function exportChatDocument(ports: DocumentPorts, input: ExportInpu
   return { revision, files, pendingSuggestions: 0 };
 }
 
-async function exportRevision(ports: DocumentPorts, address: z.output<typeof editorAddress>, snapshot: EditorSnapshot,
-  revision: number, scope: EmbeddedRunScope | undefined, signal: AbortSignal) {
+/** The stored revision to act on, after saving this run's own unsaved changes in the open editor. */
+async function settledRevision(ports: EditorPorts & Pick<Ports, 'officeSession'>, address: z.output<typeof editorAddress>,
+  snapshot: EditorSnapshot, revision: number, scope: EmbeddedRunScope | undefined, signal: AbortSignal, purpose: 'exporting' | 'undoing') {
   const live = liveFor(scope, address, snapshot);
   if (!live || !scope) return revision;
   const draft = await readLiveDocument(live, address, signal);
   if (draft.storedRevision !== snapshot.revision) throw changedDocument();
-  if (!draft.dirty) return revision;
+  // An open editor counts its own revisions, and reads report that number.
+  if (!draft.dirty) return revision === draft.revision ? snapshot.revision : revision;
   if (!scope.saveLiveDocument || !ports.officeSession.ownsDraft(scope, address, draft)) {
-    throw new CommandRefusal('INPUT', 'This document has unsaved changes. Ask the owner to save them before exporting.');
+    throw new CommandRefusal('INPUT', `This document has unsaved changes. Ask the owner to save them before ${purpose}.`);
   }
   if (revision !== snapshot.revision && revision !== draft.revision) throw changedDocument();
   const saved = await scope.saveLiveDocument({ type: 'save', address, storedRevision: draft.storedRevision, revision: draft.revision }, signal);
