@@ -10,7 +10,10 @@ test('the stop redacting card shows the credential label only', async () => {
   let rows = [{ id: keyId, label: 'Weather API key', last4: '9876' }];
   bindSecretCommands<Caller>(
     { register: (command) => { commands.set(command.info.id, command); } },
-    { secrets: { inventory: async () => rows } as unknown as SecretCommandPorts['secrets'] } as SecretCommandPorts,
+    {
+      secrets: { inventory: async () => rows } as unknown as SecretCommandPorts['secrets'],
+      cards: { answer: () => assert.fail('Redaction preview must not answer a credential card') },
+    } as SecretCommandPorts,
   );
   const caller = { actor: 'agent', origin: 'ai-run', scope: 'test', turn: 'test' } as Caller;
   const card = () => commands.get('secrets.set_redact_in_chat')!.prepare({ id: keyId, expectedRevision: 1, on: false }, caller).approval!();
