@@ -183,7 +183,7 @@ test('Browser status selects connected AINSEP and does not confuse an absent com
     try {
       await decoy.turn(async (turn) => {
         assert.deepEqual(await subject(turn).get('browser.control_status'), { provider: 'none', status: 'unavailable',
-          reason: 'AINSEP, the browser for this engine, and the DIFM built-in browser were unavailable for this turn.' });
+          reason: 'AINSEP, the browser for this engine, and the Do It For Me built-in browser were unavailable for this turn.' });
         assert(!(await turn.catalog()).some(({ name, available }) => available && name.startsWith('mcp__ainsep-browser__')));
       });
     } finally { await decoy.close(); }
