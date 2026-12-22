@@ -19,7 +19,14 @@ export function FileTabs({ useTHook = useT, tab, model, choose, tools }: {
   const { tabs, activeKey, show, close, reorder } = model;
   const count = tabs.length;
   useEffect(() => {
-    row.current?.querySelector('.difm-file-tabs .is-active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const reveal = () => row.current?.querySelector('.difm-file-tabs .is-active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    reveal();
+    // The strip narrows when the assistant opens or the window shrinks; keep the shown file's tab in view.
+    const strip = row.current?.querySelector('.difm-file-tabs');
+    if (!strip || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(reveal);
+    observer.observe(strip);
+    return () => observer.disconnect();
   }, [activeKey, count, tab]);
   return <div className="difm-folders-tabs" ref={row}>
     <TabStrip className="difm-workspace-tabs" ariaLabel={t('Folders workspace')} activeTabId={tab} onReorder={() => undefined}
