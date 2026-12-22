@@ -7,6 +7,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { test, type TestContext } from 'node:test';
 import { passwordExportName } from '../contracts/downloads.ts';
+import { migrateAppStorage } from './app-storage-migrations.ts';
 import { bindLibraryFileActions } from './composition/bridges/library-files.ts';
 import { createDownloadReceipts, maxDownloadLoadBytes } from './download-receipts.ts';
 import { bindDownloads, trackDownload } from './downloads.ts';
@@ -17,11 +18,13 @@ async function fixture(t: TestContext) {
   const open: DatabaseSync[] = [];
   t.after(async () => { for (const db of open) db.close(); await rm(directory, { recursive: true, force: true }); });
   // A new database handle and new services stand in for an app restart.
-  const start = () => {
-    const db = new DatabaseSync(path.join(directory, 'app.db'));
+  const start = async (options: Pick<Parameters<typeof createDownloadReceipts>[0], 'hash' | 'waitMs'> = {}) => {
+    const appFile = path.join(directory, 'app.db');
+    const db = new DatabaseSync(appFile);
     open.push(db);
+    await migrateAppStorage({ db, file: appFile });
     const revealed: string[] = [];
-    const store = createDownloadReceipts({ db, identify: async () => ({ mime: 'text/plain' }), report: (error) => errors.push(error) });
+    const store = createDownloadReceipts({ db, identify: async () => ({ mime: 'text/plain' }), report: (error) => errors.push(error), ...options });
     const downloads = bindDownloads({ directory, reveal: () => {}, changed: () => {},
       openFolder: async (folder) => { revealed.push(folder); return ''; } });
     downloads.bindReceipts(store);
@@ -54,12 +57,12 @@ function track(downloads: ReturnType<typeof bindDownloads>, fake: ReturnType<typ
 
 test('receipts, the latest folder and the verified bytes survive a restart', async (t) => {
   const { directory, errors, start, file } = await fixture(t);
-  const first = start();
+  const first = await start();
   track(first.downloads, item(await file('notes.txt'), 'completed'));
   await first.store.settled();
   const id = first.downloads.latest()!.id;
 
-  const second = start();
+  const second = await start();
   assert.deepEqual(second.store.list(10).map(({ id, name, size, available }) => ({ id, name, size, available })),
     [{ id, name: 'notes.txt', size: 18, available: true }]);
   assert.equal((await second.store.load({ id })).bytes.toString(), 'synthetic download');
@@ -71,7 +74,7 @@ test('receipts, the latest folder and the verified bytes survive a restart', asy
 
 test('only completed downloads are recorded, never their address or a password export', async (t) => {
   const { start, file } = await fixture(t);
-  const { db, store, downloads } = start();
+  const { db, store, downloads } = await start();
   track(downloads, item(await file('cancelled.txt'), 'cancelled'));
   track(downloads, item(await file('broken.txt'), 'interrupted'));
   track(downloads, item(await file(passwordExportName), 'completed'));
@@ -84,7 +87,7 @@ test('only completed downloads are recorded, never their address or a password e
 
 test('a changed, grown, moved, unknown or oversized download is refused', async (t) => {
   const { start, file } = await fixture(t);
-  const { store } = start();
+  const { store } = await start();
   const record = async (name: string, text?: string) => {
     const id = randomUUID();
     const target = await file(name, text);
@@ -109,7 +112,7 @@ test('a changed, grown, moved, unknown or oversized download is refused', async 
 
 test('only the newest 200 receipts are kept and pruning leaves the files', async (t) => {
   const { errors, start, file } = await fixture(t);
-  const { store, db } = start();
+  const { store, db } = await start();
   const targets: string[] = [];
   const ids: string[] = [];
   for (let index = 0; index < 202; index++) {
@@ -128,7 +131,7 @@ test('only the newest 200 receipts are kept and pruning leaves the files', async
 
 test('a file that cannot be hashed is reported and the download stays usable', async (t) => {
   const { directory, errors, start } = await fixture(t);
-  const { store, downloads } = start();
+  const { store, downloads } = await start();
   const missing = path.join(directory, 'gone.txt');
   downloads.completed(missing);
   await store.settled();
@@ -139,7 +142,7 @@ test('a file that cannot be hashed is reported and the download stays usable', a
 
 test('import by receipt saves the exact downloaded bytes and refuses a changed file', async (t) => {
   const { start, file } = await fixture(t);
-  const { store, downloads } = start();
+  const { store, downloads } = await start();
   const target = await file('invoice.txt', 'synthetic invoice');
   const { id } = downloads.completed(target);
   await store.settled();
@@ -160,4 +163,15 @@ test('import by receipt saves the exact downloaded bytes and refuses a changed f
   assert.equal(refused.imported, 0);
   assert.match(refused.failed[0]!.message, /changed after it was downloaded/u);
   assert.equal(staged.length, 1);
+});
+
+test('listing does not wait for a hash that never finishes', async (t) => {
+  const { start, file } = await fixture(t);
+  const hash = (target: string) => target.endsWith('stuck.bin')
+    ? new Promise<never>(() => {}) : Promise.resolve({ size: 18, sha256: 'a'.repeat(64), head: Buffer.alloc(0) });
+  const { store, downloads } = await start({ hash, waitMs: 50 });
+  downloads.completed(await file('stuck.bin'));
+  downloads.completed(await file('later.txt'));
+  assert.equal(await store.recorded(), false);
+  assert.deepEqual(store.list(10).map(({ name }) => name), ['later.txt']);
 });

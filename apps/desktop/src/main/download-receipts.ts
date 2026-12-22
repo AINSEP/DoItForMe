@@ -16,16 +16,15 @@ export type DownloadedFile = { name: string; mime: string; size: number; bytes: 
 export const maxDownloadLoadBytes = 25 * 1024 * 1024;
 const retained = 200;
 const headBytes = 4100;
+const listWaitMs = 2_000;
 const columns = 'id, path, name, mime, size, sha256, source, completed_at AS completedAt';
 const newest = 'ORDER BY completed_at DESC, rowid DESC';
 
-const migration = `CREATE TABLE IF NOT EXISTS download_receipts (
-  id TEXT NOT NULL PRIMARY KEY, path TEXT NOT NULL, name TEXT NOT NULL, mime TEXT NOT NULL,
-  size INTEGER NOT NULL CHECK (size >= 0), sha256 TEXT NOT NULL CHECK (length(sha256) = 64),
-  source TEXT NOT NULL CHECK (source IN ('browser', 'export')), completed_at INTEGER NOT NULL) STRICT`;
-
 type Identify = (input: { name: string; head: Uint8Array }) => Promise<{ mime: string }>;
-type Ports = { db: DatabaseSync; identify: Identify; report(error: unknown): void; now?: () => number };
+type Ports = {
+  db: DatabaseSync; identify: Identify; report(error: unknown): void; now?: () => number;
+  hash?: typeof fingerprint; waitMs?: number;
+};
 
 async function fingerprint(file: string) {
   const hash = createHash('sha256');
@@ -74,13 +73,15 @@ function present({ path: file, size }: DownloadReceipt) {
   return Boolean(stat?.isFile() && stat.size === size);
 }
 
-export function createDownloadReceipts({ db, identify, report, now = Date.now }: Ports) {
-  db.exec(migration);
+/** The table is step 0006 of the app storage ledger, which runs before any service starts. */
+export function createDownloadReceipts({ db, identify, report, now = Date.now, hash = fingerprint, waitMs = listWaitMs }: Ports) {
   const insert = db.prepare('INSERT OR REPLACE INTO download_receipts (id, path, name, mime, size, sha256, source, completed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
   const prune = db.prepare(`DELETE FROM download_receipts WHERE id NOT IN (SELECT id FROM download_receipts ${newest} LIMIT ${retained})`);
-  let pending: Promise<void> = Promise.resolve();
+  const pending = new Set<Promise<void>>();
+  let lastCompletedAt = 0;
+  const settled = async () => { await Promise.all(pending); };
   const save = async ({ id, file, source, completedAt }: { id: string; file: string; source: DownloadCategory; completedAt: number }) => {
-    const { size, sha256, head } = await fingerprint(file);
+    const { size, sha256, head } = await hash(file);
     const name = path.basename(file);
     const { mime } = await identify({ name, head });
     insert.run(id, file, name, mime, size, sha256, source, completedAt);
@@ -93,12 +94,19 @@ export function createDownloadReceipts({ db, identify, report, now = Date.now }:
     return receipt;
   };
   return {
-    /** Hashing runs after the caller returns. One file at a time, in completion order. */
+    /** Hashing runs after the caller returns. A slow or stuck file does not hold back later ones. */
     record: (input: { id: string; file: string; source: DownloadCategory }) => {
-      const completedAt = now();
-      pending = pending.then(() => save({ ...input, completedAt })).catch(report);
+      // Strictly increasing, so the list keeps completion order whichever hash ends first.
+      const completedAt = lastCompletedAt = Math.max(now(), lastCompletedAt + 1);
+      const task: Promise<void> = save({ ...input, completedAt }).catch(report).finally(() => pending.delete(task));
+      pending.add(task);
     },
-    settled: () => pending,
+    settled,
+    /** Waits briefly for hashing. False means a download is still being recorded. */
+    recorded: () => new Promise<boolean>((resolve) => {
+      const timer = setTimeout(() => resolve(false), waitMs);
+      void settled().then(() => { clearTimeout(timer); resolve(true); });
+    }),
     find, require,
     latest: () => db.prepare(`SELECT ${columns} FROM download_receipts ${newest} LIMIT 1`).get() as DownloadReceipt | undefined,
     list: (limit: number) => (db.prepare(`SELECT ${columns} FROM download_receipts ${newest} LIMIT ?`).all(limit) as DownloadReceipt[])

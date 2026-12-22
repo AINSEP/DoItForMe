@@ -17,11 +17,13 @@ export function bindDownloadCommands({ registry, setDownloadReader }: DesktopCom
   });
   registry.register({
     ...command({ id: 'files.list_downloads', risk: 'read', input: z.strictObject({ limit: z.number().int().min(1).max(50).optional() }), output: jsonOutput,
-      description: 'List recent completed desktop downloads, newest first, including ones from before a restart.\nUse when: the user asks what was downloaded, or wants to use a file they downloaded or exported earlier.\nDon\'t use when: searching Library files — use library.search or files.search instead.\nArguments: optional limit (1 to 50, default 20).\nReturns: an array of receipts with id, name, type, size in bytes, downloadedAt, source (browser or export) and available (false when the file was moved, removed or changed size). Add one to the Library with files.import and its receipt id.\nSide effects: none.\nFails when: downloads are unavailable in browser mode.\nKeywords: recent downloads, download history, downloaded file. Example requests: "What did I download today?"; "Add the PDF I just downloaded to my files".',
+      description: 'List recent completed desktop downloads, newest first, including ones from before a restart.\nUse when: the user asks what was downloaded, or wants to use a file they downloaded or exported earlier.\nDon\'t use when: searching Library files — use library.search or files.search instead.\nArguments: optional limit (1 to 50, default 20).\nReturns: downloads, an array of receipts with id, name, type, size in bytes, downloadedAt, source (browser or export) and available (false when the file was moved, removed or changed size), plus note when a download is still being recorded. Add one to the Library with files.import and its receipt id.\nSide effects: none.\nFails when: downloads are unavailable in browser mode.\nKeywords: recent downloads, download history, downloaded file. Example requests: "What did I download today?"; "Add the PDF I just downloaded to my files".',
       apply: async ({ limit }) => {
         if (!downloads) throw new CommandRefusal('INPUT', 'Download history is available in the desktop app.');
-        await downloads.receipts().settled();
-        return downloads.receipts().list(limit ?? 20);
+        const complete = await downloads.receipts().recorded();
+        const receipts = downloads.receipts().list(limit ?? 20);
+        return complete ? { downloads: receipts }
+          : { downloads: receipts, note: 'A download is still being recorded. List again shortly to include it.' };
       },
     }),
     available: () => Boolean(downloads),
