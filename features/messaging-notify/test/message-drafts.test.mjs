@@ -30,7 +30,7 @@ function fixture({ sendResult = { status: 'sent', messageId: '1' }, onApprove } 
   });
   const context = { run: { id: 'run' }, principal: { id: 'desktop-operator' }, signal: new AbortController().signal };
   const caller = { actor: 'agent', kind: 'agent', tool: { context } };
-  const run = async (id, input) => (await commands.find((entry) => entry.id === `messaging.draft.${id}`).prepare(input, caller).apply()).output;
+  const run = async (id, input) => (await commands.find((entry) => entry.info.id === `messaging.draft.${id}`).prepare(input, caller).apply()).output;
   const create = () => run('create', { channel: 'telegram', text: 'Running late' });
   return { db, log, state, run, create };
 }
