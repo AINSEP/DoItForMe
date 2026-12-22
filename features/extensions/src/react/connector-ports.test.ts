@@ -52,7 +52,7 @@ it('signs in to a pasted address that requires it, and reports needs_auth when t
   const result = await installer.connect({ url: 'https://tools.example.org/mcp' });
   assert.equal(result.status, 'needs_auth');
   assert.deepEqual(signIns, ['source-1']);
-  assert.equal(messages.length, 1);
+  assert.deepEqual(messages.map(Boolean), [false, true], 'clears the old message, then shows one reason');
   assert.equal((await installer.list())[0]?.status, 'needs_auth');
 });
 

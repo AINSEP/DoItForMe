@@ -30,7 +30,8 @@ async function mount(t: TestContext, status: () => Status) {
     window.close();
   });
   const render = async (runStreaming: boolean) => {
-    const props = { ui, runStreaming, events: [{ kind: 'ext', name: 'mcp-ui', data: pending }] } as unknown as ComponentProps<typeof ChatSecretCard>;
+    // The chat passes each event's `data`, not the event around it.
+    const props = { ui, runStreaming, events: [pending] } as unknown as ComponentProps<typeof ChatSecretCard>;
     await act(async () => root.render(<ChatSecretCard {...props} />));
   };
   return { container, render, input: () => container.querySelector<HTMLInputElement>('input[name="token"]') };
