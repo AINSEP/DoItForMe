@@ -1,15 +1,13 @@
 import { CommandRefusal, type ApprovalPreview } from '@difm/commands';
 import { redactSecrets, type DesktopSchedule, type DesktopScheduleInput, type ScheduleContext } from '@difm/contracts';
+import type { SentDelivery } from '../adapters/schedule/ports.ts';
 
 type Row = { label: string; value: string };
 type Targets = ScheduleContext['deliveryTargets'];
 export type ScheduleCardPorts = { deliveryTargets: () => Targets };
 
-const safe = (input: string) => redactSecrets({ input });
-export const cardText = (input: string) => {
-  const text = safe(input);
-  return text.length > 2000 ? text.slice(0, 2000) + '…' : text;
-};
+/** Cards are redacted but never shortened: the person is approving all of the text. */
+export const cardText = (input: string) => redactSecrets({ input });
 
 function jobRow(job: DesktopScheduleInput['job']): Row {
   switch (job.handler) {
@@ -31,15 +29,16 @@ function destination(delivery: DesktopScheduleInput['delivery'], targets: Target
 /** The card for starting or resuming a saved schedule or watch: its name, its job and where results go. */
 export function scheduleCard(ports: ScheduleCardPorts, schedule: DesktopSchedule, confirmLabel: string, extra: Row[] = []): ApprovalPreview {
   const targets = schedule.delivery?.kind === 'channel' ? ports.deliveryTargets() : [];
-  return { title: confirmLabel, confirmLabel, detail: safe(schedule.name), rows: [
+  return { title: confirmLabel, confirmLabel, detail: cardText(schedule.name), rows: [
     jobRow(schedule.job), { label: 'Delivers to', value: destination(schedule.delivery, targets) }, ...extra,
   ] };
 }
 
 /** A retry resends a stored message, so the card shows that message and destination, not the schedule's current ones. */
-export function retryCard(sent: { title: string; body: string; label: string } | undefined): ApprovalPreview {
+export function retryCard(sent: SentDelivery | undefined): ApprovalPreview {
   if (!sent) throw new CommandRefusal('INPUT', 'This delivery is no longer available.');
-  return { title: 'Retry delivery', confirmLabel: 'Retry delivery', detail: safe(sent.title), rows: [
-    { label: 'Delivers to', value: safe(sent.label) }, { label: 'Message', value: cardText(sent.body) },
+  return { title: 'Retry delivery', confirmLabel: 'Retry delivery', detail: cardText(sent.title ?? 'Scheduled delivery'), rows: [
+    { label: 'Delivers to', value: cardText(sent.label ?? 'Destination not recorded') },
+    { label: 'Message', value: cardText(sent.body ?? 'Message not recorded') },
   ] };
 }

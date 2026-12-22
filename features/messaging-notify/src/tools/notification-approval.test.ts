@@ -12,6 +12,8 @@ test('the notification retry card names the notification and refuses a removed o
   const preview = await card();
   assert.equal(preview.detail, 'Backup finished');
   assert.deepEqual(preview.rows, [{ label: 'Delivers to', value: 'Desktop notification' }, { label: 'Message', value: 'All files copied.' }]);
+  entry = { title: 'Long report', body: 'word '.repeat(600) + 'the very last words' };
+  assert.ok((await card()).rows?.[1]?.value.endsWith('the very last words'));
   entry = undefined;
   await assert.rejects(async () => card(), /Notification not found\./u);
 });

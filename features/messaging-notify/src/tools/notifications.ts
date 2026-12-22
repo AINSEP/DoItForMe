@@ -60,7 +60,7 @@ function notificationDeliveryCommands(notifications: Notifications) {
     if (!entry) throw new CommandRefusal('INPUT', 'Notification not found.');
     return { title: 'Retry delivery', confirmLabel: 'Retry delivery', detail: redactSecrets({ input: entry.title }), rows: [
       { label: 'Delivers to', value: 'Desktop notification' },
-      { label: 'Message', value: redactSecrets({ input: entry.body }).slice(0, 2000) },
+      { label: 'Message', value: redactSecrets({ input: entry.body }) },
     ] };
   };
   return [

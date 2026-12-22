@@ -29,6 +29,18 @@ test('a retry card shows the stored message and destination, and refuses when it
   assert.throws(() => retryCard(undefined), /This delivery is no longer available\./u);
 });
 
+test('a retry card keeps the end of a long message', () => {
+  const body = 'word '.repeat(600) + 'the very last words';
+  const card = retryCard({ title: 'Release notes', body, label: 'Telegram' });
+  assert.ok(card.rows?.[1]?.value.endsWith('the very last words'));
+});
+
+test('a retry card for a stored row without a destination or message says so', () => {
+  const card = retryCard({ title: null, body: null, label: null });
+  assert.equal(card.detail, 'Scheduled delivery');
+  assert.deepEqual(card.rows, [{ label: 'Delivers to', value: 'Destination not recorded' }, { label: 'Message', value: 'Message not recorded' }]);
+});
+
 test('watch approval cards name the watch and refuse a removed one', async () => {
   const commands = new Map<string, TaskCommand>();
   type Schedules = Parameters<typeof registerWatchCommands>[1];

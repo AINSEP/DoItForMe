@@ -4,6 +4,7 @@ import { redactSecrets } from '../../../contracts/redaction.ts';
 import type { WatchPost } from '../../../contracts/watches.ts';
 import type { DesktopNotification } from '../../../contracts/notifications.ts';
 import type { DesktopSchedule, ScheduleDelivery, ScheduleHistory } from '../../../contracts/schedules.ts';
+import type { SentDelivery } from '@difm/tasks/adapters';
 import type { createDesktopNotifications } from './messaging-resources.ts';
 
 type Delivery = NonNullable<ScheduleHistory['delivery']>;
@@ -41,7 +42,7 @@ function bindSentMessage(db: DatabaseSync) {
     SELECT json_extract(event, '$.title') AS title, json_extract(event, '$.body') AS body,
       json_extract(event, '$.scheduleDelivery.label') AS label FROM notifications_events WHERE id = ?
   `);
-  return ({ id }: { id: string }) => sent.get(eventId({ id })) as { title: string; body: string; label: string } | undefined;
+  return ({ id }: { id: string }) => sent.get(eventId({ id })) as SentDelivery | undefined;
 }
 
 export function bindScheduleDelivery({ db, notifications }: { db: DatabaseSync; notifications: Notifications }) {
