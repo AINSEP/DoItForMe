@@ -9,7 +9,8 @@ import { ScheduleNotificationRun } from './ScheduleNotificationRun.tsx';
 import { useScheduleHistory } from './history.ts';
 import { RecipePicker, RecipeTag, savedRecipeTitle } from './RecipePicker.tsx';
 import { ScheduleEditor } from './editor.tsx';
-import { ChatPins, Proposals, repeat, RunStatus, when } from './panels.tsx';
+import { ChatPins, Proposals, RunStatus } from './panels.tsx';
+import { repeat, when } from './timing-text.ts';
 import './schedules.css';
 
 const emptyContext: ScheduleContext = { templates: [], engines: [], readers: [], chats: [], deliveryTargets: [] };
