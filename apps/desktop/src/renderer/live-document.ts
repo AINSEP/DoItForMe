@@ -48,12 +48,12 @@ async function runOperation(token: string, operation: TimedLiveDocumentOperation
   return { type: 'reply', token, snapshot: snapshot ?? null };
 }
 
-export async function answerLiveDocument({ token, bridge, editorHash, signal }: {
-  token: string; bridge: ChatBridge; editorHash: string; signal: AbortSignal;
+export async function answerLiveDocument({ token, runId, bridge, editorHash, signal }: {
+  token: string; runId?: string; bridge: ChatBridge; editorHash: string; signal: AbortSignal;
 }) {
   const exchange = bridge.liveDocument;
   if (!exchange) return;
-  const operation = await exchange({ type: 'read', token });
+  const operation = await exchange({ type: 'read', token, runId });
   if (!operation) return;
   if (signal.aborted || Date.now() >= operation.expiresAt) return;
   let reply: LiveDocumentCall;
@@ -62,5 +62,5 @@ export async function answerLiveDocument({ token, bridge, editorHash, signal }: 
   } catch (error) {
     reply = { type: 'failed', token, error: (error instanceof Error ? error.message : 'The editor operation failed.').slice(0, 1000) };
   }
-  if (!signal.aborted && Date.now() < operation.expiresAt) await exchange(reply);
+  if (!signal.aborted && Date.now() < operation.expiresAt) await exchange({ ...reply, runId });
 }

@@ -126,14 +126,14 @@ function startInput({ input, threadId, copy }: { input: StartRunInput; threadId:
   };
 }
 
-type LiveDocumentSlot = (input: { token: string; editorHash: string; signal: AbortSignal }) => Promise<void>;
+type LiveDocumentSlot = (input: { token: string; runId: string; editorHash: string; signal: AbortSignal }) => Promise<void>;
 type DeliveryError = (error: unknown) => void;
 
-function deliverLiveDocument({ event, answer, editorHash, signal, failed }: {
-  event: AGUIEvent; answer?: LiveDocumentSlot; editorHash: string; signal: AbortSignal; failed?: DeliveryError;
+function deliverLiveDocument({ event, answer, runId, editorHash, signal, failed }: {
+  event: AGUIEvent; answer?: LiveDocumentSlot; runId: string; editorHash: string; signal: AbortSignal; failed?: DeliveryError;
 }) {
   if (event.type === EventType.CUSTOM && event.name === liveDocumentEvent && typeof event.value === 'string') {
-    void answer?.({ token: event.value, editorHash, signal }).catch((error: unknown) => { failed?.(error); });
+    void answer?.({ token: event.value, runId, editorHash, signal }).catch((error: unknown) => { failed?.(error); });
   }
 }
 
@@ -168,7 +168,8 @@ function observeSegment({ bridge, wire, signal, handlers, t, observeReply, answe
     observe: ({ event: raw }) => {
       if (signal.aborted) return;
       const event = raw as AGUIEvent;
-      deliverLiveDocument({ event, answer, editorHash, signal, failed });
+      // A follow-on segment reads the run its parent started.
+      deliverLiveDocument({ event, answer, runId: wire.parentRunId ?? wire.runId, editorHash, signal, failed });
       observeReply?.(event);
       if (event.type === EventType.RUN_ERROR && event.code === 'abort') {
         handlers.onCheckpoint?.({ id: wire.runId, role: 'assistant', content: '', runStatus: 'canceled' });

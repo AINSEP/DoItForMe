@@ -231,7 +231,8 @@ function clipboardReview(caller: CommandCaller | undefined, approveActive: Activ
   const scope = caller?.chatScope;
   if (scope?.approveInChat) return scope.approveInChat;
   if (scope?.libraryChatId) return async () => false;
-  return approveActive;
+  if (caller?.actor !== 'agent') return approveActive;
+  return (proposal) => approveActive(proposal, caller.turn);
 }
 
 // Starting control and granting apps stay owner-only in Agent Plugins; stopping and reading the audit are open to chat.

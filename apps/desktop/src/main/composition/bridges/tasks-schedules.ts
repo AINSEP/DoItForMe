@@ -12,17 +12,17 @@ import { bindScheduleDelivery } from './tasks-notifications.ts';
 import { liveRecord, type TrashService, registerTrashTable } from './admin-storage.ts';
 
 type Ports = Omit<Parameters<typeof createSchedules>[0], 'trash' | 'chats' | 'createDelivery' | 'readWeb'> & {
-  chats: ChatDatabasePorts; trash: TrashService; protectedChat: () => string | undefined;
+  chats: ChatDatabasePorts; trash: TrashService; protectedChatss: () => string[];
   notifications: Parameters<typeof bindScheduleDelivery>[0]['notifications'];
 };
 
 /** The app binds the protected chat history, notification outbox, public web and Trash policies. */
-export function createDesktopSchedules({ chats, trash, notifications, protectedChat, ...ports }: Ports): ReturnType<typeof createSchedules> {
+export function createDesktopSchedules({ chats, trash, notifications, protectedChats, ...ports }: Ports): ReturnType<typeof createSchedules> {
   const { db } = ports;
   return createSchedules({ ...ports, readWeb: bindPublicWeb(createNodeGuardedHttpPorts({})), createDelivery: () => bindScheduleDelivery({ db, notifications }),
     chats: {
       pinning: { list: chats.pinning.list, setPinned: async (input) => Boolean(await chats.pinning.setPinned(input)) },
-      retention: (runId) => bindDesktopChatRetention({ db: chats.db, protectedChat, trash, runId }),
+      retention: (runId) => bindDesktopChatRetention({ db: chats.db, protectedChats, trash, runId }),
     },
     trash: {
       live: liveRecord('schedule', 'scheduler_schedules.id'),
@@ -33,11 +33,11 @@ export function createDesktopSchedules({ chats, trash, notifications, protectedC
   });
 }
 
-export function bindDesktopChatRetention({ db, protectedChat, trash, runId }: {
-  db: DatabaseSync; protectedChat: () => string | undefined; trash: Pick<TrashService, 'move'>; runId: string;
+export function bindDesktopChatRetention({ db, protectedChats, trash, runId }: {
+  db: DatabaseSync; protectedChatss: () => string[]; trash: Pick<TrashService, 'move'>; runId: string;
 }) {
   return bindChatRetention({
-    db, protectedChat, owner: chatOwner, liveChat: liveRecord('chat', 'c.id'),
+    db, protectedChats, owner: chatOwner, liveChat: liveRecord('chat', 'c.id'),
     moveToTrash: (id) => { trash.move('chat', [id], { actor: 'system', turn: runId }); },
   });
 }

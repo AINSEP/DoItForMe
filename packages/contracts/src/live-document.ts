@@ -10,18 +10,20 @@ export const docSelection = z.strictObject({ from: z.number().int().nonnegative(
 
 const html = z.string().max(4_000_000);
 const token = z.uuid();
+// Names the reply that asked, so several replying chats never share an editor exchange.
+const runId = z.string().min(1).max(200).optional();
 export const maxDeckExportBytes = 64 * 1024 * 1024;
 const snapshot = z.strictObject({
   revision: editorRevision, storedRevision: editorRevision, dirty: z.boolean(), html, selection: docSelection.optional(),
 });
 export const liveDocumentCall = z.discriminatedUnion('type', [
-  z.strictObject({ type: z.literal('read'), token }),
-  z.strictObject({ type: z.literal('reply'), token, snapshot: snapshot.nullable() }),
-  z.strictObject({ type: z.literal('saved'), token, storedRevision: editorRevision }),
-  z.strictObject({ type: z.literal('exported'), token, bytes: z.instanceof(Uint8Array)
+  z.strictObject({ type: z.literal('read'), token, runId }),
+  z.strictObject({ type: z.literal('reply'), token, runId, snapshot: snapshot.nullable() }),
+  z.strictObject({ type: z.literal('saved'), token, runId, storedRevision: editorRevision }),
+  z.strictObject({ type: z.literal('exported'), token, runId, bytes: z.instanceof(Uint8Array)
     .refine((bytes) => bytes.byteLength > 0 && bytes.byteLength <= maxDeckExportBytes, 'The slide export exceeds its file size limit.') }),
-  z.strictObject({ type: z.literal('failed'), token, error: z.string().max(1000) }),
-  z.strictObject({ type: z.literal('page-reply'), token, result: z.unknown(), snapshot: pageContextSnapshot.optional() }),
+  z.strictObject({ type: z.literal('failed'), token, runId, error: z.string().max(1000) }),
+  z.strictObject({ type: z.literal('page-reply'), token, runId, result: z.unknown(), snapshot: pageContextSnapshot.optional() }),
 ]);
 export type LiveDocumentCall = z.infer<typeof liveDocumentCall>;
 export type LiveDocumentSnapshot = z.infer<typeof snapshot>;

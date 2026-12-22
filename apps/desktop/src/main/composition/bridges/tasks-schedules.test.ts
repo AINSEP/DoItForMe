@@ -33,10 +33,10 @@ test('chat retention moves the oldest eligible chat to Trash and preserves its e
     seedChats({ db });
     const entries: string[] = [];
     const trash = createTrashService({ db, retention: () => 30, changed: () => {} });
-    const protectedChat = () => 'protected';
-    bindChatTrash({ db, trash, changed: () => {}, protectedChat });
+    const protectedChats = () => ['protected'];
+    bindChatTrash({ db, trash, changed: () => {}, protectedChats });
     const result = await runChatRetention({ thresholdBytes: 1,
-      chats: bindDesktopChatRetention({ db, protectedChat, trash, runId: 'retention-run' }),
+      chats: bindDesktopChatRetention({ db, protectedChats, trash, runId: 'retention-run' }),
       context: {
         runId: 'retention-run', scheduleId: 'schedule', signal: new AbortController().signal,
         limits: { timeMs: 1000, tokens: 0, costMicros: 0 }, reserve: () => {}, check: () => {},

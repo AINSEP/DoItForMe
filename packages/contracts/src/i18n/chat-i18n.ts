@@ -1,5 +1,8 @@
 export const chatEs = {
   'Another approval is waiting in chat.': 'Hay otra aprobación pendiente en el chat.',
+  'The assistant is still finishing the previous reply.': 'El asistente todavía está terminando la respuesta anterior.',
+  'Four chats are already replying. Wait for one to finish or stop one.': 'Ya hay cuatro chats respondiendo. Espera a que uno termine o detén uno.',
+  'More than one chat is replying. Reopen this chat and try again.': 'Hay más de un chat respondiendo. Vuelve a abrir este chat e inténtalo de nuevo.',
   'Approval waiting in chat': 'Aprobación pendiente en el chat',
   'Open the approval in chat': 'Abrir la aprobación en el chat',
   'Run again': 'Volver a ejecutar',
