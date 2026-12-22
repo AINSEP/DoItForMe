@@ -1,3 +1,4 @@
+import type { EditorTranslate } from './presentation-types.js';
 import { useEffect, useId, useRef, useState, type ComponentProps, type ComponentType, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useEditorState, type Editor } from '@tiptap/react';
@@ -78,21 +79,9 @@ function LinkFields({ editor }: { editor: Editor }) {
 const fonts = ['Arial', 'Calibri', 'Cambria', 'Georgia', 'Helvetica', 'Verdana', 'Courier New', 'Times New Roman'];
 const aligns = [['left', AlignLeftIcon], ['center', AlignCenterIcon], ['right', AlignRightIcon], ['justify', AlignJustifyIcon]] as const;
 
-function FontSizeButtons({ editor, Glyph, useEditorStateHook = useEditorState }: {
-  editor: Editor; Glyph: EditorIcon; useEditorStateHook?: typeof useEditorState;
+function Styles({ editor, Glyph, sizeControls }: {
+  editor: Editor; Glyph: EditorIcon; sizeControls: 'inline' | 'hidden' | 'overflow';
 }) {
-  const current = useEditorStateHook({ editor, selector: ({ editor: active }) => active.getAttributes('typeface')['size'] as string | null });
-  const resize = (change: number) => {
-    const size = Math.min(96, Math.max(8, (Number.parseInt(current ?? '12', 10) || 12) + change));
-    editor.chain().focus().setMark('typeface', { size: size + 'pt' }).run();
-  };
-  return <>
-    <ToolButton label="Decrease font size" icon={<Glyph name="font-size-2" />} onClick={() => resize(-1)} />
-    <ToolButton label="Increase font size" icon={<Glyph name="font-size" />} onClick={() => resize(1)} />
-  </>;
-}
-
-function Styles({ editor, Glyph, narrow }: { editor: Editor; Glyph: EditorIcon; narrow: boolean }) {
   const state = useEditorState({ editor, selector: ({ editor: current }) => ({
     font: current.getAttributes('typeface')['font'] as string | null,
     size: current.getAttributes('typeface')['size'] as string | null,
@@ -102,6 +91,15 @@ function Styles({ editor, Glyph, narrow }: { editor: Editor; Glyph: EditorIcon; 
   }) });
   const update = (attributes: Record<string, string | number>) =>
     editor.chain().focus().updateAttributes('paragraph', attributes).updateAttributes('heading', attributes).run();
+  const resize = (change: number) => {
+    const size = Math.min(96, Math.max(8, (Number.parseInt(state.size ?? '12', 10) || 12) + change));
+    editor.chain().focus().setMark('typeface', { size: size + 'pt' }).run();
+  };
+  const sizeButtons = <>
+    <ToolButton label="Decrease font size" icon={<Glyph name="font-size-2" />} onClick={() => resize(-1)} />
+    <ToolButton label="Increase font size" icon={<Glyph name="font-size" />} onClick={() => resize(1)} />
+  </>;
+  if (sizeControls === 'overflow') return sizeButtons;
   return <>
     <ToolMenu label="Font and size" icon={<span className="difm-font-icon">Aa</span>}>
       <div className="difm-simple-fields">
@@ -113,7 +111,7 @@ function Styles({ editor, Glyph, narrow }: { editor: Editor; Glyph: EditorIcon; 
         </select></label>
       </div>
     </ToolMenu>
-    {!narrow && <FontSizeButtons editor={editor} Glyph={Glyph} />}
+    {sizeControls === 'inline' && sizeButtons}
     <ToolMenu label="Alignment" icon={<AlignLeftIcon />}>
       {aligns.map(([align, Icon]) => <button key={align} type="button" data-close-menu aria-pressed={(state.align ?? 'left') === align}
         onMouseDown={(event) => event.preventDefault()} onClick={() => editor.chain().focus().updateAttributes('paragraph', { align }).updateAttributes('heading', { align }).run()}>
@@ -243,13 +241,8 @@ function useCompactToolbar() {
   return { ref, compact: width < 965, narrow: width < 560 };
 }
 
-function ClearFormatting({ editor, Glyph }: { editor: Editor; Glyph: EditorIcon }) {
-  return <ToolButton label="Clear formatting" icon={<Glyph name="format-clear" />} onClick={() => editor.chain().focus().unsetAllMarks().clearNodes()
-    .updateAttributes('paragraph', { align: null, spacing: null, indent: 0, paragraphStyle: null }).run()} />;
-}
-
-export function SimpleToolbar({ editor, images, upload, Glyph, extras }: {
-  editor: Editor; images: readonly EditorImage[]; upload: () => void; Glyph: EditorIcon; extras: ReactNode;
+export function SimpleToolbar({ editor, images, upload, Glyph, extras, t }: {
+  editor: Editor; images: readonly EditorImage[]; upload: () => void; Glyph: EditorIcon; extras: ReactNode; t: EditorTranslate;
 }) {
   const state = useEditorState({ editor, selector: ({ editor }) => ({ undo: editor.can().undo(), redo: editor.can().redo() }) });
   const actions = blockActions(editor);
@@ -267,15 +260,19 @@ export function SimpleToolbar({ editor, images, upload, Glyph, extras }: {
     <StructureMenu editor={editor} Glyph={Glyph} />
   </ToolbarGroup>;
   const tools = <ToolbarGroup aria-label="Document tools"><CommentMenu editor={editor} Glyph={Glyph} />{extras}</ToolbarGroup>;
-  const rare = narrow && <ToolbarGroup aria-label="More formatting">
-    <MarkButtons editor={editor} from={3} /><FontSizeButtons editor={editor} Glyph={Glyph} /><ClearFormatting editor={editor} Glyph={Glyph} />
+  const clearFormatting = <ToolButton label="Clear formatting" icon={<Glyph name="format-clear" />} onClick={() => editor.chain().focus().unsetAllMarks().clearNodes()
+    .updateAttributes('paragraph', { align: null, spacing: null, indent: 0, paragraphStyle: null }).run()} />;
+  const rare = narrow && <ToolbarGroup aria-label={t('Formatting')}>
+    <MarkButtons editor={editor} from={3} />
+    <Styles editor={editor} Glyph={Glyph} sizeControls="overflow" />
+    {clearFormatting}
   </ToolbarGroup>;
   return <div ref={ref} className="difm-word-tools"><Toolbar>
     <ToolbarGroup aria-label="History">
       <ToolButton label="Undo" icon={<Undo2Icon />} disabled={!state.undo} onClick={() => editor.chain().focus().undo().run()} />
       <ToolButton label="Redo" icon={<Redo2Icon />} disabled={!state.redo} onClick={() => editor.chain().focus().redo().run()} />
       <PaintFormat editor={editor} Glyph={Glyph} />
-      {!narrow && <ClearFormatting editor={editor} Glyph={Glyph} />}
+      {!narrow && clearFormatting}
     </ToolbarGroup>
     <ToolbarGroup aria-label="Paragraph">
       <ToolMenu label="Paragraph style" icon={<HeadingIcon />}>
@@ -285,7 +282,7 @@ export function SimpleToolbar({ editor, images, upload, Glyph, extras }: {
       <ToolMenu label="Lists and blocks" icon={<ListIcon />}>
         {actions.filter(({ name }) => /list|nest/iu.test(name)).map((action) => <MenuAction key={action.name} {...action} />)}
       </ToolMenu>
-      <Styles editor={editor} Glyph={Glyph} narrow={narrow} />
+      <Styles editor={editor} Glyph={Glyph} sizeControls={narrow ? 'hidden' : 'inline'} />
     </ToolbarGroup>
     <ToolbarGroup aria-label="Text marks"><MarkButtons editor={editor} to={narrow ? 3 : undefined} /><ColorTools editor={editor} Glyph={Glyph} /></ToolbarGroup>
     {compact ? <ToolbarOverflow Glyph={Glyph}>{rare}{insert}{tools}</ToolbarOverflow> : <>{insert}{tools}</>}
