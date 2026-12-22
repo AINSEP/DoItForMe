@@ -35,3 +35,10 @@ export function reviewReference({ id }: { id: string }) {
 export const channelAttachmentTypes = ['application/pdf', 'text/csv', 'image/png'] as const;
 export const maxChannelAttachmentBytes = 262_500;
 export const maxMessageAttachments = 3;
+
+/** A saved chat message. Saving one sends nothing; sending needs the approval card for this id and revision. */
+export type MessageDraftState = 'draft' | 'sending' | 'sent' | 'unknown' | 'cancelled';
+export type MessageDraftView = {
+  id: string; channel: string; text: string; files: { id: string; name: string; type: string; size: number }[];
+  revision: number; state: MessageDraftState; updatedAt: string;
+};

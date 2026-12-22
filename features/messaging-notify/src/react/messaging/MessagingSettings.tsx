@@ -2,13 +2,11 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { MessagingAction, MessagingChannelView, MessagingSettings as Status } from '@difm/contracts';
 import type { MessagingControls, MessagingUi } from '../ports.ts';
 import { ChannelSetupHelp } from './ChannelSetupHelp.tsx';
+import { MessageDrafts } from './MessageDrafts.tsx';
+import { messagingError, unavailable } from './messaging-error.ts';
 import './messaging.css';
 
 type Change = Exclude<MessagingAction, { action: 'status' }>;
-const unavailable = 'Messaging settings are unavailable.';
-function messagingError(error: unknown) {
-  return error instanceof Error ? error.message.replace(/^.*?Error: /u, '') : unavailable;
-}
 
 export function useMessaging({ bridge, id }: { bridge: MessagingControls; id: string }) {
   const [status, setStatus] = useState<Status>();
@@ -150,5 +148,8 @@ export function MessagingSettings({ bridge, ui }: { bridge: MessagingControls | 
   if (!bridge || error) return <p role="status">{t(error || unavailable)}</p>;
   if (!channels) return <p role="status">{t('Loading messaging settings…')}</p>;
   if (!channels.length) return <p>{t('Enable a channel plugin in Agent Plugins to manage its connection here.')}</p>;
-  return channels.map((channel) => <ChannelSettings key={channel.id} ui={ui} bridge={bridge} channel={channel} />);
+  return <>
+    {channels.map((channel) => <ChannelSettings key={channel.id} ui={ui} bridge={bridge} channel={channel} />)}
+    <MessageDrafts ui={ui} controls={bridge.drafts} channels={channels} />
+  </>;
 }

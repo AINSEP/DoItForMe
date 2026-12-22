@@ -100,6 +100,16 @@ function laterSteps(client: SqliteClient) {
         source TEXT NOT NULL CHECK (source IN ('browser', 'export')), completed_at INTEGER NOT NULL
       ) STRICT;`,
     }),
+    schemaStep(client, {
+      id: '0007_message_drafts',
+      checksum: '735340a68f77e97800460e2aee23e893af730073a102ec19f2c0f00f11350135',
+      ddl: `CREATE TABLE IF NOT EXISTS message_drafts (
+        id TEXT NOT NULL PRIMARY KEY, channel TEXT NOT NULL, pairing_id TEXT NOT NULL, text TEXT NOT NULL, files TEXT NOT NULL,
+        revision INTEGER NOT NULL CHECK (revision > 0),
+        state TEXT NOT NULL CHECK (state IN ('draft', 'sending', 'sent', 'unknown', 'cancelled')),
+        unsure INTEGER NOT NULL CHECK (unsure IN (0, 1)), updated_at INTEGER NOT NULL
+      ) STRICT;`,
+    }),
   ];
 }
 

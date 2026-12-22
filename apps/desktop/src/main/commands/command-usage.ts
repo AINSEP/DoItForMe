@@ -204,6 +204,8 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'messaging.pair': 'Generate a temporary code for an unpaired channel. The owner must copy it from Messaging settings.',
   'messaging.unpair': 'Remove the recipient while retaining the channel credential.',
   'messaging.disconnect': 'Request approval to remove the pairing and stored channel credential. Use messaging.unpair to keep the connection.',
+  'messaging.draft.create': 'Save a chat message without sending it. Use messaging.send to send one now; email drafts belong to Gmail.',
+  'messaging.draft.send': 'Send one saved draft after approval, naming its id and current revision. Never resend a draft whose state is unknown.',
   'messaging.receipt': 'Check a specific message from a chat run. Supply both channel and message ID.',
 
   'phone.detail': 'Inspect a phone transcript, attachments and reviews using a run ID from phone.list.',

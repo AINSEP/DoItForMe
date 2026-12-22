@@ -1,4 +1,11 @@
 export const messagingEs = {
+  'Message drafts': 'Borradores de mensajes',
+  'Ask the assistant to send a draft. You approve it on a card first.': 'Pide al asistente que envíe un borrador. Antes lo apruebas en una tarjeta.',
+  'No saved drafts.': 'No hay borradores guardados.',
+  'Draft text': 'Texto del borrador',
+  'Close editor': 'Cerrar editor',
+  'Discard draft': 'Descartar borrador',
+  'This message may have been delivered. Check the chat before writing it again.': 'Es posible que este mensaje se haya entregado. Revisa el chat antes de escribirlo de nuevo.',
   'Messaging settings are unavailable.': 'La configuración de mensajería no está disponible.',
   'Connecting…': 'Conectando…',
   'Connect {v1}': 'Conectar {v1}',

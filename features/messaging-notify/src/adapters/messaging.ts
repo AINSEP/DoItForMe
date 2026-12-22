@@ -9,6 +9,7 @@ import { bindMessagingVoice, type NoteAudio, type VoiceAudio } from './messaging
 import { createMessagingEvents } from './messaging-events.ts';
 import { bindMessagingNotifications } from './messaging-notifications.ts';
 import { bindWebhookListener } from './messaging-webhook.ts';
+import { createMessageDrafts } from './messaging/drafts.ts';
 
 type Messaging = ReturnType<typeof createMessaging>;
 type Channel = { id: string; name: string; config: PluginChannel; i18n?: PluginCatalogs };
@@ -181,6 +182,7 @@ export function startDesktopMessaging<Audio extends NoteAudio>(ports: Ports<Audi
       if (channel && peer && account) return { name: channel.view.name, peer, account: account.label, attaches: channel.attaches };
     },
     send: bindChannelSend(find, ports.report),
+    drafts: createMessageDrafts({ db }),
     attach: async ({ id, ...input }: { id: string; pairingId: string; attachment: ChannelAttachment; signal: AbortSignal }) =>
       await find(id)?.messaging.attach(input) ?? { kind: 'permanent-failure' as const },
     receipt: ({ id, messageId }: { id: string; messageId: string }) => {
