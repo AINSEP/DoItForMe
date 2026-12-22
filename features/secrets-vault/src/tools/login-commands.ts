@@ -1,7 +1,7 @@
 import { revisionBinding, CommandRefusal } from '@difm/commands';
 import type { ToolDescriptor, ToolExecutionContext, ToolExecutionOptions } from '@jini-ai/core';
 import { z } from 'zod';
-import { loginFill, loginLookup, loginManage, loginRedact, loginSave, tooShortToRedact, websiteOrigin, type LoginRedactResult,
+import { loginDelete, loginFill, loginLookup, loginManage, loginRedact, loginSave, tooShortToRedact, websiteOrigin, type LoginRedactResult,
   type BrowserControl, type LoginDraft, type LoginFill, type LoginRequest, type VaultLoginDestination } from '@difm/contracts';
 import { defineCommand, jsonOutput, type Caller, type CommandRegistry } from '@difm/commands';
 import { exportLogins, planLoginImport } from './login-csv.ts';
@@ -178,7 +178,7 @@ function bindLoginManagement({ vault, changed, publicLoginText }: Pick<Ports, 'v
 }
 
 /** Finds the one login a redaction toggle names, by id or by site plus optional username. */
-async function redactTarget(input: z.infer<typeof loginRedact>, vault: Vault) {
+async function redactTarget(input: { id: string } | z.infer<typeof loginDelete>, vault: Vault) {
   const rows = (await vault.entries()).map(({ summary }) => summary);
   if ('id' in input) {
     const row = rows.find(({ id }) => id === input.id);
@@ -191,6 +191,25 @@ async function redactTarget(input: z.infer<typeof loginRedact>, vault: Vault) {
   if (!matches.length) throw new CommandRefusal('INPUT', 'No saved website login matches that site and username.');
   if (matches.length > 1) throw new CommandRefusal('INPUT', 'Several saved logins match that site. Pass the exact username too.');
   return matches[0]!;
+}
+
+/** The assistant's side of the Passwords tab's "move to Trash", always behind an approval card. */
+function registerLoginDelete<C extends LoginCommandCaller>(registry: Pick<CommandRegistry<C>, 'register'>, { vault, changed, publicLoginText }: Ports) {
+  const command = defineCommand<C>();
+  registry.register(command({ output: jsonOutput, id: 'logins.delete', input: loginDelete, risk: 'destructive',
+    approvalBinding: revisionBinding('1', 'logins.delete', loginDelete, async (input) => {
+      const { id, revision } = await redactTarget(input, vault);
+      return JSON.stringify([id, revision]);
+    }),
+    description: 'Move one saved website login to Trash after chat approval. The password is never shown.\nUse when: The user asks to remove a saved website login.\nDon\'t use when: Removing an API key or custom credential — use secrets.delete instead; listing logins — use logins.list instead.\nArguments: site (https origin such as https://example.com), optional username. Pass username if several logins share the site.\nReturns: Object with id, site and username of the removed login.\nSide effects: Moves the login to Trash, where it can be restored.\nFails when: Throws CommandRefusal with code INPUT if no login or several logins match; CHANGED if the login changed during approval; CommandApprovalError if declined or cancelled; BUSY while undoing; UNAVAILABLE if disabled.\nKeywords: delete saved password, remove website login, forget login. Examples: "Delete my saved login for example.com"; "Remove the old password for coverage-owner".',
+    approvalCopy: { title: 'Move website login to Trash', summary: 'Review the saved login before removing it.', actionVerb: 'Move to Trash' },
+    approvalDetails: (input) => input,
+    apply: async (input) => {
+      const row = await redactTarget(input, vault);
+      await vault.remove({ id: row.id, expectedRevision: row.revision });
+      changed();
+      return { id: row.id, site: publicLoginText(new URL(row.url).origin), username: publicLoginText(row.username) };
+    } }));
 }
 
 export function bindLoginCommands<C extends LoginCommandCaller>(registry: Pick<CommandRegistry<C>, 'register'>, ports: Ports) {
@@ -216,6 +235,7 @@ export function bindLoginCommands<C extends LoginCommandCaller>(registry: Pick<C
       changed();
       return { id: row.id, site: publicLoginText(new URL(row.url).origin), username: publicLoginText(row.username), redactInChat: input.on };
     } }));
+  registerLoginDelete(registry, ports);
   registry.register(command({ output: jsonOutput, id: 'logins.list', input: loginLookup, risk: 'read',
     description: 'List saved website login IDs and usernames matching one exact site origin without returning passwords.\nUse when: Finding a saved login\'s id before calling logins.fill or logins.set_redact_in_chat in an interactive browser-capable chat.\nDon\'t use when: Listing saved API keys or vault tokens — use secrets.list instead; saving a new website login — use logins.save instead.\nArguments: site (required https or localhost http origin string, e.g. "https://example.com").\nReturns: Array of { id, site, username } objects matching the exact origin. Never returns passwords.\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code INPUT if called outside an interactive browser-capable assistant chat or if site is not a valid origin, or UNAVAILABLE if disabled.\nKeywords: saved logins, website accounts, find login id, password vault lookup. Examples: "Do I have a saved login for github.com?"; "Check which accounts are saved for this website".',
     apply: async ({ site }, caller) => {

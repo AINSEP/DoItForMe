@@ -80,6 +80,7 @@ export const authoredCommandExamples: Readonly<Record<string, unknown>> = {
   "library.tags": {"id":"00000000-0000-4000-8000-000000000001","tags":[]},
   "library.transcribe": {"reference":"LIB:00000000-0000-4000-8000-000000000001","provider":"example"},
   "library.unlink": {"id":"00000000-0000-4000-8000-000000000001","link":{"kind":"task","targetId":"Example"}},
+  "logins.delete": {"site":"https://example.test","username":"demo@example.test"},
   "logins.fill": {"id":"00000000-0000-4000-8000-000000000001","computer":{"app":"web-search","window":"web-search","passwordElement":"web-search"}},
   "logins.list": {"site":"https://example.test"},
   "logins.save": {"site":"https://example.test","username":"demo@example.test"},

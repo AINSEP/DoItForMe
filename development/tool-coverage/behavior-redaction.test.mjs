@@ -129,3 +129,19 @@ test('Website passwords start unhidden; the AI turns hiding on by site and usern
     });
     assert.equal((await row(id)).redactInChat, false);
   });
+
+test('The AI moves a saved website login to Trash by site and username, after the owner approves', ['logins.delete'], async () => {
+  const site = 'https://login-delete-coverage.example';
+  const usernames = ['remove-me', 'keep-me'];
+  for (const username of usernames) {
+    await fixture.page.evaluate(({ site, username }) => window.difm.logins.request({ action: 'write', data: {
+      name: 'Delete coverage login', url: site, username, password: crypto.randomUUID(), note: '', extraOrigins: [],
+    } }), { site, username });
+  }
+  await run(async ({ invoke }) => {
+    await assert.rejects(invoke('logins.delete', { site }), /Pass the exact username/u);
+    const removed = await approve(() => invoke('logins.delete', { site, username: 'remove-me' }), 'Move website login to Trash');
+    assert.equal(removed.username, 'remove-me');
+    assert.deepEqual((await invoke('logins.list', { site })).map(({ username }) => username), ['keep-me']);
+  });
+});

@@ -1195,10 +1195,8 @@
       "note": "The owner reviews or revokes password-fill approvals."
     },
     "ipc difm:logins:request/delete": {
-      "reason": "human-secret",
-      "note": "Use the private Passwords workspace to manage saved credentials.",
-      "assistedBy": [
-        "logins.save"
+      "tools": [
+        "logins.delete"
       ]
     },
     "ipc difm:logins:request/export": {
