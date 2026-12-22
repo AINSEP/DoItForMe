@@ -215,6 +215,10 @@ export const commandUsage: Readonly<Record<string, string>> = {
   'messaging.unpair': 'Remove the recipient while retaining the channel credential.',
   'messaging.disconnect': 'Request approval to remove the pairing and stored channel credential. Use messaging.unpair to keep the connection.',
   'messaging.draft.create': 'Save a chat message without sending it. Use messaging.send to send one now; email drafts belong to Gmail.',
+  'messaging.draft.list': 'Find saved chat messages and their IDs. Gmail drafts are listed by the Gmail tools.',
+  'messaging.draft.get': 'Read the full text and current revision of one draft before editing, cancelling or sending it.',
+  'messaging.draft.edit': 'Change a draft using its latest revision. Omit files to keep the ones it has.',
+  'messaging.draft.cancel': 'Stop offering a draft for sending, using its latest revision. It cannot recall a message already sent.',
   'messaging.draft.send': 'Send one saved draft after approval, naming its id and current revision. Never resend a draft whose state is unknown.',
   'messaging.receipt': 'Check a specific message from a chat run. Supply both channel and message ID.',
 

@@ -155,9 +155,10 @@ test('only the person can accept a skill change', async (context) => {
   const { correct, service, skills } = setup(context);
   const event = await correct(skill('Then send the email.'));
   assert.equal(event?.status, 'pending');
-  const decide = buildLearningCommands({ service, reviewModel: () => null }).find(({ id }) => id === 'learning.decide');
+  const decide = buildLearningCommands({ service, reviewModel: () => null }).find(({ info }) => info.id === 'learning.decide');
+  assert.ok(decide);
   const input = { id: event?.id ?? '', accept: true };
-  await assert.rejects(async () => decide?.apply(input as never, { actor: 'agent' } as never), /Only you can accept/u);
+  await assert.rejects(async () => decide.prepare(input, { actor: 'agent' } as never).apply(), /Only you can accept/u);
   assert.equal(skills.head('learned:trim-drafts'), undefined);
   await service.decide(input);
   assert.ok(skills.head('learned:trim-drafts'));

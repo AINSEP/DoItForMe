@@ -5,8 +5,10 @@ import { readPresentation } from '../adapters/slides/pptx-import.js';
 
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
+// The test loader wraps this package's default export; plain Node ESM does not.
+const PowerPoint = (PptxGenJS.default ?? PptxGenJS) as typeof PptxGenJS.default;
+
 async function presentation() {
-  const PowerPoint = PptxGenJS as unknown as typeof PptxGenJS.default;
   const deck = new PowerPoint();
   deck.layout = 'LAYOUT_16x9';
   const slide = deck.addSlide();
@@ -33,7 +35,6 @@ test('a PowerPoint file opens as HTML slides with its text, notes and pictures',
 });
 
 test('a presentation that is too large is refused before any of its pictures are saved', async () => {
-  const PowerPoint = PptxGenJS as unknown as typeof PptxGenJS.default;
   const deck = new PowerPoint();
   const slide = deck.addSlide();
   slide.addImage({ data: `data:image/png;base64,${png}`, x: 1, y: 1, w: 1, h: 1 });
