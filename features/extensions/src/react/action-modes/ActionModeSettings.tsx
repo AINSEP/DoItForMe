@@ -34,12 +34,14 @@ function Permissions({ ui, mode, values, change }: { mode: ActionMode; values: s
   </div>;
 }
 
-function RoutePreview({ ui, bridge }: { bridge: ActionModeActions } & { ui: ExtensionUi }) {
+function RoutePreview({ ui, bridge, usePluginChoicesHook = usePluginChoices }: {
+  bridge: ActionModeActions; usePluginChoicesHook?: typeof usePluginChoices;
+} & { ui: ExtensionUi }) {
   const { useT } = ui;
   const t = useT();
   const [choice, setChoice] = useState<ActionChoice | null>();
   const [error, setError] = useState(false);
-  const plugins = usePluginChoices({ ui });
+  const plugins = usePluginChoicesHook({ ui });
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
