@@ -3,7 +3,7 @@ import type { HistoryUi } from './PastChats.js';
 import type { RedactDraft } from './chat-actions.js';
 import { flushSync } from 'react-dom';
 import { redactUserText, type SetupEngine } from '@difm/contracts';
-import { takeOverTurn, type EngineFailure, type EngineFailureSource } from './engine-failure.js';
+import { nextTryTurn, type EngineFailure, type EngineFailureSource } from './engine-failure.js';
 import { createContext, useEffect, useContext, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useChatPane, type UseChatPaneOptions, type UseChatPaneResult } from '@jini-ai/chat/react/chat-pane';
 import { groupSurfaceUpdates } from '@difm/contracts';
@@ -36,25 +36,40 @@ function useGoalFollowUp({ goals, conversationId, pane, submitting, send }: { go
   }, [goals, conversationId, pane, submitting]);
 }
 
-/** Sends the unanswered turn to another engine for this once. The picker and its saved default stay as they are. */
-function takeOverWith({ pane, submitting, setSending, readContext }: { pane: { current: UseChatPaneResult | null };
-  submitting: { current: boolean }; setSending: (sending: boolean) => void; readContext: ReadChatContext }) {
-  return async ({ agentId, acted, t }: { agentId: string; acted: boolean; t: Translate }) => {
+type SendingPorts = { pane: { current: UseChatPaneResult | null };
+  submitting: { current: boolean }; setSending: (sending: boolean) => void; readContext: ReadChatContext };
+type Selection = UseChatPaneResult['selection'];
+
+/** Tries the unanswered turn again. Whatever already ran for it is reported to the engine, never requested anew. */
+function sendAgainWith({ pane, submitting, setSending, readContext }: SendingPorts) {
+  return async ({ agentId, model, reasoning, acted, t }: { agentId: Selection['agentId']; model?: Selection['model'];
+    reasoning?: Selection['reasoning']; acted: boolean; t: Translate }) => {
     const current = pane.current;
     if (!current || submitting.current || current.conversation.isStreaming) return;
-    const turn = takeOverTurn({ messages: current.conversation.messages, acted, t });
+    const turn = nextTryTurn({ messages: current.conversation.messages, acted, t });
     if (!turn) return;
     submitting.current = true;
     setSending(true);
     try {
       await current.conversation.sendMessage(turn.text, {
         agentId, attachments: turn.attachments, secretRedaction: turn.secretRedaction,
-        context: { ...readContext(), appWritten: true },
+        context: { model, reasoning, ...readContext(), appWritten: true },
       });
     } finally {
       submitting.current = false;
       setSending(false);
     }
+  };
+}
+
+/** Retry stays on the engine, model and reasoning selected now. */
+export function retryWith(ports: SendingPorts) {
+  const sendAgain = sendAgainWith(ports);
+  return async ({ acted, t }: { acted: boolean; t: Translate }) => {
+    const current = ports.pane.current;
+    if (!current || current.sendBlocker !== null) return;
+    const { agentId, model, reasoning } = current.selection;
+    await sendAgain({ agentId, model, reasoning, acted, t });
   };
 }
 
@@ -64,24 +79,7 @@ function useQueueControls({ messages, update, redact, readContext, goals, conver
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
   const [draftSize, setDraftSize] = useState(0);
-  const retry = async () => {
-    const current = pane.current;
-    if (!current || submitting.current || current.conversation.isStreaming || current.sendBlocker !== null) return;
-    const user = current.conversation.messages.findLast(({ role }) => role === 'user');
-    if (!user) return;
-    const { agentId, model, reasoning } = current.selection;
-    submitting.current = true;
-    setSending(true);
-    try {
-      await current.conversation.sendMessage(user.content, {
-        agentId, attachments: user.attachments, secretRedaction: user.secretRedaction,
-        context: { model, reasoning, ...readContext(), appWritten: true },
-      });
-    } finally {
-      submitting.current = false;
-      setSending(false);
-    }
-  };
+  const sendingPorts = { pane, submitting, setSending, readContext };
   const discard = ({ id }: { id: string }) => update((current) => current.filter((message) => message.id !== id));
   async function send(message: HeldMessage) {
     const current = pane.current;
@@ -100,7 +98,7 @@ function useQueueControls({ messages, update, redact, readContext, goals, conver
     }
   }
   useGoalFollowUp({ goals, conversationId, pane, submitting, send });
-  return { pane, messages, update, discard, send, sending, redact, retry, takeOver: takeOverWith({ pane, submitting, setSending, readContext }), failed, setFailed, draftSize, setDraftSize };
+  return { pane, messages, update, discard, send, sending, redact, retry: retryWith(sendingPorts), takeOver: sendAgainWith(sendingPorts), failed, setFailed, draftSize, setDraftSize };
 }
 
 const QueueContext = createContext<ReturnType<typeof useQueueControls> | null>(null);
@@ -221,7 +219,7 @@ export function ChatRetry({ busy, ui, failure = noFailure }: { busy: boolean; ui
   const engine = useOtherEngine(shown ? current : null, ui.readEngines);
   if (!shown) return null;
   return <>
-    <button className="difm-button" type="button" disabled={shown.sending} onClick={() => void shown.retry()}>{t('Retry')}</button>
+    <button className="difm-button" type="button" disabled={shown.sending} onClick={() => void shown.retry({ acted: current?.acted ?? false, t })}>{t('Retry')}</button>
     {current && engine && <button className="difm-button" type="button" disabled={shown.sending} onClick={() => void shown.takeOver({ agentId: engine.id, acted: current.acted, t })}>
       {t('Continue with {engine}', { engine: engine.name })}
     </button>}

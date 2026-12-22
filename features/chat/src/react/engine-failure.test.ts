@@ -3,10 +3,10 @@ import test from 'node:test';
 import { EventType } from '@ag-ui/core';
 import { interpolate } from '@jini-ai/core/text';
 import { engineFailureAfterStepsCode, engineFailureCode } from '@difm/contracts';
-import { createEngineFailure, takeOverTurn } from './engine-failure.ts';
+import { createEngineFailure, nextTryTurn } from './engine-failure.ts';
 
 const t = (key: string, vars?: Parameters<typeof interpolate>[0]['vars']) => interpolate({ template: key, vars });
-type Messages = Parameters<typeof takeOverTurn>[0]['messages'];
+type Messages = Parameters<typeof nextTryTurn>[0]['messages'];
 const asked = { id: 'ask', role: 'user' as const, content: 'Email the report' };
 
 test('only an engine failure is offered to another engine, and a new send clears it', () => {
@@ -24,7 +24,7 @@ test('only an engine failure is offered to another engine, and a new send clears
 
 test('the unanswered message goes again as written when nothing ran for it', () => {
   const messages: Messages = [asked, { id: 'reply', role: 'assistant', content: '' }];
-  assert.equal(takeOverTurn({ messages, acted: false, t })?.text, 'Email the report');
+  assert.equal(nextTryTurn({ messages, acted: false, t })?.text, 'Email the report');
 });
 
 test('after steps ran, the new engine is told what happened instead of getting the request as new', () => {
@@ -33,7 +33,7 @@ test('after steps ran, the new engine is told what happened instead of getting t
     { kind: 'tool_result', toolUseId: '1', content: 'sent', isError: false },
     { kind: 'tool_use', id: '2', name: 'Bash', input: {} },
   ] }];
-  const text = takeOverTurn({ messages, acted: false, t })?.text ?? '';
+  const text = nextTryTurn({ messages, acted: false, t })?.text ?? '';
   assert.match(text, /Do not run finished steps again/);
   assert.match(text, /Finished steps: mail\.send/);
   assert.match(text, /Steps without a confirmed result: Bash/);
@@ -41,5 +41,5 @@ test('after steps ran, the new engine is told what happened instead of getting t
 });
 
 test('a command the app saw run is enough to hold the request back, without tool events', () => {
-  assert.match(takeOverTurn({ messages: [asked], acted: true, t })?.text ?? '', /stopped partway/);
+  assert.match(nextTryTurn({ messages: [asked], acted: true, t })?.text ?? '', /stopped partway/);
 });

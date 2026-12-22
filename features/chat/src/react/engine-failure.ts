@@ -61,10 +61,10 @@ function carryOnText({ request, finished, unconfirmed, t }: { request: string; f
 }
 
 /**
- * What to send to the engine taking over. The unanswered message goes again only when nothing ran for it;
- * otherwise the new engine is told what already happened, so it never repeats a step.
+ * What to send when a turn is tried again, on this engine or another. The unanswered message goes again only when
+ * nothing ran for it; otherwise the engine is told what already happened, so it never repeats a step.
  */
-export function takeOverTurn({ messages, acted, t }: { messages: Messages; acted: boolean; t: Translate }) {
+export function nextTryTurn({ messages, acted, t }: { messages: Messages; acted: boolean; t: Translate }) {
   const at = messages.findLastIndex(({ role }) => role === 'user');
   const user = messages[at];
   if (!user) return undefined;
