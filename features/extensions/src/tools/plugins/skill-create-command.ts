@@ -38,7 +38,7 @@ export function registerSkillCreate({ registry, skills, changed }: {
     approvalBinding: revisionBinding('1', 'skill.create', skillCreate, ({ name }) => skills.head(keyOf(name))?.versionId ?? 'new'),
     approval: ({ name, description, instructions }) => ({
       title: `Save the skill "${name}"?`, confirmLabel: 'Save skill',
-      detail: `${oneLine(description)}\n\n${redactSecrets({ input: instructions }).slice(0, 1_500)}`,
+      detail: `${oneLine(description)}\n\n${redactSecrets({ input: instructions })}`,
     }),
     apply: (input) => {
       const key = keyOf(input.name);
