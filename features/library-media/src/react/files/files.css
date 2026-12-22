@@ -175,3 +175,11 @@
   .difm-folders-panel { position: absolute; inset: 0 0 0 auto; width: min(100%, 18rem); box-shadow: var(--shadow-md); }
 }
 .difm-folders-actions { display: inline-flex; align-items: center; justify-content: end; gap: 2px; }
+
+/* In a narrow page column the open file's name was squeezed to one letter. Folders and Add show their icons only
+   (their names stay readable to screen readers), and the file tabs keep a minimum width before the tools wrap. */
+@container difm-content (width < 34rem) {
+  .difm-folders-tabs { flex-wrap: wrap; }
+  .difm-file-tabs { flex: 1 1 8rem; }
+  .difm-workspace-tabs .difm-file-tab-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

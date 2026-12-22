@@ -24,8 +24,8 @@ export function FileTabs({ useTHook = useT, tab, model, choose, tools }: {
   return <div className="difm-folders-tabs" ref={row}>
     <TabStrip className="difm-workspace-tabs" ariaLabel={t('Folders workspace')} activeTabId={tab} onReorder={() => undefined}
       onActivate={(id) => choose(id === 'add' ? 'add' : 'folders')} tabs={[
-        { id: 'folders', content: <TabLabel icon="folder-3-line">{t('Folders')}</TabLabel>, closable: false, draggable: false },
-        { id: 'add', content: <TabLabel icon="add-line">{t('Add')}</TabLabel>, closable: false, draggable: false },
+        { id: 'folders', title: t('Folders'), content: <TabLabel icon="folder-3-line">{t('Folders')}</TabLabel>, closable: false, draggable: false },
+        { id: 'add', title: t('Add'), content: <TabLabel icon="add-line">{t('Add')}</TabLabel>, closable: false, draggable: false },
       ]} />
     {count > 0 && <TabStrip className="difm-file-tabs" ariaLabel={t('Open files')} activeTabId={tab === 'viewer' ? activeKey ?? '' : ''}
       closeLabel={t('Close tab')} closeIcon={<Glyph name="close-line" size={14} />} onActivate={show} onClose={close} onReorder={reorder}
