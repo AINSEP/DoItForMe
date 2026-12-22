@@ -316,7 +316,8 @@ test('Messaging pairs privately, reads only that recipient’s receipt, refuses 
       const read = await get('messaging.status', status);
       assert.deepEqual(read, request);
       assert.ok(!JSON.stringify(read).includes(shown.challenge.code));
-      await invoke('messaging.unpair', { id, action: 'unpair' });
+      await approval(() => invoke('messaging.unpair', { id, action: 'unpair' }),
+        { title: 'Remove paired recipient?', detail: id });
       assert.equal((await get('messaging.status', status)).pairingCodeReady, false);
 
       // These two ledger rows model already received provider receipts, not an outbound send.
@@ -334,7 +335,8 @@ test('Messaging pairs privately, reads only that recipient’s receipt, refuses 
       assert.match(JSON.stringify(refused.content), /\[DIFM_INPUT\]/u);
       assert.equal(sql('app.db', 'SELECT count(*) AS n FROM messaging_send_receipts').n, 2);
 
-      const unpaired = await invoke('messaging.unpair', { id, action: 'unpair' });
+      const unpaired = await approval(() => invoke('messaging.unpair', { id, action: 'unpair' }),
+        { title: 'Remove paired recipient?', detail: id });
       assert.equal(unpaired.paired, false);
       assert.deepEqual(unpaired.account, { label });
       assert.deepEqual(await get('messaging.receipt', { channel: id, messageId }), { state: 'unavailable' });
