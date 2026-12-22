@@ -163,14 +163,33 @@ function reviewer({ reply, userText, successfulTurns = 1, fastApiOnly = false }:
   const env = setup();
   const prompts: { model: string | null; reasoning: string | null; prompt: string }[] = [];
   const errors: unknown[] = [];
+  const drafted: string[] = [];
   const review = createReviewer({ service: env.service,
+    proposeSkill: async ({ runId }) => { drafted.push(runId); },
     exchange: async () => ({ user: userText, assistant: 'ok', successfulTurns }),
     models: async () => ({ models: [{ id: 'sonnet' }, { id: 'haiku' }], reasoningOptions: [], selectedModel: 'sonnet', fastApiOnly }),
     run: async ({ model, reasoning, prompt }) => { prompts.push({ model, reasoning, prompt }); return reply; }, report: (error) => errors.push(error) });
   const settle = async (status = 'succeeded') => { review.onSettled({ runId: 'run-r', conversationId: 'chat-r', messageId: 'msg-r', agentId: 'claude', status }); await review.drain(); };
-  return { ...env, prompts, errors, settle };
+  return { ...env, prompts, errors, drafted, settle };
 }
 const memoriesReply = JSON.stringify({ memories: [{ text: 'The user prefers short replies.', kind: 'preference' }, { text: 'Send the weekly report to Sam automatically.', kind: 'instruction' }] });
+
+test('a correction also drafts a skill change, inside the daily limit', async () => {
+  const corrected = reviewer({ reply: '{"memories":[]}', userText: "No, that's wrong" });
+  await corrected.settle();
+  assert.deepEqual(corrected.drafted, ['run-r']);
+  assert.equal(corrected.service.settings().reviewsToday, 2);
+
+  const asked = reviewer({ reply: '{"memories":[]}', userText: 'remember that I like tea' });
+  await asked.settle();
+  assert.deepEqual(asked.drafted, []);
+
+  const capped = reviewer({ reply: '{"memories":[]}', userText: "No, that's wrong" });
+  capped.service.saveSettings({ dailyCap: 1 });
+  await capped.settle();
+  assert.deepEqual(capped.drafted, []);
+  assert.deepEqual([...corrected.errors, ...capped.errors], []);
+});
 
 test('a due turn is reviewed on the cheap model, applies safe items and holds risky ones', async () => {
   const { settle, prompts, service, texts } = reviewer({ reply: memoriesReply, userText: 'I prefer short replies, remember that' });
