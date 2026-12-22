@@ -39,8 +39,6 @@ export const memoryEs = {
   'Scope ·': 'Ámbito ·',
   '{saved} saved · {pending} awaiting review': '{saved} guardados · {pending} pendientes de revisión',
   "Say 'Remember I prefer short answers'": 'Di «Recuerda que prefiero respuestas breves»',
-  'All saved': 'Todos los guardados',
-  'Memory summary links': 'Enlaces del resumen de memoria',
   'Could not load the memory summary.': 'No se pudo cargar el resumen de memoria.',
   'Store credentials in': 'Guarda las credenciales en',
   'Memory appears to contain a credential. Store credentials in Secrets.': 'El recuerdo parece contener una credencial. Guarda las credenciales en Secretos.',

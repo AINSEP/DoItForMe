@@ -10,34 +10,37 @@ import type { Translate } from '../types.ts';
 type Mode = 'List' | 'Board' | 'Grid';
 type Write = (mutation: RecordMutation) => Promise<boolean>;
 type Choose = (row: RecordRow) => void;
+const current = (row: RecordRow, target?: string) => row.id === target || undefined;
 type Schema = CollectionSnapshot['schema'];
 
 function display(value: RecordValues[string] | undefined) {
   return value === null || value === undefined || value === '' ? '—' : typeof value === 'boolean' ? (value ? 'Yes' : 'No') : String(value);
 }
 
-function RowList({ rows, schema, choose, t }: { rows: RecordRow[]; schema: Schema; choose: Choose; t: Translate }) {
-  return rows.length ? <ul className="difm-record-list">{rows.map((row) => <li key={row.id}>
+type DisplayProps = { rows: RecordRow[]; schema: Schema; choose: Choose; t: Translate; target?: string };
+
+function RowList({ rows, schema, choose, t, target }: DisplayProps) {
+  return rows.length ? <ul className="difm-record-list">{rows.map((row) => <li key={row.id} aria-current={current(row, target)}>
     <dl>{schema.fields.map(({ id, title }) => <div key={id}><dt>{title}</dt><dd>{display(row.values?.[id])}</dd></div>)}</dl>
     <button type="button" className="difm-button" onClick={() => choose(row)}>{t('Edit row')}</button>
   </li>)}</ul> : <p>{t('No records.')}</p>;
 }
 
-function RowGrid({ rows, schema, choose, t }: { rows: RecordRow[]; schema: Schema; choose: Choose; t: Translate }) {
+function RowGrid({ rows, schema, choose, t, target }: DisplayProps) {
   return <div className="difm-record-scroll"><table>
     <thead><tr>{schema.fields.map(({ id, title }) => <th scope="col" key={id}>{title}</th>)}<th scope="col">{t('Actions')}</th></tr></thead>
-    <tbody>{rows.map((row) => <tr key={row.id}>{schema.fields.map(({ id }) => <td key={id}>{display(row.values?.[id])}</td>)}
+    <tbody>{rows.map((row) => <tr key={row.id} aria-current={current(row, target)}>{schema.fields.map(({ id }) => <td key={id}>{display(row.values?.[id])}</td>)}
       <td><button type="button" className="difm-button" onClick={() => choose(row)}>{t('Edit row')}</button></td></tr>)}</tbody>
   </table></div>;
 }
 
-function RowBoard({ rows, schema, choose, t }: { rows: RecordRow[]; schema: Schema; choose: Choose; t: Translate }) {
+function RowBoard({ rows, schema, choose, t, target }: DisplayProps) {
   const field = schema.fields.find(({ id }) => id === schema.statusField);
   const groups = [{ value: null, title: 'No status' }, ...field?.options?.map((value) => ({ title: value, value })) ?? []];
   return <div className="difm-record-board">{groups.filter(({ value }) => value !== null ||
     rows.some(({ values }) => field && values?.[field.id] === null)).map(({ value, title }) =>
     <section className="difm-view-card" key={value ?? ''}><h4>{title}</h4>
-      <RowList t={t} schema={schema} rows={rows.filter(({ values }) => field && values?.[field.id] === value)} choose={choose} />
+      <RowList t={t} target={target} schema={schema} rows={rows.filter(({ values }) => field && values?.[field.id] === value)} choose={choose} />
     </section>)}</div>;
 }
 
@@ -93,20 +96,32 @@ function DeletedRows({ rows, write, t }: { rows: RecordRow[]; write: Write; t: T
   </details>;
 }
 
-export function CollectionView({ title, data, write, t, DialogX }: Pick<CatalogProps<'Collection'>, 'title' | 'data'> & { write: Write; t: Translate; DialogX: ComponentType<{ onClose(): void }> }) {
+/** A record that is still loading is not the same as one the refreshed query does not contain. */
+function TargetNotice({ target, data, t }: { target?: string; data?: CollectionSnapshot; t: Translate }) {
+  if (!data) return <p role="status">{target ? t('Waiting for the requested record…') : t('Collection records appear after the binding refreshes.')}</p>;
+  if (!target || data.rows.some(({ id }) => id === target)) return null;
+  if (data.deleted.some(({ id }) => id === target)) return <p role="status">{t('The requested record was deleted.')}</p>;
+  return <p role="status">{data.more ? t('The requested record is not in the first results shown.') : t('The requested record was not found.')}</p>;
+}
+
+export function CollectionView({ title, data, write, t, DialogX, target }: Pick<CatalogProps<'Collection'>, 'title' | 'data'> & { write: Write; t: Translate; DialogX: ComponentType<{ onClose(): void }>; target?: string }) {
   const [mode, select] = useState<Mode>('List');
   const [editor, choose] = useState<RecordRow>();
-  if (!data) return <p role="status">{t('Collection records appear after the binding refreshes.')}</p>;
+  const section = useRef<HTMLElement>(null);
+  const found = data?.rows.some(({ id }) => id === target);
+  useEffect(() => { section.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' }); }, [target, found, mode]);
+  if (!data) return <TargetNotice t={t} target={target} />;
   const { schema, rows, deleted, more } = data;
   const modes: Mode[] = schema.statusField ? ['List', 'Board', 'Grid'] : ['List', 'Grid'];
   const Display = mode === 'Board' && schema.statusField ? RowBoard : mode === 'Grid' ? RowGrid : RowList;
-  return <section className="difm-view-card">
+  return <section className="difm-view-card" ref={section}>
     <h3>{title ?? schema.title}</h3>
+    <TargetNotice t={t} target={target} data={data} />
     <div className="difm-view-controls" aria-label={t('Record views')}>
       {modes.map((name) => <button key={name} className="difm-button" type="button" aria-pressed={name === mode}
         onClick={() => select(name)}>{name}</button>)}
     </div>
-    <Display t={t} rows={rows} schema={schema} choose={choose} />
+    <Display t={t} target={target} rows={rows} schema={schema} choose={choose} />
     {more && <p>{t('Showing the first')} {rows.length} {t('records for this query.')}</p>}
     <DeletedRows t={t} rows={deleted} write={write} />
     {editor && <EditRecord t={t} DialogX={DialogX} key={editor.id} schema={schema} row={editor} write={write} close={() => choose(undefined)} />}

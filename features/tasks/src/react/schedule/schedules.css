@@ -43,7 +43,7 @@
   font-size: var(--text-sm);
 }
 .difm-schedule-row {
-  grid-template-columns: minmax(5rem, 1fr) var(--schedule-repeat-width, 8rem) 6.5rem var(--schedule-status-width, 5.4rem) 8.25rem;
+  grid-template-columns: minmax(5rem, 1fr) var(--schedule-repeat-width, 10rem) 6.5rem var(--schedule-status-width, 5.4rem) 8.25rem;
   gap: var(--space-1-5); padding-inline: var(--space-2);
 }
 .difm-schedules:lang(es) .difm-schedule-row { --schedule-status-width: 7.5rem; }
@@ -74,7 +74,7 @@
   display: grid; width: 100%; min-height: 2.375rem; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
   gap: var(--space-1-5); text-align: start; padding: var(--space-1) var(--space-0-5);
   border: 0; border-block-end: 1px solid var(--border); border-radius: 0; background: transparent;
-  font-size: var(--text-sm);
+  color: var(--fg); font-size: var(--text-sm);
 }
 .difm-schedule-history-row:hover { background: var(--surface-2); }
 .difm-schedule-run-meta { gap: var(--space-2); flex-wrap: wrap; }

@@ -366,7 +366,7 @@ async function appendCredentialCards({ requests, reply, turn, signal, destinatio
           if (event) { reply.events.push(event); turn.project(event); }
         } },
       });
-      if (result.status === 'closed' || result.status === 'failed') break;
+      if (result.status === 'closed' || result.status === 'failed' || result.status === 'expired') break;
     }
   } catch (error) {
     report?.({ operation: 'chat.credentialCard', error });

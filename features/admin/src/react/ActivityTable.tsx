@@ -22,14 +22,14 @@ export function ActivityTable({ ui, rows, labels }: { rows: ActivityRow[]; label
       return <tr key={row.cursor}>
         <td title={at}><time dateTime={row.at}>{at}</time></td>
         <td title={tool}>{tool}</td>
-        <td title={row.principal}>{row.principal}</td>
-        <td title={`${agent} · ${row.runId}`}>{agent} · <code>{row.runId}</code></td>
-        <td title={label(row.source)}>{label(row.source)}</td>
-        <td title={label(row.risk)}>{label(row.risk)}</td>
-        <td title={label(row.approval)}>{label(row.approval)}</td>
-        <td title={label(row.outcome)}>{label(row.outcome)}</td>
-        <td title={duration}>{duration}</td>
-        <td title={row.digest}><code>{row.digest}</code></td>
+        <td data-label={t('Principal')} title={row.principal}>{row.principal}</td>
+        <td data-label={t('Agent and run')} title={`${agent} · ${row.runId}`}>{agent} · <code>{row.runId}</code></td>
+        <td data-label={t('Source')} title={label(row.source)}>{label(row.source)}</td>
+        <td data-label={t('Risk')} title={label(row.risk)}>{label(row.risk)}</td>
+        <td data-label={t('Approval')} title={label(row.approval)}>{label(row.approval)}</td>
+        <td data-label={t('Outcome')} title={label(row.outcome)}>{label(row.outcome)}</td>
+        <td data-label={t('Duration')} title={duration}>{duration}</td>
+        <td data-label={t('Input digest')} title={row.digest}><code>{row.digest}</code></td>
       </tr>;
     })}</tbody>
   </table></div>;

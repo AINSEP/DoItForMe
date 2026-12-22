@@ -22,12 +22,12 @@
 .jini-plugin-row-summary[aria-expanded='true'] .jini-plugin-chevron-glyph { transform: rotate(90deg); }
 :is(.jini-plugin-row-actions, .jini-agent-plugin-row-actions) { display: flex; align-items: center; gap: var(--space-3); align-self: stretch; margin-left: auto; padding-left: var(--space-3-5); border-left: 1px solid var(--border); }
 :is(.jini-plugin-row-actions, .jini-agent-plugin-row-actions) > .difm-button { min-width: 88px; }
-:is(.jini-plugin-icon-btn, .jini-agent-plugin-icon-btn) { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--fg-2); cursor: pointer; }
+:is(.jini-plugin-icon-btn, .jini-agent-plugin-icon-btn) { display: inline-grid; place-items: center; width: var(--control-size); height: var(--control-size); padding: 0; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--fg-2); cursor: pointer; }
 :is(.jini-plugin-row-detail, .jini-agent-plugin-row-detail) { padding: var(--space-0-5) var(--space-4) var(--space-4) 63px; }
 .jini-plugin-row-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); margin: 0; gap: var(--space-1) var(--space-3-5); font-size: var(--text-sm); }
 .jini-plugin-row-fact { display: contents; }
 .jini-plugin-row-fact dt { color: var(--muted); }
-.jini-plugin-row-fact dd { margin: 0; }
+.jini-plugin-row-fact dd { margin: 0; overflow-wrap: anywhere; }
 .difm-package-panel { display: grid; gap: var(--space-3); }
 .difm-package-review, .difm-plugin-server { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3); }
 .difm-package-review p { margin: var(--space-1) 0 0; color: var(--muted); }
@@ -61,3 +61,14 @@
 .difm-package-extras { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .difm-package-extras:empty { display: none; }
 .difm-package-extras .difm-action-runtime { margin: 0; }
+
+/* In a narrow page column the status pill, which only repeats the checkbox beside it, cut plugin names
+   and descriptions to half; drop it there and let the description take a second line. */
+:is(.jini-plugin-row, .jini-agent-plugin-row) { container-type: inline-size; }
+@container (width < 36rem) {
+  .difm-installed-package .difm-status-pill[data-on] { display: none; }
+  .difm-installed-package .jini-plugin-row-subline:not(.difm-package-setup) {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal;
+  }
+  .difm-installed-package .jini-plugin-row-heading { flex-wrap: wrap; row-gap: 0; }
+}

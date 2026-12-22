@@ -61,6 +61,7 @@
 .difm-record-list dl { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: 0; }
 .difm-record-list dt { font-size: var(--text-sm); opacity: .75; }
 .difm-record-list dd { margin: 0; }
+.difm-record-list li[aria-current], .difm-record-scroll tr[aria-current] { outline: 2px solid var(--accent); outline-offset: -2px; }
 .difm-record-board { display: flex; gap: var(--space-3); overflow-x: auto; }
 .difm-record-board > section { flex: 1 0 172px; }
 .difm-record-scroll { overflow-x: auto; }

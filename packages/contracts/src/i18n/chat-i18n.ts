@@ -99,6 +99,7 @@ export const chatEs = {
   'MCP credential request': 'Solicitud de credenciales MCP',
   'Key saved.': 'Clave guardada.',
   'Credential request closed.': 'Solicitud de credenciales cerrada.',
+  'This credential request expired or was stopped. Nothing was saved; ask the assistant to show it again.': 'Esta solicitud de credenciales venció o se detuvo. No se guardó nada; pide al asistente que la muestre de nuevo.',
   'Could not save the key. Check the value and vault settings.': 'No se pudo guardar la clave. Revisa el valor y la configuración de la bóveda.',
   'Could not save this chart.': 'No se pudo guardar este gráfico.',
   'Add to canvas': 'Añadir al lienzo',

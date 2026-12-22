@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronDownIcon } from './tiptap-ui/icons.js';
 
 export function ToolButton({ label, icon, onClick, pressed, disabled }: {
@@ -8,9 +8,35 @@ export function ToolButton({ label, icon, onClick, pressed, disabled }: {
     disabled={disabled} onMouseDown={(event) => event.preventDefault()} onClick={onClick}>{icon}</button>;
 }
 
+/** How far to move a panel spanning `left`..`right` so it stays `gap` inside a window `width` wide. */
+export function menuShift({ left, right, width, gap = 8 }: { left: number; right: number; width: number; gap?: number }) {
+  // The left edge wins when the panel is wider than the window, so its labels stay readable.
+  return Math.max(gap - left, Math.min(0, width - gap - right));
+}
+
+/** Keeps an open menu panel inside the window: the trigger can sit near either edge after the toolbar wraps. */
+function useOnScreen(open: boolean) {
+  const panel = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = panel.current;
+    if (!open || !element) return;
+    const place = () => {
+      element.style.translate = '';
+      const { left, right } = element.getBoundingClientRect();
+      const shift = menuShift({ left, right, width: document.documentElement.clientWidth });
+      if (shift) element.style.translate = `${shift}px`;
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [open]);
+  return panel;
+}
+
 export function ToolMenu({ label, icon, children }: { label: string; icon: ReactNode; children: ReactNode }) {
   const panel = useId();
   const [open, setOpen] = useState(false);
+  const onScreen = useOnScreen(open);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -38,7 +64,7 @@ export function ToolMenu({ label, icon, children }: { label: string; icon: React
       }} onMouseDown={(event) => event.preventDefault()} onClick={() => setOpen(!open)}>
       {icon}<ChevronDownIcon className="difm-menu-chevron" />
     </button>
-    {open && <div data-menu-panel id={panel} className="difm-simple-menu-panel" aria-label={label} onClick={(event) => {
+    {open && <div ref={onScreen} data-menu-panel id={panel} className="difm-simple-menu-panel" aria-label={label} onClick={(event) => {
       if (event.target instanceof Element && event.target.closest('[data-close-menu]')) setOpen(false);
     }}>{children}</div>}
   </div>;

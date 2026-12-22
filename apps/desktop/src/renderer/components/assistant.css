@@ -116,7 +116,7 @@
 .difm-history-search > p { margin: 0 var(--space-0-5); color: var(--muted); font-size: var(--text-sm); }
 .difm-history-search ul { display: grid; gap: var(--space-0-5); margin: 0; padding: 0; list-style: none; }
 .difm-history-search a { display: grid; gap: var(--space-0-5); min-width: 0; padding: var(--space-2) var(--space-2-5); color: inherit; border-radius: var(--r-sm); font-size: var(--text-sm); text-decoration: none; overflow-wrap: anywhere; }
-.difm-history-search a:hover { background: var(--surface-3); }
+.difm-history-search a:hover { background: var(--hover-bg); }
 .difm-history-search a strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .difm-history-search a span { display: -webkit-box; overflow: hidden; color: var(--muted); -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 

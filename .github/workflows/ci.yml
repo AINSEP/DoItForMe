@@ -40,6 +40,11 @@ jobs:
           APP_LOCAL_APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'app-local-approved') }}
       - name: Run guard fixtures
         run: pnpm run guards:fixtures
+      # Trial only: tsc stays the gate. Needs the workspace build done by "Run gates".
+      - name: Trial tsrs and Oxlint
+        timeout-minutes: 3
+        continue-on-error: true
+        run: node development/scripts/tsrs-oxlint-trial.mjs
 
   tool-coverage:
     if: ${{ github.event.pull_request.draft != true }}

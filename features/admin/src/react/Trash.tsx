@@ -69,16 +69,16 @@ function TrashTable({ ui, items, ids, toggle, selectAll, openAudit }: {
   return <div className="difm-trash-table difm-card">
     <table aria-label={t('Trash items')}>
       <thead><tr>
-        <th scope="col"><SelectAll ui={ui} all={ids.size === items.length} some={ids.size > 0} onToggle={selectAll} /></th>
+        <th scope="col" data-label={t('Select all items')}><SelectAll ui={ui} all={ids.size === items.length} some={ids.size > 0} onToggle={selectAll} /></th>
         <th scope="col">{t('Title')}</th><th scope="col">{t('Kind')}</th><th scope="col">{t('Deleted at')}</th><th scope="col">{t('Deleted by')}</th><th scope="col">{t('Days left')}</th>
       </tr></thead>
       <tbody>{items.map((item) => <tr key={item.id}>
         <td><input type="checkbox" aria-label={t('Select {title}', { title: item.title })} checked={ids.has(item.id)} onChange={() => toggle(item.id)} /></td>
         <th scope="row"><span>{item.title}</span></th>
-        <td>{t(item.kind)}</td>
-        <td><TrashTime ui={ui} value={item.deletedAt} /></td>
-        <td><button type="button" className="difm-trash-audit-link" title={t('View deletion audit entry')} onClick={() => openAudit(item)}>{t(actorText(item.deletedBy))}</button></td>
-        <td>{item.purgeAt === null ? t('Never') : <span title={t('Purge date: {value1}', { value1: date(item.purgeAt, timestamp) })}>{item.daysLeft !== null && number(item.daysLeft)}</span>}</td>
+        <td data-label={t('Kind')}>{t(item.kind)}</td>
+        <td data-label={t('Deleted at')}><TrashTime ui={ui} value={item.deletedAt} /></td>
+        <td data-label={t('Deleted by')}><button type="button" className="difm-trash-audit-link" title={t('View deletion audit entry')} onClick={() => openAudit(item)}>{t(actorText(item.deletedBy))}</button></td>
+        <td data-label={t('Days left')}>{item.purgeAt === null ? t('Never') : <span title={t('Purge date: {value1}', { value1: date(item.purgeAt, timestamp) })}>{item.daysLeft !== null && number(item.daysLeft)}</span>}</td>
       </tr>)}</tbody>
     </table>
   </div>;

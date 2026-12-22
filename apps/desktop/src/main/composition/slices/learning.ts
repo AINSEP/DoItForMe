@@ -15,6 +15,8 @@ export type LearningEngine = {
   run: (input: { agentId: string; model: string | null; reasoning: string | null; prompt: string }) => Promise<string>;
   agents: () => readonly DesktopAgentSummary[];
   selection: () => AgentSelection | null;
+  /** Starts the skill review the person can also start from a reply. */
+  proposeSkill?: (turn: SettledTurn) => Promise<unknown>;
 };
 
 const clip = (text: string) => redactSecrets({ input: text }).slice(0, 4_000);
@@ -62,7 +64,7 @@ export async function bindLearning({ db, file, memory, registry, loadMessages, c
       engine = next;
       reviewer = createReviewer({ service, report: (error) => { console.warn('[difm] Learning review failed.', error instanceof Error ? error.message : 'error'); },
         exchange: async (turn) => readExchange(await Promise.resolve(loadMessages({ conversationId: turn.conversationId })), turn),
-        models: async (agentId) => engineModels(next.agents(), agentId, next.selection()), run: next.run });
+        models: async (agentId) => engineModels(next.agents(), agentId, next.selection()), run: next.run, proposeSkill: next.proposeSkill });
     },
     onSettled: (turn: SettledTurn) => { reviewer?.onSettled(turn); },
     drain: async () => { await reviewer?.drain(); },

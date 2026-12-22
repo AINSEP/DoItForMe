@@ -77,7 +77,7 @@ function Filmstrip({ ui, deck, bridge, index, disabled, select, edit }: {
   deck: SlideDeck; bridge: DecksBridge; index: number; disabled: boolean; select: (id: string) => void;
   edit: (operation: FilmstripEdit) => void;
 } & { ui: DocumentsUi }) {
-  const { useT, pageEntity } = ui;
+  const { useT, pageEntity, IconButton } = ui;
   const t = useT();
   const theme = themes[deck.theme];
   const designed = isHtmlDeck(deck);
@@ -98,10 +98,10 @@ function Filmstrip({ ui, deck, bridge, index, disabled, select, edit }: {
       </li>)}
     </ol>
     <div className="difm-slide-actions">
-      <button type="button" className="difm-button" disabled={disabled || index <= 0} onClick={() => edit('up')}>{t('Move up')}</button>
-      <button type="button" className="difm-button" disabled={disabled || index >= deck.slides.length - 1} onClick={() => edit('down')}>{t('Move down')}</button>
-      <button type="button" className="difm-button" disabled={disabled || deck.slides.length >= maxDeckSlides} onClick={() => edit('duplicate')}>{t('Duplicate slide')}</button>
-      <button type="button" className="difm-button" disabled={disabled || deck.slides.length === 1} onClick={() => edit('remove')}>{t('Remove slide')}</button>
+      <IconButton label={t('Move up')} icon="arrow-up-line" disabled={disabled || index <= 0} onClick={() => edit('up')} />
+      <IconButton label={t('Move down')} icon="arrow-down-line" disabled={disabled || index >= deck.slides.length - 1} onClick={() => edit('down')} />
+      <IconButton label={t('Duplicate slide')} icon="file-copy-line" disabled={disabled || deck.slides.length >= maxDeckSlides} onClick={() => edit('duplicate')} />
+      <IconButton label={t('Remove slide')} icon="delete-bin-line" disabled={disabled || deck.slides.length === 1} onClick={() => edit('remove')} />
     </div>
   </nav>;
 }

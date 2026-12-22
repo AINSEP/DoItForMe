@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
+import { recordedInverse, StaleInverseError } from '@difm/commands';
 import { createPlaygroundCanvas, createSavedCharts, nextSlot, searchCharts } from '@difm/admin/adapters';
 import { boardRows, clampPlace, dragPlace, freePlace, keyPlace } from '@difm/views-design';
 import { migrateAppStorage } from './app-storage-migrations.ts';
@@ -44,7 +45,7 @@ test('canvas cards move, leave, come back, and save into searchable named charts
     canvas.restore({ id: card.id });
     const saved = canvas.save({ cardId: card.id, name: 'Visits', description: 'Weekly dock count', notes: 'From the harbor log' });
     equal(canvas.list().cards[0]?.savedId, saved.id);
-    deepStrictEqual(charts.list(), [{ id: saved.id, spec, name: 'Visits', description: 'Weekly dock count', notes: 'From the harbor log' }]);
+    deepStrictEqual(listed(charts), [{ id: saved.id, spec, name: 'Visits', description: 'Weekly dock count', notes: 'From the harbor log' }]);
     equal(canvas.save({ cardId: card.id, name: 'Visits again' }).id, saved.id);
     deepStrictEqual(charts.search({ query: 'visits again' }).map(({ id }) => id), [saved.id]);
     deepStrictEqual(charts.search({ query: 'harbor' }), [], 'saving again replaces the notes');
@@ -55,6 +56,32 @@ test('canvas cards move, leave, come back, and save into searchable named charts
     charts.change({ action: 'trash', id: saved.id });
     throws(() => canvas.open({ id: saved.id }), /unavailable/u);
     equal(changes() > 8, true);
+  } finally { close(); }
+});
+
+const listed = (charts: { list(): { revision?: string }[] }) => charts.list().map(({ revision: _, ...chart }) => chart);
+
+test('chart data is edited in place on the saved chart and its card, then undone once', async () => {
+  const { close, charts, canvas } = await open();
+  try {
+    const card = canvas.add({ spec });
+    const { id } = canvas.save({ cardId: card.id, name: 'Visits', notes: 'From the harbor log' });
+    const chart = { ...spec.chart, rows: [{ name: 'Mon', value: 9 }] };
+    const revision = charts.list()[0]!.revision!;
+    const result = charts.change({ action: 'update', id, revision, chart });
+    throws(() => charts.change({ action: 'update', id, revision, chart }), /changed since it was read/u);
+    deepStrictEqual(canvas.list().cards.map((item) => item.spec), [{ chart }]);
+    deepStrictEqual(listed(charts), [{ id, spec: { chart }, name: 'Visits', notes: 'From the harbor log' }]);
+    const undo = recordedInverse()(undefined, result)!;
+    await undo();
+    deepStrictEqual(canvas.list().cards.map((item) => item.spec), [spec]);
+    deepStrictEqual(listed(charts), [{ id, spec, name: 'Visits', notes: 'From the harbor log' }]);
+    throws(() => undo(), StaleInverseError);
+    charts.change({ action: 'update', id, revision, chart });
+    const stale = recordedInverse()(undefined, charts.change({ action: 'update', id, revision: charts.list()[0]!.revision!, chart: spec.chart }))!;
+    charts.change({ action: 'rename', id, title: 'Renamed since' });
+    throws(() => stale(), StaleInverseError);
+    throws(() => charts.change({ action: 'update', id, revision: charts.list()[0]!.revision!, chart: { style: 'pie', title: 'x', rows: [{ name: 'a', value: -1 }] } }), /nonnegative/u);
   } finally { close(); }
 });
 
