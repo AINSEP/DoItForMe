@@ -27,7 +27,7 @@
 .jini-plugin-row-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); margin: 0; gap: var(--space-1) var(--space-3-5); font-size: var(--text-sm); }
 .jini-plugin-row-fact { display: contents; }
 .jini-plugin-row-fact dt { color: var(--muted); }
-.jini-plugin-row-fact dd { margin: 0; }
+.jini-plugin-row-fact dd { margin: 0; overflow-wrap: anywhere; }
 .difm-package-panel { display: grid; gap: var(--space-3); }
 .difm-package-review, .difm-plugin-server { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3); }
 .difm-package-review p { margin: var(--space-1) 0 0; color: var(--muted); }
