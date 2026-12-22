@@ -1,4 +1,4 @@
-import { actionableFailure } from './failures.ts';
+import { actionableFailure, failureText } from './failures.ts';
 import type { IntegrationActions } from './ui-actions.ts';
 import type { ExtensionUi } from './ui.ts';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -134,6 +134,8 @@ function McpSource({ ui, source, bridge, busy, run, grantsOnly }: { source: McpS
     <h3>{label}</h3>
     <McpSourceStatus ui={ui} source={source} />
     <div className="difm-mcp-actions">
+      {status === 'sign-in-required' && source.url && <button className="difm-button is-primary" type="button" disabled={busy}
+        onClick={() => run(() => bridge.runSignIn({ id }))}>{t('Sign in')}</button>}
       <button className="difm-button" type="button" disabled={busy || status === 'disabled'} onClick={() => run(() => bridge.runCheck({ id }))}>{t('Check connection')}</button>
       <RemoveMcpSource ui={ui} source={source} bridge={bridge} busy={busy} run={run} />
     </div>
@@ -152,18 +154,6 @@ function McpSource({ ui, source, bridge, busy, run, grantsOnly }: { source: McpS
       </select>
     </label>)}
   </article>;
-}
-
-const catalogLoadFailure = 'Could not load MCP servers.';
-
-/** Drops the transport's own prefixes so the person reads the message, not the error class. */
-function failureText(error: unknown) {
-  if (error instanceof SyntaxError) return 'Enter arguments as a JSON array of strings.';
-  if (!(error instanceof Error)) return catalogLoadFailure;
-  const message = error.message.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/u, '');
-  // The browser host sends the code beside the message; the desktop host already writes it into the message.
-  const { code } = error as { code?: unknown };
-  return typeof code === 'string' && !message.startsWith('[') ? `[${code}] ${message}` : message;
 }
 
 function useMcpSources({ bridge }: { bridge: IntegrationActions | undefined }) {

@@ -1,4 +1,4 @@
-import type { ActionModesBridge, ComputerUseBridge, ExternalMcpBridge, PluginBridge, SkillsBridge } from '@difm/contracts';
+import type { ActionModesBridge, ComputerUseBridge, ConnectorSearchResult, ExternalMcpBridge, PluginBridge, SkillsBridge } from '@difm/contracts';
 
 export interface PackageActions extends Pick<PluginBridge, 'list' | 'onChanged' | 'searchCatalog' | 'preview' | 'previewBundled'> {
   runSkillCatalog?: PluginBridge['skillCatalog'];
@@ -23,6 +23,8 @@ export interface IntegrationActions extends Pick<ExternalMcpBridge, 'list'> {
   runCredential: ExternalMcpBridge['credential'];
   runGrant: ExternalMcpBridge['grant'];
   runRemove: ExternalMcpBridge['remove'];
+  runSignIn(input: { id: string }): Promise<void>;
+  runSearch(input: { source: 'directory' | 'registry'; query?: string; cursor?: string }): Promise<ConnectorSearchResult>;
 }
 export type ActionModeActions = Pick<ActionModesBridge, 'onChanged'> & { run: ActionModesBridge['request'] };
 export type ComputerActions = Pick<ComputerUseBridge, 'onChanged'> & { run: ComputerUseBridge['request'] };

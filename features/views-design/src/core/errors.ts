@@ -5,7 +5,7 @@ export const describeError = (error: unknown, fallback: string) => operationErro
 
 
 export const viewFailureCopy = {
-  connectorUnavailable: 'The MCP read is unavailable. Check the connection in Integrations.',
+  connectorUnavailable: 'The MCP read is unavailable. Check the connection in Connectors.',
   receiptUnknown: 'There is already an Unknown outcome for this payload.',
   chartPreview: 'Could not preview the chart.',
   chartSave: 'Could not save this chart.',

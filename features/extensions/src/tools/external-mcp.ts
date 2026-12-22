@@ -37,7 +37,7 @@ function assertGrant({ mcp, connection, tool }: { mcp: ExternalMcp; connection: 
   const original = connection.tools.find(({ name }) => name === tool);
   const grant = advertised && current?.grantFor(advertised);
   if (!original || !grant || grant !== connection.grantFor(original) || current?.session !== connection.session) {
-    throw new ToolInputError({ message: 'This tool is unavailable or has no current grant. Check Integrations.' });
+    throw new ToolInputError({ message: 'This tool is unavailable or has no current grant. Check Connectors.' });
   }
 }
 
@@ -99,7 +99,7 @@ function bindExternalSession({ mcp, input, connection, externalWritesAllowed, co
 function externalTarget({ mcp, input, externalWritesAllowed, phone, host }: ExternalToolCall) {
   const { id, tool } = input;
   const connection = mcp.lookup({ id });
-  if (!connection) throw new ToolInputError({ message: 'This MCP server is unavailable. Check Integrations.' });
+  if (!connection) throw new ToolInputError({ message: 'This MCP server is unavailable. Check Connectors.' });
   assertGrant({ mcp, connection, tool });
   const selected = connection.tools.find(({ name }) => name === tool);
   const risk = selected && connection.grantFor(selected);

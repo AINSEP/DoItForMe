@@ -26,7 +26,7 @@ import './chat-agent-picker.css';
 
 const discovery = [
   { id: 'files', label: 'Files', items: [{ id: 'chat-references', label: 'Choose chat references' }, { id: LIBRARY_PANEL_ID, label: 'Open Library' }] },
-  { id: 'addons', label: 'Add-ons', items: [{ id: 'skills', label: 'Browse skills' }, { id: 'integrations', label: 'Browse integrations' }] },
+  { id: 'addons', label: 'Add-ons', items: [{ id: 'skills', label: 'Browse skills' }, { id: 'connectors', label: 'Browse connectors' }] },
 ];
 
 type Inventory = ReturnType<typeof useAgentInventory>;

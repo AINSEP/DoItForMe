@@ -338,7 +338,7 @@ function bindReadRefresh({ catalog, check }: {
     signal.throwIfAborted();
     const refreshed = catalog({ id });
     if (refreshed?.status !== 'ready' || !allowed(refreshed)) {
-      throw new Error('Could not verify the saved MCP read grant. Check the connection and grant in Integrations.');
+      throw new Error('Could not verify the saved MCP read grant. Check the connection and grant in Connectors.');
     }
   };
 }
