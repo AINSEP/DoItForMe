@@ -43,6 +43,8 @@
   padding-top: var(--space-2-5);
 }
 
+.difm-mcp-grant > span { flex: 1 1 12rem; min-width: 0; }
+.difm-mcp-grant > span, .difm-mcp-source h3 { overflow-wrap: anywhere; }
 .difm-mcp-grant small {
   display: block;
 }
