@@ -73,7 +73,6 @@
   --card-title: var(--weight-semibold) var(--text-md)/var(--leading-snug) var(--font-display);
   --font-section-title: var(--weight-semibold) var(--text-sm)/var(--leading-snug) var(--font-display);
   --font-label: var(--weight-medium) var(--text-sm)/var(--leading-normal) var(--font-ui);
-  --font-kicker: var(--weight-medium) var(--text-2xs)/var(--leading-normal) var(--font-ui);
   --font-code: var(--weight-regular) var(--text-xs)/1.5 var(--font-mono);
 
   /* ---- Spacing. --density scales every step: 1 default, .875 compact, 1.125 roomy. ------- */

@@ -201,7 +201,7 @@ export function Trash({ ui, bridge, useData, useActions }: { bridge?: TrashContr
   if (!bridge) return <p role="status">{t('Trash is unavailable.')}</p>;
   const alert = actions.failure || error;
   return <section className="difm-trash">
-    <PageHeading kicker={t('Administration')} title={t('Trash')} description={retentionDescription(data?.retention, t)} />
+    <PageHeading title={t('Trash')} description={retentionDescription(data?.retention, t)} />
     <TrashToolbar ui={ui} refreshing={refreshing} load={load} count={items.length} actions={actions} />
     {alert && <p role="alert" className="difm-trash-error">{t(alert)}</p>}
     {actions.status && <p role="status">{t(actionStatus(actions.status), { count: number(actions.status.count) })}</p>}

@@ -29,7 +29,7 @@ export function PlaygroundPage({ hash, sources, store, canvas, ui }: {
     { id: 'saved', label: t('Saved'), icon: <Glyph name="bookmark-line" /> },
   ];
   return <section className="difm-page difm-playground">
-    <PageHeading title={t('Playground')} kicker={t('Studio')} />
+    <PageHeading title={t('Playground')} />
     <TabBar tabs={sections} active={active} group={group} label={t('Playground sections')}
       select={(id) => { if (id !== active) location.hash = sectionHash[id as Section]; }} />
     <TabPanel group={group} active={active}>

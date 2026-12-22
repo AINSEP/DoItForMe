@@ -36,7 +36,7 @@ export function Skills({ ui }: { ui: ExtensionUi }) {
   const { useT } = ui;
   const t = useT();
   const shared = { title: 'Skills', subtitle: 'Reusable instructions for your assistant.' };
-  return <ui.InlinePageTabs route="skills" label={t('Skills sections')} kicker={t('Add-ons')} tabs={[
+  return <ui.InlinePageTabs route="skills" label={t('Skills sections')} tabs={[
     { id: 'skills', label: 'Skills', icon: <Icon name="document-marked" size={16} />, ...shared, panel: <SkillInventory ui={ui} /> },
     { id: 'import', label: 'Import from Hermes', icon: <ui.Glyph name="download-line" />,
       title: 'Import from Hermes', subtitle: 'Choose workflows to add to your assistant.', panel: <SkillImport ui={ui} /> },

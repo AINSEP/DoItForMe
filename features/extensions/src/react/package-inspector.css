@@ -23,9 +23,9 @@
 .jini-agent-plugin-source-modal [data-preview-modal-title-block] { min-width: 0; }
 .jini-agent-plugin-source-modal [data-preview-modal-title] { font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
 .jini-agent-plugin-source-modal [data-preview-modal-subtitle] { margin-top: var(--space-0-5); color: var(--muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
-.jini-agent-plugin-source-modal [data-preview-modal-tabs] { order: 1; flex-basis: 100%; flex-wrap: wrap; }
+.jini-agent-plugin-source-modal [data-preview-modal-tabs] { order: 1; flex-basis: 100%; flex-wrap: wrap; margin-block-end: calc(-1 * (var(--space-3) + var(--border-width))); }
 
-.jini-agent-plugin-source-modal :is([data-preview-modal-close], [data-preview-modal-stage-fullscreen], [data-preview-modal-tab], .jini-agent-plugin-source-content-header button) {
+.jini-agent-plugin-source-modal :is([data-preview-modal-close], [data-preview-modal-stage-fullscreen], .jini-agent-plugin-source-content-header button) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -38,8 +38,14 @@
   color: var(--fg-2);
   cursor: pointer;
 }
-.jini-agent-plugin-source-modal :is([data-preview-modal-close], [data-preview-modal-stage-fullscreen], [data-preview-modal-tab], .jini-agent-plugin-source-content-header button):hover { background: var(--hover-bg); }
-.jini-agent-plugin-source-modal [data-preview-modal-tab='active'] { background: var(--selected-bg); color: var(--fg); font-weight: var(--weight-semibold); }
+.jini-agent-plugin-source-modal :is([data-preview-modal-close], [data-preview-modal-stage-fullscreen], .jini-agent-plugin-source-content-header button):hover { background: var(--hover-bg); }
+/* Underlined tabs as in section-tabs.css; the header's bottom border is their hairline. */
+.jini-agent-plugin-source-modal [data-preview-modal-tab] {
+  min-height: 32px; padding: var(--space-2) var(--space-3); border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+  background: transparent; color: var(--muted); font-size: var(--text-sm); font-weight: var(--weight-medium); cursor: pointer;
+}
+.jini-agent-plugin-source-modal [data-preview-modal-tab]:hover { color: var(--fg); }
+.jini-agent-plugin-source-modal [data-preview-modal-tab='active'] { border-bottom-color: var(--accent); color: var(--accent-text); }
 .jini-agent-plugin-source-modal [data-preview-modal-stage-fullscreen] { position: absolute; z-index: 1; top: 9px; right: 12px; }
 .jini-agent-plugin-source-modal [data-preview-modal-stage] { background: var(--surface); color: var(--fg); }
 .jini-agent-plugin-source-modal [data-preview-modal-stage-custom] { width: 100%; height: 100%; }

@@ -28,10 +28,10 @@ export interface ExtensionUi {
   useFormats(): { t: ReturnType<typeof useT>; date(value: Date | number, options?: Intl.DateTimeFormatOptions): string; number(value: number, options?: Intl.NumberFormatOptions): string };
   usePageTab(input: { route: string; ids: readonly string[]; fallback: string }): { tab: string; onTabChange(id: string): void };
   Glyph: ComponentType<Icon>;
-  InlinePageTabs: ComponentType<{ route: string; label: string; kicker: string; tabs: readonly [SettingsDialogTab, ...SettingsDialogTab[]] }>;
+  InlinePageTabs: ComponentType<{ route: string; label: string; tabs: readonly [SettingsDialogTab, ...SettingsDialogTab[]] }>;
   TabBar: ComponentType<{ tabs: readonly Tab[]; active: string; select(id: string): void; group: string; label: string }>;
   TabPanel: ComponentType<{ group: string; active: string; children: ReactNode }>;
-  PageHeading: ComponentType<{ kicker?: string; title: string; description?: string }>;
+  PageHeading: ComponentType<{ title: string; description?: string }>;
   EmptyState: ComponentType<{ title: string; hint?: string; action?: ReactNode }>;
   ToggleSwitch: ComponentType<{ label: string; checked: boolean; disabled?: boolean; onChange(checked: boolean): void }>;
   ChannelSetupHelp: ComponentType<{ url: string; label: string }>;

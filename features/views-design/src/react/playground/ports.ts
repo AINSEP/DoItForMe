@@ -25,7 +25,7 @@ export type PlaygroundUi = {
   DialogForm: ComponentType<{ children: ReactNode; actions: ReactNode; onSubmit: (event: FormEvent<HTMLFormElement>) => void }>;
   t: Translate;
   Glyph: ComponentType<{ name: string }>;
-  PageHeading: ComponentType<{ title: string; kicker: string }>;
+  PageHeading: ComponentType<{ title: string }>;
   EmptyState: ComponentType<{ title: string; action: ReactNode }>;
   NumericChart: ComponentType<Chart & { compact?: boolean }>;
   DeveloperCanvas: ComponentType;

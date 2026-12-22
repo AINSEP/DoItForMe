@@ -29,7 +29,7 @@ export function CalendarSidePanel({ ui, editor, data, tab, entry, select, tabTo,
   const { t } = ui.useI18n();
   const id = useId();
   return <aside className="difm-calendar-panel" aria-label={t('Calendar sidebar')}>
-    <div className="difm-calendar-tabs" role="tablist" aria-label={t('Calendar sidebar')}>
+    <div className="difm-tab-bar difm-calendar-tabs" role="tablist" aria-label={t('Calendar sidebar')}>
       {(['events', 'sources'] as const).map((name) =>
         <button key={name} id={id + name} role="tab" type="button" aria-selected={tab === name}
           aria-controls={id + '-panel'} tabIndex={tab === name ? 0 : -1}

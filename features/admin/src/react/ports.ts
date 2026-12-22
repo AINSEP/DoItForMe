@@ -16,7 +16,7 @@ export type AdminUi = {
   };
   Glyph: ComponentType<{ name: string; size?: number }>;
   IconButton: ComponentType<IconButtonProps>;
-  PageHeading: ComponentType<{ kicker?: string; title: string; description?: string; actions?: ReactNode }>;
+  PageHeading: ComponentType<{ title: string; description?: string; actions?: ReactNode }>;
   EmptyState: ComponentType<{ title: string; hint?: string; action?: ReactNode }>;
   DialogX: ComponentType<{ onClose: () => void; disabled?: boolean; label?: string }>;
   Disclosure: ComponentType<Children & { label: string; className?: string }>;
@@ -26,7 +26,7 @@ export type AdminUi = {
   VaultSecretInput: ComponentType<ComponentPropsWithRef<'input'> & { label: string; toggleLabels: { show: string; hide: string } }>;
   ApiKeysDialog: ComponentType<{ bridge: ApiKeysBridge; openLink?: AdminUi['openLink']; close: () => void; managed: () => void; saved: () => void }>;
   InlinePageTabs: ComponentType<{
-    route: string; label: string; kicker: string; tabs: readonly [SettingsDialogTab, ...SettingsDialogTab[]];
+    route: string; label: string; tabs: readonly [SettingsDialogTab, ...SettingsDialogTab[]];
     groups?: readonly { label: string; ids: readonly string[] }[];
   }>;
   locales: Readonly<{ en: string; es: string }>;

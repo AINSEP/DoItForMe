@@ -93,7 +93,7 @@ export interface TaskUi {
   TabPanel: ComponentType<{ group: string; active: string; children: ReactNode }>;
   PriorityIndicator: ComponentType<{ value?: string }>;
   PriorityField: ComponentType<{ name: string; value?: string }>;
-  PageHeading: ComponentType<{ kicker?: string; title: string; description?: string; actions?: ReactNode }>;
+  PageHeading: ComponentType<{ title: string; description?: string; actions?: ReactNode }>;
   EmptyState: ComponentType<{ title: string; hint?: string; action?: ReactNode }>;
   Disclosure: ComponentType<{ label?: string; children: ReactNode; defaultOpen?: boolean; className?: string }>;
   DialogForm: ComponentType<{ children: ReactNode; actions: ReactNode; onSubmit: FormEventHandler<HTMLFormElement> }>;

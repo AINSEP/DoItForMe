@@ -34,7 +34,7 @@ async function mount(test: TestContext) {
 it('takes the tab and translation hooks as props', async (test) => {
   const { InlinePageTabs, document, root } = await mount(test);
   await React.act(async () => root.render(React.createElement(InlinePageTabs, {
-    route: 'settings', label: 'Settings', kicker: 'Settings kicker', tabs,
+    route: 'settings', label: 'Settings', tabs,
     useTHook: () => mark, usePageTabHook: () => ({ tab: 'two', onTabChange() {} }),
   })));
   const text = document.body.textContent ?? '';

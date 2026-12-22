@@ -1,9 +1,8 @@
 /* The parent gap owns section spacing, including the space below headings. */
 .difm-page { display: flex; flex-direction: column; gap: var(--section-gap); }
 .difm-page-heading { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: var(--space-4); }
-/* Page header, the Open Marketing way: eyebrow label, large semibold title, one-line description. */
+/* Page header, the Open Marketing way: large semibold title, one-line description. */
 .difm-page-heading h1 { margin: var(--space-0-5) 0; font: var(--font-page-title); letter-spacing: var(--jini-tracking-heading); }
-.difm-page-kicker { margin: 0; color: var(--muted); font-size: var(--text-2xs); font-weight: var(--weight-semibold); letter-spacing: var(--jini-tracking-eyebrow); text-transform: uppercase; }
 .difm-page-description { margin: var(--space-1) 0 0; color: var(--fg-2); max-width: 60ch; font-size: var(--jini-font-size-md); line-height: var(--leading-normal); }
 .difm-page-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
 .difm-card {
@@ -52,11 +51,8 @@
   color: var(--muted); font-size: var(--text-2xs); font-weight: var(--weight-medium); line-height: 18px; text-align: center; font-variant-numeric: tabular-nums;
 }
 
-/* Tabs: chrome-shaped, see components/section-tabs.css. */
 .jini-ui-tab-bar-icon { display: inline-flex; align-items: center; width: 16px; height: 16px; margin-inline-end: var(--space-1-5); }
 .jini-ui-tab-bar-icon svg { width: 100%; height: 100%; }
-.jini-tab-bar-tag { margin-inline-start: var(--space-2); background: var(--surface-3); border-radius: var(--r-pill); color: var(--muted); font-size: var(--text-3xs); font-weight: var(--weight-medium); line-height: 1.35; padding: 1px var(--space-1-5); }
-.jini-ui-tab-bar-item:disabled { color: var(--faint); cursor: default; }
 
 /* Keep the reading measure on prose so cards and their actions span the pane. */
 :where(.difm-page-content) :where(.difm-card p, .difm-examples-intro, .card-lead, .field-hint) {
