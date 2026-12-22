@@ -1,6 +1,6 @@
 /** The only input of the proposer whose result may apply by itself. It has no field for a reply, a tool
  * result, screen data or an attachment, so none of them can reach that prompt. */
-export type UserWords = { said: string[] };
+export type UserWords = { said: string[]; skills?: { key: string; markdown: string }[] };
 export type UserWordsHold = 'pasted-text' | 'channel-chat';
 
 export const maxTypedMessage = 1_000;

@@ -28,5 +28,10 @@
     "file": "apps/desktop/src/renderer/App.tsx",
     "from": "the translated sidebar section label of the open page, used as its heading eyebrow.",
     "to": "the sidebar names the open page's section; the page heading never repeats it above the title."
+  },
+  {
+    "file": "features/learning/src/adapters/review.ts",
+    "from": "drafts a skill change from a corrected reply. it only proposes: the person still accepts it.",
+    "to": "drafts a skill change from a corrected reply. the learning rules decide whether it applies or waits for the person."
   }
 ]

@@ -8,6 +8,7 @@ import { bindServiceShutdown } from './lifecycle.ts';
 import { stageChat } from './chat-runtime.ts';
 import { slices } from './manifest.ts';
 import { bindTasksChat } from './bridges/tasks-chat.ts';
+import { connectSkillChanges } from './bridges/skill-changes.ts';
 import { libraryDocumentChanged } from './bridges/library-documents.ts';
 import { chatApprovalHref } from '../../contracts/chat-approval.ts';
 import { viewChannels } from '../../contracts/views.ts';
@@ -83,9 +84,9 @@ export async function startServices(input: ServicePorts): Promise<CompositionSer
   const libraryIpc = registerWorkspaceSurfaces({ ...ports, dialog: integrations.dialog, db, registry, commands, assertSender, packages, mcp, secrets,
     cards, mcpRefs, pluginRefs, messaging, apiKeys, trash, tasks, tracker, memory, notes, library, schedules, pdf, pluginsChanged: pluginsUpdated, pluginSetup, fastApi, controlStore, scoped,
     keysChanged: slices.secretsVault.bindKeyChange({ selection, fastApi, inventory, publishChange }) });
-  const learning = slices.extensions.wireSkillLearning({ ipcMain, assertSender, registry, skills, packages, conversations, runs,
-    eventLog: historyReady, chat: () => ready, publishChange, pluginsChanged: pluginsUpdated });
-  const { chat, detachReaders } = approval.bindChat({ turnSettled: goals.chatSettled, canonicalPage: commands.canonicalPage, credentialRequests, openApproval: (notice) => navigate(chatApprovalHref(notice)),
+  const learning = connectSkillChanges({ learning: selfLearning, skills, packages, changed: pluginsUpdated, skillLearning: slices.extensions.wireSkillLearning({ ipcMain, assertSender, registry, skills, packages, conversations, runs,
+    eventLog: historyReady, chat: () => ready, publishChange, pluginsChanged: pluginsUpdated }) });
+  const { chat, detachReaders } = approval.bindChat({ turnSettled: goals.chatSettled, typed: selfLearning.service.typedMessage, canonicalPage: commands.canonicalPage, credentialRequests, openApproval: (notice) => navigate(chatApprovalHref(notice)),
     ipcMain, assertSender, ready, registry, conversations, runs, historyReady, testAgentSelfApprove: ports.env['DIFM_TEST_AGENT_SELF_APPROVE'] === '1', report: diagnostics.record, search: chats.search, selection,
     fastModelAvailable: fastApi.supports, files: chatFiles, references, trashChat: (id, caller) => { trash.move('chat', [id], caller); },
   }, integrations);

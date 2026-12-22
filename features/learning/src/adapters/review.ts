@@ -13,7 +13,7 @@ export type ReviewPorts = {
   /** Runs one review turn on the same engine. Never a direct paid API call. */
   run: (input: { agentId: string; model: string | null; reasoning: string | null; prompt: string }) => Promise<string>;
   report: (error: unknown) => void;
-  /** Drafts a skill change from a corrected reply. It only proposes: the person still accepts it. */
+  /** Drafts a skill change from a corrected reply. The learning rules decide whether it applies or waits for the person. */
   proposeSkill?: (turn: SettledTurn) => Promise<unknown>;
 };
 
