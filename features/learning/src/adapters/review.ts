@@ -13,9 +13,20 @@ export type ReviewPorts = {
   /** Runs one review turn on the same engine. Never a direct paid API call. */
   run: (input: { agentId: string; model: string | null; reasoning: string | null; prompt: string }) => Promise<string>;
   report: (error: unknown) => void;
+  /** Drafts a skill change from a corrected reply. It only proposes: the person still accepts it. */
+  proposeSkill?: (turn: SettledTurn) => Promise<unknown>;
 };
 
-export function createReviewer({ service, exchange, models, run, report }: ReviewPorts) {
+/** A correction may also change how a task is done. The extra turn counts toward the same daily limit. */
+async function offerSkill({ service, proposeSkill, turn, trigger }: Pick<ReviewPorts, 'service' | 'proposeSkill'> & { turn: SettledTurn; trigger: string }) {
+  if (!proposeSkill || trigger !== 'correction') return;
+  const { reviewsToday, dailyCap } = service.settings();
+  if (reviewsToday >= dailyCap) return;
+  service.countReview();
+  await proposeSkill(turn);
+}
+
+export function createReviewer({ service, exchange, models, run, report, proposeSkill }: ReviewPorts) {
   let chain: Promise<unknown> = Promise.resolve();
   let closed = false;
 
@@ -38,6 +49,7 @@ export function createReviewer({ service, exchange, models, run, report }: Revie
       if (result.status === 'applied') applied += 1;
     }
     service.attachMessage({ runId: turn.runId, conversationId: turn.conversationId, messageId: turn.messageId });
+    await offerSkill({ service, proposeSkill, turn, trigger: gate.trigger });
   }
 
   return {
