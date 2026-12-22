@@ -6,7 +6,7 @@ import { chartHash } from './routes.ts';
 import { canvasHash } from './Canvas.tsx';
 import { useChartSearch } from './canvas-hooks.ts';
 import { ChartNotesDialog } from './ChartNotesDialog.tsx';
-import { catalogViewFailure, viewFailureCopy } from '../../core/errors.ts';
+import { describeError, viewFailureCopy } from '../../core/errors.ts';
 
 type Change = (input: ChartChange) => Promise<boolean>;
 type RowActions = { change: Change; open: (id: string) => void; edit: (saved: SavedChart) => void; busy: boolean };
@@ -116,7 +116,7 @@ function useOpenOnCanvas(canvas: CanvasCommands) {
   const open = (id: string) => {
     setFailed('');
     void canvas.open({ id }).then(() => { location.hash = canvasHash; })
-      .catch((error: unknown) => setFailed(catalogViewFailure(error, viewFailureCopy.chartOpen)));
+      .catch((error: unknown) => setFailed(describeError(error, viewFailureCopy.chartOpen)));
   };
   return { open, failed };
 }

@@ -1,4 +1,10 @@
 export const shellEs = {
+  'Could not connect. Check your connection and try again.': 'No se pudo conectar. Comprueba tu conexión e inténtalo de nuevo.',
+  'This took too long. Try again.': 'Esto tardó demasiado. Inténtalo de nuevo.',
+  'The file could not be read or saved. Check that it still exists and that the disk has free space, then try again.': 'No se pudo leer ni guardar el archivo. Comprueba que todavía existe y que hay espacio libre en el disco, e inténtalo de nuevo.',
+  'Could not add the signature.': 'No se pudo añadir la firma.',
+  'Could not open the image.': 'No se pudo abrir la imagen.',
+  'The skill request failed.': 'La solicitud de habilidad falló.',
   'More options': 'Más opciones',
   'Skip to content': 'Saltar al contenido',
   'App controls': 'Controles de la aplicación',

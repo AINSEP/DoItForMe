@@ -6,7 +6,7 @@ import { sourceReference, type SourceRef } from '../../contracts/notes.ts';
 import type { LibraryBridge } from '../../contracts/library.ts';
 import { readBridge, readLegacyNoteImage } from '../bridge.ts';
 import { usePageHash } from './page-hash.ts';
-import { operationError } from './operation-error.ts';
+import { operationError } from '@difm/contracts';
 
 export function useRecordId({ route }: { route: string }) {
   const hash = usePageHash();

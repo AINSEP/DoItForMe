@@ -109,7 +109,7 @@ function MountedPage({ bridge, route, page, ui }: { bridge: ViewsBridge; route: 
   const { error, mount } = ui.usePluginMount({ ...ui, reportRelease: ui.frames.reportRelease }, route, page.digest ?? '');
   return <>
     <PageHeading title={page.title} />
-    {mount ? <PluginFrame ui={ui} bridge={bridge} mount={mount} /> : <p role="status">{error || t('Opening plugin page…')}</p>}
+    {mount ? <PluginFrame ui={ui} bridge={bridge} mount={mount} /> : <p role="status">{t(error || 'Opening plugin page…')}</p>}
   </>;
 }
 
