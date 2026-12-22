@@ -15,9 +15,10 @@ const userSave = z.strictObject({ id: z.uuid(), submission: reviewSubmission });
 const saveInput = z.union([agentSave, userSave]);
 type AgentSave = z.output<typeof agentSave>;
 type Decision = ReviewSubmission['decisions'][number][number];
+type Corrections = NonNullable<AgentSave['corrections']>;
 
 /** Keeps every readable value; blank, cut-off or unreadable cells stay empty unless corrected. */
-function decide(review: ExtractReview, corrections: NonNullable<AgentSave['corrections']>) {
+function decide(review: ExtractReview, corrections: Corrections) {
   const unknown = corrections.find(({ row, column }) => row > review.rows.length || !review.columns.some(({ name }) => name === column));
   if (unknown) throw new CommandRefusal('INPUT', `There is no row ${unknown.row} column "${unknown.column}" in this review.`);
   return review.rows.map((cells, row) => cells.map((cell, index): Decision => {
@@ -29,15 +30,28 @@ function decide(review: ExtractReview, corrections: NonNullable<AgentSave['corre
   }));
 }
 
-/** The values exactly as they will be saved, for the approval card. */
-function preview(review: ExtractReview, decisions: Decision[][]) {
-  const lines = review.rows.map((cells, row) => cells.map((cell, index) => {
+/** One saved row. A value the assistant changed or blanked is marked with what the scan says. */
+function rowLine(review: ExtractReview, decisions: Decision[][], row: number, corrections: Corrections) {
+  let corrected = false;
+  const values = review.rows[row]!.map((cell, index) => {
     const decision = decisions[row]![index]!;
     const value = decision.action === 'edit' ? decision.value : decision.action === 'accept' ? cell.raw : '(blank)';
-    return `${review.columns[index]!.name}: ${value}`;
-  }).join(', '));
-  const text = lines.join('\n');
-  return text.length <= maxCardText ? text : `${text.slice(0, maxCardText)}\n... ${lines.length} rows in total.`;
+    const { name } = review.columns[index]!;
+    const fixed = value !== cell.raw && corrections.some((item) => item.row === row + 1 && item.column === name);
+    corrected ||= fixed;
+    return fixed ? `${name}: ${value} (scan says ${cell.raw || '(blank)'})` : `${name}: ${value}`;
+  }).join(', ');
+  return { corrected, text: review.rows.length > 1 ? `Row ${row + 1}: ${values}` : values };
+}
+
+/** The values as they will be saved, for the approval card. Corrected rows come first and are never cut. */
+function preview(review: ExtractReview, decisions: Decision[][], corrections: Corrections) {
+  const lines = review.rows.map((_, row) => rowLine(review, decisions, row, corrections))
+    .sort((left, right) => Number(right.corrected) - Number(left.corrected));
+  const text = lines.map((line) => line.text).join('\n');
+  if (text.length <= maxCardText) return text;
+  const kept = lines.filter((line) => line.corrected).map((line) => line.text).join('\n').length;
+  return `${text.slice(0, Math.max(maxCardText, kept))}\n... ${lines.length} rows in total. All rows can be checked in Library → Scan & extract.`;
 }
 
 export function scanSaveCommand<C extends Caller>({ id, scan, resolveFile }: {
@@ -59,7 +73,7 @@ export function scanSaveCommand<C extends Caller>({ id, scan, resolveFile }: {
     approval: (input, caller) => {
       if (!('reference' in input)) return { title: 'Save this spreadsheet?', confirmLabel: 'Save', detail: input.submission.name };
       const { review, decisions } = prepare(input, caller);
-      return { title: `Save "${input.name}" to the Library?`, confirmLabel: 'Save spreadsheet', detail: preview(review, decisions) };
+      return { title: `Save "${input.name}" to the Library?`, confirmLabel: 'Save spreadsheet', detail: preview(review, decisions, input.corrections ?? []) };
     },
     apply: (input, caller) => {
       if (!('reference' in input)) {

@@ -754,7 +754,7 @@ test('Save scanned values only after the owner approves the values on the card',
       await assert.rejects(review(act('file.saveExtraction', save), { detail: /4827/u, decide: 'cancel' }), /DIFM_APPROVAL/u);
       assert.equal((await read('file.ocrState', target)).sheetId ?? null, null);
       await review(act('file.saveExtraction', { ...save, corrections: [{ row: 1, column: 'Order number', value: '4828' }] }),
-        { title: /Coverage order/u, detail: /4828/u });
+        { title: /Coverage order/u, detail: /Order number: 4828 \(scan says 4827\)/u });
       assert.equal((await read('file.ocrState', target)).sheetId, reviewId);
     });
   });
