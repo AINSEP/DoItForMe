@@ -54,8 +54,8 @@ function preview(review: ExtractReview, decisions: Decision[][], corrections: Co
   return `${text.slice(0, Math.max(maxCardText, kept))}\n... ${lines.length} rows in total. All rows can be checked in Library → Scan & extract.`;
 }
 
-export function scanSaveCommand<C extends Caller>({ id, scan, resolveFile }: {
-  id: string; scan: ScanCommands; resolveFile: (input: { id: string } | { reference: string }, caller: C) => string;
+export function scanSaveCommand<C extends Caller>({ scan, resolveFile }: {
+  scan: ScanCommands; resolveFile: (input: { id: string } | { reference: string }, caller: C) => string;
 }) {
   const command = defineCommand<C>();
   const prepare = (input: AgentSave, caller: C) => {
@@ -66,10 +66,10 @@ export function scanSaveCommand<C extends Caller>({ id, scan, resolveFile }: {
   };
   const revision = (input: z.output<typeof saveInput>) =>
     scan.state({ id: 'id' in input ? input.id : input.reference.slice('LIB:'.length) }).review?.id ?? 'none';
-  return command({ output: jsonOutput, id, input: saveInput, risk: 'external',
+  return command({ output: jsonOutput, id: 'file.saveExtraction', input: saveInput, risk: 'external',
     description: 'Save the values of an OCR extraction as a new Library spreadsheet, after the owner approves the values shown.\nUse when: the user asks to save a scan, receipt or form extracted with file.extract_fields or file.extract_table.\nDon\'t use when: nothing has been extracted yet.\nArguments: reference (LIB:<uuid>), reviewId from the extraction, name, and optional corrections [{row (from 1), column, value or null to leave blank}].\nReturns: the saved spreadsheet.\nSide effects: creates a new Library spreadsheet.',
     riskFor: (_, caller) => caller.actor === 'agent' ? 'external' : 'local-reversible',
-    approvalBinding: revisionBinding('1', id, saveInput, revision),
+    approvalBinding: revisionBinding('1', 'file.saveExtraction', saveInput, revision),
     approval: (input, caller) => {
       if (!('reference' in input)) return { title: 'Save this spreadsheet?', confirmLabel: 'Save', detail: input.submission.name };
       const { review, decisions } = prepare(input, caller);
