@@ -11,7 +11,7 @@ type SlideTextRun = {
   color: string; alpha: number; spacing: number;
 };
 /** Matches the shared PowerPoint writer's text boxes; core may not import that package. */
-export type SlideText = {
+type SlideText = {
   boxes: {
     x: number; y: number; w: number; h: number; align: 'left' | 'center' | 'right' | 'justify';
     lineHeight?: number | undefined; wrap?: boolean | undefined; runs: SlideTextRun[];
