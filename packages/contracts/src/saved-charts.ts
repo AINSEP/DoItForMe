@@ -33,7 +33,7 @@ export const chartSpec = z.union([legacyChart, z.strictObject({ chart: viewChart
 
 export type ChartSpec = z.infer<typeof legacyChart> | { chart: z.infer<typeof viewChart> };
 export type ChartNotes = { name?: string; description?: string; notes?: string };
-export type SavedChart = { id: string; spec: ChartSpec; viewId?: string } & ChartNotes;
+export type SavedChart = { id: string; spec: ChartSpec; revision?: string; viewId?: string } & ChartNotes;
 const chartName = z.string().trim().min(1).max(120);
 const chartDetails = {
   description: z.string().trim().max(500).optional(),
@@ -45,7 +45,7 @@ export const chartChanges = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('pin'), id: z.uuid(), title: viewLabel }),
   z.strictObject({ action: z.literal('trash'), id: z.uuid() }),
   z.strictObject({ action: z.literal('restore'), id: z.uuid() }),
-  z.strictObject({ action: z.literal('update'), id: z.uuid(), chart: viewChart }),
+  z.strictObject({ action: z.literal('update'), id: z.uuid(), revision: z.string().max(64), chart: viewChart }),
   z.strictObject({ action: z.literal('edit'), id: z.uuid(), name: chartName, ...chartDetails }),
 ]);
 export type ChartChange = z.infer<typeof chartChanges>;

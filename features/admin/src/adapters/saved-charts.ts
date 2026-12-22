@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { transaction } from '@difm/storage/transaction';
 import { CommandRefusal, StaleInverseError, withCommandUndo } from '@difm/commands';
 import type { DatabaseSync } from 'node:sqlite';
@@ -43,9 +44,12 @@ function chartNotes({ name, description, notes }: Record): ChartNotes {
   return { ...(name ? { name } : {}), ...(description ? { description } : {}), ...(notes ? { notes } : {}) };
 }
 
+/** Names the data an edit was made against: any change to the stored spec changes it. */
+const dataRevision = (spec: string) => createHash('sha256').update(spec).digest('hex').slice(0, 16);
+
 function savedChart(record: Record): SavedChart {
   const { id, spec, view_id } = record;
-  return { id, spec: chartSpec.parse(JSON.parse(spec)), ...(view_id ? { viewId: view_id } : {}), ...chartNotes(record) };
+  return { id, revision: dataRevision(spec), spec: chartSpec.parse(JSON.parse(spec)), ...(view_id ? { viewId: view_id } : {}), ...chartNotes(record) };
 }
 
 /** Every word must appear in the name, description, notes or chart title. */
@@ -74,12 +78,13 @@ function pinChart({ db, views }: Pick<Ports, 'db' | 'views'>, record: Record, ch
 }
 
 /** Edits the data in place, so the same chart and its linked cards survive. Name, notes and pinned views are left alone. */
-function updateData({ db, changed }: Pick<Ports, 'db' | 'changed'>, record: Record, chart: ReturnType<typeof chartData>) {
+function updateData({ db, changed }: Pick<Ports, 'db' | 'changed'>, record: Record, { revision, chart }: Extract<ChartChange, { action: 'update' }>) {
+  if (revision !== dataRevision(record.spec)) throw new CommandRefusal('CHANGED', 'This chart changed since it was read. Read it again before editing.');
   const next = chartSpec.safeParse({ chart });
   if (!next.success) throw new CommandRefusal('INPUT', next.error.issues[0]?.message ?? 'The chart data is invalid.');
   const spec = JSON.stringify(next.data);
   const cards = db.prepare('SELECT id, spec FROM playground_canvas WHERE saved_id = ?').all(record.id) as { id: string; spec: string }[];
-  const saved = db.prepare('UPDATE saved_visualizations SET spec = ? WHERE id = ? AND spec = ?');
+  const saved = db.prepare('UPDATE saved_visualizations SET spec = ? WHERE id = ? AND spec = ? AND trashed_at IS NULL');
   const card = db.prepare('UPDATE playground_canvas SET spec = ? WHERE id = ? AND spec = ?');
   transaction(db, () => {
     saved.run(spec, record.id, record.spec);
@@ -102,7 +107,7 @@ function changeChart(ports: Ports, records: ReturnType<typeof prepareRecords>, i
     writeNotes(db, id, input);
     return { id };
   }
-  if (action === 'update') return updateData(ports, record, input.chart);
+  if (action === 'update') return updateData(ports, record, input);
   if (action === 'trash' || action === 'restore') {
     db.prepare('UPDATE saved_visualizations SET trashed_at = ? WHERE id = ?').run(action === 'trash' ? Date.now() : null, id);
     return { id };
