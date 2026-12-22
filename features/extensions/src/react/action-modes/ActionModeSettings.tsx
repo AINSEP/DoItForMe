@@ -6,33 +6,11 @@ import { actionModes, type ActionChoice, type ActionMode, type ActionModeState }
 import { ComputerUseSettings } from '../agent-plugins/ComputerUseSettings.tsx';
 import { modeCopy } from './copy.ts';
 import { AinsepSettings } from './AinsepSettings.tsx';
+import { Permissions, PluginPermissions } from './Permissions.tsx';
 import { PluginToolFields, usePluginChoices } from './PluginToolFields.tsx';
 import { RuntimeControls } from './RuntimeControls.tsx';
 import { readModeState, useActionData } from './use-action-modes.ts';
 import './action-modes.css';
-
-function Permissions({ ui, mode, values, change }: { mode: ActionMode; values: string[]; change: (target: string, allowed: boolean) => void } & { ui: ExtensionUi }) {
-  const { useT } = ui;
-  const t = useT();
-  const browser = mode === 'browser-tab';
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const target = String(new FormData(event.currentTarget).get('target')).trim();
-    if (target) change(target, true);
-    event.currentTarget.reset();
-  };
-  return <div>
-    <h4>{t(browser ? 'Allowed sites' : 'Allowed apps')}</h4>
-    {values.length ? <ul className="difm-action-permissions">{values.map((target) => <li key={target}>
-      <span>{target}</span><button className="difm-button" type="button" aria-label={t('Revoke access to {target}', { target })} onClick={() => change(target, false)}>{t('Revoke')}</button>
-    </li>)}</ul> : <p>{t('No permissions saved.')}</p>}
-    {mode === 'plugin' && <form className="difm-action-fields" onSubmit={submit}>
-      <label>{t('Plugin or integration ID')}
-        <input name="target" type="text" maxLength={250} required />
-      </label><button className="difm-button" type="submit">{t('Allow app')}</button>
-    </form>}
-  </div>;
-}
 
 function RoutePreview({ ui, bridge, usePluginChoicesHook = usePluginChoices }: {
   bridge: ActionModeActions; usePluginChoicesHook?: typeof usePluginChoices;
@@ -76,6 +54,7 @@ function ModeCard({ ui, mode, state, bridge, update, toggle }: { mode: ActionMod
   const t = useT();
   const computer = mode === 'computer' ? ui.readBridge()?.computerUse : undefined;
   const { title, example } = modeCopy[mode];
+  const change = (target: string, allowed: boolean) => update(bridge.run({ action: 'permission', mode, target, allowed }));
   return <section className="difm-card difm-action-card" aria-label={t(title)}>
     <label className="difm-action-heading"><span>{t(title)}</span>
       <input type="checkbox" role="switch" checked={state.enabled[mode]} onChange={({ currentTarget }) => toggle(mode, currentTarget.checked)} />
@@ -84,7 +63,9 @@ function ModeCard({ ui, mode, state, bridge, update, toggle }: { mode: ActionMod
     {mode === 'browser-tab' && <p>{state.active[mode]
       ? t('Chrome extension connected to {site}', { site: state.active[mode] })
       : t('Open a website in Chrome, choose Share this tab in the Do It For Me extension, then approve in Do It For Me.')}</p>}
-    <Permissions ui={ui} mode={mode} values={state.permissions[mode]} change={(target, allowed) => update(bridge.run({ action: 'permission', mode, target, allowed }))} />
+    {mode === 'plugin'
+      ? <PluginPermissions ui={ui} values={state.permissions[mode]} change={change} />
+      : <Permissions ui={ui} mode={mode} values={state.permissions[mode]} change={change} />}
     {computer && <><RuntimeControls ui={ui} id="computer-use" /><ComputerUseSettings ui={ui} bridge={computer} /></>}
   </section>;
 }
