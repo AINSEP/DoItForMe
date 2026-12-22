@@ -57,7 +57,7 @@ export async function sendMessageFiles({ files, attach, canSend }: {
   const results: { name: string; status: FileStatus }[] = [];
   let stopped = false;
   for (const file of files) {
-    const status = stopped || !canSend() ? 'not_sent' : statuses[(await attach(file).catch(() => ({ kind: 'uncertain' as const }))).kind];
+    const status: FileStatus = stopped || !canSend() ? 'not_sent' : statuses[(await attach(file).catch(() => ({ kind: 'uncertain' as const }))).kind];
     stopped ||= status !== 'sent';
     results.push({ name: file.name, status });
   }

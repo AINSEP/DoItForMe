@@ -10,18 +10,18 @@ type Ports = { skills: SkillLearningStore; apply: (request: Request) => Promise<
 type Change = { key: string; expectedVersionId: string; versionId?: string };
 
 const reads = {
-  list: 'List saved skills with their key, current version ID, version number and archived state, plus pending skill proposals.\nUse when: finding the key and version ID of a skill before reading its history, rolling it back, archiving or restoring it.\nReturns: {managed, proposals}.\nSide effects: none.',
-  review: 'Read one pending skill proposal: the current and proposed SKILL.md text.\nUse when: showing the user what a proposal from skill.list would change. Accepting or rejecting it is the user\'s choice on the Skills page.\nArguments: id (proposal ID).\nSide effects: none.',
-  history: 'Read a saved skill\'s version history and the text of one version.\nUse when: finding an earlier version ID to roll back to.\nArguments: key (from skill.list), optional versionId.\nReturns: {skill, versions, content}.\nSide effects: none.',
+  list: 'List saved skills with their key, current version ID, version number and archived state, plus pending skill proposals.\nUse when: finding the key and version ID of a skill before reading its history, rolling it back, archiving or restoring it.\nReturns: {managed, proposals}.\nSide effects: none.\nKeywords: saved skills, skill proposals. Examples: "Which skills have I saved?"; "Are any skill proposals waiting for me?".',
+  review: 'Read one pending skill proposal: the current and proposed SKILL.md text.\nUse when: showing the user what a proposal from skill.list would change. Accepting or rejecting it is the user\'s choice on the Skills page.\nArguments: id (proposal ID).\nSide effects: none.\nKeywords: skill proposal, proposed change. Examples: "What would that skill proposal change?".',
+  history: 'Read a saved skill\'s version history and the text of one version.\nUse when: finding an earlier version ID to roll back to.\nArguments: key (from skill.list), optional versionId.\nReturns: {skill, versions, content}.\nSide effects: none.\nKeywords: skill versions, earlier skill text. Examples: "Show me the earlier versions of this skill".',
 } as const;
 
 const changes = {
   rollback: { title: 'Roll back the skill', confirmLabel: 'Roll back',
-    description: 'Roll a saved skill back to an earlier version after owner approval.\nUse when: the user wants a previous version of a skill again.\nArguments: key and expectedVersionId (current version, from skill.list), versionId (from skill.history).\nSide effects: saves the earlier text as the newest version.' },
+    description: 'Roll a saved skill back to an earlier version after owner approval.\nUse when: the user wants a previous version of a skill again.\nArguments: key and expectedVersionId (current version, from skill.list), versionId (from skill.history).\nSide effects: saves the earlier text as the newest version.\nKeywords: roll back skill, previous skill version. Examples: "Roll that skill back to the previous version".' },
   archive: { title: 'Archive the skill', confirmLabel: 'Archive skill',
-    description: 'Archive a saved skill after owner approval, so the assistant stops using it.\nUse when: the user wants to remove or retire a skill. It can be restored.\nArguments: key and expectedVersionId (from skill.list).\nSide effects: the skill is no longer offered to the assistant.' },
+    description: 'Archive a saved skill after owner approval, so the assistant stops using it.\nUse when: the user wants to remove or retire a skill. It can be restored.\nArguments: key and expectedVersionId (from skill.list).\nSide effects: the skill is no longer offered to the assistant.\nKeywords: archive skill, retire skill. Examples: "Archive the weekly report skill".' },
   restore: { title: 'Restore the skill', confirmLabel: 'Restore skill',
-    description: 'Restore an archived skill after owner approval.\nUse when: the user wants an archived skill back.\nArguments: key and expectedVersionId (from skill.list).\nSide effects: the assistant can use the skill again.' },
+    description: 'Restore an archived skill after owner approval.\nUse when: the user wants an archived skill back.\nArguments: key and expectedVersionId (from skill.list).\nSide effects: the assistant can use the skill again.\nKeywords: restore skill, unarchive skill. Examples: "Bring back the skill I archived".' },
 } as const;
 
 type ReadAction = keyof typeof reads;
