@@ -1,6 +1,6 @@
 import { slideSize } from '@difm/contracts';
 import type { OpenSlideCapture } from '@difm/documents';
-import { openElectronSlideCapture } from './electron-capture.ts';
+import { createElectronSlideCapture } from '@jini-ai/office/slides/capture-electron';
 import { bindSlideScreenshot, slideReady } from './screenshot-port.ts';
 
 type Cdp = (method: string, params?: Record<string, unknown>) => Promise<Record<string, unknown>>;
@@ -31,7 +31,10 @@ function decoded(data: unknown) {
 }
 
 export const openSlideCapture: OpenSlideCapture = async ({ scale, signal }) => {
-  if (process.versions['electron']) return openElectronSlideCapture({ scale, signal });
+  if (process.versions['electron']) {
+    const { BrowserWindow } = await import('electron');
+    return createElectronSlideCapture(BrowserWindow)({ scale, signal });
+  }
   const { send, close } = await browserPage();
   try {
     signal?.throwIfAborted();

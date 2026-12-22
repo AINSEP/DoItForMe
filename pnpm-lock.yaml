@@ -246,6 +246,9 @@ importers:
       '@jini-ai/oauth':
         specifier: 0.7.46
         version: 0.7.46
+      '@jini-ai/office':
+        specifier: 0.7.46
+        version: 0.7.46(9713d7c846b29fcc9ab23481f4d9f26c)
       '@jini-ai/platform':
         specifier: 0.7.46
         version: 0.7.46(kysely@0.29.9)
@@ -540,12 +543,18 @@ importers:
       '@jini-ai/core':
         specifier: 0.7.46
         version: 0.7.46
+      '@jini-ai/office':
+        specifier: 0.7.46
+        version: 0.7.46(9713d7c846b29fcc9ab23481f4d9f26c)
       '@jini-ai/protocol':
         specifier: 0.7.46
         version: 0.7.46
       '@jini-ai/ui':
         specifier: 0.7.46
         version: 0.7.46(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@dnd-kit/sortable@10.0.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(@dnd-kit/utilities@3.2.2(react@19.3.1))(@mcp-ui/client@7.1.1(@cfworker/json-schema@4.1.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)
+      jszip:
+        specifier: 3.10.2
+        version: 3.10.2
       parse5:
         specifier: 8.0.1
         version: 8.0.1
@@ -2509,6 +2518,128 @@ packages:
 
   '@jini-ai/oauth@0.7.46':
     resolution: {integrity: sha512-s1a054KY/Z1ht86171rhkWX8/2U/pD7uq8iR+dRcV5uvgq6Rj/iRHYESIb3+0hLB1IjEm9hxrnNqsMOLWeNAnw==}
+
+  '@jini-ai/office@0.7.46':
+    resolution: {integrity: sha512-jpGhCI3a1XONSDRL+ptz6kLD5DpVI9MQDUUYV0QVBpsqF8sM/nN3aArx1M5rsqPH1JyOelA8u4JfbzttvIOh1Q==}
+    peerDependencies:
+      '@dnd-kit/core': 6.3.1
+      '@dnd-kit/sortable': 10.0.0
+      '@dnd-kit/utilities': 3.2.2
+      '@fontsource-variable/dm-sans': ^5.2.8
+      '@fontsource-variable/space-grotesk': ^5.2.10
+      '@jini-ai/protocol': 0.7.46
+      '@napi-rs/canvas': ^1.2.1
+      '@pdf-lib/fontkit': ^1.1.1
+      '@tiptap/core': 3.35.1
+      '@tiptap/extension-image': 3.35.1
+      '@tiptap/extension-list': 3.35.1
+      '@tiptap/extension-table': 3.35.1
+      '@tiptap/pm': 3.35.1
+      '@tiptap/react': 3.35.1
+      '@tiptap/starter-kit': 3.35.1
+      '@univerjs/core': 1.6.2
+      '@univerjs/engine-formula': 1.6.2
+      '@univerjs/preset-sheets-core': 1.6.2
+      '@univerjs/presets': 1.6.2
+      '@univerjs/sheets': 1.6.2
+      '@univerjs/sheets-formula': 1.6.2
+      better-sqlite3: ^13.0.0
+      csv-parse: 7.0.3
+      csv-stringify: 6.9.0
+      dejavu-fonts-ttf: ^2.37.3
+      electron: ^43.0.0
+      exceljs: 4.4.0
+      jszip: 3.10.2
+      kysely: ^0.29.6
+      parse5: ^8.0.0
+      pdf-lib: ^1.17.1
+      pdfjs-dist: ^6.5.438
+      playwright: ^1.58.2
+      pptxgenjs: ^4.0.1
+      react: ^19.0.0
+      react-dom: ^19.0.0
+      rxjs: 7.8.2
+      tailwindcss: ^4.1.0
+      yauzl: 3.4.0
+    peerDependenciesMeta:
+      '@dnd-kit/core':
+        optional: true
+      '@dnd-kit/sortable':
+        optional: true
+      '@dnd-kit/utilities':
+        optional: true
+      '@fontsource-variable/dm-sans':
+        optional: true
+      '@fontsource-variable/space-grotesk':
+        optional: true
+      '@jini-ai/protocol':
+        optional: true
+      '@napi-rs/canvas':
+        optional: true
+      '@pdf-lib/fontkit':
+        optional: true
+      '@tiptap/core':
+        optional: true
+      '@tiptap/extension-image':
+        optional: true
+      '@tiptap/extension-list':
+        optional: true
+      '@tiptap/extension-table':
+        optional: true
+      '@tiptap/pm':
+        optional: true
+      '@tiptap/react':
+        optional: true
+      '@tiptap/starter-kit':
+        optional: true
+      '@univerjs/core':
+        optional: true
+      '@univerjs/engine-formula':
+        optional: true
+      '@univerjs/preset-sheets-core':
+        optional: true
+      '@univerjs/presets':
+        optional: true
+      '@univerjs/sheets':
+        optional: true
+      '@univerjs/sheets-formula':
+        optional: true
+      better-sqlite3:
+        optional: true
+      csv-parse:
+        optional: true
+      csv-stringify:
+        optional: true
+      dejavu-fonts-ttf:
+        optional: true
+      electron:
+        optional: true
+      exceljs:
+        optional: true
+      jszip:
+        optional: true
+      kysely:
+        optional: true
+      parse5:
+        optional: true
+      pdf-lib:
+        optional: true
+      pdfjs-dist:
+        optional: true
+      playwright:
+        optional: true
+      pptxgenjs:
+        optional: true
+      react:
+        optional: true
+      react-dom:
+        optional: true
+      rxjs:
+        optional: true
+      tailwindcss:
+        optional: true
+      yauzl:
+        optional: true
 
   '@jini-ai/platform@0.7.46':
     resolution: {integrity: sha512-+a1grYZcga/XfHGebzsJlVvXy9FhgQMvEXwwObagfWQ5cV66PqVUAWflQ+guovT1kOlQKHJqromCl7x8e2p9+w==}
@@ -4867,6 +4998,10 @@ packages:
     resolution: {integrity: sha512-Ifk1KcLrxaGt1occQagQNFNNOqRt1LFuehEnHHzB8Z6cRgIxRU1TBaiIsUiCdA+gy5PL7Y1IX31DNKkRmxtXjQ==}
     engines: {node: '>=18'}
 
+  boolbase@2.0.0:
+    resolution: {integrity: sha512-DkVaaQHymRhpYEYo9x1oo7Q7B0Y6KJUsjm3c9eTyFDby4MHLBTwZ6ZDWBel5zrYxj1WsZgC5oLpiz+93MluXeA==}
+    engines: {node: '>=20.19.0'}
+
   boolean@3.2.0:
     resolution: {integrity: sha512-d0II/GO9uf9lfUHH2BQsjxzRJZBdsjgsBiW4BvhWk/3qoKwQFjIDVN19PfX8F2D/r9PCMTtLWjYVCFrpeYUzsw==}
     deprecated: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
@@ -5173,9 +5308,21 @@ packages:
     resolution: {integrity: sha512-KALDyEYgpY+Rlob/iriUtjV6d5Eq+Y191A5g4UqLAi8CyGP9N1+FdVbkc1SxKc2r4YAYqG8JzO2KGL+AizD70Q==}
     deprecated: Active development of CryptoJS has been discontinued. This library is no longer maintained.
 
+  css-select@7.0.0:
+    resolution: {integrity: sha512-snmjEVXy+1LnwXdxhYvTMj1d9tOh4HxkA1YmoayVBeeyR2C14Pum7fcxJIm4SswYspVy866eYNwlH6xC3/VH5g==}
+    engines: {node: '>=20.19.0'}
+
   css-tree@3.2.1:
     resolution: {integrity: sha512-X7sjQzceUhu1u7Y/ylrRZFU2FS6LRiFVp6rKLPg23y3x3c3DOKAwuXGDp+PAGjh6CSnCjYeAul8pcT8bAl+lSA==}
     engines: {node: ^10 || ^12.20.0 || ^14.13.0 || >=15.0.0}
+
+  css-what@8.1.0:
+    resolution: {integrity: sha512-P7VMq265N8+Qgb8o6dPpyGgq4oPa8kLaLKOadQva5Tk+JwPALXRh9TIqN3U4moxXJIUFrMFbgqg9D54FuWpGgQ==}
+    engines: {node: '>=20.19.0'}
+
+  cssomnom@0.1.12:
+    resolution: {integrity: sha512-nlsLjRxRN2RPomw3r+e+oD3KQBbEbKK0+oBUATbodf5N38FlOMg/5nqV0CdClNvpVsjFLikD63H6dgKTgeuuUg==}
+    engines: {node: '>=20.0.0'}
 
   csstype@3.2.4:
     resolution: {integrity: sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==}
@@ -6092,6 +6239,9 @@ packages:
   html-escaper@2.0.2:
     resolution: {integrity: sha512-H2iMtd0I4Mt5eYiapRdIDjp+XzelXQ0tFE4JS7YFwFevXXMmOp9myNrUvCg0D6ws8iqkRPBfKHgbwig1SmlLfg==}
 
+  html-escaper@3.0.3:
+    resolution: {integrity: sha512-RuMffC89BOWQoY0WKGpIhn5gX3iI54O6nRA0yC124NYVtzjmFWBIiFd8M0x+ZdX0P9R4lADg1mgP8C7PxGOWuQ==}
+
   html-to-docx@2.0.0:
     resolution: {integrity: sha512-61meguql0nHxABuwq+lEfwT2dW/+n3gUP8yH+hRpEiWLec/DQFcQmEpih77T3r/jFc9Z4tDfqyjNdDILvtJxng==}
     engines: {node: '>=22'}
@@ -6670,6 +6820,15 @@ packages:
     resolution: {integrity: sha512-WkUDrojuJs0xkgGf2udWxa3yGBRxPtxUkB79i6aCZLRgc7PM8fZe9TosfPDcvEpQZbuFASnHYmRLBLUbmLOIIA==}
     engines: {node: '>= 12.0.0'}
 
+  linkedom@0.18.15:
+    resolution: {integrity: sha512-o0w7eD/SvoCao+pUi6dzocCLuMR11g4Tv/et0W2OUzwWmUcewntSzyl+Ua/K+0yKym0Y/Mav3nFAaI5Av5jvZg==}
+    engines: {node: '>=16'}
+    peerDependencies:
+      canvas: '>= 2'
+    peerDependenciesMeta:
+      canvas:
+        optional: true
+
   linkify-it@6.1.0:
     resolution: {integrity: sha512-wJ/TwpSDTLepCrQoYWYIExIKg5Zchex2Nn5yk2mFnB+6PtdkHtyLx742md9csRjjOnGkKIS/RrbY7l8D6gT9Vw==}
 
@@ -7080,6 +7239,10 @@ packages:
   normalize-url@6.1.0:
     resolution: {integrity: sha512-DlL+XwOy3NxAQ8xuC0okPgK46iuVNAK01YN7RueYBqqFeGsBjV9XmCAzAdgt+667bCl5kPh9EqKKDwnaPG1I7A==}
     engines: {node: '>=10'}
+
+  nth-check@3.0.1:
+    resolution: {integrity: sha512-GX0gsdbGVCgnRgbeGaubfjpBXyYRWOOCVeYh08bSQvDZqxz5ndXs1OTfAt/h36G1xvI94YIspsI0sVFqAV9+RQ==}
+    engines: {node: '>=20.19.0'}
 
   oauth4webapi@3.8.8:
     resolution: {integrity: sha512-8N28E+a/oxfXWBgOMt+ZP/JUf/XR+IFbvkAEPP3gznXOMv9BpAAwiIj0TFNz3tGTPc0ZQ8zmWBNgN1nAys0gng==}
@@ -8173,6 +8336,9 @@ packages:
 
   uc.micro@3.0.0:
     resolution: {integrity: sha512-U3PppEkleoTnIfi8BozMx3yju3qc/L6SwqWo2Sw+54PX+PX0q9I+r1Um5HCmqD7n9VDX5/v3vQH/AjA6deDdtw==}
+
+  uhyphen@0.2.0:
+    resolution: {integrity: sha512-qz3o9CHXmJJPGBdqzab7qAYuW8kQGKNEuoHFYrBwV6hWIMcpAmxDLXojcHfFr9US1Pe6zUswEIJIbLI610fuqA==}
 
   uint8array-extras@1.6.0:
     resolution: {integrity: sha512-8iAasVS4wUx0gPLjH8Xtz2PeDzTSiy8QiLGu2DT3X5GU+egFEQhpnbtkehbAwjvDcxIERmCYcysiODFmE3Ud0Q==}
@@ -9513,6 +9679,55 @@ snapshots:
       '@jini-ai/core': 0.7.46
       oauth4webapi: 3.8.8
       openid-client: 6.8.8
+
+  '@jini-ai/office@0.7.46(9713d7c846b29fcc9ab23481f4d9f26c)':
+    dependencies:
+      '@jini-ai/core': 0.7.46
+      linkedom: 0.18.15
+      marked: 17.0.6
+      sanitize-html: 2.18.2
+      turndown: 7.2.5
+      zod: 4.6.7
+    optionalDependencies:
+      '@dnd-kit/core': 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@dnd-kit/sortable': 10.0.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+      '@dnd-kit/utilities': 3.2.2(react@19.3.1)
+      '@fontsource-variable/dm-sans': 5.3.0
+      '@fontsource-variable/space-grotesk': 5.3.0
+      '@jini-ai/protocol': 0.7.46
+      '@napi-rs/canvas': 1.2.1
+      '@pdf-lib/fontkit': 1.1.1
+      '@tiptap/core': 3.35.1(@tiptap/pm@3.35.1)
+      '@tiptap/extension-image': 3.35.1(@tiptap/core@3.35.1(@tiptap/pm@3.35.1))
+      '@tiptap/extension-list': 3.35.1(@tiptap/core@3.35.1(@tiptap/pm@3.35.1))(@tiptap/pm@3.35.1)
+      '@tiptap/extension-table': 3.35.1(@tiptap/core@3.35.1(@tiptap/pm@3.35.1))(@tiptap/pm@3.35.1)
+      '@tiptap/pm': 3.35.1
+      '@tiptap/react': 3.35.1(@floating-ui/dom@1.8.0)(@tiptap/core@3.35.1(@tiptap/pm@3.35.1))(@tiptap/pm@3.35.1)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@tiptap/starter-kit': 3.35.1
+      '@univerjs/core': 1.6.2(react@19.3.1)(rxjs@7.8.2)
+      '@univerjs/engine-formula': 1.6.2(react@19.3.1)(rxjs@7.8.2)
+      '@univerjs/preset-sheets-core': 1.6.2(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)
+      '@univerjs/presets': 1.6.2(react@19.3.1)(rxjs@7.8.2)
+      '@univerjs/sheets': 1.6.2(react@19.3.1)(rxjs@7.8.2)
+      '@univerjs/sheets-formula': 1.6.2(react@19.3.1)(rxjs@7.8.2)
+      csv-parse: 7.0.3
+      csv-stringify: 6.9.0
+      dejavu-fonts-ttf: 2.37.3
+      electron: 45.8.2
+      exceljs: 4.4.0
+      jszip: 3.10.2
+      kysely: 0.29.9
+      parse5: 8.0.1
+      pdf-lib: 1.17.1
+      pdfjs-dist: 6.5.438
+      pptxgenjs: 4.0.1
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+      rxjs: 7.8.2
+      tailwindcss: 4.3.5
+      yauzl: 3.4.0
+    transitivePeerDependencies:
+      - canvas
 
   '@jini-ai/platform@0.7.46(kysely@0.29.9)':
     dependencies:
@@ -11880,6 +12095,8 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  boolbase@2.0.0: {}
+
   boolean@3.2.0:
     optional: true
 
@@ -12190,10 +12407,22 @@ snapshots:
 
   crypto-js@4.2.0: {}
 
+  css-select@7.0.0:
+    dependencies:
+      boolbase: 2.0.0
+      css-what: 8.1.0
+      domhandler: 6.0.1
+      domutils: 4.1.2
+      nth-check: 3.0.1
+
   css-tree@3.2.1:
     dependencies:
       mdn-data: 2.27.1
       source-map-js: 1.3.0
+
+  css-what@8.1.0: {}
+
+  cssomnom@0.1.12: {}
 
   csstype@3.2.4: {}
 
@@ -13425,6 +13654,8 @@ snapshots:
 
   html-escaper@2.0.2: {}
 
+  html-escaper@3.0.3: {}
+
   html-to-docx@2.0.0:
     dependencies:
       color-name: 1.1.4
@@ -13975,6 +14206,14 @@ snapshots:
       lightningcss-win32-arm64-msvc: 1.33.0
       lightningcss-win32-x64-msvc: 1.33.0
 
+  linkedom@0.18.15:
+    dependencies:
+      css-select: 7.0.0
+      cssomnom: 0.1.12
+      html-escaper: 3.0.3
+      htmlparser2: 10.1.0
+      uhyphen: 0.2.0
+
   linkify-it@6.1.0:
     dependencies:
       uc.micro: 3.0.0
@@ -14500,6 +14739,10 @@ snapshots:
   normalize-path@3.0.0: {}
 
   normalize-url@6.1.0: {}
+
+  nth-check@3.0.1:
+    dependencies:
+      boolbase: 2.0.0
 
   oauth4webapi@3.8.8: {}
 
@@ -15795,6 +16038,8 @@ snapshots:
   typescript@5.9.3: {}
 
   uc.micro@3.0.0: {}
+
+  uhyphen@0.2.0: {}
 
   uint8array-extras@1.6.0: {}
 

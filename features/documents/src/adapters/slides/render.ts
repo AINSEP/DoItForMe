@@ -1,5 +1,5 @@
+import { createSlideRenderer as createOfficeRenderer } from '@jini-ai/office/slides/pptx';
 import { PDFDocument } from 'pdf-lib';
-import PptxGenJS from 'pptxgenjs';
 import { maxDeckExportBytes, slideSize, type SlideDeck } from '@difm/contracts';
 import type { DocumentFailure } from '../../core/library-ports.js';
 import type { OpenSlideCapture, PdfMerger, SlideCapture, SlideDocuments, SlideRenderer } from '../../core/slide-ports.js';
@@ -30,20 +30,15 @@ async function* printPages(deck: SlideDeck, documents: SlideDocuments, page: Sli
   }
 }
 
-async function makePptx(deck: SlideDeck, documents: SlideDocuments, page: SlideCapture) {
-  // Node ESM and the explicit TS loader expose the same package through different interop wrappers.
-  const PowerPoint = (typeof PptxGenJS === 'function' ? PptxGenJS : (PptxGenJS as { default: unknown }).default) as typeof import('pptxgenjs').default;
-  const result = new PowerPoint();
-  result.layout = 'LAYOUT_16x9';
-  result.title = deck.title;
-  for (const [index, { content }] of deck.slides.entries()) {
-    const slide = result.addSlide();
-    await page.load(await documents(deck, index));
-    const png = pngBase64((await page.captureScreenshot({})).bytes);
-    slide.addImage({ data: `data:image/png;base64,${png}`, x: 0, y: 0, w: 10, h: 5.625, altText: content.title });
-    if (content.notes) slide.addNotes(content.notes);
-  }
-  return new Uint8Array(await result.write({ outputType: 'nodebuffer', compression: true }) as Buffer);
+type OfficeDeck = Parameters<ReturnType<typeof createOfficeRenderer>['render']>[0];
+
+/** The shared writer turns slide text into PowerPoint text boxes over a picture of everything else. */
+function makePptx({ deck, documents, page, signal, report }: {
+  deck: SlideDeck; documents: SlideDocuments; page: SlideCapture; signal?: AbortSignal; report?: DocumentFailure;
+}) {
+  // The caller opened this page and closes it, so the writer must not.
+  const writer = createOfficeRenderer({ open: async () => ({ ...page, close: async () => {} }), report });
+  return writer.render(deck as unknown as OfficeDeck, (_deck, index) => documents(deck, index), 'pptx', 0, signal);
 }
 
 export function createSlideRenderer({ open, merge = pdfMerger, report }: {
@@ -66,6 +61,7 @@ export function createSlideRenderer({ open, merge = pdfMerger, report }: {
         load: (html) => check(() => page.load(html)),
         captureScreenshot: (...args) => check(() => page.captureScreenshot(...args)),
         print: () => check(page.print),
+        ...(page.separateText && { separateText: () => check(() => page.separateText!()) }),
         close,
       }));
     } catch (error) {
@@ -84,7 +80,7 @@ export function createSlideRenderer({ open, merge = pdfMerger, report }: {
     render: async (deck, documents, format, index, signal) => {
       const bytes = await withPage(format === 'pdf' ? 1 : 2, signal, async (page) => {
         if (format === 'pdf') return merge({ title: deck.title, pages: printPages(deck, documents, page) });
-        if (format === 'pptx') return makePptx(deck, documents, page);
+        if (format === 'pptx') return makePptx({ deck, documents, page, signal, report });
         await page.load(await documents(deck, index));
         const { bytes: png } = await page.captureScreenshot({});
         if (!png.length) throw new Error('Slide capture returned no image.');
