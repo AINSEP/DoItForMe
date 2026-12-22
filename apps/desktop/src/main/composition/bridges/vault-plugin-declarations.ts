@@ -84,6 +84,8 @@ async function installedServers(plugin: InstalledPackage, packages: PluginPackag
   });
 }
 
+const unreadPluginNotice = '[difm] Could not read what a plugin declares:';
+
 // Every credential listing reads each package again, so a broken one is recorded once until its read succeeds.
 const recorded = new WeakMap<PluginPackages, Set<string>>();
 
@@ -101,7 +103,7 @@ async function readOr<T>({ packages, pluginId, operation, report, read, fallback
     if (!seen.has(key)) {
       seen.add(key);
       // The incident history has no plugin field; the id is a package name, not a credential.
-      console.warn('[difm]', operation, pluginId);
+      console.warn(unreadPluginNotice, operation, pluginId);
       report({ operation, error });
     }
     return fallback;

@@ -3,7 +3,7 @@ const invalid = 'Enter one argument per line, or a JSON array of strings.';
 function parseJsonArray(text: string): string[] {
   let value: unknown;
   // Replaced with the form's own message: the parser's text names a character position, not the fix.
-  try { value = JSON.parse(text); } catch { throw new Error(invalid); }
+  try { value = JSON.parse(text); } catch (error) { throw new Error(invalid, { cause: error }); }
   if (!Array.isArray(value) || !value.every((item) => typeof item === 'string')) throw new Error(invalid);
   return value;
 }
