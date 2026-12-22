@@ -1,5 +1,5 @@
 import { CommandRefusal, type ApprovalPreview } from '@difm/commands';
-import { redactSecrets, type DesktopSchedule, type DesktopScheduleInput, type ScheduleContext } from '@difm/contracts';
+import { browserAccessOptions, defaultBrowserAccess, redactSecrets, type DesktopSchedule, type DesktopScheduleInput, type ScheduleContext } from '@difm/contracts';
 import type { SentDelivery } from '../adapters/schedule/ports.ts';
 
 type Row = { label: string; value: string };
@@ -19,6 +19,13 @@ function jobRow(job: DesktopScheduleInput['job']): Row {
   }
 }
 
+/** Only a prompt run can use the browser, and full access lets it act without asking. */
+function accessRows(job: DesktopScheduleInput['job']): Row[] {
+  if (job.handler !== 'run-prompt') return [];
+  const access = job.input.browserAccess ?? defaultBrowserAccess;
+  return [{ label: 'Browser access', value: browserAccessOptions.find(({ value }) => value === access)!.label }];
+}
+
 function destination(delivery: DesktopScheduleInput['delivery'], targets: Targets) {
   if (!delivery) return 'Run log only';
   if (delivery.kind === 'desktop') return 'Desktop notification';
@@ -30,7 +37,8 @@ function destination(delivery: DesktopScheduleInput['delivery'], targets: Target
 export function scheduleCard(ports: ScheduleCardPorts, schedule: DesktopSchedule, confirmLabel: string, extra: Row[] = []): ApprovalPreview {
   const targets = schedule.delivery?.kind === 'channel' ? ports.deliveryTargets() : [];
   return { title: confirmLabel, confirmLabel, detail: cardText(schedule.name), rows: [
-    jobRow(schedule.job), { label: 'Delivers to', value: destination(schedule.delivery, targets) }, ...extra,
+    jobRow(schedule.job), { label: 'Delivers to', value: destination(schedule.delivery, targets) },
+    ...accessRows(schedule.job), ...extra,
   ] };
 }
 

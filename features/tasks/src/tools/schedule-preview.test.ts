@@ -22,6 +22,16 @@ test('a schedule card names the schedule, its job and where it delivers', () => 
   ]);
 });
 
+test('a prompt job card shows its browser access, using the default when unset', () => {
+  const access = (browserAccess?: 'full') => scheduleCard(ports, {
+    ...watch, job: { kind: 'agent', handler: 'run-prompt', input: { prompt: 'Check prices', browserAccess } },
+  } as unknown as Card[1], 'Run now').rows?.find(({ label }) => label === 'Browser access')?.value;
+  assert.equal(access('full'), 'Full access');
+  assert.equal(access(), 'Read-only');
+  const feed = scheduleCard(ports, watch as unknown as Card[1], 'Run now');
+  assert.ok(!feed.rows?.some(({ label }) => label === 'Browser access'));
+});
+
 test('a retry card shows the stored message and destination, and refuses when it is gone', () => {
   const card = retryCard({ title: 'Release notes', body: 'Version 2 is out', label: 'Telegram' });
   assert.equal(card.detail, 'Release notes');
