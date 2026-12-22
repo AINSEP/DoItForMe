@@ -9,7 +9,7 @@ import { useChatPaneAgentControl, type UseChatPaneResult } from '@jini-ai/chat/r
 const sendCap = 8;
 const codeSendCap = 50;
 const sends = new Map<string, string[]>();
-/** Prompts code sent itself. Jini can restore a queued one to the draft, so a draft holding one is not typed. */
+/** Text that left as not typed. Jini can restore a refused queued send to the draft, so a draft holding one is not typed. */
 let sentByCode: string[] = [];
 /** Code put text in the draft. The draft stays not typed until the composer is emptied, even if edited.
  * One flag is enough: the app has one composer. */
@@ -32,7 +32,8 @@ function noteSentByCode(prompt: string) {
 /** The composer's own send: `draft` as the person sees it, `sent` as it will leave after redaction. */
 export function noteComposerSend({ conversationId, draft, sent }: { conversationId: string; draft: string; sent: string }) {
   const text = sent.trim();
-  if (!text || filledByCode || sentByCode.some((part) => draft.includes(part))) return;
+  if (filledByCode) return noteSentByCode(text);
+  if (!text || sentByCode.some((part) => draft.includes(part))) return;
   sends.set(conversationId, [...(sends.get(conversationId) ?? []), text].slice(-sendCap));
 }
 

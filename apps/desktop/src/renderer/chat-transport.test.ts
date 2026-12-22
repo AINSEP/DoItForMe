@@ -158,6 +158,9 @@ it('marks only what the composer sent, once', async (test) => {
   noteComposerDraft('  ');
   send('afresh', 'Review this design. My own words.');
   assert.equal(await marked('Review this design. My own words.', 'afresh'), true, 'typed afresh after emptying the composer');
+  noteComposerDraft('');
+  send('restored', 'Look at this design.');
+  assert.equal(await marked('Look at this design.', 'restored'), false, 'a refused queued prefill put back in the draft');
   noteInsertedText('');
   send('empty', 'Plain words.');
   assert.equal(await marked('Plain words.', 'empty'), true);
