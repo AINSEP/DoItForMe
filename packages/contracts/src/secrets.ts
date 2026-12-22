@@ -53,7 +53,7 @@ export const SECRET_CHANNELS = {
   rotate: 'difm:secrets:rotate',
   delete: 'difm:secrets:delete',
   answer: 'difm:secrets:answer',
-  cardStatus: 'difm:secrets:cardStatus',
+  cardStatus: 'difm:secrets:card-status',
 } as const;
 
 export interface SecretsBridge {
