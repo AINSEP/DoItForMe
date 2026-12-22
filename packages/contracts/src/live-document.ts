@@ -48,7 +48,9 @@ export async function chatMayMovePage(scope: {
   pageControl?: (input: Omit<LivePageOperation, 'type'>, signal?: AbortSignal) => Promise<unknown>;
 } | null | undefined, signal?: AbortSignal) {
   if (scope?.scheduled || scope?.channelMessage) return false;
-  try { await scope?.pageControl?.({ capabilityId: 'page.context', input: { toMove: true } }, signal); }
-  catch { signal?.throwIfAborted(); return false; }
-  return true;
+  const probe = async () => scope?.pageControl?.({ capabilityId: 'page.context', input: { toMove: true } }, signal);
+  const [answer] = await Promise.allSettled([probe()]);
+  if (answer.status === 'fulfilled') return true;
+  signal?.throwIfAborted();
+  return false;
 }

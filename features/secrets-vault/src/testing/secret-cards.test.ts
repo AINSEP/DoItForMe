@@ -72,6 +72,15 @@ test('a late save that fails is reported as failed without the value', async () 
   assert.ok(!String((reports[0] as { error: Error }).error).includes(secret));
 });
 
+test('a late save that ran out of time is recorded as a timeout without the value', async () => {
+  const reports: unknown[] = [];
+  const cards = createSecretCards({ report: (entry) => reports.push(entry) });
+  const { id } = await abandoned({ cards, save: async ({ value }) => { throw new DOMException(`slow ${value}`, 'TimeoutError'); } });
+  await cards.answer(answer(id));
+  assert.deepEqual(cards.status({ id }), { status: 'failed' });
+  assert.equal(String((reports[0] as { error: Error }).error), 'TimeoutError: Could not save the credential.');
+});
+
 test('an incomplete late answer is refused and the card stays fillable', async () => {
   const { cards, id } = await abandoned({ save: async () => assert.fail('must not save') });
   await assert.rejects(cards.answer({ id, value: secret }), /field is missing/u);

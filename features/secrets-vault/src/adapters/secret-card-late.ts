@@ -24,6 +24,13 @@ function submitted(form: SurfaceCardSecretForm, { value, fields = {} }: { value:
   return { value, fields: Object.fromEntries(entries.filter(([name]) => name !== 'token')) };
 }
 
+/** A fixed message, and of the cause only whether time ran out: the thrown error could repeat the submitted value. */
+function catalogLateSaveFailure(error: unknown) {
+  const failure = new Error('Could not save the credential.');
+  if (error instanceof Error && error.name === 'TimeoutError') failure.name = 'TimeoutError';
+  return failure;
+}
+
 export function createLateCards({ outcomes, now, report }: { outcomes: CardOutcomes; now: () => number; report: VaultDiagnostics }) {
   // Cards whose run ended before the person answered, so the key can still be saved. Holds the form and the
   // save closure, never a submitted secret. Memory only: after a restart such a card cannot be answered.
@@ -36,10 +43,9 @@ export function createLateCards({ outcomes, now, report }: { outcomes: CardOutco
     saving.add(id);
     let outcome: 'saved' | 'failed' = 'saved';
     try { await request.save({ ...input, signal: AbortSignal.timeout(saveTimeoutMs) }); }
-    catch {
+    catch (error) {
       outcome = 'failed';
-      // A fixed message: the thrown error could repeat the submitted value.
-      report({ operation: 'vault.late-card-save', error: new Error('Could not save the credential.') });
+      report({ operation: 'vault.late-card-save', error: catalogLateSaveFailure(error) });
     } finally { saving.delete(id); }
     outcomes.write(id, outcome);
   }

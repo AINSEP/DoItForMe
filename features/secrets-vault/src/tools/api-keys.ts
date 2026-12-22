@@ -7,6 +7,12 @@ function publicRow({ id, group, label, plugin, mode, status }: ApiKeyRow) {
   return { id, group, label, ...(plugin && { plugin: plugin.name, pluginEnabled: plugin.enabled }), mode, status };
 }
 
+/** A refusal already carries words written for the chat; every other cause gets this one. */
+function statusRefusal(error: unknown) {
+  return error instanceof CommandRefusal ? error
+    : new CommandRefusal('UNAVAILABLE', 'Could not read API key status. Open the API Keys dialog with ui.open_keys.');
+}
+
 export function bindKeyCommands<C extends Caller>({ registry, request, open }: {
   registry: Pick<CommandRegistry<C>, 'register'>;
   request: (input: ApiKeyRequest, caller: C) => Promise<unknown>; open: () => void;
@@ -18,8 +24,8 @@ export function bindKeyCommands<C extends Caller>({ registry, request, open }: {
     description: 'List API key slots for AI providers, plugins and custom keys, each with its status (saved, missing, connected, invalid meaning rejected, noKey or unavailable). Never returns a key value or any part of one.\nUse when: The user asks which API keys or providers are set up, missing or rejected.\nDon\'t use when: Entering, changing, testing or removing a key — use ui.open_keys so the user does it; finding a saved credential\'s id and revision — use secrets.list instead.\nArguments: None (empty object {}).\nReturns: Object { keys: [{ id, group, label, plugin?, pluginEnabled?, mode, status }] }.\nSide effects: None (read-only).\nFails when: Throws CommandRefusal with code UNAVAILABLE if the key list cannot be read.\nKeywords: api key status, which providers have keys, missing key, rejected key. Examples: "Which API keys do I have saved?"; "Is my OpenAI key missing or rejected?".',
     apply: async (_input, caller) => {
       // The cause is dropped on purpose: a vault or provider error must not carry key material to the chat or logs.
-      const inventory = await request({ action: 'list' }, caller).catch(() => {
-        throw new CommandRefusal('UNAVAILABLE', 'Could not read API key status. Open the API Keys dialog with ui.open_keys.');
+      const inventory = await request({ action: 'list' }, caller).catch((error: unknown) => {
+        throw statusRefusal(error);
       }) as ApiKeyInventory;
       return { keys: inventory.rows.map(publicRow) };
     } }));

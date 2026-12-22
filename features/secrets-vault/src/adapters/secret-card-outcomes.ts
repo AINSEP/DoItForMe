@@ -27,7 +27,8 @@ export function guardedCardOutcomes({ outcomes, report }: { outcomes: CardOutcom
     write: (id, outcome) => {
       recent.write(id, outcome);
       try { outcomes.write(id, outcome); }
-      catch { report({ operation: 'vault.card-outcome', error: new Error('Could not record how a credential card ended.') }); }
+      // The write holds a card id and a status, never the value, so its own error is safe to record.
+      catch (error) { report({ operation: 'vault.card-outcome', error }); }
     },
   };
 }

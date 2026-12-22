@@ -86,8 +86,9 @@ function bindInstaller(deps: Deps): ConnectorInstaller {
     },
     list: async () => {
       // Without the directory a saved server cannot be matched to its card. A failure is shown by the search itself.
-      directory ??= search(deps, { source: 'directory' }).catch(() => { directory = undefined; });
-      await directory;
+      directory ??= search(deps, { source: 'directory' });
+      const [read] = await Promise.allSettled([directory]);
+      if (read.status === 'rejected') directory = undefined;
       return (await deps.bridge.list()).flatMap((source) => installedRow(deps.ids, source));
     },
     disconnect: (id) => deps.bridge.runRemove({ id }),

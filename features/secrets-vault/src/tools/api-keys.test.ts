@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { Caller, CommandRegistry } from '@difm/commands';
+import { CommandRefusal, type Caller, type CommandRegistry } from '@difm/commands';
 import { bindKeyCommands } from './api-keys.ts';
 
 const caller = { actor: 'agent', origin: 'ai-run', scope: 'test', turn: 'test' } as Caller;
@@ -27,6 +27,11 @@ test('key status lists each slot without any part of a saved key', async () => {
     { id: 'openai', group: 'providers', label: 'OpenAI', mode: 'key', status: 'invalid' },
     { id: 'plugin:mail', group: 'plugins', label: 'Mail', plugin: 'Mail plugin', pluginEnabled: false, mode: 'oauth', status: 'missing' },
   ] });
+});
+
+test('a key read that was refused keeps the reason written for the chat', async () => {
+  const status = keyStatus(async () => { throw new CommandRefusal('BUSY', 'Finish the open key change first.'); });
+  await assert.rejects(status, { code: 'BUSY' });
 });
 
 test('a failed key read does not repeat the underlying error', async () => {
