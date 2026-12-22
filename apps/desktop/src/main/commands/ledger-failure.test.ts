@@ -28,3 +28,21 @@ test('a command that applied still succeeds and stays undoable when the ledger c
   await registry.undo(caller);
   assert.equal(value, 'before');
 });
+
+void test('an undo that ran is still reported done when the ledger cannot record it', async () => {
+  let value = 'before';
+  const registry = new CommandRegistry<CommandCaller>({
+    newId: randomUUID, now: Date.now, approve: async () => true,
+    log: ({ state }) => { if (state === 'undone') throw new Error('database is locked'); },
+  });
+  registry.register(command({
+    id: 'sample.set', description: 'Set the sample value.', risk: 'local-reversible',
+    input: z.strictObject({}), output: z.string(),
+    inverse: () => () => () => { value = 'before'; },
+    apply: () => (value = 'after'),
+  }));
+  const caller: CommandCaller = { actor: 'user', origin: 'renderer', scope: 'desktop', turn: 'turn' };
+  await registry.invoke('sample.set', {}, caller);
+  assert.deepEqual((await registry.undo(caller)).undone, ['sample.set']);
+  assert.equal(value, 'before');
+});
