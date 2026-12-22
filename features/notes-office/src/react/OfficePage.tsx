@@ -120,7 +120,7 @@ function OfficeList({ kind, bridge, hasLibrary, ui }: { kind: OfficeKind; bridge
         onChange={(event) => setSearch(event.target.value)} />
     </div>
     {(problem || error) && <p role="alert">{problem || error}</p>}
-    <OfficeResults ui={ui} items={items} choose={choose} request={(command) => {
+    <OfficeResults ui={ui} items={items} failed={error !== ''} retry={() => refresh((old) => old + 1)} choose={choose} request={(command) => {
       void request(command).catch((err: unknown) => report(describeError(err, 'Could not update Office.')));
     }} mode={mode} />
     {dialog && <OfficeDialog ui={ui} dialog={dialog} kind={kind} request={request} close={() => choose(undefined)} />}
@@ -137,10 +137,11 @@ function OfficeDropStatus({ drop, kind, ui }: { drop: OfficeDrop; kind: OfficeKi
   </>;
 }
 
-function OfficeResults({ items, choose, request, mode, ui }: { items?: OfficeItem[]; choose: (value: Dialog) => void; request: (command: Mutation) => void; mode: OfficeMode; ui: OfficeUi }) {
+function OfficeResults({ items, failed, retry, choose, request, mode, ui }: { failed: boolean; retry: () => void; items?: OfficeItem[]; choose: (value: Dialog) => void; request: (command: Mutation) => void; mode: OfficeMode; ui: OfficeUi }) {
   const { useT, EmptyState } = ui;
   const t = useT();
-  if (!items) return <p role="status">{t('Loading Office files…')}</p>;
+  if (!items) return failed ? <button type="button" className="difm-button" onClick={retry}>{t('Retry')}</button>
+    : <p role="status">{t('Loading Office files…')}</p>;
   if (!items.length) return <EmptyState title={mode === 'trash' ? t('Trash is empty') : t('No files found')}
     hint={mode === 'all' ? t('Create a file or change your search.') : ''} />;
   return <ul className="difm-office-rows">{items.map((item) => <OfficeRow ui={ui} key={item.id} single={items.length === 1} item={item} choose={choose} request={request} />)}</ul>;
