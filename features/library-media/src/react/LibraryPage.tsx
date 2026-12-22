@@ -156,12 +156,12 @@ function StickyMatches({ Search, query, tag, tab, children }: { Search: LibraryP
   return <Search query={query}>{children}</Search>;
 }
 
-/** Edit and Trash on Library cards: the open dialog, plus a status line once a file moves to Trash. */
 /** Shown only while files are dragged over the page or importing, so there is no permanent drop strip. */
 function ImportHint({ Hint, label, over, busy }: { Hint: LibraryPagePorts['FileDropHint']; label: string; over: boolean; busy: boolean }) {
   return over || busy ? <Hint label={label} over={over} busy={busy} /> : null;
 }
 
+/** Edit and Trash on Library cards: the open dialog, plus a status line once a file moves to Trash. */
 function useLibraryCards(cards: LibraryPagePorts['cards'], action: ReturnType<typeof useLibraryAction>, t: ReturnType<typeof useI18n>['t']) {
   const [request, setRequest] = useState<CardRequest>();
   if (!cards) return { card: undefined, dialog: null };
