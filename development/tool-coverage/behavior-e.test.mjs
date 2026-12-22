@@ -635,6 +635,28 @@ test('Saved skills are approved, persisted and discoverable separately from bund
     await assert.rejects(read('skill.read', { name: 'build-a-page' }), /DIFM_INPUT/u);
   }));
 
+test('Saved skill versions are listed, rolled back, archived and restored with approval',
+  ['skill.list', 'skill.history', 'skill.rollback', 'skill.archive', 'skill.restore'], () => fixture.turn(async (turn) => {
+    const { act, read } = commands(turn);
+    const name = 'coverage-versions';
+    const key = 'learned:' + name;
+    await review(act('skill.create', { name, description: 'First.', instructions: 'Original steps.' }), { detail: /Original steps/u });
+    const saved = async () => (await read('skill.list', {})).managed.find((skill) => skill.key === key);
+    const first = await saved();
+    const history = await read('skill.history', { key });
+    assert.match(history.content, /Original steps/u);
+    const change = (id, extra, title) => saved().then((skill) =>
+      review(act(id, { key, expectedVersionId: skill.versionId, ...extra }), { title }));
+    // A new skill has no earlier version, so only the card is exercised; the owner declines it.
+    await assert.rejects(review(act('skill.rollback', { key, expectedVersionId: first.versionId, versionId: first.versionId }),
+      { title: /Roll back the skill.*coverage-versions/u, decide: 'cancel' }), /DIFM_APPROVAL/u);
+    assert.equal((await saved()).version, first.version);
+    await change('skill.archive', {}, /Archive the skill.*coverage-versions/u);
+    assert.equal((await saved()).archived, true);
+    await change('skill.restore', {}, /Restore the skill.*coverage-versions/u);
+    assert.equal((await saved()).archived, false);
+  }));
+
 test('The skill catalog identifies compatibility and imports only the approved source skill',
   ['skill.catalog', 'skill.import'], () => fixture.turn(async (turn) => {
     const { act, read } = commands(turn);

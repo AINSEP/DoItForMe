@@ -143,7 +143,13 @@ const desktopKeywords = { get_page_context: 'current workspace route tab visible
   'pdf.apply_saved_signature': 'apply all saved signatures initials owner marks to signing fields',
   'pdf.ask_field_value': 'ask choice card unknown signing field answer',
   'pdf.create_signature': 'create type draw adopt reusable signature initials once',
-  'skill.create': 'create new make save add skill from this chat reusable procedure workflow SKILL.md learn weekly review' };
+  'skill.create': 'create new make save add skill from this chat reusable procedure workflow SKILL.md learn weekly review',
+  'skill.list': 'manage saved skills keys versions archived pending proposals',
+  'skill.review': 'show proposed skill change diff proposal',
+  'skill.history': 'skill version history previous versions',
+  'skill.rollback': 'roll back revert skill to earlier version',
+  'skill.archive': 'archive retire remove delete saved skill',
+  'skill.restore': 'restore unarchive archived skill' };
 
 export function commandKeywords(registry: DesktopRegistry, installedKeywords: () => Record<string, string>[], keywords?: Record<string, string>) {
   return mergeKeywordMaps({ maps: [

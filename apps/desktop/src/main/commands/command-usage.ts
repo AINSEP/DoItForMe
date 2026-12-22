@@ -1,5 +1,11 @@
 // Model guidance stays in English alongside the examples because sample IDs and revisions are never live targets.
 export const commandUsage: Readonly<Record<string, string>> = {
+  'skill.list': 'List saved skills with keys and version IDs, plus pending proposals.',
+  'skill.review': 'Read what a pending skill proposal would change. The user accepts or rejects it.',
+  'skill.history': 'Read the versions of a saved skill by its key from skill.list.',
+  'skill.rollback': 'Request approval to bring back an earlier skill version from skill.history.',
+  'skill.archive': 'Request approval to retire a saved skill; skill.restore brings it back.',
+  'skill.restore': 'Request approval to bring an archived skill back.',
   'task.list': 'Find matching tasks before choosing an ID. The open filter excludes done, skipped and submitted tasks.',
   'task.get': 'Inspect one task before editing its steps or drafts. Use the task ID from task.list.',
   'task.open': 'Show the user a task or filtered board. Use task.get for the underlying details.',

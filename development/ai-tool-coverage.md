@@ -6,7 +6,7 @@ Pages come from renderer panels, aliases, parity routes and bundled plugin manif
 
 An eval reference means scenario intent, the starting page, or an explicit check, not a passing run. A dash means no explicit reference was found, not that a prompt could never use the tool indirectly. The page mappings come from the parity manifest, with its separate IPC gaps below.
 
-**38 page families, 475 registry IDs, 32 declared parity gaps.**
+**38 page families, 475 registry IDs, 24 declared parity gaps.**
 
 ## Pages
 
@@ -69,7 +69,6 @@ Calendar delete is a limitation for both AI and UI, not a parity gap. Signing, O
 | --- | --- | --- |
 | `ipc difm:api-keys:request/list` | DIFM-AI-API-KEYS-REQUEST-LIST | The private API Keys dialog lists masked credentials and provider status. |
 | `ipc difm:plugins:purge` | DIFM-AI-PLUGINS-PURGE | Owner controls deletion of plugin data. |
-| `ipc difm:skills:request/restore` | DIFM-AI-SKILLS-REQUEST-RESTORE | This reviewed skill workflow action is available to the owner in Chat or Skills. |
 | `ipc difm:computer-use:request/apps` | DIFM-AI-COMPUTER-USE-REQUEST-APPS | Inspect or configure the local computer-control provider in Settings. |
 | `ipc difm:computer-use:request/provider` | DIFM-AI-COMPUTER-USE-REQUEST-PROVIDER | Inspect or configure the local computer-control provider in Settings. |
 | `ipc difm:computer-use:request/state` | DIFM-AI-COMPUTER-USE-REQUEST-STATE | Inspect or configure the local computer-control provider in Settings. |
@@ -78,19 +77,12 @@ Calendar delete is a limitation for both AI and UI, not a parity gap. Signing, O
 | `ipc difm:mcp:check` | DIFM-AI-MCP-CHECK | Owner checks integration readiness. |
 | `ipc difm:mcp:remove` | DIFM-AI-MCP-REMOVE | Owner controls integration removal. |
 | `ipc difm:memory:mutate/edit` | DIFM-AI-MEMORY-MUTATE-EDIT | Owner edits stored memory. |
-| `ipc difm:messaging:request/disconnect` | DIFM-AI-MESSAGING-REQUEST-DISCONNECT | Owner disconnects the account. |
-| `ipc difm:messaging:request/pair` | DIFM-AI-MESSAGING-REQUEST-PAIR | Owner pairs a recipient. |
-| `ipc difm:messaging:request/unpair` | DIFM-AI-MESSAGING-REQUEST-UNPAIR | Owner unpairs a recipient. |
 | `ipc difm:plugins:control-settings/get` | DIFM-AI-PLUGINS-CONTROL-SETTINGS-GET | Read plugin control settings and device inventory in Settings. |
 | `ipc difm:plugins:control-settings/inventory` | DIFM-AI-PLUGINS-CONTROL-SETTINGS-INVENTORY | Read plugin control settings and device inventory in Settings. |
 | `ipc difm:plugins:preview` | DIFM-AI-PLUGINS-PREVIEW | User previews a package before allowing installation. |
 | `ipc difm:setup:complete` | DIFM-AI-SETUP-COMPLETE | First-run setup wizard state. |
 | `ipc difm:setup:read` | DIFM-AI-SETUP-READ | First-run setup wizard state. |
-| `ipc difm:skills:request/archive` | DIFM-AI-SKILLS-REQUEST-ARCHIVE | This reviewed skill workflow action is available to the owner in Chat or Skills. |
-| `ipc difm:skills:request/history` | DIFM-AI-SKILLS-REQUEST-HISTORY | This reviewed skill workflow action is available to the owner in Chat or Skills. |
 | `ipc difm:skills:request/mark` | DIFM-AI-SKILLS-REQUEST-MARK | This reviewed skill workflow action is available to the owner in Chat or Skills. |
-| `ipc difm:skills:request/review` | DIFM-AI-SKILLS-REQUEST-REVIEW | This reviewed skill workflow action is available to the owner in Chat or Skills. |
-| `ipc difm:skills:request/rollback` | DIFM-AI-SKILLS-REQUEST-ROLLBACK | This reviewed skill workflow action is available to the owner in Chat or Skills. |
 | `ipc difm:skills:request/status` | DIFM-AI-SKILLS-REQUEST-STATUS | This reviewed skill workflow action is available to the owner in Chat or Skills. |
 | `ipc difm:views:request/action` | DIFM-AI-VIEWS-REQUEST-ACTION | User action on an existing configured binding. |
 | `ipc difm:views:request/editorPatch/doc.import` | DIFM-AI-VIEWS-REQUEST-EDITORPATCH-DOC-IMPORT | The editor handles this direct document or grid operation. |
