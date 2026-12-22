@@ -846,3 +846,11 @@ test('printed checkboxes on a flat PDF get blank IDs and are ticked inside the b
   assert.ok(Math.abs(field!.x * 612 - 72) < 0.5 && Math.abs(field!.y * 792 - 182) < 0.5);
   assert.ok(Math.abs(field!.width * 612 - 10) < 0.5 && Math.abs(field!.height * 792 - 10) < 0.5);
 });
+
+test('a pending signing date is filled with today, and other dates are left to be supplied', async (t) => {
+  const s = await setup(t, [{ kind: 'text', label: 'Address' }, { kind: 'date' }, { kind: 'date', label: 'Date of birth', required: false }]);
+  await withoutApproval(s.fill(['100 Example St']), s);
+  const [, signed, birth] = s.state().fields;
+  assert.ok(signed!.value, 'the signing date is filled without being supplied');
+  assert.equal(birth!.value, undefined);
+});
