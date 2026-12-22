@@ -649,6 +649,18 @@
       ],
       "note": "Check companion readiness and get the official Chrome and Firefox installation link."
     },
+    "ipc difm:commands:invoke/connector.search": {
+      "tools": [
+        "connector.search"
+      ],
+      "note": "Searches the app directory and the public MCP registry."
+    },
+    "ipc difm:commands:invoke/integration.signIn": {
+      "tools": [
+        "integration.signIn"
+      ],
+      "note": "The assistant can start sign-in after approval; the owner signs in in the browser."
+    },
     "ipc difm:commands:invoke/chat.saveReferences": {
       "reason": "human-decision",
       "note": "Grant access only after the owner selects the references.",
@@ -1882,7 +1894,7 @@
       "reason": "human-secret",
       "note": "Private human-only credential card submission."
     },
-    "ipc difm:secrets:cardStatus": {
+    "ipc difm:secrets:card-status": {
       "reason": "transport",
       "note": "Lets an in-chat credential card ask whether it can still be answered."
     },
