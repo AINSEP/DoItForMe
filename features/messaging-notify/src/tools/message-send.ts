@@ -16,7 +16,7 @@ const sendInput = z.strictObject({ channel: pluginId, text: z.string().min(1).ma
   files: fileIds.optional() });
 const statusInput = z.strictObject({ channel: pluginId, messageId: z.string().min(1).max(128) });
 type SendPorts = {
-  messaging: Pick<ReturnType<typeof startDesktopMessaging>, 'target' | 'send' | 'attach' | 'receipt'>; approveSend: ApproveSend;
+  messaging: Pick<ReturnType<typeof startDesktopMessaging>, 'target' | 'send' | 'attach' | 'receipt'>; approveSend: ApproveSend; approveFileSend: ApproveSend;
   externalWritesAllowed: (input: { runId: string }) => boolean; files: MessageFileSource;
 };
 type Target = NonNullable<ReturnType<SendPorts['messaging']['target']>>;
@@ -32,7 +32,8 @@ async function sendTarget({ messaging, files }: Pick<SendPorts, 'messaging' | 'f
 }
 
 function approvalArguments({ target, text, prepared }: { target: Target; text: string; prepared: readonly PreparedFile[] }) {
-  const listed = prepared.map(({ name, mime, size }) => ({ name, type: mime, size: `${Math.ceil(size / 1024)} KB` }));
+  // One line per file: the card folds multi-line values, which would hide which files go out.
+  const listed = prepared.map(({ name, mime, size }) => `${name} (${mime.split('/')[1]!.toUpperCase()}, ${Math.max(1, Math.round(size / 1024))} KB)`);
   return { channel: target.name, account: target.account, recipient: target.peer.chatId, text, ...(listed.length ? { files: listed } : {}) };
 }
 
@@ -52,13 +53,13 @@ async function sendWithFiles({ messaging, files }: Pick<SendPorts, 'messaging' |
   return { ...sent, files: results, ...partialDelivery(results) };
 }
 
-function bindSendMessage({ messaging, approveSend, externalWritesAllowed, files }: SendPorts) {
+function bindSendMessage({ messaging, approveSend, approveFileSend, externalWritesAllowed, files }: SendPorts) {
   return async ({ channel, text, files: ids }: z.output<typeof sendInput>, caller: ChatRunCaller) => {
     const { context: { run }, signal, options } = chatRun(caller);
     const canSend = () => !signal.aborted && externalWritesAllowed({ runId: run.id });
     if (!canSend()) throw new ToolInputError({ message: 'External sends are unavailable in this run.' });
     const { target, prepared } = await sendTarget({ messaging, files }, { channel, ids, runId: run.id });
-    const approval = await approveSend({ context: { run, signal, onApprovalStateChange: options?.onApprovalStateChange }, request: {
+    const approval = await (prepared.length ? approveFileSend : approveSend)({ context: { run, signal, onApprovalStateChange: options?.onApprovalStateChange }, request: {
       remoteName: 'message.send', arguments: approvalArguments({ target, text, prepared }),
     } });
     if (!approval.confirmed) return { status: 'declined' };

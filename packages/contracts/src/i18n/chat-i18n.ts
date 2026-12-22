@@ -130,6 +130,7 @@ export const chatEs = {
   'Review the external action and its exact arguments.': 'Revisa la acción externa y sus argumentos exactos.',
   'Confirm this decision for the pending Action Item.': 'Confirma esta decisión para la acción pendiente.',
   'Send this exact message to the paired recipient?': '¿Enviar este mensaje exacto al destinatario vinculado?',
+  'Send this exact message and these files to the paired recipient?': '¿Enviar este mensaje exacto y estos archivos al destinatario vinculado?',
   'Review the exact arguments for this protected tool call.': 'Revisa los argumentos exactos de esta llamada a una herramienta protegida.',
   'This request takes an action outside Do It For Me.': 'Esta solicitud realiza una acción fuera de Do It For Me.',
   'Messages are limited to {limit} characters.': 'Los mensajes no pueden superar los {limit} caracteres.',

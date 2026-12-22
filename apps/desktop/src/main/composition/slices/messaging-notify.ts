@@ -87,12 +87,13 @@ export function bindMessagingNotify({ ports, integrations, values, conversations
   return { incoming, phone, phoneArtifacts, audio, messaging: { ...messaging, request } };
 }
 
-export function messagingCommands(ports: Omit<Parameters<typeof bindMessageTools>[0], 'approveSend' | 'files'> & {
+export function messagingCommands(ports: Omit<Parameters<typeof bindMessageTools>[0], 'approveSend' | 'approveFileSend' | 'files'> & {
   library: DesktopLibrary;
   confirm: ReturnType<typeof bindDesktopConfirmation>;
   phoneArtifacts: ReturnType<typeof wirePhoneRuns>['phoneArtifacts']; scopeOf: (input: { runId: string }) => DesktopRunScope | null;
 }) {
-  return [phoneArtifactCommand({ save: ports.phoneArtifacts.save, runFor: (runId) => ports.scopeOf({ runId })?.phone }), ...bindMessageTools({ ...ports, files: bindMessageFiles(ports), approveSend: ports.confirm({ label: 'external message', confirmation: 'Send this exact message to the paired recipient?' }) })];
+  return [phoneArtifactCommand({ save: ports.phoneArtifacts.save, runFor: (runId) => ports.scopeOf({ runId })?.phone }), ...bindMessageTools({ ...ports, files: bindMessageFiles(ports), approveSend: ports.confirm({ label: 'external message', confirmation: 'Send this exact message to the paired recipient?' }),
+    approveFileSend: ports.confirm({ label: 'external message', confirmation: 'Send this exact message and these files to the paired recipient?' }) })];
 }
 
 export const wireChannelRuns = bindMessagingNotify;

@@ -4,9 +4,9 @@ import { bindMessageTools } from '../dist/tools/index.js';
 
 const pdf = () => ({ name: 'report.pdf', mime: 'application/pdf', size: 4, shared: true });
 
-function fixture({ items = { a: pdf() }, attaches = true, deliveries = [], onApprove, granted = [] } = {}) {
-  const log = { cards: [], texts: [], attached: [] };
-  const content = Object.fromEntries(Object.keys(items).map((id) => [id, Buffer.from('%PDF')]));
+function fixture({ items = { a: pdf() }, attaches = true, deliveries = [], onApprove, granted = [], content: supplied } = {}) {
+  const log = { cards: [], fileCards: [], texts: [], attached: [] };
+  const content = supplied ?? Object.fromEntries(Object.keys(items).map((id) => [id, Buffer.from('%PDF')]));
   const [send] = bindMessageTools({
     messaging: {
       target: () => ({ name: 'Telegram', account: 'fixture_bot', peer: { id: 'p', chatId: '3' }, attaches }),
@@ -15,7 +15,8 @@ function fixture({ items = { a: pdf() }, attaches = true, deliveries = [], onApp
       receipt: () => ({ state: 'unavailable' }),
     },
     files: { item: (id) => items[id], granted: () => granted, read: async (id) => content[id] },
-    approveSend: async ({ request }) => { log.cards.push(request.arguments); onApprove?.(content); return { confirmed: true }; },
+    approveSend: async ({ request }) => { log.cards.push(request.arguments); return { confirmed: true }; },
+    approveFileSend: async ({ request }) => { log.fileCards.push(request.arguments); onApprove?.(content); return { confirmed: true }; },
     externalWritesAllowed: () => true,
   });
   const context = { run: { id: 'run' }, principal: { id: 'desktop-operator' }, signal: new AbortController().signal };
@@ -26,8 +27,9 @@ function fixture({ items = { a: pdf() }, attaches = true, deliveries = [], onApp
 test('the card lists each file and the approved bytes are the ones attached', async () => {
   const { log, run } = fixture();
   const result = await run(['a']);
-  assert.deepEqual(log.cards[0].files, [{ name: 'report.pdf', type: 'application/pdf', size: '1 KB' }]);
-  assert.equal(log.cards[0].text, 'Here it is');
+  assert.deepEqual(log.fileCards[0].files, ['report.pdf (PDF, 1 KB)']);
+  assert.equal(log.fileCards[0].text, 'Here it is');
+  assert.equal(log.cards.length, 0);
   assert.equal(Buffer.from(log.attached[0].base64, 'base64').toString(), '%PDF');
   assert.deepEqual(result.files, [{ name: 'report.pdf', status: 'sent' }]);
   assert.equal(result.note, undefined);
@@ -43,7 +45,7 @@ test('a file that cannot go refuses the whole message before any card', async ()
   ]) {
     const { log, run } = fixture(options);
     await assert.rejects(run(['a']), /Nothing was sent/u);
-    assert.deepEqual([log.cards, log.texts, log.attached], [[], [], []]);
+    assert.deepEqual([log.cards, log.fileCards, log.texts, log.attached], [[], [], [], []]);
   }
 });
 
@@ -65,4 +67,10 @@ test('a failed file stops the rest and reports what arrived, without a retry', a
   assert.equal(log.attached.length, 2);
   assert.deepEqual(result.files.map(({ status }) => status), ['sent', 'unknown', 'not_sent']);
   assert.match(result.note, /Delivered: the text, report\.pdf\. Not delivered: two\.pdf \(unknown\), three\.pdf \(not_sent\)/u);
+});
+
+test('the largest file shows the same limit the refusal names', async () => {
+  const { log, run } = fixture({ items: { a: { ...pdf(), size: 262_500 } }, content: { a: Buffer.alloc(262_500) } });
+  await run(['a']);
+  assert.deepEqual(log.fileCards[0].files, ['report.pdf (PDF, 256 KB)']);
 });
