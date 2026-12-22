@@ -3,7 +3,7 @@ import { it } from 'node:test';
 import { JSDOM } from 'jsdom';
 import * as React from 'react';
 import type { ActivityBridge, ActivityQuery } from '@difm/contracts';
-import type { AdminUi } from './ports.ts';
+import type { AdminUi } from '../react/ports.ts';
 
 const none = () => null;
 const children = ({ children }: { children?: React.ReactNode }) => React.createElement(React.Fragment, null, children);
@@ -24,7 +24,7 @@ it('offers the loaded tools and people by readable name and sends the exact stor
   const nodeFormData = globalThis.FormData;
   Object.assign(globalThis, globals, { FormData: window.FormData });
   const { createRoot } = await import('react-dom/client');
-  const { Activity } = await import('./Activity.tsx');
+  const { Activity } = await import('../react/Activity.tsx');
   const root = createRoot(document.querySelector('main')!);
   test.after(async () => {
     await React.act(() => root.unmount());

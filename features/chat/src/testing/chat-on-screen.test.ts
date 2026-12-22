@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chatMayMovePage } from '@difm/contracts';
-import { mayMovePage, showChat } from './chat-on-screen.ts';
+import { mayMovePage, showChat } from '../react/chat-on-screen.ts';
 
 test('only the chat the owner had on screen last may move the page', () => {
   assert.equal(mayMovePage('first'), true);
